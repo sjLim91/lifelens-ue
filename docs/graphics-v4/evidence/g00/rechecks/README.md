@@ -14,6 +14,10 @@ The recorded arrows report committed IndexedDB points. Live Core minutes and sam
 
 A same-origin Chromium tab tried to boot while the original field tab held the exclusive world-writer lock. The original tab held exactly one exclusive lock at each sampled boundary, and the second tab showed the existing duplicate-world error before it could connect to Core. The first tab retained the lock after the second closed. This test covers concurrent boot rejection. It does not trace every lock transition during history navigation. [Writer contention trace](writer-contention.json)
 
+## Owner closure and writer handoff
+
+A separate Chromium run used seed 12345 and the checksum-verified release WASM. The second tab was initially rejected while the first retained the only exclusive lock. Closing the original browser target released that lock. Reloading the same second tab then acquired the sole exclusive lock under a different browser client ID and connected to the same saved world. The IndexedDB checkpoint advanced from minute 494 before closure to 499 after release. The successor started at minute 499, and its checkpoint SHA-256 matched the post-release record. Chromium reported zero page exceptions. Browser history transitions and exact asynchronous save ordering remain outside this run. [Writer handoff trace](writer-handoff.json)
+
 ## Actual sleep-frame placement
 
 In the [ground-sleep capture](sleep.png), three residents on seed 12345 were actively sleeping at minute 923 while the nearby SleepingPlace was only planned. At minute 1369, one active sleep directive targeted the same grid coordinate as an operational SleepingPlace. A second sleeper in that frame had no matching facility coordinate. Both cases remained `Exposed` according to Core. The bed-coordinate case establishes a matching position, while protected sleep and mattress/body alignment remain unverified. [Bed-coordinate capture](bed.png)
@@ -33,4 +37,4 @@ With the verified release staged under `web/public/runtime/` and the Vite dev se
 
 For sleep or bed-coordinate captures, use the dev server with HMR disabled on port 4174 as described in the [coverage instructions](../coverage/README.md). Run `observed-scenes.mjs` with the field URL, Chromium, a separate output filename and final argument `sleep` or `bed`. Run `python3 docs/graphics-v4/evidence/g00/rechecks/sleep-anchor-check.py /path/to/observed-scenes.json` to derive the pivot comparison.
 
-Run `node docs/graphics-v4/evidence/g00/writer-contention-browser.mjs 'http://127.0.0.1:4174/?view=2.5d' /usr/bin/chromium /tmp/writer-contention.json` to reproduce the concurrent boot check.
+Run `node docs/graphics-v4/evidence/g00/writer-contention-browser.mjs 'http://127.0.0.1:4174/?view=2.5d' /usr/bin/chromium /tmp/writer-contention.json` to reproduce concurrent boot rejection and lock transfer after closing the first tab.

@@ -1,12 +1,12 @@
-# Graphics V4 progress — 2026-11-25
+# Graphics V4 progress — 2026-11-26
 Canonical plan: [MASTER_PLAN.md](MASTER_PLAN.md).
 Baseline main: `4b2039780aa39c6bc0580f6519875751bcc74093`; GitHub compare base...main identical (0 commits, 0 files) at start.
 Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simulation source changes or production deployment authorized by this checkpoint.
 
 | Milestone | State | Evidence / blocker |
 |---|---|---|
-| G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The inventory records baseline handling for 705 files. A Core terrain replay, GLB rest bounds, overlay and WebGL failover evidence are indexed in the [coverage report](evidence/g00/coverage/README.md). Targeted rechecks reproduced save rewind, confirmed concurrent writer rejection and measured actual sleep sprite pivots. Controlled Protected-sleep evidence and bounded natural-search results are recorded separately. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
-| G01 | EXPERIMENT ONLY | Canvas selected as the working reference for the next isolated experiment after order-balanced Chromium, boundary picking and lifecycle checks. The Canvas water follow-up preserves the observed footprint and links. Production integration and ADR remain gated. [Evidence](evidence/g01/README.md) · [Water comparison](evidence/g01/water/README.md) · [Continuous shoreline](evidence/g01/smooth/README.md) |
+| G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The inventory records baseline handling for 705 files. A Core terrain replay, GLB rest bounds, overlay and WebGL failover evidence are indexed in the [coverage report](evidence/g00/coverage/README.md). Targeted rechecks reproduced save rewind, traced exclusive writer release and reacquisition across tabs, and measured actual sleep sprite pivots. Controlled Protected-sleep evidence and bounded natural-search results are recorded separately. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
+| G01 | EXPERIMENT ONLY | Canvas selected as the working reference for the next isolated experiment after order-balanced Chromium, boundary picking and lifecycle checks. The Canvas water follow-up preserves the observed footprint and links. Production integration and ADR remain gated. [Evidence](evidence/g01/README.md) · [Water comparison](evidence/g01/water/README.md) · [Rounded shoreline and performance](evidence/g01/rounded/PERFORMANCE.md). The user deferred hardware GPU measurement for this checkpoint. |
 | G02 | NOT_STARTED | Required predecessor gates not accepted. |
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |
 | G04 | NOT_STARTED | Required predecessor gates not accepted. |
@@ -29,4 +29,4 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 1. Review remaining file-specific behavior and tests with the recorded route, role and baseline disposition. Keep historical and generated review files as evidence.
 2. Compare captures with the original reference images and complete the field-art provenance record when those source materials are available. Keep the WebGL loss auto-save error and mode-rewind results visible in the QA matrix.
-3. Require G00 acceptance before G01 prototype comparison and ADR.
+3. Complete G00 acceptance before locking the production G01 ADR or starting the dependent G02 implementation. Isolated G01 measurements remain available for review.
