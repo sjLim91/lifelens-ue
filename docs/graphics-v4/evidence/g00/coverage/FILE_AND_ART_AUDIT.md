@@ -18,3 +18,9 @@ The 24 GLBs recorded separately in the source ledger matched their provided rece
 ## Reproduction
 
 Run `node web/tests/presentation/run.mjs` from the repository root. For the Chromium image check, serve `web/public` as the HTTP root and run `node docs/graphics-v4/evidence/g00/field-alpha-browser.mjs http://127.0.0.1:4198/ /usr/bin/chromium /tmp/field-alpha.json`. Compare its output with the linked measurements.
+
+## Follow-up disposition
+
+All 705 inventory entries match the baseline Git tree by path and blob. In the working tree, 704 match byte for byte. The only delta is the existing field visual QA workflow revision from `f9ea97b1`. This verifies file identity across the ledger. A further 13 priority rows now link local regression output or Chromium evidence to the particular behavior reviewed. The runtime resilience suite passed all 19 checks. Hosted workflow results and unavailable device coverage were skipped and remain explicitly recorded in the respective rows. [Fingerprint summary](inventory-fingerprints.json) · [Runtime resilience results](runtime-resilience-audit.log)
+
+The per-file rights review records 9 CC0 character/animation GLBs, 15 CC BY 4.0 wildlife GLBs and the public-domain Natural Earth mask as eligible under their recorded terms. Keep the source receipts and preserve the wildlife attribution, license link and modification notice when distributing derivatives. The 45 field images have no documented reuse grant in the available material. Their V4 reuse is skipped for this pass. This disposition applies to asset selection and leaves their existing baseline use in place. [Per-file rights dispositions](asset-origin-decisions.json)

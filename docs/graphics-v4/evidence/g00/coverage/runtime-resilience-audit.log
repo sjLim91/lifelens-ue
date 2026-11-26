@@ -1,0 +1,29 @@
+PASS paused world: no implicit replay after page exit or hidden tab
+PASS Android embedded/recovery startup creates no GPU context; ordinary browser keeps 3D
+PASS GPU loss, render exceptions and live Core-preserving 2D failover
+PASS world lifecycle: selection reset, clock/render speed alignment, fast-forward isolation
+PASS world session: bounded cadence, fresh history, death summary, terrain reuse, unavailable rejection/retry
+PASS paused-world persistence and corruption rejection
+(node:694) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS one writer lease: no concurrent Core owner, rejection and release
+PASS a successful response is read completely
+PASS HTTP errors retain status and source
+PASS deadline aborts a stalled body after headers arrived
+PASS deadline still settles if fetch ignores its abort signal
+PASS successful load clears its abort deadline
+PASS HTML, empty script and damaged WASM are rejected
+PASS verified Core WASM bytes feed Emscripten directly without blob or refetch
+PASS initialization failure retries a complete second pair
+PASS all failed sources fail closed with their reasons
+PASS initialization deadline bounds a stalled factory
+PASS late initialization rejection is handled after timeout
+PASS invalid overview cannot turn into zero living residents
+PASS authoritative extinction and 64-bit seed remain valid
+PASS resident IDs are retained as exact strings
+PASS malformed or duplicate identities never enter the renderer
+PASS unavailable resident response stays unavailable
+PASS bridge propagates corrupt overview instead of fabricating empty state
+PASS bridge preserves valid data through the actual ABI methods
+PASS lightweight observer endpoints fail back to legacy snapshots
+19 runtime resilience checks passed

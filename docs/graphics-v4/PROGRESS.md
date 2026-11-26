@@ -25,10 +25,10 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 - The previous GitHub DNS block was cleared for this session. The release WASM pair verified against its published checksums.
 - [Baseline evidence](BASELINE_2026-11-26.md) records real Core captures, the rectangle reproduction, test boundaries and measured gaps. [Audit ledger](AUDIT_INVENTORY.csv) records the file-level evidence and remaining review.
 
-- [File and art audit follow-up](evidence/g00/coverage/FILE_AND_ART_AUDIT.md) links 12 render modules to specific regression checks and verifies file-level history and SHA-256 for all 45 field assets. The 25 raster exports lack upstream authoring evidence in the reviewed records. Field-art reuse terms remain open.
+- [File and art audit follow-up](evidence/g00/coverage/FILE_AND_ART_AUDIT.md) links 12 render modules to specific regression checks and verifies file-level history and SHA-256 for all 45 field assets. The 25 raster exports lack upstream authoring evidence in the reviewed records. The follow-up matched all 705 baseline fingerprints and linked 13 additional priority rows to local evidence. V4 reuse is skipped for 45 field images without documented rights. The other 25 recorded assets have terms and reuse dispositions.
 
 ## Continuation
 
 1. Review remaining file-specific behavior and tests with the recorded route, role and baseline disposition. Keep historical and generated review files as evidence.
-2. Compare captures with the original reference images and complete the field-art provenance record when those source materials are available. Keep the WebGL loss auto-save error and mode-rewind results visible in the QA matrix.
+2. Original field reference comparison and undocumented reuse rights were skipped for this pass. Revisit if the source materials become available. Keep the WebGL loss auto-save error and mode-rewind results visible in the QA matrix.
 3. Complete G00 acceptance before locking the production G01 ADR or starting the dependent G02 implementation. Isolated G01 measurements remain available for review.
