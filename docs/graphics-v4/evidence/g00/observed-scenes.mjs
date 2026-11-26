@@ -9,7 +9,7 @@ import {join,resolve} from 'node:path';
 const url=process.argv[2],browser=process.argv[3]||'google-chrome',
   output=resolve(process.argv[4]||'field-visual-review.png');
 const scenario=process.argv[5]??'hydrology-settlement';
-const seed={plains:'8',snow:'6','hydrology-settlement':'12345'}[scenario];
+const seed={plains:'8',snow:'6',sleep:'12345',bed:'12345','hydrology-settlement':'12345'}[scenario];
 if(!seed) throw Error('Unknown scenario: '+scenario);
 if(!url||!/^https?:\/\//.test(url))throw Error('usage: probe-field URL [chrome] [screenshot.png]');
 const profile=mkdtempSync(join(tmpdir(),'lifelens-field-v3-'));
@@ -91,11 +91,12 @@ try{
   const results=[];
   await evaluate("import('/src/render/isometric-natural-presentation.ts').then(m=>{window.baselineLinks=m.observedRiverLinks})");
   await evaluate(`import('/src/render/field-observer-renderer.ts').then(({FieldObserverRenderer})=>{
+    const scenarioIsSleep=${JSON.stringify(['sleep','bed'].includes(scenario))};
     const original=FieldObserverRenderer.prototype.draw;
     window.fieldSamples=[];
     FieldObserverRenderer.prototype.draw=function(options){
       const result=original.call(this,options);
-      const sample={minute:options.worldMinute,view:this.last?.view,
+      const sample={minute:options.worldMinute,view:this.last?.view,markers:scenarioIsSleep?this.last?.markers.filter(m=>m.kind==='resident'):undefined,
         caches:{terrain:this.terrainPainter.textures.size,sprites:this.atlas.images.size,
           plantVariants:this.atlas.plantVariants.size,motionSheets:this.atlas.motionSheets.size,
           motionPositions:this.motion.positions.size}};
@@ -107,7 +108,7 @@ try{
   const save=async name=>{
     await sleep(400);
     const state=await evaluate(`(()=>{
-      const {terrain,camera,world,environment,civilization}=readBaseline();
+      const {terrain,camera,world,environment,civilization,residents}=readBaseline();
       const local=terrain.chunks.filter(c=>Math.abs(c.x-camera.centerChunkX)<=2&&Math.abs(c.y-camera.centerChunkY)<=2);
       const links=baselineLinks(terrain).filter(edge=>local.includes(edge.from)&&local.includes(edge.to));
       return {seed:terrain.worldSeed,minute:world.minute,camera,time:document.querySelector('#timeLabel')?.textContent,
@@ -116,6 +117,9 @@ try{
           return {x:c.x,y:c.y,biome:c.biome,water:c.waterKind,forest:c.forestCoverage01,grass:c.grassCoverage01,
             minElevation:Math.min(...heights),maxElevation:Math.max(...heights)};
         }),links:links.map(({from,to})=>({from:[from.x,from.y],to:[to.x,to.y],kind:from.waterKind})),
+        sleepers:residents.filter(r=>r.presentation?.phase==='Interacting'&&r.presentation?.active&&r.presentation?.physicalGoal==='Sleep')
+          .map(r=>({id:r.id,gridX:r.gridX,gridY:r.gridY,directive:r.presentation})),
+        sleepDraws:window.sleepDraws,
         facilities:civilization.facilities.map(f=>({id:f.id,kind:f.kind,state:f.state,gridX:f.gridX,gridY:f.gridY})),
         canvas:document.querySelector('#worldCanvas').getBoundingClientRect().toJSON()};
     })()`);
@@ -128,7 +132,41 @@ try{
   const bounds=await evaluate("document.querySelector('#worldCanvas').getBoundingClientRect().toJSON()");
   const x=Math.round(bounds.x+bounds.width*.5),y=Math.round(bounds.y+bounds.height*.51);
   await send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaY:1600,deltaX:0});
-  if(scenario==='snow'){
+  if(scenario==='sleep'||scenario==='bed'){
+    await evaluate(`(()=>{
+      const original=CanvasRenderingContext2D.prototype.drawImage;
+      window.sleepDraws=[];
+      CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+        const result=original.call(this,image,...args);
+        if(this.canvas.id==='worldCanvas' && image.src?.includes('/field/motion-') &&
+           args.length===8 && args[0]===576 && args[1]===384 && sleepDraws.length<1000){
+          const transform=this.getTransform();
+          sleepDraws.push({minute:readBaseline().world.minute,source:image.src.split('/').at(-1),args,
+            pivot:[transform.e,transform.f],scale:[transform.a,transform.d]});
+        }
+        return result;
+      };
+    })()`);
+    await speed('4×');
+    const predicate=`(()=>{
+      const {residents,civilization}=readBaseline();
+      return residents.some(r=>{
+        const p=r.presentation;
+        if(!p?.active || p.phase!=='Interacting' || p.physicalGoal!=='Sleep') return false;
+        if(${JSON.stringify(scenario)}==='sleep') return true;
+        return p.hasTargetGrid && civilization.facilities.some(f=>f.kind==='SleepingPlace'&&f.state==='Operational'
+          &&f.gridX===p.targetGridX&&f.gridY===p.targetGridY);
+      });
+    })() && sleepDraws.length>0`;
+    await until(predicate,180000);
+    await speed('⏸');
+    await evaluate("[...document.querySelectorAll('button')].find(b=>b.offsetWidth&&b.textContent.trim()==='현재 주민 위치로 돌아가기')?.click()");
+    await save(scenario);
+    assert(results[0].sleepers.length>0);
+    assert(results[0].sleepDraws.length>0);
+    if(scenario==='bed') assert(results[0].sleepers.some(({directive:p})=>results[0].facilities.some(
+      f=>f.kind==='SleepingPlace'&&f.state==='Operational'&&f.gridX===p.targetGridX&&f.gridY===p.targetGridY)));
+  }else if(scenario==='snow'){
     for(let attempt=0;attempt<8;attempt++){
       const target=[32,-28];
       const camera=await evaluate('readBaseline().camera');

@@ -1,0 +1,94 @@
+{
+  "rows": [
+    {
+      "phase": "three-before-loss",
+      "seed": "14801756955843106657",
+      "minute": 967,
+      "checkpoint": {
+        "worldSeed": "14801756955843106657",
+        "minute": 800,
+        "savedAtWallMs": 1795671071677,
+        "bytes": 100380,
+        "sha256": "088f26da5baa03520b83a8975b78dfedec77dd4d1ec5ca3e397ff9d76ca3e41e"
+      },
+      "storageFailures": [],
+      "locks": 1
+    },
+    {
+      "phase": "two-after-loss",
+      "seed": "14801756955843106657",
+      "minute": 1180,
+      "checkpoint": {
+        "worldSeed": "14801756955843106657",
+        "minute": 1088,
+        "savedAtWallMs": 1795671103175,
+        "bytes": 126322,
+        "sha256": "b1e7ac13b3dd70c209d7d5f60f22c3dbb4ffa3432b425753ebcae7414fb22425"
+      },
+      "fallback": "3D 그래픽 오류 · 2D 비상 관찰 모드로 전환했습니다. 주민과 시뮬레이션은 계속 진행됩니다.",
+      "storageFailures": [],
+      "locks": 1
+    },
+    {
+      "phase": "two-checkpoint-1",
+      "seed": "14801756955843106657",
+      "minute": 1326,
+      "checkpoint": {
+        "worldSeed": "14801756955843106657",
+        "minute": 1268,
+        "savedAtWallMs": 1795671110888,
+        "bytes": 137619,
+        "sha256": "37ea90f9d40eeb623f2f3cd13ddf0a378d0ff9c047b4a1c4a1822752d879ba6e"
+      },
+      "fallback": "3D 그래픽 오류 · 2D 비상 관찰 모드로 전환했습니다. 주민과 시뮬레이션은 계속 진행됩니다.",
+      "storageFailures": [],
+      "locks": 1
+    },
+    {
+      "phase": "two-checkpoint-2",
+      "seed": "14801756955843106657",
+      "minute": 1440,
+      "checkpoint": {
+        "worldSeed": "14801756955843106657",
+        "minute": 1268,
+        "savedAtWallMs": 1795671110888,
+        "bytes": 137619,
+        "sha256": "37ea90f9d40eeb623f2f3cd13ddf0a378d0ff9c047b4a1c4a1822752d879ba6e"
+      },
+      "fallback": "3D 그래픽 오류 · 2D 비상 관찰 모드로 전환했습니다. 주민과 시뮬레이션은 계속 진행됩니다.",
+      "storageFailures": [],
+      "locks": 1
+    },
+    {
+      "phase": "two-checkpoint-3",
+      "seed": "14801756955843106657",
+      "minute": 1620,
+      "checkpoint": {
+        "worldSeed": "14801756955843106657",
+        "minute": 1489,
+        "savedAtWallMs": 1795671129058,
+        "bytes": 145068,
+        "sha256": "abac0fefe809a33f92590416991091120ddb0ef4006de6999ba61d0879306361"
+      },
+      "fallback": "3D 그래픽 오류 · 2D 비상 관찰 모드로 전환했습니다. 주민과 시뮬레이션은 계속 진행됩니다.",
+      "storageFailures": [],
+      "locks": 1
+    },
+    {
+      "phase": "safe-reload",
+      "seed": "14801756955843106657",
+      "minute": 1489,
+      "checkpoint": {
+        "worldSeed": "14801756955843106657",
+        "minute": 1489,
+        "savedAtWallMs": 1795671129058,
+        "bytes": 145068,
+        "sha256": "abac0fefe809a33f92590416991091120ddb0ef4006de6999ba61d0879306361"
+      },
+      "fallback": "앱 내 브라우저 호환 모드 · 2D 화면으로 세계와 주민을 계속 관찰합니다.",
+      "storageFailures": [],
+      "locks": 1
+    }
+  ],
+  "errors": []
+}
