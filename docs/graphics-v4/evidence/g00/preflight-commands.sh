@@ -1,0 +1,33 @@
+set -e
+python Tools/validate_active_runtime_architecture.py
+python Tools/validate_simulation_ruleset.py
+python -m unittest Tools.tests.test_masterplan_tracking
+python Tools/validate_masterplan_tracking.py
+python -m unittest Tools.tests.test_analyze_resident_ai_longitudinal
+python -m unittest Tools.tests.test_analyze_resident_ai_residents
+python -m unittest Tools.tests.test_analyze_resident_ai_paired
+python -m unittest Tools.tests.test_system_balance_audit
+python -m unittest Tools.tests.test_memory_checkpoint_analysis
+python Tools/validate_civilization_observer.py
+python Tools/validate_emergent_activity_anchor.py
+python Tools/validate_facility_footprint_spacing.py
+python Tools/validate_household_dependent_care.py
+python Tools/validate_world_genesis_wg1.py
+python Tools/validate_world_genesis_wg2.py
+python Tools/validate_world_generation_milestone_a.py
+python Tools/validate_web_client_foundation.py
+python Tools/validate_web_world_surface.py
+python Tools/validate_web_ecology_projection.py
+python Tools/validate_web_presentation_v2_environment.py
+python Tools/validate_web_weather_visibility.py
+python Tools/validate_web_resident_motion.py
+python Tools/validate_web_action_context.py
+python Tools/validate_web_authoritative_spatial_targets.py
+python Tools/validate_web_authority_dto.py
+python Tools/validate_web_world_activity_observation.py
+python Tools/validate_web_observer_director.py
+python Tools/validate_web_resident_truth_details.py
+python Tools/validate_web_korean_ui.py
+python Tools/validate_web_facility_structures.py
+python Tools/validate_web_fast_forward.py
+python Tools/validate_web_water_surface.py

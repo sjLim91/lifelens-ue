@@ -1,0 +1,674 @@
+CI Web: tests/action-context/run.mjs
+PASS resident list status trusts presentation over legacy activityLabel
+PASS resident list status falls back to legacy activity only when presentation is inactive
+PASS inactive or idle presentation stays visually silent
+PASS physical movement uses only authoritative goal and phase
+PASS visual interpolation cannot claim water interaction before visible arrival
+PASS washing visibly states that carried water is being used
+PASS direct natural-water use names the water source in motion and interaction
+PASS known resident target is named without inventing a relationship
+PASS unknown resident id is not shown as a fabricated target label
+PASS live social cues distinguish approach comfort repair and avoid
+PASS knowledge teaching names the real technique and target
+PASS parenting cue states the concrete authoritative care action
+PASS validated object target can describe the object context
+PASS civilization and parenting cues remain factual and compact
+PASS sanitation wording distinguishes real sites from outdoor fallback
+PASS semantic motion maps only authoritative safe interactions
+PASS sleep posture activates only after authoritative visible arrival
+PASS UAL2 consumption is used only for real eat and drink actions
+PASS UAL2 harvest and carry require authoritative civilization facts
+PASS unsupported or unvalidated actions still fail closed
+PASS movement always keeps locomotion ownership
+PASS social cues require an authoritative interacting resident target
+PASS social connector kind exposes live interaction intent
+PASS moving, avoiding and missing-target residents do not draw social links
+PASS teaching and parenting interactions are factual social cue sources
+PASS reciprocal interactions render one bounded connector per pair
+PASS social cue count is capped for future larger populations
+27 action-context regression checks passed
+PASS cultivation and trade use explicit action and target facts
+PASS missing inventory cannot produce an empty-handed carry or watering pose
+CI Web: tests/artifacts/run.mjs
+PASS artifact presentation: exact Core token, measured structure, distinct variants, bounded cache and disposal
+(node:1156) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/causal-journal/run.mjs
+PASS read-only Core causal DTO preserves uint64 provenance, rejects cross-actor/future/false success/false learning/duplicate edges and handles old WASM
+(node:1163) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/characters/export-review.mjs
+Verified real rig/clip, face and garment attachments for 28 poses
+CI Web: tests/characters/run.mjs
+PASS 1000 residents have distinct hair, skin and age-appropriate anatomical profiles without default clothes
+PASS identity appearance remains stable across reloads and ordering
+PASS Q1 procedural PBR skin retains Core pigment/aging and reduces shader work at a distance
+PASS procedural hairstyles generate actual bone-attached silhouette geometry
+PASS hair stays private to a skeleton, survives genetics refresh, and resists garment recolor
+PASS unknown or unskinned rigs cannot receive floating invented hair
+PASS A2 face requires an actual identifiable eye landmark; unsupported direction fails closed
+PASS A2 independent noses/mouth contours follow parent Head and vary by inherited face shape
+PASS A2 authoritative age transitions grey gradually and change only visual hair length
+PASS A2 old-age creases track actual Core age and refresh without extra bone meshes
+PASS all bare rig vertices are skin, without ID-tinted clothes or shoes
+PASS scalp follows actual head vertices, with no separate collar geometry
+PASS eyes and eyebrows retain their own phenotype pigments
+PASS phenotype endpoints affect body and pigment independently of identity
+PASS Core sex and life stage visibly change shoulders hips waist jaw and breast silhouette
+PASS unrigged material mesh defaults to skin instead of visually fabricated clothing
+PASS late phenotype updates do not accumulate deformation or depend on animated bone positions
+PASS actual ownership alone never authorizes floating displayed equipment
+PASS inventory changes hide consumed props while pooled geometry remains stable
+PASS carry and pouring visuals require existing resources, never the future gather result
+PASS A3 worn garment needs Core item evidence, never loose resources or mere knowledge
+PASS A3 wrap reuses body skin weights and follows its animated skeleton
+PASS A3 no unsupported rig ever gets a floating garment
+23 character regression checks passed
+CI Web: tests/cognitive-agent/run.mjs
+PASS software WebGPU cannot monopolize the Core compositor; hardware without f16 stays eligible
+PASS embedded and recovery rendering never starts a GPU model; ordinary browser still loads Qwen
+PASS M1 derived personal hierarchy retains evidence and rejects forged sensory origins
+PASS M1 queued thought expires before spending another GPU call
+PASS only loopback local endpoints are accepted
+PASS loopback model discovery is bounded, unique and credential-free
+PASS unsafe local model identities cannot enter discovery or inference
+PASS automatic model discovery uses only bounded free loopback services
+PASS embedded WebGPU model can reason locally with no server or cloud key
+(node:1184) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS disposed browser engine cannot return a delayed resident thought
+PASS cancelled Qwen loader never installs an obsolete late engine
+PASS Qwen WebGPU runs in one dedicated worker, not React main-thread MLCEngine
+PASS one Qwen worker unloads and terminates even after GPU device loss
+PASS timed-out WebGPU work keeps its engine slot until actual completion
+PASS aborted browser results stay invalid even if driver interruption fails
+PASS replacing WebGPU scheduler unloads GPU model once, not on World reset
+PASS Core bridge reads optional cognitive ABI and fails closed on corrupt or old runtime
+PASS Core local goal candidates are bounded, truthful read-only previews
+PASS Core request parser is bounded and rejects malformed runtime context
+PASS Core cognition minute and local source IDs retain exact native bounds
+PASS issued context identities stay lossless and incomplete receipts fail closed
+PASS dynamic JSON schema contains only Core-supplied allowed intents
+PASS generation schema couples a resource intent to null and a social intent to a known other resident
+PASS proposal parser rejects invented intent, invalid targets and invalid priority
+PASS local provider sends schema-constrained request with no cloud auth header
+PASS deterministic fake provider produces repeatable typed proposals
+PASS unsafe scheduler configuration cannot allocate limitless inference
+PASS scheduler bounds active and waiting work
+PASS full single-model queue admits fresher thought from the same resident
+PASS superseded queued resident thoughts never consume local inference
+PASS newer request from same resident invalidates the older late response
+PASS older Core minute cannot cancel a newer active resident thought
+PASS scheduler rejects malformed Core minute without consuming inference
+PASS newest Core minute survives when a newer provider finishes before an older one
+PASS timeout settles even when provider ignores AbortSignal forever
+PASS already expired or future Core observations never consume local inference
+PASS response is discarded after simulation context becomes stale
+PASS reset clears queued work and fail-closes subsequent stale completion
+PASS reset releases an abort-ignoring active slot without waiting for timeout
+PASS dispose promptly settles an abort-ignoring provider and rejects new work
+PASS invalid or rewound simulation time fail-closes provider results
+PASS a throwing context reader settles null and leaves the scheduler usable
+Cognitive agent Web adapter: 42 tests passed
+PASS resident model learns only from personally witnessed Core action outcomes
+PASS local Core goal inspection works with Shadow OFF and cannot change World
+PASS Shadow OFF/no provider leaves Core running; ON reads only Core capabilities
+PASS invalid JSON/schema/extra properties fail closed with observable reject reasons
+PASS malformed nested Core context fails closed and unavailable context attempts are throttled
+PASS local model configuration survives panel remount but is never persisted after dispose
+PASS timeout settles an abort-ignoring provider; provider exceptions are optional failures
+PASS reset, dispose, same-seed replacement and late completions cannot repopulate history
+PASS stale/rewound/nonfinite simulationMinute never displays obsolete proposal
+PASS world replacement at observation or completion invalidates requests
+PASS deleted/deceased actors, including pending actors, and disappeared targets are removed
+PASS proposal target validation rejects invented/dead residents without action authority
+PASS same-resident spam, concurrency, resident/history retention and global wall cadence are bounded
+PASS automatic sampling uses refresh cadence and selected resident; fast-forward cancels and blocks
+PASS scheduler observation cancellation/busy statuses preserve legacy null-return contract
+PASS Core mutation/save APIs and Korean literals are absent from new observation/UI boundary
+Cognitive Shadow Mode: 16 tests passed
+Live Resident AI: independent actor context, Core handoff, cancellation, mobile pacing PASS
+PASS production shadow cannot start a second inference engine
+CI Web: tests/cognitive-agent/shadow-ui.mjs
+PASS Shadow resident detail: collapsed UI, Korean labels, context, status, latest valid result
+CI Web: tests/earth-globe/run.mjs
+Natural Earth globe coastline projection tests passed
+CI Web: tests/earth-globe-regions/run.mjs
+Globe A/B coordinate selection contract passed
+CI Web: tests/earth-life-navigation/run.mjs
+Core-authorized Earth location contract passed
+CI Web: tests/earth-solar-observation/run.mjs
+Earth solar read-only Core observation contract passed
+CI Web: tests/environment-consequences/run.mjs
+PASS wet ground/rocks darken without replacing geometry and return exactly to dry
+PASS low flat basin candidates are deterministic, bounded and rebase with origin
+PASS puddles exclude visible water and entire facility footprints, dry hides all patches
+PASS mud changes only presentation of the same observed marks and keeps fade/teleport contract
+PASS snow is stateless current cold Snow only; rain/warm/unavailable clear it and normals restrict sides
+PASS residue intensity/radius/amount reflect actual DTO, contained residue is smaller, removed is absent
+PASS inactive/unlit/planned/ruined fire never emits; lit FirePit/Furnace use bounded deterministic smoke
+PASS facility wet/snow preserves durability wear and restores dry; refresh/removal/dispose release instances
+PASS repeated observer refresh and minute updates keep fixed pools/scene children; teardown releases GPU resources
+Environmental consequence regressions: 9 PASS
+CI Web: tests/facility-construction/run.mjs
+PASS all facility kinds and unknown fallback derive only actual phases
+PASS actual delivered volume, exact requirements and stale detail safe generic fallback
+PASS durability bands require exact matching current detail; inactivity no evidence
+PASS reveal monotonic bounded and bucket stable
+PASS Repair exact site and current directive, wrong id, dead, moving, proximity no authority
+PASS unstarted real planned DTO site only, trace priority, outside window skipped
+PASS kind geometry progress material and ruin continuity preserve site identity
+RESOURCE {"inputFacilities":150,"visibleFacilities":64,"unchangedRebuilds":0,"wornMaterials":7,"maxActivityDrawCalls":1}
+PASS 150 facilities / 1000 refreshes no unchanged rebuild; bounded shared resources and activity
+PASS partial upright construction is grounded and Operational bed preserves support
+PASS repair does not restore geometry until Core condition changes, site and disposal stable
+Facility construction: 10 tests passed
+(node:1241) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/fast-forward/run.mjs
+PASS authoritative day fast-forward summary
+CI Web: tests/human-traces/run.mjs
+PASS new worlds and older runtimes never fabricate traces
+PASS restored resources, vanished residues, untouched plans and invalid payloads stay silent
+PASS ID precision is preserved and duplicate/large sets are bounded
+PASS all mark vertices follow sloping terrain at negative coordinates
+PASS batched marks can be picked independently and clear after regeneration
+PASS unchanged snapshots retain geometry; replacement and teardown dispose it
+PASS dynamic trace refresh skips static terrain work until trace data changes
+PASS origin shifts rebase marks by exactly one chunk without leaving ghosts
+PASS place focus preserves exact grid positions across positive and negative borders
+PASS trace selection clears on disappearance, resident selection, and world replacement
+PASS Korean descriptions report actual quantities, sources and facility states
+11 passed; 0 failed
+CI Web: tests/input/run.mjs
+PASS small touch jitter selects without moving the camera
+PASS downward orbit increases elevation and cannot select
+PASS pinch reaches close inspection zoom and clamps at the camera maximum
+PASS two-finger gesture cannot turn into orbit when one finger lifts
+PASS cancel and lost capture clear input without selecting
+PASS release beyond tap slop is not selection even without a move event
+PASS mouse right orbit and middle pan preserve desktop controls
+PASS pan follows the fingers in all camera quadrants
+8 input regression checks passed
+PASS coalesced gestures, zoom-limit pan, midpoint anchor, release and disposal
+PASS 108 camera projection/zoom anchor combinations
+PASS near-coincident fingers rebase their pinch span and recover without a zoom jump
+PASS losing foreground clears captured touch state before a fresh tap
+PASS hidden document clears touch state even without a window blur
+CI Web: tests/m10/run.mjs
+PASS causal evidence rejects hearsay, forged/future tokens, cross-resident and unlinked learning; bounded Korean records
+PASS real WildlifeLayer positions, shader time, pause/resume, 4x ratio, preserved gait, stalled-frame clamp
+(node:1269) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS 15 published wildlife LODs, all five real species rigs freeze/resume and use canonical 4x clock
+PASS bounded render telemetry percentiles, delivered FPS, hidden gaps, resize reset, restart and immutable snapshots
+PASS all six actual resident LODs have deterministic rig-bound basic clothing, bare extremities, no added draw/skin weights
+PASS offscreen water skips six-face reflection/PMREM, retains dirty state, captures on return and restores GPU state
+PASS Korean resident target name is consistent between status, action cues and causal timeline
+PASS M10-02: all 14 actual personality fields and every Core material goal have Korean labels; source data unchanged
+PASS M10-05: real non-spatial Core hand craft is visible; invalid tokens, remote targets and facility jobs cannot claim it
+PASS M10-01: globe orbit, pinch, 2→1/3→2 transitions, cancel/capture loss, hidden/blur, wheel and complete teardown
+CI Web: tests/observation-feed/run.mjs
+PASS first frame and world switch never fabricate observations
+PASS real activity transition with a target becomes an observation
+PASS need-driven physical milestones expose cause, travel and interaction
+PASS sleep and sanitation milestones stay factual to authoritative target context
+PASS unchanged physical phase does not spam the observation feed
+PASS social action milestones expose approach and interaction phases
+PASS teaching and parenting milestones name the real target and action
+PASS unchanged social phase does not spam and exact social outcome wins
+PASS authoritative resource exploration start becomes an observation
+PASS unchanged exploration context does not spam the observation feed
+PASS settlement logistics milestones expose retrieve and material delivery
+PASS settlement repair milestone is factual and unchanged phase does not spam
+PASS important newly reported memory becomes an observation
+PASS relationship feed ignores noise and reports meaningful deltas
+PASS family and major life changes are high-priority factual cues
+PASS merge de-duplicates repeated snapshots and bounds history
+PASS exact social outcome shows the Core directional relationship delta
+PASS multiple events for one directional pair do not invent per-event deltas
+PASS exact Core social event outranks inferred relationship/activity noise
+PASS exact life history replaces generic major-life and family inference
+PASS first exact social payload does not replay old Core history
+PASS exact civilization changes become observation events
+PASS facility restoration and maintenance are distinct factual results
+PASS exact sanitation changes become observation events
+PASS first heavy authority payload does not replay old world activity
+25 observation-feed regression checks passed
+CI Web: tests/presentation/run.mjs
+PASS resident motion clock follows the single global simulation-speed baseline
+PASS close/low camera stays above elevated ground and frames its actual height
+PASS camera targets the same interpolated slope that the terrain renders
+PASS low camera clears local terrain at close zoom and uphill terrain when orbiting farther
+PASS origin shifts do not jump or reverse the view across positive and negative chunk borders
+PASS new-world seed snaps to its new focus instead of retaining a distant old origin
+PASS terrain dressing cache is stable until a real placement input changes
+PASS all natural resource interaction targets project from Core access coordinates
+PASS resource and resident grid projection share the exact world coordinate contract
+PASS active sanitation sites render at their exact Core target while inactive sites stay hidden
+PASS river chunks suppress dressing only on the visible channel footprint
+PASS fresh low-availability flow sources stay visible when Core can use them
+PASS non-fresh flow sources never masquerade as drinkable water
+PASS fresh lake and wetland leave dry room outside their localized water radius
+PASS all 15 open-water shoreline masks face the sky
+PASS river ribbons and spring caps have upward front faces
+PASS flow-water centerline stays on the authoritative downstream segment
+PASS fresh lake and wetland render localized Core-sized water footprints
+PASS non-fresh wetland does not masquerade as drinkable standing water
+PASS water can be hit from above using its front face
+PASS river mouths meet the connected ocean/coast surface rather than the coastal bed height
+PASS changing worlds with matching terrain still rebuilds seed-dependent water
+PASS unchanged terrain refreshes retain water geometry
+PASS full Wood uses ordinary forest candidates; harvest, zero and recovery follow actual quantity
+PASS same seed/state and reordered resource snapshots produce identical dressing
+PASS forestCoverage baseline outside authoritative patches remains unchanged
+PASS PlantFood/Fiber clear both nearby herbaceous layers and restore only from stock
+PASS Stone/Flint/CopperOre/TinOre/Clay density decreases and zero leaves no resource clump
+PASS resource ground position remains immutable when accessGrid changes and corridor stays clear
+PASS depleted patch masks adjacent chunk baseline and handles negative grid positions
+PASS mobile instance budgets remain bounded even with many overlapping resource nodes
+PASS mobile rock budget shares visible slots with Stone/Flint/Clay/CopperOre/TinOre
+PASS invalid resource capacity fails closed and non-natural inventory cannot create scenery
+PASS stock-only updates invalidate only the relevant forest or ground mesh signature
+PASS 500ms refresh reuses projection; seed, stock, viewport and availability changes invalidate it
+PASS procedural tree instances and both LODs deplete and restore together
+PASS real ground meshes use quantity; clay lies flat and depleted resources have no proxy mesh
+PASS resource dressing respects shared water/facility guard with the mobile profile
+PASS terrain colors are continuous at former elevation bands and new stops
+PASS terrain palette preserves water identity and never mutates Core observations
+PASS water materials use independent scene fog uniforms and display transforms
+PASS daylight and weather remain per-material inputs without changing water shape or flow
+PASS illustrated map picks only observed Core chunks, with negative coordinates and zoom
+PASS illustrated map paints only Core-sourced settlement and positioned resident markers
+PASS illustrated map unavailable Core window renders no invented terrain or markers
+PASS P1 illustrated style is opt-in; URL switch preserves seed and other query inputs
+PASS P1 gracefully uses classic when a compatibility test or WebView supplies no location
+PASS P1 keeps original terrain colors as default; illustrated ecology is distinct and deterministic
+PASS P1 illustrated 3D terrain changes only vertex colors, never Core height, indices or normals
+PASS P2 water cache tracks actual Core downstream, salinity, availability, and flow width
+PASS P2 water meshes rebuild and dispose when Core flow changes, but not for reordering
+PASS P2 selected resident has priority among four foliage sightlines without fake actors
+PASS P2 slope shading only tints real Core heightfield vertices; classic geometry unaffected
+PASS P3 constructed facility follows detailed Core elevation even when chunk elevation01 is unchanged
+PASS P3 selected operational storage opens only its existing observed roof/walls
+PASS P3 selection cannot open incomplete or unlinked storage or an unrelated structure
+PASS P3 WorldScene trace selection forwards to the facility model and clears it
+PASS P3 illustrated facility palette remains opt-in without new scene meshes
+PASS P3b only Core-confirmed storage target permits a moving cargo prop
+PASS P3b no phantom cargo for mismatched Core coordinates or unavailable snapshots
+PASS P3b visually interpolating residents keep actual cargo but never fake work
+PASS P3b illustrated close-up props keep the original geometry and owner-budget
+PASS P3c reach limits the gesture to resident height, never alters the Core resource point
+PASS P3c near actual work targets remain exact; invalid targets never generate arm motion
+PASS M0 45-degree orthographic projection roundtrips Core coordinates with relief and pan
+PASS M0 2.5D paint follows Core detailed 17x17 elevation, never modifying Core inputs
+PASS M0 water only draws a flow line for an explicit downstream Core edge
+PASS M0 marker picks are derived from actual resident and facility observations
+PASS M0 render selection is URL-only and does not change world seed, safe mode or hash
+PASS M1 only explicit adjacent, observed Core water nodes authorize river ribbons
+PASS M1 river graphic is a muted bounded curve, not a straight neon-wide segment
+PASS M1 tree silhouettes follow only observed forest coverage, biome and world seed
+PASS M1 actual height differences drive stronger terrain shading and relief, with invertible ground
+PASS M1 broadleaf forest actually draws rounded crowns while bare land draws none
+PASS M1-02 shore topology requires both known adjacent Core chunks and actual water kind
+PASS M1-02 lake shoreline never generates a second lake or unknown neighbor edge
+PASS M1-02 coastline curve and width stay bounded on compact/mobile and big screens
+PASS M1-02 coast is a sandy ground tile, open ocean remains water
+PASS M1-02 ground details track only real Core grass/wetland/rock coverage
+PASS M1-02 relief accent responds only to observed Core elevation variations
+PASS F0 field uses aligned grid axes with observed Core height and invertible camera
+PASS F1 original forest, cliffs, grass and bushes respond to observed Core ecology
+PASS F1 close field has flowers only with grass habitat and not a fake resource
+PASS F0 actual Core resident, facility and settlement are drawn/selectable at their grid point
+PASS F1 wildlife is shown only for actual observed Core animals, never generated monsters
+PASS F1 original transparent SVG field assets exist and are independent of external services
+PASS F0 field atlas does not allocate GPU contexts, retries or images per resident
+PASS F1b nearby seeded canopy positions are genuinely dispersed, deterministic and local
+PASS F1b every operational Core facility kind has truthful different art, only Shelter is hut
+PASS F1b village renders different actual work sites without duplicating fictional houses
+PASS F1b decorative forest avoids real Core residents and operational facilities
+PASS F1b tree/structure occlusion fades only in front of observed resident
+PASS mobile field keeps playback in the menu and observations in the journal
+PASS F1b only original bundled asset names are loaded; new facility sprite files exist
+PASS F2a eight compass facings follow actual grid-space vectors without changing Core coordinates
+PASS F2a identity palette is stable and genetics-based, without global randomness or Core writes
+PASS F2a an intent/target alone never fabricates walking or body displacement
+PASS F2a genuine observed movement produces bounded steps then stops at the Core location
+PASS F2a Core-reported sleep/work pose is not inferred from idle or unsupported behavior
+PASS F2a actual front/back/side and walking/working/sleeping art use different poses
+PASS F2a live field renderer draws unique Core actor not a duplicated decorative citizen sprite
+PASS F2a renderer lifecycle resets actor motion on new world and does not change field selection
+PASS F2b gather requires live Core resource, near real target and active interaction
+PASS F2b exact real tool parts only appear when Core explicitly attaches valid gather artifact
+PASS F2b building, local crafting, farming and physical needs have separate grounded poses
+PASS F2b life stage uses actual Core stage with safe age fallback and no identity mutation
+PASS F2b hand, knee and mouth action poses render distinctly without invented inventory
+PASS F2b motion state maps active Core actions and retains real movement priority
+PASS F2b real age-scaled field actor preserves Core footpoint and selection
+PASS F2d reference field avoids giant diamond tiles and preserves invertible Core height
+PASS F2c actual rain/night Core signals produce visual cues, day and unknown weather do not
+PASS F2c the hare is materially smaller than a resident and deer in one real Core window
+PASS F2c field mobile HUD uses compact chrome without hiding observer actions
+PASS F2d reference camera retains orthographic ground axes and Core height
+PASS F2d forest canopy depends on true Core coverage and groups coherently
+PASS F2d flat Core rock biome never creates a fabricated steep cliff
+PASS F2d neighboring observed land blends; Core water does not become land
+PASS F2d real Core wildlife and actual facilities remain authoritative
+PASS F2d reference interpretation is pinned for every future rendering agent
+PASS F2e landscape zoom exceeds sprite zoom without moving any Core pick coordinates
+PASS F2e continuous ground pigment uses absolute world position, not tiling boundaries
+PASS F2e the same real Core fire and hare stay readable across mobile zooms
+PASS F2e Core-linked river uses a bounded multi-curve painted corridor
+PASS F2e default art still draws only actual Core animal IDs, not RPG monsters
+PASS F2f canopy comes from continuous world patches, not fixed diagonal stamps
+PASS F2f micro ground details improve close habitat without creating resources
+PASS F2f sleeping puppet is centered around its exact Core position, not shifted beside a bed
+PASS F2f decorative tree variation does not invent Core entities or move resident
+PASS V3 terrain paints continuously through actual neighboring Core land
+PASS V3 water is observed, not artificially smeared onto authoritative land
+PASS V3 shoreline needs a real Core water-to-land boundary
+PASS V3 terrain draws one continuous bitmap instead of horizontal raster-strip gaps
+PASS V3 only real facility positions generate muted occupation ground
+PASS V3 original twenty field SVGs are all replaced with layered local artwork
+PASS V3 Core actor/animal/facility counts stay authoritative without generated entities
+PASS V3 layered character rig still anchors sleep to actual Core world point
+PASS 위생 기억 문구와 태그는 미등록 fallback 없이 한글로 표시한다
+PASS 동일 의미 기억은 정보 손실 없이 반복 횟수로 묶는다
+[LifeLens 한글 UI] 번역 등록 누락: 기억내용:heard_help
+PASS 같은 내용의 직접 경험·전언·추정과 다른 발신자는 별도 기억으로 남긴다
+PASS 실제 SimulationClock 1× 500ms 관측은 이동 끝점만 기록한다
+PASS 실제 SimulationClock 4× 500ms 관측은 이동 끝점만 기록한다
+PASS 실제 clock 일시정지·동일 snapshot은 보행을 누적하지 않는다
+PASS 실제 clock 시간 점프 이후에는 가까운 이동도 이전 표본과 연결하지 않는다
+PASS cadence·Core cardinal 이동량을 벗어난 teleport와 관측 공백은 거부한다
+PASS 관측 보행은 반복 통행만 누적하고 정지·시간 역행·새 월드를 구분한다
+PASS 보행 흔적은 관측 공백을 연결하지 않고 시뮬레이션 시간으로 사라진다
+PASS 적재물은 실제 재고 종류·수량·소진을 따르고 묶음 예산을 넘지 않는다
+PASS 대표시설 연결은 Core 최소 노드 ID를 무손실로 사용하고 인접 시설을 추정하지 않는다
+PASS 정착지 형성·교역 활성 로그는 전환에서만 발생하고 초기 로드·캐시·누락 DTO는 침묵한다
+PASS 시설은 실제 저장량·내구도를 읽고 수리 시 원형을 회복한다
+PASS 불빛은 점화된 시설에만 생기고 실시간 광원을 추가하지 않는다
+PASS binding 없는 전문화·lifecycle은 시설·재고·폐허를 생성하거나 변경하지 않는다
+PASS 같은 총량에서 재고 종류 변경은 cache를 갱신하고 실제 폐허 상태가 권위다
+PASS 정착지 중심은 평상시 표시하고 선택 강조 한 개와 고정 배치를 재사용한다
+PASS neighbor terrain edges share colors and lighting normals in both axes and negative coordinates
+PASS terrain blending keeps the authoritative elevation sampler, topology and upward unit normals
+PASS surface attributes are stable under stream ordering and observer origin changes
+PASS missing streamed neighbors keep finite surfaces and matching shared edges
+PASS 3D surface cache reacts to neighbor palette and normal dependencies without rebuilding unchanged meshes
+159 presentation regression checks passed; 0 failed
+CI Web: tests/procedural-environment/grounding-wildlife.mjs
+PASS near-focus and selected-resident foliage clarity preserves wind, depth and global forest
+PASS legacy observer response shape and actual wildlife forwarding
+PASS grounding matches 1144 actual rendered triangle intersections, with rebasing
+PASS 5 seamless fur surfaces, sex differences and 3 actual GPU LODs
+PASS Core-only observation, deduplication, removal, legacy runtime, reload, disposal
+PASS juvenile/adult fish fit below actual water and above bed; shallow fish hidden
+(node:1320) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/procedural-environment/lifecycle.mjs
+PASS Core tree → stump → coppice, reload identity, flowers/fruit, persisted snow, detailed grounding, bounded reflection/failure cleanup
+(node:1329) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/procedural-environment/native-wildlife.mjs
+PASS four original near surfaces/UVs/native rigs and actual deformed loop endpoints
+(node:1349) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS twelve actual assets, source validation, LODs, motion, female antlers and immutable roots on slopes
+PASS bounded native skins, rejected source fallback and late-load disposal
+PASS same-ID species replacement does not reuse a stale native body
+PASS native fish fits the unchanged shallow Core river between bed and water surface
+PASS crowded native surfaces degrade to 4 near / 8 mid / static instances without dropping IDs
+PASS visible Core deer keeps a bounded native skin in all four camera views
+CI Web: tests/procedural-environment/run.mjs
+PASS three species are distinct, deterministic, finite, tapered and grounded
+PASS mobile/distant LOD reduces triangles with the same branch endpoints
+PASS geometry cache is shared and released only after last owner, release idempotent
+PASS LOD uploads only on selection changes; zero stock clears both levels
+PASS instance buffers grow to bounded demand and release the replaced GPU buffer
+PASS weather is observed season/wind/time, unavailable resets; no accumulation clock
+PASS stock changes, reload and unchanged terrain preserve procedural identity and buffers
+PASS all tree anchors use the shared terrain sampler; origin rebasing preserves world identity
+PASS ground detail stock clears real grass/shrub/rock batches and restores from state
+PASS component geometry preserves bed/plank support bounds, vessel has an inner wall
+PASS material grain and snow compose and use different shader cache keys
+PASS reordered streamed chunks keep the same forest matrices
+{
+  "tests": 12,
+  "benchmarks": [
+    {
+      "profile": "desktop",
+      "trees": 1089,
+      "generatedMs": 38.94243299999994,
+      "dressingMs": 12.661534999999958,
+      "unchangedMs": 0.23926413500000024,
+      "triangles": 2774244,
+      "geometryBytes": 2978292,
+      "instanceBytes": 676864,
+      "drawCalls": 12
+    },
+    {
+      "profile": "mobile",
+      "trees": 726,
+      "generatedMs": 13.131938999999988,
+      "dressingMs": 5.836107999999967,
+      "unchangedMs": 0.194104825,
+      "triangles": 1807032,
+      "geometryBytes": 911972,
+      "instanceBytes": 339968,
+      "drawCalls": 12
+    }
+  ]
+}
+(node:1387) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/procedural-motion/run.mjs
+model meshes 3 skins 1 base clips 0
+PASS actual production GLB has required skin and all 18 semantic joints
+PASS A6/A7 authored male/female anatomy and articulated digits reproduce from bind pose during animation
+PASS authored library works without vendor clips and preserves finite loop endpoints
+PASS surface sampler matches rendered triangles across curved patches and rebasing
+PASS two-bone solver reaches, clamps and rejects malformed targets without scaling
+PASS physical target validation denies absent water, stale objects and remote gestures
+PASS state style uses actual bounded facts without mutating the resident
+PASS procedural overlays restore the exact mixer pose and do not accumulate on pause
+LifeLens Three World animation asset unavailable Error: test: external animation unavailable
+    at GLTFLoader.loadAsync (file:///workspace/lifelens-ue/web/tests/procedural-motion/run.mjs:128:96)
+    at ResidentWorldLayer.loadCharacterAsset (file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-world-layer.mjs:663:32)
+    at async ResidentWorldLayer.loadAssets (file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-world-layer.mjs:671:40)
+LifeLens Three World UAL2 animation asset unavailable Error: test: external animation unavailable
+    at GLTFLoader.loadAsync (file:///workspace/lifelens-ue/web/tests/procedural-motion/run.mjs:128:96)
+    at ResidentWorldLayer.loadCharacterAsset (file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-world-layer.mjs:663:32)
+    at async ResidentWorldLayer.loadAssets (file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-world-layer.mjs:678:41)
+LifeLens native resident assets unavailable; retaining existing presentation Error: test: external animation unavailable
+    at GLTFLoader.loadAsync (file:///workspace/lifelens-ue/web/tests/procedural-motion/run.mjs:128:96)
+    at file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-native-body.mjs:41:39
+    at Array.map (<anonymous>)
+    at file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-native-body.mjs:39:84
+    at Array.flatMap (<anonymous>)
+    at file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-native-body.mjs:39:46
+    at loadNativeResidentTemplates (file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-native-body.mjs:49:7)
+    at ResidentWorldLayer.loadAssets (file:///workspace/lifelens-ue/web/tests/procedural-motion/review/render/resident-world-layer.mjs:731:18)
+PASS real renderer uses original walking and faces current displacement on reversal
+PASS no-water physical gesture is suppressed in the actual actor
+PASS moving root samples terrain at its displayed position on every frame
+PASS core-confirmed drink and sleep keep their motion without inventing a resource
+300 actors 60 frames CPU ms 384
+PASS core input facts remain byte-identical through 300 actors, LOD and pause
+13 procedural motion checks passed
+CI Web: tests/production-logistics/integration.mjs
+LifeLens native resident assets unavailable; retaining existing presentation Error: Native resident asset lacks its skinned UV surface
+    at file:///workspace/lifelens-ue/web/tests/production-logistics/review/src/render/resident-native-body.mjs:45:102
+    at async Promise.all (index 0)
+    at async file:///workspace/lifelens-ue/web/tests/production-logistics/review/src/render/resident-native-body.mjs:34:9
+(node:1854) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+REAL MODEL BUDGET {"residents":100,"refreshes":100,"roots":100,"geometries":905,"materials":905,"objects":8704,"sharedPropGeometry":56}
+REAL MODEL BUDGET {"residents":300,"refreshes":100,"roots":300,"geometries":2712,"materials":2712,"objects":26111,"sharedPropGeometry":56}
+Facility processing pools, root continuity, selection, rebase, reset, double disposal PASS
+CI Web: tests/production-logistics/run.mjs
+PASS all actual Core MaterialKind families registered, unknown/zero/missing inventory fail closed
+PASS cargo follows explicit Core transfer, never generic possession or future output
+PASS exact node id/material/access, no remote gathering or proximity inference
+PASS storage and project are exact factual targets; unknown/missing/mismatched facilities fail closed
+PASS cultivation and processing only exact active operational facility; no inferred use
+PASS processing buffers consume only actual amounts/types and bounded visual bands
+PASS existing resource projection reflects Core depletion only, without a Web regrowth clock
+PASS actual IronOre uses the existing rock projection and disappears only at factual depletion
+PROP BUDGET {"residents":300,"meshesPerResident":4,"sharedGeometries":56,"sharedMaterials":1,"refreshes":100}
+PASS fixed prop slots + shared catalog keep 100/300 residents identities stable across 100 refreshes
+PASS unmatched interaction removes hand props; consumption hides slots without destroying pool
+Production logistics: 10 tests passed
+(node:2067) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/resident-experiences/run.mjs
+resident firsthand experience readout passed
+CI Web: tests/resident-lifecycle/integration.mjs
+LifeLens native resident assets unavailable; retaining existing presentation Error: Native resident asset lacks its skinned UV surface
+    at file:///workspace/lifelens-ue/web/tests/resident-lifecycle/review/src/render/resident-native-body.mjs:45:102
+    at async Promise.all (index 0)
+    at async file:///workspace/lifelens-ue/web/tests/resident-lifecycle/review/src/render/resident-native-body.mjs:34:9
+(node:2081) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+LIFECYCLE RESOURCES {"residents":100,"refreshes":100,"roots":100,"geometry":905,"material":905}
+LIFECYCLE RESOURCES {"residents":300,"refreshes":100,"roots":300,"geometry":2712,"material":2712}
+Lifecycle real-model identity, pregnancy, pause and sleep PASS
+CI Web: tests/resident-lifecycle/run.mjs
+PASS exact eight Core stages; age mismatch never corrects explicit lifeStage
+PASS gestational parent only and Completed/unknown/absent stages remove pregnancy
+PASS growth keeps phenotype identity and first/third stage appearance deterministic
+PASS first snapshot old history baseline and same snapshot never replays beyond seen cap
+PASS exact new event repeats once; old events, future enums and unavailable history fail closed
+PASS new newborn residents require exact Birth/ChildBorn; missing child never creates cue
+PASS all exact lifecycle types have bounded semantic geometry and reciprocal marriage coalesces
+PASS exact Parenting action/phase/target, dead or missing residents guarded
+PASS no inferred couple/pregnancy/birth event; distance and death clear living connections
+PASS anchors snapshot and rebase; Death uses prior rendered site, no dead partner line
+PASS GPU one fixed buffer/material, pause, 1000 refreshes, bounds and disposal
+PASS Married/Commitment and Dating/Intimacy coalesce visuals only; unmatched social remains
+PASS scale settles around feet pivot and freezes without mutation of Core facts
+PASS late initial full observation is baseline, rather than old-event replay
+Resident lifecycle: 14 tests passed
+(node:2644) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/resident-motion/run.mjs
+PASS complete deterministic semantic matrix and pre-arrival guard
+PASS fallback library uses exact verified safe names and bounded shared clips
+LifeLens native resident assets unavailable; retaining existing presentation Error: Native resident asset lacks its skinned UV surface
+    at file:///workspace/lifelens-ue/web/tests/resident-motion/review/render/resident-native-body.mjs:44:23
+    at async Promise.all (index 0)
+    at async file:///workspace/lifelens-ue/web/tests/resident-motion/review/render/resident-native-body.mjs:39:9
+PASS native sleep enter/rest/wake stays above ground
+PASS native sleep enter/rest/wake stays above bedding
+PASS sleep clearance survives phenotype/age extremes and sloping ground/bedding support
+PASS resource facing uses Core node center without moving from access cell
+PASS Core resource access cell keeps the resident fixed while the real eye and bounded hand align
+PASS visible arrival guards interactions and preserves walk grace
+PASS social facing/connector cache follows the real partner and visible arrival
+PASS water prop cannot pour before visual arrival
+PASS heading reversal turns before translating backward; pause freezes sleep
+PASS 1x/4x affect real travel and mixer equally, carry shares gait rate
+PASS walk and carry cycle with the actual on-screen travel, not the already accelerated mixer clock
+PASS stale Moving phase never makes stationary feet cycle forever
+PASS heading reversal rotates without stepping backward or playing walk on the spot
+PASS inventory ownership never creates floating equipment or unrelated cargo
+PASS worn fiber wrap is a body-fitted, live-skinned mesh rather than a rigid cylinder
+CACHE METRICS {"actors":56,"meshes":737,"actions":1232,"actionsPerActor":22}
+CPU UPDATE 32 residents ms {"median":2.221293999999034,"p95":6.202142000001913}
+PASS resident count scales once; repeated directives and updates allocate no new actions/meshes
+PASS concealed view resumes at actual observations without replay or Core mutation
+PASS inactive skeleton cache is bounded and dispose uncaches all actor actions
+PASS missing UAL2 retains stable actual lying fallback
+PASS missing all animation libraries retains stable actual lying fallback
+Resident motion checks: 22 PASS
+CI Web: tests/runtime-resilience/continuity.mjs
+PASS brief transport gap preserves last known residents
+PASS complete survivor snapshot prevents resurrection during later gap
+PASS new identities replace old identities even at identical population
+PASS expired resident also loses cached coordinates
+PASS position expires while non-position resident observations continue
+PASS repeated rendering cannot keep an unavailable resident alive
+PASS unavailable payload contents cannot renew cache or insert identities
+PASS explicit Core death invalidates cache even in a partial list
+PASS zero living count and reset both release the old world
+PASS invalid count fails before mutating the last valid cache
+PASS nonfinite coordinates cannot poison last known position
+PASS caller cannot mutate cached coordinates through returned object
+PASS long generation churn cannot retain coordinates of old identities
+13 resident continuity checks passed
+CI Web: tests/runtime-resilience/run.mjs
+PASS paused world: no implicit replay after page exit or hidden tab
+PASS Android embedded/recovery startup creates no GPU context; ordinary browser keeps 3D
+PASS GPU loss, render exceptions and live Core-preserving 2D failover
+PASS world lifecycle: selection reset, clock/render speed alignment, fast-forward isolation
+PASS world session: bounded cadence, fresh history, death summary, terrain reuse, unavailable rejection/retry
+PASS paused-world persistence and corruption rejection
+(node:2890) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS one writer lease: no concurrent Core owner, rejection and release
+PASS a successful response is read completely
+PASS HTTP errors retain status and source
+PASS deadline aborts a stalled body after headers arrived
+PASS deadline still settles if fetch ignores its abort signal
+PASS successful load clears its abort deadline
+PASS HTML, empty script and damaged WASM are rejected
+PASS verified Core WASM bytes feed Emscripten directly without blob or refetch
+PASS initialization failure retries a complete second pair
+PASS all failed sources fail closed with their reasons
+PASS initialization deadline bounds a stalled factory
+PASS late initialization rejection is handled after timeout
+PASS invalid overview cannot turn into zero living residents
+PASS authoritative extinction and 64-bit seed remain valid
+PASS resident IDs are retained as exact strings
+PASS malformed or duplicate identities never enter the renderer
+PASS unavailable resident response stays unavailable
+PASS bridge propagates corrupt overview instead of fabricating empty state
+PASS bridge preserves valid data through the actual ABI methods
+PASS lightweight observer endpoints fail back to legacy snapshots
+19 runtime resilience checks passed
+CI Web: tests/settlement-trade/run.mjs
+PASS missing/empty/unavailable settlement truth
+PASS invalid/duplicate ID, coordinate, facts fail closed
+PASS inactive and unestablished remain factual anchors
+PASS routes require actual endpoint IDs and finite coordinates
+PASS zero evidence and inactive exact routes are retained faintly
+PASS migration is not a move or inferred settlement
+PASS 1000 refreshes at 1/10/50/100 settlements and 1/20/100 routes keep fixed identities
+PASS reset/new game clears old pick targets, selected halo, routes and direction
+PASS camera, static pause/speed and terrain rebase preserve Core coordinates
+PASS bounded frontier, no target icon, missing terrain hides all overlays
+Settlement/trade presentation: 10 tests PASS
+(node:2898) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/sleep-era/run.mjs
+Primitive mat surface, geometry budget, Korean era evidence and modal semantics PASS
+CI Web: tests/social-events/run.mjs
+PASS all nine exact types and unknown future enum safely skipped
+PASS same sequence ten refreshes triggers once; new sequence independently admitted
+PASS compatibility identity preserves actor target type minute and where
+PASS initial history drops three/five-hour-old events and caps fresh initial burst
+PASS replay window derived from maximum refresh cadence; future and invalid minutes skipped
+PASS twenty events choose Important then Meaningful then Everyday; importance and recency break ties
+PASS missing dead unpositioned and invalid anchors skip without allocating a cue
+PASS distance and same-resident guards prohibit giant connections
+PASS snapshots do not follow movement; origin shifts preserve the event site; deletion clears immediately
+PASS bounded wall-clock lifetime expires even during pause/background and ignores simulation speed
+PASS importance intensity presentation level and unsuccessful modifier preserve exact semantics
+PASS no events means no effects regardless of relationship/proximity; unavailable payload fails closed
+PASS all nine visual geometries differ and fit fixed segment budget
+PASS Help travels actor to target and Rejection chevron reverses toward actor
+PASS ongoing Social Comfort Repair Teaching Parenting contract is unchanged
+PASS 1000 refreshes retain one mesh geometry material and bounded active/seen state; dispose releases
+PASS production data flow and living rendered anchor guard remain read only
+Social events: 17 tests passed; 1 mesh / 1 geometry / 1 material / at most 1 draw call
+(node:2940) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+CI Web: tests/weather/run.mjs
+PASS rain fills a volume rather than a diagonal sheet, including light rain
+PASS falling rain remains distributed after many wrap cycles
+PASS Core dry state overrides an older rainy summary
+PASS unavailable or removed environment stops precipitation
+PASS legacy summary-only observations still render rain and snow
+PASS pixel ratio and aspect update with the actual renderer
+PASS wind streak direction uses the same velocity as particle movement
+7 weather regression checks passed

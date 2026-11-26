@@ -1,0 +1,102 @@
+{
+  "records": [
+    {
+      "name": "field-before",
+      "page": {
+        "url": "http://127.0.0.1:3000/?view=2.5d",
+        "time": "1일차 · 08:05",
+        "population": "인구 4",
+        "field": true,
+        "canvasOpacity": "1",
+        "threeOpacity": "0"
+      },
+      "save": {
+        "worldSeed": "12345",
+        "minute": 482,
+        "bytes": 31440
+      }
+    },
+    {
+      "name": "region",
+      "page": {
+        "url": "http://127.0.0.1:3000/?view=region",
+        "time": "1일차 · 08:02",
+        "population": "인구 4",
+        "field": false,
+        "canvasOpacity": "1",
+        "threeOpacity": "0"
+      },
+      "save": {
+        "worldSeed": "12345",
+        "minute": 482,
+        "bytes": 31440
+      }
+    },
+    {
+      "name": "2.5d",
+      "page": {
+        "url": "http://127.0.0.1:3000/?view=2.5d",
+        "time": "1일차 · 08:02",
+        "population": "인구 4",
+        "field": true,
+        "canvasOpacity": "1",
+        "threeOpacity": "0"
+      },
+      "save": {
+        "worldSeed": "12345",
+        "minute": 482,
+        "bytes": 31440
+      }
+    },
+    {
+      "name": "region",
+      "page": {
+        "url": "http://127.0.0.1:3000/?view=region",
+        "time": "1일차 · 08:02",
+        "population": "인구 4",
+        "field": false,
+        "canvasOpacity": "1",
+        "threeOpacity": "0"
+      },
+      "save": {
+        "worldSeed": "12345",
+        "minute": 482,
+        "bytes": 31440
+      }
+    },
+    {
+      "name": "2.5d",
+      "page": {
+        "url": "http://127.0.0.1:3000/?view=2.5d",
+        "time": "1일차 · 08:02",
+        "population": "인구 4",
+        "field": true,
+        "canvasOpacity": "1",
+        "threeOpacity": "0"
+      },
+      "save": {
+        "worldSeed": "12345",
+        "minute": 482,
+        "bytes": 31440
+      }
+    },
+    {
+      "name": "legacy-safe",
+      "page": {
+        "url": "http://127.0.0.1:3000/?view=legacy&safe=1",
+        "time": "1일차 · 08:02",
+        "population": "인구 4",
+        "field": false,
+        "canvasOpacity": "1",
+        "threeOpacity": "0",
+        "banner": "앱 내 브라우저 호환 모드 · 2D 화면으로 세계와 주민을 계속 관찰합니다."
+      },
+      "save": {
+        "worldSeed": "12345",
+        "minute": 482,
+        "bytes": 31440
+      }
+    }
+  ],
+  "errors": []
+}

@@ -1,20 +1,20 @@
-# G00 QA matrix — baseline (all execution pending)
+# G00 QA matrix — baseline
 Baseline `4b2039780aa39c6bc0580f6519875751bcc74093`. No lockfile at baseline; existing CI install command is authoritative.
 | Check | Actual command or requirement | Status |
 |---|---|---|
-| Install | cd web && npm install --ignore-scripts --no-audit --no-fund | NOT_RUN |
-| Types | cd web && npm run typecheck | NOT_RUN |
-| Regression | python3 Tools/ci_web.py regressions | NOT_RUN |
-| Build | cd web && npm run build | NOT_RUN |
-| Preflight | .github/workflows/preflight.yml full job | NOT_RUN |
-| Runtime | download web-runtime-latest release lifelens_core.js + .wasm; record release ID, actual SHA256 hashes and ABI/version | NOT_RUN |
-| Smoke | existing Tools/probe_lifelens_field_browser.mjs on preview /?view=2.5d with Chromium; existing 390×844 thresholds | NOT_RUN |
-| Fixed seed | use real seed replay UI; initial seed 12345 from existing web/tests/tests.json; confirm UI reports seed; record exact minute and camera | NOT_RUN |
-| Baseline scene capture | real Core snapshots for land/forest/lake or coast/river/relief/settlement/day/night/rain/snow; report absent states as unverified | NOT_RUN |
-| Viewport/zoom | 360×800, 412×915, 915×412, 1440×900; wide/mid/close, pan/zoom; record state, mode and actual CSS/DPR | NOT_RUN |
-| Paint trace | instrument field drawImage destination and projected geometry without changing rendering; compare land/water and sampled shore; record causal screenshot | NOT_RUN |
-| Frame and lifecycle | ≥10 min; average FPS, p95 frame interval, cache/memory/resource counts, exceptions, mode/resize/zoom; distinguish CI vs real device | NOT_RUN |
-| Core immutability | compare complete changed paths and protected Core/WASM/simulation boundaries; snapshot identity replay/mode switch | NOT_RUN |
-| Visual review | inspect actual captures independently of automated pass | NOT_RUN |
+| Install | cd web && npm install --ignore-scripts --no-audit --no-fund | PASS with writable npm cache |
+| Types | cd web && npm run typecheck | PASS |
+| Regression | python3 Tools/ci_web.py regressions | PASS (36 entrypoints) |
+| Build | cd web && npm run build | PASS (Vite chunk-size warning) |
+| Preflight | .github/workflows/preflight.yml full job | PASS (local workflow Python commands) |
+| Runtime | download web-runtime-latest release lifelens_core.js + .wasm; record release ID, actual SHA256 hashes and ABI/version | PASS provenance and checksums; browser real Core boot recorded |
+| Smoke | existing Tools/probe_lifelens_field_browser.mjs on preview /?view=2.5d with Chromium; existing 390×844 thresholds | PASS (headless Chromium, 390×844) |
+| Fixed seed | use real seed replay UI; initial seed 12345 from existing web/tests/tests.json; confirm UI reports seed; record exact minute and camera | CONFIRMED 12345 in UI; pauses at minute 491 and 488; exact camera world state pending |
+| Baseline scene capture | real Core snapshots for land/forest/lake or coast/river/relief/settlement/day/night/rain/snow; report absent states as unverified | PARTIAL — daytime woodland/lake and day/night rain captured; targeted river, relief, settlement, open grassland and snow pending |
+| Viewport/zoom | 360×800, 412×915, 915×412, 1440×900; wide/mid/close, pan/zoom; record state, mode and actual CSS/DPR | PARTIAL — 16 fixed-minute mouse/zoom/pan captures plus four default captures; touch pinch/pan captured separately; exact camera world state pending |
+| Paint trace | instrument field drawImage destination and projected geometry without changing rendering; compare land/water and sampled shore; record causal screenshot | REPRODUCED — 412×915 screenshot edge matches axis-aligned water draw rectangle; separate surveyed-elevation validation pending |
+| Frame and lifecycle | ≥10 min; average FPS, p95 frame interval, cache/memory/resource counts, exceptions, mode/resize/zoom; distinguish CI vs real device | PARTIAL — 601.8 s headless; 15.1 rAF/s, 9.6 Canvas redraws/s, per-minute p95 83.4–400.0 ms (target missed); cache metrics open; separate mode replay rewound 3 min |
+| Core immutability | compare complete changed paths and protected Core/WASM/simulation boundaries; snapshot identity replay/mode switch | PARTIAL — app/Core path diff clean; same-WASM deterministic readback passed; browser no-time-rewind and writer continuity open |
+| Visual review | inspect actual captures independently of automated pass | PARTIAL — rectangular lake observed; full reference and scene review pending |
 
 Existing `web/tests/tests.json` and workflows remain intact. No npm test script exists at this baseline. No fixture can satisfy actual Core acceptance. No default-mode switch. G00 remains incomplete until evidence is stored and reviewed. For missing scene states, report unverified; do not fabricate.

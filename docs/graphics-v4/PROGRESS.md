@@ -5,7 +5,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 | Milestone | State | Evidence / blocker |
 |---|---|---|
-| G00 | IN_PROGRESS | Recursive Git tree returned 1,860 entries, not truncated; initial broad inventory 684 tracked candidate blobs, 23 STATIC_PARTIAL and 661 TREE_ONLY_PENDING. 100 render source files, 45 field assets. Complete reachability, source review, binary measurements, actual fixed-seed browser baseline and paint-pass reproduction outstanding. |
+| G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
 | G01 | NOT_STARTED | Required predecessor gates not accepted. |
 | G02 | NOT_STARTED | Required predecessor gates not accepted. |
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |
@@ -19,16 +19,14 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 | G11 | NOT_STARTED | Required predecessor gates not accepted. |
 | G12 | NOT_STARTED | Required predecessor gates not accepted. |
 
-## Actual findings
-- Field compositor `web/src/render/field-terrain-compositor.ts:255–260` uses constant elevation .5 to calculate an axis-aligned destination rectangle. Meadow overlay is land-only at 261–277; shore stroke uses sampled elevation at 330–337. This is a static candidate cause of rectangular water / geometry mismatch, **not reproduced in browser**.
-- Field renderer at 338–343 handles only Deer/Hare; other species are not shown through that path. Actual Core species census pending.
-- Observer engine at 917–920 schedules a field-motion draw every 100ms when running; end-to-end frame pacing pending.
-- Existing 390×844 field QA validates real Core connection and smoke thresholds, not explicit seed or geometry acceptance. Do not replace or weaken it.
-- Canonical architecture and prior visual reference contract preserve one simulation authority. Older roadmap priority note is superseded for this graphics-only lane by current user instruction; do not alter AL milestone status.
-- GitHub source inspection available; local checkout blocked: `git ls-remote https://github.com/sjLim91/lifelens-ue.git refs/heads/main` returned `Could not resolve host: github.com`. Chromium exists but no local app checkout/runtime; no browser capture or test run claimed.
-- Inventory is a broad candidate ledger, not a complete graphics reachability classification. Unclassified rows remain open; expand relevant paths if discovered.
+## Evidence
+
+- Initial GitHub audit branch was `f9ea97b14a8499189014d33a5f975306a2dc364d`. Its Web, test, Core and WASM source trees match the baseline; only documentation and field QA workflow differ.
+- The previous GitHub DNS block was cleared for this session. The release WASM pair verified against its published checksums.
+- [Baseline evidence](BASELINE_2026-11-26.md) records real Core captures, the rectangle reproduction, test boundaries and measured gaps. [Audit ledger](AUDIT_INVENTORY.csv) records the file-level evidence and remaining review.
 
 ## Continuation
-1. Finish file-by-file import/reachability review and actual asset metadata/license inspection.
-2. Execute QA_MATRIX against exact baseline source, record release runtime hashes and real Core seed/minute/camera; collect actual captures and frame intervals, trace rectangular draw pass.
-3. Require G00 gate before G01 prototype comparison/ADR. No new render pipeline or asset swap before G01.
+
+1. Finish source-level reachability and test/asset dispositions for all relevant paths, including the historical and generated review files in the broad ledger.
+2. Close the scene, asset provenance, lifecycle and measurement gaps listed in the QA matrix.
+3. Require G00 acceptance before G01 prototype comparison and ADR.

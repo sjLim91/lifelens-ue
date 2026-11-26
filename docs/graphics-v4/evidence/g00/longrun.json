@@ -1,0 +1,122 @@
+{
+  "start": {
+    "time": "1일차 · 08:44",
+    "draws": 84,
+    "elapsed": 33706.70000000001,
+    "resources": 31,
+    "heap": 20305502
+  },
+  "longrun": [
+    {
+      "time": "1일차 · 20:47",
+      "draws": 506,
+      "elapsed": 94265.5,
+      "resources": 31,
+      "heap": 20453701,
+      "elapsedMs": 60558.79999999999,
+      "browserRafFps": 9.197672344894551,
+      "canvasRedrawsPerSecond": 6.968433984821365,
+      "p95RafMs": 283.3000000000029
+    },
+    {
+      "time": "2일차 · 08:56",
+      "draws": 819,
+      "elapsed": 154496.3,
+      "resources": 31,
+      "heap": 38572187,
+      "elapsedMs": 60230.79999999999,
+      "browserRafFps": 5.777774826168672,
+      "canvasRedrawsPerSecond": 5.196676783306881,
+      "p95RafMs": 400
+    },
+    {
+      "time": "2일차 · 20:55",
+      "draws": 1251,
+      "elapsed": 214556.19999999995,
+      "resources": 31,
+      "heap": 47050654,
+      "elapsedMs": 60059.899999999965,
+      "browserRafFps": 8.52482271865255,
+      "canvasRedrawsPerSecond": 7.192819168863089,
+      "p95RafMs": 283.29999999998836
+    },
+    {
+      "time": "3일차 · 08:56",
+      "draws": 1904,
+      "elapsed": 274750.6,
+      "resources": 31,
+      "heap": 25190174,
+      "elapsedMs": 60194.40000000002,
+      "browserRafFps": 16.28058424039445,
+      "canvasRedrawsPerSecond": 10.848185213242424,
+      "p95RafMs": 133.30000000001746
+    },
+    {
+      "time": "3일차 · 21:01",
+      "draws": 2473,
+      "elapsed": 334916,
+      "resources": 31,
+      "heap": 24229037,
+      "elapsedMs": 60165.40000000002,
+      "browserRafFps": 13.92827106609446,
+      "canvasRedrawsPerSecond": 9.457262812181083,
+      "p95RafMs": 183.29999999998836
+    },
+    {
+      "time": "4일차 · 09:00",
+      "draws": 3159,
+      "elapsed": 395087,
+      "resources": 31,
+      "heap": 25277628,
+      "elapsedMs": 60171,
+      "browserRafFps": 21.854381678881854,
+      "canvasRedrawsPerSecond": 11.400840936663842,
+      "p95RafMs": 100
+    },
+    {
+      "time": "4일차 · 21:00",
+      "draws": 3823,
+      "elapsed": 455195.5,
+      "resources": 31,
+      "heap": 38269452,
+      "elapsedMs": 60108.5,
+      "browserRafFps": 19.23188900072369,
+      "canvasRedrawsPerSecond": 11.046690567889733,
+      "p95RafMs": 116.60000000003492
+    },
+    {
+      "time": "5일차 · 09:06",
+      "draws": 4415,
+      "elapsed": 515259.5,
+      "resources": 31,
+      "heap": 36005355,
+      "elapsedMs": 60064,
+      "browserRafFps": 14.118273841236014,
+      "canvasRedrawsPerSecond": 9.856153436334576,
+      "p95RafMs": 166.70000000001164
+    },
+    {
+      "time": "5일차 · 21:07",
+      "draws": 5122,
+      "elapsed": 575371.2,
+      "resources": 31,
+      "heap": 11964956,
+      "elapsedMs": 60111.69999999995,
+      "browserRafFps": 20.82789207425511,
+      "canvasRedrawsPerSecond": 11.761437457267064,
+      "p95RafMs": 100
+    },
+    {
+      "time": "6일차 · 09:06",
+      "draws": 5832,
+      "elapsed": 635489.3,
+      "resources": 31,
+      "heap": 30609255,
+      "elapsedMs": 60118.10000000009,
+      "browserRafFps": 20.992014052340277,
+      "canvasRedrawsPerSecond": 11.810087145135972,
+      "p95RafMs": 83.40000000002328
+    }
+  ],
+  "errors": []
+}
