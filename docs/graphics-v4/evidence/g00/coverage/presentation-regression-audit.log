@@ -1,0 +1,161 @@
+PASS resident motion clock follows the single global simulation-speed baseline
+PASS close/low camera stays above elevated ground and frames its actual height
+PASS camera targets the same interpolated slope that the terrain renders
+PASS low camera clears local terrain at close zoom and uphill terrain when orbiting farther
+PASS origin shifts do not jump or reverse the view across positive and negative chunk borders
+PASS new-world seed snaps to its new focus instead of retaining a distant old origin
+PASS terrain dressing cache is stable until a real placement input changes
+PASS all natural resource interaction targets project from Core access coordinates
+PASS resource and resident grid projection share the exact world coordinate contract
+PASS active sanitation sites render at their exact Core target while inactive sites stay hidden
+PASS river chunks suppress dressing only on the visible channel footprint
+PASS fresh low-availability flow sources stay visible when Core can use them
+PASS non-fresh flow sources never masquerade as drinkable water
+PASS fresh lake and wetland leave dry room outside their localized water radius
+PASS all 15 open-water shoreline masks face the sky
+PASS river ribbons and spring caps have upward front faces
+PASS flow-water centerline stays on the authoritative downstream segment
+PASS fresh lake and wetland render localized Core-sized water footprints
+PASS non-fresh wetland does not masquerade as drinkable standing water
+PASS water can be hit from above using its front face
+PASS river mouths meet the connected ocean/coast surface rather than the coastal bed height
+PASS changing worlds with matching terrain still rebuilds seed-dependent water
+PASS unchanged terrain refreshes retain water geometry
+PASS full Wood uses ordinary forest candidates; harvest, zero and recovery follow actual quantity
+PASS same seed/state and reordered resource snapshots produce identical dressing
+PASS forestCoverage baseline outside authoritative patches remains unchanged
+PASS PlantFood/Fiber clear both nearby herbaceous layers and restore only from stock
+PASS Stone/Flint/CopperOre/TinOre/Clay density decreases and zero leaves no resource clump
+PASS resource ground position remains immutable when accessGrid changes and corridor stays clear
+PASS depleted patch masks adjacent chunk baseline and handles negative grid positions
+PASS mobile instance budgets remain bounded even with many overlapping resource nodes
+PASS mobile rock budget shares visible slots with Stone/Flint/Clay/CopperOre/TinOre
+PASS invalid resource capacity fails closed and non-natural inventory cannot create scenery
+PASS stock-only updates invalidate only the relevant forest or ground mesh signature
+PASS 500ms refresh reuses projection; seed, stock, viewport and availability changes invalidate it
+PASS procedural tree instances and both LODs deplete and restore together
+PASS real ground meshes use quantity; clay lies flat and depleted resources have no proxy mesh
+PASS resource dressing respects shared water/facility guard with the mobile profile
+PASS terrain colors are continuous at former elevation bands and new stops
+PASS terrain palette preserves water identity and never mutates Core observations
+PASS water materials use independent scene fog uniforms and display transforms
+PASS daylight and weather remain per-material inputs without changing water shape or flow
+PASS illustrated map picks only observed Core chunks, with negative coordinates and zoom
+PASS illustrated map paints only Core-sourced settlement and positioned resident markers
+PASS illustrated map unavailable Core window renders no invented terrain or markers
+PASS P1 illustrated style is opt-in; URL switch preserves seed and other query inputs
+PASS P1 gracefully uses classic when a compatibility test or WebView supplies no location
+PASS P1 keeps original terrain colors as default; illustrated ecology is distinct and deterministic
+PASS P1 illustrated 3D terrain changes only vertex colors, never Core height, indices or normals
+PASS P2 water cache tracks actual Core downstream, salinity, availability, and flow width
+PASS P2 water meshes rebuild and dispose when Core flow changes, but not for reordering
+PASS P2 selected resident has priority among four foliage sightlines without fake actors
+PASS P2 slope shading only tints real Core heightfield vertices; classic geometry unaffected
+PASS P3 constructed facility follows detailed Core elevation even when chunk elevation01 is unchanged
+PASS P3 selected operational storage opens only its existing observed roof/walls
+PASS P3 selection cannot open incomplete or unlinked storage or an unrelated structure
+PASS P3 WorldScene trace selection forwards to the facility model and clears it
+PASS P3 illustrated facility palette remains opt-in without new scene meshes
+PASS P3b only Core-confirmed storage target permits a moving cargo prop
+PASS P3b no phantom cargo for mismatched Core coordinates or unavailable snapshots
+PASS P3b visually interpolating residents keep actual cargo but never fake work
+PASS P3b illustrated close-up props keep the original geometry and owner-budget
+PASS P3c reach limits the gesture to resident height, never alters the Core resource point
+PASS P3c near actual work targets remain exact; invalid targets never generate arm motion
+PASS M0 45-degree orthographic projection roundtrips Core coordinates with relief and pan
+PASS M0 2.5D paint follows Core detailed 17x17 elevation, never modifying Core inputs
+PASS M0 water only draws a flow line for an explicit downstream Core edge
+PASS M0 marker picks are derived from actual resident and facility observations
+PASS M0 render selection is URL-only and does not change world seed, safe mode or hash
+PASS M1 only explicit adjacent, observed Core water nodes authorize river ribbons
+PASS M1 river graphic is a muted bounded curve, not a straight neon-wide segment
+PASS M1 tree silhouettes follow only observed forest coverage, biome and world seed
+PASS M1 actual height differences drive stronger terrain shading and relief, with invertible ground
+PASS M1 broadleaf forest actually draws rounded crowns while bare land draws none
+PASS M1-02 shore topology requires both known adjacent Core chunks and actual water kind
+PASS M1-02 lake shoreline never generates a second lake or unknown neighbor edge
+PASS M1-02 coastline curve and width stay bounded on compact/mobile and big screens
+PASS M1-02 coast is a sandy ground tile, open ocean remains water
+PASS M1-02 ground details track only real Core grass/wetland/rock coverage
+PASS M1-02 relief accent responds only to observed Core elevation variations
+PASS F0 field uses aligned grid axes with observed Core height and invertible camera
+PASS F1 original forest, cliffs, grass and bushes respond to observed Core ecology
+PASS F1 close field has flowers only with grass habitat and not a fake resource
+PASS F0 actual Core resident, facility and settlement are drawn/selectable at their grid point
+PASS F1 wildlife is shown only for actual observed Core animals, never generated monsters
+PASS F1 original transparent SVG field assets exist and are independent of external services
+PASS F0 field atlas does not allocate GPU contexts, retries or images per resident
+PASS F1b nearby seeded canopy positions are genuinely dispersed, deterministic and local
+PASS F1b every operational Core facility kind has truthful different art, only Shelter is hut
+PASS F1b village renders different actual work sites without duplicating fictional houses
+PASS F1b decorative forest avoids real Core residents and operational facilities
+PASS F1b tree/structure occlusion fades only in front of observed resident
+PASS mobile field keeps playback in the menu and observations in the journal
+PASS F1b only original bundled asset names are loaded; new facility sprite files exist
+PASS F2a eight compass facings follow actual grid-space vectors without changing Core coordinates
+PASS F2a identity palette is stable and genetics-based, without global randomness or Core writes
+PASS F2a an intent/target alone never fabricates walking or body displacement
+PASS F2a genuine observed movement produces bounded steps then stops at the Core location
+PASS F2a Core-reported sleep/work pose is not inferred from idle or unsupported behavior
+PASS F2a actual front/back/side and walking/working/sleeping art use different poses
+PASS F2a live field renderer draws unique Core actor not a duplicated decorative citizen sprite
+PASS F2a renderer lifecycle resets actor motion on new world and does not change field selection
+PASS F2b gather requires live Core resource, near real target and active interaction
+PASS F2b exact real tool parts only appear when Core explicitly attaches valid gather artifact
+PASS F2b building, local crafting, farming and physical needs have separate grounded poses
+PASS F2b life stage uses actual Core stage with safe age fallback and no identity mutation
+PASS F2b hand, knee and mouth action poses render distinctly without invented inventory
+PASS F2b motion state maps active Core actions and retains real movement priority
+PASS F2b real age-scaled field actor preserves Core footpoint and selection
+PASS F2d reference field avoids giant diamond tiles and preserves invertible Core height
+PASS F2c actual rain/night Core signals produce visual cues, day and unknown weather do not
+PASS F2c the hare is materially smaller than a resident and deer in one real Core window
+PASS F2c field mobile HUD uses compact chrome without hiding observer actions
+PASS F2d reference camera retains orthographic ground axes and Core height
+PASS F2d forest canopy depends on true Core coverage and groups coherently
+PASS F2d flat Core rock biome never creates a fabricated steep cliff
+PASS F2d neighboring observed land blends; Core water does not become land
+PASS F2d real Core wildlife and actual facilities remain authoritative
+PASS F2d reference interpretation is pinned for every future rendering agent
+PASS F2e landscape zoom exceeds sprite zoom without moving any Core pick coordinates
+PASS F2e continuous ground pigment uses absolute world position, not tiling boundaries
+PASS F2e the same real Core fire and hare stay readable across mobile zooms
+PASS F2e Core-linked river uses a bounded multi-curve painted corridor
+PASS F2e default art still draws only actual Core animal IDs, not RPG monsters
+PASS F2f canopy comes from continuous world patches, not fixed diagonal stamps
+PASS F2f micro ground details improve close habitat without creating resources
+PASS F2f sleeping puppet is centered around its exact Core position, not shifted beside a bed
+PASS F2f decorative tree variation does not invent Core entities or move resident
+PASS V3 terrain paints continuously through actual neighboring Core land
+PASS V3 water is observed, not artificially smeared onto authoritative land
+PASS V3 shoreline needs a real Core water-to-land boundary
+PASS V3 terrain draws one continuous bitmap instead of horizontal raster-strip gaps
+PASS V3 only real facility positions generate muted occupation ground
+PASS V3 original twenty field SVGs are all replaced with layered local artwork
+PASS V3 Core actor/animal/facility counts stay authoritative without generated entities
+PASS V3 layered character rig still anchors sleep to actual Core world point
+PASS 위생 기억 문구와 태그는 미등록 fallback 없이 한글로 표시한다
+PASS 동일 의미 기억은 정보 손실 없이 반복 횟수로 묶는다
+[LifeLens 한글 UI] 번역 등록 누락: 기억내용:heard_help
+PASS 같은 내용의 직접 경험·전언·추정과 다른 발신자는 별도 기억으로 남긴다
+PASS 실제 SimulationClock 1× 500ms 관측은 이동 끝점만 기록한다
+PASS 실제 SimulationClock 4× 500ms 관측은 이동 끝점만 기록한다
+PASS 실제 clock 일시정지·동일 snapshot은 보행을 누적하지 않는다
+PASS 실제 clock 시간 점프 이후에는 가까운 이동도 이전 표본과 연결하지 않는다
+PASS cadence·Core cardinal 이동량을 벗어난 teleport와 관측 공백은 거부한다
+PASS 관측 보행은 반복 통행만 누적하고 정지·시간 역행·새 월드를 구분한다
+PASS 보행 흔적은 관측 공백을 연결하지 않고 시뮬레이션 시간으로 사라진다
+PASS 적재물은 실제 재고 종류·수량·소진을 따르고 묶음 예산을 넘지 않는다
+PASS 대표시설 연결은 Core 최소 노드 ID를 무손실로 사용하고 인접 시설을 추정하지 않는다
+PASS 정착지 형성·교역 활성 로그는 전환에서만 발생하고 초기 로드·캐시·누락 DTO는 침묵한다
+PASS 시설은 실제 저장량·내구도를 읽고 수리 시 원형을 회복한다
+PASS 불빛은 점화된 시설에만 생기고 실시간 광원을 추가하지 않는다
+PASS binding 없는 전문화·lifecycle은 시설·재고·폐허를 생성하거나 변경하지 않는다
+PASS 같은 총량에서 재고 종류 변경은 cache를 갱신하고 실제 폐허 상태가 권위다
+PASS 정착지 중심은 평상시 표시하고 선택 강조 한 개와 고정 배치를 재사용한다
+PASS neighbor terrain edges share colors and lighting normals in both axes and negative coordinates
+PASS terrain blending keeps the authoritative elevation sampler, topology and upward unit normals
+PASS surface attributes are stable under stream ordering and observer origin changes
+PASS missing streamed neighbors keep finite surfaces and matching shared edges
+PASS 3D surface cache reacts to neighbor palette and normal dependencies without rebuilding unchanged meshes
+159 presentation regression checks passed; 0 failed
