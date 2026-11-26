@@ -1,0 +1,9 @@
+Test project /tmp/lifelens-g00-protected-native
+    Start 115: test_facility_authority
+1/2 Test #115: test_facility_authority ..........   Passed    3.52 sec
+    Start 119: test_sleep_environment
+2/2 Test #119: test_sleep_environment ...........   Passed    5.67 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   9.20 sec

@@ -9,7 +9,8 @@ import {join,resolve} from 'node:path';
 const url=process.argv[2],browser=process.argv[3]||'google-chrome',
   output=resolve(process.argv[4]||'field-visual-review.png');
 const scenario=process.argv[5]??'hydrology-settlement';
-const seed={plains:'8',snow:'6',sleep:'12345',bed:'12345','hydrology-settlement':'12345'}[scenario];
+const fixture=scenario==='protected-fixture'?JSON.parse(readFileSync(process.argv[6],'utf8')):null;
+const seed=fixture?.worldSeed??{plains:'8',snow:'6',sleep:'12345',bed:'12345',protected:'12345','hydrology-settlement':'12345'}[scenario];
 if(!seed) throw Error('Unknown scenario: '+scenario);
 if(!url||!/^https?:\/\//.test(url))throw Error('usage: probe-field URL [chrome] [screenshot.png]');
 const profile=mkdtempSync(join(tmpdir(),'lifelens-field-v3-'));
@@ -74,24 +75,45 @@ try{
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  if(fixture){
+    await send('Page.navigate',{url:new URL('/field/rock.svg',url).href});
+    await until("location.pathname==='/field/rock.svg'");
+    const checkpoint={key:'active-world',schemaVersion:1,worldSeed:fixture.worldSeed,minute:fixture.minute,
+      savedAtWallMs:Date.now(),snapshotBase64:fixture.snapshotBase64,earthOrigin:null};
+    const response=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`new Promise((resolve,reject)=>{
+      const request=indexedDB.open('LifeLensContinuingWorld',1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('checkpoints',{keyPath:'key'});
+      request.onerror=()=>reject(request.error);
+      request.onsuccess=()=>{
+        const db=request.result;
+        const tx=db.transaction('checkpoints','readwrite');
+        tx.objectStore('checkpoints').put(${JSON.stringify(checkpoint)});
+        tx.onerror=()=>reject(tx.error);
+        tx.oncomplete=()=>{db.close();resolve(true);};
+      };
+    })`});
+    assert.equal(response.result.value,true,'could not stage isolated native fixture');
+  }
   await send('Page.navigate',{url});
   await until("document.querySelector('#status')?.textContent.includes('시뮬레이션 코어 연결됨')");
   await evaluate("import('/src/state/observer-store.ts').then(m=>{window.readBaseline=()=>m.observerStore.getSnapshot()})");
-  await evaluate(`(()=>{
-    const details=document.querySelector('.seed-replay');
-    details.open=true;
-    const input=details.querySelector('input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(seed)});
-    input.dispatchEvent(new Event('input',{bubbles:true}));
-  })()`);
-  await evaluate("document.querySelector('.seed-replay button').click()");
+  if(!fixture){
+    await evaluate(`(()=>{
+      const details=document.querySelector('.seed-replay');
+      details.open=true;
+      const input=details.querySelector('input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(seed)});
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await evaluate("document.querySelector('.seed-replay button').click()");
+  }
   await until(`readBaseline().terrain?.worldSeed===${JSON.stringify(seed)}`);
   const speed=label=>evaluate(`[...document.querySelectorAll('.time-speed-control button')].find(b=>b.offsetWidth&&b.textContent.trim()===${JSON.stringify(label)}).click()`);
   await speed('⏸');
   const results=[];
   await evaluate("import('/src/render/isometric-natural-presentation.ts').then(m=>{window.baselineLinks=m.observedRiverLinks})");
   await evaluate(`import('/src/render/field-observer-renderer.ts').then(({FieldObserverRenderer})=>{
-    const scenarioIsSleep=${JSON.stringify(['sleep','bed'].includes(scenario))};
+    const scenarioIsSleep=${JSON.stringify(['sleep','bed','protected','protected-fixture'].includes(scenario))};
     const original=FieldObserverRenderer.prototype.draw;
     window.fieldSamples=[];
     FieldObserverRenderer.prototype.draw=function(options){
@@ -119,7 +141,7 @@ try{
         }),links:links.map(({from,to})=>({from:[from.x,from.y],to:[to.x,to.y],kind:from.waterKind})),
         sleepers:residents.filter(r=>r.presentation?.phase==='Interacting'&&r.presentation?.active&&r.presentation?.physicalGoal==='Sleep')
           .map(r=>({id:r.id,gridX:r.gridX,gridY:r.gridY,directive:r.presentation})),
-        sleepDraws:window.sleepDraws,
+        sleepDraws:window.sleepDraws,shelterDraws:window.shelterDraws,
         facilities:civilization.facilities.map(f=>({id:f.id,kind:f.kind,state:f.state,gridX:f.gridX,gridY:f.gridY})),
         canvas:document.querySelector('#worldCanvas').getBoundingClientRect().toJSON()};
     })()`);
@@ -132,12 +154,16 @@ try{
   const bounds=await evaluate("document.querySelector('#worldCanvas').getBoundingClientRect().toJSON()");
   const x=Math.round(bounds.x+bounds.width*.5),y=Math.round(bounds.y+bounds.height*.51);
   await send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaY:1600,deltaX:0});
-  if(scenario==='sleep'||scenario==='bed'){
+  if(['sleep','bed','protected','protected-fixture'].includes(scenario)){
     await evaluate(`(()=>{
       const original=CanvasRenderingContext2D.prototype.drawImage;
       window.sleepDraws=[];
+      window.shelterDraws=[];
       CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
         const result=original.call(this,image,...args);
+        if(this.canvas.id==='worldCanvas'&&/\\/field\\/hut\\.(webp|svg)$/.test(image.src??'')&&shelterDraws.length<128){
+          shelterDraws.push({minute:readBaseline().world.minute,source:image.src.split('/').at(-1),args,alpha:this.globalAlpha});
+        }
         if(this.canvas.id==='worldCanvas' && image.src?.includes('/field/motion-') &&
            args.length===8 && args[0]===576 && args[1]===384 && sleepDraws.length<1000){
           const transform=this.getTransform();
@@ -147,23 +173,44 @@ try{
         return result;
       };
     })()`);
-    await speed('4×');
+    if(!fixture) await speed('4×');
     const predicate=`(()=>{
       const {residents,civilization}=readBaseline();
       return residents.some(r=>{
         const p=r.presentation;
         if(!p?.active || p.phase!=='Interacting' || p.physicalGoal!=='Sleep') return false;
         if(${JSON.stringify(scenario)}==='sleep') return true;
+        if(${JSON.stringify(scenario)}.startsWith('protected')) return p.sleepContext==='Protected';
         return p.hasTargetGrid && civilization.facilities.some(f=>f.kind==='SleepingPlace'&&f.state==='Operational'
           &&f.gridX===p.targetGridX&&f.gridY===p.targetGridY);
       });
     })() && sleepDraws.length>0`;
-    await until(predicate,180000);
+    if(fixture){
+      await evaluate("[...document.querySelectorAll('button')].find(b=>b.offsetWidth&&b.textContent.trim()==='현재 주민 위치로 돌아가기')?.click()");
+    }
+    try{
+      await until(predicate,fixture?10000:180000);
+    }catch(error){
+      if(scenario!=='protected'||!String(error).includes('Timed out:')) throw error;
+      await speed('⏸');
+      await save('protected-not-observed');
+      throw error;
+    }
     await speed('⏸');
     await evaluate("[...document.querySelectorAll('button')].find(b=>b.offsetWidth&&b.textContent.trim()==='현재 주민 위치로 돌아가기')?.click()");
     await save(scenario);
     assert(results[0].sleepers.length>0);
     assert(results[0].sleepDraws.length>0);
+    if(scenario.startsWith('protected')) assert(results[0].sleepers.some(({directive:p})=>p.sleepContext==='Protected'));
+    if(fixture){
+      const scene=results[0];
+      const sleeper=scene.sleepers.find(({directive:p})=>p.sleepContext==='Protected');
+      const marker=scene.paint.markers.find(m=>m.id===sleeper.id);
+      assert(marker);
+      await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:scene.canvas.x+marker.x,
+        y:scene.canvas.y+marker.y+6,deltaY:-1400,deltaX:0});
+      await save('protected-fixture-close');
+    }
     if(scenario==='bed') assert(results[0].sleepers.some(({directive:p})=>results[0].facilities.some(
       f=>f.kind==='SleepingPlace'&&f.state==='Operational'&&f.gridX===p.targetGridX&&f.gridY===p.targetGridY)));
   }else if(scenario==='snow'){
