@@ -1,0 +1,62 @@
+{
+  "events": [
+    {
+      "href": "http://127.0.0.1:4173/?view=2.5d",
+      "originTime": 1795667537597.9,
+      "draws": 8,
+      "disposals": [],
+      "last": {
+        "textures": 30,
+        "sprites": 20,
+        "variants": 12,
+        "sheets": 4,
+        "residentPositions": 4,
+        "lastView": true
+      },
+      "persisted": true,
+      "hidden": false
+    },
+    {
+      "href": "http://127.0.0.1:4173/?view=region",
+      "originTime": 1795667548241.1,
+      "draws": 0,
+      "disposals": [],
+      "last": null,
+      "persisted": true,
+      "hidden": false
+    },
+    {
+      "href": "http://127.0.0.1:4173/?view=2.5d",
+      "originTime": 1795667549941.4,
+      "draws": 6,
+      "disposals": [],
+      "last": {
+        "textures": 30,
+        "sprites": 20,
+        "variants": 12,
+        "sheets": 4,
+        "residentPositions": 4,
+        "lastView": true
+      },
+      "persisted": true,
+      "hidden": false
+    },
+    {
+      "href": "http://127.0.0.1:4173/?view=region",
+      "originTime": 1795667552775.5,
+      "draws": 0,
+      "disposals": [],
+      "last": null,
+      "persisted": true,
+      "hidden": false
+    }
+  ],
+  "active": {
+    "href": "http://127.0.0.1:4173/?view=2.5d",
+    "originTime": 1795667553747.3,
+    "draws": 0,
+    "disposals": [],
+    "last": null
+  },
+  "errors": []
+}

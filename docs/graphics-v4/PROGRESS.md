@@ -5,7 +5,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 | Milestone | State | Evidence / blocker |
 |---|---|---|
-| G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
+| G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
 | G01 | NOT_STARTED | Required predecessor gates not accepted. |
 | G02 | NOT_STARTED | Required predecessor gates not accepted. |
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |

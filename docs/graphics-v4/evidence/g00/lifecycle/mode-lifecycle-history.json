@@ -1,0 +1,89 @@
+{
+  "events": [
+    {
+      "href": "http://127.0.0.1:4173/?view=2.5d",
+      "originTime": 1795667595353.3,
+      "draws": 7,
+      "disposals": [],
+      "last": {
+        "textures": 35,
+        "sprites": 20,
+        "variants": 12,
+        "sheets": 4,
+        "residentPositions": 4,
+        "lastView": true
+      },
+      "restored": [],
+      "persisted": true,
+      "hidden": false
+    },
+    {
+      "href": "http://127.0.0.1:4173/?view=region",
+      "originTime": 1795667606176,
+      "draws": 0,
+      "disposals": [],
+      "last": null,
+      "restored": [],
+      "persisted": true,
+      "hidden": false
+    },
+    {
+      "href": "http://127.0.0.1:4173/?view=2.5d",
+      "originTime": 1795667607339.3,
+      "draws": 8,
+      "disposals": [],
+      "last": {
+        "textures": 35,
+        "sprites": 20,
+        "variants": 12,
+        "sheets": 4,
+        "residentPositions": 4,
+        "lastView": true
+      },
+      "restored": [],
+      "persisted": true,
+      "hidden": false
+    },
+    {
+      "href": "http://127.0.0.1:4173/?view=region",
+      "originTime": 1795667609698.2,
+      "draws": 0,
+      "disposals": [],
+      "last": null,
+      "restored": [],
+      "persisted": true,
+      "hidden": false
+    }
+  ],
+  "active": {
+    "href": "http://127.0.0.1:4173/?view=2.5d",
+    "originTime": 1795667610653.4,
+    "draws": 0,
+    "disposals": [],
+    "last": null,
+    "restored": []
+  },
+  "back": {
+    "row": {
+      "href": "http://127.0.0.1:4173/?view=2.5d",
+      "originTime": 1795667612498.3,
+      "draws": 0,
+      "disposals": [],
+      "last": null,
+      "restored": []
+    },
+    "time": "1일차 · 08:06",
+    "locks": {
+      "held": [
+        {
+          "clientId": "6255BF6890935CC75FF82F41926B3F63",
+          "mode": "exclusive",
+          "name": "lifelens-active-core-world"
+        }
+      ],
+      "pending": []
+    },
+    "restoredDocument": false
+  },
+  "errors": []
+}
