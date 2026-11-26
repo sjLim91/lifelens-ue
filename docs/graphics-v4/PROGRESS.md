@@ -5,7 +5,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 | Milestone | State | Evidence / blocker |
 |---|---|---|
-| G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
+| G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The inventory records baseline handling for 705 files. A Core terrain replay, GLB rest bounds, overlay and WebGL failover evidence are indexed in the [coverage report](evidence/g00/coverage/README.md). The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
 | G01 | NOT_STARTED | Required predecessor gates not accepted. |
 | G02 | NOT_STARTED | Required predecessor gates not accepted. |
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |
@@ -27,6 +27,6 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 ## Continuation
 
-1. Finish source-level reachability and test/asset dispositions for all relevant paths, including the historical and generated review files in the broad ledger.
-2. Close the scene, asset provenance, lifecycle and measurement gaps listed in the QA matrix.
+1. Review remaining file-specific behavior and tests with the recorded route, role and baseline disposition. Keep historical and generated review files as evidence.
+2. Compare captures with the original reference images and complete the field-art provenance record when those source materials are available. Keep the WebGL loss auto-save error and mode-rewind results visible in the QA matrix.
 3. Require G00 acceptance before G01 prototype comparison and ADR.

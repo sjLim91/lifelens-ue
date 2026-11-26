@@ -1,0 +1,28 @@
+{
+  "measurements": [
+    {
+      "path": "web/public/vendor/characters/character.glb",
+      "meshes": 3,
+      "skinnedMeshes": 3,
+      "rootOrigin": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.9294323991218112,
+          -0.009509849888516313,
+          -0.16345080095368408
+        ],
+        "max": [
+          0.9294324424934728,
+          1.8100766650860056,
+          0.12803739335794287
+        ]
+      },
+      "clipCount": 0
+    }
+  ],
+  "errors": []
+}

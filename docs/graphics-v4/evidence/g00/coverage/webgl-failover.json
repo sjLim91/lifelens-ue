@@ -1,0 +1,41 @@
+{
+  "captures": [
+    {
+      "name": "three-world",
+      "time": "1일차 · 08:38",
+      "population": "인구 4",
+      "draws": {
+        "threeWorldCanvas": 20
+      },
+      "visibleThree": "1",
+      "seed": "9864559296647235770",
+      "region": false,
+      "globe": false
+    },
+    {
+      "name": "webgl-context-loss-fallback",
+      "time": "1일차 · 10:50",
+      "population": "인구 4",
+      "draws": {
+        "threeWorldCanvas": 20
+      },
+      "visibleThree": "0",
+      "fallback": "3D 그래픽 오류 · 2D 비상 관찰 모드로 전환했습니다. 주민과 시뮬레이션은 계속 진행됩니다.",
+      "teardown": {
+        "before": {
+          "geometries": 41,
+          "textures": 0
+        },
+        "after": {
+          "geometries": 0,
+          "textures": 0
+        }
+      },
+      "seed": "9864559296647235770",
+      "region": false,
+      "globe": false,
+      "screenshot": "captured"
+    }
+  ],
+  "errors": []
+}

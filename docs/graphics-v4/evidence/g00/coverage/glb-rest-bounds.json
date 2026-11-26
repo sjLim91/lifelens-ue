@@ -1,0 +1,482 @@
+[
+  {
+    "path": "web/public/vendor/characters/character.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9294324129714334,
+      -0.009509850171931946,
+      -0.16345079851807728
+    ],
+    "restMeshMax": [
+      0.9294324563430956,
+      1.8100766650860056,
+      0.1280373933579429
+    ],
+    "evaluatedVertices": 8483,
+    "originAboveMeshMinY": 0.009509850171931946
+  },
+  {
+    "path": "web/public/vendor/characters/resident-female-far.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9173206047910956,
+      -0.006357365624524308,
+      -0.1880790081276968
+    ],
+    "restMeshMax": [
+      0.9173207116242463,
+      1.7968437289262829,
+      0.15786700318751556
+    ],
+    "evaluatedVertices": 3459,
+    "originAboveMeshMinY": 0.006357365624524308
+  },
+  {
+    "path": "web/public/vendor/characters/resident-female-mid.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9182971678896537,
+      -0.006416864185272482,
+      -0.18358273090588906
+    ],
+    "restMeshMax": [
+      0.9182973335877953,
+      1.7977802375001044,
+      0.15744105344349002
+    ],
+    "evaluatedVertices": 9119,
+    "originAboveMeshMinY": 0.006416864185272482
+  },
+  {
+    "path": "web/public/vendor/characters/resident-female.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9187190022632906,
+      -0.006416169133182694,
+      -0.1841735730115093
+    ],
+    "restMeshMax": [
+      0.9187190683673326,
+      1.797789286387733,
+      0.15718910268677627
+    ],
+    "evaluatedVertices": 19642,
+    "originAboveMeshMinY": 0.006416169133182694
+  },
+  {
+    "path": "web/public/vendor/characters/resident-male-far.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.918051656796522,
+      -0.01067275064111499,
+      -0.16143626428740127
+    ],
+    "restMeshMax": [
+      0.9180517627528556,
+      1.800204359160056,
+      0.172646610758656
+    ],
+    "evaluatedVertices": 3170,
+    "originAboveMeshMinY": 0.01067275064111499
+  },
+  {
+    "path": "web/public/vendor/characters/resident-male-mid.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9182640872328542,
+      -0.011054870027769535,
+      -0.15917420810960917
+    ],
+    "restMeshMax": [
+      0.9182642530039983,
+      1.8005965553594105,
+      0.17295965439916833
+    ],
+    "evaluatedVertices": 8104,
+    "originAboveMeshMinY": 0.011054870027769535
+  },
+  {
+    "path": "web/public/vendor/characters/resident-male.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.918802806409738,
+      -0.011328278813864227,
+      -0.15917436362022597
+    ],
+    "restMeshMax": [
+      0.9188028724950333,
+      1.8005964265749412,
+      0.17275800336876268
+    ],
+    "evaluatedVertices": 17654,
+    "originAboveMeshMinY": 0.011328278813864227
+  },
+  {
+    "path": "web/public/vendor/characters/ual1.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9722270910489703,
+      0.00046143414738393523,
+      -0.16415404707357126
+    ],
+    "restMeshMax": [
+      0.9722269675611162,
+      1.8291785052206664,
+      0.20544450945910772
+    ],
+    "evaluatedVertices": 8546,
+    "originAboveMeshMinY": -0.00046143414738393523
+  },
+  {
+    "path": "web/public/vendor/characters/ual2.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.972227061720077,
+      0.0004615546117413434,
+      -0.16415404120182744
+    ],
+    "restMeshMax": [
+      0.9722269542499595,
+      1.8291782994505585,
+      0.20544446370209263
+    ],
+    "evaluatedVertices": 8546,
+    "originAboveMeshMinY": -0.0004615546117413434
+  },
+  {
+    "path": "web/public/vendor/wildlife/deer-far.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9026358127593994,
+      -0.03190676495432854,
+      -0.859101414680481
+    ],
+    "restMeshMax": [
+      0.9002493619918823,
+      2.0502772331237793,
+      1.4378387928009033
+    ],
+    "evaluatedVertices": 2450,
+    "originAboveMeshMinY": 0.03190676495432854
+  },
+  {
+    "path": "web/public/vendor/wildlife/deer-mid.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9099835804966886,
+      4.566573278894093e-08,
+      -0.8543145969721437
+    ],
+    "restMeshMax": [
+      0.9073071614718874,
+      2.048673032612009,
+      0.8577783629885509
+    ],
+    "evaluatedVertices": 39880,
+    "originAboveMeshMinY": -4.566573278894093e-08
+  },
+  {
+    "path": "web/public/vendor/wildlife/deer-rigged.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.9099835804966886,
+      4.566573278894093e-08,
+      -0.8543145969721437
+    ],
+    "restMeshMax": [
+      0.9073071614718874,
+      2.048673032612009,
+      0.8577783629885509
+    ],
+    "evaluatedVertices": 39880,
+    "originAboveMeshMinY": -4.566573278894093e-08
+  },
+  {
+    "path": "web/public/vendor/wildlife/freshwater-fish-far.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.005891269072890282,
+      0.005911877378821373,
+      -0.04548187181353569
+    ],
+    "restMeshMax": [
+      0.005891259294003248,
+      0.034534845501184464,
+      0.0365484356880188
+    ],
+    "evaluatedVertices": 4050,
+    "originAboveMeshMinY": -0.005911877378821373
+  },
+  {
+    "path": "web/public/vendor/wildlife/freshwater-fish-mid.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.005891262606220925,
+      -1.0664679222019413e-07,
+      -0.05000002093721599
+    ],
+    "restMeshMax": [
+      0.005891257943810638,
+      0.03855331105001945,
+      0.05000000000000003
+    ],
+    "evaluatedVertices": 9666,
+    "originAboveMeshMinY": 1.0664679222019413e-07
+  },
+  {
+    "path": "web/public/vendor/wildlife/freshwater-fish-rigged.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.005891262606220925,
+      -1.0664679222019413e-07,
+      -0.05000002093721599
+    ],
+    "restMeshMax": [
+      0.005891257943810638,
+      0.03855331105001945,
+      0.05000000000000003
+    ],
+    "evaluatedVertices": 9666,
+    "originAboveMeshMinY": 1.0664679222019413e-07
+  },
+  {
+    "path": "web/public/vendor/wildlife/hare-far.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.20848679542541504,
+      -0.0560542494058609,
+      -0.4689828157424927
+    ],
+    "restMeshMax": [
+      0.20890137553215027,
+      0.7998301386833191,
+      0.4727565348148346
+    ],
+    "evaluatedVertices": 1986,
+    "originAboveMeshMinY": 0.0560542494058609
+  },
+  {
+    "path": "web/public/vendor/wildlife/hare-mid.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.20977996319811193,
+      2.562378610074939e-10,
+      -0.46855897456933543
+    ],
+    "restMeshMax": [
+      0.20965646188748896,
+      0.7999999999999999,
+      0.46786886032479347
+    ],
+    "evaluatedVertices": 5233,
+    "originAboveMeshMinY": -2.562378610074939e-10
+  },
+  {
+    "path": "web/public/vendor/wildlife/hare-rigged.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.20977996319811193,
+      2.562378610074939e-10,
+      -0.46855897456933543
+    ],
+    "restMeshMax": [
+      0.20965646188748896,
+      0.7999999999999999,
+      0.46786886032479347
+    ],
+    "evaluatedVertices": 5233,
+    "originAboveMeshMinY": -2.562378610074939e-10
+  },
+  {
+    "path": "web/public/vendor/wildlife/tiger-far.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.3334749937057495,
+      7.25613281247206e-05,
+      -1.3409377336502075
+    ],
+    "restMeshMax": [
+      0.33347633481025696,
+      1.3789126873016357,
+      1.4682644605636597
+    ],
+    "evaluatedVertices": 957,
+    "originAboveMeshMinY": -7.25613281247206e-05
+  },
+  {
+    "path": "web/public/vendor/wildlife/tiger-mid.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.33884490721000016,
+      -0.0004728711189920763,
+      -1.3443486735668575
+    ],
+    "restMeshMax": [
+      0.33884841659022114,
+      1.3784399345936638,
+      1.4682645497499507
+    ],
+    "evaluatedVertices": 3204,
+    "originAboveMeshMinY": 0.0004728711189920763
+  },
+  {
+    "path": "web/public/vendor/wildlife/tiger-rigged.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.33884490721000016,
+      -0.0004728711189920763,
+      -1.3443486735668575
+    ],
+    "restMeshMax": [
+      0.33884841659022114,
+      1.3784399345936638,
+      1.4682645497499507
+    ],
+    "evaluatedVertices": 3204,
+    "originAboveMeshMinY": 0.0004728711189920763
+  },
+  {
+    "path": "web/public/vendor/wildlife/wolf-far.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.36554616689682007,
+      -0.01009351946413517,
+      -1.3732041120529175
+    ],
+    "restMeshMax": [
+      0.37748003005981445,
+      1.2098264694213867,
+      1.372646689414978
+    ],
+    "evaluatedVertices": 2218,
+    "originAboveMeshMinY": 0.01009351946413517
+  },
+  {
+    "path": "web/public/vendor/wildlife/wolf-mid.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.3595301903424317,
+      9.857391619649304e-09,
+      -1.3745592169345544
+    ],
+    "restMeshMax": [
+      0.3595337102971024,
+      1.2000000447168513,
+      1.3745592252130818
+    ],
+    "evaluatedVertices": 6551,
+    "originAboveMeshMinY": -9.857391619649304e-09
+  },
+  {
+    "path": "web/public/vendor/wildlife/wolf-rigged.glb",
+    "sceneOrigin": [
+      0,
+      0,
+      0
+    ],
+    "restMeshMin": [
+      -0.3595301903424317,
+      9.857391619649304e-09,
+      -1.3745592169345544
+    ],
+    "restMeshMax": [
+      0.3595337102971024,
+      1.2000000447168513,
+      1.3745592252130818
+    ],
+    "evaluatedVertices": 6551,
+    "originAboveMeshMinY": -9.857391619649304e-09
+  }
+]

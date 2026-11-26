@@ -1,0 +1,37 @@
+{
+  "captures": [
+    {
+      "name": "region-overlay",
+      "time": "1일차 · 08:18",
+      "population": "인구 4",
+      "draws": {},
+      "visibleThree": "0",
+      "region": true,
+      "globe": false,
+      "screenshot": "captured"
+    },
+    {
+      "name": "globe-overlay",
+      "time": "1일차 · 10:29",
+      "population": "인구 4",
+      "draws": {},
+      "visibleThree": "0",
+      "region": false,
+      "globe": true,
+      "screenshot": "captured"
+    },
+    {
+      "name": "field-return",
+      "time": "1일차 · 11:42",
+      "population": "인구 4",
+      "draws": {
+        "회전 가능한 자연지리 지구본 미리보기": 4
+      },
+      "visibleThree": "0",
+      "region": false,
+      "globe": false,
+      "screenshot": "captured"
+    }
+  ],
+  "errors": []
+}
