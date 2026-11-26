@@ -1,0 +1,233 @@
+import * as THREE from '../../../../web/node_modules/three/build/three.module.js';
+
+const input = await (await fetch('../g00/coverage/terrain-12345-488.json')).json();
+const status = document.querySelector('#status');
+let canvas = document.querySelector('#view');
+const picker = document.querySelector('#mode');
+const waterKinds = new Set(['Lake', 'Ocean']);
+const points = new Map();
+const faces = [];
+const links = [];
+const chunks = new Map(input.chunks.map(chunk => [`${chunk.x},${chunk.y}`, chunk]));
+const view = { x: 0, y: 0, zoom: 1 };
+const color = new THREE.Color();
+
+function vertex(chunk, u, v) {
+  const x = (chunk.x - input.center[0]) * 16 + u - 8;
+  const y = (chunk.y - input.center[1]) * 16 + v - 8;
+  const h = chunk.elevationSamples[v * 17 + u];
+  const key = `${x},${y}`;
+  const existing = points.get(key);
+  if (existing) {
+    if (Math.abs(existing.h - h) > 1e-6) throw Error('Core seam height mismatch');
+    return existing;
+  }
+  const point = { x: x / 16, y: y / 16, h, py: y / 16 * .77 - (h - .5) * 1.3 };
+  points.set(key, point);
+  return point;
+}
+
+function face(a, b, c, water) {
+  const slope = (a.h - b.h) * 18 + (a.h - c.h) * 10;
+  const light = Math.max(.68, Math.min(1.28, .93 + slope));
+  color.set(water ? '#487785' : '#73864d').multiplyScalar(light);
+  faces.push({ points: [a, b, c], ink: color.getStyle(), rgb: color.toArray() });
+}
+
+for (const chunk of [...input.chunks].sort((a, b) => a.y - b.y || a.x - b.x)) {
+  const water = waterKinds.has(chunk.waterKind);
+  for (let v = 0; v < 16; v += 2) {
+    for (let u = 0; u < 16; u += 2) {
+      const a = vertex(chunk, u, v), b = vertex(chunk, u + 2, v);
+      const c = vertex(chunk, u + 2, v + 2), d = vertex(chunk, u, v + 2);
+      face(a, b, c, water);
+      face(a, c, d, water);
+    }
+  }
+  const next = chunks.get(`${chunk.downstreamChunkX},${chunk.downstreamChunkY}`);
+  const adjacent = next && Math.max(Math.abs(next.x - chunk.x), Math.abs(next.y - chunk.y)) === 1;
+  if (chunk.hasDownstream && adjacent && ['River','Stream','Spring'].includes(chunk.waterKind)
+      && next.waterKind !== 'None') links.push([vertex(chunk, 8, 8), vertex(next, 8, 8)]);
+}
+
+let draw, dispose, pick, dimensions;
+function scale() {
+  return Math.min(canvas.width, canvas.height) / 4.8 * view.zoom;
+}
+function screen(p) {
+  const s = scale();
+  return [canvas.width / 2 + (p.x - view.x) * s, canvas.height / 2 + (p.py - view.y) * s];
+}
+function interpolate(x, y, points) {
+  const [[ax, ay], [bx, by], [cx, cy]] = points.map(screen);
+  const det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+  if (Math.abs(det) < 1e-9) return null;
+  const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / det;
+  const v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / det;
+  const w = 1 - u - v;
+  return Math.min(u, v, w) >= -1e-8 ? [u, v, w] : null;
+}
+function hit(points, weights) {
+  return ['x', 'y', 'h'].map(key => points.reduce((sum, p, i) => sum + p[key] * weights[i], 0));
+}
+function canvasBackend() {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  draw = () => {
+    ctx.fillStyle = '#131e17';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (const face of faces) {
+      ctx.beginPath();
+      const [a, b, c] = face.points.map(screen);
+      ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.closePath();
+      ctx.fillStyle = face.ink;
+      ctx.fill();
+      ctx.strokeStyle = face.ink;
+      ctx.lineWidth = .55;
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#7dbdcc';
+    ctx.lineWidth = 1;
+    for (const [a, b] of links) {
+      ctx.beginPath(); ctx.moveTo(...screen(a)); ctx.lineTo(...screen(b)); ctx.stroke();
+    }
+  };
+  pick = (x, y) => {
+    for (let i = faces.length - 1; i >= 0; i--) {
+      const points = faces[i].points;
+      const weights = interpolate(x, y, points);
+      if (weights) return hit(points, weights);
+    }
+    return null;
+  };
+  dispose = () => {};
+}
+
+function webglBackend() {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setClearColor('#131e17');
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 2);
+  camera.position.z = 1;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(faces.flatMap((face, index) =>
+    face.points.flatMap(p => [p.x, -p.py, index / faces.length * .4])), 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(faces.flatMap(face =>
+    face.points.flatMap(() => face.rgb)), 3));
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geometry, material);
+  scene.add(mesh);
+  const lineGeometry = new THREE.BufferGeometry().setFromPoints(links.flatMap(pair =>
+    pair.map(p => new THREE.Vector3(p.x, -p.py, .5))));
+  const lineMaterial = new THREE.LineBasicMaterial({ color: '#7dbdcc' });
+  scene.add(new THREE.LineSegments(lineGeometry, lineMaterial));
+  const ray = new THREE.Raycaster();
+  draw = () => {
+    if (dimensions !== `${canvas.width},${canvas.height}`) {
+      renderer.setSize(canvas.width, canvas.height, false);
+      dimensions = `${canvas.width},${canvas.height}`;
+    }
+    const s = scale();
+    camera.left = -canvas.width / (2 * s);
+    camera.right = -camera.left;
+    camera.top = canvas.height / (2 * s);
+    camera.bottom = -camera.top;
+    camera.position.set(view.x, -view.y, 1);
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  };
+  pick = (x, y) => {
+    ray.setFromCamera(new THREE.Vector2(x / canvas.width * 2 - 1, 1 - y / canvas.height * 2), camera);
+    const first = ray.intersectObject(mesh)[0];
+    if (!first) return null;
+    const points = faces[first.faceIndex].points;
+    const weights = interpolate(x, y, points);
+    return weights ? hit(points, weights) : null;
+  };
+  dispose = () => {
+    for (const resource of [geometry, material, lineGeometry, lineMaterial]) resource.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
+}
+function resize() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+  draw();
+}
+function select(mode) {
+  dispose?.();
+  const next = canvas.cloneNode();
+  canvas.replaceWith(next);
+  canvas = next;
+  dimensions = '';
+  picker.value = mode;
+  if (mode === 'canvas') canvasBackend();
+  else webglBackend();
+  resize();
+}
+picker.onchange = () => select(picker.value);
+addEventListener('resize', resize);
+let drag;
+document.addEventListener('pointerdown', event => {
+  if (event.target !== canvas) return;
+  drag = [event.clientX, event.clientY];
+  canvas.setPointerCapture(event.pointerId);
+});
+document.addEventListener('pointermove', event => {
+  if (!drag) return;
+  view.x -= (event.clientX - drag[0]) / scale();
+  view.y -= (event.clientY - drag[1]) / scale();
+  drag = [event.clientX, event.clientY];
+  draw();
+});
+document.addEventListener('pointerup', event => {
+  if (drag && event.target === canvas) {
+    const result = pick(event.offsetX, event.offsetY);
+    if (result) status.textContent = `로컬 청크 좌표 ${result[0].toFixed(3)}, ${result[1].toFixed(3)} · 높이 ${result[2].toFixed(5)}`;
+  }
+  drag = null;
+});
+document.addEventListener('pointercancel', () => { drag = null; });
+document.addEventListener('wheel', event => {
+  if (event.target !== canvas) return;
+  event.preventDefault();
+  view.zoom = Math.max(.45, Math.min(4, view.zoom * Math.exp(-event.deltaY * .001)));
+  draw();
+}, { passive: false });
+
+window.measure = async mode => {
+  Object.assign(view, { x: 0, y: 0, zoom: 1 });
+  select(mode);
+  const samplePoints = label => faces.filter((_, i) => i % 53 === 0).map(face => {
+    const center = hit(face.points, [1/3, 1/3, 1/3]);
+    const [x, y] = screen({ x: center[0], py: center[1] * .77 - (center[2] - .5) * 1.3 });
+    return x > 1 && y > 1 && x < canvas.width - 1 && y < canvas.height - 1 ? { label, sample: center, picked: pick(x, y) } : null;
+  }).filter(Boolean);
+  const checks = samplePoints('default');
+  Object.assign(view, { x: .33, y: -.21, zoom: 1.8 });
+  draw();
+  checks.push(...samplePoints('pan-and-zoom'));
+  const times = [], intervals = [];
+  let last;
+  for (let i = 0; i < 40; i++) {
+    const frame = await new Promise(requestAnimationFrame);
+    view.x = Math.sin(i * .07) * .19;
+    view.zoom = 1 + Math.sin(i * .06) * .12;
+    const start = performance.now();
+    draw();
+    if (i >= 8) {
+      times.push(performance.now() - start);
+      intervals.push(frame - last);
+    }
+    last = frame;
+  }
+  Object.assign(view, { x: 0, y: 0, zoom: 1 });
+  draw();
+  const percentile = (values, p) => [...values].sort((a,b) => a-b)[Math.ceil(p * values.length)-1];
+  return { mode, viewport: [innerWidth, innerHeight], buffer: [canvas.width, canvas.height],
+    seed: input.seed, minute: input.minute, triangles: faces.length, vertices: points.size, links: links.length,
+    submitP50: percentile(times,.5), submitP95: percentile(times,.95),
+    intervalP50: percentile(intervals,.5), intervalP95: percentile(intervals,.95), checks };
+};
+select(new URLSearchParams(location.search).get('mode')==='webgl' ? 'webgl' : 'canvas');
+status.textContent = `시드 ${input.seed} · ${input.minute}분 · 삼각형 ${faces.length.toLocaleString()}개`;

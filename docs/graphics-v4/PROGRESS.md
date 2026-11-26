@@ -6,7 +6,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 | Milestone | State | Evidence / blocker |
 |---|---|---|
 | G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The inventory records baseline handling for 705 files. A Core terrain replay, GLB rest bounds, overlay and WebGL failover evidence are indexed in the [coverage report](evidence/g00/coverage/README.md). Targeted rechecks reproduced save rewind, confirmed concurrent writer rejection and measured actual sleep sprite pivots. Controlled Protected-sleep evidence and bounded natural-search results are recorded separately. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
-| G01 | NOT_STARTED | Required predecessor gates not accepted. |
+| G01 | EXPERIMENT ONLY | Isolated WebGL and Canvas comparison executed with real Core replay. Production integration and ADR remain gated. [Evidence](evidence/g01/README.md) |
 | G02 | NOT_STARTED | Required predecessor gates not accepted. |
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |
 | G04 | NOT_STARTED | Required predecessor gates not accepted. |
