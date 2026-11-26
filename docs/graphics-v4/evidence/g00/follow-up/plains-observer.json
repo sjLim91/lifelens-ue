@@ -1,0 +1,318 @@
+{
+  "results": [
+    {
+      "name": "plains",
+      "seed": "8",
+      "minute": 483,
+      "camera": {
+        "centerChunkX": -14,
+        "centerChunkY": -13,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 0.55,
+        "followResidents": false
+      },
+      "time": "1일차 · 08:03",
+      "weather": "Rain",
+      "local": [
+        {
+          "x": -16,
+          "y": -15,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.173102,
+          "grass": 0.402128,
+          "minElevation": 0.429442,
+          "maxElevation": 0.540022
+        },
+        {
+          "x": -15,
+          "y": -15,
+          "biome": "Plains",
+          "water": "Spring",
+          "forest": 0.411687,
+          "grass": 0.496527,
+          "minElevation": 0.447501,
+          "maxElevation": 0.570243
+        },
+        {
+          "x": -14,
+          "y": -15,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.123757,
+          "grass": 0.336424,
+          "minElevation": 0.396663,
+          "maxElevation": 0.534819
+        },
+        {
+          "x": -13,
+          "y": -15,
+          "biome": "Ocean",
+          "water": "Ocean",
+          "forest": 0,
+          "grass": 0,
+          "minElevation": 0.372012,
+          "maxElevation": 0.483107
+        },
+        {
+          "x": -12,
+          "y": -15,
+          "biome": "Ocean",
+          "water": "Ocean",
+          "forest": 0,
+          "grass": 0,
+          "minElevation": 0.347551,
+          "maxElevation": 0.472689
+        },
+        {
+          "x": -16,
+          "y": -14,
+          "biome": "Ocean",
+          "water": "Ocean",
+          "forest": 0,
+          "grass": 0,
+          "minElevation": 0.397291,
+          "maxElevation": 0.447501
+        },
+        {
+          "x": -15,
+          "y": -14,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.152637,
+          "grass": 0.38187,
+          "minElevation": 0.442695,
+          "maxElevation": 0.59063
+        },
+        {
+          "x": -14,
+          "y": -14,
+          "biome": "Plains",
+          "water": "Spring",
+          "forest": 0.372099,
+          "grass": 0.473892,
+          "minElevation": 0.483107,
+          "maxElevation": 0.614202
+        },
+        {
+          "x": -13,
+          "y": -14,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.172909,
+          "grass": 0.397333,
+          "minElevation": 0.463434,
+          "maxElevation": 0.571024
+        },
+        {
+          "x": -12,
+          "y": -14,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.179708,
+          "grass": 0.407301,
+          "minElevation": 0.433618,
+          "maxElevation": 0.510694
+        },
+        {
+          "x": -16,
+          "y": -13,
+          "biome": "Ocean",
+          "water": "Ocean",
+          "forest": 0,
+          "grass": 0,
+          "minElevation": 0.370679,
+          "maxElevation": 0.4427
+        },
+        {
+          "x": -15,
+          "y": -13,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.107138,
+          "grass": 0.321362,
+          "minElevation": 0.435124,
+          "maxElevation": 0.614733
+        },
+        {
+          "x": -14,
+          "y": -13,
+          "biome": "Plains",
+          "water": "None",
+          "forest": 0.272011,
+          "grass": 0.436232,
+          "minElevation": 0.474485,
+          "maxElevation": 0.638053
+        },
+        {
+          "x": -13,
+          "y": -13,
+          "biome": "Plains",
+          "water": "Stream",
+          "forest": 0.283694,
+          "grass": 0.414512,
+          "minElevation": 0.413394,
+          "maxElevation": 0.614882
+        },
+        {
+          "x": -12,
+          "y": -13,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.132809,
+          "grass": 0.347494,
+          "minElevation": 0.400727,
+          "maxElevation": 0.550383
+        },
+        {
+          "x": -16,
+          "y": -12,
+          "biome": "Ocean",
+          "water": "Ocean",
+          "forest": 0,
+          "grass": 0,
+          "minElevation": 0.37019,
+          "maxElevation": 0.508656
+        },
+        {
+          "x": -15,
+          "y": -12,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.137012,
+          "grass": 0.362712,
+          "minElevation": 0.434262,
+          "maxElevation": 0.547265
+        },
+        {
+          "x": -14,
+          "y": -12,
+          "biome": "Plains",
+          "water": "None",
+          "forest": 0.366197,
+          "grass": 0.513785,
+          "minElevation": 0.470186,
+          "maxElevation": 0.559035
+        },
+        {
+          "x": -13,
+          "y": -12,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.164022,
+          "grass": 0.38961,
+          "minElevation": 0.410955,
+          "maxElevation": 0.483157
+        },
+        {
+          "x": -12,
+          "y": -12,
+          "biome": "Ocean",
+          "water": "Ocean",
+          "forest": 0,
+          "grass": 0,
+          "minElevation": 0.38702,
+          "maxElevation": 0.42999
+        },
+        {
+          "x": -16,
+          "y": -11,
+          "biome": "Ocean",
+          "water": "Ocean",
+          "forest": 0,
+          "grass": 0,
+          "minElevation": 0.378009,
+          "maxElevation": 0.508656
+        },
+        {
+          "x": -15,
+          "y": -11,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.160182,
+          "grass": 0.383046,
+          "minElevation": 0.414547,
+          "maxElevation": 0.512311
+        },
+        {
+          "x": -14,
+          "y": -11,
+          "biome": "Meadow",
+          "water": "None",
+          "forest": 0.420664,
+          "grass": 0.543736,
+          "minElevation": 0.446993,
+          "maxElevation": 0.533009
+        },
+        {
+          "x": -13,
+          "y": -11,
+          "biome": "Coast",
+          "water": "Coast",
+          "forest": 0.185754,
+          "grass": 0.417172,
+          "minElevation": 0.42999,
+          "maxElevation": 0.491172
+        },
+        {
+          "x": -12,
+          "y": -11,
+          "biome": "Ocean",
+          "water": "Ocean",
+          "forest": 0,
+          "grass": 0,
+          "minElevation": 0.363608,
+          "maxElevation": 0.449285
+        }
+      ],
+      "links": [
+        {
+          "from": [
+            -15,
+            -15
+          ],
+          "to": [
+            -14,
+            -15
+          ],
+          "kind": "Spring"
+        },
+        {
+          "from": [
+            -14,
+            -14
+          ],
+          "to": [
+            -14,
+            -15
+          ],
+          "kind": "Spring"
+        },
+        {
+          "from": [
+            -13,
+            -13
+          ],
+          "to": [
+            -12,
+            -13
+          ],
+          "kind": "Stream"
+        }
+      ],
+      "facilities": [],
+      "canvas": {
+        "x": 0,
+        "y": 64,
+        "width": 1080,
+        "height": 836,
+        "top": 64,
+        "right": 1080,
+        "bottom": 900,
+        "left": 0
+      }
+    }
+  ],
+  "errors": []
+}
