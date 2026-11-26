@@ -11,7 +11,7 @@ export function makeHydrology(chunks, center, isLake, links, surfaceAt) {
       const neighbor = chunks.get(`${chunk.x + dx},${chunk.y + dy}`);
       // The edge of the replay window is unknown, not a modeled shoreline.
       if (!neighbor || isLake(neighbor.waterKind)) continue;
-      const edge = { axis: dx ? 'x' : 'y', value: dx ? x + dx / 2 : y + dy / 2, other: dx ? y : x };
+      const edge = { axis: dx ? 'x' : 'y', value: dx ? x + dx / 2 : y + dy / 2, other: dx ? y : x, sign: dx || dy };
       boundaries.push(edge);
     }
   }
@@ -37,7 +37,23 @@ export function makeHydrology(chunks, center, isLake, links, surfaceAt) {
     });
     return { samples, width: kind === 'River' ? .105 : .057, from, to };
   });
-  return { boundaries, reaches, tint };
+  const bands = boundaries.flatMap(edge => {
+    const rows = Array.from({ length: 17 }, (_, i) => {
+      const t = i / 16;
+      const along = edge.other + t - .5;
+      const curve = Math.sin(Math.PI * t) ** 2;
+      const width = .10 + .10 * (1 - curve) + .044 * curve * Math.sin(along * 18 + edge.value * 5);
+      return [0, .25, .55, .78, 1].map(ratio => {
+        const across = edge.value - edge.sign * ratio * width;
+        return edge.axis === 'x' ? surfaceAt(across, along) : surfaceAt(along, across);
+      });
+    });
+    return rows.slice(1).flatMap((row, i) =>
+      row.slice(1).map((point, k) => ({
+        band: k, points: [rows[i][k], row[k], point, rows[i][k + 1]]
+      })));
+  });
+  return { boundaries, reaches, tint, bands };
 }
 
 export function drawReaches(ctx, reaches, project, scale) {
@@ -55,5 +71,20 @@ export function drawReaches(ctx, reaches, project, scale) {
       });
       ctx.stroke();
     }
+  }
+}
+
+
+export function drawShore(ctx, bands, project) {
+  const palette = ['#728050', '#718257', '#6c805e', '#607b64'];
+  for (const {band, points} of bands) {
+    ctx.fillStyle = palette[band];
+    ctx.beginPath();
+    points.forEach((point, i) => {
+      const [x, y] = project(point);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.fill();
   }
 }

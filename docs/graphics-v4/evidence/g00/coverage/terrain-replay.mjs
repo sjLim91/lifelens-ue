@@ -8,7 +8,9 @@ globalThis.window=globalThis;
 globalThis.document={ currentScript:null };
 const {default:create}=await import('data:text/javascript;base64,'+js.toString('base64'));
 const module=await create({wasmBinary,locateFile:p=>p});
-const seed='12345', generationVersion=4, minute=488, center=[-26,-18], radius=2;
+const [seed='12345', minuteArg='488', x='-26', y='-18']=process.argv.slice(2);
+const generationVersion=4, minute=Number(minuteArg), center=[Number(x),Number(y)], radius=2;
+assert(Number.isSafeInteger(minute) && center.every(Number.isSafeInteger));
 const digest=value=>createHash('sha256').update(value).digest('hex');
 function replay(){
   const client=new module.LifeLensWebClient();

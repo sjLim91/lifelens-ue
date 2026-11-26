@@ -69,16 +69,21 @@ try{
   const records=[];
   await send('Runtime.enable');
   await send('Page.enable');
-  for (const [width,height] of [[412,915],[1440,900]]) {
+  for (const site of ['lake','coast','plains']) for (const [width,height] of [[412,915],[1440,900]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<800});
     let previous;
-    for (const water of ['baseline','refined']) {
+    for (const water of ['refined','natural']) {
       const target=new URL(url);
       target.searchParams.set('water',water);
+      target.searchParams.set('site',site);
       await send('Page.navigate',{url:target.href});
-      await until(`new URL(location.href).searchParams.get('water')==='${water}' && document.querySelector('#status')?.textContent.includes('488')`);
-      const {refined,...hydrology}=await evaluate('auditHydrology()');
-      assert.equal(refined,water==='refined');
+      await until(`new URL(location.href).searchParams.get('water')==='${water}' && typeof auditHydrology==='function' && auditHydrology().site===${JSON.stringify(site)}`);
+      const {refined,style,...hydrology}=await evaluate('auditHydrology()');
+      assert(refined);
+      assert.equal(style,water);
+      assert.equal(hydrology.site,site);
+      assert(hydrology.shoreBandsValid);
+      assert.equal(hydrology.shoreBands,hydrology.shoreEdges*64);
       if(previous) assert.deepEqual(hydrology,previous);
       previous=hydrology;
       assert(hydrology.shoreEdges>0);
@@ -97,8 +102,8 @@ try{
         y:viewport.y+viewport.height/2,deltaY:-480,deltaX:0});
       await until('auditView().zoom>1');
       const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
-      writeFileSync(join(resolve(output,'..'),`${width}-${water}.png`),Buffer.from(shot.data,'base64'));
-      records.push({water,hydrology,metrics,checks:checks.length});
+      writeFileSync(join(resolve(output,'..'),`${site}-${width}-${water}.png`),Buffer.from(shot.data,'base64'));
+      records.push({site,water,hydrology,metrics,checks:checks.length});
       writeFileSync(output,JSON.stringify({records,errors},null,2)+'\n');
     }
   }

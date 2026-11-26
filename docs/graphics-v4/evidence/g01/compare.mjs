@@ -1,9 +1,18 @@
 import * as THREE from '../../../../web/node_modules/three/build/three.module.js';
 
-import { makeHydrology, drawReaches } from './hydrology.mjs';
+import { makeHydrology, drawReaches, drawShore } from './hydrology.mjs';
 
-const refined = new URLSearchParams(location.search).get('water') !== 'baseline';
-const input = await (await fetch('../g00/coverage/terrain-12345-488.json')).json();
+const params = new URLSearchParams(location.search);
+const style = params.get('water') ?? 'natural';
+const refined = style !== 'baseline';
+const fixtures = {
+  lake: '../g00/coverage/terrain-12345-488.json',
+  coast: './shore/coast.json',
+  plains: './shore/plains.json'
+};
+const site = params.get('site') ?? 'lake';
+if (!Object.hasOwn(fixtures, site)) throw Error('Unknown replay site');
+const input = await (await fetch(fixtures[site])).json();
 const status = document.querySelector('#status');
 let canvas = document.querySelector('#view');
 const picker = document.querySelector('#mode');
@@ -62,7 +71,9 @@ function surfaceAt(x, y) {
   const d = points.get(`${left},${top + 2}`);
   const b = points.get(`${left + 2},${top}`);
   const c = points.get(`${left + 2},${top + 2}`);
-  const h = u >= v ? a.h * (1 - u) + b.h * (u - v) + c.h * v
+  const h = u === 0 ? a.h * (1 - v) + d.h * v
+    : v === 0 ? a.h * (1 - u) + b.h * u
+    : u >= v ? a.h * (1 - u) + b.h * (u - v) + c.h * v
     : a.h * (1 - v) + c.h * u + d.h * (v - u);
   return { x, y, h, py: y * .77 - (h - .5) * 1.3 };
 }
@@ -72,7 +83,12 @@ for (const face of faces) {
   if (face.water) face.shoreInk = hydrology.tint(...face.points);
 }
 window.auditHydrology = () => ({
-  refined, triangles: faces.length, waterFaces: standingWaterFaces.length,
+  refined, site, style,
+  shoreBands: hydrology.bands.length,
+  shoreBandsValid: hydrology.bands.every(band=>band.points.every(p=>
+    Number.isFinite(p.py) && [...chunks.values()].some(c=>waterKinds.has(c.waterKind)
+      && Math.abs(c.x-input.center[0]-p.x)<=.5+1e-9 && Math.abs(c.y-input.center[1]-p.y)<=.5+1e-9))),
+  triangles: faces.length, waterFaces: standingWaterFaces.length,
   shoreEdges: hydrology.boundaries.length, links: links.map(([a,b]) => [[a.x,a.y],[b.x,b.y]]),
   reaches: hydrology.reaches.map(reach => ({
     width: reach.width, start: reach.samples[0], end: reach.samples.at(-1),
@@ -110,6 +126,17 @@ function interpolate(x, y, points) {
 function hit(points, weights) {
   return ['x', 'y', 'h'].map(key => points.reduce((sum, p, i) => sum + p[key] * weights[i], 0));
 }
+function appendClipPolygon(ctx, vertices, positive) {
+  const loop = vertices.map(screen);
+  const area = loop.reduce((total, [x, y], i) => {
+    const [nextX, nextY] = loop[(i + 1) % loop.length];
+    return total + x * nextY - y * nextX;
+  }, 0);
+  if ((area > 0) !== positive) loop.reverse();
+  ctx.moveTo(...loop[0]);
+  for (const point of loop.slice(1)) ctx.lineTo(...point);
+  ctx.closePath();
+}
 function canvasBackend() {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const projectedX = new Float64Array(points.size);
@@ -142,19 +169,19 @@ function canvasBackend() {
       ctx.lineWidth = .55;
       ctx.stroke();
     }
+    if (style === 'natural') drawShore(ctx, hydrology.bands, screen);
     if (refined) {
       // Hide river paint where the standing-water surface already represents the confluence.
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, canvas.width, canvas.height);
-      for (const face of standingWaterFaces) {
-        const [a, b, c] = face.points;
-        ctx.moveTo(projectedX[a.index], projectedY[a.index]);
-        ctx.lineTo(projectedX[b.index], projectedY[b.index]);
-        ctx.lineTo(projectedX[c.index], projectedY[c.index]);
-        ctx.closePath();
+      // Subtract standing water; add back the shoreline transition so an
+      // observed inlet meets the blue body without a gap in the visual paint.
+      for (const face of standingWaterFaces) appendClipPolygon(ctx, face.points, false);
+      if (style === 'natural') {
+        for (const band of hydrology.bands) appendClipPolygon(ctx, band.points, true);
       }
-      ctx.clip('evenodd');
+      ctx.clip('nonzero');
       drawReaches(ctx, hydrology.reaches, screen, s);
       ctx.restore();
       return;

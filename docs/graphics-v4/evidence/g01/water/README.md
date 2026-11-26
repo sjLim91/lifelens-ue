@@ -13,4 +13,4 @@ Headless Chromium captured baseline and refined Canvas views at 412×915 and 144
 
 The prototype still shows straight outer lake boundaries and visibly geometric river reaches. It covers a single fixture and leaves production hydrology, natural shore silhouettes and multi-region acceptance open. WebGL remains the original diagnostic comparison, while the refined water is implemented on Canvas.
 
-Run the isolated page at `http://127.0.0.1:4186/docs/graphics-v4/evidence/g01/` from a repository-root Python HTTP server. Add `?water=baseline` to inspect the previous Canvas water. To rerun verification, use `node docs/graphics-v4/evidence/g01/water-browser.mjs URL /usr/bin/chromium /tmp/water-metrics.json`.
+Run the isolated page at `http://127.0.0.1:4186/docs/graphics-v4/evidence/g01/` from a repository-root Python HTTP server. Add `?water=baseline` to inspect the previous Canvas water. The current browser driver runs the expanded [three-region shoreline comparison](../shore/README.md).
