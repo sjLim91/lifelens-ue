@@ -17,7 +17,7 @@ Headless Chromium 156 on Linux used SwiftShader, DPR 1 and identical camera moti
 
 [Raw measurements](metrics.json) · [Mobile Canvas](412-canvas.png) · [Mobile WebGL](412-webgl.png) · [Desktop Canvas](1440-canvas.png) · [Desktop WebGL](1440-webgl.png)
 
-WebGL reduced CPU submission time in this run. Software-rendered desktop cadence was worse than Canvas and mobile cadence was similar. G01 renderer selection remains open pending accelerated measurements, zoom-edge and picking checks, projection quality review, and a comparable resource-lifecycle run. The recording is isolated from the product and leaves the G00 acceptance gate in place.
+WebGL reduced CPU submission time in this run. Software-rendered desktop cadence was worse than Canvas and mobile cadence was similar. The subsequent order-balanced runs cover boundary picking, resize and context disposal. Canvas is now the working reference for the next standalone experiment. The production renderer selection remains gated. [Decision and follow-up evidence](DECISION.md). The recording is isolated from the product and leaves the G00 acceptance gate in place.
 
 ## Reproduction
 

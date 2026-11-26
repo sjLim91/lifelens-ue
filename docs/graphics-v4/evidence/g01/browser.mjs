@@ -66,14 +66,14 @@ try{
     }
     throw Error('Navigation condition timed out: '+expression);
   }
-  const records=[];
+  const records=[], lifecycle=[];
   await send('Runtime.enable');
   await send('Page.enable');
   for (const [width,height] of [[412,915],[1440,900]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<800});
     await send('Page.navigate',{url});
     await until("typeof measure==='function' && document.querySelector('#status')?.textContent.includes('488')");
-    for (const mode of ['canvas','webgl']) {
+    for (const order of [['canvas','webgl'],['webgl','canvas']]) for (const mode of order) {
       console.log(width,mode);
       const metrics=await evaluate(`measure(${JSON.stringify(mode)})`);
       assert(metrics.checks.length>0);
@@ -82,13 +82,39 @@ try{
         Math.hypot(...check.sample.map((value,index)=>value-check.picked[index]))));
       assert.equal(misses,0);
       assert(error<1e-6);
+      assert(metrics.checks.some(check=>check.label==='shared-boundary'));
       assert(metrics.checks.some(check=>check.label==='pan-and-zoom'));
+      if (order[0]==='canvas') {
       const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
       writeFileSync(join(resolve(output,'..'),`${width}-${mode}.png`),Buffer.from(shot.data,'base64'));
-      records.push({...metrics,misses,error});
-      writeFileSync(output,JSON.stringify({records,errors},null,2)+'\n');
+      }
+      const {checks,...summary}=metrics;
+      records.push({...summary,order:order.join('-'),checks:checks.length,boundaryChecks:checks.filter(check=>check.label==='shared-boundary').length,misses,error});
+      writeFileSync(output,JSON.stringify({records,lifecycle,errors},null,2)+'\n');
     }
   }
+  const initial=await evaluate('auditView()');
+  const bounds=await evaluate("document.querySelector('#view').getBoundingClientRect().toJSON()");
+  const x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
+  await send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaY:-1200,deltaX:0});
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+35,y:y+20,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+35,y:y+20,button:'left',clickCount:1});
+  const moved=await until('auditView().zoom>1 && auditView().x!==0 && auditView()');
+  await send('Emulation.setDeviceMetricsOverride',{width:915,height:412,deviceScaleFactor:1,mobile:true});
+  const resized=await until('auditView().buffer[0]===915 && auditView()');
+  assert(resized.visibleCanvasFaces>0 && resized.visibleCanvasFaces<initial.visibleCanvasFaces);
+  const switchTo=mode=>evaluate(`(()=>{const select=document.querySelector('#mode');select.value=${JSON.stringify(mode)};select.dispatchEvent(new Event('change'));})()`);
+  for(let i=0;i<3;i++){
+    await switchTo('webgl');
+    const before=await evaluate('auditView()');
+    await switchTo('canvas');
+    const after=await until(`auditView().contextLosses>${before.contextLosses} && auditView()`);
+    assert.equal(after.mode,'canvas');
+    assert.equal(after.zoom,moved.zoom);
+    lifecycle.push({before,after});
+  }
+  writeFileSync(output,JSON.stringify({records,interaction:{initial,moved,resized},lifecycle,errors},null,2)+'\n');
   assert.deepEqual(errors,[]);
 }catch(error){console.error(error);process.exitCode=1;}
 finally{

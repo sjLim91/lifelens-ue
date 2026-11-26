@@ -22,7 +22,7 @@ function vertex(chunk, u, v) {
     if (Math.abs(existing.h - h) > 1e-6) throw Error('Core seam height mismatch');
     return existing;
   }
-  const point = { x: x / 16, y: y / 16, h, py: y / 16 * .77 - (h - .5) * 1.3 };
+  const point = { index: points.size, x: x / 16, y: y / 16, h, py: y / 16 * .77 - (h - .5) * 1.3 };
   points.set(key, point);
   return point;
 }
@@ -50,7 +50,17 @@ for (const chunk of [...input.chunks].sort((a, b) => a.y - b.y || a.x - b.x)) {
       && next.waterKind !== 'None') links.push([vertex(chunk, 8, 8), vertex(next, 8, 8)]);
 }
 
-let draw, dispose, pick, dimensions;
+let draw, dispose, pick, dimensions, gpu = null, contextLosses = 0, edgeFallbacks = 0, visibleCanvasFaces = null;
+const boundarySamples = [...points.values()].filter(p =>
+  Number.isInteger(p.x + .5) || Number.isInteger(p.y + .5));
+function canvasPick(x, y) {
+  for (let i = faces.length - 1; i >= 0; i--) {
+    const points = faces[i].points;
+    const weights = interpolate(x, y, points);
+    if (weights) return hit(points, weights);
+  }
+  return null;
+}
 function scale() {
   return Math.min(canvas.width, canvas.height) / 4.8 * view.zoom;
 }
@@ -72,13 +82,29 @@ function hit(points, weights) {
 }
 function canvasBackend() {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const projectedX = new Float64Array(points.size);
+  const projectedY = new Float64Array(points.size);
   draw = () => {
+    const s = scale();
+    const originX = canvas.width / 2 - view.x * s;
+    const originY = canvas.height / 2 - view.y * s;
+    for (const point of points.values()) {
+      projectedX[point.index] = originX + point.x * s;
+      projectedY[point.index] = originY + point.py * s;
+    }
+    visibleCanvasFaces = 0;
     ctx.fillStyle = '#131e17';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     for (const face of faces) {
+      const [a, b, c] = face.points;
+      const ax = projectedX[a.index], bx = projectedX[b.index], cx = projectedX[c.index];
+      const ay = projectedY[a.index], by = projectedY[b.index], cy = projectedY[c.index];
+      // Retain a pixel of safety for antialiasing and the outline stroke.
+      if (Math.max(ax, bx, cx) < -1 || Math.min(ax, bx, cx) > canvas.width + 1
+          || Math.max(ay, by, cy) < -1 || Math.min(ay, by, cy) > canvas.height + 1) continue;
+      visibleCanvasFaces++;
       ctx.beginPath();
-      const [a, b, c] = face.points.map(screen);
-      ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.closePath();
+      ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.closePath();
       ctx.fillStyle = face.ink;
       ctx.fill();
       ctx.strokeStyle = face.ink;
@@ -91,19 +117,16 @@ function canvasBackend() {
       ctx.beginPath(); ctx.moveTo(...screen(a)); ctx.lineTo(...screen(b)); ctx.stroke();
     }
   };
-  pick = (x, y) => {
-    for (let i = faces.length - 1; i >= 0; i--) {
-      const points = faces[i].points;
-      const weights = interpolate(x, y, points);
-      if (weights) return hit(points, weights);
-    }
-    return null;
-  };
+  pick = canvasPick;
   dispose = () => {};
 }
 
 function webglBackend() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const gl = renderer.getContext();
+  const debug = gl.getExtension('WEBGL_debug_renderer_info');
+  gpu = gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  canvas.addEventListener('webglcontextlost', () => { contextLosses++; }, { once: true });
   renderer.setClearColor('#131e17');
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 2);
@@ -138,10 +161,15 @@ function webglBackend() {
   pick = (x, y) => {
     ray.setFromCamera(new THREE.Vector2(x / canvas.width * 2 - 1, 1 - y / canvas.height * 2), camera);
     const first = ray.intersectObject(mesh)[0];
-    if (!first) return null;
-    const points = faces[first.faceIndex].points;
-    const weights = interpolate(x, y, points);
-    return weights ? hit(points, weights) : null;
+    if (first) {
+      const points = faces[first.faceIndex].points;
+      const weights = interpolate(x, y, points);
+      if (weights) return hit(points, weights);
+    }
+    // Float32 GPU positions can move exact shared edges by a fraction of a pixel.
+    const fallback = canvasPick(x, y);
+    if (fallback) edgeFallbacks++;
+    return fallback;
   };
   dispose = () => {
     for (const resource of [geometry, material, lineGeometry, lineMaterial]) resource.dispose();
@@ -156,6 +184,8 @@ function resize() {
 }
 function select(mode) {
   dispose?.();
+  gpu = null;
+  visibleCanvasFaces = null;
   const next = canvas.cloneNode();
   canvas.replaceWith(next);
   canvas = next;
@@ -195,7 +225,9 @@ document.addEventListener('wheel', event => {
   draw();
 }, { passive: false });
 
+window.auditView = () => ({ ...view, mode: picker.value, buffer: [canvas.width, canvas.height], visibleCanvasFaces, contextLosses });
 window.measure = async mode => {
+  edgeFallbacks = 0;
   Object.assign(view, { x: 0, y: 0, zoom: 1 });
   select(mode);
   const samplePoints = label => faces.filter((_, i) => i % 53 === 0).map(face => {
@@ -203,10 +235,13 @@ window.measure = async mode => {
     const [x, y] = screen({ x: center[0], py: center[1] * .77 - (center[2] - .5) * 1.3 });
     return x > 1 && y > 1 && x < canvas.width - 1 && y < canvas.height - 1 ? { label, sample: center, picked: pick(x, y) } : null;
   }).filter(Boolean);
-  const checks = samplePoints('default');
+  const edges = () => boundarySamples.map(p => ({ p, screen: screen(p) })).filter(({screen:[x,y]}) =>
+    x > 1 && y > 1 && x < canvas.width - 1 && y < canvas.height - 1).map(({p,screen:[x,y]}) =>
+    ({label:'shared-boundary', sample:[p.x,p.y,p.h], picked:pick(x,y)}));
+  const checks = [...samplePoints('default'), ...edges()];
   Object.assign(view, { x: .33, y: -.21, zoom: 1.8 });
   draw();
-  checks.push(...samplePoints('pan-and-zoom'));
+  checks.push(...samplePoints('pan-and-zoom'), ...edges());
   const times = [], intervals = [];
   let last;
   for (let i = 0; i < 40; i++) {
@@ -224,7 +259,7 @@ window.measure = async mode => {
   Object.assign(view, { x: 0, y: 0, zoom: 1 });
   draw();
   const percentile = (values, p) => [...values].sort((a,b) => a-b)[Math.ceil(p * values.length)-1];
-  return { mode, viewport: [innerWidth, innerHeight], buffer: [canvas.width, canvas.height],
+  return { mode, gpu, edgeFallbacks, visibleCanvasFaces, viewport: [innerWidth, innerHeight], buffer: [canvas.width, canvas.height],
     seed: input.seed, minute: input.minute, triangles: faces.length, vertices: points.size, links: links.length,
     submitP50: percentile(times,.5), submitP95: percentile(times,.95),
     intervalP50: percentile(intervals,.5), intervalP95: percentile(intervals,.95), checks };
