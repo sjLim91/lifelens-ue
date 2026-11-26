@@ -29,3 +29,15 @@ node docs/graphics-v4/evidence/g01/water-browser.mjs \
   http://127.0.0.1:4190/docs/graphics-v4/evidence/g01/ \
   /usr/bin/chromium /tmp/metrics.json performance
 ```
+
+## Garbage-collected heap and hardware diagnostics
+
+The `memory` mode uses the coastal plains replay, which had the lowest average FPS in the short comparison. On a single page it runs ten camera-motion windows of at least one minute each. Each window releases its frame samples before CDP requests a garbage collection and reads V8 heap usage, embedder heap use, backing storage and DOM counters. Frame cadence is calculated inside the windows. Checkpoint pauses and collections are excluded from those rates.
+
+Chromium's browser-level `SystemInfo.getInfo` returned an ANGLE SwiftShader device. The reported feature statuses were `unavailable_software` for Canvas 2D and WebGL and `disabled_software` for GPU compositing and rasterization. The executor exposed neither a DRM render node nor an NVIDIA device. Hardware-accelerated Canvas and real-device performance require a browser host with a hardware adapter and confirmed accelerated Canvas status.
+
+Run the same browser command above with `memory` as the last argument to repeat the checkpoints. The `performance`, `sustained` and `memory` modes leave hardware selection to Chromium and store its adapter and feature flags with the data.
+
+The ten windows recorded 26,075 frame intervals over 600.193 seconds. Per-window average FPS was 40.8–44.8 and every p95 was 33.4 ms. Chromium reported zero page exceptions. After the first minute, retained JavaScript heap ranged from 3.338 to 3.354 MiB, with 3.341 MiB at the final checkpoint. Post-GC heap capacity stayed at 3.75 MiB. V8 backing storage stayed at 2,072,931 bytes across all eleven checkpoints. DOM counters stayed at one document, 51 nodes and seven listeners. This supports JavaScript heap stability for the standalone replay. [Heap and browser capability data](performance-retained-heap.json)
+
+Process RSS was sampled separately over the final approximately five and a half minutes. The largest renderer process RSS varied between 131 and 232 MiB without steady growth. RSS includes shared pages. The process samples do not isolate native Canvas allocations and cannot establish resource stability under GPU acceleration. [Process RSS samples](performance-process-rss.json)

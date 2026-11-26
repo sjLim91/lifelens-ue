@@ -1,0 +1,302 @@
+[
+  {
+    "elapsedSecondsSinceRssSamplerStart": 0,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        180420
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        48044
+      ],
+      "utility": [
+        64780,
+        22280,
+        22516
+      ],
+      "renderer": [
+        81120,
+        35976,
+        142172
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 30,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        180380
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        48044
+      ],
+      "utility": [
+        64780,
+        22280,
+        22516
+      ],
+      "renderer": [
+        81120,
+        35976,
+        237476
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 60,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        180412
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        48096
+      ],
+      "utility": [
+        64780,
+        22280,
+        22524
+      ],
+      "renderer": [
+        81120,
+        35976,
+        167416
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 90,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        180396
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        48096
+      ],
+      "utility": [
+        64784,
+        22280,
+        22524
+      ],
+      "renderer": [
+        81120,
+        35976,
+        197756
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 120,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        180044
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        47832
+      ],
+      "utility": [
+        64756,
+        22276,
+        22508
+      ],
+      "renderer": [
+        81096,
+        35948,
+        188812
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 150,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        179960
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        47832
+      ],
+      "utility": [
+        64752,
+        22276,
+        22508
+      ],
+      "renderer": [
+        81096,
+        35948,
+        187932
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 180,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        179980
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        47892
+      ],
+      "utility": [
+        64752,
+        22276,
+        22508
+      ],
+      "renderer": [
+        81096,
+        35948,
+        133980
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 210,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        179952
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        47896
+      ],
+      "utility": [
+        64756,
+        22276,
+        22508
+      ],
+      "renderer": [
+        81096,
+        35948,
+        150608
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 240,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        179364
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        47608
+      ],
+      "utility": [
+        64712,
+        22260,
+        22508
+      ],
+      "renderer": [
+        81036,
+        35932,
+        163692
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 270,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        179324
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        47608
+      ],
+      "utility": [
+        64708,
+        22260,
+        22508
+      ],
+      "renderer": [
+        81036,
+        35932,
+        170668
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 300,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        179344
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        47664
+      ],
+      "utility": [
+        64708,
+        22260,
+        22508
+      ],
+      "renderer": [
+        81036,
+        35932,
+        225916
+      ]
+    }
+  },
+  {
+    "elapsedSecondsSinceRssSamplerStart": 330,
+    "individualProcessRssKiBByType": {
+      "browser": [
+        179312
+      ],
+      "zygote": [
+        51052,
+        51048
+      ],
+      "gpu-process": [
+        47660
+      ],
+      "utility": [
+        64708,
+        22260,
+        22508
+      ],
+      "renderer": [
+        81028,
+        35932,
+        165704
+      ]
+    }
+  }
+]
