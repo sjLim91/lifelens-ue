@@ -1,5 +1,8 @@
 import * as THREE from '../../../../web/node_modules/three/build/three.module.js';
 
+import { makeHydrology, drawReaches } from './hydrology.mjs';
+
+const refined = new URLSearchParams(location.search).get('water') !== 'baseline';
 const input = await (await fetch('../g00/coverage/terrain-12345-488.json')).json();
 const status = document.querySelector('#status');
 let canvas = document.querySelector('#view');
@@ -31,7 +34,7 @@ function face(a, b, c, water) {
   const slope = (a.h - b.h) * 18 + (a.h - c.h) * 10;
   const light = Math.max(.68, Math.min(1.28, .93 + slope));
   color.set(water ? '#487785' : '#73864d').multiplyScalar(light);
-  faces.push({ points: [a, b, c], ink: color.getStyle(), rgb: color.toArray() });
+  faces.push({ points: [a, b, c], water, ink: color.getStyle(), rgb: color.toArray() });
 }
 
 for (const chunk of [...input.chunks].sort((a, b) => a.y - b.y || a.x - b.x)) {
@@ -47,8 +50,35 @@ for (const chunk of [...input.chunks].sort((a, b) => a.y - b.y || a.x - b.x)) {
   const next = chunks.get(`${chunk.downstreamChunkX},${chunk.downstreamChunkY}`);
   const adjacent = next && Math.max(Math.abs(next.x - chunk.x), Math.abs(next.y - chunk.y)) === 1;
   if (chunk.hasDownstream && adjacent && ['River','Stream','Spring'].includes(chunk.waterKind)
-      && next.waterKind !== 'None') links.push([vertex(chunk, 8, 8), vertex(next, 8, 8)]);
+      && next.waterKind !== 'None') links.push([vertex(chunk, 8, 8), vertex(next, 8, 8), chunk.waterKind]);
 }
+
+function surfaceAt(x, y) {
+  const gx = x * 16, gy = y * 16;
+  const left = Math.floor(gx / 2) * 2, top = Math.floor(gy / 2) * 2;
+  const u = (gx - left) / 2, v = (gy - top) / 2;
+  const a = points.get(`${left},${top}`);
+  if (u === 0 && v === 0) return a;
+  const d = points.get(`${left},${top + 2}`);
+  const b = points.get(`${left + 2},${top}`);
+  const c = points.get(`${left + 2},${top + 2}`);
+  const h = u >= v ? a.h * (1 - u) + b.h * (u - v) + c.h * v
+    : a.h * (1 - v) + c.h * u + d.h * (v - u);
+  return { x, y, h, py: y * .77 - (h - .5) * 1.3 };
+}
+const standingWaterFaces = faces.filter(face => face.water);
+const hydrology = makeHydrology(chunks, input.center, kind => waterKinds.has(kind), links, surfaceAt);
+for (const face of faces) {
+  if (face.water) face.shoreInk = hydrology.tint(...face.points);
+}
+window.auditHydrology = () => ({
+  refined, triangles: faces.length, waterFaces: standingWaterFaces.length,
+  shoreEdges: hydrology.boundaries.length, links: links.map(([a,b]) => [[a.x,a.y],[b.x,b.y]]),
+  reaches: hydrology.reaches.map(reach => ({
+    width: reach.width, start: reach.samples[0], end: reach.samples.at(-1),
+    count: reach.samples.length, finite: reach.samples.every(p => Number.isFinite(p.py))
+  }))
+});
 
 let draw, dispose, pick, dimensions, gpu = null, contextLosses = 0, edgeFallbacks = 0, visibleCanvasFaces = null;
 const boundarySamples = [...points.values()].filter(p =>
@@ -105,11 +135,29 @@ function canvasBackend() {
       visibleCanvasFaces++;
       ctx.beginPath();
       ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.closePath();
-      ctx.fillStyle = face.ink;
+      const ink = refined && face.water ? face.shoreInk : face.ink;
+      ctx.fillStyle = ink;
       ctx.fill();
-      ctx.strokeStyle = face.ink;
+      ctx.strokeStyle = ink;
       ctx.lineWidth = .55;
       ctx.stroke();
+    }
+    if (refined) {
+      // Hide river paint where the standing-water surface already represents the confluence.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, canvas.width, canvas.height);
+      for (const face of standingWaterFaces) {
+        const [a, b, c] = face.points;
+        ctx.moveTo(projectedX[a.index], projectedY[a.index]);
+        ctx.lineTo(projectedX[b.index], projectedY[b.index]);
+        ctx.lineTo(projectedX[c.index], projectedY[c.index]);
+        ctx.closePath();
+      }
+      ctx.clip('evenodd');
+      drawReaches(ctx, hydrology.reaches, screen, s);
+      ctx.restore();
+      return;
     }
     ctx.strokeStyle = '#7dbdcc';
     ctx.lineWidth = 1;
@@ -139,8 +187,8 @@ function webglBackend() {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geometry, material);
   scene.add(mesh);
-  const lineGeometry = new THREE.BufferGeometry().setFromPoints(links.flatMap(pair =>
-    pair.map(p => new THREE.Vector3(p.x, -p.py, .5))));
+  const lineGeometry = new THREE.BufferGeometry().setFromPoints(links.flatMap(([a,b]) =>
+    [a,b].map(p => new THREE.Vector3(p.x, -p.py, .5))));
   const lineMaterial = new THREE.LineBasicMaterial({ color: '#7dbdcc' });
   scene.add(new THREE.LineSegments(lineGeometry, lineMaterial));
   const ray = new THREE.Raycaster();

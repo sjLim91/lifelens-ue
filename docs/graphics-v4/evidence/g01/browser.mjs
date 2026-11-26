@@ -71,7 +71,9 @@ try{
   await send('Page.enable');
   for (const [width,height] of [[412,915],[1440,900]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<800});
-    await send('Page.navigate',{url});
+    const target=new URL(url);
+    target.searchParams.set('water','baseline');
+    await send('Page.navigate',{url:target.href});
     await until("typeof measure==='function' && document.querySelector('#status')?.textContent.includes('488')");
     for (const order of [['canvas','webgl'],['webgl','canvas']]) for (const mode of order) {
       console.log(width,mode);
