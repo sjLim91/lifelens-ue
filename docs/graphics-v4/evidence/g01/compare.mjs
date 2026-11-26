@@ -1,9 +1,9 @@
 import * as THREE from '../../../../web/node_modules/three/build/three.module.js';
 
-import { makeHydrology, drawReaches, drawShore } from './hydrology.mjs';
+import { makeHydrology, drawReaches, drawShore, drawSmoothShore } from './hydrology.mjs';
 
 const params = new URLSearchParams(location.search);
-const style = params.get('water') ?? 'natural';
+const style = params.get('water') ?? 'smooth';
 const refined = style !== 'baseline';
 const fixtures = {
   lake: '../g00/coverage/terrain-12345-488.json',
@@ -19,6 +19,7 @@ const picker = document.querySelector('#mode');
 const waterKinds = new Set(['Lake', 'Ocean']);
 const points = new Map();
 const faces = [];
+const landCells = new Map();
 const links = [];
 const chunks = new Map(input.chunks.map(chunk => [`${chunk.x},${chunk.y}`, chunk]));
 const view = { x: 0, y: 0, zoom: 1 };
@@ -54,6 +55,7 @@ for (const chunk of [...input.chunks].sort((a, b) => a.y - b.y || a.x - b.x)) {
       const c = vertex(chunk, u + 2, v + 2), d = vertex(chunk, u, v + 2);
       face(a, b, c, water);
       face(a, c, d, water);
+      if (!water) landCells.set(`${a.x * 8},${a.y * 8}`, [faces.at(-2).ink, faces.at(-1).ink]);
     }
   }
   const next = chunks.get(`${chunk.downstreamChunkX},${chunk.downstreamChunkY}`);
@@ -77,14 +79,20 @@ function surfaceAt(x, y) {
     : a.h * (1 - v) + c.h * u + d.h * (v - u);
   return { x, y, h, py: y * .77 - (h - .5) * 1.3 };
 }
+function landInkAt(x, y) {
+  const gridX = x * 8, gridY = y * 8;
+  const left = Math.floor(gridX), top = Math.floor(gridY);
+  return landCells.get(`${left},${top}`)?.[gridX - left >= gridY - top ? 0 : 1] ?? '#728050';
+}
 const standingWaterFaces = faces.filter(face => face.water);
-const hydrology = makeHydrology(chunks, input.center, kind => waterKinds.has(kind), links, surfaceAt);
+const hydrology = makeHydrology(chunks, input.center, kind => waterKinds.has(kind), links, surfaceAt, landInkAt);
 for (const face of faces) {
   if (face.water) face.shoreInk = hydrology.tint(...face.points);
 }
 window.auditHydrology = () => ({
   refined, site, style,
   shoreBands: hydrology.bands.length,
+  strips: hydrology.strips.length,
   shoreBandsValid: hydrology.bands.every(band=>band.points.every(p=>
     Number.isFinite(p.py) && [...chunks.values()].some(c=>waterKinds.has(c.waterKind)
       && Math.abs(c.x-input.center[0]-p.x)<=.5+1e-9 && Math.abs(c.y-input.center[1]-p.y)<=.5+1e-9))),
@@ -162,7 +170,7 @@ function canvasBackend() {
       visibleCanvasFaces++;
       ctx.beginPath();
       ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.closePath();
-      const ink = refined && face.water ? face.shoreInk : face.ink;
+      const ink = face.water && refined ? (style === 'smooth' ? '#376b7d' : face.shoreInk) : face.ink;
       ctx.fillStyle = ink;
       ctx.fill();
       ctx.strokeStyle = ink;
@@ -170,6 +178,7 @@ function canvasBackend() {
       ctx.stroke();
     }
     if (style === 'natural') drawShore(ctx, hydrology.bands, screen);
+    if (style === 'smooth') drawSmoothShore(ctx, hydrology.strips, screen);
     if (refined) {
       // Hide river paint where the standing-water surface already represents the confluence.
       ctx.save();
@@ -180,6 +189,8 @@ function canvasBackend() {
       for (const face of standingWaterFaces) appendClipPolygon(ctx, face.points, false);
       if (style === 'natural') {
         for (const band of hydrology.bands) appendClipPolygon(ctx, band.points, true);
+      } else if (style === 'smooth') {
+        for (const strip of hydrology.strips) appendClipPolygon(ctx, strip.points, true);
       }
       ctx.clip('nonzero');
       drawReaches(ctx, hydrology.reaches, screen, s);

@@ -16,4 +16,4 @@ Chromium ran previous refined and new contour styles at 412×915 and 1440×900 f
 
 [Browser trace](metrics.json) · [Mobile lake](lake-412-natural.png) · [Mobile coast](coast-412-natural.png) · [Mobile plains](plains-412-natural.png)
 
-From the repository root, start `python3 -m http.server 4188 --bind 127.0.0.1`. Open `http://127.0.0.1:4188/docs/graphics-v4/evidence/g01/?site=coast&water=natural`. Use `site=lake` or `site=plains` for the other windows, or `water=refined` for comparison. Run `node docs/graphics-v4/evidence/g01/water-browser.mjs URL /usr/bin/chromium /tmp/shore-metrics.json` for all 12 trials.
+From the repository root, start `python3 -m http.server 4188 --bind 127.0.0.1`. Open `http://127.0.0.1:4188/docs/graphics-v4/evidence/g01/?site=coast&water=natural`. Use `site=lake` or `site=plains` for the other windows, or `water=refined` for comparison. The current browser driver runs the subsequent [smooth-gradient comparison](../smooth/README.md).

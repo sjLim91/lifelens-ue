@@ -2,7 +2,7 @@
 const cardinal = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const clamp = value => Math.max(0, Math.min(1, value));
 
-export function makeHydrology(chunks, center, isLake, links, surfaceAt) {
+export function makeHydrology(chunks, center, isLake, links, surfaceAt, landInkAt) {
   const boundaries = [];
   for (const chunk of chunks.values()) {
     if (!isLake(chunk.waterKind)) continue;
@@ -37,6 +37,7 @@ export function makeHydrology(chunks, center, isLake, links, surfaceAt) {
     });
     return { samples, width: kind === 'River' ? .105 : .057, from, to };
   });
+  const strips = [];
   const bands = boundaries.flatMap(edge => {
     const rows = Array.from({ length: 17 }, (_, i) => {
       const t = i / 16;
@@ -48,12 +49,21 @@ export function makeHydrology(chunks, center, isLake, links, surfaceAt) {
         return edge.axis === 'x' ? surfaceAt(across, along) : surfaceAt(along, across);
       });
     });
+    for (let i = 1; i < rows.length; i++) {
+      const outerA = rows[i - 1][0], outerB = rows[i][0];
+      const landX = (outerA.x + outerB.x) / 2 + (edge.axis === 'x' ? edge.sign * .001 : 0);
+      const landY = (outerA.y + outerB.y) / 2 + (edge.axis === 'y' ? edge.sign * .001 : 0);
+      strips.push({
+        points: [outerA, outerB, rows[i].at(-1), rows[i - 1].at(-1)],
+        landInk: landInkAt(landX, landY)
+      });
+    }
     return rows.slice(1).flatMap((row, i) =>
       row.slice(1).map((point, k) => ({
         band: k, points: [rows[i][k], row[k], point, rows[i][k + 1]]
       })));
   });
-  return { boundaries, reaches, tint, bands };
+  return { boundaries, reaches, tint, bands, strips };
 }
 
 export function drawReaches(ctx, reaches, project, scale) {
@@ -85,6 +95,25 @@ export function drawShore(ctx, bands, project) {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
+    ctx.fill();
+  }
+}
+
+
+export function drawSmoothShore(ctx, strips, project) {
+  for (const {points, landInk} of strips) {
+    const [a, b, c, d] = points.map(project);
+    const outerX = (a[0] + b[0]) / 2, outerY = (a[1] + b[1]) / 2;
+    const innerX = (c[0] + d[0]) / 2, innerY = (c[1] + d[1]) / 2;
+    const color = ctx.createLinearGradient(outerX, outerY, innerX, innerY);
+    color.addColorStop(0, landInk);
+    color.addColorStop(.25, '#778557');
+    color.addColorStop(.58, '#69876c');
+    color.addColorStop(1, 'rgba(96, 123, 100, 0)');
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d);
+    ctx.closePath();
     ctx.fill();
   }
 }
