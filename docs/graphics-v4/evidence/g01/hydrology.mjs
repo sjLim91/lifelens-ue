@@ -100,16 +100,20 @@ export function drawShore(ctx, bands, project) {
 }
 
 
-export function drawSmoothShore(ctx, strips, project) {
+export function drawSmoothShore(ctx, strips, project, bankInk) {
   for (const {points, landInk} of strips) {
     const [a, b, c, d] = points.map(project);
     const outerX = (a[0] + b[0]) / 2, outerY = (a[1] + b[1]) / 2;
     const innerX = (c[0] + d[0]) / 2, innerY = (c[1] + d[1]) / 2;
     const color = ctx.createLinearGradient(outerX, outerY, innerX, innerY);
     color.addColorStop(0, landInk);
-    color.addColorStop(.25, '#778557');
-    color.addColorStop(.58, '#69876c');
-    color.addColorStop(1, 'rgba(96, 123, 100, 0)');
+    if (bankInk) {
+      color.addColorStop(1, bankInk);
+    } else {
+      color.addColorStop(.25, '#778557');
+      color.addColorStop(.58, '#69876c');
+      color.addColorStop(1, 'rgba(96, 123, 100, 0)');
+    }
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d);

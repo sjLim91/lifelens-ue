@@ -14,6 +14,6 @@ The browser compared the prior four-band style with the smooth style using seed 
 | Coast | [Four bands](coast-1440-natural.png) | [Gradient](coast-1440-smooth.png) | [Gradient](coast-412-smooth.png) |
 | Coastal plains | [Four bands](plains-1440-natural.png) | [Gradient](plains-1440-smooth.png) | [Gradient](plains-412-smooth.png) |
 
-Serve the repository root using a local Python HTTP server. Open the isolated page with `site=lake`, `site=coast`, or `site=plains`. The default is `water=smooth`; use `water=natural` for the prior four-band rendering. Run the [browser driver](../water-browser.mjs) with the isolated page URL, Chromium binary and a writable JSON output path to reproduce the trials.
+Serve the repository root using a local Python HTTP server. Open the isolated page with `site=lake`, `site=coast`, or `site=plains`. Use `water=smooth` for the gradient and `water=natural` for the prior four-band rendering. The current default is the [rounded follow-up](../rounded/README.md). Run the [browser driver](../water-browser.mjs) with the isolated page URL, Chromium binary and a writable JSON output path to reproduce the trials.
 
 Changes are limited to the standalone comparison. No product terrain, water or simulation implementation was changed.

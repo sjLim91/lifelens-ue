@@ -72,7 +72,7 @@ try{
   for (const site of ['lake','coast','plains']) for (const [width,height] of [[412,915],[1440,900]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<800});
     let previous;
-    for (const water of ['natural','smooth']) {
+    for (const water of ['smooth','rounded']) {
       const target=new URL(url);
       target.searchParams.set('water',water);
       target.searchParams.set('site',site);
@@ -83,6 +83,7 @@ try{
       assert.equal(style,water);
       assert.equal(hydrology.site,site);
       assert(hydrology.shoreBandsValid);
+      assert(hydrology.roundedValid && hydrology.roundedRings>0);
       assert.equal(hydrology.strips,hydrology.shoreEdges*16);
       assert.equal(hydrology.shoreBands,hydrology.shoreEdges*64);
       if(previous) assert.deepEqual(hydrology,previous);
