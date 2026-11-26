@@ -2,16 +2,20 @@
 // Compare baseline and refined hydrology on the same Chromium replay.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 
 const url=process.argv[2],browser=process.argv[3]||'google-chrome',
-  output=resolve(process.argv[4]||'field-visual-review.png');
-if(!url||!/^https?:\/\//.test(url))throw Error('usage: probe-field URL [chrome] [screenshot.png]');
+  output=resolve(process.argv[4]||'water-metrics.json');
+if(!url||!/^https?:\/\//.test(url))throw Error('usage: water-browser URL [chromium] [metrics.json] [performance|sustained]');
+const sustained=process.argv[5]==='sustained';
+const performanceRun=sustained || process.argv[5]==='performance';
 const profile=mkdtempSync(join(tmpdir(),'lifelens-field-v3-'));
 const chrome=spawn(browser,[
-  '--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding',
+  '--headless=new','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader',
+  ...(performanceRun ? [] : ['--use-gl=angle','--use-angle=swiftshader']),
+  '--disable-background-timer-throttling','--disable-renderer-backgrounding',
   '--no-first-run','--remote-allow-origins=*','--remote-debugging-port=0',
   `--user-data-dir=${profile}`,'about:blank',
 ],{stdio:'ignore'});
@@ -19,7 +23,7 @@ let socket,sequence=0;
 const pending=new Map(),errors=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const send=(method,params={})=>new Promise((res,rej)=>{
   const id=++sequence;
-  const timeout=setTimeout(()=>{pending.delete(id);rej(Error(method+' timeout'));},45000);
+  const timeout=setTimeout(()=>{pending.delete(id);rej(Error(method+' timeout'));},sustained ? 660000 : 45000);
   pending.set(id,{res:x=>{clearTimeout(timeout);res(x);},
     rej:e=>{clearTimeout(timeout);rej(e);}});
   socket.send(JSON.stringify({id,method,params}));
@@ -69,10 +73,14 @@ try{
   const records=[];
   await send('Runtime.enable');
   await send('Page.enable');
-  for (const site of ['lake','coast','plains']) for (const [width,height] of [[412,915],[1440,900]]) {
+  const version=await send('Browser.getVersion');
+  const viewports=performanceRun ? [[412,915]] : [[412,915],[1440,900]];
+  const sites=sustained ? ['coast'] : ['lake','coast','plains'];
+  for (const [index,site] of sites.entries()) for (const [width,height] of viewports) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<800});
     let previous;
-    for (const water of ['smooth','rounded']) {
+    const styles=sustained ? ['rounded'] : performanceRun && index%2 ? ['rounded','smooth'] : ['smooth','rounded'];
+    for (const water of styles) {
       const target=new URL(url);
       target.searchParams.set('water',water);
       target.searchParams.set('site',site);
@@ -96,7 +104,32 @@ try{
         assert.equal(reach.count,17);
         assert.deepEqual([[reach.start.x,reach.start.y],[reach.end.x,reach.end.y]],hydrology.links[index]);
       });
-      const {checks,...metrics}=await evaluate("measure('canvas')");
+      const heap=[];
+      const sampleHeap=async()=>{
+        const {usedSize,totalSize}=await send('Runtime.getHeapUsage');
+        heap.push({elapsedMs:Math.round(performance.now()-start),usedSize,totalSize});
+      };
+      const start=performance.now();
+      if(sustained) await sampleHeap();
+      const timer=sustained ? setInterval(()=>{
+        sampleHeap().catch(error=>errors.push(error.message));
+      },60000) : undefined;
+      let result;
+      try {
+        const expression=sustained ? "measure('canvas', 128, 600000)" : performanceRun ? "measure('canvas', 128)" : "measure('canvas')";
+        result=await evaluate(expression);
+      } finally {
+        clearInterval(timer);
+      }
+      if(sustained) await sampleHeap();
+      const {checks,...metrics}=result;
+      const renderer=await evaluate(`(() => {
+        const context=document.createElement('canvas').getContext('webgl');
+        const info=context?.getExtension('WEBGL_debug_renderer_info');
+        const renderer=info && context.getParameter(info.UNMASKED_RENDERER_WEBGL);
+        context?.getExtension('WEBGL_lose_context')?.loseContext();
+        return renderer;
+      })()`);
       assert(checks.length>0);
       assert(checks.every(({sample,picked})=>picked&&Math.hypot(...sample.map((value,index)=>value-picked[index]))<1e-6));
       const viewport=await evaluate("document.querySelector('#view').getBoundingClientRect().toJSON()");
@@ -105,8 +138,9 @@ try{
       await until('auditView().zoom>1');
       const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
       writeFileSync(join(resolve(output,'..'),`${site}-${width}-${water}.png`),Buffer.from(shot.data,'base64'));
-      records.push({site,water,hydrology,metrics,checks:checks.length});
-      writeFileSync(output,JSON.stringify({records,errors},null,2)+'\n');
+      const cadence=performanceRun ? {averageFpsPass:metrics.averageFps>=30, p95Pass:metrics.intervalP95<=50} : undefined;
+      records.push({site,water,renderer,hydrology,metrics,cadence,heap,checks:checks.length});
+      writeFileSync(output,JSON.stringify({version,records,errors},null,2)+'\n');
     }
   }
   assert.deepEqual(errors,[]);

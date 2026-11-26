@@ -1,0 +1,1124 @@
+{
+  "version": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/156.0.8078.79",
+    "revision": "@a21ce95c24ce3964416f09ae1862f53f319eb4d0",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "jsVersion": "15.6.75.27"
+  },
+  "records": [
+    {
+      "site": "lake",
+      "water": "smooth",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "hydrology": {
+        "site": "lake",
+        "roundedRings": 1,
+        "roundedValid": true,
+        "shoreBands": 256,
+        "strips": 64,
+        "shoreBandsValid": true,
+        "triangles": 3200,
+        "waterFaces": 128,
+        "shoreEdges": 4,
+        "links": [
+          [
+            [
+              -2,
+              -2
+            ],
+            [
+              -1,
+              -2
+            ]
+          ],
+          [
+            [
+              -2,
+              -1
+            ],
+            [
+              -2,
+              -2
+            ]
+          ],
+          [
+            [
+              2,
+              -1
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              -1
+            ]
+          ],
+          [
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ],
+        "reaches": [
+          {
+            "width": 0.105,
+            "start": {
+              "index": 40,
+              "x": -2,
+              "y": -2,
+              "h": 0.609341,
+              "py": -1.6821433000000001
+            },
+            "end": {
+              "index": 81,
+              "x": -1,
+              "y": -2,
+              "h": 0.571981,
+              "py": -1.6335753
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 400,
+              "x": -2,
+              "y": -1,
+              "h": 0.620818,
+              "py": -0.9270634
+            },
+            "end": {
+              "index": 40,
+              "x": -2,
+              "y": -2,
+              "h": 0.609341,
+              "py": -1.6821433000000001
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.105,
+            "start": {
+              "index": 660,
+              "x": 2,
+              "y": -1,
+              "h": 0.597882,
+              "py": -0.8972466000000001
+            },
+            "end": {
+              "index": 596,
+              "x": 1,
+              "y": -1,
+              "h": 0.593842,
+              "py": -0.8919946
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 924,
+              "x": 1,
+              "y": 0,
+              "h": 0.604887,
+              "py": -0.13635309999999995
+            },
+            "end": {
+              "index": 596,
+              "x": 1,
+              "y": -1,
+              "h": 0.593842,
+              "py": -0.8919946
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 988,
+              "x": 2,
+              "y": 0,
+              "h": 0.607706,
+              "py": -0.14001779999999997
+            },
+            "end": {
+              "index": 660,
+              "x": 2,
+              "y": -1,
+              "h": 0.597882,
+              "py": -0.8972466000000001
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 1316,
+              "x": 2,
+              "y": 1,
+              "h": 0.629894,
+              "py": 0.6011378
+            },
+            "end": {
+              "index": 988,
+              "x": 2,
+              "y": 0,
+              "h": 0.607706,
+              "py": -0.14001779999999997
+            },
+            "count": 17,
+            "finite": true
+          }
+        ]
+      },
+      "metrics": {
+        "mode": "canvas",
+        "gpu": null,
+        "edgeFallbacks": 0,
+        "visibleCanvasFaces": 3200,
+        "viewport": [
+          412,
+          915
+        ],
+        "buffer": [
+          412,
+          805
+        ],
+        "seed": "12345",
+        "minute": 488,
+        "triangles": 3200,
+        "vertices": 1681,
+        "links": 6,
+        "submitP50": 5.5,
+        "submitP95": 8.400000000372529,
+        "samples": 120,
+        "averageFps": 59.020263623844194,
+        "intervalP50": 16.699999999999818,
+        "intervalP95": 16.799999999999955
+      },
+      "cadence": {
+        "averageFpsPass": true,
+        "p95Pass": true
+      },
+      "checks": 693
+    },
+    {
+      "site": "lake",
+      "water": "rounded",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "hydrology": {
+        "site": "lake",
+        "roundedRings": 1,
+        "roundedValid": true,
+        "shoreBands": 256,
+        "strips": 64,
+        "shoreBandsValid": true,
+        "triangles": 3200,
+        "waterFaces": 128,
+        "shoreEdges": 4,
+        "links": [
+          [
+            [
+              -2,
+              -2
+            ],
+            [
+              -1,
+              -2
+            ]
+          ],
+          [
+            [
+              -2,
+              -1
+            ],
+            [
+              -2,
+              -2
+            ]
+          ],
+          [
+            [
+              2,
+              -1
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              -1
+            ]
+          ],
+          [
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ],
+        "reaches": [
+          {
+            "width": 0.105,
+            "start": {
+              "index": 40,
+              "x": -2,
+              "y": -2,
+              "h": 0.609341,
+              "py": -1.6821433000000001
+            },
+            "end": {
+              "index": 81,
+              "x": -1,
+              "y": -2,
+              "h": 0.571981,
+              "py": -1.6335753
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 400,
+              "x": -2,
+              "y": -1,
+              "h": 0.620818,
+              "py": -0.9270634
+            },
+            "end": {
+              "index": 40,
+              "x": -2,
+              "y": -2,
+              "h": 0.609341,
+              "py": -1.6821433000000001
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.105,
+            "start": {
+              "index": 660,
+              "x": 2,
+              "y": -1,
+              "h": 0.597882,
+              "py": -0.8972466000000001
+            },
+            "end": {
+              "index": 596,
+              "x": 1,
+              "y": -1,
+              "h": 0.593842,
+              "py": -0.8919946
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 924,
+              "x": 1,
+              "y": 0,
+              "h": 0.604887,
+              "py": -0.13635309999999995
+            },
+            "end": {
+              "index": 596,
+              "x": 1,
+              "y": -1,
+              "h": 0.593842,
+              "py": -0.8919946
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 988,
+              "x": 2,
+              "y": 0,
+              "h": 0.607706,
+              "py": -0.14001779999999997
+            },
+            "end": {
+              "index": 660,
+              "x": 2,
+              "y": -1,
+              "h": 0.597882,
+              "py": -0.8972466000000001
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 1316,
+              "x": 2,
+              "y": 1,
+              "h": 0.629894,
+              "py": 0.6011378
+            },
+            "end": {
+              "index": 988,
+              "x": 2,
+              "y": 0,
+              "h": 0.607706,
+              "py": -0.14001779999999997
+            },
+            "count": 17,
+            "finite": true
+          }
+        ]
+      },
+      "metrics": {
+        "mode": "canvas",
+        "gpu": null,
+        "edgeFallbacks": 0,
+        "visibleCanvasFaces": 3200,
+        "viewport": [
+          412,
+          915
+        ],
+        "buffer": [
+          412,
+          805
+        ],
+        "seed": "12345",
+        "minute": 488,
+        "triangles": 3200,
+        "vertices": 1681,
+        "links": 6,
+        "submitP50": 5.200000001117587,
+        "submitP95": 8.800000000745058,
+        "samples": 120,
+        "averageFps": 59.506099375185954,
+        "intervalP50": 16.699999999999818,
+        "intervalP95": 16.799999999999955
+      },
+      "cadence": {
+        "averageFpsPass": true,
+        "p95Pass": true
+      },
+      "checks": 693
+    },
+    {
+      "site": "coast",
+      "water": "rounded",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "hydrology": {
+        "site": "coast",
+        "roundedRings": 1,
+        "roundedValid": true,
+        "shoreBands": 576,
+        "strips": 144,
+        "shoreBandsValid": true,
+        "triangles": 3200,
+        "waterFaces": 640,
+        "shoreEdges": 9,
+        "links": [
+          [
+            [
+              2,
+              -1
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              -1,
+              2
+            ],
+            [
+              -1,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              2
+            ],
+            [
+              -1,
+              2
+            ]
+          ]
+        ],
+        "reaches": [
+          {
+            "width": 0.057,
+            "start": {
+              "index": 660,
+              "x": 2,
+              "y": -1,
+              "h": 0.528287,
+              "py": -0.8067730999999999
+            },
+            "end": {
+              "index": 596,
+              "x": 1,
+              "y": -1,
+              "h": 0.449746,
+              "py": -0.7046698
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 924,
+              "x": 1,
+              "y": 0,
+              "h": 0.488748,
+              "py": 0.01462759999999998
+            },
+            "end": {
+              "index": 860,
+              "x": 0,
+              "y": 0,
+              "h": 0.434898,
+              "py": 0.08463259999999999
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 1188,
+              "x": 0,
+              "y": 1,
+              "h": 0.47827,
+              "py": 0.7982490000000001
+            },
+            "end": {
+              "index": 860,
+              "x": 0,
+              "y": 0,
+              "h": 0.434898,
+              "py": 0.08463259999999999
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.105,
+            "start": {
+              "index": 1452,
+              "x": -1,
+              "y": 2,
+              "h": 0.470194,
+              "py": 1.5787478
+            },
+            "end": {
+              "index": 1124,
+              "x": -1,
+              "y": 1,
+              "h": 0.454016,
+              "py": 0.8297792
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 1516,
+              "x": 0,
+              "y": 2,
+              "h": 0.492736,
+              "py": 1.5494432
+            },
+            "end": {
+              "index": 1452,
+              "x": -1,
+              "y": 2,
+              "h": 0.470194,
+              "py": 1.5787478
+            },
+            "count": 17,
+            "finite": true
+          }
+        ]
+      },
+      "metrics": {
+        "mode": "canvas",
+        "gpu": null,
+        "edgeFallbacks": 0,
+        "visibleCanvasFaces": 3200,
+        "viewport": [
+          412,
+          915
+        ],
+        "buffer": [
+          412,
+          805
+        ],
+        "seed": "6",
+        "minute": 483,
+        "triangles": 3200,
+        "vertices": 1681,
+        "links": 5,
+        "submitP50": 7.199999999254942,
+        "submitP95": 16.200000001117587,
+        "samples": 120,
+        "averageFps": 46.15562137005269,
+        "intervalP50": 16.700000000000045,
+        "intervalP95": 33.40000000000009
+      },
+      "cadence": {
+        "averageFpsPass": true,
+        "p95Pass": true
+      },
+      "checks": 693
+    },
+    {
+      "site": "coast",
+      "water": "smooth",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "hydrology": {
+        "site": "coast",
+        "roundedRings": 1,
+        "roundedValid": true,
+        "shoreBands": 576,
+        "strips": 144,
+        "shoreBandsValid": true,
+        "triangles": 3200,
+        "waterFaces": 640,
+        "shoreEdges": 9,
+        "links": [
+          [
+            [
+              2,
+              -1
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              -1,
+              2
+            ],
+            [
+              -1,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              2
+            ],
+            [
+              -1,
+              2
+            ]
+          ]
+        ],
+        "reaches": [
+          {
+            "width": 0.057,
+            "start": {
+              "index": 660,
+              "x": 2,
+              "y": -1,
+              "h": 0.528287,
+              "py": -0.8067730999999999
+            },
+            "end": {
+              "index": 596,
+              "x": 1,
+              "y": -1,
+              "h": 0.449746,
+              "py": -0.7046698
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 924,
+              "x": 1,
+              "y": 0,
+              "h": 0.488748,
+              "py": 0.01462759999999998
+            },
+            "end": {
+              "index": 860,
+              "x": 0,
+              "y": 0,
+              "h": 0.434898,
+              "py": 0.08463259999999999
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 1188,
+              "x": 0,
+              "y": 1,
+              "h": 0.47827,
+              "py": 0.7982490000000001
+            },
+            "end": {
+              "index": 860,
+              "x": 0,
+              "y": 0,
+              "h": 0.434898,
+              "py": 0.08463259999999999
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.105,
+            "start": {
+              "index": 1452,
+              "x": -1,
+              "y": 2,
+              "h": 0.470194,
+              "py": 1.5787478
+            },
+            "end": {
+              "index": 1124,
+              "x": -1,
+              "y": 1,
+              "h": 0.454016,
+              "py": 0.8297792
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 1516,
+              "x": 0,
+              "y": 2,
+              "h": 0.492736,
+              "py": 1.5494432
+            },
+            "end": {
+              "index": 1452,
+              "x": -1,
+              "y": 2,
+              "h": 0.470194,
+              "py": 1.5787478
+            },
+            "count": 17,
+            "finite": true
+          }
+        ]
+      },
+      "metrics": {
+        "mode": "canvas",
+        "gpu": null,
+        "edgeFallbacks": 0,
+        "visibleCanvasFaces": 3200,
+        "viewport": [
+          412,
+          915
+        ],
+        "buffer": [
+          412,
+          805
+        ],
+        "seed": "6",
+        "minute": 483,
+        "triangles": 3200,
+        "vertices": 1681,
+        "links": 5,
+        "submitP50": 7.399999998509884,
+        "submitP95": 13.900000000372529,
+        "samples": 120,
+        "averageFps": 48.64996351252736,
+        "intervalP50": 16.699999999999818,
+        "intervalP95": 33.40000000000009
+      },
+      "cadence": {
+        "averageFpsPass": true,
+        "p95Pass": true
+      },
+      "checks": 693
+    },
+    {
+      "site": "plains",
+      "water": "smooth",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "hydrology": {
+        "site": "plains",
+        "roundedRings": 3,
+        "roundedValid": true,
+        "shoreBands": 704,
+        "strips": 176,
+        "shoreBandsValid": true,
+        "triangles": 3200,
+        "waterFaces": 1024,
+        "shoreEdges": 11,
+        "links": [
+          [
+            [
+              -1,
+              -2
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          [
+            [
+              0,
+              -1
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ],
+        "reaches": [
+          {
+            "width": 0.057,
+            "start": {
+              "index": 116,
+              "x": -1,
+              "y": -2,
+              "h": 0.537202,
+              "py": -1.5883626
+            },
+            "end": {
+              "index": 153,
+              "x": 0,
+              "y": -2,
+              "h": 0.458866,
+              "py": -1.4865258000000001
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 532,
+              "x": 0,
+              "y": -1,
+              "h": 0.544086,
+              "py": -0.8273117999999999
+            },
+            "end": {
+              "index": 153,
+              "x": 0,
+              "y": -2,
+              "h": 0.458866,
+              "py": -1.4865258000000001
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 924,
+              "x": 1,
+              "y": 0,
+              "h": 0.483651,
+              "py": 0.021253700000000004
+            },
+            "end": {
+              "index": 961,
+              "x": 2,
+              "y": 0,
+              "h": 0.436745,
+              "py": 0.08223150000000001
+            },
+            "count": 17,
+            "finite": true
+          }
+        ]
+      },
+      "metrics": {
+        "mode": "canvas",
+        "gpu": null,
+        "edgeFallbacks": 0,
+        "visibleCanvasFaces": 3200,
+        "viewport": [
+          412,
+          915
+        ],
+        "buffer": [
+          412,
+          805
+        ],
+        "seed": "8",
+        "minute": 483,
+        "triangles": 3200,
+        "vertices": 1681,
+        "links": 3,
+        "submitP50": 11.5,
+        "submitP95": 16.90000000037253,
+        "samples": 120,
+        "averageFps": 42.35493434985176,
+        "intervalP50": 16.700000000000045,
+        "intervalP95": 33.399999999999864
+      },
+      "cadence": {
+        "averageFpsPass": true,
+        "p95Pass": true
+      },
+      "checks": 693
+    },
+    {
+      "site": "plains",
+      "water": "rounded",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "hydrology": {
+        "site": "plains",
+        "roundedRings": 3,
+        "roundedValid": true,
+        "shoreBands": 704,
+        "strips": 176,
+        "shoreBandsValid": true,
+        "triangles": 3200,
+        "waterFaces": 1024,
+        "shoreEdges": 11,
+        "links": [
+          [
+            [
+              -1,
+              -2
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          [
+            [
+              0,
+              -1
+            ],
+            [
+              0,
+              -2
+            ]
+          ],
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ],
+        "reaches": [
+          {
+            "width": 0.057,
+            "start": {
+              "index": 116,
+              "x": -1,
+              "y": -2,
+              "h": 0.537202,
+              "py": -1.5883626
+            },
+            "end": {
+              "index": 153,
+              "x": 0,
+              "y": -2,
+              "h": 0.458866,
+              "py": -1.4865258000000001
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 532,
+              "x": 0,
+              "y": -1,
+              "h": 0.544086,
+              "py": -0.8273117999999999
+            },
+            "end": {
+              "index": 153,
+              "x": 0,
+              "y": -2,
+              "h": 0.458866,
+              "py": -1.4865258000000001
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 924,
+              "x": 1,
+              "y": 0,
+              "h": 0.483651,
+              "py": 0.021253700000000004
+            },
+            "end": {
+              "index": 961,
+              "x": 2,
+              "y": 0,
+              "h": 0.436745,
+              "py": 0.08223150000000001
+            },
+            "count": 17,
+            "finite": true
+          }
+        ]
+      },
+      "metrics": {
+        "mode": "canvas",
+        "gpu": null,
+        "edgeFallbacks": 0,
+        "visibleCanvasFaces": 3200,
+        "viewport": [
+          412,
+          915
+        ],
+        "buffer": [
+          412,
+          805
+        ],
+        "seed": "8",
+        "minute": 483,
+        "triangles": 3200,
+        "vertices": 1681,
+        "links": 3,
+        "submitP50": 10.100000001490116,
+        "submitP95": 16.300000000745058,
+        "samples": 120,
+        "averageFps": 36.73656819225471,
+        "intervalP50": 33.29999999999973,
+        "intervalP95": 33.40000000000009
+      },
+      "cadence": {
+        "averageFpsPass": true,
+        "p95Pass": true
+      },
+      "checks": 693
+    }
+  ],
+  "errors": []
+}

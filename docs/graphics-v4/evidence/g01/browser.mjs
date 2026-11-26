@@ -72,9 +72,11 @@ try{
   for (const [width,height] of [[412,915],[1440,900]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<800});
     const target=new URL(url);
-    target.searchParams.set('water','baseline');
+    if (!target.searchParams.has('water')) target.searchParams.set('water','baseline');
+    const site=JSON.stringify(target.searchParams.get('site') ?? 'lake');
+    const style=JSON.stringify(target.searchParams.get('water'));
     await send('Page.navigate',{url:target.href});
-    await until("typeof measure==='function' && document.querySelector('#status')?.textContent.includes('488')");
+    await until(`typeof measure==='function' && auditHydrology().site===${site} && auditHydrology().style===${style}`);
     for (const order of [['canvas','webgl'],['webgl','canvas']]) for (const mode of order) {
       console.log(width,mode);
       const metrics=await evaluate(`measure(${JSON.stringify(mode)})`);

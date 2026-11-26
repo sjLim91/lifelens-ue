@@ -335,7 +335,7 @@ document.addEventListener('wheel', event => {
 }, { passive: false });
 
 window.auditView = () => ({ ...view, mode: picker.value, buffer: [canvas.width, canvas.height], visibleCanvasFaces, contextLosses });
-window.measure = async mode => {
+window.measure = async (mode, frameCount = 40, minimumMs = 0) => {
   edgeFallbacks = 0;
   Object.assign(view, { x: 0, y: 0, zoom: 1 });
   select(mode);
@@ -352,14 +352,15 @@ window.measure = async mode => {
   draw();
   checks.push(...samplePoints('pan-and-zoom'), ...edges());
   const times = [], intervals = [];
-  let last;
-  for (let i = 0; i < 40; i++) {
+  let last, firstSample;
+  for (let i = 0; i < frameCount || (last - firstSample < minimumMs); i++) {
     const frame = await new Promise(requestAnimationFrame);
     view.x = Math.sin(i * .07) * .19;
     view.zoom = 1 + Math.sin(i * .06) * .12;
     const start = performance.now();
     draw();
     if (i >= 8) {
+      firstSample ??= last;
       times.push(performance.now() - start);
       intervals.push(frame - last);
     }
@@ -371,6 +372,7 @@ window.measure = async mode => {
   return { mode, gpu, edgeFallbacks, visibleCanvasFaces, viewport: [innerWidth, innerHeight], buffer: [canvas.width, canvas.height],
     seed: input.seed, minute: input.minute, triangles: faces.length, vertices: points.size, links: links.length,
     submitP50: percentile(times,.5), submitP95: percentile(times,.95),
+    samples: intervals.length, elapsedMs: last - firstSample, averageFps: 1000 * intervals.length / (last - firstSample),
     intervalP50: percentile(intervals,.5), intervalP95: percentile(intervals,.95), checks };
 };
 select(new URLSearchParams(location.search).get('mode')==='webgl' ? 'webgl' : 'canvas');

@@ -15,3 +15,5 @@ The previous gradient and the rounded contour are rendered from the same WASM te
 | Coastal plains, seed 8 | [Gradient](plains-1440-smooth.png) | [Rounded](plains-1440-rounded.png) | [Rounded](plains-412-rounded.png) |
 
 Serve the repository root over HTTP and open the comparison page at `docs/graphics-v4/evidence/g01/`. Select the replay with `site=lake`, `site=coast` or `site=plains`. The default is `water=rounded`. Use `water=smooth` for the previous gradient. Run the [browser driver](../water-browser.mjs) with the comparison URL, the Chromium binary and a writable JSON output path to reproduce the captures.
+
+[Mobile cadence and sustained performance verification](PERFORMANCE.md)
