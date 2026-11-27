@@ -1,5 +1,7 @@
 # G02 product field terrain preview
 
+This records the earlier opt-in shading checkpoint. See the [default mesh follow-up](mesh-default/README.md) for the current field route.
+
 The live 2.5D observer activates this path with `?view=2.5d&terrain=v4`. The preview draws land from interpolated Core habitat colors, three scales of world-coordinate pigment, directional illumination and curvature from the existing Core elevation lattice. Border samples read observed neighboring chunks. Cached land rasters depend on the neighboring elevation samples as well as the biome inputs. Existing water rendering and field projection are shared with the baseline. The preview is opt-in.
 
 The preview removes the repeated meadow image from this path. The captured land has a smoother, lower-detail appearance than the previous meadow image, especially under rain. This release does not project the raster over the V4 triangle mesh. Full relief geometry, streamed zoom/pan acceptance and the final visual gate are still open.

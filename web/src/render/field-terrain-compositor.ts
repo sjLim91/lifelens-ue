@@ -153,13 +153,99 @@ export function fieldTerrainRelief(
   return limit((light-1)*52-limit(curvature*860,-10,10),-48,31);
 }
 
+// Quarter-chunk cells sample actual Core lattice vertices. Both diagonals,
+// terrain raster UVs and field grounding use this topology.
+const meshResolution=4;
+
+export function sampleFieldMeshElevation(
+  sample:GroundElevation,cx:number,cy:number,u:number,v:number,
+):number {
+  const gx=limit(u)*meshResolution,gy=limit(v)*meshResolution;
+  const ix=Math.min(meshResolution-1,Math.floor(gx)),iy=Math.min(meshResolution-1,Math.floor(gy));
+  const x=gx-ix,y=gy-iy;
+  const a=sample(cx,cy,ix/meshResolution,iy/meshResolution);
+  const c=sample(cx,cy,(ix+1)/meshResolution,(iy+1)/meshResolution);
+  return x>=y
+    ?a*(1-x)+sample(cx,cy,(ix+1)/meshResolution,iy/meshResolution)*(x-y)+c*y
+    :a*(1-y)+sample(cx,cy,ix/meshResolution,(iy+1)/meshResolution)*(y-x)+c*x;
+}
+
+type ProjectedVertex={screen:GroundScreenPoint;u:number;v:number};
+type ProjectedTriangle={x:number;y:number;points:readonly [ProjectedVertex,ProjectedVertex,ProjectedVertex]};
+
 /** Offscreen textures are created once per changed Core snapshot and reused
  * during zoom, pan and animation. Capped for mobile RAM and Canvas2D budget. */
 export class FieldTerrainCompositor {
   private meadow?:HTMLImageElement;
   private readonly elevationKeys=new WeakMap<number[],string>();
 
-  constructor(private readonly useV4Terrain=false) {}
+  private readonly triangles:ProjectedTriangle[]=[];
+
+  constructor(readonly useV4Terrain=false) {}
+
+  beginFrame(){this.triangles.length=0;}
+
+  get hasProjectedMesh(){return this.triangles.length>0;}
+
+  pick(x:number,y:number):GroundScreenPoint|null {
+    for(let i=this.triangles.length-1;i>=0;i--){
+      const face=this.triangles[i], [a,b,c]=face.points;
+      const dx=x-a.screen.x,dy=y-a.screen.y;
+      const bx=b.screen.x-a.screen.x,by=b.screen.y-a.screen.y;
+      const cx=c.screen.x-a.screen.x,cy=c.screen.y-a.screen.y;
+      const area=bx*cy-by*cx;
+      const wb=(dx*cy-dy*cx)/area,wc=(bx*dy-by*dx)/area,wa=1-wb-wc;
+      if(Math.min(wa,wb,wc)<-1e-8)continue;
+      return {x:face.x-.5+wa*a.u+wb*b.u+wc*c.u,
+        y:face.y-.5+wa*a.v+wb*b.v+wc*c.v};
+    }
+    return null;
+  }
+
+  private paintMesh(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,
+    chunk:TerrainChunk,project:GroundProject,elev:GroundElevation){
+    const vertices:ProjectedVertex[]=[];
+    for(let row=0;row<=meshResolution;row++)for(let col=0;col<=meshResolution;col++){
+      const u=col/meshResolution,v=row/meshResolution;
+      vertices.push({u,v,screen:project(chunk.x+u-.5,chunk.y+v-.5,elev(chunk.x,chunk.y,u,v))});
+    }
+    const paintTriangle=(points:ProjectedTriangle['points'])=>{
+      const [a,b,c]=points;
+      const sx=b.screen.x-a.screen.x,sy=b.screen.y-a.screen.y;
+      const tx=c.screen.x-a.screen.x,ty=c.screen.y-a.screen.y;
+      if(Math.abs(sx*ty-sy*tx)<1e-4)return;
+      if(points.every(p=>p.screen.x<0)||points.every(p=>p.screen.x>ctx.canvas.width)
+        ||points.every(p=>p.screen.y<0)||points.every(p=>p.screen.y>ctx.canvas.height))return;
+      const bu=b.u-a.u,bv=b.v-a.v,cu=c.u-a.u,cv=c.v-a.v;
+      const determinant=bu*cv-bv*cu;
+      const xx=(sx*cv-tx*bv)/determinant,xy=(sy*cv-ty*bv)/determinant;
+      const yx=(tx*bu-sx*cu)/determinant,yy=(ty*bu-sy*cu)/determinant;
+      const centerX=(a.screen.x+b.screen.x+c.screen.x)/3;
+      const centerY=(a.screen.y+b.screen.y+c.screen.y)/3;
+      ctx.save();
+      ctx.beginPath();
+      // Subpixel overlap hides Canvas antialias cracks along shared edges.
+      points.forEach(({screen},index)=>{
+        const dx=screen.x-centerX,dy=screen.y-centerY;
+        const expand=.65/Math.max(1,Math.hypot(dx,dy));
+        const x=screen.x+dx*expand,y=screen.y+dy*expand;
+        if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      });
+      ctx.closePath();
+      ctx.clip();
+      ctx.transform(xx,xy,yx,yy,a.screen.x-xx*a.u-yx*a.v,a.screen.y-xy*a.u-yy*a.v);
+      // Bleed the cached raster slightly beyond its outer UV edges.
+      ctx.drawImage(image,-.004,-.004,1.008,1.008);
+      ctx.restore();
+      this.triangles.push({x:chunk.x,y:chunk.y,points});
+    };
+    for(let row=0;row<meshResolution;row++)for(let col=0;col<meshResolution;col++){
+      const i=row*(meshResolution+1)+col;
+      const a=vertices[i],b=vertices[i+1],d=vertices[i+meshResolution+1],c=vertices[i+meshResolution+2];
+      paintTriangle([a,b,c]);
+      paintTriangle([a,c,d]);
+    }
+  }
 
   warm(onReady:()=>void){
     if(this.useV4Terrain || this.meadow || typeof Image==='undefined')return;
@@ -314,6 +400,10 @@ export class FieldTerrainCompositor {
       }
       this.textures.set(key,created);image=created;
     }
+    if(this.useV4Terrain&&typeof ctx.transform==='function'){
+      this.paintMesh(ctx,image,chunk,project,elev);
+      return true;
+    }
     // The ground atlas is one continuous illustrated surface. Previously
     // drawing 16 elevation-shifted rectangles exposed large horizontal
     // gaps between slices. Keep source images contiguous and express real
@@ -372,7 +462,7 @@ export class FieldTerrainCompositor {
     return key;
   }
 
-  clear(){this.textures.clear();if(this.meadow)this.meadow.onload=null;}
+  clear(){this.beginFrame();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
 }
 
 /**

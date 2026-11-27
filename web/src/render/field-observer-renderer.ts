@@ -18,7 +18,7 @@ import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldObservedRockFace,fieldVisualSpriteTile,
   fieldContinuousGroundNoise,fieldGroundDetailMarks } from './field-natural-art';
 import { paintObservedFieldRiver } from './field-river-presentation';
-import { FieldTerrainCompositor, paintFieldShore } from './field-terrain-compositor';
+import { FieldTerrainCompositor, paintFieldShore, sampleFieldMeshElevation } from './field-terrain-compositor';
 import { paintFieldCampGround, type FieldCampAnchor } from './field-settlement-illustration';
 
 export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
@@ -72,6 +72,7 @@ export function paintFieldWorld(
   ctx.fillStyle = '#89a885';
   ctx.fillRect(0,0,width,height);
   const result: FieldPaintResult = {chunks:0,sprites:blankCounts(),markers:[],tile:0};
+  terrainPainter?.beginFrame();
   const terrain = options.terrain;
   if (!terrain?.available || !terrain.chunks.length) {
     ctx.fillStyle='#e7eed5';ctx.textAlign='center';ctx.font='15px sans-serif';
@@ -88,7 +89,11 @@ export function paintFieldWorld(
     ? Math.min(width*.33,146*ratio)
     : Math.min(86*ratio,spriteTile*.31);
   result.tile=tile;
-  const sample=createTerrainElevationSampler(terrain);
+  const coreSample=createTerrainElevationSampler(terrain);
+  const mesh=terrainPainter?.useV4Terrain===true;
+  const sample=mesh
+    ?(x:number,y:number,u:number,v:number)=>sampleFieldMeshElevation(coreSample,x,y,u,v)
+    :coreSample;
   const chunks=[...terrain.chunks].filter(c=>Number.isFinite(c.x+c.y+c.elevation01))
     .sort((a,b)=>a.y-b.y || a.x-b.x);
   const byChunk=new Map(chunks.map(c=>[c.x+':'+c.y,c] as const));
@@ -123,7 +128,7 @@ export function paintFieldWorld(
       south:byChunk.get(chunk.x+':'+(chunk.y+1)),
     };
     const textured=terrainPainter?.paint(ctx,seed,chunk,
-      (x,y)=>byChunk.get(x+':'+y),screen,sample)===true;
+      (x,y)=>byChunk.get(x+':'+y),screen,coreSample)===true;
     if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
       const u=ix/16,v=iy/16,d=step/16;
       const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
@@ -152,7 +157,7 @@ export function paintFieldWorld(
     }
     // Only confirmed Core water boundaries receive a visual shore.
     if(textured)paintFieldShore(ctx,chunk,
-      (x,y)=>byChunk.get(x+':'+y),(x,y)=>screen(x,y,.5),sample,seed);
+      (x,y)=>byChunk.get(x+':'+y),mesh?screen:(x,y)=>screen(x,y,.5),sample,seed);
     // Small habitat-dependent strokes replace the large uniform ovals
     // that previously made open ground look like repeated map stickers.
     // The authored terrain texture already contains grass/soil detail.
@@ -426,7 +431,7 @@ export class FieldObserverRenderer {
   private readonly atlas:FieldSpriteAtlas;
   private readonly motion=new FieldResidentMotion();
   private readonly terrainPainter=new FieldTerrainCompositor(
-    new URLSearchParams(globalThis.location?.search).get('terrain')==='v4');
+    new URLSearchParams(globalThis.location?.search).get('terrain')!=='legacy');
   private motionTime=0;
   private lastDrawTime=0;
   private last:{view:FieldView;terrain:TerrainWindow;markers:FieldMarker[]}|null=null;
@@ -476,6 +481,11 @@ export class FieldObserverRenderer {
     const p=this.clientPoint(clientX,clientY);
     if(!p)return null;
     const {view,terrain}=this.last;
+    if(this.terrainPainter.hasProjectedMesh){
+      const point=this.terrainPainter.pick(p.x,p.y);
+      const units=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+      return point?{x:(point.x-view.centerChunkX)*units,z:(point.y-view.centerChunkY)*units}:null;
+    }
     const projection=createFieldProjection(view);
     const sample=createTerrainElevationSampler(terrain);
     const cells=new Set(terrain.chunks.map(c=>c.x+':'+c.y));

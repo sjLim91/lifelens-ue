@@ -94,8 +94,8 @@ try{
       };
     })`);
     const target=new URL(url);
-    if(revised)target.searchParams.set('terrain','v4');
-    else target.searchParams.delete('terrain');
+    if(revised)target.searchParams.delete('terrain');
+    else target.searchParams.set('terrain','legacy');
     await send('Page.navigate',{url:target.href});
     await until("document.querySelector('#status')?.textContent.includes('시뮬레이션 코어 연결됨')");
     await evaluate(`(async()=>{
@@ -112,12 +112,48 @@ try{
       const data=new TextEncoder().encode(JSON.stringify(terrain.chunks));
       const digest=await crypto.subtle.digest('SHA-256',data);
       return {minute:world.minute,seed:terrain.worldSeed,center:[terrain.centerChunkX,terrain.centerChunkY],
-        mode:new URL(location.href).searchParams.get('terrain')??'baseline',
+        mode:new URL(location.href).searchParams.get('terrain')??'mesh-default',
         terrainSha:Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join(''),
         meadowRequested:performance.getEntriesByType('resource').some(entry=>entry.name.endsWith('/field/meadow-floor.webp'))};
     })()`);
     const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
     writeFileSync(output.replace(/\.json$/,`-${state.mode}.png`),Buffer.from(shot.data,'base64'));
+    if(revised){
+      await evaluate(`(()=>{
+        const entry=performance.getEntriesByType('resource').find(item=>new URL(item.name).pathname==='/src/render/field-observer-renderer.ts');
+        return import(entry.name).then(({FieldObserverRenderer})=>{
+        const draw=FieldObserverRenderer.prototype.draw;
+        FieldObserverRenderer.prototype.draw=function(options){
+          draw.call(this,options);
+          window.terrainAuditRenderer=this;
+        };
+      });})()`);
+      const bounds=await evaluate("document.querySelector('#worldCanvas').getBoundingClientRect().toJSON()");
+      await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2,deltaY:-480,deltaX:0});
+      await until('!!window.terrainAuditRenderer');
+      state.mesh=await evaluate(`(async()=>{
+        const renderer=window.terrainAuditRenderer,canvas=renderer.canvas,rect=canvas.getBoundingClientRect();
+        const {WORLD_GRID_CONTRACT}=await import('/src/runtime/lifelens-contract.ts');
+        const units=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+        let probes=0,maxError=0;
+        for(const triangle of renderer.terrainPainter.triangles){
+          const xyz=triangle.points.reduce((sum,p)=>[sum[0]+p.screen.x/3,sum[1]+p.screen.y/3,sum[2]+p.u/3,sum[3]+p.v/3],[0,0,0,0]);
+          const [x,y,u,v]=xyz;
+          if(x<=0||y<=0||x>=canvas.width||y>=canvas.height)continue;
+          const winner=renderer.terrainPainter.pick(x,y);
+          if(!winner||Math.abs(winner.x-(triangle.x-.5+u))+Math.abs(winner.y-(triangle.y-.5+v))>1e-7)continue;
+          const picked=renderer.groundPointAtClient(rect.x+x*rect.width/canvas.width,rect.y+y*rect.height/canvas.height);
+          if(!picked)throw Error('Missing projected triangle pick');
+          const {view}=renderer.last;
+          const error=Math.hypot(picked.x-(triangle.x-.5+u-view.centerChunkX)*units,picked.z-(triangle.y-.5+v-view.centerChunkY)*units);
+          maxError=Math.max(maxError,error);probes++;
+        }
+        return {triangles:renderer.terrainPainter.triangles.length,probes,maxError,zoom:renderer.last.view.zoom};
+      })()`);
+      assert(state.mesh.probes>0&&state.mesh.maxError<1e-6);
+      const zoomed=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
+      writeFileSync(output.replace(/\.json$/,'-mesh-zoom.png'),Buffer.from(zoomed.data,'base64'));
+    }
     captures.push(state);
     writeFileSync(output,JSON.stringify({viewport,captures,errors},null,2)+'\n');
   }
