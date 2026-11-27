@@ -48,3 +48,17 @@ Chromium ran the actual 3D observer on release WASM seed 77. The expanded 1× sa
 For each foot, the probe evaluated posed vertices of the selected skinned body with at least half their weight on the foot/toe bones. It compared those vertices to the observer's Core-derived ground sampler at matching world coordinates and retained the lowest clearance. Terrain heights under the two feet differed by up to 0.2011 world units. In 104 foot observations, eight had negative clearance, with a worst result of −0.0039 world units. The slope-contact check therefore has measurable shallow penetration in this replay. The samples do not establish near/mid LOD contact or results for other seeds. [Expanded frame trace](native-resident-motion-1x.json)
 
 The default-camera resident-layer toggle changed 994 pixels in the 1× replay. The projected heights were approximately 37–41 pixels per actor. The capture shows substantial foliage occlusion, so pixel contribution alone cannot establish readable gestures. The earlier 4× pilot had only two sampled frames, 16 foot observations with positive clearance, and 908 changed pixels. Both runs reported zero page exceptions. [Default-camera capture](native-resident-motion-1x.jpg) · [Pilot trace](native-resident-motion-4x.json) · [Pilot capture](native-resident-motion-4x.jpg)
+
+### Matched near, mid and far slope samples
+
+The follow-up kept each sampled Core frame and skeletal pose fixed while invoking the production resident LOD selector at distance inputs 4, 12 and 25. The audit restored the live visibility flags synchronously after each comparison. The test varied LOD selection without moving the default camera or advancing the simulation between a frame's three measurements.
+
+Six browser frames across Core minutes 518, 568 and 632 provided 48 matched foot observations per LOD. All 24 actor-frame samples were walking. Ground-height differences between feet reached approximately 0.204 world units.
+
+| LOD | Negative clearances | Deepest penetration (world units) |
+|---|---:|---:|
+| Near | 6 / 48 | 0.00211 |
+| Mid | 6 / 48 | 0.00229 |
+| Far | 3 / 48 | 0.00235 |
+
+Shallow penetration appeared at all three LODs in the matched sample. Chromium reported zero page exceptions. The default-camera resident-layer toggle changed 1,055 pixels and the image still shows dense foliage. The matched contact sample covers walking on seed 77 and leaves the broader motion and camera readability checks open. [Matched frame trace](native-resident-lod-contact.json) · [Default-camera capture](native-resident-lod-contact.jpg)

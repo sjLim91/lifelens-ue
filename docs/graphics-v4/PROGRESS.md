@@ -31,7 +31,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 - Live Chromium seed 77 linked four Core residents to native models at two checkpoints. A separate flat-floor fixture measured four life stages. The product view remains foliage-occluded at the sampled camera. [Resident evidence](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-core-residents-and-life-stage-ground-clearance)
 
-- The live seed 77 movement trace captured walk/carry and measured shallow far-LOD foot penetration. The default 3D camera still has foliage occlusion. [Motion and slope findings](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-walking-slope-contact-and-silhouette-visibility)
+- The live seed 77 movement trace captured walk/carry and measured shallow foot penetration, reproduced in matched near/mid/far LOD samples. The default 3D camera still has foliage occlusion. [Motion and slope findings](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-walking-slope-contact-and-silhouette-visibility)
 
 ## Continuation
 

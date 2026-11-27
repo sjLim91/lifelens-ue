@@ -86,6 +86,7 @@ try{
     await until(`${qa}.sample().minute>${before.minute}`);
     const frames=await evaluate(`(async()=>{
       const q=${qa}, world=q.world;
+      const {setNativeResidentLOD}=await import('/src/render/resident-native-body.ts');
       const cachedVertices=new WeakMap();
       function inspectFeet(actor) {
         const level=actor.model.getObjectByName('LifeLensNativeResident')?.children.find(child=>child.visible);
@@ -123,6 +124,18 @@ try{
         }
         return {level:level.name,feet};
       }
+      function compareDistances(actor) {
+        const levels=actor.model.getObjectByName('LifeLensNativeResident').children;
+        const visibility=levels.map(level=>level.visible);
+        try {
+          return [4,12,25].map(distance=>{
+            setNativeResidentLOD(actor.model,distance);
+            return {distance,...inspectFeet(actor)};
+          });
+        } finally {
+          levels.forEach((level,index)=>{level.visible=visibility[index];});
+        }
+      }
       const started=performance.now(), rows=[];
       let last=-Infinity;
       while(rows.length<96 && performance.now()-started<32000){
@@ -130,9 +143,11 @@ try{
         if(timestamp-last<100) continue;
         last=timestamp;
         const sample=q.sample();
-        rows.push({timeMs:timestamp,minute:sample.minute,actors:sample.actors.map(actor=>({
-          ...actor,contact:inspectFeet(world.residentLayer.actors.get(actor.id))
-        }))});
+        rows.push({timeMs:timestamp,minute:sample.minute,actors:sample.actors.map(actor=>{
+          const live=world.residentLayer.actors.get(actor.id);
+          return {...actor,contact:inspectFeet(live),
+            ...(rows.length<6 ? {distances:compareDistances(live)} : {})};
+        })});
         if(rows.length>=20 && sample.minute>=${before.minute+40}) break;
       }
       q.actions.setSimulationSpeed(0);
@@ -145,6 +160,13 @@ try{
     assert(after.actors.every(row=>row.native && row.coreGrid.every(Number.isFinite)));
     const contacts=frames.flatMap(frame=>frame.actors.flatMap(actor=>Object.values(actor.contact?.feet??{})));
     assert(contacts.length && contacts.every(contact=>contact && Number.isFinite(contact.clearance)));
+    const pairs=frames.flatMap(frame=>frame.actors.flatMap(actor=>actor.distances??[]));
+    assert(pairs.length>=24,'expected at least two matched four-resident frames');
+    for(const pair of pairs){
+      const expected={4:'near',12:'mid',25:'far'}[pair.distance];
+      assert.equal(pair.level,'NativeResidentLOD:'+expected);
+      assert(Object.values(pair.feet).every(foot=>foot&&Number.isFinite(foot.clearance)));
+    }
     const {data,...visibility}=await evaluate(`${qa}.defaultView()`);
     writeFileSync(output.replace(/\.json$/,'-visibility.jpg'),Buffer.from(data.split(',')[1],'base64'));
     assert.deepEqual(errors,[]);
