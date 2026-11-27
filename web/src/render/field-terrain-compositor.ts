@@ -107,13 +107,62 @@ export function fieldWorldGroundColor(
   ];
 }
 
+/** World-space pigment keeps fine grain and broad ground patches aligned as
+ * chunks enter and leave the visible window. No external texture is needed. */
+function terrainPigment(x:number,y:number,salt:number):number {
+  const ix=Math.floor(x),iy=Math.floor(y),u=smooth(x-ix),v=smooth(y-iy);
+  const value=(a:number,b:number)=>{
+    let hash=Math.imul(a^salt,0x9e3779b1)^Math.imul(b,0x85ebca77);
+    hash=Math.imul(hash^(hash>>>16),0x7feb352d);
+    return ((hash^(hash>>>15))>>>0)/4294967295;
+  };
+  const top=value(ix,iy)*(1-u)+value(ix+1,iy)*u;
+  const bottom=value(ix,iy+1)*(1-u)+value(ix+1,iy+1)*u;
+  return top*(1-v)+bottom*v-.5;
+}
+
+/** One illumination function on both sides of a shared chunk edge. */
+export function fieldTerrainRelief(
+  x:number,y:number,lookup:FieldTerrainLookup,elev:GroundElevation,
+):number {
+  const height=(gx:number,gy:number)=>{
+    // Centered field chunks cover [x-.5,x+.5]. At an outer edge, select
+    // the observed owner if the nominal owner is outside the stream window.
+    const cx=Math.floor(gx+.5),cy=Math.floor(gy+.5);
+    for(const ox of gx===cx-.5?[0,-1]:[0]) {
+      for(const oy of gy===cy-.5?[0,-1]:[0]) {
+        if(lookup(cx+ox,cy+oy)) {
+          return elev(cx+ox,cy+oy,gx-cx-ox+.5,gy-cy-oy+.5);
+        }
+      }
+    }
+    return undefined;
+  };
+  const middle=height(x,y);
+  if(middle===undefined)return 0;
+  const r=1/16;
+  const west=height(x-r,y),east=height(x+r,y);
+  const north=height(x,y-r),south=height(x,y+r);
+  const dx=((east??middle)-(west??middle))*((east===undefined||west===undefined)?2:1);
+  const dy=((south??middle)-(north??middle))*((south===undefined||north===undefined)?2:1);
+  const scale=18;
+  const light=(1+scale*(-.54*dx-.67*dy))/Math.hypot(1,scale*dx,scale*dy);
+  const curveX=west===undefined||east===undefined?0:west+east-2*middle;
+  const curveY=north===undefined||south===undefined?0:north+south-2*middle;
+  const curvature=curveX+curveY;
+  return limit((light-1)*52-limit(curvature*860,-10,10),-48,31);
+}
+
 /** Offscreen textures are created once per changed Core snapshot and reused
  * during zoom, pan and animation. Capped for mobile RAM and Canvas2D budget. */
 export class FieldTerrainCompositor {
   private meadow?:HTMLImageElement;
+  private readonly elevationKeys=new WeakMap<number[],string>();
+
+  constructor(private readonly useV4Terrain=false) {}
 
   warm(onReady:()=>void){
-    if(this.meadow || typeof Image==='undefined')return;
+    if(this.useV4Terrain || this.meadow || typeof Image==='undefined')return;
     const image=new Image();
     image.onload=onReady;
     this.meadow=image;
@@ -140,9 +189,15 @@ export class FieldTerrainCompositor {
     };
     // Interpolate illumination from the observed elevation surface. Sample
     // at a coarse spacing so a high zoom cannot amplify tiny height noise.
+    const revised=this.useV4Terrain&&!isWater(chunk);
+    const salt=Math.floor(code(seed)*2147483647);
     const relief=new Float32Array(81);
     if(!isWater(chunk))for(let y=0;y<=8;y++)for(let x=0;x<=8;x++){
       const u=x/8,v=y/8,r=.0625;
+      if(revised){
+        relief[y*9+x]=fieldTerrainRelief(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);
+        continue;
+      }
       const dx=elev(chunk.x,chunk.y,Math.max(0,u-r),v)-elev(chunk.x,chunk.y,Math.min(1,u+r),v);
       const dy=elev(chunk.x,chunk.y,u,Math.max(0,v-r))-elev(chunk.x,chunk.y,u,Math.min(1,v+r));
       relief[y*9+x]=limit((dx*.8+dy)*480,-30,30);
@@ -155,9 +210,19 @@ export class FieldTerrainCompositor {
       const n=y*9+x;
       const light=(relief[n]*(1-fx)+relief[n+1]*fx)*(1-fy)
         +(relief[n+9]*(1-fx)+relief[n+10]*fx)*fy;
-      d[k]=r+light;d[k+1]=g+light;d[k+2]=b+light*.8;d[k+3]=255;
+      const gx=chunk.x+u-.5,gy=chunk.y+v-.5;
+      const pigment=revised
+        ? 23*terrainPigment(gx*2.6,gy*2.6,salt)
+          +15*terrainPigment(gx*10,gy*10,salt^117)
+          +8*terrainPigment(gx*41,gy*41,salt^901)
+        : 0;
+      d[k]=r+light+pigment;
+      d[k+1]=g+light+pigment*.87;
+      d[k+2]=b+light*.8+pigment*.65;
+      d[k+3]=255;
     }
     ctx.putImageData(img,0,0);
+    if(revised)return tex;
     // Authored brushwork stays inside the cached texture, never 80 repeated
     // V-shaped marks floating above the scene. These are purely pigment.
     let randomSeed=Math.floor(code(seed+':ground:'+chunk.x+':'+chunk.y)*4294967295)||1;
@@ -235,6 +300,7 @@ export class FieldTerrainCompositor {
       return c?[
         c.waterKind,c.elevation01,c.grassCoverage01,c.forestCoverage01,
         c.rockCoverage01,c.wetlandCoverage01,c.shrubCoverage01,
+        ...(this.useV4Terrain?[c.biome,c.moisture01,this.elevationKey(c.elevationSamples)]:[]),
       ].join(','):'-';
     }));
     const key=JSON.stringify([seed,chunk.x,chunk.y,...neighbors]);
@@ -258,7 +324,7 @@ export class FieldTerrainCompositor {
     const width=Math.abs(q.x-p.x),height=Math.abs(q.y-p.y);
     if(width<.1||height<.1)return false;
     ctx.drawImage(image,x0-.25,y0-.25,width+.5,height+.5);
-    if(!isWater(chunk)){
+    if(!this.useV4Terrain&&!isWater(chunk)){
       const meadow=this.meadow;
       if(meadow?.complete && meadow.naturalWidth){
         // Four chunks share one swatch. Reflect adjacent swatches so their
@@ -297,6 +363,15 @@ export class FieldTerrainCompositor {
     }
     return true;
   }
+  private elevationKey(samples:number[]|undefined):string {
+    if(!samples)return '';
+    const cached=this.elevationKeys.get(samples);
+    if(cached!==undefined)return cached;
+    const key=samples.join(',');
+    this.elevationKeys.set(samples,key);
+    return key;
+  }
+
   clear(){this.textures.clear();if(this.meadow)this.meadow.onload=null;}
 }
 

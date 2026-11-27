@@ -7,7 +7,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 |---|---|---|
 | G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The inventory records baseline handling for 705 files. A Core terrain replay, GLB rest bounds, overlay and WebGL failover evidence are indexed in the [coverage report](evidence/g00/coverage/README.md). Targeted rechecks reproduced save rewind, traced exclusive writer release and reacquisition across tabs, and measured actual sleep sprite pivots. Controlled Protected-sleep evidence and bounded natural-search results are recorded separately. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
 | G01 | EXPERIMENT ONLY | Canvas selected as the working reference for the next isolated experiment after order-balanced Chromium, boundary picking and lifecycle checks. The Canvas water follow-up preserves the observed footprint and links. Production integration and ADR remain gated. [Evidence](evidence/g01/README.md) · [Water comparison](evidence/g01/water/README.md) · [Rounded shoreline and performance](evidence/g01/rounded/PERFORMANCE.md). The user deferred hardware GPU measurement for this checkpoint. |
-| G02 | NOT_STARTED | Required predecessor gates not accepted. |
+| G02 | OPT-IN DEVELOPMENT | Terrain material and relief shading are connected to the live 2.5D observer under `terrain=v4`. The mesh warp and acceptance gate remain open. [Browser evidence](evidence/g02/README.md) |
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |
 | G04 | NOT_STARTED | Required predecessor gates not accepted. |
 | G05 | NOT_STARTED | Required predecessor gates not accepted. |
@@ -41,4 +41,4 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 1. Review remaining file-specific behavior and tests with the recorded route, role and baseline disposition. Keep historical and generated review files as evidence.
 2. Original field reference comparison and undocumented reuse rights were skipped for this pass. Revisit if the source materials become available. Keep the WebGL loss auto-save error and mode-rewind results visible in the QA matrix.
-3. Complete G00 acceptance before locking the production G01 ADR or starting the dependent G02 implementation. Isolated G01 measurements remain available for review.
+3. Complete G00 acceptance before locking the production G01 ADR or promoting the opt-in G02 terrain to the default product path. Isolated G01 measurements remain available for review.

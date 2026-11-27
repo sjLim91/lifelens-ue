@@ -425,7 +425,8 @@ export class FieldObserverRenderer {
   private readonly ctx:CanvasRenderingContext2D;
   private readonly atlas:FieldSpriteAtlas;
   private readonly motion=new FieldResidentMotion();
-  private readonly terrainPainter=new FieldTerrainCompositor();
+  private readonly terrainPainter=new FieldTerrainCompositor(
+    new URLSearchParams(globalThis.location?.search).get('terrain')==='v4');
   private motionTime=0;
   private lastDrawTime=0;
   private last:{view:FieldView;terrain:TerrainWindow;markers:FieldMarker[]}|null=null;
