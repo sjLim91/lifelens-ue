@@ -33,7 +33,7 @@ export function fieldArtworkWidth(name:FieldSpriteName,height:number):number {
   return height*width/sourceHeight;
 }
 export interface FieldSpritePainter {
-  drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, facing:string, phase:number|null,
+  drawRigResident?(ctx:CanvasRenderingContext2D, facing:string, phase:number|null,
     width:number,height:number):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
@@ -50,7 +50,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   // Canvas filter compositing in mobile software-rendered observers.
   private readonly plantVariants = new Map<string, HTMLCanvasElement>();
   private readonly motionSheets = new Map<string, HTMLImageElement>();
-  private readonly rigSheets=new Map<boolean,HTMLImageElement>();
+  private rigSheet?:HTMLImageElement;
   private started = false;
   private disposed = false;
 
@@ -60,11 +60,11 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     if (this.started || this.disposed || typeof Image === 'undefined'
       || typeof document === 'undefined') return;
     this.started = true;
-    if(this.rigWalkEnabled)for(const female of [true,false]){
+    if(this.rigWalkEnabled){
       const sheet=new Image();
-      this.rigSheets.set(female,sheet);
+      this.rigSheet=sheet;
       sheet.onload=()=>{if(!this.disposed)this.onReady();};
-      sheet.src=new URL(`field/walk-rig-adult-${female?'female':'male'}.png`,document.baseURI).toString();
+      sheet.src=new URL('field/walk-rig-adult-female.png',document.baseURI).toString();
     }
     for (const key of ['f-base','m-base','f-wrap','m-wrap']) {
       const sheet=new Image();
@@ -128,11 +128,9 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return true;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,facing:string,phase:number|null,width:number,height:number):boolean {
-    if(this.rigSheets.size!==2||[...this.rigSheets.values()].some(sheet=>
-      !sheet.complete||sheet.naturalWidth!==864||sheet.naturalHeight!==896))return false;
-    const sheet=this.rigSheets.get(female);
-    if(!sheet)return false;
+  drawRigResident(ctx:CanvasRenderingContext2D,facing:string,phase:number|null,width:number,height:number):boolean {
+    const sheet=this.rigSheet;
+    if(!sheet?.complete||sheet.naturalWidth!==864||sheet.naturalHeight!==896)return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||(phase!==null&&!Number.isFinite(phase)))return false;
     const col=phase===null?8:Math.min(7,Math.max(0,Math.floor(phase*8)));
@@ -152,8 +150,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   }
 
   dispose(): void {
-    for(const sheet of this.rigSheets.values())sheet.onload=null;
-    this.rigSheets.clear();
+    if(this.rigSheet)this.rigSheet.onload=null;
+    this.rigSheet=undefined;
     for(const sheet of this.motionSheets.values())sheet.onload=null;
     this.motionSheets.clear();
     this.disposed = true;

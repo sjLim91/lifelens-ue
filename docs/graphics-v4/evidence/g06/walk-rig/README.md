@@ -27,3 +27,9 @@ All 64 cell alpha bounds matched the prior bake exactly and remained inside thei
 The field preview previously mixed one rig-derived female walking outfit with illustrated male and idle outfits. The baker now fits the same earth-brown tunic design to the male and female rigs, including the posed thighs and the uneven hem. Each atlas contains eight headings, eight walking phases and an idle pose for each heading. This keeps the same outfit through walk/idle transitions. Both sheets must decode before the preview draws either one, avoiding a mixed wardrobe caused by partial loading.
 
 The new tunic is the preview's neutral presentation clothing. Actual Core-observed wraps and unsupported actions keep their existing illustrations. Chromium on the seed 2 observer recorded female/male walking draws (8/5) and idle draws (16/7), with zero page exceptions. All 144 sprites were nonempty and inside their cells. TypeScript and 159 presentation checks passed. [Product capture](field-tunic.png) · [Draw trace](field-tunic.json)
+
+## Original male wardrobe restored
+
+At the user's request the 2.5D preview now routes male residents through the existing motion sheets, so they retain the original clothing in both walking and idle. The female rig-derived walk and idle sheet remains active in the preview for eligible residents. The original male asset is used directly, and the rejected male tunic bake remains recoverable from its earlier repository revision.
+
+On the release-WASM seed 2 observer, Chromium recorded 26 draws from the original male sheet, including walking and idle, plus 24 female rig sheet draws. There was no request for the male rig sheet and no page exception. TypeScript and 159 presentation checks passed. [Capture](field-male-original.png) · [Draw trace](field-male-original.json)

@@ -76,10 +76,14 @@ try{
   await send('Emulation.setDeviceMetricsOverride',{width:1000,height:760,deviceScaleFactor:1,mobile:false});
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`
     window.rigDraws=[];
+    window.legacyMaleDraws=[];
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(image,...coordinates){
-      if(image?.src?.includes('/walk-rig-adult-')&&window.rigDraws.length<1000){
-        window.rigDraws.push({sex:image.src.endsWith('-female.png')?'female':'male',frame:coordinates[0]/96,row:coordinates[1]/112,at:performance.now()});
+      if(image?.src?.endsWith('/walk-rig-adult-female.png')&&window.rigDraws.length<1000){
+        window.rigDraws.push({frame:coordinates[0]/96,row:coordinates[1]/112,at:performance.now()});
+      }
+      if(image?.src?.endsWith('/motion-m-base.webp')&&window.legacyMaleDraws.length<1000){
+        window.legacyMaleDraws.push(coordinates[0]/192+4*coordinates[1]/192);
       }
       return draw.call(this,image,...coordinates);
     };
@@ -104,13 +108,16 @@ try{
   target.searchParams.set('residentWalk','rig');
   await send('Page.navigate',{url:target.href});
   await until("document.querySelector('#status')?.textContent.includes('시뮬레이션 코어 연결됨')");
-  await until("['female','male'].every(sex=>window.rigDraws.some(draw=>draw.sex===sex&&draw.frame<8))");
+  await until("window.rigDraws.some(draw=>draw.frame<8) && window.rigDraws.some(draw=>draw.frame===8) && window.legacyMaleDraws.some(frame=>frame<4) && window.legacyMaleDraws.includes(4)");
   const result=await evaluate(`(async()=>{
     const {observerStore}=await import('/src/state/observer-store.ts');
     const state=observerStore.getSnapshot();
-    return {seed:state.terrain?.worldSeed,minute:state.world.minute,draws:window.rigDraws};
+    return {seed:state.terrain?.worldSeed,minute:state.world.minute,draws:window.rigDraws,
+      legacyMaleDraws:window.legacyMaleDraws,
+      maleRigRequested:performance.getEntriesByType('resource').some(entry=>new URL(entry.name).pathname.endsWith('/walk-rig-adult-male.png'))};
   })()`);
   assert.equal(result.seed,fixture.worldSeed);
+  assert.equal(result.maleRigRequested,false);
   assert(result.draws.every(({frame,row})=>Number.isInteger(frame)&&Number.isInteger(row)&&frame>=0&&frame<=8&&row>=0&&row<8));
   const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
   writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
