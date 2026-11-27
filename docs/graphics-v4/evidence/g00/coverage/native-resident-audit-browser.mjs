@@ -255,42 +255,70 @@ try{
         const atlasContext=atlas.getContext('2d');
         const baked=new Map();
         let spritePivot;
+        const ringSize=32;
         const garmentGeometry=new THREE.BufferGeometry();
-        const garmentPositions=new Float32Array(3*24*3);
-        garmentGeometry.setAttribute('position',new THREE.BufferAttribute(garmentPositions,3));
+        const garmentPositions=new Float32Array(6*(ringSize+1)*3);
+        const garmentUVs=new Float32Array(6*(ringSize+1)*2);
         const garmentIndices=[];
-        for(let ring=0;ring<2;ring++)for(let i=0;i<24;i++){
-          const a=ring*24+i,b=ring*24+(i+1)%24;
-          garmentIndices.push(a,b,a+24,b,b+24,a+24);
+        for(let ring=0;ring<6;ring++)for(let i=0;i<=ringSize;i++){
+          const a=ring*(ringSize+1)+i;
+          garmentUVs.set([i/ringSize,ring/5],a*2);
+          if(ring===5||i===ringSize)continue;
+          const next=a+ringSize+1;
+          garmentIndices.push(a,a+1,next,a+1,next+1,next);
         }
+        garmentGeometry.setAttribute('position',new THREE.BufferAttribute(garmentPositions,3));
+        garmentGeometry.setAttribute('uv',new THREE.BufferAttribute(garmentUVs,2));
         garmentGeometry.setIndex(garmentIndices);
-        const garmentMaterial=new THREE.MeshStandardMaterial({color:fiberWrap?0xa4926d:0x684936,roughness:1,side:THREE.DoubleSide});
+        const garmentMaterial=new THREE.MeshStandardMaterial({
+          color:fiberWrap?0xa4916f:0x684c38,roughness:1,side:THREE.DoubleSide
+        });
+        garmentMaterial.onBeforeCompile=shader=>{
+          shader.vertexShader='varying vec2 vGarmentUV;\\n'+shader.vertexShader;
+          shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+            '#include <begin_vertex>\\nvGarmentUV=uv;');
+          shader.fragmentShader='varying vec2 vGarmentUV;\\n'+shader.fragmentShader;
+          shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+            '#include <color_fragment>\\n'+
+            'float fold=sin(vGarmentUV.x*62.8319+.6*sin(vGarmentUV.y*12.0));'+
+            'float weave=sin(vGarmentUV.x*410.0)*sin(vGarmentUV.y*287.0);'+
+            'float waist=smoothstep(.38,.405,vGarmentUV.y)*(1.0-smoothstep(.43,.45,vGarmentUV.y));'+
+            'diffuseColor.rgb*=(1.0+fold*.055+weave*.055)*(1.0-waist*.24);');
+        };
         const garment=new THREE.Mesh(garmentGeometry,garmentMaterial);
         garment.frustumCulled=false;
         function fitTunic(height,heading){
           const joints=actor.procedural.rig.joints;
           const position=name=>joints.get(name).getWorldPosition(new THREE.Vector3());
-          const hip=position('pelvis');
+          const hip=position('pelvis'),spine=position('spine');
+          const shoulders=position('leftShoulder').lerp(position('rightShoulder'),.5);
           const left=position('leftThigh'),right=position('rightThigh');
-          const leftHem=left.clone().lerp(position('leftCalf'),.75);
-          const rightHem=right.clone().lerp(position('rightCalf'),.75);
-          const middle=left.clone().lerp(right,.5).lerp(leftHem.clone().lerp(rightHem,.5),.28);
+          const drape=fiberWrap?.60:.49;
+          const leftHem=left.clone().lerp(position('leftCalf'),drape);
+          const rightHem=right.clone().lerp(position('rightCalf'),drape);
+          const thighs=left.clone().lerp(right,.5);
           const hem=leftHem.clone().lerp(rightHem,.5);
           const lateral=new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading));
           const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
           const span=leftHem.clone().sub(rightHem);
           const shapes=[
-            {center:hip.clone().add(new THREE.Vector3(0,height*.055,0)),width:height*.115,depth:height*.103},
-            {center:middle,width:height*.147,depth:height*.105},
-            {center:hem,width:height*.12+Math.abs(span.dot(lateral))*.52,
-              depth:height*.075+Math.abs(span.dot(forward))*.52},
+            {center:shoulders.clone().add(new THREE.Vector3(0,-height*.042,0)),width:height*.124,depth:height*.097},
+            {center:spine.clone().lerp(shoulders,.35),width:height*.124,depth:height*.108},
+            {center:hip.clone().lerp(spine,.22),width:height*.108,depth:height*.091},
+            {center:hip.clone().lerp(thighs,.52),width:height*.124,depth:height*.105},
+            {center:thighs.clone().lerp(hem,.5),width:height*.125+Math.abs(span.dot(lateral))*.18,
+              depth:height*.083+Math.abs(span.dot(forward))*.28},
+            {center:hem,width:height*.112+Math.abs(span.dot(lateral))*.42,
+              depth:height*.074+Math.abs(span.dot(forward))*.47},
           ];
-          for(const [ring,{center,width,depth}] of shapes.entries())for(let i=0;i<24;i++){
-            const angle=i*Math.PI/12;
-            const point=center.clone().addScaledVector(lateral,Math.cos(angle)*width)
-              .addScaledVector(forward,Math.sin(angle)*depth*(1+.045*Math.cos(angle*9)));
-            if(ring===2)point.y+=height*((fiberWrap?-.045:0)+.009*Math.cos(angle*3)+.005*Math.sin(angle*7));
-            garmentPositions.set(point.toArray(),(ring*24+i)*3);
+          for(const [ring,{center,width,depth}] of shapes.entries())for(let i=0;i<=ringSize;i++){
+            const angle=i*2*Math.PI/ringSize;
+            const fold=1+.032*Math.sin(angle*7+ring*.45);
+            const point=center.clone().addScaledVector(lateral,Math.cos(angle)*width*fold)
+              .addScaledVector(forward,Math.sin(angle)*depth*fold);
+            if(ring===0)point.y+=height*.035*Math.cos(angle);
+            if(ring===5)point.y+=height*(.012*Math.cos(angle)+.004*Math.sin(angle*5));
+            garmentPositions.set(point.toArray(),(ring*(ringSize+1)+i)*3);
           }
           garmentGeometry.attributes.position.needsUpdate=true;
           garmentGeometry.computeVertexNormals();

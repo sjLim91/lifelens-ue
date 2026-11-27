@@ -135,7 +135,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||(phase!==null&&!Number.isFinite(phase)))return false;
     const col=phase===null?8:Math.min(7,Math.max(0,Math.floor(phase*8)));
-    ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*95.4/112,width,height);
+    ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
     return true;
   }
 
