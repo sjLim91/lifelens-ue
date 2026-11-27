@@ -197,7 +197,7 @@ try{
       const walk=await evaluate(`(async()=>{
         const {layer,facts}=nativeQA;
         const {WORLD_GRID_CONTRACT:g}=await import('/src/runtime/lifelens-contract.ts');
-        const source={...facts[0],gridX:g.gridCellsPerChunk*.35,gridY:g.gridCellsPerChunk*.5};
+        const source={...facts[${process.argv[6]==='male'?1:0}],gridX:g.gridCellsPerChunk*.35,gridY:g.gridCellsPerChunk*.5};
         const chunks=[-1,0,1].map(x=>({x,y:0,waterKind:'None',elevation01:.02+.012*x,
           elevationSamples:Array.from({length:289},(_,i)=>.02+.012*(x+(i%17)/16))}));
         const terrain={available:true,worldSeed:'walk-slope-fixture',centerChunkX:0,centerChunkY:0,chunks};
@@ -250,16 +250,59 @@ try{
           return ()=>restore.forEach(reset=>reset());
         }
         const camera=new THREE.OrthographicCamera();
-        const atlas=document.createElement('canvas');atlas.width=96*8;atlas.height=112*8;
+        const atlas=document.createElement('canvas');atlas.width=96*9;atlas.height=112*8;
         const atlasContext=atlas.getContext('2d');
         const baked=new Map();
         let spritePivot;
+        const garmentGeometry=new THREE.BufferGeometry();
+        const garmentPositions=new Float32Array(3*24*3);
+        garmentGeometry.setAttribute('position',new THREE.BufferAttribute(garmentPositions,3));
+        const garmentIndices=[];
+        for(let ring=0;ring<2;ring++)for(let i=0;i<24;i++){
+          const a=ring*24+i,b=ring*24+(i+1)%24;
+          garmentIndices.push(a,b,a+24,b,b+24,a+24);
+        }
+        garmentGeometry.setIndex(garmentIndices);
+        const garmentMaterial=new THREE.MeshStandardMaterial({color:0x684936,roughness:1,side:THREE.DoubleSide});
+        const garment=new THREE.Mesh(garmentGeometry,garmentMaterial);
+        garment.frustumCulled=false;
+        function fitTunic(height,heading){
+          const joints=actor.procedural.rig.joints;
+          const position=name=>joints.get(name).getWorldPosition(new THREE.Vector3());
+          const hip=position('pelvis');
+          const left=position('leftThigh'),right=position('rightThigh');
+          const leftHem=left.clone().lerp(position('leftCalf'),.75);
+          const rightHem=right.clone().lerp(position('rightCalf'),.75);
+          const middle=left.clone().lerp(right,.5).lerp(leftHem.clone().lerp(rightHem,.5),.28);
+          const hem=leftHem.clone().lerp(rightHem,.5);
+          const lateral=new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading));
+          const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+          const span=leftHem.clone().sub(rightHem);
+          const shapes=[
+            {center:hip.clone().add(new THREE.Vector3(0,height*.055,0)),width:height*.115,depth:height*.103},
+            {center:middle,width:height*.147,depth:height*.105},
+            {center:hem,width:height*.12+Math.abs(span.dot(lateral))*.52,
+              depth:height*.075+Math.abs(span.dot(forward))*.52},
+          ];
+          for(const [ring,{center,width,depth}] of shapes.entries())for(let i=0;i<24;i++){
+            const angle=i*Math.PI/12;
+            const point=center.clone().addScaledVector(lateral,Math.cos(angle)*width)
+              .addScaledVector(forward,Math.sin(angle)*depth*(1+.045*Math.cos(angle*9)));
+            if(ring===2)point.y+=height*(.009*Math.cos(angle*3)+.005*Math.sin(angle*7));
+            garmentPositions.set(point.toArray(),(ring*24+i)*3);
+          }
+          garmentGeometry.attributes.position.needsUpdate=true;
+          garmentGeometry.computeVertexNormals();
+        }
         function bakeFrame(bin,phase){
           const root=actor.root,parent=root.parent,base=root.position,heading=root.rotation.y;
           const height=root.scale.y;
           camera.top=height*.63;camera.bottom=-height*.63;
           camera.right=camera.top*96/112;camera.left=-camera.right;camera.updateProjectionMatrix();
           spriteScene.add(root);
+          root.updateMatrixWorld(true);
+          fitTunic(height,heading);
+          spriteScene.add(garment);
           const restorePalette=applyFieldPalette(root);
           try{
             for(let direction=0;direction<8;direction++){
@@ -272,7 +315,7 @@ try{
               spriteRenderer.render(spriteScene,camera);
               atlasContext.drawImage(spriteRenderer.domElement,bin*96,direction*112);
             }
-          }finally{restorePalette();parent.add(root);}
+          }finally{restorePalette();garment.removeFromParent();parent.add(root);}
           baked.set(bin,phase);
         }
         const samples=[];
@@ -295,6 +338,10 @@ try{
         }
         layer.rebasePresentation();
         const cleared=Object.values(actor.procedural.footPlant).every(state=>!state.planted&&!state.weight);
+        if(actor.active!=='idle')throw Error('Walking fixture did not settle into idle');
+        bakeFrame(8,0);
+        garmentGeometry.dispose();
+        garmentMaterial.dispose();
         spriteRenderer.dispose();
         return {samples,cleared,image,spritePivot,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
       })()`);
@@ -306,7 +353,7 @@ try{
         assert(frames.some(frame=>!frame.feet[side].planted));
       }
       const {image,sprite,...result}=walk;
-      assert.equal(result.baked.length,8,'expected all eight walk phase bins');
+      assert.equal(result.baked.length,9,'expected eight walking phases and one idle frame');
       writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(image.split(',')[1],'base64'));
       writeFileSync(output.replace(/\.json$/,'-atlas.png'),Buffer.from(sprite.split(',')[1],'base64'));
       assert.deepEqual(errors,[]);

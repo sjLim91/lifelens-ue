@@ -1,0 +1,223 @@
+{
+  "seed": "2",
+  "minute": 38547,
+  "draws": [
+    {
+      "sex": "male",
+      "frame": 8,
+      "row": 4,
+      "at": 7991.699999999255
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 3,
+      "at": 7992.199999999255
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 7992.199999999255
+    },
+    {
+      "sex": "male",
+      "frame": 8,
+      "row": 4,
+      "at": 8380.79999999702
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 3,
+      "at": 8381.099999997765
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 8381.099999997765
+    },
+    {
+      "sex": "male",
+      "frame": 8,
+      "row": 4,
+      "at": 8576.39999999851
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 3,
+      "at": 8576.599999997765
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 8576.599999997765
+    },
+    {
+      "sex": "male",
+      "frame": 8,
+      "row": 4,
+      "at": 8764.599999997765
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 3,
+      "at": 8764.699999999255
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 8764.79999999702
+    },
+    {
+      "sex": "male",
+      "frame": 0,
+      "row": 4,
+      "at": 8855.29999999702
+    },
+    {
+      "sex": "female",
+      "frame": 0,
+      "row": 2,
+      "at": 8855.5
+    },
+    {
+      "sex": "female",
+      "frame": 0,
+      "row": 0,
+      "at": 8855.5
+    },
+    {
+      "sex": "male",
+      "frame": 1,
+      "row": 4,
+      "at": 9001.5
+    },
+    {
+      "sex": "female",
+      "frame": 1,
+      "row": 2,
+      "at": 9001.599999997765
+    },
+    {
+      "sex": "female",
+      "frame": 1,
+      "row": 0,
+      "at": 9001.699999999255
+    },
+    {
+      "sex": "male",
+      "frame": 4,
+      "row": 4,
+      "at": 9169.29999999702
+    },
+    {
+      "sex": "female",
+      "frame": 4,
+      "row": 2,
+      "at": 9169.39999999851
+    },
+    {
+      "sex": "female",
+      "frame": 4,
+      "row": 0,
+      "at": 9169.5
+    },
+    {
+      "sex": "male",
+      "frame": 8,
+      "row": 4,
+      "at": 9260.79999999702
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 4,
+      "at": 9261
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 9261
+    },
+    {
+      "sex": "male",
+      "frame": 8,
+      "row": 4,
+      "at": 9389.599999997765
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 4,
+      "at": 9389.599999997765
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 9389.699999999255
+    },
+    {
+      "sex": "male",
+      "frame": 8,
+      "row": 4,
+      "at": 9492.699999999255
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 4,
+      "at": 9492.89999999851
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 9493
+    },
+    {
+      "sex": "male",
+      "frame": 0,
+      "row": 4,
+      "at": 9641.099999997765
+    },
+    {
+      "sex": "female",
+      "frame": 0,
+      "row": 4,
+      "at": 9641.29999999702
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 9641.39999999851
+    },
+    {
+      "sex": "male",
+      "frame": 2,
+      "row": 4,
+      "at": 9841.099999997765
+    },
+    {
+      "sex": "female",
+      "frame": 2,
+      "row": 4,
+      "at": 9841.5
+    },
+    {
+      "sex": "female",
+      "frame": 8,
+      "row": 0,
+      "at": 9841.699999999255
+    }
+  ],
+  "errors": []
+}

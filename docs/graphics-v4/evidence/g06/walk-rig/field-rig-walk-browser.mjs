@@ -78,8 +78,8 @@ try{
     window.rigDraws=[];
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(image,...coordinates){
-      if(image?.src?.endsWith('/walk-rig-adult-female.png')&&window.rigDraws.length<200){
-        window.rigDraws.push({frame:coordinates[0]/96,row:coordinates[1]/112,at:performance.now()});
+      if(image?.src?.includes('/walk-rig-adult-')&&window.rigDraws.length<1000){
+        window.rigDraws.push({sex:image.src.endsWith('-female.png')?'female':'male',frame:coordinates[0]/96,row:coordinates[1]/112,at:performance.now()});
       }
       return draw.call(this,image,...coordinates);
     };
@@ -104,14 +104,14 @@ try{
   target.searchParams.set('residentWalk','rig');
   await send('Page.navigate',{url:target.href});
   await until("document.querySelector('#status')?.textContent.includes('시뮬레이션 코어 연결됨')");
-  await until('window.rigDraws.length>=8');
+  await until("['female','male'].every(sex=>window.rigDraws.some(draw=>draw.sex===sex&&draw.frame<8))");
   const result=await evaluate(`(async()=>{
     const {observerStore}=await import('/src/state/observer-store.ts');
     const state=observerStore.getSnapshot();
     return {seed:state.terrain?.worldSeed,minute:state.world.minute,draws:window.rigDraws};
   })()`);
   assert.equal(result.seed,fixture.worldSeed);
-  assert(result.draws.every(({frame,row})=>Number.isInteger(frame)&&Number.isInteger(row)&&frame>=0&&frame<8&&row>=0&&row<8));
+  assert(result.draws.every(({frame,row})=>Number.isInteger(frame)&&Number.isInteger(row)&&frame>=0&&frame<=8&&row>=0&&row<8));
   const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
   writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
   assert.deepEqual(errors,[]);
