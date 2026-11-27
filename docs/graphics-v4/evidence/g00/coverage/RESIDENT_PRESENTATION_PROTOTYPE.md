@@ -17,3 +17,11 @@ At the same camera, pose and simulation point, the resident-layer visibility tog
 ## Reproduction
 
 Serve the existing native-resident Vite test config with the verified release WASM staged. Run [the Chromium audit driver](native-resident-audit-browser.mjs) against the application's `/?view=3d` route with a Chromium executable and writable JSON output path. The driver saves separate foliage captures next to the JSON.
+
+## Walking samples and rendering cost
+
+The follow-up measured the active LOD before and after correction on each of 15 successive sampled Chromium animation callbacks. Four walking actors provided 120 foot observations across Core minutes 500–854. Nine baseline clearances were below −0.00001 world units and none were below that tolerance after correction. The largest change in lift between two observations of the same actor was 0.00480 world units. Callback intervals varied from 16.8 to 3,649.8 ms, so this run leaves full-stride planting and continuous visual stability unverified.
+
+After excluding the first sample, measuring and correcting all four actors with rechecks took 1.4 ms at p50 and 3.9 ms at p95 on this computer. The measurement includes the diagnostic reread of any adjusted foot and excludes the extra matched-LOD comparison. It measures the prototype CPU work, separately from renderer throughput. [Frame and timing trace](resident-presentation-continuity.json)
+
+The candidate rendered 1,172 resident-contribution pixels against 1,092 for baseline in the repeated same-state comparison. Six synchronous scene renders with WebGL completion waits were recorded for each variant. Baseline ranged from 5.5 to 14.9 ms and the candidate from 1.6 to 2.4 ms. Baseline ran first and the browser used SwiftShader. The trial is too small and order-sensitive to establish a rendering speedup or a product frame budget.

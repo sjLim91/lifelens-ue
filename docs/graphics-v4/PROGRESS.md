@@ -33,7 +33,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 - The live seed 77 movement trace captured walk/carry and measured shallow foot penetration, reproduced in matched near/mid/far LOD samples. The default 3D camera still has foliage occlusion. [Motion and slope findings](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-walking-slope-contact-and-silhouette-visibility)
 
-- An independent resident rendering prototype removed sampled foot penetration and increased visible resident pixels in a matched Chromium comparison. Product integration remains subject to the planned milestones. [Prototype evidence](evidence/g00/coverage/RESIDENT_PRESENTATION_PROTOTYPE.md)
+- An independent resident rendering prototype removed sampled foot penetration and increased visible resident pixels in a matched Chromium comparison. Follow-up measured 120 walking foot samples and a CPU diagnostic p95 of 3.9 ms for four actors. Sparse browser callbacks leave full-stride continuity open. Product integration remains subject to the planned milestones. [Prototype evidence](evidence/g00/coverage/RESIDENT_PRESENTATION_PROTOTYPE.md)
 
 ## Continuation
 

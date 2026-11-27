@@ -140,15 +140,18 @@ try{
         }
       }
       const started=performance.now(), rows=[];
-      let last=-Infinity;
       while(rows.length<96 && performance.now()-started<32000){
         const timestamp=await new Promise(requestAnimationFrame);
-        if(timestamp-last<100) continue;
-        last=timestamp;
         const sample=q.sample();
         rows.push({timeMs:timestamp,minute:sample.minute,actors:sample.actors.map(actor=>{
           const live=world.residentLayer.actors.get(actor.id);
-          return {...actor,contact:inspectFeet(live),
+          const started=performance.now();
+          const contact=inspectFeet(live);
+          const measured=performance.now();
+          const {lift,corrected}=(${correctFootClearance})(live,contact,inspectFeet);
+          const finished=performance.now();
+          return {...actor,contact,lift,corrected,
+            measureMs:measured-started, correctionAndRecheckMs:finished-measured,
             ...(rows.length<6 ? {distances:compareDistances(live)} : {})};
         })});
         if(rows.length>=20 && sample.minute>=${before.minute+40}) break;

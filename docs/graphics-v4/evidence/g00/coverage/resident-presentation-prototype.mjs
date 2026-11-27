@@ -60,6 +60,15 @@ export async function compareFoliage(qa, widen) {
 
   function sample() {
     renderer.render(world.scene, world.camera);
+    const gl = renderer.getContext();
+    gl.finish();
+    const renderAndFinishMs = [];
+    for (let i = 0; i < 6; i++) {
+      const start = performance.now();
+      renderer.render(world.scene, world.camera);
+      gl.finish();
+      renderAndFinishMs.push(performance.now() - start);
+    }
     const image = renderer.domElement.toDataURL('image/jpeg', .9);
     context.drawImage(renderer.domElement, 0, 0);
     const visible = context.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -75,7 +84,7 @@ export async function compareFoliage(qa, widen) {
           Math.abs(visible[i+1]-hidden[i+1]) + Math.abs(visible[i+2]-hidden[i+2]);
         if (difference > 15) pixels++;
       }
-      return {image, pixels};
+      return {image, pixels, renderAndFinishMs};
     } finally {
       residents.visible = originalVisibility;
     }
