@@ -59,3 +59,9 @@ All 288 frame bounds remain inside their cells, and the four ground pivots match
 The 2.5D rig atlas adds four fiber-gather phases in each heading, sampled from the existing 3D low-harvest clip. Each of the four sheet variants uses its own same basic or worn-wrap outfit in walking, idle and fiber gathering. The renderer uses the additional frames only when the normal FieldResidentMotion path reports gathering Fiber at the observed target. Other materials retain their current artwork and the change adds no represented tools or Core actions.
 
 The four atlases have 128 added inset cells. All 288 old cells were pixel-identical after the rebake. Chromium checked eight read-only renderer cases for two sexes, including pre-arrival, valid gathering in both outfits and an actor outside the target. The idle frame was used for the pre-arrival input without observed displacement. The seed 2 live check exercised both rig variants and recorded no page exceptions. A live fiber harvest did not occur during this capture, so the added action itself was exercised through the renderer fixture. TypeScript and 159 presentation checks passed. [State comparison](fiber-gather-states.png) · [Trace](field-fiber-gather.json)
+
+## Split-leg male outfit
+
+The male atlas now uses the fitted, separately skinned knee-length lower clothing with the same fabric palette, leaving the loose skirt mesh to the female bake. This applies to both male wardrobe states and all three included actions. The fiber wrap retains its lighter fabric tone. The female atlases are unchanged.
+
+Both male sheets were rebaked. All 208 cells passed alpha bounds checks with the existing ground pivots. Chromium exercised the real field preview plus the wardrobe and fiber-gather fixtures without page exceptions. [Wardrobe](male-split-wardrobe.png) · [Gather poses](male-split-gather.png) · [Draw trace](male-split.json)

@@ -329,8 +329,12 @@ try{
           camera.right=camera.top*96/112;camera.left=-camera.right;camera.updateProjectionMatrix();
           spriteScene.add(root);
           root.updateMatrixWorld(true);
-          fitTunic(height,heading);
-          spriteScene.add(garment);
+          // The male outfit follows the skinned legs separately, using the
+          // existing knee-length cloth coverage on the body.
+          if(source.sex==='Female'){
+            fitTunic(height,heading);
+            spriteScene.add(garment);
+          }
           const restorePalette=applyFieldPalette(root);
           try{
             for(let direction=0;direction<8;direction++){
