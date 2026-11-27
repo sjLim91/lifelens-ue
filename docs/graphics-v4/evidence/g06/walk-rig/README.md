@@ -7,3 +7,11 @@ The Chromium fixture ran the native MakeHuman model on a controlled slope for 15
 The same corrected rig produced an eight-direction, eight-phase transparent atlas. Each cell is 96×112 px. Rows start facing the actor and rotate in π/4 increments around its heading. Columns follow animation phase. All 64 alpha bounds were nonempty and inside the cells. The atlas covers one adult appearance and is stored as G06 evidence. The 2.5D renderer still needs a complete asset set with tested foot pivots and style correspondence before replacement. [Atlas](walk-atlas.png)
 
 The TypeScript check and all 22 existing resident motion checks passed. The browser evidence uses the existing native resident fixture and is separate from the running Core scenes.
+
+## Pelvis support and 2.5D connection
+
+The 3D renderer now lowers the pelvis bone only when the stance target exceeds the leg's usable reach. Lowering is damped and limited to 7.5% of actor height. The overlay restores the mixer-authored pelvis translation before the next pose and preserves the actor root. In a repeat of the same fixed-step slope fixture, maximum horizontal ankle error among stance samples above 0.8 weight fell from 0.1408 to 0.0904 world units. The largest pelvis drop was 0.1234 world units. Residual slide remains measurable. [Updated trace](pelvis.json)
+
+The updated rig was baked again and connected to the actual 2.5D field with `?view=2.5d&residentWalk=rig`. It covers observed walking for unwrapped adult female residents. Other poses and appearances keep their existing sprites. The 8×8 atlas uses cells of 96×112 px with a camera-projected ground pivot of (48, 95.4). The new asset derives from the documented CC0 MakeHuman body and Quaternius motion sources with a slope-adjusted gait. [Connected atlas](../../../../../web/public/field/walk-rig-adult-female.png)
+
+With the real release WASM and seed 2, Chromium recorded 16 atlas draws across four phase columns and three heading rows, with zero page exceptions. All 64 cells passed transparency and crop checks. The screenshot retains a visible style difference between the rig-derived and older illustrated art. TypeScript and all 159 presentation and 22 resident-motion checks passed. [Product trace](field-rig-walk.json) · [Product capture](field-rig-walk.png)

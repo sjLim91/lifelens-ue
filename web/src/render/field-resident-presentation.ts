@@ -180,11 +180,18 @@ export function drawFieldResident(
   ctx.scale(width/80*(left?-1:1),height/118*a.height);
   // Ground point never moves: shadow, feet and selection all share Core xy.
   ellipse(ctx,0,-1,26,5.5,'rgba(19,42,30,.22)');
+  const garment=r.civilization?.wornGarment;
+  const wrapped=garment?.item==='PrimitiveWrap' && (garment.quantity??1)>0;
+  if(moving&&r.sex==='Female'&&!wrapped&&(r.lifeStage==='Adult'||(!r.lifeStage&&(r.ageYears??0)>=18&&(r.ageYears??0)<60))){
+    ctx.save();
+    if(left)ctx.scale(-1,1); // The new sheet already contains all eight headings.
+    const rigPainted=art?.drawRigWalk?.(ctx,frame.facing,frame.step,84*a.build,128);
+    ctx.restore();
+    if(rigPainted){ctx.restore();return;}
+  }
   if(art?.drawResidentFrame){
     const keys=residentFrames[frame.pose];
     const cell=keys[Math.min(keys.length-1,Math.floor(frame.step*keys.length))];
-    const garment=r.civilization?.wornGarment;
-    const wrapped=garment?.item==='PrimitiveWrap' && (garment.quantity??1)>0;
     const painted=art.drawResidentFrame(ctx,r.sex==='Female',wrapped,cell,
       148*a.build,138*(sleep||frame.pose==='idle'?breathe:1));
     if(painted){

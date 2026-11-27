@@ -219,6 +219,7 @@ try{
         const atlas=document.createElement('canvas');atlas.width=96*8;atlas.height=112*8;
         const atlasContext=atlas.getContext('2d');
         const baked=new Map();
+        let spritePivot;
         function bakeFrame(bin,phase){
           const root=actor.root,parent=root.parent,base=root.position,heading=root.rotation.y;
           const height=root.scale.y;
@@ -230,6 +231,9 @@ try{
               const angle=heading+direction*Math.PI/4;
               camera.position.set(base.x+Math.sin(angle)*2,base.y+height*1.2,base.z+Math.cos(angle)*2);
               camera.lookAt(base.x,base.y+height*.51,base.z);
+              camera.updateMatrixWorld(true);
+              const pivot=base.clone().project(camera);
+              spritePivot=[(pivot.x+1)*48,(1-pivot.y)*56];
               spriteRenderer.render(spriteScene,camera);
               atlasContext.drawImage(spriteRenderer.domElement,bin*96,direction*112);
             }
@@ -245,7 +249,7 @@ try{
             const ankle=actor.procedural.rig.joints.get(side+'Foot').getWorldPosition(actor.root.position.clone());
             return [side,{planted:state.planted,weight:state.weight,anchor:state.anchor.toArray(),ankle:ankle.toArray()}];
           }));
-          samples.push({frame,action:actor.active,root:actor.root.position.toArray(),feet});
+          samples.push({frame,action:actor.active,root:actor.root.position.toArray(),pelvisDrop:actor.procedural.pelvisDrop,feet});
           if(frame===40)image=nativeQA.render();
           const action=actor.actions.get('walk');
           if(actor.active==='walk'&&action&&action.getEffectiveWeight()>.9){
@@ -257,7 +261,7 @@ try{
         layer.rebasePresentation();
         const cleared=Object.values(actor.procedural.footPlant).every(state=>!state.planted&&!state.weight);
         spriteRenderer.dispose();
-        return {samples,cleared,image,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
+        return {samples,cleared,image,spritePivot,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
       })()`);
       assert(walk.cleared);
       const frames=walk.samples.filter(frame=>frame.action==='walk');
