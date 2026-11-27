@@ -29,6 +29,8 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 - Eleven observer contract suites passed. Adult native resident UV, skeleton and all three LODs were checked in Chromium. The 39 linked inventory rows record the scope. [Audit follow-up](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#observer-contracts-and-resident-lod-follow-up)
 
+- Live Chromium seed 77 linked four Core residents to native models at two checkpoints. A separate flat-floor fixture measured four life stages. The product view remains foliage-occluded at the sampled camera. [Resident evidence](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-core-residents-and-life-stage-ground-clearance)
+
 ## Continuation
 
 1. Review remaining file-specific behavior and tests with the recorded route, role and baseline disposition. Keep historical and generated review files as evidence.

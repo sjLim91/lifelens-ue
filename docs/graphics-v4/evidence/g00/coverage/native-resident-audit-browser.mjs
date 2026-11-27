@@ -54,6 +54,7 @@ try{
   ]);
   await send('Runtime.enable');
   await send('Page.enable');
+  await send('Emulation.setDeviceMetricsOverride',{width:1000,height:760,deviceScaleFactor:1,mobile:false});
   await send('Page.navigate',{url});
 
   const evaluate=async expression=>{
@@ -61,25 +62,58 @@ try{
     if(response.exceptionDetails) throw Error(response.exceptionDetails.exception?.description??response.exceptionDetails.text);
     return response.result.value;
   };
-  const until=Date.now()+90000;
-  while(Date.now()<until && !(await evaluate('window.nativeReady===true'))) await sleep(300);
-  assert(await evaluate('window.nativeReady===true'),'native fixture did not become ready');
-  const adults=await evaluate('nativeQA.sample()');
-  assert.equal(adults.length,2);
-  for(const row of adults){
-    assert(row.native && row.sameSkeleton && row.uv && row.texture);
-    assert.equal(row.version,'MakeHuman-native-v1');
-    assert(row.tiers[0].triangles>row.tiers[1].triangles && row.tiers[1].triangles>row.tiers[2].triangles);
-    assert(row.bounds.min[1]>=-.01);
+  async function until(expression) {
+    const deadline=Date.now()+90000;
+    while(Date.now()<deadline){
+      const value=await evaluate(expression);
+      if(value) return value;
+      await sleep(300);
+    }
+    throw Error('Timed out: '+expression);
   }
-  const lods=[];
-  for(const [index,distance] of [4,12,25].entries()){
-    const rows=await evaluate(`nativeQA.lod(${distance})`);
-    assert(rows.every(row=>row.tiers.findIndex(tier=>tier.visible)===index));
-    lods.push({distance,rows});
+  if(!new URL(url).pathname.endsWith('/fixture.html')){
+    const qa='window.__nativeResidentObserver';
+    await until(`${qa}?.store.getSnapshot().runtime.status==='ready'`);
+    await evaluate(`(()=>{const q=${qa};q.actions.setSimulationSpeed(0);q.actions.createWorld('77');q.actions.setSimulationSpeed(0);})()`);
+    await until(`(()=>{const q=${qa},a=q.sample().actors;return q.store.getSnapshot().terrain?.worldSeed==='77'&&a.length===4&&a.every(x=>x.native);})()`);
+    const before=await evaluate(`${qa}.sample()`);
+    assert.equal(before.actors.filter(row=>row.sex==='Female').length,2);
+    assert.equal(before.actors.filter(row=>row.sex==='Male').length,2);
+    assert(before.actors.every(row=>row.version==='MakeHuman-native-v1'&&row.visible));
+    const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+    writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
+    await evaluate(`${qa}.actions.setSimulationSpeed(4)`);
+    await until(`${qa}.sample().minute>${before.minute+10}`);
+    const after=await evaluate(`${qa}.sample()`);
+    assert.deepEqual(after.actors.map(row=>row.id).sort(),before.actors.map(row=>row.id).sort());
+    assert(after.actors.every(row=>row.native && row.coreGrid.every(Number.isFinite)));
+    assert.deepEqual(errors,[]);
+    writeFileSync(output,JSON.stringify({seed:'77',before,after,errors},null,2)+'\n');
+  } else {
+    await until('window.nativeReady===true');
+    const adults=await evaluate('nativeQA.sample()');
+    assert.equal(adults.length,2);
+    for(const row of adults){
+      assert(row.native && row.sameSkeleton && row.uv && row.texture);
+      assert.equal(row.version,'MakeHuman-native-v1');
+      assert(row.tiers[0].triangles>row.tiers[1].triangles && row.tiers[1].triangles>row.tiers[2].triangles);
+      assert(row.bounds.min[1]>=-.01);
+    }
+    const lods=[];
+    for(const [index,distance] of [4,12,25].entries()){
+      const rows=await evaluate(`nativeQA.lod(${distance})`);
+      assert(rows.every(row=>row.tiers.findIndex(tier=>tier.visible)===index));
+      lods.push({distance,rows});
+    }
+    const stages=[];
+    for(const [sex,age,stage] of [['Female',.3,'Baby'],['Male',5,'Child'],['Female',16,'Teen'],['Male',80,'Elderly']]){
+      const rows=await evaluate(`nativeQA.stage(...${JSON.stringify([sex,age,stage])})`);
+      assert(rows.length && rows.every(row=>row.native && row.sameSkeleton && Number.isFinite(row.bounds.min[1])));
+      stages.push({sex,age,stage,rows});
+    }
+    assert.deepEqual(errors,[]);
+    writeFileSync(output,JSON.stringify({adults,lods,stages,fixtureFloorY:-.012,errors},null,2)+'\n');
   }
-  assert.deepEqual(errors,[]);
-  writeFileSync(output,JSON.stringify({adults,lods,errors},null,2)+'\n');
 }catch(error){console.error(error);process.exitCode=1;}
 finally{
   socket?.close();
