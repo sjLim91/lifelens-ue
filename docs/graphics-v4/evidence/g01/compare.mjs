@@ -2,6 +2,8 @@ import * as THREE from '../../../../web/node_modules/three/build/three.module.js
 
 import { makeHydrology, drawReaches, drawShore, drawSmoothShore } from './hydrology.mjs';
 
+import { createFieldSurfaceMesh } from '../../../../web/src/render/field-surface-mesh.mjs';
+
 import { roundedWater } from './rounded-shore.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -20,28 +22,16 @@ const status = document.querySelector('#status');
 let canvas = document.querySelector('#view');
 const picker = document.querySelector('#mode');
 const waterKinds = new Set(['Lake', 'Ocean']);
-const points = new Map();
+const surface = createFieldSurfaceMesh(input.chunks, input.center);
+const projectPoint = point => ({ ...point, py: point.y * .77 - (point.h - .5) * 1.3 });
+const points = new Map([...surface.vertices].map(([key, point]) => [key, projectPoint(point)]));
+const projectedVertices = [...points.values()];
 const faces = [];
 const landCells = new Map();
 const links = [];
 const chunks = new Map(input.chunks.map(chunk => [`${chunk.x},${chunk.y}`, chunk]));
 const view = { x: 0, y: 0, zoom: 1 };
 const color = new THREE.Color();
-
-function vertex(chunk, u, v) {
-  const x = (chunk.x - input.center[0]) * 16 + u - 8;
-  const y = (chunk.y - input.center[1]) * 16 + v - 8;
-  const h = chunk.elevationSamples[v * 17 + u];
-  const key = `${x},${y}`;
-  const existing = points.get(key);
-  if (existing) {
-    if (Math.abs(existing.h - h) > 1e-6) throw Error('Core seam height mismatch');
-    return existing;
-  }
-  const point = { index: points.size, x: x / 16, y: y / 16, h, py: y / 16 * .77 - (h - .5) * 1.3 };
-  points.set(key, point);
-  return point;
-}
 
 function face(a, b, c, water) {
   const slope = (a.h - b.h) * 18 + (a.h - c.h) * 10;
@@ -50,37 +40,29 @@ function face(a, b, c, water) {
   faces.push({ points: [a, b, c], water, ink: color.getStyle(), rgb: color.toArray() });
 }
 
-for (const chunk of [...input.chunks].sort((a, b) => a.y - b.y || a.x - b.x)) {
+for (const {chunk, triangles} of surface.cells) {
   const water = waterKinds.has(chunk.waterKind);
-  for (let v = 0; v < 16; v += 2) {
-    for (let u = 0; u < 16; u += 2) {
-      const a = vertex(chunk, u, v), b = vertex(chunk, u + 2, v);
-      const c = vertex(chunk, u + 2, v + 2), d = vertex(chunk, u, v + 2);
-      face(a, b, c, water);
-      face(a, c, d, water);
-      if (!water) landCells.set(`${a.x * 8},${a.y * 8}`, [faces.at(-2).ink, faces.at(-1).ink]);
-    }
+  for (const triangle of triangles) {
+    face(...triangle.map(point => projectedVertices[point.index]), water);
   }
-  const next = chunks.get(`${chunk.downstreamChunkX},${chunk.downstreamChunkY}`);
-  const adjacent = next && Math.max(Math.abs(next.x - chunk.x), Math.abs(next.y - chunk.y)) === 1;
-  if (chunk.hasDownstream && adjacent && ['River','Stream','Spring'].includes(chunk.waterKind)
-      && next.waterKind !== 'None') links.push([vertex(chunk, 8, 8), vertex(next, 8, 8), chunk.waterKind]);
+  const [a] = triangles[0];
+  if (!water) landCells.set(`${a.x * 8},${a.y * 8}`, [faces.at(-2).ink, faces.at(-1).ink]);
 }
 
 function surfaceAt(x, y) {
-  const gx = x * 16, gy = y * 16;
-  const left = Math.floor(gx / 2) * 2, top = Math.floor(gy / 2) * 2;
-  const u = (gx - left) / 2, v = (gy - top) / 2;
-  const a = points.get(`${left},${top}`);
-  if (u === 0 && v === 0) return a;
-  const d = points.get(`${left},${top + 2}`);
-  const b = points.get(`${left + 2},${top}`);
-  const c = points.get(`${left + 2},${top + 2}`);
-  const h = u === 0 ? a.h * (1 - v) + d.h * v
-    : v === 0 ? a.h * (1 - u) + b.h * u
-    : u >= v ? a.h * (1 - u) + b.h * (u - v) + c.h * v
-    : a.h * (1 - v) + c.h * u + d.h * (v - u);
-  return { x, y, h, py: y * .77 - (h - .5) * 1.3 };
+  const point = surface.sample(x, y);
+  if (!point) throw Error('Projected point outside the Core terrain window');
+  return point.index === undefined ? projectPoint(point) : projectedVertices[point.index];
+}
+
+for (const chunk of [...chunks.values()].sort((a, b) => a.y - b.y || a.x - b.x)) {
+  const next = chunks.get(`${chunk.downstreamChunkX},${chunk.downstreamChunkY}`);
+  const adjacent = next && Math.max(Math.abs(next.x - chunk.x), Math.abs(next.y - chunk.y)) === 1;
+  if (chunk.hasDownstream && adjacent && ['River','Stream','Spring'].includes(chunk.waterKind)
+      && next.waterKind !== 'None') {
+    const center = item => surfaceAt(item.x - input.center[0], item.y - input.center[1]);
+    links.push([center(chunk), center(next), chunk.waterKind]);
+  }
 }
 function landInkAt(x, y) {
   const gridX = x * 8, gridY = y * 8;

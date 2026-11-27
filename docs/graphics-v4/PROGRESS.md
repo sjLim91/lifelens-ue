@@ -35,6 +35,8 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 
 - An independent resident rendering prototype removed sampled foot penetration and increased visible resident pixels in a matched Chromium comparison. Follow-up measured 120 walking foot samples and a CPU diagnostic p95 of 3.9 ms for four actors. Sparse browser callbacks leave full-stride continuity open. Product integration remains subject to the planned milestones. [Prototype evidence](evidence/g00/coverage/RESIDENT_PRESENTATION_PROTOTYPE.md)
 
+- Implemented a shared Core-backed surface mesh in the Web renderer source and connected it to the G01 comparison. Six mobile Chromium runs verified preserved geometry, water bounds and picking. [Mesh evidence](evidence/g01/terrain-adapter/README.md)
+
 ## Continuation
 
 1. Review remaining file-specific behavior and tests with the recorded route, role and baseline disposition. Keep historical and generated review files as evidence.
