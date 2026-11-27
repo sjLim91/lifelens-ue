@@ -5,6 +5,7 @@ import {spawn} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+import {correctFootClearance, widenForegroundFoliageSightlines, compareFoliage} from './resident-presentation-prototype.mjs';
 
 const url=process.argv[2],browser=process.argv[3]||'google-chrome',
   output=resolve(process.argv[4]||'field-visual-review.png');
@@ -130,7 +131,9 @@ try{
         try {
           return [4,12,25].map(distance=>{
             setNativeResidentLOD(actor.model,distance);
-            return {distance,...inspectFeet(actor)};
+            const original=inspectFeet(actor);
+            const correction=(${correctFootClearance})(actor,original,inspectFeet);
+            return {distance,...original,...correction};
           });
         } finally {
           levels.forEach((level,index)=>{level.visible=visibility[index];});
@@ -166,11 +169,17 @@ try{
       const expected={4:'near',12:'mid',25:'far'}[pair.distance];
       assert.equal(pair.level,'NativeResidentLOD:'+expected);
       assert(Object.values(pair.feet).every(foot=>foot&&Number.isFinite(foot.clearance)));
+      assert(Object.values(pair.corrected).every(foot=>foot.clearance>=-1e-5));
     }
-    const {data,...visibility}=await evaluate(`${qa}.defaultView()`);
-    writeFileSync(output.replace(/\.json$/,'-visibility.jpg'),Buffer.from(data.split(',')[1],'base64'));
+    const foliage=await evaluate(`(${compareFoliage})(${qa},${widenForegroundFoliageSightlines})`);
+    assert(foliage.materials>0);
+    for(const variant of ['baseline','candidate']){
+      const {image}=foliage[variant];
+      writeFileSync(output.replace(/\.json$/,`-foliage-${variant}.jpg`),Buffer.from(image.split(',')[1],'base64'));
+      delete foliage[variant].image;
+    }
     assert.deepEqual(errors,[]);
-    writeFileSync(output,JSON.stringify({seed:'77',before,after,frames,visibility,errors},null,2)+'\n');
+    writeFileSync(output,JSON.stringify({seed:'77',before,after,frames,foliage,errors},null,2)+'\n');
   } else {
     await until('window.nativeReady===true');
     const adults=await evaluate('nativeQA.sample()');
