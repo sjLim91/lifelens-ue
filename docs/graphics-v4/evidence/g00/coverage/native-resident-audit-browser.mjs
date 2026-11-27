@@ -193,20 +193,101 @@ try{
       assert(row.tiers[0].triangles>row.tiers[1].triangles && row.tiers[1].triangles>row.tiers[2].triangles);
       assert(row.bounds.min[1]>=-.01);
     }
-    const lods=[];
-    for(const [index,distance] of [4,12,25].entries()){
-      const rows=await evaluate(`nativeQA.lod(${distance})`);
-      assert(rows.every(row=>row.tiers.findIndex(tier=>tier.visible)===index));
-      lods.push({distance,rows});
+    if(process.argv[5]==='walk'){
+      const walk=await evaluate(`(async()=>{
+        const {layer,facts}=nativeQA;
+        const {WORLD_GRID_CONTRACT:g}=await import('/src/runtime/lifelens-contract.ts');
+        const source={...facts[0],gridX:g.gridCellsPerChunk*.35,gridY:g.gridCellsPerChunk*.5};
+        const chunks=[-1,0,1].map(x=>({x,y:0,waterKind:'None',elevation01:.02+.012*x,
+          elevationSamples:Array.from({length:289},(_,i)=>.02+.012*(x+(i%17)/16))}));
+        const terrain={available:true,worldSeed:'walk-slope-fixture',centerChunkX:0,centerChunkY:0,chunks};
+        layer.setSimulationSpeed(1);
+        layer.setResidents([source],terrain,0,0);
+        layer.rebasePresentation();
+        const moving={...source,gridX:g.gridCellsPerChunk*.8};
+        layer.setResidents([moving],terrain,0,0);
+        const actor=layer.actors.get(source.id);
+        const entry=performance.getEntriesByType('resource').find(item=>new URL(item.name).pathname.endsWith('/three.js'));
+        const THREE=await import(entry.name);
+        const spriteRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+        spriteRenderer.setSize(96,112);
+        spriteRenderer.setClearColor(0,0);
+        const spriteScene=new THREE.Scene();
+        spriteScene.add(new THREE.HemisphereLight(0xfff4e8,0x4c5546,2.5));
+        const light=new THREE.DirectionalLight(0xfff4e8,2.5);light.position.set(3,5,6);spriteScene.add(light);
+        const camera=new THREE.OrthographicCamera();
+        const atlas=document.createElement('canvas');atlas.width=96*8;atlas.height=112*8;
+        const atlasContext=atlas.getContext('2d');
+        const baked=new Map();
+        function bakeFrame(bin,phase){
+          const root=actor.root,parent=root.parent,base=root.position,heading=root.rotation.y;
+          const height=root.scale.y;
+          camera.top=height*.63;camera.bottom=-height*.63;
+          camera.right=camera.top*96/112;camera.left=-camera.right;camera.updateProjectionMatrix();
+          spriteScene.add(root);
+          try{
+            for(let direction=0;direction<8;direction++){
+              const angle=heading+direction*Math.PI/4;
+              camera.position.set(base.x+Math.sin(angle)*2,base.y+height*1.2,base.z+Math.cos(angle)*2);
+              camera.lookAt(base.x,base.y+height*.51,base.z);
+              spriteRenderer.render(spriteScene,camera);
+              atlasContext.drawImage(spriteRenderer.domElement,bin*96,direction*112);
+            }
+          }finally{parent.add(root);}
+          baked.set(bin,phase);
+        }
+        const samples=[];
+        let image;
+        for(let frame=0;frame<150;frame++){
+          layer.update(1/60);
+          const feet=Object.fromEntries(['left','right'].map(side=>{
+            const state=actor.procedural.footPlant[side];
+            const ankle=actor.procedural.rig.joints.get(side+'Foot').getWorldPosition(actor.root.position.clone());
+            return [side,{planted:state.planted,weight:state.weight,anchor:state.anchor.toArray(),ankle:ankle.toArray()}];
+          }));
+          samples.push({frame,action:actor.active,root:actor.root.position.toArray(),feet});
+          if(frame===40)image=nativeQA.render();
+          const action=actor.actions.get('walk');
+          if(actor.active==='walk'&&action&&action.getEffectiveWeight()>.9){
+            const phase=action.time/action.getClip().duration;
+            const bin=Math.min(7,Math.floor(phase*8));
+            if(!baked.has(bin))bakeFrame(bin,phase);
+          }
+        }
+        layer.rebasePresentation();
+        const cleared=Object.values(actor.procedural.footPlant).every(state=>!state.planted&&!state.weight);
+        spriteRenderer.dispose();
+        return {samples,cleared,image,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
+      })()`);
+      assert(walk.cleared);
+      const frames=walk.samples.filter(frame=>frame.action==='walk');
+      assert(frames.length>12);
+      for(const side of ['left','right']){
+        assert(frames.some(frame=>frame.feet[side].planted));
+        assert(frames.some(frame=>!frame.feet[side].planted));
+      }
+      const {image,sprite,...result}=walk;
+      assert.equal(result.baked.length,8,'expected all eight walk phase bins');
+      writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(image.split(',')[1],'base64'));
+      writeFileSync(output.replace(/\.json$/,'-atlas.png'),Buffer.from(sprite.split(',')[1],'base64'));
+      assert.deepEqual(errors,[]);
+      writeFileSync(output,JSON.stringify({...result,errors},null,2)+'\n');
+    }else{
+      const lods=[];
+      for(const [index,distance] of [4,12,25].entries()){
+        const rows=await evaluate(`nativeQA.lod(${distance})`);
+        assert(rows.every(row=>row.tiers.findIndex(tier=>tier.visible)===index));
+        lods.push({distance,rows});
+      }
+      const stages=[];
+      for(const [sex,age,stage] of [['Female',.3,'Baby'],['Male',5,'Child'],['Female',16,'Teen'],['Male',80,'Elderly']]){
+        const rows=await evaluate(`nativeQA.stage(...${JSON.stringify([sex,age,stage])})`);
+        assert(rows.length && rows.every(row=>row.native && row.sameSkeleton && Number.isFinite(row.bounds.min[1])));
+        stages.push({sex,age,stage,rows});
+      }
+      assert.deepEqual(errors,[]);
+      writeFileSync(output,JSON.stringify({adults,lods,stages,fixtureFloorY:-.012,errors},null,2)+'\n');
     }
-    const stages=[];
-    for(const [sex,age,stage] of [['Female',.3,'Baby'],['Male',5,'Child'],['Female',16,'Teen'],['Male',80,'Elderly']]){
-      const rows=await evaluate(`nativeQA.stage(...${JSON.stringify([sex,age,stage])})`);
-      assert(rows.length && rows.every(row=>row.native && row.sameSkeleton && Number.isFinite(row.bounds.min[1])));
-      stages.push({sex,age,stage,rows});
-    }
-    assert.deepEqual(errors,[]);
-    writeFileSync(output,JSON.stringify({adults,lods,stages,fixtureFloorY:-.012,errors},null,2)+'\n');
   }
 }catch(error){console.error(error);process.exitCode=1;}
 finally{
