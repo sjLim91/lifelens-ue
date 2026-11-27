@@ -213,8 +213,42 @@ try{
         spriteRenderer.setSize(96,112);
         spriteRenderer.setClearColor(0,0);
         const spriteScene=new THREE.Scene();
-        spriteScene.add(new THREE.HemisphereLight(0xfff4e8,0x4c5546,2.5));
-        const light=new THREE.DirectionalLight(0xfff4e8,2.5);light.position.set(3,5,6);spriteScene.add(light);
+        // Warm, matte lighting for the illustrated field. This setup is only
+        // used during the atlas bake, and never attached to the live 3D scene.
+        spriteScene.add(new THREE.HemisphereLight(0xffe0bd,0x746758,2.65));
+        const light=new THREE.DirectionalLight(0xffe9ce,1.85);
+        light.position.set(-3,5,6);
+        spriteScene.add(light);
+        function applyFieldPalette(root){
+          const restore=[];
+          const seen=new Set();
+          root.traverse(object=>{
+            const material=object.material;
+            if(!material?.userData.observerBasicClothing||seen.has(material))return;
+            seen.add(material);
+            const compile=material.onBeforeCompile,cacheKey=material.customProgramCacheKey;
+            material.onBeforeCompile=function(shader,renderer){
+              compile.call(this,shader,renderer);
+              const top=shader.uniforms.llClothTop,bottom=shader.uniforms.llClothBottom;
+              if(!top||!bottom)throw Error('Field walk bake requires the native cloth uniforms');
+              top.value=new THREE.Color('#745746');
+              bottom.value=new THREE.Color('#63483b');
+              const colorLine='diffuseColor.rgb = mix(diffuseColor.rgb, llCloth, vLlBasicClothing.x);';
+              shader.fragmentShader=shader.fragmentShader.replace(colorLine,colorLine+
+                '\\n#ifdef USE_MAP\\nfloat llFieldFiber=sin(vMapUv.x*410.0+vMapUv.y*119.0)*sin(vMapUv.y*287.0-vMapUv.x*33.0);\\ndiffuseColor.rgb*=1.0+llFieldFiber*.075*vLlBasicClothing.x;\\n#endif');
+              shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+                'outgoingLight*=mix(.77,1.0,smoothstep(0.0,.47,abs(dot(normal,normalize(vViewPosition)))));\\n#include <opaque_fragment>');
+            };
+            material.customProgramCacheKey=()=>cacheKey.call(material)+':field-earth-palette';
+            material.needsUpdate=true;
+            restore.push(()=>{
+              material.onBeforeCompile=compile;
+              material.customProgramCacheKey=cacheKey;
+              material.needsUpdate=true;
+            });
+          });
+          return ()=>restore.forEach(reset=>reset());
+        }
         const camera=new THREE.OrthographicCamera();
         const atlas=document.createElement('canvas');atlas.width=96*8;atlas.height=112*8;
         const atlasContext=atlas.getContext('2d');
@@ -226,6 +260,7 @@ try{
           camera.top=height*.63;camera.bottom=-height*.63;
           camera.right=camera.top*96/112;camera.left=-camera.right;camera.updateProjectionMatrix();
           spriteScene.add(root);
+          const restorePalette=applyFieldPalette(root);
           try{
             for(let direction=0;direction<8;direction++){
               const angle=heading+direction*Math.PI/4;
@@ -237,7 +272,7 @@ try{
               spriteRenderer.render(spriteScene,camera);
               atlasContext.drawImage(spriteRenderer.domElement,bin*96,direction*112);
             }
-          }finally{parent.add(root);}
+          }finally{restorePalette();parent.add(root);}
           baked.set(bin,phase);
         }
         const samples=[];

@@ -185,7 +185,7 @@ export function drawFieldResident(
   if(moving&&r.sex==='Female'&&!wrapped&&(r.lifeStage==='Adult'||(!r.lifeStage&&(r.ageYears??0)>=18&&(r.ageYears??0)<60))){
     ctx.save();
     if(left)ctx.scale(-1,1); // The new sheet already contains all eight headings.
-    const rigPainted=art?.drawRigWalk?.(ctx,frame.facing,frame.step,84*a.build,128);
+    const rigPainted=art?.drawRigWalk?.(ctx,frame.facing,frame.step,100*a.build,153);
     ctx.restore();
     if(rigPainted){ctx.restore();return;}
   }
