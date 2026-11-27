@@ -232,7 +232,7 @@ try{
               compile.call(this,shader,renderer);
               const top=shader.uniforms.llClothTop,bottom=shader.uniforms.llClothBottom;
               if(!top||!bottom)throw Error('Field walk bake requires the native cloth uniforms');
-              top.value=new THREE.Color(fiberWrap?'#b4a27b':'#745746');
+              top.value=new THREE.Color(fiberWrap?'#a4916f':'#684c38');
               bottom.value=new THREE.Color(fiberWrap?'#948665':'#63483b');
               const colorLine='diffuseColor.rgb = mix(diffuseColor.rgb, llCloth, vLlBasicClothing.x);';
               shader.fragmentShader=shader.fragmentShader.replace(colorLine,colorLine+
@@ -255,15 +255,18 @@ try{
         const atlasContext=atlas.getContext('2d');
         const baked=new Map();
         let spritePivot;
+        // The torso cloth uses the skinned body material. Only the loose
+        // cloth below the waist needs a separate surface.
         const ringSize=32;
+        const ringCount=4;
         const garmentGeometry=new THREE.BufferGeometry();
-        const garmentPositions=new Float32Array(6*(ringSize+1)*3);
-        const garmentUVs=new Float32Array(6*(ringSize+1)*2);
+        const garmentPositions=new Float32Array(ringCount*(ringSize+1)*3);
+        const garmentUVs=new Float32Array(ringCount*(ringSize+1)*2);
         const garmentIndices=[];
-        for(let ring=0;ring<6;ring++)for(let i=0;i<=ringSize;i++){
+        for(let ring=0;ring<ringCount;ring++)for(let i=0;i<=ringSize;i++){
           const a=ring*(ringSize+1)+i;
-          garmentUVs.set([i/ringSize,ring/5],a*2);
-          if(ring===5||i===ringSize)continue;
+          garmentUVs.set([i/ringSize,ring/(ringCount-1)],a*2);
+          if(ring===ringCount-1||i===ringSize)continue;
           const next=a+ringSize+1;
           garmentIndices.push(a,a+1,next,a+1,next+1,next);
         }
@@ -282,7 +285,7 @@ try{
             '#include <color_fragment>\\n'+
             'float fold=sin(vGarmentUV.x*62.8319+.6*sin(vGarmentUV.y*12.0));'+
             'float weave=sin(vGarmentUV.x*410.0)*sin(vGarmentUV.y*287.0);'+
-            'float waist=smoothstep(.38,.405,vGarmentUV.y)*(1.0-smoothstep(.43,.45,vGarmentUV.y));'+
+            'float waist=(1.0-smoothstep(.11,.16,vGarmentUV.y));'+
             'diffuseColor.rgb*=(1.0+fold*.055+weave*.055)*(1.0-waist*.24);');
         };
         const garment=new THREE.Mesh(garmentGeometry,garmentMaterial);
@@ -291,7 +294,6 @@ try{
           const joints=actor.procedural.rig.joints;
           const position=name=>joints.get(name).getWorldPosition(new THREE.Vector3());
           const hip=position('pelvis'),spine=position('spine');
-          const shoulders=position('leftShoulder').lerp(position('rightShoulder'),.5);
           const left=position('leftThigh'),right=position('rightThigh');
           const drape=fiberWrap?.60:.49;
           const leftHem=left.clone().lerp(position('leftCalf'),drape);
@@ -302,9 +304,7 @@ try{
           const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
           const span=leftHem.clone().sub(rightHem);
           const shapes=[
-            {center:shoulders.clone().add(new THREE.Vector3(0,-height*.042,0)),width:height*.124,depth:height*.097},
-            {center:spine.clone().lerp(shoulders,.35),width:height*.124,depth:height*.108},
-            {center:hip.clone().lerp(spine,.22),width:height*.108,depth:height*.091},
+            {center:hip.clone().lerp(spine,.18),width:height*.103,depth:height*.087},
             {center:hip.clone().lerp(thighs,.52),width:height*.124,depth:height*.105},
             {center:thighs.clone().lerp(hem,.5),width:height*.125+Math.abs(span.dot(lateral))*.18,
               depth:height*.083+Math.abs(span.dot(forward))*.28},
@@ -316,8 +316,7 @@ try{
             const fold=1+.032*Math.sin(angle*7+ring*.45);
             const point=center.clone().addScaledVector(lateral,Math.cos(angle)*width*fold)
               .addScaledVector(forward,Math.sin(angle)*depth*fold);
-            if(ring===0)point.y+=height*.035*Math.cos(angle);
-            if(ring===5)point.y+=height*(.012*Math.cos(angle)+.004*Math.sin(angle*5));
+            if(ring===ringCount-1)point.y+=height*(.012*Math.cos(angle)+.004*Math.sin(angle*5));
             garmentPositions.set(point.toArray(),(ring*(ringSize+1)+i)*3);
           }
           garmentGeometry.attributes.position.needsUpdate=true;

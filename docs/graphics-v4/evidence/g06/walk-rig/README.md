@@ -47,3 +47,9 @@ Chromium recorded 27 rig draws from the two base sheets on the live seed 2 obser
 The bake replaces the short lower shell with a continuous cloth surface from shoulder to hem. Its diagonal neckline, closer waist, soft vertical folds and irregular hem give the outfit a single silhouette. Hip and thigh landmarks drive the drape during walking. Both base tunics and both fiber wraps were rebaked. The wrap retains its lighter fiber palette and longer hem. The baked male and female pivots were measured separately and applied to the Canvas draw.
 
 Chromium drew both revised base sheets in the real seed 2 field. The eight wardrobe fixture cases still selected the appropriate worn state. All 288 atlas cells had visible pixels and inset alpha bounds. TypeScript and 159 presentation regressions passed. The change is limited to the opt-in rig wardrobe's walking and idle art. [Live field](field-drape.png) · [Wardrobe comparison](wardrobe-drape.png) · [Trace](field-drape.json)
+
+## Close-fitting shoulder and chest
+
+The bake now uses the skinned body surface for fabric over the shoulders and chest. The loose outer cloth mesh begins at the waist, where both surfaces use the same fabric color. The upper opening no longer uses a separate raised ring. The lower cloth still follows the hips and thighs. This treatment applies to both base tunics and both fiber wraps.
+
+All 288 frame bounds remain inside their cells, and the four ground pivots match the previous bake. The clothing state selection and pose timing stay the same. [Wardrobe close-up](wardrobe-fitted.png) · [Live field](field-fitted.png) · [Draw trace](field-fitted.json)
