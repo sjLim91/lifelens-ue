@@ -76,14 +76,11 @@ try{
   await send('Emulation.setDeviceMetricsOverride',{width:1000,height:760,deviceScaleFactor:1,mobile:false});
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`
     window.rigDraws=[];
-    window.legacyMaleDraws=[];
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(image,...coordinates){
-      if(image?.src?.endsWith('/walk-rig-adult-female.png')&&window.rigDraws.length<1000){
-        window.rigDraws.push({frame:coordinates[0]/96,row:coordinates[1]/112,at:performance.now()});
-      }
-      if(image?.src?.endsWith('/motion-m-base.webp')&&window.legacyMaleDraws.length<1000){
-        window.legacyMaleDraws.push(coordinates[0]/192+4*coordinates[1]/192);
+      const sheet=image?.src?.split('/').at(-1);
+      if(sheet?.startsWith('walk-rig-adult-')&&window.rigDraws.length<1000){
+        window.rigDraws.push({sheet,frame:coordinates[0]/96,row:coordinates[1]/112});
       }
       return draw.call(this,image,...coordinates);
     };
@@ -108,21 +105,57 @@ try{
   target.searchParams.set('residentWalk','rig');
   await send('Page.navigate',{url:target.href});
   await until("document.querySelector('#status')?.textContent.includes('시뮬레이션 코어 연결됨')");
-  await until("window.rigDraws.some(draw=>draw.frame<8) && window.rigDraws.some(draw=>draw.frame===8) && window.legacyMaleDraws.some(frame=>frame<4) && window.legacyMaleDraws.includes(4)");
+  await until("['female','male'].every(sex=>window.rigDraws.some(draw=>draw.sheet==='walk-rig-adult-'+sex+'.png'&&draw.frame<8))");
   const result=await evaluate(`(async()=>{
     const {observerStore}=await import('/src/state/observer-store.ts');
     const state=observerStore.getSnapshot();
-    return {seed:state.terrain?.worldSeed,minute:state.world.minute,draws:window.rigDraws,
-      legacyMaleDraws:window.legacyMaleDraws,
-      maleRigRequested:performance.getEntriesByType('resource').some(entry=>new URL(entry.name).pathname.endsWith('/walk-rig-adult-male.png'))};
+    return {seed:state.terrain?.worldSeed,minute:state.world.minute,draws:[...window.rigDraws]};
   })()`);
   assert.equal(result.seed,fixture.worldSeed);
-  assert.equal(result.maleRigRequested,false);
   assert(result.draws.every(({frame,row})=>Number.isInteger(frame)&&Number.isInteger(row)&&frame>=0&&frame<=8&&row>=0&&row<8));
   const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
   writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
+  const {image,cases}=await evaluate(`(async()=>{
+    const [{FieldSpriteAtlas},{drawFieldResident},{observerStore}]=await Promise.all([
+      import('/src/render/field-asset-atlas.ts'),import('/src/render/field-resident-presentation.ts'),
+      import('/src/state/observer-store.ts')
+    ]);
+    const atlas=new FieldSpriteAtlas(()=>{},true);
+    atlas.warm();
+    await Promise.all([...atlas.rigSheets.values()].map(sheet=>sheet.decode()));
+    window.rigDraws=[];
+    const canvas=document.createElement('canvas');
+    canvas.width=720;canvas.height=305;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#27392d';ctx.fillRect(0,0,720,305);
+    ctx.fillStyle='#f2e8d2';ctx.font='17px sans-serif';
+    const cases=[];
+    const wrap={item:'PrimitiveWrap',material:'Fiber',quantity:1,quality:.6,durability:.8};
+    for(const [row,sex] of ['Female','Male'].entries()){
+      const original=observerStore.getSnapshot().residents.find(r=>r.sex===sex);
+      for(const [col,[label,civilization]] of [
+        ['기본',{}],
+        ['채집·연구·보유',{inventory:[wrap],knownTechnologyCount:1}],
+        ['섬유 두르개 착용',{inventory:[wrap],wornGarment:wrap}],
+        ['착용 해제',{inventory:[wrap],wornGarment:null}]
+      ].entries()){
+        const x=90+col*180,y=137+row*152;
+        if(row===0)ctx.fillText(label,col*180+18,24);
+        drawFieldResident(ctx,{...original,sex,lifeStage:'Adult',civilization},x,y,66,98,
+          {facing:'SE',pose:'walk',step:.35},atlas);
+        cases.push({sex,label,sheet:window.rigDraws.at(-1)?.sheet});
+      }
+    }
+    atlas.dispose();
+    return {cases,image:canvas.toDataURL('image/png')};
+  })()`);
+  for(const [index,row] of cases.entries()){
+    const sex=row.sex.toLowerCase();
+    assert.equal(row.sheet,`walk-rig-adult-${sex}${index%4===2?'-wrap':''}.png`);
+  }
+  writeFileSync(output.replace(/\.json$/,'-wardrobe.png'),Buffer.from(image.split(',')[1],'base64'));
   assert.deepEqual(errors,[]);
-  writeFileSync(output,JSON.stringify({...result,errors},null,2)+'\n');
+  writeFileSync(output,JSON.stringify({...result,cases,errors},null,2)+'\n');
 }catch(error){console.error(error);process.exitCode=1;}
 finally{
   socket?.close();

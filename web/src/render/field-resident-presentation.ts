@@ -1,6 +1,7 @@
 import type { FieldSpritePainter } from './field-asset-atlas';
 import type { PhysicalArtifact, Resident } from '../runtime/core-types';
 import { fieldVisualUnit } from './field-scene-clarity';
+import { validWornPrimitiveWrap } from './resident-worn-garment';
 import { drawFieldArtifact, fieldResidentAction, type FieldInteractionPose } from './field-resident-actions';
 
 export type FieldFacing = 'E'|'SE'|'S'|'SW'|'W'|'NW'|'N'|'NE';
@@ -181,11 +182,11 @@ export function drawFieldResident(
   // Ground point never moves: shadow, feet and selection all share Core xy.
   ellipse(ctx,0,-1,26,5.5,'rgba(19,42,30,.22)');
   const garment=r.civilization?.wornGarment;
-  const wrapped=garment?.item==='PrimitiveWrap' && (garment.quantity??1)>0;
-  if((moving||frame.pose==='idle')&&r.sex==='Female'&&!wrapped&&(r.lifeStage==='Adult'||(!r.lifeStage&&(r.ageYears??0)>=18&&(r.ageYears??0)<60))){
+  const wrapped=validWornPrimitiveWrap(garment);
+  if((moving||frame.pose==='idle')&&(r.sex==='Female'||r.sex==='Male')&&(r.lifeStage==='Adult'||(!r.lifeStage&&(r.ageYears??0)>=18&&(r.ageYears??0)<60))){
     ctx.save();
     if(left)ctx.scale(-1,1); // The new sheet already contains all eight headings.
-    const rigPainted=art?.drawRigResident?.(ctx,frame.facing,moving?frame.step:null,100*a.build,153);
+    const rigPainted=art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,moving?frame.step:null,100*a.build,153);
     ctx.restore();
     if(rigPainted){ctx.restore();return;}
   }

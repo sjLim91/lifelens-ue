@@ -11,7 +11,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |
 | G04 | NOT_STARTED | Required predecessor gates not accepted. |
 | G05 | NOT_STARTED | Required predecessor gates not accepted. |
-| G06 | IN_PROGRESS | 3D stance and pelvis control, with rig-derived female walking and idle in opt-in 2.5D, with the original male wardrobe restored by user preference. Full gait and field art acceptance remain open. [Evidence](evidence/g06/walk-rig/README.md) |
+| G06 | IN_PROGRESS | 3D stance and pelvis control, with shared adult tunics and Core-observed fiber wrap variants for walking and idle in opt-in 2.5D. Full gait and field art acceptance remain open. [Evidence](evidence/g06/walk-rig/README.md) |
 | G07 | NOT_STARTED | Required predecessor gates not accepted. |
 | G08 | NOT_STARTED | Required predecessor gates not accepted. |
 | G09 | NOT_STARTED | Required predecessor gates not accepted. |

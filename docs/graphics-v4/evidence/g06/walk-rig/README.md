@@ -33,3 +33,11 @@ The new tunic is the preview's neutral presentation clothing. Actual Core-observ
 At the user's request the 2.5D preview now routes male residents through the existing motion sheets, so they retain the original clothing in both walking and idle. The female rig-derived walk and idle sheet remains active in the preview for eligible residents. The original male asset is used directly, and the rejected male tunic bake remains recoverable from its earlier repository revision.
 
 On the release-WASM seed 2 observer, Chromium recorded 26 draws from the original male sheet, including walking and idle, plus 24 female rig sheet draws. There was no request for the male rig sheet and no page exception. TypeScript and 159 presentation checks passed. [Capture](field-male-original.png) · [Draw trace](field-male-original.json)
+
+## Shared tunic and Core-driven clothing
+
+The later wardrobe decision uses the female rig's brown tunic design for both adult base rigs. The opt-in 2.5D route selects the matching female or male sheet, with a separate lighter and longer fiber wrap sheet. Both garment families include walking and idle in eight headings. Unsupported ages and actions use the existing field artwork.
+
+The 2.5D and 3D paths share the worn-wrap validator. It uses the Core-provided item kind, material, positive quantity, quality and durability in the resident's worn slot. Fiber materials, inventory ownership, era labels and research counts never assign clothing in presentation. Core already defines PrimitiveWrap under protection technology with practiced FiberCordage as a prerequisite. No additional garment types or technology rules were introduced.
+
+Chromium recorded 27 rig draws from the two base sheets on the live seed 2 observer. A separate renderer check on cloned read-only inputs tested eight combinations: base, ownership/knowledge without wear, valid worn fiber wrap and removed wear for both sexes. All selected the expected sheets. The isolated inputs exercise presentation only, so a natural research-to-wear transition in this seed remains outside the capture. All 144 new wrap cells passed crop and alpha checks. TypeScript and 159 presentation checks passed. [Live field](field-wardrobe.png) · [Wardrobe comparison](wardrobe-states.png) · [Trace](field-wardrobe.json)

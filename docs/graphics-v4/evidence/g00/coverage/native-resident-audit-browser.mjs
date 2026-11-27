@@ -196,6 +196,7 @@ try{
     if(process.argv[5]==='walk'){
       const walk=await evaluate(`(async()=>{
         const {layer,facts}=nativeQA;
+        const fiberWrap=${process.argv[7]==='wrap'};
         const {WORLD_GRID_CONTRACT:g}=await import('/src/runtime/lifelens-contract.ts');
         const source={...facts[${process.argv[6]==='male'?1:0}],gridX:g.gridCellsPerChunk*.35,gridY:g.gridCellsPerChunk*.5};
         const chunks=[-1,0,1].map(x=>({x,y:0,waterKind:'None',elevation01:.02+.012*x,
@@ -231,8 +232,8 @@ try{
               compile.call(this,shader,renderer);
               const top=shader.uniforms.llClothTop,bottom=shader.uniforms.llClothBottom;
               if(!top||!bottom)throw Error('Field walk bake requires the native cloth uniforms');
-              top.value=new THREE.Color('#745746');
-              bottom.value=new THREE.Color('#63483b');
+              top.value=new THREE.Color(fiberWrap?'#b4a27b':'#745746');
+              bottom.value=new THREE.Color(fiberWrap?'#948665':'#63483b');
               const colorLine='diffuseColor.rgb = mix(diffuseColor.rgb, llCloth, vLlBasicClothing.x);';
               shader.fragmentShader=shader.fragmentShader.replace(colorLine,colorLine+
                 '\\n#ifdef USE_MAP\\nfloat llFieldFiber=sin(vMapUv.x*410.0+vMapUv.y*119.0)*sin(vMapUv.y*287.0-vMapUv.x*33.0);\\ndiffuseColor.rgb*=1.0+llFieldFiber*.075*vLlBasicClothing.x;\\n#endif');
@@ -263,7 +264,7 @@ try{
           garmentIndices.push(a,b,a+24,b,b+24,a+24);
         }
         garmentGeometry.setIndex(garmentIndices);
-        const garmentMaterial=new THREE.MeshStandardMaterial({color:0x684936,roughness:1,side:THREE.DoubleSide});
+        const garmentMaterial=new THREE.MeshStandardMaterial({color:fiberWrap?0xa4926d:0x684936,roughness:1,side:THREE.DoubleSide});
         const garment=new THREE.Mesh(garmentGeometry,garmentMaterial);
         garment.frustumCulled=false;
         function fitTunic(height,heading){
@@ -288,7 +289,7 @@ try{
             const angle=i*Math.PI/12;
             const point=center.clone().addScaledVector(lateral,Math.cos(angle)*width)
               .addScaledVector(forward,Math.sin(angle)*depth*(1+.045*Math.cos(angle*9)));
-            if(ring===2)point.y+=height*(.009*Math.cos(angle*3)+.005*Math.sin(angle*7));
+            if(ring===2)point.y+=height*((fiberWrap?-.045:0)+.009*Math.cos(angle*3)+.005*Math.sin(angle*7));
             garmentPositions.set(point.toArray(),(ring*24+i)*3);
           }
           garmentGeometry.attributes.position.needsUpdate=true;
