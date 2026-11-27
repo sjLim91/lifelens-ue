@@ -220,6 +220,20 @@ try{
         const light=new THREE.DirectionalLight(0xffe9ce,1.85);
         light.position.set(-3,5,6);
         spriteScene.add(light);
+        // Plain interlacing is a material reference from the archaeological
+        // record, independent of the preview garment's reconstructed cut.
+        const bastWeaveGLSL=[
+          'float llBastWeave(vec2 uv){',
+          '  vec2 thread=uv*vec2(132.0,104.0);',
+          '  vec2 cell=floor(thread), local=fract(thread);',
+          '  float over=mod(cell.x+cell.y,2.0);',
+          '  float warp=1.0-smoothstep(.22,.48,abs(local.x-.5));',
+          '  float weft=1.0-smoothstep(.22,.48,abs(local.y-.5));',
+          '  float relief=mix(weft,warp,over);',
+          '  float fiber=sin(cell.x*4.173+cell.y*7.811)*.028;',
+          '  return .91+relief*.15+fiber;',
+          '}',
+        ].join('\\n')+'\\n';
         function applyFieldPalette(root){
           const restore=[];
           const seen=new Set();
@@ -232,11 +246,15 @@ try{
               compile.call(this,shader,renderer);
               const top=shader.uniforms.llClothTop,bottom=shader.uniforms.llClothBottom;
               if(!top||!bottom)throw Error('Field walk bake requires the native cloth uniforms');
-              top.value=new THREE.Color(fiberWrap?'#a4916f':'#684c38');
-              bottom.value=new THREE.Color(fiberWrap?'#948665':'#63483b');
+              top.value=new THREE.Color(fiberWrap?'#a19375':'#684c38');
+              bottom.value=new THREE.Color(fiberWrap?'#918267':'#63483b');
               const colorLine='diffuseColor.rgb = mix(diffuseColor.rgb, llCloth, vLlBasicClothing.x);';
+              const pigment=fiberWrap
+                ?'diffuseColor.rgb*=mix(1.0,llBastWeave(vMapUv),vLlBasicClothing.x);'
+                :'float llFieldFiber=sin(vMapUv.x*410.0+vMapUv.y*119.0)*sin(vMapUv.y*287.0-vMapUv.x*33.0);diffuseColor.rgb*=1.0+llFieldFiber*.075*vLlBasicClothing.x;';
+              if(fiberWrap)shader.fragmentShader=bastWeaveGLSL+shader.fragmentShader;
               shader.fragmentShader=shader.fragmentShader.replace(colorLine,colorLine+
-                '\\n#ifdef USE_MAP\\nfloat llFieldFiber=sin(vMapUv.x*410.0+vMapUv.y*119.0)*sin(vMapUv.y*287.0-vMapUv.x*33.0);\\ndiffuseColor.rgb*=1.0+llFieldFiber*.075*vLlBasicClothing.x;\\n#endif');
+                '\\n#ifdef USE_MAP\\n'+pigment+'\\n#endif');
               shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
                 'outgoingLight*=mix(.77,1.0,smoothstep(0.0,.47,abs(dot(normal,normalize(vViewPosition)))));\\n#include <opaque_fragment>');
             };
@@ -274,19 +292,20 @@ try{
         garmentGeometry.setAttribute('uv',new THREE.BufferAttribute(garmentUVs,2));
         garmentGeometry.setIndex(garmentIndices);
         const garmentMaterial=new THREE.MeshStandardMaterial({
-          color:fiberWrap?0xa4916f:0x684c38,roughness:1,side:THREE.DoubleSide
+          color:fiberWrap?0xa19375:0x684c38,roughness:1,side:THREE.DoubleSide
         });
         garmentMaterial.onBeforeCompile=shader=>{
           shader.vertexShader='varying vec2 vGarmentUV;\\n'+shader.vertexShader;
           shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
             '#include <begin_vertex>\\nvGarmentUV=uv;');
-          shader.fragmentShader='varying vec2 vGarmentUV;\\n'+shader.fragmentShader;
+          shader.fragmentShader=(fiberWrap?bastWeaveGLSL:'')+'varying vec2 vGarmentUV;\\n'+shader.fragmentShader;
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
             '#include <color_fragment>\\n'+
             'float fold=sin(vGarmentUV.x*62.8319+.6*sin(vGarmentUV.y*12.0));'+
             'float weave=sin(vGarmentUV.x*410.0)*sin(vGarmentUV.y*287.0);'+
             'float waist=(1.0-smoothstep(.11,.16,vGarmentUV.y));'+
-            'diffuseColor.rgb*=(1.0+fold*.055+weave*.055)*(1.0-waist*.24);');
+            (fiberWrap?'diffuseColor.rgb*=llBastWeave(vGarmentUV)*(1.0+fold*.055)*(1.0-waist*.24);'
+              :'diffuseColor.rgb*=(1.0+fold*.055+weave*.055)*(1.0-waist*.24);'));
         };
         const garment=new THREE.Mesh(garmentGeometry,garmentMaterial);
         garment.frustumCulled=false;

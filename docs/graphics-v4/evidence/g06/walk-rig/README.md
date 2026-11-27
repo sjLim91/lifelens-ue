@@ -65,3 +65,5 @@ The four atlases have 128 added inset cells. All 288 old cells were pixel-identi
 The male atlas now uses the fitted, separately skinned knee-length lower clothing with the same fabric palette, leaving the loose skirt mesh to the female bake. This applies to both male wardrobe states and all three included actions. The fiber wrap retains its lighter fabric tone. The female atlases are unchanged.
 
 Both male sheets were rebaked. All 208 cells passed alpha bounds checks with the existing ground pivots. Chromium exercised the real field preview plus the wardrobe and fiber-gather fixtures without page exceptions. [Wardrobe](male-split-wardrobe.png) · [Gather poses](male-split-gather.png) · [Draw trace](male-split.json)
+
+See the [archaeological clothing references](HISTORICAL_CLOTHING.md) for the revised fiber material and the limits of the current silhouette.
