@@ -1,4 +1,4 @@
-# Graphics V4 progress — 2026-11-26
+# Graphics V4 progress — 2026-11-27
 Canonical plan: [MASTER_PLAN.md](MASTER_PLAN.md).
 Baseline main: `4b2039780aa39c6bc0580f6519875751bcc74093`; GitHub compare base...main identical (0 commits, 0 files) at start.
 Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simulation source changes or production deployment authorized by this checkpoint.
@@ -26,6 +26,8 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 - [Baseline evidence](BASELINE_2026-11-26.md) records real Core captures, the rectangle reproduction, test boundaries and measured gaps. [Audit ledger](AUDIT_INVENTORY.csv) records the file-level evidence and remaining review.
 
 - [File and art audit follow-up](evidence/g00/coverage/FILE_AND_ART_AUDIT.md) links 12 render modules to specific regression checks and verifies file-level history and SHA-256 for all 45 field assets. The 25 raster exports lack upstream authoring evidence in the reviewed records. The follow-up matched all 705 baseline fingerprints and linked 13 additional priority rows to local evidence. V4 reuse is skipped for 45 field images without documented rights. The other 25 recorded assets have terms and reuse dispositions.
+
+- Eleven observer contract suites passed. Adult native resident UV, skeleton and all three LODs were checked in Chromium. The 39 linked inventory rows record the scope. [Audit follow-up](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#observer-contracts-and-resident-lod-follow-up)
 
 ## Continuation
 

@@ -1,0 +1,414 @@
+{
+  "adults": [
+    {
+      "id": "female",
+      "native": true,
+      "source": "MakeHuman CC0",
+      "version": "MakeHuman-native-v1",
+      "meshCount": [
+        3,
+        3,
+        3
+      ],
+      "tiers": [
+        {
+          "name": "NativeResidentLOD:near",
+          "visible": true,
+          "triangles": 34148
+        },
+        {
+          "name": "NativeResidentLOD:mid",
+          "visible": false,
+          "triangles": 14338
+        },
+        {
+          "name": "NativeResidentLOD:far",
+          "visible": false,
+          "triangles": 4778
+        }
+      ],
+      "sameSkeleton": true,
+      "uv": true,
+      "texture": true,
+      "active": "idle",
+      "position": [
+        -0.6499999999999999,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.949212780356465,
+          0.012436611857752232,
+          -0.26172394372323254
+        ],
+        "max": [
+          -0.3498928726112376,
+          1.550499526887486,
+          0.3712354238937597
+        ]
+      }
+    },
+    {
+      "id": "male",
+      "native": true,
+      "source": "MakeHuman CC0",
+      "version": "MakeHuman-native-v1",
+      "meshCount": [
+        3,
+        3,
+        3
+      ],
+      "tiers": [
+        {
+          "name": "NativeResidentLOD:near",
+          "visible": true,
+          "triangles": 32140
+        },
+        {
+          "name": "NativeResidentLOD:mid",
+          "visible": false,
+          "triangles": 13495
+        },
+        {
+          "name": "NativeResidentLOD:far",
+          "visible": false,
+          "triangles": 4497
+        }
+      ],
+      "sameSkeleton": true,
+      "uv": true,
+      "texture": true,
+      "active": "idle",
+      "position": [
+        0.6500000000000004,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          0.31593408498826336,
+          0.013264466737312247,
+          -0.2789912575777809
+        ],
+        "max": [
+          0.9970738823453889,
+          1.6120188950872643,
+          0.385521966472786
+        ]
+      }
+    }
+  ],
+  "lods": [
+    {
+      "distance": 4,
+      "rows": [
+        {
+          "id": "female",
+          "native": true,
+          "source": "MakeHuman CC0",
+          "version": "MakeHuman-native-v1",
+          "meshCount": [
+            3,
+            3,
+            3
+          ],
+          "tiers": [
+            {
+              "name": "NativeResidentLOD:near",
+              "visible": true,
+              "triangles": 34148
+            },
+            {
+              "name": "NativeResidentLOD:mid",
+              "visible": false,
+              "triangles": 14338
+            },
+            {
+              "name": "NativeResidentLOD:far",
+              "visible": false,
+              "triangles": 4778
+            }
+          ],
+          "sameSkeleton": true,
+          "uv": true,
+          "texture": true,
+          "active": "idle",
+          "position": [
+            -0.6499999999999999,
+            0,
+            0
+          ],
+          "bounds": {
+            "min": [
+              -0.9497338171589456,
+              0.011558241873770574,
+              -0.2612140101608002
+            ],
+            "max": [
+              -0.3484700965496572,
+              1.5521840536136162,
+              0.37162456771568714
+            ]
+          }
+        },
+        {
+          "id": "male",
+          "native": true,
+          "source": "MakeHuman CC0",
+          "version": "MakeHuman-native-v1",
+          "meshCount": [
+            3,
+            3,
+            3
+          ],
+          "tiers": [
+            {
+              "name": "NativeResidentLOD:near",
+              "visible": true,
+              "triangles": 32140
+            },
+            {
+              "name": "NativeResidentLOD:mid",
+              "visible": false,
+              "triangles": 13495
+            },
+            {
+              "name": "NativeResidentLOD:far",
+              "visible": false,
+              "triangles": 4497
+            }
+          ],
+          "sameSkeleton": true,
+          "uv": true,
+          "texture": true,
+          "active": "idle",
+          "position": [
+            0.6500000000000004,
+            0,
+            0
+          ],
+          "bounds": {
+            "min": [
+              0.3154222483583392,
+              0.012272546914354964,
+              -0.27871340002028855
+            ],
+            "max": [
+              0.9984978361184329,
+              1.6135634849792162,
+              0.3859491896712516
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "distance": 12,
+      "rows": [
+        {
+          "id": "female",
+          "native": true,
+          "source": "MakeHuman CC0",
+          "version": "MakeHuman-native-v1",
+          "meshCount": [
+            3,
+            3,
+            3
+          ],
+          "tiers": [
+            {
+              "name": "NativeResidentLOD:near",
+              "visible": false,
+              "triangles": 34148
+            },
+            {
+              "name": "NativeResidentLOD:mid",
+              "visible": true,
+              "triangles": 14338
+            },
+            {
+              "name": "NativeResidentLOD:far",
+              "visible": false,
+              "triangles": 4778
+            }
+          ],
+          "sameSkeleton": true,
+          "uv": true,
+          "texture": true,
+          "active": "idle",
+          "position": [
+            -0.6499999999999999,
+            0,
+            0
+          ],
+          "bounds": {
+            "min": [
+              -0.9500968319057141,
+              0.010663693403480822,
+              -0.26076838421869253
+            ],
+            "max": [
+              -0.3470869170455908,
+              1.5540732672151045,
+              0.3717110495689194
+            ]
+          }
+        },
+        {
+          "id": "male",
+          "native": true,
+          "source": "MakeHuman CC0",
+          "version": "MakeHuman-native-v1",
+          "meshCount": [
+            3,
+            3,
+            3
+          ],
+          "tiers": [
+            {
+              "name": "NativeResidentLOD:near",
+              "visible": false,
+              "triangles": 32140
+            },
+            {
+              "name": "NativeResidentLOD:mid",
+              "visible": true,
+              "triangles": 13495
+            },
+            {
+              "name": "NativeResidentLOD:far",
+              "visible": false,
+              "triangles": 4497
+            }
+          ],
+          "sameSkeleton": true,
+          "uv": true,
+          "texture": true,
+          "active": "idle",
+          "position": [
+            0.6500000000000004,
+            0,
+            0
+          ],
+          "bounds": {
+            "min": [
+              0.31492544198082617,
+              0.011297804068719717,
+              -0.2783881057638868
+            ],
+            "max": [
+              1.0000661667224893,
+              1.6154381158182902,
+              0.38636066860052437
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "distance": 25,
+      "rows": [
+        {
+          "id": "female",
+          "native": true,
+          "source": "MakeHuman CC0",
+          "version": "MakeHuman-native-v1",
+          "meshCount": [
+            3,
+            3,
+            3
+          ],
+          "tiers": [
+            {
+              "name": "NativeResidentLOD:near",
+              "visible": false,
+              "triangles": 34148
+            },
+            {
+              "name": "NativeResidentLOD:mid",
+              "visible": false,
+              "triangles": 14338
+            },
+            {
+              "name": "NativeResidentLOD:far",
+              "visible": true,
+              "triangles": 4778
+            }
+          ],
+          "sameSkeleton": true,
+          "uv": true,
+          "texture": true,
+          "active": "idle",
+          "position": [
+            -0.6499999999999999,
+            0,
+            0
+          ],
+          "bounds": {
+            "min": [
+              -0.9504305087196478,
+              0.009824499407580841,
+              -0.26030379799907916
+            ],
+            "max": [
+              -0.3458500208422624,
+              1.5558439215739603,
+              0.3719535921168951
+            ]
+          }
+        },
+        {
+          "id": "male",
+          "native": true,
+          "source": "MakeHuman CC0",
+          "version": "MakeHuman-native-v1",
+          "meshCount": [
+            3,
+            3,
+            3
+          ],
+          "tiers": [
+            {
+              "name": "NativeResidentLOD:near",
+              "visible": false,
+              "triangles": 32140
+            },
+            {
+              "name": "NativeResidentLOD:mid",
+              "visible": false,
+              "triangles": 13495
+            },
+            {
+              "name": "NativeResidentLOD:far",
+              "visible": true,
+              "triangles": 4497
+            }
+          ],
+          "sameSkeleton": true,
+          "uv": true,
+          "texture": true,
+          "active": "idle",
+          "position": [
+            0.6500000000000004,
+            0,
+            0
+          ],
+          "bounds": {
+            "min": [
+              0.3146640055962943,
+              0.010252036293755854,
+              -0.27814855174595116
+            ],
+            "max": [
+              1.0016593773522973,
+              1.6173542626464392,
+              0.38640062321321816
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "errors": []
+}
