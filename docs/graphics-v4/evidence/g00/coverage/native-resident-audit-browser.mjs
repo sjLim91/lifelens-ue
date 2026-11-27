@@ -251,7 +251,7 @@ try{
           return ()=>restore.forEach(reset=>reset());
         }
         const camera=new THREE.OrthographicCamera();
-        const atlas=document.createElement('canvas');atlas.width=96*9;atlas.height=112*8;
+        const atlas=document.createElement('canvas');atlas.width=96*13;atlas.height=112*8;
         const atlasContext=atlas.getContext('2d');
         const baked=new Map();
         let spritePivot;
@@ -368,10 +368,24 @@ try{
         const cleared=Object.values(actor.procedural.footPlant).every(state=>!state.planted&&!state.weight);
         if(actor.active!=='idle')throw Error('Walking fixture did not settle into idle');
         bakeFrame(8,0);
+        // Sample the same composed fiber-gather clip used by the 3D renderer.
+        // This is atlas authoring, so it neither synthesizes nor advances a Core action.
+        actor.procedural.beforeMotion();
+        actor.lifeShape.beforeMotion();
+        actor.mixer.stopAllAction();
+        const gathering=actor.actions.get('gatherFiber');
+        if(!gathering||gathering.getClip().name==='Idle_Loop')throw Error('Fiber gathering clip unavailable');
+        gathering.reset().play();
+        for(let i=0;i<4;i++){
+          const phase=(i+.5)/4;
+          gathering.time=gathering.getClip().duration*phase;
+          actor.mixer.update(0);
+          bakeFrame(9+i,phase);
+        }
         garmentGeometry.dispose();
         garmentMaterial.dispose();
         spriteRenderer.dispose();
-        return {samples,cleared,image,spritePivot,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
+        return {samples,cleared,image,spritePivot,gatherClip:gathering.getClip().name,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
       })()`);
       assert(walk.cleared);
       const frames=walk.samples.filter(frame=>frame.action==='walk');
@@ -381,7 +395,7 @@ try{
         assert(frames.some(frame=>!frame.feet[side].planted));
       }
       const {image,sprite,...result}=walk;
-      assert.equal(result.baked.length,9,'expected eight walking phases and one idle frame');
+      assert.equal(result.baked.length,13,'expected walk, idle and four fiber-gather phases');
       writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(image.split(',')[1],'base64'));
       writeFileSync(output.replace(/\.json$/,'-atlas.png'),Buffer.from(sprite.split(',')[1],'base64'));
       assert.deepEqual(errors,[]);

@@ -112,11 +112,11 @@ try{
     return {seed:state.terrain?.worldSeed,minute:state.world.minute,draws:[...window.rigDraws]};
   })()`);
   assert.equal(result.seed,fixture.worldSeed);
-  assert(result.draws.every(({frame,row})=>Number.isInteger(frame)&&Number.isInteger(row)&&frame>=0&&frame<=8&&row>=0&&row<8));
+  assert(result.draws.every(({frame,row})=>Number.isInteger(frame)&&Number.isInteger(row)&&frame>=0&&frame<=12&&row>=0&&row<8));
   const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
   writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
-  const {image,cases}=await evaluate(`(async()=>{
-    const [{FieldSpriteAtlas},{drawFieldResident},{observerStore}]=await Promise.all([
+  const {image,cases,gatherCases,gatherImage}=await evaluate(`(async()=>{
+    const [{FieldSpriteAtlas},{drawFieldResident,FieldResidentMotion},{observerStore}]=await Promise.all([
       import('/src/render/field-asset-atlas.ts'),import('/src/render/field-resident-presentation.ts'),
       import('/src/state/observer-store.ts')
     ]);
@@ -146,16 +146,47 @@ try{
         cases.push({sex,label,sheet:window.rigDraws.at(-1)?.sheet});
       }
     }
+    const gatherCanvas=document.createElement('canvas');
+    gatherCanvas.width=720;gatherCanvas.height=305;
+    const gatherContext=gatherCanvas.getContext('2d');
+    gatherContext.fillStyle='#27392d';gatherContext.fillRect(0,0,720,305);
+    gatherContext.fillStyle='#f2e8d2';gatherContext.font='17px sans-serif';
+    const gatherCases=[];
+    const directive={active:true,kind:'Civilization',phase:'Interacting',civilizationIntent:'Gather',
+      civilizationMaterial:'Fiber',civilizationResourceNode:'Grass',hasTargetGrid:true,targetGridX:64,targetGridY:65};
+    for(const [row,sex] of ['Female','Male'].entries()){
+      const original=observerStore.getSnapshot().residents.find(r=>r.sex===sex);
+      for(const [col,{label,presentation,civilization}] of [
+        {label:'이동 중',presentation:{...directive,phase:'Moving'},civilization:{}},
+        {label:'섬유 채집',presentation:directive,civilization:{}},
+        {label:'두르개 입고 채집',presentation:directive,civilization:{wornGarment:wrap}},
+        {label:'채집지 바깥',presentation:{...directive,targetGridX:82},civilization:{}}
+      ].entries()){
+        const r={...original,sex,lifeStage:'Adult',civilization,presentation};
+        const frame=new FieldResidentMotion().frame(r,64,64,600);
+        if(row===0)gatherContext.fillText(label,col*180+18,24);
+        drawFieldResident(gatherContext,r,90+col*180,137+row*152,66,98,frame,atlas);
+        gatherCases.push({sex,label,pose:frame.pose,...window.rigDraws.at(-1)});
+      }
+    }
     atlas.dispose();
-    return {cases,image:canvas.toDataURL('image/png')};
+    return {cases,gatherCases,image:canvas.toDataURL('image/png'),gatherImage:gatherCanvas.toDataURL('image/png')};
   })()`);
   for(const [index,row] of cases.entries()){
     const sex=row.sex.toLowerCase();
     assert.equal(row.sheet,`walk-rig-adult-${sex}${index%4===2?'-wrap':''}.png`);
   }
   writeFileSync(output.replace(/\.json$/,'-wardrobe.png'),Buffer.from(image.split(',')[1],'base64'));
+  for(const [index,row] of gatherCases.entries()){
+    const variant=index%4;
+    const gathered=variant===1||variant===2;
+    assert.equal(row.pose,gathered?'gather':'idle');
+    assert.equal(row.sheet,`walk-rig-adult-${row.sex.toLowerCase()}${variant===2?'-wrap':''}.png`);
+    assert(gathered?row.frame>=9&&row.frame<=12:row.frame===8);
+  }
+  writeFileSync(output.replace(/\.json$/,'-gather.png'),Buffer.from(gatherImage.split(',')[1],'base64'));
   assert.deepEqual(errors,[]);
-  writeFileSync(output,JSON.stringify({...result,cases,errors},null,2)+'\n');
+  writeFileSync(output,JSON.stringify({...result,cases,gatherCases,errors},null,2)+'\n');
 }catch(error){console.error(error);process.exitCode=1;}
 finally{
   socket?.close();

@@ -53,3 +53,9 @@ Chromium drew both revised base sheets in the real seed 2 field. The eight wardr
 The bake now uses the skinned body surface for fabric over the shoulders and chest. The loose outer cloth mesh begins at the waist, where both surfaces use the same fabric color. The upper opening no longer uses a separate raised ring. The lower cloth still follows the hips and thighs. This treatment applies to both base tunics and both fiber wraps.
 
 All 288 frame bounds remain inside their cells, and the four ground pivots match the previous bake. The clothing state selection and pose timing stay the same. [Wardrobe close-up](wardrobe-fitted.png) · [Live field](field-fitted.png) · [Draw trace](field-fitted.json)
+
+## Fiber-gather clothing continuity
+
+The 2.5D rig atlas adds four fiber-gather phases in each heading, sampled from the existing 3D low-harvest clip. Each of the four sheet variants uses its own same basic or worn-wrap outfit in walking, idle and fiber gathering. The renderer uses the additional frames only when the normal FieldResidentMotion path reports gathering Fiber at the observed target. Other materials retain their current artwork and the change adds no represented tools or Core actions.
+
+The four atlases have 128 added inset cells. All 288 old cells were pixel-identical after the rebake. Chromium checked eight read-only renderer cases for two sexes, including pre-arrival, valid gathering in both outfits and an actor outside the target. The idle frame was used for the pre-arrival input without observed displacement. The seed 2 live check exercised both rig variants and recorded no page exceptions. A live fiber harvest did not occur during this capture, so the added action itself was exercised through the renderer fixture. TypeScript and 159 presentation checks passed. [State comparison](fiber-gather-states.png) · [Trace](field-fiber-gather.json)

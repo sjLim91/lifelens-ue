@@ -33,7 +33,7 @@ export function fieldArtworkWidth(name:FieldSpriteName,height:number):number {
   return height*width/sourceHeight;
 }
 export interface FieldSpritePainter {
-  drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, phase:number|null,
+  drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather', phase:number,
     width:number,height:number):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
@@ -128,13 +128,15 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return true;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,phase:number|null,width:number,height:number):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather',phase:number,width:number,height:number):boolean {
     const key=female?'female':'male';
     const sheet=this.rigSheets.get(wrapped?key+'-wrap':key);
-    if(!sheet?.complete||sheet.naturalWidth!==864||sheet.naturalHeight!==896)return false;
+    if(!sheet?.complete||sheet.naturalWidth!==1248||sheet.naturalHeight!==896)return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
-    if(row<0||(phase!==null&&!Number.isFinite(phase)))return false;
-    const col=phase===null?8:Math.min(7,Math.max(0,Math.floor(phase*8)));
+    if(row<0||!Number.isFinite(phase))return false;
+    const col=pose==='idle'?8:pose==='gather'
+      ?9+Math.min(3,Math.max(0,Math.floor(phase*4)))
+      :Math.min(7,Math.max(0,Math.floor(phase*8)));
     ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
     return true;
   }
