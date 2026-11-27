@@ -82,13 +82,73 @@ try{
     assert(before.actors.every(row=>row.version==='MakeHuman-native-v1'&&row.visible));
     const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
     writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
-    await evaluate(`${qa}.actions.setSimulationSpeed(4)`);
-    await until(`${qa}.sample().minute>${before.minute+10}`);
+    await evaluate(`${qa}.actions.setSimulationSpeed(1)`);
+    await until(`${qa}.sample().minute>${before.minute}`);
+    const frames=await evaluate(`(async()=>{
+      const q=${qa}, world=q.world;
+      const cachedVertices=new WeakMap();
+      function inspectFeet(actor) {
+        const level=actor.model.getObjectByName('LifeLensNativeResident')?.children.find(child=>child.visible);
+        const body=level?.children.find(child=>child.name==='LifeLensAuthoredAnatomicalBody'||child.name.startsWith('NativeResidentBody:'));
+        if(!body?.isSkinnedMesh) return null;
+        const geometry=body.geometry;
+        let indices=cachedVertices.get(geometry);
+        if(!indices) {
+          indices={l:[],r:[]};
+          const joints=geometry.getAttribute('skinIndex'), weights=geometry.getAttribute('skinWeight');
+          const footBones={l:new Set(['foot_l','ball_l','ball_leaf_l']),r:new Set(['foot_r','ball_r','ball_leaf_r'])};
+          for(let i=0;i<joints.count;i++) {
+            const influence={l:0,r:0};
+            for(let k=0;k<4;k++) {
+              const name=body.skeleton.bones[joints.getComponent(i,k)]?.name;
+              for(const side of ['l','r']) if(footBones[side].has(name)) influence[side]+=weights.getComponent(i,k);
+            }
+            for(const side of ['l','r']) if(influence[side]>=.5) indices[side].push(i);
+          }
+          cachedVertices.set(geometry,indices);
+        }
+        actor.root.updateMatrixWorld(true);
+        body.skeleton.update();
+        const point=actor.root.position.clone();
+        const feet={};
+        for(const side of ['l','r']){
+          let sample=null;
+          for(const index of indices[side]){
+            body.getVertexPosition(index,point).applyMatrix4(body.matrixWorld);
+            const ground=world.sampleGroundHeight(point.x,point.z);
+            const clearance=point.y-ground;
+            if(!sample || clearance<sample.clearance) sample={point:point.toArray(),ground,clearance};
+          }
+          feet[side]=sample;
+        }
+        return {level:level.name,feet};
+      }
+      const started=performance.now(), rows=[];
+      let last=-Infinity;
+      while(rows.length<96 && performance.now()-started<32000){
+        const timestamp=await new Promise(requestAnimationFrame);
+        if(timestamp-last<100) continue;
+        last=timestamp;
+        const sample=q.sample();
+        rows.push({timeMs:timestamp,minute:sample.minute,actors:sample.actors.map(actor=>({
+          ...actor,contact:inspectFeet(world.residentLayer.actors.get(actor.id))
+        }))});
+        if(rows.length>=20 && sample.minute>=${before.minute+40}) break;
+      }
+      q.actions.setSimulationSpeed(0);
+      return rows;
+    })()`);
     const after=await evaluate(`${qa}.sample()`);
+    writeFileSync(output,JSON.stringify({seed:'77',before,after,frames,errors},null,2)+'\n');
+    assert(frames.length>1 && after.minute>before.minute);
     assert.deepEqual(after.actors.map(row=>row.id).sort(),before.actors.map(row=>row.id).sort());
     assert(after.actors.every(row=>row.native && row.coreGrid.every(Number.isFinite)));
+    const contacts=frames.flatMap(frame=>frame.actors.flatMap(actor=>Object.values(actor.contact?.feet??{})));
+    assert(contacts.length && contacts.every(contact=>contact && Number.isFinite(contact.clearance)));
+    const {data,...visibility}=await evaluate(`${qa}.defaultView()`);
+    writeFileSync(output.replace(/\.json$/,'-visibility.jpg'),Buffer.from(data.split(',')[1],'base64'));
     assert.deepEqual(errors,[]);
-    writeFileSync(output,JSON.stringify({seed:'77',before,after,errors},null,2)+'\n');
+    writeFileSync(output,JSON.stringify({seed:'77',before,after,frames,visibility,errors},null,2)+'\n');
   } else {
     await until('window.nativeReady===true');
     const adults=await evaluate('nativeQA.sample()');

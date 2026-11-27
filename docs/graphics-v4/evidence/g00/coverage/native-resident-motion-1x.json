@@ -1,0 +1,2569 @@
+{
+  "seed": "77",
+  "before": {
+    "runtime": {
+      "status": "ready",
+      "errorMessage": null
+    },
+    "minute": 480,
+    "actors": [
+      {
+        "id": "1",
+        "sex": "Male",
+        "age": 33,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          -1.5,
+          25.02576,
+          -1.5
+        ],
+        "coreGrid": [
+          874,
+          1034
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "2",
+        "sex": "Male",
+        "age": 32,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          1.5,
+          25.021008000000002,
+          -1.5
+        ],
+        "coreGrid": [
+          886,
+          1034
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "3",
+        "sex": "Female",
+        "age": 26,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          -1.5,
+          23.928576,
+          1.5
+        ],
+        "coreGrid": [
+          874,
+          1046
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "4",
+        "sex": "Female",
+        "age": 26,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          1.5,
+          23.610864,
+          1.5
+        ],
+        "coreGrid": [
+          886,
+          1046
+        ],
+        "visible": true,
+        "bodyVisible": true
+      }
+    ]
+  },
+  "after": {
+    "runtime": {
+      "status": "ready",
+      "errorMessage": null
+    },
+    "minute": 876,
+    "actors": [
+      {
+        "id": "1",
+        "sex": "Male",
+        "age": 33,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "walk",
+        "position": [
+          -2.5816082297119745,
+          25.031558088487294,
+          -1.3651445323549634
+        ],
+        "coreGrid": [
+          819,
+          1040
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "2",
+        "sex": "Male",
+        "age": 32,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "walk",
+        "position": [
+          0.35147698791105086,
+          25.028153989865217,
+          -1.5991668854531305
+        ],
+        "coreGrid": [
+          819,
+          1040
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "3",
+        "sex": "Female",
+        "age": 26,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "carry",
+        "position": [
+          -1.9993869668066133,
+          24.229241679408332,
+          0.9345570862186426
+        ],
+        "coreGrid": [
+          824,
+          1037
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "4",
+        "sex": "Female",
+        "age": 26,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "walk",
+        "position": [
+          -0.2845520307128332,
+          23.951161356159847,
+          1.0824037844380747
+        ],
+        "coreGrid": [
+          819,
+          1040
+        ],
+        "visible": true,
+        "bodyVisible": true
+      }
+    ]
+  },
+  "frames": [
+    {
+      "timeMs": 80255.3,
+      "minute": 502,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4909286839039275,
+            25.019722422288563,
+            -1.481857367807855
+          ],
+          "coreGrid": [
+            875,
+            1036
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.3596677367235332,
+                  25.072014237941147,
+                  -1.4034745927319516
+                ],
+                "ground": 24.99009549626805,
+                "clearance": 0.08191874167309621
+              },
+              "r": {
+                "point": [
+                  -1.6225742040317999,
+                  25.06860320543302,
+                  -1.6521469153614934
+                ],
+                "ground": 25.070949094231086,
+                "clearance": -0.0023458887980645216
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.467221644169982,
+            25.034225806431753,
+            -1.5409729447875224
+          ],
+          "coreGrid": [
+            882,
+            1029
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.5421662013137003,
+                  25.01913547518468,
+                  -1.4324703435304311
+                ],
+                "ground": 24.995775990412213,
+                "clearance": 0.023359484772466743
+              },
+              "r": {
+                "point": [
+                  1.1685405994590448,
+                  25.143693160697495,
+                  -1.8676696730106652
+                ],
+                "ground": 25.137998099894514,
+                "clearance": 0.005695060802981544
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4917796900320663,
+            23.944239044375376,
+            1.458898450160332
+          ],
+          "coreGrid": [
+            875,
+            1041
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.5760821488762837,
+                  23.983651681480843,
+                  1.397523586409692
+                ],
+                "ground": 23.981479781929046,
+                "clearance": 0.002171899551797196
+              },
+              "r": {
+                "point": [
+                  -1.3008777694027784,
+                  23.98680338549795,
+                  1.2965796310533757
+                ],
+                "ground": 23.981957389604773,
+                "clearance": 0.004845995893177246
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.4238011433465674,
+            23.61911379621368,
+            1.4915334603718409
+          ],
+          "coreGrid": [
+            877,
+            1045
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.6196470009741262,
+                  23.617360680757436,
+                  1.4779968050402987
+                ],
+                "ground": 23.61945886228085,
+                "clearance": -0.0020981815234151213
+              },
+              "r": {
+                "point": [
+                  1.2495825458102763,
+                  23.67716988878906,
+                  1.3960780035659988
+                ],
+                "ground": 23.67675288455287,
+                "clearance": 0.0004170042361906212
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 85421.7,
+      "minute": 502,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4795880264073276,
+            25.01217444355987,
+            -1.459176052814655
+          ],
+          "coreGrid": [
+            875,
+            1036
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.3638219072603177,
+                  25.074134735915745,
+                  -1.4135582123115327
+                ],
+                "ground": 24.993510588240742,
+                "clearance": 0.08062414767500314
+              },
+              "r": {
+                "point": [
+                  -1.6517624068275953,
+                  25.08157669954663,
+                  -1.6854136884457889
+                ],
+                "ground": 25.080880526988977,
+                "clearance": 0.0006961725576530853
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.4228117922978643,
+            25.052133990379478,
+            -1.5964852596276695
+          ],
+          "coreGrid": [
+            882,
+            1029
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.4688167831838428,
+                  25.034948516899902,
+                  -1.4768695084083816
+                ],
+                "ground": 25.01077499195302,
+                "clearance": 0.02417352494688174
+              },
+              "r": {
+                "point": [
+                  1.1999536960831199,
+                  25.192011311280197,
+                  -2.012028749910075
+                ],
+                "ground": 25.190278420473273,
+                "clearance": 0.001732890806923848
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4802236970188647,
+            23.966257925910668,
+            1.4011184850943235
+          ],
+          "coreGrid": [
+            875,
+            1041
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.5690125483365231,
+                  23.966946895242877,
+                  1.4372310482135993
+                ],
+                "ground": 23.96429155896468,
+                "clearance": 0.0026553362781989165
+              },
+              "r": {
+                "point": [
+                  -1.3395875425695118,
+                  24.091658921908248,
+                  1.0629885033475157
+                ],
+                "ground": 24.086215739258762,
+                "clearance": 0.005443182649486289
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.3251251297105897,
+            23.62979711929,
+            1.4805694588567322
+          ],
+          "coreGrid": [
+            877,
+            1045
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.5090458041026336,
+                  23.593838240283887,
+                  1.5476675610234103
+                ],
+                "ground": 23.585051991915925,
+                "clearance": 0.008786248367961491
+              },
+              "r": {
+                "point": [
+                  1.161280132349186,
+                  23.685668931699805,
+                  1.3904653772324325
+                ],
+                "ground": 23.684173542378854,
+                "clearance": 0.001495389320950835
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 88571.6,
+      "minute": 570,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4597090943551296,
+            24.998943662511756,
+            -1.4194181887102593
+          ],
+          "coreGrid": [
+            875,
+            1036
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.3659652687696602,
+                  25.07135084950638,
+                  -1.4201063298285483
+                ],
+                "ground": 24.99571189733068,
+                "clearance": 0.07563895217570149
+              },
+              "r": {
+                "point": [
+                  -1.6507412045270424,
+                  25.072163764158976,
+                  -1.6437384928524563
+                ],
+                "ground": 25.069302593521392,
+                "clearance": 0.002861170637583399
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.3448016382319627,
+            25.083591428986242,
+            -1.6939979522100463
+          ],
+          "coreGrid": [
+            882,
+            1029
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.408073008044662,
+                  25.038696247962925,
+                  -1.5418596840860654
+                ],
+                "ground": 25.032514395099447,
+                "clearance": 0.006181852863477388
+              },
+              "r": {
+                "point": [
+                  1.164345451684123,
+                  25.206972215890538,
+                  -2.0603428911483808
+                ],
+                "ground": 25.2033295893701,
+                "clearance": 0.0036426265204383412
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4599056015548182,
+            24.00497218755264,
+            1.2995280077740905
+          ],
+          "coreGrid": [
+            875,
+            1041
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.5653550809931696,
+                  23.993859036576136,
+                  1.369325234476743
+                ],
+                "ground": 23.99157209604261,
+                "clearance": 0.002286940533526405
+              },
+              "r": {
+                "point": [
+                  -1.304276118349753,
+                  24.176224623711235,
+                  0.8421822423056984
+                ],
+                "ground": 24.17172806404879,
+                "clearance": 0.004496559662445776
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.1424066061552463,
+            23.682646651297095,
+            1.3953747729610388
+          ],
+          "coreGrid": [
+            869,
+            1035
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.1991883569041797,
+                  23.64291832246264,
+                  1.4957646058317908
+                ],
+                "ground": 23.62855854107812,
+                "clearance": 0.014359781384520431
+              },
+              "r": {
+                "point": [
+                  1.090490296724067,
+                  23.74052528607423,
+                  1.2989061782740574
+                ],
+                "ground": 23.734485333704043,
+                "clearance": 0.006039952370187507
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 90921.5,
+      "minute": 570,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4476507177662528,
+            24.99091799292224,
+            -1.3953014355325057
+          ],
+          "coreGrid": [
+            875,
+            1036
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.3673273296153812,
+                  25.068560343531562,
+                  -1.4227384299932302
+                ],
+                "ground": 24.996611540921137,
+                "clearance": 0.07194880261042513
+              },
+              "r": {
+                "point": [
+                  -1.6211570385309573,
+                  25.057896611719084,
+                  -1.5936899504165565
+                ],
+                "ground": 25.054976915322257,
+                "clearance": 0.0029196963968267653
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.2974775431976442,
+            25.10267477566064,
+            -1.7531530710029446
+          ],
+          "coreGrid": [
+            882,
+            1029
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.3839284079692957,
+                  25.047791032461866,
+                  -1.5724104787513054
+                ],
+                "ground": 25.04231399875217,
+                "clearance": 0.005477033709695434
+              },
+              "r": {
+                "point": [
+                  1.117754601889592,
+                  25.21214700342688,
+                  -2.0799576637660113
+                ],
+                "ground": 25.207233777400877,
+                "clearance": 0.004913226026005191
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4475793862414923,
+            24.02845865682038,
+            1.2378969312074612
+          ],
+          "coreGrid": [
+            875,
+            1041
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.5529814551001857,
+                  24.015989707002916,
+                  1.312069706874781
+                ],
+                "ground": 24.01339074472032,
+                "clearance": 0.0025989622825974834
+              },
+              "r": {
+                "point": [
+                  -1.2854927523333326,
+                  24.21412913610718,
+                  0.7402223751635438
+                ],
+                "ground": 24.20981847261318,
+                "clearance": 0.004310663493999556
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.0207062036046115,
+            23.731078894167947,
+            1.312664201496704
+          ],
+          "coreGrid": [
+            869,
+            1035
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.954679621801961,
+                  23.731677904452216,
+                  1.3334792801129856
+                ],
+                "ground": 23.724265203639575,
+                "clearance": 0.007412700812640338
+              },
+              "r": {
+                "point": [
+                  1.0017246246467066,
+                  23.771380645075627,
+                  1.2431290094465552
+                ],
+                "ground": 23.767492163500584,
+                "clearance": 0.003888481575042846
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 93571.4,
+      "minute": 636,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.499704318162753,
+            25.015184870789554,
+            -1.4658764918576077
+          ],
+          "coreGrid": [
+            868,
+            1026
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.6976259742772106,
+                  25.032502882029743,
+                  -1.5028505826936327
+                ],
+                "ground": 25.033723864964326,
+                "clearance": -0.0012209829345835033
+              },
+              "r": {
+                "point": [
+                  -1.2565449946350462,
+                  25.00140889891894,
+                  -1.4243977740654319
+                ],
+                "ground": 24.99387769804264,
+                "clearance": 0.007531200876300659
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.3276219654066856,
+            25.080936696017346,
+            -1.6886545195639293
+          ],
+          "coreGrid": [
+            888,
+            1039
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.4094545086203147,
+                  25.190017257900617,
+                  -1.9799978082574032
+                ],
+                "ground": 25.188588026902124,
+                "clearance": 0.001429230998493125
+              },
+              "r": {
+                "point": [
+                  1.2397157894041222,
+                  25.13396811464355,
+                  -1.6100670660214125
+                ],
+                "ground": 25.050657165766534,
+                "clearance": 0.08331094887701695
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.35752036463571,
+            23.993451586120457,
+            1.289619189002894
+          ],
+          "coreGrid": [
+            883,
+            1050
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.5458864563598005,
+                  24.079522312234886,
+                  1.1513578326652105
+                ],
+                "ground": 24.078531472872655,
+                "clearance": 0.0009908393622310996
+              },
+              "r": {
+                "point": [
+                  -1.1283493979874542,
+                  24.03435756963342,
+                  1.4251674682732685
+                ],
+                "ground": 23.902751765579385,
+                "clearance": 0.1316058040540362
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.8914888217011204,
+            23.776771893204003,
+            1.2378901237264492
+          ],
+          "coreGrid": [
+            856,
+            1029
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.6783436114477308,
+                  23.83376992556691,
+                  1.1672759595537439
+                ],
+                "ground": 23.82556378616856,
+                "clearance": 0.008206139398350132
+              },
+              "r": {
+                "point": [
+                  0.9209670165280786,
+                  23.803720938997902,
+                  1.1923753452837382
+                ],
+                "ground": 23.79819324622919,
+                "clearance": 0.0055276927687124555
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 95904.6,
+      "minute": 636,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.5691065104781599,
+            25.044154187484427,
+            -1.5599730307028772
+          ],
+          "coreGrid": [
+            868,
+            1026
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.690118469454549,
+                  25.0655140635335,
+                  -1.6264220501318654
+                ],
+                "ground": 25.0661558986182,
+                "clearance": -0.0006418350846999488
+              },
+              "r": {
+                "point": [
+                  -1.3985246680325316,
+                  25.02023668674102,
+                  -1.4656379915797726
+                ],
+                "ground": 25.011540519083212,
+                "clearance": 0.008696167657806342
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.3619681694891936,
+            25.056414438381214,
+            -1.6151656201785527
+          ],
+          "coreGrid": [
+            888,
+            1039
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.318854616181562,
+                  25.169468870520145,
+                  -1.926932366096847
+                ],
+                "ground": 25.165695797100145,
+                "clearance": 0.003773073419999662
+              },
+              "r": {
+                "point": [
+                  1.3005917297859153,
+                  25.112368083552152,
+                  -1.539175030694082
+                ],
+                "ground": 25.02807581269755,
+                "clearance": 0.08429227085460056
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.2530967925705918,
+            23.952860834579518,
+            1.349591225318301
+          ],
+          "coreGrid": [
+            883,
+            1050
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.4128652729053996,
+                  24.057818270726166,
+                  1.15877608615012
+                ],
+                "ground": 24.05573223425043,
+                "clearance": 0.002086036475734687
+              },
+              "r": {
+                "point": [
+                  -1.1095773928657862,
+                  23.972828498050028,
+                  1.5177861992267112
+                ],
+                "ground": 23.861168235424092,
+                "clearance": 0.11166026262593576
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.761808847726651,
+            23.822804023234504,
+            1.1628483583201992
+          ],
+          "coreGrid": [
+            856,
+            1029
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.43031147753352406,
+                  23.922079112574863,
+                  1.020395366236495
+                ],
+                "ground": 23.91710173709591,
+                "clearance": 0.004977375478954826
+              },
+              "r": {
+                "point": [
+                  0.8319425697202759,
+                  23.83576130722232,
+                  1.1445933235625898
+                ],
+                "ground": 23.827891448628947,
+                "clearance": 0.007869858593373635
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 98154.5,
+      "minute": 719,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.6997130557690467,
+            25.036229947237835,
+            -1.5120315521225514
+          ],
+          "coreGrid": [
+            854,
+            1041
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.7549545988178537,
+                  25.046906311331178,
+                  -1.4654524178441724
+                ],
+                "ground": 25.024368128897322,
+                "clearance": 0.022538182433855525
+              },
+              "r": {
+                "point": [
+                  -1.6774613583558902,
+                  25.06468858019125,
+                  -1.613415863766925
+                ],
+                "ground": 25.062251793847743,
+                "clearance": 0.002436786343505304
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.2387371715050253,
+            25.059898288602337,
+            -1.63682452482807
+          ],
+          "coreGrid": [
+            871,
+            1031
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.5175656381219944,
+                  25.076380260410925,
+                  -1.65003727117374
+                ],
+                "ground": 25.075510170804023,
+                "clearance": 0.000870089606902269
+              },
+              "r": {
+                "point": [
+                  1.0266055762100526,
+                  25.1044286949134,
+                  -1.727047777907541
+                ],
+                "ground": 25.084242083919136,
+                "clearance": 0.02018661099426211
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.2622775272511197,
+            24.00984606120207,
+            1.2157456898873684
+          ],
+          "coreGrid": [
+            874,
+            1031
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.376300008931701,
+                  23.974998315589918,
+                  1.3488025165273065
+                ],
+                "ground": 23.971955685678914,
+                "clearance": 0.0030426299110040134
+              },
+              "r": {
+                "point": [
+                  -1.0905116259721597,
+                  24.154471103887012,
+                  0.8329426806713762
+                ],
+                "ground": 24.149414355899737,
+                "clearance": 0.005056747987275401
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.6127370186922465,
+            23.83847612093753,
+            1.1509030568430783
+          ],
+          "coreGrid": [
+            825,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.2475121839303947,
+                  23.92721966332835,
+                  1.1368828331293561
+                ],
+                "ground": 23.874449291055477,
+                "clearance": 0.05277037227287451
+              },
+              "r": {
+                "point": [
+                  0.6827392108575635,
+                  23.858289279554054,
+                  1.1102717523639212
+                ],
+                "ground": 23.854347148075725,
+                "clearance": 0.003942131478329003
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 100187.8,
+      "minute": 719,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.838584572182681,
+            25.02605832418636,
+            -1.4610562674250382
+          ],
+          "coreGrid": [
+            854,
+            1041
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.8414460173275522,
+                  25.04190574574575,
+                  -1.420518900835928
+                ],
+                "ground": 25.013616232596434,
+                "clearance": 0.028289513149317713
+              },
+              "r": {
+                "point": [
+                  -2.000309329714706,
+                  25.045802320874515,
+                  -1.49660273689685
+                ],
+                "ground": 25.04302110451195,
+                "clearance": 0.0027812163625640096
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            1.0953487388857364,
+            25.063952007478754,
+            -1.6620262714725618
+          ],
+          "coreGrid": [
+            871,
+            1031
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.3361081378682071,
+                  25.048788284309758,
+                  -1.5818112608641661
+                ],
+                "ground": 25.044011080185108,
+                "clearance": 0.004777204124650325
+              },
+              "r": {
+                "point": [
+                  0.9382236778755008,
+                  25.10474472550642,
+                  -1.7905305257794981
+                ],
+                "ground": 25.103636614625426,
+                "clearance": 0.0011081108809953832
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.2724029573078668,
+            24.07528269472344,
+            1.0681274812609707
+          ],
+          "coreGrid": [
+            874,
+            1031
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.3415719141579712,
+                  24.016209334058104,
+                  1.2385538085192185
+                ],
+                "ground": 24.012037867262098,
+                "clearance": 0.004171466796005774
+              },
+              "r": {
+                "point": [
+                  -1.2041907965120682,
+                  24.20764099502233,
+                  0.7307344376989593
+                ],
+                "ground": 24.20450352799856,
+                "clearance": 0.0031374670237696023
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.46323786869116235,
+            23.85598467716747,
+            1.1389235136329112
+          ],
+          "coreGrid": [
+            825,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.06969582998148494,
+                  23.947698285686336,
+                  1.1463995072746882
+                ],
+                "ground": 23.885530794027517,
+                "clearance": 0.062167491658819074
+              },
+              "r": {
+                "point": [
+                  0.570844249149671,
+                  23.87205392611964,
+                  1.0948472192019107
+                ],
+                "ground": 23.869325468965197,
+                "clearance": 0.0027284571544434755
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 102654.4,
+      "minute": 772,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.9867019337880927,
+            25.026122176504742,
+            -1.4412231118716037
+          ],
+          "coreGrid": [
+            829,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.9397245672302998,
+                  25.03713408299903,
+                  -1.4104900445573167
+                ],
+                "ground": 25.01461105505755,
+                "clearance": 0.022523027941481644
+              },
+              "r": {
+                "point": [
+                  -2.2519948413585795,
+                  25.083434040561276,
+                  -1.51711781746454
+                ],
+                "ground": 25.058763503757127,
+                "clearance": 0.024670536804148213
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.9466493357920862,
+            25.062416793487877,
+            -1.670906743336545
+          ],
+          "coreGrid": [
+            845,
+            1031
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  1.1137369846298038,
+                  25.050153209252805,
+                  -1.6022634168929253
+                ],
+                "ground": 25.04384078493673,
+                "clearance": 0.006312424316075038
+              },
+              "r": {
+                "point": [
+                  0.828943378882488,
+                  25.10095466684098,
+                  -1.7826470277786277
+                ],
+                "ground": 25.097830673308167,
+                "clearance": 0.0031239935328137847
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.4043165462011986,
+            24.120628654078658,
+            1.0030661968705528
+          ],
+          "coreGrid": [
+            848,
+            1031
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.260339993605524,
+                  24.054743915928654,
+                  1.1749979102807833
+                ],
+                "ground": 24.027295978305915,
+                "clearance": 0.027447937622739005
+              },
+              "r": {
+                "point": [
+                  -1.5762630836479667,
+                  24.231097973985452,
+                  0.7860243264103266
+                ],
+                "ground": 24.228348387836416,
+                "clearance": 0.0027495861490365314
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.31388843738424804,
+            23.874939509902916,
+            1.1249962012451622
+          ],
+          "coreGrid": [
+            833,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -0.075091338525621,
+                  23.96362626486951,
+                  1.1324688658542672
+                ],
+                "ground": 23.90652300489008,
+                "clearance": 0.05710325997943144
+              },
+              "r": {
+                "point": [
+                  0.4614512685212637,
+                  23.88805341383311,
+                  1.0882903703072089
+                ],
+                "ground": 23.88109909904337,
+                "clearance": 0.006954314789737737
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 105004.3,
+      "minute": 802,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "carry",
+          "position": [
+            -2.1355918142827797,
+            25.027483960855733,
+            -1.4240746722070714
+          ],
+          "coreGrid": [
+            822,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -2.5170861017804373,
+                  25.04747744228943,
+                  -1.33438187641631
+                ],
+                "ground": 25.02022456867461,
+                "clearance": 0.027252873614820317
+              },
+              "r": {
+                "point": [
+                  -2.001372037563397,
+                  25.058824814667865,
+                  -1.5706557077906138
+                ],
+                "ground": 25.062736414137213,
+                "clearance": -0.003911599469347493
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.7986386515066413,
+            25.051219141011238,
+            -1.6488187022591283
+          ],
+          "coreGrid": [
+            839,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.8392276017603085,
+                  25.050176989676785,
+                  -1.6365352109019276
+                ],
+                "ground": 25.047769629380575,
+                "clearance": 0.00240736029621047
+              },
+              "r": {
+                "point": [
+                  0.6989255837415527,
+                  25.092290912461642,
+                  -1.771000257314039
+                ],
+                "ground": 25.090492343663055,
+                "clearance": 0.0017985687985877519
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.5525273478404895,
+            24.147478123228844,
+            0.9847026768559826
+          ],
+          "coreGrid": [
+            842,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.3160685405224397,
+                  24.085840771287216,
+                  1.081385084173965
+                ],
+                "ground": 24.075178459706645,
+                "clearance": 0.010662311580571071
+              },
+              "r": {
+                "point": [
+                  -1.74804632265845,
+                  24.222778924780826,
+                  0.8609749364557855
+                ],
+                "ground": 24.221303389960937,
+                "clearance": 0.001475534819888935
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.16409342437406516,
+            23.89088920669469,
+            1.117235742038103
+          ],
+          "coreGrid": [
+            833,
+            1042
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -0.19187426326162288,
+                  23.96195070860836,
+                  1.1371944040783455
+                ],
+                "ground": 23.915903856500982,
+                "clearance": 0.046046852107377134
+              },
+              "r": {
+                "point": [
+                  0.33408505841448155,
+                  23.90178402085108,
+                  1.0732293558535657
+                ],
+                "ground": 23.898833961094734,
+                "clearance": 0.0029500597563441033
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 106804.2,
+      "minute": 827,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -2.284022373385713,
+            25.027412517899272,
+            -1.4026465038040166
+          ],
+          "coreGrid": [
+            832,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -2.190016304290856,
+                  25.026416824067372,
+                  -1.377918136774781
+                ],
+                "ground": 25.016276748479456,
+                "clearance": 0.010140075587916186
+              },
+              "r": {
+                "point": [
+                  -2.66016996315711,
+                  25.119728257396844,
+                  -1.471780420068237
+                ],
+                "ground": 25.06431177903316,
+                "clearance": 0.05541647836368213
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.6496882755656246,
+            25.04303859983311,
+            -1.6316427898141908
+          ],
+          "coreGrid": [
+            826,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.5356240168609071,
+                  25.032099772802304,
+                  -1.6023364668800124
+                ],
+                "ground": 25.031366720916186,
+                "clearance": 0.0007330518861188295
+              },
+              "r": {
+                "point": [
+                  0.6006403335045399,
+                  25.085259746013925,
+                  -1.759101495165791
+                ],
+                "ground": 25.084905193952533,
+                "clearance": 0.00035455206139189954
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.7018940678485657,
+            24.173452694136884,
+            0.971567408425853
+          ],
+          "coreGrid": [
+            829,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.4632017080157778,
+                  24.118244523072068,
+                  1.0391560881032895
+                ],
+                "ground": 24.11263094024853,
+                "clearance": 0.005613582823539076
+              },
+              "r": {
+                "point": [
+                  -1.8485412393071778,
+                  24.237022140919734,
+                  0.856848754431252
+                ],
+                "ground": 24.237018050955548,
+                "clearance": 0.000004089964185993722
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.014575755775532162,
+            23.910546069588392,
+            1.105230182040075
+          ],
+          "coreGrid": [
+            825,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -0.3290618397198302,
+                  23.94780779157533,
+                  1.1193221523098236
+                ],
+                "ground": 23.938052332416785,
+                "clearance": 0.009755459158544255
+              },
+              "r": {
+                "point": [
+                  0.22760070911906244,
+                  23.909259117282456,
+                  1.0791621461619758
+                ],
+                "ground": 23.904525759108342,
+                "clearance": 0.004733358174114244
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 108704.2,
+      "minute": 827,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -2.4324759972394148,
+            25.028261301162082,
+            -1.3812150056596562
+          ],
+          "coreGrid": [
+            832,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -2.2424153786937358,
+                  25.038753892665216,
+                  -1.3684242840592609
+                ],
+                "ground": 25.01568830612902,
+                "clearance": 0.023065586536194616
+              },
+              "r": {
+                "point": [
+                  -2.8649643848819775,
+                  25.141559137122048,
+                  -1.4486400224736955
+                ],
+                "ground": 25.067192344382363,
+                "clearance": 0.07436679273968494
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.5006910504704548,
+            25.03485548564076,
+            -1.61446147505345
+          ],
+          "coreGrid": [
+            826,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.22726487144748364,
+                  25.045439325711417,
+                  -1.5444305776485738
+                ],
+                "ground": 25.010262183857545,
+                "clearance": 0.035177141853871774
+              },
+              "r": {
+                "point": [
+                  0.500633916854661,
+                  25.078841517509133,
+                  -1.746839411041564
+                ],
+                "ground": 25.079168332048056,
+                "clearance": -0.0003268145389228039
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -1.8513099988602748,
+            24.199435822739062,
+            0.958427812393548
+          ],
+          "coreGrid": [
+            829,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -1.6519246692732403,
+                  24.16123344526531,
+                  1.0148023829114086
+                ],
+                "ground": 24.149685074267637,
+                "clearance": 0.011548370997672919
+              },
+              "r": {
+                "point": [
+                  -1.9494632228304023,
+                  24.25410517572973,
+                  0.8479719138786541
+                ],
+                "ground": 24.254568848802663,
+                "clearance": -0.00046367307293238014
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -0.13494295560201483,
+            23.931126490065974,
+            1.0932245383118355
+          ],
+          "coreGrid": [
+            825,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -0.42514240246140234,
+                  23.95624282999015,
+                  1.120353797021882
+                ],
+                "ground": 23.948013836005085,
+                "clearance": 0.008228993985063937
+              },
+              "r": {
+                "point": [
+                  0.13227911812228899,
+                  23.922633461079855,
+                  1.0679526366749201
+                ],
+                "ground": 23.91776793684709,
+                "clearance": 0.004865524232766205
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "timeMs": 110804.1,
+      "minute": 874,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -2.5816082297119745,
+            25.031558088487294,
+            -1.3651445323549634
+          ],
+          "coreGrid": [
+            819,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -2.367517935220076,
+                  25.040163059754693,
+                  -1.3494012637993036
+                ],
+                "ground": 25.01567230508687,
+                "clearance": 0.024490754667823467
+              },
+              "r": {
+                "point": [
+                  -2.987169734647474,
+                  25.140439725004388,
+                  -1.4481456962844748
+                ],
+                "ground": 25.07327837165868,
+                "clearance": 0.06716135334570694
+              }
+            }
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            0.35147698791105086,
+            25.028153989865217,
+            -1.5991668854531305
+          ],
+          "coreGrid": [
+            819,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  0.04941874101825594,
+                  25.08643474395473,
+                  -1.5322903038363571
+                ],
+                "ground": 25.005976433440644,
+                "clearance": 0.0804583105140857
+              },
+              "r": {
+                "point": [
+                  0.4017355897363296,
+                  25.072996122855873,
+                  -1.73595378084642
+                ],
+                "ground": 25.074061259004566,
+                "clearance": -0.0010651361486928579
+              }
+            }
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "carry",
+          "position": [
+            -1.9993869668066133,
+            24.229241679408332,
+            0.9345570862186426
+          ],
+          "coreGrid": [
+            824,
+            1036
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -2.3668474718780383,
+                  24.29191201145761,
+                  0.9221558275135225
+                ],
+                "ground": 24.287060433655615,
+                "clearance": 0.004851577801996854
+              },
+              "r": {
+                "point": [
+                  -1.8351537626089067,
+                  24.232785287307742,
+                  0.869826975587462
+                ],
+                "ground": 24.230278524896153,
+                "clearance": 0.0025067624115884257
+              }
+            }
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "walk",
+          "position": [
+            -0.2845520307128332,
+            23.951161356159847,
+            1.0824037844380747
+          ],
+          "coreGrid": [
+            819,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true,
+          "contact": {
+            "level": "NativeResidentLOD:far",
+            "feet": {
+              "l": {
+                "point": [
+                  -0.5271678339242959,
+                  23.966780489478964,
+                  1.1164191405084947
+                ],
+                "ground": 23.961860351906445,
+                "clearance": 0.004920137572518968
+              },
+              "r": {
+                "point": [
+                  0.0038987658444625817,
+                  23.944363315083297,
+                  1.0496380457695664
+                ],
+                "ground": 23.938014881654475,
+                "clearance": 0.006348433428822631
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "visibility": {
+    "pixels": 994,
+    "projected": [
+      {
+        "id": "1",
+        "visible": true,
+        "xy": [
+          0.23953177285988936,
+          0.09603527792988217
+        ],
+        "heightPixels": 40.128134995366146
+      },
+      {
+        "id": "2",
+        "visible": true,
+        "xy": [
+          0.0968857736110103,
+          -0.026516750302713887
+        ],
+        "heightPixels": 41.17659699539796
+      },
+      {
+        "id": "3",
+        "visible": true,
+        "xy": [
+          0.0455430307666253,
+          0.09147882046156833
+        ],
+        "heightPixels": 37.41031152905292
+      },
+      {
+        "id": "4",
+        "visible": true,
+        "xy": [
+          -0.05827155963644844,
+          0.015664682568379527
+        ],
+        "heightPixels": 37.09161932510611
+      }
+    ],
+    "camera": [
+      19.503307000155306,
+      44.28411158516991,
+      -15.771571058573212
+    ],
+    "sample": {
+      "runtime": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "minute": 876,
+      "actors": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "age": 33,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "idle",
+          "position": [
+            -2.5816082297119745,
+            25.031558088487294,
+            -1.3651445323549634
+          ],
+          "coreGrid": [
+            819,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "age": 32,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "idle",
+          "position": [
+            0.35147698791105086,
+            25.028153989865217,
+            -1.5991668854531305
+          ],
+          "coreGrid": [
+            819,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "idle",
+          "position": [
+            -1.9993869668066133,
+            24.229241679408332,
+            0.9345570862186426
+          ],
+          "coreGrid": [
+            824,
+            1037
+          ],
+          "visible": true,
+          "bodyVisible": true
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "age": 26,
+          "native": true,
+          "version": "MakeHuman-native-v1",
+          "action": "idle",
+          "position": [
+            -0.2845520307128332,
+            23.951161356159847,
+            1.0824037844380747
+          ],
+          "coreGrid": [
+            819,
+            1040
+          ],
+          "visible": true,
+          "bodyVisible": true
+        }
+      ]
+    }
+  },
+  "errors": []
+}
