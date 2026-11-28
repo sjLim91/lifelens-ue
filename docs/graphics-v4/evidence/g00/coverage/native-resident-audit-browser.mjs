@@ -242,6 +242,10 @@ try{
             if(!material?.userData.observerBasicClothing||seen.has(material))return;
             seen.add(material);
             const compile=material.onBeforeCompile,cacheKey=material.customProgramCacheKey;
+            object.geometry.computeBoundingBox();
+            const bounds=object.geometry.boundingBox;
+            const restCenter=(bounds.min.x+bounds.max.x)*.5;
+            const restHeight=bounds.max.y-bounds.min.y;
             material.onBeforeCompile=function(shader,renderer){
               compile.call(this,shader,renderer);
               const top=shader.uniforms.llClothTop,bottom=shader.uniforms.llClothBottom;
@@ -249,12 +253,31 @@ try{
               top.value=new THREE.Color(fiberWrap?'#a19375':'#684c38');
               bottom.value=new THREE.Color(fiberWrap?'#918267':'#63483b');
               const colorLine='diffuseColor.rgb = mix(diffuseColor.rgb, llCloth, vLlBasicClothing.x);';
-              const pigment=fiberWrap
-                ?'diffuseColor.rgb*=mix(1.0,llBastWeave(vMapUv),vLlBasicClothing.x);'
-                :'float llFieldFiber=sin(vMapUv.x*410.0+vMapUv.y*119.0)*sin(vMapUv.y*287.0-vMapUv.x*33.0);diffuseColor.rgb*=1.0+llFieldFiber*.075*vLlBasicClothing.x;';
-              if(fiberWrap)shader.fragmentShader=bastWeaveGLSL+shader.fragmentShader;
-              shader.fragmentShader=shader.fragmentShader.replace(colorLine,colorLine+
-                '\\n#ifdef USE_MAP\\n'+pigment+'\\n#endif');
+              if(fiberWrap){
+                // Tarkhan's surviving bodice motivates the V and pleats.
+                // Rest-space coordinates keep these on the body during bends.
+                shader.uniforms.llBodiceRest={value:new THREE.Vector3(restCenter,bounds.min.y,restHeight)};
+                shader.vertexShader=shader.vertexShader.replace('#include <common>',
+                  '#include <common>\\nuniform vec3 llBodiceRest;\\nvarying vec2 vLlBodiceRest;');
+                shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+                  '#include <begin_vertex>\\nvLlBodiceRest=(position.xy-llBodiceRest.xy)/llBodiceRest.z;');
+                shader.fragmentShader=bastWeaveGLSL+'varying vec2 vLlBodiceRest;\\n'+shader.fragmentShader;
+                shader.fragmentShader=shader.fragmentShader.replace(colorLine,[
+                  'float neck=.685+min(.115,abs(vLlBodiceRest.x)*1.18);',
+                  'float cloth=vLlBasicClothing.x*(1.0-smoothstep(neck-.006,neck+.006,vLlBodiceRest.y));',
+                  'float upper=smoothstep(.46,.56,vLlBodiceRest.y);',
+                  'float pleat=1.0-upper*.24*pow(.5+.5*cos(vLlBodiceRest.x*250.0),2.0);',
+                  'float selvage=smoothstep(-.019,-.010,vLlBodiceRest.y-neck)*(1.0-smoothstep(-.004,.002,vLlBodiceRest.y-neck));',
+                  'vec3 fieldCloth=llCloth*pleat*(1.0-selvage*.27);',
+                  '#ifdef USE_MAP',
+                  'fieldCloth*=llBastWeave(vMapUv);',
+                  '#endif',
+                  'diffuseColor.rgb=mix(diffuseColor.rgb,fieldCloth,cloth);'
+                ].join('\\n'));
+              }else{
+                shader.fragmentShader=shader.fragmentShader.replace(colorLine,colorLine+
+                  '\\n#ifdef USE_MAP\\nfloat llFieldFiber=sin(vMapUv.x*410.0+vMapUv.y*119.0)*sin(vMapUv.y*287.0-vMapUv.x*33.0);diffuseColor.rgb*=1.0+llFieldFiber*.075*vLlBasicClothing.x;\\n#endif');
+              }
               shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
                 'outgoingLight*=mix(.77,1.0,smoothstep(0.0,.47,abs(dot(normal,normalize(vViewPosition)))));\\n#include <opaque_fragment>');
             };

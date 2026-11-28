@@ -13,3 +13,12 @@ The existing `PrimitiveWrap` is a Core-issued Fiber item. The knowledge graph re
 The base outfit is generic presentation clothing. Both current silhouettes are visual approximations with no assigned archaeological origin. A specific historical cut requires a chosen regional context, available Core materials and production, and a source that documents the construction. Era names alone do not change the outfit.
 
 The two fiber wrap atlases were rebaked with procedural interlacing. All 208 frame alpha bounds matched their prior cells, and the garment outlines and ground pivots were retained. Chromium checked the live preview and the state-selection fixtures with zero page exceptions. Wear-state fixture records exercise garment selection without claiming a natural historical or Core progression occurred in the captured scene. [Wardrobe comparison](wardrobe-bast-weave.png) · [Browser trace](field-bast-weave.json)
+
+## Documented cut reference for the woven wrap
+
+The cut reference is the Tarkhan garment, UC28614B1, from Egypt, dated 3482–3102 BCE at 95% probability. The surviving upper garment documents a V neckline and pleated bodice and sleeves. The lower hem is missing. The sprite adaptation takes the V neckline and bodice pleats from that evidence. It uses a rest-space fabric pattern so the edge and folds follow the resident's torso. The game retains its existing stylized hem, arm clearance and separate male/female lower silhouettes, and does not reproduce the documented sleeves. The simulated fibre item does not assert linen, Egyptian identity or a chronological assignment for the world. [Petrie Museum research](https://www.antiquity.ac.uk/projgall/stevenson349) · [UCL object description](https://www.ucl.ac.uk/news/2016/feb/ucl-petrie-museums-tarkhan-dress-worlds-oldest-woven-garment)
+
+Chromium verification used the product 2.5D field at seed 2 and a read-only wardrobe fixture. The fixture compared default, gathered/researched/owned, equipped, and unequipped states for both adult variants. Each regenerated atlas retained its previous alpha bounds across all 208 cells. The equipped comparison is a fixture capture; the live field sample drew the default sheets.
+
+- [Wardrobe comparison](wardrobe-tarkhan.png)
+- [Browser trace](field-tarkhan.json)
