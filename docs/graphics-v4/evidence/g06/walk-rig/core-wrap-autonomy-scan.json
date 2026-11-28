@@ -1,0 +1,722 @@
+[
+  {
+    "seed": "2",
+    "minute": 1920,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 3360,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 4800,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 6240,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 7680,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 9120,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 10560,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 12000,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 13440,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 14880,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 16320,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 17760,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 19200,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 20640,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 22080,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 23520,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 24960,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 26400,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 27840,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 29280,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 30720,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 32160,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 33600,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 35040,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 36480,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 37920,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 39360,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 40800,
+    "worn": [],
+    "maximumKnown": 5
+  },
+  {
+    "seed": "2",
+    "minute": 42240,
+    "worn": [],
+    "maximumKnown": 6
+  },
+  {
+    "seed": "2",
+    "minute": 43680,
+    "worn": [],
+    "maximumKnown": 6
+  },
+  {
+    "seed": "2",
+    "minute": 45120,
+    "worn": [],
+    "maximumKnown": 6
+  },
+  {
+    "seed": "2",
+    "minute": 46560,
+    "worn": [],
+    "maximumKnown": 6
+  },
+  {
+    "seed": "2",
+    "minute": 48000,
+    "worn": [],
+    "maximumKnown": 6
+  },
+  {
+    "seed": "2",
+    "minute": 49440,
+    "worn": [],
+    "maximumKnown": 7
+  },
+  {
+    "seed": "2",
+    "minute": 50880,
+    "worn": [],
+    "maximumKnown": 8
+  },
+  {
+    "seed": "2",
+    "minute": 52320,
+    "worn": [],
+    "maximumKnown": 8
+  },
+  {
+    "seed": "2",
+    "minute": 53760,
+    "worn": [],
+    "maximumKnown": 8
+  },
+  {
+    "seed": "2",
+    "minute": 55200,
+    "worn": [],
+    "maximumKnown": 8
+  },
+  {
+    "seed": "2",
+    "minute": 56640,
+    "worn": [],
+    "maximumKnown": 8
+  },
+  {
+    "seed": "2",
+    "minute": 58080,
+    "worn": [],
+    "maximumKnown": 8
+  },
+  {
+    "seed": "77",
+    "minute": 1920,
+    "worn": [],
+    "maximumKnown": 4
+  },
+  {
+    "seed": "77",
+    "minute": 3360,
+    "worn": [],
+    "maximumKnown": 4
+  },
+  {
+    "seed": "77",
+    "minute": 4800,
+    "worn": [],
+    "maximumKnown": 9
+  },
+  {
+    "seed": "77",
+    "minute": 6240,
+    "worn": [],
+    "maximumKnown": 10
+  },
+  {
+    "seed": "77",
+    "minute": 7680,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 9120,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 10560,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 12000,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 13440,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 14880,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 16320,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 17760,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 19200,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 20640,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 22080,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 23520,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 24960,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 26400,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 27840,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "77",
+    "minute": 29280,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 30720,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 32160,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 33600,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 35040,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 36480,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 37920,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 39360,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 40800,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 42240,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 43680,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 45120,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 46560,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 48000,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 49440,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 50880,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 52320,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 53760,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 55200,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 56640,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "77",
+    "minute": 58080,
+    "worn": [],
+    "maximumKnown": 12
+  },
+  {
+    "seed": "12345",
+    "minute": 1920,
+    "worn": [],
+    "maximumKnown": 6
+  },
+  {
+    "seed": "12345",
+    "minute": 3360,
+    "worn": [],
+    "maximumKnown": 8
+  },
+  {
+    "seed": "12345",
+    "minute": 4800,
+    "worn": [],
+    "maximumKnown": 9
+  },
+  {
+    "seed": "12345",
+    "minute": 6240,
+    "worn": [],
+    "maximumKnown": 10
+  },
+  {
+    "seed": "12345",
+    "minute": 7680,
+    "worn": [],
+    "maximumKnown": 10
+  },
+  {
+    "seed": "12345",
+    "minute": 9120,
+    "worn": [],
+    "maximumKnown": 10
+  },
+  {
+    "seed": "12345",
+    "minute": 10560,
+    "worn": [],
+    "maximumKnown": 10
+  },
+  {
+    "seed": "12345",
+    "minute": 12000,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 13440,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 14880,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 16320,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 17760,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 19200,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 20640,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 22080,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 23520,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 24960,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 26400,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 27840,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 29280,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 30720,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 32160,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 33600,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 35040,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 36480,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 37920,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 39360,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 40800,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 42240,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 43680,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 45120,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 46560,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 48000,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 49440,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 50880,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 52320,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 53760,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 55200,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 56640,
+    "worn": [],
+    "maximumKnown": 11
+  },
+  {
+    "seed": "12345",
+    "minute": 58080,
+    "worn": [],
+    "maximumKnown": 11
+  }
+]

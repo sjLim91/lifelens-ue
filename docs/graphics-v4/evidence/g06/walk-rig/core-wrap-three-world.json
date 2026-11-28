@@ -1,0 +1,84 @@
+{
+  "minute": 481,
+  "residents": [
+    {
+      "id": "1",
+      "sex": "Male",
+      "garment": {
+        "item": "PrimitiveWrap",
+        "material": "Fiber",
+        "quantity": 1,
+        "quality": 0.66,
+        "durability": 1
+      }
+    },
+    {
+      "id": "2",
+      "sex": "Male",
+      "garment": {
+        "item": "PrimitiveWrap",
+        "material": "Fiber",
+        "quantity": 1,
+        "quality": 0.66,
+        "durability": 1
+      }
+    },
+    {
+      "id": "3",
+      "sex": "Female",
+      "garment": {
+        "item": "PrimitiveWrap",
+        "material": "Fiber",
+        "quantity": 1,
+        "quality": 0.66,
+        "durability": 1
+      }
+    },
+    {
+      "id": "4",
+      "sex": "Female",
+      "garment": {
+        "item": "PrimitiveWrap",
+        "material": "Fiber",
+        "quantity": 1,
+        "quality": 0.66,
+        "durability": 1
+      }
+    }
+  ],
+  "actors": [
+    {
+      "id": "1",
+      "wrap": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "2",
+      "wrap": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "3",
+      "wrap": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "4",
+      "wrap": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "errors": []
+}

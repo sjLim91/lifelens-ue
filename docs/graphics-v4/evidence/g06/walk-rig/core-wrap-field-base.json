@@ -1,0 +1,332 @@
+{
+  "seed": "2",
+  "minute": 514,
+  "residents": [
+    {
+      "id": "1",
+      "sex": "Male",
+      "garment": null
+    },
+    {
+      "id": "2",
+      "sex": "Male",
+      "garment": null
+    },
+    {
+      "id": "3",
+      "sex": "Female",
+      "garment": null
+    },
+    {
+      "id": "4",
+      "sex": "Female",
+      "garment": null
+    }
+  ],
+  "draws": [
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 0,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 0,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 0,
+      "row": 3
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 0,
+      "row": 4
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 3,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 3,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 3,
+      "row": 3
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 3,
+      "row": 4
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 3
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 4
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 0,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 3
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 3
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 1
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 0,
+      "row": 4
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 1
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 4
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 0,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 4
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 2
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 4,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 4
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 2
+    }
+  ],
+  "cases": [
+    {
+      "sex": "Female",
+      "label": "기본",
+      "sheet": "walk-rig-adult-female.png"
+    },
+    {
+      "sex": "Female",
+      "label": "채집·연구·보유",
+      "sheet": "walk-rig-adult-female.png"
+    },
+    {
+      "sex": "Female",
+      "label": "섬유 두르개 착용",
+      "sheet": "walk-rig-adult-female-wrap.png"
+    },
+    {
+      "sex": "Female",
+      "label": "착용 해제",
+      "sheet": "walk-rig-adult-female.png"
+    },
+    {
+      "sex": "Male",
+      "label": "기본",
+      "sheet": "walk-rig-adult-male.png"
+    },
+    {
+      "sex": "Male",
+      "label": "채집·연구·보유",
+      "sheet": "walk-rig-adult-male.png"
+    },
+    {
+      "sex": "Male",
+      "label": "섬유 두르개 착용",
+      "sheet": "walk-rig-adult-male-wrap.png"
+    },
+    {
+      "sex": "Male",
+      "label": "착용 해제",
+      "sheet": "walk-rig-adult-male.png"
+    }
+  ],
+  "gatherCases": [
+    {
+      "sex": "Female",
+      "label": "이동 중",
+      "pose": "idle",
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sex": "Female",
+      "label": "섬유 채집",
+      "pose": "gather",
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 10,
+      "row": 0
+    },
+    {
+      "sex": "Female",
+      "label": "두르개 입고 채집",
+      "pose": "gather",
+      "sheet": "walk-rig-adult-female-wrap.png",
+      "frame": 10,
+      "row": 0
+    },
+    {
+      "sex": "Female",
+      "label": "채집지 바깥",
+      "pose": "idle",
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sex": "Male",
+      "label": "이동 중",
+      "pose": "idle",
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sex": "Male",
+      "label": "섬유 채집",
+      "pose": "gather",
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 10,
+      "row": 0
+    },
+    {
+      "sex": "Male",
+      "label": "두르개 입고 채집",
+      "pose": "gather",
+      "sheet": "walk-rig-adult-male-wrap.png",
+      "frame": 10,
+      "row": 0
+    },
+    {
+      "sex": "Male",
+      "label": "채집지 바깥",
+      "pose": "idle",
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    }
+  ],
+  "errors": []
+}

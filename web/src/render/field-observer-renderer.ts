@@ -440,7 +440,7 @@ export class FieldObserverRenderer {
     const ctx=canvas.getContext('2d');
     if(!ctx)throw new Error('현장 관찰 Canvas 2D를 사용할 수 없습니다.');
     this.ctx=ctx;this.atlas=new FieldSpriteAtlas(onAssetsReady,
-      new URLSearchParams(globalThis.location?.search).get('residentWalk')==='rig');
+      new URLSearchParams(globalThis.location?.search).get('residentWalk')!=='legacy');
     this.atlas.warm();
     this.terrainPainter.warm(onAssetsReady);
   }

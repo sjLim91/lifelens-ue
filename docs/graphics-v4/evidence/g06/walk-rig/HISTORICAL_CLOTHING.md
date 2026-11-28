@@ -32,3 +32,21 @@ A Chromium fixture passed the same observer facts through the production residen
 - [Front](native-wardrobe-tarkhan-front.png) · [Side](native-wardrobe-tarkhan-side.png) · [Chromium trace](native-wardrobe-tarkhan.json)
 
 Both 2.5D atlases were rebaked in Chromium to check the shared implementation. Alpha matched every pixel in both shipped atlases. RGB matched exactly for the male atlas and differed by one blue-channel level at one pixel for the female atlas, so the shipped PNGs were retained.
+
+## Default field and Core checkpoint replay
+
+The regional 2.5D field now enables the adult rig atlas without a `residentWalk` parameter. `residentWalk=legacy` retains the previous sprite path for comparison. The field continues to select the wrap from the Core worn-garment observation. This change applies to the regional 2.5D renderer when selected.
+
+The controlled checkpoint generator saves the same seed 2 settlement before and after a successful `WeavePrimitiveWrap` experiment for each founder. It supplies fibre, cordage and practiced cordage knowledge, and chooses a deterministic successful attempt. The existing Core experiment consumes those inputs and its read model reports the output garment as worn. The test does not simulate autonomous gathering or knowledge acquisition. The product app loaded the resulting saves through its normal checkpoint restore path using release WASM `9202520`. The original snapshot bytes were not edited, and no resident DTOs were injected into the app.
+
+Chromium recorded both sexes drawing the base atlas before weaving and the corresponding wrap atlas after weaving on the default 2.5D field. All four observed founders had the expected garment state. The field captures are raw, map-scale browser screenshots.
+
+- [Checkpoint generator](core-wrap-checkpoint.cpp)
+- [Before weaving](core-wrap-field-base.png) · [Trace](core-wrap-field-base.json)
+- [After weaving](core-wrap-field-worn.png) · [Trace](core-wrap-field-worn.json)
+
+The 3D app loaded the same post-weaving checkpoint. Its four native residents enabled the worn-fibre material at all three detail levels. The observer audit camera provided close views of one woman and one man while the app rendered the normal world scene.
+
+- [3D woman](core-wrap-three-world-female.jpg) · [3D man](core-wrap-three-world-male.jpg) · [3D trace](core-wrap-three-world.json)
+
+A separate unassisted run of the same WASM sampled seeds 2, 77 and 12345 every simulated day for 40 days. No sample contained a worn wrap. The checkpoint replay therefore verifies Core production and rendering under prepared conditions, while autonomous production and wear remain unobserved at this sampling interval. [Unassisted scan](core-wrap-autonomy-scan.json)
