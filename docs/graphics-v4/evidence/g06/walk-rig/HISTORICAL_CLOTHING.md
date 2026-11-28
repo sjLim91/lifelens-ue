@@ -50,3 +50,9 @@ The 3D app loaded the same post-weaving checkpoint. Its four native residents en
 - [3D woman](core-wrap-three-world-female.jpg) · [3D man](core-wrap-three-world-male.jpg) · [3D trace](core-wrap-three-world.json)
 
 A separate unassisted run of the same WASM sampled seeds 2, 77 and 12345 every simulated day for 40 days. No sample contained a worn wrap. The checkpoint replay therefore verifies Core production and rendering under prepared conditions, while autonomous production and wear remain unobserved at this sampling interval. [Unassisted scan](core-wrap-autonomy-scan.json)
+
+## On-demand wrap atlas
+
+The 2.5D field warms the two base rig atlases on startup. It requests the corresponding wrap atlas only when rendering a supported pose for a resident with a Core-observed worn wrap. The existing motion atlas covers the pose while the rig atlas loads. Chromium restored the base and worn checkpoints in fresh profiles. The base field requested neither wrap atlas and drew both base atlases. The worn field requested each wrap atlas once and drew both. The two deferred PNGs total 823,215 bytes. [Chromium request and draw trace](wrap-atlas-requests.json)
+
+The progression probe repeated the 40-day unassisted runs and inspected inventory and knowledge at the initial state and every 1,440 Core minutes. It counted a living resident as having the ingredients when they held at least two units of raw fibre and one unit of fibre cordage. The separate skill check accepted Practiced and Mastered cordage. Seed 2 had no samples meeting both checks. Seeds 77 and 12345 had eight and four simultaneous resident samples respectively. Seed 77 also retained Hypothesized wrap knowledge across nine observations. The three runs yielded zero sampled worn wraps. Daily samples cannot establish which experiment was selected between observations or rule out a short-lived item. [Probe](core-wrap-progression-scan.mjs) · [Results](core-wrap-progression-summary.json)

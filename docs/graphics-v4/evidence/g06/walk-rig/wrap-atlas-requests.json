@@ -1,0 +1,93 @@
+{
+  "base": {
+    "seed": "2",
+    "minute": 550,
+    "rigRequests": [],
+    "residents": [
+      {
+        "id": "1",
+        "sex": "Male",
+        "garment": null
+      },
+      {
+        "id": "2",
+        "sex": "Male",
+        "garment": null
+      },
+      {
+        "id": "3",
+        "sex": "Female",
+        "garment": null
+      },
+      {
+        "id": "4",
+        "sex": "Female",
+        "garment": null
+      }
+    ],
+    "errors": [],
+    "atlasesDrawn": [
+      "walk-rig-adult-female.png",
+      "walk-rig-adult-male.png"
+    ]
+  },
+  "worn": {
+    "seed": "2",
+    "minute": 726,
+    "rigRequests": [
+      "walk-rig-adult-female-wrap.png",
+      "walk-rig-adult-male-wrap.png"
+    ],
+    "residents": [
+      {
+        "id": "1",
+        "sex": "Male",
+        "garment": {
+          "item": "PrimitiveWrap",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.66,
+          "durability": 1
+        }
+      },
+      {
+        "id": "2",
+        "sex": "Male",
+        "garment": {
+          "item": "PrimitiveWrap",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.66,
+          "durability": 1
+        }
+      },
+      {
+        "id": "3",
+        "sex": "Female",
+        "garment": {
+          "item": "PrimitiveWrap",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.66,
+          "durability": 1
+        }
+      },
+      {
+        "id": "4",
+        "sex": "Female",
+        "garment": {
+          "item": "PrimitiveWrap",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.66,
+          "durability": 1
+        }
+      }
+    ],
+    "errors": [],
+    "atlasesDrawn": [
+      "walk-rig-adult-female-wrap.png",
+      "walk-rig-adult-male-wrap.png"
+    ]
+  }
+}

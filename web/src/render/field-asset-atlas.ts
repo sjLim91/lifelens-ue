@@ -60,11 +60,9 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     if (this.started || this.disposed || typeof Image === 'undefined'
       || typeof document === 'undefined') return;
     this.started = true;
-    if(this.rigWalkEnabled)for(const key of ['female','male','female-wrap','male-wrap']){
-      const sheet=new Image();
-      sheet.onload=()=>{if(!this.disposed)this.onReady();};
-      sheet.src=new URL(`field/walk-rig-adult-${key}.png`,document.baseURI).toString();
-      this.rigSheets.set(key,sheet);
+    if (this.rigWalkEnabled) {
+      this.loadRigSheet('female');
+      this.loadRigSheet('male');
     }
     for (const key of ['f-base','m-base','f-wrap','m-wrap']) {
       const sheet=new Image();
@@ -128,12 +126,23 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return true;
   }
 
+  private loadRigSheet(key: string): HTMLImageElement {
+    const existing = this.rigSheets.get(key);
+    if (existing) return existing;
+    const sheet = new Image();
+    this.rigSheets.set(key, sheet);
+    sheet.onload = () => { if (!this.disposed) this.onReady(); };
+    sheet.src = new URL(`field/walk-rig-adult-${key}.png`, document.baseURI).toString();
+    return sheet;
+  }
+
   drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather',phase:number,width:number,height:number):boolean {
-    const key=female?'female':'male';
-    const sheet=this.rigSheets.get(wrapped?key+'-wrap':key);
-    if(!sheet?.complete||sheet.naturalWidth!==1248||sheet.naturalHeight!==896)return false;
+    if (!this.rigWalkEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
+    const key=female?'female':'male';
+    const sheet=this.loadRigSheet(wrapped?key+'-wrap':key);
+    if(!sheet.complete||sheet.naturalWidth!==1248||sheet.naturalHeight!==896)return false;
     const col=pose==='idle'?8:pose==='gather'
       ?9+Math.min(3,Math.max(0,Math.floor(phase*4)))
       :Math.min(7,Math.max(0,Math.floor(phase*8)));

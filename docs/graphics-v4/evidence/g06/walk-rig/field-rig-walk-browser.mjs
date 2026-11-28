@@ -159,11 +159,15 @@ try{
     const result=await evaluate(`(async()=>{
       const {observerStore}=await import('/src/state/observer-store.ts');
       const state=observerStore.getSnapshot();
-      return {seed:state.terrain?.worldSeed,minute:state.world.minute,
+      const rigRequests=performance.getEntriesByType('resource')
+        .map(entry=>new URL(entry.name).pathname.split('/').at(-1))
+        .filter(name=>/^walk-rig-adult-.*-wrap[.]png$/.test(name));
+      return {seed:state.terrain?.worldSeed,minute:state.world.minute,rigRequests,
         residents:state.residents.map(r=>({id:r.id,sex:r.sex,garment:r.civilization?.wornGarment??null})),
         draws:[...window.rigDraws]};
     })()`);
     assert.equal(result.seed,fixture.worldSeed);
+    assert.deepEqual(result.rigRequests.sort(),expectedSheets.filter(sheet=>sheet.endsWith('-wrap.png')).sort());
     for(const expected of fixture.worn??[]){
       const actual=result.residents.find(r=>String(r.id)===String(expected.id));
       assert.equal(actual?.sex,expected.sex);
@@ -180,11 +184,13 @@ try{
       ]);
       const atlas=new FieldSpriteAtlas(()=>{},true);
       atlas.warm();
-      await Promise.all([...atlas.rigSheets.values()].map(sheet=>sheet.decode()));
-      window.rigDraws=[];
       const canvas=document.createElement('canvas');
       canvas.width=720;canvas.height=305;
       const ctx=canvas.getContext('2d');
+      for(const female of [true,false])
+        atlas.drawRigResident(ctx,female,true,'S','idle',0,0,0);
+      await Promise.all([...atlas.rigSheets.values()].map(sheet=>sheet.decode()));
+      window.rigDraws=[];
       ctx.fillStyle='#27392d';ctx.fillRect(0,0,720,305);
       ctx.fillStyle='#f2e8d2';ctx.font='17px sans-serif';
       const cases=[];
