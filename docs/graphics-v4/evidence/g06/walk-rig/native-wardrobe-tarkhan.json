@@ -1,0 +1,109 @@
+{
+  "states": [
+    {
+      "state": "base",
+      "residents": [
+        {
+          "id": "female",
+          "worn": [
+            false,
+            false,
+            false
+          ],
+          "sameSkeleton": true,
+          "overlay": false
+        },
+        {
+          "id": "male",
+          "worn": [
+            false,
+            false,
+            false
+          ],
+          "sameSkeleton": true,
+          "overlay": false
+        }
+      ],
+      "shaderErrors": 0
+    },
+    {
+      "state": "owned",
+      "residents": [
+        {
+          "id": "female",
+          "worn": [
+            false,
+            false,
+            false
+          ],
+          "sameSkeleton": true,
+          "overlay": false
+        },
+        {
+          "id": "male",
+          "worn": [
+            false,
+            false,
+            false
+          ],
+          "sameSkeleton": true,
+          "overlay": false
+        }
+      ],
+      "shaderErrors": 0
+    },
+    {
+      "state": "worn",
+      "residents": [
+        {
+          "id": "female",
+          "worn": [
+            true,
+            true,
+            true
+          ],
+          "sameSkeleton": true,
+          "overlay": false
+        },
+        {
+          "id": "male",
+          "worn": [
+            true,
+            true,
+            true
+          ],
+          "sameSkeleton": true,
+          "overlay": false
+        }
+      ],
+      "shaderErrors": 0
+    },
+    {
+      "state": "removed",
+      "residents": [
+        {
+          "id": "female",
+          "worn": [
+            false,
+            false,
+            false
+          ],
+          "sameSkeleton": true,
+          "overlay": false
+        },
+        {
+          "id": "male",
+          "worn": [
+            false,
+            false,
+            false
+          ],
+          "sameSkeleton": true,
+          "overlay": false
+        }
+      ],
+      "shaderErrors": 0
+    }
+  ],
+  "errors": []
+}

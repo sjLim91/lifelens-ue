@@ -22,3 +22,13 @@ Chromium verification used the product 2.5D field at seed 2 and a read-only ward
 
 - [Wardrobe comparison](wardrobe-tarkhan.png)
 - [Browser trace](field-tarkhan.json)
+
+## Native 3D clothing
+
+The native 3D body and the 2.5D atlas baker share the neckline, bodice shading and weave functions. In 3D the worn cloth replaces the neutral clothing colour on the skinned surface. This avoids drawing a second torso over the starter outfit. The native renderer retains its existing split-leg coverage at all three detail levels. The Tarkhan reference concerns the upper panel only.
+
+A Chromium fixture passed the same observer facts through the production resident layer for both adults. It covered default, inventory-only, worn and removed states. Only the worn state enabled the native body uniform, and all three detail levels used the same state, retained their skin bindings and rendered without the extra garment mesh. This tests the renderer with supplied observations.
+
+- [Front](native-wardrobe-tarkhan-front.png) · [Side](native-wardrobe-tarkhan-side.png) · [Chromium trace](native-wardrobe-tarkhan.json)
+
+Both 2.5D atlases were rebaked in Chromium to check the shared implementation. Alpha matched every pixel in both shipped atlases. RGB matched exactly for the male atlas and differed by one blue-channel level at one pixel for the female atlas, so the shipped PNGs were retained.

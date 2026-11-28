@@ -46,6 +46,9 @@ try{
       if(msg.error)p.rej(Error(msg.error.message));else p.res(msg.result);
     } else if(msg.method==='Runtime.exceptionThrown'){
       errors.push(msg.params?.exceptionDetails?.text??'runtime error');
+    } else if(msg.method==='Runtime.consoleAPICalled' && msg.params.type==='error'){
+      const message=msg.params.args.map(arg=>arg.value??arg.description??'').join(' ');
+      if(message.includes('THREE.WebGLProgram: Shader Error'))errors.push(message);
     }
   });
   await Promise.race([
@@ -193,7 +196,25 @@ try{
       assert(row.tiers[0].triangles>row.tiers[1].triangles && row.tiers[1].triangles>row.tiers[2].triangles);
       assert(row.bounds.min[1]>=-.01);
     }
-    if(process.argv[5]==='walk'){
+    if(process.argv[5]==='wardrobe'){
+      const states=[];
+      for(const state of ['base','owned','worn','removed']){
+        const {front,side,residents,shaderErrors}=await evaluate(`nativeQA.wardrobe(${JSON.stringify(state)})`);
+        assert.equal(residents.length,2);
+        for(const row of residents){
+          assert.deepEqual(row.worn,Array(3).fill(state==='worn'));
+          assert(row.sameSkeleton && !row.overlay);
+        }
+        assert.equal(shaderErrors,0);
+        if(state==='worn'){
+          for(const [view,data] of Object.entries({front,side}))
+            writeFileSync(output.replace(/\.json$/,`-${view}.png`),Buffer.from(data.split(',')[1],'base64'));
+        }
+        states.push({state,residents,shaderErrors});
+      }
+      assert.deepEqual(errors,[]);
+      writeFileSync(output,JSON.stringify({states,errors},null,2)+'\n');
+    }else if(process.argv[5]==='walk'){
       const walk=await evaluate(`(async()=>{
         const {layer,facts}=nativeQA;
         const fiberWrap=${process.argv[7]==='wrap'};
@@ -220,20 +241,7 @@ try{
         const light=new THREE.DirectionalLight(0xffe9ce,1.85);
         light.position.set(-3,5,6);
         spriteScene.add(light);
-        // Plain interlacing is a material reference from the archaeological
-        // record, independent of the preview garment's reconstructed cut.
-        const bastWeaveGLSL=[
-          'float llBastWeave(vec2 uv){',
-          '  vec2 thread=uv*vec2(132.0,104.0);',
-          '  vec2 cell=floor(thread), local=fract(thread);',
-          '  float over=mod(cell.x+cell.y,2.0);',
-          '  float warp=1.0-smoothstep(.22,.48,abs(local.x-.5));',
-          '  float weft=1.0-smoothstep(.22,.48,abs(local.y-.5));',
-          '  float relief=mix(weft,warp,over);',
-          '  float fiber=sin(cell.x*4.173+cell.y*7.811)*.028;',
-          '  return .91+relief*.15+fiber;',
-          '}',
-        ].join('\\n')+'\\n';
+        const {bastWeaveGLSL}=await import('/src/render/resident-fiber-cloth.ts');
         function applyFieldPalette(root){
           const restore=[];
           const seen=new Set();
@@ -261,14 +269,10 @@ try{
                   '#include <common>\\nuniform vec3 llBodiceRest;\\nvarying vec2 vLlBodiceRest;');
                 shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
                   '#include <begin_vertex>\\nvLlBodiceRest=(position.xy-llBodiceRest.xy)/llBodiceRest.z;');
-                shader.fragmentShader=bastWeaveGLSL+'varying vec2 vLlBodiceRest;\\n'+shader.fragmentShader;
+                shader.fragmentShader='varying vec2 vLlBodiceRest;\\n'+shader.fragmentShader;
                 shader.fragmentShader=shader.fragmentShader.replace(colorLine,[
-                  'float neck=.685+min(.115,abs(vLlBodiceRest.x)*1.18);',
-                  'float cloth=vLlBasicClothing.x*(1.0-smoothstep(neck-.006,neck+.006,vLlBodiceRest.y));',
-                  'float upper=smoothstep(.46,.56,vLlBodiceRest.y);',
-                  'float pleat=1.0-upper*.24*pow(.5+.5*cos(vLlBodiceRest.x*250.0),2.0);',
-                  'float selvage=smoothstep(-.019,-.010,vLlBodiceRest.y-neck)*(1.0-smoothstep(-.004,.002,vLlBodiceRest.y-neck));',
-                  'vec3 fieldCloth=llCloth*pleat*(1.0-selvage*.27);',
+                  'float cloth=vLlBasicClothing.x*llFiberCoverage(vLlBodiceRest);',
+                  'vec3 fieldCloth=llCloth*llFiberBodice(vLlBodiceRest);',
                   '#ifdef USE_MAP',
                   'fieldCloth*=llBastWeave(vMapUv);',
                   '#endif',
