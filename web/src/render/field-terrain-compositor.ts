@@ -127,19 +127,34 @@ export function fieldWorldGroundColor(
     limit(rgb[1]+variance*.88-darkening*.58,0,255)*(1-shallow*.40)+target[1]*shallow*.40,
     limit(rgb[2]+variance*.49-darkening*.58,0,255)*(1-shallow*.40)+target[2]*shallow*.40,
   ];
-  // Paint only the part of this chunk that Core's ground traversal
-  // profile actually blocks. Linear channels follow the same local capsule.
+  const depth=fieldInlandWaterDepth(chunk,u,v);
+  return depth>0?mix(ground,[93+variance*.35,151+variance*.35,161+variance*.4],depth):ground;
+}
+
+/** Shade within the Core footprint. A channel's local capsule is clipped
+ * by its chunk, so soften that cut on the wet side of the edge. */
+export function fieldInlandWaterDepth(chunk:TerrainChunk,u:number,v:number):number {
   const radius=chunk.waterFootprintRadiusCells;
-  if(radius===undefined||!Number.isFinite(radius)||radius<=0)return ground;
+  if(radius===undefined||!Number.isFinite(radius)||radius<=0)return 0;
   const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
   const x=(u-.5)*span,y=(v-.5)*span;
   const dx=(chunk.downstreamChunkX??chunk.x)-chunk.x;
   const dy=(chunk.downstreamChunkY??chunk.y)-chunk.y;
-  const channel=chunk.waterFootprintLinear&&chunk.hasDownstream&&Math.abs(dx)+Math.abs(dy)===1;
-  const t=channel?limit(x*dx+y*dy,0,span):0;
-  const distance=Math.hypot(x-(channel?t*dx:0),y-(channel?t*dy:0));
-  const depth=smooth((radius-distance)/.85);
-  return depth>0?mix(ground,[93+variance*.35,151+variance*.35,161+variance*.4],depth):ground;
+  const length=Math.hypot(dx,dy);
+  if(!chunk.waterFootprintLinear||!chunk.hasDownstream||length===0||Math.max(Math.abs(dx),Math.abs(dy))!==1){
+    return smooth((radius-Math.hypot(x,y))/.85);
+  }
+  const along=(x*dx+y*dy)/length;
+  const t=limit(along,0,span*length)/length;
+  const distance=Math.hypot(x-t*dx,y-t*dy);
+  const edge=Math.min(u,v,1-u,1-v)*span;
+  const end=smooth(edge/Math.max(3,radius*2.5));
+  return smooth((radius*(.28+.72*end)-distance)/.85)*end;
+}
+
+export function fieldOceanShoreDepth(u:number,v:number,bank:readonly boolean[],variation:number):number {
+  const inset=.10+variation*.18;
+  return smooth((fieldShoreDistance(u,v,bank)-inset)/.14);
 }
 
 /** World-space pigment keeps fine grain and broad ground patches aligned as
@@ -350,6 +365,7 @@ export class FieldTerrainCompositor {
       return Boolean(neighbor&&!isWater(neighbor));
     }):[];
     const shore=bank.some(Boolean);
+    const landTiles=shore?offsets.filter((_,index)=>bank[index]):[];
     const salt=Math.floor(code(seed)*2147483647);
     const relief=new Float32Array(81);
     if(!isWater(chunk))for(let y=0;y<=8;y++)for(let x=0;x<=8;x++){
@@ -378,13 +394,23 @@ export class FieldTerrainCompositor {
         : 0;
       // Recede open-water pigment inside known water and leave a softly
       // colored bank. Cache this with the terrain texture and its neighbors.
-      const distance=shore?fieldShoreDistance(u,v,bank):1;
-      const ripple=shore?terrainPigment(gx*13,gy*13,salt^791)*.018:0;
-      const depth=shore?smooth((distance-.014+ripple)/.082):1;
-      const silt=shore?terrainPigment(gx*28,gy*28,salt^471)*12:0;
-      d[k]=(r+light+pigment)*depth+(117+silt)*(1-depth);
-      d[k+1]=(g+light+pigment*.87)*depth+(143+silt)*(1-depth);
-      d[k+2]=(b+light*.8+pigment*.65)*depth+(108+silt*.75)*(1-depth);
+      const depth=shore?fieldOceanShoreDepth(u,v,bank,terrainPigment(gx*3,gy*3,salt^791)):1;
+      let bankR=0,bankG=0,bankB=0,bankWeight=0;
+      if(depth<1)for(const [dx,dy] of landTiles){
+        const localU=limit(u-dx),localV=limit(v-dy);
+        const distance=Math.hypot(u-dx-localU,v-dy-localV);
+        const weight=smooth((.52-distance)/.52);
+        if(weight===0)continue;
+        const [red,green,blue]=fieldWorldGroundColor(
+          seed,chunk.x+dx,chunk.y+dy,localU,localV,lookup,readPalette,
+        );
+        bankR+=red*weight;bankG+=green*weight;bankB+=blue*weight;bankWeight+=weight;
+      }
+      const silt=bankWeight>0?(1-depth)/bankWeight:0;
+      const waterWeight=bankWeight>0?depth:1;
+      d[k]=(r+light+pigment)*waterWeight+bankR*silt;
+      d[k+1]=(g+light+pigment*.87)*waterWeight+bankG*silt;
+      d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;
       d[k+3]=255;
     }
     ctx.putImageData(img,0,0);
@@ -401,6 +427,9 @@ export class FieldTerrainCompositor {
       const count=10+Math.floor(rand()*7);
       for(let i=0;i<count;i++){
         const x=rand()*this.size,y=rand()*this.size,w=2+rand()*9;
+        const gx=chunk.x+x/this.size-.5,gy=chunk.y+y/this.size-.5;
+        if(shore&&fieldOceanShoreDepth(x/this.size,y/this.size,bank,
+          terrainPigment(gx*3,gy*3,salt^791))<.6)continue;
         ctx.strokeStyle=`rgba(216, 234, 208, ${(.12+rand()*.15).toFixed(3)})`;
         ctx.lineWidth=.65+rand()*.45;
         ctx.beginPath();ctx.moveTo(x-w*.5,y);
