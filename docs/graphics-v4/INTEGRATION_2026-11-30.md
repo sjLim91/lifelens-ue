@@ -73,3 +73,5 @@ f98b528f feat(graphics-v4): ground fiber wrap texture in archaeological evidence
 d342b289 Record terrain zoom, streamed seams and sustained field cadence
 a646f595 Round observed shorelines in the projected field renderer
 ```
+
+The remote PR also contains `e67b9adf` and `30ebbf75`, which add a bounded field paint trace to the existing smoke probe and retain it with the workflow artifacts. The integration branch merges those commits to preserve the existing PR evidence.
