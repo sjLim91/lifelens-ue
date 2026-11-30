@@ -4,7 +4,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
-  const {fieldWorldGroundColor,fieldShoreDistance,FieldTerrainCompositor,paintFieldShore}
+  const {fieldWorldGroundColor,fieldShoreDistance,fieldOceanShoreDepth,fieldInlandWaterDepth,FieldTerrainCompositor,paintFieldShore}
     =source('render/field-terrain-compositor.ts');
   const {fieldObservedCampWashes,paintFieldCampGround}
     =source('render/field-settlement-illustration.ts');
@@ -91,6 +91,31 @@ export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
       assert.equal(fieldShoreDistance(1,v,west),fieldShoreDistance(0,v,east));
     }
     assert.equal(fieldShoreDistance(0,0,Array(8).fill(false)),1);
+  });
+  test('Ocean pigment bends inside the shoreline and keeps narrow sea passages open',()=>{
+    const coast=[true,false,true,false,true,false,false,false];
+    for(const variation of [-.5,0,.5]){
+      assert.equal(fieldOceanShoreDepth(0,.5,coast,variation),0);
+      assert.equal(fieldOceanShoreDepth(.08,.08,coast,variation),0);
+      assert.equal(fieldOceanShoreDepth(.5,.5,coast,variation),1);
+      assert.equal(fieldOceanShoreDepth(.5,.5,[true,true,false,false,true,true,true,true],variation),1);
+    }
+    assert.ok(fieldOceanShoreDepth(.13,.5,coast,-.5)>fieldOceanShoreDepth(.13,.5,coast,.5));
+  });
+  test('Local channel ends fade inside the Core footprint without joining across dry ground',()=>{
+    const from=chunk(0,0,'Stream',.5,{
+      waterFootprintRadiusCells:1.5,waterFootprintLinear:true,
+      hasDownstream:true,downstreamChunkX:1,downstreamChunkY:0,
+    });
+    assert.equal(fieldInlandWaterDepth(from,.75,.5),1);
+    assert.ok(fieldInlandWaterDepth(from,.95,.5)>fieldInlandWaterDepth(from,.99,.5));
+    assert.equal(fieldInlandWaterDepth(from,1,.5),0);
+    assert.equal(fieldInlandWaterDepth(from,.75,.56),0);
+    assert.equal(fieldInlandWaterDepth(chunk(1,0,'None',.5),0,.5),0);
+    assert.equal(fieldInlandWaterDepth({...from,downstreamChunkY:1},.75,.75),1);
+    const lake=chunk(0,0,'Lake',.5,{waterFootprintRadiusCells:4});
+    assert.equal(fieldInlandWaterDepth(lake,.5,.5),1);
+    assert.equal(fieldInlandWaterDepth(lake,.7,.5),0);
   });
   test('Projected ground cache reuses exact geometry and misses on camera or terrain changes',()=>{
     const oldDocument=globalThis.document;
