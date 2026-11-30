@@ -1,7 +1,7 @@
 # Graphics V4 progress — 2026-11-30
 Canonical plan: [MASTER_PLAN.md](MASTER_PLAN.md).
 Baseline main: `4b2039780aa39c6bc0580f6519875751bcc74093`; GitHub compare base...main identical (0 commits, 0 files) at start.
-Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simulation source changes or production deployment authorized by this checkpoint.
+Working branch: `graphics-v4/g00-baseline-audit`. See the [integration record](INTEGRATION_2026-11-30.md) for the candidate scope, evidence, Core change authorization and open acceptance conditions.
 
 | Milestone | State | Evidence / blocker |
 |---|---|---|
