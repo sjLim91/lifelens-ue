@@ -1,4 +1,4 @@
-# Graphics V4 progress — 2026-11-27
+# Graphics V4 progress — 2026-11-30
 Canonical plan: [MASTER_PLAN.md](MASTER_PLAN.md).
 Baseline main: `4b2039780aa39c6bc0580f6519875751bcc74093`; GitHub compare base...main identical (0 commits, 0 files) at start.
 Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simulation source changes or production deployment authorized by this checkpoint.
@@ -7,7 +7,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 |---|---|---|
 | G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The inventory records baseline handling for 705 files. A Core terrain replay, GLB rest bounds, overlay and WebGL failover evidence are indexed in the [coverage report](evidence/g00/coverage/README.md). Targeted rechecks reproduced save rewind, traced exclusive writer release and reacquisition across tabs, and measured actual sleep sprite pivots. Controlled Protected-sleep evidence and bounded natural-search results are recorded separately. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
 | G01 | EXPERIMENT ONLY | Canvas selected as the working reference for the next isolated experiment after order-balanced Chromium, boundary picking and lifecycle checks. The Canvas water follow-up preserves the observed footprint and links. Production integration and ADR remain gated. [Evidence](evidence/g01/README.md) · [Water comparison](evidence/g01/water/README.md) · [Rounded shoreline and performance](evidence/g01/rounded/PERFORMANCE.md). The user deferred hardware GPU measurement for this checkpoint. |
-| G02 | IN_PROGRESS | Shared-elevation mesh and procedural land material now default in the 2.5D field. The old raster is accessible with `terrain=legacy`. Wider terrain and performance acceptance remain open. [Browser evidence](evidence/g02/mesh-default/README.md) |
+| G02 | IN_PROGRESS | Shared-elevation mesh and procedural material are default in the selected 2.5D field. Three terrain scenarios, four viewport sizes and two streamed movements passed mesh picking and boundary checks. The 605 s mobile-sized run averaged 35.28 rAF/s with p95 66.7 ms, missing the 50 ms target. Angular water remains visible. [Acceptance evidence](evidence/g02/acceptance/README.md) |
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |
 | G04 | NOT_STARTED | Required predecessor gates not accepted. |
 | G05 | NOT_STARTED | Required predecessor gates not accepted. |

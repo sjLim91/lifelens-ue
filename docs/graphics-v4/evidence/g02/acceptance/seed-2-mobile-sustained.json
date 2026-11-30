@@ -1,0 +1,434 @@
+{
+  "viewport": {
+    "width": 412,
+    "height": 915
+  },
+  "captures": [
+    {
+      "minute": 490,
+      "seed": "2",
+      "center": [
+        18,
+        35
+      ],
+      "mode": "mesh-default",
+      "water": {
+        "Coast": 11,
+        "None": 199,
+        "Stream": 113,
+        "Ocean": 2,
+        "River": 58,
+        "Lake": 11,
+        "Spring": 41,
+        "Wetland": 6
+      },
+      "biome": {
+        "Coast": 11,
+        "TemperateForest": 273,
+        "Plains": 42,
+        "Ocean": 2,
+        "Meadow": 67,
+        "RockyHighland": 46
+      },
+      "elevation": [
+        0.372085,
+        0.849607
+      ],
+      "terrainSha": "b6147277b2fb5cce0b63bc6a92c1488c2123e7dcaf5f9908815c448498e4e7a7",
+      "meadowRequested": false,
+      "mesh": {
+        "triangles": 50,
+        "probes": 23,
+        "maxError": 6.355287432313019e-14,
+        "zoom": 3.7169711250436546
+      },
+      "wide": {
+        "triangles": 500,
+        "probes": 437,
+        "maxError": 6.355287432313019e-14,
+        "zoom": 0.8806536377427576
+      },
+      "performance": {
+        "durationMs": 605117.7999999989,
+        "firstMinute": 490,
+        "lastMinute": 7750,
+        "frameCount": 21346,
+        "drawCount": 7139,
+        "frameIntervalP95": 66.69999999999709,
+        "drawP95": 55.20000000111759,
+        "sizes": [
+          {
+            "elapsedMs": 15046.89999999851,
+            "minute": 666,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 48255498
+          },
+          {
+            "elapsedMs": 30056.799999998882,
+            "minute": 845,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 30159868
+          },
+          {
+            "elapsedMs": 45063.699999999255,
+            "minute": 1025,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 39352983
+          },
+          {
+            "elapsedMs": 60124,
+            "minute": 1205,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 40602003
+          },
+          {
+            "elapsedMs": 75135,
+            "minute": 1385,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 44106963
+          },
+          {
+            "elapsedMs": 90150.79999999888,
+            "minute": 1565,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 42755162
+          },
+          {
+            "elapsedMs": 105241.19999999925,
+            "minute": 1751,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 49545341
+          },
+          {
+            "elapsedMs": 120264.29999999888,
+            "minute": 1931,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 47620072
+          },
+          {
+            "elapsedMs": 135297.59999999963,
+            "minute": 2111,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 46549798
+          },
+          {
+            "elapsedMs": 150325,
+            "minute": 2291,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 62500665
+          },
+          {
+            "elapsedMs": 165359.3999999985,
+            "minute": 2471,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 26962780
+          },
+          {
+            "elapsedMs": 180364.09999999963,
+            "minute": 2651,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 32939598
+          },
+          {
+            "elapsedMs": 195420.29999999888,
+            "minute": 2831,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 49884472
+          },
+          {
+            "elapsedMs": 210423.29999999888,
+            "minute": 3011,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 36684510
+          },
+          {
+            "elapsedMs": 225433,
+            "minute": 3191,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 41263141
+          },
+          {
+            "elapsedMs": 240437.29999999888,
+            "minute": 3371,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 51276147
+          },
+          {
+            "elapsedMs": 255445,
+            "minute": 3551,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 50950456
+          },
+          {
+            "elapsedMs": 270451.7999999989,
+            "minute": 3731,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 33801236
+          },
+          {
+            "elapsedMs": 285455.69999999925,
+            "minute": 3911,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 33663348
+          },
+          {
+            "elapsedMs": 300461,
+            "minute": 4091,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 33821816
+          },
+          {
+            "elapsedMs": 315463.5,
+            "minute": 4271,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 36271401
+          },
+          {
+            "elapsedMs": 330520.3999999985,
+            "minute": 4451,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 36976015
+          },
+          {
+            "elapsedMs": 345528.8999999985,
+            "minute": 4631,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 40774979
+          },
+          {
+            "elapsedMs": 360535.2999999989,
+            "minute": 4811,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 38725820
+          },
+          {
+            "elapsedMs": 375541.8999999985,
+            "minute": 4991,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 40888572
+          },
+          {
+            "elapsedMs": 390565.19999999925,
+            "minute": 5171,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 53095652
+          },
+          {
+            "elapsedMs": 405635.5,
+            "minute": 5351,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 42256187
+          },
+          {
+            "elapsedMs": 420649.5,
+            "minute": 5531,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 43880678
+          },
+          {
+            "elapsedMs": 435711.19999999925,
+            "minute": 5717,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 35154917
+          },
+          {
+            "elapsedMs": 450738.5999999996,
+            "minute": 5897,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 37507415
+          },
+          {
+            "elapsedMs": 465769.5999999996,
+            "minute": 6077,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 54306734
+          },
+          {
+            "elapsedMs": 480802,
+            "minute": 6257,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 51283024
+          },
+          {
+            "elapsedMs": 495821.3999999985,
+            "minute": 6437,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 53622495
+          },
+          {
+            "elapsedMs": 510836.7999999989,
+            "minute": 6617,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 58476858
+          },
+          {
+            "elapsedMs": 525849.8999999985,
+            "minute": 6797,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 52390787
+          },
+          {
+            "elapsedMs": 540933.5,
+            "minute": 6977,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 34709629
+          },
+          {
+            "elapsedMs": 555943,
+            "minute": 7157,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 33916798
+          },
+          {
+            "elapsedMs": 570968.5999999996,
+            "minute": 7337,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 32077595
+          },
+          {
+            "elapsedMs": 586025.8999999985,
+            "minute": 7517,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 36198443
+          },
+          {
+            "elapsedMs": 601031.1999999993,
+            "minute": 7697,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 35110367
+          },
+          {
+            "elapsedMs": 605047.5,
+            "minute": 7745,
+            "triangles": 185,
+            "maps": {
+              "textures": 55
+            },
+            "jsHeapBytes": 28754505
+          }
+        ]
+      }
+    }
+  ],
+  "errors": []
+}

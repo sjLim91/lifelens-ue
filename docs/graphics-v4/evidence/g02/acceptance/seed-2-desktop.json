@@ -1,0 +1,54 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "captures": [
+    {
+      "minute": 498,
+      "seed": "2",
+      "center": [
+        18,
+        35
+      ],
+      "mode": "mesh-default",
+      "water": {
+        "Coast": 11,
+        "None": 199,
+        "Stream": 113,
+        "Ocean": 2,
+        "River": 58,
+        "Lake": 11,
+        "Spring": 41,
+        "Wetland": 6
+      },
+      "biome": {
+        "Coast": 11,
+        "TemperateForest": 273,
+        "Plains": 42,
+        "Ocean": 2,
+        "Meadow": 67,
+        "RockyHighland": 46
+      },
+      "elevation": [
+        0.372085,
+        0.849607
+      ],
+      "terrainSha": "b6147277b2fb5cce0b63bc6a92c1488c2123e7dcaf5f9908815c448498e4e7a7",
+      "meadowRequested": false,
+      "mesh": {
+        "triangles": 124,
+        "probes": 91,
+        "maxError": 6.355287432313019e-14,
+        "zoom": 2.020093002741117
+      },
+      "wide": {
+        "triangles": 1305,
+        "probes": 1167,
+        "maxError": 6.355287432313019e-14,
+        "zoom": 0.55
+      }
+    }
+  ],
+  "errors": []
+}
