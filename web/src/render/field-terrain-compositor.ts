@@ -1,5 +1,6 @@
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
-import type {TerrainChunk} from '../runtime/core-types';
+import type {FieldView} from './field-projection';
+import type {TerrainChunk, TerrainWindow} from '../runtime/core-types';
 import {fieldNaturalFloorColor} from './field-natural-art';
 
 export type FieldTerrainLookup=(x:number,y:number)=>TerrainChunk|undefined;
@@ -218,6 +219,38 @@ export class FieldTerrainCompositor {
   constructor(readonly useV4Terrain=false) {}
 
   beginFrame(){this.triangles.length=0;}
+
+  private projectedLayer?: {
+    canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number;
+  };
+
+  paintProjectedLayer(ctx:CanvasRenderingContext2D,view:FieldView,terrain:TerrainWindow,
+    draw:(target:CanvasRenderingContext2D)=>number):number {
+    const key=JSON.stringify([terrain.worldSeed,view.width,view.height,view.zoom,
+      view.centerChunkX,view.centerChunkY,view.panX,view.panZ]);
+    const previous=this.projectedLayer;
+    if(previous?.key===key&&previous.chunks===terrain.chunks){
+      ctx.drawImage(previous.canvas,0,0);
+      return previous.count;
+    }
+    this.beginFrame();
+    this.projectedLayer=undefined;
+    if(!this.useV4Terrain||typeof document==='undefined'||typeof ctx.drawImage!=='function')return draw(ctx);
+    const canvas=previous?.canvas??document.createElement('canvas');
+    canvas.width=view.width;
+    canvas.height=view.height;
+    const layer=canvas.getContext('2d');
+    if(!layer)return draw(ctx);
+    const count=draw(layer);
+    this.projectedLayer={canvas,key,chunks:terrain.chunks,count};
+    ctx.drawImage(canvas,0,0);
+    return count;
+  }
+
+  invalidateProjectedLayer(){
+    this.beginFrame();
+    this.projectedLayer=undefined;
+  }
 
   get hasProjectedMesh(){return this.triangles.length>0;}
 
@@ -508,7 +541,7 @@ export class FieldTerrainCompositor {
     return key;
   }
 
-  clear(){this.beginFrame();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
+  clear(){this.invalidateProjectedLayer();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
 }
 
 /**

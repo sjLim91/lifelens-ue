@@ -120,22 +120,28 @@ export class ResidentSleepMotion {
     this.visual.rotation.set(0, 0, 0);
     // Match the new skin's animated lowest point to the actual support.
     // This never changes the Core position, sleep state or saved skeleton.
-    if (sleeping && this.anatomicalBody) {
+    const contactBlend = Math.max(0, 1 - this.time / .2);
+    if ((sleeping || contactBlend > 0) && this.anatomicalBody) {
       const body = this.anatomicalBody;
-      this.visual.updateWorldMatrix(true, true);
+      this.visual.updateWorldMatrix(true, false);
+      this.visual.updateMatrixWorld(true);
       body.skeleton.update();
       const positions = body.geometry.getAttribute('position');
       let lowest = Infinity;
       for (let vertex = 0; vertex < positions.count; vertex++) {
-        this.contact.fromBufferAttribute(positions, vertex);
-        body.applyBoneTransform(vertex, this.contact);
+        body.getVertexPosition(vertex, this.contact);
         this.contact.applyMatrix4(body.matrixWorld);
         lowest = Math.min(lowest, this.contact.y);
       }
       const ground = this.visual.parent?.getWorldPosition(this.rootPosition).y ?? 0;
       const required = ground + Math.max(0, this.support) + .012;
-      if (Number.isFinite(lowest) && lowest < required)
-        this.visual.position.y += (required - lowest) / height;
+      if (Number.isFinite(lowest)) {
+        // Settle onto the support near the sleep endpoint and smoothly
+        // release contact during waking.
+        const correction = required - lowest;
+        const blend = sleeping && correction > 0 ? 1 : contactBlend;
+        this.visual.position.y += correction * blend / height;
+      }
     }
     if (!sleeping && this.time === this.calibration.duration) {
       // Settle the upright visual offset before releasing the action. Avoid a
