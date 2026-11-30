@@ -187,13 +187,14 @@ export function drawFieldResident(
   ellipse(ctx,0,-1,26,5.5,'rgba(19,42,30,.22)');
   const garment=r.civilization?.wornGarment;
   const wrapped=validWornPrimitiveWrap(garment);
-  const rigPose=moving?'walk':frame.pose==='idle'?'idle'
+  const rigPose=moving?'walk':frame.pose==='idle'?'idle':sleep?'sleep'
     :gather&&frame.pose==='gather'&&r.presentation?.civilizationMaterial==='Fiber'?'gather'
     :Object.prototype.hasOwnProperty.call(fieldRigActions,frame.pose)?frame.pose as FieldRigActionPose:null;
   if(rigPose&&(r.sex==='Female'||r.sex==='Male')&&(r.lifeStage==='Adult'||(!r.lifeStage&&(r.ageYears??0)>=18&&(r.ageYears??0)<60))){
     ctx.save();
     if(left)ctx.scale(-1,1); // The new sheet already contains all eight headings.
-    const rigPainted=art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,rigPose,frame.step,100*a.build,153);
+    const rigPainted=art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,rigPose,frame.step,100*a.build,153)
+      || (sleep&&art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,'idle',0,100*a.build,153));
     ctx.restore();
     if(rigPainted){
       if(rigPose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);

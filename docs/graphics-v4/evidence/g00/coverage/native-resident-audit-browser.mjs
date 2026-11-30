@@ -214,9 +214,10 @@ try{
       }
       assert.deepEqual(errors,[]);
       writeFileSync(output,JSON.stringify({states,errors},null,2)+'\n');
-    }else if(['walk','actions'].includes(process.argv[5])){
+    }else if(['walk','actions','sleep'].includes(process.argv[5])){
       const walk=await evaluate(`(async()=>{
         const {layer,facts}=nativeQA;
+        const sleepAtlas=${process.argv[5]==='sleep'};
         const actionAtlas=${process.argv[5]==='actions'};
         const {fieldRigActionClips}=await import('/src/render/field-rig-actions.ts');
         const fiberWrap=${process.argv[7]==='wrap'};
@@ -298,7 +299,7 @@ try{
           return ()=>restore.forEach(reset=>reset());
         }
         const camera=new THREE.OrthographicCamera();
-        const atlas=document.createElement('canvas');atlas.width=96*(actionAtlas?4*fieldRigActionClips.length:13);atlas.height=112*8;
+        const atlas=document.createElement('canvas');atlas.width=96*(sleepAtlas?1:actionAtlas?4*fieldRigActionClips.length:13);atlas.height=112*8;
         const atlasContext=atlas.getContext('2d');
         const baked=new Map();
         let spritePivot;
@@ -370,7 +371,7 @@ try{
           garmentGeometry.attributes.position.needsUpdate=true;
           garmentGeometry.computeVertexNormals();
         }
-        function bakeFrame(bin,phase){
+        function bakeFrame(bin,phase,sleeping=false){
           const root=actor.root,parent=root.parent,base=root.position,heading=root.rotation.y;
           const height=root.scale.y;
           camera.top=height*.63;camera.bottom=-height*.63;
@@ -379,7 +380,7 @@ try{
           root.updateMatrixWorld(true);
           // The male outfit follows the skinned legs separately, using the
           // existing knee-length cloth coverage on the body.
-          if(source.sex==='Female'){
+          if(source.sex==='Female'&&!sleeping){
             fitTunic(height,heading);
             spriteScene.add(garment);
           }
@@ -397,6 +398,20 @@ try{
             }
           }finally{restorePalette();garment.removeFromParent();parent.add(root);}
           baked.set(bin,phase);
+        }
+        if(sleepAtlas){
+          layer.setResidents([source],terrain,0,0);
+          layer.rebasePresentation();
+          layer.update(1/60);
+          actor.procedural.beforeMotion();
+          actor.lifeShape.beforeMotion();
+          actor.sleepMotion.update(true,10,0,actor.root.scale.y,actor.mixer,actor.uniqueActions);
+          if(!actor.sleepMotion.resting)throw Error('Native sleeper did not settle');
+          bakeFrame(0,0,true);
+          garmentGeometry.dispose();
+          garmentMaterial.dispose();
+          spriteRenderer.dispose();
+          return {clips:{sleep:'ResidentSleepMotion rest'},spritePivot,sprite:atlas.toDataURL('image/png')};
         }
         if(actionAtlas){
           layer.setResidents([source],terrain,0,0);
@@ -464,9 +479,9 @@ try{
         spriteRenderer.dispose();
         return {samples,cleared,image,spritePivot,gatherClip:gathering.getClip().name,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
       })()`);
-      if(process.argv[5]==='actions'){
+      if(process.argv[5]!=='walk'){
         const {sprite,...report}=walk;
-        assert.equal(Object.keys(report.clips).length,9);
+        assert.equal(Object.keys(report.clips).length,process.argv[5]==='sleep'?1:9);
         assert.deepEqual(errors,[]);
         writeFileSync(output.replace(/\.json$/,'-atlas.png'),Buffer.from(sprite.split(',')[1],'base64'));
         writeFileSync(output,JSON.stringify({...report,errors},null,2)+'\n');

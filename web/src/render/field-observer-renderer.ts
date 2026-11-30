@@ -120,7 +120,7 @@ export function paintFieldWorld(
     const center=screen(chunk.x,chunk.y,chunk.elevation01);
     if(!visible(center.x,center.y,tile*1.7))continue;
     result.chunks++;
-    const water=chunk.waterKind==='Ocean'||chunk.waterKind==='Lake';
+    const water=chunk.waterKind==='Ocean';
     const neighbors={
       west:byChunk.get((chunk.x-1)+':'+chunk.y),
       east:byChunk.get((chunk.x+1)+':'+chunk.y),
@@ -191,13 +191,13 @@ export function paintFieldWorld(
     }
   }
   // Narrow connected Core water edges; do not draw map-like blue roads.
-  for(const edge of observedRiverLinks(terrain)) {
+  if(!mesh)for(const edge of observedRiverLinks(terrain)) {
     const a=screen(edge.from.x,edge.from.y,
       sample(edge.from.x,edge.from.y,.5,.5)+.002);
     const b=screen(edge.to.x,edge.to.y,
       sample(edge.to.x,edge.to.y,.5,.5)+.002);
     if(!visible((a.x+b.x)*.5,(a.y+b.y)*.5,tile))continue;
-    paintObservedFieldRiver(ctx,a,b,edge,tile,mesh&&(edge.to.waterKind==='Lake'||edge.to.waterKind==='Ocean'));
+    if(edge.from.waterFootprintRadiusCells===undefined)paintObservedFieldRiver(ctx,a,b,edge,tile);
   }
   // Render faint inhabited ground only at actual observed facilities, before
   // objects/actors. These washes are environmental paint, not new roads.

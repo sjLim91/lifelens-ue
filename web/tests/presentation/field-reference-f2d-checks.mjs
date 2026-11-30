@@ -60,8 +60,8 @@ export function fieldReferenceF2dChecks({test,source,chunk,windowOf}){
     const mix=fieldConnectedFloorColor(a,{east:b},.98,.5);
     assert.notEqual(t,mix,'ground still has a hard unblended chunk edge');
     assert.equal(fieldConnectedFloorColor(a,{east:b},.5,.5),t);
-    const lake=chunk(1,0,'Lake',.5);
-    assert.equal(fieldConnectedFloorColor(a,{east:lake},.98,.5),t,
+    const ocean=chunk(1,0,'Ocean',.5);
+    assert.equal(fieldConnectedFloorColor(a,{east:ocean},.98,.5),t,
       'land ground blurred into a body of water that Core says is absent');
   });
 

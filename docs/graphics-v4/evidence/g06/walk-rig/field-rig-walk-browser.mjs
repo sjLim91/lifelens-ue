@@ -80,7 +80,7 @@ try{
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(image,...coordinates){
       const sheet=image?.src?.split('/').at(-1);
-      if(/^(walk|action)-rig-adult-/.test(sheet??'')&&window.rigDraws.length<1000){
+      if(/^(walk|action|sleep)-rig-adult-/.test(sheet??'')&&window.rigDraws.length<1000){
         window.rigDraws.push({sheet,frame:coordinates[0]/96,row:coordinates[1]/112});
       }
       return draw.call(this,image,...coordinates);
@@ -155,7 +155,8 @@ try{
   async function verifyField(){
     const wornSexes=new Set((fixture.worn??[]).map(row=>row.sex.toLowerCase()));
     const expectedSheets=['female','male'].map(sex=>'walk-rig-adult-'+sex+(wornSexes.has(sex)?'-wrap':'')+'.png');
-    await until(`${JSON.stringify(expectedSheets)}.every(sheet=>window.rigDraws.some(draw=>draw.sheet===sheet))`);
+    const expectedSleep=(fixture.expectSleep??[]).map(sex=>'sleep-rig-adult-'+sex+'.webp');
+    await until(`${JSON.stringify(expectedSleep.length?expectedSleep:expectedSheets)}.every(sheet=>window.rigDraws.some(draw=>draw.sheet===sheet))`);
     const result=await evaluate(`(async()=>{
       const store=window.__nativeResidentObserver?.store
         ?? (await import('/src/state/observer-store.ts')).observerStore;
@@ -264,7 +265,8 @@ try{
       const ctx=canvas.getContext('2d');
       atlas.warm();
       for(const female of [true,false])for(const wrapped of [true,false])
-        atlas.drawRigResident(ctx,female,wrapped,'S','talk',0,0,0);
+        for(const pose of ['talk','sleep'])
+          atlas.drawRigResident(ctx,female,wrapped,'S',pose,0,0,0);
       await Promise.all([...atlas.rigSheets.values()].map(sheet=>sheet.decode()));
       const interaction={active:true,phase:'Interacting'};
       const facility={...interaction,kind:'Civilization',civilizationIntent:'Craft',hasTargetGrid:true,
@@ -309,9 +311,8 @@ try{
     assert.deepEqual(actions.guarded,['idle','idle','idle']);
     for(const item of actions.proof){
       assert.equal(item.actual,item.pose);
-      if(item.pose==='sleep'){assert.equal(item.draw,null);continue;}
-      assert.equal(item.draw?.sheet,`action-rig-adult-${item.sex.toLowerCase()}${item.wrapped?'-wrap':''}.webp`);
-      assert.equal(Math.floor(item.draw.frame/4),item.index);
+      assert.equal(item.draw?.sheet,`${item.pose==='sleep'?'sleep':'action'}-rig-adult-${item.sex.toLowerCase()}${item.wrapped?'-wrap':''}.webp`);
+      assert.equal(Math.floor(item.draw.frame/4),item.pose==='sleep'?0:item.index);
     }
     writeFileSync(output.replace(/\.json$/,'-actions.png'),Buffer.from(actions.image.split(',')[1],'base64'));
     assert.deepEqual(errors,[]);

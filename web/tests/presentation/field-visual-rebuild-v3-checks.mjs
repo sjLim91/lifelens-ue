@@ -33,7 +33,7 @@ export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
   });
   test('V3 water is observed, not artificially smeared onto authoritative land',()=>{
     const land=chunk(0,0,'None',.5,{forestCoverage01:.9});
-    const water=chunk(1,0,'Lake',.5);
+    const water=chunk(1,0,'Ocean',.5);
     const lookup=(x,y)=>[land,water].find(q=>q.x===x&&q.y===y);
     const landEdge=fieldWorldGroundColor('seed',0,0,1,.5,lookup);
     const landInterior=fieldWorldGroundColor('seed',0,0,.99,.5,lookup);
@@ -43,8 +43,27 @@ export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
     assert.ok(Math.abs(landEdge[1]-waterEdge[1])>12,
       'waterland contrast disappeared into a fictional wetland');
   });
+  test('A Core lake footprint colors its center and leaves resident ground dry in the same chunk',()=>{
+    const lake=chunk(0,0,'Lake',.5,{waterFootprintRadiusCells:6});
+    const terrain={...lake,waterKind:'None',waterFootprintRadiusCells:undefined};
+    const lookup=(value)=>(x,y)=>x===0&&y===0?value:undefined;
+    const ground=(u,v)=>fieldWorldGroundColor('lake',0,0,u,v,lookup(terrain));
+    const painted=(u,v)=>fieldWorldGroundColor('lake',0,0,u,v,lookup(lake));
+    assert.notDeepEqual(painted(.5,.5),ground(.5,.5));
+    assert.deepEqual(painted(.25,.5),ground(.25,.5));
+    assert.deepEqual(painted(.5+6/32,.5),ground(.5+6/32,.5));
+  });
+  test('Projected water follows the Core channel capsule only inside its owning chunk',()=>{
+    const river=chunk(0,0,'Stream',.5,{waterFootprintRadiusCells:2,
+      waterFootprintLinear:true,hasDownstream:true,downstreamChunkX:1,downstreamChunkY:0});
+    const ground={...river,waterFootprintRadiusCells:undefined};
+    const paint=(c,u,v)=>fieldWorldGroundColor('channel',0,0,u,v,(x,y)=>x===0&&y===0?c:undefined);
+    assert.notDeepEqual(paint(river,.9,.5),paint(ground,.9,.5));
+    assert.deepEqual(paint(river,.9,.61),paint(ground,.9,.61));
+    assert.deepEqual(paint(river,.2,.5),paint(ground,.2,.5));
+  });
   test('V3 shoreline needs a real Core water-to-land boundary',()=>{
-    const lake=chunk(0,0,'Lake',.5),land=chunk(1,0,'None',.5);
+    const lake=chunk(0,0,'Ocean',.5),land=chunk(1,0,'None',.5);
     const noShore=()=>{const calls=[],ctx={};
       for(const fn of ['beginPath','moveTo','lineTo','stroke'])ctx[fn]=(...args)=>calls.push([fn,...args]);
       return {ctx,calls};

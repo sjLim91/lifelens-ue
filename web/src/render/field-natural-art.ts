@@ -10,7 +10,6 @@ const clamp=(n:unknown):number=>typeof n==='number'&&Number.isFinite(n)
 export function fieldNaturalFloorColor(chunk:TerrainChunk):string {
   const water=chunk.waterKind;
   if(water==='Ocean')return '#508c9a';
-  if(water==='Lake')return '#75aaa5';
   if(water==='Coast')return '#b9b58b';
   const initial=terrainColor(chunk);
   const grass=clamp(chunk.grassCoverage01),rock=clamp(chunk.rockCoverage01);
@@ -44,7 +43,7 @@ export function fieldConnectedFloorColor(
   chunk:TerrainChunk,neighbor:FieldSurfaceNeighbors,u:number,v:number,
 ):string {
   let tone=fieldNaturalFloorColor(chunk);
-  const water=(c:TerrainChunk)=>c.waterKind==='Ocean'||c.waterKind==='Lake';
+  const water=(c:TerrainChunk)=>c.waterKind==='Ocean';
   const same=(other:TerrainChunk|undefined)=>Boolean(other
     &&water(other)===water(chunk));
   const x=Math.max(0,Math.min(1,u)),y=Math.max(0,Math.min(1,v));

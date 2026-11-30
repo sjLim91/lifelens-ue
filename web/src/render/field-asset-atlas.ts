@@ -34,7 +34,7 @@ export function fieldArtworkWidth(name:FieldSpriteName,height:number):number {
   return height*width/sourceHeight;
 }
 export interface FieldSpritePainter {
-  drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|FieldRigActionPose, phase:number,
+  drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
     width:number,height:number):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
@@ -133,19 +133,27 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     const sheet = new Image();
     this.rigSheets.set(key, sheet);
     sheet.onload = () => { if (!this.disposed) this.onReady(); };
-    const filename=key.endsWith('-actions')
+    const filename=key.endsWith('-sleep')
+      ? `field/sleep-rig-adult-${key.slice(0,-6)}.webp`
+      : key.endsWith('-actions')
       ? `field/action-rig-adult-${key.slice(0,-8)}.webp`
       : `field/walk-rig-adult-${key}.png`;
     sheet.src = new URL(filename, document.baseURI).toString();
     return sheet;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|FieldRigActionPose,phase:number,width:number,height:number):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number):boolean {
     if (!this.rigWalkEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
     const key=female?'female':'male';
     const garment=wrapped?key+'-wrap':key;
+    if(pose==='sleep'){
+      const sheet=this.loadRigSheet(garment+'-sleep');
+      if(!sheet.complete||sheet.naturalWidth!==96||sheet.naturalHeight!==896)return false;
+      ctx.drawImage(sheet,0,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      return true;
+    }
     if(pose!=='walk'&&pose!=='idle'&&pose!=='gather'){
       const index=fieldRigActionClips.indexOf(fieldRigActions[pose]);
       const sheet=this.loadRigSheet(garment+'-actions');
