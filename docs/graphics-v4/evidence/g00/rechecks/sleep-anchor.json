@@ -1,0 +1,54 @@
+{
+  "seed": "12345",
+  "minute": 923,
+  "checks": [
+    {
+      "id": "1",
+      "sleepContext": "Exposed",
+      "facility": null,
+      "canvasPivot": [
+        417.28875732421875,
+        376.0780944824219
+      ],
+      "groundFromMarker": [
+        417.28875000000005,
+        376.078106184
+      ],
+      "pixelError": 1.380474953282613e-05,
+      "source": "motion-m-base.webp",
+      "cell": 11
+    },
+    {
+      "id": "3",
+      "sleepContext": "Exposed",
+      "facility": null,
+      "canvasPivot": [
+        444.7200012207031,
+        404.57037353515625
+      ],
+      "groundFromMarker": [
+        444.72,
+        404.57038815600004
+      ],
+      "pixelError": 1.4671713909810834e-05,
+      "source": "motion-f-base.webp",
+      "cell": 11
+    },
+    {
+      "id": "4",
+      "sleepContext": "Exposed",
+      "facility": null,
+      "canvasPivot": [
+        373.39874267578125,
+        403.1169128417969
+      ],
+      "groundFromMarker": [
+        373.39875000000006,
+        403.116918138
+      ],
+      "pixelError": 9.038470498370415e-06,
+      "source": "motion-f-base.webp",
+      "cell": 11
+    }
+  ]
+}

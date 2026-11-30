@@ -21,6 +21,12 @@ struct ItemStack {
     double durability=1.0;
 };
 
+inline bool isWearablePrimitiveWrap(const ItemStack& item)
+{
+    return item.kind==ItemKind::PrimitiveWrap && item.material==MaterialKind::Fiber
+        && item.quantity>0 && item.durability>0.0;
+}
+
 class Inventory {
 public:
     const std::vector<ItemStack>& stacks() const { return stacks_; }

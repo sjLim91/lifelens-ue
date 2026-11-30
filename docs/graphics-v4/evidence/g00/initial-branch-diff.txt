@@ -1,0 +1,5 @@
+M	.github/workflows/field-visual-qa.yml
+A	docs/graphics-v4/AUDIT_INVENTORY.csv
+A	docs/graphics-v4/MASTER_PLAN.md
+A	docs/graphics-v4/PROGRESS.md
+A	docs/graphics-v4/QA_MATRIX.md

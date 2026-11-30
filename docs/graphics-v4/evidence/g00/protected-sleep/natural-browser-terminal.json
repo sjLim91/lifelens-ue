@@ -1,0 +1,521 @@
+{
+  "results": [
+    {
+      "name": "protected-not-observed",
+      "seed": "12345",
+      "minute": 9182,
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 0.55,
+        "followResidents": false
+      },
+      "time": "7일차 · 09:02",
+      "weather": "Cloudy",
+      "precipitation": "None",
+      "temperature": 9.019834,
+      "paint": {
+        "minute": 9182,
+        "view": {
+          "width": 1065,
+          "height": 836,
+          "zoom": 0.55,
+          "centerChunkX": -26,
+          "centerChunkY": -18,
+          "panX": 0,
+          "panZ": 0.010877480983393806
+        },
+        "markers": [
+          {
+            "kind": "resident",
+            "id": "1",
+            "x": 724.51875,
+            "y": 494.11265811746097,
+            "bodyHeight": 51.198497777777774,
+            "radius": 23.86903111111111
+          },
+          {
+            "kind": "resident",
+            "id": "2",
+            "x": 719.0325,
+            "y": 335.432690671461,
+            "bodyHeight": 51.198497777777774,
+            "radius": 23.86903111111111
+          },
+          {
+            "kind": "resident",
+            "id": "3",
+            "x": 784.8675,
+            "y": 398.36923896146095,
+            "bodyHeight": 51.198497777777774,
+            "radius": 23.86903111111111
+          },
+          {
+            "kind": "resident",
+            "id": "4",
+            "x": 691.6012499999999,
+            "y": 411.749667253461,
+            "bodyHeight": 51.198497777777774,
+            "radius": 23.86903111111111
+          }
+        ],
+        "caches": {
+          "terrain": 112,
+          "sprites": 20,
+          "plantVariants": 12,
+          "motionSheets": 4,
+          "motionPositions": 4
+        }
+      },
+      "local": [
+        {
+          "x": -28,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "River",
+          "forest": 0.666012,
+          "grass": 0.579344,
+          "minElevation": 0.57674,
+          "maxElevation": 0.635104
+        },
+        {
+          "x": -27,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "River",
+          "forest": 0.640128,
+          "grass": 0.576278,
+          "minElevation": 0.544157,
+          "maxElevation": 0.610184
+        },
+        {
+          "x": -26,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.615729,
+          "grass": 0.642893,
+          "minElevation": 0.544154,
+          "maxElevation": 0.601364
+        },
+        {
+          "x": -25,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.576548,
+          "grass": 0.623183,
+          "minElevation": 0.573538,
+          "maxElevation": 0.607007
+        },
+        {
+          "x": -24,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.577115,
+          "grass": 0.620492,
+          "minElevation": 0.596134,
+          "maxElevation": 0.623571
+        },
+        {
+          "x": -28,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.689693,
+          "grass": 0.59923,
+          "minElevation": 0.610184,
+          "maxElevation": 0.643688
+        },
+        {
+          "x": -27,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.579713,
+          "grass": 0.594861,
+          "minElevation": 0.601321,
+          "maxElevation": 0.655903
+        },
+        {
+          "x": -26,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.540124,
+          "grass": 0.639093,
+          "minElevation": 0.598912,
+          "maxElevation": 0.656068
+        },
+        {
+          "x": -25,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "Lake",
+          "forest": 0.610414,
+          "grass": 0.596814,
+          "minElevation": 0.583311,
+          "maxElevation": 0.621398
+        },
+        {
+          "x": -24,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "River",
+          "forest": 0.589901,
+          "grass": 0.584764,
+          "minElevation": 0.583311,
+          "maxElevation": 0.626986
+        },
+        {
+          "x": -28,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.668259,
+          "grass": 0.599381,
+          "minElevation": 0.60989,
+          "maxElevation": 0.64404
+        },
+        {
+          "x": -27,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.593031,
+          "grass": 0.621304,
+          "minElevation": 0.626808,
+          "maxElevation": 0.656764
+        },
+        {
+          "x": -26,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.544642,
+          "grass": 0.657164,
+          "minElevation": 0.621398,
+          "maxElevation": 0.656936
+        },
+        {
+          "x": -25,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.577917,
+          "grass": 0.581694,
+          "minElevation": 0.584468,
+          "maxElevation": 0.629386
+        },
+        {
+          "x": -24,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.567008,
+          "grass": 0.575944,
+          "minElevation": 0.584468,
+          "maxElevation": 0.64033
+        },
+        {
+          "x": -28,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.612699,
+          "grass": 0.636034,
+          "minElevation": 0.595125,
+          "maxElevation": 0.626808
+        },
+        {
+          "x": -27,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.584243,
+          "grass": 0.637958,
+          "minElevation": 0.607735,
+          "maxElevation": 0.645185
+        },
+        {
+          "x": -26,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.572662,
+          "grass": 0.659548,
+          "minElevation": 0.626773,
+          "maxElevation": 0.645404
+        },
+        {
+          "x": -25,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.552858,
+          "grass": 0.613773,
+          "minElevation": 0.610858,
+          "maxElevation": 0.629991
+        },
+        {
+          "x": -24,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.581486,
+          "grass": 0.595401,
+          "minElevation": 0.610858,
+          "maxElevation": 0.643952
+        },
+        {
+          "x": -28,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "Wetland",
+          "forest": 0.649111,
+          "grass": 0.642613,
+          "minElevation": 0.595138,
+          "maxElevation": 0.636117
+        },
+        {
+          "x": -27,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.586326,
+          "grass": 0.667612,
+          "minElevation": 0.595824,
+          "maxElevation": 0.626773
+        },
+        {
+          "x": -26,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.60451,
+          "grass": 0.619633,
+          "minElevation": 0.595824,
+          "maxElevation": 0.627856
+        },
+        {
+          "x": -25,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.552207,
+          "grass": 0.61071,
+          "minElevation": 0.605519,
+          "maxElevation": 0.627126
+        },
+        {
+          "x": -24,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.539837,
+          "grass": 0.608969,
+          "minElevation": 0.615167,
+          "maxElevation": 0.64161
+        }
+      ],
+      "links": [
+        {
+          "from": [
+            -28,
+            -20
+          ],
+          "to": [
+            -27,
+            -20
+          ],
+          "kind": "River"
+        },
+        {
+          "from": [
+            -28,
+            -19
+          ],
+          "to": [
+            -28,
+            -20
+          ],
+          "kind": "Stream"
+        },
+        {
+          "from": [
+            -24,
+            -19
+          ],
+          "to": [
+            -25,
+            -19
+          ],
+          "kind": "River"
+        },
+        {
+          "from": [
+            -25,
+            -18
+          ],
+          "to": [
+            -25,
+            -19
+          ],
+          "kind": "Stream"
+        },
+        {
+          "from": [
+            -24,
+            -18
+          ],
+          "to": [
+            -24,
+            -19
+          ],
+          "kind": "Stream"
+        },
+        {
+          "from": [
+            -24,
+            -17
+          ],
+          "to": [
+            -24,
+            -18
+          ],
+          "kind": "Stream"
+        }
+      ],
+      "sleepers": [
+        {
+          "id": "1",
+          "gridX": -781,
+          "gridY": -536,
+          "directive": {
+            "artifactTool": null,
+            "active": true,
+            "kind": "Physical",
+            "phase": "Interacting",
+            "physicalGoal": "Sleep",
+            "socialIntent": "None",
+            "civilizationIntent": "None",
+            "civilizationMaterial": "Unknown",
+            "civilizationItem": "RawMaterial",
+            "civilizationTechnique": "None",
+            "civilizationQuantity": 0,
+            "civilizationResourceNode": "0",
+            "civilizationStorage": "0",
+            "facilityAction": "None",
+            "facilityId": "6",
+            "facilityKind": "SleepingPlace",
+            "parentingAction": "Comfort",
+            "knowledgeTeachingTechnique": "None",
+            "issuedMinute": -1,
+            "targetResidentId": "0",
+            "hasTargetGrid": true,
+            "targetGridX": -781,
+            "targetGridY": -536,
+            "hasObjectTarget": false,
+            "objectId": "0",
+            "objectKind": "Chair",
+            "sleepContext": "Exposed",
+            "emergencyFallback": false,
+            "directNaturalWaterSource": false,
+            "designatedSanitationSite": false,
+            "sanitationSiteId": "0",
+            "contextActionToken": "0",
+            "durationTicks": 67
+          }
+        }
+      ],
+      "sleepDraws": 831,
+      "facilities": [
+        {
+          "id": "1",
+          "kind": "SleepingPlace",
+          "state": "Operational",
+          "gridX": -767,
+          "gridY": -560
+        },
+        {
+          "id": "2",
+          "kind": "WorkSurface",
+          "state": "Operational",
+          "gridX": -756,
+          "gridY": -559
+        },
+        {
+          "id": "3",
+          "kind": "WorkSurface",
+          "state": "Operational",
+          "gridX": -757,
+          "gridY": -568
+        },
+        {
+          "id": "4",
+          "kind": "SleepingPlace",
+          "state": "Operational",
+          "gridX": -766,
+          "gridY": -575
+        },
+        {
+          "id": "5",
+          "kind": "CultivatedPlot",
+          "state": "Operational",
+          "gridX": -773,
+          "gridY": -586
+        },
+        {
+          "id": "6",
+          "kind": "SleepingPlace",
+          "state": "Operational",
+          "gridX": -781,
+          "gridY": -536
+        },
+        {
+          "id": "7",
+          "kind": "SleepingPlace",
+          "state": "Operational",
+          "gridX": -776,
+          "gridY": -526
+        },
+        {
+          "id": "8",
+          "kind": "PrimitiveStorage",
+          "state": "Operational",
+          "gridX": -768,
+          "gridY": -549
+        },
+        {
+          "id": "9",
+          "kind": "FirePit",
+          "state": "Operational",
+          "gridX": -788,
+          "gridY": -555
+        },
+        {
+          "id": "10",
+          "kind": "Furnace",
+          "state": "UnderConstruction",
+          "gridX": -797,
+          "gridY": -560
+        }
+      ],
+      "canvas": {
+        "x": 0,
+        "y": 64,
+        "width": 1065,
+        "height": 836,
+        "top": 64,
+        "right": 1065,
+        "bottom": 900,
+        "left": 0
+      }
+    }
+  ],
+  "errors": [],
+  "drawSamples": 691
+}

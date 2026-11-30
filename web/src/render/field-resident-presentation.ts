@@ -1,6 +1,8 @@
+import { fieldRigActions, type FieldRigActionPose } from './field-rig-actions';
 import type { FieldSpritePainter } from './field-asset-atlas';
 import type { PhysicalArtifact, Resident } from '../runtime/core-types';
 import { fieldVisualUnit } from './field-scene-clarity';
+import { validWornPrimitiveWrap } from './resident-worn-garment';
 import { drawFieldArtifact, fieldResidentAction, type FieldInteractionPose } from './field-resident-actions';
 
 export type FieldFacing = 'E'|'SE'|'S'|'SW'|'W'|'NW'|'N'|'NE';
@@ -79,7 +81,7 @@ interface MotionMemory {
  */
 export class FieldResidentMotion {
   private readonly positions=new Map<string,MotionMemory>();
-  frame(r:Resident,x:number,y:number,nowMs:number):FieldResidentFrame {
+  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number}):FieldResidentFrame {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
     const p=r.presentation;
@@ -110,7 +112,9 @@ export class FieldResidentMotion {
       facing,pose:'walk',
       step:((nowMs-walkStarted)%560)/560,
     };
-    const action=fieldResidentAction(r,x,y);
+    const action=fieldResidentAction(r,x,y,target);
+    if(target&&['talk','teach','care'].includes(action.pose))
+      facing=fieldHeading(target.x-x,target.y-y)??facing;
     if(action.pose!=='idle') return {
       facing,pose:action.pose,
       // Repeating motion is presentation only, and exists exclusively while
@@ -148,12 +152,13 @@ const path=(ctx:CanvasRenderingContext2D,points:ReadonlyArray<readonly [number,n
  */
 const actionDuration:Record<FieldInteractionPose,number>={
   idle:3200,sleep:3600,drink:1850,eat:1450,wash:1150,craft:1650,
-  build:1200,work:1400,tend:1750,gather:1650,
+  build:1200,work:1400,tend:1750,gather:1650,talk:2450,teach:2200,care:2300,
 };
 const residentFrames:Record<FieldActionPose,readonly number[]>={
   idle:[4], walk:[0,1,2,3], gather:[4,5,6,6,7,5], tend:[5,6,7,6],
   work:[5,7,20,21,20,5], build:[20,21,22,22,23,20], craft:[16,17,18,19,19,17],
   eat:[4,8,9,9,8], drink:[12,13,14,14,15,4], wash:[5,8,10,10,8], sleep:[11],
+  talk:[4],teach:[4],care:[4],
 };
 
 export function drawFieldResident(
@@ -180,11 +185,24 @@ export function drawFieldResident(
   ctx.scale(width/80*(left?-1:1),height/118*a.height);
   // Ground point never moves: shadow, feet and selection all share Core xy.
   ellipse(ctx,0,-1,26,5.5,'rgba(19,42,30,.22)');
+  const garment=r.civilization?.wornGarment;
+  const wrapped=validWornPrimitiveWrap(garment);
+  const rigPose=moving?'walk':frame.pose==='idle'?'idle'
+    :gather&&frame.pose==='gather'&&r.presentation?.civilizationMaterial==='Fiber'?'gather'
+    :Object.prototype.hasOwnProperty.call(fieldRigActions,frame.pose)?frame.pose as FieldRigActionPose:null;
+  if(rigPose&&(r.sex==='Female'||r.sex==='Male')&&(r.lifeStage==='Adult'||(!r.lifeStage&&(r.ageYears??0)>=18&&(r.ageYears??0)<60))){
+    ctx.save();
+    if(left)ctx.scale(-1,1); // The new sheet already contains all eight headings.
+    const rigPainted=art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,rigPose,frame.step,100*a.build,153);
+    ctx.restore();
+    if(rigPainted){
+      if(rigPose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
+      ctx.restore();return;
+    }
+  }
   if(art?.drawResidentFrame){
     const keys=residentFrames[frame.pose];
     const cell=keys[Math.min(keys.length-1,Math.floor(frame.step*keys.length))];
-    const garment=r.civilization?.wornGarment;
-    const wrapped=garment?.item==='PrimitiveWrap' && (garment.quantity??1)>0;
     const painted=art.drawResidentFrame(ctx,r.sex==='Female',wrapped,cell,
       148*a.build,138*(sleep||frame.pose==='idle'?breathe:1));
     if(painted){

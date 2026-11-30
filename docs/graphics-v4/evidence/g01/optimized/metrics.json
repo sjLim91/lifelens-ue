@@ -1,0 +1,347 @@
+{
+  "records": [
+    {
+      "mode": "canvas",
+      "gpu": null,
+      "edgeFallbacks": 0,
+      "visibleCanvasFaces": 3200,
+      "viewport": [
+        412,
+        915
+      ],
+      "buffer": [
+        412,
+        805
+      ],
+      "seed": "12345",
+      "minute": 488,
+      "triangles": 3200,
+      "vertices": 1681,
+      "links": 6,
+      "submitP50": 4.6000000005587935,
+      "submitP95": 7.2000000001862645,
+      "intervalP50": 16.699999999999818,
+      "intervalP95": 33.40000000000009,
+      "order": "canvas-webgl",
+      "checks": 693,
+      "boundaryChecks": 605,
+      "misses": 0,
+      "error": 1.355199909595506e-15
+    },
+    {
+      "mode": "webgl",
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "edgeFallbacks": 70,
+      "visibleCanvasFaces": null,
+      "viewport": [
+        412,
+        915
+      ],
+      "buffer": [
+        412,
+        805
+      ],
+      "seed": "12345",
+      "minute": 488,
+      "triangles": 3200,
+      "vertices": 1681,
+      "links": 6,
+      "submitP50": 0.20000000018626451,
+      "submitP95": 0.40000000037252903,
+      "intervalP50": 16.699999999999818,
+      "intervalP95": 49.90000000000009,
+      "order": "canvas-webgl",
+      "checks": 693,
+      "boundaryChecks": 605,
+      "misses": 0,
+      "error": 1.355199909595506e-15
+    },
+    {
+      "mode": "webgl",
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "edgeFallbacks": 70,
+      "visibleCanvasFaces": null,
+      "viewport": [
+        412,
+        915
+      ],
+      "buffer": [
+        412,
+        805
+      ],
+      "seed": "12345",
+      "minute": 488,
+      "triangles": 3200,
+      "vertices": 1681,
+      "links": 6,
+      "submitP50": 0.10000000055879354,
+      "submitP95": 0.20000000018626451,
+      "intervalP50": 16.699999999999818,
+      "intervalP95": 50,
+      "order": "webgl-canvas",
+      "checks": 693,
+      "boundaryChecks": 605,
+      "misses": 0,
+      "error": 1.355199909595506e-15
+    },
+    {
+      "mode": "canvas",
+      "gpu": null,
+      "edgeFallbacks": 0,
+      "visibleCanvasFaces": 3200,
+      "viewport": [
+        412,
+        915
+      ],
+      "buffer": [
+        412,
+        805
+      ],
+      "seed": "12345",
+      "minute": 488,
+      "triangles": 3200,
+      "vertices": 1681,
+      "links": 6,
+      "submitP50": 4.099999999627471,
+      "submitP95": 6.6000000005587935,
+      "intervalP50": 16.699999999999818,
+      "intervalP95": 33.399999999999636,
+      "order": "webgl-canvas",
+      "checks": 693,
+      "boundaryChecks": 605,
+      "misses": 0,
+      "error": 1.355199909595506e-15
+    },
+    {
+      "mode": "canvas",
+      "gpu": null,
+      "edgeFallbacks": 0,
+      "visibleCanvasFaces": 3200,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        790
+      ],
+      "seed": "12345",
+      "minute": 488,
+      "triangles": 3200,
+      "vertices": 1681,
+      "links": 6,
+      "submitP50": 5.5,
+      "submitP95": 9.799999999813735,
+      "intervalP50": 33.30000000000018,
+      "intervalP95": 66.70000000000005,
+      "order": "canvas-webgl",
+      "checks": 827,
+      "boundaryChecks": 725,
+      "misses": 0,
+      "error": 9.992007221626409e-16
+    },
+    {
+      "mode": "webgl",
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "edgeFallbacks": 115,
+      "visibleCanvasFaces": null,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        790
+      ],
+      "seed": "12345",
+      "minute": 488,
+      "triangles": 3200,
+      "vertices": 1681,
+      "links": 6,
+      "submitP50": 0.20000000018626451,
+      "submitP95": 1.099999999627471,
+      "intervalP50": 50,
+      "intervalP95": 83.30000000000018,
+      "order": "canvas-webgl",
+      "checks": 827,
+      "boundaryChecks": 725,
+      "misses": 0,
+      "error": 9.992007221626409e-16
+    },
+    {
+      "mode": "webgl",
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "edgeFallbacks": 115,
+      "visibleCanvasFaces": null,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        790
+      ],
+      "seed": "12345",
+      "minute": 488,
+      "triangles": 3200,
+      "vertices": 1681,
+      "links": 6,
+      "submitP50": 0.2999999998137355,
+      "submitP95": 0.5,
+      "intervalP50": 50,
+      "intervalP95": 66.80000000000018,
+      "order": "webgl-canvas",
+      "checks": 827,
+      "boundaryChecks": 725,
+      "misses": 0,
+      "error": 9.992007221626409e-16
+    },
+    {
+      "mode": "canvas",
+      "gpu": null,
+      "edgeFallbacks": 0,
+      "visibleCanvasFaces": 3200,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        790
+      ],
+      "seed": "12345",
+      "minute": 488,
+      "triangles": 3200,
+      "vertices": 1681,
+      "links": 6,
+      "submitP50": 5.2999999998137355,
+      "submitP95": 8.099999999627471,
+      "intervalP50": 33.30000000000018,
+      "intervalP95": 50.100000000000364,
+      "order": "webgl-canvas",
+      "checks": 827,
+      "boundaryChecks": 725,
+      "misses": 0,
+      "error": 9.992007221626409e-16
+    }
+  ],
+  "interaction": {
+    "initial": {
+      "x": 0,
+      "y": 0,
+      "zoom": 1,
+      "mode": "canvas",
+      "buffer": [
+        1440,
+        790
+      ],
+      "visibleCanvasFaces": 3200,
+      "contextLosses": 2
+    },
+    "moved": {
+      "x": -0.06405142734335437,
+      "y": -0.03660081562477392,
+      "zoom": 3.3201169227365472,
+      "mode": "canvas",
+      "buffer": [
+        1440,
+        790
+      ],
+      "visibleCanvasFaces": 721,
+      "contextLosses": 2
+    },
+    "resized": {
+      "x": -0.06405142734335437,
+      "y": -0.03660081562477392,
+      "zoom": 3.3201169227365472,
+      "mode": "canvas",
+      "buffer": [
+        915,
+        302
+      ],
+      "visibleCanvasFaces": 1172,
+      "contextLosses": 2
+    }
+  },
+  "lifecycle": [
+    {
+      "before": {
+        "x": -0.06405142734335437,
+        "y": -0.03660081562477392,
+        "zoom": 3.3201169227365472,
+        "mode": "webgl",
+        "buffer": [
+          915,
+          302
+        ],
+        "visibleCanvasFaces": null,
+        "contextLosses": 2
+      },
+      "after": {
+        "x": -0.06405142734335437,
+        "y": -0.03660081562477392,
+        "zoom": 3.3201169227365472,
+        "mode": "canvas",
+        "buffer": [
+          915,
+          302
+        ],
+        "visibleCanvasFaces": 1172,
+        "contextLosses": 3
+      }
+    },
+    {
+      "before": {
+        "x": -0.06405142734335437,
+        "y": -0.03660081562477392,
+        "zoom": 3.3201169227365472,
+        "mode": "webgl",
+        "buffer": [
+          915,
+          302
+        ],
+        "visibleCanvasFaces": null,
+        "contextLosses": 3
+      },
+      "after": {
+        "x": -0.06405142734335437,
+        "y": -0.03660081562477392,
+        "zoom": 3.3201169227365472,
+        "mode": "canvas",
+        "buffer": [
+          915,
+          302
+        ],
+        "visibleCanvasFaces": 1172,
+        "contextLosses": 4
+      }
+    },
+    {
+      "before": {
+        "x": -0.06405142734335437,
+        "y": -0.03660081562477392,
+        "zoom": 3.3201169227365472,
+        "mode": "webgl",
+        "buffer": [
+          915,
+          302
+        ],
+        "visibleCanvasFaces": null,
+        "contextLosses": 4
+      },
+      "after": {
+        "x": -0.06405142734335437,
+        "y": -0.03660081562477392,
+        "zoom": 3.3201169227365472,
+        "mode": "canvas",
+        "buffer": [
+          915,
+          302
+        ],
+        "visibleCanvasFaces": 1172,
+        "contextLosses": 5
+      }
+    }
+  ],
+  "errors": []
+}

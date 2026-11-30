@@ -1,0 +1,49 @@
+{
+  "before": [
+    {
+      "clientId": "B1830143F3B251A1ABB304AB3C6F4F78",
+      "mode": "exclusive",
+      "name": "lifelens-active-core-world"
+    }
+  ],
+  "during": [
+    {
+      "clientId": "B1830143F3B251A1ABB304AB3C6F4F78",
+      "mode": "exclusive",
+      "name": "lifelens-active-core-world"
+    }
+  ],
+  "released": [],
+  "after": [
+    {
+      "clientId": "2D476DA64A20CB852997132CD4422924",
+      "mode": "exclusive",
+      "name": "lifelens-active-core-world"
+    }
+  ],
+  "rejected": true,
+  "original": {
+    "seed": "12345",
+    "liveMinute": 494,
+    "checkpoint": {
+      "seed": "12345",
+      "minute": 494,
+      "sha256": "0853e1d0a6ee10da9051a0fe7fd83de3f3fd305c8a8725e8ce5b769cad303c56"
+    }
+  },
+  "releasedCheckpoint": {
+    "seed": "12345",
+    "minute": 499,
+    "sha256": "45193f4265241425fad9978c80d0615e4a60aee0e2e4a12a1eebf1bb7ee30916"
+  },
+  "successor": {
+    "seed": "12345",
+    "liveMinute": 499,
+    "checkpoint": {
+      "seed": "12345",
+      "minute": 499,
+      "sha256": "45193f4265241425fad9978c80d0615e4a60aee0e2e4a12a1eebf1bb7ee30916"
+    }
+  },
+  "errors": []
+}

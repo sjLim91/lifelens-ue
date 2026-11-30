@@ -1,0 +1,13 @@
+{
+  "baseline": "4b2039780aa39c6bc0580f6519875751bcc74093",
+  "rows": 705,
+  "baselineBlobsMatched": 705,
+  "workingCopiesMatched": 704,
+  "workingDeltas": [
+    {
+      "path": ".github/workflows/field-visual-qa.yml",
+      "baseline": "a7d302ce5a02ed1eb91ebc262e1d10ad1df795ae",
+      "working": "c4896bb8345341abb83ad3496065a4571e8e26a3"
+    }
+  ]
+}

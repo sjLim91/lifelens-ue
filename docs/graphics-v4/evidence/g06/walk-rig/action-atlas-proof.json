@@ -1,0 +1,126 @@
+{
+  "action-rig-adult-female.webp": {
+    "clips": {
+      "consume": "Consume",
+      "wash": "LifeLens_GroundHands",
+      "construct": "Fixing_Kneeling",
+      "craft": "LifeLens_StandingFixing",
+      "tend": "LifeLens_LowHarvest",
+      "work": "Fixing_Kneeling",
+      "talk": "Idle_Talking_Loop",
+      "care": "LifeLens_GroundHands",
+      "teach": "LifeLens_StandingHands"
+    },
+    "spritePivot": [
+      47.99999999999999,
+      95.39727542347747
+    ],
+    "errors": [],
+    "cells": 288,
+    "distinctFrontFrames": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "bytes": 272780
+  },
+  "action-rig-adult-female-wrap.webp": {
+    "clips": {
+      "consume": "Consume",
+      "wash": "LifeLens_GroundHands",
+      "construct": "Fixing_Kneeling",
+      "craft": "LifeLens_StandingFixing",
+      "tend": "LifeLens_LowHarvest",
+      "work": "Fixing_Kneeling",
+      "talk": "Idle_Talking_Loop",
+      "care": "LifeLens_GroundHands",
+      "teach": "LifeLens_StandingHands"
+    },
+    "spritePivot": [
+      47.99999999999999,
+      95.39727542347747
+    ],
+    "errors": [],
+    "cells": 288,
+    "distinctFrontFrames": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "bytes": 299910
+  },
+  "action-rig-adult-male.webp": {
+    "clips": {
+      "consume": "Consume",
+      "wash": "LifeLens_GroundHands",
+      "construct": "Fixing_Kneeling",
+      "craft": "LifeLens_StandingFixing",
+      "tend": "LifeLens_LowHarvest",
+      "work": "Fixing_Kneeling",
+      "talk": "Idle_Talking_Loop",
+      "care": "LifeLens_GroundHands",
+      "teach": "LifeLens_StandingHands"
+    },
+    "spritePivot": [
+      48.000000000000014,
+      94.9860704772103
+    ],
+    "errors": [],
+    "cells": 288,
+    "distinctFrontFrames": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "bytes": 287076
+  },
+  "action-rig-adult-male-wrap.webp": {
+    "clips": {
+      "consume": "Consume",
+      "wash": "LifeLens_GroundHands",
+      "construct": "Fixing_Kneeling",
+      "craft": "LifeLens_StandingFixing",
+      "tend": "LifeLens_LowHarvest",
+      "work": "Fixing_Kneeling",
+      "talk": "Idle_Talking_Loop",
+      "care": "LifeLens_GroundHands",
+      "teach": "LifeLens_StandingHands"
+    },
+    "spritePivot": [
+      48.000000000000014,
+      94.9860704772103
+    ],
+    "errors": [],
+    "cells": 288,
+    "distinctFrontFrames": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "bytes": 297530
+  }
+}

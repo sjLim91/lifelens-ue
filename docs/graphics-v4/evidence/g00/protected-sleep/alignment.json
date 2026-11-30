@@ -1,0 +1,40 @@
+[
+  {
+    "name": "protected-fixture",
+    "minute": 38533,
+    "grid": [
+      1012,
+      -945
+    ],
+    "zoom": 0.55,
+    "sleeperPivot": [
+      561.9450073242188,
+      388.1029357910156
+    ],
+    "shelterPivot": [
+      561.945,
+      388.10294737023054
+    ],
+    "shelterOpacity": 0.52,
+    "distancePixels": 1.3701182342027224e-05
+  },
+  {
+    "name": "protected-fixture-close",
+    "minute": 38533,
+    "grid": [
+      1012,
+      -945
+    ],
+    "zoom": 2.230359981764572,
+    "sleeperPivot": [
+      564.5128173828125,
+      388.662109375
+    ],
+    "shelterPivot": [
+      564.5128169712792,
+      388.6621104935234
+    ],
+    "shelterOpacity": 0.52,
+    "distancePixels": 1.1918281200662737e-06
+  }
+]

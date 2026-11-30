@@ -1,0 +1,359 @@
+{
+  "methods": [
+    "autonomousGoalCandidatesJson",
+    "civilizationWorldJson",
+    "civilizationWorldWindowJson",
+    "cognitiveCausalJournalJson",
+    "cognitiveRequestJson",
+    "constructor",
+    "dynamicEnvironmentJson",
+    "earthScenarioJson",
+    "earthSolarJson",
+    "hasSimulation",
+    "humanTracesWindowJson",
+    "newEarthGame",
+    "newGame",
+    "recentSocialEventsJson",
+    "residentRuntimeJson",
+    "residentsJson",
+    "restoreSnapshotBase64",
+    "runMinutes",
+    "saveSnapshotBase64",
+    "submitLocalCognitiveProposal",
+    "terrainWindowJson",
+    "worldObjectsJson",
+    "worldOverviewJson"
+  ],
+  "proof": [
+    {
+      "minute": 480,
+      "worldSeed": "12345",
+      "center": [
+        -26,
+        -18
+      ],
+      "chunks": 49,
+      "water": {
+        "None": 25,
+        "Stream": 14,
+        "River": 7,
+        "Lake": 2,
+        "Wetland": 1
+      },
+      "biomes": {
+        "TemperateForest": 49
+      },
+      "minElevation": 0.555757,
+      "maxElevation": 0.66053,
+      "wildlife": {
+        "Hare": 10,
+        "Deer": 5,
+        "FreshwaterFish": 7
+      },
+      "residents": [
+        {
+          "id": "1",
+          "gridX": -822,
+          "gridY": -566
+        },
+        {
+          "id": "2",
+          "gridX": -810,
+          "gridY": -566
+        },
+        {
+          "id": "3",
+          "gridX": -822,
+          "gridY": -554
+        },
+        {
+          "id": "4",
+          "gridX": -810,
+          "gridY": -554
+        }
+      ],
+      "facilityCount": 0,
+      "environment": {
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 480,
+          "hourOfDay": 8,
+          "minuteOfHour": 0,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000913,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.5
+        }
+      },
+      "snapshotSha256": "2c4a9e43ec9a337dc826247ff39d4b51ee41ea58ce8c602fe4d337d6863dae54"
+    },
+    {
+      "minute": 491,
+      "worldSeed": "12345",
+      "center": [
+        -26,
+        -18
+      ],
+      "chunks": 49,
+      "water": {
+        "None": 25,
+        "Stream": 14,
+        "River": 7,
+        "Lake": 2,
+        "Wetland": 1
+      },
+      "biomes": {
+        "TemperateForest": 49
+      },
+      "minElevation": 0.555757,
+      "maxElevation": 0.66053,
+      "wildlife": {
+        "Hare": 10,
+        "Deer": 5,
+        "FreshwaterFish": 7
+      },
+      "residents": [
+        {
+          "id": "1",
+          "gridX": -822,
+          "gridY": -561
+        },
+        {
+          "id": "2",
+          "gridX": -806,
+          "gridY": -567
+        },
+        {
+          "id": "3",
+          "gridX": -820,
+          "gridY": -551
+        },
+        {
+          "id": "4",
+          "gridX": -808,
+          "gridY": -551
+        }
+      ],
+      "facilityCount": 0,
+      "environment": {
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 491,
+          "hourOfDay": 8,
+          "minuteOfHour": 11,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000934,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.540974
+        }
+      },
+      "snapshotSha256": "28a9af12e310d9cf9275fb277dc34d3f6c497fd3958a6e7a8c4386868057f15e"
+    },
+    {
+      "minute": 540,
+      "worldSeed": "12345",
+      "center": [
+        -26,
+        -18
+      ],
+      "chunks": 49,
+      "water": {
+        "None": 25,
+        "Stream": 14,
+        "River": 7,
+        "Lake": 2,
+        "Wetland": 1
+      },
+      "biomes": {
+        "TemperateForest": 49
+      },
+      "minElevation": 0.555757,
+      "maxElevation": 0.66053,
+      "wildlife": {
+        "Hare": 10,
+        "Deer": 5,
+        "FreshwaterFish": 7
+      },
+      "residents": [
+        {
+          "id": "1",
+          "gridX": -808,
+          "gridY": -551
+        },
+        {
+          "id": "2",
+          "gridX": -793,
+          "gridY": -559
+        },
+        {
+          "id": "3",
+          "gridX": -817,
+          "gridY": -556
+        },
+        {
+          "id": "4",
+          "gridX": -810,
+          "gridY": -562
+        }
+      ],
+      "facilityCount": 0,
+      "environment": {
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 540,
+          "hourOfDay": 9,
+          "minuteOfHour": 0,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.001027,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.707107
+        }
+      },
+      "snapshotSha256": "19258c0eb8a01ac8756dccad5a9822ad9faf534c67d650c8598e6026a3e144f4"
+    },
+    {
+      "minute": 1200,
+      "worldSeed": "12345",
+      "center": [
+        -26,
+        -18
+      ],
+      "chunks": 49,
+      "water": {
+        "None": 25,
+        "Stream": 14,
+        "River": 7,
+        "Lake": 2,
+        "Wetland": 1
+      },
+      "biomes": {
+        "TemperateForest": 49
+      },
+      "minElevation": 0.555757,
+      "maxElevation": 0.66053,
+      "wildlife": {
+        "Hare": 10,
+        "Deer": 5,
+        "FreshwaterFish": 7
+      },
+      "residents": [
+        {
+          "id": "1",
+          "gridX": -778,
+          "gridY": -557
+        },
+        {
+          "id": "2",
+          "gridX": -770,
+          "gridY": -564
+        },
+        {
+          "id": "3",
+          "gridX": -768,
+          "gridY": -559
+        },
+        {
+          "id": "4",
+          "gridX": -771,
+          "gridY": -560
+        }
+      ],
+      "facilityCount": 1,
+      "environment": {
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 1200,
+          "hourOfDay": 20,
+          "minuteOfHour": 0,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.002283,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "snapshotSha256": "bf862b665fdbabf2075f2cd8efe19599c4e70166740194c02bc1a0ee070d8a04"
+    },
+    {
+      "minute": 1440,
+      "worldSeed": "12345",
+      "center": [
+        -26,
+        -18
+      ],
+      "chunks": 49,
+      "water": {
+        "None": 25,
+        "Stream": 14,
+        "River": 7,
+        "Lake": 2,
+        "Wetland": 1
+      },
+      "biomes": {
+        "TemperateForest": 49
+      },
+      "minElevation": 0.555757,
+      "maxElevation": 0.66053,
+      "wildlife": {
+        "Hare": 10,
+        "Deer": 5,
+        "FreshwaterFish": 7
+      },
+      "residents": [
+        {
+          "id": "1",
+          "gridX": -767,
+          "gridY": -560
+        },
+        {
+          "id": "2",
+          "gridX": -757,
+          "gridY": -560
+        },
+        {
+          "id": "3",
+          "gridX": -776,
+          "gridY": -557
+        },
+        {
+          "id": "4",
+          "gridX": -776,
+          "gridY": -557
+        }
+      ],
+      "facilityCount": 2,
+      "environment": {
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 0,
+          "hourOfDay": 0,
+          "minuteOfHour": 0,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.00274,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "snapshotSha256": "97e028a283f4ec779a1f9ce57cfeae88cdf91484d6d7cb1942a60e1def7e7fff"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+
+> lifelens-web-observer@0.0.1 pretypecheck
+> npm run generate:core-contract
+
+
+> lifelens-web-observer@0.0.1 generate:core-contract
+> node scripts/generate-core-contract.mjs
+
+
+> lifelens-web-observer@0.0.1 typecheck
+> tsc --noEmit

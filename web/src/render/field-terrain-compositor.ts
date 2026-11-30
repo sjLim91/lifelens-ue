@@ -22,6 +22,26 @@ const code=(seed:string)=>{
   for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619)>>>0;
   return (h>>>0)/4294967296;
 };
+/** Signed inset from the observed shoreline. Values at water-to-water
+ * boundaries agree on both chunks, including around a diagonal land notch. */
+export function fieldShoreDistance(
+  u:number,v:number,land:readonly boolean[],
+):number {
+  const sides=[u,1-u,v,1-v];
+  let distance=1;
+  for(let i=0;i<4;i++)if(land[i])distance=Math.min(distance,sides[i]);
+  const radius=.34;
+  for(let y=0;y<2;y++)for(let x=0;x<2;x++){
+    const h=sides[x],w=sides[2+y];
+    if(land[x]&&land[2+y]&&h<radius&&w<radius){
+      distance=Math.min(distance,radius-Math.hypot(radius-h,radius-w));
+    }else if(land[x]||land[2+y]||land[4+y*2+x]){
+      distance=Math.min(distance,Math.hypot(h,w));
+    }
+  }
+  return distance;
+}
+
 /**
  * Every land pixel is interpolated between the same four authoritative Core
  * chunk centers on both sides of an edge. No rectangle of a single chunk
@@ -107,13 +127,148 @@ export function fieldWorldGroundColor(
   ];
 }
 
+/** World-space pigment keeps fine grain and broad ground patches aligned as
+ * chunks enter and leave the visible window. No external texture is needed. */
+function terrainPigment(x:number,y:number,salt:number):number {
+  const ix=Math.floor(x),iy=Math.floor(y),u=smooth(x-ix),v=smooth(y-iy);
+  const value=(a:number,b:number)=>{
+    let hash=Math.imul(a^salt,0x9e3779b1)^Math.imul(b,0x85ebca77);
+    hash=Math.imul(hash^(hash>>>16),0x7feb352d);
+    return ((hash^(hash>>>15))>>>0)/4294967295;
+  };
+  const top=value(ix,iy)*(1-u)+value(ix+1,iy)*u;
+  const bottom=value(ix,iy+1)*(1-u)+value(ix+1,iy+1)*u;
+  return top*(1-v)+bottom*v-.5;
+}
+
+/** One illumination function on both sides of a shared chunk edge. */
+export function fieldTerrainRelief(
+  x:number,y:number,lookup:FieldTerrainLookup,elev:GroundElevation,
+):number {
+  const height=(gx:number,gy:number)=>{
+    // Centered field chunks cover [x-.5,x+.5]. At an outer edge, select
+    // the observed owner if the nominal owner is outside the stream window.
+    const cx=Math.floor(gx+.5),cy=Math.floor(gy+.5);
+    for(const ox of gx===cx-.5?[0,-1]:[0]) {
+      for(const oy of gy===cy-.5?[0,-1]:[0]) {
+        if(lookup(cx+ox,cy+oy)) {
+          return elev(cx+ox,cy+oy,gx-cx-ox+.5,gy-cy-oy+.5);
+        }
+      }
+    }
+    return undefined;
+  };
+  const middle=height(x,y);
+  if(middle===undefined)return 0;
+  const r=1/16;
+  const west=height(x-r,y),east=height(x+r,y);
+  const north=height(x,y-r),south=height(x,y+r);
+  const dx=((east??middle)-(west??middle))*((east===undefined||west===undefined)?2:1);
+  const dy=((south??middle)-(north??middle))*((south===undefined||north===undefined)?2:1);
+  const scale=18;
+  const light=(1+scale*(-.54*dx-.67*dy))/Math.hypot(1,scale*dx,scale*dy);
+  const curveX=west===undefined||east===undefined?0:west+east-2*middle;
+  const curveY=north===undefined||south===undefined?0:north+south-2*middle;
+  const curvature=curveX+curveY;
+  return limit((light-1)*52-limit(curvature*860,-10,10),-48,31);
+}
+
+// Quarter-chunk cells sample actual Core lattice vertices. Both diagonals,
+// terrain raster UVs and field grounding use this topology.
+const meshResolution=4;
+
+export function sampleFieldMeshElevation(
+  sample:GroundElevation,cx:number,cy:number,u:number,v:number,
+):number {
+  const gx=limit(u)*meshResolution,gy=limit(v)*meshResolution;
+  const ix=Math.min(meshResolution-1,Math.floor(gx)),iy=Math.min(meshResolution-1,Math.floor(gy));
+  const x=gx-ix,y=gy-iy;
+  const a=sample(cx,cy,ix/meshResolution,iy/meshResolution);
+  const c=sample(cx,cy,(ix+1)/meshResolution,(iy+1)/meshResolution);
+  return x>=y
+    ?a*(1-x)+sample(cx,cy,(ix+1)/meshResolution,iy/meshResolution)*(x-y)+c*y
+    :a*(1-y)+sample(cx,cy,ix/meshResolution,(iy+1)/meshResolution)*(y-x)+c*x;
+}
+
+type ProjectedVertex={screen:GroundScreenPoint;u:number;v:number};
+type ProjectedTriangle={x:number;y:number;points:readonly [ProjectedVertex,ProjectedVertex,ProjectedVertex]};
+
 /** Offscreen textures are created once per changed Core snapshot and reused
  * during zoom, pan and animation. Capped for mobile RAM and Canvas2D budget. */
 export class FieldTerrainCompositor {
   private meadow?:HTMLImageElement;
+  private readonly elevationKeys=new WeakMap<number[],string>();
+
+  private readonly triangles:ProjectedTriangle[]=[];
+
+  constructor(readonly useV4Terrain=false) {}
+
+  beginFrame(){this.triangles.length=0;}
+
+  get hasProjectedMesh(){return this.triangles.length>0;}
+
+  pick(x:number,y:number):GroundScreenPoint|null {
+    for(let i=this.triangles.length-1;i>=0;i--){
+      const face=this.triangles[i], [a,b,c]=face.points;
+      const dx=x-a.screen.x,dy=y-a.screen.y;
+      const bx=b.screen.x-a.screen.x,by=b.screen.y-a.screen.y;
+      const cx=c.screen.x-a.screen.x,cy=c.screen.y-a.screen.y;
+      const area=bx*cy-by*cx;
+      const wb=(dx*cy-dy*cx)/area,wc=(bx*dy-by*dx)/area,wa=1-wb-wc;
+      if(Math.min(wa,wb,wc)<-1e-8)continue;
+      return {x:face.x-.5+wa*a.u+wb*b.u+wc*c.u,
+        y:face.y-.5+wa*a.v+wb*b.v+wc*c.v};
+    }
+    return null;
+  }
+
+  private paintMesh(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,
+    chunk:TerrainChunk,project:GroundProject,elev:GroundElevation){
+    const vertices:ProjectedVertex[]=[];
+    for(let row=0;row<=meshResolution;row++)for(let col=0;col<=meshResolution;col++){
+      const u=col/meshResolution,v=row/meshResolution;
+      vertices.push({u,v,screen:project(chunk.x+u-.5,chunk.y+v-.5,elev(chunk.x,chunk.y,u,v))});
+    }
+    const paintTriangle=(points:ProjectedTriangle['points'])=>{
+      const [a,b,c]=points;
+      const sx=b.screen.x-a.screen.x,sy=b.screen.y-a.screen.y;
+      const tx=c.screen.x-a.screen.x,ty=c.screen.y-a.screen.y;
+      if(Math.abs(sx*ty-sy*tx)<1e-4)return;
+      if(points.every(p=>p.screen.x<0)||points.every(p=>p.screen.x>ctx.canvas.width)
+        ||points.every(p=>p.screen.y<0)||points.every(p=>p.screen.y>ctx.canvas.height))return;
+      const bu=b.u-a.u,bv=b.v-a.v,cu=c.u-a.u,cv=c.v-a.v;
+      const determinant=bu*cv-bv*cu;
+      const xx=(sx*cv-tx*bv)/determinant,xy=(sy*cv-ty*bv)/determinant;
+      const yx=(tx*bu-sx*cu)/determinant,yy=(ty*bu-sy*cu)/determinant;
+      const centerX=(a.screen.x+b.screen.x+c.screen.x)/3;
+      const centerY=(a.screen.y+b.screen.y+c.screen.y)/3;
+      ctx.save();
+      ctx.beginPath();
+      // Subpixel overlap hides Canvas antialias cracks along shared edges.
+      points.forEach(({screen},index)=>{
+        const dx=screen.x-centerX,dy=screen.y-centerY;
+        const expand=.65/Math.max(1,Math.hypot(dx,dy));
+        const x=screen.x+dx*expand,y=screen.y+dy*expand;
+        if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      });
+      ctx.closePath();
+      ctx.clip();
+      ctx.transform(xx,xy,yx,yy,a.screen.x-xx*a.u-yx*a.v,a.screen.y-xy*a.u-yy*a.v);
+      // Bleed the cached raster slightly beyond its outer UV edges.
+      ctx.drawImage(image,-.004,-.004,1.008,1.008);
+      ctx.restore();
+      this.triangles.push({x:chunk.x,y:chunk.y,points});
+    };
+    for(let row=0;row<meshResolution;row++)for(let col=0;col<meshResolution;col++){
+      const i=row*(meshResolution+1)+col;
+      const a=vertices[i],b=vertices[i+1],d=vertices[i+meshResolution+1],c=vertices[i+meshResolution+2];
+      paintTriangle([a,b,c]);
+      paintTriangle([a,c,d]);
+    }
+  }
 
   warm(onReady:()=>void){
-    if(this.meadow || typeof Image==='undefined')return;
+    if(this.useV4Terrain || this.meadow || typeof Image==='undefined')return;
     const image=new Image();
     image.onload=onReady;
     this.meadow=image;
@@ -140,9 +295,22 @@ export class FieldTerrainCompositor {
     };
     // Interpolate illumination from the observed elevation surface. Sample
     // at a coarse spacing so a high zoom cannot amplify tiny height noise.
+    const water=isWater(chunk);
+    const revised=this.useV4Terrain&&!water;
+    const offsets=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+    const bank=this.useV4Terrain&&water?offsets.map(([dx,dy])=>{
+      const neighbor=lookup(chunk.x+dx,chunk.y+dy);
+      return Boolean(neighbor&&!isWater(neighbor));
+    }):[];
+    const shore=bank.some(Boolean);
+    const salt=Math.floor(code(seed)*2147483647);
     const relief=new Float32Array(81);
     if(!isWater(chunk))for(let y=0;y<=8;y++)for(let x=0;x<=8;x++){
       const u=x/8,v=y/8,r=.0625;
+      if(revised){
+        relief[y*9+x]=fieldTerrainRelief(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);
+        continue;
+      }
       const dx=elev(chunk.x,chunk.y,Math.max(0,u-r),v)-elev(chunk.x,chunk.y,Math.min(1,u+r),v);
       const dy=elev(chunk.x,chunk.y,u,Math.max(0,v-r))-elev(chunk.x,chunk.y,u,Math.min(1,v+r));
       relief[y*9+x]=limit((dx*.8+dy)*480,-30,30);
@@ -155,9 +323,25 @@ export class FieldTerrainCompositor {
       const n=y*9+x;
       const light=(relief[n]*(1-fx)+relief[n+1]*fx)*(1-fy)
         +(relief[n+9]*(1-fx)+relief[n+10]*fx)*fy;
-      d[k]=r+light;d[k+1]=g+light;d[k+2]=b+light*.8;d[k+3]=255;
+      const gx=chunk.x+u-.5,gy=chunk.y+v-.5;
+      const pigment=revised
+        ? 23*terrainPigment(gx*2.6,gy*2.6,salt)
+          +15*terrainPigment(gx*10,gy*10,salt^117)
+          +8*terrainPigment(gx*41,gy*41,salt^901)
+        : 0;
+      // Recede open-water pigment inside known water and leave a softly
+      // colored bank. Cache this with the terrain texture and its neighbors.
+      const distance=shore?fieldShoreDistance(u,v,bank):1;
+      const ripple=shore?terrainPigment(gx*13,gy*13,salt^791)*.018:0;
+      const depth=shore?smooth((distance-.014+ripple)/.082):1;
+      const silt=shore?terrainPigment(gx*28,gy*28,salt^471)*12:0;
+      d[k]=(r+light+pigment)*depth+(117+silt)*(1-depth);
+      d[k+1]=(g+light+pigment*.87)*depth+(143+silt)*(1-depth);
+      d[k+2]=(b+light*.8+pigment*.65)*depth+(108+silt*.75)*(1-depth);
+      d[k+3]=255;
     }
     ctx.putImageData(img,0,0);
+    if(revised)return tex;
     // Authored brushwork stays inside the cached texture, never 80 repeated
     // V-shaped marks floating above the scene. These are purely pigment.
     let randomSeed=Math.floor(code(seed+':ground:'+chunk.x+':'+chunk.y)*4294967295)||1;
@@ -166,7 +350,6 @@ export class FieldTerrainCompositor {
     const grass=limit(chunk.grassCoverage01??0);
     const forest=limit(chunk.forestCoverage01??0);
     const rock=limit(chunk.rockCoverage01??0);
-    const water=isWater(chunk);
     if(water){
       const count=10+Math.floor(rand()*7);
       for(let i=0;i<count;i++){
@@ -235,6 +418,7 @@ export class FieldTerrainCompositor {
       return c?[
         c.waterKind,c.elevation01,c.grassCoverage01,c.forestCoverage01,
         c.rockCoverage01,c.wetlandCoverage01,c.shrubCoverage01,
+        ...(this.useV4Terrain?[c.biome,c.moisture01,this.elevationKey(c.elevationSamples)]:[]),
       ].join(','):'-';
     }));
     const key=JSON.stringify([seed,chunk.x,chunk.y,...neighbors]);
@@ -248,6 +432,10 @@ export class FieldTerrainCompositor {
       }
       this.textures.set(key,created);image=created;
     }
+    if(this.useV4Terrain&&typeof ctx.transform==='function'){
+      this.paintMesh(ctx,image,chunk,project,elev);
+      return true;
+    }
     // The ground atlas is one continuous illustrated surface. Previously
     // drawing 16 elevation-shifted rectangles exposed large horizontal
     // gaps between slices. Keep source images contiguous and express real
@@ -258,7 +446,7 @@ export class FieldTerrainCompositor {
     const width=Math.abs(q.x-p.x),height=Math.abs(q.y-p.y);
     if(width<.1||height<.1)return false;
     ctx.drawImage(image,x0-.25,y0-.25,width+.5,height+.5);
-    if(!isWater(chunk)){
+    if(!this.useV4Terrain&&!isWater(chunk)){
       const meadow=this.meadow;
       if(meadow?.complete && meadow.naturalWidth){
         // Four chunks share one swatch. Reflect adjacent swatches so their
@@ -297,7 +485,16 @@ export class FieldTerrainCompositor {
     }
     return true;
   }
-  clear(){this.textures.clear();if(this.meadow)this.meadow.onload=null;}
+  private elevationKey(samples:number[]|undefined):string {
+    if(!samples)return '';
+    const cached=this.elevationKeys.get(samples);
+    if(cached!==undefined)return cached;
+    const key=samples.join(',');
+    this.elevationKeys.set(samples,key);
+    return key;
+  }
+
+  clear(){this.beginFrame();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
 }
 
 /**

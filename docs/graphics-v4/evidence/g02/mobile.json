@@ -1,0 +1,31 @@
+{
+  "viewport": {
+    "width": 412,
+    "height": 915
+  },
+  "captures": [
+    {
+      "minute": 38532,
+      "seed": "2",
+      "center": [
+        31,
+        -30
+      ],
+      "mode": "baseline",
+      "terrainSha": "a0ef7047c12e4b1249087f65579da06bcc91ee0b21515fb5e2b02fbcd9d531cc",
+      "meadowRequested": true
+    },
+    {
+      "minute": 38529,
+      "seed": "2",
+      "center": [
+        31,
+        -30
+      ],
+      "mode": "v4",
+      "terrainSha": "a0ef7047c12e4b1249087f65579da06bcc91ee0b21515fb5e2b02fbcd9d531cc",
+      "meadowRequested": false
+    }
+  ],
+  "errors": []
+}

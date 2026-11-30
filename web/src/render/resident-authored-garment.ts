@@ -1,23 +1,13 @@
 import * as THREE from 'three';
 import type { ResidentCivilizationItem } from '../runtime/core-types';
 import type { ResidentAppearanceProfile } from './resident-appearance';
+import { setNativeResidentFiberWrap } from './resident-basic-clothing';
+import { validWornPrimitiveWrap } from './resident-worn-garment';
+export { validWornPrimitiveWrap } from './resident-worn-garment';
 
-// Only Core's explicitly observed wornGarment creates clothing. The shape
-// comes from the resident's own skinned body, never an unbound cylinder.
+// Only Core's explicitly observed wornGarment enables the crafted look.
+// Native bodies colour their skinned surface. The fallback fits that surface.
 export const AUTHORED_GARMENT_GROUP = 'LifeLensResidentAuthoredGarment';
-
-export function validWornPrimitiveWrap(
-  garment: ResidentCivilizationItem | null | undefined,
-): garment is ResidentCivilizationItem {
-  return garment?.item === 'PrimitiveWrap'
-    && garment.material === 'Fiber'
-    && typeof garment.quantity === 'number' && Number.isFinite(garment.quantity)
-    && garment.quantity > 0
-    && typeof garment.quality === 'number' && Number.isFinite(garment.quality)
-    && garment.quality >= 0 && garment.quality <= 1
-    && typeof garment.durability === 'number' && Number.isFinite(garment.durability)
-    && garment.durability > 0 && garment.durability <= 1;
-}
 
 /** Extract only the chest, waist and pelvis surface of the actual resident.
  * Copy the source skin indices/weights, so this primitive fiber tunic follows
@@ -112,6 +102,7 @@ function disposeGarment(group: THREE.Group): void {
 }
 
 export function removeResidentAuthoredGarment(model: THREE.Group): void {
+  setNativeResidentFiberWrap(model, false);
   const group = model.getObjectByName(AUTHORED_GARMENT_GROUP);
   if (group instanceof THREE.Group) disposeGarment(group);
 }
@@ -122,9 +113,11 @@ export function syncResidentAuthoredGarment(
   appearance: ResidentAppearanceProfile,
 ): boolean {
   const old = model.getObjectByName(AUTHORED_GARMENT_GROUP);
-  if (!validWornPrimitiveWrap(garment)) {
+  const worn = validWornPrimitiveWrap(garment);
+  const appliedToNative = setNativeResidentFiberWrap(model, worn);
+  if (appliedToNative || !worn) {
     if (old instanceof THREE.Group) disposeGarment(old);
-    return false;
+    return appliedToNative && worn;
   }
 
   const body = model.getObjectByName('LifeLensAuthoredAnatomicalBody');

@@ -1,0 +1,174 @@
+{
+  "seed": "77",
+  "before": {
+    "runtime": {
+      "status": "ready",
+      "errorMessage": null
+    },
+    "minute": 480,
+    "actors": [
+      {
+        "id": "1",
+        "sex": "Male",
+        "age": 33,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          -1.5,
+          25.02576,
+          -1.5
+        ],
+        "coreGrid": [
+          874,
+          1034
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "2",
+        "sex": "Male",
+        "age": 32,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          1.5,
+          25.021008000000002,
+          -1.5
+        ],
+        "coreGrid": [
+          886,
+          1034
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "3",
+        "sex": "Female",
+        "age": 26,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          -1.5,
+          23.928576,
+          1.5
+        ],
+        "coreGrid": [
+          874,
+          1046
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "4",
+        "sex": "Female",
+        "age": 26,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          1.5,
+          23.610864,
+          1.5
+        ],
+        "coreGrid": [
+          886,
+          1046
+        ],
+        "visible": true,
+        "bodyVisible": true
+      }
+    ]
+  },
+  "after": {
+    "runtime": {
+      "status": "ready",
+      "errorMessage": null
+    },
+    "minute": 491,
+    "actors": [
+      {
+        "id": "1",
+        "sex": "Male",
+        "age": 33,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          -1.5,
+          25.02576,
+          -1.5
+        ],
+        "coreGrid": [
+          875,
+          1036
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "2",
+        "sex": "Male",
+        "age": 32,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          1.5,
+          25.021008000000002,
+          -1.5
+        ],
+        "coreGrid": [
+          882,
+          1033
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "3",
+        "sex": "Female",
+        "age": 26,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          -1.5,
+          23.928576,
+          1.5
+        ],
+        "coreGrid": [
+          875,
+          1042
+        ],
+        "visible": true,
+        "bodyVisible": true
+      },
+      {
+        "id": "4",
+        "sex": "Female",
+        "age": 26,
+        "native": true,
+        "version": "MakeHuman-native-v1",
+        "action": "idle",
+        "position": [
+          1.5,
+          23.610864,
+          1.5
+        ],
+        "coreGrid": [
+          881,
+          1046
+        ],
+        "visible": true,
+        "bodyVisible": true
+      }
+    ]
+  },
+  "errors": []
+}

@@ -1,7 +1,8 @@
+import { resolveResidentSemanticMotion } from './resident-semantic-motion';
 import type { PhysicalArtifact, Resident, ResidentPresentationDirective } from '../runtime/core-types';
 
 export type FieldInteractionPose =
-  'idle'|'work'|'sleep'|'gather'|'build'|'craft'|'eat'|'drink'|'wash'|'tend';
+  'idle'|'work'|'sleep'|'gather'|'build'|'craft'|'eat'|'drink'|'wash'|'tend'|'talk'|'teach'|'care';
 export interface FieldResidentAction {
   pose:FieldInteractionPose;
   /** Only explicitly selected working artifacts. Inventory ownership alone is not equip evidence. */
@@ -50,7 +51,7 @@ function selectedTool(p:ResidentPresentationDirective):PhysicalArtifact|null {
 
 const none:FieldResidentAction={pose:'idle',tool:null};
 /** Core event/phase only: no simulated items, no promised outcomes. */
-export function fieldResidentAction(resident:Resident,x:number,y:number):FieldResidentAction {
+export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number}):FieldResidentAction {
   const p=resident.presentation;
   if(resident.alive===false||!p?.active||p.phase!=='Interacting')return none;
   if(p.kind==='Physical') {
@@ -62,14 +63,21 @@ export function fieldResidentAction(resident:Resident,x:number,y:number):FieldRe
       default:return none;
     }
   }
-  if(p.kind!=='Civilization')return none;
+  if(p.kind!=='Civilization'){
+    const nearbyResident=target!==undefined&&Math.hypot(target.x-x,target.y-y)<=3.5;
+    const motion=resolveResidentSemanticMotion(p,{moving:false,nearbyResident});
+    if(motion==='teach'||motion==='care')return {pose:motion,tool:null};
+    if(motion==='talk'||motion==='comfort'||motion==='reconcile'||motion==='interact')
+      return {pose:'talk',tool:null};
+    return none;
+  }
   const proximate=nearReportedSite(p,x,y);
   if(p.civilizationIntent==='Gather') {
     if(!proximate||!p.civilizationResourceNode
       ||!p.civilizationMaterial||p.civilizationMaterial==='Unknown')return none;
     return {pose:'gather',tool:selectedTool(p)};
   }
-  if(p.civilizationIntent==='Craft') {
+  if(p.civilizationIntent==='Craft'||p.civilizationIntent==='Experiment') {
     const action=p.facilityAction;
     if((action==='Work'||action==='Repair')&&proximate
       &&p.facilityId&&p.facilityId!=='0')return {pose:'build',tool:null};

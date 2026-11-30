@@ -1,0 +1,270 @@
+{
+  "version": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/156.0.8078.79",
+    "revision": "@a21ce95c24ce3964416f09ae1862f53f319eb4d0",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "jsVersion": "15.6.75.27"
+  },
+  "records": [
+    {
+      "site": "coast",
+      "water": "rounded",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "hydrology": {
+        "site": "coast",
+        "roundedRings": 1,
+        "roundedValid": true,
+        "shoreBands": 576,
+        "strips": 144,
+        "shoreBandsValid": true,
+        "triangles": 3200,
+        "waterFaces": 640,
+        "shoreEdges": 9,
+        "links": [
+          [
+            [
+              2,
+              -1
+            ],
+            [
+              1,
+              -1
+            ]
+          ],
+          [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              -1,
+              2
+            ],
+            [
+              -1,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              2
+            ],
+            [
+              -1,
+              2
+            ]
+          ]
+        ],
+        "reaches": [
+          {
+            "width": 0.057,
+            "start": {
+              "index": 660,
+              "x": 2,
+              "y": -1,
+              "h": 0.528287,
+              "py": -0.8067730999999999
+            },
+            "end": {
+              "index": 596,
+              "x": 1,
+              "y": -1,
+              "h": 0.449746,
+              "py": -0.7046698
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 924,
+              "x": 1,
+              "y": 0,
+              "h": 0.488748,
+              "py": 0.01462759999999998
+            },
+            "end": {
+              "index": 860,
+              "x": 0,
+              "y": 0,
+              "h": 0.434898,
+              "py": 0.08463259999999999
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 1188,
+              "x": 0,
+              "y": 1,
+              "h": 0.47827,
+              "py": 0.7982490000000001
+            },
+            "end": {
+              "index": 860,
+              "x": 0,
+              "y": 0,
+              "h": 0.434898,
+              "py": 0.08463259999999999
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.105,
+            "start": {
+              "index": 1452,
+              "x": -1,
+              "y": 2,
+              "h": 0.470194,
+              "py": 1.5787478
+            },
+            "end": {
+              "index": 1124,
+              "x": -1,
+              "y": 1,
+              "h": 0.454016,
+              "py": 0.8297792
+            },
+            "count": 17,
+            "finite": true
+          },
+          {
+            "width": 0.057,
+            "start": {
+              "index": 1516,
+              "x": 0,
+              "y": 2,
+              "h": 0.492736,
+              "py": 1.5494432
+            },
+            "end": {
+              "index": 1452,
+              "x": -1,
+              "y": 2,
+              "h": 0.470194,
+              "py": 1.5787478
+            },
+            "count": 17,
+            "finite": true
+          }
+        ]
+      },
+      "metrics": {
+        "mode": "canvas",
+        "gpu": null,
+        "edgeFallbacks": 0,
+        "visibleCanvasFaces": 3200,
+        "viewport": [
+          412,
+          915
+        ],
+        "buffer": [
+          412,
+          805
+        ],
+        "seed": "6",
+        "minute": 483,
+        "triangles": 3200,
+        "vertices": 1681,
+        "links": 5,
+        "submitP50": 6.099999999627471,
+        "submitP95": 9.700000001117587,
+        "samples": 32190,
+        "elapsedMs": 600009.2,
+        "averageFps": 53.64917737928019,
+        "intervalP50": 16.69999999999709,
+        "intervalP95": 33.300000000046566
+      },
+      "cadence": {
+        "averageFpsPass": true,
+        "p95Pass": true
+      },
+      "heap": [
+        {
+          "elapsedMs": 2,
+          "usedSize": 9238184,
+          "totalSize": 15466496
+        },
+        {
+          "elapsedMs": 60023,
+          "usedSize": 11685820,
+          "totalSize": 22544384
+        },
+        {
+          "elapsedMs": 120039,
+          "usedSize": 7353004,
+          "totalSize": 22806528
+        },
+        {
+          "elapsedMs": 180025,
+          "usedSize": 7071696,
+          "totalSize": 39321600
+        },
+        {
+          "elapsedMs": 240031,
+          "usedSize": 12401228,
+          "totalSize": 59244544
+        },
+        {
+          "elapsedMs": 300040,
+          "usedSize": 20957060,
+          "totalSize": 66691072
+        },
+        {
+          "elapsedMs": 360046,
+          "usedSize": 12708880,
+          "totalSize": 66953216
+        },
+        {
+          "elapsedMs": 420046,
+          "usedSize": 25859520,
+          "totalSize": 67215360
+        },
+        {
+          "elapsedMs": 480041,
+          "usedSize": 12018260,
+          "totalSize": 67395584
+        },
+        {
+          "elapsedMs": 540065,
+          "usedSize": 30847888,
+          "totalSize": 71065600
+        },
+        {
+          "elapsedMs": 600070,
+          "usedSize": 24788028,
+          "totalSize": 71065600
+        },
+        {
+          "elapsedMs": 600691,
+          "usedSize": 23577980,
+          "totalSize": 72097792
+        }
+      ],
+      "checks": 693
+    }
+  ],
+  "errors": []
+}

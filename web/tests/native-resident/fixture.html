@@ -22,6 +22,22 @@ function phenotypeRefreshInvariant(){
  update(.2);const far=update(.8);actor.root.position.copy(position);actor.root.updateMatrixWorld(true);layer.ensureActor(facts[0]);
  return {maximumRestDifference:near.reduce((n,v,i)=>Math.max(n,Math.abs(v-far[i])),0),coreFactsUnchanged:before===JSON.stringify(facts)};
 }
-window.nativeQA={layer,facts,sample,render,phenotypeRefreshInvariant,view(name){camera.position.set(name==='side'?5:0,1.5,name==='side'?0:6.5);camera.lookAt(0,.85,0);return render();},lod(distance){camera.position.set(0,1.5,distance);camera.lookAt(0,.85,0);layer.update(.016,camera);return sample();},stage(sex,ageYears,lifeStage,pregnancy){const r={...facts[0],sex,ageYears,lifeStage,pregnancy};layer.setResidents([r],terrain,0,0);for(let i=0;i<50;i++)layer.update(.016);return sample();},motion(kind){for(const r of facts){r.presentation={active:true,kind:'Physical',physicalGoal:kind,phase:'Interacting',hasTargetGrid:true,targetGridX:r.gridX,targetGridY:r.gridY};}layer.setResidents(facts,terrain,0,0);for(let i=0;i<150;i++)layer.update(.016);return sample();},original};
+function wardrobe(state){
+ const wrap={item:'PrimitiveWrap',material:'Fiber',quantity:1,quality:.8,durability:.9};
+ const civilization={inventory:state==='owned'?[wrap]:[],wornGarment:state==='worn'?wrap:null};
+ layer.setResidents(facts.map(resident=>({...resident,civilization})),terrain,0,0);
+ layer.update(.016,camera);
+ const residents=[...layer.actors].map(([id,actor])=>{
+  const native=actor.model.getObjectByName('LifeLensNativeResident');
+  const tiers=native.children.map(level=>level.children.find(mesh=>mesh.material.userData.observerFiberWrap));
+  const donor=actor.model.getObjectByName('SuperHero_Male');
+  return {id,worn:tiers.map(mesh=>mesh.material.userData.observerFiberWrap.value),
+    sameSkeleton:tiers.every(mesh=>mesh.skeleton===donor.skeleton),
+    overlay:!!actor.model.getObjectByName('LifeLensPrimitiveFiberWrap')};
+ });
+ return {residents,front:window.nativeQA.view('front'),side:window.nativeQA.view('side'),
+   shaderErrors:renderer.info.programs.filter(program=>program.diagnostics?.runnable===false).length};
+}
+window.nativeQA={layer,facts,sample,render,wardrobe,phenotypeRefreshInvariant,view(name){camera.position.set(name==='side'?5:0,1.5,name==='side'?0:6.5);camera.lookAt(0,.85,0);return render();},lod(distance){camera.position.set(0,1.5,distance);camera.lookAt(0,.85,0);layer.update(.016,camera);return sample();},stage(sex,ageYears,lifeStage,pregnancy){const r={...facts[0],sex,ageYears,lifeStage,pregnancy};layer.setResidents([r],terrain,0,0);for(let i=0;i<50;i++)layer.update(.016);return sample();},motion(kind){for(const r of facts){r.presentation={active:true,kind:'Physical',physicalGoal:kind,phase:'Interacting',hasTargetGrid:true,targetGridX:r.gridX,targetGridY:r.gridY};}layer.setResidents(facts,terrain,0,0);for(let i=0;i<150;i++)layer.update(.016);return sample();},original};
 render();window.nativeReady=true;
 </script></html>

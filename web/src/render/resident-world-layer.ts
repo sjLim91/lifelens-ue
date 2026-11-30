@@ -269,6 +269,7 @@ export class ResidentWorldLayer {
 
       for (const actor of this.actors.values()) {
         if (!actor.initialized) continue;
+        actor.procedural.resetFootPlants();
         actor.current.x += offsetX;
         actor.current.z += offsetZ;
         actor.target.x += offsetX;
@@ -439,6 +440,7 @@ export class ResidentWorldLayer {
 
   rebasePresentation(): void {
     for (const actor of this.actors.values()) {
+      actor.procedural.resetFootPlants();
       actor.current.copy(actor.target);
       actor.root.position.copy(actor.target);
       actor.targetTravelSpeedWorldUnitsPerSecond = 0;

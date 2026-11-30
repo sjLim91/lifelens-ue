@@ -1,0 +1,173 @@
+[
+  {
+    "seed": "2",
+    "samples": 41,
+    "firstMinute": 480,
+    "lastMinute": 58080,
+    "livingResidentSamples": 111,
+    "ingredients": 21,
+    "practicedCordage": 0,
+    "knowsWrap": 0,
+    "worn": 0,
+    "simultaneous": [],
+    "wrapKnowledge": []
+  },
+  {
+    "seed": "77",
+    "samples": 41,
+    "firstMinute": 480,
+    "lastMinute": 58080,
+    "livingResidentSamples": 164,
+    "ingredients": 20,
+    "practicedCordage": 73,
+    "knowsWrap": 9,
+    "worn": 0,
+    "simultaneous": [
+      {
+        "minute": 26400,
+        "resident": "3",
+        "fiber": 2,
+        "cordage": 3,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 36480,
+        "resident": "2",
+        "fiber": 4,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 37920,
+        "resident": "2",
+        "fiber": 4,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 39360,
+        "resident": "2",
+        "fiber": 3,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 40800,
+        "resident": "2",
+        "fiber": 3,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 42240,
+        "resident": "2",
+        "fiber": 3,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 43680,
+        "resident": "2",
+        "fiber": 3,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 45120,
+        "resident": "2",
+        "fiber": 3,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      }
+    ],
+    "wrapKnowledge": [
+      {
+        "minute": 46560,
+        "resident": "1",
+        "level": "Hypothesized"
+      },
+      {
+        "minute": 48000,
+        "resident": "1",
+        "level": "Hypothesized"
+      },
+      {
+        "minute": 49440,
+        "resident": "1",
+        "level": "Hypothesized"
+      },
+      {
+        "minute": 50880,
+        "resident": "1",
+        "level": "Hypothesized"
+      },
+      {
+        "minute": 52320,
+        "resident": "1",
+        "level": "Hypothesized"
+      },
+      {
+        "minute": 53760,
+        "resident": "1",
+        "level": "Hypothesized"
+      },
+      {
+        "minute": 55200,
+        "resident": "1",
+        "level": "Hypothesized"
+      },
+      {
+        "minute": 56640,
+        "resident": "1",
+        "level": "Hypothesized"
+      },
+      {
+        "minute": 58080,
+        "resident": "1",
+        "level": "Hypothesized"
+      }
+    ]
+  },
+  {
+    "seed": "12345",
+    "samples": 41,
+    "firstMinute": 480,
+    "lastMinute": 58080,
+    "livingResidentSamples": 164,
+    "ingredients": 11,
+    "practicedCordage": 36,
+    "knowsWrap": 0,
+    "worn": 0,
+    "simultaneous": [
+      {
+        "minute": 33600,
+        "resident": "3",
+        "fiber": 3,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 35040,
+        "resident": "3",
+        "fiber": 3,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 36480,
+        "resident": "3",
+        "fiber": 2,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      },
+      {
+        "minute": 37920,
+        "resident": "3",
+        "fiber": 2,
+        "cordage": 1,
+        "cordageLevel": "Practiced"
+      }
+    ],
+    "wrapKnowledge": []
+  }
+]

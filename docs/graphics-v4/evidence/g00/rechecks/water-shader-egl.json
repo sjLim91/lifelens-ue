@@ -1,0 +1,124 @@
+[
+  {
+    "fog": false,
+    "toneMapping": false,
+    "day": [
+      80,
+      130,
+      150,
+      208
+    ],
+    "night": [
+      22,
+      43,
+      52,
+      208
+    ],
+    "denseFog": null
+  },
+  {
+    "fog": false,
+    "toneMapping": true,
+    "day": [
+      82,
+      143,
+      163,
+      208
+    ],
+    "night": [
+      5,
+      25,
+      34,
+      208
+    ],
+    "denseFog": null
+  },
+  {
+    "fog": "linear",
+    "toneMapping": false,
+    "day": [
+      80,
+      130,
+      150,
+      208
+    ],
+    "night": [
+      22,
+      43,
+      52,
+      208
+    ],
+    "denseFog": [
+      51,
+      76,
+      102,
+      208
+    ]
+  },
+  {
+    "fog": "linear",
+    "toneMapping": true,
+    "day": [
+      82,
+      143,
+      163,
+      208
+    ],
+    "night": [
+      5,
+      25,
+      34,
+      208
+    ],
+    "denseFog": [
+      51,
+      76,
+      102,
+      208
+    ]
+  },
+  {
+    "fog": "exp",
+    "toneMapping": false,
+    "day": [
+      80,
+      130,
+      150,
+      208
+    ],
+    "night": [
+      22,
+      43,
+      52,
+      208
+    ],
+    "denseFog": [
+      51,
+      76,
+      102,
+      208
+    ]
+  },
+  {
+    "fog": "exp",
+    "toneMapping": true,
+    "day": [
+      82,
+      143,
+      163,
+      208
+    ],
+    "night": [
+      5,
+      25,
+      34,
+      208
+    ],
+    "denseFog": [
+      51,
+      76,
+      102,
+      208
+    ]
+  }
+]

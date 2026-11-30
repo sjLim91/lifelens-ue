@@ -1,0 +1,336 @@
+{
+  "samples": [
+    {
+      "elapsed": 36674.39999999991,
+      "minute": 549,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        412,
+        915
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.25,
+        "followResidents": false
+      },
+      "jsHeapBytes": 58279452,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 97271.3999999999,
+      "minute": 1277,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        412,
+        915
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.687323509470004,
+        "followResidents": false
+      },
+      "jsHeapBytes": 56006542,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 161056.69999999972,
+      "minute": 2040,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        915,
+        412
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.2500000000000002,
+        "followResidents": false
+      },
+      "jsHeapBytes": 66899136,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 217526.19999999972,
+      "minute": 2722,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        412,
+        915
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.6873235094700043,
+        "followResidents": false
+      },
+      "jsHeapBytes": 45150768,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 278234.6999999997,
+      "minute": 3449,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        915,
+        412
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.2500000000000004,
+        "followResidents": false
+      },
+      "jsHeapBytes": 75417678,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 339374.8999999999,
+      "minute": 4183,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        412,
+        915
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.6873235094700045,
+        "followResidents": false
+      },
+      "jsHeapBytes": 62562901,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 399986.3999999999,
+      "minute": 4907,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        915,
+        412
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.2500000000000004,
+        "followResidents": false
+      },
+      "jsHeapBytes": 35065150,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 457472.8999999999,
+      "minute": 5601,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        412,
+        915
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.6873235094700045,
+        "followResidents": false
+      },
+      "jsHeapBytes": 74557054,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 517531.6999999997,
+      "minute": 6322,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        915,
+        412
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.2500000000000004,
+        "followResidents": false
+      },
+      "jsHeapBytes": 49815821,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 577469.1999999997,
+      "minute": 7041,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        412,
+        915
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.6873235094700045,
+        "followResidents": false
+      },
+      "jsHeapBytes": 48737758,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    },
+    {
+      "elapsed": 637290.8999999999,
+      "minute": 7758,
+      "state": {
+        "status": "ready",
+        "errorMessage": null
+      },
+      "viewport": [
+        915,
+        412
+      ],
+      "camera": {
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 1.2500000000000004,
+        "followResidents": false
+      },
+      "jsHeapBytes": 38793227,
+      "caches": {
+        "canopy": 384,
+        "ground": 0,
+        "terrain": 109,
+        "images": 20,
+        "variants": 12,
+        "motionSheets": 4,
+        "residents": 4
+      }
+    }
+  ],
+  "errors": [],
+  "interceptionErrors": []
+}

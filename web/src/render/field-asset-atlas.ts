@@ -1,3 +1,4 @@
+import {fieldRigActions,fieldRigActionClips,type FieldRigActionPose} from './field-rig-actions';
 
 export const FIELD_SPRITES = [
   'pine','cedar','oak','bush','cliff','rock','flowers',
@@ -33,6 +34,8 @@ export function fieldArtworkWidth(name:FieldSpriteName,height:number):number {
   return height*width/sourceHeight;
 }
 export interface FieldSpritePainter {
+  drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|FieldRigActionPose, phase:number,
+    width:number,height:number):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
@@ -48,15 +51,20 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   // Canvas filter compositing in mobile software-rendered observers.
   private readonly plantVariants = new Map<string, HTMLCanvasElement>();
   private readonly motionSheets = new Map<string, HTMLImageElement>();
+  private readonly rigSheets=new Map<string,HTMLImageElement>();
   private started = false;
   private disposed = false;
 
-  constructor(private readonly onReady: () => void) {}
+  constructor(private readonly onReady: () => void,private readonly rigWalkEnabled=false) {}
 
   warm(): void {
     if (this.started || this.disposed || typeof Image === 'undefined'
       || typeof document === 'undefined') return;
     this.started = true;
+    if (this.rigWalkEnabled) {
+      this.loadRigSheet('female');
+      this.loadRigSheet('male');
+    }
     for (const key of ['f-base','m-base','f-wrap','m-wrap']) {
       const sheet=new Image();
       sheet.onload=()=>{ if(!this.disposed)this.onReady(); };
@@ -119,6 +127,42 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return true;
   }
 
+  private loadRigSheet(key: string): HTMLImageElement {
+    const existing = this.rigSheets.get(key);
+    if (existing) return existing;
+    const sheet = new Image();
+    this.rigSheets.set(key, sheet);
+    sheet.onload = () => { if (!this.disposed) this.onReady(); };
+    const filename=key.endsWith('-actions')
+      ? `field/action-rig-adult-${key.slice(0,-8)}.webp`
+      : `field/walk-rig-adult-${key}.png`;
+    sheet.src = new URL(filename, document.baseURI).toString();
+    return sheet;
+  }
+
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|FieldRigActionPose,phase:number,width:number,height:number):boolean {
+    if (!this.rigWalkEnabled || !this.started || this.disposed) return false;
+    const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
+    if(row<0||!Number.isFinite(phase))return false;
+    const key=female?'female':'male';
+    const garment=wrapped?key+'-wrap':key;
+    if(pose!=='walk'&&pose!=='idle'&&pose!=='gather'){
+      const index=fieldRigActionClips.indexOf(fieldRigActions[pose]);
+      const sheet=this.loadRigSheet(garment+'-actions');
+      if(!sheet.complete||sheet.naturalWidth!==96*4*fieldRigActionClips.length||sheet.naturalHeight!==896)return false;
+      const col=index*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
+      ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      return true;
+    }
+    const sheet=this.loadRigSheet(garment);
+    if(!sheet.complete||sheet.naturalWidth!==1248||sheet.naturalHeight!==896)return false;
+    const col=pose==='idle'?8:pose==='gather'
+      ?9+Math.min(3,Math.max(0,Math.floor(phase*4)))
+      :Math.min(7,Math.max(0,Math.floor(phase*8)));
+    ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+    return true;
+  }
+
   drawResidentFrame(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean {
     const sheet=this.motionSheets.get((female?'f':'m')+(wrapped?'-wrap':'-base'));
@@ -131,6 +175,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   }
 
   dispose(): void {
+    for(const sheet of this.rigSheets.values())sheet.onload=null;
+    this.rigSheets.clear();
     for(const sheet of this.motionSheets.values())sheet.onload=null;
     this.motionSheets.clear();
     this.disposed = true;

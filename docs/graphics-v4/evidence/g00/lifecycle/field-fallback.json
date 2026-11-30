@@ -1,0 +1,18 @@
+{
+  "status": "연결됨시뮬레이션 코어 연결됨",
+  "population": "인구 4",
+  "direct": [
+    "deer.svg",
+    "hare.svg",
+    "flowers.svg",
+    "rock.svg"
+  ],
+  "variant": [
+    "cedar.svg",
+    "oak.svg",
+    "pine.svg"
+  ],
+  "loaded": 20,
+  "blocked": 25,
+  "errors": []
+}

@@ -1,0 +1,2663 @@
+{
+  "results": [
+    {
+      "name": "sleep",
+      "seed": "12345",
+      "minute": 923,
+      "camera": {
+        "centerChunkX": -24,
+        "centerChunkY": -18,
+        "angle": -0.68,
+        "elevation": 0.67,
+        "zoom": 0.55,
+        "followResidents": false
+      },
+      "time": "1일차 · 15:23",
+      "weather": "Rain",
+      "precipitation": "Rain",
+      "temperature": 14.79957,
+      "paint": {
+        "minute": 923,
+        "view": {
+          "width": 1065,
+          "height": 836,
+          "zoom": 0.55,
+          "centerChunkX": -24,
+          "centerChunkY": -18,
+          "panX": 0,
+          "panZ": 0
+        },
+        "markers": [
+          {
+            "kind": "resident",
+            "id": "1",
+            "x": 417.28875000000005,
+            "y": 370.078106184,
+            "bodyHeight": 51.198497777777774,
+            "radius": 23.86903111111111
+          },
+          {
+            "kind": "resident",
+            "id": "2",
+            "x": 318.53625,
+            "y": 394.438091988,
+            "bodyHeight": 51.198497777777774,
+            "radius": 23.86903111111111
+          },
+          {
+            "kind": "resident",
+            "id": "3",
+            "x": 444.72,
+            "y": 398.57038815600004,
+            "bodyHeight": 51.198497777777774,
+            "radius": 23.86903111111111
+          },
+          {
+            "kind": "resident",
+            "id": "4",
+            "x": 373.39875000000006,
+            "y": 397.116918138,
+            "bodyHeight": 51.198497777777774,
+            "radius": 23.86903111111111
+          }
+        ],
+        "caches": {
+          "terrain": 112,
+          "sprites": 20,
+          "plantVariants": 12,
+          "motionSheets": 4,
+          "motionPositions": 4
+        }
+      },
+      "local": [
+        {
+          "x": -26,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.615729,
+          "grass": 0.642893,
+          "minElevation": 0.544154,
+          "maxElevation": 0.601364
+        },
+        {
+          "x": -25,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.576548,
+          "grass": 0.623183,
+          "minElevation": 0.573538,
+          "maxElevation": 0.607007
+        },
+        {
+          "x": -24,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.577115,
+          "grass": 0.620492,
+          "minElevation": 0.596134,
+          "maxElevation": 0.623571
+        },
+        {
+          "x": -23,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.57374,
+          "grass": 0.655512,
+          "minElevation": 0.616741,
+          "maxElevation": 0.655815
+        },
+        {
+          "x": -22,
+          "y": -20,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.613724,
+          "grass": 0.650356,
+          "minElevation": 0.633564,
+          "maxElevation": 0.656809
+        },
+        {
+          "x": -26,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.540124,
+          "grass": 0.639093,
+          "minElevation": 0.598912,
+          "maxElevation": 0.656068
+        },
+        {
+          "x": -25,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "Lake",
+          "forest": 0.610414,
+          "grass": 0.596814,
+          "minElevation": 0.583311,
+          "maxElevation": 0.621398
+        },
+        {
+          "x": -24,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "River",
+          "forest": 0.589901,
+          "grass": 0.584764,
+          "minElevation": 0.583311,
+          "maxElevation": 0.626986
+        },
+        {
+          "x": -23,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.520449,
+          "grass": 0.630278,
+          "minElevation": 0.623539,
+          "maxElevation": 0.672727
+        },
+        {
+          "x": -22,
+          "y": -19,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.565783,
+          "grass": 0.663807,
+          "minElevation": 0.641015,
+          "maxElevation": 0.673023
+        },
+        {
+          "x": -26,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.544642,
+          "grass": 0.657164,
+          "minElevation": 0.621398,
+          "maxElevation": 0.656936
+        },
+        {
+          "x": -25,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.577917,
+          "grass": 0.581694,
+          "minElevation": 0.584468,
+          "maxElevation": 0.629386
+        },
+        {
+          "x": -24,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.567008,
+          "grass": 0.575944,
+          "minElevation": 0.584468,
+          "maxElevation": 0.64033
+        },
+        {
+          "x": -23,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.504924,
+          "grass": 0.63148,
+          "minElevation": 0.626986,
+          "maxElevation": 0.674817
+        },
+        {
+          "x": -22,
+          "y": -18,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.542478,
+          "grass": 0.666432,
+          "minElevation": 0.642163,
+          "maxElevation": 0.675059
+        },
+        {
+          "x": -26,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.572662,
+          "grass": 0.659548,
+          "minElevation": 0.626773,
+          "maxElevation": 0.645404
+        },
+        {
+          "x": -25,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.552858,
+          "grass": 0.613773,
+          "minElevation": 0.610858,
+          "maxElevation": 0.629991
+        },
+        {
+          "x": -24,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.581486,
+          "grass": 0.595401,
+          "minElevation": 0.610858,
+          "maxElevation": 0.643952
+        },
+        {
+          "x": -23,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.524054,
+          "grass": 0.64514,
+          "minElevation": 0.64033,
+          "maxElevation": 0.672012
+        },
+        {
+          "x": -22,
+          "y": -17,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.541849,
+          "grass": 0.675191,
+          "minElevation": 0.633323,
+          "maxElevation": 0.672193
+        },
+        {
+          "x": -26,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "Stream",
+          "forest": 0.60451,
+          "grass": 0.619633,
+          "minElevation": 0.595824,
+          "maxElevation": 0.627856
+        },
+        {
+          "x": -25,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.552207,
+          "grass": 0.61071,
+          "minElevation": 0.605519,
+          "maxElevation": 0.627126
+        },
+        {
+          "x": -24,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.539837,
+          "grass": 0.608969,
+          "minElevation": 0.615167,
+          "maxElevation": 0.64161
+        },
+        {
+          "x": -23,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.526527,
+          "grass": 0.635575,
+          "minElevation": 0.620928,
+          "maxElevation": 0.659649
+        },
+        {
+          "x": -22,
+          "y": -16,
+          "biome": "TemperateForest",
+          "water": "None",
+          "forest": 0.546166,
+          "grass": 0.663703,
+          "minElevation": 0.622628,
+          "maxElevation": 0.659749
+        }
+      ],
+      "links": [
+        {
+          "from": [
+            -24,
+            -19
+          ],
+          "to": [
+            -25,
+            -19
+          ],
+          "kind": "River"
+        },
+        {
+          "from": [
+            -25,
+            -18
+          ],
+          "to": [
+            -25,
+            -19
+          ],
+          "kind": "Stream"
+        },
+        {
+          "from": [
+            -24,
+            -18
+          ],
+          "to": [
+            -24,
+            -19
+          ],
+          "kind": "Stream"
+        },
+        {
+          "from": [
+            -24,
+            -17
+          ],
+          "to": [
+            -24,
+            -18
+          ],
+          "kind": "Stream"
+        }
+      ],
+      "sleepers": [
+        {
+          "id": "1",
+          "gridX": -773,
+          "gridY": -567,
+          "directive": {
+            "artifactTool": null,
+            "active": true,
+            "kind": "Physical",
+            "phase": "Interacting",
+            "physicalGoal": "Sleep",
+            "socialIntent": "None",
+            "civilizationIntent": "None",
+            "civilizationMaterial": "Unknown",
+            "civilizationItem": "RawMaterial",
+            "civilizationTechnique": "None",
+            "civilizationQuantity": 0,
+            "civilizationResourceNode": "0",
+            "civilizationStorage": "0",
+            "facilityAction": "None",
+            "facilityId": "0",
+            "facilityKind": "PrimitiveStorage",
+            "parentingAction": "Comfort",
+            "knowledgeTeachingTechnique": "None",
+            "issuedMinute": -1,
+            "targetResidentId": "0",
+            "hasTargetGrid": true,
+            "targetGridX": -773,
+            "targetGridY": -567,
+            "hasObjectTarget": false,
+            "objectId": "0",
+            "objectKind": "Chair",
+            "sleepContext": "Exposed",
+            "emergencyFallback": true,
+            "directNaturalWaterSource": false,
+            "designatedSanitationSite": false,
+            "sanitationSiteId": "0",
+            "contextActionToken": "0",
+            "durationTicks": 109
+          }
+        },
+        {
+          "id": "3",
+          "gridX": -768,
+          "gridY": -560,
+          "directive": {
+            "artifactTool": null,
+            "active": true,
+            "kind": "Physical",
+            "phase": "Interacting",
+            "physicalGoal": "Sleep",
+            "socialIntent": "None",
+            "civilizationIntent": "None",
+            "civilizationMaterial": "Unknown",
+            "civilizationItem": "RawMaterial",
+            "civilizationTechnique": "None",
+            "civilizationQuantity": 0,
+            "civilizationResourceNode": "0",
+            "civilizationStorage": "0",
+            "facilityAction": "None",
+            "facilityId": "0",
+            "facilityKind": "PrimitiveStorage",
+            "parentingAction": "Comfort",
+            "knowledgeTeachingTechnique": "None",
+            "issuedMinute": -1,
+            "targetResidentId": "0",
+            "hasTargetGrid": true,
+            "targetGridX": -768,
+            "targetGridY": -560,
+            "hasObjectTarget": false,
+            "objectId": "0",
+            "objectKind": "Chair",
+            "sleepContext": "Exposed",
+            "emergencyFallback": true,
+            "directNaturalWaterSource": false,
+            "designatedSanitationSite": false,
+            "sanitationSiteId": "0",
+            "contextActionToken": "0",
+            "durationTicks": 182
+          }
+        },
+        {
+          "id": "4",
+          "gridX": -781,
+          "gridY": -560,
+          "directive": {
+            "artifactTool": null,
+            "active": true,
+            "kind": "Physical",
+            "phase": "Interacting",
+            "physicalGoal": "Sleep",
+            "socialIntent": "None",
+            "civilizationIntent": "None",
+            "civilizationMaterial": "Unknown",
+            "civilizationItem": "RawMaterial",
+            "civilizationTechnique": "None",
+            "civilizationQuantity": 0,
+            "civilizationResourceNode": "0",
+            "civilizationStorage": "0",
+            "facilityAction": "None",
+            "facilityId": "0",
+            "facilityKind": "PrimitiveStorage",
+            "parentingAction": "Comfort",
+            "knowledgeTeachingTechnique": "None",
+            "issuedMinute": -1,
+            "targetResidentId": "0",
+            "hasTargetGrid": true,
+            "targetGridX": -781,
+            "targetGridY": -560,
+            "hasObjectTarget": false,
+            "objectId": "0",
+            "objectKind": "Chair",
+            "sleepContext": "Exposed",
+            "emergencyFallback": true,
+            "directNaturalWaterSource": false,
+            "designatedSanitationSite": false,
+            "sanitationSiteId": "0",
+            "contextActionToken": "0",
+            "durationTicks": 76
+          }
+        }
+      ],
+      "sleepDraws": [
+        {
+          "minute": 812,
+          "source": "motion-m-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -76.504123,
+            -134.967699285495,
+            153.008246,
+            139.32149603663999
+          ],
+          "pivot": [
+            768.4087524414062,
+            375.894287109375
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.46566760540008545
+          ]
+        },
+        {
+          "minute": 812,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -79.90816,
+            -134.967699285495,
+            159.81632,
+            139.32149603663999
+          ],
+          "pivot": [
+            724.5187377929688,
+            402.93310546875
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.45074957609176636
+          ]
+        },
+        {
+          "minute": 812,
+          "source": "motion-m-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -76.504123,
+            -134.66388337308624,
+            153.008246,
+            139.00787961092774
+          ],
+          "pivot": [
+            768.4087524414062,
+            375.894287109375
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.46566760540008545
+          ]
+        },
+        {
+          "minute": 812,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -79.90816,
+            -134.66388337308624,
+            159.81632,
+            139.00787961092774
+          ],
+          "pivot": [
+            724.5187377929688,
+            402.93310546875
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.45074957609176636
+          ]
+        },
+        {
+          "minute": 812,
+          "source": "motion-m-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -76.504123,
+            -133.34000339717178,
+            153.008246,
+            137.64129382933862
+          ],
+          "pivot": [
+            768.4087524414062,
+            375.894287109375
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.46566760540008545
+          ]
+        },
+        {
+          "minute": 812,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -79.90816,
+            -133.34000339717178,
+            159.81632,
+            137.64129382933862
+          ],
+          "pivot": [
+            724.5187377929688,
+            402.93310546875
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.45074957609176636
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-m-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -76.504123,
+            -133.34000339717178,
+            153.008246,
+            137.64129382933862
+          ],
+          "pivot": [
+            768.4087524414062,
+            375.894287109375
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.46566760540008545
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -79.90816,
+            -133.34000339717178,
+            159.81632,
+            137.64129382933862
+          ],
+          "pivot": [
+            724.5187377929688,
+            402.93310546875
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.45074957609176636
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -70.6485585,
+            -133.34000339717178,
+            141.297117,
+            137.64129382933862
+          ],
+          "pivot": [
+            795.8400268554688,
+            404.3865966796875
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.4391961991786957
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-m-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -76.504123,
+            -133.34000339717178,
+            153.008246,
+            137.64129382933862
+          ],
+          "pivot": [
+            768.4087524414062,
+            375.894287109375
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.46566760540008545
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -79.90816,
+            -133.34000339717178,
+            159.81632,
+            137.64129382933862
+          ],
+          "pivot": [
+            724.5187377929688,
+            402.93310546875
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.45074957609176636
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -70.6485585,
+            -133.34000339717178,
+            141.297117,
+            137.64129382933862
+          ],
+          "pivot": [
+            795.8400268554688,
+            404.3865966796875
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.4391961991786957
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-m-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -76.504123,
+            -133.34000339717178,
+            153.008246,
+            137.64129382933862
+          ],
+          "pivot": [
+            417.28875732421875,
+            376.0780944824219
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.46566760540008545
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -79.90816,
+            -133.34000339717178,
+            159.81632,
+            137.64129382933862
+          ],
+          "pivot": [
+            373.39874267578125,
+            403.1169128417969
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.45074957609176636
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -70.6485585,
+            -133.34000339717178,
+            141.297117,
+            137.64129382933862
+          ],
+          "pivot": [
+            444.7200012207031,
+            404.57037353515625
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.4391961991786957
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-m-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -76.504123,
+            -133.34000339717178,
+            153.008246,
+            137.64129382933862
+          ],
+          "pivot": [
+            417.28875732421875,
+            376.0780944824219
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.46566760540008545
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -79.90816,
+            -133.34000339717178,
+            159.81632,
+            137.64129382933862
+          ],
+          "pivot": [
+            373.39874267578125,
+            403.1169128417969
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.45074957609176636
+          ]
+        },
+        {
+          "minute": 923,
+          "source": "motion-f-base.webp",
+          "args": [
+            576,
+            384,
+            192,
+            192,
+            -70.6485585,
+            -133.34000339717178,
+            141.297117,
+            137.64129382933862
+          ],
+          "pivot": [
+            444.7200012207031,
+            404.57037353515625
+          ],
+          "scale": [
+            0.5039222240447998,
+            0.4391961991786957
+          ]
+        }
+      ],
+      "facilities": [
+        {
+          "id": "1",
+          "kind": "SleepingPlace",
+          "state": "Planned",
+          "gridX": -767,
+          "gridY": -560
+        }
+      ],
+      "canvas": {
+        "x": 0,
+        "y": 64,
+        "width": 1065,
+        "height": 836,
+        "top": 64,
+        "right": 1065,
+        "bottom": 900,
+        "left": 0
+      }
+    }
+  ],
+  "cacheSamples": [
+    {
+      "minute": 485,
+      "view": {
+        "width": 1080,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 507.0825,
+          "y": 368.520414972,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 578.40375,
+          "y": 359.161162146,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 507.0825,
+          "y": 420.20410272000004,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 572.9175,
+          "y": 422.344653132,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 485,
+      "view": {
+        "width": 1080,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 507.0825,
+          "y": 368.336611105461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 578.40375,
+          "y": 358.977358279461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 507.0825,
+          "y": 420.020298853461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 572.9175,
+          "y": 422.16084926546097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 485,
+      "view": {
+        "width": 1080,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 507.0825,
+          "y": 368.336611105461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 578.40375,
+          "y": 358.977358279461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 507.0825,
+          "y": 420.020298853461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 572.9175,
+          "y": 422.16084926546097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 485,
+      "view": {
+        "width": 1080,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 507.0825,
+          "y": 368.336611105461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 578.40375,
+          "y": 358.977358279461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 507.0825,
+          "y": 420.020298853461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 572.9175,
+          "y": 422.16084926546097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 485,
+      "view": {
+        "width": 1080,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 507.0825,
+          "y": 368.336611105461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 578.40375,
+          "y": 358.977358279461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 507.0825,
+          "y": 420.020298853461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 572.9175,
+          "y": 422.16084926546097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 496,
+      "view": {
+        "width": 1080,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 507.0825,
+          "y": 389.767351975461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 605.835,
+          "y": 360.732431599461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 523.54125,
+          "y": 424.738710859461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 589.37625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 496,
+      "view": {
+        "width": 1080,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 507.0825,
+          "y": 389.767351975461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 605.835,
+          "y": 360.732431599461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 523.54125,
+          "y": 424.738710859461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 589.37625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 496,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 499.5825,
+          "y": 389.767351975461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 598.335,
+          "y": 360.732431599461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 516.04125,
+          "y": 424.738710859461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 496,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 499.5825,
+          "y": 389.767351975461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 598.335,
+          "y": 360.732431599461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 516.04125,
+          "y": 424.738710859461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 522,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 527.01375,
+          "y": 425.046019861461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 625.76625,
+          "y": 383.346420535461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 516.04125,
+          "y": 403.154486659461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 581.87625,
+          "y": 405.95153491346093,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 522,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 527.01375,
+          "y": 425.046019861461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 625.76625,
+          "y": 383.346420535461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 516.04125,
+          "y": 403.154486659461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 581.87625,
+          "y": 405.95153491346093,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 522,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 527.01375,
+          "y": 425.046019861461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 625.76625,
+          "y": 383.346420535461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 516.04125,
+          "y": 403.154486659461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 581.87625,
+          "y": 405.95153491346093,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 522,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 527.01375,
+          "y": 425.046019861461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 625.76625,
+          "y": 383.346420535461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 516.04125,
+          "y": 403.154486659461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 581.87625,
+          "y": 405.95153491346093,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 551,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 658.6837499999999,
+          "y": 397.737872533461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 516.04125,
+          "y": 416.090756929461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 532.5,
+          "y": 378.071500885461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 551,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 658.6837499999999,
+          "y": 397.737872533461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 516.04125,
+          "y": 416.090756929461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 532.5,
+          "y": 378.071500885461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 568,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 658.6837499999999,
+          "y": 422.454552367461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 477.6375,
+          "y": 415.329502435461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 516.04125,
+          "y": 377.4207087434609,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 568,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 658.6837499999999,
+          "y": 422.454552367461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 477.6375,
+          "y": 415.329502435461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 516.04125,
+          "y": 377.4207087434609,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 568,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 658.6837499999999,
+          "y": 422.454552367461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 477.6375,
+          "y": 415.329502435461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 516.04125,
+          "y": 377.4207087434609,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 596,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 713.54625,
+          "y": 441.052272739461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 477.6375,
+          "y": 415.329502435461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 516.04125,
+          "y": 377.4207087434609,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 596,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 713.54625,
+          "y": 441.052272739461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 477.6375,
+          "y": 415.329502435461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 516.04125,
+          "y": 377.4207087434609,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 596,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 581.87625,
+          "y": 427.122438205461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 713.54625,
+          "y": 441.052272739461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 477.6375,
+          "y": 415.329502435461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 516.04125,
+          "y": 377.4207087434609,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 676,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 631.2524999999999,
+          "y": 391.99391800946097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 757.43625,
+          "y": 442.14674011346096,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 565.4175,
+          "y": 388.164936853461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 576.39,
+          "y": 426.889189189461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 676,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 631.2524999999999,
+          "y": 391.99391800946097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 757.43625,
+          "y": 442.14674011346096,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 565.4175,
+          "y": 388.164936853461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 576.39,
+          "y": 426.889189189461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 676,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 631.2524999999999,
+          "y": 391.99391800946097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 757.43625,
+          "y": 442.14674011346096,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 565.4175,
+          "y": 388.164936853461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 576.39,
+          "y": 426.889189189461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 812,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 768.4087499999999,
+          "y": 369.894302317461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 746.46375,
+          "y": 377.456233309461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 724.51875,
+          "y": 396.93311427146097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 724.51875,
+          "y": 396.93311427146097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 812,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 768.4087499999999,
+          "y": 369.894302317461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 746.46375,
+          "y": 377.456233309461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 724.51875,
+          "y": 396.93311427146097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 724.51875,
+          "y": 396.93311427146097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 812,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 768.4087499999999,
+          "y": 369.894302317461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 746.46375,
+          "y": 377.456233309461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 724.51875,
+          "y": 396.93311427146097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 724.51875,
+          "y": 396.93311427146097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 923,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 768.4087499999999,
+          "y": 369.894302317461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 669.65625,
+          "y": 394.25428812146095,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 795.8399999999999,
+          "y": 398.386584289461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 724.51875,
+          "y": 396.93311427146097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 923,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -26,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0.010877480983393806
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 768.4087499999999,
+          "y": 369.894302317461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 669.65625,
+          "y": 394.25428812146095,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 795.8399999999999,
+          "y": 398.386584289461,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 724.51875,
+          "y": 396.93311427146097,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 923,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -24,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 417.28875000000005,
+          "y": 370.078106184,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 318.53625,
+          "y": 394.438091988,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 444.72,
+          "y": 398.57038815600004,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 373.39875000000006,
+          "y": 397.116918138,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 923,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -24,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 417.28875000000005,
+          "y": 370.078106184,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 318.53625,
+          "y": 394.438091988,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 444.72,
+          "y": 398.57038815600004,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 373.39875000000006,
+          "y": 397.116918138,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 923,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -24,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 417.28875000000005,
+          "y": 370.078106184,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 318.53625,
+          "y": 394.438091988,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 444.72,
+          "y": 398.57038815600004,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 373.39875000000006,
+          "y": 397.116918138,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    },
+    {
+      "minute": 923,
+      "view": {
+        "width": 1065,
+        "height": 836,
+        "zoom": 0.55,
+        "centerChunkX": -24,
+        "centerChunkY": -18,
+        "panX": 0,
+        "panZ": 0
+      },
+      "markers": [
+        {
+          "kind": "resident",
+          "id": "1",
+          "x": 417.28875000000005,
+          "y": 370.078106184,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "2",
+          "x": 318.53625,
+          "y": 394.438091988,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "3",
+          "x": 444.72,
+          "y": 398.57038815600004,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        },
+        {
+          "kind": "resident",
+          "id": "4",
+          "x": 373.39875000000006,
+          "y": 397.116918138,
+          "bodyHeight": 51.198497777777774,
+          "radius": 23.86903111111111
+        }
+      ],
+      "caches": {
+        "terrain": 112,
+        "sprites": 20,
+        "plantVariants": 12,
+        "motionSheets": 4,
+        "motionPositions": 4
+      }
+    }
+  ],
+  "errors": []
+}

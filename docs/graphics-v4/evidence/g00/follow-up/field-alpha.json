@@ -1,0 +1,750 @@
+{
+  "assets": [
+    {
+      "path": "web/public/field/bush.svg",
+      "width": 240,
+      "height": 190,
+      "painted": 23833,
+      "transparent": 21767,
+      "alphaBounds": [
+        0,
+        51,
+        240,
+        190
+      ]
+    },
+    {
+      "path": "web/public/field/bush.webp",
+      "width": 480,
+      "height": 380,
+      "painted": 25664,
+      "transparent": 156736,
+      "alphaBounds": [
+        137,
+        175,
+        343,
+        368
+      ],
+      "atlasCrop": [
+        138,
+        176,
+        342,
+        367
+      ],
+      "croppedAlphaFraction": 0.000020550305876624185,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/cedar.svg",
+      "width": 240,
+      "height": 296,
+      "painted": 23278,
+      "transparent": 47762,
+      "alphaBounds": [
+        24,
+        17,
+        216,
+        296
+      ]
+    },
+    {
+      "path": "web/public/field/cedar.webp",
+      "width": 480,
+      "height": 592,
+      "painted": 28315,
+      "transparent": 255845,
+      "alphaBounds": [
+        150,
+        289,
+        329,
+        574
+      ],
+      "atlasCrop": [
+        152,
+        290,
+        328,
+        573
+      ],
+      "croppedAlphaFraction": 0.000010223028359027212,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/citizen_f.svg",
+      "width": 220,
+      "height": 234,
+      "painted": 15654,
+      "transparent": 35826,
+      "alphaBounds": [
+        48,
+        22,
+        172,
+        220
+      ]
+    },
+    {
+      "path": "web/public/field/citizen_f.webp",
+      "width": 440,
+      "height": 468,
+      "painted": 31464,
+      "transparent": 174456,
+      "alphaBounds": [
+        126,
+        118,
+        314,
+        453
+      ],
+      "atlasCrop": [
+        127,
+        119,
+        312,
+        452
+      ],
+      "croppedAlphaFraction": 0.000013039659192028327,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/citizen_m.svg",
+      "width": 220,
+      "height": 234,
+      "painted": 15049,
+      "transparent": 36431,
+      "alphaBounds": [
+        48,
+        26,
+        172,
+        220
+      ]
+    },
+    {
+      "path": "web/public/field/citizen_m.webp",
+      "width": 440,
+      "height": 468,
+      "painted": 32669,
+      "transparent": 173251,
+      "alphaBounds": [
+        139,
+        103,
+        301,
+        453
+      ],
+      "atlasCrop": [
+        140,
+        104,
+        300,
+        451
+      ],
+      "croppedAlphaFraction": 0.000009003047531589443,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/cliff.svg",
+      "width": 260,
+      "height": 280,
+      "painted": 43947,
+      "transparent": 28853,
+      "alphaBounds": [
+        1,
+        42,
+        260,
+        280
+      ]
+    },
+    {
+      "path": "web/public/field/cliff.webp",
+      "width": 520,
+      "height": 560,
+      "painted": 45824,
+      "transparent": 245376,
+      "alphaBounds": [
+        131,
+        290,
+        388,
+        543
+      ],
+      "atlasCrop": [
+        132,
+        291,
+        387,
+        542
+      ],
+      "croppedAlphaFraction": 0.000013063760763722384,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/deer.svg",
+      "width": 260,
+      "height": 206,
+      "painted": 21301,
+      "transparent": 32259,
+      "alphaBounds": [
+        29,
+        18,
+        247,
+        200
+      ]
+    },
+    {
+      "path": "web/public/field/deer.webp",
+      "width": 520,
+      "height": 412,
+      "painted": 30398,
+      "transparent": 183842,
+      "alphaBounds": [
+        150,
+        85,
+        370,
+        399
+      ],
+      "atlasCrop": [
+        151,
+        86,
+        369,
+        398
+      ],
+      "croppedAlphaFraction": 0.000008463637392549145,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/farm.svg",
+      "width": 250,
+      "height": 186,
+      "painted": 22835,
+      "transparent": 23665,
+      "alphaBounds": [
+        1,
+        47,
+        249,
+        186
+      ]
+    },
+    {
+      "path": "web/public/field/farm.webp",
+      "width": 500,
+      "height": 372,
+      "painted": 37708,
+      "transparent": 148292,
+      "alphaBounds": [
+        120,
+        153,
+        380,
+        360
+      ],
+      "atlasCrop": [
+        120,
+        154,
+        379,
+        359
+      ],
+      "croppedAlphaFraction": 0.000003942282593567987,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/fire.svg",
+      "width": 240,
+      "height": 196,
+      "painted": 14872,
+      "transparent": 32168,
+      "alphaBounds": [
+        9,
+        37,
+        223,
+        192
+      ]
+    },
+    {
+      "path": "web/public/field/fire.webp",
+      "width": 480,
+      "height": 392,
+      "painted": 18896,
+      "transparent": 169264,
+      "alphaBounds": [
+        136,
+        200,
+        344,
+        380
+      ],
+      "atlasCrop": [
+        138,
+        199,
+        342,
+        378
+      ],
+      "croppedAlphaFraction": 0.0000311505727631852,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/flag.svg",
+      "width": 224,
+      "height": 198,
+      "painted": 11126,
+      "transparent": 33226,
+      "alphaBounds": [
+        17,
+        28,
+        186,
+        198
+      ]
+    },
+    {
+      "path": "web/public/field/flag.webp",
+      "width": 448,
+      "height": 396,
+      "painted": 17649,
+      "transparent": 159759,
+      "alphaBounds": [
+        158,
+        127,
+        290,
+        384
+      ],
+      "atlasCrop": [
+        158,
+        128,
+        288,
+        383
+      ],
+      "croppedAlphaFraction": 0.000016640804083653322,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/flowers.svg",
+      "width": 240,
+      "height": 190,
+      "painted": 17029,
+      "transparent": 28571,
+      "alphaBounds": [
+        0,
+        50,
+        240,
+        190
+      ]
+    },
+    {
+      "path": "web/public/field/flowers.webp",
+      "width": 480,
+      "height": 380,
+      "painted": 25885,
+      "transparent": 156515,
+      "alphaBounds": [
+        134,
+        166,
+        345,
+        368
+      ],
+      "atlasCrop": [
+        135,
+        167,
+        345,
+        366
+      ],
+      "croppedAlphaFraction": 0.00001786659789077455,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/furnace.svg",
+      "width": 235,
+      "height": 213,
+      "painted": 27623,
+      "transparent": 22432,
+      "alphaBounds": [
+        16,
+        20,
+        230,
+        213
+      ]
+    },
+    {
+      "path": "web/public/field/furnace.webp",
+      "width": 470,
+      "height": 426,
+      "painted": 31474,
+      "transparent": 168746,
+      "alphaBounds": [
+        118,
+        210,
+        352,
+        413
+      ],
+      "atlasCrop": [
+        120,
+        211,
+        350,
+        411
+      ],
+      "croppedAlphaFraction": 0.00003878516280977971,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/hare.svg",
+      "width": 225,
+      "height": 188,
+      "painted": 18138,
+      "transparent": 24162,
+      "alphaBounds": [
+        24,
+        18,
+        208,
+        183
+      ]
+    },
+    {
+      "path": "web/public/field/hare.webp",
+      "width": 450,
+      "height": 376,
+      "painted": 14390,
+      "transparent": 154810,
+      "alphaBounds": [
+        157,
+        171,
+        293,
+        364
+      ],
+      "atlasCrop": [
+        158,
+        173,
+        294,
+        362
+      ],
+      "croppedAlphaFraction": 0.000050066154291131817,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/hut.svg",
+      "width": 246,
+      "height": 236,
+      "painted": 30274,
+      "transparent": 27782,
+      "alphaBounds": [
+        17,
+        22,
+        233,
+        228
+      ]
+    },
+    {
+      "path": "web/public/field/hut.webp",
+      "width": 492,
+      "height": 472,
+      "painted": 45620,
+      "transparent": 186604,
+      "alphaBounds": [
+        104,
+        230,
+        388,
+        457
+      ],
+      "atlasCrop": [
+        105,
+        231,
+        387,
+        456
+      ],
+      "croppedAlphaFraction": 0.000006483856494100987,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/meadow-floor.webp",
+      "width": 640,
+      "height": 640,
+      "painted": 409600,
+      "transparent": 0,
+      "alphaBounds": [
+        0,
+        0,
+        640,
+        640
+      ]
+    },
+    {
+      "path": "web/public/field/motion-f-base.webp",
+      "width": 768,
+      "height": 1152,
+      "painted": 211587,
+      "transparent": 673149,
+      "alphaBounds": [
+        33,
+        14,
+        745,
+        1146
+      ]
+    },
+    {
+      "path": "web/public/field/motion-f-wrap.webp",
+      "width": 768,
+      "height": 1152,
+      "painted": 184287,
+      "transparent": 700449,
+      "alphaBounds": [
+        34,
+        28,
+        738,
+        1146
+      ]
+    },
+    {
+      "path": "web/public/field/motion-m-base.webp",
+      "width": 768,
+      "height": 1152,
+      "painted": 192364,
+      "transparent": 692372,
+      "alphaBounds": [
+        31,
+        22,
+        746,
+        1146
+      ]
+    },
+    {
+      "path": "web/public/field/motion-m-wrap.webp",
+      "width": 768,
+      "height": 1152,
+      "painted": 197641,
+      "transparent": 687095,
+      "alphaBounds": [
+        28,
+        21,
+        745,
+        1146
+      ]
+    },
+    {
+      "path": "web/public/field/oak.svg",
+      "width": 240,
+      "height": 284,
+      "painted": 43688,
+      "transparent": 24472,
+      "alphaBounds": [
+        0,
+        15,
+        239,
+        284
+      ]
+    },
+    {
+      "path": "web/public/field/oak.webp",
+      "width": 480,
+      "height": 568,
+      "painted": 46532,
+      "transparent": 226108,
+      "alphaBounds": [
+        104,
+        281,
+        375,
+        550
+      ],
+      "atlasCrop": [
+        104,
+        283,
+        374,
+        549
+      ],
+      "croppedAlphaFraction": 0.000026567342336403194,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/pine.svg",
+      "width": 240,
+      "height": 296,
+      "painted": 25418,
+      "transparent": 45622,
+      "alphaBounds": [
+        24,
+        17,
+        216,
+        296
+      ]
+    },
+    {
+      "path": "web/public/field/pine.webp",
+      "width": 480,
+      "height": 592,
+      "painted": 33530,
+      "transparent": 250630,
+      "alphaBounds": [
+        111,
+        315,
+        368,
+        574
+      ],
+      "atlasCrop": [
+        112,
+        315,
+        366,
+        573
+      ],
+      "croppedAlphaFraction": 0.000008412661476154687,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/rock.svg",
+      "width": 260,
+      "height": 187,
+      "painted": 24552,
+      "transparent": 24068,
+      "alphaBounds": [
+        8,
+        40,
+        258,
+        179
+      ]
+    },
+    {
+      "path": "web/public/field/rock.webp",
+      "width": 520,
+      "height": 374,
+      "painted": 34714,
+      "transparent": 159766,
+      "alphaBounds": [
+        138,
+        159,
+        381,
+        362
+      ],
+      "atlasCrop": [
+        140,
+        160,
+        379,
+        360
+      ],
+      "croppedAlphaFraction": 0.00001803736974902411,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/site.svg",
+      "width": 235,
+      "height": 202,
+      "painted": 20130,
+      "transparent": 27340,
+      "alphaBounds": [
+        15,
+        66,
+        217,
+        202
+      ]
+    },
+    {
+      "path": "web/public/field/site.webp",
+      "width": 470,
+      "height": 404,
+      "painted": 40465,
+      "transparent": 149415,
+      "alphaBounds": [
+        92,
+        181,
+        377,
+        391
+      ],
+      "atlasCrop": [
+        93,
+        182,
+        376,
+        390
+      ],
+      "croppedAlphaFraction": 0.000011299159520939425,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/sleeping.svg",
+      "width": 242,
+      "height": 174,
+      "painted": 19105,
+      "transparent": 23003,
+      "alphaBounds": [
+        1,
+        53,
+        242,
+        174
+      ]
+    },
+    {
+      "path": "web/public/field/sleeping.webp",
+      "width": 484,
+      "height": 348,
+      "painted": 21665,
+      "transparent": 146767,
+      "alphaBounds": [
+        128,
+        172,
+        356,
+        337
+      ],
+      "atlasCrop": [
+        130,
+        173,
+        355,
+        335
+      ],
+      "croppedAlphaFraction": 0.000036471551793171414,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/store.svg",
+      "width": 250,
+      "height": 221,
+      "painted": 29155,
+      "transparent": 26095,
+      "alphaBounds": [
+        16,
+        38,
+        236,
+        221
+      ]
+    },
+    {
+      "path": "web/public/field/store.webp",
+      "width": 500,
+      "height": 442,
+      "painted": 40314,
+      "transparent": 180686,
+      "alphaBounds": [
+        118,
+        206,
+        381,
+        428
+      ],
+      "atlasCrop": [
+        119,
+        208,
+        380,
+        427
+      ],
+      "croppedAlphaFraction": 0.000011941646017122168,
+      "croppedOpaque": 0
+    },
+    {
+      "path": "web/public/field/workbench.svg",
+      "width": 250,
+      "height": 197,
+      "painted": 22034,
+      "transparent": 27216,
+      "alphaBounds": [
+        4,
+        40,
+        246,
+        197
+      ]
+    },
+    {
+      "path": "web/public/field/workbench.webp",
+      "width": 500,
+      "height": 394,
+      "painted": 32318,
+      "transparent": 164682,
+      "alphaBounds": [
+        126,
+        179,
+        374,
+        382
+      ],
+      "atlasCrop": [
+        128,
+        180,
+        373,
+        380
+      ],
+      "croppedAlphaFraction": 0.00003098966327218179,
+      "croppedOpaque": 0
+    }
+  ],
+  "errors": []
+}

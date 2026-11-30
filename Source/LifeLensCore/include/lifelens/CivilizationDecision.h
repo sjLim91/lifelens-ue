@@ -2574,6 +2574,11 @@ inline CivilizationUtilityDecision bestCraftDecisionAtPosition(
         if(technique==TechniqueId::SimpleContainer){
             stockNeed=simpleContainerLogisticsStockPressure(
                 world,self,authoritativePosition,population);
+        }else if(technique==TechniqueId::PrimitiveWrap){
+            // Wearing is determined by personal inventory. Cloth in a
+            // stockpile cannot meet this resident's garment demand.
+            const auto& items=self.civilization.inventory.stacks();
+            stockNeed=std::any_of(items.begin(),items.end(),isWearablePrimitiveWrap) ? 0.0 : 1.0;
         }else if(recipe.producesItem && recipe.outputQuantity>0){
             const int desired=desiredTechniqueOutputStock(technique);
             const int available=worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);

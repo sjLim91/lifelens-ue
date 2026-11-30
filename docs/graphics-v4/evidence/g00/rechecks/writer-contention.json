@@ -1,0 +1,23 @@
+{
+  "before": [
+    {
+      "name": "lifelens-active-core-world",
+      "mode": "exclusive"
+    }
+  ],
+  "during": [
+    {
+      "name": "lifelens-active-core-world",
+      "mode": "exclusive"
+    }
+  ],
+  "after": [
+    {
+      "name": "lifelens-active-core-world",
+      "mode": "exclusive"
+    }
+  ],
+  "rejected": true,
+  "active": "1일차 · 08:07",
+  "errors": []
+}

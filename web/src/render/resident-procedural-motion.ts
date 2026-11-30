@@ -30,6 +30,16 @@ export class ResidentProceduralMotion {
   private gazeYaw = 0; private gazePitch = 0;
   private readonly worldRotation = new THREE.Quaternion();
   private readonly rootRotation = new THREE.Quaternion();
+  private readonly footPlant = {
+    left: {anchor:new THREE.Vector3(), planted:false, weight:0},
+    right: {anchor:new THREE.Vector3(), planted:false, weight:0},
+  };
+  private readonly pelvisPosition = new THREE.Vector3();
+  private readonly pelvisWorld = new THREE.Vector3();
+  private readonly thighPoint = new THREE.Vector3();
+  private readonly kneePoint = new THREE.Vector3();
+  private readonly anklePoint = new THREE.Vector3();
+  private pelvisDrop=0;
   private readonly footSole = { left: .035, right: .035 };
   private nativeBody: THREE.SkinnedMesh | null = null;
   private readonly nativeSoleVertices = { left: [] as number[], right: [] as number[] };
@@ -43,6 +53,7 @@ export class ResidentProceduralMotion {
    * The skin mesh's real bare sole offsets replace the old fixed shoe clearance.
    */
   setAnatomicalBody(object: THREE.Object3D | null | undefined): void {
+    this.resetFootPlants();
     this.nativeBody = object instanceof THREE.SkinnedMesh && object.geometry.userData.anatomyVersion === 'MakeHuman-native-v1' ? object : null;
     for (const side of ['left', 'right'] as const) {
       this.nativeSoleVertices[side] = [];
@@ -94,16 +105,28 @@ export class ResidentProceduralMotion {
     }
   }
   setFacts(resident: Resident): void { this.style = residentMotionStyle(resident); }
+  resetFootPlants(): void {
+    this.pelvisDrop=0;
+    for(const foot of Object.values(this.footPlant)){
+      foot.planted=false;
+      foot.weight=0;
+    }
+  }
+
   beforeMotion(): void {
     if(!this.wasApplied)return;
     for(const [object,q] of this.saved)object.quaternion.copy(q);
+    this.rig.joints.get('pelvis')?.position.copy(this.pelvisPosition);
     this.wasApplied=false;
   }
   afterMotion(frame: ResidentMotionFrame): void {
-    if(frame.sleeping || !frame.detailed){this.handWeight=0;this.gazeWeight=0;this.hasLastHand=false;this.gazeYaw=0;this.gazePitch=0;return;}
+    if(frame.sleeping || !frame.detailed){this.resetFootPlants();this.handWeight=0;this.gazeWeight=0;this.hasLastHand=false;this.gazeYaw=0;this.gazePitch=0;return;}
     for(const [object,q] of this.saved)q.copy(object.quaternion);
+    const pelvis=this.rig.joints.get('pelvis');
+    if(pelvis)this.pelvisPosition.copy(pelvis.position);
     this.wasApplied=true;
     const dt=Math.max(0,frame.dt);this.time+=dt;
+    if(!frame.moving)this.resetFootPlants();
     const blend=1-Math.exp(-dt*8);
     if(frame.handTarget){this.lastHand.copy(frame.handTarget);this.hasLastHand=true;}
     this.handWeight+=((frame.handTarget && !frame.moving ? .9 : 0)-this.handWeight)*blend;
@@ -121,15 +144,44 @@ export class ResidentProceduralMotion {
       this.rotate('head',this.gazePitch*this.gazeWeight,this.gazeYaw*this.gazeWeight,0);
     }else{this.gazeYaw*=1-blend;this.gazePitch*=1-blend;this.rotate('head',this.gazePitch*this.gazeWeight,this.gazeYaw*this.gazeWeight+.15*this.style.fear*Math.sin(this.time*.8),0);}
     this.root.updateWorldMatrix(true,true);
+    const drop=frame.moving&&pelvis?this.lowerPelvis(pelvis,frame,dt):0;
     for(const side of ['left','right'] as const){
       const upper=this.rig.joints.get(`${side}Thigh`),lower=this.rig.joints.get(`${side}Calf`),foot=this.rig.joints.get(`${side}Foot`);
       if(!upper || !lower || !foot)continue;
       foot.getWorldPosition(this.point);const h=frame.ground.height(this.point.x,this.point.z);
       const height=Math.max(.01,this.root.scale.y),sole=this.footSole[side]*height;
       // Swing feet keep authored clearance. Only a near-ground stance is solved.
-      if(h===null || this.point.y-sole-h>.14*height || h-this.point.y>.22*height)continue;
+      const plant=this.footPlant[side];
+      const clearance=h===null?Infinity:this.point.y+drop-sole-h;
+      const horizontalDrift=Math.hypot(this.point.x-plant.anchor.x,this.point.z-plant.anchor.z);
+      if(h===null || clearance>.14*height || h-this.point.y>.22*height){
+        plant.planted=false;plant.weight=0;
+        continue;
+      }
+      if(frame.moving){
+        // Use the uncorrected clip's foot lift as the swing signal. The wider
+        // release threshold avoids relatching on tiny changes in terrain.
+        if(plant.planted && (clearance>.065*height || horizontalDrift>.18*height)){
+          plant.planted=false;
+        }else if(!plant.planted && plant.weight<.05 && clearance<.025*height){
+          plant.anchor.set(this.point.x,h,this.point.z);
+          plant.planted=true;
+        }
+        plant.weight+=((plant.planted?1:0)-plant.weight)*(1-Math.exp(-dt*22));
+        if(!plant.planted && horizontalDrift>.18*height)plant.weight=0;
+      }
+      if(frame.moving && !plant.planted && plant.weight<.01 && clearance>.025*height)continue;
       this.target.copy(this.point);this.target.y=h+sole;
-      this.ik.solve(upper,lower,foot,this.target,.8);
+      if(plant.weight>.001){
+        const anchorHeight=frame.ground.height(plant.anchor.x,plant.anchor.z);
+        if(anchorHeight===null){plant.planted=false;plant.weight=0;}
+        else{
+          this.target.x+=(plant.anchor.x-this.target.x)*plant.weight;
+          this.target.y+=(anchorHeight+sole-this.target.y)*plant.weight;
+          this.target.z+=(plant.anchor.z-this.target.z)*plant.weight;
+        }
+      }
+      this.ik.solve(upper,lower,foot,this.target,.8+.2*plant.weight);
       const front=frame.ground.height(this.point.x+Math.sin(this.root.rotation.y)*.08,this.point.z+Math.cos(this.root.rotation.y)*.08);
       if(front!==null)this.rotate(`${side}Foot`,THREE.MathUtils.clamp(Math.atan2(front-h,.08),-.3,.3)*.6,0,0);
       // Source-derived feet have real toes/heels, not the old donor's shoe.
@@ -155,6 +207,37 @@ export class ResidentProceduralMotion {
         if(this.point.distanceTo(this.lastHand)<this.root.scale.y*.65)this.ik.solve(upper,lower,hand,this.lastHand,this.handWeight);}
     }
   }
+  private lowerPelvis(pelvis:THREE.Object3D,frame:ResidentMotionFrame,dt:number):number {
+    const parent=pelvis.parent;
+    if(!parent)return 0;
+    const height=Math.max(.01,this.root.scale.y);
+    let needed=0;
+    for(const side of ['left','right'] as const){
+      const plant=this.footPlant[side];
+      if(!plant.planted||plant.weight<.05)continue;
+      const thigh=this.rig.joints.get(`${side}Thigh`);
+      const knee=this.rig.joints.get(`${side}Calf`);
+      const ankle=this.rig.joints.get(`${side}Foot`);
+      const ground=frame.ground.height(plant.anchor.x,plant.anchor.z);
+      if(!thigh||!knee||!ankle||ground===null)continue;
+      thigh.getWorldPosition(this.thighPoint);
+      knee.getWorldPosition(this.kneePoint);
+      ankle.getWorldPosition(this.anklePoint);
+      const horizontal=Math.hypot(this.thighPoint.x-plant.anchor.x,this.thighPoint.z-plant.anchor.z);
+      // Drop only if the existing solver's reach budget cannot accommodate
+      // the anchored foot. A small bend reserve avoids straight knees.
+      const reach=(this.thighPoint.distanceTo(this.kneePoint)+this.kneePoint.distanceTo(this.anklePoint))*.985;
+      const vertical=Math.sqrt(Math.max(0,reach*reach-horizontal*horizontal));
+      needed=Math.max(needed,(this.thighPoint.y-ground-this.footSole[side]*height-vertical)*plant.weight);
+    }
+    this.pelvisDrop+=(Math.min(needed,height*.075)-this.pelvisDrop)*(1-Math.exp(-dt*16));
+    pelvis.getWorldPosition(this.pelvisWorld);
+    this.pelvisWorld.y-=this.pelvisDrop;
+    pelvis.position.copy(parent.worldToLocal(this.pelvisWorld));
+    pelvis.updateWorldMatrix(false,true);
+    return this.pelvisDrop;
+  }
+
   private rotate(joint: ResidentJoint,x:number,y:number,z:number):void {
     const object=this.rig.joints.get(joint);if(!object)return;
     // Express axes in the resident heading frame, even for differently oriented rigs.
