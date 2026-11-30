@@ -33,6 +33,8 @@ export function fieldArtworkWidth(name:FieldSpriteName,height:number):number {
   const [, , width, sourceHeight]=artworkBounds[name];
   return height*width/sourceHeight;
 }
+export const fieldSleepSideRows=[1,1,2,2,5,5,6,6] as const;
+
 export interface FieldSpritePainter {
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
     width:number,height:number):boolean;
@@ -151,7 +153,10 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     if(pose==='sleep'){
       const sheet=this.loadRigSheet(garment+'-sleep');
       if(!sheet.complete||sheet.naturalWidth!==96||sheet.naturalHeight!==896)return false;
-      ctx.drawImage(sheet,0,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      // Sleep has no active facing. Use the nearest readable side view so
+      // a foreshortened head-on pose cannot read as a standing resident.
+      const restingRow=fieldSleepSideRows[row];
+      ctx.drawImage(sheet,0,restingRow*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
       return true;
     }
     if(pose!=='walk'&&pose!=='idle'&&pose!=='gather'){

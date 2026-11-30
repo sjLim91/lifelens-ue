@@ -313,6 +313,7 @@ try{
       assert.equal(item.actual,item.pose);
       assert.equal(item.draw?.sheet,`${item.pose==='sleep'?'sleep':'action'}-rig-adult-${item.sex.toLowerCase()}${item.wrapped?'-wrap':''}.webp`);
       assert.equal(Math.floor(item.draw.frame/4),item.pose==='sleep'?0:item.index);
+      if(item.pose==='sleep')assert([1,2,5,6].includes(item.draw.row));
     }
     writeFileSync(output.replace(/\.json$/,'-actions.png'),Buffer.from(actions.image.split(',')[1],'base64'));
     assert.deepEqual(errors,[]);

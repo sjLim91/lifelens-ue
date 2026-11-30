@@ -184,7 +184,7 @@ export function drawFieldResident(
   ctx.translate(x,y);
   ctx.scale(width/80*(left?-1:1),height/118*a.height);
   // Ground point never moves: shadow, feet and selection all share Core xy.
-  ellipse(ctx,0,-1,26,5.5,'rgba(19,42,30,.22)');
+  ellipse(ctx,0,-1,sleep?36:26,sleep?7:5.5,'rgba(19,42,30,.22)');
   const garment=r.civilization?.wornGarment;
   const wrapped=validWornPrimitiveWrap(garment);
   const rigPose=moving?'walk':frame.pose==='idle'?'idle':sleep?'sleep'
