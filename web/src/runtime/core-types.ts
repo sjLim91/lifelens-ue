@@ -17,6 +17,8 @@ export interface TerrainChunk {
   gradientX?: number;
   gradientY?: number;
   waterKind: WaterKind;
+  waterFootprintRadiusCells?: number;
+  waterFootprintLinear?: boolean;
   salinity?: 'Fresh' | 'Brackish' | 'Salt' | string;
   waterAvailability: number;
   flowPotential?: number;

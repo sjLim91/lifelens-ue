@@ -2696,6 +2696,12 @@ std::string WebClientBridge::terrainWindowJson(
             out << "\"gradientX\":"; appendDouble(out, terrain.gradientXPerGrid); out << ",";
             out << "\"gradientY\":"; appendDouble(out, terrain.gradientYPerGrid); out << ",";
             out << "\"waterKind\":\"" << surfaceWaterKindName(water.surfaceKind) << "\",";
+            const auto footprint = deriveSurfaceWaterGroundTraversalProfile(water);
+            if(footprint.blocksGroundTraversal){
+                out << "\"waterFootprintRadiusCells\":";
+                appendDouble(out, footprint.linearChannel ? footprint.halfWidthCells : footprint.radiusCells);
+                out << ",\"waterFootprintLinear\":" << (footprint.linearChannel ? "true" : "false") << ",";
+            }
             out << "\"salinity\":\"" << waterSalinityName(water.salinity) << "\",";
             out << "\"waterAvailability\":"; appendDouble(out, water.surfaceAvailability); out << ",";
             out << "\"flowPotential\":"; appendDouble(out, water.flowPotential); out << ",";

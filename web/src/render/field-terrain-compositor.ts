@@ -1,3 +1,4 @@
+import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import type {TerrainChunk} from '../runtime/core-types';
 import {fieldNaturalFloorColor} from './field-natural-art';
 
@@ -16,7 +17,7 @@ const parse=(str:string):[number,number,number]=>{
 const mix=(a:readonly number[],b:readonly number[],f:number):[number,number,number]=>{
   const t=limit(f);return [a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t,a[2]*(1-t)+b[2]*t];
 };
-const isWater=(c:TerrainChunk)=>c.waterKind==='Ocean'||c.waterKind==='Lake';
+const isWater=(c:TerrainChunk)=>c.waterKind==='Ocean';
 const code=(seed:string)=>{
   let h=2166136261>>>0;
   for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619)>>>0;
@@ -120,11 +121,24 @@ export function fieldWorldGroundColor(
   const canopy=water?0:coverage*(.40+.60*smooth((woodland+.55)/1.4));
   const darkening=canopy*26;
   const warmth=canopy*5;
-  return [
+  const ground:[number,number,number]=[
     limit(rgb[0]+variance-darkening*.83+warmth,0,255)*(1-shallow*.40)+target[0]*shallow*.40,
     limit(rgb[1]+variance*.88-darkening*.58,0,255)*(1-shallow*.40)+target[1]*shallow*.40,
     limit(rgb[2]+variance*.49-darkening*.58,0,255)*(1-shallow*.40)+target[2]*shallow*.40,
   ];
+  // Paint only the part of this chunk that Core's ground traversal
+  // profile actually blocks. Linear channels follow the same local capsule.
+  const radius=chunk.waterFootprintRadiusCells;
+  if(radius===undefined||!Number.isFinite(radius)||radius<=0)return ground;
+  const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+  const x=(u-.5)*span,y=(v-.5)*span;
+  const dx=(chunk.downstreamChunkX??chunk.x)-chunk.x;
+  const dy=(chunk.downstreamChunkY??chunk.y)-chunk.y;
+  const channel=chunk.waterFootprintLinear&&chunk.hasDownstream&&Math.abs(dx)+Math.abs(dy)===1;
+  const t=channel?limit(x*dx+y*dy,0,span):0;
+  const distance=Math.hypot(x-(channel?t*dx:0),y-(channel?t*dy:0));
+  const depth=smooth((radius-distance)/.85);
+  return depth>0?mix(ground,[93+variance*.35,151+variance*.35,161+variance*.4],depth):ground;
 }
 
 /** World-space pigment keeps fine grain and broad ground patches aligned as
@@ -416,7 +430,7 @@ export class FieldTerrainCompositor {
     const neighbors=[-1,0,1].flatMap(dy=>[-1,0,1].map(dx=>{
       const c=lookup(chunk.x+dx,chunk.y+dy);
       return c?[
-        c.waterKind,c.elevation01,c.grassCoverage01,c.forestCoverage01,
+        c.waterKind,c.waterFootprintRadiusCells,c.waterFootprintLinear,c.hasDownstream,c.downstreamChunkX,c.downstreamChunkY,c.elevation01,c.grassCoverage01,c.forestCoverage01,
         c.rockCoverage01,c.wetlandCoverage01,c.shrubCoverage01,
         ...(this.useV4Terrain?[c.biome,c.moisture01,this.elevationKey(c.elevationSamples)]:[]),
       ].join(','):'-';
@@ -505,7 +519,7 @@ export function paintFieldShore(
  ctx:CanvasRenderingContext2D,chunk:TerrainChunk,lookup:FieldTerrainLookup,
  project:GroundProject,elev:GroundElevation,seed:string,
 ):void {
-  if(chunk.waterKind!=='Lake'&&chunk.waterKind!=='Ocean')return;
+  if(!isWater(chunk))return;
   const same=(x:number,y:number)=>{
     const other=lookup(x,y);return other&&isWater(other);
   };

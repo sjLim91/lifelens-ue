@@ -1,0 +1,587 @@
+{
+  "seed": "2",
+  "minute": 848,
+  "rigRequests": [],
+  "runtimeRequests": [
+    {
+      "url": "http://127.0.0.1:4226/runtime/lifelens_core.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4226/runtime/lifelens_core.wasm",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4226/runtime/lifelens_core.js",
+      "status": 200
+    }
+  ],
+  "residents": [
+    {
+      "id": "1",
+      "sex": "Male",
+      "garment": null
+    },
+    {
+      "id": "2",
+      "sex": "Male",
+      "garment": null
+    },
+    {
+      "id": "3",
+      "sex": "Female",
+      "garment": null
+    },
+    {
+      "id": "4",
+      "sex": "Female",
+      "garment": null
+    }
+  ],
+  "draws": [
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 1
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 6
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 1
+    },
+    {
+      "sheet": "sleep-rig-adult-female.webp",
+      "frame": 0,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 6
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 1
+    },
+    {
+      "sheet": "sleep-rig-adult-female.webp",
+      "frame": 0,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 6
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 1
+    },
+    {
+      "sheet": "sleep-rig-adult-female.webp",
+      "frame": 0,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 6
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 1
+    },
+    {
+      "sheet": "sleep-rig-adult-female.webp",
+      "frame": 0,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 6
+    },
+    {
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 1
+    },
+    {
+      "sheet": "sleep-rig-adult-female.webp",
+      "frame": 0,
+      "row": 0
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 0,
+      "row": 7
+    },
+    {
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 5
+    }
+  ],
+  "cases": [
+    {
+      "sex": "Female",
+      "label": "기본",
+      "sheet": "walk-rig-adult-female.png"
+    },
+    {
+      "sex": "Female",
+      "label": "채집·연구·보유",
+      "sheet": "walk-rig-adult-female.png"
+    },
+    {
+      "sex": "Female",
+      "label": "섬유 두르개 착용",
+      "sheet": "walk-rig-adult-female-wrap.png"
+    },
+    {
+      "sex": "Female",
+      "label": "착용 해제",
+      "sheet": "walk-rig-adult-female.png"
+    },
+    {
+      "sex": "Male",
+      "label": "기본",
+      "sheet": "walk-rig-adult-male.png"
+    },
+    {
+      "sex": "Male",
+      "label": "채집·연구·보유",
+      "sheet": "walk-rig-adult-male.png"
+    },
+    {
+      "sex": "Male",
+      "label": "섬유 두르개 착용",
+      "sheet": "walk-rig-adult-male-wrap.png"
+    },
+    {
+      "sex": "Male",
+      "label": "착용 해제",
+      "sheet": "walk-rig-adult-male.png"
+    }
+  ],
+  "gatherCases": [
+    {
+      "sex": "Female",
+      "label": "이동 중",
+      "pose": "idle",
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sex": "Female",
+      "label": "섬유 채집",
+      "pose": "gather",
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 10,
+      "row": 0
+    },
+    {
+      "sex": "Female",
+      "label": "두르개 입고 채집",
+      "pose": "gather",
+      "sheet": "walk-rig-adult-female-wrap.png",
+      "frame": 10,
+      "row": 0
+    },
+    {
+      "sex": "Female",
+      "label": "채집지 바깥",
+      "pose": "idle",
+      "sheet": "walk-rig-adult-female.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sex": "Male",
+      "label": "이동 중",
+      "pose": "idle",
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    },
+    {
+      "sex": "Male",
+      "label": "섬유 채집",
+      "pose": "gather",
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 10,
+      "row": 0
+    },
+    {
+      "sex": "Male",
+      "label": "두르개 입고 채집",
+      "pose": "gather",
+      "sheet": "walk-rig-adult-male-wrap.png",
+      "frame": 10,
+      "row": 0
+    },
+    {
+      "sex": "Male",
+      "label": "채집지 바깥",
+      "pose": "idle",
+      "sheet": "walk-rig-adult-male.png",
+      "frame": 8,
+      "row": 0
+    }
+  ],
+  "actionCases": [
+    {
+      "label": "식사",
+      "pose": "eat",
+      "actual": "eat",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 2,
+        "row": 0
+      },
+      "clip": "consume",
+      "index": 0
+    },
+    {
+      "label": "식사",
+      "pose": "eat",
+      "actual": "eat",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 2,
+        "row": 0
+      },
+      "clip": "consume",
+      "index": 0
+    },
+    {
+      "label": "음수",
+      "pose": "drink",
+      "actual": "drink",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 1,
+        "row": 0
+      },
+      "clip": "consume",
+      "index": 0
+    },
+    {
+      "label": "음수",
+      "pose": "drink",
+      "actual": "drink",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 1,
+        "row": 0
+      },
+      "clip": "consume",
+      "index": 0
+    },
+    {
+      "label": "씻기",
+      "pose": "wash",
+      "actual": "wash",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 6,
+        "row": 0
+      },
+      "clip": "wash",
+      "index": 1
+    },
+    {
+      "label": "씻기",
+      "pose": "wash",
+      "actual": "wash",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 6,
+        "row": 0
+      },
+      "clip": "wash",
+      "index": 1
+    },
+    {
+      "label": "건설",
+      "pose": "build",
+      "actual": "build",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 10,
+        "row": 0
+      },
+      "clip": "construct",
+      "index": 2
+    },
+    {
+      "label": "건설",
+      "pose": "build",
+      "actual": "build",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 10,
+        "row": 0
+      },
+      "clip": "construct",
+      "index": 2
+    },
+    {
+      "label": "제작",
+      "pose": "craft",
+      "actual": "craft",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 14,
+        "row": 0
+      },
+      "clip": "craft",
+      "index": 3
+    },
+    {
+      "label": "제작",
+      "pose": "craft",
+      "actual": "craft",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 14,
+        "row": 0
+      },
+      "clip": "craft",
+      "index": 3
+    },
+    {
+      "label": "경작",
+      "pose": "tend",
+      "actual": "tend",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 17,
+        "row": 0
+      },
+      "clip": "tend",
+      "index": 4
+    },
+    {
+      "label": "경작",
+      "pose": "tend",
+      "actual": "tend",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 17,
+        "row": 0
+      },
+      "clip": "tend",
+      "index": 4
+    },
+    {
+      "label": "시설 작업",
+      "pose": "work",
+      "actual": "work",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 22,
+        "row": 0
+      },
+      "clip": "work",
+      "index": 5
+    },
+    {
+      "label": "시설 작업",
+      "pose": "work",
+      "actual": "work",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 22,
+        "row": 0
+      },
+      "clip": "work",
+      "index": 5
+    },
+    {
+      "label": "대화",
+      "pose": "talk",
+      "actual": "talk",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 25,
+        "row": 7
+      },
+      "clip": "talk",
+      "index": 6
+    },
+    {
+      "label": "대화",
+      "pose": "talk",
+      "actual": "talk",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 25,
+        "row": 7
+      },
+      "clip": "talk",
+      "index": 6
+    },
+    {
+      "label": "돌봄",
+      "pose": "care",
+      "actual": "care",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 29,
+        "row": 7
+      },
+      "clip": "care",
+      "index": 7
+    },
+    {
+      "label": "돌봄",
+      "pose": "care",
+      "actual": "care",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 29,
+        "row": 7
+      },
+      "clip": "care",
+      "index": 7
+    },
+    {
+      "label": "교육",
+      "pose": "teach",
+      "actual": "teach",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "action-rig-adult-female.webp",
+        "frame": 33,
+        "row": 7
+      },
+      "clip": "teach",
+      "index": 8
+    },
+    {
+      "label": "교육",
+      "pose": "teach",
+      "actual": "teach",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "action-rig-adult-male-wrap.webp",
+        "frame": 33,
+        "row": 7
+      },
+      "clip": "teach",
+      "index": 8
+    },
+    {
+      "label": "수면",
+      "pose": "sleep",
+      "actual": "sleep",
+      "sex": "Female",
+      "wrapped": false,
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 0
+      },
+      "clip": null,
+      "index": -1
+    },
+    {
+      "label": "수면",
+      "pose": "sleep",
+      "actual": "sleep",
+      "sex": "Male",
+      "wrapped": true,
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 0
+      },
+      "clip": null,
+      "index": -1
+    }
+  ],
+  "guarded": [
+    "idle",
+    "idle",
+    "idle"
+  ],
+  "errors": []
+}

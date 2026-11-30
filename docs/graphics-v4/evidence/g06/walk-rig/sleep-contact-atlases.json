@@ -1,0 +1,78 @@
+{
+  "female-base": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02734165316013759,
+      "trunk": 0.026272173910972585,
+      "leftArm": 0.004000000253730818,
+      "rightArm": 0.043714288981071325,
+      "leftLeg": 0.026250066321844123,
+      "rightLeg": 0.11894210106808245,
+      "other": 0.14796398952824474
+    },
+    "spritePivot": [
+      48,
+      95.39727542347748
+    ],
+    "errors": []
+  },
+  "female-wrap": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02734165316013759,
+      "trunk": 0.026272173910972585,
+      "leftArm": 0.004000000253730818,
+      "rightArm": 0.043714288981071325,
+      "leftLeg": 0.026250066321844123,
+      "rightLeg": 0.11894210106808245,
+      "other": 0.14796398952824474
+    },
+    "spritePivot": [
+      48,
+      95.39727542347748
+    ],
+    "errors": []
+  },
+  "male-base": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.03031099462478215,
+      "trunk": 0.02749950021669756,
+      "leftArm": 0.0039999992326567035,
+      "rightArm": 0.03177350648147104,
+      "leftLeg": 0.033287120185416574,
+      "rightLeg": 0.09032296972488729,
+      "other": 0.14044446222253093
+    },
+    "spritePivot": [
+      48,
+      94.98607047721033
+    ],
+    "errors": []
+  },
+  "male-wrap": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.03031099462478215,
+      "trunk": 0.02749950021669756,
+      "leftArm": 0.0039999992326567035,
+      "rightArm": 0.03177350648147104,
+      "leftLeg": 0.033287120185416574,
+      "rightLeg": 0.09032296972488729,
+      "other": 0.14044446222253093
+    },
+    "spritePivot": [
+      48,
+      94.98607047721033
+    ],
+    "errors": []
+  }
+}

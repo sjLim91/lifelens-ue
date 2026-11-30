@@ -214,9 +214,11 @@ try{
       }
       assert.deepEqual(errors,[]);
       writeFileSync(output,JSON.stringify({states,errors},null,2)+'\n');
-    }else if(['walk','actions'].includes(process.argv[5])){
+    }else if(['walk','actions','sleep'].includes(process.argv[5])){
       const walk=await evaluate(`(async()=>{
         const {layer,facts}=nativeQA;
+        const {fieldSleepSideRows}=await import('/src/render/field-asset-atlas.ts');
+        const sleepAtlas=${process.argv[5]==='sleep'};
         const actionAtlas=${process.argv[5]==='actions'};
         const {fieldRigActionClips}=await import('/src/render/field-rig-actions.ts');
         const fiberWrap=${process.argv[7]==='wrap'};
@@ -298,7 +300,7 @@ try{
           return ()=>restore.forEach(reset=>reset());
         }
         const camera=new THREE.OrthographicCamera();
-        const atlas=document.createElement('canvas');atlas.width=96*(actionAtlas?4*fieldRigActionClips.length:13);atlas.height=112*8;
+        const atlas=document.createElement('canvas');atlas.width=96*(sleepAtlas?1:actionAtlas?4*fieldRigActionClips.length:13);atlas.height=112*8;
         const atlasContext=atlas.getContext('2d');
         const baked=new Map();
         let spritePivot;
@@ -370,7 +372,7 @@ try{
           garmentGeometry.attributes.position.needsUpdate=true;
           garmentGeometry.computeVertexNormals();
         }
-        function bakeFrame(bin,phase){
+        function bakeFrame(bin,phase,sleeping=false){
           const root=actor.root,parent=root.parent,base=root.position,heading=root.rotation.y;
           const height=root.scale.y;
           camera.top=height*.63;camera.bottom=-height*.63;
@@ -379,14 +381,15 @@ try{
           root.updateMatrixWorld(true);
           // The male outfit follows the skinned legs separately, using the
           // existing knee-length cloth coverage on the body.
-          if(source.sex==='Female'){
+          if(source.sex==='Female'&&!sleeping){
             fitTunic(height,heading);
             spriteScene.add(garment);
           }
           const restorePalette=applyFieldPalette(root);
           try{
             for(let direction=0;direction<8;direction++){
-              const angle=heading+direction*Math.PI/4;
+              const row=sleeping?fieldSleepSideRows[direction]:direction;
+              const angle=heading+row*Math.PI/4+(sleeping?Math.PI/8:0);
               camera.position.set(base.x+Math.sin(angle)*2,base.y+height*1.2,base.z+Math.cos(angle)*2);
               camera.lookAt(base.x,base.y+height*.51,base.z);
               camera.updateMatrixWorld(true);
@@ -397,6 +400,143 @@ try{
             }
           }finally{restorePalette();garment.removeFromParent();parent.add(root);}
           baked.set(bin,phase);
+        }
+        function poseSideSleeper(){
+          const joints=actor.procedural.rig.joints;
+          const at=name=>joints.get(name).getWorldPosition(new THREE.Vector3());
+          const up=new THREE.Vector3(0,1,0);
+          const pelvis=at('pelvis');
+          const axis=at('head').sub(pelvis).setY(0).normalize();
+          const across=new THREE.Vector3().crossVectors(axis,up);
+          function aim(name,child,target){
+            const bone=joints.get(name);
+            const from=at(child).sub(at(name)).normalize();
+            const delta=new THREE.Quaternion().setFromUnitVectors(from,target.normalize());
+            const parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+            bone.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
+            bone.updateWorldMatrix(false,true);
+          }
+          for(const [side,sign] of [['left',-1],['right',1]]){
+            aim(side+'Thigh',side+'Calf',axis.clone().negate().addScaledVector(up,sign===1?1.05:.7));
+            aim(side+'Calf',side+'Foot',axis.clone().negate().addScaledVector(up,-1.35));
+          }
+          function restArm(side,target,front){
+            const shoulder=at(side+'Arm');
+            const elbow=at(side+'Forearm');
+            const upper=shoulder.distanceTo(elbow);
+            const lower=elbow.distanceTo(at(side+'Hand'));
+            const direction=target.sub(shoulder);
+            const reach=Math.max(Math.abs(upper-lower)+.002,Math.min(direction.length(),upper+lower-.002));
+            direction.normalize();
+            const bend=axis.clone().negate().addScaledVector(front,.5).addScaledVector(up,-.45);
+            bend.addScaledVector(direction,-bend.dot(direction)).normalize();
+            const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
+            const upperDirection=direction.clone().multiplyScalar(along)
+              .addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)));
+            aim(side+'Arm',side+'Forearm',upperDirection);
+            aim(side+'Forearm',side+'Hand',shoulder.clone().addScaledVector(direction,reach).sub(at(side+'Forearm')));
+            const wrist=side+'Hand';
+            joints.get(wrist).quaternion.copy(actor.procedural.rig.rest.get(wrist));
+            joints.get(wrist).updateWorldMatrix(false,true);
+          }
+          // Roll around the hips, then seat the lowest skinned point on the
+          // original support plane. The atlas still pivots at the Core root.
+          const {root,visual,model}=actor;
+          const orient=root.getWorldQuaternion(new THREE.Quaternion());
+          function rotateOnSupport(rotationAxis,angle){
+            const pivot=at('pelvis');
+            const rotation=new THREE.Quaternion().setFromAxisAngle(rotationAxis,angle);
+            visual.quaternion.premultiply(orient.clone().invert().multiply(rotation).multiply(orient));
+            root.updateMatrixWorld(true);
+            visual.position.add(root.worldToLocal(pivot).sub(root.worldToLocal(at('pelvis'))));
+            root.updateMatrixWorld(true);
+          }
+          rotateOnSupport(axis,1.12);
+          const body=model.getObjectByName('LifeLensAuthoredAnatomicalBody');
+          const point=new THREE.Vector3();
+          const indices=body.geometry.attributes.skinIndex;
+          const weights=body.geometry.attributes.skinWeight;
+          const region=[];
+          for(let i=0;i<indices.count;i++){
+            let dominant=0;
+            for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,dominant))dominant=j;
+            const name=body.skeleton.bones[indices.getComponent(i,dominant)].name.toLowerCase();
+            if(name==='pelvis'||name==='spine_01')region.push('hip');
+            else if(/^spine_0[23]$|^clavicle/.test(name))region.push('trunk');
+            else if(/arm|hand|thumb|index|pinky|ring|middle/.test(name))region.push(name.endsWith('_l')?'leftArm':'rightArm');
+            else if(/thigh|calf|foot|ball/.test(name))region.push(name.endsWith('_l')?'leftLeg':'rightLeg');
+            else region.push('other');
+          }
+          function surfaces(){
+            body.updateWorldMatrix(true,true);
+            body.skeleton.update();
+            const low={hip:Infinity,trunk:Infinity,leftArm:Infinity,rightArm:Infinity,leftLeg:Infinity,rightLeg:Infinity,other:Infinity};
+            for(let i=0;i<indices.count;i++){
+              body.getVertexPosition(i,point).applyMatrix4(body.matrixWorld);
+              low[region[i]]=Math.min(low[region[i]],point.y);
+            }
+            return low;
+          }
+          const front=up.clone().applyAxisAngle(axis,1.12).setY(0).normalize();
+          for(let i=0;i<3;i++){
+            let low=surfaces();
+            const pitch=THREE.MathUtils.clamp((low.hip-low.trunk)/(root.scale.y*.23),-.27,.27);
+            rotateOnSupport(across,pitch);
+            low=surfaces();
+            const contact=Math.min(low.hip,low.trunk);
+            const height=root.scale.y;
+            restArm('left',at('head').addScaledVector(axis,-height*.095)
+              .addScaledVector(front,height*.10).setY(contact+height*.047),front);
+            restArm('right',at('spine').addScaledVector(axis,height*.10)
+              .addScaledVector(front,height*.16).setY(contact+height*.055),front);
+            low=surfaces();
+            for(const side of ['left','right']){
+              for(const [regionName,bone,child] of [['Arm','Arm','Forearm'],['Leg','Thigh','Calf']]){
+                const clearance=contact-low[side+regionName];
+                if(clearance<=.002)continue;
+                aim(side+bone,side+child,at(side+child).sub(at(side+bone)).addScaledVector(up,clearance*.95));
+              }
+            }
+          }
+          const fingerAxis=new THREE.Vector3(1,0,0);
+          for(const side of ['left','right'])joints.get(side+'Hand').traverse(bone=>{
+            if(/^(index|middle|ring|pinky)_0[23]_/.test(bone.name))bone.rotateOnAxis(fingerAxis,.24);
+          });
+          for(let i=0;i<3;i++){
+            const low=surfaces();
+            const torso=Math.min(low.hip,low.trunk);
+            for(const [regionName,bone,child] of [
+              ['leftArm','leftArm','leftForearm'],['rightArm','rightArm','rightForearm'],
+              ['leftLeg','leftThigh','leftCalf'],['rightLeg','rightThigh','rightCalf'],
+              ['other','neck','head'],
+            ]){
+              const gap=torso-low[regionName];
+              if(gap>.004)
+                aim(bone,child,at(child).sub(at(bone)).addScaledVector(up,gap*1.5));
+            }
+          }
+          const contact=surfaces();
+          const support=Math.min(...Object.values(contact));
+          visual.position.y+=(root.getWorldPosition(point).y+.004-support)/root.scale.y;
+          root.updateMatrixWorld(true);
+          const ground=root.getWorldPosition(point).y;
+          const seated=surfaces();
+          return Object.fromEntries(Object.entries(seated).map(([name,y])=>[name,y-ground]));
+        }
+        if(sleepAtlas){
+          layer.setResidents([source],terrain,0,0);
+          layer.rebasePresentation();
+          layer.update(1/60);
+          actor.procedural.beforeMotion();
+          actor.lifeShape.beforeMotion();
+          actor.sleepMotion.update(true,10,0,actor.root.scale.y,actor.mixer,actor.uniqueActions);
+          if(!actor.sleepMotion.resting)throw Error('Native sleeper did not settle');
+          const contact=poseSideSleeper();
+          bakeFrame(0,0,true);
+          garmentGeometry.dispose();
+          garmentMaterial.dispose();
+          spriteRenderer.dispose();
+          return {clips:{sleep:'ResidentSleepMotion with side-lying rest pose'},contact,spritePivot,sprite:atlas.toDataURL('image/png')};
         }
         if(actionAtlas){
           layer.setResidents([source],terrain,0,0);
@@ -464,9 +604,13 @@ try{
         spriteRenderer.dispose();
         return {samples,cleared,image,spritePivot,gatherClip:gathering.getClip().name,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
       })()`);
-      if(process.argv[5]==='actions'){
+      if(process.argv[5]!=='walk'){
         const {sprite,...report}=walk;
-        assert.equal(Object.keys(report.clips).length,9);
+        assert.equal(Object.keys(report.clips).length,process.argv[5]==='sleep'?1:9);
+        if(process.argv[5]==='sleep'){
+          assert(Object.values(report.contact).every(height=>Number.isFinite(height)&&height>=0));
+          assert(report.contact.hip<=.035&&report.contact.trunk<=.035);
+        }
         assert.deepEqual(errors,[]);
         writeFileSync(output.replace(/\.json$/,'-atlas.png'),Buffer.from(sprite.split(',')[1],'base64'));
         writeFileSync(output,JSON.stringify({...report,errors},null,2)+'\n');
