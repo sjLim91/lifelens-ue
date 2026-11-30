@@ -67,3 +67,11 @@ The male atlas now uses the fitted, separately skinned knee-length lower clothin
 Both male sheets were rebaked. All 208 cells passed alpha bounds checks with the existing ground pivots. Chromium exercised the real field preview plus the wardrobe and fiber-gather fixtures without page exceptions. [Wardrobe](male-split-wardrobe.png) · [Gather poses](male-split-gather.png) · [Draw trace](male-split.json)
 
 See the [archaeological clothing references](HISTORICAL_CLOTHING.md) for the revised fiber material and the limits of the current silhouette.
+
+## Adult action art review
+
+The production 2.5D field now uses on-demand directional rig art for eating, drinking, washing, construction, craft, tending, facility work, conversation, care and teaching. It retains the same field palette, camera, skinning and garment silhouettes used by the walking atlases. The four WebP assets cover both adult body variants with and without the worn fibre garment. Each atlas has 288 directional cells with a verified transparent margin, four distinct front poses per clip and a matching projected ground pivot. Sources are the recorded MakeHuman bodies and Quaternius animation clips. The recipes do not draw extra utensils or assign new simulation activities. [Asset and clip evidence](action-atlas-proof.json) · [Source audit](../../g00/coverage/FILE_AND_ART_AUDIT.md)
+
+Conversation, teaching and care require a nearby Core target resident and turn the displayed character toward that target. The Chromium matrix tested 22 actor/action combinations including the existing sleep fallback, and checked that targetless conversation, education and caregiving resolve to idle. Data for the action matrix were supplied to the product painter as a renderer fixture. The separately restored Core field scene confirmed the production route and dressed gait. [Action matrix](action-review.json) · [Visual sheet](action-review.png)
+
+Review remains open for native live coverage of all actions, non-adult and non-fibre gathering art, sleep matching the new palette, unique silhouettes for gestures that share clips, and life-stage, bedding and occlusion acceptance. TypeScript, 159 presentation checks and 22 resident-motion checks passed. The unresolved source rights on historic field images remain recorded under G00.

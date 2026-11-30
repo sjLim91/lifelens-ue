@@ -11,7 +11,7 @@ Working branch: `graphics-v4/g00-baseline-audit`. No default mode change, simula
 | G03 | NOT_STARTED | Required predecessor gates not accepted. |
 | G04 | NOT_STARTED | Required predecessor gates not accepted. |
 | G05 | NOT_STARTED | Required predecessor gates not accepted. |
-| G06 | IN_PROGRESS | 3D stance and pelvis control, with shared adult tunics and Core-observed fiber wrap variants for walking, idle and fiber gathering in opt-in 2.5D. Full gait and field art acceptance remain open. [Evidence](evidence/g06/walk-rig/README.md) |
+| G06 | IN_PROGRESS | The selected 2.5D field uses adult directional rig art by default. Walking, standing and fibre gathering are joined by ten interaction poses, including care and teaching. Four new on-demand sheets share the existing rig palette and garment variants. Browser fixture and live-route scope are documented. Sleep style, other gathering variants, non-adult art, full live action coverage and visual acceptance remain open. [Evidence](evidence/g06/walk-rig/README.md) |
 | G07 | NOT_STARTED | Required predecessor gates not accepted. |
 | G08 | NOT_STARTED | Required predecessor gates not accepted. |
 | G09 | NOT_STARTED | Required predecessor gates not accepted. |

@@ -320,6 +320,8 @@ export function paintFieldWorld(
   }
   // The resident's drawn footpoint and click selection both use the same
   // continuity position, not a decorative/random offset or future target.
+  const livingResidents=new Map(options.residents.filter(resident=>resident.alive!==false)
+    .map(resident=>[resident.id,resident]));
   for(const resident of options.residents) {
     const pos=continuity.positionFor(resident);
     if(!pos)continue;
@@ -331,7 +333,9 @@ export function paintFieldWorld(
     const marker:FieldMarker={kind:'resident',id:resident.id,
       x:p.x,y:p.y-6,bodyHeight:size*1.27,radius:15+size*.22};
     const label=(resident as Resident & {name?:string}).name;
-    const frame=motion?.frame(resident,pos.x,pos.y,nowMs);
+    const targetId=resident.presentation?.targetResidentId;
+    const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
+    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined);
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
       resident.id===options.selectedResidentId,typeof label==='string'?label:undefined,
       resident,frame);

@@ -214,9 +214,11 @@ try{
       }
       assert.deepEqual(errors,[]);
       writeFileSync(output,JSON.stringify({states,errors},null,2)+'\n');
-    }else if(process.argv[5]==='walk'){
+    }else if(['walk','actions'].includes(process.argv[5])){
       const walk=await evaluate(`(async()=>{
         const {layer,facts}=nativeQA;
+        const actionAtlas=${process.argv[5]==='actions'};
+        const {fieldRigActionClips}=await import('/src/render/field-rig-actions.ts');
         const fiberWrap=${process.argv[7]==='wrap'};
         const {WORLD_GRID_CONTRACT:g}=await import('/src/runtime/lifelens-contract.ts');
         const source={...facts[${process.argv[6]==='male'?1:0}],gridX:g.gridCellsPerChunk*.35,gridY:g.gridCellsPerChunk*.5};
@@ -296,7 +298,7 @@ try{
           return ()=>restore.forEach(reset=>reset());
         }
         const camera=new THREE.OrthographicCamera();
-        const atlas=document.createElement('canvas');atlas.width=96*13;atlas.height=112*8;
+        const atlas=document.createElement('canvas');atlas.width=96*(actionAtlas?4*fieldRigActionClips.length:13);atlas.height=112*8;
         const atlasContext=atlas.getContext('2d');
         const baked=new Map();
         let spritePivot;
@@ -396,6 +398,31 @@ try{
           }finally{restorePalette();garment.removeFromParent();parent.add(root);}
           baked.set(bin,phase);
         }
+        if(actionAtlas){
+          layer.setResidents([source],terrain,0,0);
+          layer.rebasePresentation();
+          layer.update(1/60);
+          const clips={};
+          for(const [index,key] of fieldRigActionClips.entries()){
+            actor.procedural.beforeMotion();
+            actor.lifeShape.beforeMotion();
+            actor.mixer.stopAllAction();
+            const action=actor.actions.get(key);
+            if(!action||action.getClip().name==='Idle_Loop')throw Error('Missing action clip '+key);
+            clips[key]=action.getClip().name;
+            action.reset().play();
+            for(let frame=0;frame<4;frame++){
+              const phase=(frame+.5)/4;
+              action.time=action.getClip().duration*phase;
+              actor.mixer.update(0);
+              bakeFrame(index*4+frame,phase);
+            }
+          }
+          garmentGeometry.dispose();
+          garmentMaterial.dispose();
+          spriteRenderer.dispose();
+          return {clips,spritePivot,sprite:atlas.toDataURL('image/png')};
+        }
         const samples=[];
         let image;
         for(let frame=0;frame<150;frame++){
@@ -437,19 +464,27 @@ try{
         spriteRenderer.dispose();
         return {samples,cleared,image,spritePivot,gatherClip:gathering.getClip().name,sprite:atlas.toDataURL('image/png'),baked:[...baked].sort((a,b)=>a[0]-b[0])};
       })()`);
-      assert(walk.cleared);
-      const frames=walk.samples.filter(frame=>frame.action==='walk');
-      assert(frames.length>12);
-      for(const side of ['left','right']){
-        assert(frames.some(frame=>frame.feet[side].planted));
-        assert(frames.some(frame=>!frame.feet[side].planted));
+      if(process.argv[5]==='actions'){
+        const {sprite,...report}=walk;
+        assert.equal(Object.keys(report.clips).length,9);
+        assert.deepEqual(errors,[]);
+        writeFileSync(output.replace(/\.json$/,'-atlas.png'),Buffer.from(sprite.split(',')[1],'base64'));
+        writeFileSync(output,JSON.stringify({...report,errors},null,2)+'\n');
+      }else{
+        assert(walk.cleared);
+        const frames=walk.samples.filter(frame=>frame.action==='walk');
+        assert(frames.length>12);
+        for(const side of ['left','right']){
+          assert(frames.some(frame=>frame.feet[side].planted));
+          assert(frames.some(frame=>!frame.feet[side].planted));
+        }
+        const {image,sprite,...result}=walk;
+        assert.equal(result.baked.length,13,'expected walk, idle and four fiber-gather phases');
+        writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(image.split(',')[1],'base64'));
+        writeFileSync(output.replace(/\.json$/,'-atlas.png'),Buffer.from(sprite.split(',')[1],'base64'));
+        assert.deepEqual(errors,[]);
+        writeFileSync(output,JSON.stringify({...result,errors},null,2)+'\n');
       }
-      const {image,sprite,...result}=walk;
-      assert.equal(result.baked.length,13,'expected walk, idle and four fiber-gather phases');
-      writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(image.split(',')[1],'base64'));
-      writeFileSync(output.replace(/\.json$/,'-atlas.png'),Buffer.from(sprite.split(',')[1],'base64'));
-      assert.deepEqual(errors,[]);
-      writeFileSync(output,JSON.stringify({...result,errors},null,2)+'\n');
     }else{
       const lods=[];
       for(const [index,distance] of [4,12,25].entries()){

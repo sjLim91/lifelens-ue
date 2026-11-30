@@ -80,7 +80,7 @@ try{
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(image,...coordinates){
       const sheet=image?.src?.split('/').at(-1);
-      if(sheet?.startsWith('walk-rig-adult-')&&window.rigDraws.length<1000){
+      if(/^(walk|action)-rig-adult-/.test(sheet??'')&&window.rigDraws.length<1000){
         window.rigDraws.push({sheet,frame:coordinates[0]/96,row:coordinates[1]/112});
       }
       return draw.call(this,image,...coordinates);
@@ -177,7 +177,7 @@ try{
       assert.equal(actual?.garment?.item,'PrimitiveWrap');
       assert.equal(actual.garment.material,'Fiber');
     }
-    assert(result.draws.every(({frame,row})=>Number.isInteger(frame)&&Number.isInteger(row)&&frame>=0&&frame<=12&&row>=0&&row<8));
+    assert(result.draws.every(({sheet,frame,row})=>Number.isInteger(frame)&&Number.isInteger(row)&&frame>=0&&frame<=(sheet.startsWith('action')?35:12)&&row>=0&&row<8));
     const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
     writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(shot.data,'base64'));
     const {image,cases,gatherCases,gatherImage}=await evaluate(`(async()=>{
@@ -253,8 +253,69 @@ try{
       assert(gathered?row.frame>=9&&row.frame<=12:row.frame===8);
     }
     writeFileSync(output.replace(/\.json$/,'-gather.png'),Buffer.from(gatherImage.split(',')[1],'base64'));
+    const actions=await evaluate(`(async()=>{
+      const [{FieldSpriteAtlas},{drawFieldResident,FieldResidentMotion},{fieldRigActions,fieldRigActionClips}]=await Promise.all([
+        import('/src/render/field-asset-atlas.ts'),import('/src/render/field-resident-presentation.ts'),
+        import('/src/render/field-rig-actions.ts'),
+      ]);
+      const atlas=new FieldSpriteAtlas(()=>{},true);
+      const canvas=document.createElement('canvas');
+      canvas.width=1000;canvas.height=360;
+      const ctx=canvas.getContext('2d');
+      atlas.warm();
+      for(const female of [true,false])for(const wrapped of [true,false])
+        atlas.drawRigResident(ctx,female,wrapped,'S','talk',0,0,0);
+      await Promise.all([...atlas.rigSheets.values()].map(sheet=>sheet.decode()));
+      const interaction={active:true,phase:'Interacting'};
+      const facility={...interaction,kind:'Civilization',civilizationIntent:'Craft',hasTargetGrid:true,
+        targetGridX:64,targetGridY:64,facilityId:'3'};
+      const partner={x:65,y:65};
+      const directives=[
+        ['식사','eat',{...interaction,kind:'Physical',physicalGoal:'Eat'}],
+        ['음수','drink',{...interaction,kind:'Physical',physicalGoal:'Drink'}],
+        ['씻기','wash',{...interaction,kind:'Physical',physicalGoal:'Wash'}],
+        ['건설','build',{...facility,facilityAction:'Work'}],
+        ['제작','craft',{...facility,facilityKind:'WorkSurface',facilityAction:'None'}],
+        ['경작','tend',{...facility,facilityKind:'CultivatedPlot',facilityAction:'Tend'}],
+        ['시설 작업','work',{...facility,facilityAction:'Fuel'}],
+        ['대화','talk',{...interaction,kind:'Social',socialIntent:'Talk',targetResidentId:'2'}],
+        ['돌봄','care',{...interaction,kind:'Parenting',parentingAction:'Feed',targetResidentId:'2'}],
+        ['교육','teach',{...interaction,kind:'KnowledgeTeaching',targetResidentId:'2'}],
+        ['수면','sleep',{...interaction,kind:'Physical',physicalGoal:'Sleep'}],
+      ];
+      ctx.fillStyle='#263c32';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle='#f2e8d2';ctx.font='17px sans-serif';
+      const proof=[];
+      for(const [index,[label,pose,presentation]] of directives.entries()){
+        const x=50+(index%6)*166,y=139+Math.floor(index/6)*171;
+        ctx.fillText(label,x-28,y-113);
+        for(const [variant,sex] of ['Female','Male'].entries()){
+          const wrapped=sex==='Male';
+          const wornGarment=wrapped?{item:'PrimitiveWrap',material:'Fiber',quantity:1,quality:.6,durability:1}:null;
+          const resident={id:String(variant+10),sex,alive:true,lifeStage:'Adult',presentation,civilization:{wornGarment}};
+          const frame=new FieldResidentMotion().frame(resident,64,64,850,partner);
+          window.rigDraws=[];
+          drawFieldResident(ctx,resident,x+variant*61,y,64,86,frame,atlas);
+          const draw=window.rigDraws.at(-1)??null;
+          proof.push({label,pose,actual:frame.pose,sex,wrapped,draw,
+            clip:fieldRigActions[pose]??null,index:fieldRigActionClips.indexOf(fieldRigActions[pose])});
+        }
+      }
+      const guarded=['Social','Parenting','KnowledgeTeaching'].map(kind=>
+        new FieldResidentMotion().frame({id:'guard',presentation:{...interaction,kind,parentingAction:'Feed'}},64,64,850).pose);
+      atlas.dispose();
+      return {proof,guarded,image:canvas.toDataURL('image/png')};
+    })()`);
+    assert.deepEqual(actions.guarded,['idle','idle','idle']);
+    for(const item of actions.proof){
+      assert.equal(item.actual,item.pose);
+      if(item.pose==='sleep'){assert.equal(item.draw,null);continue;}
+      assert.equal(item.draw?.sheet,`action-rig-adult-${item.sex.toLowerCase()}${item.wrapped?'-wrap':''}.webp`);
+      assert.equal(Math.floor(item.draw.frame/4),item.index);
+    }
+    writeFileSync(output.replace(/\.json$/,'-actions.png'),Buffer.from(actions.image.split(',')[1],'base64'));
     assert.deepEqual(errors,[]);
-    writeFileSync(output,JSON.stringify({...result,cases,gatherCases,errors},null,2)+'\n');
+    writeFileSync(output,JSON.stringify({...result,cases,gatherCases,actionCases:actions.proof,guarded:actions.guarded,errors},null,2)+'\n');
   }
 }catch(error){console.error(error);process.exitCode=1;}
 finally{
