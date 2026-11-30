@@ -80,7 +80,7 @@ try{
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(image,...coordinates){
       const sheet=image?.src?.split('/').at(-1);
-      if(/^(walk|action|sleep)-rig-adult-/.test(sheet??'')&&window.rigDraws.length<1000){
+      if(/^(walk|action|sleep)-rig-/.test(sheet??'')&&window.rigDraws.length<1000){
         window.rigDraws.push({sheet,frame:coordinates[0]/96,row:coordinates[1]/112});
       }
       return draw.call(this,image,...coordinates);
@@ -150,7 +150,58 @@ try{
       writeFileSync(output.replace(/\.json$/,`-${sex}.jpg`),Buffer.from(data.split(',')[1],'base64'));
     assert.deepEqual(errors,[]);
     writeFileSync(output,JSON.stringify({...proof,errors},null,2)+'\n');
-  }else await verifyField();
+  }else if(process.argv[6]==='age-sleep') await verifyAgeSleep();
+  else await verifyField();
+
+  async function verifyAgeSleep(){
+    const evidence=await evaluate(`(async()=>{
+      const [{drawFieldResident},{FieldSpriteAtlas},{fieldLifeStageScale}]=await Promise.all([
+        import('/src/render/field-resident-presentation.ts'),import('/src/render/field-asset-atlas.ts'),
+        import('/src/render/field-resident-actions.ts')
+      ]);
+      const stages=[['Baby',.7],['Toddler',3],['Child',9],['Teen',15],['Adult',30],['Elderly',78]];
+      const headings=['S','SW','W','NW','N','NE','E','SE'];
+      const atlas=new FieldSpriteAtlas(()=>{},true);
+      atlas.warm();
+      const canvas=document.createElement('canvas');canvas.width=840;canvas.height=440;
+      const ctx=canvas.getContext('2d');
+      const rows=[];
+      for(let attempt=0;attempt<80;attempt++){
+        rows.length=0;
+        ctx.fillStyle='#273f35';ctx.fillRect(0,0,840,440);
+        ctx.fillStyle='#f2e8d2';ctx.font='17px sans-serif';
+        window.rigDraws=[];
+        for(const [i,[lifeStage,ageYears]] of stages.entries()){
+          ctx.fillText(lifeStage,i*140+39,24);
+          for(const [variant,[sex,wrapped]] of [['Female',false],['Male',false],['Female',true],['Male',true]].entries()){
+            const wornGarment=wrapped?{item:'PrimitiveWrap',material:'Fiber',quantity:1,quality:.7,durability:1}:null;
+            const resident={id:sex,sex,lifeStage,ageYears,civilization:{wornGarment}};
+            const scale=fieldLifeStageScale(resident);
+            for(const facing of headings){
+              const before=window.rigDraws.length;
+              drawFieldResident(ctx,resident,-200,-200,80*scale,100*scale,{facing,pose:'sleep',step:0},atlas);
+              rows.push({lifeStage,sex,wrapped,facing,draw:window.rigDraws[before]??null});
+            }
+            drawFieldResident(ctx,resident,i*140+70,variant*100+109,80*scale,100*scale,
+              {facing:'SW',pose:'sleep',step:0},atlas);
+          }
+        }
+        if(rows.every(row=>row.draw?.sheet.startsWith('sleep-rig-')))break;
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      atlas.dispose();
+      return {rows,image:canvas.toDataURL('image/png')};
+    })()`);
+    assert.equal(evidence.rows.length,192);
+    for(const {lifeStage,sex,wrapped,draw} of evidence.rows){
+      assert.equal(draw?.sheet,`sleep-rig-${lifeStage.toLowerCase()}-${sex.toLowerCase()}${wrapped?'-wrap':''}.webp`);
+      assert.equal(draw.frame,0);
+      assert([1,2,5,6].includes(draw.row));
+    }
+    assert.deepEqual(errors,[]);
+    writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(evidence.image.split(',')[1],'base64'));
+    writeFileSync(output,JSON.stringify({rows:evidence.rows,errors},null,2)+'\n');
+  }
 
   async function verifyField(){
     const wornSexes=new Set((fixture.worn??[]).map(row=>row.sex.toLowerCase()));

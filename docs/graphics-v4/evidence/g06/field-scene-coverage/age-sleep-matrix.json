@@ -1,0 +1,2117 @@
+{
+  "rows": [
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-baby-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-baby-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-baby-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-baby-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-baby-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-baby-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-baby-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-baby-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-baby-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-baby-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-baby-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-baby-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-baby-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-baby-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-baby-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-baby-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-baby-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-baby-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-baby-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-baby-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-baby-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-baby-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-baby-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-baby-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-baby-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-baby-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-baby-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-baby-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-baby-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-baby-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-baby-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Baby",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-baby-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-toddler-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Toddler",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-toddler-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-child-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-child-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-child-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-child-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-child-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-child-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-child-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-child-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-child-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-child-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-child-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-child-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-child-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-child-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-child-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-child-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-child-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-child-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-child-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-child-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-child-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-child-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-child-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-child-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-child-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-child-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-child-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-child-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-child-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-child-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-child-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Child",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-child-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-teen-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-teen-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-teen-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-teen-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-teen-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-teen-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-teen-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-teen-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-teen-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-teen-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-teen-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-teen-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-teen-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-teen-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-teen-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-teen-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-teen-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-teen-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-teen-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-teen-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-teen-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-teen-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-teen-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-teen-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-teen-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-teen-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-teen-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-teen-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-teen-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-teen-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-teen-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Teen",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-teen-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-adult-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-adult-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-adult-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-adult-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-adult-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-adult-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-adult-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-adult-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-adult-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-adult-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-adult-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-adult-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-adult-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-adult-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-adult-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-adult-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-adult-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Adult",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-adult-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": false,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Female",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-elderly-female-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "S",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SW",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male-wrap.webp",
+        "frame": 0,
+        "row": 1
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "W",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NW",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male-wrap.webp",
+        "frame": 0,
+        "row": 2
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "N",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "NE",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male-wrap.webp",
+        "frame": 0,
+        "row": 5
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "E",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    },
+    {
+      "lifeStage": "Elderly",
+      "sex": "Male",
+      "wrapped": true,
+      "facing": "SE",
+      "draw": {
+        "sheet": "sleep-rig-elderly-male-wrap.webp",
+        "frame": 0,
+        "row": 6
+      }
+    }
+  ],
+  "errors": []
+}
