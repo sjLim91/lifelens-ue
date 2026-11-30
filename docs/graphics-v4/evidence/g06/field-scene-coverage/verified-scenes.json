@@ -1,0 +1,3658 @@
+[
+  {
+    "name": "action-sleep",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "a623f20bf5b2d6c5447f15779dd52d041b24d90f984a5cf9595a7acb73ac23ea",
+    "minute": 840,
+    "seed": "2",
+    "center": [
+      16,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Spring": 47,
+      "Coast": 16,
+      "None": 185,
+      "Stream": 112,
+      "Ocean": 4,
+      "River": 59,
+      "Lake": 12,
+      "Wetland": 6
+    },
+    "biome": {
+      "DryScrub": 4,
+      "Coast": 16,
+      "TemperateForest": 235,
+      "Plains": 59,
+      "Ocean": 4,
+      "Meadow": 77,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "a7b4c0710b1e5da3677bcae001cbc1646da8c22627fcf3f59b063a6dbb6a3010",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 840,
+      "env": {
+        "available": true,
+        "centerChunkX": 16,
+        "centerChunkY": 35,
+        "simulationMinute": 840,
+        "baselineTemperature01": 0.53278,
+        "baselineMoisture01": 0.865653,
+        "airTemperatureC": 10.837083,
+        "seasonalTemperatureModifierC": -5.787844,
+        "dailyTemperatureModifierC": 3.38074,
+        "precipitationIntensity01": 0,
+        "cloudCover01": 0.550922,
+        "windIntensity01": 0.158565,
+        "humidity01": 0.769659,
+        "visibility01": 0.967564,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.369436,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 840,
+          "hourOfDay": 14,
+          "minuteOfHour": 0,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.001598,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.866025
+        }
+      },
+      "light": {
+        "daylight": 0.866025,
+        "nightOpacity": 0.04555149999999999,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0,
+        "cloud": 0.550922
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "3",
+        "x": 206,
+        "y": 304.3579181574001,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "3",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Physical",
+          "phase": "Interacting",
+          "physicalGoal": "Sleep",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": -1,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 521,
+          "targetGridY": 1133,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "Exposed",
+          "emergencyFallback": true,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 248
+        },
+        "pose": "sleep"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "sleep-rig-adult-female.webp",
+          "x": 206,
+          "y": 310.35791015625,
+          "sourceX": 0,
+          "sourceY": 112,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "action-talk",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "d4c2fd12f16e23fd74fdace87a46af5cc7f713823899cb05aae03e23b31f3010",
+    "minute": 1645,
+    "seed": "8",
+    "center": [
+      -13,
+      -14
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 83,
+      "Ocean": 296,
+      "Spring": 24,
+      "Lake": 4,
+      "Stream": 7,
+      "None": 25,
+      "Wetland": 1,
+      "River": 1
+    },
+    "biome": {
+      "Coast": 83,
+      "Ocean": 296,
+      "RockyHighland": 5,
+      "DryScrub": 10,
+      "Plains": 22,
+      "TemperateForest": 21,
+      "Meadow": 4
+    },
+    "elevation": [
+      0.12797,
+      0.631775
+    ],
+    "terrainSha": "5575b6e4ca661aa0aeee9f8b9ba0708e2e67b9df953babf2ba8d510c0152d5b8",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 1645,
+      "env": {
+        "available": true,
+        "centerChunkX": -13,
+        "centerChunkY": -14,
+        "simulationMinute": 1645,
+        "baselineTemperature01": 0.567915,
+        "baselineMoisture01": 0.800238,
+        "airTemperatureC": 5.301307,
+        "seasonalTemperatureModifierC": -5.821423,
+        "dailyTemperatureModifierC": -3.479197,
+        "precipitationIntensity01": 0,
+        "cloudCover01": 0.500229,
+        "windIntensity01": 0.532974,
+        "humidity01": 0.699468,
+        "visibility01": 0.936043,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.335745,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 205,
+          "hourOfDay": 3,
+          "minuteOfHour": 25,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.00313,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0,
+        "cloud": 0.500229
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "3",
+        "x": 206,
+        "y": 427.7282760318,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "3",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Social",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "Approach",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 1450,
+          "targetResidentId": "4",
+          "hasTargetGrid": true,
+          "targetGridX": -416,
+          "targetGridY": -431,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "71",
+          "durationTicks": 3
+        },
+        "pose": "talk"
+      },
+      "expectedClip": 6,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-female.webp",
+          "x": 206,
+          "y": 433.728271484375,
+          "sourceX": 2592,
+          "sourceY": 0,
+          "sourceWidth": 96
+        },
+        {
+          "sheet": "action-rig-adult-female.webp",
+          "x": 206,
+          "y": 433.728271484375,
+          "sourceX": 2592,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "action-teach",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "c7d8d44b9334f90d44aa19e3ee5d8e309f67b2681acdff3f2ca8185622207d33",
+    "minute": 1565,
+    "seed": "8",
+    "center": [
+      -14,
+      -14
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 285,
+      "Coast": 87,
+      "Spring": 24,
+      "Lake": 5,
+      "Stream": 7,
+      "None": 31,
+      "Wetland": 1,
+      "River": 1
+    },
+    "biome": {
+      "Ocean": 285,
+      "Coast": 87,
+      "RockyHighland": 5,
+      "DryScrub": 15,
+      "Plains": 23,
+      "TemperateForest": 21,
+      "Meadow": 5
+    },
+    "elevation": [
+      0.12797,
+      0.631775
+    ],
+    "terrainSha": "ffd8378019c8e0ca3a8cf56fea970f4fcfc633ae5490820714d2ab3afb5afbaf",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 1565,
+      "env": {
+        "available": true,
+        "centerChunkX": -14,
+        "centerChunkY": -14,
+        "simulationMinute": 1565,
+        "baselineTemperature01": 0.586583,
+        "baselineMoisture01": 0.808377,
+        "airTemperatureC": 5.786516,
+        "seasonalTemperatureModifierC": -5.815918,
+        "dailyTemperatureModifierC": -3.399697,
+        "precipitationIntensity01": 0.024807,
+        "cloudCover01": 0.502428,
+        "windIntensity01": 0.536605,
+        "humidity01": 0.681831,
+        "visibility01": 0.922708,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.344147,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 125,
+          "hourOfDay": 2,
+          "minuteOfHour": 5,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.002978,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0.024807,
+        "cloud": 0.502428
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "2",
+        "x": 206,
+        "y": 420.0332473632,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "2",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "KnowledgeTeaching",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "SharpFlake",
+          "issuedMinute": 1440,
+          "targetResidentId": "3",
+          "hasTargetGrid": true,
+          "targetGridX": -418,
+          "targetGridY": -429,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "68",
+          "durationTicks": 6
+        },
+        "pose": "teach"
+      },
+      "expectedClip": 8,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-male.webp",
+          "x": 206,
+          "y": 426.0332336425781,
+          "sourceX": 3360,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "action-wash",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "374d8ca8fa4f35d46be02f37d12aa633b122bf43eb6a8812e85f2b5641bc6698",
+    "minute": 750,
+    "seed": "2",
+    "center": [
+      17,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 14,
+      "None": 192,
+      "Stream": 113,
+      "Ocean": 3,
+      "River": 58,
+      "Spring": 44,
+      "Lake": 11,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 14,
+      "TemperateForest": 256,
+      "Plains": 50,
+      "Ocean": 3,
+      "Meadow": 72,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "b25eed190fd1170ef563dc92a307185b0b6dc71951b7356b9e3ac66278abbc6c",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 750,
+      "env": {
+        "available": true,
+        "centerChunkX": 17,
+        "centerChunkY": 35,
+        "simulationMinute": 750,
+        "baselineTemperature01": 0.531264,
+        "baselineMoisture01": 0.86424,
+        "airTemperatureC": 9.722346,
+        "seasonalTemperatureModifierC": -5.796174,
+        "dailyTemperatureModifierC": 2.776737,
+        "precipitationIntensity01": 0,
+        "cloudCover01": 0.545415,
+        "windIntensity01": 0.160712,
+        "humidity01": 0.741303,
+        "visibility01": 0.980715,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.355825,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 750,
+          "hourOfDay": 12,
+          "minuteOfHour": 30,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.001427,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.991445
+        }
+      },
+      "light": {
+        "daylight": 0.991445,
+        "nightOpacity": 0.0029086999999999932,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0,
+        "cloud": 0.545415
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "4",
+        "x": 206,
+        "y": 200.80222662719999,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "4",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Physical",
+          "phase": "Interacting",
+          "physicalGoal": "Wash",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": -1,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 560,
+          "targetGridY": 1134,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": true,
+          "directNaturalWaterSource": true,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 2
+        },
+        "pose": "wash"
+      },
+      "expectedClip": 1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-female.webp",
+          "x": 206,
+          "y": 206.80223083496094,
+          "sourceX": 672,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "prepared-care",
+    "source": "prepared",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "6aa45d900d43f3cfc8b19d119dede80d3163a4489da30fd5382e78ddf82143a6",
+    "minute": 31,
+    "seed": "909090",
+    "center": [
+      35,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "None": 360,
+      "Stream": 59,
+      "Coast": 12,
+      "Ocean": 10
+    },
+    "biome": {
+      "ColdSteppe": 236,
+      "TemperateForest": 127,
+      "Coast": 12,
+      "Ocean": 10,
+      "RockyHighland": 27,
+      "Meadow": 23,
+      "Plains": 6
+    },
+    "elevation": [
+      0.365277,
+      0.82904
+    ],
+    "terrainSha": "5a7e62cb7fe413ee58ce02aad7e6b8f216be610ec829e23b194de49c2f03fbaa",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 31,
+      "env": {
+        "available": true,
+        "centerChunkX": 35,
+        "centerChunkY": 35,
+        "simulationMinute": 31,
+        "baselineTemperature01": 0.571919,
+        "baselineMoisture01": 0.664013,
+        "airTemperatureC": 5.765331,
+        "seasonalTemperatureModifierC": -6.129739,
+        "dailyTemperatureModifierC": -2.786007,
+        "precipitationIntensity01": 0,
+        "cloudCover01": 0.56667,
+        "windIntensity01": 0.295279,
+        "humidity01": 0.558216,
+        "visibility01": 0.964567,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.267944,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 31,
+          "hourOfDay": 0,
+          "minuteOfHour": 31,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 5.9e-05,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0,
+        "cloud": 0.56667
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 299.7788290760719,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Parenting",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Feed",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 30,
+          "targetResidentId": "998877",
+          "hasTargetGrid": true,
+          "targetGridX": 1135,
+          "targetGridY": 1135,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "1",
+          "durationTicks": 3
+        },
+        "pose": "care"
+      },
+      "expectedClip": 7,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-male.webp",
+          "x": 206,
+          "y": 305.7788391113281,
+          "sourceX": 2976,
+          "sourceY": 0,
+          "sourceWidth": 96
+        },
+        {
+          "sheet": "motion-m-base.webp",
+          "x": 206,
+          "y": 305.7788391113281,
+          "sourceX": 0,
+          "sourceY": 192,
+          "sourceWidth": 192
+        }
+      ]
+    }
+  },
+  {
+    "name": "prepared-child-sleep",
+    "source": "prepared",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "be8945ffef8f132eff875bea2b766aa43bf79e587e15190759756bf8c1ce2202",
+    "minute": 481,
+    "seed": "2",
+    "center": [
+      31,
+      -30
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 113,
+      "Coast": 25,
+      "Stream": 77,
+      "None": 225,
+      "Spring": 1
+    },
+    "biome": {
+      "Ocean": 113,
+      "Coast": 25,
+      "ColdSteppe": 200,
+      "Meadow": 37,
+      "RockyHighland": 8,
+      "Plains": 28,
+      "DryScrub": 10,
+      "TemperateForest": 20
+    },
+    "elevation": [
+      0.228105,
+      0.797548
+    ],
+    "terrainSha": "194a8a834142c9069799d8130424f3b833506dbaf565b1b06682ac0ca8003059",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 481,
+      "env": {
+        "available": true,
+        "centerChunkX": 31,
+        "centerChunkY": -30,
+        "simulationMinute": 481,
+        "baselineTemperature01": 0.461586,
+        "baselineMoisture01": 0.870689,
+        "airTemperatureC": 5.129862,
+        "seasonalTemperatureModifierC": -5.806053,
+        "dailyTemperatureModifierC": -0.891107,
+        "precipitationIntensity01": 0.364234,
+        "cloudCover01": 0.559133,
+        "windIntensity01": 0.528455,
+        "humidity01": 0.775822,
+        "visibility01": 0.74595,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.620073,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 481,
+          "hourOfDay": 8,
+          "minuteOfHour": 1,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000915,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.503774
+        }
+      },
+      "light": {
+        "daylight": 0.503774,
+        "nightOpacity": 0.16871684,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.364234,
+        "cloud": 0.559133
+      },
+      "strokes": {
+        "rain": 11,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 289.633524806972,
+        "bodyHeight": 101.04345777777777,
+        "radius": 32.503591111111106
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Child",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Physical",
+          "phase": "Interacting",
+          "physicalGoal": "Sleep",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": -1,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 1007,
+          "targetGridY": -945,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "Exposed",
+          "emergencyFallback": true,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 599
+        },
+        "pose": "sleep"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "sleep-rig-child-male.webp",
+          "x": 206,
+          "y": 295.6335144042969,
+          "sourceX": 0,
+          "sourceY": 112,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "prepared-drink",
+    "source": "prepared",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "36e521dd2a6d5213b6f0cca1cfa9328043e75a78cbd4060823e50a61404142a1",
+    "minute": 483,
+    "seed": "2",
+    "center": [
+      31,
+      -30
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 113,
+      "Coast": 25,
+      "Stream": 77,
+      "None": 225,
+      "Spring": 1
+    },
+    "biome": {
+      "Ocean": 113,
+      "Coast": 25,
+      "ColdSteppe": 200,
+      "Meadow": 37,
+      "RockyHighland": 8,
+      "Plains": 28,
+      "DryScrub": 10,
+      "TemperateForest": 20
+    },
+    "elevation": [
+      0.228105,
+      0.797548
+    ],
+    "terrainSha": "194a8a834142c9069799d8130424f3b833506dbaf565b1b06682ac0ca8003059",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 483,
+      "env": {
+        "available": true,
+        "centerChunkX": 31,
+        "centerChunkY": -30,
+        "simulationMinute": 483,
+        "baselineTemperature01": 0.461586,
+        "baselineMoisture01": 0.870689,
+        "airTemperatureC": 5.163118,
+        "seasonalTemperatureModifierC": -5.805913,
+        "dailyTemperatureModifierC": -0.861537,
+        "precipitationIntensity01": 0.365238,
+        "cloudCover01": 0.557086,
+        "windIntensity01": 0.528646,
+        "humidity01": 0.775927,
+        "visibility01": 0.745408,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.620806,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 483,
+          "hourOfDay": 8,
+          "minuteOfHour": 3,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000919,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.511293
+        }
+      },
+      "light": {
+        "daylight": 0.511293,
+        "nightOpacity": 0.16616038000000002,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.365238,
+        "cloud": 0.557086
+      },
+      "strokes": {
+        "rain": 11,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 289.633524806972,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Physical",
+          "phase": "Interacting",
+          "physicalGoal": "Drink",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": -1,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 1007,
+          "targetGridY": -945,
+          "hasObjectTarget": true,
+          "objectId": "16101",
+          "objectKind": "Sink",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 8
+        },
+        "pose": "drink"
+      },
+      "expectedClip": 0,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-male.webp",
+          "x": 206,
+          "y": 295.6335144042969,
+          "sourceX": 288,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "prepared-eat",
+    "source": "prepared",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "e3cf538d8ca18a2ef1b3bbbd7d64bcf709bdb1a48d0e7bf543c7cca20b8be7ec",
+    "minute": 483,
+    "seed": "2",
+    "center": [
+      31,
+      -30
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 113,
+      "Coast": 25,
+      "Stream": 77,
+      "None": 225,
+      "Spring": 1
+    },
+    "biome": {
+      "Ocean": 113,
+      "Coast": 25,
+      "ColdSteppe": 200,
+      "Meadow": 37,
+      "RockyHighland": 8,
+      "Plains": 28,
+      "DryScrub": 10,
+      "TemperateForest": 20
+    },
+    "elevation": [
+      0.228105,
+      0.797548
+    ],
+    "terrainSha": "194a8a834142c9069799d8130424f3b833506dbaf565b1b06682ac0ca8003059",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 483,
+      "env": {
+        "available": true,
+        "centerChunkX": 31,
+        "centerChunkY": -30,
+        "simulationMinute": 483,
+        "baselineTemperature01": 0.461586,
+        "baselineMoisture01": 0.870689,
+        "airTemperatureC": 5.163118,
+        "seasonalTemperatureModifierC": -5.805913,
+        "dailyTemperatureModifierC": -0.861537,
+        "precipitationIntensity01": 0.365238,
+        "cloudCover01": 0.557086,
+        "windIntensity01": 0.528646,
+        "humidity01": 0.775927,
+        "visibility01": 0.745408,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.620806,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 483,
+          "hourOfDay": 8,
+          "minuteOfHour": 3,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000919,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.511293
+        }
+      },
+      "light": {
+        "daylight": 0.511293,
+        "nightOpacity": 0.16616038000000002,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.365238,
+        "cloud": 0.557086
+      },
+      "strokes": {
+        "rain": 11,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 289.633524806972,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Physical",
+          "phase": "Interacting",
+          "physicalGoal": "Eat",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": -1,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 1007,
+          "targetGridY": -945,
+          "hasObjectTarget": true,
+          "objectId": "16101",
+          "objectKind": "Fridge",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 9
+        },
+        "pose": "eat"
+      },
+      "expectedClip": 0,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-male.webp",
+          "x": 206,
+          "y": 295.6335144042969,
+          "sourceX": 0,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "prepared-elderly-sleep",
+    "source": "prepared",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "bea94a35db235efb9c2c597129c2cb2476db45b4064390aff2060fd4face3b46",
+    "minute": 481,
+    "seed": "2",
+    "center": [
+      31,
+      -30
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 113,
+      "Coast": 25,
+      "Stream": 77,
+      "None": 225,
+      "Spring": 1
+    },
+    "biome": {
+      "Ocean": 113,
+      "Coast": 25,
+      "ColdSteppe": 200,
+      "Meadow": 37,
+      "RockyHighland": 8,
+      "Plains": 28,
+      "DryScrub": 10,
+      "TemperateForest": 20
+    },
+    "elevation": [
+      0.228105,
+      0.797548
+    ],
+    "terrainSha": "194a8a834142c9069799d8130424f3b833506dbaf565b1b06682ac0ca8003059",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 481,
+      "env": {
+        "available": true,
+        "centerChunkX": 31,
+        "centerChunkY": -30,
+        "simulationMinute": 481,
+        "baselineTemperature01": 0.461586,
+        "baselineMoisture01": 0.870689,
+        "airTemperatureC": 5.129862,
+        "seasonalTemperatureModifierC": -5.806053,
+        "dailyTemperatureModifierC": -0.891107,
+        "precipitationIntensity01": 0.364234,
+        "cloudCover01": 0.559133,
+        "windIntensity01": 0.528455,
+        "humidity01": 0.775822,
+        "visibility01": 0.74595,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.620073,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 481,
+          "hourOfDay": 8,
+          "minuteOfHour": 1,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000915,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.503774
+        }
+      },
+      "light": {
+        "daylight": 0.503774,
+        "nightOpacity": 0.16871684,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.364234,
+        "cloud": 0.559133
+      },
+      "strokes": {
+        "rain": 11,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 289.633524806972,
+        "bodyHeight": 120.22892444444443,
+        "radius": 35.827057777777775
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Elderly",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Physical",
+          "phase": "Interacting",
+          "physicalGoal": "Sleep",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": -1,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 1007,
+          "targetGridY": -945,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "Exposed",
+          "emergencyFallback": true,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 599
+        },
+        "pose": "sleep"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "sleep-rig-elderly-male.webp",
+          "x": 206,
+          "y": 295.6335144042969,
+          "sourceX": 0,
+          "sourceY": 112,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "prepared-teen-sleep",
+    "source": "prepared",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "e15c55935053d880e962025874af4a7125fa492b2f6f82ff1902847b276ad61b",
+    "minute": 481,
+    "seed": "2",
+    "center": [
+      31,
+      -30
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 113,
+      "Coast": 25,
+      "Stream": 77,
+      "None": 225,
+      "Spring": 1
+    },
+    "biome": {
+      "Ocean": 113,
+      "Coast": 25,
+      "ColdSteppe": 200,
+      "Meadow": 37,
+      "RockyHighland": 8,
+      "Plains": 28,
+      "DryScrub": 10,
+      "TemperateForest": 20
+    },
+    "elevation": [
+      0.228105,
+      0.797548
+    ],
+    "terrainSha": "194a8a834142c9069799d8130424f3b833506dbaf565b1b06682ac0ca8003059",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 481,
+      "env": {
+        "available": true,
+        "centerChunkX": 31,
+        "centerChunkY": -30,
+        "simulationMinute": 481,
+        "baselineTemperature01": 0.461586,
+        "baselineMoisture01": 0.870689,
+        "airTemperatureC": 5.129862,
+        "seasonalTemperatureModifierC": -5.806053,
+        "dailyTemperatureModifierC": -0.891107,
+        "precipitationIntensity01": 0.364234,
+        "cloudCover01": 0.559133,
+        "windIntensity01": 0.528455,
+        "humidity01": 0.775822,
+        "visibility01": 0.74595,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.620073,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 481,
+          "hourOfDay": 8,
+          "minuteOfHour": 1,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000915,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.503774
+        }
+      },
+      "light": {
+        "daylight": 0.503774,
+        "nightOpacity": 0.16871684,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.364234,
+        "cloud": 0.559133
+      },
+      "strokes": {
+        "rain": 11,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 289.633524806972,
+        "bodyHeight": 118.94989333333334,
+        "radius": 35.60549333333333
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Teen",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Physical",
+          "phase": "Interacting",
+          "physicalGoal": "Sleep",
+          "socialIntent": "None",
+          "civilizationIntent": "None",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": -1,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 1007,
+          "targetGridY": -945,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "Exposed",
+          "emergencyFallback": true,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 599
+        },
+        "pose": "sleep"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "sleep-rig-teen-male.webp",
+          "x": 206,
+          "y": 295.6335144042969,
+          "sourceX": 0,
+          "sourceY": 112,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "prepared-tend",
+    "source": "prepared",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "a21044bf85a76e8bcf05b18a14bfe8cdbd284ae99325d6199de4db321121b69a",
+    "minute": 481,
+    "seed": "2",
+    "center": [
+      31,
+      -30
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 113,
+      "Coast": 25,
+      "Stream": 77,
+      "None": 225,
+      "Spring": 1
+    },
+    "biome": {
+      "Ocean": 113,
+      "Coast": 25,
+      "ColdSteppe": 200,
+      "Meadow": 37,
+      "RockyHighland": 8,
+      "Plains": 28,
+      "DryScrub": 10,
+      "TemperateForest": 20
+    },
+    "elevation": [
+      0.228105,
+      0.797548
+    ],
+    "terrainSha": "194a8a834142c9069799d8130424f3b833506dbaf565b1b06682ac0ca8003059",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 481,
+      "env": {
+        "available": true,
+        "centerChunkX": 31,
+        "centerChunkY": -30,
+        "simulationMinute": 481,
+        "baselineTemperature01": 0.461586,
+        "baselineMoisture01": 0.870689,
+        "airTemperatureC": 5.129862,
+        "seasonalTemperatureModifierC": -5.806053,
+        "dailyTemperatureModifierC": -0.891107,
+        "precipitationIntensity01": 0.364234,
+        "cloudCover01": 0.559133,
+        "windIntensity01": 0.528455,
+        "humidity01": 0.775822,
+        "visibility01": 0.74595,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.620073,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 481,
+          "hourOfDay": 8,
+          "minuteOfHour": 1,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000915,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.503774
+        }
+      },
+      "light": {
+        "daylight": 0.503774,
+        "nightOpacity": 0.16871684,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.364234,
+        "cloud": 0.559133
+      },
+      "strokes": {
+        "rain": 11,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 289.633524806972,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Craft",
+          "civilizationMaterial": "PlantFood",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "Cultivation",
+          "civilizationQuantity": 1,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "Plant",
+          "facilityId": "16002",
+          "facilityKind": "CultivatedPlot",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 480,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 1007,
+          "targetGridY": -945,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "1",
+          "durationTicks": 7
+        },
+        "pose": "tend"
+      },
+      "expectedClip": 4,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-male.webp",
+          "x": 206,
+          "y": 295.6335144042969,
+          "sourceX": 1632,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-gather-Clay",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "d1e79d25edfd1f87d80948ecfb844277248a082f804fcf2c88660c68e1b4f300",
+    "minute": 484,
+    "seed": "2",
+    "center": [
+      18,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 11,
+      "None": 199,
+      "Stream": 113,
+      "Ocean": 2,
+      "River": 58,
+      "Lake": 11,
+      "Spring": 41,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 11,
+      "TemperateForest": 273,
+      "Plains": 42,
+      "Ocean": 2,
+      "Meadow": 67,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 490,
+      "env": {
+        "available": true,
+        "centerChunkX": 18,
+        "centerChunkY": 35,
+        "simulationMinute": 490,
+        "baselineTemperature01": 0.527894,
+        "baselineMoisture01": 0.852334,
+        "airTemperatureC": 7.634925,
+        "seasonalTemperatureModifierC": -5.831226,
+        "dailyTemperatureModifierC": -0.757539,
+        "precipitationIntensity01": 0.070386,
+        "cloudCover01": 0.542319,
+        "windIntensity01": 0.368441,
+        "humidity01": 0.684599,
+        "visibility01": 0.919187,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.37647,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 490,
+          "hourOfDay": 8,
+          "minuteOfHour": 10,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.000932,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.5373
+        }
+      },
+      "light": {
+        "daylight": 0.5373,
+        "nightOpacity": 0.157318,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.070386,
+        "cloud": 0.542319
+      },
+      "strokes": {
+        "rain": 8,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "2",
+        "x": 206,
+        "y": 102.60507732240006,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "2",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Gather",
+          "civilizationMaterial": "Clay",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 1,
+          "civilizationResourceNode": "8558321295492960367",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 486,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 594,
+          "targetGridY": 1130,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 0
+        },
+        "pose": "gather"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "motion-m-base.webp",
+          "x": 206,
+          "y": 108.6050796508789,
+          "sourceX": 384,
+          "sourceY": 192,
+          "sourceWidth": 192
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-gather-Fiber",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "06ce78647e0e8e65d975a9479b10713a85e4c3b4dc85d80f61218988867287ae",
+    "minute": 2637,
+    "seed": "2",
+    "center": [
+      17,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 14,
+      "None": 192,
+      "Stream": 113,
+      "Ocean": 3,
+      "River": 58,
+      "Spring": 44,
+      "Lake": 11,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 14,
+      "TemperateForest": 256,
+      "Plains": 50,
+      "Ocean": 3,
+      "Meadow": 72,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "b25eed190fd1170ef563dc92a307185b0b6dc71951b7356b9e3ac66278abbc6c",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 2643,
+      "env": {
+        "available": true,
+        "centerChunkX": 17,
+        "centerChunkY": 35,
+        "simulationMinute": 2643,
+        "baselineTemperature01": 0.531264,
+        "baselineMoisture01": 0.86424,
+        "airTemperatureC": 9.73367,
+        "seasonalTemperatureModifierC": -5.661164,
+        "dailyTemperatureModifierC": 0.861537,
+        "precipitationIntensity01": 0.116601,
+        "cloudCover01": 0.568986,
+        "windIntensity01": 0.420474,
+        "humidity01": 0.768867,
+        "visibility01": 0.884772,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.448345,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 1203,
+          "hourOfDay": 20,
+          "minuteOfHour": 3,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.005029,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.116601,
+        "cloud": 0.568986
+      },
+      "strokes": {
+        "rain": 8,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "3",
+        "x": 206,
+        "y": 205.62128896619996,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "3",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Gather",
+          "civilizationMaterial": "Fiber",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 3,
+          "civilizationResourceNode": "6377006872227721897",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 2642,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 558,
+          "targetGridY": 1135,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 0
+        },
+        "pose": "gather"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "walk-rig-adult-female.png",
+          "x": 206,
+          "y": 211.6212921142578,
+          "sourceX": 960,
+          "sourceY": 672,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-gather-Flint",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "ce6e2e669723f04d2a7972a06cc3282a1dcadc7a6d74841e63b9cf441b8d9b4a",
+    "minute": 524,
+    "seed": "2",
+    "center": [
+      18,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 11,
+      "None": 199,
+      "Stream": 113,
+      "Ocean": 2,
+      "River": 58,
+      "Lake": 11,
+      "Spring": 41,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 11,
+      "TemperateForest": 273,
+      "Plains": 42,
+      "Ocean": 2,
+      "Meadow": 67,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 530,
+      "env": {
+        "available": true,
+        "centerChunkX": 18,
+        "centerChunkY": 35,
+        "simulationMinute": 530,
+        "baselineTemperature01": 0.527894,
+        "baselineMoisture01": 0.852334,
+        "airTemperatureC": 7.846031,
+        "seasonalTemperatureModifierC": -5.828405,
+        "dailyTemperatureModifierC": -0.152668,
+        "precipitationIntensity01": 0.005339,
+        "cloudCover01": 0.543372,
+        "windIntensity01": 0.312315,
+        "humidity01": 0.694827,
+        "visibility01": 0.959746,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.337147,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 530,
+          "hourOfDay": 8,
+          "minuteOfHour": 50,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.001008,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.67559
+        }
+      },
+      "light": {
+        "daylight": 0.67559,
+        "nightOpacity": 0.1102994,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0.005339,
+        "cloud": 0.543372
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 111.79879245300009,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Gather",
+          "civilizationMaterial": "Flint",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 3,
+          "civilizationResourceNode": "8468019334737284681",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 526,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 579,
+          "targetGridY": 1138,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 0
+        },
+        "pose": "gather"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "motion-m-base.webp",
+          "x": 206,
+          "y": 117.79878997802734,
+          "sourceX": 384,
+          "sourceY": 192,
+          "sourceWidth": 192
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-gather-PlantFood",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "8db9af6242b4a56eb0487523cafdebcaaad96c2fcd09c7d2ec8bc1aac4697146",
+    "minute": 2417,
+    "seed": "2",
+    "center": [
+      17,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 14,
+      "None": 192,
+      "Stream": 113,
+      "Ocean": 3,
+      "River": 58,
+      "Spring": 44,
+      "Lake": 11,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 14,
+      "TemperateForest": 256,
+      "Plains": 50,
+      "Ocean": 3,
+      "Meadow": 72,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "b25eed190fd1170ef563dc92a307185b0b6dc71951b7356b9e3ac66278abbc6c",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 2423,
+      "env": {
+        "available": true,
+        "centerChunkX": 17,
+        "centerChunkY": 35,
+        "simulationMinute": 2423,
+        "baselineTemperature01": 0.531264,
+        "baselineMoisture01": 0.86424,
+        "airTemperatureC": 12.170029,
+        "seasonalTemperatureModifierC": -5.677005,
+        "dailyTemperatureModifierC": 3.272973,
+        "precipitationIntensity01": 0.076471,
+        "cloudCover01": 0.592074,
+        "windIntensity01": 0.443063,
+        "humidity01": 0.768224,
+        "visibility01": 0.903296,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.420748,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 983,
+          "hourOfDay": 16,
+          "minuteOfHour": 23,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.00461,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.410719
+        }
+      },
+      "light": {
+        "daylight": 0.410719,
+        "nightOpacity": 0.20035554,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.076471,
+        "cloud": 0.592074
+      },
+      "strokes": {
+        "rain": 8,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "4",
+        "x": 206,
+        "y": 195.7397606004,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "4",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Gather",
+          "civilizationMaterial": "PlantFood",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 4,
+          "civilizationResourceNode": "6289839467177282391",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 2422,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 563,
+          "targetGridY": 1144,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 0
+        },
+        "pose": "gather"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "motion-f-base.webp",
+          "x": 206,
+          "y": 201.73976135253906,
+          "sourceX": 384,
+          "sourceY": 192,
+          "sourceWidth": 192
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-gather-Stone",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "820202b5a76483c3bb1c211553c56a1b06bd9281927ebc5db6584dad660254d4",
+    "minute": 574,
+    "seed": "2",
+    "center": [
+      18,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 11,
+      "None": 199,
+      "Stream": 113,
+      "Ocean": 2,
+      "River": 58,
+      "Lake": 11,
+      "Spring": 41,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 11,
+      "TemperateForest": 273,
+      "Plains": 42,
+      "Ocean": 2,
+      "Meadow": 67,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 580,
+      "env": {
+        "available": true,
+        "centerChunkX": 18,
+        "centerChunkY": 35,
+        "simulationMinute": 580,
+        "baselineTemperature01": 0.527894,
+        "baselineMoisture01": 0.852334,
+        "airTemperatureC": 8.10478,
+        "seasonalTemperatureModifierC": -5.824875,
+        "dailyTemperatureModifierC": 0.607769,
+        "precipitationIntensity01": 0,
+        "cloudCover01": 0.544714,
+        "windIntensity01": 0.260972,
+        "humidity01": 0.707854,
+        "visibility01": 0.968683,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.33977,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 580,
+          "hourOfDay": 9,
+          "minuteOfHour": 40,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.001104,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.819152
+        }
+      },
+      "light": {
+        "daylight": 0.819152,
+        "nightOpacity": 0.061488320000000006,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0,
+        "cloud": 0.544714
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "4",
+        "x": 206,
+        "y": 101.61256660319998,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "4",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Gather",
+          "civilizationMaterial": "Stone",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 3,
+          "civilizationResourceNode": "7460377329262571949",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 578,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 587,
+          "targetGridY": 1141,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 0
+        },
+        "pose": "gather"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "motion-f-base.webp",
+          "x": 206,
+          "y": 107.61256408691406,
+          "sourceX": 384,
+          "sourceY": 192,
+          "sourceWidth": 192
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-gather-Water",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "795c3ed0269090e42fb71a4df47366cd8cde81c94170d82a3c236c633fe40a5f",
+    "minute": 1809,
+    "seed": "2",
+    "center": [
+      17,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 14,
+      "None": 192,
+      "Stream": 113,
+      "Ocean": 3,
+      "River": 58,
+      "Spring": 44,
+      "Lake": 11,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 14,
+      "TemperateForest": 256,
+      "Plains": 50,
+      "Ocean": 3,
+      "Meadow": 72,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "b25eed190fd1170ef563dc92a307185b0b6dc71951b7356b9e3ac66278abbc6c",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 1815,
+      "env": {
+        "available": true,
+        "centerChunkX": 17,
+        "centerChunkY": 35,
+        "simulationMinute": 1815,
+        "baselineTemperature01": 0.531264,
+        "baselineMoisture01": 0.86424,
+        "airTemperatureC": 5.851812,
+        "seasonalTemperatureModifierC": -5.720578,
+        "dailyTemperatureModifierC": -2.30771,
+        "precipitationIntensity01": 0.051528,
+        "cloudCover01": 0.409537,
+        "windIntensity01": 0.251372,
+        "humidity01": 0.802688,
+        "visibility01": 0.900467,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.420329,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 375,
+          "hourOfDay": 6,
+          "minuteOfHour": 15,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.003453,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.065403
+        }
+      },
+      "light": {
+        "daylight": 0.065403,
+        "nightOpacity": 0.31776298000000003,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.051528,
+        "cloud": 0.409537
+      },
+      "strokes": {
+        "rain": 8,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "4",
+        "x": 206,
+        "y": 196.06890474299993,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "4",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Gather",
+          "civilizationMaterial": "Water",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 1,
+          "civilizationResourceNode": "7443698853599059330",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 1814,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 560,
+          "targetGridY": 1134,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 0
+        },
+        "pose": "gather"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "motion-f-base.webp",
+          "x": 206,
+          "y": 202.06890869140625,
+          "sourceX": 384,
+          "sourceY": 192,
+          "sourceWidth": 192
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-gather-Wood",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "ce2e161f2c9939c34d3cbbedb932e5af0fac1d0ae30080c9fe08e0771e6c19d6",
+    "minute": 1159,
+    "seed": "2",
+    "center": [
+      17,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 14,
+      "None": 192,
+      "Stream": 113,
+      "Ocean": 3,
+      "River": 58,
+      "Spring": 44,
+      "Lake": 11,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 14,
+      "TemperateForest": 256,
+      "Plains": 50,
+      "Ocean": 3,
+      "Meadow": 72,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "b25eed190fd1170ef563dc92a307185b0b6dc71951b7356b9e3ac66278abbc6c",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 1165,
+      "env": {
+        "available": true,
+        "centerChunkX": 17,
+        "centerChunkY": 35,
+        "simulationMinute": 1165,
+        "baselineTemperature01": 0.531264,
+        "baselineMoisture01": 0.86424,
+        "airTemperatureC": 9.868569,
+        "seasonalTemperatureModifierC": -5.766828,
+        "dailyTemperatureModifierC": 1.409613,
+        "precipitationIntensity01": 0.388865,
+        "cloudCover01": 0.580482,
+        "windIntensity01": 0.442076,
+        "humidity01": 0.814079,
+        "visibility01": 0.738197,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.655186,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 1165,
+          "hourOfDay": 19,
+          "minuteOfHour": 25,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.002217,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.388865,
+        "cloud": 0.580482
+      },
+      "strokes": {
+        "rain": 12,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "1",
+        "x": 206,
+        "y": 189.11778671460004,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "1",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Gather",
+          "civilizationMaterial": "Wood",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 3,
+          "civilizationResourceNode": "4852962178255877750",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 1164,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 564,
+          "targetGridY": 1137,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "0",
+          "durationTicks": 0
+        },
+        "pose": "gather"
+      },
+      "expectedClip": -1,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "motion-m-base.webp",
+          "x": 206,
+          "y": 195.11778259277344,
+          "sourceX": 384,
+          "sourceY": 192,
+          "sourceWidth": 192
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-target-build",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "7947a0e0378849d5ba184da793549787b313cd0a13b736b32be9b1a824a03aa5",
+    "minute": 3205,
+    "seed": "2",
+    "center": [
+      16,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Spring": 47,
+      "Coast": 16,
+      "None": 185,
+      "Stream": 112,
+      "Ocean": 4,
+      "River": 59,
+      "Lake": 12,
+      "Wetland": 6
+    },
+    "biome": {
+      "DryScrub": 4,
+      "Coast": 16,
+      "TemperateForest": 235,
+      "Plains": 59,
+      "Ocean": 4,
+      "Meadow": 77,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "a7b4c0710b1e5da3677bcae001cbc1646da8c22627fcf3f59b063a6dbb6a3010",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 3211,
+      "env": {
+        "available": true,
+        "centerChunkX": 16,
+        "centerChunkY": 35,
+        "simulationMinute": 3211,
+        "baselineTemperature01": 0.53278,
+        "baselineMoisture01": 0.865653,
+        "airTemperatureC": 4.49048,
+        "seasonalTemperatureModifierC": -5.618165,
+        "dailyTemperatureModifierC": -2.767414,
+        "precipitationIntensity01": 0,
+        "cloudCover01": 0.593117,
+        "windIntensity01": 0.562012,
+        "humidity01": 0.738595,
+        "visibility01": 0.932559,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.354526,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 331,
+          "hourOfDay": 5,
+          "minuteOfHour": 31,
+          "dayIndex": 2,
+          "dayOfYear": 2,
+          "yearIndex": 0,
+          "annualPhase": 0.006109,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0,
+        "cloud": 0.593117
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "4",
+        "x": 206,
+        "y": 305.10513559200007,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "4",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Craft",
+          "civilizationMaterial": "Unknown",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "Work",
+          "facilityId": "5",
+          "facilityKind": "SleepingPlace",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 3210,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 511,
+          "targetGridY": 1141,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "117",
+          "durationTicks": 8
+        },
+        "pose": "build"
+      },
+      "expectedClip": 2,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-female.webp",
+          "x": 206,
+          "y": 311.1051330566406,
+          "sourceX": 960,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-target-craft",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "3de14061cf85c98ca7bbf6e7ee86ad6d460db18981cbb518e81c506717e4acd9",
+    "minute": 2425,
+    "seed": "2",
+    "center": [
+      17,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 14,
+      "None": 192,
+      "Stream": 113,
+      "Ocean": 3,
+      "River": 58,
+      "Spring": 44,
+      "Lake": 11,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 14,
+      "TemperateForest": 256,
+      "Plains": 50,
+      "Ocean": 3,
+      "Meadow": 72,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "b25eed190fd1170ef563dc92a307185b0b6dc71951b7356b9e3ac66278abbc6c",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 2431,
+      "env": {
+        "available": true,
+        "centerChunkX": 17,
+        "centerChunkY": 35,
+        "simulationMinute": 2431,
+        "baselineTemperature01": 0.531264,
+        "baselineMoisture01": 0.86424,
+        "airTemperatureC": 12.122462,
+        "seasonalTemperatureModifierC": -5.676429,
+        "dailyTemperatureModifierC": 3.227703,
+        "precipitationIntensity01": 0.081704,
+        "cloudCover01": 0.592471,
+        "windIntensity01": 0.449922,
+        "humidity01": 0.767236,
+        "visibility01": 0.900369,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.423832,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 991,
+          "hourOfDay": 16,
+          "minuteOfHour": 31,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.004625,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0.378649
+        }
+      },
+      "light": {
+        "daylight": 0.378649,
+        "nightOpacity": 0.21125934000000002,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.081704,
+        "cloud": 0.592471
+      },
+      "strokes": {
+        "rain": 8,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "4",
+        "x": 206,
+        "y": 195.7397606004,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "4",
+        "sex": "Female",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Experiment",
+          "civilizationMaterial": "Flint",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "SharpFlake",
+          "civilizationQuantity": 0,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "None",
+          "facilityId": "0",
+          "facilityKind": "PrimitiveStorage",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 2430,
+          "targetResidentId": "0",
+          "hasTargetGrid": false,
+          "targetGridX": 0,
+          "targetGridY": 0,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "93",
+          "durationTicks": 7
+        },
+        "pose": "craft"
+      },
+      "expectedClip": 3,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-female.webp",
+          "x": 206,
+          "y": 201.73976135253906,
+          "sourceX": 1152,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "replay-target-work",
+    "source": "natural",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "45668def9b29a56180ac01faa0248fa0bc22e4826e8188f847d008c0ac914b9c",
+    "minute": 2725,
+    "seed": "2",
+    "center": [
+      15,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Spring": 49,
+      "Coast": 17,
+      "None": 180,
+      "Stream": 109,
+      "Ocean": 4,
+      "River": 64,
+      "Lake": 13,
+      "Wetland": 5
+    },
+    "biome": {
+      "DryScrub": 11,
+      "Coast": 17,
+      "TemperateForest": 214,
+      "Plains": 66,
+      "Ocean": 4,
+      "Meadow": 83,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "6bc248bdaa111b7c211d82edc80efdb2309a9a104762177f039c38d14eb7d4d9",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 2731,
+      "env": {
+        "available": true,
+        "centerChunkX": 15,
+        "centerChunkY": 35,
+        "simulationMinute": 2731,
+        "baselineTemperature01": 0.531421,
+        "baselineMoisture01": 0.862748,
+        "airTemperatureC": 7.377499,
+        "seasonalTemperatureModifierC": -5.656856,
+        "dailyTemperatureModifierC": -0.471978,
+        "precipitationIntensity01": 0.044287,
+        "cloudCover01": 0.560337,
+        "windIntensity01": 0.344977,
+        "humidity01": 0.767491,
+        "visibility01": 0.929884,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.39851,
+        "precipitationType": "None",
+        "summary": "Cloudy",
+        "calendar": {
+          "minuteOfDay": 1291,
+          "hourOfDay": 21,
+          "minuteOfHour": 31,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.005196,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0.044287,
+        "cloud": 0.560337
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "marker": {
+        "kind": "resident",
+        "id": "2",
+        "x": 206,
+        "y": 302.5313866506,
+        "bodyHeight": 127.90311111111112,
+        "radius": 37.156444444444446
+      },
+      "action": {
+        "id": "2",
+        "sex": "Male",
+        "stage": "Adult",
+        "directive": {
+          "artifactTool": null,
+          "active": true,
+          "kind": "Civilization",
+          "phase": "Interacting",
+          "physicalGoal": "Idle",
+          "socialIntent": "None",
+          "civilizationIntent": "Craft",
+          "civilizationMaterial": "Fiber",
+          "civilizationItem": "RawMaterial",
+          "civilizationTechnique": "None",
+          "civilizationQuantity": 2,
+          "civilizationResourceNode": "0",
+          "civilizationStorage": "0",
+          "facilityAction": "DeliverMaterial",
+          "facilityId": "4",
+          "facilityKind": "SleepingPlace",
+          "parentingAction": "Comfort",
+          "knowledgeTeachingTechnique": "None",
+          "issuedMinute": 2730,
+          "targetResidentId": "0",
+          "hasTargetGrid": true,
+          "targetGridX": 510,
+          "targetGridY": 1128,
+          "hasObjectTarget": false,
+          "objectId": "0",
+          "objectKind": "Chair",
+          "sleepContext": "None",
+          "emergencyFallback": false,
+          "directNaturalWaterSource": false,
+          "designatedSanitationSite": false,
+          "sanitationSiteId": "0",
+          "contextActionToken": "102",
+          "durationTicks": 4
+        },
+        "pose": "work"
+      },
+      "expectedClip": 5,
+      "actionDrawn": true,
+      "paints": [
+        {
+          "sheet": "action-rig-adult-male.webp",
+          "x": 206,
+          "y": 308.5313720703125,
+          "sourceX": 2208,
+          "sourceY": 0,
+          "sourceWidth": 96
+        }
+      ]
+    }
+  },
+  {
+    "name": "weather-Clear-night",
+    "source": "observed-weather",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "a648f7a909794075b727e981c2126d2036d314e8c4fe2bbfeefb28938b14c9c8",
+    "minute": 1770,
+    "seed": "2",
+    "center": [
+      17,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 14,
+      "None": 192,
+      "Stream": 113,
+      "Ocean": 3,
+      "River": 58,
+      "Spring": 44,
+      "Lake": 11,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 14,
+      "TemperateForest": 256,
+      "Plains": 50,
+      "Ocean": 3,
+      "Meadow": 72,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "b25eed190fd1170ef563dc92a307185b0b6dc71951b7356b9e3ac66278abbc6c",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 1770,
+      "env": {
+        "available": true,
+        "centerChunkX": 17,
+        "centerChunkY": 35,
+        "simulationMinute": 1770,
+        "baselineTemperature01": 0.531264,
+        "baselineMoisture01": 0.86424,
+        "airTemperatureC": 5.333056,
+        "seasonalTemperatureModifierC": -5.723791,
+        "dailyTemperatureModifierC": -2.776737,
+        "precipitationIntensity01": 0.045674,
+        "cloudCover01": 0.413642,
+        "windIntensity01": 0.255448,
+        "humidity01": 0.801311,
+        "visibility01": 0.904313,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.415687,
+        "precipitationType": "None",
+        "summary": "Clear",
+        "calendar": {
+          "minuteOfDay": 330,
+          "hourOfDay": 5,
+          "minuteOfHour": 30,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.003368,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": false,
+        "snowing": false,
+        "intensity": 0.045674,
+        "cloud": 0.413642
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 0,
+        "night": 1
+      },
+      "action": null,
+      "expectedClip": -1,
+      "paints": []
+    }
+  },
+  {
+    "name": "weather-Snow-night",
+    "source": "observed-weather",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "40f4cd07a060e0eac06b9a35bc3ebc70beb15a31fbb5c17aca64a969b52e9c18",
+    "minute": 1320,
+    "seed": "8",
+    "center": [
+      6,
+      -96
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 583,
+      "Coast": 241,
+      "Stream": 39,
+      "Spring": 21,
+      "None": 193,
+      "Wetland": 4,
+      "River": 6,
+      "Lake": 2
+    },
+    "biome": {
+      "Ocean": 583,
+      "Coast": 241,
+      "ColdSteppe": 164,
+      "Plains": 32,
+      "Meadow": 7,
+      "TemperateForest": 26,
+      "RockyHighland": 14,
+      "DryScrub": 22
+    },
+    "elevation": [
+      0.223055,
+      0.672685
+    ],
+    "terrainSha": "ebb0f8a550a996382875c94ed10a052440027350fb4e645704324574c1a75cec",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 1320,
+      "env": {
+        "available": true,
+        "centerChunkX": 6,
+        "centerChunkY": -96,
+        "simulationMinute": 1320,
+        "baselineTemperature01": 0.346624,
+        "baselineMoisture01": 0.730388,
+        "airTemperatureC": -0.658103,
+        "seasonalTemperatureModifierC": -5.942116,
+        "dailyTemperatureModifierC": -0.905867,
+        "precipitationIntensity01": 0.09968,
+        "cloudCover01": 0.538708,
+        "windIntensity01": 0.251212,
+        "humidity01": 0.613549,
+        "visibility01": 0.918021,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.362286,
+        "precipitationType": "Snow",
+        "summary": "Snow",
+        "calendar": {
+          "minuteOfDay": 1320,
+          "hourOfDay": 22,
+          "minuteOfHour": 0,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.002511,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": false,
+        "snowing": true,
+        "intensity": 0.09968,
+        "cloud": 0.538708
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 5,
+        "night": 1
+      },
+      "action": null,
+      "expectedClip": -1,
+      "paints": []
+    }
+  },
+  {
+    "name": "weather-Rain-night",
+    "source": "observed-weather",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "a9498878eb3b2ce41274cef11ece7a55cbcbb56ea6b13757b32d399c05048cbe",
+    "minute": 2635,
+    "seed": "2",
+    "center": [
+      17,
+      35
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Coast": 14,
+      "None": 192,
+      "Stream": 113,
+      "Ocean": 3,
+      "River": 58,
+      "Spring": 44,
+      "Lake": 11,
+      "Wetland": 6
+    },
+    "biome": {
+      "Coast": 14,
+      "TemperateForest": 256,
+      "Plains": 50,
+      "Ocean": 3,
+      "Meadow": 72,
+      "RockyHighland": 46
+    },
+    "elevation": [
+      0.372085,
+      0.849607
+    ],
+    "terrainSha": "b25eed190fd1170ef563dc92a307185b0b6dc71951b7356b9e3ac66278abbc6c",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 2635,
+      "env": {
+        "available": true,
+        "centerChunkX": 17,
+        "centerChunkY": 35,
+        "simulationMinute": 2635,
+        "baselineTemperature01": 0.531264,
+        "baselineMoisture01": 0.86424,
+        "airTemperatureC": 9.853213,
+        "seasonalTemperatureModifierC": -5.661741,
+        "dailyTemperatureModifierC": 0.979402,
+        "precipitationIntensity01": 0.116234,
+        "cloudCover01": 0.571814,
+        "windIntensity01": 0.428176,
+        "humidity01": 0.768054,
+        "visibility01": 0.884557,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.447705,
+        "precipitationType": "Rain",
+        "summary": "Rain",
+        "calendar": {
+          "minuteOfDay": 1195,
+          "hourOfDay": 19,
+          "minuteOfHour": 55,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.005013,
+          "season": "Spring",
+          "isDay": false,
+          "isNight": true,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.116234,
+        "cloud": 0.571814
+      },
+      "strokes": {
+        "rain": 8,
+        "snow": 0,
+        "night": 1
+      },
+      "action": null,
+      "expectedClip": -1,
+      "paints": [
+        {
+          "sheet": "sleep-rig-adult-female.webp",
+          "x": 91.47915649414062,
+          "y": 180.47044372558594,
+          "sourceX": 0,
+          "sourceY": 112
+        },
+        {
+          "sheet": "walk-rig-adult-male.png",
+          "x": 91.47915649414062,
+          "y": 206.3701934814453,
+          "sourceX": 768,
+          "sourceY": 224
+        },
+        {
+          "sheet": "walk-rig-adult-female.png",
+          "x": 173.27975463867188,
+          "y": 253.81175231933594,
+          "sourceX": 768,
+          "sourceY": 672
+        },
+        {
+          "sheet": "walk-rig-adult-male.png",
+          "x": 173.27975463867188,
+          "y": 266.7113037109375,
+          "sourceX": 768,
+          "sourceY": 112
+        }
+      ]
+    }
+  },
+  {
+    "name": "weather-Snow-day",
+    "source": "observed-weather",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "bf6226cf34dec8a9fabaf74c2eacd07414b232cdb1c68631bcfefcdb3785d72e",
+    "minute": 720,
+    "seed": "8",
+    "center": [
+      -48,
+      -78
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Stream": 93,
+      "Coast": 256,
+      "River": 21,
+      "None": 321,
+      "Ocean": 370,
+      "Lake": 16,
+      "Wetland": 5,
+      "Spring": 7
+    },
+    "biome": {
+      "TemperateForest": 202,
+      "Coast": 256,
+      "Meadow": 57,
+      "Plains": 164,
+      "Ocean": 370,
+      "DryScrub": 16,
+      "RockyHighland": 21,
+      "ColdSteppe": 3
+    },
+    "elevation": [
+      0.217606,
+      0.726439
+    ],
+    "terrainSha": "3126efcd145db657f107c8efafb3ccf0a902bd1bfd369bbca35526a6fc061438",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 720,
+      "env": {
+        "available": true,
+        "centerChunkX": -48,
+        "centerChunkY": -78,
+        "simulationMinute": 720,
+        "baselineTemperature01": 0.227516,
+        "baselineMoisture01": 0.761528,
+        "airTemperatureC": -2.152593,
+        "seasonalTemperatureModifierC": -5.942291,
+        "dailyTemperatureModifierC": 2.474874,
+        "precipitationIntensity01": 0.1786,
+        "cloudCover01": 0.280371,
+        "windIntensity01": 0.62666,
+        "humidity01": 0.603985,
+        "visibility01": 0.831929,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.411361,
+        "precipitationType": "Snow",
+        "summary": "Snow",
+        "calendar": {
+          "minuteOfDay": 720,
+          "hourOfDay": 12,
+          "minuteOfHour": 0,
+          "dayIndex": 0,
+          "dayOfYear": 0,
+          "yearIndex": 0,
+          "annualPhase": 0.00137,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 1
+        }
+      },
+      "light": {
+        "daylight": 1,
+        "nightOpacity": 0,
+        "raining": false,
+        "snowing": true,
+        "intensity": 0.1786,
+        "cloud": 0.280371
+      },
+      "strokes": {
+        "rain": 0,
+        "snow": 5,
+        "night": 0
+      },
+      "action": null,
+      "expectedClip": -1,
+      "paints": []
+    }
+  },
+  {
+    "name": "weather-Storm-dawn",
+    "source": "observed-weather",
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "checkpointSha256": "3dafdda32107ae2f21e5c69598aefd08d2b938e3baef545b5a58b84c3ad2ada1",
+    "minute": 1800,
+    "seed": "6",
+    "center": [
+      -60,
+      0
+    ],
+    "mode": "mesh-default",
+    "water": {
+      "Ocean": 139,
+      "Coast": 87,
+      "None": 609,
+      "Stream": 182,
+      "Lake": 10,
+      "River": 51,
+      "Spring": 10,
+      "Wetland": 1
+    },
+    "biome": {
+      "Ocean": 139,
+      "Coast": 87,
+      "TemperateForest": 592,
+      "Meadow": 51,
+      "Plains": 125,
+      "ColdSteppe": 81,
+      "RockyHighland": 14
+    },
+    "elevation": [
+      0.318754,
+      0.813076
+    ],
+    "terrainSha": "2302b9958200f2ce2614e23e300e84bc6f4b3de4fd365a708d9e30221a8260f9",
+    "meadowRequested": false,
+    "observed": {
+      "minute": 1800,
+      "env": {
+        "available": true,
+        "centerChunkX": -60,
+        "centerChunkY": 0,
+        "simulationMinute": 1800,
+        "baselineTemperature01": 0.787433,
+        "baselineMoisture01": 0.921869,
+        "airTemperatureC": 15.442724,
+        "seasonalTemperatureModifierC": -5.641922,
+        "dailyTemperatureModifierC": -2.474874,
+        "precipitationIntensity01": 0.742446,
+        "cloudCover01": 0.812436,
+        "windIntensity01": 0.750586,
+        "humidity01": 0.867512,
+        "visibility01": 0.523858,
+        "snowDepthMeters": 0,
+        "surfaceWetness01": 0.92127,
+        "precipitationType": "Rain",
+        "summary": "Storm",
+        "calendar": {
+          "minuteOfDay": 360,
+          "hourOfDay": 6,
+          "minuteOfHour": 0,
+          "dayIndex": 1,
+          "dayOfYear": 1,
+          "yearIndex": 0,
+          "annualPhase": 0.003425,
+          "season": "Spring",
+          "isDay": true,
+          "isNight": false,
+          "daylight01": 0
+        }
+      },
+      "light": {
+        "daylight": 0,
+        "nightOpacity": 0.34,
+        "raining": true,
+        "snowing": false,
+        "intensity": 0.742446,
+        "cloud": 0.812436
+      },
+      "strokes": {
+        "rain": 23,
+        "snow": 0,
+        "night": 1
+      },
+      "action": null,
+      "expectedClip": -1,
+      "paints": []
+    }
+  }
+]

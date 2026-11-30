@@ -1,3 +1,4 @@
+import type { LifeVisualStage } from './resident-life-presentation';
 import {fieldRigActions,fieldRigActionClips,type FieldRigActionPose} from './field-rig-actions';
 
 export const FIELD_SPRITES = [
@@ -37,7 +38,7 @@ export const fieldSleepSideRows=[1,1,2,2,5,5,6,6] as const;
 
 export interface FieldSpritePainter {
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
-    width:number,height:number):boolean;
+    width:number,height:number,sleepStage?:LifeVisualStage):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
@@ -135,8 +136,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     const sheet = new Image();
     this.rigSheets.set(key, sheet);
     sheet.onload = () => { if (!this.disposed) this.onReady(); };
-    const filename=key.endsWith('-sleep')
-      ? `field/sleep-rig-adult-${key.slice(0,-6)}.webp`
+    const filename=key.startsWith('sleep-rig-')
+      ? `field/${key}.webp`
       : key.endsWith('-actions')
       ? `field/action-rig-adult-${key.slice(0,-8)}.webp`
       : `field/walk-rig-adult-${key}.png`;
@@ -144,14 +145,14 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return sheet;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult'):boolean {
     if (!this.rigWalkEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
     const key=female?'female':'male';
     const garment=wrapped?key+'-wrap':key;
     if(pose==='sleep'){
-      const sheet=this.loadRigSheet(garment+'-sleep');
+      const sheet=this.loadRigSheet('sleep-rig-'+sleepStage.toLowerCase()+'-'+garment);
       if(!sheet.complete||sheet.naturalWidth!==96||sheet.naturalHeight!==896)return false;
       // Sleep has no active facing. Use the nearest readable side view so
       // a foreshortened head-on pose cannot read as a standing resident.

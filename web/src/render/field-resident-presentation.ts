@@ -2,6 +2,7 @@ import { fieldRigActions, type FieldRigActionPose } from './field-rig-actions';
 import type { FieldSpritePainter } from './field-asset-atlas';
 import type { PhysicalArtifact, Resident } from '../runtime/core-types';
 import { fieldVisualUnit } from './field-scene-clarity';
+import { deriveResidentLifeVisualState } from './resident-life-presentation';
 import { validWornPrimitiveWrap } from './resident-worn-garment';
 import { drawFieldArtifact, fieldResidentAction, type FieldInteractionPose } from './field-resident-actions';
 
@@ -190,11 +191,12 @@ export function drawFieldResident(
   const rigPose=moving?'walk':frame.pose==='idle'?'idle':sleep?'sleep'
     :gather&&frame.pose==='gather'&&r.presentation?.civilizationMaterial==='Fiber'?'gather'
     :Object.prototype.hasOwnProperty.call(fieldRigActions,frame.pose)?frame.pose as FieldRigActionPose:null;
-  if(rigPose&&(r.sex==='Female'||r.sex==='Male')&&(r.lifeStage==='Adult'||(!r.lifeStage&&(r.ageYears??0)>=18&&(r.ageYears??0)<60))){
+  const lifeStage=deriveResidentLifeVisualState(r).stage;
+  if(rigPose&&(r.sex==='Female'||r.sex==='Male')&&(sleep||lifeStage==='Adult')){
     ctx.save();
     if(left)ctx.scale(-1,1); // The new sheet already contains all eight headings.
-    const rigPainted=art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,rigPose,frame.step,100*a.build,153)
-      || (sleep&&art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,'idle',0,100*a.build,153));
+    const rigPainted=art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,rigPose,frame.step,100*a.build,153,lifeStage)
+      || (sleep&&lifeStage==='Adult'&&art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,'idle',0,100*a.build,153));
     ctx.restore();
     if(rigPainted){
       if(rigPose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);

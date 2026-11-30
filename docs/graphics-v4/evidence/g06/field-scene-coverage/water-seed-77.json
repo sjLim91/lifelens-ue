@@ -1,0 +1,81 @@
+{
+  "viewport": {
+    "width": 915,
+    "height": 412
+  },
+  "captures": [
+    {
+      "minute": 491,
+      "seed": "77",
+      "center": [
+        27,
+        32
+      ],
+      "mode": "mesh-default",
+      "water": {
+        "Ocean": 107,
+        "Coast": 80,
+        "None": 190,
+        "Stream": 47,
+        "Lake": 2,
+        "River": 14,
+        "Wetland": 1
+      },
+      "biome": {
+        "Ocean": 107,
+        "Coast": 80,
+        "DryScrub": 151,
+        "Plains": 70,
+        "RockyHighland": 8,
+        "Meadow": 17,
+        "TemperateForest": 8
+      },
+      "elevation": [
+        0.296853,
+        0.692273
+      ],
+      "terrainSha": "579aaaaf260323206e883dcd74063d0e04ee0743715b26243a48e2f01d1d5433",
+      "meadowRequested": false,
+      "mesh": {
+        "triangles": 160,
+        "probes": 120,
+        "maxError": 6.355287432313019e-14,
+        "zoom": 2.020093002741117,
+        "effectiveZoom": 2.020093002741117,
+        "center": [
+          27,
+          32
+        ],
+        "sharedVertices": 100,
+        "maxSeamPixels": 0
+      },
+      "wide": {
+        "triangles": 1619,
+        "probes": 1471,
+        "maxError": 6.355287432313019e-14,
+        "zoom": 0.55,
+        "effectiveZoom": 0.6,
+        "center": [
+          27,
+          32
+        ],
+        "sharedVertices": 1084,
+        "maxSeamPixels": 0
+      },
+      "streamed": {
+        "triangles": 1625,
+        "probes": 1467,
+        "maxError": 6.355287432313019e-14,
+        "zoom": 0.55,
+        "effectiveZoom": 0.6,
+        "center": [
+          28,
+          32
+        ],
+        "sharedVertices": 1086,
+        "maxSeamPixels": 0
+      }
+    }
+  ],
+  "errors": []
+}

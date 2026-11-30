@@ -263,6 +263,9 @@ try{
         const fiberWrap=${process.argv[7]==='wrap'};
         const {WORLD_GRID_CONTRACT:g}=await import('/src/runtime/lifelens-contract.ts');
         const source={...facts[${process.argv[6]==='male'?1:0}],gridX:g.gridCellsPerChunk*.35,gridY:g.gridCellsPerChunk*.5};
+        const stages={baby:['Baby',.7],toddler:['Toddler',3],child:['Child',9],teen:['Teen',15],elderly:['Elderly',78]};
+        const stage=stages[${JSON.stringify(process.argv[8]??'adult')}];
+        if(stage) [source.lifeStage,source.ageYears]=stage;
         const chunks=[-1,0,1].map(x=>({x,y:0,waterKind:'None',elevation01:.02+.012*x,
           elevationSamples:Array.from({length:289},(_,i)=>.02+.012*(x+(i%17)/16))}));
         const terrain={available:true,worldSeed:'walk-slope-fixture',centerChunkX:0,centerChunkY:0,chunks};
@@ -455,9 +458,13 @@ try{
             bone.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
             bone.updateWorldMatrix(false,true);
           }
+          const curl=source.lifeStage==='Baby' ? 1.35
+            : source.lifeStage==='Toddler' ? .95
+            : source.lifeStage==='Child' ? .45 : 0;
           for(const [side,sign] of [['left',-1],['right',1]]){
-            aim(side+'Thigh',side+'Calf',axis.clone().negate().addScaledVector(up,sign===1?1.05:.7));
-            aim(side+'Calf',side+'Foot',axis.clone().negate().addScaledVector(up,-1.35));
+            const kneeLift=(sign===1?1.05:.7)+curl;
+            aim(side+'Thigh',side+'Calf',axis.clone().negate().addScaledVector(up,kneeLift));
+            aim(side+'Calf',side+'Foot',axis.clone().negate().addScaledVector(up,-1.35-curl));
           }
           function restArm(side,target,front){
             const shoulder=at(side+'Arm');

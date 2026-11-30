@@ -78,10 +78,33 @@ try{
     :layout==='landscape'?{width:915,height:412}
     :mobile?{width:412,height:915}:{width:1440,height:900};
   await send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:1,mobile});
-  const acceptance=process.argv[7]==='accept';
+  const scene=process.argv[7]==='scene';
+  const acceptance=scene||process.argv[7]==='accept';
   const durationSeconds=Number(process.argv[8]??0);
   assert(Number.isFinite(durationSeconds)&&durationSeconds>=0);
   const pan=process.argv[9]==='pan';
+  if(scene)await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+    window.sceneAuditSprites=[];
+    const drawImage=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+      const sheet=image?.src?.split('/').at(-1);
+      if(this.canvas.id==='worldCanvas'&&args.length===8&&/^(action-rig-|sleep-rig-|walk-rig-|motion-)/.test(sheet??'')){
+        const {e:x,f:y}=this.getTransform();
+        window.sceneAuditSprites.push({sheet,x,y,sourceX:args[0],sourceY:args[1],sourceWidth:args[2]});
+      }
+      return drawImage.call(this,image,...args);
+    };
+    if(location.pathname.endsWith('/'))import('/src/runtime/world-session.ts').then(({WorldSession})=>{
+      // Preserve the checkpoint minute while starting the real observer.
+      const advance=WorldSession.prototype.runMinutes;
+      const refresh=WorldSession.prototype.refresh;
+      WorldSession.prototype.runMinutes=function(){};
+      WorldSession.prototype.refresh=function(...args){
+        window.advanceSceneAudit=minutes=>advance.call(this,minutes);
+        return refresh.apply(this,args);
+      };
+    });
+  `});
   const captures=[];
   for(const revised of acceptance?[true]:[false,true]){
     await send('Page.navigate',{url:new URL('/field/rock.svg',url).href});
@@ -114,9 +137,24 @@ try{
       actions.setSimulationSpeed(0);
       window.setTerrainAuditSpeed=speed=>actions.setSimulationSpeed(speed);
       window.moveTerrainAudit=(x,y)=>actions.moveObserver(x,y);
+      window.focusSceneAudit=id=>actions.selectResident(id);
       window.readTerrainAudit=()=>store.getSnapshot();
     })()`);
-    await until(`readTerrainAudit().terrain?.worldSeed===${JSON.stringify(fixture.worldSeed)} && !!document.querySelector('#worldCanvas')`);
+    try{
+      await until(`readTerrainAudit().terrain?.worldSeed===${JSON.stringify(fixture.worldSeed)} && !!document.querySelector('#worldCanvas')`);
+    }catch(error){
+      const boot=await evaluate(`(()=>{const s=readTerrainAudit();return {
+        runtime:s.runtime,world:s.world?.worldSeed,minute:s.world?.minute,
+        terrain:s.terrain?.worldSeed, canvas:document.querySelector('canvas')?.id
+      };})()`);
+      throw Error(error.message+'; bootstrap='+JSON.stringify(boot)+'; errors='+JSON.stringify(errors));
+    }
+    if(scene&&(fixture.observerCenter||fixture.residentId&&fixture.center)){
+      const [x,y]=fixture.observerCenter??fixture.center;
+      assert(Number.isInteger(x)&&Number.isInteger(y));
+      await evaluate(`(()=>{const t=readTerrainAudit().terrain;moveTerrainAudit(${x}-t.centerChunkX,${y}-t.centerChunkY);})()`);
+      await until(`readTerrainAudit().terrain?.centerChunkX===${x} && readTerrainAudit().terrain?.centerChunkY===${y}`);
+    }
     await sleep(950);
     const state=await evaluate(`(async()=>{
       const {world,terrain}=readTerrainAudit();
@@ -132,7 +170,89 @@ try{
     })()`);
     const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
     writeFileSync(output.replace(/\.json$/,`-${state.mode}.png`),Buffer.from(shot.data,'base64'));
-    if(revised){
+    if(scene){
+      const observe=await evaluate(`(async()=>{
+        const [{FieldObserverRenderer},{FieldResidentMotion},{fieldRigActions,fieldRigActionClips},{fieldLightAndWeather}]=await Promise.all([
+          import('/src/render/field-observer-renderer.ts'),import('/src/render/field-resident-presentation.ts'),
+          import('/src/render/field-rig-actions.ts'),
+          import('/src/render/field-weather-presentation.ts')
+        ]);
+        const id=${JSON.stringify(fixture.residentId??null)};
+        const found=new Map();
+        let last;
+        const frame=FieldResidentMotion.prototype.frame;
+        FieldResidentMotion.prototype.frame=function(resident,...args){
+          const value=frame.call(this,resident,...args);
+          found.set(resident.id,value.pose);
+          return value;
+        };
+        const oldDraw=FieldObserverRenderer.prototype.draw;
+        FieldObserverRenderer.prototype.draw=function(options){
+          const r=options.residents.find(person=>person.id===id);
+          found.clear();
+          window.sceneAuditSprites.length=0;
+          const strokes={rain:0,snow:0,night:0};
+          const renderer=this;
+          const ctx=this.ctx;
+          const originalStroke=ctx.stroke;
+          const originalFill=ctx.fill;
+          const originalFillRect=ctx.fillRect;
+          ctx.stroke=function(...args){if(this.strokeStyle==='rgba(189, 220, 236, 0.43)')strokes.rain++;return originalStroke.apply(this,args);};
+          ctx.fill=function(...args){if(this.fillStyle==='rgba(244, 251, 253, 0.72)')strokes.snow++;return originalFill.apply(this,args);};
+          ctx.fillRect=function(...args){if(typeof this.fillStyle==='string'&&this.fillStyle.startsWith('rgba(8, 18, 34,'))strokes.night++;return originalFillRect.apply(this,args);};
+          try{oldDraw.call(renderer,options);}
+          finally {ctx.stroke=originalStroke;ctx.fill=originalFill;ctx.fillRect=originalFillRect;}
+          const light=fieldLightAndWeather({environment:options.environment,worldMinute:options.worldMinute});
+          const marker=renderer.last?.markers.find(point=>point.kind==='resident'&&point.id===id);
+          const paints=window.sceneAuditSprites.filter(p=>!marker||Math.hypot(p.x-marker.x,p.y-marker.y-6)<.1);
+          const pose=found.get(id);
+          const expectedClip=fieldRigActionClips.indexOf(fieldRigActions[pose]);
+          const onScreen=marker&&marker.x>12&&marker.y>12
+            &&marker.x<renderer.canvas.width-12&&marker.y<renderer.canvas.height-12;
+          const actionDrawn=onScreen&&paints.some(p=>{
+            if(pose==='sleep')return p.sheet.startsWith('sleep-rig-');
+            if(pose==='gather'){
+              if(p.sheet.startsWith('walk-rig-'))return p.sourceX/p.sourceWidth>=9;
+              const cell=p.sourceY/p.sourceWidth*4+p.sourceX/p.sourceWidth;
+              return p.sheet.startsWith('motion-')&&cell>=5&&cell<=7;
+            }
+            return expectedClip<0||(p.sheet.startsWith('action-rig-')&&Math.floor(p.sourceX/384)===expectedClip);
+          });
+          last={minute:options.worldMinute,env:options.environment,light,strokes,marker,
+            action:r?{id:r.id,sex:r.sex,stage:r.lifeStage,directive:r.presentation,pose}:null,
+            expectedClip,actionDrawn,paints};
+        };
+        window.readSceneAudit=()=>last;
+        const bounds=document.querySelector('#worldCanvas').getBoundingClientRect();
+        return {x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2};
+      })()`);
+      if(fixture.residentId){
+        await evaluate(`focusSceneAudit(${JSON.stringify(fixture.residentId)})`);
+        if(fixture.replayMinutes){
+          assert(Number.isInteger(fixture.replayMinutes)&&fixture.replayMinutes>0);
+          await evaluate(`(()=>{advanceSceneAudit(${fixture.replayMinutes});setTerrainAuditSpeed(1);})()`);
+        }else await evaluate('setTerrainAuditSpeed(0)');
+      }else{
+        // A normal wheel input repaints the weather and water at a closer zoom.
+        await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:observe.x,y:observe.y,deltaY:-120,deltaX:0});
+      }
+      const expected=fixture.pose??null;
+      const condition=expected
+        ? `readSceneAudit()?.action?.pose===${JSON.stringify(expected)} && readSceneAudit()?.actionDrawn`
+        : 'readSceneAudit()?.env?.available===true';
+      try{state.observed=await until(`(${condition}) && readSceneAudit()`,12000);}
+      catch(error){
+        const last=await evaluate('window.readSceneAudit?.()??null');
+        throw Error(error.message+'; observation='+JSON.stringify(last)+'; browser errors='+JSON.stringify(errors));
+      }
+      assert.equal(state.observed.minute,fixture.minute+(fixture.replayMinutes??0),'the capture must match the intended Core minute');
+      if(fixture.env)assert.equal(state.observed.env.summary,fixture.env.summary);
+      assert.equal(state.observed.strokes.rain>0,state.observed.light.raining&&state.observed.light.intensity>0);
+      assert.equal(state.observed.strokes.snow>0,state.observed.light.snowing&&state.observed.light.intensity>0&&!state.observed.light.raining);
+      assert.equal(state.observed.strokes.night>0,state.observed.light.nightOpacity>0);
+      const live=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
+      writeFileSync(output.replace(/\.json$/,'.png'),Buffer.from(live.data,'base64'));
+    }else if(revised){
       await evaluate(`(()=>{
         const entry=performance.getEntriesByType('resource').find(item=>new URL(item.name).pathname==='/src/render/field-observer-renderer.ts');
         return import(entry.name).then(({FieldObserverRenderer})=>{

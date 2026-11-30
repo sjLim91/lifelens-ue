@@ -1,0 +1,402 @@
+{
+  "sleep-rig-baby-female.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02777427789632214,
+      "trunk": 0.025401061415076143,
+      "leftArm": 0.003999998880846345,
+      "rightArm": 0.04206759319702846,
+      "leftLeg": 0.014038790592803885,
+      "rightLeg": 0.0839434302782629,
+      "other": 0.1322826193913702
+    },
+    "spritePivot": [
+      47.99999999999999,
+      95.49480674990555
+    ],
+    "errors": [],
+    "sha256": "3c3095df64fdb20d05d7f30543d641101775ea70d225047126a6daf211b32213"
+  },
+  "sleep-rig-baby-female-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02777427789632214,
+      "trunk": 0.025401061415076143,
+      "leftArm": 0.003999998880846345,
+      "rightArm": 0.04206759319702846,
+      "leftLeg": 0.014038790592803885,
+      "rightLeg": 0.0839434302782629,
+      "other": 0.1322826193913702
+    },
+    "spritePivot": [
+      47.99999999999999,
+      95.49480674990555
+    ],
+    "errors": [],
+    "sha256": "74affaf69f553cfb24b626012b4f6eaa15fed7b897895df104c5e574ea74e638"
+  },
+  "sleep-rig-baby-male.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.034442060946723085,
+      "trunk": 0.028191137694616675,
+      "leftArm": 0.003999999653865993,
+      "rightArm": 0.032681471644864235,
+      "leftLeg": 0.02404987525798785,
+      "rightLeg": 0.07054501266946445,
+      "other": 0.13145648190570203
+    },
+    "spritePivot": [
+      48,
+      95.0922516185767
+    ],
+    "errors": [],
+    "sha256": "1db6266165e2e0969ee278ecf49790bc5e04022bfdbde6ad99693a4536c0d950"
+  },
+  "sleep-rig-baby-male-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.034442060946723085,
+      "trunk": 0.028191137694616675,
+      "leftArm": 0.003999999653865993,
+      "rightArm": 0.032681471644864235,
+      "leftLeg": 0.02404987525798785,
+      "rightLeg": 0.07054501266946445,
+      "other": 0.13145648190570203
+    },
+    "spritePivot": [
+      48,
+      95.0922516185767
+    ],
+    "errors": [],
+    "sha256": "b76034c8d1c4e8060d8767f07234e974403f565042b84c6b4d5f06085bbd3f23"
+  },
+  "sleep-rig-toddler-female.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.0265395923958045,
+      "trunk": 0.025482498551905097,
+      "leftArm": 0.003999998867828092,
+      "rightArm": 0.04234104980808828,
+      "leftLeg": 0.019425682801290867,
+      "rightLeg": 0.08965428750812232,
+      "other": 0.14113537104064555
+    },
+    "spritePivot": [
+      47.99999999999999,
+      95.45944571757133
+    ],
+    "errors": [],
+    "sha256": "4f44f15efa10149379f614fd590fc148cf1904d5a1232f62c7bd3e633c76592d"
+  },
+  "sleep-rig-toddler-female-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.0265395923958045,
+      "trunk": 0.025482498551905097,
+      "leftArm": 0.003999998867828092,
+      "rightArm": 0.04234104980808828,
+      "leftLeg": 0.019425682801290867,
+      "rightLeg": 0.08965428750812232,
+      "other": 0.14113537104064555
+    },
+    "spritePivot": [
+      47.99999999999999,
+      95.45944571757133
+    ],
+    "errors": [],
+    "sha256": "fe781dc70e8790252cccbf15ad2f63e59c84a3297199d8742b46324e9abd766a"
+  },
+  "sleep-rig-toddler-male.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.033241396912529364,
+      "trunk": 0.028260129020061697,
+      "leftArm": 0.003999999647432917,
+      "rightArm": 0.03288807564589291,
+      "leftLeg": 0.030606218545989217,
+      "rightLeg": 0.07706066177237658,
+      "other": 0.1396047994999694
+    },
+    "spritePivot": [
+      48.00000000000002,
+      95.05652211013067
+    ],
+    "errors": [],
+    "sha256": "7751c162ed76600294976aa3f4b36af5d66198429f36e224a0ed835f76c6779e"
+  },
+  "sleep-rig-toddler-male-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.033241396912529364,
+      "trunk": 0.028260129020061697,
+      "leftArm": 0.003999999647432917,
+      "rightArm": 0.03288807564589291,
+      "leftLeg": 0.030606218545989217,
+      "rightLeg": 0.07706066177237658,
+      "other": 0.1396047994999694
+    },
+    "spritePivot": [
+      48.00000000000002,
+      95.05652211013067
+    ],
+    "errors": [],
+    "sha256": "3705288a109803afb7f4906c630fc0ccd0c5910299c21db09288f82f6a533ac4"
+  },
+  "sleep-rig-child-female.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02575834058839943,
+      "trunk": 0.02555243358931114,
+      "leftArm": 0.003999998848062791,
+      "rightArm": 0.04274324665292184,
+      "leftLeg": 0.022738900582884636,
+      "rightLeg": 0.09761439980982001,
+      "other": 0.14790274339014875
+    },
+    "spritePivot": [
+      48,
+      95.42561689298564
+    ],
+    "errors": [],
+    "sha256": "c301f72e5a192946b0c2592d2ffe216b55aabb4a9c83c1c3bfa5dadf796e5d53"
+  },
+  "sleep-rig-child-female-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02575834058839943,
+      "trunk": 0.02555243358931114,
+      "leftArm": 0.003999998848062791,
+      "rightArm": 0.04274324665292184,
+      "leftLeg": 0.022738900582884636,
+      "rightLeg": 0.09761439980982001,
+      "other": 0.14790274339014875
+    },
+    "spritePivot": [
+      48,
+      95.42561689298564
+    ],
+    "errors": [],
+    "sha256": "33f3444b588fba099c854af92e3f347658ef3384fc55e1cf45ab0608cee28501"
+  },
+  "sleep-rig-child-male.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.032027840269032604,
+      "trunk": 0.028326230550325127,
+      "leftArm": 0.003999999635552198,
+      "rightArm": 0.03325164912159284,
+      "leftLeg": 0.031404677202089726,
+      "rightLeg": 0.08692862892642261,
+      "other": 0.13998004512656914
+    },
+    "spritePivot": [
+      47.99999999999999,
+      95.0223476140918
+    ],
+    "errors": [],
+    "sha256": "80360ea91bb62a21d5ecca697dea75ac143650a065135943f708071a1c8d3b6e"
+  },
+  "sleep-rig-child-male-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.032027840269032604,
+      "trunk": 0.028326230550325127,
+      "leftArm": 0.003999999635552198,
+      "rightArm": 0.03325164912159284,
+      "leftLeg": 0.031404677202089726,
+      "rightLeg": 0.08692862892642261,
+      "other": 0.13998004512656914
+    },
+    "spritePivot": [
+      47.99999999999999,
+      95.0223476140918
+    ],
+    "errors": [],
+    "sha256": "84dcd5e098399332a2fb58b5bbfe397e0b2853ca7b69033e3ab05c07acd64c35"
+  },
+  "sleep-rig-teen-female.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02674854631098711,
+      "trunk": 0.025997704974543456,
+      "leftArm": 0.003999998759645518,
+      "rightArm": 0.043369118681978014,
+      "leftLeg": 0.025628501892504874,
+      "rightLeg": 0.11273092099716941,
+      "other": 0.14802241708233965
+    },
+    "spritePivot": [
+      48.00000000000002,
+      95.40268582154336
+    ],
+    "errors": [],
+    "sha256": "519d13a29262411ba36290fca3240e22f3a20ed63205423c9a857228d9cc2ee8"
+  },
+  "sleep-rig-teen-female-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02674854631098711,
+      "trunk": 0.025997704974543456,
+      "leftArm": 0.003999998759645518,
+      "rightArm": 0.043369118681978014,
+      "leftLeg": 0.025628501892504874,
+      "rightLeg": 0.11273092099716941,
+      "other": 0.14802241708233965
+    },
+    "spritePivot": [
+      48.00000000000002,
+      95.40268582154336
+    ],
+    "errors": [],
+    "sha256": "81f31e6ed45f29850d75e33075d0ae3ea766090f93603c4a718f03944dbfa300"
+  },
+  "sleep-rig-teen-male.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.030942151691938813,
+      "trunk": 0.02781911702201345,
+      "leftArm": 0.00399999963403741,
+      "rightArm": 0.03245461823290485,
+      "leftLeg": 0.03392433063790623,
+      "rightLeg": 0.09270861764528471,
+      "other": 0.14022929452492683
+    },
+    "spritePivot": [
+      47.99999999999999,
+      94.9991860021073
+    ],
+    "errors": [],
+    "sha256": "d792e8e3e4bf1e8789a52dd3d5d31a9339be3ef7ce5fb38927737d7277d34e78"
+  },
+  "sleep-rig-teen-male-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.030942151691938813,
+      "trunk": 0.02781911702201345,
+      "leftArm": 0.00399999963403741,
+      "rightArm": 0.03245461823290485,
+      "leftLeg": 0.03392433063790623,
+      "rightLeg": 0.09270861764528471,
+      "other": 0.14022929452492683
+    },
+    "spritePivot": [
+      47.99999999999999,
+      94.9991860021073
+    ],
+    "errors": [],
+    "sha256": "f22fa3e32682f4111e6a0213db6304e7e82c1c586146cba50de2b9e0aab4a2c0"
+  },
+  "sleep-rig-elderly-female.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02733454107825306,
+      "trunk": 0.026267303230196326,
+      "leftArm": 0.003999998704565355,
+      "rightArm": 0.04384164599252993,
+      "leftLeg": 0.026244466388082754,
+      "rightLeg": 0.11890367455488593,
+      "other": 0.14792752204593018
+    },
+    "spritePivot": [
+      48,
+      95.39943967967007
+    ],
+    "errors": [],
+    "sha256": "92dbb938b6eaaa523b20f9ad67dea8a5299c68e75e772744b55e3a6c672d3e9e"
+  },
+  "sleep-rig-elderly-female-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.02733454107825306,
+      "trunk": 0.026267303230196326,
+      "leftArm": 0.003999998704565355,
+      "rightArm": 0.04384164599252993,
+      "leftLeg": 0.026244466388082754,
+      "rightLeg": 0.11890367455488593,
+      "other": 0.14792752204593018
+    },
+    "spritePivot": [
+      48,
+      95.39943967967007
+    ],
+    "errors": [],
+    "sha256": "f363c5d545b299a1a723a6268a759b679efed9be1f40e6e5d4268f79598320ba"
+  },
+  "sleep-rig-elderly-male.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.030307331296724804,
+      "trunk": 0.027498496080914592,
+      "leftArm": 0.004000001437117762,
+      "rightArm": 0.03183591556500187,
+      "leftLeg": 0.033284040639160795,
+      "rightLeg": 0.09029764311661892,
+      "other": 0.1404137957382201
+    },
+    "spritePivot": [
+      48.00000000000003,
+      94.9882566562396
+    ],
+    "errors": [],
+    "sha256": "cd1479980f3abb494bfd0ba65b78866769f1865bb73adda43d8adacabd4d3489"
+  },
+  "sleep-rig-elderly-male-wrap.webp": {
+    "clips": {
+      "sleep": "ResidentSleepMotion with side-lying rest pose"
+    },
+    "contact": {
+      "hip": 0.030307331296724804,
+      "trunk": 0.027498496080914592,
+      "leftArm": 0.004000001437117762,
+      "rightArm": 0.03183591556500187,
+      "leftLeg": 0.033284040639160795,
+      "rightLeg": 0.09029764311661892,
+      "other": 0.1404137957382201
+    },
+    "spritePivot": [
+      48.00000000000003,
+      94.9882566562396
+    ],
+    "errors": [],
+    "sha256": "c22ca70afd04c9b3a9c4a394d33feec30097ddaf183db9037ee1b7d69c1c195b"
+  }
+}
