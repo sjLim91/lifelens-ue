@@ -22,6 +22,26 @@ const code=(seed:string)=>{
   for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619)>>>0;
   return (h>>>0)/4294967296;
 };
+/** Signed inset from the observed shoreline. Values at water-to-water
+ * boundaries agree on both chunks, including around a diagonal land notch. */
+export function fieldShoreDistance(
+  u:number,v:number,land:readonly boolean[],
+):number {
+  const sides=[u,1-u,v,1-v];
+  let distance=1;
+  for(let i=0;i<4;i++)if(land[i])distance=Math.min(distance,sides[i]);
+  const radius=.34;
+  for(let y=0;y<2;y++)for(let x=0;x<2;x++){
+    const h=sides[x],w=sides[2+y];
+    if(land[x]&&land[2+y]&&h<radius&&w<radius){
+      distance=Math.min(distance,radius-Math.hypot(radius-h,radius-w));
+    }else if(land[x]||land[2+y]||land[4+y*2+x]){
+      distance=Math.min(distance,Math.hypot(h,w));
+    }
+  }
+  return distance;
+}
+
 /**
  * Every land pixel is interpolated between the same four authoritative Core
  * chunk centers on both sides of an edge. No rectangle of a single chunk
@@ -275,7 +295,14 @@ export class FieldTerrainCompositor {
     };
     // Interpolate illumination from the observed elevation surface. Sample
     // at a coarse spacing so a high zoom cannot amplify tiny height noise.
-    const revised=this.useV4Terrain&&!isWater(chunk);
+    const water=isWater(chunk);
+    const revised=this.useV4Terrain&&!water;
+    const offsets=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+    const bank=this.useV4Terrain&&water?offsets.map(([dx,dy])=>{
+      const neighbor=lookup(chunk.x+dx,chunk.y+dy);
+      return Boolean(neighbor&&!isWater(neighbor));
+    }):[];
+    const shore=bank.some(Boolean);
     const salt=Math.floor(code(seed)*2147483647);
     const relief=new Float32Array(81);
     if(!isWater(chunk))for(let y=0;y<=8;y++)for(let x=0;x<=8;x++){
@@ -302,9 +329,15 @@ export class FieldTerrainCompositor {
           +15*terrainPigment(gx*10,gy*10,salt^117)
           +8*terrainPigment(gx*41,gy*41,salt^901)
         : 0;
-      d[k]=r+light+pigment;
-      d[k+1]=g+light+pigment*.87;
-      d[k+2]=b+light*.8+pigment*.65;
+      // Recede open-water pigment inside known water and leave a softly
+      // colored bank. Cache this with the terrain texture and its neighbors.
+      const distance=shore?fieldShoreDistance(u,v,bank):1;
+      const ripple=shore?terrainPigment(gx*13,gy*13,salt^791)*.018:0;
+      const depth=shore?smooth((distance-.014+ripple)/.082):1;
+      const silt=shore?terrainPigment(gx*28,gy*28,salt^471)*12:0;
+      d[k]=(r+light+pigment)*depth+(117+silt)*(1-depth);
+      d[k+1]=(g+light+pigment*.87)*depth+(143+silt)*(1-depth);
+      d[k+2]=(b+light*.8+pigment*.65)*depth+(108+silt*.75)*(1-depth);
       d[k+3]=255;
     }
     ctx.putImageData(img,0,0);
@@ -317,7 +350,6 @@ export class FieldTerrainCompositor {
     const grass=limit(chunk.grassCoverage01??0);
     const forest=limit(chunk.forestCoverage01??0);
     const rock=limit(chunk.rockCoverage01??0);
-    const water=isWater(chunk);
     if(water){
       const count=10+Math.floor(rand()*7);
       for(let i=0;i<count;i++){

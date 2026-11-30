@@ -4,7 +4,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
-  const {fieldWorldGroundColor,FieldTerrainCompositor,paintFieldShore}
+  const {fieldWorldGroundColor,fieldShoreDistance,FieldTerrainCompositor,paintFieldShore}
     =source('render/field-terrain-compositor.ts');
   const {fieldObservedCampWashes,paintFieldCampGround}
     =source('render/field-settlement-illustration.ts');
@@ -59,6 +59,19 @@ export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
     const notWater=noShore();
     paintFieldShore(notWater.ctx,land,()=>lake,(x,y)=>({x,y}),()=>.5,'seed');
     assert.equal(notWater.calls.length,0);
+  });
+  test('Water mesh shades convex corners and diagonal notches without closing a one-chunk channel',()=>{
+    const corner=[true,false,true,false,true,false,false,false];
+    assert.ok(fieldShoreDistance(.06,.06,corner)<0);
+    assert.ok(fieldShoreDistance(.35,.35,corner)>.30);
+    const channel=[true,true,false,false,true,true,true,true];
+    for(const v of [0,.1,.5,.9,1])assert.equal(fieldShoreDistance(.5,v,channel),.5);
+    const west=[false,false,true,false,false,false,false,false];
+    const east=[false,false,false,false,true,false,false,false];
+    for(const v of [0,.04,.1,.34,.8,1]){
+      assert.equal(fieldShoreDistance(1,v,west),fieldShoreDistance(0,v,east));
+    }
+    assert.equal(fieldShoreDistance(0,0,Array(8).fill(false)),1);
   });
   test('V3 terrain draws one continuous bitmap instead of horizontal raster-strip gaps',()=>{
     const oldDocument=globalThis.document;

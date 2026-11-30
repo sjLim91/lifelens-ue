@@ -82,6 +82,12 @@ export function fieldF2eClarityChecks({test,source,chunk,windowOf}){
     assert.ok(ops.filter(x=>x.method==='stroke').every(x=>x.width<=11));
     assert.deepEqual(ops.filter(x=>x.method==='quadraticCurveTo')[1].args.slice(-2),[160,70],
       'river no longer meets actual Core downstream endpoint');
+    const stops=[];
+    ctx.createLinearGradient=()=>({addColorStop:(at,color)=>stops.push({at,color})});
+    ops.length=0;
+    paintObservedFieldRiver(ctx,{x:30,y:60},{x:160,y:70},{width01:.06,bend:.09},170,true);
+    assert.equal(stops.filter(stop=>stop.at===.78&&stop.color.endsWith(', 0)')).length,3);
+    assert.deepEqual(ops.filter(x=>x.method==='quadraticCurveTo')[1].args.slice(-2),[160,70]);
     ops.length=0;
     paintObservedFieldRiver(ctx,{x:30,y:60},{x:30,y:60},
       {width01:.06,bend:.09},170);

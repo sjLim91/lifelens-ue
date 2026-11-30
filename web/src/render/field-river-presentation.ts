@@ -6,6 +6,7 @@ export function paintObservedFieldRiver(
   ctx:CanvasRenderingContext2D,
   from:FieldRiverPoint,to:FieldRiverPoint,style:FieldRiverStyle,
   tile:number,
+  meetsOpenWater=false,
 ):void {
   const dx=to.x-from.x,dy=to.y-from.y;
   const length=Math.hypot(dx,dy);
@@ -23,13 +24,21 @@ export function paintObservedFieldRiver(
   const b={x:from.x+dx*.74-nx*sway*.82,
     y:from.y+dy*.74-ny*sway*.82};
   // No artificial banks as thick, bright-blue map route lines.
-  for(const [multiplier,stroke] of [
-    [2.15,'rgba(49, 92, 82, .32)'],
-    [1.18,'rgba(102, 155, 144, .84)'],
-    [.23,'rgba(206, 225, 194, .28)'],
+  for(const [multiplier,rgb,alpha] of [
+    [2.15,'49, 92, 82',.32],
+    [1.18,'102, 155, 144',.84],
+    [.23,'206, 225, 194',.28],
   ] as const){
+    const stroke=`rgba(${rgb}, ${alpha})`;
     ctx.lineWidth=Math.min(11,Math.max(.8,tile*style.width01*multiplier));
-    ctx.lineCap='round';ctx.strokeStyle=stroke;
+    ctx.lineCap='round';
+    if(meetsOpenWater&&typeof ctx.createLinearGradient==='function'){
+      const mouth=ctx.createLinearGradient(from.x,from.y,to.x,to.y);
+      mouth.addColorStop(0,stroke);
+      mouth.addColorStop(.47,stroke);
+      mouth.addColorStop(.78,`rgba(${rgb}, 0)`);
+      ctx.strokeStyle=mouth;
+    }else ctx.strokeStyle=stroke;
     ctx.beginPath();ctx.moveTo(from.x,from.y);
     ctx.quadraticCurveTo(a.x,a.y,mid.x,mid.y);
     ctx.quadraticCurveTo(b.x,b.y,to.x,to.y);

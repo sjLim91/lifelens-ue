@@ -156,8 +156,8 @@ export function paintFieldWorld(
       }
     }
     // Only confirmed Core water boundaries receive a visual shore.
-    if(textured)paintFieldShore(ctx,chunk,
-      (x,y)=>byChunk.get(x+':'+y),mesh?screen:(x,y)=>screen(x,y,.5),sample,seed);
+    if(textured&&!mesh)paintFieldShore(ctx,chunk,
+      (x,y)=>byChunk.get(x+':'+y),(x,y)=>screen(x,y,.5),sample,seed);
     // Small habitat-dependent strokes replace the large uniform ovals
     // that previously made open ground look like repeated map stickers.
     // The authored terrain texture already contains grass/soil detail.
@@ -197,7 +197,7 @@ export function paintFieldWorld(
     const b=screen(edge.to.x,edge.to.y,
       sample(edge.to.x,edge.to.y,.5,.5)+.002);
     if(!visible((a.x+b.x)*.5,(a.y+b.y)*.5,tile))continue;
-    paintObservedFieldRiver(ctx,a,b,edge,tile);
+    paintObservedFieldRiver(ctx,a,b,edge,tile,mesh&&(edge.to.waterKind==='Lake'||edge.to.waterKind==='Ocean'));
   }
   // Render faint inhabited ground only at actual observed facilities, before
   // objects/actors. These washes are environmental paint, not new roads.
