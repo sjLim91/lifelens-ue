@@ -196,7 +196,46 @@ try{
       assert(row.tiers[0].triangles>row.tiers[1].triangles && row.tiers[1].triangles>row.tiers[2].triangles);
       assert(row.bounds.min[1]>=-.01);
     }
-    if(process.argv[5]==='wardrobe'){
+    if(process.argv[5]==='sleep-support'){
+      const report=await evaluate(`(async()=>{
+        const {layer,facts}=nativeQA;
+        const {WORLD_GRID_CONTRACT:grid}=await import('/src/runtime/lifelens-contract.ts');
+        const span=grid.gridCellsPerChunk;
+        const entries=[{id:'mat',kind:'Facility',facilityKind:'SleepingPlace',state:'Operational',gridX:span/2,gridY:span/2}];
+        const samples=[];
+        for(const [sex,ageYears,lifeStage] of [['Female',30,'Adult'],['Male',4,'Child'],['Female',16,'Teen'],['Male',80,'Elderly']]){
+          for(const bedding of [false,true]){
+            const terrain={available:true,worldSeed:'native-slope-review',centerChunkX:0,centerChunkY:0,
+              chunks:[{x:0,y:0,waterKind:'None',elevation01:.012,
+                elevationSamples:Array.from({length:289},(_,i)=>.004+.016*(i%17)/16)}],
+              humanTraces:{entries:bedding?entries:[]}};
+            const resident={...facts[0],id:sex+'-'+ageYears+'-'+bedding,sex,ageYears,lifeStage,
+              gridX:span/2,gridY:span/2,
+              presentation:{active:true,kind:'Physical',physicalGoal:'Sleep',phase:'Interacting',
+                hasTargetGrid:true,targetGridX:span/2,targetGridY:span/2}};
+            layer.setResidents([resident],terrain,0,0);
+            const actor=layer.actors.get(resident.id);
+            const initial=actor.root.position.toArray();
+            for(let frame=0;frame<300&&!actor.sleepMotion.resting;frame++)layer.update(1/60);
+            actor.root.updateMatrixWorld(true);
+            const row=nativeQA.sample().find(row=>row.id===resident.id);
+            samples.push({sex,ageYears,lifeStage,bedding,body:row.bounds,native:row.native,
+              resting:actor.sleepMotion.resting,initial,position:actor.root.position.toArray(),
+              support:actor.sleepSupportHeightWorldUnits});
+          }
+        }
+        return samples;
+      })()`);
+      assert.equal(report.length,8);
+      for(const row of report){
+        assert(row.native && row.resting,JSON.stringify(row));
+        assert.deepEqual(row.position,row.initial);
+        const clearance=row.body.min[1]-row.position[1]-row.support;
+        assert(clearance>=0 && clearance<=.018,JSON.stringify(row));
+      }
+      assert.deepEqual(errors,[]);
+      writeFileSync(output,JSON.stringify({report,errors},null,2)+'\n');
+    }else if(process.argv[5]==='wardrobe'){
       const states=[];
       for(const state of ['base','owned','worn','removed']){
         const {front,side,residents,shaderErrors}=await evaluate(`nativeQA.wardrobe(${JSON.stringify(state)})`);
