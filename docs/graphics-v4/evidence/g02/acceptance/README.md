@@ -16,3 +16,11 @@ The sustained test met the suggested average cadence and exceeded the 50 ms p95 
 - [Coast 412×915](seed-8-mobile.json) · [Coast 360×800](seed-8-compact.json)
 - [River 1440×900](seed-12345-desktop.json) · [River 915×412](seed-12345-landscape.json)
 - [Lake and highland 1440×900](seed-2-desktop.json) · [Sustained mobile measurement](seed-2-mobile-sustained.json)
+
+## Projected ground cache follow-up
+
+The 412×915 software Chromium run on seed 2 recorded 29,258 rAF callbacks in 605.17 s (48.35/s). Frame interval p95 was 33.4 ms and Canvas draw p95 was 47.1 ms. Both cadence targets passed for this sampled workload. Core advanced from minute 483 to 7744 with zero browser exceptions. All 41 samples held 185 visible triangles and 55 cached textures. Sampled JS heap ranged from 24.7 to 63.6 MB and finished at 43.5 MB. Retained heap and native Canvas memory were outside this measurement. Both the projected ground cache and the water footprint fix were present relative to the baseline above. [Sustained run](static-ground-mobile-605s.json)
+
+Coast seed 8 and river seed 12345 completed wide, initial, close, and streamed views. The close and wide tests ran at effective zoom 3.6 and 0.88 respectively. Shared mesh vertices stayed at zero observed screen offset. Physical-device performance and broader environmental coverage remain open. [Zoom and stream captures](static-ground-zoom.jpg) · [Coast geometry](static-ground-coast.json) · [River geometry](static-ground-river.json)
+
+The same run sampled 433 live Core snapshots between world minutes 2419 and 7615. The field motion selector returned idle, sleep, craft, wash, gather, work and build. The census measures Core directives and selector output. Remaining action families still need live scene captures. [Action census](../../g00/coverage/field-live-action-census.json)

@@ -62,3 +62,7 @@ Six browser frames across Core minutes 518, 568 and 632 provided 48 matched foot
 | Far | 3 / 48 | 0.00235 |
 
 Shallow penetration appeared at all three LODs in the matched sample. Chromium reported zero page exceptions. The default-camera resident-layer toggle changed 1,055 pixels and the image still shows dense foliage. The matched contact sample covers walking on seed 77 and leaves the broader motion and camera readability checks open. [Matched frame trace](native-resident-lod-contact.json) · [Default-camera capture](native-resident-lod-contact.jpg)
+
+## Reuse review recheck
+
+All 45 baseline field images match their individually recorded bytes. The public descriptions and conversation comments of PRs 1059, 1060, 1062 and 1063 were reread. PR 1059 describes the SVG set as original work. The available descriptions supply no file-level reuse terms or upstream receipts for the raster set. The 45 dispositions remain open for owner documentation or rights-holder confirmation. [Recheck record](field-rights-recheck-2026-11-30.json) · [Per-image ledger](asset-origin-decisions.json)

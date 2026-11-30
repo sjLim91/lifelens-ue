@@ -1,0 +1,27 @@
+{
+  "files": 45,
+  "matchedRecordedSha256": 45,
+  "introductionRecords": {
+    "1059": {
+      "url": "https://github.com/sjLim91/lifelens-ue/pull/1059",
+      "title": "feat(web): replace field art set and rebuild terrain, settlement and resident presentation",
+      "publicConversationComments": 0
+    },
+    "1060": {
+      "url": "https://github.com/sjLim91/lifelens-ue/pull/1060",
+      "title": "2.5D 필드 주민·환경·시설 일러스트 20종 재제작",
+      "publicConversationComments": 0
+    },
+    "1062": {
+      "url": "https://github.com/sjLim91/lifelens-ue/pull/1062",
+      "title": "2.5D 주민 행동 모션과 실제 착용 상태 반영",
+      "publicConversationComments": 0
+    },
+    "1063": {
+      "url": "https://github.com/sjLim91/lifelens-ue/pull/1063",
+      "title": "2.5D 현장 지형과 주민 확대 관찰 개선",
+      "publicConversationComments": 0
+    }
+  },
+  "newRightsEvidence": 0
+}

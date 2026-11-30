@@ -92,6 +92,28 @@ export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
     }
     assert.equal(fieldShoreDistance(0,0,Array(8).fill(false)),1);
   });
+  test('Projected ground cache reuses exact geometry and misses on camera or terrain changes',()=>{
+    const oldDocument=globalThis.document;
+    const layer={}; let draws=0,composites=0;
+    globalThis.document={createElement:()=>({getContext:()=>layer})};
+    try{
+      const painter=new FieldTerrainCompositor(true);
+      const ctx={drawImage(){composites++}};
+      const view={width:360,height:800,zoom:1,centerChunkX:0,centerChunkY:0,panX:0,panZ:0};
+      const terrain=windowOf([chunk(0,0,'None',.5)],0,0,'cache');
+      const draw=target=>{assert.equal(target,layer);draws++;return 1};
+      assert.equal(painter.paintProjectedLayer(ctx,view,terrain,draw),1);
+      assert.equal(painter.paintProjectedLayer(ctx,view,{...terrain},draw),1);
+      assert.equal(draws,1);
+      painter.paintProjectedLayer(ctx,{...view,panX:1},terrain,draw);
+      painter.paintProjectedLayer(ctx,{...view,panX:1,zoom:2},terrain,draw);
+      painter.paintProjectedLayer(ctx,{...view,panX:1,zoom:2},{...terrain,chunks:[...terrain.chunks]},draw);
+      painter.invalidateProjectedLayer();
+      painter.paintProjectedLayer(ctx,view,terrain,draw);
+      assert.equal(draws,5);
+      assert.equal(composites,6);
+    }finally{globalThis.document=oldDocument;}
+  });
   test('V3 terrain draws one continuous bitmap instead of horizontal raster-strip gaps',()=>{
     const oldDocument=globalThis.document;
     const canvasContext={

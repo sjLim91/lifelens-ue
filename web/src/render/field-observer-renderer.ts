@@ -72,9 +72,9 @@ export function paintFieldWorld(
   ctx.fillStyle = '#89a885';
   ctx.fillRect(0,0,width,height);
   const result: FieldPaintResult = {chunks:0,sprites:blankCounts(),markers:[],tile:0};
-  terrainPainter?.beginFrame();
   const terrain = options.terrain;
   if (!terrain?.available || !terrain.chunks.length) {
+    terrainPainter?.invalidateProjectedLayer();
     ctx.fillStyle='#e7eed5';ctx.textAlign='center';ctx.font='15px sans-serif';
     ctx.fillText('현장 관찰 정보를 불러오는 중…',width*.5,height*.5);
     return result;
@@ -103,93 +103,98 @@ export function paintFieldWorld(
   const visible=(x:number,y:number,r=tile)=>x+r>=0&&x-r<=width&&y+r>=0&&y-r<=height;
   const seed=String(terrain.worldSeed??'0');
   const rand=(x:number,y:number,salt:number)=>fieldVisualUnit(seed,x,y,salt);
-  const poly=(points:Array<{x:number;y:number}>,fill:string)=>{
-    ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
-    for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
-    ctx.closePath();ctx.fill();
-  };
   const sampleGrid=(gx:number,gy:number):number|null=>{
     const span=WORLD_GRID_CONTRACT.gridCellsPerChunk,cx=Math.floor(gx/span),cy=Math.floor(gy/span);
     if(!byId.has(cx+':'+cy))return null;
     return sample(cx,cy,gx/span-cx,gy/span-cy);
   };
-  // No black 45° map grid. Every ground patch is projected from Core's
-  // actual detailed height lattice at low-cost adaptive display resolution.
-  const step=tile<100?8:4;
-  for(const chunk of chunks) {
-    const center=screen(chunk.x,chunk.y,chunk.elevation01);
-    if(!visible(center.x,center.y,tile*1.7))continue;
-    result.chunks++;
-    const water=chunk.waterKind==='Ocean';
-    const neighbors={
-      west:byChunk.get((chunk.x-1)+':'+chunk.y),
-      east:byChunk.get((chunk.x+1)+':'+chunk.y),
-      north:byChunk.get(chunk.x+':'+(chunk.y-1)),
-      south:byChunk.get(chunk.x+':'+(chunk.y+1)),
+  const drawGround=(ctx:CanvasRenderingContext2D)=>{
+    let count=0;
+    const poly=(points:Array<{x:number;y:number}>,fill:string)=>{
+      ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
+      for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
+      ctx.closePath();ctx.fill();
     };
-    const textured=terrainPainter?.paint(ctx,seed,chunk,
-      (x,y)=>byChunk.get(x+':'+y),screen,coreSample)===true;
-    if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
-      const u=ix/16,v=iy/16,d=step/16;
-      const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
-      const c=sample(chunk.x,chunk.y,u+d,v+d),e=sample(chunk.x,chunk.y,u,v+d);
-      const q0=screen(chunk.x+u-.5,chunk.y+v-.5,a);
-      const q1=screen(chunk.x+u+d-.5,chunk.y+v-.5,b);
-      const q2=screen(chunk.x+u+d-.5,chunk.y+v+d-.5,c);
-      const q3=screen(chunk.x+u-.5,chunk.y+v+d-.5,e);
-      const slope=Math.max(-.23,Math.min(.23,
-        ((a+e)-(b+c))*1.12+((a+b)-(e+c))*.83));
-      // Color continuity is derived from actual adjacent Core chunks.
-      const base=fieldConnectedFloorColor(chunk,neighbors,u+d*.5,v+d*.5);
-      const pigment=fieldContinuousGroundNoise(seed,
-        chunk.x+u+d*.5,chunk.y+v+d*.5);
-      poly([q0,q1,q2,q3],shade(base,1+slope+pigment*.075));
-      // Actual Core elevation differences form gentle land contour shading.
-      // Steeper observed surfaces receive a contour edge, not a raised
-      // fictional cliff or an additional collision mesh.
-      const incline=Math.max(Math.abs(a-c),Math.abs(b-e));
-      if(!water&&incline>.042){
-        ctx.strokeStyle='rgba(19, 42, 31, .20)';
-        ctx.lineWidth=Math.min(2.6,Math.max(.65,tile*.009));
-        ctx.beginPath();ctx.moveTo(q1.x,q1.y);ctx.lineTo(q2.x,q2.y);
-        ctx.lineTo(q3.x,q3.y);ctx.stroke();
-      }
-    }
-    // Only confirmed Core water boundaries receive a visual shore.
-    if(textured&&!mesh)paintFieldShore(ctx,chunk,
-      (x,y)=>byChunk.get(x+':'+y),(x,y)=>screen(x,y,.5),sample,seed);
-    // Small habitat-dependent strokes replace the large uniform ovals
-    // that previously made open ground look like repeated map stickers.
-    // The authored terrain texture already contains grass/soil detail.
-    // The old V-shaped glyph spray remains only for safe legacy/fake Canvas.
-    if(!textured&&!water&&tile>=50){
-      const marks=fieldGroundDetailMarks(seed,chunk.x,chunk.y,
-        chunk.grassCoverage01,chunk.forestCoverage01,chunk.rockCoverage01);
-      const budget=tile<100?Math.ceil(marks.length*.24)
-        :tile<190?Math.ceil(marks.length*.44):marks.length;
-      for(let i=0;i<budget;i++){
-        const mark=marks[i];
-        const elevation=sample(chunk.x,chunk.y,mark.u,mark.v);
-        const p=screen(chunk.x+mark.u-.5,chunk.y+mark.v-.5,elevation+.001);
-        if(!visible(p.x,p.y,9))continue;
-        const s=Math.min(9,Math.max(1.4,tile*mark.length));
-        ctx.lineWidth=mark.kind==='lichen'?1.5:Math.max(.7,s*.16);
-        ctx.strokeStyle=mark.kind==='lichen'
-          ?'rgba(170, 166, 139, .31)':mark.kind==='soil'
-          ?'rgba(99, 104, 76, .20)':'rgba(177, 208, 129, .40)';
-        ctx.beginPath();
-        if(mark.kind==='grass'){
-          ctx.moveTo(p.x-s*.44,p.y+s*.1);
-          ctx.lineTo(p.x+s*mark.rotation*.35,p.y-s*.70);
-          ctx.lineTo(p.x+s*.36,p.y+s*.16);
-        }else{
-          ctx.moveTo(p.x-s*.33,p.y);
-          ctx.lineTo(p.x+s*.28,p.y-s*.12);
+    // No black 45° map grid. Every ground patch is projected from Core's
+    // actual detailed height lattice at low-cost adaptive display resolution.
+    const step=tile<100?8:4;
+    for(const chunk of chunks) {
+      const center=screen(chunk.x,chunk.y,chunk.elevation01);
+      if(!visible(center.x,center.y,tile*1.7))continue;
+      count++;
+      const water=chunk.waterKind==='Ocean';
+      const neighbors={
+        west:byChunk.get((chunk.x-1)+':'+chunk.y),
+        east:byChunk.get((chunk.x+1)+':'+chunk.y),
+        north:byChunk.get(chunk.x+':'+(chunk.y-1)),
+        south:byChunk.get(chunk.x+':'+(chunk.y+1)),
+      };
+      const textured=terrainPainter?.paint(ctx,seed,chunk,
+        (x,y)=>byChunk.get(x+':'+y),screen,coreSample)===true;
+      if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
+        const u=ix/16,v=iy/16,d=step/16;
+        const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
+        const c=sample(chunk.x,chunk.y,u+d,v+d),e=sample(chunk.x,chunk.y,u,v+d);
+        const q0=screen(chunk.x+u-.5,chunk.y+v-.5,a);
+        const q1=screen(chunk.x+u+d-.5,chunk.y+v-.5,b);
+        const q2=screen(chunk.x+u+d-.5,chunk.y+v+d-.5,c);
+        const q3=screen(chunk.x+u-.5,chunk.y+v+d-.5,e);
+        const slope=Math.max(-.23,Math.min(.23,
+          ((a+e)-(b+c))*1.12+((a+b)-(e+c))*.83));
+        // Color continuity is derived from actual adjacent Core chunks.
+        const base=fieldConnectedFloorColor(chunk,neighbors,u+d*.5,v+d*.5);
+        const pigment=fieldContinuousGroundNoise(seed,
+          chunk.x+u+d*.5,chunk.y+v+d*.5);
+        poly([q0,q1,q2,q3],shade(base,1+slope+pigment*.075));
+        // Actual Core elevation differences form gentle land contour shading.
+        // Steeper observed surfaces receive a contour edge, not a raised
+        // fictional cliff or an additional collision mesh.
+        const incline=Math.max(Math.abs(a-c),Math.abs(b-e));
+        if(!water&&incline>.042){
+          ctx.strokeStyle='rgba(19, 42, 31, .20)';
+          ctx.lineWidth=Math.min(2.6,Math.max(.65,tile*.009));
+          ctx.beginPath();ctx.moveTo(q1.x,q1.y);ctx.lineTo(q2.x,q2.y);
+          ctx.lineTo(q3.x,q3.y);ctx.stroke();
         }
-        ctx.stroke();
+      }
+      // Only confirmed Core water boundaries receive a visual shore.
+      if(textured&&!mesh)paintFieldShore(ctx,chunk,
+        (x,y)=>byChunk.get(x+':'+y),(x,y)=>screen(x,y,.5),sample,seed);
+      // Small habitat-dependent strokes replace the large uniform ovals
+      // that previously made open ground look like repeated map stickers.
+      // The authored terrain texture already contains grass/soil detail.
+      // The old V-shaped glyph spray remains only for safe legacy/fake Canvas.
+      if(!textured&&!water&&tile>=50){
+        const marks=fieldGroundDetailMarks(seed,chunk.x,chunk.y,
+          chunk.grassCoverage01,chunk.forestCoverage01,chunk.rockCoverage01);
+        const budget=tile<100?Math.ceil(marks.length*.24)
+          :tile<190?Math.ceil(marks.length*.44):marks.length;
+        for(let i=0;i<budget;i++){
+          const mark=marks[i];
+          const elevation=sample(chunk.x,chunk.y,mark.u,mark.v);
+          const p=screen(chunk.x+mark.u-.5,chunk.y+mark.v-.5,elevation+.001);
+          if(!visible(p.x,p.y,9))continue;
+          const s=Math.min(9,Math.max(1.4,tile*mark.length));
+          ctx.lineWidth=mark.kind==='lichen'?1.5:Math.max(.7,s*.16);
+          ctx.strokeStyle=mark.kind==='lichen'
+            ?'rgba(170, 166, 139, .31)':mark.kind==='soil'
+            ?'rgba(99, 104, 76, .20)':'rgba(177, 208, 129, .40)';
+          ctx.beginPath();
+          if(mark.kind==='grass'){
+            ctx.moveTo(p.x-s*.44,p.y+s*.1);
+            ctx.lineTo(p.x+s*mark.rotation*.35,p.y-s*.70);
+            ctx.lineTo(p.x+s*.36,p.y+s*.16);
+          }else{
+            ctx.moveTo(p.x-s*.33,p.y);
+            ctx.lineTo(p.x+s*.28,p.y-s*.12);
+          }
+          ctx.stroke();
+        }
       }
     }
-  }
+    return count;
+  };
+  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
   // Narrow connected Core water edges; do not draw map-like blue roads.
   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
     const a=screen(edge.from.x,edge.from.y,

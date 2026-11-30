@@ -1,0 +1,77 @@
+{
+  "firstMinute": 2419,
+  "frames": 433,
+  "core": {
+    "Civilization/Moving/Idle/Craft/Unknown/Plan/Comfort/None": 7,
+    "Physical/Interacting/Sleep/None/Unknown/None/Comfort/None": 436,
+    "Civilization/Interacting/Idle/Experiment/Flint/None/Comfort/None": 1,
+    "Civilization/Interacting/Idle/Craft/Unknown/None/Comfort/None": 3,
+    "Civilization/Moving/Idle/Gather/Wood/None/Comfort/None": 1,
+    "Physical/Moving/Wash/None/Unknown/None/Comfort/None": 119,
+    "Physical/Moving/Drink/None/Unknown/None/Comfort/None": 370,
+    "Physical/Moving/UseToilet/None/Unknown/None/Comfort/None": 78,
+    "Physical/Interacting/UseToilet/None/Unknown/None/Comfort/None": 10,
+    "Physical/Interacting/Wash/None/Unknown/None/Comfort/None": 8,
+    "Civilization/Moving/Idle/Craft/Fiber/DeliverMaterial/Comfort/None": 40,
+    "Civilization/Interacting/Idle/Gather/Fiber/None/Comfort/None": 2,
+    "Civilization/Moving/Idle/Gather/PlantFood/None/Comfort/None": 74,
+    "Civilization/Moving/Idle/Gather/Fiber/None/Comfort/None": 4,
+    "Civilization/Interacting/Idle/Craft/Fiber/None/Comfort/None": 3,
+    "Civilization/Interacting/Idle/Craft/Fiber/DeliverMaterial/Comfort/None": 2,
+    "Civilization/Moving/Idle/Craft/Unknown/Work/Comfort/None": 26,
+    "Physical/Moving/Sleep/None/Unknown/None/Comfort/None": 435,
+    "Civilization/Moving/Idle/Craft/Wood/DeliverMaterial/Comfort/None": 13,
+    "Civilization/Interacting/Idle/Craft/Wood/None/Comfort/None": 1,
+    "Civilization/Interacting/Idle/Craft/Unknown/Work/Comfort/None": 1,
+    "Civilization/Interacting/Idle/Gather/PlantFood/None/Comfort/None": 5,
+    "Civilization/Moving/Idle/Gather/Water/None/Comfort/None": 9,
+    "Civilization/Interacting/Idle/Gather/Water/None/Comfort/None": 1
+  },
+  "map": {
+    "idle": 1193,
+    "sleep": 436,
+    "craft": 1,
+    "wash": 8,
+    "gather": 8,
+    "work": 2,
+    "build": 1
+  },
+  "first": {
+    "idle": {
+      "id": "1",
+      "minute": 2431,
+      "label": "Civilization/Moving/Idle/Craft/Unknown/Plan/Comfort/None"
+    },
+    "sleep": {
+      "id": "2",
+      "minute": 2431,
+      "label": "Physical/Interacting/Sleep/None/Unknown/None/Comfort/None"
+    },
+    "craft": {
+      "id": "4",
+      "minute": 2431,
+      "label": "Civilization/Interacting/Idle/Experiment/Flint/None/Comfort/None"
+    },
+    "wash": {
+      "id": "1",
+      "minute": 2599,
+      "label": "Physical/Interacting/Wash/None/Unknown/None/Comfort/None"
+    },
+    "gather": {
+      "id": "3",
+      "minute": 2647,
+      "label": "Civilization/Interacting/Idle/Gather/Fiber/None/Comfort/None"
+    },
+    "work": {
+      "id": "2",
+      "minute": 2731,
+      "label": "Civilization/Interacting/Idle/Craft/Fiber/DeliverMaterial/Comfort/None"
+    },
+    "build": {
+      "id": "4",
+      "minute": 3211,
+      "label": "Civilization/Interacting/Idle/Craft/Unknown/Work/Comfort/None"
+    }
+  },
+  "lastMinute": 7615
+}
