@@ -1,0 +1,384 @@
+{
+  "77": {
+    "before": {
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "captures": [
+        {
+          "minute": 480,
+          "seed": "77",
+          "center": [
+            27,
+            34
+          ],
+          "mode": "mesh-default",
+          "water": {
+            "Coast": 76,
+            "None": 207,
+            "Ocean": 93,
+            "Stream": 48,
+            "Lake": 2,
+            "River": 14,
+            "Wetland": 1
+          },
+          "biome": {
+            "Coast": 76,
+            "DryScrub": 152,
+            "Ocean": 93,
+            "Plains": 74,
+            "RockyHighland": 8,
+            "Meadow": 28,
+            "TemperateForest": 10
+          },
+          "elevation": [
+            0.324623,
+            0.692273
+          ],
+          "terrainSha": "49143ff2980557265acc36b6bc7ad7daf553bde913623af30e92a5f99e360d42",
+          "meadowRequested": false,
+          "observed": {
+            "minute": 480,
+            "env": {
+              "available": true,
+              "centerChunkX": 27,
+              "centerChunkY": 34,
+              "simulationMinute": 480,
+              "baselineTemperature01": 0.416349,
+              "baselineMoisture01": 0.78051,
+              "airTemperatureC": 1.502517,
+              "seasonalTemperatureModifierC": -5.932921,
+              "dailyTemperatureModifierC": -0.905867,
+              "precipitationIntensity01": 0.024314,
+              "cloudCover01": 0.476583,
+              "windIntensity01": 0.263023,
+              "humidity01": 0.684287,
+              "visibility01": 0.955794,
+              "snowDepthMeters": 0,
+              "surfaceWetness01": 0.344992,
+              "precipitationType": "None",
+              "summary": "Cloudy",
+              "calendar": {
+                "minuteOfDay": 480,
+                "hourOfDay": 8,
+                "minuteOfHour": 0,
+                "dayIndex": 0,
+                "dayOfYear": 0,
+                "yearIndex": 0,
+                "annualPhase": 0.000913,
+                "season": "Spring",
+                "isDay": true,
+                "isNight": false,
+                "daylight01": 0.5
+              }
+            },
+            "light": {
+              "daylight": 0.5,
+              "nightOpacity": 0.17,
+              "raining": false,
+              "snowing": false,
+              "intensity": 0.024314,
+              "cloud": 0.476583
+            },
+            "strokes": {
+              "rain": 0,
+              "snow": 0,
+              "night": 1
+            },
+            "action": null,
+            "expectedClip": -1,
+            "paints": []
+          }
+        }
+      ],
+      "errors": []
+    },
+    "final": {
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "captures": [
+        {
+          "minute": 480,
+          "seed": "77",
+          "center": [
+            27,
+            34
+          ],
+          "mode": "mesh-default",
+          "water": {
+            "Coast": 76,
+            "None": 207,
+            "Ocean": 93,
+            "Stream": 48,
+            "Lake": 2,
+            "River": 14,
+            "Wetland": 1
+          },
+          "biome": {
+            "Coast": 76,
+            "DryScrub": 152,
+            "Ocean": 93,
+            "Plains": 74,
+            "RockyHighland": 8,
+            "Meadow": 28,
+            "TemperateForest": 10
+          },
+          "elevation": [
+            0.324623,
+            0.692273
+          ],
+          "terrainSha": "49143ff2980557265acc36b6bc7ad7daf553bde913623af30e92a5f99e360d42",
+          "meadowRequested": false,
+          "observed": {
+            "minute": 480,
+            "env": {
+              "available": true,
+              "centerChunkX": 27,
+              "centerChunkY": 34,
+              "simulationMinute": 480,
+              "baselineTemperature01": 0.416349,
+              "baselineMoisture01": 0.78051,
+              "airTemperatureC": 1.502517,
+              "seasonalTemperatureModifierC": -5.932921,
+              "dailyTemperatureModifierC": -0.905867,
+              "precipitationIntensity01": 0.024314,
+              "cloudCover01": 0.476583,
+              "windIntensity01": 0.263023,
+              "humidity01": 0.684287,
+              "visibility01": 0.955794,
+              "snowDepthMeters": 0,
+              "surfaceWetness01": 0.344992,
+              "precipitationType": "None",
+              "summary": "Cloudy",
+              "calendar": {
+                "minuteOfDay": 480,
+                "hourOfDay": 8,
+                "minuteOfHour": 0,
+                "dayIndex": 0,
+                "dayOfYear": 0,
+                "yearIndex": 0,
+                "annualPhase": 0.000913,
+                "season": "Spring",
+                "isDay": true,
+                "isNight": false,
+                "daylight01": 0.5
+              }
+            },
+            "light": {
+              "daylight": 0.5,
+              "nightOpacity": 0.17,
+              "raining": false,
+              "snowing": false,
+              "intensity": 0.024314,
+              "cloud": 0.476583
+            },
+            "strokes": {
+              "rain": 0,
+              "snow": 0,
+              "night": 1
+            },
+            "action": null,
+            "expectedClip": -1,
+            "paints": []
+          }
+        }
+      ],
+      "errors": []
+    }
+  },
+  "2": {
+    "before": {
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "captures": [
+        {
+          "minute": 480,
+          "seed": "2",
+          "center": [
+            16,
+            34
+          ],
+          "mode": "mesh-default",
+          "water": {
+            "Coast": 19,
+            "Ocean": 10,
+            "None": 189,
+            "River": 52,
+            "Stream": 109,
+            "Spring": 45,
+            "Lake": 12,
+            "Wetland": 5
+          },
+          "biome": {
+            "Coast": 19,
+            "Ocean": 10,
+            "TemperateForest": 229,
+            "Plains": 60,
+            "DryScrub": 4,
+            "Meadow": 73,
+            "RockyHighland": 46
+          },
+          "elevation": [
+            0.372085,
+            0.849607
+          ],
+          "terrainSha": "3b3d103945eab8fd69e331bb021dd43ccb71eaf6ed47c60e866c3aef71beb859",
+          "meadowRequested": false,
+          "observed": {
+            "minute": 480,
+            "env": {
+              "available": true,
+              "centerChunkX": 16,
+              "centerChunkY": 34,
+              "simulationMinute": 480,
+              "baselineTemperature01": 0.527507,
+              "baselineMoisture01": 0.864904,
+              "airTemperatureC": 7.173426,
+              "seasonalTemperatureModifierC": -5.814257,
+              "dailyTemperatureModifierC": -0.905867,
+              "precipitationIntensity01": 0.104558,
+              "cloudCover01": 0.526339,
+              "windIntensity01": 0.346746,
+              "humidity01": 0.683791,
+              "visibility01": 0.90402,
+              "snowDepthMeters": 0,
+              "surfaceWetness01": 0.399319,
+              "precipitationType": "Rain",
+              "summary": "Rain",
+              "calendar": {
+                "minuteOfDay": 480,
+                "hourOfDay": 8,
+                "minuteOfHour": 0,
+                "dayIndex": 0,
+                "dayOfYear": 0,
+                "yearIndex": 0,
+                "annualPhase": 0.000913,
+                "season": "Spring",
+                "isDay": true,
+                "isNight": false,
+                "daylight01": 0.5
+              }
+            },
+            "light": {
+              "daylight": 0.5,
+              "nightOpacity": 0.17,
+              "raining": true,
+              "snowing": false,
+              "intensity": 0.104558,
+              "cloud": 0.526339
+            },
+            "strokes": {
+              "rain": 8,
+              "snow": 0,
+              "night": 1
+            },
+            "action": null,
+            "expectedClip": -1,
+            "paints": []
+          }
+        }
+      ],
+      "errors": []
+    },
+    "final": {
+      "viewport": {
+        "width": 412,
+        "height": 915
+      },
+      "captures": [
+        {
+          "minute": 480,
+          "seed": "2",
+          "center": [
+            16,
+            34
+          ],
+          "mode": "mesh-default",
+          "water": {
+            "Coast": 19,
+            "Ocean": 10,
+            "None": 189,
+            "River": 52,
+            "Stream": 109,
+            "Spring": 45,
+            "Lake": 12,
+            "Wetland": 5
+          },
+          "biome": {
+            "Coast": 19,
+            "Ocean": 10,
+            "TemperateForest": 229,
+            "Plains": 60,
+            "DryScrub": 4,
+            "Meadow": 73,
+            "RockyHighland": 46
+          },
+          "elevation": [
+            0.372085,
+            0.849607
+          ],
+          "terrainSha": "3b3d103945eab8fd69e331bb021dd43ccb71eaf6ed47c60e866c3aef71beb859",
+          "meadowRequested": false,
+          "observed": {
+            "minute": 480,
+            "env": {
+              "available": true,
+              "centerChunkX": 16,
+              "centerChunkY": 34,
+              "simulationMinute": 480,
+              "baselineTemperature01": 0.527507,
+              "baselineMoisture01": 0.864904,
+              "airTemperatureC": 7.173426,
+              "seasonalTemperatureModifierC": -5.814257,
+              "dailyTemperatureModifierC": -0.905867,
+              "precipitationIntensity01": 0.104558,
+              "cloudCover01": 0.526339,
+              "windIntensity01": 0.346746,
+              "humidity01": 0.683791,
+              "visibility01": 0.90402,
+              "snowDepthMeters": 0,
+              "surfaceWetness01": 0.399319,
+              "precipitationType": "Rain",
+              "summary": "Rain",
+              "calendar": {
+                "minuteOfDay": 480,
+                "hourOfDay": 8,
+                "minuteOfHour": 0,
+                "dayIndex": 0,
+                "dayOfYear": 0,
+                "yearIndex": 0,
+                "annualPhase": 0.000913,
+                "season": "Spring",
+                "isDay": true,
+                "isNight": false,
+                "daylight01": 0.5
+              }
+            },
+            "light": {
+              "daylight": 0.5,
+              "nightOpacity": 0.17,
+              "raining": true,
+              "snowing": false,
+              "intensity": 0.104558,
+              "cloud": 0.526339
+            },
+            "strokes": {
+              "rain": 8,
+              "snow": 0,
+              "night": 1
+            },
+            "action": null,
+            "expectedClip": -1,
+            "paints": []
+          }
+        }
+      ],
+      "errors": []
+    }
+  }
+}
