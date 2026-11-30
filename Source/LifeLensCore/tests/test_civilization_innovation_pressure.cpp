@@ -170,6 +170,35 @@ int main()
     CHECK(fromContext.pressure01==nearContainer.pressure01);
     CHECK(fromContext.dominantDriver==nearContainer.dominantDriver);
 
+    World wardrobeWorld(77);
+    wardrobeWorld.storageSites.clear();
+    wardrobeWorld.storageSites.push_back({1,Inventory{},origin});
+    const ItemStack wrap{ItemKind::PrimitiveWrap,MaterialKind::Fiber,1,.75,1.0};
+    wardrobeWorld.storageSites.front().inventory.add(wrap);
+    Character weaver=makeResident(10);
+    weaver.civilization.knowledge.learn(TechniqueId::PrimitiveWrap,KnowledgeLevel::Reproducible,.8);
+    const auto chooseWrap=[&] {
+        return bestCraftDecisionAtPosition(wardrobeWorld,weaver,origin,nullptr,TechniqueId::PrimitiveWrap);
+    };
+    CHECK(chooseWrap().intent==CivilizationIntent::None);
+    weaver.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Fiber,2,.8,1.0});
+    weaver.civilization.inventory.add({ItemKind::Cordage,MaterialKind::Fiber,1,.8,1.0});
+    CHECK(chooseWrap().intent==CivilizationIntent::Craft);
+    auto wornOut=wrap;
+    wornOut.durability=0;
+    weaver.civilization.inventory.add(wornOut);
+    CHECK(chooseWrap().intent==CivilizationIntent::Craft);
+    const auto crafted=executeCivilizationDecisionAtPosition(wardrobeWorld,weaver,chooseWrap(),origin);
+    CHECK(crafted.executed && crafted.success);
+    CHECK(wardrobeWorld.storageSites.front().inventory.count(ItemKind::PrimitiveWrap,MaterialKind::Fiber)==1);
+    CHECK(weaver.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Fiber)==0);
+    CHECK(weaver.civilization.inventory.count(ItemKind::Cordage,MaterialKind::Fiber)==0);
+    CHECK(std::any_of(weaver.civilization.inventory.stacks().begin(),
+                      weaver.civilization.inventory.stacks().end(),isWearablePrimitiveWrap));
+    weaver.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Fiber,2,.8,1.0});
+    weaver.civilization.inventory.add({ItemKind::Cordage,MaterialKind::Fiber,1,.8,1.0});
+    CHECK(chooseWrap().intent==CivilizationIntent::None);
+
     std::cout << "civilization innovation pressure engine passed\n";
     return 0;
 }

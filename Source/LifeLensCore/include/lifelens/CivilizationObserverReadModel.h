@@ -277,8 +277,7 @@ inline ResidentCivilizationObservation buildResidentCivilizationObservation(
         dto.totalInventoryUnits+=stack.quantity;
         dto.inventory.push_back(makeCivilizationItemObservation(stack));
         // Current Core policy: a valid personally owned wrap is worn by default.
-        if(stack.kind==ItemKind::PrimitiveWrap && stack.material==MaterialKind::Fiber
-           && stack.durability>0.0
+        if(isWearablePrimitiveWrap(stack)
            && (!dto.hasWornGarment || stack.quality>dto.wornGarment.quality)){
             dto.hasWornGarment=true;
             dto.wornGarment=makeCivilizationItemObservation(stack);

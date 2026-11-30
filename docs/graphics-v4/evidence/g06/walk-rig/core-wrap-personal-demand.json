@@ -1,0 +1,220 @@
+{
+  "compiler": "Emscripten 3.1.74 -O2 -ffp-contract=off",
+  "runtimeSha256": {
+    "lifelens_core.js": "02dfc4b7e5f1f5c38ce016bb41ad39a4fa7f7590f67204d17e8cdd6a3f2d0c0d",
+    "lifelens_core.wasm": "bcd3766a86ca595485fbb2d45953fbfd9debf1adce48b9d5c59c393ea9eed130"
+  },
+  "browser": {
+    "base": {
+      "seed": "2",
+      "minute": 490,
+      "runtimeRequests": [
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.js",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.wasm",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.js",
+          "status": 200
+        }
+      ],
+      "rigRequests": [],
+      "residents": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "garment": null
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "garment": null
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "garment": null
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "garment": null
+        }
+      ],
+      "errors": [],
+      "atlasesDrawn": [
+        "walk-rig-adult-female.png",
+        "walk-rig-adult-male.png"
+      ]
+    },
+    "worn": {
+      "seed": "2",
+      "minute": 492,
+      "runtimeRequests": [
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.js",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.wasm",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.js",
+          "status": 200
+        }
+      ],
+      "rigRequests": [
+        "walk-rig-adult-female-wrap.png",
+        "walk-rig-adult-male-wrap.png"
+      ],
+      "residents": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "garment": {
+            "item": "PrimitiveWrap",
+            "material": "Fiber",
+            "quantity": 1,
+            "quality": 0.692782,
+            "durability": 1
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "garment": {
+            "item": "PrimitiveWrap",
+            "material": "Fiber",
+            "quantity": 1,
+            "quality": 0.690927,
+            "durability": 1
+          }
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "garment": {
+            "item": "PrimitiveWrap",
+            "material": "Fiber",
+            "quantity": 1,
+            "quality": 0.694157,
+            "durability": 1
+          }
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "garment": {
+            "item": "PrimitiveWrap",
+            "material": "Fiber",
+            "quantity": 1,
+            "quality": 0.709987,
+            "durability": 1
+          }
+        }
+      ],
+      "errors": [],
+      "atlasesDrawn": [
+        "walk-rig-adult-female-wrap.png",
+        "walk-rig-adult-male-wrap.png"
+      ]
+    },
+    "natural": {
+      "seed": "77",
+      "minute": 31136,
+      "runtimeRequests": [
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.js",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.wasm",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4222/runtime/lifelens_core.js",
+          "status": 200
+        }
+      ],
+      "rigRequests": [
+        "walk-rig-adult-male-wrap.png"
+      ],
+      "residents": [
+        {
+          "id": "1",
+          "sex": "Male",
+          "garment": {
+            "item": "PrimitiveWrap",
+            "material": "Fiber",
+            "quantity": 1,
+            "quality": 0.682025,
+            "durability": 1
+          }
+        },
+        {
+          "id": "2",
+          "sex": "Male",
+          "garment": null
+        },
+        {
+          "id": "3",
+          "sex": "Female",
+          "garment": null
+        },
+        {
+          "id": "4",
+          "sex": "Female",
+          "garment": null
+        }
+      ],
+      "errors": [],
+      "atlasesDrawn": [
+        "walk-rig-adult-female.png",
+        "walk-rig-adult-male-wrap.png",
+        "walk-rig-adult-male.png"
+      ]
+    }
+  },
+  "nativeSeed77": {
+    "generation": 4,
+    "days": 40,
+    "actor": "1",
+    "discoveryMinute": 31126,
+    "firstWearMinute": 31127,
+    "baselineWearResidentMinutes": 26954,
+    "candidateWearResidentMinutes": 26954
+  },
+  "unassistedCandidateWasm": {
+    "seed": "77",
+    "generation": 4,
+    "days": 40,
+    "sampleIntervalMinutes": 120,
+    "samples": 481,
+    "sampledWear": 0,
+    "firstWrapKnowledge": {
+      "minute": 45600,
+      "worn": [],
+      "known": [
+        {
+          "id": "1",
+          "level": "Hypothesized"
+        }
+      ]
+    },
+    "lastWrapKnowledge": {
+      "minute": 58080,
+      "worn": [],
+      "known": [
+        {
+          "id": "1",
+          "level": "Hypothesized"
+        }
+      ]
+    }
+  }
+}

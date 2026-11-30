@@ -157,12 +157,15 @@ try{
     const expectedSheets=['female','male'].map(sex=>'walk-rig-adult-'+sex+(wornSexes.has(sex)?'-wrap':'')+'.png');
     await until(`${JSON.stringify(expectedSheets)}.every(sheet=>window.rigDraws.some(draw=>draw.sheet===sheet))`);
     const result=await evaluate(`(async()=>{
-      const {observerStore}=await import('/src/state/observer-store.ts');
-      const state=observerStore.getSnapshot();
-      const rigRequests=performance.getEntriesByType('resource')
-        .map(entry=>new URL(entry.name).pathname.split('/').at(-1))
+      const store=window.__nativeResidentObserver?.store
+        ?? (await import('/src/state/observer-store.ts')).observerStore;
+      const state=store.getSnapshot();
+      const resources=performance.getEntriesByType('resource');
+      const rigRequests=resources.map(entry=>new URL(entry.name).pathname.split('/').at(-1))
         .filter(name=>/^walk-rig-adult-.*-wrap[.]png$/.test(name));
-      return {seed:state.terrain?.worldSeed,minute:state.world.minute,rigRequests,
+      const runtimeRequests=resources.filter(entry=>/lifelens_core[.](wasm|js)$/.test(entry.name))
+        .map(entry=>({url:entry.name,status:entry.responseStatus}));
+      return {seed:String(state.world.worldSeed??state.terrain?.worldSeed??""),minute:state.world.minute,rigRequests,runtimeRequests,
         residents:state.residents.map(r=>({id:r.id,sex:r.sex,garment:r.civilization?.wornGarment??null})),
         draws:[...window.rigDraws]};
     })()`);
@@ -182,6 +185,7 @@ try{
         import('/src/render/field-asset-atlas.ts'),import('/src/render/field-resident-presentation.ts'),
         import('/src/state/observer-store.ts')
       ]);
+      const store=window.__nativeResidentObserver?.store??observerStore;
       const atlas=new FieldSpriteAtlas(()=>{},true);
       atlas.warm();
       const canvas=document.createElement('canvas');
@@ -196,7 +200,7 @@ try{
       const cases=[];
       const wrap={item:'PrimitiveWrap',material:'Fiber',quantity:1,quality:.6,durability:.8};
       for(const [row,sex] of ['Female','Male'].entries()){
-        const original=observerStore.getSnapshot().residents.find(r=>r.sex===sex);
+        const original=store.getSnapshot().residents.find(r=>r.sex===sex);
         for(const [col,[label,civilization]] of [
           ['기본',{}],
           ['채집·연구·보유',{inventory:[wrap],knownTechnologyCount:1}],
@@ -219,7 +223,7 @@ try{
       const directive={active:true,kind:'Civilization',phase:'Interacting',civilizationIntent:'Gather',
         civilizationMaterial:'Fiber',civilizationResourceNode:'Grass',hasTargetGrid:true,targetGridX:64,targetGridY:65};
       for(const [row,sex] of ['Female','Male'].entries()){
-        const original=observerStore.getSnapshot().residents.find(r=>r.sex===sex);
+        const original=store.getSnapshot().residents.find(r=>r.sex===sex);
         for(const [col,{label,presentation,civilization}] of [
           {label:'이동 중',presentation:{...directive,phase:'Moving'},civilization:{}},
           {label:'섬유 채집',presentation:directive,civilization:{}},
