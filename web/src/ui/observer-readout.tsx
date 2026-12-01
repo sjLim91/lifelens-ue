@@ -25,7 +25,7 @@ import {
 } from './observer-format';
 import { residentGatherReason, residentStatusText } from './resident-status';
 import { summarizeResidentMemories } from './resident-memory';
-import { deriveResidentExperienceHighlights, recentResidentFoodOutcome } from './resident-experiences';
+import { deriveResidentExperienceHighlights, recentResidentGatherAndMealOutcome } from './resident-experiences';
 import { ResidentNeeds } from './resident-needs';
 import { ResidentCausalTimeline } from './resident-causal-timeline';
 import { ResidentMindPanel } from './resident-mind-panel';
@@ -273,7 +273,7 @@ export function SelectedResidentReadout({
   const migrationPercent = (value: number | undefined) => typeof value === 'number' && Number.isFinite(value)
     ? formatPercent(value) : '—';
   const gatherReason = residentGatherReason(resident);
-  const foodOutcome = recentResidentFoodOutcome(resident, minute);
+  const foodOutcome = recentResidentGatherAndMealOutcome(resident, minute);
   const activityTarget = !resident.presentation?.active && resident.activityTargetName
     ? ` → ${formatResidentName(resident.activityTargetName)}`
     : '';

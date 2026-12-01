@@ -446,7 +446,8 @@ bool Simulation::completeContextAction(
                 return false;
             }
             rememberCivilizationAttemptOutcome(
-                actor,decision,world_.minute,result.success);
+                actor,decision,world_.minute,result.success,
+                ResidentGatherFailureCause::Unknown,result.event.quantity);
             completeCognitiveLearning(cognitiveLearning,actor,world_.minute);
             finishCognitiveStep(actor.id,token,result.success?CognitiveStepResult::Succeeded:CognitiveStepResult::Failed,
                 result.success?"civilization-executed":"civilization-attempt-failed",true,cognitiveLearning);

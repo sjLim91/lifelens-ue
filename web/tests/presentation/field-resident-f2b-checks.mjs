@@ -6,6 +6,7 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
   const {FieldResidentMotion,drawFieldResident}
     =source('render/field-resident-presentation.ts');
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
+  const {fieldGatherClipSlot}=source('render/field-asset-atlas.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
 
   const p=(overrides={})=>({
@@ -150,6 +151,14 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     });
     assert.ok(!noItem.calls.some(c=>c.method==='rect'),
       'display generated a tool without Core evidence');
+  });
+
+  test('field gather distinguishes edible plants, minerals and fiber',()=>{
+    assert.equal(fieldGatherClipSlot('PlantFood'),0);
+    for(const material of ['Stone','Flint','CopperOre','TinOre','IronOre']){
+      assert.equal(fieldGatherClipSlot(material),1);
+    }
+    assert.equal(fieldGatherClipSlot('Fiber'),undefined);
   });
 
   test('field motions preserve the rig identity and never use old artwork during loading',()=>{

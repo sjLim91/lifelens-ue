@@ -61,6 +61,14 @@ int main()
     memory.importance=0.91;
     memory.tags={"save","family"};
     a.memory.add(memory);
+    MemoryRecord gathered;
+    gathered.who=a.id;
+    gathered.sourceCharacter=a.id;
+    gathered.what="confirmed gather";
+    gathered.minute=source.world().minute-10;
+    gathered.tags={"action_experience","Civilization:Gather:PlantFood","success"};
+    gathered.gatheredQuantity=4;
+    a.memory.add(gathered);
     a.beliefs.getOrCreate(b.id,"trusted").applyEvidence(true,0.88,source.world().minute);
 
     // Seed an actively burning FirePit so the binary codec must preserve all
@@ -222,6 +230,15 @@ int main()
 
     SimulationStateSnapshot decoded;
     CHECK(decodeSimulationSnapshot(bytes,decoded,&error));
+    const auto restoredActor=std::find_if(decoded.world.characters.begin(),decoded.world.characters.end(),
+        [&](const Character& character){ return character.id==gathered.who; });
+    CHECK(restoredActor!=decoded.world.characters.end());
+    const auto& restoredMemories=restoredActor->memory.entries;
+    const auto observedGather=std::find_if(restoredMemories.begin(),restoredMemories.end(),
+        [](const MemoryRecord& entry){ return entry.what=="confirmed gather"; });
+    CHECK(observedGather!=restoredMemories.end());
+    CHECK(observedGather->gatheredQuantity==4);
+    CHECK(observedGather->tags==gathered.tags);
     CHECK(error.empty());
     CHECK(sameSimulationRuleset(decoded.ruleset,rules));
     const ConstructedFacility* decodedFirePit=nullptr;

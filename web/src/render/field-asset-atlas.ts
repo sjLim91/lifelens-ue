@@ -34,12 +34,18 @@ export function fieldArtworkWidth(name:FieldSpriteName,height:number):number {
   const [, , width, sourceHeight]=artworkBounds[name];
   return height*width/sourceHeight;
 }
+export function fieldGatherClipSlot(material?: string): number | undefined {
+  if (material === 'PlantFood') return 0;
+  if (material === 'Stone' || material === 'Flint'
+    || material === 'CopperOre' || material === 'TinOre' || material === 'IronOre') return 1;
+  return undefined; // Fiber and other unclassified materials retain the ground gather.
+}
 export const fieldSleepSideRows=[1,1,2,2,5,5,6,6] as const;
 
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
-    width:number,height:number,sleepStage?:LifeVisualStage):boolean;
+    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
@@ -141,12 +147,14 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       ? `field/${key}.webp`
       : key.endsWith('-actions')
       ? `field/action-rig-adult-${key.slice(0,-8)}.webp`
+      : key.endsWith('-gather')
+      ? `field/gather-rig-adult-${key.slice(0,-7)}.webp`
       : `field/walk-rig-adult-${key}.png`;
     sheet.src = new URL(filename, document.baseURI).toString();
     return sheet;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult'):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string):boolean {
     if (!this.rigResidentsEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
@@ -159,6 +167,14 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       // a foreshortened head-on pose cannot read as a standing resident.
       const restingRow=fieldSleepSideRows[row];
       ctx.drawImage(sheet,0,restingRow*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      return true;
+    }
+    const gatherSlot=pose==='gather' ? fieldGatherClipSlot(gatherMaterial) : undefined;
+    if(gatherSlot!==undefined){
+      const sheet=this.loadRigSheet(garment+'-gather');
+      if(!sheet.complete||sheet.naturalWidth!==768||sheet.naturalHeight!==896)return false;
+      const col=gatherSlot*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
+      ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
       return true;
     }
     if(pose!=='walk'&&pose!=='idle'&&pose!=='gather'){

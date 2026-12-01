@@ -1,3 +1,4 @@
+#include <charconv>
 #include "lifelens/SimulationSnapshotCodec.h"
 
 #include <algorithm>
@@ -238,19 +239,47 @@ bool readEmotion(Reader& r,EmotionState& e)
     return r.real(e.joy)&&r.real(e.sadness)&&r.real(e.anger)&&r.real(e.fear)&&r.real(e.embarrassment)&&r.real(e.pride)&&
         r.real(e.jealousy)&&r.real(e.affection)&&r.real(e.anxiety)&&r.real(e.relief)&&r.real(e.grief)&&r.real(e.valence)&&r.real(e.arousal);
 }
+// The base memory wire layout has an extensible string vector. Keep its
+// observation metadata separate from the live tags used by action learning.
+constexpr char GatheredQuantityWireTag[]="ll-observation:gathered=";
+
+bool acceptsGatheredQuantity(const MemoryRecord& m)
+{
+    return m.source==MemorySource::DirectWitness &&m.witnessed
+        &&m.who!=0 &&m.who==m.sourceCharacter &&m.tags.size()>=3
+        &&m.tags[0]=="action_experience" &&m.tags[2]=="success"
+        &&m.tags[1].rfind("Civilization:Gather:",0)==0;
+}
 void writeMemoryRecord(Writer& w,const MemoryRecord& m)
 {
     w.u64(m.who); w.u64(m.sourceCharacter); w.string(m.what); w.string(m.where); w.i32(m.minute);
     w.real(m.emotionValence); w.real(m.emotionIntensity); w.real(m.importance); w.real(m.confidence);
     w.boolean(m.witnessed); w.enumeration(m.source); w.real(m.decayPerDay);
-    writeCollection(w,m.tags,writeStringValue);
+    if(m.gatheredQuantity>0 &&m.tags.size()==3 &&acceptsGatheredQuantity(m)){
+        w.u32(4);
+        for(const auto& tag:m.tags) w.string(tag);
+        w.string(GatheredQuantityWireTag+std::to_string(m.gatheredQuantity));
+    }else{
+        writeCollection(w,m.tags,writeStringValue);
+    }
 }
 bool readMemoryRecord(Reader& r,MemoryRecord& m)
 {
-    return r.u64(m.who)&&r.u64(m.sourceCharacter)&&r.string(m.what)&&r.string(m.where)&&r.i32(m.minute)&&
+    if(!(r.u64(m.who)&&r.u64(m.sourceCharacter)&&r.string(m.what)&&r.string(m.where)&&r.i32(m.minute)&&
         r.real(m.emotionValence)&&r.real(m.emotionIntensity)&&r.real(m.importance)&&r.real(m.confidence)&&
         r.boolean(m.witnessed)&&r.enumeration(m.source)&&r.real(m.decayPerDay)&&
-        readVector(r,m.tags,readStringValue);
+        readVector(r,m.tags,readStringValue))) return false;
+    if(m.tags.size()==4 &&acceptsGatheredQuantity(m)
+       &&m.tags.back().rfind(GatheredQuantityWireTag,0)==0){
+        const auto& marker=m.tags.back();
+        const auto* end=marker.data()+marker.size();
+        int quantity=0;
+        const auto parsed=std::from_chars(marker.data()+sizeof(GatheredQuantityWireTag)-1,end,quantity);
+        if(parsed.ec!=std::errc{} ||parsed.ptr!=end ||quantity<=0) return false;
+        m.gatheredQuantity=quantity;
+        m.tags.pop_back();
+    }
+    return true;
 }
 void writeMemoryState(Writer& w,const MemoryState& state){ writeCollection(w,state.entries,writeMemoryRecord); }
 bool readMemoryState(Reader& r,MemoryState& state){ return readVector(r,state.entries,readMemoryRecord); }
