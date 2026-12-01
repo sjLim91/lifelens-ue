@@ -10,7 +10,7 @@ const { parseAutonomousGoalPreview } = await source('cognition/autonomous-goal-p
 const {
   BrowserCognitionProvider, createBrowserResidentCognition,
   BUILTIN_RESIDENT_MODEL, BUILTIN_RESIDENT_MODEL_FP32, builtinResidentModelForFeatures,
-  residentModelAdapterSupported,
+  residentModelAdapterSupported, browserWebGPUSupported,
   workerBackedBrowserEngine, QWEN_WORKER_INIT_TIMEOUT_MS,
 }=await source('cognition/browser-cognition-provider.ts');
 
@@ -18,6 +18,29 @@ assert.equal(builtinResidentModelForFeatures(new Set(['shader-f16'])), BUILTIN_R
 assert.equal(builtinResidentModelForFeatures(new Set()), BUILTIN_RESIDENT_MODEL_FP32);
 assert.equal(new BrowserCognitionProvider({ modelId: BUILTIN_RESIDENT_MODEL_FP32, chat: {} }).modelId,
   BUILTIN_RESIDENT_MODEL_FP32);
+
+const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+try {
+  for (const [userAgent, coarse, search, support] of [
+    ['Desktop Chrome', false, '', true],
+    ['Desktop Chrome', false, '?safe=1', false],
+    ['Desktop Chrome', true, '', false],
+    ['Chrome Android', false, '', false],
+    ['Chrome iPhone', false, '', false],
+  ]) {
+    Object.defineProperty(globalThis, 'navigator', { configurable:true, value:{ userAgent, gpu:{} } });
+    Object.defineProperty(globalThis, 'window', {
+      configurable:true, value:{ navigator:globalThis.navigator, matchMedia:()=>({ matches:coarse }), location:{ search } },
+    });
+    assert.equal(browserWebGPUSupported(), support, userAgent);
+  }
+} finally {
+  if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);
+  else delete globalThis.navigator;
+  if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+  else delete globalThis.window;
+}
 
 const {
   LocalCognitionProvider,
