@@ -557,6 +557,7 @@ export function startObserverEngine(): () => void {
   }
 
   function resetAfterWorldCreated(persist = true): void {
+    fieldRenderer?.resetWildlife();
     closeupResident=null;
     shadowObserver.resetWorld();
     residentAI.resetWorld();

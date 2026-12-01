@@ -6,6 +6,26 @@ import { fileURLToPath } from 'node:url';
 export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
   const {createFieldProjection}=source('render/field-projection.ts');
   const {paintFieldWorld,FieldObserverRenderer}=source('render/field-observer-renderer.ts');
+  const {FieldWildlifeMotion}=source('render/field-wildlife-motion.ts');
+  test('field wildlife follows independent Core tracks with bounded travel and stationary behavior',()=>{
+    const motion=new FieldWildlifeMotion();
+    const deer={id:'d1',species:'Deer',sex:'Female',gridX:10,gridY:4,ageDays:400,behavior:'Roam'};
+    const wolf={...deer,id:'w1',species:'Wolf',behavior:'Rest'};
+    assert.equal(motion.frame(deer,0).clip,'idle');
+    assert.equal(motion.frame(wolf,0).clip,'rest');
+    const target={...deer,gridX:11,behavior:'Flee'};
+    assert.equal(motion.frame(target,100).clip,'run');
+    const mid=motion.frame(target,180);
+    assert(mid.gridX>10 && mid.gridX<11);
+    assert.equal(mid.direction,6);
+    assert.equal(motion.frame(wolf,180).gridX,10);
+    assert.equal(motion.frame({...target,behavior:'Drink'},500).clip,'drink');
+    assert.equal(motion.frame({...target,gridX:25},600).gridX,25);
+    assert.equal(motion.frame({...target,gridX:25},600).clip,'idle');
+    motion.retain([wolf]);
+    assert.equal(motion.frame(deer,650).gridX,10);
+    assert.equal(motion.frame({...wolf,id:'f1',species:'FreshwaterFish',behavior:'Swim'},700).clip,'swim');
+  });
   const {FieldSpriteAtlas,FIELD_SPRITES}=source('render/field-asset-atlas.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
   const {WORLD_GRID_CONTRACT}=source('runtime/lifelens-contract.ts');
