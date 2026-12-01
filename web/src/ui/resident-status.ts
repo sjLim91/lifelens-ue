@@ -1,6 +1,7 @@
 import type { Resident } from '../runtime/core-types';
 import { residentActionCue } from '../render/resident-action-context';
 import { formatActivity } from './observer-format';
+import { isGatheringPlantFood } from './resident-experiences';
 
 export function residentStatusText(
   resident: Resident,
@@ -8,11 +9,6 @@ export function residentStatusText(
 ): string {
   const cue = residentActionCue(resident, residents);
   return cue?.text ?? formatActivity(resident.activityLabel);
-}
-
-export function isGatheringPlantFood(action: Resident['presentation']): boolean {
-  return action?.active === true && action.phase !== 'Idle' && action.kind === 'Civilization'
-    && action.civilizationIntent === 'Gather' && action.civilizationMaterial === 'PlantFood';
 }
 
 export function residentGatherReason(resident: Resident): string | null {
