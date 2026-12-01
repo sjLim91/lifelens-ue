@@ -836,6 +836,14 @@ void appendResidentPresentationJson(
     out << "\"civilizationItem\":\"" << itemKindName(presentation.civilizationItem) << "\",";
     out << "\"civilizationTechnique\":\"" << techniqueIdName(presentation.civilizationTechnique) << "\",";
     out << "\"civilizationQuantity\":" << presentation.civilizationQuantity << ",";
+    if(presentation.civilizationIntent==CivilizationIntent::Gather
+       && presentation.civilizationMaterial==MaterialKind::PlantFood
+       && presentation.gatherHungerAtSelection>=0.0
+       && presentation.gatherHungerAtSelection<=1.0){
+        out << "\"gatherHungerAtSelection\":";
+        appendDouble(out,presentation.gatherHungerAtSelection);
+        out << ",";
+    }
     out << "\"civilizationResourceNode\":\"" << presentation.civilizationResourceNode << "\",";
     out << "\"civilizationStorage\":\"" << presentation.civilizationStorage << "\",";
     out << "\"facilityAction\":\"" << facilityBuildActionName(presentation.facilityAction) << "\",";

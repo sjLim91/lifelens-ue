@@ -33,6 +33,8 @@ import { readWorldVisualStyle, urlForWorldVisualStyle } from './render/world-vis
 import { useCanvasCompatibilityProfile } from './runtime/device-performance';
 import { visibleHumanTraces } from './state/human-traces';
 import { formatResidentName } from './ui/observer-format';
+import { recentResidentFoodOutcome } from './ui/resident-experiences';
+import { residentGatherReason, residentStatusText } from './ui/resident-status';
 import type { EarthPreviewGeoPoint } from './earth/globe-region-picking';
 
 import { MOBILE_OBSERVER_QUERY, MobileObservationControls, ObserverIcon, type ObserverModalView as MobileModalView } from './ui/observer-controls';
@@ -74,6 +76,9 @@ function WorldViewport({
   onMobileView: (view: MobileModalView) => void;
 }) {
   const snapshot = useObserverSnapshot();
+  const resident = snapshot.residents.find(person => person.id === snapshot.selectedResidentId);
+  const gatherReason = resident && residentGatherReason(resident);
+  const foodOutcome = resident && recentResidentFoodOutcome(resident, snapshot.world.minute);
   const activeRenderMode = readRenderMode();
   const experimentalWorldStyleAvailable = !useCanvasCompatibilityProfile() && activeRenderMode === 'three-world';
   const currentWorldStyle = readWorldVisualStyle();
@@ -137,6 +142,17 @@ function WorldViewport({
         </div>
       )}
 
+      {resident && mobileView === null && (
+        <aside className="mobile-resident-observation" aria-label="선택한 주민">
+          <div>
+            <strong>{formatResidentName(resident.name)}</strong>
+            <p>{residentStatusText(resident, snapshot.residents)}</p>
+            {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
+            {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
+          </div>
+          <button type="button" onClick={() => onMobileView('resident')}>상세 보기</button>
+        </aside>
+      )}
       <MobileObservationControls view={mobileView} onView={onMobileView} />
 
       <div
@@ -210,6 +226,7 @@ function ObserverPanel({
         ) : (
           <SelectedResidentReadout
             resident={selectedResident}
+            minute={snapshot.world.minute}
             residents={snapshot.residents}
             onClear={() => observerActions.selectResident(null)}
           />
@@ -372,13 +389,15 @@ function MobileObserverModal({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = view !== null;
+  const residentDetail = view === 'resident';
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !isOpen) return;
-    dialog.showModal();
+    if (residentDetail) dialog.show();
+    else dialog.showModal();
     return () => { if (dialog.open) dialog.close(); };
-  }, [isOpen]);
+  }, [isOpen, residentDetail]);
 
   useEffect(() => {
     bodyRef.current?.scrollTo(0, 0);
@@ -471,9 +490,15 @@ function MobileObserverModal({
   return (
     <dialog
       ref={dialogRef}
-      className="mobile-modal-backdrop"
+      className={`mobile-modal-backdrop${residentDetail ? ' mobile-resident-detail-backdrop' : ''}`}
       aria-labelledby="mobile-modal-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => {
+        if (residentDetail && event.key === 'Escape') {
+          event.preventDefault();
+          onClose();
+        }
+      }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -551,7 +576,7 @@ function MobileObserverModal({
               selectedResidentId={snapshot.selectedResidentId}
               onSelect={(residentId) => {
                 observerActions.selectResident(residentId);
-                onView('resident');
+                onClose();
               }}
             />
           )}
@@ -559,6 +584,7 @@ function MobileObserverModal({
           {view === 'resident' && (
             <SelectedResidentReadout
               resident={selectedResident}
+              minute={snapshot.world.minute}
               residents={snapshot.residents}
               onClear={() => {
                 observerActions.selectResident(null);
@@ -774,16 +800,6 @@ export default function App() {
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
   }, []);
-
-  useEffect(() => {
-    if (
-      snapshot.selectedResidentId
-      && readRenderMode() !== 'field-canvas'
-      && window.matchMedia(MOBILE_OBSERVER_QUERY).matches
-    ) {
-      setMobileModal('resident');
-    }
-  }, [snapshot.selectedResidentId]);
 
   useEffect(() => {
     if (

@@ -38,6 +38,7 @@ struct ResidentPresentationObservation {
     ItemKind civilizationItem=ItemKind::RawMaterial;
     TechniqueId civilizationTechnique=TechniqueId::None;
     int civilizationQuantity=0;
+    double gatherHungerAtSelection=-1.0;
     ResourceNodeId civilizationResourceNode=0;
     StorageId civilizationStorage=0;
     FacilityBuildAction facilityAction=FacilityBuildAction::None;

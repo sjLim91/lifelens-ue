@@ -8,7 +8,7 @@ const source=fs.readFileSync(
 const js=ts.transpileModule(source,{
   compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022},
 }).outputText;
-const {deriveResidentExperienceHighlights}=await import(
+const {deriveResidentExperienceHighlights,recentResidentFoodOutcome}=await import(
   `data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
 
 const direct=(minute,tags,where='personal experience')=>({
@@ -37,4 +37,14 @@ assert.deepEqual(deriveResidentExperienceHighlights([
   {...direct(910,['action_experience','Wash','success']),source:'ToldByOther'},
   direct(930,['action_experience','unknown','success']),
 ],3),[]);
+const gather=(minute,result,id='3')=>({
+  ...direct(minute,['action_experience','Civilization:Gather:PlantFood',result]),
+  who:id,sourceCharacter:id,
+});
+const selected=memories=>({id:'3',memories});
+assert.equal(recentResidentFoodOutcome(selected([gather(90,'success'),gather(99,'failure')]),100),'식물성 먹거리 채집 실패');
+assert.equal(recentResidentFoodOutcome(selected([gather(99,'success'),gather(90,'failure')]),100),'식물성 먹거리 채집 완료');
+assert.equal(recentResidentFoodOutcome(selected([gather(99,'success'),gather(99,'failure')]),100),'식물성 먹거리 채집 실패');
+assert.equal(recentResidentFoodOutcome(selected([gather(99,'success','4'),gather(70,'success')]),100),'');
+assert.equal(recentResidentFoodOutcome(selected([]),100),'');
 console.log('resident firsthand experience readout passed');

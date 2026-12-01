@@ -383,6 +383,7 @@ private:
         // save/restore never replays stale work animations.
         bool civilizationActive=false;
         CivilizationEvent civilizationEvent{};
+        double civilizationGatherHungerAtSelection=-1.0;
         int civilizationActivityMinute=-1;
         ResourceNodeId civilizationResourceNode=0;
         StorageId civilizationStorage=0;

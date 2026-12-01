@@ -1,4 +1,4 @@
-import type { ResidentMemory } from '../runtime/core-types';
+import type { Resident, ResidentMemory } from '../runtime/core-types';
 
 export interface ResidentExperienceHighlight {
   key: string;
@@ -58,4 +58,42 @@ export function deriveResidentExperienceHighlights(
   return Array.from(seen.values())
     .sort((a,b)=>b.minute-a.minute || a.key.localeCompare(b.key))
     .slice(0,limit);
+}
+
+const foodObservationMinutes = 30;
+
+export function isGatheringPlantFood(action: Resident['presentation']): boolean {
+  return action?.active === true && action.phase !== 'Idle' && action.kind === 'Civilization'
+    && action.civilizationIntent === 'Gather' && action.civilizationMaterial === 'PlantFood';
+}
+
+export function recentResidentFoodOutcome(resident: Resident, minute: number | undefined): string {
+  if (minute === undefined || !Number.isFinite(minute)) return '';
+  const gathering = isGatheringPlantFood(resident.presentation);
+  let latestGather: { minute: number; result: 'success' | 'failure' } | undefined;
+  let ate = false;
+  for (const memory of resident.memories ?? []) {
+    if (memory.source !== 'DirectWitness' || memory.witnessed !== true
+      || memory.sourceCharacter !== resident.id || memory.who !== resident.id
+      || typeof memory.minute !== 'number' || !Number.isFinite(memory.minute)
+      || memory.minute < 0 || memory.minute > minute || minute - memory.minute >= foodObservationMinutes) continue;
+    const tags = memory.tags;
+    if (tags?.length !== 3 || tags[0] !== 'action_experience') continue;
+    const [, action, result] = tags;
+    if (!gathering && action === 'Civilization:Gather:PlantFood'
+      && (result === 'success' || result === 'failure')
+      && (!latestGather || memory.minute > latestGather.minute
+        || (memory.minute === latestGather.minute && result === 'failure'))) {
+      latestGather = { minute: memory.minute, result };
+    }
+    if (action === 'Eat' && result === 'success') ate = true;
+  }
+  const hunger = resident.needs?.hunger;
+  const meal = typeof hunger === 'number' && Number.isFinite(hunger) && hunger >= 0 && hunger <= 1
+    ? `식사 완료 (현재 배고픔 ${Math.round(hunger * 100)}%)`
+    : '식사 완료';
+  const gather = latestGather && (latestGather.result === 'success'
+    ? '식물성 먹거리 채집 완료'
+    : '식물성 먹거리 채집 실패');
+  return [gather, ate && meal].filter(Boolean).join(' · ');
 }
