@@ -25,7 +25,7 @@ import {
 } from './observer-format';
 import { residentGatherReason, residentStatusText } from './resident-status';
 import { summarizeResidentMemories } from './resident-memory';
-import { deriveResidentExperienceHighlights } from './resident-experiences';
+import { deriveResidentExperienceHighlights, recentResidentFoodOutcome } from './resident-experiences';
 import { ResidentNeeds } from './resident-needs';
 import { ResidentCausalTimeline } from './resident-causal-timeline';
 import { ResidentMindPanel } from './resident-mind-panel';
@@ -161,10 +161,12 @@ function ResidentCard({
 
 export function SelectedResidentReadout({
   resident,
+  minute,
   residents,
   onClear,
 }: {
   resident: Resident | null;
+  minute: number | undefined;
   residents: Resident[];
   onClear: () => void;
 }) {
@@ -271,6 +273,7 @@ export function SelectedResidentReadout({
   const migrationPercent = (value: number | undefined) => typeof value === 'number' && Number.isFinite(value)
     ? formatPercent(value) : '—';
   const gatherReason = residentGatherReason(resident);
+  const foodOutcome = recentResidentFoodOutcome(resident, minute);
   const activityTarget = !resident.presentation?.active && resident.activityTargetName
     ? ` → ${formatResidentName(resident.activityTargetName)}`
     : '';
@@ -296,6 +299,7 @@ export function SelectedResidentReadout({
       </p>
 
       {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
+      {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
       <ResidentNeeds needs={resident.needs} />
       <ResidentMindPanel key={resident.id} resident={resident} residents={residents} />
       <ResidentCausalTimeline resident={resident} residents={residents} />

@@ -344,6 +344,7 @@ button:disabled { opacity: .45; }
 
 .mobile-resident-observation { display: none; }
 .resident-gather-reason { color: #e1d7a8; }
+.resident-food-outcome { color: #b7deb4; }
 
 @media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .mobile-resident-observation {

@@ -1,4 +1,5 @@
-import type { ResidentMemory } from '../runtime/core-types';
+import type { Resident, ResidentMemory } from '../runtime/core-types';
+import { isGatheringPlantFood } from './resident-status';
 
 export interface ResidentExperienceHighlight {
   key: string;
@@ -58,4 +59,30 @@ export function deriveResidentExperienceHighlights(
   return Array.from(seen.values())
     .sort((a,b)=>b.minute-a.minute || a.key.localeCompare(b.key))
     .slice(0,limit);
+}
+
+
+const foodObservationMinutes = 30;
+
+export function recentResidentFoodOutcome(resident: Resident, minute: number | undefined): string {
+  if (minute === undefined || !Number.isFinite(minute)) return '';
+  const gathering = isGatheringPlantFood(resident.presentation);
+  let gathered = false;
+  let ate = false;
+  for (const memory of resident.memories ?? []) {
+    if (memory.source !== 'DirectWitness' || memory.witnessed !== true
+      || memory.sourceCharacter !== resident.id || memory.who !== resident.id
+      || typeof memory.minute !== 'number' || !Number.isFinite(memory.minute)
+      || memory.minute < 0 || memory.minute > minute || minute - memory.minute >= foodObservationMinutes) continue;
+    const tags = memory.tags;
+    if (tags?.length !== 3 || tags[0] !== 'action_experience' || tags[2] !== 'success') continue;
+    if (!gathering && tags[1] === 'Civilization:Gather:PlantFood') gathered = true;
+    if (tags[1] === 'Eat') ate = true;
+    if (gathered && ate) break;
+  }
+  const hunger = resident.needs?.hunger;
+  const meal = typeof hunger === 'number' && Number.isFinite(hunger) && hunger >= 0 && hunger <= 1
+    ? `식사 완료 (현재 배고픔 ${Math.round(hunger * 100)}%)`
+    : '식사 완료';
+  return [gathered && '식물성 먹거리 채집 완료', ate && meal].filter(Boolean).join(' · ');
 }
