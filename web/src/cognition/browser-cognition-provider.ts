@@ -7,7 +7,7 @@ import {
 import type { CognitiveProvider } from './cognitive-provider';
 import { CognitiveProviderError } from './cognitive-provider';
 import { cognitiveSystemPrompt } from './local-cognition-provider';
-import { useCanvasCompatibilityProfile } from '../runtime/device-performance';
+import { useCanvasCompatibilityProfile, useMobilePerformanceProfile } from '../runtime/device-performance';
 
 // Open-source quantized model. One shared browser engine reasons about each
 // resident's SEPARATE authoritative Core identity and memory context.
@@ -159,8 +159,13 @@ export class BrowserCognitionProvider implements CognitiveProvider {
 }
 
 export function browserWebGPUSupported(): boolean {
-  return !useCanvasCompatibilityProfile()
-    && typeof navigator !== 'undefined'
+  // The model and the renderer share the device's GPU memory, even when
+  // inference runs in a worker. Mobile WebGPU availability gives no budget
+  // guarantee for their combined allocations.
+  return typeof navigator !== 'undefined'
+    && !useCanvasCompatibilityProfile()
+    && !useMobilePerformanceProfile()
+    && !/\b(?:Android|iPhone|iPad|iPod)\b/i.test(navigator.userAgent)
     && typeof (navigator as Navigator & { gpu?: unknown }).gpu !== 'undefined';
 }
 
