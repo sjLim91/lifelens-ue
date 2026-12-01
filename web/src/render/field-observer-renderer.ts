@@ -9,7 +9,7 @@ import { observedRiverLinks } from './isometric-natural-presentation';
 import type { IsometricWorldDrawOptions } from './isometric-canvas-world-renderer';
 import { createFieldProjection, type FieldView } from './field-projection';
 import { fieldArtworkWidth, FieldSpriteAtlas, type FieldSpriteName, type FieldSpritePainter } from './field-asset-atlas';
-import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt,
+import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, type FacilityTrace, type FieldFacilityGroundMark,
   fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
 import { drawFieldResident, FieldResidentMotion, type FieldResidentFrame } from './field-resident-presentation';
 import { fieldLifeStageScale } from './field-resident-actions';
@@ -19,7 +19,7 @@ import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldContinuousGroundNoise,fieldGroundDetailMarks } from './field-natural-art';
 import { paintObservedFieldRiver } from './field-river-presentation';
 import { FieldTerrainCompositor, paintFieldShore, sampleFieldMeshElevation } from './field-terrain-compositor';
-import { paintFieldCampGround, type FieldCampAnchor } from './field-settlement-illustration';
+import { paintFieldCampGround, paintFieldFacilityGroundMark, type FieldCampAnchor } from './field-settlement-illustration';
 
 export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   environment?: DynamicEnvironment | null;
@@ -217,14 +217,16 @@ export function paintFieldWorld(
   paintFieldCampGround(ctx,campAnchors,tile);
   type DrawItem={depth:number;name:FieldSpriteName;x:number;y:number;w:number;h:number;
     marker?:FieldMarker;selected?:boolean;label?:string;
-    resident?:Resident;frame?:FieldResidentFrame;variation?:number};
+    resident?:Resident;frame?:FieldResidentFrame;variation?:number;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName,p:{x:number;y:number},w:number,h:number,
     marker?:FieldMarker,selected=false,label?:string,
-    resident?:Resident,frame?:FieldResidentFrame,variation?:number)=>{
+    resident?:Resident,frame?:FieldResidentFrame,variation?:number):DrawItem|undefined=>{
     if(!visible(p.x,p.y,Math.max(w,h)))return;
-    items.push({name,x:p.x,y:p.y,w,h,depth:p.y,marker,selected,label,resident,frame,variation});
+    const item={name,x:p.x,y:p.y,w,h,depth:p.y,marker,selected,label,resident,frame,variation};
+    items.push(item);
     if(marker)result.markers.push(marker);
+    return item;
   };
   // The real Core resident/facility/animal locations reserve an *observer
   // sightline*, not simulation space. Decorative forest cover must not make
@@ -306,11 +308,11 @@ export function paintFieldWorld(
     const p=projection.gridPoint(trace.gridX,trace.gridY,elevation);
     const facilityArt=fieldFacilityArt(trace);
     const name=facilityArt.sprite;
-    const height=adultHeight*(facilityHeight[name]??1);
-    const size=fieldArtworkWidth(name,height);
+    const height=adultHeight*(facilityArt.groundMark ? .48 : facilityHeight[name]??1);
+    const size=facilityArt.groundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
     const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
-    put(name,p,size,height,marker,
-      trace.id===options.selectedHumanTraceId);
+    const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
+    if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
   }
   for(const settlement of options.civilization.available
     ? options.civilization.settlements??[]:[]){
@@ -371,7 +373,9 @@ export function paintFieldWorld(
     const previousAlpha=ctx.globalAlpha;
     const opacity=fieldSpriteVisualOcclusion(item,people);
     if(opacity<1)ctx.globalAlpha=opacity;
-    if(item.name!=='flowers'&&item.name!=='flag'){
+    if(item.construction){
+      paintFieldFacilityGroundMark(ctx,item.x,item.y,item.w,item.construction.state,item.construction.trace);
+    }else if(item.name!=='flowers'&&item.name!=='flag'){
       // Ground-contact ellipse anchors illustrated sprites to Core ground.
       // Its footprint is only a visual shadow, never a Core occupancy cell.
       ctx.fillStyle='rgba(15, 31, 25, .20)';
@@ -388,7 +392,7 @@ export function paintFieldWorld(
       &&typeof ctx.scale==='function');
     if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
-    let drawn=vectorResident;
+    let drawn=vectorResident||Boolean(item.construction);
     const varyPlant=item.variation!==undefined
       &&['pine','cedar','oak','bush'].includes(item.name)
       &&typeof ctx.save==='function'&&typeof ctx.restore==='function'
