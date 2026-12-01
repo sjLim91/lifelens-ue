@@ -209,7 +209,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     const key = animal.species === 'Deer' && animal.sex === 'Male' ? 'deer-antlers' : wildlifeSheetName[animal.species];
     const clips: readonly string[] = animal.species === 'FreshwaterFish'
       ? FIELD_WILDLIFE_FISH_CLIPS : FIELD_WILDLIFE_CLIPS;
-    const { cell, directions, frames, anchor, fishAnchor } = FIELD_WILDLIFE_ATLAS;
+    const { cell: defaultCell, deerCell, directions, frames, anchor, fishAnchor } = FIELD_WILDLIFE_ATLAS;
+    const cell = animal.species === 'Deer' ? deerCell : defaultCell;
     const clip = clips.indexOf(frame.clip);
     if (clip < 0) return false;
     let sheet = this.wildlifeSheets.get(key);
@@ -217,7 +218,10 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       sheet = new Image();
       sheet.onload = () => { if (!this.disposed) this.onReady(); };
       this.wildlifeSheets.set(key, sheet);
-      sheet.src = new URL(`field/wildlife-${key}.webp`, document.baseURI).toString();
+      const url = new URL(`field/wildlife-${key}.webp`, document.baseURI);
+      // The old 80px sheet may still be in a returning visitor's HTTP cache.
+      if (animal.species === 'Deer') url.searchParams.set('cell', String(cell));
+      sheet.src = url.toString();
     }
     if (!sheet.complete || sheet.naturalWidth !== cell * directions
       || sheet.naturalHeight !== cell * frames * clips.length) return false;

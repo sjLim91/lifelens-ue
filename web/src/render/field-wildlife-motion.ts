@@ -1,7 +1,7 @@
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 import { wildlifeRigClip, wildlifeVisualTravelMultiplier, type WildlifeRigClip } from './wildlife-motion';
 
-export const FIELD_WILDLIFE_ATLAS = { cell: 80, directions: 8, frames: 4, anchor: .74, fishAnchor: .5 } as const;
+export const FIELD_WILDLIFE_ATLAS = { cell: 80, deerCell: 112, directions: 8, frames: 4, anchor: .74, fishAnchor: .5 } as const;
 export const FIELD_WILDLIFE_CLIPS = ['idle', 'walk', 'run', 'hunt', 'forage', 'drink', 'rest'] as const;
 export const FIELD_WILDLIFE_FISH_CLIPS = ['idle', 'swim'] as const;
 
