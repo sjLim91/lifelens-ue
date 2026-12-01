@@ -37,6 +37,7 @@ export function fieldArtworkWidth(name:FieldSpriteName,height:number):number {
 export const fieldSleepSideRows=[1,1,2,2,5,5,6,6] as const;
 
 export interface FieldSpritePainter {
+  readonly rigResidentsEnabled?: boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
     width:number,height:number,sleepStage?:LifeVisualStage):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
@@ -58,17 +59,17 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   private started = false;
   private disposed = false;
 
-  constructor(private readonly onReady: () => void,private readonly rigWalkEnabled=false) {}
+  constructor(private readonly onReady: () => void,readonly rigResidentsEnabled=false) {}
 
   warm(): void {
     if (this.started || this.disposed || typeof Image === 'undefined'
       || typeof document === 'undefined') return;
     this.started = true;
-    if (this.rigWalkEnabled) {
+    if (this.rigResidentsEnabled) {
       this.loadRigSheet('female');
       this.loadRigSheet('male');
     }
-    for (const key of ['f-base','m-base','f-wrap','m-wrap']) {
+    for (const key of this.rigResidentsEnabled ? [] : ['f-base','m-base','f-wrap','m-wrap']) {
       const sheet=new Image();
       sheet.onload=()=>{ if(!this.disposed)this.onReady(); };
       sheet.src=new URL('field/motion-'+key+'.webp',document.baseURI).toString();
@@ -146,7 +147,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   }
 
   drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult'):boolean {
-    if (!this.rigWalkEnabled || !this.started || this.disposed) return false;
+    if (!this.rigResidentsEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
     const key=female?'female':'male';

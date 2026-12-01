@@ -1,4 +1,3 @@
-import { fieldRigActions, type FieldRigActionPose } from './field-rig-actions';
 import type { FieldSpritePainter } from './field-asset-atlas';
 import type { PhysicalArtifact, Resident } from '../runtime/core-types';
 import { fieldVisualUnit } from './field-scene-clarity';
@@ -188,20 +187,22 @@ export function drawFieldResident(
   ellipse(ctx,0,-1,sleep?36:26,sleep?7:5.5,'rgba(19,42,30,.22)');
   const garment=r.civilization?.wornGarment;
   const wrapped=validWornPrimitiveWrap(garment);
-  const rigPose=moving?'walk':frame.pose==='idle'?'idle':sleep?'sleep'
-    :gather&&frame.pose==='gather'&&r.presentation?.civilizationMaterial==='Fiber'?'gather'
-    :Object.prototype.hasOwnProperty.call(fieldRigActions,frame.pose)?frame.pose as FieldRigActionPose:null;
-  const lifeStage=deriveResidentLifeVisualState(r).stage;
-  if(rigPose&&(r.sex==='Female'||r.sex==='Male')&&(sleep||lifeStage==='Adult')){
+  if(art?.rigResidentsEnabled && art.drawRigResident){
+    const lifeStage=deriveResidentLifeVisualState(r).stage;
+    const female=r.sex==='Female';
     ctx.save();
-    if(left)ctx.scale(-1,1); // The new sheet already contains all eight headings.
-    const rigPainted=art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,rigPose,frame.step,100*a.build,153,lifeStage)
-      || (sleep&&lifeStage==='Adult'&&art?.drawRigResident?.(ctx,r.sex==='Female',wrapped,frame.facing,'idle',0,100*a.build,153));
-    ctx.restore();
-    if(rigPainted){
-      if(rigPose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
-      ctx.restore();return;
+    if(left)ctx.scale(-1,1); // The rig sheets contain all eight headings.
+    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose,frame.step,100*a.build,153,lifeStage);
+    if(!painted && frame.pose!=='idle'){
+      // Preserve the same wardrobe and heading while an action sheet loads.
+      art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage);
     }
+    ctx.restore();
+    if(painted && frame.pose==='gather' && frame.tool)drawFieldArtifact(ctx,frame.tool);
+    // Until the matching base sheet is ready, keep the ground contact only.
+    // Loading and failed requests must never switch to the old character.
+    ctx.restore();
+    return;
   }
   if(art?.drawResidentFrame){
     const keys=residentFrames[frame.pose];
