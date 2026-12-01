@@ -277,6 +277,7 @@ export interface ResidentPregnancy {
 }
 
 export interface ResidentMemory {
+  gatheredQuantity?: number;
   who?: string;
   sourceCharacter?: string;
   what?: string;

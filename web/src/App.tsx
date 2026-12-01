@@ -33,7 +33,7 @@ import { readWorldVisualStyle, urlForWorldVisualStyle } from './render/world-vis
 import { useCanvasCompatibilityProfile } from './runtime/device-performance';
 import { visibleHumanTraces } from './state/human-traces';
 import { formatResidentName } from './ui/observer-format';
-import { recentResidentFoodOutcome } from './ui/resident-experiences';
+import { recentResidentGatherAndMealOutcome } from './ui/resident-experiences';
 import { residentGatherReason, residentStatusText } from './ui/resident-status';
 import type { EarthPreviewGeoPoint } from './earth/globe-region-picking';
 
@@ -78,7 +78,7 @@ function WorldViewport({
   const snapshot = useObserverSnapshot();
   const resident = snapshot.residents.find(person => person.id === snapshot.selectedResidentId);
   const gatherReason = resident && residentGatherReason(resident);
-  const foodOutcome = resident && recentResidentFoodOutcome(resident, snapshot.world.minute);
+  const foodOutcome = resident && recentResidentGatherAndMealOutcome(resident, snapshot.world.minute);
   const activeRenderMode = readRenderMode();
   const experimentalWorldStyleAvailable = !useCanvasCompatibilityProfile() && activeRenderMode === 'three-world';
   const currentWorldStyle = readWorldVisualStyle();

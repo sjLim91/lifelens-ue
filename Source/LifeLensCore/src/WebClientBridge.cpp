@@ -2166,6 +2166,8 @@ std::string WebClientBridge::residentsJson() const
             out << "\"decayPerDay\":"; appendDouble(out, memory.decayPerDay); out << ",";
             out << "\"witnessed\":" << (memory.witnessed ? "true" : "false") << ",";
             out << "\"source\":\"" << memorySourceName(memory.source) << "\",";
+            if(memory.gatheredQuantity>0)
+                out << "\"gatheredQuantity\":" << memory.gatheredQuantity << ",";
             out << "\"tags\":[";
             for (std::size_t tagIndex = 0; tagIndex < memory.tags.size(); ++tagIndex) {
                 if (tagIndex != 0) out << ",";

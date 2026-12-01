@@ -1,4 +1,5 @@
 import type { Resident, ResidentMemory } from '../runtime/core-types';
+import { formatMaterial } from '../localization/korean';
 
 export interface ResidentExperienceHighlight {
   key: string;
@@ -67,10 +68,12 @@ export function isGatheringPlantFood(action: Resident['presentation']): boolean 
     && action.civilizationIntent === 'Gather' && action.civilizationMaterial === 'PlantFood';
 }
 
-export function recentResidentFoodOutcome(resident: Resident, minute: number | undefined): string {
+export function recentResidentGatherAndMealOutcome(resident: Resident, minute: number | undefined): string {
   if (minute === undefined || !Number.isFinite(minute)) return '';
-  const gathering = isGatheringPlantFood(resident.presentation);
-  let latestGather: { minute: number; result: 'success' | 'failure' } | undefined;
+  const action = resident.presentation;
+  const gathering = action?.active === true && action.phase !== 'Idle'
+    && action.kind === 'Civilization' && action.civilizationIntent === 'Gather';
+  let latestGather: { minute: number; succeeded: boolean; material: string; quantity?: number } | undefined;
   let ate = false;
   for (const memory of resident.memories ?? []) {
     if (memory.source !== 'DirectWitness' || memory.witnessed !== true
@@ -79,21 +82,26 @@ export function recentResidentFoodOutcome(resident: Resident, minute: number | u
       || memory.minute < 0 || memory.minute > minute || minute - memory.minute >= foodObservationMinutes) continue;
     const tags = memory.tags;
     if (tags?.length !== 3 || tags[0] !== 'action_experience') continue;
-    const [, action, result] = tags;
-    if (!gathering && action === 'Civilization:Gather:PlantFood'
-      && (result === 'success' || result === 'failure')
+    const [, key, result] = tags;
+    const material = /^Civilization:Gather:([A-Za-z]+)$/.exec(key)?.[1];
+    if (!gathering && material && (result === 'success' || result === 'failure')
       && (!latestGather || memory.minute > latestGather.minute
         || (memory.minute === latestGather.minute && result === 'failure'))) {
-      latestGather = { minute: memory.minute, result };
+      latestGather = { minute: memory.minute, succeeded: result === 'success', material, quantity: memory.gatheredQuantity };
     }
-    if (action === 'Eat' && result === 'success') ate = true;
+    if (key === 'Eat' && result === 'success') ate = true;
   }
   const hunger = resident.needs?.hunger;
   const meal = typeof hunger === 'number' && Number.isFinite(hunger) && hunger >= 0 && hunger <= 1
     ? `식사 완료 (현재 배고픔 ${Math.round(hunger * 100)}%)`
     : '식사 완료';
-  const gather = latestGather && (latestGather.result === 'success'
-    ? '식물성 먹거리 채집 완료'
-    : '식물성 먹거리 채집 실패');
+  let gather: string | undefined;
+  if (latestGather) {
+    const material = formatMaterial(latestGather.material);
+    const quantity = latestGather.quantity;
+    gather = !latestGather.succeeded ? `${material} 채집 실패`
+      : typeof quantity === 'number' && Number.isSafeInteger(quantity) && quantity > 0
+        ? `${material} ${quantity}개 획득` : `${material} 채집 완료`;
+  }
   return [gather, ate && meal].filter(Boolean).join(' · ');
 }

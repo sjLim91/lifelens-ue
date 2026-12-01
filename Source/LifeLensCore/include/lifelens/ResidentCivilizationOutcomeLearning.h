@@ -110,7 +110,8 @@ inline void rememberCivilizationAttemptOutcome(
     const CivilizationUtilityDecision& decision,
     int minute,
     bool succeeded,
-    ResidentGatherFailureCause cause=ResidentGatherFailureCause::Unknown)
+    ResidentGatherFailureCause cause=ResidentGatherFailureCause::Unknown,
+    int harvestedQuantity=0)
 {
     if(actor.id==0 || !actor.alive ||minute<0) return;
     const std::string key=civilizationActionExperienceKey(decision);
@@ -141,6 +142,8 @@ inline void rememberCivilizationAttemptOutcome(
            ||memory.who!=actor.id) continue;
         memory.what="실제 문명 행동 "+key
             +(succeeded ? " 수행에 성공했다" : " 수행을 시도했지만 실패했다");
+        if(succeeded &&decision.intent==CivilizationIntent::Gather &&harvestedQuantity>0)
+            memory.gatheredQuantity=harvestedQuantity;
         if(!succeeded &&cause!=ResidentGatherFailureCause::Unknown
            &&decision.intent==CivilizationIntent::Gather)
             memory.what+=" (직접 확인한 원인: "+

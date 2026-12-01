@@ -3,13 +3,13 @@ import fs from 'node:fs';
 import { Buffer } from 'node:buffer';
 import ts from 'typescript';
 
-const source=fs.readFileSync(
-  new URL('../../src/ui/resident-experiences.ts',import.meta.url),'utf8');
-const js=ts.transpileModule(source,{
+const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(ts.transpileModule(source,{
   compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022},
-}).outputText;
-const {deriveResidentExperienceHighlights,recentResidentFoodOutcome}=await import(
-  `data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+}).outputText).toString('base64')}`;
+const read = path => fs.readFileSync(new URL('../../src/'+path,import.meta.url),'utf8');
+const localization = moduleUrl(read('localization/korean.ts'));
+const experience = read('ui/resident-experiences.ts').replace('../localization/korean',localization);
+const {deriveResidentExperienceHighlights,recentResidentGatherAndMealOutcome}=await import(moduleUrl(experience));
 
 const direct=(minute,tags,where='personal experience')=>({
   minute,tags,where,source:'DirectWitness',witnessed:true,
@@ -42,9 +42,13 @@ const gather=(minute,result,id='3')=>({
   who:id,sourceCharacter:id,
 });
 const selected=memories=>({id:'3',memories});
-assert.equal(recentResidentFoodOutcome(selected([gather(90,'success'),gather(99,'failure')]),100),'식물성 먹거리 채집 실패');
-assert.equal(recentResidentFoodOutcome(selected([gather(99,'success'),gather(90,'failure')]),100),'식물성 먹거리 채집 완료');
-assert.equal(recentResidentFoodOutcome(selected([gather(99,'success'),gather(99,'failure')]),100),'식물성 먹거리 채집 실패');
-assert.equal(recentResidentFoodOutcome(selected([gather(99,'success','4'),gather(70,'success')]),100),'');
-assert.equal(recentResidentFoodOutcome(selected([]),100),'');
+assert.equal(recentResidentGatherAndMealOutcome(selected([gather(90,'success'),gather(99,'failure')]),100),'식물성 먹거리 채집 실패');
+assert.equal(recentResidentGatherAndMealOutcome(selected([gather(99,'success'),gather(90,'failure')]),100),'식물성 먹거리 채집 완료');
+assert.equal(recentResidentGatherAndMealOutcome(selected([gather(99,'success'),gather(99,'failure')]),100),'식물성 먹거리 채집 실패');
+assert.equal(recentResidentGatherAndMealOutcome(selected([gather(99,'success','4'),gather(70,'success')]),100),'');
+assert.equal(recentResidentGatherAndMealOutcome(selected([]),100),'');
+const stone={...gather(99,'success'),tags:['action_experience','Civilization:Gather:Stone','success'],gatheredQuantity:2};
+assert.equal(recentResidentGatherAndMealOutcome(selected([stone]),100),'돌 2개 획득');
+assert.equal(recentResidentGatherAndMealOutcome(selected([{...stone,gatheredQuantity:-1}]),100),'돌 채집 완료');
+assert.equal(recentResidentGatherAndMealOutcome(selected([{...stone,tags:['action_experience','Civilization:Gather:Stone','failure']}]),100),'돌 채집 실패');
 console.log('resident firsthand experience readout passed');

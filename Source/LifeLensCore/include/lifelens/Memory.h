@@ -37,6 +37,7 @@ struct MemoryRecord {
     // Fractional confidence decay per in-world day before importance/emotion protection.
     double decayPerDay = 0.02;
     std::vector<std::string> tags;
+    int gatheredQuantity = 0; // Positive only for a confirmed extraction batch.
 
     static double clamp01(double value) {
         return std::max(0.0, std::min(1.0, value));
