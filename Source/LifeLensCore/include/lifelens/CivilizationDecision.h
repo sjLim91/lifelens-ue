@@ -136,6 +136,8 @@ struct CivilizationUtilityDecision {
     // The winning predicate is persisted in PendingContextAction::gatherGoal;
     // older pending commands legitimately have no such attribution.
     int gatherGoalTarget=0;
+    // Live presentation evidence, omitted by the checkpoint codec.
+    double gatherHungerAtSelection=-1.0;
     bool hasInnovationPressure=false;
     InnovationPressureObservation innovationPressure{};
 
@@ -1326,6 +1328,8 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
 
         CivilizationUtilityDecision candidate;
         candidate.intent=CivilizationIntent::Gather;
+        if(node.material==MaterialKind::PlantFood)
+            candidate.gatherHungerAtSelection=provisionNeedForMaterial(self,node.material);
         // Lived source preference only participates in the resident's
         // current personal-goal comparison, not global Core gather ranking.
         const double firsthandBias=usePersonalSourceOutcomes

@@ -362,6 +362,7 @@ export interface ResidentPresentationDirective {
   physicalGoal?: string;
   socialIntent?: string;
   civilizationIntent?: string;
+  gatherHungerAtSelection?: number;
   civilizationMaterial?: string;
   civilizationItem?: string;
   civilizationTechnique?: string;

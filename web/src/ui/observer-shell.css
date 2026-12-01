@@ -341,3 +341,31 @@ button:disabled { opacity: .45; }
   .field-observer-world .world-playback button { min-height: 37px; }
   .field-observer-world .world-recenter { min-height: 44px; width: 44px; }
 }
+
+.mobile-resident-observation { display: none; }
+.resident-gather-reason { color: #e1d7a8; }
+
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
+  .mobile-resident-observation {
+    position: absolute;
+    z-index: 9;
+    bottom: calc(83px + env(safe-area-inset-bottom, 0px));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(69px, env(safe-area-inset-right));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    max-width: 416px;
+    margin-inline: auto;
+    padding: 8px 10px;
+    border: 1px solid #53654b;
+    border-radius: 14px;
+    background: #112219f5;
+    font-size: 13px;
+  }
+  .mobile-resident-observation p { margin: 3px 0 0; line-height: 1.35; }
+  .mobile-resident-observation button { flex: none; min-height: 44px; padding-inline: 8px; font-size: 12px; }
+  .mobile-resident-detail-backdrop[open] { pointer-events: none; position: fixed; z-index: 20; }
+  .mobile-resident-detail-backdrop .mobile-modal-resident { pointer-events: auto; max-height: 44dvh; }
+}

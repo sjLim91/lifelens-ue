@@ -23,7 +23,7 @@ import {
   formatTrait,
   formatWeather,
 } from './observer-format';
-import { residentStatusText } from './resident-status';
+import { residentGatherReason, residentStatusText } from './resident-status';
 import { summarizeResidentMemories } from './resident-memory';
 import { deriveResidentExperienceHighlights } from './resident-experiences';
 import { ResidentNeeds } from './resident-needs';
@@ -270,6 +270,7 @@ export function SelectedResidentReadout({
     resident.alive === true && resident.hasPosition === true && migration !== undefined;
   const migrationPercent = (value: number | undefined) => typeof value === 'number' && Number.isFinite(value)
     ? formatPercent(value) : '—';
+  const gatherReason = residentGatherReason(resident);
   const activityTarget = !resident.presentation?.active && resident.activityTargetName
     ? ` → ${formatResidentName(resident.activityTargetName)}`
     : '';
@@ -294,6 +295,7 @@ export function SelectedResidentReadout({
         현재 <b>{statusText}</b>{activityTarget}
       </p>
 
+      {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
       <ResidentNeeds needs={resident.needs} />
       <ResidentMindPanel key={resident.id} resident={resident} residents={residents} />
       <ResidentCausalTimeline resident={resident} residents={residents} />

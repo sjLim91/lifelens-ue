@@ -557,6 +557,7 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
                 dto.civilizationItem=pending.civilization.item;
                 dto.civilizationTechnique=pending.civilization.technique;
                 dto.civilizationQuantity=pending.civilization.quantity;
+                dto.gatherHungerAtSelection=pending.civilization.gatherHungerAtSelection;
                 dto.civilizationResourceNode=pending.civilization.resourceNode;
                 dto.civilizationStorage=pending.civilization.storage;
                 dto.facilityAction=pending.civilization.facilityAction;
@@ -755,6 +756,7 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
         dto.civilizationItem=r.civilizationEvent.item;
         dto.civilizationTechnique=r.civilizationEvent.technique;
         dto.civilizationQuantity=r.civilizationEvent.quantity;
+        dto.gatherHungerAtSelection=r.civilizationGatherHungerAtSelection;
         dto.civilizationResourceNode=r.civilizationResourceNode;
         dto.civilizationStorage=r.civilizationStorage;
         switch(r.civilizationEvent.type){

@@ -506,6 +506,7 @@ bool Simulation::completeContextAction(
             }
             runtime.civilizationActive=true;
             runtime.civilizationEvent=result.event;
+            runtime.civilizationGatherHungerAtSelection=decision.gatherHungerAtSelection;
             runtime.civilizationActivityMinute=world_.minute;
             runtime.civilizationResourceNode=resourceNode;
             runtime.civilizationStorage=storage;

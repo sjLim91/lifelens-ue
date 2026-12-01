@@ -42,6 +42,7 @@ int main()
     const auto decision=urgentSurvivalProvisionDecisionAtPosition(
         simulation.world(),simulation.world().characters.front(),stranded);
     assert(decision.intent==CivilizationIntent::Gather);
+    assert(decision.gatherHungerAtSelection==0.95);
     GridPos access{};
     assert(resolveCivilizationResourceAccessGridPosition(
         simulation.world(),decision.resourceNode,access));

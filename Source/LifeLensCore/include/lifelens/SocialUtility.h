@@ -808,6 +808,8 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
                     // This resident has no carried provision. One real unit
                     // is the prerequisite for their selected Eat/Drink goal.
                     result.gatherGoalTarget=1;
+                    if(material==MaterialKind::PlantFood)
+                        result.gatherHungerAtSelection=socialClamp01(need);
                     result.utility=socialClamp01(0.80+0.20*need);
                     result.resourceNode=nearestNode->id;
                     result.material=material;
