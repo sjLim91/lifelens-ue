@@ -71,13 +71,30 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
 
   test('F1b every operational Core facility kind has truthful different art, only Shelter is hut',()=>{
     assert.deepEqual(physical.map(kind=>fieldFacilityArt(facility(kind)).sprite),expected);
-    assert.equal(fieldFacilityArt(facility('UnknownNewFacility')).sprite,'site');
-    assert.equal(fieldFacilityArt(facility('PrimitiveStorage','planned',16,16,{state:'Planned'})).sprite,'site',
-      'an unbuilt store was displayed as a completed structure');
-    assert.equal(fieldFacilityArt(facility('Shelter','ruined',16,16,{state:'Ruined'})).sprite,'site',
-      'ruins should not appear as completed houses');
+    assert.equal(fieldFacilityArt(facility('UnknownNewFacility')).groundMark,'Unknown');
+    assert.equal(fieldFacilityArt(facility('PrimitiveStorage','planned',16,16,{state:'Planned'})).groundMark,'Planned');
+    assert.equal(fieldFacilityArt(facility('Shelter','ruined',16,16,{state:'Ruined'})).groundMark,'Ruined');
     assert.ok(physical.every(kind=>fieldFacilityArt(facility(kind)).clearance>0));
     assert.equal(physical.filter(kind=>fieldFacilityArt(facility(kind)).sprite==='hut').length,1);
+  });
+
+  test('only a shelter under construction draws the house frame',()=>{
+    const planned=facility('Shelter','planned',16,16,{state:'Planned'});
+    const mat=facility('SleepingPlace','mat',8,8,{state:'UnderConstruction'});
+    const bench=facility('WorkSurface','bench',24,8,{state:'UnderConstruction'});
+    const shelter=facility('Shelter','shelter',16,24,{state:'UnderConstruction'});
+    const building=makeScene(terrain([planned,mat,bench,shelter]));
+    assert.equal(building.sprites.filter(item=>item.name==='site').length,1);
+    assert.equal(building.result.markers.filter(marker=>marker.kind==='trace').length,4);
+    const atCenter=trace=>({...trace,gridX:16,gridY:16,progress01:.65});
+    const lines=scene=>scene.ops.filter(op=>op.name==='lineTo');
+    assert.notDeepEqual(lines(makeScene(terrain([atCenter(mat)]))),
+      lines(makeScene(terrain([atCenter(bench)]))));
+    assert(lines(makeScene(terrain([atCenter(mat)]))).length
+      >lines(makeScene(terrain([{...atCenter(mat),progress01:.2}]))).length);
+    const finished=makeScene(terrain([mat,bench,shelter].map(trace=>({...trace,state:'Operational'}))));
+    assert.deepEqual(finished.sprites.map(item=>item.name).filter(name=>['sleeping','workbench','hut','site'].includes(name)).sort(),
+      ['hut','sleeping','workbench']);
   });
 
   test('F1b village renders different actual work sites without duplicating fictional houses',()=>{

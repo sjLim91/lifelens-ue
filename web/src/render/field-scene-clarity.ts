@@ -19,12 +19,14 @@ export function fieldVisualUnit(seed:string,x:number,y:number,salt:number):numbe
 }
 
 export type FacilityTrace = Extract<HumanTrace, {kind:'Facility'}>;
+export type FieldFacilityGroundMark = 'Planned' | 'UnderConstruction' | 'Ruined' | 'Unknown';
+
 export interface FieldFacilityArt {
   sprite: FieldSpriteName;
   size: number;
   /** Visual-only space to keep residents/items readable. In Core chunks. */
   clearance: number;
-  operational: boolean;
+  groundMark?: FieldFacilityGroundMark;
 }
 
 /** Never describe a storage/worksite/sleeping mat as a completed house. */
@@ -38,12 +40,15 @@ export function fieldFacilityArt(trace: FacilityTrace): FieldFacilityArt {
     Furnace:{sprite:'furnace',size:.30,clearance:.14},
     CultivatedPlot:{sprite:'farm',size:.34,clearance:.18},
   };
-  // Unfinished, ruined or unknown facilities must not visually claim that
-  // an operational building exists. The selectable construction site is real.
-  const operational = trace.state === 'Operational';
-  if(!operational) return {sprite:'site',size:.29,clearance:.12,operational:false};
-  return {...(kinds[trace.facilityKind]??{
-    sprite:'site' as FieldSpriteName,size:.29,clearance:.12}),operational:true};
+  if (trace.state === 'Operational' && Object.prototype.hasOwnProperty.call(kinds, trace.facilityKind)) {
+    return kinds[trace.facilityKind];
+  }
+  if (trace.facilityKind === 'Shelter' && trace.state === 'UnderConstruction') {
+    return {sprite:'site',size:.34,clearance:.18};
+  }
+  const groundMark = trace.state === 'Planned' || trace.state === 'UnderConstruction'
+    || trace.state === 'Ruined' ? trace.state : 'Unknown';
+  return {sprite:'site',size:.24,clearance:.12,groundMark};
 }
 
 export interface FieldClearance {
