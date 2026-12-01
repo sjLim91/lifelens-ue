@@ -102,10 +102,10 @@ export function fieldDecorativePositionClear(
 }
 
 export function fieldSpriteVisualOcclusion(
-  sprite:{x:number;y:number;w:number;h:number;name:FieldSpriteName},
+  sprite:{x:number;y:number;w:number;h:number;name:FieldSpriteName|null},
   residents:readonly {x:number;y:number;selected:boolean}[],
 ): number {
-  if(!['pine','cedar','oak','bush','cliff','rock','hut','store',
+  if(!sprite.name||!['pine','cedar','oak','bush','cliff','rock','hut','store',
     'workbench','sleeping','furnace','site'].includes(sprite.name))return 1;
   for(const person of residents){
     // Don't fade scenery behind the person; only foreground elements whose

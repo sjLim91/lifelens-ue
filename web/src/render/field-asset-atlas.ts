@@ -1,3 +1,5 @@
+import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
+import { FIELD_WILDLIFE_ATLAS, FIELD_WILDLIFE_CLIPS, FIELD_WILDLIFE_FISH_CLIPS, type FieldWildlifeFrame } from './field-wildlife-motion';
 import type { LifeVisualStage } from './resident-life-presentation';
 import {fieldRigActions,fieldRigActionClips,type FieldRigActionPose} from './field-rig-actions';
 
@@ -42,8 +44,14 @@ export function fieldGatherClipSlot(material?: string): number | undefined {
 }
 export const fieldSleepSideRows=[1,1,2,2,5,5,6,6] as const;
 
+const wildlifeSheetName: Record<WildlifeSpecies, string> = {
+  Deer: 'deer', Hare: 'hare', Wolf: 'wolf', Tiger: 'tiger', FreshwaterFish: 'freshwater-fish',
+};
+
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
+  drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
+    frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
     width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
@@ -61,6 +69,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   // Canvas filter compositing in mobile software-rendered observers.
   private readonly plantVariants = new Map<string, HTMLCanvasElement>();
   private readonly motionSheets = new Map<string, HTMLImageElement>();
+  private readonly wildlifeSheets = new Map<string, HTMLImageElement>();
   private readonly rigSheets=new Map<string,HTMLImageElement>();
   private started = false;
   private disposed = false;
@@ -194,6 +203,30 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return true;
   }
 
+  drawWildlife(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
+    frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean {
+    if (this.disposed || typeof Image === 'undefined' || typeof document === 'undefined') return false;
+    const key = animal.species === 'Deer' && animal.sex === 'Male' ? 'deer-antlers' : wildlifeSheetName[animal.species];
+    const clips: readonly string[] = animal.species === 'FreshwaterFish'
+      ? FIELD_WILDLIFE_FISH_CLIPS : FIELD_WILDLIFE_CLIPS;
+    const { cell, directions, frames, anchor, fishAnchor } = FIELD_WILDLIFE_ATLAS;
+    const clip = clips.indexOf(frame.clip);
+    if (clip < 0) return false;
+    let sheet = this.wildlifeSheets.get(key);
+    if (!sheet) {
+      sheet = new Image();
+      sheet.onload = () => { if (!this.disposed) this.onReady(); };
+      this.wildlifeSheets.set(key, sheet);
+      sheet.src = new URL(`field/wildlife-${key}.webp`, document.baseURI).toString();
+    }
+    if (!sheet.complete || sheet.naturalWidth !== cell * directions
+      || sheet.naturalHeight !== cell * frames * clips.length) return false;
+    const row = clip * frames + Math.min(frames - 1, Math.floor(frame.phase * frames));
+    ctx.drawImage(sheet, frame.direction * cell, row * cell, cell, cell,
+      x - size / 2, y - size * (animal.species === 'FreshwaterFish' ? fishAnchor : anchor), size, size);
+    return true;
+  }
+
   drawResidentFrame(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean {
     const sheet=this.motionSheets.get((female?'f':'m')+(wrapped?'-wrap':'-base'));
@@ -206,6 +239,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   }
 
   dispose(): void {
+    for (const sheet of this.wildlifeSheets.values()) sheet.onload = null;
+    this.wildlifeSheets.clear();
     for(const sheet of this.rigSheets.values())sheet.onload=null;
     this.rigSheets.clear();
     for(const sheet of this.motionSheets.values())sheet.onload=null;
