@@ -152,6 +152,29 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       'display generated a tool without Core evidence');
   });
 
+  test('field motions preserve the rig identity and never use old artwork during loading',()=>{
+    const poses=['idle','walk','gather','tend','work','build','craft','eat','drink','wash','sleep','talk','teach','care'];
+    for(const lifeStage of ['Adult','Child','Elderly']){
+      for(const civilizationMaterial of ['Fiber','PlantFood','Stone']){
+        const person=r(p({civilizationMaterial}),{lifeStage});
+        for(const pose of poses){
+          const {ctx}=canvas();
+          const attempted=[];
+          drawFieldResident(ctx,person,80,120,65,95,{facing:'SW',pose,step:.26},{
+            rigResidentsEnabled:true,
+            drawRigResident:(_ctx,female,wrapped,facing,action,_phase,_width,_height,stage)=>{
+              attempted.push([female,wrapped,facing,action,stage]);
+              return action==='idle';
+            },
+            drawResidentFrame:()=>assert.fail('old character artwork appeared'),
+          });
+          const expected=pose==='idle'?['idle']:[pose,'idle'];
+          assert.deepEqual(attempted,expected.map(action=>[true,false,'SW',action,lifeStage]));
+        }
+      }
+    }
+  });
+
   test('F2b motion state maps active Core actions and retains real movement priority',()=>{
     const tracker=new FieldResidentMotion();
     const person=r(p());
