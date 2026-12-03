@@ -53,3 +53,7 @@
 그리기 간격 최대 능선 276.9→291.2ms, 물가 460.8→468.8ms. 성능 개선으로 표현하지 않는다. 최근 80개 합성 호출에서 p95 0.3ms(능선), 0.2ms(물가), 두 판 관측 최대 0.3ms. 이 값은 해당 호출 구간이며 GPU 또는 605초 전체의 합성 최댓값이 아니다. 마지막 집계 단계가 `soak-worker.json`을 찾다가 실패했지만 실제 파일명은 `soak-seams-worker.json`이었다. [능선 원자료](https://github.com/sjLim91/lifelens-ue/actions/runs/47168304887/artifacts/15759213671)와 [물가 원자료](https://github.com/sjLim91/lifelens-ue/actions/runs/47168304887/artifacts/15758797467)에서 네 종료 데이터, 오류, 동일 시작/종료 선택, 12포즈×63개 선택 좌표를 직접 다시 대조해 일치했다. GitHub 실행 전체를 통과라고 표시하지 않는다.
 
 검증한 범위를 검토 초안 [#1147](https://github.com/sjLim91/lifelens-ue/pull/1147) 소스 옵션 `g02seam=underlay`로 분리. `terrain=adaptive-g02` 없이는 작동하지 않으며 기본판·Core·저장·AI·배포는 변경하지 않았다.
+
+## 검토 초안 실제 옵션 검증
+
+[실행 47172958197](https://github.com/sjLim91/lifelens-ue/actions/runs/47172958197)은 [초안 #1147](https://github.com/sjLim91/lifelens-ue/pull/1147) 정확한 소스 `ac94ed91bee7f278f26dab526ff99ef2ecae8831`로 타입 검사, 기본 미활성 확인, 화면 회귀 172개를 능선·물가 양쪽에서 통과했다. 전체 16포즈 강한 경계 7→0, 반투명 능선 188→135, 물가 96→36, 기하 좌표 차이와 완전 투명 표본 각각 0. 측정치가 시험 후보의 경계 효과와 일치했다. [능선](https://github.com/sjLim91/lifelens-ue/actions/runs/47172958197/artifacts/15759239510) · [물가](https://github.com/sjLim91/lifelens-ue/actions/runs/47172958197/artifacts/15759074759). 기본값·배포·Core 무변경. 이음새 검증 결과이지 G02 미술 기준 전부 통과가 아니다.
