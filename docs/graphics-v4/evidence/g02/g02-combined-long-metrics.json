@@ -1,0 +1,397 @@
+{
+  "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "failedResponses": [],
+  "metrics": [
+    {
+      "seed": "2",
+      "variant": "worker",
+      "seconds": 60.07,
+      "fixtureHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+      "minute": [
+        498,
+        1216
+      ],
+      "viewports": [
+        [
+          412,
+          855
+        ],
+        [
+          915,
+          352
+        ]
+      ],
+      "buffer": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "zoom": [
+        2.3,
+        3.247
+      ],
+      "inputs": {
+        "total": 304,
+        "trusted": 304
+      },
+      "frames": {
+        "count": 3276,
+        "perSecond": 54.54,
+        "p95": 16.8
+      },
+      "draws": {
+        "count": 859,
+        "perSecond": 14.3,
+        "p95": 29.1
+      },
+      "layerP95": {
+        "ground": 21.6,
+        "surfaceWaterExtras": 0,
+        "environmentSetup": 0.5,
+        "floraItems": 5.6,
+        "builtItems": 0.2,
+        "residentItems": 0.1,
+        "wildlifeItems": 0.2,
+        "itemSort": 0.1,
+        "spritesAndSelection": 9.4,
+        "weatherAndLabels": 0
+      },
+      "groundStageP95": 21,
+      "longTasks": {
+        "count": 58,
+        "p95": 185
+      },
+      "workerSampleMax": {
+        "submitted": 20,
+        "applied": 20,
+        "stale": 0,
+        "failed": 0,
+        "skipped": 0,
+        "pending": 0,
+        "ready": 1,
+        "maxBytes": 4360672,
+        "readyBytes": 4315968
+      },
+      "workerLast": {
+        "pending": 0,
+        "ready": 0,
+        "readyBytes": 0,
+        "busy": false,
+        "unavailable": false
+      },
+      "chunkCacheSampleMaxBytes": 5106784
+    },
+    {
+      "seed": "2",
+      "variant": "base",
+      "seconds": 60.11,
+      "fixtureHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+      "minute": [
+        498,
+        1218
+      ],
+      "viewports": [
+        [
+          412,
+          855
+        ],
+        [
+          915,
+          352
+        ]
+      ],
+      "buffer": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "zoom": [
+        2.3,
+        3.247
+      ],
+      "inputs": {
+        "total": 304,
+        "trusted": 304
+      },
+      "frames": {
+        "count": 2456,
+        "perSecond": 40.86,
+        "p95": 50.1
+      },
+      "draws": {
+        "count": 804,
+        "perSecond": 13.38,
+        "p95": 54.5
+      },
+      "layerP95": {
+        "ground": 18.7,
+        "surfaceWaterExtras": 0.1,
+        "environmentSetup": 0.4,
+        "floraItems": 37.8,
+        "builtItems": 0.2,
+        "residentItems": 0.1,
+        "wildlifeItems": 0.1,
+        "itemSort": 0.1,
+        "spritesAndSelection": 9.6,
+        "weatherAndLabels": 0
+      },
+      "groundStageP95": 18.7,
+      "longTasks": {
+        "count": 152,
+        "p95": 134
+      },
+      "workerSampleMax": {},
+      "workerLast": {},
+      "chunkCacheSampleMaxBytes": 0
+    },
+    {
+      "seed": "8",
+      "variant": "base",
+      "seconds": 60.04,
+      "fixtureHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "minute": [
+        480,
+        1195
+      ],
+      "viewports": [
+        [
+          412,
+          855
+        ],
+        [
+          915,
+          352
+        ]
+      ],
+      "buffer": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "zoom": [
+        2.3,
+        3.247
+      ],
+      "inputs": {
+        "total": 304,
+        "trusted": 304
+      },
+      "frames": {
+        "count": 3405,
+        "perSecond": 56.72,
+        "p95": 16.8
+      },
+      "draws": {
+        "count": 833,
+        "perSecond": 13.87,
+        "p95": 26.4
+      },
+      "layerP95": {
+        "ground": 17.8,
+        "surfaceWaterExtras": 0,
+        "environmentSetup": 0.3,
+        "floraItems": 3,
+        "builtItems": 0.2,
+        "residentItems": 0.1,
+        "wildlifeItems": 0.1,
+        "itemSort": 0.1,
+        "spritesAndSelection": 12.7,
+        "weatherAndLabels": 0
+      },
+      "groundStageP95": 17.8,
+      "longTasks": {
+        "count": 30,
+        "p95": 211
+      },
+      "workerSampleMax": {},
+      "workerLast": {},
+      "chunkCacheSampleMaxBytes": 0
+    },
+    {
+      "seed": "8",
+      "variant": "worker",
+      "seconds": 60.08,
+      "fixtureHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "minute": [
+        480,
+        1195
+      ],
+      "viewports": [
+        [
+          412,
+          855
+        ],
+        [
+          915,
+          352
+        ]
+      ],
+      "buffer": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "zoom": [
+        2.3,
+        3.247
+      ],
+      "inputs": {
+        "total": 304,
+        "trusted": 304
+      },
+      "frames": {
+        "count": 3351,
+        "perSecond": 55.78,
+        "p95": 16.8
+      },
+      "draws": {
+        "count": 863,
+        "perSecond": 14.36,
+        "p95": 31.6
+      },
+      "layerP95": {
+        "ground": 21.1,
+        "surfaceWaterExtras": 0,
+        "environmentSetup": 0.4,
+        "floraItems": 2.9,
+        "builtItems": 0.2,
+        "residentItems": 0.1,
+        "wildlifeItems": 0.2,
+        "itemSort": 0.1,
+        "spritesAndSelection": 13.6,
+        "weatherAndLabels": 0
+      },
+      "groundStageP95": 21,
+      "longTasks": {
+        "count": 48,
+        "p95": 215
+      },
+      "workerSampleMax": {
+        "submitted": 39,
+        "applied": 38,
+        "stale": 1,
+        "failed": 0,
+        "skipped": 0,
+        "pending": 1,
+        "ready": 2,
+        "maxBytes": 5063744,
+        "readyBytes": 5605120
+      },
+      "workerLast": {
+        "pending": 0,
+        "ready": 0,
+        "readyBytes": 0,
+        "busy": false,
+        "unavailable": false
+      },
+      "chunkCacheSampleMaxBytes": 7246112
+    },
+    {
+      "seed": "8",
+      "variant": "blocked",
+      "seconds": 52.06,
+      "fixtureHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "minute": [
+        480,
+        1104
+      ],
+      "viewports": [
+        [
+          412,
+          855
+        ],
+        [
+          915,
+          352
+        ]
+      ],
+      "buffer": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "zoom": [
+        2.3,
+        3.247
+      ],
+      "inputs": {
+        "total": 304,
+        "trusted": 304
+      },
+      "frames": {
+        "count": 2911,
+        "perSecond": 55.92,
+        "p95": 16.8
+      },
+      "draws": {
+        "count": 734,
+        "perSecond": 14.1,
+        "p95": 28.5
+      },
+      "layerP95": {
+        "ground": 19.2,
+        "surfaceWaterExtras": 0,
+        "environmentSetup": 0.3,
+        "floraItems": 2.2,
+        "builtItems": 0.2,
+        "residentItems": 0.1,
+        "wildlifeItems": 0.1,
+        "itemSort": 0.1,
+        "spritesAndSelection": 18.5,
+        "weatherAndLabels": 0
+      },
+      "groundStageP95": 19.2,
+      "longTasks": {
+        "count": 38,
+        "p95": 225
+      },
+      "workerSampleMax": {
+        "submitted": 0,
+        "applied": 0,
+        "stale": 0,
+        "failed": 1,
+        "skipped": 0,
+        "pending": 0,
+        "ready": 0,
+        "maxBytes": 0,
+        "readyBytes": 0
+      },
+      "workerLast": {
+        "pending": 0,
+        "ready": 0,
+        "readyBytes": 0,
+        "busy": false,
+        "unavailable": true
+      },
+      "chunkCacheSampleMaxBytes": 0
+    }
+  ]
+}
