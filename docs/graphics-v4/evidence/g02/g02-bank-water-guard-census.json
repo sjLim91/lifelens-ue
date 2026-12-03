@@ -1,0 +1,38 @@
+[
+  {
+    "seed": "2",
+    "span": 32,
+    "observedTiles": 25,
+    "mixedWaterTiles": 14,
+    "samplesInMixedTiles": 22400,
+    "wetCore": 1253,
+    "guardedOutsideCore": 1190,
+    "dryBeyondGuard": 19957,
+    "dryBeyondGuardButInboundFootprint": 356,
+    "neighborsAffectedCut": 4
+  },
+  {
+    "seed": "12345",
+    "span": 32,
+    "observedTiles": 25,
+    "mixedWaterTiles": 10,
+    "samplesInMixedTiles": 16000,
+    "wetCore": 1035,
+    "guardedOutsideCore": 1015,
+    "dryBeyondGuard": 13950,
+    "dryBeyondGuardButInboundFootprint": 302,
+    "neighborsAffectedCut": 5
+  },
+  {
+    "seed": "8",
+    "span": 32,
+    "observedTiles": 25,
+    "mixedWaterTiles": 3,
+    "samplesInMixedTiles": 4800,
+    "wetCore": 126,
+    "guardedOutsideCore": 178,
+    "dryBeyondGuard": 4496,
+    "dryBeyondGuardButInboundFootprint": 0,
+    "neighborsAffectedCut": 0
+  }
+]
