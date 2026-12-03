@@ -1,0 +1,142 @@
+{
+  "productCommit": "4836d4dcb081b7a24b309eaf2b37ec7338cfff14",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "results": [
+    {
+      "seed": "2",
+      "viewport": [
+        360,
+        800,
+        1
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "2",
+      "viewport": [
+        412,
+        915,
+        2
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "2",
+      "viewport": [
+        915,
+        412,
+        2.5
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "2",
+      "viewport": [
+        1440,
+        900,
+        1
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "12345",
+      "viewport": [
+        360,
+        800,
+        1
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "12345",
+      "viewport": [
+        412,
+        915,
+        2
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "12345",
+      "viewport": [
+        915,
+        412,
+        2.5
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "12345",
+      "viewport": [
+        1440,
+        900,
+        1
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "8",
+      "viewport": [
+        360,
+        800,
+        1
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "8",
+      "viewport": [
+        412,
+        915,
+        2
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "8",
+      "viewport": [
+        915,
+        412,
+        2.5
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    },
+    {
+      "seed": "8",
+      "viewport": [
+        1440,
+        900,
+        1
+      ],
+      "firstDraw": true,
+      "retainedPrevious": true,
+      "releasedBacking": true
+    }
+  ],
+  "forcedNullContext": 3,
+  "forcedContextLost": 12,
+  "technicalOnly": true
+}

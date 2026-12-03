@@ -1,0 +1,43 @@
+{
+  "rows": [
+    {
+      "seed": "2",
+      "minute": 498,
+      "snapshotSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "coreInputSha256": "47ee5dce9a862133f4d7db473627b8ebaa4332dfb5c3681912c61db7ebaeeda2",
+      "unchanged": true,
+      "placedResidents": 4,
+      "wildlife": 23,
+      "chunks": 25,
+      "samples": 7225,
+      "sceneSha256": "e609e1c40d26b8656c1e7f59e3a14d7303001dc6cfe5eb060605b38bed4e0521"
+    },
+    {
+      "seed": "12345",
+      "minute": 488,
+      "snapshotSha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "coreInputSha256": "0fb9f5c54d471622516572879f3576f91e8506e7c1b36feebb547a2431a985f7",
+      "unchanged": true,
+      "placedResidents": 4,
+      "wildlife": 22,
+      "chunks": 25,
+      "samples": 7225,
+      "sceneSha256": "f35c845559865b92c4d587e9a0564667f5742619beb473dc73156424cdfa5c81"
+    },
+    {
+      "seed": "8",
+      "minute": 480,
+      "snapshotSha256": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+      "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "coreInputSha256": "b762b7d3b0fc607c1ac93091e23e0ba00906a2a3a6860ef769e623962fd1df4c",
+      "unchanged": true,
+      "placedResidents": 4,
+      "wildlife": 24,
+      "chunks": 25,
+      "samples": 7225,
+      "sceneSha256": "1a2b275e2ed8934823cbcb3759b2ece1691630d95b37ba6c24d3092d185dc713"
+    }
+  ]
+}
