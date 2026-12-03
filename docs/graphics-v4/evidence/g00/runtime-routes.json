@@ -1,0 +1,1931 @@
+{
+  "sourceGit": "d73eb481447644ea527d855d2e7ce8e937668b27",
+  "entries": [
+    "web/src/main.tsx"
+  ],
+  "scanned": 184,
+  "rows": [
+    {
+      "path": "web/src/App.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/main.tsx",
+          "kind": "static",
+          "line": 2
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/presentation/field-clarity-f1b-checks.mjs"
+      ]
+    },
+    {
+      "path": "web/src/input/camera-input.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/input/camera-input.ts",
+          "line": 30,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 30
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/input/run.mjs"
+      ]
+    },
+    {
+      "path": "web/src/input/globe-input.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/earth-globe-preview.tsx",
+          "line": 29,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/earth-globe-preview.tsx",
+          "to": "web/src/input/globe-input.ts",
+          "line": 3,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/earth-globe-preview.tsx",
+          "kind": "static",
+          "line": 3
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/main.tsx",
+      "runtimeGraph": "reachable",
+      "entry": true,
+      "literalDynamicSteps": 0,
+      "route": [],
+      "incoming": [],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/observer-engine.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 2
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/presentation/field-quarter-view-f2c-checks.mjs",
+        "web/tests/social-events/run.mjs"
+      ]
+    },
+    {
+      "path": "web/src/runtime/core-bridge.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/core-bridge.ts",
+          "line": 4,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 4
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/runtime-resilience/run.mjs"
+      ]
+    },
+    {
+      "path": "web/src/runtime/core-response.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/core-bridge.ts",
+          "line": 4,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/runtime/core-bridge.ts",
+          "to": "web/src/runtime/core-response.ts",
+          "line": 35,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/runtime/core-bridge.ts",
+          "kind": "static",
+          "line": 35
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/runtime-resilience/run.mjs"
+      ]
+    },
+    {
+      "path": "web/src/runtime/core-types.ts",
+      "runtimeGraph": "no-literal-path",
+      "entry": false,
+      "literalDynamicSteps": null,
+      "route": [],
+      "incoming": [],
+      "literalTestReferences": [
+        "web/tests/artifacts/fixture.tsx",
+        "web/tests/environment-consequences/fixture.ts"
+      ]
+    },
+    {
+      "path": "web/src/runtime/core-worker-protocol.ts",
+      "runtimeGraph": "no-literal-path",
+      "entry": false,
+      "literalDynamicSteps": null,
+      "route": [],
+      "incoming": [],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/runtime/device-performance.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/runtime/device-performance.ts",
+          "line": 33,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 33
+        },
+        {
+          "from": "web/src/cognition/browser-cognition-provider.ts",
+          "kind": "static",
+          "line": 10
+        },
+        {
+          "from": "web/src/cognition/live-resident-ai.ts",
+          "kind": "static",
+          "line": 11
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 36
+        },
+        {
+          "from": "web/src/render/world-renderer.ts",
+          "kind": "static",
+          "line": 11
+        },
+        {
+          "from": "web/src/ui/earth-globe-preview.tsx",
+          "kind": "static",
+          "line": 2
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/runtime/generated-core-contract.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/runtime/lifelens-contract.ts",
+          "line": 3,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/runtime/lifelens-contract.ts",
+          "to": "web/src/runtime/generated-core-contract.ts",
+          "line": 1,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/render/world-presentation-config.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/runtime/lifelens-contract.ts",
+          "kind": "static",
+          "line": 1
+        },
+        {
+          "from": "web/src/ui/resident-observation.ts",
+          "kind": "static",
+          "line": 3
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/runtime/lifelens-contract.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/runtime/lifelens-contract.ts",
+          "line": 3,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/character-layer.ts",
+          "kind": "static",
+          "line": 4
+        },
+        {
+          "from": "web/src/input/camera-input.ts",
+          "kind": "static",
+          "line": 1
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 10
+        },
+        {
+          "from": "web/src/render/authoritative-spatial-target-layer.ts",
+          "kind": "static",
+          "line": 9
+        },
+        {
+          "from": "web/src/render/facility-construction-presentation.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/facility-layer.ts",
+          "kind": "static",
+          "line": 6
+        },
+        {
+          "from": "web/src/render/field-observer-renderer.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/field-projection.ts",
+          "kind": "static",
+          "line": 1
+        },
+        {
+          "from": "web/src/render/field-scene-clarity.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/field-terrain-compositor.ts",
+          "kind": "static",
+          "line": 1
+        },
+        {
+          "from": "web/src/render/foot-traffic-layer.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/ground-detail-layer.ts",
+          "kind": "static",
+          "line": 7
+        },
+        {
+          "from": "web/src/render/human-trace-layer.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/illustrated-region-map.ts",
+          "kind": "static",
+          "line": 7
+        },
+        {
+          "from": "web/src/render/isometric-canvas-world-renderer.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/isometric-projection.ts",
+          "kind": "static",
+          "line": 1
+        },
+        {
+          "from": "web/src/render/legacy-canvas-world-renderer.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/natural-resource-projection.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/observed-foot-traffic.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/resident-grounding.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/resident-interaction-context.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/resident-production-context.ts",
+          "kind": "static",
+          "line": 5
+        },
+        {
+          "from": "web/src/render/resident-world-coordinates.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/resident-world-layer.ts",
+          "kind": "static",
+          "line": 11
+        },
+        {
+          "from": "web/src/render/settlement-focus-layer.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/social-event-layer.ts",
+          "kind": "static",
+          "line": 5
+        },
+        {
+          "from": "web/src/render/social-event-presentation.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/render/surface-consequence-layer.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/terrain-geometry.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/vegetation-layer.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/vegetation-profile.ts",
+          "kind": "static",
+          "line": 1
+        },
+        {
+          "from": "web/src/render/water-geometry.ts",
+          "kind": "static",
+          "line": 7
+        },
+        {
+          "from": "web/src/render/water-layer.ts",
+          "kind": "static",
+          "line": 7
+        },
+        {
+          "from": "web/src/render/wildlife-layer.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/world-presentation-config.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/world-scene.ts",
+          "kind": "static",
+          "line": 14
+        },
+        {
+          "from": "web/src/runtime/simulation-clock.ts",
+          "kind": "static",
+          "line": 1
+        },
+        {
+          "from": "web/src/runtime/world-session.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/state/human-traces.ts",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/state/observer-store.ts",
+          "kind": "static",
+          "line": 1
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/environment-consequences/fixture.ts",
+        "web/tests/m10/visual-fixture.ts",
+        "web/tests/native-wildlife-observer/bridge.mjs",
+        "web/tests/procedural-environment/fixture.mjs",
+        "web/tests/procedural-environment/native-wildlife-browser.mjs",
+        "web/tests/procedural-environment/tiger-integration.mjs",
+        "web/tests/tiger-observer/bridge.mjs"
+      ]
+    },
+    {
+      "path": "web/src/runtime/offline-world-store.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/offline-world-store.ts",
+          "line": 8,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 8
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/runtime/resident-continuity.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/resident-continuity.ts",
+          "line": 17,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 17
+        },
+        {
+          "from": "web/src/render/field-observer-renderer.ts",
+          "kind": "static",
+          "line": 4
+        },
+        {
+          "from": "web/src/render/field-scene-clarity.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/isometric-canvas-world-renderer.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/render/legacy-canvas-world-renderer.ts",
+          "kind": "static",
+          "line": 8
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/runtime-resilience/continuity.mjs"
+      ]
+    },
+    {
+      "path": "web/src/runtime/runtime-diagnostics.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/runtime-diagnostics.ts",
+          "line": 5,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 5
+        },
+        {
+          "from": "web/src/render/field-observer-renderer.ts",
+          "kind": "static",
+          "line": 5
+        },
+        {
+          "from": "web/src/render/isometric-canvas-world-renderer.ts",
+          "kind": "static",
+          "line": 4
+        },
+        {
+          "from": "web/src/render/legacy-canvas-world-renderer.ts",
+          "kind": "static",
+          "line": 9
+        },
+        {
+          "from": "web/src/ui/diagnostics-panel.tsx",
+          "kind": "static",
+          "line": 2
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/runtime/runtime-loading.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/core-bridge.ts",
+          "line": 4,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/runtime/core-bridge.ts",
+          "to": "web/src/runtime/runtime-loading.ts",
+          "line": 26,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/runtime/core-bridge.ts",
+          "kind": "static",
+          "line": 26
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/runtime-resilience/run.mjs"
+      ]
+    },
+    {
+      "path": "web/src/runtime/simulation-clock.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/simulation-clock.ts",
+          "line": 6,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 6
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/runtime/snapshot-sequencer.ts",
+      "runtimeGraph": "no-literal-path",
+      "entry": false,
+      "literalDynamicSteps": null,
+      "route": [],
+      "incoming": [],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/runtime/world-session.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/world-session.ts",
+          "line": 18,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 18
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/runtime/world-writer-lease.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/observer-engine.ts",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/observer-engine.ts",
+          "to": "web/src/runtime/world-writer-lease.ts",
+          "line": 7,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/observer-engine.ts",
+          "kind": "static",
+          "line": 7
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/runtime-resilience/world-writer-lease.mjs"
+      ]
+    },
+    {
+      "path": "web/src/styles.css",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/styles.css",
+          "line": 3,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/main.tsx",
+          "kind": "static",
+          "line": 3
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/artifacts/fixture.tsx",
+        "web/tests/causal-journal/fixture.tsx",
+        "web/tests/settlement-trade/fixture.tsx",
+        "web/tests/sleep-era/run.mjs"
+      ]
+    },
+    {
+      "path": "web/src/ui/civilization-era.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/civilization-era.tsx",
+          "line": 34,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 34
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/cognitive-shadow-panel.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/cognitive-shadow-panel.tsx",
+          "line": 3,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 3
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/cognitive-agent/shadow-ui.mjs",
+        "web/tests/cognitive-agent/shadow.mjs"
+      ]
+    },
+    {
+      "path": "web/src/ui/diagnostics-panel.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/diagnostics-panel.tsx",
+          "line": 18,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 18
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/earth-globe-preview.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/earth-globe-preview.tsx",
+          "line": 29,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 29
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/fast-forward-control.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/fast-forward-control.tsx",
+          "line": 28,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 28
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/human-traces.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/human-traces.tsx",
+          "line": 25,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 25
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/observation-feed.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observation-feed.tsx",
+          "line": 19,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 19
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/observer-controls.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-controls.tsx",
+          "line": 40,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 40
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 2
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/presentation/field-clarity-f1b-checks.mjs"
+      ]
+    },
+    {
+      "path": "web/src/ui/observer-format.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-format.ts",
+          "line": 35,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 35
+        },
+        {
+          "from": "web/src/ui/fast-forward-control.tsx",
+          "kind": "static",
+          "line": 9
+        },
+        {
+          "from": "web/src/ui/observation-feed.tsx",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 6
+        },
+        {
+          "from": "web/src/ui/resident-causal-timeline.tsx",
+          "kind": "static",
+          "line": 8
+        },
+        {
+          "from": "web/src/ui/resident-invention.tsx",
+          "kind": "static",
+          "line": 2
+        },
+        {
+          "from": "web/src/ui/resident-mind-panel.tsx",
+          "kind": "static",
+          "line": 6
+        },
+        {
+          "from": "web/src/ui/resident-production-plan.tsx",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/ui/resident-status.ts",
+          "kind": "static",
+          "line": 3
+        },
+        {
+          "from": "web/src/ui/settlement-detail.tsx",
+          "kind": "static",
+          "line": 7
+        },
+        {
+          "from": "web/src/ui/world-activity.tsx",
+          "kind": "static",
+          "line": 17
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/observer-readout.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 11
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/settlement-trade/fixture.tsx"
+      ]
+    },
+    {
+      "path": "web/src/ui/observer-shell.css",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/ui/observer-shell.css",
+          "line": 4,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/main.tsx",
+          "kind": "static",
+          "line": 4
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/artifacts/fixture.tsx",
+        "web/tests/causal-journal/fixture.tsx",
+        "web/tests/presentation/field-quarter-view-f2c-checks.mjs"
+      ]
+    },
+    {
+      "path": "web/src/ui/region-map-preview.css",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/region-map-preview.tsx",
+          "line": 30,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/region-map-preview.tsx",
+          "to": "web/src/ui/region-map-preview.css",
+          "line": 13,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/region-map-preview.tsx",
+          "kind": "static",
+          "line": 13
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/region-map-preview.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/region-map-preview.tsx",
+          "line": 30,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 30
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/render-mode-control.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/render-mode-control.tsx",
+          "line": 23,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 23
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/render-performance-panel.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/render-performance-panel.tsx",
+          "line": 24,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 24
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-ai-live-panel.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/cognitive-shadow-panel.tsx",
+          "line": 3,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/cognitive-shadow-panel.tsx",
+          "to": "web/src/ui/resident-ai-live-panel.tsx",
+          "line": 2,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/cognitive-shadow-panel.tsx",
+          "kind": "static",
+          "line": 2
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-causal-evidence.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/resident-causal-timeline.tsx",
+          "line": 30,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/resident-causal-timeline.tsx",
+          "to": "web/src/ui/resident-causal-evidence.ts",
+          "line": 10,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/resident-causal-timeline.tsx",
+          "kind": "static",
+          "line": 10
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-causal-timeline.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/resident-causal-timeline.tsx",
+          "line": 30,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 30
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/causal-journal/fixture.tsx"
+      ]
+    },
+    {
+      "path": "web/src/ui/resident-experiences.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/resident-experiences.ts",
+          "line": 36,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 36
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 28
+        },
+        {
+          "from": "web/src/ui/resident-status.ts",
+          "kind": "static",
+          "line": 4
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-invention.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/resident-invention.tsx",
+          "line": 32,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 32
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/artifacts/fixture.tsx"
+      ]
+    },
+    {
+      "path": "web/src/ui/resident-memory.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/resident-memory.ts",
+          "line": 27,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 27
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-mind-panel.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/resident-mind-panel.tsx",
+          "line": 31,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 31
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-needs.css",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/resident-needs.tsx",
+          "line": 29,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/resident-needs.tsx",
+          "to": "web/src/ui/resident-needs.css",
+          "line": 2,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/resident-needs.tsx",
+          "kind": "static",
+          "line": 2
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-needs.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/resident-needs.tsx",
+          "line": 29,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 29
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-observation.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/cognitive-shadow-panel.tsx",
+          "line": 3,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/cognitive-shadow-panel.tsx",
+          "to": "web/src/ui/resident-observation.ts",
+          "line": 12,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/cognitive-shadow-panel.tsx",
+          "kind": "static",
+          "line": 12
+        },
+        {
+          "from": "web/src/ui/resident-mind-panel.tsx",
+          "kind": "static",
+          "line": 8
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-production-plan.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/observer-readout.tsx",
+          "line": 11,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "to": "web/src/ui/resident-production-plan.tsx",
+          "line": 33,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 33
+        }
+      ],
+      "literalTestReferences": []
+    },
+    {
+      "path": "web/src/ui/resident-status.ts",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/resident-status.ts",
+          "line": 37,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 37
+        },
+        {
+          "from": "web/src/ui/cognitive-shadow-panel.tsx",
+          "kind": "static",
+          "line": 11
+        },
+        {
+          "from": "web/src/ui/observer-readout.tsx",
+          "kind": "static",
+          "line": 26
+        },
+        {
+          "from": "web/src/ui/resident-causal-timeline.tsx",
+          "kind": "static",
+          "line": 9
+        },
+        {
+          "from": "web/src/ui/resident-mind-panel.tsx",
+          "kind": "static",
+          "line": 7
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/action-context/run.mjs"
+      ]
+    },
+    {
+      "path": "web/src/ui/settlement-detail.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/settlement-detail.tsx",
+          "line": 27,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 27
+        }
+      ],
+      "literalTestReferences": [
+        "web/tests/settlement-trade/fixture.tsx"
+      ]
+    },
+    {
+      "path": "web/src/ui/world-activity.tsx",
+      "runtimeGraph": "reachable",
+      "entry": false,
+      "literalDynamicSteps": 0,
+      "route": [
+        {
+          "from": "web/src/main.tsx",
+          "to": "web/src/App.tsx",
+          "line": 2,
+          "kind": "static"
+        },
+        {
+          "from": "web/src/App.tsx",
+          "to": "web/src/ui/world-activity.tsx",
+          "line": 26,
+          "kind": "static"
+        }
+      ],
+      "incoming": [
+        {
+          "from": "web/src/App.tsx",
+          "kind": "static",
+          "line": 26
+        }
+      ],
+      "literalTestReferences": []
+    }
+  ],
+  "unresolvedRelativeImports": [],
+  "nonLiteralDynamicImports": [
+    {
+      "from": "web/src/runtime/core-bridge.ts",
+      "line": 123,
+      "expression": "import(/* @vite-ignore */ absoluteUrl.href)"
+    },
+    {
+      "from": "web/src/runtime/core-bridge.ts",
+      "line": 141,
+      "expression": "import(/* @vite-ignore */ temporaryModuleUrl)"
+    }
+  ]
+}
