@@ -55,6 +55,7 @@ jobs:
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          printf '%s' '00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000' | xxd -r -p > repo/web/public/favicon.ico
           node "$evidence/g02-directional-relief-fixture.mjs"
           cd repo/web
           npm install --ignore-scripts --no-audit --no-fund
