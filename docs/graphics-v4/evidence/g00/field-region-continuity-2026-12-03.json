@@ -1,0 +1,55 @@
+{
+  "viewport": {
+    "width": 412,
+    "height": 915
+  },
+  "samples": [
+    {
+      "from": "2.5d",
+      "to": "region",
+      "before": {
+        "seed": "12345",
+        "liveMinute": 502,
+        "checkpoint": {
+          "seed": "12345",
+          "minute": 480,
+          "sha256": "2c4a9e43ec9a337dc826247ff39d4b51ee41ea58ce8c602fe4d337d6863dae54"
+        }
+      },
+      "after": {
+        "seed": "12345",
+        "liveMinute": 507,
+        "checkpoint": {
+          "seed": "12345",
+          "minute": 507,
+          "sha256": "a563bdab1d8e6b36090485fe58081ba1fb388e28979e7bae5d1f7345dba676c3"
+        }
+      },
+      "exclusiveWriters": 1
+    },
+    {
+      "from": "region",
+      "to": "2.5d",
+      "before": {
+        "seed": "12345",
+        "liveMinute": 531,
+        "checkpoint": {
+          "seed": "12345",
+          "minute": 507,
+          "sha256": "a563bdab1d8e6b36090485fe58081ba1fb388e28979e7bae5d1f7345dba676c3"
+        }
+      },
+      "after": {
+        "seed": "12345",
+        "liveMinute": 535,
+        "checkpoint": {
+          "seed": "12345",
+          "minute": 535,
+          "sha256": "e1ebec6a96c5cc63ff04b2f510f54c7093bc27da4b5e32a734d531270a4e2833"
+        }
+      },
+      "exclusiveWriters": 1
+    }
+  ],
+  "errors": []
+}
