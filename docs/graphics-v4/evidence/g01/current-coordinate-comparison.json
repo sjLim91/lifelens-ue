@@ -1,0 +1,128 @@
+{
+  "productCommit": "f457cd8e937bd1544d20d316dbec19ac18f3b97c",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "contract": {
+    "gridCellsPerChunk": 32,
+    "worldUnitsPerChunk": 8,
+    "elevationScale": 48
+  },
+  "viewports": [
+    [
+      360,
+      800
+    ],
+    [
+      412,
+      915
+    ],
+    [
+      915,
+      412
+    ],
+    [
+      1440,
+      900
+    ]
+  ],
+  "zooms": [
+    0.88,
+    1.65,
+    3.6
+  ],
+  "pans": [
+    [
+      0,
+      0
+    ],
+    [
+      2.375,
+      -3.125
+    ],
+    [
+      -1.5,
+      4.625
+    ]
+  ],
+  "subdivisions": [
+    0,
+    4,
+    8,
+    12,
+    16
+  ],
+  "summaries": [
+    {
+      "seed": "2",
+      "center": [
+        18,
+        35
+      ],
+      "minute": 498,
+      "sha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "chunks": 25,
+      "roles": {
+        "Lake": 4,
+        "None": 6,
+        "River": 3,
+        "Spring": 7,
+        "Stream": 4,
+        "Wetland": 1
+      },
+      "points": 625,
+      "checksPerProjection": 22500,
+      "fieldMaxWorldError": 7.944109290391274e-15,
+      "regionMaxWorldError": 4.521866281009273e-14,
+      "knownPlaneRayMaxWorldError": 7.808838804532624e-12,
+      "zoomAnchorMaxCssPxError": 6.431098710768743e-13,
+      "legacyForwardOnly": 22500
+    },
+    {
+      "seed": "12345",
+      "center": [
+        -26,
+        -18
+      ],
+      "minute": 488,
+      "sha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "chunks": 25,
+      "roles": {
+        "Lake": 1,
+        "None": 13,
+        "River": 3,
+        "Stream": 7,
+        "Wetland": 1
+      },
+      "points": 625,
+      "checksPerProjection": 22500,
+      "fieldMaxWorldError": 7.944109290391274e-15,
+      "regionMaxWorldError": 4.2780337774645346e-14,
+      "knownPlaneRayMaxWorldError": 7.48453488437444e-12,
+      "zoomAnchorMaxCssPxError": 5.084229945850415e-13,
+      "legacyForwardOnly": 22500
+    },
+    {
+      "seed": "8",
+      "center": [
+        -14,
+        -13
+      ],
+      "minute": 480,
+      "sha256": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+      "chunks": 25,
+      "roles": {
+        "Coast": 11,
+        "None": 3,
+        "Ocean": 8,
+        "Spring": 2,
+        "Stream": 1
+      },
+      "points": 625,
+      "checksPerProjection": 22500,
+      "fieldMaxWorldError": 7.944109290391274e-15,
+      "regionMaxWorldError": 4.0194366942304644e-14,
+      "knownPlaneRayMaxWorldError": 7.958535404877815e-12,
+      "zoomAnchorMaxCssPxError": 5.084229945850415e-13,
+      "legacyForwardOnly": 22500
+    }
+  ]
+}

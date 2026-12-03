@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+globalThis.window=globalThis;globalThis.document={currentScript:null};
+const dir='runtime/';
+const read=x=>fs.readFileSync(dir+x);
+const coreCommit=read('RUNTIME_COMMIT.txt').toString().trim();
+assert.equal(coreCommit,'bd272a4021204c6e47f418e84a9fd26f5c252342');
+const {default:make}=await import('data:text/javascript;base64,'+read('lifelens_core.js').toString('base64'));
+const wasm=await make({wasmBinary:read('lifelens_core.wasm'),locateFile:p=>p});
+const specs=[['2',18,35,498],['12345',-26,-18,488],['8',-14,-13,480]];
+const replay=specs.map(([seed,x,y,minute])=>{
+ const c=new wasm.LifeLensWebClient();assert(c.newGame(seed,'',4));
+ const begin=JSON.parse(c.worldOverviewJson()).minute;if(begin<minute)c.runMinutes(minute-begin);
+ const now=JSON.parse(c.worldOverviewJson());assert.equal(now.minute,minute);
+ const saved=c.saveSnapshotBase64(),sha=createHash('sha256').update(Buffer.from(saved,'base64')).digest('hex');
+ for(const [known,expect] of [['2','a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f'],['12345','85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990']])if(seed===known)assert.equal(sha,expect);
+ const terrain=JSON.parse(c.terrainWindowJson(x,y,2));
+ assert(terrain.available&&terrain.chunks.length===25);
+ assert.equal(c.saveSnapshotBase64(),saved);c.delete();
+ return {seed,x,y,minute,sha,terrain,coreCommit};
+});
+fs.writeFileSync('results/g01-core-projection-input.json',JSON.stringify(replay));
