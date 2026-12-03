@@ -152,6 +152,16 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       'selected resident outline must render over any foreground scenery');
   });
 
+  test('F1b shared foreground always prioritizes the selected resident regardless of iteration order',()=>{
+    const tree={name:'oak',x:126,y:133,w:76,h:108};
+    const normal={x:118,y:125,selected:false};
+    const focused={x:132,y:126,selected:true};
+    assert.equal(fieldSpriteVisualOcclusion(tree,[normal,focused]),.23);
+    assert.equal(fieldSpriteVisualOcclusion(tree,[focused,normal]),.23);
+    assert.equal(fieldSpriteVisualOcclusion(tree,[normal,{...focused,x:500}]),.52,
+      'unrelated selection must not fade a tree more strongly');
+  });
+
   test('mobile field keeps playback in the menu and observations in the journal',()=>{
     const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
     const app=readFileSync(resolve(root,'src/App.tsx'),'utf8');
