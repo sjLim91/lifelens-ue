@@ -7,6 +7,8 @@
 
 ### G00 최신 확인 범위
 
+[인수 근거 및 남은 확인](G00_ACCEPTANCE_GAPS.md)에서 마스터플랜의 요구사항과 최신 증거를 연결했습니다.
+
 - [크기·확대·현장↔지역 반복 검사](evidence/g00/CURRENT_REPEAT_MODE_RESIZE.md): GitHub 자동 검사에서 크기·확대 12회, 화면 버튼 전환 8회를 확인했습니다. 전환 시 같은 월드와 최신 저장을 유지했고 단일 쓰기 탭만 있었으며, 지형 텍스처는 최대 38개(상한 112개)였습니다.
 - [화면 전환 후 JavaScript 메모리](evidence/g00/CURRENT_MODE_HEAP_RECOVERY.md): 진단용 메모리 정리 후 현장 약 9.91~10.32MB, 지역 약 8.59~8.60MB였습니다. 이 짧은 Chromium 시험은 실제 기기·GPU·브라우저 전체 메모리나 누수 부재를 보장하지 않습니다.
 - [개울 위치 분석](evidence/g00/CURRENT_STREAM_STRIP_TRACE.md)에서 파란 띠가 Core의 실제 물길과 맞는 것을 확인했습니다. [색만 바꾼 두 후보](evidence/g00/CURRENT_STREAM_COLOR_COMPARISON.md)는 띠 자체를 없애지 못해 배포하지 않았습니다. [선택 주민 가림 수정](https://github.com/sjLim91/lifelens-ue/pull/1087)은 배포됐고 통제 장면을 검증했습니다. 자연 발생 주민 겹침 장면은 별도입니다.
