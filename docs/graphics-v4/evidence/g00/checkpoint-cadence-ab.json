@@ -1,0 +1,900 @@
+{
+  "source": "f74de04de059c256772a4acdbf08b2e8c79fea0f",
+  "core": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "viewport": [
+    412,
+    915
+  ],
+  "secondsPerArm": 35,
+  "arms": [
+    {
+      "timerMs": 15000,
+      "fixture": {
+        "seed": "2",
+        "minute": 480,
+        "sha256": "71e45ba6232f5ba4c28618bcb8f2ad927b2629476668575680c113fa19a1749f"
+      },
+      "summary": {
+        "intervalMs": 15000,
+        "samples": 35,
+        "lagMax": 170,
+        "lagAverage": 75.68571428571428,
+        "endBefore": 900,
+        "endStored": 826,
+        "endAfter": 826,
+        "commits": [
+          646,
+          826
+        ],
+        "writeMs": [
+          1,
+          0.8000000000465661
+        ],
+        "encodedMs": [
+          4.599999999976717,
+          2.800000000046566,
+          2.200000000069849,
+          2.099999999976717
+        ],
+        "exceptions": []
+      },
+      "samples": [
+        {
+          "phase": "initial-field",
+          "minute": 480,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-1",
+          "minute": 492,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-2",
+          "minute": 504,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-3",
+          "minute": 516,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-4",
+          "minute": 528,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-5",
+          "minute": 540,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-6",
+          "minute": 552,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-7",
+          "minute": 564,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-8",
+          "minute": 576,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-9",
+          "minute": 589,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-10",
+          "minute": 600,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-11",
+          "minute": 612,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-12",
+          "minute": 624,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-13",
+          "minute": 636,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-14",
+          "minute": 648,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-15",
+          "minute": 660,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-16",
+          "minute": 672,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-17",
+          "minute": 684,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-18",
+          "minute": 696,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-19",
+          "minute": 708,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-20",
+          "minute": 720,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-21",
+          "minute": 732,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-22",
+          "minute": 744,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-23",
+          "minute": 756,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-24",
+          "minute": 768,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-25",
+          "minute": 780,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-26",
+          "minute": 792,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-27",
+          "minute": 804,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-28",
+          "minute": 816,
+          "stored": 646,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-29",
+          "minute": 828,
+          "stored": 826,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-30",
+          "minute": 840,
+          "stored": 826,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-31",
+          "minute": 852,
+          "stored": 826,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-32",
+          "minute": 864,
+          "stored": 826,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-33",
+          "minute": 876,
+          "stored": 826,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-34",
+          "minute": 888,
+          "stored": 826,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-35",
+          "minute": 900,
+          "stored": 826,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "after-direct",
+          "minute": 826,
+          "stored": 826,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        }
+      ],
+      "firstDocumentTrace": [
+        {
+          "kind": "pageshow",
+          "ms": 420.30000000004657
+        },
+        {
+          "kind": "periodic-schedule",
+          "ms": 488.30000000004657,
+          "activeTimerMs": 15000
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 15493.70000000007,
+          "minute": 642,
+          "encodeMs": 4.599999999976717,
+          "chars": 98796
+        },
+        {
+          "kind": "idb-put",
+          "ms": 15636.800000000047,
+          "minute": 646
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 15637.800000000047,
+          "minute": 646
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 30491.400000000023,
+          "minute": 822,
+          "encodeMs": 2.800000000046566,
+          "chars": 147872
+        },
+        {
+          "kind": "idb-put",
+          "ms": 30561.5,
+          "minute": 826
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 30562.300000000047,
+          "minute": 826
+        },
+        {
+          "kind": "pagehide",
+          "ms": 36961.90000000002
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 36964.90000000002,
+          "minute": 900,
+          "encodeMs": 2.200000000069849,
+          "chars": 151704
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 36968.09999999998,
+          "minute": 900,
+          "encodeMs": 2.099999999976717,
+          "chars": 151704
+        }
+      ],
+      "errors": []
+    },
+    {
+      "timerMs": 5000,
+      "fixture": {
+        "seed": "2",
+        "minute": 480,
+        "sha256": "71e45ba6232f5ba4c28618bcb8f2ad927b2629476668575680c113fa19a1749f"
+      },
+      "summary": {
+        "intervalMs": 5000,
+        "samples": 35,
+        "lagMax": 47,
+        "lagAverage": 22.085714285714285,
+        "endBefore": 900,
+        "endStored": 889,
+        "endAfter": 889,
+        "commits": [
+          529,
+          589,
+          649,
+          709,
+          769,
+          829,
+          889
+        ],
+        "writeMs": [
+          0.5999999999767169,
+          0.8999999999068677,
+          0.7999999999301508,
+          0.9000000000232831,
+          2.200000000069849,
+          1.3000000000465661,
+          0.7000000000698492
+        ],
+        "encodedMs": [
+          4.900000000023283,
+          1.900000000023283,
+          1.599999999976717,
+          4.200000000069849,
+          2,
+          5.900000000023283,
+          2.200000000069849,
+          2.299999999930151,
+          2.099999999976717
+        ],
+        "exceptions": []
+      },
+      "samples": [
+        {
+          "phase": "initial-field",
+          "minute": 480,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-1",
+          "minute": 492,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-2",
+          "minute": 504,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-3",
+          "minute": 516,
+          "stored": 480,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-4",
+          "minute": 528,
+          "stored": 529,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-5",
+          "minute": 540,
+          "stored": 529,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-6",
+          "minute": 552,
+          "stored": 529,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-7",
+          "minute": 564,
+          "stored": 529,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-8",
+          "minute": 576,
+          "stored": 529,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-9",
+          "minute": 589,
+          "stored": 589,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-10",
+          "minute": 600,
+          "stored": 589,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-11",
+          "minute": 612,
+          "stored": 589,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-12",
+          "minute": 624,
+          "stored": 589,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-13",
+          "minute": 636,
+          "stored": 589,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-14",
+          "minute": 648,
+          "stored": 649,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-15",
+          "minute": 660,
+          "stored": 649,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-16",
+          "minute": 672,
+          "stored": 649,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-17",
+          "minute": 684,
+          "stored": 649,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-18",
+          "minute": 696,
+          "stored": 649,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-19",
+          "minute": 708,
+          "stored": 709,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-20",
+          "minute": 720,
+          "stored": 709,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-21",
+          "minute": 732,
+          "stored": 709,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-22",
+          "minute": 744,
+          "stored": 709,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-23",
+          "minute": 756,
+          "stored": 709,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-24",
+          "minute": 768,
+          "stored": 769,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-25",
+          "minute": 780,
+          "stored": 769,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-26",
+          "minute": 792,
+          "stored": 769,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-27",
+          "minute": 804,
+          "stored": 769,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-28",
+          "minute": 816,
+          "stored": 769,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-29",
+          "minute": 828,
+          "stored": 829,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-30",
+          "minute": 840,
+          "stored": 829,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-31",
+          "minute": 852,
+          "stored": 829,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-32",
+          "minute": 864,
+          "stored": 829,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-33",
+          "minute": 876,
+          "stored": 829,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-34",
+          "minute": 888,
+          "stored": 889,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "interval-35",
+          "minute": 900,
+          "stored": 889,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        },
+        {
+          "phase": "after-direct",
+          "minute": 889,
+          "stored": 889,
+          "seed": "2",
+          "writer": 1,
+          "storageBanner": null
+        }
+      ],
+      "firstDocumentTrace": [
+        {
+          "kind": "pageshow",
+          "ms": 262
+        },
+        {
+          "kind": "periodic-schedule",
+          "ms": 320.5999999999767,
+          "activeTimerMs": 5000
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 5326.300000000047,
+          "minute": 528,
+          "encodeMs": 4.900000000023283,
+          "chars": 59252
+        },
+        {
+          "kind": "idb-put",
+          "ms": 5358.599999999977,
+          "minute": 529
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 5359.199999999953,
+          "minute": 529
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 10323.300000000047,
+          "minute": 589,
+          "encodeMs": 1.900000000023283,
+          "chars": 79760
+        },
+        {
+          "kind": "idb-put",
+          "ms": 10360.800000000047,
+          "minute": 589
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 10361.699999999953,
+          "minute": 589
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 15322.800000000047,
+          "minute": 648,
+          "encodeMs": 1.599999999976717,
+          "chars": 100032
+        },
+        {
+          "kind": "idb-put",
+          "ms": 15357.400000000023,
+          "minute": 649
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 15358.199999999953,
+          "minute": 649
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 20334.199999999953,
+          "minute": 708,
+          "encodeMs": 4.200000000069849,
+          "chars": 129256
+        },
+        {
+          "kind": "idb-put",
+          "ms": 20374.199999999953,
+          "minute": 709
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 20375.099999999977,
+          "minute": 709
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 25323.199999999953,
+          "minute": 768,
+          "encodeMs": 2,
+          "chars": 145176
+        },
+        {
+          "kind": "idb-put",
+          "ms": 25359.199999999953,
+          "minute": 769
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 25361.400000000023,
+          "minute": 769
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 30327.099999999977,
+          "minute": 828,
+          "encodeMs": 5.900000000023283,
+          "chars": 147872
+        },
+        {
+          "kind": "idb-put",
+          "ms": 30364.599999999977,
+          "minute": 829
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 30365.900000000023,
+          "minute": 829
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 35323.30000000005,
+          "minute": 888,
+          "encodeMs": 2.200000000069849,
+          "chars": 151640
+        },
+        {
+          "kind": "idb-put",
+          "ms": 35377.19999999995,
+          "minute": 889
+        },
+        {
+          "kind": "idb-commit",
+          "ms": 35377.90000000002,
+          "minute": 889
+        },
+        {
+          "kind": "pagehide",
+          "ms": 36465.80000000005
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 36468.69999999995,
+          "minute": 900,
+          "encodeMs": 2.299999999930151,
+          "chars": 151704
+        },
+        {
+          "kind": "snapshot-built",
+          "ms": 36472,
+          "minute": 900,
+          "encodeMs": 2.099999999976717,
+          "chars": 151704
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
