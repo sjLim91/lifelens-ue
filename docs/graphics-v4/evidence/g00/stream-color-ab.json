@@ -1,0 +1,266 @@
+{
+  "baselineRepeat": "All decoded RGB pixels exactly equal in all three views across two runs",
+  "localSource": "0384ca7d855799b3574691aa30fab5345b7e1837",
+  "muted": {
+    "seed": "58",
+    "minute": 600,
+    "hash": "94b956511bf2400cb72783b08d0a3014815bf95575611887306fd91976c034dc",
+    "measured": 123904,
+    "compare": [
+      {
+        "name": "근거리",
+        "chunks": 26,
+        "tiger": {
+          "kind": "animal",
+          "id": "-5:-7:2821284284969517072",
+          "x": 206,
+          "y": 295.3174362282,
+          "radius": 43.4816,
+          "bodyHeight": 88.322
+        },
+        "animals": 8,
+        "changedAtLeast3": 9222,
+        "bounds": [
+          343,
+          130,
+          386,
+          389
+        ],
+        "meanMaxChannelDelta": 12.820320971589677,
+        "spriteCounts": {
+          "pine": 1,
+          "cedar": 2,
+          "oak": 2,
+          "bush": 1,
+          "cliff": 0,
+          "rock": 2,
+          "flowers": 0,
+          "citizen_f": 0,
+          "citizen_m": 1,
+          "deer": 2,
+          "hare": 4,
+          "hut": 0,
+          "fire": 0,
+          "workbench": 0,
+          "store": 0,
+          "sleeping": 0,
+          "furnace": 0,
+          "farm": 0,
+          "site": 0,
+          "flag": 0
+        }
+      },
+      {
+        "name": "원거리",
+        "chunks": 66,
+        "tiger": {
+          "kind": "animal",
+          "id": "-5:-7:2821284284969517072",
+          "x": 206,
+          "y": 401.64870663356,
+          "radius": 27.844840038400005,
+          "bodyHeight": 56.55983132800001
+        },
+        "animals": 17,
+        "changedAtLeast3": 2633,
+        "bounds": [
+          55,
+          0,
+          411,
+          851
+        ],
+        "meanMaxChannelDelta": 14.671477402202811,
+        "spriteCounts": {
+          "pine": 24,
+          "cedar": 34,
+          "oak": 48,
+          "bush": 34,
+          "cliff": 0,
+          "rock": 36,
+          "flowers": 15,
+          "citizen_f": 2,
+          "citizen_m": 2,
+          "deer": 5,
+          "hare": 10,
+          "hut": 0,
+          "fire": 0,
+          "workbench": 0,
+          "store": 0,
+          "sleeping": 0,
+          "furnace": 0,
+          "farm": 0,
+          "site": 0,
+          "flag": 0
+        }
+      },
+      {
+        "name": "어두운 숲",
+        "chunks": 40,
+        "animals": 0,
+        "changedAtLeast3": 516,
+        "bounds": [
+          23,
+          197,
+          385,
+          735
+        ],
+        "meanMaxChannelDelta": 8.883720930232558,
+        "spriteCounts": {
+          "pine": 24,
+          "cedar": 42,
+          "oak": 49,
+          "bush": 32,
+          "cliff": 0,
+          "rock": 28,
+          "flowers": 16,
+          "citizen_f": 0,
+          "citizen_m": 0,
+          "deer": 0,
+          "hare": 0,
+          "hut": 0,
+          "fire": 0,
+          "workbench": 0,
+          "store": 0,
+          "sleeping": 0,
+          "furnace": 0,
+          "farm": 0,
+          "site": 0,
+          "flag": 0
+        }
+      }
+    ],
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "errors": []
+  },
+  "shallowsRipples": {
+    "seed": "58",
+    "minute": 600,
+    "hash": "94b956511bf2400cb72783b08d0a3014815bf95575611887306fd91976c034dc",
+    "measured": 123904,
+    "compare": [
+      {
+        "name": "근거리",
+        "chunks": 26,
+        "tiger": {
+          "kind": "animal",
+          "id": "-5:-7:2821284284969517072",
+          "x": 206,
+          "y": 295.3174362282,
+          "radius": 43.4816,
+          "bodyHeight": 88.322
+        },
+        "animals": 8,
+        "changedAtLeast3": 9499,
+        "bounds": [
+          343,
+          130,
+          386,
+          387
+        ],
+        "meanMaxChannelDelta": 11.390356879671545,
+        "spriteCounts": {
+          "pine": 1,
+          "cedar": 2,
+          "oak": 2,
+          "bush": 1,
+          "cliff": 0,
+          "rock": 2,
+          "flowers": 0,
+          "citizen_f": 0,
+          "citizen_m": 1,
+          "deer": 2,
+          "hare": 4,
+          "hut": 0,
+          "fire": 0,
+          "workbench": 0,
+          "store": 0,
+          "sleeping": 0,
+          "furnace": 0,
+          "farm": 0,
+          "site": 0,
+          "flag": 0
+        }
+      },
+      {
+        "name": "원거리",
+        "chunks": 66,
+        "tiger": {
+          "kind": "animal",
+          "id": "-5:-7:2821284284969517072",
+          "x": 206,
+          "y": 401.64870663356,
+          "radius": 27.844840038400005,
+          "bodyHeight": 56.55983132800001
+        },
+        "animals": 17,
+        "changedAtLeast3": 2748,
+        "bounds": [
+          54,
+          0,
+          411,
+          851
+        ],
+        "meanMaxChannelDelta": 14.619723435225618,
+        "spriteCounts": {
+          "pine": 24,
+          "cedar": 34,
+          "oak": 48,
+          "bush": 34,
+          "cliff": 0,
+          "rock": 36,
+          "flowers": 15,
+          "citizen_f": 2,
+          "citizen_m": 2,
+          "deer": 5,
+          "hare": 10,
+          "hut": 0,
+          "fire": 0,
+          "workbench": 0,
+          "store": 0,
+          "sleeping": 0,
+          "furnace": 0,
+          "farm": 0,
+          "site": 0,
+          "flag": 0
+        }
+      },
+      {
+        "name": "어두운 숲",
+        "chunks": 40,
+        "animals": 0,
+        "changedAtLeast3": 510,
+        "bounds": [
+          23,
+          197,
+          379,
+          735
+        ],
+        "meanMaxChannelDelta": 7.625490196078432,
+        "spriteCounts": {
+          "pine": 24,
+          "cedar": 42,
+          "oak": 49,
+          "bush": 32,
+          "cliff": 0,
+          "rock": 28,
+          "flowers": 16,
+          "citizen_f": 0,
+          "citizen_m": 0,
+          "deer": 0,
+          "hare": 0,
+          "hut": 0,
+          "fire": 0,
+          "workbench": 0,
+          "store": 0,
+          "sleeping": 0,
+          "furnace": 0,
+          "farm": 0,
+          "site": 0,
+          "flag": 0
+        }
+      }
+    ],
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "errors": []
+  }
+}
