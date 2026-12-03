@@ -36,7 +36,7 @@ b=a+"""
           inversions.push({index,chunk:[f.x,f.y],face:f.points.map((p:any)=>[p.u,p.v]),x,y,
             uv:[u,v],route:t.adaptive?.rendered?.has(f.x+':'+f.y)?'adaptive':'canvas',
             area:screen*.5, alpha:rgba[(Math.floor(y)*c.width+Math.floor(x))*4+3],
-            own:[f.x-.5+u,f.y-.5+v], actual, covering:owners.length, last:owners.at(-1)});
+            own:[f.x-.5+u,f.y-.5+v], actual, covering:owners.length, last:owners[owners.length-1]});
           if(inversions.length===32)break;
         }
         return {triangles:t.triangles,inversions,width:c.width,height:c.height,b64:btoa(bytes),drawn:[...(t.adaptive?.rendered??[])],view:{...t.projectedLayer.view},depth:new URLSearchParams(location.search).get('g02GroundArt')==='exposed-rock' ? .92 : .77};
@@ -53,3 +53,4 @@ b="""  // Validation only: preserve planar X, world height, and shared inverse.
   const depth = new URLSearchParams(globalThis.location?.search??'').get('g02GroundArt')==='exposed-rock' ? .92 : .77;"""
 assert s.count(a)==1
 p.write_text(s.replace(a,b,1))
+
