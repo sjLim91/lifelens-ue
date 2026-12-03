@@ -1,3 +1,4 @@
+import { paintMixedGroundUnderlay } from './field-g02-edge-underlay';
 import {FieldG02Ground} from './field-g02-preview';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import type {FieldView} from './field-projection';
@@ -222,7 +223,7 @@ export function sampleFieldMeshElevation(
 }
 
 type ProjectedVertex={screen:GroundScreenPoint;u:number;v:number};
-type ProjectedTriangle={x:number;y:number;points:readonly [ProjectedVertex,ProjectedVertex,ProjectedVertex]};
+type ProjectedTriangle={x:number;y:number;points:readonly [ProjectedVertex,ProjectedVertex,ProjectedVertex];edgeTexture?:HTMLCanvasElement};
 
 /** Offscreen textures are created once per changed Core snapshot and reused
  * during zoom, pan and animation. Capped for mobile RAM and Canvas2D budget. */
@@ -236,7 +237,7 @@ export class FieldTerrainCompositor {
   private previewDirty=false;
   constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
     previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false,
-    readonly cacheDecor=false) {
+    readonly cacheDecor=false,readonly blendMixedEdges=false) {
     if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs);
   }
 
@@ -276,6 +277,10 @@ export class FieldTerrainCompositor {
     const layer=canvas.getContext('2d');
     if(!layer)return draw(ctx);
     const count=draw(layer);
+    if(this.blendMixedEdges&&this.adaptive){
+      const raster=this.adaptive;
+      paintMixedGroundUnderlay(layer,this.triangles,id=>raster.hasRenderedChunk(id));
+    }
     this.projectedLayer={canvas,key,chunks:terrain.chunks,count,view:{...view}};
     ctx.drawImage(canvas,0,0);
     return count;
@@ -340,7 +345,7 @@ export class FieldTerrainCompositor {
       // Bleed the cached raster slightly beyond its outer UV edges.
       ctx.drawImage(image,-.004,-.004,1.008,1.008);
       ctx.restore();
-      this.triangles.push({x:chunk.x,y:chunk.y,points});
+      this.triangles.push({x:chunk.x,y:chunk.y,points,edgeTexture:this.blendMixedEdges?image:undefined});
     };
     for(let row=0;row<meshResolution;row++)for(let col=0;col<meshResolution;col++){
       const i=row*(meshResolution+1)+col;

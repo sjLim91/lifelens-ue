@@ -18,6 +18,10 @@ export function fieldG02MotionFlags(search:string):{intervalMs:30|100;cacheDecor
  return {intervalMs:enabled&&q.get('g02motion')==='fast'?30:100,
    cacheDecor:enabled&&q.get('g02decor')==='cache'};
 }
+export function fieldG02EdgeUnderlay(search:string):boolean{
+ const q=new URLSearchParams(search);
+ return q.get('terrain')==='adaptive-g02'&&q.get('g02seam')==='underlay';
+}
 export function fieldG02DisplayView(view:FieldView){
  const p=createFieldProjection(view),x=(view.panX??0)/8,z=(view.panZ??0)/8;
  const sx=Math.round(x*p.tile),sy=Math.round(z*p.tile*p.depth);
@@ -58,6 +62,7 @@ export class FieldG02Ground {
  setFrame(pose:string,revision:object){this.pipe?.setFrame(pose,revision);}
  onReady(cb:()=>void){this.pipe?.connect(cb);}
  workerStats(){return this.pipe?.stats()??null;}
+ hasRenderedChunk(id:string){return this.rendered.has(id);}
  private release(c:HTMLCanvasElement|ImageBitmap){if('close' in c)c.close();else{c.width=c.height=0;}}
  private identify(o:object){let v=this.objects.get(o);if(v===undefined){v=++this.nextObject;this.objects.set(o,v);}return v;}
 

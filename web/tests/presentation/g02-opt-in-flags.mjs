@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const source = fileURLToPath(new URL('../../src/render/field-g02-preview.ts', import.meta.url));
 const result = await build({ entryPoints: [source], bundle: true, write: false, platform: 'node', format: 'esm' });
 const bytes = Buffer.from(result.outputFiles[0].contents).toString('base64');
-const { fieldG02Flags, fieldG02MotionFlags } = await import('data:text/javascript;base64,' + bytes);
+const { fieldG02Flags, fieldG02MotionFlags, fieldG02EdgeUnderlay } = await import('data:text/javascript;base64,' + bytes);
 
 const disabled = {
   enabled: false, worker: false, cacheChunks: false, cacheFlora: false, bitmap: false, quietMs: 0,
@@ -29,4 +29,9 @@ for(const q of ['', '?view=field&g02motion=fast&g02decor=cache',
 assert.deepEqual(fieldG02MotionFlags('?terrain=adaptive-g02&g02motion=fast'),{intervalMs:30,cacheDecor:false});
 assert.deepEqual(fieldG02MotionFlags('?terrain=adaptive-g02&g02decor=cache'),{intervalMs:100,cacheDecor:true});
 assert.deepEqual(fieldG02MotionFlags('?terrain=adaptive-g02&g02motion=fast&g02decor=cache'),{intervalMs:30,cacheDecor:true});
+assert.equal(fieldG02EdgeUnderlay(''),false);
+assert.equal(fieldG02EdgeUnderlay('?g02seam=underlay'),false);
+assert.equal(fieldG02EdgeUnderlay('?terrain=adaptive-g02'),false);
+assert.equal(fieldG02EdgeUnderlay('?terrain=legacy&g02seam=underlay'),false);
+assert.equal(fieldG02EdgeUnderlay('?terrain=adaptive-g02&g02seam=underlay'),true);
 console.log('G02 terrain switches are explicit and default-off.');

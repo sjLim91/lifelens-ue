@@ -1,4 +1,4 @@
-import {fieldG02Flags,fieldG02DisplayView,fieldG02MotionFlags} from './field-g02-preview';
+import {fieldG02Flags,fieldG02DisplayView,fieldG02EdgeUnderlay,fieldG02MotionFlags} from './field-g02-preview';
 import { formatResidentName } from '../localization/korean';
 import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
@@ -521,7 +521,7 @@ export class FieldObserverRenderer {
   private readonly terrainPainter=new FieldTerrainCompositor(
     new URLSearchParams(this.search).get('terrain')!=='legacy',
     this.preview.enabled,this.preview.cacheChunks,this.preview.worker,this.preview.bitmap,this.preview.quietMs,this.preview.cacheFlora,
-    fieldG02MotionFlags(this.search).cacheDecor);
+    fieldG02MotionFlags(this.search).cacheDecor,fieldG02EdgeUnderlay(this.search));
   private readonly wildlifeMotion=new FieldWildlifeMotion();
   private lastWildlifeMinute:number|undefined;
   private motionTime=0;
