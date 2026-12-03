@@ -1,0 +1,1344 @@
+{
+  "sourceCommit": "ce6e7552dd879e4c7514c3cc3d45d1917a70b80d",
+  "baselineCommit": "4b2039780aa39c6bc0580f6519875751bcc74093",
+  "measure": "GLB default scene mesh primitive topology and descriptors, not visible frame draw counts or GPU allocation",
+  "models": [
+    {
+      "path": "web/public/vendor/wildlife/deer-far.glb",
+      "tier": "far",
+      "bytes": 182332,
+      "blobSha": "c20bf4c0a8b2a99339b10d80de22991aea664de3",
+      "sha256": "919aa7fbfce70c470d8fd8c06c6df51d8c34e45588f7dba5ed3d9ed4c791a199",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 3103,
+      "sceneTriangles": {
+        "Scene": 3103
+      },
+      "uniqueImagePayloads": 0,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 6,
+      "meshNodes": {
+        "LifeLensNativeFarIdleBody": 775,
+        "LifeLensNativeFarIdleAntlers": 260,
+        "LifeLensNativeFarRestBody": 774,
+        "LifeLensNativeFarRestAntlers": 260,
+        "LifeLensNativeFarForageBody": 774,
+        "LifeLensNativeFarForageAntlers": 260
+      },
+      "activeSceneMaterialCount": 6,
+      "textureDescriptors": 0,
+      "imageDescriptors": [],
+      "skinJointCounts": [],
+      "assetClips": [],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": 0.03190676495432854
+    },
+    {
+      "path": "web/public/vendor/wildlife/deer-mid.glb",
+      "tier": "mid",
+      "bytes": 5765572,
+      "blobSha": "23e251e620c225f83c336fd23255ec659d57f576",
+      "sha256": "3013d613bf9fc501de11d855ad8ee95d5b96cf10511d5013bf06db6934d54bb1",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 8437,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 8437
+      },
+      "uniqueImagePayloads": 0,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 52,
+      "meshNodes": {
+        "Tyriese_Miller_C_Deer_Idle:polySurface17_Tyriese_Miller_C_Deer_Idle:eyewai_tex_0": 66,
+        "Tyriese_Miller_C_Deer_Idle:polySurface19_Tyriese_Miller_C_Deer_Idle:yandi_tex_0": 51,
+        "Tyriese_Miller_C_Deer_Idle:polySurface18_Tyriese_Miller_C_Deer_Idle:eye_tex_0": 1361,
+        "Tyriese_Miller_C_Deer_Idle:pCube17_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 40,
+        "Tyriese_Miller_C_Deer_Idle:pCube16_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 26,
+        "Tyriese_Miller_C_Deer_Idle:pCube15_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 24,
+        "Tyriese_Miller_C_Deer_Idle:pCube14_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 26,
+        "Tyriese_Miller_C_Deer_Idle:pCube20_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 26,
+        "Tyriese_Miller_C_Deer_Idle:pCube19_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 32,
+        "Tyriese_Miller_C_Deer_Idle:pCube18_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 34,
+        "Tyriese_Miller_C_Deer_Idle:pCube37_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 32,
+        "Tyriese_Miller_C_Deer_Idle:pCube36_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 34,
+        "Tyriese_Miller_C_Deer_Idle:pCube35_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 44,
+        "Tyriese_Miller_C_Deer_Idle:pCube34_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 36,
+        "Tyriese_Miller_C_Deer_Idle:pCube33_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 36,
+        "Tyriese_Miller_C_Deer_Idle:pCube21_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 36,
+        "Tyriese_Miller_C_Deer_Idle:pCube22_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 36,
+        "Tyriese_Miller_C_Deer_Idle:pCube38_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 26,
+        "Tyriese_Miller_C_Deer_Idle:pCube13_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 24,
+        "Tyriese_Miller_C_Deer_Idle:pCube39_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 24,
+        "Tyriese_Miller_C_Deer_Idle:pCube40_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 26,
+        "Tyriese_Miller_C_Deer_Idle:pCube41_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 24,
+        "Tyriese_Miller_C_Deer_Idle:pCube42_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 26,
+        "Tyriese_Miller_C_Deer_Idle:polySurface20_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 94,
+        "Tyriese_Miller_C_Deer_Idle:pCube2_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 26,
+        "Tyriese_Miller_C_Deer_Idle:pCube3_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 24,
+        "Tyriese_Miller_C_Deer_Idle:pCube4_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 28,
+        "Tyriese_Miller_C_Deer_Idle:pCube5_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 32,
+        "Tyriese_Miller_C_Deer_Idle:pCube6_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 34,
+        "Tyriese_Miller_C_Deer_Idle:pCube7_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 40,
+        "Tyriese_Miller_C_Deer_Idle:pCube8_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 44,
+        "Tyriese_Miller_C_Deer_Idle:pCube9_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 36,
+        "Tyriese_Miller_C_Deer_Idle:pCube10_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 40,
+        "Tyriese_Miller_C_Deer_Idle:pCube11_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 38,
+        "Tyriese_Miller_C_Deer_Idle:pCube12_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 30,
+        "Tyriese_Miller_C_Deer_Idle:pCube23_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 42,
+        "Tyriese_Miller_C_Deer_Idle:pCube24_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 40,
+        "Tyriese_Miller_C_Deer_Idle:pCube25_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 36,
+        "Tyriese_Miller_C_Deer_Idle:pCube26_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 44,
+        "Tyriese_Miller_C_Deer_Idle:pCube27_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 40,
+        "Tyriese_Miller_C_Deer_Idle:pCube28_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 34,
+        "Tyriese_Miller_C_Deer_Idle:pCube29_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 34,
+        "Tyriese_Miller_C_Deer_Idle:pCube30_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 28,
+        "Tyriese_Miller_C_Deer_Idle:pCube31_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 24,
+        "Tyriese_Miller_C_Deer_Idle:pCube32_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 26,
+        "Tyriese_Miller_C_Deer_Idle:polySurface21_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 74,
+        "LifeLensDeerBody": 2186,
+        "Object_120": 1705,
+        "Object_122": 88
+      },
+      "activeSceneMaterialCount": 7,
+      "textureDescriptors": 0,
+      "imageDescriptors": [],
+      "skinJointCounts": [
+        50
+      ],
+      "assetClips": [
+        {
+          "name": "deer_idle",
+          "channels": 718,
+          "durationSeconds": 2
+        },
+        {
+          "name": "deer_walk",
+          "channels": 718,
+          "durationSeconds": 1.15
+        },
+        {
+          "name": "deer_run",
+          "channels": 718,
+          "durationSeconds": 0.65
+        },
+        {
+          "name": "deer_hunt",
+          "channels": 718,
+          "durationSeconds": 1.15
+        },
+        {
+          "name": "deer_forage",
+          "channels": 718,
+          "durationSeconds": 2
+        },
+        {
+          "name": "deer_drink",
+          "channels": 718,
+          "durationSeconds": 2
+        },
+        {
+          "name": "deer_rest",
+          "channels": 718,
+          "durationSeconds": 2
+        }
+      ],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": -4.566573278894093e-8
+    },
+    {
+      "path": "web/public/vendor/wildlife/deer-rigged.glb",
+      "tier": "near",
+      "bytes": 5658684,
+      "blobSha": "9f91f6259026007fc23716e0186986b955666243",
+      "sha256": "fdf8e48b709094c726ba90fefa1dcaadd47486dff4f12e4fc4525d837d93bda6",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 74206,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 74206
+      },
+      "uniqueImagePayloads": 0,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 52,
+      "meshNodes": {
+        "Tyriese_Miller_C_Deer_Idle:polySurface17_Tyriese_Miller_C_Deer_Idle:eyewai_tex_0": 140,
+        "Tyriese_Miller_C_Deer_Idle:polySurface19_Tyriese_Miller_C_Deer_Idle:yandi_tex_0": 480,
+        "Tyriese_Miller_C_Deer_Idle:polySurface18_Tyriese_Miller_C_Deer_Idle:eye_tex_0": 12640,
+        "Tyriese_Miller_C_Deer_Idle:pCube17_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube16_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube15_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube14_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube20_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube19_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube18_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube37_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube36_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube35_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube34_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube33_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube21_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube22_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube38_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube13_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube39_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube40_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube41_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube42_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:polySurface20_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 880,
+        "Tyriese_Miller_C_Deer_Idle:pCube2_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube3_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube4_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube5_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube6_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube7_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube8_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube9_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube10_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube11_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube12_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube23_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube24_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube25_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube26_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube27_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube28_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube29_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube30_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube31_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:pCube32_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 224,
+        "Tyriese_Miller_C_Deer_Idle:polySurface21_Tyriese_Miller_C_Deer_Idle:kouqiang_tex_0": 688,
+        "LifeLensDeerBody": 20294,
+        "Object_120": 15816,
+        "Object_122": 824
+      },
+      "activeSceneMaterialCount": 7,
+      "textureDescriptors": 0,
+      "imageDescriptors": [],
+      "skinJointCounts": [
+        50
+      ],
+      "assetClips": [
+        {
+          "name": "deer_idle",
+          "channels": 718,
+          "durationSeconds": 2
+        },
+        {
+          "name": "deer_walk",
+          "channels": 718,
+          "durationSeconds": 1.15
+        },
+        {
+          "name": "deer_run",
+          "channels": 718,
+          "durationSeconds": 0.65
+        },
+        {
+          "name": "deer_hunt",
+          "channels": 718,
+          "durationSeconds": 1.15
+        },
+        {
+          "name": "deer_forage",
+          "channels": 718,
+          "durationSeconds": 2
+        },
+        {
+          "name": "deer_drink",
+          "channels": 718,
+          "durationSeconds": 2
+        },
+        {
+          "name": "deer_rest",
+          "channels": 718,
+          "durationSeconds": 2
+        }
+      ],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": -4.566573278894093e-8
+    },
+    {
+      "path": "web/public/vendor/wildlife/freshwater-fish-far.glb",
+      "tier": "far",
+      "bytes": 201228,
+      "blobSha": "86a610479f5afe14ecd33703037525bf48acade1",
+      "sha256": "b55e60e7d0fac9743dff7fa978a89dd3383bf1e2095639f14c77ac2583fbf28b",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 1350,
+      "sceneTriangles": {
+        "Scene": 1350
+      },
+      "uniqueImagePayloads": 0,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 3,
+      "meshNodes": {
+        "LifeLensNativeFarIdleBody": 450,
+        "LifeLensNativeFarRestBody": 450,
+        "LifeLensNativeFarForageBody": 450
+      },
+      "activeSceneMaterialCount": 3,
+      "textureDescriptors": 0,
+      "imageDescriptors": [],
+      "skinJointCounts": [],
+      "assetClips": [],
+      "runtimeClipKeys": [
+        "idle",
+        "swim"
+      ],
+      "metadataSceneRestOriginAboveMinY": -0.005911877378821373
+    },
+    {
+      "path": "web/public/vendor/wildlife/freshwater-fish-mid.glb",
+      "tier": "mid",
+      "bytes": 903380,
+      "blobSha": "dbc90ae02a522d023e50f7bd6bc0275d05e950b5",
+      "sha256": "ddd104c528fc364c15c309d4f60ba7e11e681f8ab32f3f348af97cf1fb9fcb89",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 1499,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 1499
+      },
+      "uniqueImagePayloads": 1,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 1,
+      "meshNodes": {
+        "LifeLensFreshwaterFishBody": 1499
+      },
+      "activeSceneMaterialCount": 1,
+      "textureDescriptors": 1,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 128,
+          "embeddedBytes": 43772,
+          "payloadSha256": "d85f1f356b01deed704df1dc402840d906ba22080a40a91dbf9e70fe1a198f3e"
+        }
+      ],
+      "skinJointCounts": [
+        19
+      ],
+      "assetClips": [
+        {
+          "name": "freshwater-fish_idle",
+          "channels": 121,
+          "durationSeconds": 2
+        },
+        {
+          "name": "freshwater-fish_swim",
+          "channels": 121,
+          "durationSeconds": 1
+        }
+      ],
+      "runtimeClipKeys": [
+        "idle",
+        "swim"
+      ],
+      "metadataSceneRestOriginAboveMinY": 1.0664679222019413e-7
+    },
+    {
+      "path": "web/public/vendor/wildlife/freshwater-fish-rigged.glb",
+      "tier": "near",
+      "bytes": 873556,
+      "blobSha": "d044e56afe328013b2a980a3d255a82faf224cba",
+      "sha256": "08b2d72f2e78f1b02e8d0dab1661d02b562cca579770465852dd4c66dc074a9a",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 3224,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 3224
+      },
+      "uniqueImagePayloads": 1,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 1,
+      "meshNodes": {
+        "LifeLensFreshwaterFishBody": 3224
+      },
+      "activeSceneMaterialCount": 1,
+      "textureDescriptors": 1,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 256,
+          "embeddedBytes": 148209,
+          "payloadSha256": "93117af863949b47022d7eb2936e16bee4a368dec365b7c085ed878d207b2f05"
+        }
+      ],
+      "skinJointCounts": [
+        19
+      ],
+      "assetClips": [
+        {
+          "name": "freshwater-fish_idle",
+          "channels": 121,
+          "durationSeconds": 2
+        },
+        {
+          "name": "freshwater-fish_swim",
+          "channels": 121,
+          "durationSeconds": 1
+        }
+      ],
+      "runtimeClipKeys": [
+        "idle",
+        "swim"
+      ],
+      "metadataSceneRestOriginAboveMinY": 1.0664679222019413e-7
+    },
+    {
+      "path": "web/public/vendor/wildlife/hare-far.glb",
+      "tier": "far",
+      "bytes": 114252,
+      "blobSha": "b73005cbf403bcd1ccfb13ecd0e9b067a990bc75",
+      "sha256": "66c505f11227a4e74c086ef43026732766991e326f6a13bb82f95dee284bd360",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 2338,
+      "sceneTriangles": {
+        "Scene": 2338
+      },
+      "uniqueImagePayloads": 0,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 3,
+      "meshNodes": {
+        "LifeLensNativeFarIdleBody": 780,
+        "LifeLensNativeFarRestBody": 779,
+        "LifeLensNativeFarForageBody": 779
+      },
+      "activeSceneMaterialCount": 3,
+      "textureDescriptors": 0,
+      "imageDescriptors": [],
+      "skinJointCounts": [],
+      "assetClips": [],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": 0.0560542494058609
+    },
+    {
+      "path": "web/public/vendor/wildlife/hare-mid.glb",
+      "tier": "mid",
+      "bytes": 1388820,
+      "blobSha": "cc084021979e758546e441606a1388d1849de6d5",
+      "sha256": "66bf90d843e4037815ec39d4a4cebda66ea76c6622f600a4cfb22352822c0a8e",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 3498,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 3498
+      },
+      "uniqueImagePayloads": 2,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 2,
+      "meshNodes": {
+        "LifeLensHareBody": 2744,
+        "Object_8": 754
+      },
+      "activeSceneMaterialCount": 2,
+      "textureDescriptors": 2,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 339373,
+          "payloadSha256": "12b3663904555516e420632b0e0c15827a8d506b4c2e52e959d179f0f2733377"
+        },
+        {
+          "index": 1,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 223694,
+          "payloadSha256": "82addfa68363fd3af996d3cc1f761386961b6a34e7a31a331642e1c053688c9c"
+        }
+      ],
+      "skinJointCounts": [
+        29
+      ],
+      "assetClips": [
+        {
+          "name": "hare_idle",
+          "channels": 112,
+          "durationSeconds": 2
+        },
+        {
+          "name": "hare_walk",
+          "channels": 112,
+          "durationSeconds": 0.7
+        },
+        {
+          "name": "hare_run",
+          "channels": 112,
+          "durationSeconds": 0.5
+        },
+        {
+          "name": "hare_hunt",
+          "channels": 112,
+          "durationSeconds": 0.7
+        },
+        {
+          "name": "hare_forage",
+          "channels": 112,
+          "durationSeconds": 2
+        },
+        {
+          "name": "hare_drink",
+          "channels": 112,
+          "durationSeconds": 2
+        },
+        {
+          "name": "hare_rest",
+          "channels": 112,
+          "durationSeconds": 2
+        }
+      ],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": -2.562378610074939e-10
+    },
+    {
+      "path": "web/public/vendor/wildlife/hare-rigged.glb",
+      "tier": "near",
+      "bytes": 2629568,
+      "blobSha": "1207d606e770aa39691f23cce51f4bff5859696c",
+      "sha256": "cbe2586fc855df95d07f9bcb52f0d3d43c5b26081f14078941bfb88e1704beda",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 8896,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 8896
+      },
+      "uniqueImagePayloads": 2,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 2,
+      "meshNodes": {
+        "LifeLensHareBody": 6976,
+        "Object_8": 1920
+      },
+      "activeSceneMaterialCount": 2,
+      "textureDescriptors": 2,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 1024,
+          "height": 1024,
+          "embeddedBytes": 1357314,
+          "payloadSha256": "ade0a00ebb011947be702d4123b907fdc05e33db052a689dbcf12044e82d71d3"
+        },
+        {
+          "index": 1,
+          "mimeType": "image/png",
+          "width": 1024,
+          "height": 1024,
+          "embeddedBytes": 486691,
+          "payloadSha256": "b588a2a90ccb30110d3679f8f032f6d3d3f30281909cb8205a3e4349240af50a"
+        }
+      ],
+      "skinJointCounts": [
+        29
+      ],
+      "assetClips": [
+        {
+          "name": "hare_idle",
+          "channels": 112,
+          "durationSeconds": 2
+        },
+        {
+          "name": "hare_walk",
+          "channels": 112,
+          "durationSeconds": 0.7
+        },
+        {
+          "name": "hare_run",
+          "channels": 112,
+          "durationSeconds": 0.5
+        },
+        {
+          "name": "hare_hunt",
+          "channels": 112,
+          "durationSeconds": 0.7
+        },
+        {
+          "name": "hare_forage",
+          "channels": 112,
+          "durationSeconds": 2
+        },
+        {
+          "name": "hare_drink",
+          "channels": 112,
+          "durationSeconds": 2
+        },
+        {
+          "name": "hare_rest",
+          "channels": 112,
+          "durationSeconds": 2
+        }
+      ],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": -2.562378610074939e-10
+    },
+    {
+      "path": "web/public/vendor/wildlife/tiger-far.glb",
+      "tier": "far",
+      "bytes": 574848,
+      "blobSha": "01c6b2cb5d0a31aa333c69d4f514ce72ff70aacd",
+      "sha256": "a7bc3f4b51e43ea300525200b97810bff0d5e0fbc3a8e7dfdd5ef4b6032bf2d3",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 998,
+      "sceneTriangles": {
+        "LifeLensTigerFarIdle": 998,
+        "LifeLensTigerFarRest": 998,
+        "LifeLensTigerFarForage": 998
+      },
+      "uniqueImagePayloads": 1,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 1,
+      "meshNodes": {
+        "LifeLensTigerFarIdle": 998
+      },
+      "activeSceneMaterialCount": 1,
+      "textureDescriptors": 1,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 472277,
+          "payloadSha256": "6542ee331fb25c0ac056e6b461e528ad472a6164c746f84899ce424c557542a6"
+        }
+      ],
+      "skinJointCounts": [],
+      "assetClips": [],
+      "runtimeClipKeys": [],
+      "metadataSceneRestOriginAboveMinY": -0.0000725613281247206
+    },
+    {
+      "path": "web/public/vendor/wildlife/tiger-mid.glb",
+      "tier": "mid",
+      "bytes": 2811892,
+      "blobSha": "ae18c7bb5931e0b97415eca4e1d40d2861c6ffac",
+      "sha256": "8cf6b59382cb18fb15f30f06705f560388df19601502578339144a4b23dd732c",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 2600,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 2600
+      },
+      "uniqueImagePayloads": 1,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 1,
+      "meshNodes": {
+        "Object_57": 2600
+      },
+      "activeSceneMaterialCount": 1,
+      "textureDescriptors": 1,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 1024,
+          "height": 1024,
+          "embeddedBytes": 1610178,
+          "payloadSha256": "bfa5965670763725e8bebe01466d6135ff18e67f60c7723fb1f2d809d77e3f83"
+        }
+      ],
+      "skinJointCounts": [
+        47
+      ],
+      "assetClips": [
+        {
+          "name": "tiger_idle",
+          "channels": 166,
+          "durationSeconds": 2
+        },
+        {
+          "name": "tiger_walk",
+          "channels": 166,
+          "durationSeconds": 1.2
+        },
+        {
+          "name": "tiger_run",
+          "channels": 166,
+          "durationSeconds": 0.5329999923706055
+        },
+        {
+          "name": "tiger_hunt",
+          "channels": 166,
+          "durationSeconds": 1.4
+        },
+        {
+          "name": "tiger_forage",
+          "channels": 166,
+          "durationSeconds": 2
+        },
+        {
+          "name": "tiger_drink",
+          "channels": 166,
+          "durationSeconds": 2
+        },
+        {
+          "name": "tiger_rest",
+          "channels": 166,
+          "durationSeconds": 3
+        }
+      ],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": 0.0004728711189920763
+    },
+    {
+      "path": "web/public/vendor/wildlife/tiger-rigged.glb",
+      "tier": "near",
+      "bytes": 2780544,
+      "blobSha": "dd9fa364278053e8c33317f06413185594581db2",
+      "sha256": "9e3d01541a8f1ab154cb6550f5fc8a749e237adca815758ff4cf0970a7c8ffd4",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 4650,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 4650
+      },
+      "uniqueImagePayloads": 1,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 1,
+      "meshNodes": {
+        "Object_57": 4650
+      },
+      "activeSceneMaterialCount": 1,
+      "textureDescriptors": 1,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 1024,
+          "height": 1024,
+          "embeddedBytes": 1610178,
+          "payloadSha256": "bfa5965670763725e8bebe01466d6135ff18e67f60c7723fb1f2d809d77e3f83"
+        }
+      ],
+      "skinJointCounts": [
+        47
+      ],
+      "assetClips": [
+        {
+          "name": "tiger_idle",
+          "channels": 166,
+          "durationSeconds": 2
+        },
+        {
+          "name": "tiger_walk",
+          "channels": 166,
+          "durationSeconds": 1.2
+        },
+        {
+          "name": "tiger_run",
+          "channels": 166,
+          "durationSeconds": 0.5329999923706055
+        },
+        {
+          "name": "tiger_hunt",
+          "channels": 166,
+          "durationSeconds": 1.4
+        },
+        {
+          "name": "tiger_forage",
+          "channels": 166,
+          "durationSeconds": 2
+        },
+        {
+          "name": "tiger_drink",
+          "channels": 166,
+          "durationSeconds": 2
+        },
+        {
+          "name": "tiger_rest",
+          "channels": 166,
+          "durationSeconds": 3
+        }
+      ],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": 0.0004728711189920763
+    },
+    {
+      "path": "web/public/vendor/wildlife/wolf-far.glb",
+      "tier": "far",
+      "bytes": 144376,
+      "blobSha": "e6ea9c0ffcfe7cf0971acd3f97d1ded9f38cf22f",
+      "sha256": "aeeb4ad3c9a7910e7faea1b7a355a6e488ce13cea53b610252c707bb93d11fa8",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 2338,
+      "sceneTriangles": {
+        "Scene": 2338
+      },
+      "uniqueImagePayloads": 0,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 3,
+      "meshNodes": {
+        "LifeLensNativeFarIdleBody": 779,
+        "LifeLensNativeFarRestBody": 780,
+        "LifeLensNativeFarForageBody": 779
+      },
+      "activeSceneMaterialCount": 3,
+      "textureDescriptors": 0,
+      "imageDescriptors": [],
+      "skinJointCounts": [],
+      "assetClips": [],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": 0.01009351946413517
+    },
+    {
+      "path": "web/public/vendor/wildlife/wolf-mid.glb",
+      "tier": "mid",
+      "bytes": 2662296,
+      "blobSha": "4d2abf06563975a449209602621fc50eaf4f3954",
+      "sha256": "838c2c60a7641563764425514b866029de0d37eb28457dbb03a8dac0f4d75230",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 3482,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 3482
+      },
+      "uniqueImagePayloads": 16,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 6,
+      "meshNodes": {
+        "LifeLensWolfBody": 2239,
+        "Object_98": 164,
+        "Object_99": 54,
+        "Object_100": 76,
+        "Object_101": 390,
+        "Object_102": 559
+      },
+      "activeSceneMaterialCount": 6,
+      "textureDescriptors": 18,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 127623,
+          "payloadSha256": "968912447ef8615f863200d489eb964ed9b912f7e9f37e8ccba0b324c3ecfe88"
+        },
+        {
+          "index": 1,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 24964,
+          "payloadSha256": "a978427193ffa988f8487e4e006e3ae4cbe162f6249fe2d16abe97de4c90c7ba"
+        },
+        {
+          "index": 2,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 550143,
+          "payloadSha256": "8f668d1e5a14fc07af1871706c97e2c5ab25a30e80b1d6a633ecd434809f6bae"
+        },
+        {
+          "index": 3,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 7057,
+          "payloadSha256": "0ab320ddf2d7f479ded2b9b0c9d1afaecb1e606d359fb4f5a6799a882138e6a6"
+        },
+        {
+          "index": 4,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 2825,
+          "payloadSha256": "3b6246e736d5af340b54f290e398de98c666006ee5c832dd4e043ad7da469eab"
+        },
+        {
+          "index": 5,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 7781,
+          "payloadSha256": "6f2bfab381e991fa3488d87d3313aedbf859d4095ab063522b0ef0e69bf15ce5"
+        },
+        {
+          "index": 6,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 345,
+          "payloadSha256": "13eb70a37fbb707e70e75dc988912cc9bd132b9a7610f9c91ac6fcaa61355c9d"
+        },
+        {
+          "index": 7,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 598,
+          "payloadSha256": "e3c8e638e1033ba49c0e0a10d1e2630c6b2deeaf8373e95e2f962b46f0cde711"
+        },
+        {
+          "index": 8,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 598,
+          "payloadSha256": "303b86198d0dcdf86a2a23f23bd6ad54bb725680f5f91a42c2cefa8332fafaa5"
+        },
+        {
+          "index": 9,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 2827,
+          "payloadSha256": "32059ec2738f5bda2b192ff99cca6177117adbb1e718444967fd057c05aefb4e"
+        },
+        {
+          "index": 10,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 598,
+          "payloadSha256": "e3c8e638e1033ba49c0e0a10d1e2630c6b2deeaf8373e95e2f962b46f0cde711"
+        },
+        {
+          "index": 11,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 598,
+          "payloadSha256": "303b86198d0dcdf86a2a23f23bd6ad54bb725680f5f91a42c2cefa8332fafaa5"
+        },
+        {
+          "index": 12,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 2255,
+          "payloadSha256": "009010dca3ccd7afa85362ed3cc0958b3b5fcd9f0002dcbe5d9a391d41101ca0"
+        },
+        {
+          "index": 13,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 2424,
+          "payloadSha256": "78b24c580d880e9d8fc9ddd9f9675da8654a1ff09bb2ea430e346b38e33b35df"
+        },
+        {
+          "index": 14,
+          "mimeType": "image/png",
+          "width": 128,
+          "height": 128,
+          "embeddedBytes": 5173,
+          "payloadSha256": "012da11557d5acaf0010c43681f93bfc968308b37a2df1bdc6b960ebe30d0b81"
+        },
+        {
+          "index": 15,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 5438,
+          "payloadSha256": "433d174becf8917490f335d3691c34207a2424a3d50d6f0b5e7ce219de909a09"
+        },
+        {
+          "index": 16,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 1425,
+          "payloadSha256": "571776923ac64778b21d70f64336099c69b26f0598788c8b00a9fab2e5a02df5"
+        },
+        {
+          "index": 17,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 1427,
+          "payloadSha256": "3f64b890bf68f4de77193290533a01a6e24a937dc8c9420c49bb81c1de8d6a1e"
+        }
+      ],
+      "skinJointCounts": [
+        90
+      ],
+      "assetClips": [
+        {
+          "name": "wolf_idle",
+          "channels": 313,
+          "durationSeconds": 2
+        },
+        {
+          "name": "wolf_walk",
+          "channels": 313,
+          "durationSeconds": 1.15
+        },
+        {
+          "name": "wolf_run",
+          "channels": 313,
+          "durationSeconds": 0.65
+        },
+        {
+          "name": "wolf_hunt",
+          "channels": 313,
+          "durationSeconds": 1.15
+        },
+        {
+          "name": "wolf_forage",
+          "channels": 313,
+          "durationSeconds": 2
+        },
+        {
+          "name": "wolf_drink",
+          "channels": 313,
+          "durationSeconds": 2
+        },
+        {
+          "name": "wolf_rest",
+          "channels": 313,
+          "durationSeconds": 2
+        }
+      ],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": -9.857391619649304e-9
+    },
+    {
+      "path": "web/public/vendor/wildlife/wolf-rigged.glb",
+      "tier": "near",
+      "bytes": 3761612,
+      "blobSha": "f581c64fbdcc1ad35aa3ec4257deb958daa3dfcd",
+      "sha256": "802ae9ad995038fbb24dda46b64bbb4172b5bcc74c0f8896e058269baa92c08b",
+      "baselineBlobMatches": true,
+      "sourceReceiptMatches": true,
+      "receipt": "web/public/vendor/wildlife/native-wildlife-receipt.json",
+      "license": "CC-BY-4.0",
+      "activeSceneTriangles": 10156,
+      "sceneTriangles": {
+        "Sketchfab_Scene": 10156
+      },
+      "uniqueImagePayloads": 16,
+      "pinnedSourceMatches": true,
+      "primitiveCount": 6,
+      "meshNodes": {
+        "LifeLensWolfBody": 6500,
+        "Object_98": 480,
+        "Object_99": 160,
+        "Object_100": 224,
+        "Object_101": 1136,
+        "Object_102": 1656
+      },
+      "activeSceneMaterialCount": 6,
+      "textureDescriptors": 18,
+      "imageDescriptors": [
+        {
+          "index": 0,
+          "mimeType": "image/png",
+          "width": 1024,
+          "height": 1024,
+          "embeddedBytes": 165473,
+          "payloadSha256": "22109cc743758703b8accc28e9939d36d4e6622b1a5b753a92d5ef30c446febe"
+        },
+        {
+          "index": 1,
+          "mimeType": "image/png",
+          "width": 1024,
+          "height": 1024,
+          "embeddedBytes": 31948,
+          "payloadSha256": "1249ed6194d9eb1f5b55c4f95e7929fa3475f118da43022642ac776479b3dfe9"
+        },
+        {
+          "index": 2,
+          "mimeType": "image/png",
+          "width": 1024,
+          "height": 1024,
+          "embeddedBytes": 1583264,
+          "payloadSha256": "5d46e8334fd2796e8e643b332997d36e49170ebef93dd6c8bc08c46b026116dd"
+        },
+        {
+          "index": 3,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 17707,
+          "payloadSha256": "c2c2ec3cf6dcb3d8a7d3e7c2c20ce9c84646e83b498310e26b65cd99c3e418fa"
+        },
+        {
+          "index": 4,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 7901,
+          "payloadSha256": "5ba811d34dc528f35911e3aad0b925007aa998f58ece860827ed85a096a3c9de"
+        },
+        {
+          "index": 5,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 18953,
+          "payloadSha256": "e38b178c4fa5a75bf68999419a269dd65e3320b59955814be1266b81355477c9"
+        },
+        {
+          "index": 6,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 664,
+          "payloadSha256": "8a7f6795dc4d431d8affe424b82bac30150ebf7ee605fa094a6a424a528f7d94"
+        },
+        {
+          "index": 7,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 1426,
+          "payloadSha256": "95a54a5bfb1bc6a86a25168e547f4aaf07ca7bbb893e81021b7863c6413478ae"
+        },
+        {
+          "index": 8,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 1427,
+          "payloadSha256": "3f64b890bf68f4de77193290533a01a6e24a937dc8c9420c49bb81c1de8d6a1e"
+        },
+        {
+          "index": 9,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 6747,
+          "payloadSha256": "eb0241b9a84b122eaca3460856471d3845f8d58f738774fcc512a520c30de846"
+        },
+        {
+          "index": 10,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 1426,
+          "payloadSha256": "95a54a5bfb1bc6a86a25168e547f4aaf07ca7bbb893e81021b7863c6413478ae"
+        },
+        {
+          "index": 11,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 1427,
+          "payloadSha256": "3f64b890bf68f4de77193290533a01a6e24a937dc8c9420c49bb81c1de8d6a1e"
+        },
+        {
+          "index": 12,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 5459,
+          "payloadSha256": "c46f2ad550f948136fcbc880644cda3e1a36b4b7e9873366f0a5980bcf3aceb8"
+        },
+        {
+          "index": 13,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 6885,
+          "payloadSha256": "9cb61d81f8358dd07635e81ba25637235c7382e25ea0ac4888144e8ccefcd59b"
+        },
+        {
+          "index": 14,
+          "mimeType": "image/png",
+          "width": 256,
+          "height": 256,
+          "embeddedBytes": 12316,
+          "payloadSha256": "823a76058726d8fa201f9c76f8a62a2bfa8bc2372a0188d70e97d5b6a3dfc3e7"
+        },
+        {
+          "index": 15,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 11565,
+          "payloadSha256": "8e4e569fec7b322f7f22771f687bc6fc9760368eb7c794ff33130525553209c3"
+        },
+        {
+          "index": 16,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 4514,
+          "payloadSha256": "3935d46da110bc91136118b1c676ab2dab5bad18eb8fab088695a1370288a11d"
+        },
+        {
+          "index": 17,
+          "mimeType": "image/png",
+          "width": 512,
+          "height": 512,
+          "embeddedBytes": 4515,
+          "payloadSha256": "18c48bcfa8c2c38e6e8cf78ebc3f0addffb01ce5ae9b65b70f6281970816c396"
+        }
+      ],
+      "skinJointCounts": [
+        90
+      ],
+      "assetClips": [
+        {
+          "name": "wolf_idle",
+          "channels": 313,
+          "durationSeconds": 2
+        },
+        {
+          "name": "wolf_walk",
+          "channels": 313,
+          "durationSeconds": 1.15
+        },
+        {
+          "name": "wolf_run",
+          "channels": 313,
+          "durationSeconds": 0.65
+        },
+        {
+          "name": "wolf_hunt",
+          "channels": 313,
+          "durationSeconds": 1.15
+        },
+        {
+          "name": "wolf_forage",
+          "channels": 313,
+          "durationSeconds": 2
+        },
+        {
+          "name": "wolf_drink",
+          "channels": 313,
+          "durationSeconds": 2
+        },
+        {
+          "name": "wolf_rest",
+          "channels": 313,
+          "durationSeconds": 2
+        }
+      ],
+      "runtimeClipKeys": [
+        "drink",
+        "forage",
+        "hunt",
+        "idle",
+        "rest",
+        "run",
+        "walk"
+      ],
+      "metadataSceneRestOriginAboveMinY": -9.857391619649304e-9
+    }
+  ]
+}
