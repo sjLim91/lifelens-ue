@@ -1,0 +1,1334 @@
+[
+  {
+    "path": ".github/workflows/autonomy-audit.yml",
+    "name": "LifeLens Core Autonomy Read-only Audit",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/AutonomyAuditReadModel.h",
+          "Source/LifeLensCore/tests/test_autonomy_audit.cpp",
+          "Source/LifeLensCore/harness/autonomy_audit.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/autonomy-audit.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/AutonomyAuditReadModel.h",
+          "Source/LifeLensCore/tests/test_autonomy_audit.cpp",
+          "Source/LifeLensCore/harness/autonomy_audit.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/autonomy-audit.yml"
+        ]
+      }
+    },
+    "runners": {
+      "read-only-audit": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/blender-toolchain.yml",
+    "name": "LifeLens Blender Toolchain",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": "",
+      "push": {
+        "branches": [
+          "chore/blender-toolchain-*"
+        ],
+        "paths": [
+          ".github/workflows/blender-toolchain.yml",
+          "Tools/blender/**"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          ".github/workflows/blender-toolchain.yml",
+          "Tools/blender/**"
+        ]
+      }
+    },
+    "runners": {
+      "blender-headless": "ubuntu-24.04"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/character-assets-check.yml",
+    "name": "LifeLens Character Asset Verification",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "verify": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/cognitive-agent-check.yml",
+    "name": "Web Cognitive Agent",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "work/cognitive-agent-*"
+        ],
+        "paths": [
+          "web/src/cognition/**",
+          "web/tests/cognitive-agent/**",
+          ".github/workflows/cognitive-agent-check.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "web/src/cognition/**",
+          "web/tests/cognitive-agent/**",
+          ".github/workflows/cognitive-agent-check.yml"
+        ]
+      }
+    },
+    "runners": {
+      "shadow-core-invariance": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/core-tests.yml",
+    "name": "LifeLens Core Tests",
+    "status": "same",
+    "triggers": {
+      "pull_request": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "Source/LifeLensCore/**",
+          "Tools/ci_scope.py",
+          "Tools/verify_sleep_longrun.py",
+          "Tools/test_verify_sleep_longrun.py",
+          "tasks/WEATHER_SLEEP_ERA_LONGRUN.json",
+          ".github/workflows/core-tests.yml"
+        ]
+      },
+      "push": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "Source/LifeLensCore/**",
+          "Tools/ci_scope.py",
+          "Tools/verify_sleep_longrun.py",
+          "Tools/test_verify_sleep_longrun.py",
+          "tasks/WEATHER_SLEEP_ERA_LONGRUN.json",
+          ".github/workflows/core-tests.yml"
+        ]
+      },
+      "schedule": [
+        {
+          "cron": "17 2 * * *"
+        }
+      ],
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "core-tests": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/creature-asset-release-gate.yml",
+    "name": "LifeLens Creature Asset Release Gate",
+    "status": "same",
+    "triggers": {
+      "pull_request": {
+        "paths": [
+          "Tools/creature_asset_gate.py",
+          "Tools/tests/test_creature_asset_gate.py",
+          "docs/creature-asset-acceptance-contract.md",
+          ".github/workflows/creature-asset-release-gate.yml",
+          "web/public/vendor/creatures/**"
+        ]
+      },
+      "push": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "Tools/creature_asset_gate.py",
+          "Tools/tests/test_creature_asset_gate.py",
+          "web/public/vendor/creatures/**"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "structural-asset-release-gate": "ubuntu-24.04"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/current-main-longrun-audit.yml",
+    "name": "LifeLens Current-Main Long-Run Audit",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "audit/current-main-longrun-20261002",
+          "fix/p0-*",
+          "audit/system-balance-*"
+        ],
+        "paths": [
+          "Source/LifeLensCore/**",
+          "Tools/audit_system_balance.py",
+          ".github/workflows/current-main-longrun-audit.yml",
+          "docs/SIMULATION_BALANCE_CONTRACT_V2.md",
+          "tasks/CURRENT_MAIN_LONGRUN_AUDIT.md",
+          "PROJECT_STATUS.md",
+          "tasks/WORK_STATE.md",
+          "docs/DEVELOPMENT_MILESTONES.md"
+        ]
+      },
+      "workflow_dispatch": {
+        "inputs": {
+          "days": {
+            "description": "최대 시뮬레이션 일수",
+            "required": "false",
+            "default": "1000"
+          },
+          "checkpoints": {
+            "description": "쉼표 구분 체크포인트",
+            "required": "false",
+            "default": "1,7,30,100,365,1000"
+          },
+          "seed": {
+            "description": "World seed",
+            "required": "false",
+            "default": "874213954"
+          }
+        }
+      }
+    },
+    "runners": {
+      "longrun-audit": "ubuntu-latest",
+      "manual-audit": "ubuntu-latest"
+    },
+    "jobs": 2,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/earth-life-navigation.yml",
+    "name": "LifeLens Earth to Life Navigation",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "globe-to-real-life": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/earth-natural-land-mask.yml",
+    "name": "LifeLens Earth Natural Land Mask Contract",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/EarthNaturalLandMask.h",
+          "Source/LifeLensCore/tests/test_earth_natural_land_mask.cpp",
+          ".github/workflows/earth-natural-land-mask.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/EarthNaturalLandMask.h",
+          "Source/LifeLensCore/tests/test_earth_natural_land_mask.cpp",
+          ".github/workflows/earth-natural-land-mask.yml"
+        ]
+      }
+    },
+    "runners": {
+      "public-domain-natural-earth": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/earth-region-scenario-contract.yml",
+    "name": "LifeLens Earth Region Scenario Contract",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/EarthRegionScenario.h",
+          "Source/LifeLensCore/include/lifelens/EarthSurfaceCoordinates.h",
+          "Source/LifeLensCore/tests/test_earth_region_scenario.cpp",
+          ".github/workflows/earth-region-scenario-contract.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/EarthRegionScenario.h",
+          "Source/LifeLensCore/include/lifelens/EarthSurfaceCoordinates.h",
+          "Source/LifeLensCore/tests/test_earth_region_scenario.cpp",
+          ".github/workflows/earth-region-scenario-contract.yml"
+        ]
+      }
+    },
+    "runners": {
+      "core-earth-identity": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/earth-solar-geography.yml",
+    "name": "LifeLens Earth Solar Geography",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/EarthSolarObservation.h",
+          "Source/LifeLensCore/tests/test_earth_solar_observation.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/earth-solar-geography.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/EarthSolarObservation.h",
+          "Source/LifeLensCore/tests/test_earth_solar_observation.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/earth-solar-geography.yml"
+        ]
+      }
+    },
+    "runners": {
+      "regional-solar": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/earth-solar-web.yml",
+    "name": "LifeLens Earth Solar Web Observation",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "earth-solar-observation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/earth-surface-coordinate-contract.yml",
+    "name": "LifeLens Earth Surface Coordinate Contract",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/EarthSurfaceCoordinates.h",
+          "Source/LifeLensCore/tests/test_earth_surface_coordinates.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/earth-surface-coordinate-contract.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/EarthSurfaceCoordinates.h",
+          "Source/LifeLensCore/tests/test_earth_surface_coordinates.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/earth-surface-coordinate-contract.yml"
+        ]
+      }
+    },
+    "runners": {
+      "spherical-geography": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/environment-consequences-check.yml",
+    "name": "Web Environmental Consequences",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "presentation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/external-preview-probe.yml",
+    "name": "External Preview Probe",
+    "status": "same",
+    "triggers": {
+      "workflow_run": {
+        "workflows": [
+          "LifeLens Web Preview"
+        ],
+        "types": [
+          "completed"
+        ],
+        "branches": [
+          "main"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "probe": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/facility-construction-check.yml",
+    "name": "Web Facility Construction",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "presentation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/field-visual-qa.yml",
+    "name": "LifeLens Field Visual QA",
+    "status": "changed",
+    "triggers": {
+      "pull_request": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "docs/graphics-v4/**",
+          "web/src/render/field-*.ts",
+          "web/public/field/**",
+          "web/tests/presentation/**",
+          "Tools/probe_lifelens_field_browser.mjs",
+          ".github/workflows/field-visual-qa.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "real-field-browser": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/full-source-causal-audit.yml",
+    "name": "LifeLens Full-Source Causal Audit",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "audit/full-source-causal-20261017"
+        ]
+      },
+      "pull_request": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "Tools/full_source_audit.py",
+          "Tools/tests/test_full_source_audit.py",
+          ".github/workflows/full-source-causal-audit.yml",
+          "docs/audits/FULL_SOURCE_CAUSAL_AUDIT_2026-10-17.md"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "source-inventory": "ubuntu-latest",
+      "core-causal-smoke": "ubuntu-latest"
+    },
+    "jobs": 2,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/full-source-longrun-truth.yml",
+    "name": "LifeLens Full-Source 1000-Day Truth Audit",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "audit/full-source-causal-20261017"
+        ],
+        "paths": [
+          ".github/workflows/full-source-longrun-truth.yml",
+          "Tools/audit_system_balance.py",
+          "Source/LifeLensCore/**"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "full-source-1000day": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/g00-field-lifecycle.yml",
+    "name": "LifeLens G00 Field Lifecycle Evidence",
+    "status": "added",
+    "triggers": {
+      "workflow_dispatch": "",
+      "pull_request": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          ".github/workflows/g00-field-lifecycle.yml",
+          "Tools/g00_seed_checkpoint.mjs",
+          "docs/graphics-v4/evidence/g00/repeated-field-lifecycle.mjs"
+        ]
+      }
+    },
+    "runners": {
+      "lifecycle": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/globe-region-selection.yml",
+    "name": "LifeLens Globe Region Selection",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "globe-regions": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/graphics-v4-g00-browser.yml",
+    "name": "LifeLens Graphics V4 G00 Browser Evidence",
+    "status": "added",
+    "triggers": {
+      "workflow_dispatch": "",
+      "pull_request": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          ".github/workflows/graphics-v4-g00-browser.yml",
+          "Tools/g00_seed_checkpoint.mjs",
+          "docs/graphics-v4/evidence/g02/field-terrain-browser.mjs",
+          "docs/graphics-v4/evidence/g00/failover-checkpoint-browser.mjs"
+        ]
+      }
+    },
+    "runners": {
+      "browser-evidence": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/health-cohort-reader.yml",
+    "name": "LifeLens Health Cohort Artifact Reader",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Tools/audit_health_cohort.py",
+          "Tools/tests/test_health_cohort_audit.py",
+          ".github/workflows/health-cohort-reader.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Tools/audit_health_cohort.py",
+          "Tools/tests/test_health_cohort_audit.py",
+          ".github/workflows/health-cohort-reader.yml"
+        ]
+      }
+    },
+    "runners": {
+      "health-cohort-reader-tests": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/m0-intent-closeout.yml",
+    "name": "LifeLens M0-03 14-Intent Real Core Closeout",
+    "status": "same",
+    "triggers": {
+      "pull_request": {
+        "paths": [
+          "Tools/m0_intent_closeout.py",
+          "Tools/tests/test_m0_intent_closeout.py",
+          "Tools/analyze_resident_ai_paired.py",
+          ".github/workflows/m0-intent-closeout.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "fourteen-intent-core": "ubuntu-latest",
+      "closeout": "ubuntu-latest"
+    },
+    "jobs": 2,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/m0-memory-closeout.yml",
+    "name": "LifeLens M0-04 Multi-Seed Memory Closeout",
+    "status": "same",
+    "triggers": {
+      "pull_request": {
+        "paths": [
+          "Tools/m0_memory_closeout.py",
+          "Tools/tests/test_m0_memory_closeout.py",
+          ".github/workflows/m0-memory-closeout.yml",
+          "Tools/analyze_memory_checkpoints.py"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "real-world-memory": "ubuntu-latest",
+      "closeout": "ubuntu-latest"
+    },
+    "jobs": 2,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/native-resident-source-review.yml",
+    "name": "Native Resident Source and Web Integration",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "feat/native-resident-*"
+        ],
+        "paths": [
+          "Tools/assets/fetch_resident_cc0_sources.py",
+          "Tools/blender/retarget_native_residents.py",
+          "web/src/render/resident-*.ts",
+          "web/tests/native-resident/**",
+          ".github/workflows/native-resident-source-review.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "native-web": "ubuntu-24.04",
+      "actual-observer": "ubuntu-24.04"
+    },
+    "jobs": 2,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/native-tiger-source-review.yml",
+    "name": "Native Tiger Source and Motion Review",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "feat/tiger-source-web-integration-*"
+        ],
+        "paths": [
+          "web/tools/build-native-tiger.mjs",
+          "web/tools/static-native-tiger.mjs",
+          "web/tests/procedural-environment/native-tiger-contact.mjs",
+          "web/src/render/native-tiger-grounding.ts",
+          "web/tests/procedural-environment/native-tiger-grounding.mjs",
+          "Tools/blender/review_native_tiger.py",
+          "Tools/blender/resize_native_tiger_textures.py",
+          ".github/workflows/native-tiger-source-review.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "original-source-and-motion": "ubuntu-24.04"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/native-wildlife-integration.yml",
+    "name": "Native Wildlife Integration and Review",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "feat/native-wildlife-four-species-*"
+        ],
+        "paths": [
+          "web/src/render/native-wildlife*",
+          "web/src/render/wildlife-layer.ts",
+          "web/tools/build-native-wildlife*",
+          "web/tests/procedural-environment/native-wildlife*",
+          "web/tests/native-wildlife-observer/**",
+          "Tools/blender/build_native_wildlife_lods.py",
+          "Tools/blender/review_native_wildlife.py",
+          "Tools/blender/resize_native_wildlife_textures.py",
+          "Tools/assets/native-wildlife-pins.json",
+          "Tools/assets/stage_native_wildlife.py",
+          ".github/workflows/native-wildlife-integration.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "integration": "ubuntu-24.04",
+      "actual-observer": "ubuntu-24.04"
+    },
+    "jobs": 2,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/native-wildlife-source-review.yml",
+    "name": "Native Wildlife Licensed Source Review",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "feat/native-wildlife-four-species-*"
+        ],
+        "paths": [
+          "Tools/research/review_distributed_wildlife.py",
+          "Tools/research/render_native_wildlife_sources.py",
+          "Tools/assets/native-wildlife-selection.json",
+          ".github/workflows/native-wildlife-source-review.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "licensed-originals": "ubuntu-24.04"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/natural-earth-globe-preview.yml",
+    "name": "LifeLens Natural Earth Globe Preview",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "natural-earth-globe": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/preflight.yml",
+    "name": "LifeLens Preflight",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "main"
+        ]
+      },
+      "pull_request": {
+        "branches": [
+          "main"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "structural-preflight": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/procedural-environment-check.yml",
+    "name": "Procedural Environment",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "presentation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/production-logistics-check.yml",
+    "name": "Web Production Logistics",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "presentation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/resident-ai-longitudinal.yml",
+    "name": "LifeLens Resident AI Actual Core Longitudinal Audit",
+    "status": "same",
+    "triggers": {
+      "pull_request": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          ".github/workflows/resident-ai-longitudinal.yml",
+          "Tools/analyze_resident_ai_longitudinal.py",
+          "Tools/analyze_resident_ai_residents.py",
+          "Tools/tests/test_analyze_resident_ai_longitudinal.py"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "paired-core-longitudinal": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/resident-experience-readout.yml",
+    "name": "LifeLens Resident Experience Readout",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "firsthand-experience": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/resident-lifecycle-check.yml",
+    "name": "Web Resident Lifecycle",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "presentation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/resident-visibility.yml",
+    "name": "Resident Default View Regression",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "fix/resident-visibility-spawn"
+        ]
+      }
+    },
+    "runners": {
+      "actual-observer": "ubuntu-24.04"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/settlement-trade-check.yml",
+    "name": "Web Settlement Trade Presentation",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "presentation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/sleep-era-check.yml",
+    "name": "LifeLens Weather Sleep and Era Verification",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "web-contract": "ubuntu-latest",
+      "long-run": "ubuntu-latest"
+    },
+    "jobs": 2,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/social-events-check.yml",
+    "name": "Web Social Events",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "presentation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/social-family-health-reader.yml",
+    "name": "LifeLens Social Family Health Artifact Reader",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Tools/audit_social_family_health.py",
+          "Tools/tests/test_social_family_health_audit.py",
+          ".github/workflows/social-family-health-reader.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Tools/audit_social_family_health.py",
+          "Tools/tests/test_social_family_health_audit.py",
+          ".github/workflows/social-family-health-reader.yml"
+        ]
+      }
+    },
+    "runners": {
+      "family-health-artifact-tests": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/tiger-distributed-review.yml",
+    "name": "Tiger Public Licensed Candidate Review",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "feat/tiger-source-web-integration-*"
+        ],
+        "paths": [
+          "Tools/research/review_distributed_tigers.py",
+          "Tools/research/render_distributed_tigers.py",
+          ".github/workflows/tiger-distributed-review.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "licensed-source-review": "ubuntu-24.04"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/tiger-published-review.yml",
+    "name": "Tiger Published Observer Probe",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "feat/tiger-source-web-integration-*"
+        ],
+        "paths": [
+          "web/tests/tiger-observer/published.mjs",
+          ".github/workflows/tiger-published-review.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "public-runtime": "ubuntu-24.04"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/tiger-source-review.yml",
+    "name": "LifeLens Tiger Source Evidence",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "feat/tiger-source-web-integration-*"
+        ],
+        "paths": [
+          "Tools/assets/**",
+          "Tools/blender/review_imported_tiger.py",
+          "Tools/blender/extract_tiger_body.py",
+          "Tools/blender/rig_imported_tiger.py",
+          "Tools/blender/verify_imported_tiger_motion.py",
+          ".github/workflows/tiger-source-review.yml",
+          "web/src/render/imported-tiger*.ts",
+          "web/src/render/native-tiger-grounding.ts",
+          "web/tests/procedural-environment/native-tiger-*.mjs",
+          "web/src/render/wildlife-layer.ts",
+          "web/tests/procedural-environment/imported-tiger.mjs",
+          "web/tests/procedural-environment/tiger-*",
+          "web/tests/tiger-observer/**",
+          "!web/tests/tiger-observer/published.mjs"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "public-source-evidence": "ubuntu-24.04",
+      "actual-observer-review": "ubuntu-24.04"
+    },
+    "jobs": 2,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/tiger-upstream-research.yml",
+    "name": "Tiger Public Upstream Metadata Research",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "feat/tiger-source-web-integration-*"
+        ],
+        "paths": [
+          "Tools/research/inspect_public_tiger.py",
+          ".github/workflows/tiger-upstream-research.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "metadata-only": "ubuntu-24.04"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/web-checks.yml",
+    "name": "LifeLens Web Checks",
+    "status": "same",
+    "triggers": {
+      "pull_request": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "web/**",
+          "Clients/Web/**",
+          "Source/LifeLensCore/**",
+          "Tools/ci_*.py",
+          "Tools/tests/test_ci_*.py",
+          "Tools/prepare_web_character_assets.py",
+          "Tools/validate_web_*.py",
+          ".github/workflows/**"
+        ]
+      },
+      "push": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "web/**",
+          "Clients/Web/**",
+          "Source/LifeLensCore/**",
+          "Tools/ci_*.py",
+          "Tools/tests/test_ci_*.py",
+          "Tools/prepare_web_character_assets.py",
+          "Tools/validate_web_*.py",
+          ".github/workflows/**"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "scope": "ubuntu-latest",
+      "web": "ubuntu-latest"
+    },
+    "jobs": 2,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/web-preview-pages.yml",
+    "name": "LifeLens Web Preview",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "web/**",
+          ".github/workflows/web-preview-pages.yml"
+        ]
+      },
+      "workflow_dispatch": "",
+      "workflow_run": {
+        "workflows": [
+          "LifeLens Web Runtime Release"
+        ],
+        "types": [
+          "completed"
+        ]
+      }
+    },
+    "runners": {
+      "build": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/web-runtime-release.yml",
+    "name": "LifeLens Web Runtime Release",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "Source/LifeLensCore/**",
+          "Clients/Web/**",
+          "Tools/build_web_client.py",
+          ".github/workflows/web-runtime-release.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "publish-runtime": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "write"
+    }
+  },
+  {
+    "path": ".github/workflows/web-runtime-resilience.yml",
+    "name": "LifeLens Web Runtime Resilience",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "runtime-resilience": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/web-typecheck.yml",
+    "name": "Web Typecheck",
+    "status": "same",
+    "triggers": {
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "typecheck": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/web-wasm.yml",
+    "name": "LifeLens Web WASM",
+    "status": "same",
+    "triggers": {
+      "pull_request": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "Source/LifeLensCore/**",
+          "Clients/Web/**",
+          "Tools/build_web_client.py",
+          "Tools/verify_wasm_supplied_bytes.mjs",
+          "Tools/verify_wasm_causal_journal.mjs",
+          "Tools/verify_wasm_production_plan.mjs",
+          "Tools/validate_web_client_foundation.py",
+          ".github/workflows/web-wasm.yml"
+        ]
+      },
+      "push": {
+        "branches": [
+          "main"
+        ],
+        "paths": [
+          "Source/LifeLensCore/**",
+          "Clients/Web/**",
+          "Tools/build_web_client.py",
+          "Tools/verify_wasm_supplied_bytes.mjs",
+          "Tools/verify_wasm_causal_journal.mjs",
+          "Tools/verify_wasm_production_plan.mjs",
+          "Tools/validate_web_client_foundation.py",
+          ".github/workflows/web-wasm.yml"
+        ]
+      },
+      "workflow_dispatch": ""
+    },
+    "runners": {
+      "wasm": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": null
+  },
+  {
+    "path": ".github/workflows/wildlife-binary-persistence.yml",
+    "name": "LifeLens Wildlife Binary Persistence",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/WildlifePopulationCodec.h",
+          "Source/LifeLensCore/tests/test_wildlife_population_codec.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/wildlife-binary-persistence.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/WildlifePopulationCodec.h",
+          "Source/LifeLensCore/tests/test_wildlife_population_codec.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/wildlife-binary-persistence.yml"
+        ]
+      }
+    },
+    "runners": {
+      "wildlife-snapshot": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  },
+  {
+    "path": ".github/workflows/wildlife-ecology.yml",
+    "name": "LifeLens Wildlife Ecology Core Foundation",
+    "status": "same",
+    "triggers": {
+      "push": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/WildlifeEcology.h",
+          "Source/LifeLensCore/tests/test_wildlife_ecology.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/wildlife-ecology.yml"
+        ]
+      },
+      "pull_request": {
+        "paths": [
+          "Source/LifeLensCore/include/lifelens/WildlifeEcology.h",
+          "Source/LifeLensCore/tests/test_wildlife_ecology.cpp",
+          "Source/LifeLensCore/CMakeLists.txt",
+          ".github/workflows/wildlife-ecology.yml"
+        ]
+      }
+    },
+    "runners": {
+      "wildlife-foundation": "ubuntu-latest"
+    },
+    "jobs": 1,
+    "permission": {
+      "contents": "read"
+    }
+  }
+]
