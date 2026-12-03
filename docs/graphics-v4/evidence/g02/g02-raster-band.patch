@@ -1,0 +1,50 @@
+--- a/g02-integrated-renderer.ts
++++ b/g02-moving-renderer.ts
+@@ -149,6 +149,38 @@
+      }
+      g.putImageData(im,0,0);return owner;
+    }
++   function rasterBand(g:CanvasRenderingContext2D,X=0,Y=0,W=width,H=height){
++     if(W<=0||H<=0)return;
++     const im=g.createImageData(W,H),dst=im.data;
++     for(let i=0;i<dst.length;i+=4){dst[i]=background[0];dst[i+1]=background[1];dst[i+2]=background[2];dst[i+3]=255;}
++     for(let i=0;i<faces.length;i++){
++       const f=faces[i], [a,b,c]=f.xy;
++       if(Math.abs(f.area)<1e-10)continue;
++       const x0=clamp(Math.ceil(Math.min(a.x,b.x,c.x)-.5),X,X+W),x1=clamp(Math.floor(Math.max(a.x,b.x,c.x)-.5),X-1,X+W-1);
++       const y0=clamp(Math.ceil(Math.min(a.y,b.y,c.y)-.5),Y,Y+H),y1=clamp(Math.floor(Math.max(a.y,b.y,c.y)-.5),Y-1,Y+H-1);
++       if(x0>x1||y0>y1)continue;
++       const dx0=(b.y-c.y)/f.area,dx1=(c.y-a.y)/f.area;
++       const tex=f.texture?.pixels,wTex=texSize*4;
++       const [u,v,w]=f.uv;
++       for(let y=y0;y<=y1;y++){
++        const [p0,p1]=weights(f.xy,x0+.5,y+.5,f.area);
++        let q0=p0,q1=p1;
++        for(let x=x0;x<=x1;x++,q0+=dx0,q1+=dx1){
++         const q2=1-q0-q1;if(q0 < -1e-8||q1 < -1e-8||q2 < -1e-8)continue;
++         const j=(y-Y)*W+x-X,k=j*4;
++         if(!tex){dst[k]=f.baseRGB[0];dst[k+1]=f.baseRGB[1];dst[k+2]=f.baseRGB[2];continue;}
++         const aU=clamp(q0*u.x+q1*v.x+q2*w.x-.5,0,texSize-1),aV=clamp(q0*u.y+q1*v.y+q2*w.y-.5,0,texSize-1);
++         const xi=Math.min(texSize-2,Math.floor(aU)),yi=Math.min(texSize-2,Math.floor(aV));
++         const fu=aU-xi,fv=aV-yi,kt=(yi*texSize+xi)*4;
++         for(let channel=0;channel<3;channel++){
++          const at=kt+channel;
++          dst[k+channel]=mix(mix(tex[at],tex[at+4],fu),mix(tex[at+wTex],tex[at+wTex+4],fu),fv);
++         }
++        }
++       }
++     }
++     g.putImageData(im,X,Y);
++   }
+    function vector(g:CanvasRenderingContext2D) {
+      g.fillStyle='rgb(17 29 41)';g.fillRect(0,0,width,height);
+      for(const f of faces){
+@@ -156,7 +188,7 @@
+       else{g.fillStyle='rgb('+f.baseRGB.join(' ')+')';path(g,f.xy);g.fill();}
+      }
+    }
+-   return {faces,read,raster,rasterFast,vector,background};
++   return {faces,read,raster,rasterFast,rasterBand,vector,background,tile:proj.tile};
+   }
+  };
+ }
