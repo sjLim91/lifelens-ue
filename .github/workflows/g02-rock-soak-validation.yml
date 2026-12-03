@@ -2,6 +2,7 @@ name: G02 암반 장시간 브라우저 검사
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-rock-soak/**']
 permissions:
   contents: read
 jobs:
