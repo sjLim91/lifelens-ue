@@ -1,0 +1,26 @@
+--- a/web/src/observer-engine.ts
++++ b/web/src/observer-engine.ts
+@@ -384,10 +384,21 @@
+         panZ: localPanZ,
+       }, true);
+       const first=performance.now();
+-      drawWorld();
++      const variant=new URLSearchParams(location.search).get('g02zoomQA');
++      const predicted=before&&zoomAnchor&&fieldRenderer&&worldSession&&!worldViewOccluded
++        &&!document.hidden&&variant
++        ?fieldRenderer.zoomGroundWithoutPaint(zoomAnchor.x,zoomAnchor.y,zoom,localPanX,localPanZ,terrain)
++        :null;
++      const units=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
++      const take=!!(variant==='fast'&&predicted&&before
++        && Math.abs(localPanX+before.x-predicted.x)<units
++        && Math.abs(localPanZ+before.z-predicted.z)<units);
++      if(!take)drawWorld();
+       if(sample){sample.firstMs=performance.now()-first;sample.afterFirst=sample.draws;}
+       if (before && zoomAnchor) {
+-        const after = groundPointAtClient(zoomAnchor.x, zoomAnchor.y);
++        const after = take?predicted:groundPointAtClient(zoomAnchor.x, zoomAnchor.y);
++        if(sample)Object.assign(sample,{prediction:!!predicted,usedFast:take,
++          geometryError:predicted&&after?Math.max(Math.abs(predicted.x-after.x),Math.abs(predicted.z-after.z)):null});
+         if (after) {
+           if(sample){sample.anchor=true;sample.dx=before.x-after.x;sample.dz=before.z-after.z;}
+           applyCameraPan({ x: before.x - after.x, z: before.z - after.z });
