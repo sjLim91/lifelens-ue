@@ -1,0 +1,1296 @@
+{
+  "productCommit": "d83359f75721c5a615d2e9fd416f00bcf06ca273",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/158.0.8127.0",
+  "pinnedViews": 18,
+  "identicalGroundViews": 18,
+  "identicalFullCanvasViews": 18,
+  "closeViews": 18,
+  "closeFaces": 3869,
+  "closeFolds": 0,
+  "closeCenterMismatches": 0,
+  "entries": [
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "portrait",
+      "z": 0.88,
+      "ground": "b017b5b339eef9d4b3be2cdd0afeb631061eea6c67e6a1eee8b18835d5fa8262",
+      "image": "e13e3617f3c71e6319d01e2b7577f4318383b801f7cca24b2152eabdf2217d31",
+      "visible": 1917,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "portrait",
+      "z": 2.3,
+      "ground": "9e4a0e74259737bb354ce56a5278e957d5c2111af5dc53e03466f642af625300",
+      "image": "5e3b2d2241b44b8ea30320d4ed1d2caaf93eb937c23d7f92ad330b665f589af4",
+      "visible": 569,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "portrait",
+      "z": 2.9,
+      "ground": "ebd615d2dfa054942953a0b1c90da6d3cc42ce47472c81d1959e03e1744604f9",
+      "image": "3369d94533d1a796e3a5907b61f55163d3d8d203acc50f1d5ce95fe045ae7fe1",
+      "visible": 470,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "portrait",
+      "z": 3.6,
+      "ground": "c7e314ac0ae69e6f47f634375784a27842f9e96b50e9c22a3c86eb786033e43a",
+      "image": "71eb4fe7431f125acbc9825ad587d335485ed5ec41104cb7011d74221be59195",
+      "visible": 335,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "landscape",
+      "z": 0.88,
+      "ground": "30afbd8f7eedf5c2ed23315baa8a001c17f86a96168fcec40f81991929c20134",
+      "image": "ef7da1c368d9ed2fae23731ab10553d931c3ee4e97b1f7f5bd7b4e6f2874bc23",
+      "visible": 3242,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "landscape",
+      "z": 2.3,
+      "ground": "c9b2a90a169917bc49f1a6d2743c9b9115e2603feec544c4998a8da86fc0b4a3",
+      "image": "549acbcd05a57533f02e4d6ae071503ac1c45dcbba740db04bfa2a3bd87ab64e",
+      "visible": 677,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "landscape",
+      "z": 2.9,
+      "ground": "bc276572bc2a30e4a30054bf6b57d757108fb24be86787619b956703f551bf9d",
+      "image": "f9a44c7afae930bbe60c5741c8ee5bb47b3c2957155c45362da70b51e0461f88",
+      "visible": 469,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "landscape",
+      "z": 3.6,
+      "ground": "bfffe7a3486e008c6dbffd7f151d473bc94d5a28b00c1ad88b99b8402a8dd2a8",
+      "image": "15ece47993b15103d2e64cf00200b8c6a4ae1e670e56f1e974209d2049cd5e2e",
+      "visible": 341,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "desktop",
+      "z": 0.88,
+      "ground": "94f7d107b3581b2b9193774600ea76fa9b07e997c9ce20b6db298f1d15170534",
+      "image": "09a4cc704db46252e5b9a357f4d74cbf87db933836998c619c678d881149b3aa",
+      "visible": 2952,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "desktop",
+      "z": 2.3,
+      "ground": "9c3723ac00c4c0a3d007a82a2bb430e295e977ebef15e7719caa53e36daf7ce3",
+      "image": "e846b291eb04bbd3306fc91540506ba36918932be671569c6f9ba27abc096dc5",
+      "visible": 620,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "desktop",
+      "z": 2.9,
+      "ground": "3737107ad7ab0956559f161154c63d869d4ffff3296c2123c1e9c26273970729",
+      "image": "31c7144598b7520b1a430b01a044e223ff2a82142c2bed5187f0a75f8f31e9ba",
+      "visible": 432,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "base",
+      "area": "desktop",
+      "z": 3.6,
+      "ground": "651ff70599c84bff554d36852da74fb20e2baecb5ca44d37a70bf2efebca287f",
+      "image": "7909c631106cdca0a0774b7cec889c68bda0013d4a61160385f7c72672cf3915",
+      "visible": 320,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "portrait",
+      "z": 0.88,
+      "ground": "b017b5b339eef9d4b3be2cdd0afeb631061eea6c67e6a1eee8b18835d5fa8262",
+      "image": "e13e3617f3c71e6319d01e2b7577f4318383b801f7cca24b2152eabdf2217d31",
+      "visible": 1917,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "portrait",
+      "z": 2.3,
+      "ground": "9e4a0e74259737bb354ce56a5278e957d5c2111af5dc53e03466f642af625300",
+      "image": "5e3b2d2241b44b8ea30320d4ed1d2caaf93eb937c23d7f92ad330b665f589af4",
+      "visible": 569,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "portrait",
+      "z": 2.9,
+      "ground": "493cd8aa69adad06ebaa872ed7eca0df33c4b4e94904ac6073cb7a2a0b3b5963",
+      "image": "1f86ee4128db25a915ddc4325f0ec63ce57c1c802bf1c7f8794ebd81898ef6ec",
+      "visible": 470,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "portrait",
+      "z": 3.6,
+      "ground": "6c2508ff31175fb5f541fc8991fc818532d2f24588d07c84901cc38c1ae55c3c",
+      "image": "91c9d1861b22d7e71f5457ac29f3672b981c5e139908908cc35f5b85034622b4",
+      "visible": 327,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "landscape",
+      "z": 0.88,
+      "ground": "30afbd8f7eedf5c2ed23315baa8a001c17f86a96168fcec40f81991929c20134",
+      "image": "ef7da1c368d9ed2fae23731ab10553d931c3ee4e97b1f7f5bd7b4e6f2874bc23",
+      "visible": 3242,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "landscape",
+      "z": 2.3,
+      "ground": "c9b2a90a169917bc49f1a6d2743c9b9115e2603feec544c4998a8da86fc0b4a3",
+      "image": "549acbcd05a57533f02e4d6ae071503ac1c45dcbba740db04bfa2a3bd87ab64e",
+      "visible": 677,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "landscape",
+      "z": 2.9,
+      "ground": "9bec1df21ccf5fa3c655f7b3a80b611f599b131053df26b3a1f481018ea63281",
+      "image": "e15f637f1e689dda3d1940c6911ecf4dbb94a3992ad591d64d4457d2ace86d65",
+      "visible": 474,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "landscape",
+      "z": 3.6,
+      "ground": "e7f31e188f0ef01318ab873893bbb6928b6ac333c60681f0336f744d3222921d",
+      "image": "f8a40d386a1170d6ecca0235a3795dde8749e0a643c4b91eb2d3ee2264f3ce68",
+      "visible": 342,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "desktop",
+      "z": 0.88,
+      "ground": "94f7d107b3581b2b9193774600ea76fa9b07e997c9ce20b6db298f1d15170534",
+      "image": "09a4cc704db46252e5b9a357f4d74cbf87db933836998c619c678d881149b3aa",
+      "visible": 2952,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "desktop",
+      "z": 2.3,
+      "ground": "9c3723ac00c4c0a3d007a82a2bb430e295e977ebef15e7719caa53e36daf7ce3",
+      "image": "e846b291eb04bbd3306fc91540506ba36918932be671569c6f9ba27abc096dc5",
+      "visible": 620,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "desktop",
+      "z": 2.9,
+      "ground": "6a7981bd3f8383deeff95ea1302e9a332bc438b3573bb18e5d6a5857148c2449",
+      "image": "fa6169d22e3100bd40d574ce95f11072bc415da07f994f771bb5bd35e60d1d84",
+      "visible": 438,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "near",
+      "area": "desktop",
+      "z": 3.6,
+      "ground": "5df53904fbc52f6b53ac9c20119dab2e6da74ddf3228f4c904cbe4fdc7d07234",
+      "image": "bf1c5f0f26f7b9f55837063ddcc5fd17552c30f8d9ff15b3171e512f9ec63411",
+      "visible": 324,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "portrait",
+      "z": 0.88,
+      "ground": "c5c505e8d6e5418d4b71347c3572c048ecabd77540d9b7e462c9415686233a50",
+      "image": "b9b62d16b59c27498ed55b064ea9ef1ea52f37d33d6e37c436151aa6a9253bb2",
+      "visible": 1220,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "portrait",
+      "z": 2.3,
+      "ground": "1fe07d01824e7cb8d08e70cf8330645200454f9d737cf042579a66ded57c81d9",
+      "image": "c0e94b8be29dbcb3582ae0d3ddae1e27904b195ffafddbe3dd39bb1487c6c1a9",
+      "visible": 272,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "portrait",
+      "z": 2.9,
+      "ground": "1468eb2b26dd27925f6d81789d7f7a5c362504a7b61fa66e2fc9e6a8f741f646",
+      "image": "4b037e9bf25eb4487fdfd43f3fe8b82050fb4997918948a70b9789eaf35ac401",
+      "visible": 180,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "portrait",
+      "z": 3.6,
+      "ground": "43206a6a60d7ca7a6600c9b3d344712dac8ee9bee59f3fb0112e51c241a82d41",
+      "image": "f735c28fa1f551f3f86bb724475b534e2a2de86e28ce5f1e9fd21e23c5a3d69f",
+      "visible": 130,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "landscape",
+      "z": 0.88,
+      "ground": "04dea403a735985d36e9e411965636cc8fc84ad5fbd73a7b3c13dd638c75366a",
+      "image": "45bf28f5b89f179fd00fd2ffb4454ed720832b18ad21ba913a67c82538393c88",
+      "visible": 1186,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "landscape",
+      "z": 2.3,
+      "ground": "9d438e674a12b06c91c316da9b345586b77b4be878fee2a4fe4472c7008f3a52",
+      "image": "19b525e2acfe94a5fdaed05538e36e47e46e84da4edbdce7a7f13bbd9617fce4",
+      "visible": 257,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "landscape",
+      "z": 2.9,
+      "ground": "f6660c0e7af32fd78b2a45540ee2e84ea8ac32f721ddc34a89c348f4f0ac2cfe",
+      "image": "b513b509eb3eac6c29fa158f349cd9d004d348a66ad277eeb58ee8a041f2e3a4",
+      "visible": 215,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "landscape",
+      "z": 3.6,
+      "ground": "888e66eb2cda022f4a9fb3e2eb42f00f53c4ded9306d807745dbe2d3272bee3d",
+      "image": "3a9fe6154fa0ccbcfecb2bbd3a1c4e0a32579e16b7f18360764923783693c11f",
+      "visible": 181,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "desktop",
+      "z": 0.88,
+      "ground": "5c330baf184ced5df51d7f09b6606b7b4d556ec7ca561e744acb3d18d93a99b5",
+      "image": "e2cd778d7d192c7cfcd1f8bffa65a908999e691f1517ba085a124f71f0edd3b5",
+      "visible": 1048,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "desktop",
+      "z": 2.3,
+      "ground": "244b9913fd2b912b68ad41a284e2f2f1f3ab0bb3b803ac6a86ec8ae59a0a9857",
+      "image": "7f1816c0f8462733fd884c7e5aa76c03e5d2d5c76389fc76af3c594b896811b9",
+      "visible": 238,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "desktop",
+      "z": 2.9,
+      "ground": "5c56efd48179786b55ab3812aef29a6e10f9df86aad0931791dfa233d36f572c",
+      "image": "aab00fd37107ce42b817df14200a622c9764366fe4d6ff8030d76300fb2af518",
+      "visible": 200,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "base",
+      "area": "desktop",
+      "z": 3.6,
+      "ground": "2f816c9a6bc39644c7f29b0a8ff497631e38bff28dd104a1e649f473d689340f",
+      "image": "024560c9e5cd8637d6ee0c7de59415972e8a360452cc9a2d4917278e13cc9658",
+      "visible": 173,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "portrait",
+      "z": 0.88,
+      "ground": "c5c505e8d6e5418d4b71347c3572c048ecabd77540d9b7e462c9415686233a50",
+      "image": "b9b62d16b59c27498ed55b064ea9ef1ea52f37d33d6e37c436151aa6a9253bb2",
+      "visible": 1220,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "portrait",
+      "z": 2.3,
+      "ground": "1fe07d01824e7cb8d08e70cf8330645200454f9d737cf042579a66ded57c81d9",
+      "image": "c0e94b8be29dbcb3582ae0d3ddae1e27904b195ffafddbe3dd39bb1487c6c1a9",
+      "visible": 272,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "portrait",
+      "z": 2.9,
+      "ground": "60213473541165f570a5f722dc89e6f7a3bc067a0663a562b83d631be6236e0d",
+      "image": "46efe2e20c8d8334f9f8a5626fd4c6565bd4e84822d6ff9d8b3b2102b15b2056",
+      "visible": 189,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "portrait",
+      "z": 3.6,
+      "ground": "967bf1a0daa895aaa31fa513870fe6ef120545e9b66e6cf7dd623e076e38e69d",
+      "image": "58d979cb026303bf8f190bdcb32abcc3fec1afc087156aa4e3ad759a197eefcb",
+      "visible": 145,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "landscape",
+      "z": 0.88,
+      "ground": "04dea403a735985d36e9e411965636cc8fc84ad5fbd73a7b3c13dd638c75366a",
+      "image": "45bf28f5b89f179fd00fd2ffb4454ed720832b18ad21ba913a67c82538393c88",
+      "visible": 1186,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "landscape",
+      "z": 2.3,
+      "ground": "9d438e674a12b06c91c316da9b345586b77b4be878fee2a4fe4472c7008f3a52",
+      "image": "19b525e2acfe94a5fdaed05538e36e47e46e84da4edbdce7a7f13bbd9617fce4",
+      "visible": 257,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "landscape",
+      "z": 2.9,
+      "ground": "c27e22b0e2dc8a99dcfd7ad5fa8743d6e469c80a623f814b58f8ed513aaae97b",
+      "image": "f4cc9980a4abdd2195b8b5c9f0cbe0ac463d8c49f430b8141cdd64fad16c3127",
+      "visible": 224,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "landscape",
+      "z": 3.6,
+      "ground": "04a22f86d975cd6dda7ca50054ee8a88238177f38466fd98ec92e901acc02a2c",
+      "image": "af70645c58b9327018abd766618a95ca45d372b9d52151c80f46dfbea34fae00",
+      "visible": 194,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "desktop",
+      "z": 0.88,
+      "ground": "5c330baf184ced5df51d7f09b6606b7b4d556ec7ca561e744acb3d18d93a99b5",
+      "image": "e2cd778d7d192c7cfcd1f8bffa65a908999e691f1517ba085a124f71f0edd3b5",
+      "visible": 1048,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "desktop",
+      "z": 2.3,
+      "ground": "244b9913fd2b912b68ad41a284e2f2f1f3ab0bb3b803ac6a86ec8ae59a0a9857",
+      "image": "7f1816c0f8462733fd884c7e5aa76c03e5d2d5c76389fc76af3c594b896811b9",
+      "visible": 238,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "desktop",
+      "z": 2.9,
+      "ground": "6d83c4013a7c6f4704e4d8474f37034060c0bbb7d06b48c85ba098515112776f",
+      "image": "71bca8dfffac341a30a146520cae56ab22d7a8645779475ab7c5b0469f9d72c2",
+      "visible": 205,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "near",
+      "area": "desktop",
+      "z": 3.6,
+      "ground": "38e2eb1628aaa49b0f0559a681200396da639a61018db7f73519b0c35689b263",
+      "image": "2792b6c32d2c5d5148cdbba79613c2e9ae002ff0c8b3a4067193c1103e6d684f",
+      "visible": 186,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "portrait",
+      "z": 0.88,
+      "ground": "391dafcb16e5ddf42067452cce1bfa919456ea8ee74cb26dd0774de5d75564c9",
+      "image": "1a78b6115965eed61cea0c72c7cb7cc000f6475c4ca19798761fc4d12782e58f",
+      "visible": 1655,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "portrait",
+      "z": 2.3,
+      "ground": "323b96bab128a5f2bab9fa818bbfb5b659841f7cfcd9705d9f1a7aabc362faaf",
+      "image": "efc759bcb738d9083eb9933700174e38b1d1a6f08d54904588cfa3f68ed3e43a",
+      "visible": 82,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "portrait",
+      "z": 2.9,
+      "ground": "41c0aac31f8cbefb9f752abac81c6d80a71b95f9328810a22678f25f4d42f1b9",
+      "image": "e83a615c444c664fb2cc2a18a9ac51bdac9ca7d046000ffa301b109df8f10ffa",
+      "visible": 47,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "portrait",
+      "z": 3.6,
+      "ground": "4f1cf1708bde9ba90b7cdeb99cfab535257feec52f25333559892077b4088517",
+      "image": "3910c5869eff26143c4f8f7d0550149bdfa42fe33335903626515a621db9860f",
+      "visible": 26,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "landscape",
+      "z": 0.88,
+      "ground": "6c9855d780709833ff358196b1ad82a87f3a1f7e26a06b4c80acfd0eed0050f6",
+      "image": "75df7c7a92876fca8549fe4b39ed51b8ffbc75c69fcb2f6387240c550f756d5f",
+      "visible": 3066,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "landscape",
+      "z": 2.3,
+      "ground": "d62f3eb227940af7d6915a7acb7a6a5684fa5cb5a16e76d96f67b9f6c170d216",
+      "image": "02b912854ccfd1086f4e8b40f551fe49ebf8b8a23374a192159454bcffae52d6",
+      "visible": 288,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "landscape",
+      "z": 2.9,
+      "ground": "59777088142f01f121a9b9b279de269d6879c6a98564910f7289db303114985a",
+      "image": "3db06fd6cc3febf6607aafcecd01bf33b0c40a92812d4e392ecc5c6f492f3590",
+      "visible": 104,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "landscape",
+      "z": 3.6,
+      "ground": "873e5a778738c22c6597274aa5a710f78d18ba2c16496fd55d3ff6b76b42baf3",
+      "image": "c4f6b6d1e05b7568e16e37b4024e336892e06c4c69098803a7d3612258682fd7",
+      "visible": 52,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "desktop",
+      "z": 0.88,
+      "ground": "9ec21b943926ab07955832330bd4f75536c9e261b94567b34e51ab2b3cecc969",
+      "image": "24cc25935869d06f7d843a6e0cfee111263f092e8fc5646b6c03143250583085",
+      "visible": 2559,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "desktop",
+      "z": 2.3,
+      "ground": "ca766c99d71bdafaf1e4160237fe29489e82d897d34687e39117e72fb11d1c4b",
+      "image": "98000915a8617577ee9ff37c135dbe3d86bf5c974fb5f04103c73374c0c9356a",
+      "visible": 147,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "desktop",
+      "z": 2.9,
+      "ground": "8818dbb7c73a7e888e053285c200f9d76a6464b28851de604e9880a92a16559f",
+      "image": "ecd4ff5aaa757ecd58352e7ee2e7d9914414b0a5c4f73c7f24b097232b7bdb6a",
+      "visible": 64,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "base",
+      "area": "desktop",
+      "z": 3.6,
+      "ground": "d6dcb3af27595e66ebd15d80b4de623047693dd2af4c6e105884a1795c568de8",
+      "image": "4b535c2ea2e15a8c97721f71febab39525171fbeed21a80de1c9e3c1222982bd",
+      "visible": 36,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "portrait",
+      "z": 0.88,
+      "ground": "391dafcb16e5ddf42067452cce1bfa919456ea8ee74cb26dd0774de5d75564c9",
+      "image": "1a78b6115965eed61cea0c72c7cb7cc000f6475c4ca19798761fc4d12782e58f",
+      "visible": 1655,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "portrait",
+      "z": 2.3,
+      "ground": "323b96bab128a5f2bab9fa818bbfb5b659841f7cfcd9705d9f1a7aabc362faaf",
+      "image": "efc759bcb738d9083eb9933700174e38b1d1a6f08d54904588cfa3f68ed3e43a",
+      "visible": 82,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "portrait",
+      "z": 2.9,
+      "ground": "30b9d0731969568a6b5e8c642e1e25f839d0ea035e0ff5d0c53b77b2e9246941",
+      "image": "2135e4f550accc81a3d9b71b32b70a83cda97cb0fecd240de4290b7f5e297f08",
+      "visible": 52,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "portrait",
+      "z": 3.6,
+      "ground": "08cc55bcce8fac34673cf37488d53fde13fd86a9672d437cfe64572e887e921e",
+      "image": "5a268e5e0007f0788ca8541946501be7f0130463c2383e9049e52bfe0923f6a3",
+      "visible": 30,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        824,
+        1710
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "landscape",
+      "z": 0.88,
+      "ground": "6c9855d780709833ff358196b1ad82a87f3a1f7e26a06b4c80acfd0eed0050f6",
+      "image": "75df7c7a92876fca8549fe4b39ed51b8ffbc75c69fcb2f6387240c550f756d5f",
+      "visible": 3066,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "landscape",
+      "z": 2.3,
+      "ground": "d62f3eb227940af7d6915a7acb7a6a5684fa5cb5a16e76d96f67b9f6c170d216",
+      "image": "02b912854ccfd1086f4e8b40f551fe49ebf8b8a23374a192159454bcffae52d6",
+      "visible": 288,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "landscape",
+      "z": 2.9,
+      "ground": "3b718a96fc19b9958ec144c12c9f0d3c8e5f446bab86ce20d64ca7f39a7a8b9a",
+      "image": "8fd7167ea863bf31e4d5b7cf1536fbe16be2f959c0d02d3889cbb1ca3bc79ea5",
+      "visible": 106,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "landscape",
+      "z": 3.6,
+      "ground": "b641fee800560033bff38552ad8ae7da3762dd9726bcb96cdc886a5675783daa",
+      "image": "2d35a92bacb028871e2522f29a10d71addd2a23424a814dc324c0fdc11cda316",
+      "visible": 57,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1110,
+        696
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "desktop",
+      "z": 0.88,
+      "ground": "9ec21b943926ab07955832330bd4f75536c9e261b94567b34e51ab2b3cecc969",
+      "image": "24cc25935869d06f7d843a6e0cfee111263f092e8fc5646b6c03143250583085",
+      "visible": 2559,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "desktop",
+      "z": 2.3,
+      "ground": "ca766c99d71bdafaf1e4160237fe29489e82d897d34687e39117e72fb11d1c4b",
+      "image": "98000915a8617577ee9ff37c135dbe3d86bf5c974fb5f04103c73374c0c9356a",
+      "visible": 147,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "desktop",
+      "z": 2.9,
+      "ground": "359b99ebefe93c82e5992aeafeb2358d28a3d10be9e0971683b947641ec99013",
+      "image": "e6c8dd1a0b32fca6258604189b5f8248ca9bf1f273752cd2b0180a7436e6177e",
+      "visible": 66,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "kind": "near",
+      "area": "desktop",
+      "z": 3.6,
+      "ground": "716e0ab56c625af7ef4db3b03175b372e6e2d967bc2767deac1300b99b4d6928",
+      "image": "ebad19bbc58cb0e22edb98c16e2acda2837420da16f5af1d04bba657b72eb884",
+      "visible": 40,
+      "folds": 0,
+      "wrong": 0,
+      "points": [],
+      "buffer": [
+        1080,
+        836
+      ]
+    }
+  ],
+  "motion": [
+    {
+      "scene": "ridge",
+      "mode": "near",
+      "samples": 24,
+      "anchorSamples": 24,
+      "anchorMaxCells": 0.7645,
+      "greaterThanOneCell": 0,
+      "handlerP95Ms": 71.4
+    },
+    {
+      "scene": "ridge",
+      "mode": "baseline",
+      "samples": 24,
+      "anchorSamples": 24,
+      "anchorMaxCells": 0.1617,
+      "greaterThanOneCell": 0,
+      "handlerP95Ms": 93.6
+    },
+    {
+      "scene": "valley",
+      "mode": "baseline",
+      "samples": 24,
+      "anchorSamples": 24,
+      "anchorMaxCells": 0.0466,
+      "greaterThanOneCell": 0,
+      "handlerP95Ms": 69.2
+    },
+    {
+      "scene": "valley",
+      "mode": "near",
+      "samples": 24,
+      "anchorSamples": 24,
+      "anchorMaxCells": 0.0412,
+      "greaterThanOneCell": 0,
+      "handlerP95Ms": 52
+    },
+    {
+      "scene": "water",
+      "mode": "baseline",
+      "samples": 24,
+      "anchorSamples": 24,
+      "anchorMaxCells": 0.0368,
+      "greaterThanOneCell": 0,
+      "handlerP95Ms": 70.3
+    },
+    {
+      "scene": "water",
+      "mode": "near",
+      "samples": 24,
+      "anchorSamples": 24,
+      "anchorMaxCells": 0.1865,
+      "greaterThanOneCell": 0,
+      "handlerP95Ms": 80.1
+    }
+  ],
+  "errors": [],
+  "networkErrors": []
+}

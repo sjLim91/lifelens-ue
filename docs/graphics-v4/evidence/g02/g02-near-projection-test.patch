@@ -1,0 +1,32 @@
+--- a/web/src/render/field-projection.ts
++++ b/web/src/render/field-projection.ts
+@@ -14,14 +14,17 @@
+   centerChunkY: number;
+   panX?: number;
+   panZ?: number;
++  nearRelief?:boolean;
+ }
+ export function createFieldProjection(view: FieldView) {
+   const zoom = Number.isFinite(view.zoom) ? Math.max(.6, Math.min(3.6, view.zoom)) : 1;
+   const tile = Math.max(16, Math.min(view.width * .49, view.height * .35) * zoom);
+   // Ground is an illustrated field, not a rotated rectangular tile map.
+-  const depth = .77;
++  const phase=view.nearRelief?Math.max(0,Math.min(1,(zoom-2.3)/1.3)):0;
++  const close=phase*phase*(3-2*phase);
++  const depth = .77-.10*close;
+   const recede = tile * depth;
+-  const heightScale = tile * 1.30;
++  const heightScale = tile * (1.30+.14*close);
+   const panX = (view.panX ?? 0) / WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+   const panZ = (view.panZ ?? 0) / WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+   const ox = view.width * .5, oy = view.height * .51;
+--- a/web/src/render/field-observer-renderer.ts
++++ b/web/src/render/field-observer-renderer.ts
+@@ -567,6 +567,7 @@
+       width:this.canvas.width,height:this.canvas.height,zoom:options.zoom,
+       centerChunkX:options.centerX,centerChunkY:options.centerY,
+       panX:options.panX,panZ:options.panZ,
++      nearRelief:this.preview.enabled&&new URLSearchParams(this.search).get('g02vista')==='near',
+     };
+     if(options.residentCloseup){
+       const person=options.residents.find(r=>r.id===options.selectedResidentId);
