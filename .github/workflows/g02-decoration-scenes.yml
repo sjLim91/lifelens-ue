@@ -1,0 +1,95 @@
+name: G02 장식 재사용 장시간·다중 지형 검증
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-decoration-scenes/**', '.github/workflows/g02-decoration-scenes.yml']
+permissions:
+  contents: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {scene: ridge, seconds: '605'}
+          - {scene: valley, seconds: '60'}
+          - {scene: water, seconds: '60'}
+    env:
+      SOAK_SCENE: ${{ matrix.scene }}
+      SOAK_SECONDS: ${{ matrix.seconds }}
+      SOAK_BASE: http://127.0.0.1:8924
+    steps:
+      - name: 검사 스크립트 받기
+        uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - name: 라이프렌즈 검토 기준 받기
+        uses: actions/checkout@v4
+        with:
+          ref: d83359f75721c5a615d2e9fd416f00bcf06ca273
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Core 원본과 브라우저 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl --fail --silent --show-error --location --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$CHROME_BIN"
+          echo "CHROME_BIN=$CHROME_BIN" >> "$GITHUB_ENV"
+          "$CHROME_BIN" --version
+      - name: 테스트 전용 계측 설정
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$PWD/validation/validation/g02-rock-soak"
+          git -C repo apply "$evidence/baseline-test.patch"
+          mkdir -p repo/web/public/runtime
+          cp runtime/* repo/web/public/runtime/
+          printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          node -e "require('fs').writeFileSync('repo/web/public/favicon.ico',Buffer.from('00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000','hex'))"
+          python3 validation/validation/g02-cadence/apply.py
+          python3 validation/validation/g02-cadence-soak/measure.py
+          python3 validation/validation/g02-decoration-memo/apply.py
+          node "$evidence/g02-directional-relief-fixture.mjs"
+          if [ "$SOAK_SCENE" = water ]; then node validation/validation/g02-decoration-scenes/fixture.mjs; fi
+          cd repo/web
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+      - name: 지형별 후보 비교와 다각도 화면 일치 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
+          modes=(fast memo)
+          if [ "$SOAK_SCENE" = ridge ]; then modes=(base fast memo); fi
+          for mode in "${modes[@]}"; do
+            trial="$mode-1"
+            SOAK_MODE="${trial%-*}" SOAK_RESULT="results/soak-$trial.json" node validation/validation/g02-decoration-scenes/run.mjs | tee -a results/checkpoints.jsonl
+          done
+          node validation/validation/g02-decoration-scenes/verify.mjs "${modes[@]}" | tee -a results/checkpoints.jsonl
+      - name: 검사 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-g02-decoration-${{ matrix.scene }}
+          path: |
+            results/soak-*.json
+            results/checkpoints.jsonl
+            results/vite.log
+            results/*.chrome.log
+          if-no-files-found: warn
+          retention-days: 7
