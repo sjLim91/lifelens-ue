@@ -5,6 +5,13 @@
 
 **G00은 진행 중입니다.** [렌더러·이미지 감사](evidence/g00/CURRENT_MAIN_AUDIT_DELTA.md), [605초 성능 측정과 그래픽 장애 후 저장](evidence/g00/CURRENT_BROWSER_2026-12-03.md), [실제 Core의 주민·호랑이 화면](evidence/g00/CURRENT_726_FIELD_BASELINE.md)에서 최근 근거를 확인할 수 있습니다. 현장↔지역 버튼은 최신 저장을 기다리도록 고쳤고 배포판에서도 되감김 없이 확인했습니다. 브라우저에서 안전 모드 주소로 직접 이동하는 별도 경로에서는 마지막 저장 시점으로 게임 시간 18분이 돌아갔습니다. [호랑이 이미지 해상도 비교](evidence/g00/CURRENT_726_TIGER_ATLAS_EXPERIMENT.md)는 실험입니다. 배포 자산은 바꾸지 않았습니다.
 
+### G00 최신 확인 범위
+
+- [크기·확대·현장↔지역 반복 검사](evidence/g00/CURRENT_REPEAT_MODE_RESIZE.md): GitHub 자동 검사에서 크기·확대 12회, 화면 버튼 전환 8회를 확인했습니다. 전환 시 같은 월드와 최신 저장을 유지했고 단일 쓰기 탭만 있었으며, 지형 텍스처는 최대 38개(상한 112개)였습니다.
+- [화면 전환 후 JavaScript 메모리](evidence/g00/CURRENT_MODE_HEAP_RECOVERY.md): 진단용 메모리 정리 후 현장 약 9.91~10.32MB, 지역 약 8.59~8.60MB였습니다. 이 짧은 Chromium 시험은 실제 기기·GPU·브라우저 전체 메모리나 누수 부재를 보장하지 않습니다.
+- [개울 위치 분석](evidence/g00/CURRENT_STREAM_STRIP_TRACE.md)에서 파란 띠가 Core의 실제 물길과 맞는 것을 확인했습니다. [색만 바꾼 두 후보](evidence/g00/CURRENT_STREAM_COLOR_COMPARISON.md)는 띠 자체를 없애지 못해 배포하지 않았습니다. [선택 주민 가림 수정](https://github.com/sjLim91/lifelens-ue/pull/1087)은 배포됐고 통제 장면을 검증했습니다. 자연 발생 주민 겹침 장면은 별도입니다.
+- **남은 인수:** 안전 모드 직접 주소·새로고침·방문 기록의 저장 복구를 버튼과 구분해 확인합니다. 최초 참고 이미지와 자산 사용권, 일부 자연 발생 장면, 생활 자세·접촉의 검토가 남아 있습니다. 승인 없는 자산 재사용이나 기본 렌더러 전환은 하지 않습니다.
+
 ## 2026-11-30 기준 기록
 
 기준 `main`: `4b2039780aa39c6bc0580f6519875751bcc74093`. 시작 시 비교 결과 커밋 0개, 파일 0개 차이였습니다. 작업 브랜치는 `graphics-v4/g00-baseline-audit`입니다. [통합 기록](INTEGRATION_2026-11-30.md)에 적용 범위, 근거, Core 변경 승인, 남은 인수 조건을 기록했습니다.
