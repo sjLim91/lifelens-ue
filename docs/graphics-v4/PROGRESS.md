@@ -1,5 +1,12 @@
 # Graphics V4 progress — 2026-11-30
 Canonical plan: [MASTER_PLAN.md](MASTER_PLAN.md).
+
+## 2026-12-03 current checkpoint
+
+G00 remains **IN_PROGRESS**. Current [renderer and atlas audit](evidence/g00/CURRENT_MAIN_AUDIT_DELTA.md), [605-second run and WebGL storage results](evidence/g00/CURRENT_BROWSER_2026-12-03.md), and [real Core #726 baseline](evidence/g00/CURRENT_726_FIELD_BASELINE.md) extend the historical evidence below. Explicit field/region controls now wait for storage and were verified in production; arbitrary safe mode browser navigation still recovered a checkpoint 18 simulation minutes behind. The [controlled tiger atlas comparison](evidence/g00/CURRENT_726_TIGER_ATLAS_EXPERIMENT.md) is an experiment only; the current product texture is unchanged.
+
+## 2026-11-30 historical checkpoint
+
 Baseline main: `4b2039780aa39c6bc0580f6519875751bcc74093`; GitHub compare base...main identical (0 commits, 0 files) at start.
 Working branch: `graphics-v4/g00-baseline-audit`. See the [integration record](INTEGRATION_2026-11-30.md) for the candidate scope, evidence, Core change authorization and open acceptance conditions.
 
