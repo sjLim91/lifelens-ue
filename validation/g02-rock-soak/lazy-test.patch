@@ -1,0 +1,637 @@
+--- a/web/src/observer-engine.ts
++++ b/web/src/observer-engine.ts
+@@ -354,6 +354,9 @@
+     }, true);
+     drawWorld();
+   }
++  type ZoomProfile={before:number;start:number;afterFirst:number;anchor:boolean;draws:number;ms:number;firstMs:number;panAfter:number;dx:number;dz:number};
++  let activeZoom:ZoomProfile|null=null;
++  const zoomProfiles:ZoomProfile[]=[];
+   const cameraInput = new CameraInput(canvas, {
+     touchDragMode: requestedRenderMode === 'field-canvas' || requestedRenderMode === 'isometric-canvas' ? 'pan' : 'orbit',
+     leftDragMode: requestedRenderMode === 'field-canvas' || requestedRenderMode === 'isometric-canvas' ? 'pan' : 'select',
+@@ -363,6 +366,9 @@
+     initialZoom: zoom,
+     onChange(next, zoomAnchor) {
+       closeupResident=null;
++      const beforeTime=performance.now();
++      const sample:ZoomProfile|null=zoomAnchor&&fieldRenderer?{before:zoom,start:beforeTime,afterFirst:0,anchor:false,draws:0,ms:0,firstMs:0,panAfter:0,dx:0,dz:0}:null;
++      activeZoom=sample;
+       const before = zoomAnchor ? groundPointAtClient(zoomAnchor.x, zoomAnchor.y) : null;
+       angle = next.angle;
+       elevation = next.elevation;
+@@ -377,11 +383,25 @@
+         panX: localPanX,
+         panZ: localPanZ,
+       }, true);
++      const first=performance.now();
+       drawWorld();
++      if(sample){sample.firstMs=performance.now()-first;sample.afterFirst=sample.draws;}
+       if (before && zoomAnchor) {
+         const after = groundPointAtClient(zoomAnchor.x, zoomAnchor.y);
+-        if (after) applyCameraPan({ x: before.x - after.x, z: before.z - after.z });
++        if (after) {
++          if(sample){sample.anchor=true;sample.dx=before.x-after.x;sample.dz=before.z-after.z;}
++          applyCameraPan({ x: before.x - after.x, z: before.z - after.z });
++        }
++      }
++      if(sample&&zoomAnchor&&before){
++        const finalPoint=groundPointAtClient(zoomAnchor.x,zoomAnchor.y);
++        const U=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
++        if(finalPoint)Object.assign(sample,{anchorResidualCells:
++          Math.max(Math.abs(finalPoint.x-before.x),Math.abs(finalPoint.z-before.z))
++          *WORLD_GRID_CONTRACT.gridCellsPerChunk/U});
+       }
++      if(sample){sample.ms=performance.now()-sample.start;sample.panAfter=sample.draws-sample.afterFirst;zoomProfiles.push(sample);}
++      activeZoom=null;
+     },
+     onPan(deltaX, deltaY, anchor) {
+       closeupResident=null;
+@@ -437,6 +457,7 @@
+     if (fieldRenderer) {
+       const selected = observerStore.getSnapshot();
+       try {
++        if(activeZoom)activeZoom.draws++;
+         fieldRenderer.draw({
+           terrain, residents: residentSnapshot,
+           civilization: selected.civilization,
+@@ -870,6 +891,189 @@
+     clearObservationFocus: () => observerStore.clearObservationFocus(),
+   });
+   
++  if(new URLSearchParams(location.search).get('g04probe')==='1'){
++    const liveEvents:Array<readonly [string,boolean,string]>=[];
++    for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])
++      canvas.addEventListener(type,(r)=>{
++        const e=r as PointerEvent;
++        if((window as any).__g02RidgeLive)liveEvents.push([e.type,e.isTrusted,e.pointerType]);
++      },true);
++    (window as any).__g04ContactProbe={
++      status:()=>({world:observerStore.getSnapshot().world,ready:!!worldSession&&!!terrain?.available&&!!fieldRenderer,
++        mode:effectiveRenderMode,centerX,centerY,zoom,panX:localPanX,panZ:localPanZ,
++        canvas:canvas.getBoundingClientRect().toJSON(),buffer:[canvas.width,canvas.height]}),
++      reset:(x:number,y:number)=>{setSimulationSpeed(0);move(x-centerX,y-centerY);},
++      pose:(z:number,x:number,q:number)=>{
++        zoom=z;localPanX=x;localPanZ=q;
++        if(fieldRenderer){
++          fieldRenderer.resetMotion();fieldRenderer.resetWildlife();
++          (fieldRenderer as any).motionTime=0;
++        }
++        drawWorld();
++      },
++      read:(x:number,y:number)=>{const r=groundPointAtClient(x,y);return r?{x:r.x+centerX*8,z:r.z+centerY*8}:null;},
++      sampleCore:()=>JSON.stringify(terrain?.chunks),
++      sprites:()=> (window as any).__g04ContactFrame,
++      crossSection:(cx:number,cy:number,u:number,v:number)=>{
++        const cache=(fieldRenderer as any)?.terrainPainter, layer=cache?.projectedLayer;
++        const data=terrain?.chunks.find(c=>c.x===cx&&c.y===cy)?.elevationSamples;
++        if(!cache||!data||data.length!==289||!layer)return null;
++        const view=layer.view??(fieldRenderer as any)?.last?.view;
++        if(!view)return null;
++        const tile=Math.max(16,Math.min(view.width*.49,view.height*.35)*Math.max(.6,Math.min(3.6,view.zoom)));
++        const recede=tile*.77,scale=tile*1.30;
++        const rows=[];
++        for(const axis of ['x','y'])for(let d=-4;d<=4;d++){
++          const ax=Math.round(u*16)+(axis==='x'?d:0),ay=Math.round(v*16)+(axis==='y'?d:0);
++          if(ax<0||ax>16||ay<0||ay>16)continue;
++          const fx=ax/16,fy=ay/16;
++          for(const f of cache.triangles){
++            if(f.x!==cx||f.y!==cy)continue;
++            const [a,b,c]=f.points;
++            const bx=b.u-a.u,by=b.v-a.v,dx=c.u-a.u,dy=c.v-a.v,rx=fx-a.u,ry=fy-a.v;
++            const det=bx*dy-by*dx;
++            const m=(rx*dy-ry*dx)/det,n=(bx*ry-by*rx)/det,l=1-m-n;
++            if(Math.min(l,m,n)<-1e-9)continue;
++            const px=a.screen.x*l+b.screen.x*m+c.screen.x*n,py=a.screen.y*l+b.screen.y*m+c.screen.y*n;
++            const worldY=cy-.5+fy,flat=view.height*.51+(worldY-view.centerChunkY-(view.panZ??0)/8)*recede;
++            const visible=px>=0&&px<view.width&&py>=0&&py<view.height;
++            rows.push([axis,d, data[ay*17+ax],.5+(flat-py)/scale,px,py,visible]);
++            break;
++          }
++        }
++        return {rows,view};
++      },
++      beginMotion:()=>{
++        const w=window as any, t0=performance.now();
++        liveEvents.length=0;
++        const run:any={since:t0,raf:[],draw:[],long:[],previous:undefined};
++        w.__g02RidgeLive=run;
++        const raf=(stamp:number)=>{
++          if(w.__g02RidgeLive!==run)return;
++          if(run.previous!==undefined)run.raf.push(stamp-run.previous);
++          run.previous=stamp;run.next=requestAnimationFrame(raf);
++        };
++        run.next=requestAnimationFrame(raf);
++        run.obs=new PerformanceObserver(list=>{for(const row of list.getEntries())if(row.startTime>=t0)run.long.push(row.duration);});
++        try{run.obs.observe({type:'longtask',buffered:false});}catch{}
++        setSimulationSpeed(1);
++      },
++      endMotion:()=>{
++        const w=window as any,run=w.__g02RidgeLive;
++        if(!run)return null;
++        const elapsed=performance.now()-run.since;
++        w.__g02RidgeLive=undefined;
++        cancelAnimationFrame(run.next);run.obs.disconnect();setSimulationSpeed(0);
++        return {elapsed,raf:run.raf,draw:run.draw,long:run.long,events:[...liveEvents]};
++      },
++      zoomProfile:()=>zoomProfiles.splice(0),
++      soakRead:()=>{
++        const w=window as any,run=w.__g02RidgeLive;
++        const t=(fieldRenderer as any)?.terrainPainter;
++        return {raf:run?.raf??[],durations:run?.draw??[],long:run?.long??[],
++          eventCount:liveEvents.length,
++          rockSlices:w.__g02RockSlices?.length??0,
++          maxRockSlice:(w.__g02RockSlices??[]).reduce((a:number,b:number)=>Math.max(a,b),0),
++          textures:t?.textures?.size??0,rockPending:t?.rockPending?.size??0,
++          rockReady:t?.rockReady?.size??0,worker:t?.previewStats?.()?.worker??null,
++          minute:observerStore.getSnapshot().world.minute,
++          zoom,center:[centerX,centerY],viewport:[canvas.width,canvas.height]};
++      },
++
++      workerInfo:()=> (fieldRenderer as any)?.terrainPainter.previewStats?.().worker??null,
++      tiltQA:()=>{
++        const rr=fieldRenderer as any,last=rr?.last,cache=rr?.terrainPainter;
++        if(!last||!cache)return null;
++        const view=last.view;
++        let visible=0,folds=0,wrong=0;
++        const markers=last.markers,points=[];
++        for(const f of cache.triangles){
++          const [a,b,c]=f.points;
++          const sx=(a.screen.x+b.screen.x+c.screen.x)/3,sy=(a.screen.y+b.screen.y+c.screen.y)/3;
++          if(sx<=1||sx>=view.width-1||sy<=1||sy>=view.height-1)continue;
++          visible++;
++          const signed=(b.screen.x-a.screen.x)*(c.screen.y-a.screen.y)
++            -(b.screen.y-a.screen.y)*(c.screen.x-a.screen.x);
++          if(signed<0)folds++;
++          const result=cache.pick(sx,sy);
++          const x=f.x-.5+(a.u+b.u+c.u)/3,y=f.y-.5+(a.v+b.v+c.v)/3;
++          if(!result||Math.max(Math.abs(result.x-x),Math.abs(result.y-y))>1e-6){wrong++; if(points.length<8)points.push([sx,sy,x,y,result?.x,result?.y]);}
++        }
++        const m=cache.previewStats();
++        return {viewport:[view.width,view.height],view,visible,folds,wrong,points,markers,worker:m.worker};
++      },
++      bankPixels:(step:number, offset:number)=>{
++        const cache=(fieldRenderer as any)?.terrainPainter,layer=cache?.projectedLayer?.canvas;
++        if(!cache||!layer||!terrain)return null;
++        const pixels=layer.getContext('2d').getImageData(0,0,layer.width,layer.height).data;
++        const chunks=new Map(terrain.chunks.map(c=>[c.x+':'+c.y,c]));
++        const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
++        const flow=new Set(['Spring','Stream','River']);
++        const terrainKinds=new Map<string,Array<[number,number,number,number,number]>>();
++        const editZones=new Map<string,boolean>();
++        for(const c of terrain.chunks){
++          const key=c.x+':'+c.y;
++          const near=[];
++          for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)near.push(chunks.get((c.x+i)+':'+(c.y+j)));
++          editZones.set(key,near.every(Boolean));
++          const areas:Array<[number,number,number,number,number]>=[];
++          for(const d of near){
++            if(!d)continue;
++            const r=Number(d.waterFootprintRadiusCells);
++            if(!Number.isFinite(r)||r<=0)continue;
++            const ax=(d.x+.5)*span,ay=(d.y+.5)*span;
++            const dx=Number(d.downstreamChunkX)-d.x,dy=Number(d.downstreamChunkY)-d.y;
++            const line=Boolean(d.waterFootprintLinear&&d.hasDownstream&&Number.isFinite(dx+dy)&&Math.max(Math.abs(dx),Math.abs(dy))===1);
++            areas.push([ax,ay,ax+(line?dx*span:0),ay+(line?dy*span:0),r]);
++          }
++          terrainKinds.set(key,areas);
++        }
++        const rows=[];
++        for(let y=offset;y<layer.height;y+=step)for(let x=offset;x<layer.width;x+=step){
++          const hit=cache.pick(x+.5,y+.5);
++          if(!hit)continue;
++          const cx=Math.floor(hit.x+.5),cy=Math.floor(hit.y+.5),key=cx+':'+cy,c=chunks.get(key);
++          if(!c)continue;
++          const px=(hit.x+.5)*span,py=(hit.y+.5)*span;
++          let nearest=Infinity,upstream=Infinity;
++          for(const [ax,ay,bx,by,r] of terrainKinds.get(key)??[]){
++            const vx=bx-ax,vy=by-ay,denom=vx*vx+vy*vy;
++            const t=denom?Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/denom)):0;
++            const dist=Math.hypot(px-(ax+t*vx),py-(ay+t*vy))-r;
++            nearest=Math.min(nearest,dist);
++            if(ax!==(cx+.5)*span||ay!==(cy+.5)*span)upstream=Math.min(upstream,dist);
++          }
++          const mixed=flow.has(c.waterKind)&&Number(c.waterFootprintRadiusCells)>0;
++          const nonstream=c.waterKind!=='None'&&!mixed;
++          const kind=nonstream?'untouched-tile':nearest<=0?(upstream<=0?'wet-inbound':'wet-core'):
++            nearest<=1?'wet-rim':!editZones.get(key)?'missing-ring':mixed?'dry-bank':'dry-other';
++          const i=(y*layer.width+x)*4;
++          rows.push([x,y,hit.x,hit.y,kind,pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]]);
++        }
++        return rows;
++      },
++      rockLazyState:()=>{
++        const t=(fieldRenderer as any)?.terrainPainter;
++        return t?{pending:t.rockPending?.size,ready:t.rockReady?.size,epoch:t.rockEpoch,
++          jobs:(globalThis as any).__g02RockSlices??[]}:null;
++      },
++      rockAtlasTime:()=> (globalThis as any).__g02RockCreation??[],
++      previewTiming:()=> (fieldRenderer as any)?.terrainPainter.previewStats?.()??null,
++      canvasImage:()=>canvas.toDataURL('image/png'),
++      allAtlasReady:()=>{
++        const a=(fieldRenderer as any)?.atlas;
++        return !!a&&[a.images,a.rigSheets,a.motionSheets,a.wildlifeSheets].flatMap(m=>[...m.values()])
++          .every(i=>i.complete&&i.naturalWidth>0);
++      },
++      markerProof:()=> (fieldRenderer as any)?.last?.markers??[],
++      mappedGround:()=> (fieldRenderer as any)?.terrainPainter.projectedLayer?.canvas.toDataURL('image/png'),
++      shadowCpu:()=>{
++        const results=[];
++        for(let i=0;i<12;i++){drawWorld();results.push((window as any).__g04ContactFrame?.shadowMs??0);}
++        return results;
++      },
++    };
++  }
+   const resizeObserver = new ResizeObserver(resizeCanvas);
+   resizeObserver.observe(canvas);
+   
+@@ -920,6 +1124,7 @@
+         createWorld('');
+       }
+       observerStore.setRuntime('ready');
++      if(new URLSearchParams(location.search).get('g04probe')==='1')setSimulationSpeed(0);
+       startSimulationClock();
+     } catch (error) {
+       worldWriterLease?.release();
+--- a/web/src/render/field-observer-renderer.ts
++++ b/web/src/render/field-observer-renderer.ts
+@@ -55,6 +55,26 @@
+ const clamp01 = (n: unknown) => Number.isFinite(Number(n)) ? Math.max(0,Math.min(1,Number(n))) : 0;
+ 
+ /** Strictly read-only art for the same Core window used by the regional map. */
++// Isolated asset-style study: existing crops stay at the same ground anchor.
++const contactCentroids:Partial<Record<FieldSpriteName,number>>={
++  pine:.5420,cedar:.5116,oak:.5145,bush:.4743,rock:.4315,cliff:.4728,
++};
++let contactRamp:HTMLCanvasElement|undefined;
++function sceneryContactRamp(){
++  if(contactRamp||typeof document==='undefined')return contactRamp;
++  const tex=document.createElement('canvas');
++  tex.width=72;tex.height=36;
++  const stamp=tex.getContext('2d');
++  if(!stamp)return undefined;
++  stamp.setTransform(1,0,0,.5,0,0);
++  const pigment=stamp.createRadialGradient(36,36,0,36,36,35.5);
++  pigment.addColorStop(0,'rgba(14,29,23,.24)');
++  pigment.addColorStop(.30,'rgba(14,29,23,.20)');
++  pigment.addColorStop(.66,'rgba(14,29,23,.063)');
++  pigment.addColorStop(1,'rgba(14,29,23,0)');
++  stamp.fillStyle=pigment;stamp.fillRect(0,0,72,72);
++  return contactRamp=tex;
++}
+ const facilityHeight:Partial<Record<FieldSpriteName,number>>={
+   hut:1.85,store:1.5,site:1.65,workbench:.74,sleeping:.78,
+   fire:.43,furnace:.92,farm:.90,
+@@ -401,6 +421,12 @@
+   // and buildings that would actually mask a real resident are softened.
+   // The highlighted resident has a final screen-space outline on top.
+   items.sort((a,b)=>a.depth-b.depth||a.x-b.x);
++  const contactQuery=new URLSearchParams(globalThis.location?.search??'');
++  const contactOption=contactQuery.get('g04contact')==='soft';
++  const contactMeasure=contactQuery.get('g04probe')==='1';
++  const contactArt=contactOption?sceneryContactRamp():undefined;
++  const contactRows:Array<readonly unknown[]>=[];
++  let contactShadowCpu=0;
+   for(const item of items) {
+     if(item.wildlife){
+       const {animal,frame}=item.wildlife;
+@@ -422,10 +448,22 @@
+     }else if(item.name!=='flowers'&&item.name!=='flag'){
+       // Ground-contact ellipse anchors illustrated sprites to Core ground.
+       // Its footprint is only a visual shadow, never a Core occupancy cell.
+-      ctx.fillStyle='rgba(15, 31, 25, .20)';
+-      ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
+-        item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
+-        0,0,Math.PI*2);ctx.fill();
++      const foot=contactCentroids[item.name];
++      const since=contactMeasure&&foot!==undefined?performance.now():0;
++      if(contactArt&&foot!==undefined){
++        const mirrored=(item.variation??0)>.51&&
++          (item.name==='pine'||item.name==='cedar'||item.name==='oak'||item.name==='bush');
++        const pivot=mirrored?1-foot:foot;
++        const rx=item.w*(item.name==='cliff'?.31:item.name==='rock'?.27:.23);
++        const ry=Math.max(2,item.w*(item.name==='cliff'?.065:.058));
++        ctx.drawImage(contactArt,item.x+item.w*(pivot-.5)-rx,item.y-item.w*.014-ry,rx*2,ry*2);
++      }else{
++        ctx.fillStyle='rgba(15, 31, 25, .20)';
++        ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
++          item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
++          0,0,Math.PI*2);ctx.fill();
++      }
++      if(contactMeasure&&foot!==undefined)contactShadowCpu+=performance.now()-since;
+     }
+     if(item.selected) {
+       ctx.strokeStyle='#f6e9b1';ctx.lineWidth=2.4;ctx.beginPath();
+@@ -452,6 +490,8 @@
+       drawn=art.draw(ctx,item.name,left,top,item.w,item.h,item.variation);
+       if(varyPlant)ctx.restore();
+     }
++    if(contactMeasure&&contactCentroids[item.name]!==undefined)
++      contactRows.push([item.name,item.x,item.y,item.w,item.h,item.variation??null,drawn,opacity]);
+     result.sprites[item.name]++;
+     if(!drawn){
+       // Temporary startup placeholder only while an original SVG loads.
+@@ -461,6 +501,7 @@
+     }
+     if(previousAlpha!==undefined)ctx.globalAlpha=previousAlpha;
+   }
++  if(contactMeasure)(globalThis as any).__g04ContactFrame={items:contactRows,shadowMs:contactShadowCpu,option:contactOption,usedRamp:!!contactArt};
+   // Weather/light is drawn over the world, not over the UI controls.
+   paintFieldAtmosphere(ctx,width,height,{
+     environment:options.environment,worldMinute:options.worldMinute,
+@@ -550,7 +591,10 @@
+       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion);
+     this.last=options.terrain?.available
+       ?{view,terrain:options.terrain,markers:stats.markers}:null;
+-    runtimeDiagnostics.recordRender(performance.now()-started);
++    const elapsed=performance.now()-started;
++    const perf=(globalThis as any).__g02RidgeLive;
++    if(perf)perf.draw.push(elapsed);
++    runtimeDiagnostics.recordRender(elapsed);
+   }
+   private clientPoint(clientX:number,clientY:number){
+     const rect=this.canvas.getBoundingClientRect();
+--- a/web/src/render/field-terrain-compositor.ts
++++ b/web/src/render/field-terrain-compositor.ts
+@@ -172,6 +172,39 @@
+   return top*(1-v)+bottom*v-.5;
+ }
+ 
++function mixField9(values:Float32Array,n:number,fx:number,fy:number):number {
++  return (values[n]*(1-fx)+values[n+1]*fx)*(1-fy)+(values[n+9]*(1-fx)+values[n+10]*fx)*fy;
++}
++function dryRockClearance(chunk:TerrainChunk,lookup:FieldTerrainLookup){
++  const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
++  const shapes:Array<[number,number,number,number,number,number]>=[];
++  const blockers:Array<[number,number]>=[];
++  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
++    const q=lookup(chunk.x+dx,chunk.y+dy);
++    if(!q)return null;
++    const r=Number(q.waterFootprintRadiusCells??0);
++    if(!Number.isFinite(r)||r>span*.5)return null;
++    if(q.waterKind==='None'&&!r&&!q.waterFootprintLinear)continue;
++    const flow=q.waterKind==='Stream'||q.waterKind==='Spring'||q.waterKind==='River';
++    if(!flow){blockers.push([dx*span,dy*span]);continue;}
++    if(!(r>0))return null;
++    const line=Boolean(q.waterFootprintLinear&&q.hasDownstream);
++    const x=line?Number(q.downstreamChunkX)-q.x:0,y=line?Number(q.downstreamChunkY)-q.y:0;
++    if(line&&(!Number.isFinite(x+y)||Math.max(Math.abs(x),Math.abs(y))!==1))return null;
++    shapes.push([dx*span,dy*span,x*span,y*span,(x*x+y*y)*span*span,r]);
++  }
++  return (u:number,v:number)=>{
++    const x=(u-.5)*span,y=(v-.5)*span;
++    let dist=Infinity;
++    for(const [ax,ay,dx,dy,ss,r] of shapes){
++      const a=x-ax,b=y-ay,t=ss?limit((a*dx+b*dy)/ss):0;
++      dist=Math.min(dist,Math.hypot(a-dx*t,b-dy*t)-r);
++    }
++    for(const [bx,by] of blockers)
++      dist=Math.min(dist,Math.hypot(Math.max(0,Math.abs(x-bx)-span*.5),Math.max(0,Math.abs(y-by)-span*.5)));
++    return dist;
++  };
++}
+ /** One illumination function on both sides of a shared chunk edge. */
+ export function fieldTerrainRelief(
+   x:number,y:number,lookup:FieldTerrainLookup,elev:GroundElevation,
+@@ -234,6 +267,14 @@
+ 
+   private readonly adaptive?:FieldG02Ground;
+   private previewDirty=false;
++  private nearRockTexture=false;
++  private rockEpoch='';
++  private rockCallback?:()=>void;
++  private rockIdle?:number;
++  private rockIdleViaBrowser=false;
++  private rockRaf?:number;
++  private readonly rockReady=new Map<string,HTMLCanvasElement|false>();
++  private readonly rockPending=new Map<string,()=>boolean>();
+   constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
+     previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false) {
+     if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs);
+@@ -243,7 +284,7 @@
+   previewHeight(chunk:TerrainChunk|undefined,lookup:FieldTerrainLookup,u:number,v:number){
+     return this.adaptive?.sample(chunk,lookup,u,v)??null;
+   }
+-  previewOnReady(cb:()=>void){this.adaptive?.onReady(cb);}
++  previewOnReady(cb:()=>void){this.adaptive?.onReady(cb);this.rockCallback=cb;}
+   previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,worker:this.adaptive?.workerStats(),faces:this.triangles.length};}
+   requestPreviewRefresh(){this.previewDirty=true;}
+ 
+@@ -255,6 +296,12 @@
+ 
+   paintProjectedLayer(ctx:CanvasRenderingContext2D,view:FieldView,terrain:TerrainWindow,
+     draw:(target:CanvasRenderingContext2D)=>number):number {
++    this.nearRockTexture=this.rockGrain&&this.hasG02Preview&&view.zoom>2.3;
++    if(this.deferredRock){
++      const epoch=this.nearRockTexture
++        ?JSON.stringify([terrain.worldSeed,view.width,view.height,view.centerChunkX,view.centerChunkY]):'';
++      if(epoch!==this.rockEpoch){this.rockEpoch=epoch;this.stopRockJobs();}
++    }
+     const key=JSON.stringify([terrain.worldSeed,view.width,view.height,view.zoom,
+       view.centerChunkX,view.centerChunkY,view.panX,view.panZ]);
+     this.adaptive?.setFrame(key,terrain.chunks);
+@@ -279,6 +326,7 @@
+   }
+ 
+   invalidateProjectedLayer(){
++    if(this.deferredRock){this.rockEpoch="";this.stopRockJobs();}
+     this.beginFrame();
+     this.projectedLayer=undefined;
+     this.previewDirty=false;
+@@ -355,9 +403,12 @@
+   }
+ 
+   private readonly textures=new Map<string,HTMLCanvasElement>();
++  private readonly stoneMode=new URLSearchParams(globalThis.location?.search??'').get('g02stone');
++  private readonly rockGrain=this.stoneMode==='grain'||this.stoneMode==='lazy';
++  private readonly deferredRock=this.stoneMode==='lazy';
+   private readonly limit=112;
+   private readonly size=80;
+-  private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation){
++  private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation,syncRock=false){
+     if(typeof document==='undefined')return null;
+     const tex=document.createElement('canvas');
+     tex.width=this.size;tex.height=this.size;
+@@ -430,6 +481,10 @@
+       d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;
+       d[k+3]=255;
+     }
++    if(syncRock){
++      const paint=this.rockRows(seed,chunk,lookup,elev);
++      paint?.(img.data,0,this.size);
++    }
+     ctx.putImageData(img,0,0);
+     if(revised)return tex;
+     // Authored brushwork stays inside the cached texture, never 80 repeated
+@@ -501,6 +556,131 @@
+     }
+     return tex;
+   }
++  private rockRows(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation){
++    const rockCoverage=limit(chunk.rockCoverage01??0);
++    const exposed=chunk.waterKind==='None'&&rockCoverage>.38?dryRockClearance(chunk,lookup):null;
++    if(!exposed)return null;
++    const gxSlope=new Float32Array(81),gySlope=new Float32Array(81),relief=new Float32Array(81);
++    const salt=Math.floor(code(seed)*2147483647);
++    for(let y=0;y<=8;y++)for(let x=0;x<=8;x++){
++      const u=x/8,v=y/8,r=.0625, n=y*9+x;
++      gxSlope[n]=(elev(chunk.x,chunk.y,u+r,v)-elev(chunk.x,chunk.y,u-r,v))/(2*r);
++      gySlope[n]=(elev(chunk.x,chunk.y,u,v+r)-elev(chunk.x,chunk.y,u,v-r))/(2*r);
++      relief[n]=fieldTerrainRelief(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);
++    }
++    return (d:Uint8ClampedArray,start:number,end:number)=>{
++      let changed=false;
++      for(let j=start;j<end;j++)for(let i=0;i<this.size;i++){
++        const u=(i+.5)/this.size,v=(j+.5)/this.size;
++        const x=Math.floor(u*8),y=Math.floor(v*8),fx=u*8-x,fy=v*8-y,n=y*9+x,k=(j*this.size+i)*4;
++        const gx=chunk.x+u-.5,gy=chunk.y+v-.5;
++        const light=mixField9(relief,n,fx,fy);
++      if(exposed&&gxSlope&&gySlope){
++        const dist=exposed(u,v);
++        const edge=smooth(Math.min(u,v,1-u,1-v)/.10);
++        if(dist>2.75&&edge>0){
++          const sx=mixField9(gxSlope,n,fx,fy),sy=mixField9(gySlope,n,fx,fy);
++          const slope=Math.hypot(sx,sy);
++          const strength=smooth((slope-.052)/.12)*smooth((rockCoverage-.38)/.26)
++            *edge*smooth((dist-2.75)/3.25);
++          if(strength>0){
++            // World-space noise warps the direction locally. All features are
++            // fine surface pigment, never extra ridges, rocks or height.
++            const tx=-sy/slope,ty=sx/slope;
++            const along=gx*tx+gy*ty,across=gx*sx/slope+gy*sy/slope;
++            const wobble=terrainPigment(gx*3.7,gy*3.7,salt^1387);
++            const long=terrainPigment(along*8.4+wobble*1.4,across*36.0+wobble*2.7,salt^5587);
++            const broken=terrainPigment(gx*19.0+wobble,gy*16.0-wobble,salt^992);
++            const pores=terrainPigment(gx*53.0,gy*51.0,salt^9829);
++            const fracture=smooth((-long-.04)*2.8)*smooth((broken+.30)*2.1);
++            const mineral=light*.85+broken*18+long*20+pores*8-fracture*26;
++            const bed=[132+mineral,127+mineral*.96,115+mineral*.92];
++            for(let c=0;c<3;c++){
++              const old=d[k+c];d[k+c]+=(bed[c]-old)*strength*.88;
++              if(d[k+c]!==old)changed=true;
++            }
++          }
++        }
++      }
++      }
++      return changed;
++    };
++  }
++
++  private stopRockJobs(){
++    this.rockPending.clear();
++    if(this.rockIdle!==undefined){
++      if(this.rockIdleViaBrowser)window.cancelIdleCallback(this.rockIdle);
++      else window.clearTimeout(this.rockIdle);
++      this.rockIdle=undefined;
++    }
++    if(this.rockRaf!==undefined){cancelAnimationFrame(this.rockRaf);this.rockRaf=undefined;}
++  }
++  private rockDrawReady(){
++    if(!this.rockCallback||this.rockRaf!==undefined)return;
++    this.rockRaf=requestAnimationFrame(()=>{this.rockRaf=undefined;this.rockCallback?.();});
++  }
++  private pumpRock(){
++    if(this.rockIdle!==undefined||!this.rockPending.size)return;
++    const work=(deadline?:IdleDeadline)=>{
++      this.rockIdle=undefined;
++      const start=performance.now();
++      // Run multiple tiny row batches when the browser has a larger idle
++      // window. A timed-out callback does not attempt an entire job.
++      let units=0;
++      while(units<8&&performance.now()-start<2.7
++        &&(!deadline||deadline.timeRemaining()>1.5||(deadline.didTimeout&&units===0))){
++        const entry=this.rockPending.entries().next().value;
++        if(!entry)break;
++        const [key,step]=entry;
++        if(step())this.rockPending.delete(key);
++        units++;
++      }
++      if(units)(globalThis as any).__g02RockSlices?.push(performance.now()-start);
++      this.pumpRock();
++    };
++    this.rockIdleViaBrowser=typeof window.requestIdleCallback==='function';
++    this.rockIdle=this.rockIdleViaBrowser
++      ?window.requestIdleCallback(work,{timeout:150})
++      :window.setTimeout(()=>work(),20);
++  }
++  private rememberRock(key:string,image:HTMLCanvasElement|false){
++    if(this.rockReady.size>=48){
++      const oldest=this.rockReady.keys().next().value;
++      if(oldest!==undefined)this.rockReady.delete(oldest);
++    }
++    this.rockReady.set(key,image);
++    if(image)this.rockDrawReady();
++    else if(this.rockPending.size<=1)this.rockDrawReady();
++  }
++  private offerRock(key:string,base:HTMLCanvasElement,seed:string,chunk:TerrainChunk,
++    lookup:FieldTerrainLookup,elev:GroundElevation){
++    if(this.rockPending.has(key)||this.rockReady.has(key)||this.rockPending.size>=6)return;
++    let paint:ReturnType<FieldTerrainCompositor['rockRows']>;
++    let img:ImageData|undefined,index=0,changed=false;
++    this.rockPending.set(key,()=>{
++      if(!img){
++        paint=this.rockRows(seed,chunk,lookup,elev);
++        const context=base.getContext('2d');
++        if(!paint||!context){this.rememberRock(key,false);return true;}
++        try{img=context.getImageData(0,0,this.size,this.size);}
++        catch{this.rememberRock(key,false);return true;}
++        return false;
++      }
++      if(index<this.size){
++        const end=Math.min(index+4,this.size);
++        changed=!!paint?.(img.data,index,end)||changed;index=end;
++        return false;
++      }
++      if(!changed){this.rememberRock(key,false);return true;}
++      const canvas=document.createElement('canvas');canvas.width=this.size;canvas.height=this.size;
++      const ctx=canvas.getContext('2d');
++      if(!ctx){this.rememberRock(key,false);return true;}
++      ctx.putImageData(img,0,0);this.rememberRock(key,canvas);return true;
++    });
++    this.pumpRock();
++  }
++
+   paint(
+     ctx:CanvasRenderingContext2D,seed:string,chunk:TerrainChunk,
+     lookup:FieldTerrainLookup,project:GroundProject,elev:GroundElevation,
+@@ -514,10 +694,14 @@
+         ...(this.useV4Terrain?[c.biome,c.moisture01,this.elevationKey(c.elevationSamples)]:[]),
+       ].join(','):'-';
+     }));
+-    const key=JSON.stringify([seed,chunk.x,chunk.y,...neighbors]);
++    const rockTier=this.nearRockTexture&&chunk.waterKind==='None'&&(chunk.rockCoverage01??0)>.38;
++    const key=JSON.stringify(rockTier&&!this.deferredRock?[seed,chunk.x,chunk.y,...neighbors,'stone-grain']: [seed,chunk.x,chunk.y,...neighbors]);
+     let image=this.textures.get(key);
+     if(!image) {
+-      const created=this.create(seed,chunk,lookup,elev);
++      const started=performance.now();
++      const created=this.create(seed,chunk,lookup,elev,rockTier&&!this.deferredRock);
++      const t=(globalThis as any).__g02RockCreation??=[];
++      t.push([chunk.x,chunk.y,performance.now()-started,chunk.waterKind,chunk.rockCoverage01]);
+       if(!created)return false;
+       if(this.textures.size>=this.limit){
+         const first=this.textures.keys().next().value;
+@@ -525,6 +709,12 @@
+       }
+       this.textures.set(key,created);image=created;
+     }
++    if(rockTier&&this.deferredRock){
++      const grainKey=key+'~stone-grain';
++      const ready=this.rockReady.get(grainKey);
++      if(ready)image=ready;
++      else if(ready===undefined)this.offerRock(grainKey,image,seed,chunk,lookup,elev);
++    }
+     if(this.useV4Terrain&&typeof ctx.transform==='function'){
+       if(this.adaptive?.paint(ctx,image,chunk,project,lookup,face=>{
+         const [a,b,c]=face.world,[x,y,z]=face.points;
+@@ -592,7 +782,8 @@
+     return key;
+   }
+ 
+-  clear(){this.invalidateProjectedLayer();this.adaptive?.dispose();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
++  clear(){
++    this.stopRockJobs();this.rockReady.clear();this.rockCallback=undefined;this.invalidateProjectedLayer();this.adaptive?.dispose();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
+ }
+ 
+ /**
