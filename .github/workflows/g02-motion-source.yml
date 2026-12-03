@@ -1,4 +1,4 @@
-name: G02 검토판 정확한 소스의 브라우저 검증
+name: G02 검토판 지면 작업 완료 후 픽셀 검증
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']

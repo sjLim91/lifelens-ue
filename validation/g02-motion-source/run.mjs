@@ -79,15 +79,34 @@ async function groundProof(){
  const png=frame.image;delete frame.image;frame.core=createHash('sha256').update(frame.core).digest('hex');frame.ground=hash(png);frame.full=hash(frame.full);
  return frame;
 }
-const frozenProof=[];
+const frozenProof=[],settleProof=[];
+async function settlePose(){
+ const started=performance.now();
+ let previous='', stable=0, first, lastStats;
+ for(let i=0;i<32;i++){
+  const p=await groundProof();
+  const stats=await ev('__g04ContactProbe.workerInfo()');
+  if(!first)first={full:p.full,ground:p.ground,stats};
+  if(stats?.unavailable)throw Error('raster worker unavailable');
+  const fingerprint=JSON.stringify([p.full,p.ground,p.points,stats?.generation,stats?.applied]);
+  const ready=!stats||(!stats.busy&&stats.pending===0&&stats.ready===0);
+  stable=ready&&previous===fingerprint?stable+1:0;
+  previous=fingerprint;lastStats=stats;
+  if(stable>=3&&performance.now()-started>=700)return {p,first,lastStats,ms:Math.round(performance.now()-started)};
+  await delay(160);
+ }
+ throw Error('fixed pose did not settle '+JSON.stringify(lastStats));
+}
 for(const [w,h] of [[412,915],[915,412]]){
  await call('Emulation.setDeviceMetricsOverride',metrics(w,h));
  await delay(320);
  for(const z of [.88,2.3,3.6]){
   await ev(`__g04ContactProbe.pose(${z},${(save.u-.5)*8},${(save.v-.5)*8})`);
   await delay(330);
-  const p=await groundProof();
+  const {p,first,lastStats,ms}=await settlePose();
+  settleProof.push({w,h,z,ms,first,lastStats,final:{full:p.full,ground:p.ground}});
   frozenProof.push({w,h,z,full:p.full,ground:p.ground,points:p.points});
+  console.log(JSON.stringify({event:'SETTLED_POSE',scene:save.label,mode,w,h,z,ms,start: first.ground,end:p.ground,worker:lastStats?{applied:lastStats.applied,stale:lastStats.stale}:null}));
  }
 }
 await call('Emulation.setDeviceMetricsOverride',metrics(412,915));
@@ -172,7 +191,7 @@ await delay(600);
 const finalGround=await groundProof();
 const version=await fetch(dbg+'/json/version').then(r=>r.json());
 const loss=rows.every(x=>x.rockPending<=6&&x.rockReady<=48);
-const complete={status:'complete',mode,seconds,elapsed:event.elapsed,coreCommit:'bd272a4021204c6e47f418e84a9fd26f5c252342',browser:version.Browser,frozenProof,scene:save.label,rows,pointChecks,final:{worldSeed:final.world.worldSeed,minute:final.world.minute},setupGround,finalGround,matchingPoseGround:setupGround.ground===finalGround.ground,matchingPosePicks:JSON.stringify(setupGround.points)===JSON.stringify(finalGround.points),verifiedQueueCaps:loss,errors,failedResponses,summary:{actualGapP95,actualGapMax,mainThreadMs,actualDrawHz:+(event.draw.length*1000/event.elapsed).toFixed(2),frameP95:q(event.raf),drawP95:q(event.draw),inputP95:q(pointChecks.map(t=>t.ms)),inputMax:q(pointChecks.map(t=>t.ms),1),inputCount:pointChecks.length,anchorMaxCells:q(pointChecks.map(x=>x.anchorResidualCells).filter(Number.isFinite),1),longCount:event.long.length,longMax:q(event.long,1),touchEvents:event.events.length,rockMaxReady:Math.max(...rows.map(r=>r.rockReady)),rockMaxPending:Math.max(...rows.map(r=>r.rockPending)),rockSliceMaxMs:Math.max(...rows.map(r=>r.maxRockSlice)),maxTextureCount:Math.max(...rows.map(r=>r.textures)),memoryStarted:rows[0].heapUsed,memoryEnded:rows.at(-1).heapUsed,firstInputMs:pointChecks[0]?.ms}};
+const complete={status:'complete',mode,seconds,elapsed:event.elapsed,coreCommit:'bd272a4021204c6e47f418e84a9fd26f5c252342',browser:version.Browser,frozenProof,settleProof,scene:save.label,rows,pointChecks,final:{worldSeed:final.world.worldSeed,minute:final.world.minute},setupGround,finalGround,matchingPoseGround:setupGround.ground===finalGround.ground,matchingPosePicks:JSON.stringify(setupGround.points)===JSON.stringify(finalGround.points),verifiedQueueCaps:loss,errors,failedResponses,summary:{actualGapP95,actualGapMax,mainThreadMs,actualDrawHz:+(event.draw.length*1000/event.elapsed).toFixed(2),frameP95:q(event.raf),drawP95:q(event.draw),inputP95:q(pointChecks.map(t=>t.ms)),inputMax:q(pointChecks.map(t=>t.ms),1),inputCount:pointChecks.length,anchorMaxCells:q(pointChecks.map(x=>x.anchorResidualCells).filter(Number.isFinite),1),longCount:event.long.length,longMax:q(event.long,1),touchEvents:event.events.length,rockMaxReady:Math.max(...rows.map(r=>r.rockReady)),rockMaxPending:Math.max(...rows.map(r=>r.rockPending)),rockSliceMaxMs:Math.max(...rows.map(r=>r.maxRockSlice)),maxTextureCount:Math.max(...rows.map(r=>r.textures)),memoryStarted:rows[0].heapUsed,memoryEnded:rows.at(-1).heapUsed,firstInputMs:pointChecks[0]?.ms}};
 await fs.writeFile(result+'.tmp',JSON.stringify(complete,null,2)+'\n');
 await fs.rename(result+'.tmp',result);
 console.log(JSON.stringify({event:'COMPLETE',mode,elapsed:event.elapsed,summary:complete.summary,errors:errors.length,failed:failedResponses.length,loss,matchingPoseGround:complete.matchingPoseGround,matchingPosePicks:complete.matchingPosePicks,gameMinutes:final.world.minute-state0.world.minute,memoBefore,memoAfter:await ev('window.__g02MemoAccounting'),setupFull:setupGround.full,finalFull:finalGround.full,setupGround:setupGround.ground,finalGround:finalGround.ground}));
