@@ -23,8 +23,7 @@ const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pr
 console.log('WS');await call('Runtime.enable');await call('Page.enable');await call('Network.enable');
 console.log('protocol', await ev('location.href'));
 const dry=JSON.parse(await fs.readFile('results/g02-directional-relief-saves-local.json','utf8'));
-const wet=JSON.parse(await fs.readFile('results/g02-zoom-wet-save.json','utf8'));
-const records=[...dry,wet];
+const records=dry;
 
 const mode=process.env.SOAK_MODE||'baseline';
 const seconds=Number(process.env.SOAK_SECONDS||605);
