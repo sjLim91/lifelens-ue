@@ -45,3 +45,5 @@ run(){
 run g02-directional-relief-browser.mjs
 python3 g02-oblique-projection-experiment.py
 run g02-oblique-projection-browser.mjs
+python3 g02-slope-rock-experiment.py
+run g02-slope-rock-browser.mjs
