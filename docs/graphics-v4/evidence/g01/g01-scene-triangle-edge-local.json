@@ -1,0 +1,59 @@
+{
+  "productCommit": "4fbdd75374e883e98dd1fbc8fb7f5e3da8a89287",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "stats": [
+    {
+      "seed": "2",
+      "checks": 439,
+      "occluded": 88,
+      "notVisible": 8,
+      "edgeCount": 527,
+      "seamErrors": 0,
+      "mismatches": 0,
+      "maxError": 6.355636529090353e-14,
+      "renderedSizes": 5,
+      "missingSize": 5,
+      "disposed": true,
+      "buildMsP95": 9.099999999976717,
+      "paintReadbackMsP95": 22.099999999976717,
+      "pickMsP95": 0.29999999998835847
+    },
+    {
+      "seed": "12345",
+      "checks": 535,
+      "occluded": 0,
+      "notVisible": 0,
+      "edgeCount": 535,
+      "seamErrors": 0,
+      "mismatches": 0,
+      "maxError": 1.4211288389453755e-14,
+      "renderedSizes": 5,
+      "missingSize": 5,
+      "disposed": true,
+      "buildMsP95": 3.7999999999883585,
+      "paintReadbackMsP95": 29.100000000034925,
+      "pickMsP95": 0.1000000000349246
+    },
+    {
+      "seed": "8",
+      "checks": 493,
+      "occluded": 40,
+      "notVisible": 2,
+      "edgeCount": 533,
+      "seamErrors": 0,
+      "mismatches": 0,
+      "maxError": 2.81409985588884e-13,
+      "renderedSizes": 5,
+      "missingSize": 5,
+      "disposed": true,
+      "buildMsP95": 4.5,
+      "paintReadbackMsP95": 29.099999999976717,
+      "pickMsP95": 0.1000000000349246
+    }
+  ],
+  "summary": {
+    "device": "software Chromium",
+    "timing": "small 5-size sweep; draw plus forced pixel readback"
+  }
+}
