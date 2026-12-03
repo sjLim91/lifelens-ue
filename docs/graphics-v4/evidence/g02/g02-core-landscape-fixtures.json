@@ -1,0 +1,51 @@
+{
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "dryChunksInspected": 10082,
+  "maximumObserved": {
+    "rock": 0.918124,
+    "grass": 0.727336,
+    "span": 0.360294
+  },
+  "sites": [
+    {
+      "worldSeed": "12345",
+      "x": -3,
+      "y": -32,
+      "minute": 510,
+      "rock": 0.786341,
+      "grass": 0.292686,
+      "forest": 0.108386,
+      "span": 0.322273,
+      "rough": 0.04251624999999992,
+      "biome": "RockyHighland",
+      "label": "rock-face",
+      "u": 0.5,
+      "v": 0.5,
+      "key": "active-world",
+      "schemaVersion": 1,
+      "savedAtWallMs": 1,
+      "earthOrigin": null,
+      "digest": "1ed97758a6a4ee5f0d9da683eb1cca4143b5057c546757b90e25dddb0eff5e39"
+    },
+    {
+      "worldSeed": "12345",
+      "x": -37,
+      "y": -20,
+      "minute": 510,
+      "rock": 0.401872,
+      "grass": 0.704559,
+      "forest": 0.155579,
+      "span": 0.105302,
+      "rough": 0.04432775,
+      "biome": "RockyHighland",
+      "label": "open-meadow",
+      "u": 0.5,
+      "v": 0.5,
+      "key": "active-world",
+      "schemaVersion": 1,
+      "savedAtWallMs": 1,
+      "earthOrigin": null,
+      "digest": "1ed97758a6a4ee5f0d9da683eb1cca4143b5057c546757b90e25dddb0eff5e39"
+    }
+  ]
+}
