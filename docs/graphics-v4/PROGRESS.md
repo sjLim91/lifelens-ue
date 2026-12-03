@@ -1,51 +1,39 @@
-# Graphics V4 progress — 2026-11-30
-Canonical plan: [MASTER_PLAN.md](MASTER_PLAN.md).
+# 그래픽 V4 진행표
+기준: [그래픽 재구축 계획](MASTER_PLAN.md).
 
-## 2026-12-03 current checkpoint
+## 2026-12-03 현재
 
-G00 remains **IN_PROGRESS**. Current [renderer and atlas audit](evidence/g00/CURRENT_MAIN_AUDIT_DELTA.md), [605-second run and WebGL storage results](evidence/g00/CURRENT_BROWSER_2026-12-03.md), and [real Core #726 baseline](evidence/g00/CURRENT_726_FIELD_BASELINE.md) extend the historical evidence below. Explicit field/region controls now wait for storage and were verified in production; arbitrary safe mode browser navigation still recovered a checkpoint 18 simulation minutes behind. The [controlled tiger atlas comparison](evidence/g00/CURRENT_726_TIGER_ATLAS_EXPERIMENT.md) is an experiment only; the current product texture is unchanged.
+**G00은 진행 중입니다.** [렌더러·이미지 감사](evidence/g00/CURRENT_MAIN_AUDIT_DELTA.md), [605초 성능 측정과 그래픽 장애 후 저장](evidence/g00/CURRENT_BROWSER_2026-12-03.md), [실제 Core의 주민·호랑이 화면](evidence/g00/CURRENT_726_FIELD_BASELINE.md)에서 최근 근거를 확인할 수 있습니다. 현장↔지역 버튼은 최신 저장을 기다리도록 고쳤고 배포판에서도 되감김 없이 확인했습니다. 브라우저에서 안전 모드 주소로 직접 이동하는 별도 경로에서는 마지막 저장 시점으로 게임 시간 18분이 돌아갔습니다. [호랑이 이미지 해상도 비교](evidence/g00/CURRENT_726_TIGER_ATLAS_EXPERIMENT.md)는 실험입니다. 배포 자산은 바꾸지 않았습니다.
 
-## 2026-11-30 historical checkpoint
+## 2026-11-30 기준 기록
 
-Baseline main: `4b2039780aa39c6bc0580f6519875751bcc74093`; GitHub compare base...main identical (0 commits, 0 files) at start.
-Working branch: `graphics-v4/g00-baseline-audit`. See the [integration record](INTEGRATION_2026-11-30.md) for the candidate scope, evidence, Core change authorization and open acceptance conditions.
+기준 `main`: `4b2039780aa39c6bc0580f6519875751bcc74093`. 시작 시 비교 결과 커밋 0개, 파일 0개 차이였습니다. 작업 브랜치는 `graphics-v4/g00-baseline-audit`입니다. [통합 기록](INTEGRATION_2026-11-30.md)에 적용 범위, 근거, Core 변경 승인, 남은 인수 조건을 기록했습니다.
 
-| Milestone | State | Evidence / blocker |
+| 단계 | 상태 | 근거 및 남은 일 |
 |---|---|---|
-| G00 | IN_PROGRESS | Baseline matched current main. Real Chromium smoke and fixed-seed captures passed. Rectangular water reproduced and correlated with a Canvas paint trace. Follow-up scenes include Core-confirmed river, relief, settlement, plains and snowfall. SVG fallback and motion sheet coordinates verified; field/region lifecycle measured. The inventory records baseline handling for 705 files. A Core terrain replay, GLB rest bounds, overlay and WebGL failover evidence are indexed in the [coverage report](evidence/g00/coverage/README.md). Targeted rechecks reproduced save rewind, traced exclusive writer release and reacquisition across tabs, and measured actual sleep sprite pivots. Controlled Protected-sleep evidence and bounded natural-search results are recorded separately. The ledger and [browser evidence](BASELINE_2026-11-26.md) record what remains before acceptance. |
-| G01 | EXPERIMENT ONLY | Canvas selected as the working reference for the next isolated experiment after order-balanced Chromium, boundary picking and lifecycle checks. The Canvas water follow-up preserves the observed footprint and links. Production integration and ADR remain gated. [Evidence](evidence/g01/README.md) · [Water comparison](evidence/g01/water/README.md) · [Rounded shoreline and performance](evidence/g01/rounded/PERFORMANCE.md). The user deferred hardware GPU measurement for this checkpoint. |
-| G02 | IN_PROGRESS | Shared-elevation mesh and procedural material are default in the selected 2.5D field. Three terrain scenarios, four viewport sizes and two streamed movements passed mesh picking and boundary checks. The projected ground cache follow-up averaged 48.35 rAF/s with p95 33.4 ms over 605 seconds in software Chromium. Physical-device and broader environmental coverage remain open. [Acceptance evidence](evidence/g02/acceptance/README.md) |
-| G03 | IN_PROGRESS | Rounded shore shading and open-water river fades are active in the 2.5D terrain mesh. Three real Core scenes passed terrain identity, picking and seam checks. Additional coast, river, wetland and lake windows passed geometry checks across zoom and streaming. Snow, rain, storm and night were captured in Chromium. The tracked angular shore and clipped channel endpoints now use a curved bank transition and taper within Core footprints. Matching screenshots and five follow-up browser observations are recorded. [Shore and channel fix](evidence/g03/shore-channel/README.md) [Expanded checks](evidence/g06/field-scene-coverage/README.md) [Evidence](evidence/g03/shore/README.md) |
-| G04 | NOT_STARTED | Required predecessor gates not accepted. |
-| G05 | NOT_STARTED | Required predecessor gates not accepted. |
-| G06 | IN_PROGRESS | The selected 2.5D field uses adult directional rig art by default. Walking, standing and fibre gathering are joined by ten interaction poses, including care and teaching. Four new on-demand sheets share the existing rig palette and garment variants. Browser fixture and live-route scope are documented. The adult side-lying sheet is used in live 2.5D sleep. Native 3D contact checks passed across four age groups on slope and bedding fixtures. Six 2.5D sleep appearance groups passed 192 painter checks. Core scenes verified adult and three non-adult sleep groups plus the remaining interaction pose families across natural and prepared starting states. Baby and Toddler sleep remain painter-only evidence. [Expanded checks](evidence/g06/field-scene-coverage/README.md) [Evidence](evidence/g06/walk-rig/README.md) |
-| G07 | NOT_STARTED | Required predecessor gates not accepted. |
-| G08 | NOT_STARTED | Required predecessor gates not accepted. |
-| G09 | NOT_STARTED | Required predecessor gates not accepted. |
-| G10 | NOT_STARTED | Required predecessor gates not accepted. |
-| G11 | NOT_STARTED | Required predecessor gates not accepted. |
-| G12 | NOT_STARTED | Required predecessor gates not accepted. |
+| G00 | 진행 중 | 기준이 당시 `main`과 일치했습니다. 실제 Chromium 기본 검사와 고정 시드 캡처를 통과했습니다. 사각 수역을 재현하고 Canvas 그리기 기록과 대조했습니다. 실제 Core의 하천·기복·정착지·평원·눈 장면을 추가했습니다. SVG 대체 이미지와 동작 이미지 좌표를 확인하고 현장·지역 화면의 수명주기를 측정했습니다. 목록에 기준 파일 705개의 판정을 기록했습니다. [범위 보고서](evidence/g00/coverage/README.md)에 지형 재생, GLB 초기 경계, 덧그리기, WebGL 장애 전환 근거가 있습니다. 저장 되감김, 여러 탭 간 단일 쓰기 권한 전환, 수면 이미지 기준점을 추가 검증했습니다. 통제된 실내 수면과 자연 발생 탐색 결과는 별개입니다. [브라우저 증거](BASELINE_2026-11-26.md)와 감사 목록에 남은 조건을 적었습니다. |
+| G01 | 실험만 진행 | 브라우저 실행 순서를 바꿔 비교하고 경계 선택·수명주기를 검증한 뒤, 다음 독립 실험의 기준으로 Canvas를 선택했습니다. 수계 실험에서 관찰된 범위와 연결을 유지했습니다. 정식 통합과 기술 결정 기록은 승인 전입니다. 이 시점의 실물 GPU 측정은 사용자가 보류했습니다. [실험](evidence/g01/README.md) · [수계 비교](evidence/g01/water/README.md) · [둥근 물가와 성능](evidence/g01/rounded/PERFORMANCE.md) |
+| G02 | 진행 중 | 선택된 2.5D 현장에 높이를 공유하는 지형 메시와 절차적 재질을 적용했습니다. 지형 3종, 화면 크기 4종, 지형을 새로 불러오는 이동 2회에서 선택과 경계를 확인했습니다. 지면 캐시는 소프트웨어 Chromium에서 605초 동안 평균 rAF 48.35회/초, p95 33.4ms였습니다. 실기기와 추가 환경은 미검증입니다. [인수 근거](evidence/g02/acceptance/README.md) |
+| G03 | 진행 중 | 2.5D 지형에 둥근 물가 색상 전환과 넓은 수역에 닿는 하천의 점진적 전환을 적용했습니다. 실제 Core 장면 3개에서 지형 식별·선택·이음새를 검증했습니다. 해안·하천·습지·호수 화면을 확대·이동하며 도형을 확인했고 눈·비·폭풍·밤을 촬영했습니다. 각진 물가와 잘린 하천 끝은 곡선 경계와 점진적으로 좁아지는 표현을 Core 범위 안에서 사용합니다. 비교 화면과 후속 브라우저 관찰 5건을 보존했습니다. [물가·하천 개선](evidence/g03/shore-channel/README.md) · [추가 검사](evidence/g06/field-scene-coverage/README.md) · [근거](evidence/g03/shore/README.md) |
+| G04 | 미착수 | 선행 단계가 인수되지 않았습니다. |
+| G05 | 미착수 | 선행 단계가 인수되지 않았습니다. |
+| G06 | 진행 중 | 선택된 2.5D 현장에서 성인의 방향별 동작 그림을 기본 사용합니다. 걷기·서기·섬유 채집 외에 돌봄·교육을 포함한 상호작용 자세 10종을 추가했습니다. 필요할 때 불러오는 이미지 묶음 4개는 기존 색상과 복장을 공유합니다. 통제 장면과 실제 사용 경로의 범위를 따로 기록했습니다. 성인의 옆으로 눕는 자세는 실제 2.5D 수면에 적용됩니다. 네이티브 3D 접촉 검사는 경사·침구 통제 장면에서 나이 4단계를 통과했습니다. 2.5D 수면 외형 6개 그룹에서 그리기 검사 192개를 통과했습니다. 실제 Core의 자연·준비 시작 조건에서 성인과 다른 나이 세 그룹의 수면 및 나머지 상호작용 자세를 확인했습니다. 아기와 걸음마기 수면은 그리기 검사 근거만 있습니다. [추가 검사](evidence/g06/field-scene-coverage/README.md) · [보행 근거](evidence/g06/walk-rig/README.md) |
+| G07~G12 | 미착수 | 선행 단계가 인수되지 않았습니다. |
 
-## Evidence
+## 검증 기록
 
-- Initial GitHub audit branch was `f9ea97b14a8499189014d33a5f975306a2dc364d`. Its Web, test, Core and WASM source trees match the baseline; only documentation and field QA workflow differ.
-- The previous GitHub DNS block was cleared for this session. The release WASM pair verified against its published checksums.
-- [Baseline evidence](BASELINE_2026-11-26.md) records real Core captures, the rectangle reproduction, test boundaries and measured gaps. [Audit ledger](AUDIT_INVENTORY.csv) records the file-level evidence and remaining review.
+- 최초 감사 브랜치 `f9ea97b14a8499189014d33a5f975306a2dc364d`의 웹·검사·Core·WASM 소스는 기준과 동일합니다. 문서와 현장 시각 검사 절차만 달랐습니다.
+- 이전 GitHub DNS 문제를 이 세션에서 해소했습니다. 배포 WASM 쌍은 공개된 체크섬과 일치했습니다.
+- [기준 화면과 검증](BASELINE_2026-11-26.md)에 실제 Core 화면, 사각형 재현, 검사 범위와 빠진 항목을 기록했습니다. [감사 목록](AUDIT_INVENTORY.csv)은 파일별 근거와 남은 검토를 담고 있습니다.
+- [파일·이미지 감사](evidence/g00/coverage/FILE_AND_ART_AUDIT.md)에서 렌더 모듈 12개를 각각의 회귀 검사에 연결했습니다. 현장 자산 45개 모두 이력과 SHA-256을 확인했습니다. 검토 기록에서 래스터 출력 25개의 원본 제작 근거를 찾지 못했습니다. 기준 705개 파일 지문이 일치했고 우선 항목 13개를 로컬 근거에 연결했습니다. 사용권이 문서화되지 않은 현장 이미지 45개는 V4 재사용에서 제외합니다. 별도 자산 25개는 사용 조건과 재사용 여부를 기록했습니다.
+- 관찰 화면 계약 검사 11종 통과. Chromium에서 네이티브 성인 자산의 UV·뼈대·상세도 3단계를 확인했습니다. [관련 감사 항목 39개](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#observer-contracts-and-resident-lod-follow-up)
+- 실제 Chromium 시드 77의 두 저장 시점에서 Core 주민 4명을 네이티브 모델에 연결했습니다. 평평한 별도 통제 장면에서 생애 4단계를 측정했습니다. 조사한 실제 카메라에서는 식생이 주민을 가렸습니다. [주민 근거](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-core-residents-and-life-stage-ground-clearance)
+- 실제 시드 77의 이동에서 걷기·운반과 얕은 발 지형 관통을 관찰했습니다. 같은 장면의 세 거리에서 재현했습니다. 기존 3D 카메라에는 식생 가림이 남습니다. [이동·경사](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-walking-slope-contact-and-silhouette-visibility)
+- 독립 주민 화면 실험은 비교 장면에서 확인된 발 관통을 제거하고 보이는 주민 픽셀을 늘렸습니다. 후속 측정은 발 표본 120개, 주민 4명의 CPU 진단 p95 3.9ms였습니다. 브라우저 호출이 드문 구간이 있어 보폭 전체가 자연스럽게 이어지는지는 미검증입니다. 정식 통합은 계획의 선행 조건을 따릅니다. [실험 근거](evidence/g00/coverage/RESIDENT_PRESENTATION_PROTOTYPE.md)
+- 실제 Core 기반의 공유 지형 메시를 웹 렌더러에 만들고 G01 비교에 연결했습니다. 모바일 크기 Chromium 실행 6회에서 도형, 수역 범위, 선택 결과 보존을 확인했습니다. [메시 근거](evidence/g01/terrain-adapter/README.md)
 
-- [File and art audit follow-up](evidence/g00/coverage/FILE_AND_ART_AUDIT.md) links 12 render modules to specific regression checks and verifies file-level history and SHA-256 for all 45 field assets. The 25 raster exports lack upstream authoring evidence in the reviewed records. The follow-up matched all 705 baseline fingerprints and linked 13 additional priority rows to local evidence. V4 reuse is skipped for 45 field images without documented rights. The other 25 recorded assets have terms and reuse dispositions.
+## 다음 작업
 
-- Eleven observer contract suites passed. Adult native resident UV, skeleton and all three LODs were checked in Chromium. The 39 linked inventory rows record the scope. [Audit follow-up](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#observer-contracts-and-resident-lod-follow-up)
-
-- Live Chromium seed 77 linked four Core residents to native models at two checkpoints. A separate flat-floor fixture measured four life stages. The product view remains foliage-occluded at the sampled camera. [Resident evidence](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-core-residents-and-life-stage-ground-clearance)
-
-- The live seed 77 movement trace captured walk/carry and measured shallow foot penetration, reproduced in matched near/mid/far LOD samples. The default 3D camera still has foliage occlusion. [Motion and slope findings](evidence/g00/coverage/FILE_AND_ART_AUDIT.md#live-walking-slope-contact-and-silhouette-visibility)
-
-- An independent resident rendering prototype removed sampled foot penetration and increased visible resident pixels in a matched Chromium comparison. Follow-up measured 120 walking foot samples and a CPU diagnostic p95 of 3.9 ms for four actors. Sparse browser callbacks leave full-stride continuity open. Product integration remains subject to the planned milestones. [Prototype evidence](evidence/g00/coverage/RESIDENT_PRESENTATION_PROTOTYPE.md)
-
-- Implemented a shared Core-backed surface mesh in the Web renderer source and connected it to the G01 comparison. Six mobile Chromium runs verified preserved geometry, water bounds and picking. [Mesh evidence](evidence/g01/terrain-adapter/README.md)
-
-## Continuation
-
-1. Review remaining file-specific behavior and tests with the recorded route, role and baseline disposition. Keep historical and generated review files as evidence.
-2. Original field reference comparison and undocumented reuse rights were skipped for this pass. Revisit if the source materials become available. Keep the WebGL loss auto-save error and mode-rewind results visible in the QA matrix.
-3. Complete G00 acceptance before locking the production G01 ADR and before downstream milestone integration. The field terrain default was switched at the user’s request. Isolated G01 measurements remain available for review.
+1. 활성 경로·역할·기준 판정을 바탕으로 파일별 동작과 검사를 검토합니다. 과거 기록과 생성된 증거는 보존합니다.
+2. 기존 현장 참고 이미지 비교와 문서화되지 않은 사용권은 자료를 확보하면 다시 확인합니다. WebGL 장애 시 자동 저장 오류와 모드 이동 되감김은 검사표에 남깁니다.
+3. G00 인수 전에는 G01의 정식 렌더러 결정을 확정하거나 후속 단계를 정식 통합하지 않습니다. 현장 지형 기본값은 사용자 요청으로 전환했습니다. G01 실험 실측은 별도로 보존합니다.

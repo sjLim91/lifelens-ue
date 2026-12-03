@@ -1,17 +1,17 @@
-# #726: isolated tiger atlas resolution and source-detail comparison
+# #726: 호랑이 이미지 해상도와 원본 모델 세부 묘사 비교
 
-[Verified frame comparison](gfx726-tiger-atlas-verified-crops.jpg): columns are **shipped 80 px / current mid-detail rig re-baked at 112 px / full-detail rig re-baked at 112 px**. Rows are **near / far**. [Machine-readable camera and draw receipt](gfx726-tiger-atlas-verified-summary.json).
+[같은 프레임 비교 사진](gfx726-tiger-atlas-verified-crops.jpg)의 열은 **배포 중인 80픽셀 / 같은 중간 상세도 모델로 다시 만든 112픽셀 / 최대 상세도 모델로 만든 112픽셀**입니다. 행은 **근거리 / 원거리**입니다. [카메라와 그리기 좌표 원자료](gfx726-tiger-atlas-verified-summary.json)
 
-- 412×915 software Chromium, real checksum-validated Core seed 58 at minute 600, observed tiger `-5:-7:2821284284969517072`. Three fresh Chrome profiles used the same Core checkpoint `94b956511bf2400cb72783b08d0a3014815bf95575611887306fd91976c034dc`.
-- Actual product field painter rendered each variant at the same center, pixel ratio, zoom (3.6 and 0.88), projected ground marker and destination canvas rectangle (135.88 and 87.02 px square). Controlled only the animation time offset for this tiger to sample the same atlas column and row (direction 1, phase 0), independently of browser startup timing. The Core's species, ID, position and behavior were not altered.
-- Early screenshots taken after a browser round-trip could be overwritten by an asset-ready redraw; they were discarded. These crops come from the canvas exported in the same JavaScript task as the test paint, with all camera and actual source-frame coordinates asserted equal after normalization.
+- 소프트웨어 Chromium 412×915에서 체크섬이 확인된 실제 Core의 시드 58, 게임 분 600의 호랑이 `-5:-7:2821284284969517072`를 관찰했습니다. 새 브라우저 프로필 3개는 같은 저장 시점 `94b956511bf2400cb72783b08d0a3014815bf95575611887306fd91976c034dc`에서 시작했습니다.
+- 실제 제품의 현장 렌더러가 같은 중심·픽셀 비율·줌(3.6과 0.88)·지면 기준점·Canvas 그리기 사각형(한 변 135.88과 87.02픽셀)에서 각 버전을 그렸습니다. 시작 속도 차이와 관계없이 같은 이미지 행·열(방향 1, 동작 단계 0)을 쓰도록 호랑이의 화면 애니메이션 시작 시점만 고정했습니다. Core의 종·ID·위치·행동은 그대로였습니다.
+- 브라우저에서 나중에 찍은 초기 캡처는 이미지 로딩이 끝난 뒤 다시 그려졌을 수 있어 폐기했습니다. 비교 캡처는 그리기와 같은 자바스크립트 작업에서 바로 꺼냈고, 카메라와 정규화한 원본 프레임 좌표가 모두 일치하는지 확인했습니다.
 
-| Variant | Cell | WebP bytes | Cells / zero-alpha border |
+| 버전 | 한 칸 크기 | WebP 용량(바이트) | 칸 개수와 투명 여백 |
 |---|---:|---:|---|
-| Shipped, mid rig | 80×80 | 121,190 | 224 nonempty; ≥3 px |
-| Experimental, same mid rig | 112×112 | 196,918 | 224 nonempty; ≥5 px |
-| Experimental, full rig | 112×112 | 197,244 | 224 nonempty; ≥5 px |
+| 배포 중인 중간 상세도 | 80×80 | 121,190 | 224칸 모두 내용 있음, 여백 ≥3픽셀 |
+| 같은 중간 상세도 실험 | 112×112 | 196,918 | 224칸 모두 내용 있음, 여백 ≥5픽셀 |
+| 최대 상세도 실험 | 112×112 | 197,244 | 224칸 모두 내용 있음, 여백 ≥5픽셀 |
 
-Both higher-resolution versions provide slightly better stripes/edges at close range, but the full rig provides little additional readable detail at the tested size. The geometry/palette still reads similarly at a glance, especially at far zoom. In a 192×170 region with a channel-difference threshold of eight, 112-mid vs shipped differed in 522 near / 439 far pixels; 112-full vs 112-mid differed in 94 near / 156 far pixels. These are image differences, not a realism score. At 112 the compressed file grows by roughly 63% and pixel area almost doubles. No on-device memory/performance was measured. **Keep the 80 px production texture for now; do not merge an atlas or raise the default size based on this result.**
+112픽셀 두 버전 모두 가까이서 줄무늬와 윤곽이 조금 또렷해졌습니다. 최대 상세도 원본을 사용해도 추가로 눈에 띄는 차이는 작았습니다. 특히 멀리서는 형태와 색감이 비슷합니다. 192×170 영역에서 색 채널 차이 기준을 8로 두면 중간 112와 배포 80은 근거리 522·원거리 439픽셀, 최대 112와 중간 112는 근거리 94·원거리 156픽셀이 달랐습니다. 픽셀 차이이지 사실성 점수는 아닙니다. 112의 압축 파일은 약 63% 커지고 픽셀 면적은 거의 두 배입니다. 실기기 메모리·성능은 재지 않았습니다. **이 결과만으로 기본 크기를 키우거나 새 자산을 병합하지 않고, 80픽셀 배포 버전을 유지합니다.**
 
-From the existing source rig and bake fixture, next graphics experiment should vary lighting/stripe contrast at **the same pixel budget**, then compare actual lit front and side views and walking/idle rather than spending more pixels for little gain. Continue the resident occlusion/visual-readability audit independently. This report does not close issue #726 or G00, and contains no gameplay or Core changes.
+다음 실험은 기존 뼈대와 이미지 생성 조건에서 **같은 픽셀 수**를 유지하며 조명과 줄무늬 대비를 바꿉니다. 실제 적용 화면에서 정면·측면과 걷기·정지 자세를 비교합니다. 주민의 가림과 외형 가독성은 별도로 검사합니다. 이 보고서로 #726이나 G00을 닫지 않으며 시뮬레이션·게임 규칙은 바꾸지 않았습니다.

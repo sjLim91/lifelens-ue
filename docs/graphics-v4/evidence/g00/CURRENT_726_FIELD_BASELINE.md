@@ -1,15 +1,15 @@
-# #726: current 2.5D resident and tiger readability baseline
+# #726: 현재 2.5D 주민·호랑이 가독성 기준 화면
 
-This is a G00 review, not #726 acceptance. Tested product renderer and artwork from main after the durable harness merge, with the local #1084 label-only candidate; #1084 is now merged at `09c5c270cd0f51c70744bf65602b38df02df132c`. No new models were loaded. [Issue #726](https://github.com/sjLim91/lifelens-ue/issues/726) also asks for anatomy, topology, rig/LOD and natural motion checks, which are out of scope for these static shots.
+G00 검토이며 #726 완료 승인이 아닙니다. 측정 도구 병합 후 `main`의 제품 렌더러와 자산, 당시 이름 표시만 수정한 로컬 #1084를 사용했습니다. #1084는 이후 `09c5c270cd0f51c70744bf65602b38df02df132c`로 병합됐습니다. 새 모델은 불러오지 않았습니다. [이슈 #726](https://github.com/sjLim91/lifelens-ue/issues/726)의 해부학적 외형·모델 구조·뼈대·상세도·자연스러운 움직임은 정지 화면 검사 범위 밖입니다.
 
-## Evidence
+## 검증 근거
 
-[Same-minute storyboard: tiger near, tiger far, residents near](gfx726-mobile-same-minute.jpg) · [Six capture receipts](gfx726-field-compare.json)
+[같은 게임 시간 비교: 호랑이 근거리·원거리, 주민 근거리](gfx726-mobile-same-minute.jpg) · [캡처 6건의 원자료](gfx726-field-compare.json)
 
-- Real published, checksum-validated Core WASM revision `bd272a4021204c6e47f418e84a9fd26f5c252342`. Seed 12, minute 480, Korean field UI, 412×915 browser viewport. Core created the tiger naturally; the renderer did not inject actors, pose orders, paths, or resources. World playback was frozen in this browser test and the observer camera alone was adjusted per subject.
-- Target tiger ID `-30:-1:5561816785272963089`, grid `(-933,-6)`, center chunk `(-30,-1)`. Current atlas `wildlife-tiger.webp`; the measured cell is 80×80 and the actual centered destination was **135.9×135.9 px** at zoom 3.6 and **87.0×87.0 px** at zoom 0.88. These are the transparent destination rectangles, not the size of the opaque silhouette.
-- At the sampled rear view, the near tiger has low leg/stripe/face definition; at the wide view, orange coat and body shape still distinguish it from the nearby deer by eye. Face readability is **not** established by the rear-facing sample. The outcome is a visual observation, not a claim that a particular GPU path or species identity failed.
-- One adult male and one adult female were drawn from the current directional sheets. Their approximate near destinations were 80×103 and 78×105 px. Clothing outline distinguishes them in the captured raised, rear-facing camera, but facial individuality cannot be judged at this angle. Foliage occlusion remains a separate real-world preview issue.
-- No uncaught page errors during these six views. No physical phone rendering claim. The <strong>next isolated comparison</strong> is a 112 px-per-cell tiger re-bake from the existing credited model and animation, with the same projected size, pose, light, palette, and camera. It is not a production default or an excuse to replace topology prior to plan gates. Review side/front headings separately rather than extrapolating from rear.
+- 체크섬이 일치하는 실제 배포 Core WASM `bd272a4021204c6e47f418e84a9fd26f5c252342`. 시드 12, 게임 분 480, 한국어 현장 화면, 브라우저 412×915. 호랑이는 Core에서 자연 생성됐습니다. 렌더러가 등장 개체·자세·경로·자원을 추가하지 않았습니다. 월드 재생을 멈추고 대상마다 관찰 카메라만 조정했습니다.
+- 호랑이 ID `-30:-1:5561816785272963089`, 격자 `(-933,-6)`, 중심 청크 `(-30,-1)`. 현재 `wildlife-tiger.webp`의 한 칸은 80×80입니다. Canvas에 실제 그린 사각형은 줌 3.6에서 **135.9×135.9픽셀**, 줌 0.88에서 **87.0×87.0픽셀**입니다. 투명 영역을 포함한 크기이며 불투명한 몸통만의 크기가 아닙니다.
+- 뒤에서 본 근거리 호랑이는 다리·줄무늬·얼굴 윤곽이 흐립니다. 원거리에서는 주황색 털과 몸 형태로 주변 사슴과 구분됩니다. 뒤쪽 캡처만으로 얼굴 가독성을 판단할 수 없습니다. 육안 관찰이지 특정 GPU 경로나 종 식별 기능의 실패 판정은 아닙니다.
+- 성인 남녀 각 1명을 현재 방향별 이미지로 그렸습니다. 근거리 그리기 영역은 약 80×103 및 78×105픽셀입니다. 높은 뒤쪽 카메라에서 옷의 윤곽은 구별되지만 얼굴의 개성은 판단할 수 없습니다. 식생에 가리는 문제는 별도입니다.
+- 화면 6개에서 처리되지 않은 페이지 오류는 없었습니다. 휴대폰 실기기 검증은 아닙니다. 다음 독립 비교는 기존 출처 확인 모델과 애니메이션으로 [칸당 112픽셀 이미지를 만들어 비교](CURRENT_726_TIGER_ATLAS_EXPERIMENT.md)하고 투영 크기·자세·조명·색상·카메라를 동일하게 유지하는 것입니다. 결과로 정식 기본값을 올리거나 선행 승인 없이 모델 구조를 교체하지 않습니다. 정면·측면은 뒤쪽 결과로 추정하지 말고 따로 확인합니다.
 
-A smaller defect reproduced during the visible browser preview was addressed separately in [#1084](https://github.com/sjLim91/lifelens-ue/pull/1084): the selected resident map label now uses the same Korean formatter as the details panel. That correction is not completion of graphics issue #726.
+브라우저에서 발견한 별도 표시 문제는 [#1084](https://github.com/sjLim91/lifelens-ue/pull/1084)에서 수정했습니다. 선택한 주민의 지도 이름표가 상세 패널과 같은 한국어 표시 규칙을 사용합니다. 이것으로 #726을 완료 처리하지 않습니다.

@@ -1,71 +1,67 @@
-# LifeLens Runtime Architecture
+# LifeLens 실행 구조
 
-Status: **CANONICAL**  
-Effective: **2026-09-29**
+상태: **정식 기준**
+적용일: **2026-09-29**
 
-## 1. Authority
+## 1. 시뮬레이션의 기준
 
-`LifeLensCore` is the single simulation authority. Rendering technology is replaceable; simulation truth is not.
+`LifeLensCore`가 시뮬레이션 결과를 결정하는 유일한 곳입니다. 화면을 그리는 기술은 교체할 수 있지만 시뮬레이션의 사실은 바뀌면 안 됩니다. Core가 담당하는 범위는 다음과 같습니다.
 
-Core owns:
+- 결정론적 시드와 시뮬레이션 시간
+- 주민의 정체성과 상태
+- 욕구·감정·성격·기억·믿음
+- 관계·가족·임신·생애·세대
+- 목표·판단·이동 의도와 행동의 원인 및 결과
+- 문명·지식·자원·재고·시설
+- 지형·수계·생태·날씨와 환경의 영향
+- 저장과 동일 결과 재생 규칙
 
-- deterministic seeds and simulation time
-- resident identity and state
-- needs, emotion, personality, memory and belief
-- relationships, family, pregnancy, lifecycle and generations
-- goals, decisions, navigation intent and action causality
-- civilization, knowledge, resources, inventory and facilities
-- terrain, hydrology, ecology, weather and environmental consequences
-- persistence and deterministic replay contracts
-
-## 2. Active product path
+## 2. 현재 제품 실행 경로
 
 ```text
 LifeLensCore C++17
       |
-      | Emscripten / explicit bridge contracts
+      | Emscripten / 명시적으로 정의된 연결 규칙
       v
-WASM runtime
+WASM 실행 환경
       |
       v
-React + TypeScript + Three.js Web Observer
+React + TypeScript + Three.js 웹 관찰 화면
 ```
 
-The browser owns presentation, input, camera, UI, interpolation, LOD and visual effects. It may never resolve simulation outcomes independently of Core.
+브라우저는 표시, 입력, 카메라, 조작 화면, 보간, 상세도 조절(LOD), 시각 효과를 담당합니다. 시뮬레이션 결과를 Core와 별개로 판단하지 않습니다.
 
-## 3. Boundary rule
+## 3. 의존성 경계
 
-The dependency direction is one-way:
+의존 방향은 아래 한 방향뿐입니다.
 
 ```text
-Web -> WASM adapter -> LifeLensCore
+웹 -> WASM 연결 계층 -> LifeLensCore
 ```
 
-LifeLensCore must not depend on React, Three.js, DOM APIs, browser persistence APIs, or a specific renderer. This keeps a future native client or another engine possible without rewriting the simulation.
+LifeLensCore는 React, Three.js, DOM API, 브라우저 저장 API 또는 특정 렌더러에 의존하지 않습니다. 그래야 시뮬레이션을 다시 쓰지 않고도 네이티브 클라이언트나 다른 엔진을 붙일 수 있습니다.
 
-## 4. Verification
+## 4. 검증
 
-Core changes:
-- CMake configure/build
-- CTest suite
-- deterministic harness smoke
+Core 변경:
+- CMake 설정 및 빌드
+- CTest 검사
+- 동일 입력에서 결과 재현 여부를 확인하는 기본 검사
 
-Web runtime changes:
-- Emscripten/WASM build
-- runtime contract checks
-- TypeScript typecheck
-- Vite production build
-- Web structural regressions
-- GitHub Pages preview/probe
+웹 실행 환경 변경:
+- Emscripten/WASM 빌드
+- 실행 환경의 연결 규칙 검사
+- TypeScript 타입 검사
+- Vite 배포 빌드
+- 웹 구조 회귀 검사
+- GitHub Pages 미리보기 및 접속 검사
 
-## 5. Retired Unreal client
+## 5. 보관된 Unreal 클라이언트
 
-Unreal is not an active `main` runtime or CI target.
+Unreal은 활성 `main`의 실행 환경이나 자동 검사 대상이 아닙니다. 제거 직전 상태는 커밋 `0ee1e161be22ede0a9f7ef854a1ca34597b3c6a6`의 `archive/unreal-final-20260929`에 보존되어 있습니다.
 
-The final pre-removal state is preserved at `archive/unreal-final-20260929` from commit `0ee1e161be22ede0a9f7ef854a1ca34597b3c6a6`.
+나중에 Unreal을 재도입한다면 그 시점의 LifeLensCore 규칙을 따르는 선택적 표시 클라이언트로 취급합니다. 보관본에서 필요한 네이티브 화면 코드와 자산을 복원하고 연결 계층을 현재의 Core API에 맞춥니다. 예전의 엔진 의존성을 Core로 다시 가져오지 않습니다.
 
-If Unreal is reintroduced later, treat it as a new optional presentation client around the then-current LifeLensCore contracts. Restore useful native presentation code/assets from the archive and adapt the bridge to current Core APIs rather than restoring old engine coupling into Core.
+## 6. 제품 불변 원칙
 
-## 6. Product invariant
-
-A renderer may disappear without deleting LifeLens. The simulation model, world history, resident lives and save semantics remain owned by LifeLensCore.
+렌더러가 없어져도 LifeLens는 사라지지 않습니다. 시뮬레이션 모델과 세계의 역사, 주민의 삶, 저장의 의미는 LifeLensCore에 남습니다.
