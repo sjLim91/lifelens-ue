@@ -1,0 +1,891 @@
+{
+  "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "failedResponses": [],
+  "entries": [
+    {
+      "seed": "2",
+      "variant": "base",
+      "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+      "poses": {
+        "0-wide": {
+          "samples": 22042,
+          "coreAt": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "zoom": 0.88,
+          "center": [
+            18,
+            35
+          ],
+          "measurements": {}
+        },
+        "0-mid": {
+          "samples": 22042,
+          "coreAt": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "zoom": 2.3,
+          "center": [
+            18,
+            35
+          ],
+          "measurements": {}
+        },
+        "0-close": {
+          "samples": 22042,
+          "coreAt": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "zoom": 3.6,
+          "center": [
+            18,
+            35
+          ],
+          "measurements": {}
+        },
+        "1-wide": {
+          "samples": 22042,
+          "coreAt": "edf256a7abd8d5784a50eac4996da44ae58d0748a6550978217e9613a22c16ad",
+          "zoom": 0.88,
+          "center": [
+            19,
+            35
+          ],
+          "measurements": {}
+        },
+        "1-mid": {
+          "samples": 22042,
+          "coreAt": "edf256a7abd8d5784a50eac4996da44ae58d0748a6550978217e9613a22c16ad",
+          "zoom": 2.3,
+          "center": [
+            19,
+            35
+          ],
+          "measurements": {}
+        },
+        "1-close": {
+          "samples": 22042,
+          "coreAt": "edf256a7abd8d5784a50eac4996da44ae58d0748a6550978217e9613a22c16ad",
+          "zoom": 3.6,
+          "center": [
+            19,
+            35
+          ],
+          "measurements": {}
+        }
+      }
+    },
+    {
+      "seed": "2",
+      "variant": "worker",
+      "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+      "poses": {
+        "0-wide": {
+          "samples": 22042,
+          "coreAt": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "zoom": 0.88,
+          "center": [
+            18,
+            35
+          ],
+          "measurements": {
+            "dry-bank": {
+              "total": 12062,
+              "changed": 5693,
+              "over4": 2449,
+              "maxChannel": 16
+            },
+            "dry-other": {
+              "total": 6096,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "untouched-tile": {
+              "total": 2061,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-rim": {
+              "total": 940,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 510,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-inbound": {
+              "total": 373,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "0-mid": {
+          "samples": 22042,
+          "coreAt": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "zoom": 2.3,
+          "center": [
+            18,
+            35
+          ],
+          "measurements": {
+            "dry-other": {
+              "total": 11044,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 10251,
+              "changed": 4577,
+              "over4": 1975,
+              "maxChannel": 16
+            },
+            "wet-rim": {
+              "total": 449,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 290,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-inbound": {
+              "total": 8,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "0-close": {
+          "samples": 22042,
+          "coreAt": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "zoom": 3.6,
+          "center": [
+            18,
+            35
+          ],
+          "measurements": {
+            "dry-other": {
+              "total": 10699,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 10618,
+              "changed": 6124,
+              "over4": 3134,
+              "maxChannel": 16
+            },
+            "wet-rim": {
+              "total": 484,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 241,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-wide": {
+          "samples": 22042,
+          "coreAt": "edf256a7abd8d5784a50eac4996da44ae58d0748a6550978217e9613a22c16ad",
+          "zoom": 0.88,
+          "center": [
+            19,
+            35
+          ],
+          "measurements": {
+            "dry-other": {
+              "total": 6612,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 9950,
+              "changed": 4352,
+              "over4": 1879,
+              "maxChannel": 16
+            },
+            "untouched-tile": {
+              "total": 4368,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-rim": {
+              "total": 540,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 427,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-inbound": {
+              "total": 145,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-mid": {
+          "samples": 22042,
+          "coreAt": "edf256a7abd8d5784a50eac4996da44ae58d0748a6550978217e9613a22c16ad",
+          "zoom": 2.3,
+          "center": [
+            19,
+            35
+          ],
+          "measurements": {
+            "dry-bank": {
+              "total": 12196,
+              "changed": 4102,
+              "over4": 1460,
+              "maxChannel": 15
+            },
+            "wet-rim": {
+              "total": 386,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 391,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "untouched-tile": {
+              "total": 9069,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-close": {
+          "samples": 22042,
+          "coreAt": "edf256a7abd8d5784a50eac4996da44ae58d0748a6550978217e9613a22c16ad",
+          "zoom": 3.6,
+          "center": [
+            19,
+            35
+          ],
+          "measurements": {
+            "dry-bank": {
+              "total": 11604,
+              "changed": 8652,
+              "over4": 3590,
+              "maxChannel": 15
+            },
+            "wet-rim": {
+              "total": 874,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 995,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "untouched-tile": {
+              "total": 8569,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "12345",
+      "variant": "base",
+      "coreHash": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+      "poses": {
+        "0-wide": {
+          "samples": 22042,
+          "coreAt": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "zoom": 0.88,
+          "center": [
+            -26,
+            -18
+          ],
+          "measurements": {}
+        },
+        "0-mid": {
+          "samples": 22042,
+          "coreAt": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "zoom": 2.3,
+          "center": [
+            -26,
+            -18
+          ],
+          "measurements": {}
+        },
+        "0-close": {
+          "samples": 22042,
+          "coreAt": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "zoom": 3.6,
+          "center": [
+            -26,
+            -18
+          ],
+          "measurements": {}
+        },
+        "1-wide": {
+          "samples": 22042,
+          "coreAt": "f5fd83169f515f57bff8b44513fde2a825ac56f3f918f58702ccdcfb87c7e0b5",
+          "zoom": 0.88,
+          "center": [
+            -25,
+            -18
+          ],
+          "measurements": {}
+        },
+        "1-mid": {
+          "samples": 22042,
+          "coreAt": "f5fd83169f515f57bff8b44513fde2a825ac56f3f918f58702ccdcfb87c7e0b5",
+          "zoom": 2.3,
+          "center": [
+            -25,
+            -18
+          ],
+          "measurements": {}
+        },
+        "1-close": {
+          "samples": 22042,
+          "coreAt": "f5fd83169f515f57bff8b44513fde2a825ac56f3f918f58702ccdcfb87c7e0b5",
+          "zoom": 3.6,
+          "center": [
+            -25,
+            -18
+          ],
+          "measurements": {}
+        }
+      }
+    },
+    {
+      "seed": "12345",
+      "variant": "worker",
+      "coreHash": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+      "poses": {
+        "0-wide": {
+          "samples": 22042,
+          "coreAt": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "zoom": 0.88,
+          "center": [
+            -26,
+            -18
+          ],
+          "measurements": {
+            "wet-rim": {
+              "total": 544,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-inbound": {
+              "total": 300,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 518,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "untouched-tile": {
+              "total": 1905,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 7289,
+              "changed": 3309,
+              "over4": 1277,
+              "maxChannel": 15
+            },
+            "dry-other": {
+              "total": 11486,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "0-mid": {
+          "samples": 22042,
+          "coreAt": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "zoom": 2.3,
+          "center": [
+            -26,
+            -18
+          ],
+          "measurements": {
+            "dry-other": {
+              "total": 22042,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "0-close": {
+          "samples": 22042,
+          "coreAt": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "zoom": 3.6,
+          "center": [
+            -26,
+            -18
+          ],
+          "measurements": {
+            "dry-other": {
+              "total": 22042,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-wide": {
+          "samples": 22042,
+          "coreAt": "f5fd83169f515f57bff8b44513fde2a825ac56f3f918f58702ccdcfb87c7e0b5",
+          "zoom": 0.88,
+          "center": [
+            -25,
+            -18
+          ],
+          "measurements": {
+            "untouched-tile": {
+              "total": 2128,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-rim": {
+              "total": 692,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 490,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 7756,
+              "changed": 3565,
+              "over4": 1375,
+              "maxChannel": 15
+            },
+            "dry-other": {
+              "total": 10804,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-inbound": {
+              "total": 172,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-mid": {
+          "samples": 22042,
+          "coreAt": "f5fd83169f515f57bff8b44513fde2a825ac56f3f918f58702ccdcfb87c7e0b5",
+          "zoom": 2.3,
+          "center": [
+            -25,
+            -18
+          ],
+          "measurements": {
+            "untouched-tile": {
+              "total": 5102,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 8200,
+              "changed": 3360,
+              "over4": 1304,
+              "maxChannel": 15
+            },
+            "wet-rim": {
+              "total": 394,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 319,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-other": {
+              "total": 8027,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-close": {
+          "samples": 22042,
+          "coreAt": "f5fd83169f515f57bff8b44513fde2a825ac56f3f918f58702ccdcfb87c7e0b5",
+          "zoom": 3.6,
+          "center": [
+            -25,
+            -18
+          ],
+          "measurements": {
+            "untouched-tile": {
+              "total": 1676,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 12204,
+              "changed": 7382,
+              "over4": 3129,
+              "maxChannel": 15
+            },
+            "wet-rim": {
+              "total": 929,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 784,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-other": {
+              "total": 6449,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": "8",
+      "variant": "base",
+      "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "poses": {
+        "0-wide": {
+          "samples": 22042,
+          "coreAt": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "zoom": 0.88,
+          "center": [
+            -14,
+            -13
+          ],
+          "measurements": {}
+        },
+        "0-mid": {
+          "samples": 22042,
+          "coreAt": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "zoom": 2.3,
+          "center": [
+            -14,
+            -13
+          ],
+          "measurements": {}
+        },
+        "0-close": {
+          "samples": 22042,
+          "coreAt": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "zoom": 3.6,
+          "center": [
+            -14,
+            -13
+          ],
+          "measurements": {}
+        },
+        "1-wide": {
+          "samples": 22042,
+          "coreAt": "26b641dec536f7d997fe363fe7fc16f4158d19ef99c1be1b3dc21045f91b09ed",
+          "zoom": 0.88,
+          "center": [
+            -13,
+            -13
+          ],
+          "measurements": {}
+        },
+        "1-mid": {
+          "samples": 22042,
+          "coreAt": "26b641dec536f7d997fe363fe7fc16f4158d19ef99c1be1b3dc21045f91b09ed",
+          "zoom": 2.3,
+          "center": [
+            -13,
+            -13
+          ],
+          "measurements": {}
+        },
+        "1-close": {
+          "samples": 22042,
+          "coreAt": "26b641dec536f7d997fe363fe7fc16f4158d19ef99c1be1b3dc21045f91b09ed",
+          "zoom": 3.6,
+          "center": [
+            -13,
+            -13
+          ],
+          "measurements": {}
+        }
+      }
+    },
+    {
+      "seed": "8",
+      "variant": "worker",
+      "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "poses": {
+        "0-wide": {
+          "samples": 22042,
+          "coreAt": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "zoom": 0.88,
+          "center": [
+            -14,
+            -13
+          ],
+          "measurements": {
+            "dry-bank": {
+              "total": 3843,
+              "changed": 1585,
+              "over4": 741,
+              "maxChannel": 16
+            },
+            "wet-rim": {
+              "total": 214,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "untouched-tile": {
+              "total": 12144,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 104,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-other": {
+              "total": 5737,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "0-mid": {
+          "samples": 22042,
+          "coreAt": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "zoom": 2.3,
+          "center": [
+            -14,
+            -13
+          ],
+          "measurements": {
+            "dry-bank": {
+              "total": 4930,
+              "changed": 1824,
+              "over4": 787,
+              "maxChannel": 14
+            },
+            "wet-rim": {
+              "total": 121,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 72,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-other": {
+              "total": 16919,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "0-close": {
+          "samples": 22042,
+          "coreAt": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "zoom": 3.6,
+          "center": [
+            -14,
+            -13
+          ],
+          "measurements": {
+            "dry-bank": {
+              "total": 1587,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-other": {
+              "total": 20455,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-wide": {
+          "samples": 22042,
+          "coreAt": "26b641dec536f7d997fe363fe7fc16f4158d19ef99c1be1b3dc21045f91b09ed",
+          "zoom": 0.88,
+          "center": [
+            -13,
+            -13
+          ],
+          "measurements": {
+            "untouched-tile": {
+              "total": 15707,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 2431,
+              "changed": 967,
+              "over4": 397,
+              "maxChannel": 16
+            },
+            "wet-rim": {
+              "total": 108,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 105,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-other": {
+              "total": 3691,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-mid": {
+          "samples": 22042,
+          "coreAt": "26b641dec536f7d997fe363fe7fc16f4158d19ef99c1be1b3dc21045f91b09ed",
+          "zoom": 2.3,
+          "center": [
+            -13,
+            -13
+          ],
+          "measurements": {
+            "untouched-tile": {
+              "total": 11266,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 9885,
+              "changed": 4505,
+              "over4": 1881,
+              "maxChannel": 16
+            },
+            "wet-rim": {
+              "total": 458,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 433,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        },
+        "1-close": {
+          "samples": 22042,
+          "coreAt": "26b641dec536f7d997fe363fe7fc16f4158d19ef99c1be1b3dc21045f91b09ed",
+          "zoom": 3.6,
+          "center": [
+            -13,
+            -13
+          ],
+          "measurements": {
+            "untouched-tile": {
+              "total": 5145,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "dry-bank": {
+              "total": 15418,
+              "changed": 8562,
+              "over4": 3636,
+              "maxChannel": 16
+            },
+            "wet-rim": {
+              "total": 775,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            },
+            "wet-core": {
+              "total": 704,
+              "changed": 0,
+              "over4": 0,
+              "maxChannel": 0
+            }
+          }
+        }
+      }
+    }
+  ]
+}
