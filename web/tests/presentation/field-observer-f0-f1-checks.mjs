@@ -137,6 +137,19 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     } finally {renderer.dispose();}
   });
 
+  test('F0 field selected resident label uses the same Korean name as the observer panel',()=>{
+    const named={...resident,name:'Jiho'};
+    const suffix={...resident,id:'descendant',name:'Jiho2'};
+    for (const [selected,expected] of [[named,'지호'],[suffix,'지호2']]) {
+      const {ops,result}=paint(env(),{residents:[selected],selectedResidentId:selected.id});
+      assert(ops.some(op=>op[0]==='fillText' && op[1]===expected));
+      assert(!ops.some(op=>op[0]==='fillText' && op[1]===selected.name));
+      assert(result.markers.some(marker=>marker.kind==='resident' && marker.id===selected.id));
+    }
+    assert.equal(named.name,'Jiho');
+    assert.equal(suffix.name,'Jiho2');
+  });
+
   test('F1 wildlife is shown only for actual observed Core animals, never generated monsters',()=>{
     const t=env({forestCoverage01:.45});
     t.wildlife={available:true,geographicallyConditioned:true,regionalWeatherApplied:true,
