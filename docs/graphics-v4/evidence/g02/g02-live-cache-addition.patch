@@ -1,0 +1,332 @@
+--- a/web/src/observer-engine.ts
++++ b/web/src/observer-engine.ts
+@@ -912,6 +912,27 @@
+         }
+         return values;
+       },
++      resetGroundTrace:()=>{(window as any).__g02GroundTrace=[];},
++      readGroundTrace:()=>[...((window as any).__g02GroundTrace??[])],
++      lastGroundMs:()=>Number((window as any).__g02GroundLastMs??0),
++      partialParity:()=>{
++        const cache=(fieldRenderer as any)?.terrainPainter;
++        const before=cache?.projectedLayer?.canvas;
++        if(!before)return null;
++        const width=before.width,height=before.height;
++        const a=before.getContext('2d').getImageData(0,0,width,height).data;
++        const info=cache.previewStats();
++        const start=performance.now();
++        cache.previewResetChunks();cache.invalidateProjectedLayer();drawWorld();
++        const redrawMs=performance.now()-start;
++        const b=cache.projectedLayer.canvas.getContext('2d').getImageData(0,0,width,height).data;
++        let difference=0,max=0,large=0;
++        for(let i=0;i<a.length;i+=4){
++          const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]),Math.abs(a[i+3]-b[i+3]));
++          if(d)difference++;if(d>3)large++;max=Math.max(max,d);
++        }
++        return {pixels:width*height,difference,max,large,info,redrawMs,referenceGroundMs:Number((window as any).__g02GroundLastMs??0)};
++      },
+       groundImage:()=> (fieldRenderer as any)?.terrainPainter.projectedLayer?.canvas.toDataURL('image/png'),
+     };
+   }
+--- a/web/src/render/field-g02-preview.ts
++++ b/web/src/render/field-g02-preview.ts
+@@ -1,5 +1,23 @@
+ import type {TerrainChunk} from '../runtime/core-types';
++import {createFieldProjection,type FieldView} from './field-projection';
+ 
++export type FieldG02Clip={x:number;y:number;w:number;h:number};
++export const fieldG02PanMode=(search:string):'bands'|'chunks'|null=>{
++ const q=new URLSearchParams(search).get('g02pan');
++ return fieldG02Enabled(search)&&(q==='bands'||q==='chunks')?q:null;
++};
++export function fieldG02DisplayView(view:FieldView){
++ const p=createFieldProjection(view),x=(view.panX??0)/8,z=(view.panZ??0)/8;
++ const sx=Math.round(x*p.tile),sy=Math.round(z*p.tile*p.depth);
++ return {...view,panX:sx/p.tile*8,panZ:sy/(p.tile*p.depth)*8};
++}
++export function fieldG02IntShift(a:FieldView,b:FieldView){
++ if(a.width!==b.width||a.height!==b.height||a.zoom!==b.zoom||a.centerChunkX!==b.centerChunkX||a.centerChunkY!==b.centerChunkY)return null;
++ const p=createFieldProjection(b),x=((a.panX??0)-(b.panX??0))*p.tile/8,y=((a.panZ??0)-(b.panZ??0))*p.tile*p.depth/8;
++ const dx=Math.round(x),dy=Math.round(y);
++ if((dx===0&&dy===0)||Math.abs(dx)>=b.width||Math.abs(dy)>=b.height||Math.abs(x-dx)>1e-7||Math.abs(y-dy)>1e-7)return null;
++ return {dx,dy};
++}
+ type Vertex={u:number;v:number;h:number};
+ export type FieldPreviewFace=readonly [Vertex,Vertex,Vertex];
+ type Point={x:number;y:number};
+@@ -25,9 +43,20 @@
+  private readonly eligibles=new WeakMap<TerrainChunk,{lookup:PreviewLookup;mask:number|null}>();
+  private scratch?:HTMLCanvasElement;
+  private readonly tables=new Map<ImageData,{rgba:Uint32Array;w:number;h:number}>();
+- constructor(private readonly useTable=false) {}
+- stats={calls:0,triangles:0,pixels:0,rejected:0,tableMs:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};
+- beginFrame(){this.stats={calls:0,triangles:0,pixels:0,rejected:0,tableMs:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};}
++ private readonly cached=new Map<string,{canvas:HTMLCanvasElement;x:number;y:number;pixel:Point;axes:number[];image:HTMLCanvasElement;mesh:FieldPreviewFace[]}>();
++ private bytes=0;
++ private readonly byteLimit=32*1024*1024;
++ constructor(private readonly useTable=false,private readonly cacheChunks=false) {}
++ clearChunkCache(){
++  for(const v of this.cached.values()){v.canvas.width=v.canvas.height=0;}
++  this.cached.clear();this.bytes=0;
++ }
++ private forget(k:string){
++  const a=this.cached.get(k);if(!a)return;
++  this.bytes-=a.canvas.width*a.canvas.height*4;a.canvas.width=a.canvas.height=0;this.cached.delete(k);
++ }
++ stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,tableMs:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};
++ beginFrame(){this.stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,tableMs:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};}
+  private valid(c:TerrainChunk|undefined){
+   if(!c)return false;
+   const old=this.checked.get(c);if(old!==undefined)return old;
+@@ -139,7 +168,7 @@
+   this.tables.set(texture,entry);return entry;
+  }
+  paint(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,chunk:TerrainChunk,
+-    project:Project,lookup:PreviewLookup,add:(face:PixelFace)=>void):boolean{
++    project:Project,lookup:PreviewLookup,add:(face:PixelFace)=>void,clip?:FieldG02Clip):boolean{
+   let mark=performance.now();
+   const mesh=this.meshFor(chunk,lookup);
+   this.stats.meshMs+=performance.now()-mark;
+@@ -156,27 +185,65 @@
+   this.stats.textureMs+=performance.now()-mark;mark=performance.now();
+   const table=this.useTable?this.table(texture):null;
+   this.stats.tableMs+=performance.now()-mark;mark=performance.now();
++  const canCache=this.cacheChunks&&!clip;
++  const id=chunk.x+':'+chunk.y;
++  const pixel=project(chunk.x-.5,chunk.y-.5,.5),px=project(chunk.x+.5,chunk.y-.5,.5),py=project(chunk.x-.5,chunk.y+.5,.5);
++  const axes=[px.x-pixel.x,px.y-pixel.y,py.x-pixel.x,py.y-pixel.y];
++  const cached=canCache?this.cached.get(id):undefined;
++  const dx=cached?pixel.x-cached.pixel.x:0,dy=cached?pixel.y-cached.pixel.y:0;
++  const cachedHit=!!cached&&cached.image===image&&cached.mesh===mesh.list&&axes.every((a,i)=>Math.abs(a-cached.axes[i])<1e-7)
++    &&Math.abs(dx-Math.round(dx))<1e-7&&Math.abs(dy-Math.round(dy))<1e-7;
+   let x0=ctx.canvas.width,y0=ctx.canvas.height,x1=0,y1=0;
++  let fullL=Infinity,fullT=Infinity,fullR=-Infinity,fullB=-Infinity;
++  const complete:PixelFace[]=[];
+   const projected:PixelFace[]=[];
+   for(const world of mesh.list){
+    const [a,b,c]=world.map(v=>project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h)); const area=cross(a,b,c);
+    if(![a.x,a.y,b.x,b.y,c.x,c.y].every(Number.isFinite)||Math.abs(area)<1e-5)continue;
+    const lowX=Math.ceil(Math.min(a.x,b.x,c.x)-.5),highX=1+Math.floor(Math.max(a.x,b.x,c.x)-.5);
+    const lowY=Math.ceil(Math.min(a.y,b.y,c.y)-.5),highY=1+Math.floor(Math.max(a.y,b.y,c.y)-.5);
++   const f:PixelFace={world,points:[a,b,c],area};
++   complete.push(f);
++   fullL=Math.min(fullL,lowX);fullT=Math.min(fullT,lowY);fullR=Math.max(fullR,highX);fullB=Math.max(fullB,highY);
+    if(highX<=0||highY<=0||lowX>=ctx.canvas.width||lowY>=ctx.canvas.height)continue;
+    x0=Math.min(x0,Math.max(0,lowX));y0=Math.min(y0,Math.max(0,lowY));
+    x1=Math.max(x1,Math.min(ctx.canvas.width,highX));y1=Math.max(y1,Math.min(ctx.canvas.height,highY));
+-   projected.push({world,points:[a,b,c],area});
++   projected.push(f);
+   }
+   this.stats.projectMs+=performance.now()-mark;
++  if(clip){
++   x0=Math.max(x0,clip.x);x1=Math.min(x1,clip.x+clip.w);
++   y0=Math.max(y0,clip.y);y1=Math.min(y1,clip.y+clip.h);
++  }
++  for(const f of projected)add(f);
+   if(x1<=x0||y1<=y0)return true;
++  this.stats.cachedBytes=this.bytes;
++  const hitLeft=cached?cached.x+Math.round(dx):0,hitTop=cached?cached.y+Math.round(dy):0;
++  if(cachedHit&&cached&&hitLeft<=x0&&hitTop<=y0&&hitLeft+cached.canvas.width>=x1&&hitTop+cached.canvas.height>=y1){
++    this.cached.delete(id);this.cached.set(id,cached);
++    ctx.drawImage(cached.canvas,cached.x+Math.round(dx),cached.y+Math.round(dy));
++    this.stats.calls++;this.stats.triangles+=projected.length;this.stats.chunkHits++;
++    return true;
++  }
++  // Keep enough offscreen guard to survive ordinary drag, but do not
++  // rasterize a whole far edge of a magnified chunk just to fill the cache.
++  const margin=96;
++  const coverL=Math.max(fullL,-margin),coverT=Math.max(fullT,-margin);
++  const coverR=Math.min(fullR,ctx.canvas.width+margin),coverB=Math.min(fullB,ctx.canvas.height+margin);
++  const nBytes=(coverR-coverL)*(coverB-coverT)*4;
++  const prepareFull=canCache&&Number.isFinite(nBytes)&&nBytes>0&&nBytes<=Math.min(this.byteLimit,8*1024*1024);
++  if(prepareFull){
++    this.forget(id);
++    while(this.bytes+nBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}
++    x0=coverL;y0=coverT;x1=coverR;y1=coverB;
++  }
+   mark=performance.now();
+   const w=x1-x0,h=y1-y0;
+-  const scratch=this.scratch??=document.createElement('canvas');
++  const scratch=prepareFull?document.createElement('canvas'):(this.scratch??=document.createElement('canvas'));
+   scratch.width=w;scratch.height=h;
+   const layer=scratch.getContext('2d');if(!layer)return false;
+   const out=layer.createImageData(w,h),pixels=out.data,packed=new Uint32Array(pixels.buffer),src=texture.data,n=texture.width,k=texture.height;
+-  for(const f of projected){
++  for(const f of prepareFull?complete:projected){
+    const [a,b,c]=f.points, [A,B,C]=f.world;
+    const X=Math.max(x0,Math.ceil(Math.min(a.x,b.x,c.x)-.5)),XX=Math.min(x1-1,Math.floor(Math.max(a.x,b.x,c.x)-.5));
+    const Y=Math.max(y0,Math.ceil(Math.min(a.y,b.y,c.y)-.5)),YY=Math.min(y1-1,Math.floor(Math.max(a.y,b.y,c.y)-.5));
+@@ -199,13 +266,16 @@
+      pixels[d+3]=255;
+     }
+    }
+-   add(f);
+   }
+   this.stats.rasterMs+=performance.now()-mark;mark=performance.now();
+   layer.putImageData(out,0,0);ctx.drawImage(scratch,x0,y0);
+   this.stats.commitMs+=performance.now()-mark;
++  if(prepareFull){
++   this.cached.set(id,{canvas:scratch,x:x0,y:y0,pixel,axes,image,mesh:mesh.list});
++   this.bytes+=w*h*4;this.stats.cachedBytes=this.bytes;this.stats.chunkBuilds++;
++  }
+   this.stats.calls++;this.stats.triangles+=projected.length;this.stats.pixels+=w*h;
+   return true;
+  }
+- dispose(){this.tables.clear();if(this.scratch){this.scratch.width=this.scratch.height=0;this.scratch=undefined;}}
++ dispose(){this.tables.clear();this.clearChunkCache();if(this.scratch){this.scratch.width=this.scratch.height=0;this.scratch=undefined;}}
+ }
+--- a/web/src/render/field-terrain-compositor.ts
++++ b/web/src/render/field-terrain-compositor.ts
+@@ -1,4 +1,4 @@
+-import {FieldG02Ground} from './field-g02-preview';
++import {FieldG02Ground,fieldG02IntShift,type FieldG02Clip} from './field-g02-preview';
+ import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+ import type {FieldView} from './field-projection';
+ import type {TerrainChunk, TerrainWindow} from '../runtime/core-types';
+@@ -233,19 +233,24 @@
+   private readonly triangles:ProjectedTriangle[]=[];
+ 
+   private readonly adaptive?:FieldG02Ground;
+-  constructor(readonly useV4Terrain=false,adaptivePreview=false,previewTable=false) {
+-    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewTable);
++  private clip?:FieldG02Clip;
++  private sparedCanvas?:HTMLCanvasElement;
++  private partials=0;
++  private rest=0;
++  constructor(readonly useV4Terrain=false,adaptivePreview=false,previewTable=false,private readonly previewPan:false|'bands'|'chunks'|null=false) {
++    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewTable,previewPan==='chunks');
+   }
+ 
+   previewHeight(chunk:TerrainChunk|undefined,lookup:FieldTerrainLookup,u:number,v:number){
+     return this.adaptive?.sample(chunk,lookup,u,v)??null;
+   }
+-  previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,faces:this.triangles.length};}
++  previewResetChunks(){this.adaptive?.clearChunkCache();}
++  previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,faces:this.triangles.length,partials:this.partials,full:this.rest};}
+ 
+   beginFrame(){this.triangles.length=0;this.adaptive?.beginFrame();}
+ 
+   private projectedLayer?: {
+-    canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number;
++    canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number; view:FieldView;
+   };
+ 
+   paintProjectedLayer(ctx:CanvasRenderingContext2D,view:FieldView,terrain:TerrainWindow,
+@@ -257,8 +262,39 @@
+       ctx.drawImage(previous.canvas,0,0);
+       return previous.count;
+     }
++    if(this.previewPan==='bands'&&this.adaptive&&previous&&previous.chunks===terrain.chunks
++        &&typeof document!=='undefined'){
++      const shifted=fieldG02IntShift(previous.view,view);
++      if(shifted){
++        const next=this.sparedCanvas??document.createElement('canvas');
++        next.width=view.width;next.height=view.height;
++        const dest=next.getContext('2d');
++        if(dest){
++          const {dx,dy}=shifted,{width:w,height:h}=view;
++          dest.drawImage(previous.canvas,dx,dy);
++          const bands:FieldG02Clip[]=[];
++          if(dy>0)bands.push({x:0,y:0,w,h:dy});
++          else if(dy<0)bands.push({x:0,y:h+dy,w,h:-dy});
++          if(dx>0)bands.push({x:0,y:Math.max(0,dy),w:dx,h:h-Math.abs(dy)});
++          else if(dx<0)bands.push({x:w+dx,y:Math.max(0,dy),w:-dx,h:h-Math.abs(dy)});
++          let count=0;
++          for(const b of bands){
++            this.beginFrame();
++            dest.save();dest.beginPath();dest.rect(b.x,b.y,b.w,b.h);dest.clip();
++            this.clip=b;
++            try{count=draw(dest);}
++            finally{this.clip=undefined;dest.restore();}
++          }
++          this.sparedCanvas=previous.canvas;
++          this.projectedLayer={canvas:next,key,chunks:terrain.chunks,count,view:{...view}};
++          ctx.drawImage(next,0,0);this.partials++;
++          return count;
++        }
++      }
++    }
+     this.beginFrame();
+     this.projectedLayer=undefined;
++    this.rest++;
+     if(!this.useV4Terrain||typeof document==='undefined'||typeof ctx.drawImage!=='function')return draw(ctx);
+     const canvas=previous?.canvas??document.createElement('canvas');
+     canvas.width=view.width;
+@@ -266,7 +302,7 @@
+     const layer=canvas.getContext('2d');
+     if(!layer)return draw(ctx);
+     const count=draw(layer);
+-    this.projectedLayer={canvas,key,chunks:terrain.chunks,count};
++    this.projectedLayer={canvas,key,chunks:terrain.chunks,count,view:{...view}};
+     ctx.drawImage(canvas,0,0);
+     return count;
+   }
+@@ -522,7 +558,7 @@
+         const [a,b,c]=face.world,[x,y,z]=face.points;
+         this.triangles.push({x:chunk.x,y:chunk.y,points:[
+           {screen:x,u:a.u,v:a.v},{screen:y,u:b.u,v:b.v},{screen:z,u:c.u,v:c.v}]});
+-      }))return true;
++      },this.clip))return true;
+       this.paintMesh(ctx,image,chunk,project,elev);
+       return true;
+     }
+@@ -584,7 +620,7 @@
+     return key;
+   }
+ 
+-  clear(){this.invalidateProjectedLayer();this.adaptive?.dispose();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
++  clear(){this.invalidateProjectedLayer();this.adaptive?.dispose();if(this.sparedCanvas){this.sparedCanvas.width=this.sparedCanvas.height=0;this.sparedCanvas=undefined;}this.textures.clear();if(this.meadow)this.meadow.onload=null;}
+ }
+ 
+ /**
+--- a/web/src/render/field-observer-renderer.ts
++++ b/web/src/render/field-observer-renderer.ts
+@@ -1,4 +1,4 @@
+-import {fieldG02Enabled,fieldG02RasterTable} from './field-g02-preview';
++import {fieldG02Enabled,fieldG02RasterTable,fieldG02PanMode,fieldG02DisplayView} from './field-g02-preview';
+ import { formatResidentName } from '../localization/korean';
+ import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
+ import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+@@ -200,7 +200,13 @@
+     }
+     return count;
+   };
++  const startedGround=performance.now();
+   result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
++  if((globalThis as any).__g02live){
++    const ms=performance.now()-startedGround;
++    (globalThis as any).__g02GroundLastMs=ms;
++    (globalThis as any).__g02GroundTrace?.push({ms,panX:view.panX??0,panZ:view.panZ??0,centerX:options.centerX,centerY:options.centerY,stats:terrainPainter?.previewStats()});
++  }
+   // Narrow connected Core water edges; do not draw map-like blue roads.
+   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
+     const a=screen(edge.from.x,edge.from.y,
+@@ -476,9 +482,10 @@
+   private readonly ctx:CanvasRenderingContext2D;
+   private readonly atlas:FieldSpriteAtlas;
+   private readonly motion=new FieldResidentMotion();
++  private readonly terrainPanPreview=fieldG02PanMode(globalThis.location?.search??'');
+   private readonly terrainPainter=new FieldTerrainCompositor(
+     new URLSearchParams(globalThis.location?.search).get('terrain')!=='legacy',
+-    fieldG02Enabled(globalThis.location?.search??''),fieldG02RasterTable(globalThis.location?.search??''));
++    fieldG02Enabled(globalThis.location?.search??''),fieldG02RasterTable(globalThis.location?.search??''),this.terrainPanPreview);
+   private readonly wildlifeMotion=new FieldWildlifeMotion();
+   private lastWildlifeMinute:number|undefined;
+   private motionTime=0;
+@@ -495,7 +502,7 @@
+   }
+   draw(options:FieldWorldDrawOptions):void {
+     const started=performance.now();
+-    const view:FieldView={
++    let view:FieldView={
+       width:this.canvas.width,height:this.canvas.height,zoom:options.zoom,
+       centerChunkX:options.centerX,centerChunkY:options.centerY,
+       panX:options.panX,panZ:options.panZ,
+@@ -511,6 +518,7 @@
+         view.panZ=(pos.y/span-view.centerChunkY-.5)*units;
+       }
+     }
++    if(this.terrainPanPreview&&!options.residentCloseup)view=fieldG02DisplayView(view);
+     this.motion.prune(options.residents);
+     const minute=options.worldMinute;
+     if(minute!==undefined && this.lastWildlifeMinute!==undefined
