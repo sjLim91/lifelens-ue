@@ -1,87 +1,89 @@
-# Resident gait controllers
+# 주민 보행 제어와 현장 동작 이미지
 
-The actual 3D resident renderer now retains a presentation-only world-space target for each detected stance foot. The existing thigh/calf inverse kinematics follows the target as the actor moves. The controller blends in and out, releases on authored swing or excessive stretch, and clears state on sleep, distant animation, terrain recentering or rebasing. Existing sole penetration correction remains active and the actor's Core motion is unchanged.
+> 이 문서는 작업 당시의 실험·제품 연결 기록입니다. 아래 결과를 현재의 모든 장면이나 최종 인수 결과로 해석하지 않습니다.
 
-The Chromium fixture ran the native MakeHuman model on a controlled slope for 150 updates at 1/60 s. The resident spent 77 updates walking. Left and right feet each entered and left stance, capturing six and seven distinct support targets. The rebase test cleared both controls. Page exceptions were zero. A fully weighted ankle could still differ horizontally from its target by approximately 0.14 world units when the existing two-bone solver was reach-limited. This is bounded stance assistance. Exact slide-free gait, pelvis compensation and live multi-seed slope acceptance remain open. [Trace](walk.json) · [Fixture capture](walk.png)
+실제 3D 주민 렌더러는 지면을 딛는 것으로 감지한 발마다 월드 좌표의 표시용 목표를 유지합니다. 주민이 이동하는 동안 기존 허벅지·종아리 역운동학(IK)이 그 목표를 따라갑니다. 제어는 점진적으로 적용·해제되며, 발을 들어 움직이는 구간이나 다리가 지나치게 길어지는 경우에는 해제됩니다. 수면, 원거리 애니메이션, 지형 중심 이동 또는 좌표 원점 재설정 때에는 상태를 비웁니다. 기존 발바닥 관통 보정은 유지하며 Core의 주민 이동은 바꾸지 않습니다.
 
-The same corrected rig produced an eight-direction, eight-phase transparent atlas. Each cell is 96×112 px. Rows start facing the actor and rotate in π/4 increments around its heading. Columns follow animation phase. All 64 alpha bounds were nonempty and inside the cells. The atlas covers one adult appearance and is stored as G06 evidence. The 2.5D renderer still needs a complete asset set with tested foot pivots and style correspondence before replacement. [Atlas](walk-atlas.png)
+Chromium 통제 장면에서 MakeHuman 모델을 경사 위에 놓고 1/60초 간격으로 150회 갱신했습니다. 주민은 그중 77회 동안 걸었습니다. 왼발과 오른발이 각각 지지 상태에 들어갔다 나왔고, 서로 다른 목표가 각각 6개와 7개 기록됐습니다. 좌표 원점 재설정 때는 양발 제어가 모두 비워졌습니다. 페이지 예외는 없었습니다. 기존 두 뼈 해법의 도달 범위에 걸리면 가중치가 최대인 발목도 수평으로 약 0.14 월드 단위 어긋날 수 있었습니다. 제한적인 접지 보조이며 완전한 미끄럼 제거, 골반 보정, 여러 실제 시드의 경사 인수는 당시 남아 있었습니다. [기록](walk.json) · [통제 장면](walk.png)
 
-The TypeScript check and all 22 existing resident motion checks passed. The browser evidence uses the existing native resident fixture and is separate from the running Core scenes.
+같은 수정 골격에서 8방향·8보행 단계의 투명 이미지 묶음을 만들었습니다. 한 칸은 96×112픽셀입니다. 행은 주민을 정면에서 보는 방향으로 시작해 π/4씩 회전하고 열은 걷는 동작의 진행을 따릅니다. 64칸 모두 내용이 있고 불투명 경계가 칸 안에 있었습니다. 한 성인 외형만 포함한 G06 근거이며, 2.5D 교체에는 검증된 발 기준점과 화풍을 갖춘 전체 자산이 더 필요합니다. [이미지 묶음](walk-atlas.png)
 
-## Pelvis support and 2.5D connection
+TypeScript와 기존 주민 모션 검사 22개를 통과했습니다. 브라우저 근거는 기존 3D 주민 통제 화면을 사용했으며 실제로 시간이 흐르는 Core 장면과는 별개입니다.
 
-The 3D renderer now lowers the pelvis bone only when the stance target exceeds the leg's usable reach. Lowering is damped and limited to 7.5% of actor height. The overlay restores the mixer-authored pelvis translation before the next pose and preserves the actor root. In a repeat of the same fixed-step slope fixture, maximum horizontal ankle error among stance samples above 0.8 weight fell from 0.1408 to 0.0904 world units. The largest pelvis drop was 0.1234 world units. Residual slide remains measurable. [Updated trace](pelvis.json)
+## 골반 지지와 2.5D 연결
 
-The updated rig was baked again and connected to the actual 2.5D field with `?view=2.5d&residentWalk=rig`. It covers observed walking for unwrapped adult female residents. Other poses and appearances keep their existing sprites. The 8×8 atlas uses cells of 96×112 px with a camera-projected ground pivot of (48, 95.4). The new asset derives from the documented CC0 MakeHuman body and Quaternius motion sources with a slope-adjusted gait. [Connected atlas](../../../../../web/public/field/walk-rig-adult-female.png)
+3D 렌더러는 지지 목표가 다리의 유효 도달 범위를 벗어날 때만 골반 뼈를 내립니다. 움직임을 완화하고 주민 키의 7.5%까지로 제한합니다. 다음 자세를 계산하기 전에 애니메이션 믹서가 지정한 골반 이동값을 복원하고 주민 몸의 기준 좌표는 유지합니다. 같은 경사 장면을 고정 간격으로 다시 실행하니 지지 가중치 0.8 초과 표본에서 발목의 최대 수평 오차가 0.1408에서 0.0904 월드 단위로 줄었습니다. 최대 골반 이동은 0.1234 월드 단위였습니다. 미끄러짐은 아직 측정됐습니다. [수정 기록](pelvis.json)
 
-With the real release WASM and seed 2, Chromium recorded 16 atlas draws across four phase columns and three heading rows, with zero page exceptions. All 64 cells passed transparency and crop checks. The screenshot retains a visible style difference between the rig-derived and older illustrated art. TypeScript and all 159 presentation and 22 resident-motion checks passed. [Product trace](field-rig-walk.json) · [Product capture](field-rig-walk.png)
+수정 골격을 다시 구워 `?view=2.5d&residentWalk=rig`로 실제 현장에 연결했습니다. 덧입은 옷이 없는 성인 여성 주민의 관찰된 보행에 사용하며, 다른 자세와 외형에는 기존 이미지를 유지합니다. 8×8 배열의 한 칸은 96×112픽셀이고 카메라에 투영된 발 기준점은 (48, 95.4)입니다. 기록된 CC0 MakeHuman 인체와 Quaternius 애니메이션을 사용해 경사 보행을 보정했습니다. [연결한 이미지 묶음](../../../../../web/public/field/walk-rig-adult-female.png)
 
-## Illustrated field palette
+실제 배포 WASM과 시드 2에서 Chromium은 보행 네 열·방향 세 행을 아우르는 그리기 16회를 확인했고 예외는 없었습니다. 64칸의 투명도와 잘림 검사가 통과했습니다. 캡처에는 골격에서 만든 이미지와 이전 일러스트 사이의 화풍 차이가 보입니다. TypeScript, 표시 검사 159개와 주민 모션 검사 22개를 통과했습니다. [제품 기록](field-rig-walk.json) · [제품 화면](field-rig-walk.png)
 
-The sprite baker now uses warm diffuse lighting, earth-brown cloth, UV-anchored fine cloth grain and a soft dark edge treatment on the body material. The controlled bake overrides and restores its material callbacks and does not install this palette in the live 3D renderer. The 2.5D draw size was increased to bring visible body height closer to the existing painted resident sheet. The ground pivot, heading order and gait samples are preserved.
+## 현장 일러스트 색상
 
-All 64 cell alpha bounds matched the prior bake exactly and remained inside their cells. The screenshot from the real seed 2 2.5D product route captured the new artwork alongside the existing illustrated actors. Chromium counted 16 new sheet draws across three heading rows and recorded zero page exceptions. TypeScript and 159 presentation checks passed. The new palette reduces the blue-gray contrast. Cloth silhouette, model shape and the painted figure's brushwork remain visually distinct. [Current atlas](../../../../../web/public/field/walk-rig-adult-female.png) · [Product capture](field-style-live.png) · [Trace](field-style-live.json)
+이미지를 굽는 과정에 따뜻한 확산광, 흙빛 갈색 천, UV에 고정한 미세 직물 무늬, 몸 재질의 부드럽고 어두운 윤곽을 적용했습니다. 결과를 만드는 동안만 재질 콜백을 바꿨다가 복원하며 실제 3D 렌더러의 색상은 변경하지 않습니다. 2.5D 화면에서 보이는 키를 이전 일러스트와 맞추기 위해 그리기 크기를 키웠습니다. 지면 기준점, 방향 순서, 보행 표본은 유지했습니다.
 
-## Consistent field wardrobe
+64칸의 불투명 경계는 이전 결과와 같고 칸 밖으로 나가지 않았습니다. 실제 시드 2 현장에 새 그림과 기존 일러스트 주민이 함께 보입니다. Chromium에서 방향 세 행을 사용해 16회 그렸고 예외는 없었습니다. TypeScript와 표시 검사 159개를 통과했습니다. 새 색상은 회청색 대비를 줄였지만 옷의 형태, 모델과 일러스트의 붓 표현은 여전히 다릅니다. [현재 이미지 묶음](../../../../../web/public/field/walk-rig-adult-female.png) · [제품 화면](field-style-live.png) · [기록](field-style-live.json)
 
-The field preview previously mixed one rig-derived female walking outfit with illustrated male and idle outfits. The baker now fits the same earth-brown tunic design to the male and female rigs, including the posed thighs and the uneven hem. Each atlas contains eight headings, eight walking phases and an idle pose for each heading. This keeps the same outfit through walk/idle transitions. Both sheets must decode before the preview draws either one, avoiding a mixed wardrobe caused by partial loading.
+## 현장 복장 통일
 
-The new tunic is the preview's neutral presentation clothing. Actual Core-observed wraps and unsupported actions keep their existing illustrations. Chromium on the seed 2 observer recorded female/male walking draws (8/5) and idle draws (16/7), with zero page exceptions. All 144 sprites were nonempty and inside their cells. TypeScript and 159 presentation checks passed. [Product capture](field-tunic.png) · [Draw trace](field-tunic.json)
+기존 미리보기에는 골격으로 만든 여성 보행 복장과 일러스트 남성·대기 복장이 섞여 있었습니다. 흙빛의 갈색 튜닉을 남녀 골격 모두에 적용하고 자세에 따른 허벅지와 고르지 않은 옷자락을 맞췄습니다. 각 이미지 묶음에는 8방향, 8단계 보행, 방향별 대기 자세가 포함됩니다. 걷다가 멈춰도 옷이 유지됩니다. 두 파일 모두 디코딩된 후에만 사용해, 절반만 로드되어 옷이 섞이지 않도록 했습니다.
 
-## Original male wardrobe restored
+새 튜닉은 미리보기의 중립적인 표시용 옷입니다. Core가 관찰한 실제 덧옷과 지원되지 않는 행동은 기존 일러스트를 유지합니다. Chromium 시드 2에서 여성·남성의 보행 그리기 8회·5회와 대기 16회·7회를 확인했고 예외는 없었습니다. 144칸 모두 내용이 있고 칸 안에 있었습니다. TypeScript와 표시 검사 159개를 통과했습니다. [현장 화면](field-tunic.png) · [그리기 기록](field-tunic.json)
 
-At the user's request the 2.5D preview now routes male residents through the existing motion sheets, so they retain the original clothing in both walking and idle. The female rig-derived walk and idle sheet remains active in the preview for eligible residents. The original male asset is used directly, and the rejected male tunic bake remains recoverable from its earlier repository revision.
+## 기존 남성 복장 복원
 
-On the release-WASM seed 2 observer, Chromium recorded 26 draws from the original male sheet, including walking and idle, plus 24 female rig sheet draws. There was no request for the male rig sheet and no page exception. TypeScript and 159 presentation checks passed. [Capture](field-male-original.png) · [Draw trace](field-male-original.json)
+사용자 요청으로 2.5D 미리보기에서 남성은 다시 기존 모션 이미지를 사용해 걸을 때와 멈췄을 때 원래 옷을 유지했습니다. 해당하는 여성 주민에게는 골격 기반 보행·대기 이미지를 계속 표시했습니다. 사용하지 않기로 한 남성 튜닉 이미지는 이전 저장소 버전에서 복구할 수 있습니다.
 
-## Shared tunic and Core-driven clothing
+배포 WASM 시드 2에서 기존 남성 이미지의 보행·대기를 합해 26회, 여성 골격 이미지를 24회 그렸습니다. 남성 골격 이미지를 요청하지 않았고 예외도 없었습니다. TypeScript와 표시 검사 159개를 통과했습니다. [화면](field-male-original.png) · [그리기 기록](field-male-original.json)
 
-The later wardrobe decision uses the female rig's brown tunic design for both adult base rigs. The opt-in 2.5D route selects the matching female or male sheet, with a separate lighter and longer fiber wrap sheet. Both garment families include walking and idle in eight headings. Unsupported ages and actions use the existing field artwork.
+## 공통 튜닉과 Core가 결정하는 복장
 
-The 2.5D and 3D paths share the worn-wrap validator. It uses the Core-provided item kind, material, positive quantity, quality and durability in the resident's worn slot. Fiber materials, inventory ownership, era labels and research counts never assign clothing in presentation. Core already defines PrimitiveWrap under protection technology with practiced FiberCordage as a prerequisite. No additional garment types or technology rules were introduced.
+후속 방침에서는 여성 골격의 갈색 튜닉을 성인 남녀 기본 골격에 사용했습니다. 사용자가 선택하는 2.5D 경로에서 남녀 이미지를 구분하고, 더 밝고 긴 섬유 덧옷을 별도 이미지로 선택합니다. 기본 옷과 덧옷에는 모두 8방향 보행과 대기가 포함됩니다. 지원되지 않는 나이와 행동에는 기존 그림을 씁니다.
 
-Chromium recorded 27 rig draws from the two base sheets on the live seed 2 observer. A separate renderer check on cloned read-only inputs tested eight combinations: base, ownership/knowledge without wear, valid worn fiber wrap and removed wear for both sexes. All selected the expected sheets. The isolated inputs exercise presentation only, so a natural research-to-wear transition in this seed remains outside the capture. All 144 new wrap cells passed crop and alpha checks. TypeScript and 159 presentation checks passed. [Live field](field-wardrobe.png) · [Wardrobe comparison](wardrobe-states.png) · [Trace](field-wardrobe.json)
+2.5D와 3D는 실제 덧옷 착용 검증을 공유합니다. Core가 제공하는 착용 슬롯의 아이템 종류, 재료, 양수 수량, 품질과 내구성을 확인합니다. 섬유 재료, 소유 여부, 시대 이름이나 연구 횟수만으로 겉옷을 입혀 표시하지 않습니다. Core에는 이미 방호 기술의 `PrimitiveWrap`과 그 선행 조건인 연습한 `FiberCordage`가 정의돼 있습니다. 옷이나 기술 규칙을 추가하지 않았습니다.
 
-## One-piece clothing silhouette
+시드 2의 실시간 현장에서 두 기본 이미지를 합해 27회 그렸습니다. 읽기 전용 복제 입력으로 남녀 각각 기본, 소유·지식만 있고 착용하지 않음, 유효한 섬유 덧옷 착용, 착용 해제의 8개 경우를 확인해 예상 파일이 모두 선택됐습니다. 통제 입력은 표시만 검사하므로 해당 시드의 자연스러운 연구→착용은 캡처 범위가 아닙니다. 새 덧옷 144칸의 잘림·투명도, TypeScript와 표시 검사 159개를 통과했습니다. [실제 현장](field-wardrobe.png) · [복장 비교](wardrobe-states.png) · [기록](field-wardrobe.json)
 
-The bake replaces the short lower shell with a continuous cloth surface from shoulder to hem. Its diagonal neckline, closer waist, soft vertical folds and irregular hem give the outfit a single silhouette. Hip and thigh landmarks drive the drape during walking. Both base tunics and both fiber wraps were rebaked. The wrap retains its lighter fiber palette and longer hem. The baked male and female pivots were measured separately and applied to the Canvas draw.
+## 한 벌로 이어지는 옷의 실루엣
 
-Chromium drew both revised base sheets in the real seed 2 field. The eight wardrobe fixture cases still selected the appropriate worn state. All 288 atlas cells had visible pixels and inset alpha bounds. TypeScript and 159 presentation regressions passed. The change is limited to the opt-in rig wardrobe's walking and idle art. [Live field](field-drape.png) · [Wardrobe comparison](wardrobe-drape.png) · [Trace](field-drape.json)
+짧은 하단 껍질 형태를 어깨에서 옷자락까지 이어지는 천 표면으로 교체했습니다. 사선 목선, 잘 맞는 허리, 부드러운 세로 주름과 고르지 않은 옷자락으로 한 벌처럼 보이게 합니다. 걷는 동안 골반과 허벅지 기준점에 따라 천의 움직임이 달라집니다. 기본 튜닉 두 개와 섬유 덧옷 두 개를 다시 구웠습니다. 덧옷은 더 밝은 섬유 색과 긴 길이를 유지합니다. 굽힌 결과에서 남녀 기준점을 따로 측정해 Canvas에 적용했습니다.
 
-## Close-fitting shoulder and chest
+Chromium은 실제 시드 2에서 수정한 두 기본 이미지를 그렸습니다. 복장 통제 사례 8개는 적절한 착용 상태를 계속 선택했습니다. 288칸 모두 보이는 픽셀이 있었고 불투명 경계는 칸 안이었습니다. TypeScript와 표시 회귀 검사 159개를 통과했습니다. 이 변경은 선택형 골격 복장의 걷기·대기 그림에 한정됩니다. [실제 현장](field-drape.png) · [복장 비교](wardrobe-drape.png) · [기록](field-drape.json)
 
-The bake now uses the skinned body surface for fabric over the shoulders and chest. The loose outer cloth mesh begins at the waist, where both surfaces use the same fabric color. The upper opening no longer uses a separate raised ring. The lower cloth still follows the hips and thighs. This treatment applies to both base tunics and both fiber wraps.
+## 어깨와 가슴에 맞는 옷
 
-All 288 frame bounds remain inside their cells, and the four ground pivots match the previous bake. The clothing state selection and pose timing stay the same. [Wardrobe close-up](wardrobe-fitted.png) · [Live field](field-fitted.png) · [Draw trace](field-fitted.json)
+어깨와 가슴에는 뼈에 맞춰 변형되는 몸 표면을 천으로 사용합니다. 헐렁한 바깥 천은 허리에서 시작하며 두 표면에 같은 천 색을 씁니다. 위쪽 목선에는 따로 솟은 고리를 쓰지 않습니다. 아래 천은 여전히 골반과 허벅지를 따릅니다. 기본 튜닉과 섬유 덧옷 모두에 적용했습니다.
 
-## Fiber-gather clothing continuity
+288칸 모두 경계가 칸 안에 있고 4개 지면 기준점은 이전 결과와 같았습니다. 착용 상태 선택이나 자세 시간은 바꾸지 않았습니다. [복장 확대](wardrobe-fitted.png) · [실제 현장](field-fitted.png) · [그리기 기록](field-fitted.json)
 
-The 2.5D rig atlas adds four fiber-gather phases in each heading, sampled from the existing 3D low-harvest clip. Each of the four sheet variants uses its own same basic or worn-wrap outfit in walking, idle and fiber gathering. The renderer uses the additional frames only when the normal FieldResidentMotion path reports gathering Fiber at the observed target. Other materials retain their current artwork and the change adds no represented tools or Core actions.
+## 섬유 채집 시 복장 유지
 
-The four atlases have 128 added inset cells. All 288 old cells were pixel-identical after the rebake. Chromium checked eight read-only renderer cases for two sexes, including pre-arrival, valid gathering in both outfits and an actor outside the target. The idle frame was used for the pre-arrival input without observed displacement. The seed 2 live check exercised both rig variants and recorded no page exceptions. A live fiber harvest did not occur during this capture, so the added action itself was exercised through the renderer fixture. TypeScript and 159 presentation checks passed. [State comparison](fiber-gather-states.png) · [Trace](field-fiber-gather.json)
+기존 3D 낮은 수확 동작에서 방향마다 섬유 채집 4단계를 추가했습니다. 네 이미지의 기본 옷 또는 실제 덧옷은 걷기, 대기, 섬유 채집에 동일하게 사용됩니다. 정상 `FieldResidentMotion` 경로가 관찰 지점에서 `Fiber`를 채집한다고 보고할 때만 추가 프레임을 선택합니다. 다른 재료는 현재 그림을 유지하며 새 도구나 Core 행동은 만들지 않습니다.
 
-## Split-leg male outfit
+네 이미지에 칸 경계 안의 프레임 128개가 추가됐고, 기존 288칸은 다시 굽기 전과 픽셀이 같았습니다. Chromium에서는 남녀 모두 도착 전, 두 의상의 유효 채집, 목표 바깥의 주민을 포함한 읽기 전용 사례 8개를 확인했습니다. 도착 전 입력에서 움직임이 관찰되지 않으면 대기 이미지를 사용했습니다. 시드 2 실시간 검사는 두 골격 이미지를 사용했고 예외는 없었습니다. 해당 캡처에 자연 발생한 섬유 수확은 없어 추가 행동 자체는 통제 검사에서만 실행했습니다. TypeScript와 표시 검사 159개를 통과했습니다. [상태 비교](fiber-gather-states.png) · [기록](field-fiber-gather.json)
 
-The male atlas now uses the fitted, separately skinned knee-length lower clothing with the same fabric palette, leaving the loose skirt mesh to the female bake. This applies to both male wardrobe states and all three included actions. The fiber wrap retains its lighter fabric tone. The female atlases are unchanged.
+## 두 다리가 분리된 남성 하의
 
-Both male sheets were rebaked. All 208 cells passed alpha bounds checks with the existing ground pivots. Chromium exercised the real field preview plus the wardrobe and fiber-gather fixtures without page exceptions. [Wardrobe](male-split-wardrobe.png) · [Gather poses](male-split-gather.png) · [Draw trace](male-split.json)
+남성 이미지는 같은 천 색의 몸에 맞는 무릎 길이 하의를 사용하고 두 다리에 움직임을 별도로 적용합니다. 헐렁한 치마 형태는 여성 이미지에 유지합니다. 남성의 두 복장과 포함된 세 행동 모두에 적용했고, 섬유 덧옷의 더 밝은 색과 여성 이미지는 유지했습니다.
 
-See the [archaeological clothing references](HISTORICAL_CLOTHING.md) for the revised fiber material and the limits of the current silhouette.
+남성 이미지 두 개를 다시 구워 기존 지면 기준점으로 208칸의 알파 경계 검사를 통과했습니다. Chromium은 실제 현장 미리보기와 복장·섬유 채집 통제 장면을 실행했고 예외는 없었습니다. [복장](male-split-wardrobe.png) · [채집 자세](male-split-gather.png) · [그리기 기록](male-split.json)
 
-## Adult action art review
+수정한 섬유 재료와 실루엣의 한계는 [고고학 복장 참고 자료](HISTORICAL_CLOTHING.md)에 기록했습니다.
 
-The production 2.5D field now uses on-demand directional rig art for eating, drinking, washing, construction, craft, tending, facility work, conversation, care and teaching. It retains the same field palette, camera, skinning and garment silhouettes used by the walking atlases. The four WebP assets cover both adult body variants with and without the worn fibre garment. Each atlas has 288 directional cells with a verified transparent margin, four distinct front poses per clip and a matching projected ground pivot. Sources are the recorded MakeHuman bodies and Quaternius animation clips. The recipes do not draw extra utensils or assign new simulation activities. [Asset and clip evidence](action-atlas-proof.json) · [Source audit](../../g00/coverage/FILE_AND_ART_AUDIT.md)
+## 성인 행동 이미지 검토
 
-Conversation, teaching and care require a nearby Core target resident and turn the displayed character toward that target. The Chromium matrix tested 22 actor/action combinations including the existing sleep fallback, and checked that targetless conversation, education and caregiving resolve to idle. Data for the action matrix were supplied to the product painter as a renderer fixture. The separately restored Core field scene confirmed the production route and dressed gait. [Action matrix](action-review.json) · [Visual sheet](action-review.png)
+실제 2.5D 현장에서는 식사, 음수, 씻기, 건설, 제작, 돌보기, 시설 업무, 대화, 보살핌, 가르치기에 방향별 골격 그림을 필요할 때 읽습니다. 기존 보행 이미지의 색, 카메라, 뼈 변형과 옷의 실루엣을 유지합니다. WebP 네 개가 성인 몸 유형 두 가지와 섬유 덧옷 착용 여부를 조합합니다. 각 묶음은 방향별 288칸, 검증된 투명 여백, 동작별 서로 다른 정면 자세 4개와 공통 투영 지면 기준을 갖습니다. 기록된 MakeHuman 인체와 Quaternius 동작을 사용했습니다. 그림 제작 과정에서 별도 도구를 그리거나 새 시뮬레이션 행동을 부여하지 않았습니다. [이미지·동작 근거](action-atlas-proof.json) · [출처 감사](../../g00/coverage/FILE_AND_ART_AUDIT.md)
 
-Review remains open for native live coverage of all actions, non-adult and non-fibre gathering art, sleep matching the new palette, unique silhouettes for gestures that share clips, and life-stage, bedding and occlusion acceptance. TypeScript, 159 presentation checks and 22 resident-motion checks passed. The unresolved source rights on historic field images remain recorded under G00.
+대화, 가르치기, 보살핌에는 가까이 있는 실제 Core 대상 주민이 필요하며 표시 방향을 그 주민 쪽으로 맞춥니다. Chromium은 기존 수면 대체 표현을 포함해 주민·행동 조합 22개를 검사했습니다. 대상이 없는 대화·교육·보살핌은 대기로 처리됐습니다. 이 표의 데이터는 제품 그리기에 넣은 통제 입력입니다. 별도로 복원한 실제 Core 장면에서는 제품 경로와 옷을 입은 보행을 확인했습니다. [행동 표](action-review.json) · [비교 화면](action-review.png)
 
-## Adult side-lying sleep and ground contact
+모든 행동의 실제 발생, 성인 이외와 섬유 이외 채집 그림, 새 색상과 수면의 일치, 같은 동작을 공유하는 몸짓의 별도 실루엣, 생애 단계·침구·가림 인수는 당시 남아 있었습니다. TypeScript, 표시 검사 159개, 주민 모션 검사 22개를 통과했습니다. 기존 현장 이미지의 미확인 사용권은 G00에 남아 있습니다.
 
-The field sleep bake now rolls the same adult rig onto its side with bent knees. It places one hand by the cheek and the other near the chest, solves both elbows and relaxes the fingers. Support sampling distinguishes the hips and trunk from arms and legs. The pose levels the trunk and clears low limbs before aligning to the unchanged Core root. The atlas uses four readable profiles across the eight headings so an end-on sleeping sprite cannot resemble standing. The field uses a wider ground shadow for the sleeping silhouette.
+## 성인이 옆으로 눕는 수면과 지면 지지
 
-All four body and garment variants passed the skinned surface check on the bake plane. The lowest measured surface was 0.004 world units above the plane and the hips and trunk were within 0.031 world units. All shipped cells fit without clipping. Chromium restored a real sleeping resident and sampled the new sleep atlas in the product field. This checks the flat bake plane and the supported field view; other 3D sleep poses use the existing implementation. TypeScript and 162 presentation tests passed. [Visual comparison](sleep-contact-comparison.png) · [Contact measurements](sleep-contact-atlases.json) · [Actual field trace](sleep-contact-browser.json)
+같은 성인 골격을 무릎을 굽힌 채 옆으로 눕힙니다. 한 손은 뺨, 다른 손은 가슴 근처에 놓고 두 팔꿈치의 위치를 계산하며 손가락 힘을 뺍니다. 골반과 몸통의 지지 위치를 팔·다리와 구분해 측정합니다. 변경 없는 Core 기준 좌표에 맞추기 전에 몸통을 고르게 하고 낮은 팔다리가 지면을 파고들지 않게 합니다. 8방향을 읽기 쉬운 옆모습 네 가지로 나눠 눕는 방향이 정면에 가깝더라도 일어선 것처럼 보이지 않게 했습니다. 현장에서는 수면 외형에 더 넓은 바닥 그림자를 씁니다.
 
-### Native 3D sleep support
+몸·옷의 네 조합 모두 평평한 굽기 면에서 피부 표면 검사를 통과했습니다. 가장 낮은 측정 지점은 면 위 0.004 월드 단위였고 골반·몸통은 0.031 월드 단위 이내였습니다. 배포하는 칸은 전부 잘리지 않았습니다. Chromium이 실제 잠든 주민을 복원해 제품 현장의 새 수면 이미지를 읽었습니다. 이 검사는 평평한 굽기 면과 지원하는 현장 시점에 한정되며 다른 3D 수면 자세에는 기존 구현을 씁니다. TypeScript와 표시 검사 162개를 통과했습니다. [화면 비교](sleep-contact-comparison.png) · [접촉 측정](sleep-contact-atlases.json) · [실제 현장 기록](sleep-contact-browser.json)
 
-Chromium exercised the production native rig on sloped ground and an operational sleeping place using adult, child, teen and elderly variants. The settled lowest skinned vertex was 0.012 world units above the support in all eight cases. The actor root stayed at the same coordinates. The correction lowers the body near rest and blends out as the wake motion starts. These are 3D fixture results. Age-specific 2.5D sleep art and live 3D sleep/wake captures remain open. [Contact samples](native-sleep-support.json)
+### 3D 수면 지지 확인
+
+Chromium에서 제품 3D 골격의 성인, 어린이, 청소년, 노인을 경사면 및 운영 중인 잠자리에 놓았습니다. 자세가 안정된 뒤 가장 낮은 피부 정점은 여덟 경우 모두 지지면 위 0.012 월드 단위였고 몸의 기준 좌표는 그대로였습니다. 보정은 쉬는 동안 몸을 낮추고 깨어나는 동작이 시작되면 점차 해제합니다. 3D 통제 결과이며, 당시 나이별 2.5D 수면 그림과 실제 3D 수면·기상 캡처는 별도로 남아 있었습니다. [접촉 표본](native-sleep-support.json)
