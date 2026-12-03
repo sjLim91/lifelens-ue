@@ -2,6 +2,7 @@ import type { ObservationEvent } from './observation-feed';
 
 export interface ObserverActionHandlers {
   createWorld: (seed: string) => void;
+  navigateAfterViewCheckpoint: (navigate: () => void) => Promise<void>;
   createEarthWorld: (latitude: number, longitude: number) => boolean;
   setSimulationSpeed: (speed: number) => void;
   fastForwardDays: (days: number) => Promise<void>;
@@ -30,6 +31,10 @@ class ObserverActions {
 
   createWorld(seed: string): void {
     this.handlers?.createWorld(seed);
+  }
+
+  async navigateAfterViewCheckpoint(navigate: () => void): Promise<void> {
+    await this.handlers?.navigateAfterViewCheckpoint(navigate);
   }
 
   createEarthWorld(latitude: number, longitude: number): boolean {

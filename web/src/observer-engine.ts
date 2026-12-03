@@ -191,6 +191,7 @@ export function startObserverEngine(): () => void {
   let closeupResident:string|null=null;
   let simulationClock: SimulationClock | null = null;
   let fastForwardRunning = false;
+  let viewNavigationPending = false;
   let activeEarthOrigin: PersistedWorld['earthOrigin'] = null;
   let pendingSaves: Promise<void> = Promise.resolve();
   let storageBanner: HTMLDivElement | null = null;
@@ -208,8 +209,8 @@ export function startObserverEngine(): () => void {
     storageBanner.textContent = message;
   }
 
-  function saveCheckpoint(savedAtWallMs: number): Promise<void> {
-    if (!worldSession || stopped || !ownedCore || !worldWriterLease?.active) return Promise.resolve();
+  function saveCheckpoint(savedAtWallMs: number): Promise<boolean> {
+    if (!worldSession || stopped || !ownedCore || !worldWriterLease?.active) return Promise.resolve(false);
     let checkpoint: PersistedWorld;
     try {
       const overview = ownedCore.worldOverview();
@@ -227,22 +228,47 @@ export function startObserverEngine(): () => void {
       };
     } catch (error) {
       storageStatus('자동 저장 실패: ' + String(error));
-      return Promise.resolve();
+      return Promise.resolve(false);
     }
     // Commit strictly in observation order even if one IndexedDB transaction
     // is still pending when the next authoritative Core state is captured.
     pendingSaves = pendingSaves.catch(() => {}).then(
       () => writePersistedWorld(checkpoint),
     );
-    return pendingSaves.then(() => {
-    }, error => {
+    return pendingSaves.then(() => true, error => {
       storageStatus('월드 저장 실패: ' + String(error));
+      return false;
     });
+  }
+
+  async function navigateAfterViewCheckpoint(navigate: () => void): Promise<void> {
+    if (!worldSession || stopped || fastForwardRunning || viewNavigationPending
+      || observerStore.getSnapshot().runtime.status !== 'ready') return;
+
+    // A view switch reloads the document. Stop producing new world state,
+    // and wait for IndexedDB's commit before leaving this writer's page.
+    viewNavigationPending = true;
+    residentAI.suspend(true, 'stopped');
+    simulationClock?.stop();
+    let navigated = false;
+    try {
+      const saved = await saveCheckpoint(Date.now());
+      if (!saved || stopped) return;
+      navigate();
+      navigated = true;
+    } catch (error) {
+      storageStatus('화면 전환 실패: ' + String(error));
+    } finally {
+      if (!navigated) {
+        viewNavigationPending = false;
+        if (document.visibilityState === 'visible') onWorldVisibility();
+      }
+    }
   }
 
   // Page exit/hide freezes the Core: reopening does not replay elapsed time.
   function onWorldVisibility(): void {
-    if (!worldSession || stopped || fastForwardRunning) return;
+    if (!worldSession || stopped || fastForwardRunning || viewNavigationPending) return;
     if (document.visibilityState !== 'visible') {
       // A hidden tab is not offline simulation time. Cancel any pending Qwen
       // proposal as well as stopping Core ticks, so it cannot mutate a frozen
@@ -258,14 +284,15 @@ export function startObserverEngine(): () => void {
   }
 
   function onWorldPageHide(): void {
-    if (!worldSession || stopped) return;
+    if (!worldSession || stopped || viewNavigationPending) return;
     residentAI.suspend(true, 'stopped');
     simulationClock?.stop();
     void saveCheckpoint(Date.now());
   }
 
   // BFCache restoration may fire pageshow without a visibilitychange.
-  function onWorldPageShow(): void {
+  function onWorldPageShow(event: PageTransitionEvent): void {
+    if (event.persisted) viewNavigationPending = false;
     if (document.visibilityState === 'visible') onWorldVisibility();
   }
 
@@ -536,7 +563,7 @@ export function startObserverEngine(): () => void {
   }
   
   function createWorld(seed: string): void {
-    if (!worldSession || fastForwardRunning) return;
+    if (!worldSession || fastForwardRunning || viewNavigationPending) return;
     const requestedSeed = seed.trim();
     const effectiveSeed = requestedSeed || generateWorldSeed();
     worldSession.createWorld(effectiveSeed);
@@ -545,7 +572,7 @@ export function startObserverEngine(): () => void {
   }
 
   function createEarthWorld(latitude: number, longitude: number): boolean {
-    if (!worldSession || fastForwardRunning
+    if (!worldSession || fastForwardRunning || viewNavigationPending
       || !Number.isFinite(latitude) || !Number.isFinite(longitude))
       return false;
     const seed = generateWorldSeed();
@@ -694,7 +721,7 @@ export function startObserverEngine(): () => void {
   }
   
   function setSimulationSpeed(speed: number): void {
-    if (fastForwardRunning) return;
+    if (fastForwardRunning || viewNavigationPending) return;
     const canonicalSpeed = normalizeSimulationSpeed(speed);
     simulationClock?.setSpeed(canonicalSpeed);
     threeWorldRenderer?.setSimulationSpeed(canonicalSpeed);
@@ -708,7 +735,7 @@ export function startObserverEngine(): () => void {
   }
 
   async function fastForwardDays(days: number): Promise<void> {
-    if (!worldSession || fastForwardRunning) return;
+    if (!worldSession || fastForwardRunning || viewNavigationPending) return;
 
     const requestedDays = Math.floor(Number(days));
     if (
@@ -822,6 +849,7 @@ export function startObserverEngine(): () => void {
   
   const unbindActions = observerActions.bind({
     createWorld,
+    navigateAfterViewCheckpoint,
     createEarthWorld,
     setSimulationSpeed,
     fastForwardDays,
@@ -908,7 +936,7 @@ export function startObserverEngine(): () => void {
   window.addEventListener('pagehide', onWorldPageHide);
   window.addEventListener('pageshow', onWorldPageShow);
   const checkpointTimer = window.setInterval(() => {
-    if (!fastForwardRunning
+    if (!fastForwardRunning && !viewNavigationPending
       && document.visibilityState === 'visible' && worldSession) {
       void saveCheckpoint(Date.now());
     }
