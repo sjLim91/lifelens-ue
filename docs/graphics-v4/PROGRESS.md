@@ -5,6 +5,12 @@
 
 **G00 기술 기준선은 검증 완료, G01의 좌표·카메라 비교는 진행 중입니다.** [G00 판정](G00_EXIT_REVIEW.md)과 [첫 좌표 검증](evidence/g01/CURRENT_COORDINATE_COMPARISON.md). [렌더러·이미지 감사](evidence/g00/CURRENT_MAIN_AUDIT_DELTA.md), [605초 성능 측정과 그래픽 장애 후 저장](evidence/g00/CURRENT_BROWSER_2026-12-03.md), [실제 Core의 주민·호랑이 화면](evidence/g00/CURRENT_726_FIELD_BASELINE.md)에서 최근 근거를 확인할 수 있습니다. 현장↔지역 버튼은 최신 저장을 기다리도록 고쳤고 배포판에서도 되감김 없이 확인했습니다. 브라우저에서 안전 모드 주소로 직접 이동하는 별도 경로에서는 마지막 저장 시점으로 게임 시간 18분이 돌아갔습니다. [호랑이 이미지 해상도 비교](evidence/g00/CURRENT_726_TIGER_ATLAS_EXPERIMENT.md)는 실험입니다. 배포 자산은 바꾸지 않았습니다.
 
+### G01 최신 확인 범위
+
+- [지역 지도에서 그린 지면의 선택 비교](evidence/g01/CURRENT_BROWSER_GROUND_SELECTION.md): 9,500점 중 한 칸 초과 오차는 기존 3,397건, 그린 면 후보 219건입니다. 접힌 면의 기존 추정 경로가 남아 있습니다.
+- [지역 지도에서 실제 두 손가락·휠 확대](evidence/g01/CURRENT_REGION_TRUSTED_ZOOM.md): 한 칸 이내로 같은 땅을 유지한 지점이 기존 3/24에서 화면 배율로 직접 보정한 시험 24/24로 바뀌었습니다. 저장·Core·기본 모드·배포는 변경하지 않았습니다.
+- 기술 결정 기록과 화면 계약을 확정하기 전에는 후속 단계를 정식 통합하지 않습니다. 극단 확대·이동과 지면 선택 예외는 별도로 검증합니다.
+
 ### G00 최신 확인 범위
 
 [인수 근거 및 남은 확인](G00_ACCEPTANCE_GAPS.md)에서 마스터플랜의 요구사항과 최신 증거를 연결했습니다.
