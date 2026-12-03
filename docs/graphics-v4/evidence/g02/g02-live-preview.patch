@@ -1,0 +1,97 @@
+diff --git a/web/src/render/field-observer-renderer.ts b/web/src/render/field-observer-renderer.ts
+index ca16b6f..6cb8a50 100644
+--- a/web/src/render/field-observer-renderer.ts
++++ b/web/src/render/field-observer-renderer.ts
+@@ -1,3 +1,4 @@
++import {fieldG02Enabled,fieldG02RasterTable} from './field-g02-preview';
+ import { formatResidentName } from '../localization/korean';
+ import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
+ import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+@@ -94,13 +95,15 @@ export function paintFieldWorld(
+   result.tile=tile;
+   const coreSample=createTerrainElevationSampler(terrain);
+   const mesh=terrainPainter?.useV4Terrain===true;
+-  const sample=mesh
+-    ?(x:number,y:number,u:number,v:number)=>sampleFieldMeshElevation(coreSample,x,y,u,v)
+-    :coreSample;
+   const chunks=[...terrain.chunks].filter(c=>Number.isFinite(c.x+c.y+c.elevation01))
+     .sort((a,b)=>a.y-b.y || a.x-b.x);
+   const byChunk=new Map(chunks.map(c=>[c.x+':'+c.y,c] as const));
+   const byId=new Set(byChunk.keys());
++  const terrainLookup=(x:number,y:number)=>byChunk.get(x+':'+y);
++  const sample=mesh
++    ?(x:number,y:number,u:number,v:number)=>terrainPainter.previewHeight(terrainLookup(x,y),terrainLookup,u,v)
++      ??sampleFieldMeshElevation(coreSample,x,y,u,v)
++    :coreSample;
+   const screen=(x:number,y:number,h:number)=>projection.project(
+     x-options.centerX,y-options.centerY,h);
+   const visible=(x:number,y:number,r=tile)=>x+r>=0&&x-r<=width&&y+r>=0&&y-r<=height;
+@@ -133,7 +136,7 @@ export function paintFieldWorld(
+         south:byChunk.get(chunk.x+':'+(chunk.y+1)),
+       };
+       const textured=terrainPainter?.paint(ctx,seed,chunk,
+-        (x,y)=>byChunk.get(x+':'+y),screen,coreSample)===true;
++        terrainLookup,screen,coreSample)===true;
+       if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
+         const u=ix/16,v=iy/16,d=step/16;
+         const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
+@@ -474,7 +477,8 @@ export class FieldObserverRenderer {
+   private readonly atlas:FieldSpriteAtlas;
+   private readonly motion=new FieldResidentMotion();
+   private readonly terrainPainter=new FieldTerrainCompositor(
+-    new URLSearchParams(globalThis.location?.search).get('terrain')!=='legacy');
++    new URLSearchParams(globalThis.location?.search).get('terrain')!=='legacy',
++    fieldG02Enabled(globalThis.location?.search??''),fieldG02RasterTable(globalThis.location?.search??''));
+   private readonly wildlifeMotion=new FieldWildlifeMotion();
+   private lastWildlifeMinute:number|undefined;
+   private motionTime=0;
+diff --git a/web/src/render/field-terrain-compositor.ts b/web/src/render/field-terrain-compositor.ts
+index cf16b8b..bbf872d 100644
+--- a/web/src/render/field-terrain-compositor.ts
++++ b/web/src/render/field-terrain-compositor.ts
+@@ -1,3 +1,4 @@
++import {FieldG02Ground} from './field-g02-preview';
+ import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+ import type {FieldView} from './field-projection';
+ import type {TerrainChunk, TerrainWindow} from '../runtime/core-types';
+@@ -231,9 +232,17 @@ export class FieldTerrainCompositor {
+ 
+   private readonly triangles:ProjectedTriangle[]=[];
+ 
+-  constructor(readonly useV4Terrain=false) {}
++  private readonly adaptive?:FieldG02Ground;
++  constructor(readonly useV4Terrain=false,adaptivePreview=false,previewTable=false) {
++    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewTable);
++  }
++
++  previewHeight(chunk:TerrainChunk|undefined,lookup:FieldTerrainLookup,u:number,v:number){
++    return this.adaptive?.sample(chunk,lookup,u,v)??null;
++  }
++  previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,faces:this.triangles.length};}
+ 
+-  beginFrame(){this.triangles.length=0;}
++  beginFrame(){this.triangles.length=0;this.adaptive?.beginFrame();}
+ 
+   private projectedLayer?: {
+     canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number;
+@@ -509,6 +518,11 @@ export class FieldTerrainCompositor {
+       this.textures.set(key,created);image=created;
+     }
+     if(this.useV4Terrain&&typeof ctx.transform==='function'){
++      if(this.adaptive?.paint(ctx,image,chunk,project,lookup,face=>{
++        const [a,b,c]=face.world,[x,y,z]=face.points;
++        this.triangles.push({x:chunk.x,y:chunk.y,points:[
++          {screen:x,u:a.u,v:a.v},{screen:y,u:b.u,v:b.v},{screen:z,u:c.u,v:c.v}]});
++      }))return true;
+       this.paintMesh(ctx,image,chunk,project,elev);
+       return true;
+     }
+@@ -570,7 +584,7 @@ export class FieldTerrainCompositor {
+     return key;
+   }
+ 
+-  clear(){this.invalidateProjectedLayer();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
++  clear(){this.invalidateProjectedLayer();this.adaptive?.dispose();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
+ }
+ 
+ /**

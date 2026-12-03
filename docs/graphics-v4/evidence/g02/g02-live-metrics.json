@@ -1,0 +1,1736 @@
+{
+  "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "runs": [
+    {
+      "variant": "bilinear",
+      "exceptions": [],
+      "failedHTTP": [],
+      "entries": [
+        {
+          "seed": "2",
+          "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": false,
+          "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "minute": 498,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 77
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.013854501267474006,
+          "dragErrorWorld": 0.13901370809861646,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 120.10000000009313,
+              "hot": 28.0999999998603,
+              "preview": {
+                "enabled": false,
+                "faces": 77
+              }
+            },
+            {
+              "cold": 51.799999999813735,
+              "hot": 26.200000000186265,
+              "preview": {
+                "enabled": false,
+                "faces": 77
+              }
+            },
+            {
+              "cold": 44.199999999953434,
+              "hot": 26,
+              "preview": {
+                "enabled": false,
+                "faces": 77
+              }
+            },
+            {
+              "cold": 58.5,
+              "hot": 27.0999999998603,
+              "preview": {
+                "enabled": false,
+                "faces": 77
+              }
+            }
+          ]
+        },
+        {
+          "seed": "2",
+          "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": true,
+          "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "minute": 498,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 2,
+            "triangles": 292,
+            "pixels": 833888,
+            "rejected": 25,
+            "meshMs": 9.300000000279397,
+            "textureMs": 1.4000000001396984,
+            "projectMs": 2.199999999953434,
+            "rasterMs": 62,
+            "commitMs": 19,
+            "faces": 329
+          },
+          "comparedPixels": 944,
+          "diffPixels": 267,
+          "wet": 492,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.013854501267474006,
+          "dragErrorWorld": 0.13901370809861646,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 106,
+              "hot": 31.5,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 292,
+                "pixels": 833888,
+                "rejected": 25,
+                "meshMs": 0.20000000018626451,
+                "textureMs": 0,
+                "projectMs": 2.2000000001862645,
+                "rasterMs": 38.0999999998603,
+                "commitMs": 3.4000000001396984,
+                "faces": 329
+              }
+            },
+            {
+              "cold": 110.19999999995343,
+              "hot": 27.9000000001397,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 292,
+                "pixels": 833888,
+                "rejected": 25,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 0.8000000000465661,
+                "rasterMs": 63.299999999813735,
+                "commitMs": 5,
+                "faces": 329
+              }
+            },
+            {
+              "cold": 82.9000000001397,
+              "hot": 27.899999999906868,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 292,
+                "pixels": 833888,
+                "rejected": 25,
+                "meshMs": 0.10000000009313226,
+                "textureMs": 0,
+                "projectMs": 0.7999999995809048,
+                "rasterMs": 35.800000000046566,
+                "commitMs": 2.5999999998603016,
+                "faces": 329
+              }
+            },
+            {
+              "cold": 66,
+              "hot": 28,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 292,
+                "pixels": 833888,
+                "rejected": 25,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 0.5,
+                "rasterMs": 25.199999999953434,
+                "commitMs": 2.8999999999068677,
+                "faces": 329
+              }
+            }
+          ]
+        },
+        {
+          "seed": "12345",
+          "sha": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": false,
+          "coreHash": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "minute": 488,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 84
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.004157291576660782,
+          "dragErrorWorld": 0.021347984407441345,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 79.20000000018626,
+              "hot": 45.0999999998603,
+              "preview": {
+                "enabled": false,
+                "faces": 84
+              }
+            },
+            {
+              "cold": 67.60000000009313,
+              "hot": 42.0999999998603,
+              "preview": {
+                "enabled": false,
+                "faces": 84
+              }
+            },
+            {
+              "cold": 67.30000000004657,
+              "hot": 61.60000000009313,
+              "preview": {
+                "enabled": false,
+                "faces": 84
+              }
+            },
+            {
+              "cold": 64.80000000004657,
+              "hot": 44.299999999813735,
+              "preview": {
+                "enabled": false,
+                "faces": 84
+              }
+            }
+          ]
+        },
+        {
+          "seed": "12345",
+          "sha": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": true,
+          "coreHash": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "minute": 488,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 3,
+            "triangles": 124,
+            "pixels": 1459304,
+            "rejected": 20,
+            "meshMs": 5.400000000139698,
+            "textureMs": 1.6000000000931323,
+            "projectMs": 0.9999999997671694,
+            "rasterMs": 103.30000000004657,
+            "commitMs": 5.900000000139698,
+            "faces": 124
+          },
+          "comparedPixels": 1017,
+          "diffPixels": 456,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.004157291576660782,
+          "dragErrorWorld": 0.021347984407441345,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 135.60000000009313,
+              "hot": 42.800000000046566,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 124,
+                "pixels": 1459304,
+                "rejected": 20,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 1.0000000002328306,
+                "rasterMs": 70.39999999990687,
+                "commitMs": 6.900000000139698,
+                "faces": 124
+              }
+            },
+            {
+              "cold": 147.89999999990687,
+              "hot": 44,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 124,
+                "pixels": 1459304,
+                "rejected": 20,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 0.6999999999534339,
+                "rasterMs": 72.79999999981374,
+                "commitMs": 4.7000000001862645,
+                "faces": 124
+              }
+            },
+            {
+              "cold": 238.5999999998603,
+              "hot": 45.4000000001397,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 124,
+                "pixels": 1459304,
+                "rejected": 20,
+                "meshMs": 0.10000000009313226,
+                "textureMs": 0,
+                "projectMs": 0.8000000000465661,
+                "rasterMs": 57.39999999990687,
+                "commitMs": 4.099999999860302,
+                "faces": 124
+              }
+            },
+            {
+              "cold": 192.29999999981374,
+              "hot": 43.700000000186265,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 124,
+                "pixels": 1459304,
+                "rejected": 20,
+                "meshMs": 0.09999999986030161,
+                "textureMs": 0,
+                "projectMs": 0.6000000003259629,
+                "rasterMs": 130.89999999990687,
+                "commitMs": 5.800000000279397,
+                "faces": 124
+              }
+            }
+          ]
+        },
+        {
+          "seed": "8",
+          "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": false,
+          "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "minute": 480,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 80
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.02783995627042657,
+          "dragErrorWorld": 0.10159615828435165,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 28.600000000093132,
+              "hot": 9.299999999813735,
+              "preview": {
+                "enabled": false,
+                "faces": 80
+              }
+            },
+            {
+              "cold": 27.100000000093132,
+              "hot": 5.600000000093132,
+              "preview": {
+                "enabled": false,
+                "faces": 80
+              }
+            },
+            {
+              "cold": 24.199999999953434,
+              "hot": 6.800000000046566,
+              "preview": {
+                "enabled": false,
+                "faces": 80
+              }
+            },
+            {
+              "cold": 25.5,
+              "hot": 7.2999999998137355,
+              "preview": {
+                "enabled": false,
+                "faces": 80
+              }
+            }
+          ]
+        },
+        {
+          "seed": "8",
+          "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": true,
+          "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "minute": 480,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 2,
+            "triangles": 396,
+            "pixels": 1175024,
+            "rejected": 31,
+            "meshMs": 4.900000000372529,
+            "textureMs": 0.19999999995343387,
+            "projectMs": 1.3000000000465661,
+            "rasterMs": 75.80000000004657,
+            "commitMs": 2.300000000046566,
+            "faces": 420
+          },
+          "comparedPixels": 1060,
+          "diffPixels": 382,
+          "wet": 252,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.02668795516333944,
+          "dragErrorWorld": 0.09982949774276051,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 85.19999999995343,
+              "hot": 11.200000000186265,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 396,
+                "pixels": 1175024,
+                "rejected": 31,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 1.1999999994877726,
+                "rasterMs": 58.9000000001397,
+                "commitMs": 3.699999999953434,
+                "faces": 420
+              }
+            },
+            {
+              "cold": 75.79999999981374,
+              "hot": 9.200000000186265,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 396,
+                "pixels": 1175024,
+                "rejected": 31,
+                "meshMs": 0.19999999972060323,
+                "textureMs": 0,
+                "projectMs": 1.3000000000465661,
+                "rasterMs": 49.9000000001397,
+                "commitMs": 2.0000000002328306,
+                "faces": 420
+              }
+            },
+            {
+              "cold": 149.69999999995343,
+              "hot": 9.5,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 396,
+                "pixels": 1175024,
+                "rejected": 31,
+                "meshMs": 0.30000000004656613,
+                "textureMs": 0,
+                "projectMs": 2.7000000001862645,
+                "rasterMs": 122.69999999995343,
+                "commitMs": 2.2999999998137355,
+                "faces": 420
+              }
+            },
+            {
+              "cold": 78.39999999990687,
+              "hot": 9.900000000139698,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 396,
+                "pixels": 1175024,
+                "rejected": 31,
+                "meshMs": 0.5,
+                "textureMs": 0,
+                "projectMs": 0.39999999990686774,
+                "rasterMs": 57.300000000046566,
+                "commitMs": 1.8000000000465661,
+                "faces": 420
+              }
+            }
+          ]
+        },
+        {
+          "seed": "2",
+          "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+          "viewport": [
+            1440,
+            900,
+            1,
+            false
+          ],
+          "active": false,
+          "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "minute": 498,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 290
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.1274968515793757,
+          "zoomErrorWorld": 0.005665476110323198,
+          "dragErrorWorld": 0.23478499965750643,
+          "trusted": 7,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 54.799999999813735,
+              "hot": 32.700000000186265,
+              "preview": {
+                "enabled": false,
+                "faces": 290
+              }
+            },
+            {
+              "cold": 54.0999999998603,
+              "hot": 31.9000000001397,
+              "preview": {
+                "enabled": false,
+                "faces": 290
+              }
+            },
+            {
+              "cold": 53.39999999990687,
+              "hot": 32.300000000046566,
+              "preview": {
+                "enabled": false,
+                "faces": 290
+              }
+            },
+            {
+              "cold": 55.800000000046566,
+              "hot": 33,
+              "preview": {
+                "enabled": false,
+                "faces": 290
+              }
+            }
+          ]
+        },
+        {
+          "seed": "2",
+          "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+          "viewport": [
+            1440,
+            900,
+            1,
+            false
+          ],
+          "active": true,
+          "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "minute": 498,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 2,
+            "triangles": 402,
+            "pixels": 176046,
+            "rejected": 39,
+            "meshMs": 6.999999999301508,
+            "textureMs": 1.7000000004190952,
+            "projectMs": 3.4000000001396984,
+            "rasterMs": 23.600000000093132,
+            "commitMs": 0.5999999998603016,
+            "faces": 642
+          },
+          "comparedPixels": 548,
+          "diffPixels": 51,
+          "wet": 455,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.1274968515793757,
+          "zoomErrorWorld": 0.005665476110323198,
+          "dragErrorWorld": 0.23478499965750643,
+          "trusted": 7,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 94.69999999995343,
+              "hot": 42.39999999990687,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 402,
+                "pixels": 176046,
+                "rejected": 39,
+                "meshMs": 0.30000000004656613,
+                "textureMs": 0,
+                "projectMs": 3.799999999580905,
+                "rasterMs": 20.700000000186265,
+                "commitMs": 0.5,
+                "faces": 642
+              }
+            },
+            {
+              "cold": 77.30000000004657,
+              "hot": 33.4000000001397,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 402,
+                "pixels": 176046,
+                "rejected": 39,
+                "meshMs": 0.19999999972060323,
+                "textureMs": 0,
+                "projectMs": 3.900000000372529,
+                "rasterMs": 14.900000000139698,
+                "commitMs": 0.19999999995343387,
+                "faces": 642
+              }
+            },
+            {
+              "cold": 60.5,
+              "hot": 34.0999999998603,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 402,
+                "pixels": 176046,
+                "rejected": 39,
+                "meshMs": 0.09999999986030161,
+                "textureMs": 0,
+                "projectMs": 0.900000000372529,
+                "rasterMs": 5.699999999953434,
+                "commitMs": 0.10000000009313226,
+                "faces": 642
+              }
+            },
+            {
+              "cold": 66.10000000009313,
+              "hot": 37.199999999953434,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 402,
+                "pixels": 176046,
+                "rejected": 39,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 1.6000000000931323,
+                "rasterMs": 5.600000000093132,
+                "commitMs": 0.19999999995343387,
+                "faces": 642
+              }
+            }
+          ]
+        },
+        {
+          "seed": "8",
+          "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+          "viewport": [
+            1440,
+            900,
+            1,
+            false
+          ],
+          "active": false,
+          "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "minute": 480,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 310
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.1274968515793757,
+          "zoomErrorWorld": 0.011384502705510613,
+          "dragErrorWorld": 0.17158922176994906,
+          "trusted": 7,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 48.89999999990687,
+              "hot": 7,
+              "preview": {
+                "enabled": false,
+                "faces": 310
+              }
+            },
+            {
+              "cold": 42.4000000001397,
+              "hot": 5.699999999953434,
+              "preview": {
+                "enabled": false,
+                "faces": 310
+              }
+            },
+            {
+              "cold": 42.200000000186265,
+              "hot": 6.899999999906868,
+              "preview": {
+                "enabled": false,
+                "faces": 310
+              }
+            },
+            {
+              "cold": 32.60000000009313,
+              "hot": 6.2999999998137355,
+              "preview": {
+                "enabled": false,
+                "faces": 310
+              }
+            }
+          ]
+        },
+        {
+          "seed": "8",
+          "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+          "viewport": [
+            1440,
+            900,
+            1,
+            false
+          ],
+          "active": true,
+          "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "minute": 480,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 3,
+            "triangles": 450,
+            "pixels": 235017,
+            "rejected": 45,
+            "meshMs": 3.6999999994877726,
+            "textureMs": 1.099999999627471,
+            "projectMs": 1.3000000000465661,
+            "rasterMs": 31.40000000037253,
+            "commitMs": 0.599999999627471,
+            "faces": 693
+          },
+          "comparedPixels": 575,
+          "diffPixels": 66,
+          "wet": 436,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.1274968515793757,
+          "zoomErrorWorld": 0.010913418642260808,
+          "dragErrorWorld": 0.16709173790798104,
+          "trusted": 7,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 73.39999999990687,
+              "hot": 8.100000000093132,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 450,
+                "pixels": 235017,
+                "rejected": 45,
+                "meshMs": 0.20000000018626451,
+                "textureMs": 0,
+                "projectMs": 2,
+                "rasterMs": 31.600000000093132,
+                "commitMs": 1.1000000000931323,
+                "faces": 693
+              }
+            },
+            {
+              "cold": 41,
+              "hot": 7.300000000046566,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 450,
+                "pixels": 235017,
+                "rejected": 45,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 0.9000000001396984,
+                "rasterMs": 9.800000000046566,
+                "commitMs": 0.2999999998137355,
+                "faces": 693
+              }
+            },
+            {
+              "cold": 60.39999999990687,
+              "hot": 6.800000000046566,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 450,
+                "pixels": 235017,
+                "rejected": 45,
+                "meshMs": 0.09999999986030161,
+                "textureMs": 0,
+                "projectMs": 0.8000000000465661,
+                "rasterMs": 24.59999999962747,
+                "commitMs": 0.7000000001862645,
+                "faces": 693
+              }
+            },
+            {
+              "cold": 39.5999999998603,
+              "hot": 6.600000000093132,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 450,
+                "pixels": 235017,
+                "rejected": 45,
+                "meshMs": 0.4000000001396984,
+                "textureMs": 0,
+                "projectMs": 0.5,
+                "rasterMs": 11.300000000279397,
+                "commitMs": 0.49999999976716936,
+                "faces": 693
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "table4",
+      "exceptions": [],
+      "failedHTTP": [],
+      "entries": [
+        {
+          "seed": "2",
+          "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": false,
+          "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "minute": 498,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 77
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.013854501267474006,
+          "dragErrorWorld": 0.13901370809861646,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 79,
+              "hot": 31.100000000093132,
+              "preview": {
+                "enabled": false,
+                "faces": 77
+              }
+            },
+            {
+              "cold": 67.30000000004657,
+              "hot": 31.800000000046566,
+              "preview": {
+                "enabled": false,
+                "faces": 77
+              }
+            },
+            {
+              "cold": 64.30000000004657,
+              "hot": 36.699999999953434,
+              "preview": {
+                "enabled": false,
+                "faces": 77
+              }
+            },
+            {
+              "cold": 57,
+              "hot": 29.799999999813735,
+              "preview": {
+                "enabled": false,
+                "faces": 77
+              }
+            }
+          ]
+        },
+        {
+          "seed": "2",
+          "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": true,
+          "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "minute": 498,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 2,
+            "triangles": 292,
+            "pixels": 833888,
+            "rejected": 25,
+            "tableMs": 29.800000000046566,
+            "meshMs": 9.300000000512227,
+            "textureMs": 1.1999999997206032,
+            "projectMs": 3.2999999998137355,
+            "rasterMs": 43.200000000186265,
+            "commitMs": 12.300000000046566,
+            "faces": 329
+          },
+          "comparedPixels": 944,
+          "diffPixels": 292,
+          "wet": 492,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.013854501267474006,
+          "dragErrorWorld": 0.13901370809861646,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 112.19999999995343,
+              "hot": 31,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 292,
+                "pixels": 833888,
+                "rejected": 25,
+                "tableMs": 0,
+                "meshMs": 0.09999999986030161,
+                "textureMs": 0,
+                "projectMs": 2.899999999674037,
+                "rasterMs": 33.10000000009313,
+                "commitMs": 9.699999999953434,
+                "faces": 329
+              }
+            },
+            {
+              "cold": 93.69999999995343,
+              "hot": 30.699999999953434,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 292,
+                "pixels": 833888,
+                "rejected": 25,
+                "tableMs": 0.10000000009313226,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 2.7000000001862645,
+                "rasterMs": 27.399999999906868,
+                "commitMs": 20.800000000046566,
+                "faces": 329
+              }
+            },
+            {
+              "cold": 134.19999999995343,
+              "hot": 36.39999999990687,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 292,
+                "pixels": 833888,
+                "rejected": 25,
+                "tableMs": 0,
+                "meshMs": 0.09999999986030161,
+                "textureMs": 0.09999999986030161,
+                "projectMs": 2.0000000002328306,
+                "rasterMs": 59.5999999998603,
+                "commitMs": 10.300000000046566,
+                "faces": 329
+              }
+            },
+            {
+              "cold": 81,
+              "hot": 29.4000000001397,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 292,
+                "pixels": 833888,
+                "rejected": 25,
+                "tableMs": 0,
+                "meshMs": 0.10000000009313226,
+                "textureMs": 0,
+                "projectMs": 1.1999999999534339,
+                "rasterMs": 28.700000000186265,
+                "commitMs": 3.199999999953434,
+                "faces": 329
+              }
+            }
+          ]
+        },
+        {
+          "seed": "12345",
+          "sha": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": false,
+          "coreHash": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "minute": 488,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 84
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.004157291576660782,
+          "dragErrorWorld": 0.021347984407441345,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 83.10000000009313,
+              "hot": 47.0999999998603,
+              "preview": {
+                "enabled": false,
+                "faces": 84
+              }
+            },
+            {
+              "cold": 80.69999999995343,
+              "hot": 37.9000000001397,
+              "preview": {
+                "enabled": false,
+                "faces": 84
+              }
+            },
+            {
+              "cold": 59.300000000046566,
+              "hot": 41.300000000046566,
+              "preview": {
+                "enabled": false,
+                "faces": 84
+              }
+            },
+            {
+              "cold": 62,
+              "hot": 41.699999999953434,
+              "preview": {
+                "enabled": false,
+                "faces": 84
+              }
+            }
+          ]
+        },
+        {
+          "seed": "12345",
+          "sha": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": true,
+          "coreHash": "fcd9fa217d32aefe95787c5bd6c9b4fe141c1579691b980596e0f81530482000",
+          "minute": 488,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 3,
+            "triangles": 124,
+            "pixels": 1459304,
+            "rejected": 20,
+            "tableMs": 47.09999999962747,
+            "meshMs": 3.9999999995343387,
+            "textureMs": 1.7000000006519258,
+            "projectMs": 1.0000000002328306,
+            "rasterMs": 62.5,
+            "commitMs": 6.199999999953434,
+            "faces": 124
+          },
+          "comparedPixels": 1017,
+          "diffPixels": 548,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.004157291576660782,
+          "dragErrorWorld": 0.021347984407441345,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 169.9000000001397,
+              "hot": 50.0999999998603,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 124,
+                "pixels": 1459304,
+                "rejected": 20,
+                "tableMs": 46.300000000046566,
+                "meshMs": 0.10000000009313226,
+                "textureMs": 0,
+                "projectMs": 0.19999999972060323,
+                "rasterMs": 53.300000000046566,
+                "commitMs": 4.000000000232831,
+                "faces": 124
+              }
+            },
+            {
+              "cold": 148.80000000004657,
+              "hot": 39.4000000001397,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 124,
+                "pixels": 1459304,
+                "rejected": 20,
+                "tableMs": 42.10000000055879,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 20.300000000046566,
+                "rasterMs": 31.4000000001397,
+                "commitMs": 3.4999999995343387,
+                "faces": 124
+              }
+            },
+            {
+              "cold": 131.9000000001397,
+              "hot": 41.299999999813735,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 124,
+                "pixels": 1459304,
+                "rejected": 20,
+                "tableMs": 39.799999999813735,
+                "meshMs": 0,
+                "textureMs": 0.10000000009313226,
+                "projectMs": 0.3000000002793968,
+                "rasterMs": 41.9000000001397,
+                "commitMs": 4.299999999580905,
+                "faces": 124
+              }
+            },
+            {
+              "cold": 181,
+              "hot": 42,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 124,
+                "pixels": 1459304,
+                "rejected": 20,
+                "tableMs": 66.6999999997206,
+                "meshMs": 0,
+                "textureMs": 0.10000000009313226,
+                "projectMs": 0.09999999986030161,
+                "rasterMs": 52.60000000009313,
+                "commitMs": 8.199999999953434,
+                "faces": 124
+              }
+            }
+          ]
+        },
+        {
+          "seed": "8",
+          "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": false,
+          "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "minute": 480,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 80
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.02783995627042657,
+          "dragErrorWorld": 0.10159615828435165,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 30.699999999953434,
+              "hot": 6.800000000046566,
+              "preview": {
+                "enabled": false,
+                "faces": 80
+              }
+            },
+            {
+              "cold": 30.800000000046566,
+              "hot": 5.600000000093132,
+              "preview": {
+                "enabled": false,
+                "faces": 80
+              }
+            },
+            {
+              "cold": 24.699999999953434,
+              "hot": 6,
+              "preview": {
+                "enabled": false,
+                "faces": 80
+              }
+            },
+            {
+              "cold": 26.300000000046566,
+              "hot": 6.899999999906868,
+              "preview": {
+                "enabled": false,
+                "faces": 80
+              }
+            }
+          ]
+        },
+        {
+          "seed": "8",
+          "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+          "viewport": [
+            412,
+            915,
+            2,
+            true
+          ],
+          "active": true,
+          "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "minute": 480,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 2,
+            "triangles": 396,
+            "pixels": 1175024,
+            "rejected": 31,
+            "tableMs": 13.49999999976717,
+            "meshMs": 3.5000000002328306,
+            "textureMs": 0.19999999972060323,
+            "projectMs": 1.6000000000931323,
+            "rasterMs": 53.200000000186265,
+            "commitMs": 3.300000000046566,
+            "faces": 420
+          },
+          "comparedPixels": 1060,
+          "diffPixels": 431,
+          "wet": 252,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.5,
+          "zoomErrorWorld": 0.02668795516333944,
+          "dragErrorWorld": 0.09982949774276051,
+          "trusted": 17,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 60.5,
+              "hot": 7.800000000046566,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 396,
+                "pixels": 1175024,
+                "rejected": 31,
+                "tableMs": 0,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 1.1999999997206032,
+                "rasterMs": 38.199999999953434,
+                "commitMs": 2.5000000002328306,
+                "faces": 420
+              }
+            },
+            {
+              "cold": 52,
+              "hot": 7,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 396,
+                "pixels": 1175024,
+                "rejected": 31,
+                "tableMs": 0,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 0.7999999998137355,
+                "rasterMs": 29.899999999906868,
+                "commitMs": 2.800000000046566,
+                "faces": 420
+              }
+            },
+            {
+              "cold": 92.0999999998603,
+              "hot": 7.699999999953434,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 396,
+                "pixels": 1175024,
+                "rejected": 31,
+                "tableMs": 0,
+                "meshMs": 0.3000000002793968,
+                "textureMs": 0,
+                "projectMs": 0.8000000002793968,
+                "rasterMs": 67.30000000004657,
+                "commitMs": 2.6999999997206032,
+                "faces": 420
+              }
+            },
+            {
+              "cold": 44.60000000009313,
+              "hot": 7.199999999953434,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 396,
+                "pixels": 1175024,
+                "rejected": 31,
+                "tableMs": 0,
+                "meshMs": 0.10000000009313226,
+                "textureMs": 0,
+                "projectMs": 0.6999999999534339,
+                "rasterMs": 25.199999999953434,
+                "commitMs": 2.300000000046566,
+                "faces": 420
+              }
+            }
+          ]
+        },
+        {
+          "seed": "2",
+          "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+          "viewport": [
+            1440,
+            900,
+            1,
+            false
+          ],
+          "active": false,
+          "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "minute": 498,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 290
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.1274968515793757,
+          "zoomErrorWorld": 0.005665476110323198,
+          "dragErrorWorld": 0.23478499965750643,
+          "trusted": 7,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 87.5999999998603,
+              "hot": 33.9000000001397,
+              "preview": {
+                "enabled": false,
+                "faces": 290
+              }
+            },
+            {
+              "cold": 56.800000000046566,
+              "hot": 37.4000000001397,
+              "preview": {
+                "enabled": false,
+                "faces": 290
+              }
+            },
+            {
+              "cold": 62.699999999953434,
+              "hot": 36.39999999990687,
+              "preview": {
+                "enabled": false,
+                "faces": 290
+              }
+            },
+            {
+              "cold": 63.300000000046566,
+              "hot": 34.39999999990687,
+              "preview": {
+                "enabled": false,
+                "faces": 290
+              }
+            }
+          ]
+        },
+        {
+          "seed": "2",
+          "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+          "viewport": [
+            1440,
+            900,
+            1,
+            false
+          ],
+          "active": true,
+          "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+          "minute": 498,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 2,
+            "triangles": 402,
+            "pixels": 176046,
+            "rejected": 39,
+            "tableMs": 47.59999999962747,
+            "meshMs": 8.600000000791624,
+            "textureMs": 0.7999999998137355,
+            "projectMs": 3.6000000000931323,
+            "rasterMs": 18.800000000046566,
+            "commitMs": 0.5,
+            "faces": 642
+          },
+          "comparedPixels": 548,
+          "diffPixels": 55,
+          "wet": 455,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.1274968515793757,
+          "zoomErrorWorld": 0.005665476110323198,
+          "dragErrorWorld": 0.23478499965750643,
+          "trusted": 7,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 116.39999999990687,
+              "hot": 37.9000000001397,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 402,
+                "pixels": 176046,
+                "rejected": 39,
+                "tableMs": 38.700000000651926,
+                "meshMs": 0.09999999986030161,
+                "textureMs": 0,
+                "projectMs": 3.699999999953434,
+                "rasterMs": 13.00000000023283,
+                "commitMs": 0.39999999990686774,
+                "faces": 642
+              }
+            },
+            {
+              "cold": 131.30000000004657,
+              "hot": 39.699999999953434,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 402,
+                "pixels": 176046,
+                "rejected": 39,
+                "tableMs": 47.8000000002794,
+                "meshMs": 0.20000000018626451,
+                "textureMs": 0,
+                "projectMs": 3.899999999674037,
+                "rasterMs": 10.099999999860302,
+                "commitMs": 0.30000000004656613,
+                "faces": 642
+              }
+            },
+            {
+              "cold": 109.80000000004657,
+              "hot": 38.199999999953434,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 402,
+                "pixels": 176046,
+                "rejected": 39,
+                "tableMs": 39.4000000001397,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 2.5000000002328306,
+                "rasterMs": 4.699999999720603,
+                "commitMs": 0.20000000018626451,
+                "faces": 642
+              }
+            },
+            {
+              "cold": 104.30000000004657,
+              "hot": 38.699999999953434,
+              "preview": {
+                "enabled": true,
+                "calls": 2,
+                "triangles": 402,
+                "pixels": 176046,
+                "rejected": 39,
+                "tableMs": 38.50000000023283,
+                "meshMs": 0.10000000009313226,
+                "textureMs": 0.10000000009313226,
+                "projectMs": 1.5999999991618097,
+                "rasterMs": 4.500000000232831,
+                "commitMs": 1.1999999997206032,
+                "faces": 642
+              }
+            }
+          ]
+        },
+        {
+          "seed": "8",
+          "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+          "viewport": [
+            1440,
+            900,
+            1,
+            false
+          ],
+          "active": false,
+          "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "minute": 480,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": false,
+            "faces": 310
+          },
+          "comparedPixels": 0,
+          "diffPixels": 0,
+          "wet": 0,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.1274968515793757,
+          "zoomErrorWorld": 0.011384502705510613,
+          "dragErrorWorld": 0.17158922176994906,
+          "trusted": 7,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 38.5,
+              "hot": 8.199999999953434,
+              "preview": {
+                "enabled": false,
+                "faces": 310
+              }
+            },
+            {
+              "cold": 39.39999999990687,
+              "hot": 5.5,
+              "preview": {
+                "enabled": false,
+                "faces": 310
+              }
+            },
+            {
+              "cold": 37,
+              "hot": 5.800000000046566,
+              "preview": {
+                "enabled": false,
+                "faces": 310
+              }
+            },
+            {
+              "cold": 27.600000000093132,
+              "hot": 6,
+              "preview": {
+                "enabled": false,
+                "faces": 310
+              }
+            }
+          ]
+        },
+        {
+          "seed": "8",
+          "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+          "viewport": [
+            1440,
+            900,
+            1,
+            false
+          ],
+          "active": true,
+          "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+          "minute": 480,
+          "mode": "field-canvas",
+          "initialStats": {
+            "enabled": true,
+            "calls": 3,
+            "triangles": 450,
+            "pixels": 235017,
+            "rejected": 45,
+            "tableMs": 20.100000000093132,
+            "meshMs": 3.599999999627471,
+            "textureMs": 0.30000000004656613,
+            "projectMs": 1.1999999999534339,
+            "rasterMs": 25.899999999906868,
+            "commitMs": 0.6000000003259629,
+            "faces": 693
+          },
+          "comparedPixels": 575,
+          "diffPixels": 79,
+          "wet": 436,
+          "wetDiff": 0,
+          "moved": true,
+          "zoomRatio": 1.1274968515793757,
+          "zoomErrorWorld": 0.010913418642260808,
+          "dragErrorWorld": 0.16709173790798104,
+          "trusted": 7,
+          "allTrusted": true,
+          "milliseconds": [
+            {
+              "cold": 42.60000000009313,
+              "hot": 6.800000000046566,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 450,
+                "pixels": 235017,
+                "rejected": 45,
+                "tableMs": 0.10000000009313226,
+                "meshMs": 0.09999999986030161,
+                "textureMs": 0,
+                "projectMs": 0.7999999995809048,
+                "rasterMs": 14.400000000139698,
+                "commitMs": 0.6000000003259629,
+                "faces": 693
+              }
+            },
+            {
+              "cold": 79.19999999995343,
+              "hot": 12.899999999906868,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 450,
+                "pixels": 235017,
+                "rejected": 45,
+                "tableMs": 0.10000000009313226,
+                "meshMs": 0.20000000018626451,
+                "textureMs": 0,
+                "projectMs": 0.6999999997206032,
+                "rasterMs": 35.200000000186265,
+                "commitMs": 0.39999999990686774,
+                "faces": 693
+              }
+            },
+            {
+              "cold": 40.89999999990687,
+              "hot": 7.5,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 450,
+                "pixels": 235017,
+                "rejected": 45,
+                "tableMs": 0,
+                "meshMs": 0.10000000009313226,
+                "textureMs": 0,
+                "projectMs": 0.49999999976716936,
+                "rasterMs": 7.100000000093132,
+                "commitMs": 0.39999999990686774,
+                "faces": 693
+              }
+            },
+            {
+              "cold": 38.89999999990687,
+              "hot": 8.400000000139698,
+              "preview": {
+                "enabled": true,
+                "calls": 3,
+                "triangles": 450,
+                "pixels": 235017,
+                "rejected": 45,
+                "tableMs": 0.10000000009313226,
+                "meshMs": 0,
+                "textureMs": 0,
+                "projectMs": 0.5,
+                "rasterMs": 7.7999999998137355,
+                "commitMs": 0.19999999995343387,
+                "faces": 693
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
