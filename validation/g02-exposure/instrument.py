@@ -21,30 +21,45 @@ def change(a,b):
  assert s.count(a)==1,(a,s.count(a))
  s=s.replace(a,b,1)
 a="// Quarter-chunk cells sample actual Core lattice vertices."
-b="""/** Read actual dry terrain; only a continuous slope can expose a rock face. */
-function fieldExposure(x:number,y:number,lookup:FieldTerrainLookup,elev:GroundElevation):number{
-  const read=(px:number,py:number)=>{
-    const cx=Math.floor(px+.5),cy=Math.floor(py+.5),c=lookup(cx,cy);
-    if(!c||c.waterKind!=='None'||(c.waterFootprintRadiusCells??0)>0)return null;
-    return {h:elev(cx,cy,px-cx+.5,py-cy+.5),rock:c.rockCoverage01??0};
+b="""/** Signed fold across the most curved terrain axis at two world scales.
+ * Tilted planes must produce zero, unlike a slope-based tint. */
+function fieldLandform(x:number,y:number,lookup:FieldTerrainLookup,elev:GroundElevation):number{
+  const height=(px:number,py:number):number|undefined=>{
+    const cx=Math.floor(px+.5),cy=Math.floor(py+.5),chunk=lookup(cx,cy);
+    const h=!chunk||chunk.waterKind!=='None'||(chunk.waterFootprintRadiusCells??0)>0
+      ?undefined:elev(cx,cy,px-cx+.5,py-cy+.5);
+    return h;
   };
-  const k=.08,a=read(x-k,y),b=read(x+k,y),c=read(x,y-k),d=read(x,y+k);
-  if(!a||!b||!c||!d)return 0;
-  const grade=Math.hypot((a.h-b.h)/(k*2),(c.h-d.h)/(k*2));
-  return smooth((grade-.17)/.36)*smooth(((a.rock+b.rock+c.rock+d.rock)*.25-.27)/.45);
+  const mid=height(x,y);
+  if(mid===undefined)return 0;
+  const fold=(r:number):number=>{
+    const samples=[height(x-r,y),height(x+r,y),height(x,y-r),height(x,y+r),
+      height(x-r,y-r),height(x+r,y-r),height(x-r,y+r),height(x+r,y+r)];
+    if(samples.some(v=>v===undefined))return 0;
+    const [w,e,n,s,nw,ne,sw,se]=samples as number[];
+    const xx=(w+e-2*mid)/(r*r), yy=(n+s-2*mid)/(r*r);
+    const xy=(nw+se-ne-sw)/(4*r*r);
+    const trace=(xx+yy)*.5, anisotropy=Math.hypot((xx-yy)*.5,xy);
+    const dominant=trace+Math.sign(trace)*anisotropy;
+    return Math.sign(dominant)*smooth((Math.abs(dominant)-.14)/.84)
+      *smooth((anisotropy-.10)/.40);
+  };
+  const fine=fold(1/8), coarse=fold(1/4);
+  if(fine*coarse<=0)return 0;
+  return -Math.sign(fine)*Math.sqrt(Math.abs(fine*coarse));
 }
 
 """
 change(a,b+a)
 change("    const relief=new Float32Array(81);","    const relief=new Float32Array(81);\n    const faces=this.adaptive&&revised&&new URLSearchParams(globalThis.location?.search??'').get('g02GroundArt')==='exposed-rock'?new Float32Array(81):null;")
 change("        relief[y*9+x]=fieldTerrainRelief(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);",
- "        relief[y*9+x]=fieldTerrainRelief(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);\n        if(faces)faces[y*9+x]=fieldExposure(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);")
+ "        relief[y*9+x]=fieldTerrainRelief(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);\n        if(faces)faces[y*9+x]=fieldLandform(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);")
 change("      const silt=bankWeight>0?(1-depth)/bankWeight:0;", """      const exposure=faces?((faces[n]*(1-fx)+faces[n+1]*fx)*(1-fy)
-        +(faces[n+9]*(1-fx)+faces[n+10]*fx)*fy)*.76:0;
+        +(faces[n+9]*(1-fx)+faces[n+10]*fx)*fy)*38:0;
       const silt=bankWeight>0?(1-depth)/bankWeight:0;""")
-change("d[k]=(r+light+pigment)*waterWeight+bankR*silt;","d[k]=(r+exposure*(152-r)+light+pigment)*waterWeight+bankR*silt;")
-change("d[k+1]=(g+light+pigment*.87)*waterWeight+bankG*silt;","d[k+1]=(g+exposure*(139-g)+light+pigment*.87)*waterWeight+bankG*silt;")
-change("d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;","d[k+2]=(b+exposure*(117-b)+light*.8+pigment*.65)*waterWeight+bankB*silt;")
+change("d[k]=(r+light+pigment)*waterWeight+bankR*silt;","d[k]=(r+exposure+light+pigment)*waterWeight+bankR*silt;")
+change("d[k+1]=(g+light+pigment*.87)*waterWeight+bankG*silt;","d[k+1]=(g+exposure*.82+light+pigment*.87)*waterWeight+bankG*silt;")
+change("d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;","d[k+2]=(b+exposure*.55+light*.8+pigment*.65)*waterWeight+bankB*silt;")
 p.write_text(s)
 p=Path('repo/web/src/render/field-observer-renderer.ts')
 s=p.read_text()
