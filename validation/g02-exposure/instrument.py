@@ -20,55 +20,61 @@ def change(a,b):
  global s
  assert s.count(a)==1,(a,s.count(a))
  s=s.replace(a,b,1)
-a="// Quarter-chunk cells sample actual Core lattice vertices."
-b="""/** Signed fold across the most curved terrain axis at two world scales.
- * Tilted planes must produce zero, unlike a slope-based tint. */
-function fieldLandform(x:number,y:number,lookup:FieldTerrainLookup,elev:GroundElevation):number{
-  const height=(px:number,py:number):number|undefined=>{
-    const cx=Math.floor(px+.5),cy=Math.floor(py+.5),chunk=lookup(cx,cy);
-    const h=!chunk||chunk.waterKind!=='None'||(chunk.waterFootprintRadiusCells??0)>0
-      ?undefined:elev(cx,cy,px-cx+.5,py-cy+.5);
-    return h;
-  };
-  const mid=height(x,y);
-  if(mid===undefined)return 0;
-  const fold=(r:number):number=>{
-    const samples=[height(x-r,y),height(x+r,y),height(x,y-r),height(x,y+r),
-      height(x-r,y-r),height(x+r,y-r),height(x-r,y+r),height(x+r,y+r)];
-    if(samples.some(v=>v===undefined))return 0;
-    const [w,e,n,s,nw,ne,sw,se]=samples as number[];
-    const xx=(w+e-2*mid)/(r*r), yy=(n+s-2*mid)/(r*r);
-    const xy=(nw+se-ne-sw)/(4*r*r);
-    const trace=(xx+yy)*.5, anisotropy=Math.hypot((xx-yy)*.5,xy);
-    const dominant=trace+Math.sign(trace)*anisotropy;
-    return Math.sign(dominant)*smooth((Math.abs(dominant)-.14)/.84)
-      *smooth((anisotropy-.10)/.40);
-  };
-  const fine=fold(1/8), coarse=fold(1/4);
-  if(fine*coarse<=0)return 0;
-  return -Math.sign(fine)*Math.sqrt(Math.abs(fine*coarse));
-}
-
-"""
-change(a,b+a)
-change("    const relief=new Float32Array(81);","    const relief=new Float32Array(81);\n    const faces=this.adaptive&&revised&&new URLSearchParams(globalThis.location?.search??'').get('g02GroundArt')==='exposed-rock'?new Float32Array(81):null;")
-change("        relief[y*9+x]=fieldTerrainRelief(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);",
- "        relief[y*9+x]=fieldTerrainRelief(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);\n        if(faces)faces[y*9+x]=fieldLandform(chunk.x+u-.5,chunk.y+v-.5,lookup,elev);")
-change("      const silt=bankWeight>0?(1-depth)/bankWeight:0;", """      const exposure=faces?((faces[n]*(1-fx)+faces[n+1]*fx)*(1-fy)
-        +(faces[n+9]*(1-fx)+faces[n+10]*fx)*fy)*38:0;
-      const silt=bankWeight>0?(1-depth)/bankWeight:0;""")
-change("d[k]=(r+light+pigment)*waterWeight+bankR*silt;","d[k]=(r+exposure+light+pigment)*waterWeight+bankR*silt;")
-change("d[k+1]=(g+light+pigment*.87)*waterWeight+bankG*silt;","d[k+1]=(g+exposure*.82+light+pigment*.87)*waterWeight+bankG*silt;")
-change("d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;","d[k+2]=(b+exposure*.55+light*.8+pigment*.65)*waterWeight+bankB*silt;")
+a="  private elevationKey(samples:number[]|undefined):string {"
+b="""  // Diagnostic only: shade the exact triangles used for display and picking.
+  // A face is not a new prop, geometry, elevation, or collider.
+  private paintFaceRelief(ctx:CanvasRenderingContext2D, chunk:TerrainChunk,
+    faces:readonly ProjectedTriangle[],first:number,elev:GroundElevation){
+    const heights=new Map<string,number>();
+    const read=(u:number,v:number)=>{
+      const key=u+':'+v;
+      const h=heights.get(key);
+      if(h!==undefined)return h;
+      const value=elev(chunk.x,chunk.y,u,v);
+      heights.set(key,value);
+      return value;
+    };
+    ctx.save();
+    ctx.globalCompositeOperation='source-atop';
+    for(let i=first;i<faces.length;i++){
+      const [a,b,c]=faces[i].points;
+      const ux=b.u-a.u,uy=b.v-a.v,vx=c.u-a.u,vy=c.v-a.v;
+      const det=ux*vy-uy*vx;
+      if(Math.abs(det)<1e-7)continue;
+      const ah=read(a.u,a.v),bh=read(b.u,b.v)-ah,ch=read(c.u,c.v)-ah;
+      const dx=(bh*vy-ch*uy)/det,dy=(ux*ch-vx*bh)/det;
+      const grade=Math.hypot(dx,dy);
+      const strength=smooth((grade-.065)/.28);
+      if(strength<.03)continue;
+      const ndl=(.84-.43*dx-.33*dy)/Math.hypot(1,dx,dy);
+      const contrast=limit((ndl-.84)*strength,-.32,.18);
+      if(Math.abs(contrast)<.012)continue;
+      ctx.globalAlpha=Math.abs(contrast);
+      ctx.fillStyle=contrast<0?'#202824':'#eadbc0';
+      ctx.beginPath();
+      ctx.moveTo(a.screen.x,a.screen.y);
+      ctx.lineTo(b.screen.x,b.screen.y);
+      ctx.lineTo(c.screen.x,c.screen.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+"""+a
+change(a,b)
+change("      if(this.adaptive?.paint(ctx,image,chunk,project,lookup,face=>{",
+"""      const first=this.triangles.length;
+      const showFaces=Boolean(this.adaptive&&!isWater(chunk)&&chunk.waterKind==='None'
+        && !(chunk.waterFootprintRadiusCells??0)
+        && new URLSearchParams(globalThis.location?.search??'').get('g02GroundArt')==='exposed-rock');
+      if(this.adaptive?.paint(ctx,image,chunk,project,lookup,face=>{""")
+change("""      }))return true;
+      this.paintMesh(ctx,image,chunk,project,elev);
+      return true;""","""      })){
+        if(showFaces)this.paintFaceRelief(ctx,chunk,this.triangles,first,elev);
+        return true;
+      }
+      this.paintMesh(ctx,image,chunk,project,elev);
+      if(showFaces)this.paintFaceRelief(ctx,chunk,this.triangles,first,elev);
+      return true;""")
 p.write_text(s)
-p=Path('repo/web/src/render/field-observer-renderer.ts')
-s=p.read_text()
-a="    // Forest decoration follows Core canopy coverage but leaves actual working"
-assert s.count(a)==1,a
-s=s.replace(a,"    const preferTerrainFace=terrainPainter?.hasG02Preview===true&&new URLSearchParams(globalThis.location?.search??'').get('g02GroundArt')==='exposed-rock';\n"+a,1)
-a="          addScenery(steep?'cliff':'rock',u,v,\n            steep?size*3.8:size);"
-b="""          // The same small stone remains on the measured surface.
-          addScenery(steep&&!preferTerrainFace?'cliff':'rock',u,v,
-            steep&&!preferTerrainFace?size*3.8:size);"""
-assert s.count(a)==1,a
-p.write_text(s.replace(a,b,1))
