@@ -1,0 +1,49 @@
+--- a/web/src/render/field-observer-renderer.ts
++++ b/web/src/render/field-observer-renderer.ts
+@@ -602,15 +602,43 @@
+     return{x:(clientX-rect.left)*this.canvas.width/rect.width,
+       y:(clientY-rect.top)*this.canvas.height/rect.height};
+   }
+-  zoomGroundWithoutPaint(clientX:number,clientY:number,zoom:number,panX:number,panZ:number){
++  private readonly calmZoomChunks=new WeakMap<number[],boolean>();
++  private zoomSurfaceIsCalm(terrain:TerrainWindow,cx:number,cy:number):boolean {
++    let n=0;
++    for(const c of terrain.chunks){
++      if(Math.abs(c.x-cx)>1||Math.abs(c.y-cy)>1)continue;
++      n++;
++      const samples=c.elevationSamples;
++      if(!samples||samples.length!==289)return false;
++      let calm=this.calmZoomChunks.get(samples);
++      if(calm===undefined){
++        calm=samples.every(Number.isFinite);
++        const at=(x:number,y:number)=>samples[y*17+x];
++        // Curvature, not biome labels, vetoes the fast path. This guard is
++        // conservative, not proof that two distinct meshes always coincide.
++        for(let j=0;calm&&j<16;j+=4)for(let i=0;calm&&i<16;i+=4)
++          for(let y=0;y<=4;y++)for(let x=0;x<=4;x++){
++            const u=x*.25,v=y*.25,a=at(i,j),b=at(i+4,j),c=at(i+4,j+4),d=at(i,j+4);
++            const coarse=u>=v?a*(1-u)+b*(u-v)+c*v:a*(1-v)+d*(v-u)+c*u;
++            if(Math.abs(coarse-at(i+x,j+y))>.02)calm=false;
++          }
++        this.calmZoomChunks.set(samples,calm);
++      }
++      if(!calm)return false;
++    }
++    return n===9;
++  }
++  zoomGroundWithoutPaint(clientX:number,clientY:number,zoom:number,panX:number,panZ:number,terrain:TerrainWindow|null){
+     const last=this.last,p=this.clientPoint(clientX,clientY);
+-    if(!last||!p||!this.preview.worker||!this.preview.quietMs)return null;
++    if(!last||!p||last.terrain!==terrain||Math.min(zoom,last.view.zoom)<2||!this.preview.worker||!this.preview.quietMs)return null;
++    if(!this.zoomSurfaceIsCalm(last.terrain,last.view.centerChunkX,last.view.centerChunkY))return null;
+     const view0={...last.view,zoom,panX,panZ};
+     const view=this.preview.cacheChunks?fieldG02DisplayView(view0):view0;
+     const hit=this.terrainPainter.pickGuaranteedBaseForZoom(view,last.terrain,
+       createTerrainElevationSampler(last.terrain),p.x,p.y);
+     const u=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+-    return hit?{x:(hit.x-view.centerChunkX)*u,z:(hit.y-view.centerChunkY)*u}:null;
++    if(!hit || Math.abs(hit.x-view.centerChunkX)>1.35 || Math.abs(hit.y-view.centerChunkY)>1.35)return null;
++    return {x:(hit.x-view.centerChunkX)*u,z:(hit.y-view.centerChunkY)*u};
+   }
+   groundPointAtClient(clientX:number,clientY:number):{x:number;z:number}|null{
+     if(!this.last)return null;
