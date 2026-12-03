@@ -53,6 +53,14 @@ try {
       setSelectedSettlement(value) { this.selectedSettlement = value; },
       setSimulationSpeed(value) { this.speed = value; calls.push('speed-renderer'); },
     };
+    const fieldRenderer = {
+      observedWildlife: new Set(['previous-world-deer']),
+      resetMotion() { calls.push('reset-field-motion'); },
+      resetWildlife() {
+        this.observedWildlife.clear();
+        calls.push('reset-field-wildlife');
+      },
+    };
     const dependencies = {
       worldSession: { createWorld: seed => { calls.push('world:' + seed); } },
       fastForwardRunning: running,
@@ -64,13 +72,13 @@ try {
       shadowObserver: { resetWorld() { calls.push('reset-shadow'); } },
       residentAI: { resetWorld() { calls.push('reset-resident-ai'); } },
       threeWorldRenderer: renderer,
-      fieldRenderer: { resetMotion() { calls.push('reset-field-motion'); } },
+      fieldRenderer,
       refresh: () => { calls.push('refresh'); },
     };
     const createWorld = new Function(...Object.keys(dependencies),
       'let centerX,centerY,followResidents,localPanX,localPanZ,residentSnapshot,terrain,activeEarthOrigin;\n'
       + engine.slice(begin, end) + '\nreturn createWorld;')(...Object.values(dependencies));
-    return { createWorld, clock, renderer, calls };
+    return { createWorld, clock, renderer, fieldRenderer, calls };
   }
   for (const speed of [0, 4]) {
     const f = fixture(speed);
@@ -83,13 +91,18 @@ try {
     assert(f.calls.indexOf('reset-field-motion') >= 0
       && f.calls.indexOf('reset-field-motion') < f.calls.indexOf('refresh'),
       'new-world rendering must discard stale observed actor steps before refresh');
+    const wildlifeReset = f.calls.indexOf('reset-field-wildlife');
+    assert(wildlifeReset >= 0 && wildlifeReset < f.calls.indexOf('refresh'),
+      'new-world rendering must discard prior wildlife before its first refresh');
+    assert.equal(f.fieldRenderer.observedWildlife.size, 0);
     assert(f.calls.indexOf('reset-clock') < f.calls.indexOf('speed-clock'), 'old accumulated time must be discarded before changing speed');
   }
   const active = fixture(4, true);
   active.createWorld('43');
   assert.deepEqual(active.calls, [], 'new-world actions must be ignored during yielded fast-forward work');
+  assert.deepEqual([...active.fieldRenderer.observedWildlife], ['previous-world-deer']);
   assert.equal(observerStore.getSnapshot().simulationSpeed, 4);
-  console.log('PASS world lifecycle: selection reset, clock/render speed alignment, fast-forward isolation');
+  console.log('PASS world lifecycle: selection reset, clock/render speed alignment, wildlife reset, fast-forward isolation');
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }
