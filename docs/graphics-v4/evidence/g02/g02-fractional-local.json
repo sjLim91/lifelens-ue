@@ -1,0 +1,92 @@
+{
+  "productCommit": "3de216da93dcad7c4faaadbaf84e1f724357d6dd",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "rows": [
+    {
+      "seed": "2",
+      "width": 412,
+      "height": 915,
+      "zoom": 2.6,
+      "pixels": 2261880,
+      "diff": 0,
+      "max": 0,
+      "maxDeviceShift": 0.48052055106936814,
+      "changedBands": 72554,
+      "bandP95": 18.5,
+      "fullP95": 49.59999999997672,
+      "moves": 6
+    },
+    {
+      "seed": "2",
+      "width": 1440,
+      "height": 900,
+      "zoom": 1.55,
+      "pixels": 7776000,
+      "diff": 0,
+      "max": 0,
+      "maxDeviceShift": 0.48052055106936153,
+      "changedBands": 122056,
+      "bandP95": 20.599999999976717,
+      "fullP95": 102.29999999993015,
+      "moves": 6
+    },
+    {
+      "seed": "12345",
+      "width": 412,
+      "height": 915,
+      "zoom": 2.6,
+      "pixels": 2261880,
+      "diff": 0,
+      "max": 0,
+      "maxDeviceShift": 0.48052055106936814,
+      "changedBands": 72554,
+      "bandP95": 7.900000000023283,
+      "fullP95": 33.90000000002328,
+      "moves": 6
+    },
+    {
+      "seed": "12345",
+      "width": 1440,
+      "height": 900,
+      "zoom": 1.55,
+      "pixels": 7776000,
+      "diff": 0,
+      "max": 0,
+      "maxDeviceShift": 0.48052055106936153,
+      "changedBands": 122056,
+      "bandP95": 4.199999999953434,
+      "fullP95": 106,
+      "moves": 6
+    },
+    {
+      "seed": "8",
+      "width": 412,
+      "height": 915,
+      "zoom": 2.6,
+      "pixels": 2261880,
+      "diff": 0,
+      "max": 0,
+      "maxDeviceShift": 0.48052055106936814,
+      "changedBands": 72554,
+      "bandP95": 8.899999999906868,
+      "fullP95": 12.400000000023283,
+      "moves": 6
+    },
+    {
+      "seed": "8",
+      "width": 1440,
+      "height": 900,
+      "zoom": 1.55,
+      "pixels": 7776000,
+      "diff": 0,
+      "max": 0,
+      "maxDeviceShift": 0.48052055106936153,
+      "changedBands": 122056,
+      "bandP95": 7.799999999930151,
+      "fullP95": 44.5,
+      "moves": 6
+    }
+  ],
+  "scope": "Six fractional logical shifts per scenario; shared paint/pick presentation pose snaps within half a device pixel per axis; new zoom/revision needs full draw"
+}

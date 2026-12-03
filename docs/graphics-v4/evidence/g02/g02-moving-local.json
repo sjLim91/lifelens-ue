@@ -1,0 +1,86 @@
+{
+  "productCommit": "c0bd98c652b9555f4eaa9bb16eb8d885657ad41c",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "rows": [
+    {
+      "seed": "2",
+      "width": 412,
+      "height": 915,
+      "zoom": 2.6,
+      "pixels": 2261880,
+      "diff": 0,
+      "max": 0,
+      "changedBands": 70836,
+      "bandP95": 14,
+      "fullP95": 39.09999999997672,
+      "moves": 6
+    },
+    {
+      "seed": "2",
+      "width": 1440,
+      "height": 900,
+      "zoom": 1.55,
+      "pixels": 7776000,
+      "diff": 0,
+      "max": 0,
+      "changedBands": 118297,
+      "bandP95": 15.099999999976717,
+      "fullP95": 88.19999999995343,
+      "moves": 6
+    },
+    {
+      "seed": "12345",
+      "width": 412,
+      "height": 915,
+      "zoom": 2.6,
+      "pixels": 2261880,
+      "diff": 0,
+      "max": 0,
+      "changedBands": 70836,
+      "bandP95": 5.599999999976717,
+      "fullP95": 31.20000000006985,
+      "moves": 6
+    },
+    {
+      "seed": "12345",
+      "width": 1440,
+      "height": 900,
+      "zoom": 1.55,
+      "pixels": 7776000,
+      "diff": 0,
+      "max": 0,
+      "changedBands": 118297,
+      "bandP95": 3.700000000069849,
+      "fullP95": 103.80000000004657,
+      "moves": 6
+    },
+    {
+      "seed": "8",
+      "width": 412,
+      "height": 915,
+      "zoom": 2.6,
+      "pixels": 2261880,
+      "diff": 0,
+      "max": 0,
+      "changedBands": 70836,
+      "bandP95": 5.400000000023283,
+      "fullP95": 8.100000000093132,
+      "moves": 6
+    },
+    {
+      "seed": "8",
+      "width": 1440,
+      "height": 900,
+      "zoom": 1.55,
+      "pixels": 7776000,
+      "diff": 0,
+      "max": 0,
+      "changedBands": 118297,
+      "bandP95": 11.400000000023283,
+      "fullP95": 57.09999999997672,
+      "moves": 6
+    }
+  ],
+  "scope": "Six exact integer-pixel shifts per scenario; fractional or different inputs need full draw"
+}
