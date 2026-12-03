@@ -1,0 +1,1530 @@
+[
+  {
+    "viewport": [
+      360,
+      800,
+      true
+    ],
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "metric": {
+      "width": 360,
+      "height": 800,
+      "dpr": 1,
+      "coarse": true,
+      "js": [
+        "http://127.0.0.1:8891/lifelens-ue/assets/index-C1Da1osw.js"
+      ],
+      "css": [
+        "http://127.0.0.1:8891/lifelens-ue/assets/index-Dydm0U_X.css"
+      ]
+    },
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "taps": 13,
+    "pointSamples": 65,
+    "allControlPointsHit": true,
+    "minButtonSize": [
+      38.8,
+      34
+    ],
+    "checks": [
+      {
+        "key": "initial save",
+        "value": {
+          "seed": "18308957374002627036",
+          "minute": 480,
+          "bytesB64": 22968
+        }
+      },
+      {
+        "key": "top bar map",
+        "label": "지역 지도",
+        "rect": [
+          181.8,
+          12.5,
+          52.6,
+          34
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region canvas",
+        "label": "Core 관측 지형 기반 지역 지도. 드래그하여 이동, 클릭하여 해당 지역 관찰",
+        "rect": [
+          0,
+          140.5,
+          360,
+          593
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region zoom +",
+        "label": "지도 확대",
+        "rect": [
+          204.8,
+          672.5,
+          40,
+          42
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region zoom −",
+        "label": "지도 축소",
+        "rect": [
+          158.8,
+          672.5,
+          40,
+          42
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "map close",
+        "label": "지역 지도 닫기",
+        "rect": [
+          284,
+          75.7,
+          62,
+          48.1
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "reopen regional preview",
+        "label": "지역 지도",
+        "rect": [
+          181.8,
+          12.5,
+          52.6,
+          34
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "map center selection",
+        "label": "Core 관측 지형 기반 지역 지도. 드래그하여 이동, 클릭하여 해당 지역 관찰",
+        "rect": [
+          0,
+          140.5,
+          360,
+          593
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "top bar globe",
+        "label": "지구 관찰",
+        "rect": [
+          241.4,
+          12.5,
+          52.6,
+          34
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "earth readiness",
+        "value": {
+          "width": 360,
+          "height": 283
+        }
+      },
+      {
+        "key": "globe canvas",
+        "label": "회전 가능한 자연지리 지구본 미리보기",
+        "rect": [
+          0,
+          196.9,
+          360,
+          283.1
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 1",
+        "label": "지구본 확대",
+        "rect": [
+          184.1,
+          136,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 2",
+        "label": "지구본 확대",
+        "rect": [
+          184.1,
+          136,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 3",
+        "label": "지구본 확대",
+        "rect": [
+          184.1,
+          136,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom −",
+        "label": "지구본 축소",
+        "rect": [
+          257.1,
+          136,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe scale change",
+        "closeScale": true,
+        "backScale": true
+      },
+      {
+        "key": "globe close",
+        "label": "지구본 닫기",
+        "rect": [
+          309.2,
+          70,
+          38.8,
+          48
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "field → region",
+        "label": "지역 2.5D 지도 열기",
+        "rect": [
+          248.9,
+          72,
+          99.1,
+          48
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "durable field → region",
+        "before": {
+          "seed": "18308957374002627036",
+          "minute": 480,
+          "bytesB64": 22968
+        },
+        "value": {
+          "seed": "18308957374002627036",
+          "minute": 529,
+          "bytesB64": 53748
+        }
+      },
+      {
+        "key": "region → field",
+        "label": "현장 2.5D 관찰 화면 열기",
+        "rect": [
+          274.1,
+          72,
+          73.9,
+          48
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "durable region → field",
+        "before": {
+          "seed": "18308957374002627036",
+          "minute": 529,
+          "bytesB64": 53748
+        },
+        "value": {
+          "seed": "18308957374002627036",
+          "minute": 529,
+          "bytesB64": 53748
+        }
+      }
+    ]
+  },
+  {
+    "viewport": [
+      412,
+      915,
+      true
+    ],
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "metric": {
+      "width": 412,
+      "height": 915,
+      "dpr": 1,
+      "coarse": true,
+      "js": [
+        "http://127.0.0.1:8891/lifelens-ue/assets/index-C1Da1osw.js"
+      ],
+      "css": [
+        "http://127.0.0.1:8891/lifelens-ue/assets/index-Dydm0U_X.css"
+      ]
+    },
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "taps": 13,
+    "pointSamples": 65,
+    "allControlPointsHit": true,
+    "minButtonSize": [
+      38.8,
+      34
+    ],
+    "checks": [
+      {
+        "key": "initial save",
+        "value": {
+          "seed": "9562678078791240141",
+          "minute": 480,
+          "bytesB64": 22748
+        }
+      },
+      {
+        "key": "top bar map",
+        "label": "지역 지도",
+        "rect": [
+          231.8,
+          12.5,
+          52.6,
+          34
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region canvas",
+        "label": "Core 관측 지형 기반 지역 지도. 드래그하여 이동, 클릭하여 해당 지역 관찰",
+        "rect": [
+          0,
+          140.5,
+          412,
+          708
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region zoom +",
+        "label": "지도 확대",
+        "rect": [
+          256.8,
+          787.5,
+          40,
+          42
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region zoom −",
+        "label": "지도 축소",
+        "rect": [
+          210.8,
+          787.5,
+          40,
+          42
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "map close",
+        "label": "지역 지도 닫기",
+        "rect": [
+          336,
+          75.7,
+          62,
+          48.1
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "reopen regional preview",
+        "label": "지역 지도",
+        "rect": [
+          231.8,
+          12.5,
+          52.6,
+          34
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "map center selection",
+        "label": "Core 관측 지형 기반 지역 지도. 드래그하여 이동, 클릭하여 해당 지역 관찰",
+        "rect": [
+          0,
+          140.5,
+          412,
+          708
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "top bar globe",
+        "label": "지구 관찰",
+        "rect": [
+          291.4,
+          12.5,
+          52.6,
+          34
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "earth readiness",
+        "value": {
+          "width": 412,
+          "height": 352
+        }
+      },
+      {
+        "key": "globe canvas",
+        "label": "회전 가능한 자연지리 지구본 미리보기",
+        "rect": [
+          0,
+          196.9,
+          412,
+          352.1
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 1",
+        "label": "지구본 확대",
+        "rect": [
+          210.1,
+          136,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 2",
+        "label": "지구본 확대",
+        "rect": [
+          210.1,
+          136,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 3",
+        "label": "지구본 확대",
+        "rect": [
+          210.1,
+          136,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom −",
+        "label": "지구본 축소",
+        "rect": [
+          283.1,
+          136,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe scale change",
+        "closeScale": true,
+        "backScale": true
+      },
+      {
+        "key": "globe close",
+        "label": "지구본 닫기",
+        "rect": [
+          361.2,
+          70,
+          38.8,
+          48
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "field → region",
+        "label": "지역 2.5D 지도 열기",
+        "rect": [
+          300.9,
+          72,
+          99.1,
+          48
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "durable field → region",
+        "before": {
+          "seed": "9562678078791240141",
+          "minute": 480,
+          "bytesB64": 22748
+        },
+        "value": {
+          "seed": "9562678078791240141",
+          "minute": 504,
+          "bytesB64": 40940
+        }
+      },
+      {
+        "key": "region → field",
+        "label": "현장 2.5D 관찰 화면 열기",
+        "rect": [
+          326.1,
+          72,
+          73.9,
+          48
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "durable region → field",
+        "before": {
+          "seed": "9562678078791240141",
+          "minute": 504,
+          "bytesB64": 40940
+        },
+        "value": {
+          "seed": "9562678078791240141",
+          "minute": 504,
+          "bytesB64": 40940
+        }
+      }
+    ]
+  },
+  {
+    "viewport": [
+      915,
+      412,
+      true
+    ],
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "metric": {
+      "width": 915,
+      "height": 412,
+      "dpr": 1,
+      "coarse": true,
+      "js": [
+        "http://127.0.0.1:8891/lifelens-ue/assets/index-C1Da1osw.js"
+      ],
+      "css": [
+        "http://127.0.0.1:8891/lifelens-ue/assets/index-Dydm0U_X.css"
+      ]
+    },
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "taps": 13,
+    "pointSamples": 65,
+    "allControlPointsHit": true,
+    "minButtonSize": [
+      38.8,
+      33.8
+    ],
+    "checks": [
+      {
+        "key": "initial save",
+        "value": {
+          "seed": "10565134585124189583",
+          "minute": 480,
+          "bytesB64": 22264
+        }
+      },
+      {
+        "key": "top bar map",
+        "label": "지역 지도",
+        "rect": [
+          701.3,
+          7.5,
+          64.9,
+          44
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region canvas",
+        "label": "Core 관측 지형 기반 지역 지도. 드래그하여 이동, 클릭하여 해당 지역 관찰",
+        "rect": [
+          0,
+          133.1,
+          915,
+          245.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region zoom +",
+        "label": "지도 확대",
+        "rect": [
+          759.8,
+          318,
+          40,
+          42
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region zoom −",
+        "label": "지도 축소",
+        "rect": [
+          713.8,
+          318,
+          40,
+          42
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "map close",
+        "label": "지역 지도 닫기",
+        "rect": [
+          839,
+          72,
+          62,
+          48.1
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "reopen regional preview",
+        "label": "지역 지도",
+        "rect": [
+          701.3,
+          7.5,
+          64.9,
+          44
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "map center selection",
+        "label": "Core 관측 지형 기반 지역 지도. 드래그하여 이동, 클릭하여 해당 지역 관찰",
+        "rect": [
+          0,
+          133.1,
+          915,
+          245.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "top bar globe",
+        "label": "지구 관찰",
+        "rect": [
+          773.1,
+          7.5,
+          64.9,
+          44
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "earth readiness",
+        "value": {
+          "width": 567,
+          "height": 223
+        }
+      },
+      {
+        "key": "globe canvas",
+        "label": "회전 가능한 자연지리 지구본 미리보기",
+        "rect": [
+          0,
+          188.7,
+          567.3,
+          223.3
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 1",
+        "label": "지구본 확대",
+        "rect": [
+          300.5,
+          127.8,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 2",
+        "label": "지구본 확대",
+        "rect": [
+          300.5,
+          127.8,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 3",
+        "label": "지구본 확대",
+        "rect": [
+          300.5,
+          127.8,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom −",
+        "label": "지구본 축소",
+        "rect": [
+          379.8,
+          127.8,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe scale change",
+        "closeScale": true,
+        "backScale": true
+      },
+      {
+        "key": "globe close",
+        "label": "지구본 닫기",
+        "rect": [
+          864.2,
+          72.1,
+          38.8,
+          35.6
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "field → region",
+        "label": "지역 2.5D 지도 열기",
+        "rect": [
+          803.9,
+          72,
+          99.1,
+          33.8
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "durable field → region",
+        "before": {
+          "seed": "10565134585124189583",
+          "minute": 480,
+          "bytesB64": 22264
+        },
+        "value": {
+          "seed": "10565134585124189583",
+          "minute": 549,
+          "bytesB64": 51788
+        }
+      },
+      {
+        "key": "region → field",
+        "label": "현장 2.5D 관찰 화면 열기",
+        "rect": [
+          829.1,
+          72,
+          73.9,
+          33.8
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "durable region → field",
+        "before": {
+          "seed": "10565134585124189583",
+          "minute": 549,
+          "bytesB64": 51788
+        },
+        "value": {
+          "seed": "10565134585124189583",
+          "minute": 549,
+          "bytesB64": 51788
+        }
+      }
+    ]
+  },
+  {
+    "viewport": [
+      1440,
+      900,
+      false
+    ],
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "metric": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "coarse": false,
+      "js": [
+        "http://127.0.0.1:8891/lifelens-ue/assets/index-C1Da1osw.js"
+      ],
+      "css": [
+        "http://127.0.0.1:8891/lifelens-ue/assets/index-Dydm0U_X.css"
+      ]
+    },
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "taps": 13,
+    "pointSamples": 65,
+    "allControlPointsHit": true,
+    "minButtonSize": [
+      38.8,
+      33.8
+    ],
+    "checks": [
+      {
+        "key": "initial save",
+        "value": {
+          "seed": "14842962949506248969",
+          "minute": 480,
+          "bytesB64": 23016
+        }
+      },
+      {
+        "key": "top bar map",
+        "label": "지역 지도",
+        "rect": [
+          1182.8,
+          11.5,
+          75.1,
+          40
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region canvas",
+        "label": "Core 관측 지형 기반 지역 지도. 드래그하여 이동, 클릭하여 해당 지역 관찰",
+        "rect": [
+          0,
+          137.1,
+          1440,
+          729.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region zoom +",
+        "label": "지도 확대",
+        "rect": [
+          1284.8,
+          806,
+          40,
+          42
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "region zoom −",
+        "label": "지도 축소",
+        "rect": [
+          1238.8,
+          806,
+          40,
+          42
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "map close",
+        "label": "지역 지도 닫기",
+        "rect": [
+          1364,
+          76,
+          62,
+          48.1
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "reopen regional preview",
+        "label": "지역 지도",
+        "rect": [
+          1167.8,
+          11.5,
+          75.1,
+          40
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "map center selection",
+        "label": "Core 관측 지형 기반 지역 지도. 드래그하여 이동, 클릭하여 해당 지역 관찰",
+        "rect": [
+          0,
+          137.1,
+          1425,
+          729.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "top bar globe",
+        "label": "지구 관찰",
+        "rect": [
+          1252.9,
+          11.5,
+          75.1,
+          40
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "earth readiness",
+        "value": {
+          "width": 1425,
+          "height": 463
+        }
+      },
+      {
+        "key": "globe canvas",
+        "label": "회전 가능한 자연지리 지구본 미리보기",
+        "rect": [
+          0,
+          202.7,
+          1425,
+          463
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 1",
+        "label": "지구본 확대",
+        "rect": [
+          729.4,
+          141.8,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 2",
+        "label": "지구본 확대",
+        "rect": [
+          729.4,
+          141.8,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom + 3",
+        "label": "지구본 확대",
+        "rect": [
+          729.4,
+          141.8,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe zoom −",
+        "label": "지구본 축소",
+        "rect": [
+          808.6,
+          141.8,
+          46.6,
+          52.9
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "globe scale change",
+        "closeScale": true,
+        "backScale": true
+      },
+      {
+        "key": "globe close",
+        "label": "지구본 닫기",
+        "rect": [
+          1368.2,
+          81.1,
+          38.8,
+          35.6
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "field → region",
+        "label": "지역 2.5D 지도 열기",
+        "rect": [
+          953.9,
+          76,
+          99.1,
+          33.8
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "durable field → region",
+        "before": {
+          "seed": "14842962949506248969",
+          "minute": 480,
+          "bytesB64": 23016
+        },
+        "value": {
+          "seed": "14842962949506248969",
+          "minute": 537,
+          "bytesB64": 56124
+        }
+      },
+      {
+        "key": "region → field",
+        "label": "현장 2.5D 관찰 화면 열기",
+        "rect": [
+          979.1,
+          76,
+          73.9,
+          33.8
+        ],
+        "inside": true,
+        "disabled": false,
+        "hit": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "key": "durable region → field",
+        "before": {
+          "seed": "14842962949506248969",
+          "minute": 537,
+          "bytesB64": 56124
+        },
+        "value": {
+          "seed": "14842962949506248969",
+          "minute": 539,
+          "bytesB64": 56124
+        }
+      }
+    ]
+  }
+]
