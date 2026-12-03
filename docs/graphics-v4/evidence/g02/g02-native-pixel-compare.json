@@ -1,0 +1,29 @@
+[
+  {
+    "seed": 2,
+    "width": 824,
+    "height": 1710,
+    "bothOpaque": 1402149,
+    "rgbDifferenceOver3AmongOpaque": 2,
+    "darkerSumOver24AmongOpaque": 0,
+    "alphaDifference": 1865
+  },
+  {
+    "seed": 12345,
+    "width": 824,
+    "height": 1710,
+    "bothOpaque": 1407397,
+    "rgbDifferenceOver3AmongOpaque": 0,
+    "darkerSumOver24AmongOpaque": 0,
+    "alphaDifference": 1643
+  },
+  {
+    "seed": 8,
+    "width": 824,
+    "height": 1710,
+    "bothOpaque": 1403848,
+    "rgbDifferenceOver3AmongOpaque": 2,
+    "darkerSumOver24AmongOpaque": 0,
+    "alphaDifference": 1928
+  }
+]
