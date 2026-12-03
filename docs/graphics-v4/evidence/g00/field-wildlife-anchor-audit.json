@@ -1,0 +1,1188 @@
+{
+  "threshold": 128,
+  "method": "static pixel silhouette only, not foot/ground contact",
+  "sheets": [
+    {
+      "speciesSheet": "deer-antlers",
+      "cell": 112,
+      "anchorY": 82.88,
+      "sheetPixels": [
+        896,
+        3136
+      ],
+      "sha256": "64cd7290d90fbbf5a2569cc9a3971637b12c78914a2d831b68eaae4fec1a77de",
+      "clips": [
+        {
+          "clip": "idle",
+          "count": 32,
+          "bottomSpan": [
+            2.62,
+            13.62
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              28,
+              16,
+              84,
+              86
+            ],
+            "lastPixelCenterMinusAnchor": 2.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              26,
+              15,
+              86,
+              97
+            ],
+            "lastPixelCenterMinusAnchor": 13.62
+          }
+        },
+        {
+          "clip": "walk",
+          "count": 32,
+          "bottomSpan": [
+            1.62,
+            15.62
+          ],
+          "minimumFrame": {
+            "direction": 7,
+            "frame": 0,
+            "bbox": [
+              33,
+              26,
+              85,
+              85
+            ],
+            "lastPixelCenterMinusAnchor": 1.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              27,
+              19,
+              87,
+              99
+            ],
+            "lastPixelCenterMinusAnchor": 15.62
+          }
+        },
+        {
+          "clip": "run",
+          "count": 32,
+          "bottomSpan": [
+            -1.38,
+            18.62
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 0,
+            "bbox": [
+              26,
+              42,
+              86,
+              82
+            ],
+            "lastPixelCenterMinusAnchor": -1.38
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 2,
+            "bbox": [
+              26,
+              21,
+              86,
+              102
+            ],
+            "lastPixelCenterMinusAnchor": 18.62
+          }
+        },
+        {
+          "clip": "hunt",
+          "count": 32,
+          "bottomSpan": [
+            1.62,
+            15.62
+          ],
+          "minimumFrame": {
+            "direction": 7,
+            "frame": 0,
+            "bbox": [
+              33,
+              26,
+              85,
+              85
+            ],
+            "lastPixelCenterMinusAnchor": 1.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              27,
+              19,
+              87,
+              99
+            ],
+            "lastPixelCenterMinusAnchor": 15.62
+          }
+        },
+        {
+          "clip": "forage",
+          "count": 32,
+          "bottomSpan": [
+            2.62,
+            15.62
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              28,
+              30,
+              104,
+              86
+            ],
+            "lastPixelCenterMinusAnchor": 2.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              26,
+              25,
+              86,
+              99
+            ],
+            "lastPixelCenterMinusAnchor": 15.62
+          }
+        },
+        {
+          "clip": "drink",
+          "count": 32,
+          "bottomSpan": [
+            2.62,
+            15.62
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              28,
+              30,
+              104,
+              86
+            ],
+            "lastPixelCenterMinusAnchor": 2.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              26,
+              25,
+              86,
+              99
+            ],
+            "lastPixelCenterMinusAnchor": 15.62
+          }
+        },
+        {
+          "clip": "rest",
+          "count": 32,
+          "bottomSpan": [
+            2.62,
+            13.62
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              28,
+              16,
+              84,
+              86
+            ],
+            "lastPixelCenterMinusAnchor": 2.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              26,
+              14,
+              86,
+              97
+            ],
+            "lastPixelCenterMinusAnchor": 13.62
+          }
+        }
+      ]
+    },
+    {
+      "speciesSheet": "deer",
+      "cell": 112,
+      "anchorY": 82.88,
+      "sheetPixels": [
+        896,
+        3136
+      ],
+      "sha256": "b8f9604b631337e52b7bcb88f1dc9c34d39a382f1c029d5e65f2fad40e490b2f",
+      "clips": [
+        {
+          "clip": "idle",
+          "count": 32,
+          "bottomSpan": [
+            2.62,
+            13.62
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              28,
+              40,
+              84,
+              86
+            ],
+            "lastPixelCenterMinusAnchor": 2.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              48,
+              31,
+              63,
+              97
+            ],
+            "lastPixelCenterMinusAnchor": 13.62
+          }
+        },
+        {
+          "clip": "walk",
+          "count": 32,
+          "bottomSpan": [
+            1.62,
+            15.62
+          ],
+          "minimumFrame": {
+            "direction": 7,
+            "frame": 0,
+            "bbox": [
+              33,
+              47,
+              76,
+              85
+            ],
+            "lastPixelCenterMinusAnchor": 1.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              49,
+              34,
+              64,
+              99
+            ],
+            "lastPixelCenterMinusAnchor": 15.62
+          }
+        },
+        {
+          "clip": "run",
+          "count": 32,
+          "bottomSpan": [
+            -1.38,
+            18.62
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 0,
+            "bbox": [
+              48,
+              46,
+              63,
+              82
+            ],
+            "lastPixelCenterMinusAnchor": -1.38
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 2,
+            "bbox": [
+              48,
+              35,
+              64,
+              102
+            ],
+            "lastPixelCenterMinusAnchor": 18.62
+          }
+        },
+        {
+          "clip": "hunt",
+          "count": 32,
+          "bottomSpan": [
+            1.62,
+            15.62
+          ],
+          "minimumFrame": {
+            "direction": 7,
+            "frame": 0,
+            "bbox": [
+              33,
+              47,
+              76,
+              85
+            ],
+            "lastPixelCenterMinusAnchor": 1.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              49,
+              34,
+              64,
+              99
+            ],
+            "lastPixelCenterMinusAnchor": 15.62
+          }
+        },
+        {
+          "clip": "forage",
+          "count": 32,
+          "bottomSpan": [
+            2.62,
+            15.62
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              28,
+              53,
+              86,
+              86
+            ],
+            "lastPixelCenterMinusAnchor": 2.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              48,
+              38,
+              63,
+              99
+            ],
+            "lastPixelCenterMinusAnchor": 15.62
+          }
+        },
+        {
+          "clip": "drink",
+          "count": 32,
+          "bottomSpan": [
+            2.62,
+            15.62
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              28,
+              53,
+              86,
+              86
+            ],
+            "lastPixelCenterMinusAnchor": 2.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              48,
+              38,
+              63,
+              99
+            ],
+            "lastPixelCenterMinusAnchor": 15.62
+          }
+        },
+        {
+          "clip": "rest",
+          "count": 32,
+          "bottomSpan": [
+            2.62,
+            13.62
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              28,
+              40,
+              84,
+              86
+            ],
+            "lastPixelCenterMinusAnchor": 2.62
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              48,
+              31,
+              63,
+              97
+            ],
+            "lastPixelCenterMinusAnchor": 13.62
+          }
+        }
+      ]
+    },
+    {
+      "speciesSheet": "freshwater-fish",
+      "cell": 80,
+      "anchorY": 40,
+      "sheetPixels": [
+        640,
+        640
+      ],
+      "sha256": "6816b5cc8f16fb75c73e01b23cd93fbe6e4ddb622dd730a979eaca4e0a8425a2",
+      "clips": [
+        {
+          "clip": "idle",
+          "count": 32,
+          "bottomSpan": [
+            6.5,
+            21.5
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 1,
+            "bbox": [
+              14,
+              30,
+              68,
+              47
+            ],
+            "lastPixelCenterMinusAnchor": 6.5
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 2,
+            "bbox": [
+              37,
+              23,
+              43,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 21.5
+          }
+        },
+        {
+          "clip": "swim",
+          "count": 32,
+          "bottomSpan": [
+            6.5,
+            21.5
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 1,
+            "bbox": [
+              14,
+              30,
+              68,
+              47
+            ],
+            "lastPixelCenterMinusAnchor": 6.5
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 2,
+            "bbox": [
+              37,
+              23,
+              43,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 21.5
+          }
+        }
+      ]
+    },
+    {
+      "speciesSheet": "hare",
+      "cell": 80,
+      "anchorY": 59.2,
+      "sheetPixels": [
+        640,
+        2240
+      ],
+      "sha256": "de0b4e9167333576556a70af7697d4f72547614c773e748fe1e8f7bb02d9bbda",
+      "clips": [
+        {
+          "clip": "idle",
+          "count": 32,
+          "bottomSpan": [
+            4.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 0,
+            "bbox": [
+              29,
+              28,
+              51,
+              64
+            ],
+            "lastPixelCenterMinusAnchor": 4.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              29,
+              22,
+              51,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        },
+        {
+          "clip": "walk",
+          "count": 32,
+          "bottomSpan": [
+            3.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 1,
+            "bbox": [
+              29,
+              28,
+              51,
+              63
+            ],
+            "lastPixelCenterMinusAnchor": 3.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              29,
+              22,
+              51,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        },
+        {
+          "clip": "run",
+          "count": 32,
+          "bottomSpan": [
+            1.3,
+            10.3
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 3,
+            "bbox": [
+              29,
+              28,
+              51,
+              61
+            ],
+            "lastPixelCenterMinusAnchor": 1.3
+          },
+          "maximumFrame": {
+            "direction": 0,
+            "frame": 0,
+            "bbox": [
+              29,
+              28,
+              51,
+              70
+            ],
+            "lastPixelCenterMinusAnchor": 10.3
+          }
+        },
+        {
+          "clip": "hunt",
+          "count": 32,
+          "bottomSpan": [
+            3.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 1,
+            "bbox": [
+              29,
+              28,
+              51,
+              63
+            ],
+            "lastPixelCenterMinusAnchor": 3.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              29,
+              22,
+              51,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        },
+        {
+          "clip": "forage",
+          "count": 32,
+          "bottomSpan": [
+            4.3,
+            10.3
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 0,
+            "bbox": [
+              29,
+              30,
+              51,
+              64
+            ],
+            "lastPixelCenterMinusAnchor": 4.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              29,
+              19,
+              51,
+              70
+            ],
+            "lastPixelCenterMinusAnchor": 10.3
+          }
+        },
+        {
+          "clip": "drink",
+          "count": 32,
+          "bottomSpan": [
+            4.3,
+            10.3
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 0,
+            "bbox": [
+              29,
+              30,
+              51,
+              64
+            ],
+            "lastPixelCenterMinusAnchor": 4.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              29,
+              19,
+              51,
+              70
+            ],
+            "lastPixelCenterMinusAnchor": 10.3
+          }
+        },
+        {
+          "clip": "rest",
+          "count": 32,
+          "bottomSpan": [
+            4.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 0,
+            "frame": 0,
+            "bbox": [
+              29,
+              28,
+              51,
+              64
+            ],
+            "lastPixelCenterMinusAnchor": 4.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              29,
+              21,
+              51,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        }
+      ]
+    },
+    {
+      "speciesSheet": "tiger",
+      "cell": 80,
+      "anchorY": 59.2,
+      "sheetPixels": [
+        640,
+        2240
+      ],
+      "sha256": "918f072d99e99f3bef7f217dc2ee9dea26b107f0fa5973342707484cd45794d4",
+      "clips": [
+        {
+          "clip": "idle",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            11.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              15,
+              38,
+              63,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 1,
+            "bbox": [
+              34,
+              28,
+              46,
+              71
+            ],
+            "lastPixelCenterMinusAnchor": 11.3
+          }
+        },
+        {
+          "clip": "walk",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            11.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              14,
+              40,
+              66,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              29,
+              48,
+              71
+            ],
+            "lastPixelCenterMinusAnchor": 11.3
+          }
+        },
+        {
+          "clip": "run",
+          "count": 32,
+          "bottomSpan": [
+            1.3,
+            16.3
+          ],
+          "minimumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              32,
+              29,
+              46,
+              61
+            ],
+            "lastPixelCenterMinusAnchor": 1.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 1,
+            "bbox": [
+              32,
+              28,
+              46,
+              76
+            ],
+            "lastPixelCenterMinusAnchor": 16.3
+          }
+        },
+        {
+          "clip": "hunt",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            13.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              15,
+              41,
+              66,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              31,
+              48,
+              73
+            ],
+            "lastPixelCenterMinusAnchor": 13.3
+          }
+        },
+        {
+          "clip": "forage",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            12.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              18,
+              42,
+              63,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              34,
+              46,
+              72
+            ],
+            "lastPixelCenterMinusAnchor": 12.3
+          }
+        },
+        {
+          "clip": "drink",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            13.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              19,
+              43,
+              63,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              35,
+              46,
+              73
+            ],
+            "lastPixelCenterMinusAnchor": 13.3
+          }
+        },
+        {
+          "clip": "rest",
+          "count": 32,
+          "bottomSpan": [
+            3.3,
+            14.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              16,
+              46,
+              70,
+              63
+            ],
+            "lastPixelCenterMinusAnchor": 3.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              36,
+              46,
+              74
+            ],
+            "lastPixelCenterMinusAnchor": 14.3
+          }
+        }
+      ]
+    },
+    {
+      "speciesSheet": "wolf",
+      "cell": 80,
+      "anchorY": 59.2,
+      "sheetPixels": [
+        640,
+        2240
+      ],
+      "sha256": "8314f93a9c5af4167f6c9e3ce264dabd2bf85fd234578d6d0d46ba9655179af2",
+      "clips": [
+        {
+          "clip": "idle",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              16,
+              41,
+              64,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              31,
+              46,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        },
+        {
+          "clip": "walk",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              16,
+              41,
+              64,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              31,
+              46,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        },
+        {
+          "clip": "run",
+          "count": 32,
+          "bottomSpan": [
+            1.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 6,
+            "frame": 0,
+            "bbox": [
+              16,
+              41,
+              64,
+              61
+            ],
+            "lastPixelCenterMinusAnchor": 1.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              31,
+              46,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        },
+        {
+          "clip": "hunt",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              16,
+              41,
+              64,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              31,
+              46,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        },
+        {
+          "clip": "forage",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            10.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              23,
+              43,
+              64,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              38,
+              46,
+              70
+            ],
+            "lastPixelCenterMinusAnchor": 10.3
+          }
+        },
+        {
+          "clip": "drink",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            10.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              23,
+              43,
+              64,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              38,
+              46,
+              70
+            ],
+            "lastPixelCenterMinusAnchor": 10.3
+          }
+        },
+        {
+          "clip": "rest",
+          "count": 32,
+          "bottomSpan": [
+            2.3,
+            8.3
+          ],
+          "minimumFrame": {
+            "direction": 2,
+            "frame": 0,
+            "bbox": [
+              16,
+              41,
+              64,
+              62
+            ],
+            "lastPixelCenterMinusAnchor": 2.3
+          },
+          "maximumFrame": {
+            "direction": 4,
+            "frame": 0,
+            "bbox": [
+              34,
+              32,
+              46,
+              68
+            ],
+            "lastPixelCenterMinusAnchor": 8.3
+          }
+        }
+      ]
+    }
+  ]
+}
