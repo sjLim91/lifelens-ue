@@ -26,6 +26,15 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     assert.equal(motion.frame(deer,650).gridX,10);
     assert.equal(motion.frame({...wolf,id:'f1',species:'FreshwaterFish',behavior:'Swim'},700).clip,'swim');
   });
+  test('field wildlife starts at the new position when a world reuses an animal identity',()=>{
+    const motion=new FieldWildlifeMotion();
+    const deer={id:'d1',species:'Deer',sex:'Female',gridX:10,gridY:4,ageDays:400,behavior:'Roam'};
+    assert.equal(motion.frame(deer,0).gridX,10);
+    motion.reset();
+    const first=motion.frame({...deer,gridX:11},100);
+    assert.equal(first.gridX,11,'the first frame must not interpolate from the previous world');
+    assert.equal(first.clip,'idle');
+  });
   const {FieldSpriteAtlas,FIELD_SPRITES}=source('render/field-asset-atlas.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
   const {WORLD_GRID_CONTRACT}=source('runtime/lifelens-contract.ts');

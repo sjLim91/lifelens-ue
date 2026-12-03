@@ -59,6 +59,11 @@ try{
     {width:390,height:844,deviceScaleFactor:1,mobile:true});
   await send('Page.addScriptToEvaluateOnNewDocument',{
     source:`window.paintedResidentSheets=new Set();
+      window.paintedResidentSexes=new Set();
+      const legacyResidents=new URLSearchParams(location.search).get('residentWalk')==='legacy';
+      const expectedResidentSheet=legacyResidents
+        ? /^motion-(f|m)-(?:base|wrap)[.]webp$/
+        : /^(?:walk-rig-adult-|(?:action|gather)-rig-adult-|sleep-rig-[a-z]+-)(female|male)(?:-wrap)?[.](?:webp|png)$/;
       window.fieldBaselineTrace={canvasDraws:0,rectSamples:[],rafIntervals:[]};
       let lastFrame;
       function sampleFrame(now){
@@ -80,8 +85,13 @@ try{
               this.getTransform().d,this.getTransform().e,this.getTransform().f]
           });
         }
-        if(this.canvas.id==='worldCanvas' && image.src?.includes('/field/motion-')){
-          window.paintedResidentSheets.add(image.src.split('/').pop());
+        if(this.canvas.id==='worldCanvas' && image.src?.includes('/field/') && args.length===8){
+          const name=new URL(image.src).pathname.split('/').pop();
+          const sheet=name.match(expectedResidentSheet);
+          if(sheet){
+            window.paintedResidentSheets.add(name);
+            window.paintedResidentSexes.add(sheet[1]);
+          }
         }
         return result;
       };
@@ -113,7 +123,7 @@ try{
               colors=set.size;
             }
           }
-          return {painted:[...window.paintedResidentSheets],status,living,exception,assets,colors,width:el?.width||0,
+          return {painted:[...window.paintedResidentSheets],residentSexes:[...window.paintedResidentSexes],status,living,exception,assets,colors,width:el?.width||0,
             height:el?.height||0,opacity:el?.style.opacity||''};
         })()`,
       });
@@ -122,7 +132,7 @@ try{
       if(latest.status.includes('코어 연결 실패'))throw Error('real Core did not boot');
       if(latest.status.includes('시뮬레이션 코어 연결됨')
         &&/인구\s+[1-9]\d*/.test(latest.living)
-        &&latest.painted.length>=2&&latest.assets>=16&&latest.colors>=36&&latest.width>100
+        &&latest.residentSexes.length===2&&latest.assets>=16&&latest.colors>=36&&latest.width>100
         &&latest.opacity!=='0') {
         await sleep(1200);
         const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
