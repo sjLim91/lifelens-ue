@@ -1,0 +1,403 @@
+{
+  "results": [
+    {
+      "round": 1,
+      "delay": 100,
+      "duration": 30.006,
+      "browser": "HeadlessChrome/131.0.6778.0",
+      "originFixtureSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "begin": {
+        "visibility": "visible",
+        "font": "1일차 · 09:06",
+        "terrain": "바위 고지대 · 숲 21%",
+        "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+      },
+      "end": {
+        "visibility": "visible",
+        "font": "1일차 · 15:06",
+        "terrain": "바위 고지대 · 숲 21%"
+      },
+      "atSave": {
+        "seed": "2",
+        "minute": 498,
+        "b64": 42380
+      },
+      "endSave": {
+        "seed": "2",
+        "minute": 846,
+        "b64": 149696
+      },
+      "canvasSize": "412x855",
+      "rafPerSec": 52.823,
+      "drawsPerSec": 11.931,
+      "rafInterval": {
+        "n": 1584,
+        "p50": 16.7,
+        "p95": 33.3,
+        "max": 216.6
+      },
+      "drawInterval": {
+        "n": 357,
+        "p50": 99.8,
+        "p95": 107.2,
+        "max": 288.1
+      },
+      "frameReasons": {
+        "presentation": 297,
+        "refresh": 60,
+        "tick": 0,
+        "other": 1
+      },
+      "callStat": {
+        "presentation": {
+          "interval": {
+            "n": 296,
+            "p50": 100,
+            "p95": 139.8,
+            "max": 288.1
+          },
+          "duration": {
+            "n": 297,
+            "p50": 29.3,
+            "p95": 41.3,
+            "max": 66.3
+          }
+        },
+        "refresh": {
+          "interval": {
+            "n": 59,
+            "p50": 500,
+            "p95": 554.3,
+            "max": 644.9
+          },
+          "duration": {
+            "n": 60,
+            "p50": 33.4,
+            "p95": 56.8,
+            "max": 59.3
+          }
+        },
+        "tick": {
+          "interval": {
+            "n": 238,
+            "p50": 125,
+            "p95": 159.8,
+            "max": 269.7
+          },
+          "duration": {
+            "n": 239,
+            "p50": 0.4,
+            "p95": 58.5,
+            "max": 232.8
+          }
+        },
+        "other": {
+          "interval": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "duration": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          }
+        }
+      },
+      "longtasks": {
+        "count": 37,
+        "totalMs": 2847
+      },
+      "registrations": [
+        {
+          "kind": "presentation",
+          "ms": 100,
+          "interval": 100,
+          "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+        },
+        {
+          "kind": "tick",
+          "ms": 125,
+          "interval": 125,
+          "source": "()=>this.tick()"
+        },
+        {
+          "kind": "refresh",
+          "ms": 500,
+          "interval": 500,
+          "source": "()=>this.refresh()"
+        }
+      ],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "round": 2,
+      "delay": 40,
+      "duration": 30.039700000000185,
+      "browser": "HeadlessChrome/131.0.6778.0",
+      "originFixtureSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "begin": {
+        "visibility": "visible",
+        "font": "1일차 · 09:06",
+        "terrain": "바위 고지대 · 숲 21%",
+        "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+      },
+      "end": {
+        "visibility": "visible",
+        "font": "1일차 · 15:06",
+        "terrain": "바위 고지대 · 숲 21%"
+      },
+      "atSave": {
+        "seed": "2",
+        "minute": 498,
+        "b64": 42380
+      },
+      "endSave": {
+        "seed": "2",
+        "minute": 846,
+        "b64": 149696
+      },
+      "canvasSize": "412x855",
+      "rafPerSec": 42.178,
+      "drawsPerSec": 24.667,
+      "rafInterval": {
+        "n": 1266,
+        "p50": 16.7,
+        "p95": 50,
+        "max": 233.3
+      },
+      "drawInterval": {
+        "n": 740,
+        "p50": 39.9,
+        "p95": 54.8,
+        "max": 279.4
+      },
+      "frameReasons": {
+        "presentation": 680,
+        "refresh": 60,
+        "tick": 0,
+        "other": 1
+      },
+      "callStat": {
+        "presentation": {
+          "interval": {
+            "n": 679,
+            "p50": 40,
+            "p95": 82.5,
+            "max": 279.4
+          },
+          "duration": {
+            "n": 680,
+            "p50": 29.4,
+            "p95": 44.1,
+            "max": 74
+          }
+        },
+        "refresh": {
+          "interval": {
+            "n": 59,
+            "p50": 492.8,
+            "p95": 590.5,
+            "max": 647.9
+          },
+          "duration": {
+            "n": 60,
+            "p50": 32.2,
+            "p95": 64.2,
+            "max": 96.9
+          }
+        },
+        "tick": {
+          "interval": {
+            "n": 238,
+            "p50": 120.8,
+            "p95": 174.9,
+            "max": 274.9
+          },
+          "duration": {
+            "n": 239,
+            "p50": 0.4,
+            "p95": 62.9,
+            "max": 238.4
+          }
+        },
+        "other": {
+          "interval": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "duration": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          }
+        }
+      },
+      "longtasks": {
+        "count": 43,
+        "totalMs": 3306
+      },
+      "registrations": [
+        {
+          "kind": "presentation",
+          "ms": 100,
+          "interval": 40,
+          "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+        },
+        {
+          "kind": "tick",
+          "ms": 125,
+          "interval": 125,
+          "source": "()=>this.tick()"
+        },
+        {
+          "kind": "refresh",
+          "ms": 500,
+          "interval": 500,
+          "source": "()=>this.refresh()"
+        }
+      ],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "round": 3,
+      "delay": 100,
+      "duration": 30.002600000000093,
+      "browser": "HeadlessChrome/131.0.6778.0",
+      "originFixtureSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "begin": {
+        "visibility": "visible",
+        "font": "1일차 · 09:06",
+        "terrain": "바위 고지대 · 숲 21%",
+        "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+      },
+      "end": {
+        "visibility": "visible",
+        "font": "1일차 · 15:06",
+        "terrain": "바위 고지대 · 숲 21%"
+      },
+      "atSave": {
+        "seed": "2",
+        "minute": 498,
+        "b64": 42380
+      },
+      "endSave": {
+        "seed": "2",
+        "minute": 846,
+        "b64": 149696
+      },
+      "canvasSize": "412x855",
+      "rafPerSec": 54.962,
+      "drawsPerSec": 11.866,
+      "rafInterval": {
+        "n": 1648,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 216.7
+      },
+      "drawInterval": {
+        "n": 355,
+        "p50": 99.9,
+        "p95": 101.6,
+        "max": 264.9
+      },
+      "frameReasons": {
+        "presentation": 295,
+        "refresh": 60,
+        "tick": 0,
+        "other": 1
+      },
+      "callStat": {
+        "presentation": {
+          "interval": {
+            "n": 294,
+            "p50": 100,
+            "p95": 107.5,
+            "max": 265
+          },
+          "duration": {
+            "n": 295,
+            "p50": 28.9,
+            "p95": 38.7,
+            "max": 83.3
+          }
+        },
+        "refresh": {
+          "interval": {
+            "n": 59,
+            "p50": 500,
+            "p95": 581,
+            "max": 652.3
+          },
+          "duration": {
+            "n": 60,
+            "p50": 32,
+            "p95": 62.9,
+            "max": 74.5
+          }
+        },
+        "tick": {
+          "interval": {
+            "n": 238,
+            "p50": 125,
+            "p95": 151.9,
+            "max": 263.6
+          },
+          "duration": {
+            "n": 239,
+            "p50": 0.4,
+            "p95": 58.7,
+            "max": 236.1
+          }
+        },
+        "other": {
+          "interval": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "duration": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          }
+        }
+      },
+      "longtasks": {
+        "count": 29,
+        "totalMs": 2463
+      },
+      "registrations": [
+        {
+          "kind": "presentation",
+          "ms": 100,
+          "interval": 100,
+          "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+        },
+        {
+          "kind": "tick",
+          "ms": 125,
+          "interval": 125,
+          "source": "()=>this.tick()"
+        },
+        {
+          "kind": "refresh",
+          "ms": 500,
+          "interval": 500,
+          "source": "()=>this.refresh()"
+        }
+      ],
+      "errors": [],
+      "failed": []
+    }
+  ]
+}
