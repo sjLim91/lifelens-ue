@@ -1,166 +1,129 @@
-# LifeLens Project Status
+# LifeLens 프로젝트 상태 기록
 
-## 2026-10-02 — C6 FOUNDATION INTEGRATED / CURRENT-MAIN LONG-RUN GATE ACTIVE
+이 문서는 당시 개발 상태를 보존한 기록입니다. 최신 그래픽 작업은 [그래픽 V4 진행표](docs/graphics-v4/PROGRESS.md)를 참고하세요.
 
-- Validated product baseline entering this audit: `main@b277e091bc39d071ea30ba0d57281251da811dba`.
-- C6 implementation chain is integrated:
-  - #584 C6-A — local scarcity / travel burden / migration pressure / long-range frontier exploration.
-  - #585 C6-B — local infrastructure authority and multiple settlement clustering.
-  - #586 C6-C — physical inter-settlement travel trade, return trip and persistent trade-route evidence.
-- #587 separates relationship eligibility from natural reproduction biology: same-sex dating/marriage remains possible; natural conception requires a gestational female and male genetic contributor.
-- C6 is **foundation-integrated, not yet canonical-closeout**. Remaining roadmap scope includes household/group migration, settlement abandonment/decline, stronger local knowledge/capability divergence, resource specialization and cooperation/conflict foundations.
-- The main risk is now long-run integration, not missing architecture. C3~C6 advanced faster than the canonical C2 multi-century reliability gate.
-- Active unit: `audit/current-main-longrun-20261002`.
-- The audit reuses no stale runtime tuning from #539/#540. Only the measurement approach is selectively rebuilt on current main.
-- New audit checkpoints: 100 / 365 / 1000 days across two baseline seeds.
-- Metrics cover Needs/action completion, sleep recovery, Social/Civilization/Teaching/Trade time budgets, family/population, health, facilities/cultivation, settlement/migration/trade, snapshot size and runner memory/time.
-- Contract: `docs/SIMULATION_BALANCE_CONTRACT_V2.md`.
-- Checklist: `tasks/CURRENT_MAIN_LONGRUN_AUDIT.md`.
-- C7 — Population / Settlement Maturation does not start until this gate classifies any long-run starvation or C6 fragmentation risk.
+## 2026-10-02: C6 기반 통합, 당시 main 장기 검증 진행
 
+- 감사 시작 시 검증 기준: `main@b277e091bc39d071ea30ba0d57281251da811dba`.
+- C6 구현 연결을 통합했습니다.
+  - #584 C6-A: 지역 자원 부족, 이동 부담, 이주 압력, 먼 미개척지 탐험.
+  - #585 C6-B: 지역 기반 시설의 실제 처리와 다중 정착지 분류.
+  - #586 C6-C: 정착지 사이 실제 물물교환 이동, 귀환, 지속되는 교역 경로 기록.
+- #587은 관계 맺기 조건과 자연 번식 조건을 분리합니다. 동성 교제와 결혼은 가능하며, 자연 임신에는 임신할 여성과 유전적 정보를 제공할 남성이 필요합니다.
+- **C6 기반은 통합했지만 단계 전체 완료는 아닙니다.** 가구·집단 이주, 정착지 포기와 쇠퇴, 지역마다 달라지는 지식과 역량, 자원 특화, 협력과 갈등 기반이 남아 있습니다.
+- 주된 위험은 구조 누락보다 장기 통합입니다. C3~C6가 수 세기를 대상으로 하는 C2의 안정성 검사보다 빨리 진행됐습니다.
+- 작업 단위: `audit/current-main-longrun-20261002`. #539/#540의 옛 조정값을 재사용하지 않고 필요한 측정 방식만 당시 main에 다시 적용했습니다.
+- 두 기준 시드의 새 검사 시점: 100일·365일·1000일.
+- 측정: 욕구와 행동 완료, 수면 회복, 사회·문명·교육·교역 시간, 가족·인구, 건강, 시설·경작, 정착·이주·무역, 저장 크기와 실행기 메모리·시간.
+- 규칙: `docs/SIMULATION_BALANCE_CONTRACT_V2.md`. 검사표: `tasks/CURRENT_MAIN_LONGRUN_AUDIT.md`.
+- 장기 기아나 C6 분절 위험을 이 검사에서 구분하기 전에는 C7(인구·정착지 성숙)을 시작하지 않습니다.
 
-## 2026-10-02 — C5 Education / Specialization / Economy / Institutions
+## 2026-10-02: C5 교육·전문화·경제·제도
 
-- C5 completion chain: #578 C5-A, #579 C5-B, #580 C5-C/D closeout.
-- Education is causal: child/teen learning capacity, supervised practice, repeated teaching and persistent apprenticeship relationships feed future teaching selection.
-- Society roles remain emergent from actual skill, knowledge, successful technique use, care experience and personality; no fixed job flag is authoritative.
-- Settlement demand and role specialization feed actual Civilization utility, and C5-D closes the previous wiring gap by passing SocialKnowledge/Household context through the production UnifiedUtility path.
-- Resident coordination derives food/water/material supply, tool production, cultivation, metallurgy, storage, education, care and inquiry tasks from live demand + role + institution membership, with generalist fallback rather than mandatory assignments.
-- Resource policy protects personal reserve then household reserve before classifying tradable or StorageCommons-backed shared surplus. Shared-contribution history is emitted only after a real Core Store outcome.
-- Reciprocal barter moves real inventory, repeated exchange can form persistent trade partnerships, and exchange institutions feed later selection.
-- Proto-recordkeeping can consume real Clay/Wood to create a physical RecordTablet and a durable-record SocialKnowledge fact. This is a precursor only; Writing Technology is not fabricated or time-unlocked.
-- Learning / Production / Storage / Care / Exchange / Inquiry institutions remain evidence-derived and now participate in runtime coordination where appropriate.
-- Web Observer exposes roles, demand, apprenticeships, partnerships, memberships, coordination directives, resource disposition, shared contribution and durable record/media facts.
-- C5 validation uses targeted regressions plus Core/determinism/WASM/Web/Preflight gates; the separate 100-day audit is intentionally excluded.
-- Next roadmap milestone after C5 closeout is C6 — Migration / Multiple Settlements / Trade Networks. C6 has not been started by this unit.
+- C5 완료 연결: #578 C5-A, #579 C5-B, #580 C5-C/D.
+- 아동·청소년의 학습 능력과 지도받은 연습, 반복 교육, 지속되는 견습 관계가 이후 교육 선택에 영향을 줍니다.
+- 사회적 역할은 실제 기술·지식·성공적 기술 사용·돌봄 경험·성격에서 형성됩니다. 정해진 직업 값이 역할을 결정하지 않습니다.
+- 정착지 수요와 전문 역할이 문명 효용 판단에 반영됩니다. C5-D는 제품의 `UnifiedUtility` 경로에 `SocialKnowledge`와 `Household` 문맥을 넘겨 이전 연결 누락을 해결했습니다.
+- 주민은 실시간 수요·역할·제도 소속으로 식량·물·재료 공급, 도구 제작, 경작, 제련, 저장, 교육, 돌봄, 탐구를 선택합니다. 특정 역할을 강제하지 않고 일반 주민의 대체 행동을 유지합니다.
+- 자원은 개인 비축분, 가구 비축분 순으로 보호한 뒤 교역분 또는 공동 저장(`StorageCommons`)에 기여할 잉여로 분류합니다. 실제 Core 저장 행동(`Store`)이 성공해야 공동 기여 이력이 남습니다.
+- 물물교환은 실제 재고를 교환합니다. 반복 교환이 지속되는 교역 관계를 만들 수 있고 관련 제도가 나중 선택에 영향을 줍니다.
+- 초기 기록은 실제 점토·나무(`Clay`/`Wood`)를 써서 기록판(`RecordTablet`)과 지속되는 기록에 대한 사회 지식(`SocialKnowledge`)을 남깁니다. 이는 선행 단계이며 문자 기술을 만들어 내거나 시간만으로 해제하지 않습니다.
+- 학습·생산·저장·돌봄·교환·탐구 제도는 실제 근거로 생기며 필요한 경우 실행 중 조정에 반영됩니다.
+- 웹 관찰 화면에는 역할, 수요, 견습, 협력 관계, 소속, 협업 지시, 자원 분류, 공동 기여, 지속되는 기록과 매체 정보를 표시합니다.
+- C5 검증은 대상 회귀 검사와 Core·결정론·WASM·웹·사전 검사를 사용합니다. 별도 100일 감사는 포함하지 않습니다.
+- C5 이후 계획은 C6(이주·다중 정착지·교역망)입니다. 이 작업 단위에서는 C6에 착수하지 않았습니다.
 
+## 2026-10-01: C4 건강·질병·인구 회복력
 
-## 2026-10-01 — C4 Health / Disease / Population Resilience
+- C4 완료 단위: PR #577.
+- 제품 경로: **LifeLensCore → WASM → React/TypeScript/Three.js 웹 관찰 화면(Web Observer)**.
+- 병원체 부담·질병 중증도·면역·부상·환경 스트레스·돌봄 지식·실제 건강 사건 기록은 실제 주민 상태입니다.
+- 감염 압력은 실제 환경·토양 오염 및 자연수에 직접 노출된 결과로 생깁니다. 위생 지식은 위험을 낮춥니다.
+- 회복은 회복력과 실용 돌봄 지식을 기릅니다. 질병·부상·노출은 실제 욕구와 이동에 영향을 줍니다.
+- 지역 위험과 기후에 노출되면 기존 사망·생애 정리 경로를 통해 동일 입력에서 같은 부상 또는 특정 원인의 사망이 발생할 수 있습니다.
+- 건강 상태를 저장·복원할 수 있고 웹 관찰 화면에서 주민별 상태와 인구 요약을 볼 수 있습니다.
+- 브라우저 임의 진단, 대본에 따른 무작위 전염 사건, 공짜 건강 기술, 별도 시뮬레이션 결과를 추가하지 않았습니다.
+- C4 검증은 대상 건강 회귀 검사와 Core·결정론·WASM·웹·사전 검사를 씁니다. 별도 100일 장기 감사는 포함하지 않습니다.
+- #577 통합 다음 단계는 C5(교육·기록·전문화·경제·제도)입니다.
 
-- C4 completion unit: PR #577.
-- Active product path remains **LifeLensCore -> WASM -> React/TypeScript/Three.js Web Observer**.
-- Health is now authoritative resident state: pathogen load, illness severity, immunity, injury, environmental stress, care knowledge and lived episode history.
-- Infection pressure comes from actual environmental/soil contamination and direct natural-water exposure, with sanitation knowledge reducing risk.
-- Recovery builds resilience and practical care knowledge; illness/injury/exposure create real Need/movement consequences.
-- Regional hazard and climate exposure can produce deterministic injury or cause-specific mortality through the existing centralized death/lifecycle cleanup.
-- Health state persists through snapshots and is exposed to the Web Observer per resident plus population summary.
-- No browser-authored diagnosis, random scripted plague event, free health technology unlock, or second simulation truth was introduced.
-- C4 validation uses targeted health regressions plus Core/determinism/WASM/Web/Preflight gates; the separate 100-day long-run audit is not part of this closeout.
-- After #577 is integrated, the next roadmap milestone is C5 — Education / Recording / Specialization / Economy / Institutions.
+## 2026-09-30 과거 점검: 주민 자율성 (#536)
 
-## Historical checkpoint — 2026-09-30 resident autonomy (#536)
+당시 검증한 main: `df839012177bc8f4a0bfd59e30cbf8e5d29d4129`.
 
-Validated main at that checkpoint: `df839012177bc8f4a0bfd59e30cbf8e5d29d4129`.
+### 주민별 전략의 차이
 
-### Resident strategy differentiation
+- `746a488` / D-026은 첫 발전 선택 분기입니다. 가능 조건이 같아도 주민 성향과 실제 기술 경험에 따라 경작·건설·제작의 효용이 다릅니다.
+- `9aef4a1` / #534 / D-027은 긴급하지 않은 식사(`Eat`)의 자율 선택을 완성했습니다. 허기가 같고 같은 식물성 식량(`PlantFood`)을 들고 있어도 성향에 따라 식사 시점이 다릅니다. 부패가 가까우면 실제 신선도를 바탕으로 먼저 먹을 가치를 높입니다.
+- `df83901` / #536 / D-028은 공동 자원 배분을 완성했습니다. 해당 지역에서 접근 가능한 마지막 식량에 비축과 경작의 선택 비용이 생깁니다. 가까이에 실제 저장 시설(`Storage`)이 있으면 잘못된 마지막 한 단위 부족 판단을 없앱니다. 저장(`Store`)은 실제 잉여를 나중에 다시 꺼낼 수 있는 행동입니다.
+- 허기·식량·도구·지식·밭 사용 조건이 같아도 직업을 고정하거나 무작위로 역할을 주지 않고, 식사를 위한 비축과 파종(`Plant`) 투자로 결과가 갈릴 수 있습니다.
+- 긴급하거나 위중한 허기는 생존 우선권을 유지합니다. 식사·파종·저장은 모두 실제 Core 재고와 보관 데이터만 씁니다. SmartObjects나 웹에서 식량을 만들어 내지 않습니다.
+- #536 병합 후 Core 검사, 결정론 검사, 사전 검사, 웹 WASM, 실행 환경 릴리스, Pages 미리보기, 외부 미리보기 검사를 모두 통과했습니다.
+- 다음 자율성 목표는 판단 근거의 관찰입니다. 웹이 동기를 추정하거나 꾸미지 않도록 Core가 선택한 행동의 실제 입력과 이유를 제공해야 합니다.
 
-- `746a488` / D-026 completed the first development-choice split: cultivation/construction/crafting utility reacts to resident disposition and lived technique experience instead of collapsing identical affordances into identical choices.
-- `9aef4a1` / #534 / D-027 completed non-critical Eat autonomy. The same moderate Hunger and same carried PlantFood can produce different Eat timing from resident disposition, while actual freshness raises consumption value as spoilage approaches.
-- `df83901` / #536 / D-028 completed shared-provision allocation: the final locally accessible PlantFood now has an explicit retention-vs-cultivation opportunity cost, nearby real Storage removes that false last-unit scarcity, and Store remains a real-surplus reversible path.
-- Identical Hunger/food/tool/knowledge/plot affordances can therefore deterministically split into Eat-oriented retention versus Plant investment without fixed jobs or random role assignment.
-- Urgent/critical Hunger keeps authoritative survival priority. Eat/Plant/Store all operate only on real Core inventory/storage authority; SmartObjects/Web never fabricate provisions.
-- #536 post-merge Core Tests, deterministic harness, Preflight, Web WASM, Runtime Release, Pages Preview and External Preview Probe all passed.
-- Next autonomy target: authoritative decision rationale observation. Core should expose the factual inputs/reason for the selected resident action so Web can explain differences without inferring motives or fabricating a rationale.
+## 당시 활성 개발 단위: DU-01 생활 정착지
 
-## Active development unit — DU-01 Living Settlement
+- 정식 단위: `docs/DU01_LIVING_SETTLEMENT.md`.
+- 기준 #521은 정착지 공동 저장을 실제 건설·복구 운반과 연결합니다.
+- 시설 재사용·수리·신축 선택, 정착지 내부 재료의 실제 인과, 정확한 웹 관찰, 회귀 방지를 한 단계의 변경 검토 요청으로 통합합니다.
+- 개발 중에는 해당 범위의 검사를 하고 병합 전 전체 Core·WASM·웹·사전 검사를 한 번 실행합니다. 변경이 경계에 영향을 주는 실패가 있으면 전체 검사를 앞당깁니다.
+- 빠르게 진행하며 실제 압력 → 운반 → 작업 → 사용을 관찰할 수 있어야 합니다. 시설 중복, 가짜 물, 순간 이동 작업 또는 브라우저가 만든 결과가 없어야 합니다.
 
-- Canonical unit: `docs/DU01_LIVING_SETTLEMENT.md`.
-- Baseline #521 connects shared settlement storage to physical construction/restoration logistics.
-- DU-01 now integrates facility reuse/repair/build choice, settlement-local material causality, truthful Web observation, and regression protection as one milestone-sized PR.
-- Development uses targeted tests while iterating; full Core/WASM/Web/Preflight runs once at the merge gate unless a boundary-changing failure requires earlier full validation.
-- Completion is runtime/causality based: accelerated observation must show real pressure -> logistics -> work -> use without duplicate facilities, fake water, teleport work, or browser-authored outcomes.
+## 실행 환경 결정
 
-## Runtime decision
+Unreal 클라이언트를 활성 개발에서 제외하고 `main`에서 제거하기로 했습니다.
 
-The Unreal client has been retired from active development and is being removed from `main`.
+- 시각·제품 검토는 웹 관찰 화면에서 합니다.
+- Unreal UHT/UBT와 플랫폼별 실행 절차는 제품 검토에 쓰지 않으면서 유지 보수와 자동 검사 비용을 늘렸습니다.
+- LifeLensCore는 이미 플랫폼에 독립적이며 웹 클라이언트는 WASM을 통해 같은 실제 상태를 받습니다.
 
-Reasons:
-- visual/product verification now happens through the Web Observer;
-- Unreal UHT/UBT and platform pipelines added maintenance/CI cost without being used for product review;
-- LifeLensCore is already platform-neutral and the Web client consumes the same authority through WASM.
+최종 Unreal 상태는 `archive/unreal-final-20260929`에 보존되어 있습니다. Unreal의 외부 실제 수면 경로만 고친 PR #497은 병합하지 않고 닫았습니다. 화면 없는 실행과 웹에 공통으로 쓰는 정해진 시간의 수면은 #494에서 반영했습니다.
 
-The final Unreal state is preserved at `archive/unreal-final-20260929`.
+## 시뮬레이션 책임
 
-PR #497, which only repaired the Unreal external physical sleep path, was closed without merge. Timed sleep for the authoritative headless/Web path already landed through #494.
+- C++ LifeLensCore가 시뮬레이션 값을 결정합니다.
+- 웹은 WASM으로 Core를 사용합니다.
+- React/TypeScript/Three.js가 주 관찰·표시 클라이언트입니다.
+- 브라우저에서 자원·행동·시설·지리·관계·미래 상태를 만들어 내지 않습니다.
 
-## Current authority
+## 당시 P0/P1 반영 기준
 
-- LifeLensCore C++ is simulation truth.
-- Web uses Core via WASM.
-- React/TypeScript/Three.js is the primary observer/presentation client.
-- Browser presentation must not fabricate resources, actions, facilities, geography, relationships, or future state.
+- #491: 모바일에서 더 가까운 확대와 읽을 수 있는 주민 이름표.
+- #492: 낭비되는 재건축보다 무너진 시설의 복구 우선.
+- #493: 소비하려면 실제 식량 필요.
+- #494: 실제 침구로 이동하고 정해진 시간 동안 수면, 씻을 때 실제 자원 소비.
+- #495: 정식 GitHub Pages 미리보기 검사.
+- #496: 채집·저장·꺼내기·시설 작업의 공간적 인과를 확인.
+- #503: 기준 관찰 속도를 이전 4배 속도로 재설정하고, 씻기에 실제 휴대용 물이나 자연수를 사용.
+- #504: 웹에서 보이는 수계를 Core의 직접 물 사용과 맞춤. 두 상호작용 모두 실제 도착을 기다리며 들고 있는 물과 자연수 사용을 다르게 표시.
+- #505: 주민 이동·행동 애니메이션을 별도의 표시 속도 제한이 아니라 전체 관찰 속도에 통합.
+- #506: 실제 도착 후 Core의 정해진 시간 동안 눕는·쉬는 자세 표시. 이동·충돌·욕구 판단은 Core에 유지.
+- #507: 관찰 목록에서 식사·음용·수면·배변·씻기의 욕구 → 이동 → 상호작용을 사실에 따라 중복 없이 표시.
+- #509: 고속 관찰의 주요 경로를 무거운 전체 저장 값에서 분리. 주민 이동·욕구·표시는 가벼운 실행 데이터로 처리하고, 관계·기억·믿음·가족·문명은 덜 자주 갱신. 관찰 범위가 달라질 때까지 결정론적 지형 캐시 유지.
+- #510: 동적 생활 흔적 갱신에서 정적 지형을 재검색하지 않음. 실제 시설 범위가 달라졌을 때만 풀·바위·나무를 한 번 다시 그림.
+- #511: 접근·위로·관계 회복·회피 및 교육·양육의 실제 접근 → 상호작용 단계를 관찰. Core의 정확한 사회 결과가 추정한 중복 목록보다 우선.
+- #513: 브라우저 주 실행 흐름을 과도하게 점유할 수 있는 16배 관찰 속도를 제거. 일시정지·1배·4배만 선택 가능하고 이전 설정에 더 높은 값이 있어도 4배로 제한. 도착한 주민의 수면 골격 애니메이션을 멈추고 모델의 발 기준점을 수면 지점에 맞춤. 지면·침구 표면과 경사진 야외 지면을 고려해 반복해서 흔들리거나 파묻히지 않도록 함.
+- #515: 실제 사회 결과에서 받은 주민 → 행동한 주민 방향의 신뢰·유대·갈등 퍼센트포인트 변화 등을 표시. 같은 방향의 여러 사건이 한꺼번에 갱신되면 사건별 값을 꾸며 내지 않고 표시하지 않음.
+- #517: 관찰 사건에 실제 월드 좌표를 연결. 목록을 눌렀을 때만 해당 위치로 카메라를 옮기고 관련 주민이 있으면 선택하며 ‘현장 관찰’을 표시. 새 사건이 도착했다는 이유로 카메라를 움직이지 않음. 시설·자원·위생은 실제 격자 위치, 신체 행동은 제공되는 경우 Core 표시 대상의 격자 위치를 사용.
+- #519: Core의 실제 표시 상태만 사용해 월드에서 접근·위로·관계 회복·회피와 교육·양육을 구분. 실제 대상과 행동 맥락을 한국어로 보여 주고 접근·위로·관계 회복·교육·양육 연결선은 정해진 표시 규칙으로 구분. 새 사회 결과나 애니메이션을 추정하지 않음.
 
-## Recent P0/P1 baseline
+## Unreal 제거 후 필수 검사
 
-- #491 closer mobile zoom / readable resident labels.
-- #492 ruined facility restoration before wasteful rebuilding.
-- #493 provisions required before consumption.
-- #494 real bedding travel, timed sleep, paid washing.
-- #495 canonical GitHub Pages preview probe.
-- #496 spatial causality guard for gather/store/retrieve/facility work.
-- #503 canonical observation speed rebased to the former 4x pace, with real
-  portable/natural-water authority for washing.
-- #504 Web hydrology visibility aligned with Core direct-water authority;
-  drinking/washing interaction waits for visible arrival and carried-water
-  actions are labeled separately from natural-water use.
-- #505 resident locomotion/action animation was unified with the global
-  observer speed authority instead of an independent visual cap.
-- #506 timed Core sleep is presented as a truthful lying/resting posture only
-  after authoritative arrival; movement, collision and Need authority stay in
-  Core.
-- #507 Observer feed now exposes factual Need -> travel -> interaction
-  milestones for Eat/Drink/Sleep/UseToilet/Wash without replay/spam.
-- #509 high-speed observer hot path split from heavyweight snapshots: resident
-  movement/Needs/presentation use a compact runtime DTO while relationships,
-  memories, beliefs, family and civilization detail refresh at a lower cadence;
-  deterministic terrain is cached until the observer window changes.
-- #510 dynamic human-trace refresh avoids rescanning static terrain while still
-  rebuilding grass/rocks/trees once when authoritative facility footprints
-  actually change.
-- #511 social observation now exposes factual approach -> interaction phases for
-  Approach/Comfort/Repair/Avoid plus KnowledgeTeaching and Parenting, with exact
-  Core social outcomes taking priority over duplicate inferred activity rows.
-- #513 retires 16x observation because it can monopolize the browser main
-  thread; selectable speeds are pause/1x/4x, with stale higher requests capped
-  at 4x. Sleeping residents now freeze skeletal animation after authoritative
-  arrival, center the feet-pivoted model around the sleep point, clear the
-  terrain/sleeping-place surface, and sample sloped outdoor ground to prevent
-  repeated bobbing or burial.
-- #515 exact social outcomes can show the actual directional relationship
-  change produced by Core (recipient -> actor), such as trust/bond/conflict
-  percentage-point deltas. If multiple same-direction events are batched in one
-  heavy refresh window, per-event deltas are omitted instead of fabricated.
-- #517 observation events can carry factual world focus coordinates. Clicking a
-  feed event explicitly moves the camera to the event/target location, selects
-  the relevant resident when one exists, and keeps a visible "현장 관찰" banner
-  without auto-moving the camera when events merely arrive. Facility/resource/
-  sanitation events use their authoritative grid positions; physical actions
-  use the Core presentation target grid where available.
-- #519 live social behavior is differentiated directly in the world using only
-  authoritative presentation state. Approach/Comfort/Repair/Avoid, teaching and
-  parenting now use natural Korean action cues with real target/action context;
-  Approach/Comfort/Repair, teaching and parenting connectors have distinct
-  presentation-contract styling. No new social outcome or animation is inferred.
+- Core 테스트(`LifeLens Core Tests`)
+- 동일 입력에서 결과 재현 검사
+- 웹 WASM(`LifeLens Web WASM`)
+- 웹 타입 검사·빌드
+- 웹 실행 환경 릴리스(`Web Runtime Release`)
+- GitHub Pages 미리보기
+- 외부 미리보기 접속 검사(`External Preview Probe`)
+- 웹·Core 구조 사전 검사(`Preflight`)
 
-## Validation target after Unreal removal
+활성 `main`의 인수 조건에 Unreal 컴파일이나 Android Unreal APK는 없습니다.
 
-Required:
-- LifeLens Core Tests
-- deterministic harness
-- LifeLens Web WASM
-- Web Typecheck/build
-- Web Runtime Release
-- GitHub Pages Preview
-- External Preview Probe
-- Web/Core structural Preflight
+## 기준 문서
 
-No Unreal compile or Android Unreal APK gate remains on active `main`.
-
-## Canonical documents
-
-- Runtime architecture: `docs/RUNTIME_ARCHITECTURE_WEB_CORE_v1.md`
-- Product/domain master spec: `docs/LIFELENS_SPEC_v1.1.md` (engine-specific implementation sections are historical where they conflict with the runtime architecture document)
-- Web architecture: `docs/WEB_CLIENT_ARCHITECTURE_v1.md`
-- Web working state: `docs/web/LIFELENS_WEB_WORKING_STATE.md`
-- World architecture: `docs/WORLD_ARCHITECTURE_v2.md`
-- Open-ended civilization: `docs/OPEN_ENDED_CIVILIZATION_NORTH_STAR.md`
+- 실행 구조: `docs/RUNTIME_ARCHITECTURE_WEB_CORE_v1.md`
+- 제품·도메인 전체 설계: `docs/LIFELENS_SPEC_v1.1.md`. 엔진별 구현 절이 현재 실행 구조와 다르면 과거 기록으로 취급합니다.
+- 웹 구조: `docs/WEB_CLIENT_ARCHITECTURE_v1.md`
+- 웹 작업 현황: `docs/web/LIFELENS_WEB_WORKING_STATE.md`
+- 월드 구조: `docs/WORLD_ARCHITECTURE_v2.md`
+- 개방형 문명 방향: `docs/OPEN_ENDED_CIVILIZATION_NORTH_STAR.md`
