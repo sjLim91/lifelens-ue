@@ -1,0 +1,330 @@
+{
+  "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "failedResponses": [],
+  "entries": [
+    {
+      "seed": "2",
+      "screen": [
+        412,
+        915,
+        2,
+        true
+      ],
+      "variant": "base",
+      "site": {
+        "x": 21,
+        "y": 36,
+        "range": 0.154308,
+        "dryNeighbors": 7,
+        "biome": "RockyHighland",
+        "grass": 0.472099,
+        "rock": 0.647306
+      },
+      "coreHash": "f08e0ea930eb3ebd0250221ba555b26cd93efbf7629836420a35db13b9479463",
+      "events": 90,
+      "poses": {
+        "mid": {
+          "zoom": 2.3,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 5,
+            "applied": 4,
+            "stale": 1,
+            "skipped": 0,
+            "failed": 0,
+            "deferred": 1,
+            "bitmaps": 0,
+            "maxBytes": 3389056,
+            "jobMs": [
+              24.5,
+              22.800000000745058,
+              42.200000000186265,
+              19.799999999813735
+            ],
+            "generation": 2,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "78bfce3b634646d9776b3789bea011dfcb013afca8781325db66ab15cee84295"
+        },
+        "wide": {
+          "zoom": 0.88,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 36,
+            "applied": 32,
+            "stale": 4,
+            "skipped": 79,
+            "failed": 0,
+            "deferred": 104,
+            "bitmaps": 0,
+            "maxBytes": 3389056,
+            "jobMs": [
+              11.5,
+              8,
+              1.2999999998137355,
+              3,
+              3.400000000372529,
+              3.2999999998137355,
+              3.7000000001862645,
+              3.400000000372529,
+              18.09999999962747,
+              4.2999999998137355,
+              9.599999999627471,
+              4.7999999998137355,
+              3.599999999627471,
+              3.400000000372529,
+              3.3999999994412065,
+              5,
+              5,
+              5.900000000372529,
+              5.900000000372529,
+              6.800000000745058,
+              7.6000000005587935,
+              3.300000000745058,
+              1.6000000005587935,
+              1.7000000001862645
+            ],
+            "generation": 9,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "5d28a7b52e34f232a80ae1615b560f0ede91332e04a279a9f68fb359ceb3e5e4"
+        },
+        "close": {
+          "zoom": 3.6,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 55,
+            "applied": 49,
+            "stale": 6,
+            "skipped": 97,
+            "failed": 0,
+            "deferred": 155,
+            "bitmaps": 0,
+            "maxBytes": 4795520,
+            "jobMs": [
+              5.900000000372529,
+              5.900000000372529,
+              6.800000000745058,
+              7.6000000005587935,
+              3.300000000745058,
+              1.6000000005587935,
+              1.7000000001862645,
+              5,
+              7.900000000372529,
+              5.5,
+              4.5,
+              5.599999999627471,
+              4.2999999998137355,
+              4.599999999627471,
+              5.7000000001862645,
+              14.599999999627471,
+              3.599999999627471,
+              17.5,
+              3.8999999994412065,
+              4.5,
+              46.90000000037253,
+              49.59999999962747,
+              32.799999999813735,
+              65.40000000037253
+            ],
+            "generation": 19,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "23825dcacd4497913334aeb1af4f842d58b9eb2b1ea7f566a1d43b2811137737"
+        }
+      },
+      "compare": []
+    },
+    {
+      "seed": "2",
+      "screen": [
+        412,
+        915,
+        2,
+        true
+      ],
+      "variant": "worker",
+      "site": {
+        "x": 21,
+        "y": 36,
+        "range": 0.154308,
+        "dryNeighbors": 7,
+        "biome": "RockyHighland",
+        "grass": 0.472099,
+        "rock": 0.647306
+      },
+      "coreHash": "f08e0ea930eb3ebd0250221ba555b26cd93efbf7629836420a35db13b9479463",
+      "events": 90,
+      "poses": {
+        "mid": {
+          "zoom": 2.3,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 5,
+            "applied": 4,
+            "stale": 1,
+            "skipped": 0,
+            "failed": 0,
+            "deferred": 0,
+            "bitmaps": 0,
+            "maxBytes": 3389056,
+            "jobMs": [
+              19.799999999813735,
+              19.40000000037253,
+              33.299999999813735,
+              42
+            ],
+            "generation": 2,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "1a6089dcc25f9ee20efb725d9058ed7667e364f9dca4fa871aead5e8738d57c5"
+        },
+        "wide": {
+          "zoom": 0.88,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 42,
+            "applied": 38,
+            "stale": 4,
+            "skipped": 105,
+            "failed": 0,
+            "deferred": 77,
+            "bitmaps": 0,
+            "maxBytes": 3389056,
+            "jobMs": [
+              2.599999999627471,
+              2.7000000001862645,
+              3.099999999627471,
+              2.7000000001862645,
+              2.5,
+              4.7000000001862645,
+              8.300000000745058,
+              4.599999999627471,
+              3,
+              1.2999999998137355,
+              4,
+              6.7999999998137355,
+              5.099999999627471,
+              4.2000000001862645,
+              3.2000000001862645,
+              3.8999999994412065,
+              4,
+              4.800000000745058,
+              4.5,
+              4.699999999254942,
+              4.7000000001862645,
+              4.2999999998137355,
+              3.3999999994412065,
+              4
+            ],
+            "generation": 9,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "6f70cf3b5152c2cb4660d2f168fea2c8400f5b93f782620fea4739b2359c6fe7"
+        },
+        "close": {
+          "zoom": 3.6,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 61,
+            "applied": 56,
+            "stale": 5,
+            "skipped": 123,
+            "failed": 0,
+            "deferred": 128,
+            "bitmaps": 0,
+            "maxBytes": 4799584,
+            "jobMs": [
+              4.5,
+              4.699999999254942,
+              4.7000000001862645,
+              4.2999999998137355,
+              3.3999999994412065,
+              4,
+              5.300000000745058,
+              6.7000000001862645,
+              5.2999999998137355,
+              4.2999999998137355,
+              5,
+              16.700000000186265,
+              3.300000000745058,
+              13.900000000372529,
+              3.7999999998137355,
+              3.7999999998137355,
+              23.700000000186265,
+              5.7999999998137355,
+              3.5,
+              2.7999999998137355,
+              35,
+              47.39999999944121,
+              44.700000000186265,
+              47.700000000186265
+            ],
+            "generation": 19,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "2525c7340ea3238a377163a0194cfd88f4af9b71d576cfdad9b1873545c623f9"
+        }
+      },
+      "compare": [
+        {
+          "pose": "mid",
+          "poseDelta": 0,
+          "wet": 0,
+          "wetMissingOrChanged": 0,
+          "matched": 862,
+          "groundExact": false
+        },
+        {
+          "pose": "wide",
+          "poseDelta": 0,
+          "wet": 330,
+          "wetMissingOrChanged": 0,
+          "matched": 888,
+          "groundExact": false
+        },
+        {
+          "pose": "close",
+          "poseDelta": 0,
+          "wet": 0,
+          "wetMissingOrChanged": 0,
+          "matched": 1249,
+          "groundExact": false
+        }
+      ]
+    }
+  ]
+}
