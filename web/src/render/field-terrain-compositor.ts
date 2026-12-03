@@ -1,3 +1,4 @@
+import {FieldG02Ground} from './field-g02-preview';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import type {FieldView} from './field-projection';
 import type {TerrainChunk, TerrainWindow} from '../runtime/core-types';
@@ -231,23 +232,38 @@ export class FieldTerrainCompositor {
 
   private readonly triangles:ProjectedTriangle[]=[];
 
-  constructor(readonly useV4Terrain=false) {}
+  private readonly adaptive?:FieldG02Ground;
+  private previewDirty=false;
+  constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
+    previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false) {
+    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs);
+  }
 
-  beginFrame(){this.triangles.length=0;}
+  get hasG02Preview(){return !!this.adaptive;}
+  previewHeight(chunk:TerrainChunk|undefined,lookup:FieldTerrainLookup,u:number,v:number){
+    return this.adaptive?.sample(chunk,lookup,u,v)??null;
+  }
+  previewOnReady(cb:()=>void){this.adaptive?.onReady(cb);}
+  previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,worker:this.adaptive?.workerStats(),faces:this.triangles.length};}
+  requestPreviewRefresh(){this.previewDirty=true;}
+
+  beginFrame(){this.triangles.length=0;this.adaptive?.beginFrame();}
 
   private projectedLayer?: {
-    canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number;
+    canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number; view:FieldView;
   };
 
   paintProjectedLayer(ctx:CanvasRenderingContext2D,view:FieldView,terrain:TerrainWindow,
     draw:(target:CanvasRenderingContext2D)=>number):number {
     const key=JSON.stringify([terrain.worldSeed,view.width,view.height,view.zoom,
       view.centerChunkX,view.centerChunkY,view.panX,view.panZ]);
+    this.adaptive?.setFrame(key,terrain.chunks);
     const previous=this.projectedLayer;
-    if(previous?.key===key&&previous.chunks===terrain.chunks){
+    if(!this.previewDirty&&previous?.key===key&&previous.chunks===terrain.chunks){
       ctx.drawImage(previous.canvas,0,0);
       return previous.count;
     }
+    this.previewDirty=false;
     this.beginFrame();
     this.projectedLayer=undefined;
     if(!this.useV4Terrain||typeof document==='undefined'||typeof ctx.drawImage!=='function')return draw(ctx);
@@ -257,7 +273,7 @@ export class FieldTerrainCompositor {
     const layer=canvas.getContext('2d');
     if(!layer)return draw(ctx);
     const count=draw(layer);
-    this.projectedLayer={canvas,key,chunks:terrain.chunks,count};
+    this.projectedLayer={canvas,key,chunks:terrain.chunks,count,view:{...view}};
     ctx.drawImage(canvas,0,0);
     return count;
   }
@@ -265,6 +281,7 @@ export class FieldTerrainCompositor {
   invalidateProjectedLayer(){
     this.beginFrame();
     this.projectedLayer=undefined;
+    this.previewDirty=false;
   }
 
   get hasProjectedMesh(){return this.triangles.length>0;}
@@ -509,6 +526,11 @@ export class FieldTerrainCompositor {
       this.textures.set(key,created);image=created;
     }
     if(this.useV4Terrain&&typeof ctx.transform==='function'){
+      if(this.adaptive?.paint(ctx,image,chunk,project,lookup,face=>{
+        const [a,b,c]=face.world,[x,y,z]=face.points;
+        this.triangles.push({x:chunk.x,y:chunk.y,points:[
+          {screen:x,u:a.u,v:a.v},{screen:y,u:b.u,v:b.v},{screen:z,u:c.u,v:c.v}]});
+      }))return true;
       this.paintMesh(ctx,image,chunk,project,elev);
       return true;
     }
@@ -570,7 +592,7 @@ export class FieldTerrainCompositor {
     return key;
   }
 
-  clear(){this.invalidateProjectedLayer();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
+  clear(){this.invalidateProjectedLayer();this.adaptive?.dispose();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
 }
 
 /**

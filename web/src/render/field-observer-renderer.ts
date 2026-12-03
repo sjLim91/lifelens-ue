@@ -1,3 +1,4 @@
+import {fieldG02Flags,fieldG02DisplayView} from './field-g02-preview';
 import { formatResidentName } from '../localization/korean';
 import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
@@ -94,13 +95,18 @@ export function paintFieldWorld(
   result.tile=tile;
   const coreSample=createTerrainElevationSampler(terrain);
   const mesh=terrainPainter?.useV4Terrain===true;
-  const sample=mesh
-    ?(x:number,y:number,u:number,v:number)=>sampleFieldMeshElevation(coreSample,x,y,u,v)
-    :coreSample;
   const chunks=[...terrain.chunks].filter(c=>Number.isFinite(c.x+c.y+c.elevation01))
     .sort((a,b)=>a.y-b.y || a.x-b.x);
   const byChunk=new Map(chunks.map(c=>[c.x+':'+c.y,c] as const));
   const byId=new Set(byChunk.keys());
+  const terrainLookup=(x:number,y:number)=>byChunk.get(x+':'+y);
+  const coarseSample=(x:number,y:number,u:number,v:number)=>sampleFieldMeshElevation(coreSample,x,y,u,v);
+  const sample=mesh
+    ?terrainPainter.hasG02Preview
+      ?(x:number,y:number,u:number,v:number)=>terrainPainter.previewHeight(terrainLookup(x,y),terrainLookup,u,v)
+        ??coarseSample(x,y,u,v)
+      :coarseSample
+    :coreSample;
   const screen=(x:number,y:number,h:number)=>projection.project(
     x-options.centerX,y-options.centerY,h);
   const visible=(x:number,y:number,r=tile)=>x+r>=0&&x-r<=width&&y+r>=0&&y-r<=height;
@@ -133,7 +139,7 @@ export function paintFieldWorld(
         south:byChunk.get(chunk.x+':'+(chunk.y+1)),
       };
       const textured=terrainPainter?.paint(ctx,seed,chunk,
-        (x,y)=>byChunk.get(x+':'+y),screen,coreSample)===true;
+        terrainLookup,screen,coreSample)===true;
       if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
         const u=ix/16,v=iy/16,d=step/16;
         const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
@@ -235,6 +241,7 @@ export function paintFieldWorld(
   // The real Core resident/facility/animal locations reserve an *observer
   // sightline*, not simulation space. Decorative forest cover must not make
   // a real person's life impossible to watch.
+  const floraCacheFlag=terrainPainter?.cacheFlora===true;
   const clearance=fieldCoreClearances(terrain,options.residents,
     options.civilization,continuity);
   // Forest decoration follows Core canopy coverage but leaves actual working
@@ -248,6 +255,13 @@ export function paintFieldWorld(
       const gx=c.x+u,gy=c.y+v;
       const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
         :name==='bush'?.055:.105);
+      if(floraCacheFlag){
+        // Field x is independent of height. Reuse the existing put() bounds
+        // without computing Core height/clearance or a sprite variant offscreen.
+        const sx=screen(c.x+u-.5,c.y+v-.5,.5).x;
+        const r=Math.max(fieldArtworkWidth(name,h),h);
+        if(sx+r<0||sx-r>width)return;
+      }
       if(!fieldDecorativePositionClear(gx,gy,clearance,radius))return;
       const p=screen(c.x+u-.5,c.y+v-.5,sample(c.x,c.y,u,v));
       // Stable world-position variation only: camera movement never
@@ -258,7 +272,7 @@ export function paintFieldWorld(
     };
     // Cohesive observed-forest canopy groups. No extra ecology or
     // navigational obstacles exist in Core because of these decorations.
-    const canopy=fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
+    const canopy=floraCacheFlag?cachedFieldCanopy(seed,c.x,c.y,forest,biome):fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
     for(const tree of canopy) {
       const matureHeight=tree.name==='cedar'?4.6:tree.name==='pine'?3.6:3.2;
       addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48);
@@ -468,13 +482,29 @@ export function paintFieldWorld(
   return result;
 }
 
+const realFieldCanopy=new Map<string,ReturnType<typeof fieldForestDisplayClusters>>();
+function cachedFieldCanopy(seed:string,x:number,y:number,coverage:number,biome:string){
+  const key=JSON.stringify([seed,x,y,coverage,biome]);
+  const previous=realFieldCanopy.get(key);
+  if(previous!==undefined)return previous;
+  const result=fieldForestDisplayClusters(seed,x,y,coverage,biome);
+  if(realFieldCanopy.size>=2048){
+    const first=realFieldCanopy.keys().next().value;
+    if(first!==undefined)realFieldCanopy.delete(first);
+  }
+  realFieldCanopy.set(key,result);return result;
+}
+
 /** Field/region mapping share the exact same authoritative WorldSession. */
 export class FieldObserverRenderer {
   private readonly ctx:CanvasRenderingContext2D;
   private readonly atlas:FieldSpriteAtlas;
   private readonly motion=new FieldResidentMotion();
+  private readonly search=globalThis.location?.search??'';
+  private readonly preview=fieldG02Flags(this.search);
   private readonly terrainPainter=new FieldTerrainCompositor(
-    new URLSearchParams(globalThis.location?.search).get('terrain')!=='legacy');
+    new URLSearchParams(this.search).get('terrain')!=='legacy',
+    this.preview.enabled,this.preview.cacheChunks,this.preview.worker,this.preview.bitmap,this.preview.quietMs,this.preview.cacheFlora);
   private readonly wildlifeMotion=new FieldWildlifeMotion();
   private lastWildlifeMinute:number|undefined;
   private motionTime=0;
@@ -488,10 +518,11 @@ export class FieldObserverRenderer {
       new URLSearchParams(globalThis.location?.search).get('residentWalk')!=='legacy');
     this.atlas.warm();
     this.terrainPainter.warm(onAssetsReady);
+    this.terrainPainter.previewOnReady(()=>{this.terrainPainter.requestPreviewRefresh();onAssetsReady();});
   }
   draw(options:FieldWorldDrawOptions):void {
     const started=performance.now();
-    const view:FieldView={
+    let view:FieldView={
       width:this.canvas.width,height:this.canvas.height,zoom:options.zoom,
       centerChunkX:options.centerX,centerChunkY:options.centerY,
       panX:options.panX,panZ:options.panZ,
@@ -507,6 +538,7 @@ export class FieldObserverRenderer {
         view.panZ=(pos.y/span-view.centerChunkY-.5)*units;
       }
     }
+    if(this.preview.cacheChunks&&!options.residentCloseup)view=fieldG02DisplayView(view);
     this.motion.prune(options.residents);
     const minute=options.worldMinute;
     if(minute!==undefined && this.lastWildlifeMinute!==undefined
