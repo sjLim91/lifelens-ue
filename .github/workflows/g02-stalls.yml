@@ -52,8 +52,8 @@ jobs:
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
           node -e "require('fs').writeFileSync('repo/web/public/favicon.ico',Buffer.from('00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000','hex'))"
-          python3 validation/validation/g02-stalls/measure.py
           python3 validation/validation/g02-cadence/apply.py
+          python3 validation/validation/g02-stalls/measure.py
           node "$evidence/g02-directional-relief-fixture.mjs"
           cd repo/web
           npm install --ignore-scripts --no-audit --no-fund
