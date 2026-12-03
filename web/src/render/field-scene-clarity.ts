@@ -107,6 +107,7 @@ export function fieldSpriteVisualOcclusion(
 ): number {
   if(!sprite.name||!['pine','cedar','oak','bush','cliff','rock','hut','store',
     'workbench','sleeping','furnace','site'].includes(sprite.name))return 1;
+  let opacity=1;
   for(const person of residents){
     // Don't fade scenery behind the person; only foreground elements whose
     // visible projected rectangles obscure the actual resident.
@@ -114,7 +115,8 @@ export function fieldSpriteVisualOcclusion(
     if(Math.abs(person.x-sprite.x)>sprite.w*.42)continue;
     const top=sprite.y-sprite.h*.93;
     if(person.y < top-14 || person.y > sprite.y+12)continue;
-    return person.selected?.23:.52;
+    if(person.selected)return .23;
+    opacity=.52;
   }
-  return 1;
+  return opacity;
 }
