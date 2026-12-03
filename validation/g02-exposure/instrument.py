@@ -51,7 +51,7 @@ s=p.read_text()
 a="    // Forest decoration follows Core canopy coverage but leaves actual working"
 assert s.count(a)==1,a
 s=s.replace(a,"    const preferTerrainFace=terrainPainter?.hasG02Preview===true&&new URLSearchParams(globalThis.location?.search??'').get('g02GroundArt')==='exposed-rock';\n"+a,1)
-a="          addScenery(steep?'cliff':'rock',u,v,\\n            steep?size*3.8:size);"
+a="          addScenery(steep?'cliff':'rock',u,v,\n            steep?size*3.8:size);"
 b="""          // The same small stone remains on the measured surface.
           addScenery(steep&&!preferTerrainFace?'cliff':'rock',u,v,
             steep&&!preferTerrainFace?size*3.8:size);"""
