@@ -1,0 +1,1792 @@
+{
+  "productCommit": "4836d4dcb081b7a24b309eaf2b37ec7338cfff14",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "gridCellWorldUnits": 0.25,
+  "results": [
+    {
+      "seed": "2",
+      "coreHash": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "minute": 498,
+      "center": [
+        18,
+        35
+      ],
+      "width": 412,
+      "height": 915,
+      "zoom": 1.65,
+      "panX": 0,
+      "panZ": 0,
+      "field": {
+        "painted": 169,
+        "clipped": 39,
+        "overlap": 0,
+        "n": 130,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 2.842170943040401e-14,
+        "worldP95": 6.355287432313019e-14,
+        "worldMax": 6.355287432313019e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 6.355287432313019e-14,
+          "reprojection": null,
+          "point": {
+            "x": 11.690500000000014,
+            "y": 78.04060444100004
+          },
+          "expected": {
+            "x": -4.666666666666657,
+            "z": -7.333333333333314
+          },
+          "got": {
+            "x": -4.666666666666686,
+            "z": -7.333333333333371
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 182,
+        "overlap": 268,
+        "outsideRenderedSubquad": 70,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 1080,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 778,
+            "worldMedian": 1.9013308075910262,
+            "worldP95": 18.904147938688038,
+            "worldMax": 20.368093169510104,
+            "pixelReprojectionP95": 30.224159534402474,
+            "worst": {
+              "error": 20.368093169510104,
+              "reprojection": null,
+              "point": {
+                "x": 257.2780172413793,
+                "y": 355.6180717603449
+              },
+              "expected": {
+                "x": -3.5,
+                "z": -10.5
+              },
+              "got": {
+                "x": -17.902416799999994,
+                "z": -24.902416799999994
+              },
+              "algorithm": "existing",
+              "chunk": [
+                18,
+                34
+              ],
+              "height": 0.883043
+            }
+          }
+        },
+        "n": 1080,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 778,
+        "worldMedian": 1.9013308075910262,
+        "worldP95": 18.904147938688038,
+        "worldMax": 20.368093169510104,
+        "pixelReprojectionP95": 30.224159534402474,
+        "worst": {
+          "error": 20.368093169510104,
+          "reprojection": null,
+          "point": {
+            "x": 257.2780172413793,
+            "y": 355.6180717603449
+          },
+          "expected": {
+            "x": -3.5,
+            "z": -10.5
+          },
+          "got": {
+            "x": -17.902416799999994,
+            "z": -24.902416799999994
+          },
+          "algorithm": "existing",
+          "chunk": [
+            18,
+            34
+          ],
+          "height": 0.883043
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 182,
+        "overlap": 268,
+        "outsideRenderedSubquad": 70,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 1078,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 17,
+            "worldMedian": 0.028535789071625645,
+            "worldP95": 0.11158445496269197,
+            "worldMax": 0.661991338027171,
+            "pixelReprojectionP95": 0.6179442321400757,
+            "worst": {
+              "error": 0.661991338027171,
+              "reprojection": 0.209609363755078,
+              "point": {
+                "x": 323.2068965517241,
+                "y": 342.9564451396552
+              },
+              "expected": {
+                "x": -1.5,
+                "z": -17.5
+              },
+              "got": {
+                "x": -1.968098564205766,
+                "z": -17.96809856420577
+              },
+              "algorithm": "painted",
+              "chunk": [
+                18,
+                33
+              ],
+              "height": 0.862523
+            }
+          },
+          "fallback": {
+            "n": 2,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 1,
+            "worldMedian": 0.048825151358563364,
+            "worldP95": 17.277754824383287,
+            "worldMax": 17.277754824383287,
+            "pixelReprojectionP95": 0.09132511653439224,
+            "worst": {
+              "error": 17.277754824383287,
+              "reprojection": null,
+              "point": {
+                "x": 286.57974137931035,
+                "y": 320.3475805551725
+              },
+              "expected": {
+                "x": -8.5,
+                "z": -19.5
+              },
+              "got": {
+                "x": -20.71721760000001,
+                "z": -31.71721760000001
+              },
+              "algorithm": "fallback",
+              "chunk": [
+                17,
+                33
+              ],
+              "height": 0.824926
+            }
+          }
+        },
+        "n": 1080,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 18,
+        "worldMedian": 0.028586337602922514,
+        "worldP95": 0.11158445496269197,
+        "worldMax": 17.277754824383287,
+        "pixelReprojectionP95": 0.6179442321400757,
+        "worst": {
+          "error": 17.277754824383287,
+          "reprojection": null,
+          "point": {
+            "x": 286.57974137931035,
+            "y": 320.3475805551725
+          },
+          "expected": {
+            "x": -8.5,
+            "z": -19.5
+          },
+          "got": {
+            "x": -20.71721760000001,
+            "z": -31.71721760000001
+          },
+          "algorithm": "fallback",
+          "chunk": [
+            17,
+            33
+          ],
+          "height": 0.824926
+        }
+      },
+      "pixelIdentical": true
+    },
+    {
+      "seed": "2",
+      "coreHash": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "minute": 498,
+      "center": [
+        18,
+        35
+      ],
+      "width": 412,
+      "height": 915,
+      "zoom": 2.3,
+      "panX": 2.375,
+      "panZ": -3.125,
+      "field": {
+        "painted": 89,
+        "clipped": 21,
+        "overlap": 0,
+        "n": 68,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 2.842170943040401e-14,
+        "worldP95": 6.355287432313019e-14,
+        "worldMax": 6.355287432313019e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 6.355287432313019e-14,
+          "reprojection": null,
+          "point": {
+            "x": 261.6221458333333,
+            "y": 96.97978620086671
+          },
+          "expected": {
+            "x": 3.333333333333343,
+            "z": -7.333333333333314
+          },
+          "got": {
+            "x": 3.3333333333333144,
+            "z": -7.333333333333371
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 471,
+        "overlap": 182,
+        "outsideRenderedSubquad": 55,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 892,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 670,
+            "worldMedian": 2.084956570094123,
+            "worldP95": 19.257651548963906,
+            "worldMax": 20.368093169510125,
+            "pixelReprojectionP95": 37.26326988400024,
+            "worst": {
+              "error": 20.368093169510125,
+              "reprojection": null,
+              "point": {
+                "x": 221.3168103448276,
+                "y": 297.6846965551725
+              },
+              "expected": {
+                "x": -3.5,
+                "z": -10.5
+              },
+              "got": {
+                "x": -17.902416800000008,
+                "z": -24.902416800000008
+              },
+              "algorithm": "existing",
+              "chunk": [
+                18,
+                34
+              ],
+              "height": 0.883043
+            }
+          }
+        },
+        "n": 892,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 670,
+        "worldMedian": 2.084956570094123,
+        "worldP95": 19.257651548963906,
+        "worldMax": 20.368093169510125,
+        "pixelReprojectionP95": 37.26326988400024,
+        "worst": {
+          "error": 20.368093169510125,
+          "reprojection": null,
+          "point": {
+            "x": 221.3168103448276,
+            "y": 297.6846965551725
+          },
+          "expected": {
+            "x": -3.5,
+            "z": -10.5
+          },
+          "got": {
+            "x": -17.902416800000008,
+            "z": -24.902416800000008
+          },
+          "algorithm": "existing",
+          "chunk": [
+            18,
+            34
+          ],
+          "height": 0.883043
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 471,
+        "overlap": 182,
+        "outsideRenderedSubquad": 55,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 890,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 17,
+            "worldMedian": 0.03007189128338242,
+            "worldP95": 0.13073459423638592,
+            "worldMax": 0.6619913380271655,
+            "pixelReprojectionP95": 0.7930804851152402,
+            "worst": {
+              "error": 0.6619913380271655,
+              "reprojection": 0.29218274947675127,
+              "point": {
+                "x": 313.21767241379314,
+                "y": 280.0351564172414
+              },
+              "expected": {
+                "x": -1.5,
+                "z": -17.5
+              },
+              "got": {
+                "x": -1.9680985642057651,
+                "z": -17.968098564205764
+              },
+              "algorithm": "painted",
+              "chunk": [
+                18,
+                33
+              ],
+              "height": 0.862523
+            }
+          },
+          "fallback": {
+            "n": 2,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 1,
+            "worldMedian": 0.04882515135856714,
+            "worldP95": 17.277754824383276,
+            "worldMax": 17.277754824383276,
+            "pixelReprojectionP95": 0.12730167759337974,
+            "worst": {
+              "error": 17.277754824383276,
+              "reprojection": null,
+              "point": {
+                "x": 262.1616379310345,
+                "y": 248.51976942068973
+              },
+              "expected": {
+                "x": -8.5,
+                "z": -19.5
+              },
+              "got": {
+                "x": -20.7172176,
+                "z": -31.7172176
+              },
+              "algorithm": "fallback",
+              "chunk": [
+                17,
+                33
+              ],
+              "height": 0.824926
+            }
+          }
+        },
+        "n": 892,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 18,
+        "worldMedian": 0.030109600332523287,
+        "worldP95": 0.1321384333973921,
+        "worldMax": 17.277754824383276,
+        "pixelReprojectionP95": 0.7930804851152402,
+        "worst": {
+          "error": 17.277754824383276,
+          "reprojection": null,
+          "point": {
+            "x": 262.1616379310345,
+            "y": 248.51976942068973
+          },
+          "expected": {
+            "x": -8.5,
+            "z": -19.5
+          },
+          "got": {
+            "x": -20.7172176,
+            "z": -31.7172176
+          },
+          "algorithm": "fallback",
+          "chunk": [
+            17,
+            33
+          ],
+          "height": 0.824926
+        }
+      },
+      "pixelIdentical": true
+    },
+    {
+      "seed": "2",
+      "coreHash": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "minute": 498,
+      "center": [
+        18,
+        35
+      ],
+      "width": 915,
+      "height": 412,
+      "zoom": 2.3,
+      "panX": -1.5,
+      "panZ": 4.625,
+      "field": {
+        "painted": 166,
+        "clipped": 46,
+        "overlap": 0,
+        "n": 120,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 2.842170943040401e-14,
+        "worldP95": 6.355287432313019e-14,
+        "worldMax": 6.355287432313019e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 6.355287432313019e-14,
+          "reprojection": null,
+          "point": {
+            "x": 215.66458333333335,
+            "y": 60.96433363633336
+          },
+          "expected": {
+            "x": -7.333333333333343,
+            "z": 3.3333333333333144
+          },
+          "got": {
+            "x": -7.333333333333314,
+            "z": 3.3333333333333712
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 751,
+        "overlap": 210,
+        "outsideRenderedSubquad": 40,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 599,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 333,
+            "worldMedian": 0.42606779461977545,
+            "worldP95": 8.340755608796933,
+            "worldMax": 13.296744777673867,
+            "pixelReprojectionP95": 78.99665395994305,
+            "worst": {
+              "error": 13.296744777673867,
+              "reprojection": null,
+              "point": {
+                "x": 130.52864583333331,
+                "y": 25.658070211111095
+              },
+              "expected": {
+                "x": -14.5,
+                "z": 11.5
+              },
+              "got": {
+                "x": -23.902218400000002,
+                "z": 2.0977815999999976
+              },
+              "algorithm": "existing",
+              "chunk": [
+                16,
+                36
+              ],
+              "height": 0.750059
+            }
+          }
+        },
+        "n": 599,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 333,
+        "worldMedian": 0.42606779461977545,
+        "worldP95": 8.340755608796933,
+        "worldMax": 13.296744777673867,
+        "pixelReprojectionP95": 78.99665395994305,
+        "worst": {
+          "error": 13.296744777673867,
+          "reprojection": null,
+          "point": {
+            "x": 130.52864583333331,
+            "y": 25.658070211111095
+          },
+          "expected": {
+            "x": -14.5,
+            "z": 11.5
+          },
+          "got": {
+            "x": -23.902218400000002,
+            "z": 2.0977815999999976
+          },
+          "algorithm": "existing",
+          "chunk": [
+            16,
+            36
+          ],
+          "height": 0.750059
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 751,
+        "overlap": 210,
+        "outsideRenderedSubquad": 40,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 599,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 2,
+            "worldMedian": 0.028483302232272776,
+            "worldP95": 0.07966476955185402,
+            "worldMax": 0.6048702339883695,
+            "pixelReprojectionP95": 1.4903180497875894,
+            "worst": {
+              "error": 0.6048702339883695,
+              "reprojection": 0.14385754692847286,
+              "point": {
+                "x": 739.2300347222222,
+                "y": 284.6524302611111
+              },
+              "expected": {
+                "x": 19.5,
+                "z": 8.5
+              },
+              "got": {
+                "x": 19.92770784419107,
+                "z": 8.92770784419107
+              },
+              "algorithm": "painted",
+              "chunk": [
+                20,
+                36
+              ],
+              "height": 0.743596
+            }
+          }
+        },
+        "n": 599,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 2,
+        "worldMedian": 0.028483302232272776,
+        "worldP95": 0.07966476955185402,
+        "worldMax": 0.6048702339883695,
+        "pixelReprojectionP95": 1.4903180497875894,
+        "worst": {
+          "error": 0.6048702339883695,
+          "reprojection": 0.14385754692847286,
+          "point": {
+            "x": 739.2300347222222,
+            "y": 284.6524302611111
+          },
+          "expected": {
+            "x": 19.5,
+            "z": 8.5
+          },
+          "got": {
+            "x": 19.92770784419107,
+            "z": 8.92770784419107
+          },
+          "algorithm": "painted",
+          "chunk": [
+            20,
+            36
+          ],
+          "height": 0.743596
+        }
+      },
+      "pixelIdentical": true
+    },
+    {
+      "seed": "12345",
+      "coreHash": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "minute": 488,
+      "center": [
+        -26,
+        -18
+      ],
+      "width": 412,
+      "height": 915,
+      "zoom": 1.65,
+      "panX": 0,
+      "panZ": 0,
+      "field": {
+        "painted": 180,
+        "clipped": 39,
+        "overlap": 0,
+        "n": 141,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 2.842170943040401e-14,
+        "worldP95": 4.0194366942304644e-14,
+        "worldMax": 4.0194366942304644e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 4.0194366942304644e-14,
+          "reprojection": null,
+          "point": {
+            "x": 233.7585,
+            "y": 19.285386658200057
+          },
+          "expected": {
+            "x": 0.6666666666666572,
+            "z": -12.666666666666657
+          },
+          "got": {
+            "x": 0.6666666666666856,
+            "z": -12.666666666666686
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 182,
+        "overlap": 0,
+        "outsideRenderedSubquad": 0,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 1418,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 204,
+            "worldMedian": 0.006381351750081799,
+            "worldP95": 6.298458052582348,
+            "worldMax": 7.037688977680944,
+            "pixelReprojectionP95": 0.5617159115935806,
+            "worst": {
+              "error": 7.037688977680944,
+              "reprojection": null,
+              "point": {
+                "x": 206,
+                "y": 333.0998374086207
+              },
+              "expected": {
+                "x": -19.5,
+                "z": -19.5
+              },
+              "got": {
+                "x": -24.476397600000016,
+                "z": -24.476397600000016
+              },
+              "algorithm": "existing",
+              "chunk": [
+                -28,
+                -20
+              ],
+              "height": 0.632351
+            }
+          }
+        },
+        "n": 1418,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 204,
+        "worldMedian": 0.006381351750081799,
+        "worldP95": 6.298458052582348,
+        "worldMax": 7.037688977680944,
+        "pixelReprojectionP95": 0.5617159115935806,
+        "worst": {
+          "error": 7.037688977680944,
+          "reprojection": null,
+          "point": {
+            "x": 206,
+            "y": 333.0998374086207
+          },
+          "expected": {
+            "x": -19.5,
+            "z": -19.5
+          },
+          "got": {
+            "x": -24.476397600000016,
+            "z": -24.476397600000016
+          },
+          "algorithm": "existing",
+          "chunk": [
+            -28,
+            -20
+          ],
+          "height": 0.632351
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 182,
+        "overlap": 0,
+        "outsideRenderedSubquad": 0,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 1418,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 0,
+            "worldMedian": 0.005698263245607094,
+            "worldP95": 0.01932957657891444,
+            "worldMax": 0.0991075736576395,
+            "pixelReprojectionP95": 0.08771238824874672,
+            "worst": {
+              "error": 0.0991075736576395,
+              "reprojection": 0.36010194281789154,
+              "point": {
+                "x": 176.69827586206895,
+                "y": 405.399210424138
+              },
+              "expected": {
+                "x": -11.5,
+                "z": -7.5
+              },
+              "got": {
+                "x": -11.570079637400262,
+                "z": -7.570079637400262
+              },
+              "algorithm": "painted",
+              "chunk": [
+                -27,
+                -19
+              ],
+              "height": 0.635818
+            }
+          }
+        },
+        "n": 1418,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 0.005698263245607094,
+        "worldP95": 0.01932957657891444,
+        "worldMax": 0.0991075736576395,
+        "pixelReprojectionP95": 0.08771238824874672,
+        "worst": {
+          "error": 0.0991075736576395,
+          "reprojection": 0.36010194281789154,
+          "point": {
+            "x": 176.69827586206895,
+            "y": 405.399210424138
+          },
+          "expected": {
+            "x": -11.5,
+            "z": -7.5
+          },
+          "got": {
+            "x": -11.570079637400262,
+            "z": -7.570079637400262
+          },
+          "algorithm": "painted",
+          "chunk": [
+            -27,
+            -19
+          ],
+          "height": 0.635818
+        }
+      },
+      "pixelIdentical": true
+    },
+    {
+      "seed": "12345",
+      "coreHash": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "minute": 488,
+      "center": [
+        -26,
+        -18
+      ],
+      "width": 412,
+      "height": 915,
+      "zoom": 2.3,
+      "panX": 2.375,
+      "panZ": -3.125,
+      "field": {
+        "painted": 96,
+        "clipped": 26,
+        "overlap": 0,
+        "n": 70,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 2.842170943040401e-14,
+        "worldP95": 4.0194366942304644e-14,
+        "worldMax": 4.0194366942304644e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 4.0194366942304644e-14,
+          "reprojection": null,
+          "point": {
+            "x": 106.84747916666667,
+            "y": 63.45232765540004
+          },
+          "expected": {
+            "x": 0.6666666666666572,
+            "z": -10.666666666666657
+          },
+          "got": {
+            "x": 0.6666666666666856,
+            "z": -10.666666666666686
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 471,
+        "overlap": 0,
+        "outsideRenderedSubquad": 0,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 1129,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 132,
+            "worldMedian": 0.008857668960084216,
+            "worldP95": 6.164352140260491,
+            "worldMax": 7.037688977680923,
+            "pixelReprojectionP95": 0.8381839068251793,
+            "worst": {
+              "error": 7.037688977680923,
+              "reprojection": null,
+              "point": {
+                "x": 149.83836206896552,
+                "y": 266.2956426103449
+              },
+              "expected": {
+                "x": -19.5,
+                "z": -19.5
+              },
+              "got": {
+                "x": -24.4763976,
+                "z": -24.476397600000006
+              },
+              "algorithm": "existing",
+              "chunk": [
+                -28,
+                -20
+              ],
+              "height": 0.632351
+            }
+          }
+        },
+        "n": 1129,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 132,
+        "worldMedian": 0.008857668960084216,
+        "worldP95": 6.164352140260491,
+        "worldMax": 7.037688977680923,
+        "pixelReprojectionP95": 0.8381839068251793,
+        "worst": {
+          "error": 7.037688977680923,
+          "reprojection": null,
+          "point": {
+            "x": 149.83836206896552,
+            "y": 266.2956426103449
+          },
+          "expected": {
+            "x": -19.5,
+            "z": -19.5
+          },
+          "got": {
+            "x": -24.4763976,
+            "z": -24.476397600000006
+          },
+          "algorithm": "existing",
+          "chunk": [
+            -28,
+            -20
+          ],
+          "height": 0.632351
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 471,
+        "overlap": 0,
+        "outsideRenderedSubquad": 0,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 1129,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 0,
+            "worldMedian": 0.006563097511332187,
+            "worldP95": 0.019993142306472426,
+            "worldMax": 0.09910757365763384,
+            "pixelReprojectionP95": 0.12526339350421267,
+            "worst": {
+              "error": 0.09910757365763384,
+              "reprojection": 0.5019602839278718,
+              "point": {
+                "x": 108.99353448275862,
+                "y": 367.0765868137932
+              },
+              "expected": {
+                "x": -11.5,
+                "z": -7.5
+              },
+              "got": {
+                "x": -11.570079637400259,
+                "z": -7.570079637400258
+              },
+              "algorithm": "painted",
+              "chunk": [
+                -27,
+                -19
+              ],
+              "height": 0.635818
+            }
+          }
+        },
+        "n": 1129,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 0.006563097511332187,
+        "worldP95": 0.019993142306472426,
+        "worldMax": 0.09910757365763384,
+        "pixelReprojectionP95": 0.12526339350421267,
+        "worst": {
+          "error": 0.09910757365763384,
+          "reprojection": 0.5019602839278718,
+          "point": {
+            "x": 108.99353448275862,
+            "y": 367.0765868137932
+          },
+          "expected": {
+            "x": -11.5,
+            "z": -7.5
+          },
+          "got": {
+            "x": -11.570079637400259,
+            "z": -7.570079637400258
+          },
+          "algorithm": "painted",
+          "chunk": [
+            -27,
+            -19
+          ],
+          "height": 0.635818
+        }
+      },
+      "pixelIdentical": true
+    },
+    {
+      "seed": "12345",
+      "coreHash": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "minute": 488,
+      "center": [
+        -26,
+        -18
+      ],
+      "width": 915,
+      "height": 412,
+      "zoom": 2.3,
+      "panX": -1.5,
+      "panZ": 4.625,
+      "field": {
+        "painted": 183,
+        "clipped": 57,
+        "overlap": 0,
+        "n": 126,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 2.842170943040401e-14,
+        "worldP95": 4.0194366942304644e-14,
+        "worldMax": 4.0194366942304644e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 4.0194366942304644e-14,
+          "reprojection": null,
+          "point": {
+            "x": 77.4729166666667,
+            "y": 22.935092503000018
+          },
+          "expected": {
+            "x": -10.666666666666657,
+            "z": 0.6666666666666572
+          },
+          "got": {
+            "x": -10.666666666666686,
+            "z": 0.6666666666666856
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 516,
+        "overlap": 0,
+        "outsideRenderedSubquad": 0,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 1084,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 71,
+            "worldMedian": 0.0035584135676117474,
+            "worldP95": 3.675363423384242,
+            "worldMax": 6.449739305776529,
+            "pixelReprojectionP95": 1.2907268487958987,
+            "worst": {
+              "error": 6.449739305776529,
+              "reprojection": null,
+              "point": {
+                "x": 278.59114583333337,
+                "y": 14.825883516666678
+              },
+              "expected": {
+                "x": -15.5,
+                "z": 1.5
+              },
+              "got": {
+                "x": -20.060654399999997,
+                "z": -3.0606543999999998
+              },
+              "algorithm": "existing",
+              "chunk": [
+                -28,
+                -18
+              ],
+              "height": 0.621294
+            }
+          }
+        },
+        "n": 1084,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 71,
+        "worldMedian": 0.0035584135676117474,
+        "worldP95": 3.675363423384242,
+        "worldMax": 6.449739305776529,
+        "pixelReprojectionP95": 1.2907268487958987,
+        "worst": {
+          "error": 6.449739305776529,
+          "reprojection": null,
+          "point": {
+            "x": 278.59114583333337,
+            "y": 14.825883516666678
+          },
+          "expected": {
+            "x": -15.5,
+            "z": 1.5
+          },
+          "got": {
+            "x": -20.060654399999997,
+            "z": -3.0606543999999998
+          },
+          "algorithm": "existing",
+          "chunk": [
+            -28,
+            -18
+          ],
+          "height": 0.621294
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 516,
+        "overlap": 0,
+        "outsideRenderedSubquad": 0,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 1084,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 0,
+            "worldMedian": 0.004775995770197436,
+            "worldP95": 0.018435494069089273,
+            "worldMax": 0.0427955475549427,
+            "pixelReprojectionP95": 0.18636111324151727,
+            "worst": {
+              "error": 0.0427955475549427,
+              "reprojection": 0.5105270686143513,
+              "point": {
+                "x": 64.72309027777777,
+                "y": 196.1425892833334
+              },
+              "expected": {
+                "x": -11.5,
+                "z": 18.5
+              },
+              "got": {
+                "x": -11.530261021880692,
+                "z": 18.46973897811931
+              },
+              "algorithm": "painted",
+              "chunk": [
+                -27,
+                -16
+              ],
+              "height": 0.607428
+            }
+          }
+        },
+        "n": 1084,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 0.004775995770197436,
+        "worldP95": 0.018435494069089273,
+        "worldMax": 0.0427955475549427,
+        "pixelReprojectionP95": 0.18636111324151727,
+        "worst": {
+          "error": 0.0427955475549427,
+          "reprojection": 0.5105270686143513,
+          "point": {
+            "x": 64.72309027777777,
+            "y": 196.1425892833334
+          },
+          "expected": {
+            "x": -11.5,
+            "z": 18.5
+          },
+          "got": {
+            "x": -11.530261021880692,
+            "z": 18.46973897811931
+          },
+          "algorithm": "painted",
+          "chunk": [
+            -27,
+            -16
+          ],
+          "height": 0.607428
+        }
+      },
+      "pixelIdentical": true
+    },
+    {
+      "seed": "8",
+      "coreHash": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+      "minute": 480,
+      "center": [
+        -14,
+        -13
+      ],
+      "width": 412,
+      "height": 915,
+      "zoom": 1.65,
+      "panX": 0,
+      "panZ": 0,
+      "field": {
+        "painted": 187,
+        "clipped": 44,
+        "overlap": 0,
+        "n": 143,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 1.4210854715202004e-14,
+        "worldP95": 2.0097183471152322e-14,
+        "worldMax": 2.0097183471152322e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 2.0097183471152322e-14,
+          "reprojection": null,
+          "point": {
+            "x": 233.7585,
+            "y": 62.113898584400054
+          },
+          "expected": {
+            "x": 0.6666666666666714,
+            "z": -12.666666666666671
+          },
+          "got": {
+            "x": 0.6666666666666572,
+            "z": -12.666666666666657
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 182,
+        "overlap": 85,
+        "outsideRenderedSubquad": 36,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 1297,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 476,
+            "worldMedian": 0.06424586853676593,
+            "worldP95": 4.8595579782644585,
+            "worldMax": 6.834137259850592,
+            "pixelReprojectionP95": 10.707578046209846,
+            "worst": {
+              "error": 6.834137259850592,
+              "reprojection": null,
+              "point": {
+                "x": 206,
+                "y": 690.6457927913794
+              },
+              "expected": {
+                "x": 19.5,
+                "z": 19.5
+              },
+              "got": {
+                "x": 24.332464800000004,
+                "z": 24.332464800000004
+              },
+              "algorithm": "existing",
+              "chunk": [
+                -12,
+                -11
+              ],
+              "height": 0.371477
+            }
+          }
+        },
+        "n": 1297,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 476,
+        "worldMedian": 0.06424586853676593,
+        "worldP95": 4.8595579782644585,
+        "worldMax": 6.834137259850592,
+        "pixelReprojectionP95": 10.707578046209846,
+        "worst": {
+          "error": 6.834137259850592,
+          "reprojection": null,
+          "point": {
+            "x": 206,
+            "y": 690.6457927913794
+          },
+          "expected": {
+            "x": 19.5,
+            "z": 19.5
+          },
+          "got": {
+            "x": 24.332464800000004,
+            "z": 24.332464800000004
+          },
+          "algorithm": "existing",
+          "chunk": [
+            -12,
+            -11
+          ],
+          "height": 0.371477
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 182,
+        "overlap": 85,
+        "outsideRenderedSubquad": 36,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 1287,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 56,
+            "worldMedian": 0.018617637669752187,
+            "worldP95": 0.2190143539643081,
+            "worldMax": 0.6504412787021775,
+            "pixelReprojectionP95": 0.6064575534119854,
+            "worst": {
+              "error": 0.6504412787021775,
+              "reprojection": 0.4149771374238185,
+              "point": {
+                "x": 249.95258620689657,
+                "y": 483.4901805620691
+              },
+              "expected": {
+                "x": 3.5,
+                "z": -2.5
+              },
+              "got": {
+                "x": 3.0400685610660414,
+                "z": -2.959931438933959
+              },
+              "algorithm": "painted",
+              "chunk": [
+                -14,
+                -13
+              ],
+              "height": 0.618258
+            }
+          },
+          "fallback": {
+            "n": 10,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 10,
+            "worldMedian": 1.4748965657025137,
+            "worldP95": 3.2010488981255794,
+            "worldMax": 3.2010488981255794,
+            "pixelReprojectionP95": 0.9062483108168067,
+            "worst": {
+              "error": 3.2010488981255794,
+              "reprojection": 0.8471114712297663,
+              "point": {
+                "x": 176.69827586206895,
+                "y": 467.259006186207
+              },
+              "expected": {
+                "x": -5.5,
+                "z": -1.5
+              },
+              "got": {
+                "x": -7.763483382774324,
+                "z": -3.7634833827743224
+              },
+              "algorithm": "fallback",
+              "chunk": [
+                -15,
+                -13
+              ],
+              "height": 0.570804
+            }
+          }
+        },
+        "n": 1297,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 66,
+        "worldMedian": 0.018817538364386856,
+        "worldP95": 0.25649596513660655,
+        "worldMax": 3.2010488981255794,
+        "pixelReprojectionP95": 0.6444823536967306,
+        "worst": {
+          "error": 3.2010488981255794,
+          "reprojection": 0.8471114712297663,
+          "point": {
+            "x": 176.69827586206895,
+            "y": 467.259006186207
+          },
+          "expected": {
+            "x": -5.5,
+            "z": -1.5
+          },
+          "got": {
+            "x": -7.763483382774324,
+            "z": -3.7634833827743224
+          },
+          "algorithm": "fallback",
+          "chunk": [
+            -15,
+            -13
+          ],
+          "height": 0.570804
+        }
+      },
+      "pixelIdentical": true
+    },
+    {
+      "seed": "8",
+      "coreHash": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+      "minute": 480,
+      "center": [
+        -14,
+        -13
+      ],
+      "width": 412,
+      "height": 915,
+      "zoom": 2.3,
+      "panX": 2.375,
+      "panZ": -3.125,
+      "field": {
+        "painted": 94,
+        "clipped": 22,
+        "overlap": 0,
+        "n": 72,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 1.4210854715202004e-14,
+        "worldP95": 2.0097183471152322e-14,
+        "worldMax": 2.0097183471152322e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 2.0097183471152322e-14,
+          "reprojection": null,
+          "point": {
+            "x": 106.84747916666667,
+            "y": 42.41114509113339
+          },
+          "expected": {
+            "x": 0.6666666666666714,
+            "z": -12.666666666666671
+          },
+          "got": {
+            "x": 0.6666666666666572,
+            "z": -12.666666666666657
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 471,
+        "overlap": 72,
+        "outsideRenderedSubquad": 29,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 1028,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 382,
+            "worldMedian": 0.06586197410536625,
+            "worldP95": 5.187963257606203,
+            "worldMax": 6.834137259850572,
+            "pixelReprojectionP95": 20.059171740445834,
+            "worst": {
+              "error": 6.834137259850572,
+              "reprojection": null,
+              "point": {
+                "x": 149.83836206896552,
+                "y": 764.6930349620691
+              },
+              "expected": {
+                "x": 19.5,
+                "z": 19.5
+              },
+              "got": {
+                "x": 24.33246479999999,
+                "z": 24.33246479999999
+              },
+              "algorithm": "existing",
+              "chunk": [
+                -12,
+                -11
+              ],
+              "height": 0.371477
+            }
+          }
+        },
+        "n": 1028,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 382,
+        "worldMedian": 0.06586197410536625,
+        "worldP95": 5.187963257606203,
+        "worldMax": 6.834137259850572,
+        "pixelReprojectionP95": 20.059171740445834,
+        "worst": {
+          "error": 6.834137259850572,
+          "reprojection": null,
+          "point": {
+            "x": 149.83836206896552,
+            "y": 764.6930349620691
+          },
+          "expected": {
+            "x": 19.5,
+            "z": 19.5
+          },
+          "got": {
+            "x": 24.33246479999999,
+            "z": 24.33246479999999
+          },
+          "algorithm": "existing",
+          "chunk": [
+            -12,
+            -11
+          ],
+          "height": 0.371477
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 471,
+        "overlap": 72,
+        "outsideRenderedSubquad": 29,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 1023,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 49,
+            "worldMedian": 0.016049549075316968,
+            "worldP95": 0.23467849412412753,
+            "worldMax": 0.6504412787021756,
+            "pixelReprojectionP95": 0.8595759328196664,
+            "worst": {
+              "error": 0.6504412787021756,
+              "reprojection": 0.5784529794391915,
+              "point": {
+                "x": 211.10560344827587,
+                "y": 475.9306664000001
+              },
+              "expected": {
+                "x": 3.5,
+                "z": -2.5
+              },
+              "got": {
+                "x": 3.0400685610660423,
+                "z": -2.9599314389339573
+              },
+              "algorithm": "painted",
+              "chunk": [
+                -14,
+                -13
+              ],
+              "height": 0.618258
+            }
+          },
+          "fallback": {
+            "n": 5,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 5,
+            "worldMedian": 1.6044932845476783,
+            "worldP95": 3.2010488981256024,
+            "worldMax": 3.2010488981256024,
+            "pixelReprojectionP95": 1.263255221138536,
+            "worst": {
+              "error": 3.2010488981256024,
+              "reprojection": 1.1808220508052045,
+              "point": {
+                "x": 108.99353448275862,
+                "y": 453.3053930275863
+              },
+              "expected": {
+                "x": -5.5,
+                "z": -1.5
+              },
+              "got": {
+                "x": -7.763483382774339,
+                "z": -3.7634833827743392
+              },
+              "algorithm": "fallback",
+              "chunk": [
+                -15,
+                -13
+              ],
+              "height": 0.570804
+            }
+          }
+        },
+        "n": 1028,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 54,
+        "worldMedian": 0.016150880106605973,
+        "worldP95": 0.2657277335460449,
+        "worldMax": 3.2010488981256024,
+        "pixelReprojectionP95": 0.8776955952512253,
+        "worst": {
+          "error": 3.2010488981256024,
+          "reprojection": 1.1808220508052045,
+          "point": {
+            "x": 108.99353448275862,
+            "y": 453.3053930275863
+          },
+          "expected": {
+            "x": -5.5,
+            "z": -1.5
+          },
+          "got": {
+            "x": -7.763483382774339,
+            "z": -3.7634833827743392
+          },
+          "algorithm": "fallback",
+          "chunk": [
+            -15,
+            -13
+          ],
+          "height": 0.570804
+        }
+      },
+      "pixelIdentical": true
+    },
+    {
+      "seed": "8",
+      "coreHash": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+      "minute": 480,
+      "center": [
+        -14,
+        -13
+      ],
+      "width": 915,
+      "height": 412,
+      "zoom": 2.3,
+      "panX": -1.5,
+      "panZ": 4.625,
+      "field": {
+        "painted": 173,
+        "clipped": 52,
+        "overlap": 0,
+        "n": 121,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 0,
+        "worldMedian": 1.4210854715202004e-14,
+        "worldP95": 2.0097183471152322e-14,
+        "worldMax": 2.0097183471152322e-14,
+        "pixelReprojectionP95": null,
+        "worst": {
+          "error": 2.0097183471152322e-14,
+          "reprojection": null,
+          "point": {
+            "x": 77.4729166666667,
+            "y": 96.38645078633334
+          },
+          "expected": {
+            "x": -10.666666666666671,
+            "z": 0.6666666666666714
+          },
+          "got": {
+            "x": -10.666666666666657,
+            "z": 0.6666666666666572
+          }
+        }
+      },
+      "region": {
+        "painted": 1600,
+        "clipped": 501,
+        "overlap": 95,
+        "outsideRenderedSubquad": 31,
+        "step": 2,
+        "algorithms": {
+          "existing": {
+            "n": 973,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 351,
+            "worldMedian": 0.07083893392010886,
+            "worldP95": 2.987392648752873,
+            "worldMax": 5.7998326973863294,
+            "pixelReprojectionP95": 32.359337031242774,
+            "worst": {
+              "error": 5.7998326973863294,
+              "reprojection": 0.22180887022616957,
+              "point": {
+                "x": 146.98003472222223,
+                "y": 191.56093012222226
+              },
+              "expected": {
+                "x": -17.5,
+                "z": 7.5
+              },
+              "got": {
+                "x": -13.398898969930663,
+                "z": 11.60110103006934
+              },
+              "algorithm": "existing",
+              "chunk": [
+                -16,
+                -12
+              ],
+              "height": 0.388771
+            }
+          }
+        },
+        "n": 973,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 351,
+        "worldMedian": 0.07083893392010886,
+        "worldP95": 2.987392648752873,
+        "worldMax": 5.7998326973863294,
+        "pixelReprojectionP95": 32.359337031242774,
+        "worst": {
+          "error": 5.7998326973863294,
+          "reprojection": 0.22180887022616957,
+          "point": {
+            "x": 146.98003472222223,
+            "y": 191.56093012222226
+          },
+          "expected": {
+            "x": -17.5,
+            "z": 7.5
+          },
+          "got": {
+            "x": -13.398898969930663,
+            "z": 11.60110103006934
+          },
+          "algorithm": "existing",
+          "chunk": [
+            -16,
+            -12
+          ],
+          "height": 0.388771
+        }
+      },
+      "candidate": {
+        "painted": 1600,
+        "clipped": 501,
+        "overlap": 95,
+        "outsideRenderedSubquad": 31,
+        "step": 2,
+        "algorithms": {
+          "painted": {
+            "n": 963,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 51,
+            "worldMedian": 0.02573003892194264,
+            "worldP95": 0.26572773354604995,
+            "worldMax": 0.6504412787021794,
+            "pixelReprojectionP95": 1.4028578608690907,
+            "worst": {
+              "error": 0.6504412787021794,
+              "reprojection": 0.9319520224298117,
+              "point": {
+                "x": 656.9730902777778,
+                "y": 140.08928545000003
+              },
+              "expected": {
+                "x": 3.5,
+                "z": -2.5
+              },
+              "got": {
+                "x": 3.04006856106604,
+                "z": -2.9599314389339604
+              },
+              "algorithm": "painted",
+              "chunk": [
+                -14,
+                -13
+              ],
+              "height": 0.618258
+            }
+          },
+          "fallback": {
+            "n": 10,
+            "notPicked": 0,
+            "aboveOneCoreGridCell": 10,
+            "worldMedian": 1.4748965657025137,
+            "worldP95": 3.2010488981255785,
+            "worldMax": 3.2010488981255785,
+            "pixelReprojectionP95": 2.03524452294549,
+            "worst": {
+              "error": 3.2010488981255785,
+              "reprojection": 1.9024355262971824,
+              "point": {
+                "x": 492.4592013888889,
+                "y": 103.63745612777781
+              },
+              "expected": {
+                "x": -5.5,
+                "z": -1.5
+              },
+              "got": {
+                "x": -7.7634833827743215,
+                "z": -3.7634833827743233
+              },
+              "algorithm": "fallback",
+              "chunk": [
+                -15,
+                -13
+              ],
+              "height": 0.570804
+            }
+          }
+        },
+        "n": 973,
+        "notPicked": 0,
+        "aboveOneCoreGridCell": 61,
+        "worldMedian": 0.026354724266375352,
+        "worldP95": 0.3180337783873903,
+        "worldMax": 3.2010488981255785,
+        "pixelReprojectionP95": 1.4775028507413026,
+        "worst": {
+          "error": 3.2010488981255785,
+          "reprojection": 1.9024355262971824,
+          "point": {
+            "x": 492.4592013888889,
+            "y": 103.63745612777781
+          },
+          "expected": {
+            "x": -5.5,
+            "z": -1.5
+          },
+          "got": {
+            "x": -7.7634833827743215,
+            "z": -3.7634833827743233
+          },
+          "algorithm": "fallback",
+          "chunk": [
+            -15,
+            -13
+          ],
+          "height": 0.570804
+        }
+      },
+      "pixelIdentical": true
+    }
+  ]
+}
