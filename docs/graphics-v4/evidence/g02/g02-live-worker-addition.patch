@@ -1,0 +1,209 @@
+--- a/web/src/render/field-g02-preview.ts
++++ b/web/src/render/field-g02-preview.ts
+@@ -1,3 +1,4 @@
++import {FieldG02WorkerQueue} from './field-g02-worker-queue';
+ import type {TerrainChunk} from '../runtime/core-types';
+ import {createFieldProjection,type FieldView} from './field-projection';
+ 
+@@ -26,6 +27,7 @@
+ export type PreviewLookup=(x:number,y:number)=>TerrainChunk|undefined;
+ export const fieldG02Enabled=(search:string)=>new URLSearchParams(search).get('terrain')==='adaptive-g02';
+ const stride=4,side=16;
++export const fieldG02WorkerEnabled=(search:string)=>fieldG02Enabled(search)&&new URLSearchParams(search).get('g02raster')==='worker';
+ export const fieldG02RasterTable=(search:string)=>fieldG02Enabled(search)&&new URLSearchParams(search).get('g02raster')==='table';
+ const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
+ const clamp=(x:number,a=0,b=1)=>Math.min(b,Math.max(a,x));
+@@ -43,20 +45,32 @@
+  private readonly eligibles=new WeakMap<TerrainChunk,{lookup:PreviewLookup;mask:number|null}>();
+  private scratch?:HTMLCanvasElement;
+  private readonly tables=new Map<ImageData,{rgba:Uint32Array;w:number;h:number}>();
+- private readonly cached=new Map<string,{canvas:HTMLCanvasElement;x:number;y:number;pixel:Point;axes:number[];image:HTMLCanvasElement;mesh:FieldPreviewFace[]}>();
++ private readonly cached=new Map<string,{canvas:HTMLCanvasElement|ImageBitmap;x:number;y:number;pixel:Point;axes:number[];image:HTMLCanvasElement;mesh:FieldPreviewFace[]}>();
+  private bytes=0;
+  private readonly byteLimit=32*1024*1024;
+- constructor(private readonly useTable=false,private readonly cacheChunks=false) {}
++ private readonly pipe?:FieldG02WorkerQueue;
++ private readonly rendered=new Set<string>();
++ private readonly objects=new WeakMap<object,number>();
++ private nextObject=0;
++ constructor(private readonly useTable=false,private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0) {
++   if(worker)this.pipe=new FieldG02WorkerQueue(quietMs);
++ }
++ setFrame(pose:string,revision:object){this.pipe?.setFrame(pose,revision);}
++ onReady(cb:()=>void){this.pipe?.connect(cb);}
++ workerStats(){return this.pipe?.stats()??null;}
++ private release(c:HTMLCanvasElement|ImageBitmap){if('close' in c)c.close();else{c.width=c.height=0;}}
++ private identify(o:object){let v=this.objects.get(o);if(v===undefined){v=++this.nextObject;this.objects.set(o,v);}return v;}
++
+  clearChunkCache(){
+-  for(const v of this.cached.values()){v.canvas.width=v.canvas.height=0;}
++  for(const v of this.cached.values())this.release(v.canvas);
+   this.cached.clear();this.bytes=0;
+  }
+  private forget(k:string){
+   const a=this.cached.get(k);if(!a)return;
+-  this.bytes-=a.canvas.width*a.canvas.height*4;a.canvas.width=a.canvas.height=0;this.cached.delete(k);
++  this.bytes-=a.canvas.width*a.canvas.height*4;this.release(a.canvas);this.cached.delete(k);
+  }
+  stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,tableMs:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};
+- beginFrame(){this.stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,tableMs:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};}
++ beginFrame(){this.rendered.clear();this.stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,tableMs:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};}
+  private valid(c:TerrainChunk|undefined){
+   if(!c)return false;
+   const old=this.checked.get(c);if(old!==undefined)return old;
+@@ -141,7 +155,7 @@
+   const result={list,blocks};pool.set(mask,result);this.meshes.set(raw,pool);return result;
+  }
+  sample(c:TerrainChunk|undefined,lookup:PreviewLookup,u:number,v:number):number|null{
+-  if(!c)return null;
++  if(!c||this.pipe&&!this.rendered.has(c.x+':'+c.y))return null;
+   const m=this.meshFor(c,lookup);if(!m)return null;
+   const x=clamp(u),y=clamp(v),i=Math.min(3,Math.floor(x*4)),j=Math.min(3,Math.floor(y*4));
+   for(const [a,b,c] of m.blocks[j*4+i]){
+@@ -185,7 +199,7 @@
+   this.stats.textureMs+=performance.now()-mark;mark=performance.now();
+   const table=this.useTable?this.table(texture):null;
+   this.stats.tableMs+=performance.now()-mark;mark=performance.now();
+-  const canCache=this.cacheChunks&&!clip;
++  const canCache=(this.cacheChunks||!!this.pipe)&&!clip;
+   const id=chunk.x+':'+chunk.y;
+   const pixel=project(chunk.x-.5,chunk.y-.5,.5),px=project(chunk.x+.5,chunk.y-.5,.5),py=project(chunk.x-.5,chunk.y+.5,.5);
+   const axes=[px.x-pixel.x,px.y-pixel.y,py.x-pixel.x,py.y-pixel.y];
+@@ -215,15 +229,15 @@
+    x0=Math.max(x0,clip.x);x1=Math.min(x1,clip.x+clip.w);
+    y0=Math.max(y0,clip.y);y1=Math.min(y1,clip.y+clip.h);
+   }
+-  for(const f of projected)add(f);
+-  if(x1<=x0||y1<=y0)return true;
++  const present=()=>{for(const f of projected)add(f);this.rendered.add(id);};
++  if(x1<=x0||y1<=y0){if(!this.pipe)present();return true;}
+   this.stats.cachedBytes=this.bytes;
+   const hitLeft=cached?cached.x+Math.round(dx):0,hitTop=cached?cached.y+Math.round(dy):0;
+   if(cachedHit&&cached&&hitLeft<=x0&&hitTop<=y0&&hitLeft+cached.canvas.width>=x1&&hitTop+cached.canvas.height>=y1){
+     this.cached.delete(id);this.cached.set(id,cached);
+     ctx.drawImage(cached.canvas,cached.x+Math.round(dx),cached.y+Math.round(dy));
+     this.stats.calls++;this.stats.triangles+=projected.length;this.stats.chunkHits++;
+-    return true;
++    present();return true;
+   }
+   // Keep enough offscreen guard to survive ordinary drag, but do not
+   // rasterize a whole far edge of a magnified chunk just to fill the cache.
+@@ -239,6 +253,38 @@
+   }
+   mark=performance.now();
+   const w=x1-x0,h=y1-y0;
++  if(this.pipe){
++   const requestKey=JSON.stringify([id,this.identify(image),this.identify(mesh.list),pixel.x,pixel.y,...axes,x0,y0,w,h]);
++   const ready=this.pipe.take(requestKey);
++   if(!ready){
++     this.pipe.offer(requestKey,w,h,()=>{
++      const list=prepareFull?complete:projected, packed=new Float64Array(list.length*12);
++      for(let i=0;i<list.length;i++){
++       const {points:[a,b,c],world:[A,B,C]}=list[i];
++       packed.set([a.x,a.y,b.x,b.y,c.x,c.y,A.u,A.v,B.u,B.v,C.u,C.v],i*12);
++      }
++      return {w,h,originX:x0,originY:y0,textureW:texture.width,textureH:texture.height,
++       faces:packed,texture:new Uint8ClampedArray(texture.data),bitmap:this.preferBitmap};
++     });
++     return false;
++   }
++   let scratch:HTMLCanvasElement|ImageBitmap;
++   if(ready.bitmap)scratch=ready.bitmap;
++   else{
++    const c=document.createElement('canvas');c.width=w;c.height=h;
++    const g=c.getContext('2d');if(!g||!ready.rgba)return false;
++    const converted=g.createImageData(w,h);converted.data.set(ready.rgba);g.putImageData(converted,0,0);scratch=c;
++   }
++   ctx.drawImage(scratch,x0,y0);
++   const actualBytes=w*h*4;
++   this.forget(id);
++   while(this.bytes+actualBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}
++   this.cached.set(id,{canvas:scratch,x:x0,y:y0,pixel,axes,image,mesh:mesh.list});this.bytes+=actualBytes;
++   this.stats.cachedBytes=this.bytes;this.stats.chunkBuilds++;this.stats.commitMs+=performance.now()-mark;
++   this.stats.calls++;this.stats.triangles+=projected.length;this.stats.pixels+=w*h;
++   present();return true;
++  }
++  present();
+   const scratch=prepareFull?document.createElement('canvas'):(this.scratch??=document.createElement('canvas'));
+   scratch.width=w;scratch.height=h;
+   const layer=scratch.getContext('2d');if(!layer)return false;
+@@ -277,5 +323,5 @@
+   this.stats.calls++;this.stats.triangles+=projected.length;this.stats.pixels+=w*h;
+   return true;
+  }
+- dispose(){this.tables.clear();this.clearChunkCache();if(this.scratch){this.scratch.width=this.scratch.height=0;this.scratch=undefined;}}
++ dispose(){this.pipe?.dispose();this.tables.clear();this.clearChunkCache();if(this.scratch){this.scratch.width=this.scratch.height=0;this.scratch=undefined;}}
+ }
+--- a/web/src/render/field-terrain-compositor.ts
++++ b/web/src/render/field-terrain-compositor.ts
+@@ -237,15 +237,16 @@
+   private sparedCanvas?:HTMLCanvasElement;
+   private partials=0;
+   private rest=0;
+-  constructor(readonly useV4Terrain=false,adaptivePreview=false,previewTable=false,private readonly previewPan:false|'bands'|'chunks'|null=false) {
+-    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewTable,previewPan==='chunks');
++  constructor(readonly useV4Terrain=false,adaptivePreview=false,previewTable=false,private readonly previewPan:false|'bands'|'chunks'|null=false,previewWorker=false,previewBitmap=false,previewQuietMs=0) {
++    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewTable,previewPan==='chunks',previewWorker,previewBitmap,previewQuietMs);
+   }
+ 
+   previewHeight(chunk:TerrainChunk|undefined,lookup:FieldTerrainLookup,u:number,v:number){
+     return this.adaptive?.sample(chunk,lookup,u,v)??null;
+   }
++  previewOnReady(cb:()=>void){this.adaptive?.onReady(cb);}
+   previewResetChunks(){this.adaptive?.clearChunkCache();}
+-  previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,faces:this.triangles.length,partials:this.partials,full:this.rest};}
++  previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,worker:this.adaptive?.workerStats(),faces:this.triangles.length,partials:this.partials,full:this.rest};}
+ 
+   beginFrame(){this.triangles.length=0;this.adaptive?.beginFrame();}
+ 
+@@ -257,6 +258,7 @@
+     draw:(target:CanvasRenderingContext2D)=>number):number {
+     const key=JSON.stringify([terrain.worldSeed,view.width,view.height,view.zoom,
+       view.centerChunkX,view.centerChunkY,view.panX,view.panZ]);
++    this.adaptive?.setFrame(key,terrain.chunks);
+     const previous=this.projectedLayer;
+     if(previous?.key===key&&previous.chunks===terrain.chunks){
+       ctx.drawImage(previous.canvas,0,0);
+--- a/web/src/render/field-observer-renderer.ts
++++ b/web/src/render/field-observer-renderer.ts
+@@ -1,4 +1,4 @@
+-import {fieldG02Enabled,fieldG02RasterTable,fieldG02PanMode,fieldG02DisplayView} from './field-g02-preview';
++import {fieldG02Enabled,fieldG02RasterTable,fieldG02PanMode,fieldG02DisplayView,fieldG02WorkerEnabled} from './field-g02-preview';
+ import { formatResidentName } from '../localization/korean';
+ import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
+ import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+@@ -485,7 +485,9 @@
+   private readonly terrainPanPreview=fieldG02PanMode(globalThis.location?.search??'');
+   private readonly terrainPainter=new FieldTerrainCompositor(
+     new URLSearchParams(globalThis.location?.search).get('terrain')!=='legacy',
+-    fieldG02Enabled(globalThis.location?.search??''),fieldG02RasterTable(globalThis.location?.search??''),this.terrainPanPreview);
++    fieldG02Enabled(globalThis.location?.search??''),fieldG02RasterTable(globalThis.location?.search??''),this.terrainPanPreview,fieldG02WorkerEnabled(globalThis.location?.search??''),
++    new URLSearchParams(globalThis.location?.search).get('g02bitmap')==='1',
++    new URLSearchParams(globalThis.location?.search).get('g02debounce')==='1'?100:0);
+   private readonly wildlifeMotion=new FieldWildlifeMotion();
+   private lastWildlifeMinute:number|undefined;
+   private motionTime=0;
+@@ -499,6 +501,7 @@
+       new URLSearchParams(globalThis.location?.search).get('residentWalk')!=='legacy');
+     this.atlas.warm();
+     this.terrainPainter.warm(onAssetsReady);
++    this.terrainPainter.previewOnReady(()=>{this.terrainPainter.invalidateProjectedLayer();onAssetsReady();});
+   }
+   draw(options:FieldWorldDrawOptions):void {
+     const started=performance.now();
+--- a/web/src/observer-engine.ts
++++ b/web/src/observer-engine.ts
+@@ -915,6 +915,13 @@
+       resetGroundTrace:()=>{(window as any).__g02GroundTrace=[];},
+       readGroundTrace:()=>[...((window as any).__g02GroundTrace??[])],
+       lastGroundMs:()=>Number((window as any).__g02GroundLastMs??0),
++      coldGround:()=>{
++        const cache=(fieldRenderer as any)?.terrainPainter;
++        if(!cache)return null;
++        cache.previewResetChunks();cache.invalidateProjectedLayer();
++        const at=performance.now();drawWorld();
++        return {ground:Number((window as any).__g02GroundLastMs??0),frame:performance.now()-at,stats:cache.previewStats()};
++      },
+       partialParity:()=>{
+         const cache=(fieldRenderer as any)?.terrainPainter;
+         const before=cache?.projectedLayer?.canvas;
