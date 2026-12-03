@@ -1,0 +1,92 @@
+name: LifeLens G00 숲 배치 후보 지속 검사
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/graphics-v4-active-canopy-candidate.yml'
+      - 'docs/graphics-v4/evidence/g00/active-canopy-live-*'
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    name: 지속 검사 / 시드 ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ['2', '12345']
+    env:
+      CORE_SEED: ${{ matrix.seed }}
+      CAP_LIMIT: '1089'
+      SUSTAIN_MS: '605000'
+      PAGES_SHA: a42a9ad14fd5952a93133cd7139cf508f8c9be90
+      CORE_SHA: bd272a4021204c6e47f418e84a9fd26f5c252342
+      BUNDLE_BLOB: 23704e97455602724cfdc35640c1a7651c4af9db
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 공개 배포 파일과 별도 테스트 저장 준비
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p canopy-evidence/{profile-results,results,public}
+          cp docs/graphics-v4/evidence/g00/active-canopy-live-server.py canopy-evidence/server.py
+          cp docs/graphics-v4/evidence/g00/active-canopy-live-browser.mjs canopy-evidence/browser.mjs
+          cp docs/graphics-v4/evidence/g00/field-draw-fixture.mjs canopy-evidence/fixture.mjs
+          cd canopy-evidence
+          git init -q pages
+          git -C pages remote add origin https://github.com/sjLim91/lifelens-ue.git
+          git -C pages fetch -q --depth 1 --filter=blob:none origin "$PAGES_SHA"
+          git -C pages sparse-checkout init --cone
+          git -C pages sparse-checkout set assets field runtime earth vendor
+          git -C pages checkout -q --detach FETCH_HEAD
+          test "$(git -C pages rev-parse HEAD)" = "$PAGES_SHA"
+          test "$(git -C pages hash-object assets/index-C1Da1osw.js)" = "$BUNDLE_BLOB"
+          test "$(cat pages/runtime/RUNTIME_COMMIT.txt)" = "$CORE_SHA"
+          (cd pages/runtime && sha256sum -c SHA256SUMS.txt)
+          ln -s ../pages public/lifelens-ue
+          printf '<!doctype html><link rel="icon" href="data:,"><body>LifeLens isolated profile' > public/ready.html
+          if [ "$CORE_SEED" = 12345 ]; then
+            sed -e "s/newGame('2'/newGame('12345'/" -e 's/minute=498/minute=488/' \
+                -e "s/worldSeed:'2'/worldSeed:'12345'/" \
+                -e 's/a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f/85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990/' fixture.mjs > fixture-selected.mjs
+            node fixture-selected.mjs
+          else
+            node fixture.mjs
+          fi
+          mv fixture.json "fixture-$CORE_SEED.json"
+          browser=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)
+          echo "CHROME_BIN=$browser" >> "$GITHUB_ENV"
+          { printf '%s\n' "$PAGES_SHA" "$CORE_SHA" "$CORE_SEED"; "$browser" --version; node --version; } | tee profile-results/environment.txt
+      - name: 주기적 로그를 보존하며 실제 월드 605초 검사
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd canopy-evidence
+          python3 server.py >profile-results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8892/ready.html -o /dev/null; then break; fi
+            kill -0 "$server"
+            sleep 1
+          done
+          timeout 850s node browser.mjs 25 | tee profile-results/browser.log
+          jq '.results[] | {seed, duration, drawsPerSec, drawInterval, rafInterval, atSave, endSave, canopyAfter, longtasks, errors, failed}' "profile-results/active-live-$CORE_SEED-25-sustained.json"
+      - name: 성공·실패 모두 중간 자료 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g00-active-canopy-seed-${{ matrix.seed }}
+          path: canopy-evidence/profile-results/
+          if-no-files-found: warn
+          retention-days: 30
