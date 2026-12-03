@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+globalThis.window=globalThis;globalThis.document={currentScript:null};
+const path='pages/runtime/';
+const read=f=>fs.readFileSync(path+f);
+assert.equal(read('RUNTIME_COMMIT.txt').toString().trim(),'bd272a4021204c6e47f418e84a9fd26f5c252342');
+const {default:make}=await import('data:text/javascript;base64,'+read('lifelens_core.js').toString('base64'));
+const w=await make({wasmBinary:read('lifelens_core.wasm'),locateFile:f=>f});
+const c=new w.LifeLensWebClient();assert(c.newGame('2','',4));
+const minute=498;c.runMinutes(minute-JSON.parse(c.worldOverviewJson()).minute);
+assert.equal(JSON.parse(c.worldOverviewJson()).minute,minute);
+const snapshotBase64=c.saveSnapshotBase64();
+const sha256=createHash('sha256').update(Buffer.from(snapshotBase64,'base64')).digest('hex');
+assert.equal(sha256,'a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f');
+fs.writeFileSync('fixture.json',JSON.stringify({save:{key:'active-world',schemaVersion:1,worldSeed:'2',minute,savedAtWallMs:Date.now(),earthOrigin:null,snapshotBase64},sha256}));c.delete();

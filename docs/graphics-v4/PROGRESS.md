@@ -12,7 +12,9 @@
 - [크기·확대·현장↔지역 반복 검사](evidence/g00/CURRENT_REPEAT_MODE_RESIZE.md): GitHub 자동 검사에서 크기·확대 12회, 화면 버튼 전환 8회를 확인했습니다. 전환 시 같은 월드와 최신 저장을 유지했고 단일 쓰기 탭만 있었으며, 지형 텍스처는 최대 38개(상한 112개)였습니다.
 - [화면 전환 후 JavaScript 메모리](evidence/g00/CURRENT_MODE_HEAP_RECOVERY.md): 진단용 메모리 정리 후 현장 약 9.91~10.32MB, 지역 약 8.59~8.60MB였습니다. 이 짧은 Chromium 시험은 실제 기기·GPU·브라우저 전체 메모리나 누수 부재를 보장하지 않습니다.
 - [개울 위치 분석](evidence/g00/CURRENT_STREAM_STRIP_TRACE.md)에서 파란 띠가 Core의 실제 물길과 맞는 것을 확인했습니다. [색만 바꾼 두 후보](evidence/g00/CURRENT_STREAM_COLOR_COMPARISON.md)는 띠 자체를 없애지 못해 배포하지 않았습니다. [선택 주민 가림 수정](https://github.com/sjLim91/lifelens-ue/pull/1087)은 배포됐고 통제 장면을 검증했습니다. 자연 발생 주민 겹침 장면은 별도입니다.
-- **남은 인수:** 안전 모드 직접 주소·새로고침·방문 기록의 저장 복구를 버튼과 구분해 확인합니다. 최초 참고 이미지와 자산 사용권, 일부 자연 발생 장면, 생활 자세·접촉의 검토가 남아 있습니다. 승인 없는 자산 재사용이나 기본 렌더러 전환은 하지 않습니다.
+- [실제 그리기 주기](evidence/g00/CURRENT_FIELD_DRAW_CADENCE.md): 100ms 현장 그림 갱신과 500ms Core 읽기가 기본 약 12회/초의 원인입니다. 시험용 40ms는 실제 약 24.67회/초였지만 p95 54.8ms이고 긴 작업이 늘어 적용하지 않았습니다.
+- [네 화면 조작](evidence/g00/CURRENT_FOUR_SCREEN_OBSERVER_CONTROLS.md) 및 [주민 그림 36개](evidence/g00/CURRENT_RESIDENT_RIG_ATLAS.md)의 현행 사용 분기를 확인했습니다.
+- **남은 인수:** 안전 모드 직접 주소·새로고침·방문 기록의 되감김은 [별도 재현](evidence/g00/CURRENT_DIRECT_BROWSER_CHECKPOINT.md)되었으며 제품 조건에 남아 있습니다. 최초 참고 이미지와 자산 사용권, 일부 자연 발생 장면, 생활 자세·접촉의 검토가 남아 있습니다. 승인 없는 자산 재사용이나 기본 렌더러 전환은 하지 않습니다.
 
 ## 2026-11-30 기준 기록
 
