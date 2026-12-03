@@ -349,15 +349,25 @@ try{
           const started=Date.now();
           while(Date.now()-started<durationSeconds*1000){
             await sleep(Math.min(15000,durationSeconds*1000-(Date.now()-started)));
-            await evaluate(`(()=>{
+            const sample=await evaluate(`(()=>{
               const renderer=window.terrainAuditRenderer;
               const painter=renderer.terrainPainter;
               const maps=Object.fromEntries(Object.entries(painter)
                 .filter(([,value])=>value instanceof Map).map(([key,value])=>[key,value.size]));
-              terrainPerf.sizes.push({elapsedMs:performance.now()-terrainPerf.start,
+              const sample={elapsedMs:performance.now()-terrainPerf.start,
                 minute:readTerrainAudit().world.minute,triangles:painter.triangles.length,maps,
-                jsHeapBytes:performance.memory?.usedJSHeapSize??null});
+                jsHeapBytes:performance.memory?.usedJSHeapSize??null,
+                frameCount:terrainPerf.frame.length,drawCount:terrainPerf.draw.length};
+              terrainPerf.sizes.push(sample);
+              return sample;
             })()`);
+            // Copy the sampled counters to the durable CI log immediately.
+            console.log('FIELD_PERFORMANCE_SAMPLE '+JSON.stringify(sample));
+            if(process.env.LIFELENS_TERRAIN_SAMPLE_FILE){
+              const samples=await evaluate('terrainPerf.sizes');
+              writeFileSync(process.env.LIFELENS_TERRAIN_SAMPLE_FILE,
+                JSON.stringify({viewport,seed:state.seed,samples},null,2)+'\n');
+            }
           }
           state.performance=await evaluate(`(()=>{
             setTerrainAuditSpeed(0);
