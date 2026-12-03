@@ -1,0 +1,483 @@
+{
+  "fixture": {
+    "seed": "2",
+    "minute": 480,
+    "sha256": "71e45ba6232f5ba4c28618bcb8f2ad927b2629476668575680c113fa19a1749f"
+  },
+  "rows": [
+    {
+      "phase": "initial-field",
+      "minute": 480,
+      "seed": "2",
+      "stored": 480,
+      "storedSeed": "2",
+      "stamp": 1796275996925.2,
+      "location": "/?view=2.5d&diag=first",
+      "writer": 1,
+      "banner": null
+    },
+    {
+      "phase": "direct-safe-before",
+      "minute": 498,
+      "seed": "2",
+      "stored": 480,
+      "storedSeed": "2",
+      "stamp": 1796275996925.2,
+      "location": "/?view=2.5d&diag=first",
+      "writer": 1,
+      "banner": null
+    },
+    {
+      "phase": "direct-safe-after",
+      "minute": 480,
+      "seed": "2",
+      "stored": 480,
+      "storedSeed": "2",
+      "stamp": 1796276000235.9,
+      "location": "/?view=legacy&safe=1&diag=direct",
+      "writer": 1,
+      "banner": null
+    },
+    {
+      "phase": "browser-reload-before",
+      "minute": 498,
+      "seed": "2",
+      "stored": 480,
+      "storedSeed": "2",
+      "stamp": 1796276000235.9,
+      "location": "/?view=legacy&safe=1&diag=direct",
+      "writer": 1,
+      "banner": null
+    },
+    {
+      "phase": "browser-reload-after",
+      "minute": 480,
+      "seed": "2",
+      "stored": 480,
+      "storedSeed": "2",
+      "stamp": 1796276002586.5,
+      "location": "/?view=legacy&safe=1&diag=direct",
+      "writer": 1,
+      "banner": null
+    },
+    {
+      "phase": "browser-back-before",
+      "minute": 498,
+      "seed": "2",
+      "stored": 480,
+      "storedSeed": "2",
+      "stamp": 1796276002586.5,
+      "location": "/?view=legacy&safe=1&diag=direct",
+      "writer": 1,
+      "banner": null
+    },
+    {
+      "phase": "browser-back-after",
+      "minute": 480,
+      "seed": "2",
+      "stored": 480,
+      "storedSeed": "2",
+      "stamp": 1796276004916.6,
+      "location": "/?view=2.5d&diag=first",
+      "writer": 1,
+      "banner": null
+    },
+    {
+      "phase": "in-app-button-before",
+      "minute": 498,
+      "seed": "2",
+      "stored": 480,
+      "storedSeed": "2",
+      "stamp": 1796276004916.6,
+      "location": "/?view=2.5d&diag=first",
+      "writer": 1,
+      "banner": null
+    },
+    {
+      "phase": "in-app-button-after",
+      "minute": 501,
+      "seed": "2",
+      "stored": 501,
+      "storedSeed": "2",
+      "stamp": 1796276007617.2,
+      "location": "/?view=region&diag=first",
+      "writer": 1,
+      "banner": null
+    }
+  ],
+  "transitions": [
+    {
+      "label": "direct-safe",
+      "departedSnapshots": [
+        498,
+        498
+      ],
+      "from": "/?view=2.5d&diag=first",
+      "to": "/?view=legacy&safe=1&diag=direct",
+      "documentChanged": true,
+      "liveBefore": 498,
+      "storedBefore": 480,
+      "firstCoreStoreRead": 480,
+      "lastCommitFromDepartedDoc": null,
+      "firstLiveAfter": 480,
+      "durableAfter": 480,
+      "firstLiveDelta": -18,
+      "bfCacheRestored": false
+    },
+    {
+      "label": "browser-reload",
+      "departedSnapshots": [
+        498,
+        498
+      ],
+      "from": "/?view=legacy&safe=1&diag=direct",
+      "to": "/?view=legacy&safe=1&diag=direct",
+      "documentChanged": true,
+      "liveBefore": 498,
+      "storedBefore": 480,
+      "firstCoreStoreRead": 480,
+      "lastCommitFromDepartedDoc": null,
+      "firstLiveAfter": 480,
+      "durableAfter": 480,
+      "firstLiveDelta": -18,
+      "bfCacheRestored": false
+    },
+    {
+      "label": "browser-back",
+      "departedSnapshots": [
+        498,
+        498
+      ],
+      "from": "/?view=legacy&safe=1&diag=direct",
+      "to": "/?view=2.5d&diag=first",
+      "documentChanged": true,
+      "liveBefore": 498,
+      "storedBefore": 480,
+      "firstCoreStoreRead": 480,
+      "lastCommitFromDepartedDoc": null,
+      "firstLiveAfter": 480,
+      "durableAfter": 480,
+      "firstLiveDelta": -18,
+      "bfCacheRestored": false
+    },
+    {
+      "label": "in-app-button",
+      "departedSnapshots": [
+        498
+      ],
+      "from": "/?view=2.5d&diag=first",
+      "to": "/?view=region&diag=first",
+      "documentChanged": true,
+      "liveBefore": 498,
+      "storedBefore": 480,
+      "firstCoreStoreRead": 501,
+      "lastCommitFromDepartedDoc": 501,
+      "firstLiveAfter": 501,
+      "durableAfter": 501,
+      "firstLiveDelta": 3,
+      "bfCacheRestored": false
+    }
+  ],
+  "events": [
+    {
+      "kind": "pageshow",
+      "stamp": 1796275995199.6,
+      "path": "/field/rock.svg",
+      "mode": null,
+      "safe": null,
+      "millis": 1698.2000000000116,
+      "persisted": false,
+      "observedAt": 0
+    },
+    {
+      "kind": "idb-put",
+      "stamp": 1796275995199.6,
+      "path": "/field/rock.svg",
+      "mode": null,
+      "safe": null,
+      "millis": 1719.100000000035,
+      "minute": 480,
+      "seed": "2",
+      "wall": 1796275996899,
+      "observedAt": 1
+    },
+    {
+      "kind": "idb-commit",
+      "stamp": 1796275995199.6,
+      "path": "/field/rock.svg",
+      "mode": null,
+      "safe": null,
+      "millis": 1722.600000000035,
+      "minute": 480,
+      "seed": "2",
+      "wall": 1796275996899,
+      "observedAt": 2
+    },
+    {
+      "kind": "pagehide",
+      "stamp": 1796275995199.6,
+      "path": "/field/rock.svg",
+      "mode": null,
+      "safe": null,
+      "millis": 1766.8000000000466,
+      "persisted": false,
+      "observedAt": 3
+    },
+    {
+      "kind": "pageshow",
+      "stamp": 1796275996925.2,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 438,
+      "persisted": false,
+      "observedAt": 4
+    },
+    {
+      "kind": "idb-read",
+      "stamp": 1796275996925.2,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 718.7000000000116,
+      "minute": 480,
+      "seed": "2",
+      "wall": 1796275996899,
+      "observedAt": 5
+    },
+    {
+      "kind": "pagehide",
+      "stamp": 1796275996925.2,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 3347,
+      "persisted": false,
+      "observedAt": 14
+    },
+    {
+      "kind": "snapshot-built",
+      "stamp": 1796275996925.2,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 3352.100000000035,
+      "observedMinute": 498,
+      "chars": 43520,
+      "observedAt": 15
+    },
+    {
+      "kind": "snapshot-built",
+      "stamp": 1796275996925.2,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 3354.5,
+      "observedMinute": 498,
+      "chars": 43520,
+      "observedAt": 16
+    },
+    {
+      "kind": "pageshow",
+      "stamp": 1796276000235.9,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 170.89999999996508,
+      "persisted": false,
+      "observedAt": 17
+    },
+    {
+      "kind": "idb-read",
+      "stamp": 1796276000235.9,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 256.29999999998836,
+      "minute": 480,
+      "seed": "2",
+      "wall": 1796275996899,
+      "observedAt": 18
+    },
+    {
+      "kind": "pagehide",
+      "stamp": 1796276000235.9,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 2357.2999999999884,
+      "persisted": false,
+      "observedAt": 28
+    },
+    {
+      "kind": "snapshot-built",
+      "stamp": 1796276000235.9,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 2358.5999999999767,
+      "observedMinute": 498,
+      "chars": 43520,
+      "observedAt": 29
+    },
+    {
+      "kind": "snapshot-built",
+      "stamp": 1796276000235.9,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 2360.2999999999884,
+      "observedMinute": 498,
+      "chars": 43520,
+      "observedAt": 30
+    },
+    {
+      "kind": "pageshow",
+      "stamp": 1796276002586.5,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 156.09999999997672,
+      "persisted": false,
+      "observedAt": 31
+    },
+    {
+      "kind": "idb-read",
+      "stamp": 1796276002586.5,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 213.5,
+      "minute": 480,
+      "seed": "2",
+      "wall": 1796275996899,
+      "observedAt": 32
+    },
+    {
+      "kind": "pagehide",
+      "stamp": 1796276002586.5,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 2332.5,
+      "persisted": false,
+      "observedAt": 42
+    },
+    {
+      "kind": "snapshot-built",
+      "stamp": 1796276002586.5,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 2333.7000000000116,
+      "observedMinute": 498,
+      "chars": 43520,
+      "observedAt": 43
+    },
+    {
+      "kind": "snapshot-built",
+      "stamp": 1796276002586.5,
+      "path": "/",
+      "mode": "legacy",
+      "safe": "1",
+      "millis": 2335.4000000000233,
+      "observedMinute": 498,
+      "chars": 43520,
+      "observedAt": 44
+    },
+    {
+      "kind": "pageshow",
+      "stamp": 1796276004916.6,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 87.30000000004657,
+      "persisted": false,
+      "observedAt": 45
+    },
+    {
+      "kind": "idb-read",
+      "stamp": 1796276004916.6,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 243.60000000003492,
+      "minute": 480,
+      "seed": "2",
+      "wall": 1796275996899,
+      "observedAt": 46
+    },
+    {
+      "kind": "snapshot-built",
+      "stamp": 1796276004916.6,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 2689.2000000000116,
+      "observedMinute": 498,
+      "chars": 43520,
+      "observedAt": 55
+    },
+    {
+      "kind": "idb-put",
+      "stamp": 1796276004916.6,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 2696.2000000000116,
+      "minute": 501,
+      "seed": "2",
+      "wall": 1796276007604,
+      "observedAt": 57
+    },
+    {
+      "kind": "idb-commit",
+      "stamp": 1796276004916.6,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 2700.9000000000233,
+      "minute": 501,
+      "seed": "2",
+      "wall": 1796276007604,
+      "observedAt": 58
+    },
+    {
+      "kind": "pagehide",
+      "stamp": 1796276004916.6,
+      "path": "/",
+      "mode": "2.5d",
+      "safe": null,
+      "millis": 2714.3000000000466,
+      "persisted": false,
+      "observedAt": 59
+    },
+    {
+      "kind": "pageshow",
+      "stamp": 1796276007617.2,
+      "path": "/",
+      "mode": "region",
+      "safe": null,
+      "millis": 108.89999999996508,
+      "persisted": false,
+      "observedAt": 60
+    },
+    {
+      "kind": "idb-read",
+      "stamp": 1796276007617.2,
+      "path": "/",
+      "mode": "region",
+      "safe": null,
+      "millis": 175,
+      "minute": 501,
+      "seed": "2",
+      "wall": 1796276007604,
+      "observedAt": 61
+    }
+  ],
+  "errors": [],
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "source": "f74de04de059c256772a4acdbf08b2e8c79fea0f",
+  "publishedRuntime": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "note": "Retains each document’s first IDB read only; all observed writes/commits and snapshot-built observations retained. snapshot-built minute is visible observer state, persisted minute comes from the actual IDB record."
+}
