@@ -164,7 +164,7 @@ for(const [w,h] of [[412,915],[915,412]]){
   await ev(`__g04ContactProbe.reset(${save.x+next},${save.y});__g04ContactProbe.pose(${zoom},${x},${z})`);
   await delay(900);
   const row=await ev(`(()=>{const p=__g04ContactProbe,t=p.seamMesh();return {
-   triangles:t.triangles,view:t.view,projectionDepth:t.depth,yCenter:p.status().centerY,width:t.width,height:t.height,b64:t.b64,drawn:t.drawn,center:p.status().centerX,minute:p.status().world.minute,
+   triangles:t.triangles,inversions:t.inversions,view:t.view,projectionDepth:t.depth,yCenter:p.status().centerY,width:t.width,height:t.height,b64:t.b64,drawn:t.drawn,center:p.status().centerX,minute:p.status().world.minute,
    worker:p.workerInfo(),textures:(window.__g02RockCreation??[]).slice(-128)};})()`);
   const s=seamSummary({...row,rgba:Buffer.from(row.b64,'base64')});
   const durations=row.textures.map(t=>t[2]).sort((a,b)=>a-b);
@@ -172,7 +172,7 @@ for(const [w,h] of [[412,915],[915,412]]){
   const raw=await ev('__g04ContactProbe.mappedGround()');
   for(const [tag,image] of [['scene',snap],['ground',raw]])
    await fs.writeFile('results/seam-'+save.label+'-'+mode+'-'+report.length+'-'+tag+'.png',Buffer.from(image.split(',')[1],'base64'));
-  report.push({w,h,zoom,x,z,next,projection:projectionStats(row),center:row.center,minute:row.minute,textureTiming:{n:durations.length,p95:durations[Math.ceil(durations.length*.95)-1],max:durations.at(-1)},worker:row.worker&&{busy:row.worker.busy,pending:row.worker.pending,ready:row.worker.ready},...s});
+  report.push({w,h,zoom,x,z,next,projection:projectionStats(row),inversions:row.inversions,center:row.center,minute:row.minute,textureTiming:{n:durations.length,p95:durations[Math.ceil(durations.length*.95)-1],max:durations.at(-1)},worker:row.worker&&{busy:row.worker.busy,pending:row.worker.pending,ready:row.worker.ready},...s});
   console.log(JSON.stringify({event:'SEAM_PROBE',scene:save.label,mode,...report.at(-1)}));
   assert(s.pairCount>0&&s.tested>0);
  }
