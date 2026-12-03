@@ -1,0 +1,67 @@
+name: LifeLens G00 Field Lifecycle Evidence
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/g00-field-lifecycle.yml'
+      - 'Tools/g00_seed_checkpoint.mjs'
+      - 'docs/graphics-v4/evidence/g00/repeated-field-lifecycle.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare checksum-verified Core and record provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts web/public/runtime
+          npm --prefix web install --ignore-scripts --no-audit --no-fund
+          gh release download web-runtime-latest --repo "$GITHUB_REPOSITORY" \
+            --pattern lifelens_core.js --pattern lifelens_core.wasm \
+            --pattern SHA256SUMS.txt --pattern RUNTIME_COMMIT.txt \
+            --dir web/public/runtime --clobber
+          (cd web/public/runtime && sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          {
+            git rev-parse HEAD
+            cat web/public/runtime/RUNTIME_COMMIT.txt web/public/runtime/SHA256SUMS.txt
+            google-chrome --version
+            node --version
+          } | tee artifacts/provenance.txt
+
+      - name: Measure field resize, zoom, and explicit mode transitions
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/g00-lifecycle-seed-2.json"
+          node Tools/g00_seed_checkpoint.mjs "$fixture" | tee artifacts/fixture-receipt.txt
+          npm --prefix web run dev -- --host 127.0.0.1 --port 4181 --strictPort > artifacts/vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4181/ -o /dev/null; then break; fi
+            kill -0 "$server"
+            sleep 1
+          done
+          timeout 300s node docs/graphics-v4/evidence/g00/repeated-field-lifecycle.mjs \
+            'http://127.0.0.1:4181/?view=2.5d' google-chrome artifacts/lifecycle.json "$fixture" \
+            | tee artifacts/browser.log
+
+      - name: Preserve the measurements, including partial results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-g00-field-lifecycle
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 30
