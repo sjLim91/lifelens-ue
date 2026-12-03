@@ -1,0 +1,909 @@
+{
+  "base": {
+    "canopyBefore": {
+      "hit": 0,
+      "miss": 21372,
+      "evict": 20988,
+      "peak": 384
+    },
+    "canopyAfter": {
+      "hit": 0,
+      "miss": 93297,
+      "evict": 92913,
+      "peak": 384
+    },
+    "round": 1,
+    "delay": 100,
+    "duration": 15.004699999999954,
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "originFixtureSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+    "begin": {
+      "visibility": "visible",
+      "font": "1일차 · 09:06",
+      "terrain": "바위 고지대 · 숲 21%",
+      "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+    },
+    "end": {
+      "visibility": "visible",
+      "font": "1일차 · 12:06",
+      "terrain": "바위 고지대 · 숲 21%"
+    },
+    "atSave": {
+      "seed": "2",
+      "minute": 498,
+      "b64": 42380
+    },
+    "endSave": {
+      "seed": "2",
+      "minute": 664,
+      "b64": 104616
+    },
+    "canvasSize": "412x855",
+    "rafPerSec": 52.85,
+    "drawsPerSec": 11.663,
+    "rafInterval": {
+      "n": 792,
+      "p50": 16.7,
+      "p95": 33.3,
+      "max": 250
+    },
+    "drawInterval": {
+      "n": 174,
+      "p50": 99.9,
+      "p95": 103.8,
+      "max": 292.2
+    },
+    "frameReasons": {
+      "presentation": 144,
+      "refresh": 30,
+      "tick": 0,
+      "other": 1
+    },
+    "callStat": {
+      "presentation": {
+        "interval": {
+          "n": 143,
+          "p50": 100,
+          "p95": 131.7,
+          "max": 292.2
+        },
+        "duration": {
+          "n": 144,
+          "p50": 28.9,
+          "p95": 42.3,
+          "max": 65.7
+        }
+      },
+      "refresh": {
+        "interval": {
+          "n": 29,
+          "p50": 499.9,
+          "p95": 607.7,
+          "max": 665.4
+        },
+        "duration": {
+          "n": 30,
+          "p50": 31.9,
+          "p95": 60.7,
+          "max": 66.8
+        }
+      },
+      "tick": {
+        "interval": {
+          "n": 119,
+          "p50": 125,
+          "p95": 168,
+          "max": 289.4
+        },
+        "duration": {
+          "n": 120,
+          "p50": 0.5,
+          "p95": 118,
+          "max": 258
+        }
+      },
+      "other": {
+        "interval": {
+          "n": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "duration": {
+          "n": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        }
+      }
+    },
+    "longtasks": {
+      "count": 21,
+      "totalMs": 1911
+    },
+    "registrations": [
+      {
+        "kind": "presentation",
+        "ms": 100,
+        "interval": 100,
+        "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+      },
+      {
+        "kind": "tick",
+        "ms": 125,
+        "interval": 125,
+        "source": "()=>this.tick()"
+      },
+      {
+        "kind": "refresh",
+        "ms": 500,
+        "interval": 500,
+        "source": "()=>this.refresh()"
+      }
+    ],
+    "errors": [],
+    "failed": []
+  },
+  "candidate": {
+    "canopyBefore": {
+      "hit": 20961,
+      "miss": 411,
+      "evict": 0,
+      "peak": 411
+    },
+    "canopyAfter": {
+      "hit": 93297,
+      "miss": 411,
+      "evict": 0,
+      "peak": 411
+    },
+    "round": 1,
+    "delay": 100,
+    "duration": 15.0075,
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "originFixtureSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+    "begin": {
+      "visibility": "visible",
+      "font": "1일차 · 09:06",
+      "terrain": "바위 고지대 · 숲 21%",
+      "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+    },
+    "end": {
+      "visibility": "visible",
+      "font": "1일차 · 12:06",
+      "terrain": "바위 고지대 · 숲 21%"
+    },
+    "atSave": {
+      "seed": "2",
+      "minute": 498,
+      "b64": 42380
+    },
+    "endSave": {
+      "seed": "2",
+      "minute": 664,
+      "b64": 104616
+    },
+    "canvasSize": "412x855",
+    "rafPerSec": 55.506,
+    "drawsPerSec": 11.727,
+    "rafInterval": {
+      "n": 832,
+      "p50": 16.7,
+      "p95": 16.8,
+      "max": 250
+    },
+    "drawInterval": {
+      "n": 175,
+      "p50": 99.9,
+      "p95": 133.4,
+      "max": 348.9
+    },
+    "frameReasons": {
+      "presentation": 145,
+      "refresh": 30,
+      "tick": 0,
+      "other": 1
+    },
+    "callStat": {
+      "presentation": {
+        "interval": {
+          "n": 144,
+          "p50": 100,
+          "p95": 153.8,
+          "max": 349.1
+        },
+        "duration": {
+          "n": 145,
+          "p50": 7.6,
+          "p95": 11.4,
+          "max": 42.3
+        }
+      },
+      "refresh": {
+        "interval": {
+          "n": 29,
+          "p50": 499.9,
+          "p95": 614.3,
+          "max": 659.3
+        },
+        "duration": {
+          "n": 30,
+          "p50": 8.7,
+          "p95": 41.1,
+          "max": 90.5
+        }
+      },
+      "tick": {
+        "interval": {
+          "n": 118,
+          "p50": 125,
+          "p95": 137.3,
+          "max": 283.9
+        },
+        "duration": {
+          "n": 119,
+          "p50": 0.5,
+          "p95": 123.8,
+          "max": 254.7
+        }
+      },
+      "other": {
+        "interval": {
+          "n": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "duration": {
+          "n": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        }
+      }
+    },
+    "longtasks": {
+      "count": 9,
+      "totalMs": 1309
+    },
+    "registrations": [
+      {
+        "kind": "presentation",
+        "ms": 100,
+        "interval": 100,
+        "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+      },
+      {
+        "kind": "tick",
+        "ms": 125,
+        "interval": 125,
+        "source": "()=>this.tick()"
+      },
+      {
+        "kind": "refresh",
+        "ms": 500,
+        "interval": 500,
+        "source": "()=>this.refresh()"
+      }
+    ],
+    "errors": [],
+    "failed": []
+  },
+  "fixed": [
+    {
+      "canopyBefore": {
+        "hit": 0,
+        "miss": 20961,
+        "evict": 20577,
+        "peak": 384
+      },
+      "canopyAfter": {
+        "hit": 0,
+        "miss": 33291,
+        "evict": 32907,
+        "peak": 384
+      },
+      "round": 1,
+      "delay": 100,
+      "duration": 2.5014000000001397,
+      "browser": "HeadlessChrome/131.0.6778.0",
+      "originFixtureSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "begin": {
+        "visibility": "visible",
+        "font": "1일차 · 08:18",
+        "terrain": "바위 고지대 · 숲 21%",
+        "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+      },
+      "end": {
+        "visibility": "visible",
+        "font": "1일차 · 08:18",
+        "terrain": "바위 고지대 · 숲 21%"
+      },
+      "atSave": {
+        "seed": "2",
+        "minute": 498,
+        "b64": 42380
+      },
+      "endSave": {
+        "seed": "2",
+        "minute": 498,
+        "b64": 42380
+      },
+      "canvasSize": "412x855",
+      "rafPerSec": 54.37,
+      "drawsPerSec": 11.993,
+      "rafInterval": {
+        "n": 135,
+        "p50": 16.7,
+        "p95": 33.4,
+        "max": 50
+      },
+      "drawInterval": {
+        "n": 29,
+        "p50": 99.9,
+        "p95": 100.1,
+        "max": 100.1
+      },
+      "frameReasons": {
+        "presentation": 25,
+        "refresh": 5,
+        "tick": 0,
+        "other": 0
+      },
+      "callStat": {
+        "presentation": {
+          "interval": {
+            "n": 24,
+            "p50": 100,
+            "p95": 108.5,
+            "max": 114.8
+          },
+          "duration": {
+            "n": 25,
+            "p50": 32.4,
+            "p95": 45,
+            "max": 47.5
+          }
+        },
+        "refresh": {
+          "interval": {
+            "n": 4,
+            "p50": 500,
+            "p95": 500,
+            "max": 500
+          },
+          "duration": {
+            "n": 5,
+            "p50": 35.9,
+            "p95": 54.8,
+            "max": 54.8
+          }
+        },
+        "tick": {
+          "interval": {
+            "n": 19,
+            "p50": 122.4,
+            "p95": 170.4,
+            "max": 170.4
+          },
+          "duration": {
+            "n": 20,
+            "p50": 0,
+            "p95": 0.1,
+            "max": 0.1
+          }
+        },
+        "other": {
+          "interval": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "duration": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          }
+        }
+      },
+      "longtasks": {
+        "count": 2,
+        "totalMs": 106
+      },
+      "registrations": [
+        {
+          "kind": "presentation",
+          "ms": 100,
+          "interval": 100,
+          "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+        },
+        {
+          "kind": "tick",
+          "ms": 125,
+          "interval": 125,
+          "source": "()=>this.tick()"
+        },
+        {
+          "kind": "refresh",
+          "ms": 500,
+          "interval": 500,
+          "source": "()=>this.refresh()"
+        }
+      ],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "canopyBefore": {
+        "hit": 20961,
+        "miss": 411,
+        "evict": 0,
+        "peak": 411
+      },
+      "canopyAfter": {
+        "hit": 33291,
+        "miss": 411,
+        "evict": 0,
+        "peak": 411
+      },
+      "round": 1,
+      "delay": 100,
+      "duration": 2.501,
+      "browser": "HeadlessChrome/131.0.6778.0",
+      "originFixtureSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "begin": {
+        "visibility": "visible",
+        "font": "1일차 · 08:18",
+        "terrain": "바위 고지대 · 숲 21%",
+        "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+      },
+      "end": {
+        "visibility": "visible",
+        "font": "1일차 · 08:18",
+        "terrain": "바위 고지대 · 숲 21%"
+      },
+      "atSave": {
+        "seed": "2",
+        "minute": 498,
+        "b64": 42380
+      },
+      "endSave": {
+        "seed": "2",
+        "minute": 498,
+        "b64": 42380
+      },
+      "canvasSize": "412x855",
+      "rafPerSec": 59.576,
+      "drawsPerSec": 11.995,
+      "rafInterval": {
+        "n": 148,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 33.4
+      },
+      "drawInterval": {
+        "n": 29,
+        "p50": 99.9,
+        "p95": 100.3,
+        "max": 100.3
+      },
+      "frameReasons": {
+        "presentation": 25,
+        "refresh": 5,
+        "tick": 0,
+        "other": 0
+      },
+      "callStat": {
+        "presentation": {
+          "interval": {
+            "n": 24,
+            "p50": 100,
+            "p95": 100.4,
+            "max": 100.8
+          },
+          "duration": {
+            "n": 25,
+            "p50": 6.6,
+            "p95": 9.6,
+            "max": 10.2
+          }
+        },
+        "refresh": {
+          "interval": {
+            "n": 4,
+            "p50": 500,
+            "p95": 500.1,
+            "max": 500.1
+          },
+          "duration": {
+            "n": 5,
+            "p50": 8.3,
+            "p95": 38.5,
+            "max": 38.5
+          }
+        },
+        "tick": {
+          "interval": {
+            "n": 19,
+            "p50": 125,
+            "p95": 128,
+            "max": 128
+          },
+          "duration": {
+            "n": 20,
+            "p50": 0,
+            "p95": 0.1,
+            "max": 0.1
+          }
+        },
+        "other": {
+          "interval": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "duration": {
+            "n": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          }
+        }
+      },
+      "longtasks": {
+        "count": 0,
+        "totalMs": 0
+      },
+      "registrations": [
+        {
+          "kind": "presentation",
+          "ms": 100,
+          "interval": 100,
+          "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+        },
+        {
+          "kind": "tick",
+          "ms": 125,
+          "interval": 125,
+          "source": "()=>this.tick()"
+        },
+        {
+          "kind": "refresh",
+          "ms": 500,
+          "interval": 500,
+          "source": "()=>this.refresh()"
+        }
+      ],
+      "errors": [],
+      "failed": []
+    }
+  ],
+  "cpu": {
+    "samples": 13476,
+    "profileMs": 15089.869999999753,
+    "idleLeafMs": 7422.650000000025,
+    "samplesWithProductBundleStackMs": 6982.437000000033,
+    "own": [
+      [
+        "(idle)::0:0",
+        7422.65
+      ],
+      [
+        "On:index-C1Da1osw.js:93:244613",
+        2154.903
+      ],
+      [
+        "wasm-function[85]:0078ce12:1:28761",
+        1193.905
+      ],
+      [
+        "pn:index-C1Da1osw.js:93:267232",
+        865.875
+      ],
+      [
+        "(garbage collector)::0:0",
+        398.057
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:297391",
+        386.973
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:241361",
+        337.42
+      ],
+      [
+        "n:index-C1Da1osw.js:93:298265",
+        329.269
+      ],
+      [
+        "restore::0:0",
+        260.944
+      ],
+      [
+        "(program)::0:0",
+        236.734
+      ],
+      [
+        "vg:index-C1Da1osw.js:93:298249",
+        200.699
+      ],
+      [
+        "Qz:index-C1Da1osw.js:93:315997",
+        154.46
+      ],
+      [
+        "wasm-function[258]:0078ce12:1:164952",
+        115.727
+      ],
+      [
+        "wasm-function[64]:0078ce12:1:18567",
+        86.28
+      ],
+      [
+        "St:index-C1Da1osw.js:93:320184",
+        71.14
+      ],
+      [
+        "kz:index-C1Da1osw.js:93:297315",
+        70.606
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:268713",
+        69.912
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:297916",
+        61.96
+      ],
+      [
+        "wasm-function[473]:0078ce12:1:355473",
+        56.147
+      ],
+      [
+        "f2:index-C1Da1osw.js:93:297167",
+        52.492
+      ],
+      [
+        "draw:index-C1Da1osw.js:93:326872",
+        48.268
+      ],
+      [
+        "Yz:index-C1Da1osw.js:93:303594",
+        45.09
+      ],
+      [
+        "drawImage::0:0",
+        35.333
+      ],
+      [
+        "$n:index-C1Da1osw.js:50:171862",
+        34.047
+      ],
+      [
+        "fill::0:0",
+        29.733
+      ],
+      [
+        "requestAnimationFrame::0:0",
+        27.487
+      ]
+    ],
+    "inclusive": [
+      [
+        "(root)::0:0",
+        15089.87
+      ],
+      [
+        "(idle)::0:0",
+        7422.65
+      ],
+      [
+        "(anonymous)::13:33",
+        6924.342
+      ],
+      [
+        "ft:index-C1Da1osw.js:93:337224",
+        5374.575
+      ],
+      [
+        "draw:index-C1Da1osw.js:93:326872",
+        5373.199
+      ],
+      [
+        "Qz:index-C1Da1osw.js:93:315997",
+        5311.187
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:346130",
+        4489.665
+      ],
+      [
+        "kz:index-C1Da1osw.js:93:297315",
+        3917.871
+      ],
+      [
+        "f2:index-C1Da1osw.js:93:297167",
+        3847.265
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:297391",
+        3778.974
+      ],
+      [
+        "pn:index-C1Da1osw.js:93:267232",
+        3007.55
+      ],
+      [
+        "vg:index-C1Da1osw.js:93:298249",
+        2557.743
+      ],
+      [
+        "n:index-C1Da1osw.js:93:298265",
+        2465.65
+      ],
+      [
+        "On:index-C1Da1osw.js:93:244613",
+        2154.903
+      ],
+      [
+        "(anonymous)::3:17",
+        1554.599
+      ],
+      [
+        "js-to-wasm:iiiii:i:0078ce12:1:1852883",
+        1548.05
+      ],
+      [
+        "wasm-function[90]:0078ce12:1:32857",
+        1480.087
+      ],
+      [
+        "wasm-function[64]:0078ce12:1:18567",
+        1374.356
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:50:122334",
+        1363.26
+      ],
+      [
+        "wasm-function[1190]:0078ce12:1:1855569",
+        1362.109
+      ],
+      [
+        "runMinutes:index-C1Da1osw.js:50:113959",
+        1362.109
+      ],
+      [
+        "runMinutes:index-C1Da1osw.js:50:130886",
+        1362.109
+      ],
+      [
+        "onAdvance:index-C1Da1osw.js:93:344143",
+        1362.109
+      ],
+      [
+        "tick:index-C1Da1osw.js:50:122958",
+        1362.109
+      ],
+      [
+        "wasm-function[1164]:0078ce12:1:1683031",
+        1361.039
+      ],
+      [
+        "wasm-function[1181]:0078ce12:1:1689527",
+        1359.942
+      ],
+      [
+        "wasm-function[979]:0078ce12:1:1254276",
+        1304.23
+      ],
+      [
+        "wasm-function[134]:0078ce12:1:64190",
+        1199.523
+      ],
+      [
+        "wasm-function[939]:0078ce12:1:1189370",
+        1199.523
+      ],
+      [
+        "wasm-function[85]:0078ce12:1:28761",
+        1193.905
+      ],
+      [
+        "wasm-function[333]:0078ce12:1:228711",
+        1191.793
+      ],
+      [
+        "H:index-C1Da1osw.js:93:338131",
+        1059.866
+      ]
+    ],
+    "paths": [
+      [
+        "(idle)::0:0 > (root)::0:0",
+        7422.65
+      ],
+      [
+        "On:index-C1Da1osw.js:93:244613 > pn:index-C1Da1osw.js:93:267232 > n:index-C1Da1osw.js:93:298265 > vg:index-C1Da1osw.js:93:298249 > (anonymous):index-C1Da1osw.js:93:297391 > f2:index-C1Da1osw.js:93:297167 > kz:index-C1Da1osw.js:93:297315",
+        1318.603
+      ],
+      [
+        "pn:index-C1Da1osw.js:93:267232 > n:index-C1Da1osw.js:93:298265 > vg:index-C1Da1osw.js:93:298249 > (anonymous):index-C1Da1osw.js:93:297391 > f2:index-C1Da1osw.js:93:297167 > kz:index-C1Da1osw.js:93:297315 > Qz:index-C1Da1osw.js:93:315997",
+        742.464
+      ],
+      [
+        "wasm-function[85]:0078ce12:1:28761 > wasm-function[64]:0078ce12:1:18567 > wasm-function[473]:0078ce12:1:355473 > wasm-function[90]:0078ce12:1:32857 > wasm-function[134]:0078ce12:1:64190 > wasm-function[939]:0078ce12:1:1189370 > wasm-function[333]:0078ce12:1:228711",
+        647.888
+      ],
+      [
+        "On:index-C1Da1osw.js:93:244613 > pn:index-C1Da1osw.js:93:267232 > f:index-C1Da1osw.js:93:297486 > (anonymous):index-C1Da1osw.js:93:297391 > f2:index-C1Da1osw.js:93:297167 > kz:index-C1Da1osw.js:93:297315 > Qz:index-C1Da1osw.js:93:315997",
+        572.395
+      ],
+      [
+        "(garbage collector)::0:0 > (root)::0:0",
+        398.057
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:297391 > f2:index-C1Da1osw.js:93:297167 > kz:index-C1Da1osw.js:93:297315 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224 > (anonymous):index-C1Da1osw.js:93:346130",
+        318.869
+      ],
+      [
+        "n:index-C1Da1osw.js:93:298265 > vg:index-C1Da1osw.js:93:298249 > (anonymous):index-C1Da1osw.js:93:297391 > f2:index-C1Da1osw.js:93:297167 > kz:index-C1Da1osw.js:93:297315 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872",
+        295.977
+      ],
+      [
+        "wasm-function[85]:0078ce12:1:28761 > wasm-function[64]:0078ce12:1:18567 > wasm-function[510]:0078ce12:1:489068 > wasm-function[90]:0078ce12:1:32857 > wasm-function[134]:0078ce12:1:64190 > wasm-function[939]:0078ce12:1:1189370 > wasm-function[333]:0078ce12:1:228711",
+        256.668
+      ],
+      [
+        "(program)::0:0 > (root)::0:0",
+        236.734
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:241361 > Yz:index-C1Da1osw.js:93:303594 > Qz.E:index-C1Da1osw.js:93:316571 > St:index-C1Da1osw.js:93:320184 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224",
+        207.518
+      ],
+      [
+        "vg:index-C1Da1osw.js:93:298249 > (anonymous):index-C1Da1osw.js:93:297391 > f2:index-C1Da1osw.js:93:297167 > kz:index-C1Da1osw.js:93:297315 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224",
+        200.699
+      ],
+      [
+        "restore::0:0 > Rz:index-C1Da1osw.js:93:288933 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224 > (anonymous):index-C1Da1osw.js:93:346130 > (anonymous)::13:33",
+        194.139
+      ],
+      [
+        "Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224 > (anonymous):index-C1Da1osw.js:93:346130 > (anonymous)::13:33 > (root)::0:0",
+        135.932
+      ],
+      [
+        "On:index-C1Da1osw.js:93:244613 > pn:index-C1Da1osw.js:93:267232 > St:index-C1Da1osw.js:93:320184 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224 > (anonymous):index-C1Da1osw.js:93:346130",
+        115.789
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:241361 > Yz:index-C1Da1osw.js:93:303594 > Qz.E:index-C1Da1osw.js:93:316571 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224 > (anonymous):index-C1Da1osw.js:93:346130",
+        97.753
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:297391 > f2:index-C1Da1osw.js:93:297167 > kz:index-C1Da1osw.js:93:297315 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224 > H:index-C1Da1osw.js:93:338131",
+        64.767
+      ],
+      [
+        "(anonymous):index-C1Da1osw.js:93:297916 > (anonymous):index-C1Da1osw.js:93:297391 > f2:index-C1Da1osw.js:93:297167 > kz:index-C1Da1osw.js:93:297315 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224",
+        61.96
+      ],
+      [
+        "St:index-C1Da1osw.js:93:320184 > Qz:index-C1Da1osw.js:93:315997 > draw:index-C1Da1osw.js:93:326872 > ft:index-C1Da1osw.js:93:337224 > (anonymous):index-C1Da1osw.js:93:346130 > (anonymous)::13:33 > (root)::0:0",
+        58.004
+      ],
+      [
+        "wasm-function[85]:0078ce12:1:28761 > wasm-function[64]:0078ce12:1:18567 > wasm-function[473]:0078ce12:1:355473 > wasm-function[90]:0078ce12:1:32857 > wasm-function[182]:0078ce12:1:110763 > wasm-function[384]:0078ce12:1:295810 > wasm-function[397]:0078ce12:1:311760",
+        57.158
+      ]
+    ]
+  },
+  "fixedCanvasPngSha256": "666687e6d91649575b88a9530d74b3a2bc38ca42d7500b211e3fabfbb90bcba4"
+}
