@@ -54,7 +54,7 @@ for(let round=0;round<rounds.length;round++){
  const delay=rounds[round];
  assert([100,40,33,25].includes(delay));
  const profile=await fs.mkdtemp('/tmp/lifelens-cadence-');
- const chrome=spawn(process.env.CHROME_BIN||'chromium',['--no-sandbox','--disable-gpu','--no-first-run','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+ const chrome=spawn(process.env.CHROME_BIN||'chromium',['--headless=new','--no-sandbox','--disable-gpu','--no-first-run','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
  let ws;
  const errors=[];
  const failed=[];

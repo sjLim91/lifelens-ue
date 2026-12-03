@@ -13,6 +13,8 @@ payload=source.replace(anchor,anchor+prepare+observe).replace(original,replaceme
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*args,**kw):super().__init__(*args,directory='public',**kw)
  def do_GET(self):
+  if self.path.split('?')[0] in ('/favicon.ico','/lifelens-ue/favicon.ico'):
+   self.send_response(204);self.end_headers();return
   if self.path.split('?')[0]=='/lifelens-ue/assets/index-C1Da1osw.js':
    self.send_response(200);self.send_header('Content-Type','text/javascript');self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
   else:super().do_GET()
