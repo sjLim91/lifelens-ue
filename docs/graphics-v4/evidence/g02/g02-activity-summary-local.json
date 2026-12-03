@@ -1,0 +1,380 @@
+[
+  {
+    "name": "interactive3",
+    "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+    "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "errors": [],
+    "failedResponses": [],
+    "records": [
+      {
+        "variant": "base",
+        "seed": "2",
+        "elapsed": 15075.383005,
+        "minute": [
+          498,
+          675
+        ],
+        "eventCount": 95,
+        "rafCount": 620,
+        "rafP95": 66.69999999999982,
+        "longCount": 43,
+        "longMs": 3558,
+        "longMax": 242,
+        "coreCount": 30,
+        "coreP95": 27.100000000093132,
+        "drawCount": 205,
+        "drawP95": 52.6999999997206,
+        "groundChangedSamples": 35,
+        "groundChangedP95": 33.40000000037253,
+        "taskOverlapCoreMs": 177.59999999962747,
+        "taskOverlapDrawMs": 2178.900000002235,
+        "workerLast": null
+      },
+      {
+        "variant": "sync",
+        "seed": "2",
+        "elapsed": 15110.017510999998,
+        "minute": [
+          498,
+          675
+        ],
+        "eventCount": 95,
+        "rafCount": 589,
+        "rafP95": 50.100000000000364,
+        "longCount": 32,
+        "longMs": 3572,
+        "longMax": 241,
+        "coreCount": 30,
+        "coreP95": 28.299999999813735,
+        "drawCount": 196,
+        "drawP95": 78.1999999997206,
+        "groundChangedSamples": 35,
+        "groundChangedP95": 96.10000000009313,
+        "taskOverlapCoreMs": 184.29999999934807,
+        "taskOverlapDrawMs": 2252.4999999995343,
+        "workerLast": null
+      },
+      {
+        "variant": "worker",
+        "seed": "2",
+        "elapsed": 15154.585523000002,
+        "minute": [
+          498,
+          676
+        ],
+        "eventCount": 95,
+        "rafCount": 632,
+        "rafP95": 50.100000000000364,
+        "longCount": 40,
+        "longMs": 3590,
+        "longMax": 240,
+        "coreCount": 30,
+        "coreP95": 24.40000000037253,
+        "drawCount": 207,
+        "drawP95": 57.10000000009313,
+        "groundChangedSamples": 41,
+        "groundChangedP95": 31.899999999906868,
+        "taskOverlapCoreMs": 165.00000000093132,
+        "taskOverlapDrawMs": 2260.3999999989755,
+        "workerLast": {
+          "submitted": 18,
+          "applied": 8,
+          "stale": 10,
+          "skipped": 0,
+          "failed": 0,
+          "deferred": 0,
+          "bitmaps": 0,
+          "maxBytes": 4380992,
+          "jobMs": [
+            17.700000000186265,
+            45.60000000009313,
+            40.1999999997206,
+            43.40000000037253,
+            44.5,
+            53.60000000009313,
+            30.90000000037253,
+            39.89999999990687
+          ],
+          "generation": 36,
+          "busy": false,
+          "pending": 0,
+          "ready": 0,
+          "readyBytes": 0,
+          "unavailable": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "interactive-reverse",
+    "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+    "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "errors": [],
+    "failedResponses": [],
+    "records": [
+      {
+        "variant": "worker",
+        "seed": "2",
+        "elapsed": 15127.331345000002,
+        "minute": [
+          498,
+          675
+        ],
+        "eventCount": 95,
+        "rafCount": 624,
+        "rafP95": 66.59999999999945,
+        "longCount": 43,
+        "longMs": 3497,
+        "longMax": 223,
+        "coreCount": 30,
+        "coreP95": 25.5,
+        "drawCount": 208,
+        "drawP95": 52.89999999990687,
+        "groundChangedSamples": 40,
+        "groundChangedP95": 30.100000000093132,
+        "taskOverlapCoreMs": 172.89999999990687,
+        "taskOverlapDrawMs": 2189.200000000652,
+        "workerLast": {
+          "submitted": 17,
+          "applied": 7,
+          "stale": 10,
+          "skipped": 0,
+          "failed": 0,
+          "deferred": 0,
+          "bitmaps": 0,
+          "maxBytes": 4380992,
+          "jobMs": [
+            13.899999999906868,
+            33.60000000009313,
+            58.89999999990687,
+            33.60000000009313,
+            80.79999999981374,
+            34.799999999813735,
+            42.200000000186265
+          ],
+          "generation": 36,
+          "busy": false,
+          "pending": 0,
+          "ready": 0,
+          "readyBytes": 0,
+          "unavailable": false
+        }
+      },
+      {
+        "variant": "sync",
+        "seed": "2",
+        "elapsed": 15070.479066,
+        "minute": [
+          498,
+          676
+        ],
+        "eventCount": 95,
+        "rafCount": 570,
+        "rafP95": 83.20000000000073,
+        "longCount": 45,
+        "longMs": 4407,
+        "longMax": 247,
+        "coreCount": 29,
+        "coreP95": 26.800000000279397,
+        "drawCount": 196,
+        "drawP95": 86.6999999997206,
+        "groundChangedSamples": 35,
+        "groundChangedP95": 86.79999999981374,
+        "taskOverlapCoreMs": 176.90000000037253,
+        "taskOverlapDrawMs": 2877.7999999984168,
+        "workerLast": null
+      },
+      {
+        "variant": "base",
+        "seed": "2",
+        "elapsed": 15066.758989999995,
+        "minute": [
+          498,
+          678
+        ],
+        "eventCount": 95,
+        "rafCount": 653,
+        "rafP95": 50,
+        "longCount": 39,
+        "longMs": 3352,
+        "longMax": 257,
+        "coreCount": 31,
+        "coreP95": 27.200000000186265,
+        "drawCount": 209,
+        "drawP95": 47.10000000009313,
+        "groundChangedSamples": 35,
+        "groundChangedP95": 19.299999999813735,
+        "taskOverlapCoreMs": 172.50000000093132,
+        "taskOverlapDrawMs": 1791.2000000015832,
+        "workerLast": null
+      }
+    ]
+  },
+  {
+    "name": "interactive-quiet",
+    "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+    "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "errors": [],
+    "failedResponses": [],
+    "records": [
+      {
+        "variant": "worker",
+        "seed": "2",
+        "elapsed": 15017.311833000002,
+        "minute": [
+          498,
+          675
+        ],
+        "eventCount": 95,
+        "rafCount": 550,
+        "rafP95": 83.39999999999964,
+        "longCount": 48,
+        "longMs": 4151,
+        "longMax": 230,
+        "coreCount": 30,
+        "coreP95": 23.899999999906868,
+        "drawCount": 211,
+        "drawP95": 60.6999999997206,
+        "groundChangedSamples": 46,
+        "groundChangedP95": 39.89999999990687,
+        "taskOverlapCoreMs": 169.80000000074506,
+        "taskOverlapDrawMs": 2610.099999998696,
+        "workerLast": {
+          "submitted": 7,
+          "applied": 7,
+          "stale": 0,
+          "skipped": 0,
+          "failed": 0,
+          "deferred": 20,
+          "bitmaps": 0,
+          "maxBytes": 4360672,
+          "jobMs": [
+            18.800000000279397,
+            40.200000000186265,
+            43.60000000009313,
+            99,
+            95.29999999981374,
+            39.39999999990687,
+            45.3000000002794
+          ],
+          "generation": 36,
+          "busy": false,
+          "pending": 0,
+          "ready": 0,
+          "readyBytes": 0,
+          "unavailable": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "native-interactive",
+    "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+    "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "errors": [],
+    "failedResponses": [],
+    "records": [
+      {
+        "variant": "base",
+        "seed": "2",
+        "elapsed": 15062.093747,
+        "minute": [
+          498,
+          675
+        ],
+        "eventCount": 95,
+        "rafCount": 602,
+        "rafP95": 66.69999999999891,
+        "longCount": 44,
+        "longMs": 3919,
+        "longMax": 264,
+        "coreCount": 30,
+        "coreP95": 33.40000000037253,
+        "drawCount": 202,
+        "drawP95": 54,
+        "groundChangedSamples": 35,
+        "groundChangedP95": 24.700000000186265,
+        "taskOverlapCoreMs": 201.4000000008382,
+        "taskOverlapDrawMs": 2352.600000001956,
+        "workerLast": null
+      },
+      {
+        "variant": "native",
+        "seed": "2",
+        "elapsed": 15116.575492000004,
+        "minute": [
+          498,
+          677
+        ],
+        "eventCount": 95,
+        "rafCount": 569,
+        "rafP95": 83.30000000000109,
+        "longCount": 46,
+        "longMs": 4421,
+        "longMax": 251,
+        "coreCount": 30,
+        "coreP95": 29.59999999962747,
+        "drawCount": 196,
+        "drawP95": 69.6999999997206,
+        "groundChangedSamples": 36,
+        "groundChangedP95": 43.40000000037253,
+        "taskOverlapCoreMs": 179.0999999991618,
+        "taskOverlapDrawMs": 2878.100000000093,
+        "workerLast": null
+      },
+      {
+        "variant": "worker",
+        "seed": "2",
+        "elapsed": 15112.784767999998,
+        "minute": [
+          498,
+          676
+        ],
+        "eventCount": 95,
+        "rafCount": 600,
+        "rafP95": 66.60000000000036,
+        "longCount": 47,
+        "longMs": 4230,
+        "longMax": 236,
+        "coreCount": 30,
+        "coreP95": 25.5,
+        "drawCount": 206,
+        "drawP95": 64.29999999981374,
+        "groundChangedSamples": 41,
+        "groundChangedP95": 30.399999999906868,
+        "taskOverlapCoreMs": 155.00000000093132,
+        "taskOverlapDrawMs": 2691.6999999987893,
+        "workerLast": {
+          "submitted": 18,
+          "applied": 8,
+          "stale": 10,
+          "skipped": 0,
+          "failed": 0,
+          "deferred": 0,
+          "bitmaps": 0,
+          "maxBytes": 4380992,
+          "jobMs": [
+            15.699999999720603,
+            41.799999999813735,
+            57.1999999997206,
+            31.799999999813735,
+            85.60000000009313,
+            29.299999999813735,
+            43.5,
+            53.10000000009313
+          ],
+          "generation": 36,
+          "busy": false,
+          "pending": 0,
+          "ready": 0,
+          "readyBytes": 0,
+          "unavailable": false
+        }
+      }
+    ]
+  }
+]
