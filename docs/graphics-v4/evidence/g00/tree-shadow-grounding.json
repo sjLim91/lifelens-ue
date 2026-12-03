@@ -1,0 +1,126 @@
+{
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "rows": [
+    {
+      "seed": "2",
+      "minute": 498,
+      "hash": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "zoom": 0.88,
+      "triangleCount": 400,
+      "markers": 19,
+      "ellipseCounts": [
+        118,
+        118,
+        59,
+        118
+      ],
+      "local": {
+        "pixels": 24587,
+        "avgChangedLuma": 10.273,
+        "maxLuma": 54.858
+      },
+      "off": {
+        "pixels": 33380,
+        "avgChangedLuma": 11.12,
+        "maxLuma": 54.858
+      },
+      "replay": {
+        "pixels": 0,
+        "avgChangedLuma": 0,
+        "maxLuma": 0
+      },
+      "visibleTrees": 34
+    },
+    {
+      "seed": "2",
+      "minute": 498,
+      "hash": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "zoom": 1.65,
+      "triangleCount": 169,
+      "markers": 12,
+      "ellipseCounts": [
+        72,
+        72,
+        31,
+        72
+      ],
+      "local": {
+        "pixels": 23071,
+        "avgChangedLuma": 7.773,
+        "maxLuma": 31.92
+      },
+      "off": {
+        "pixels": 31824,
+        "avgChangedLuma": 7.344,
+        "maxLuma": 31.92
+      },
+      "replay": {
+        "pixels": 0,
+        "avgChangedLuma": 0,
+        "maxLuma": 0
+      },
+      "visibleTrees": 13
+    },
+    {
+      "seed": "12345",
+      "minute": 488,
+      "hash": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "zoom": 0.88,
+      "triangleCount": 400,
+      "markers": 17,
+      "ellipseCounts": [
+        160,
+        160,
+        62,
+        160
+      ],
+      "local": {
+        "pixels": 25466,
+        "avgChangedLuma": 8.898,
+        "maxLuma": 43.855
+      },
+      "off": {
+        "pixels": 31707,
+        "avgChangedLuma": 9.452,
+        "maxLuma": 44.493
+      },
+      "replay": {
+        "pixels": 0,
+        "avgChangedLuma": 0,
+        "maxLuma": 0
+      },
+      "visibleTrees": 47
+    },
+    {
+      "seed": "12345",
+      "minute": 488,
+      "hash": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "zoom": 1.65,
+      "triangleCount": 180,
+      "markers": 14,
+      "ellipseCounts": [
+        97,
+        97,
+        34,
+        97
+      ],
+      "local": {
+        "pixels": 20631,
+        "avgChangedLuma": 10.088,
+        "maxLuma": 33.782
+      },
+      "off": {
+        "pixels": 30073,
+        "avgChangedLuma": 10.073,
+        "maxLuma": 46.493
+      },
+      "replay": {
+        "pixels": 0,
+        "avgChangedLuma": 0,
+        "maxLuma": 0
+      },
+      "visibleTrees": 17
+    }
+  ]
+}
