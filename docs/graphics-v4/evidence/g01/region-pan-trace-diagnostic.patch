@@ -1,0 +1,87 @@
+--- a/web/src/observer-engine.ts
++++ b/web/src/observer-engine.ts
+@@ -310,6 +310,7 @@
+   let queriesLocal:unknown[]=[];
+   const eventsLocal:unknown[]=[];
+   const zoomsLocal:unknown[]=[];
++  const pansLocal:unknown[]=[];
+   const startingZoomLocal=zoom;
+   const traceLocal=(isometricRendererInput: IsometricCanvasWorldRenderer|null,x:number,y:number)=>{
+     const detail={reason:'no-painted-quad'};
+@@ -321,9 +322,9 @@
+       centerX,centerY,zoom,panX:localPanX,panZ:localPanZ,tile:projection?.projection.tile,extent:projection?.view.extent};
+   };
+   canvas.addEventListener('wheel', e=>eventsLocal.push({type:e.type,trusted:e.isTrusted,x:e.clientX,y:e.clientY}),true);
+-  for(const type of ['pointerdown','pointermove','pointerup','pointercancel']) canvas.addEventListener(type,(raw)=>{
++  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','gotpointercapture']) canvas.addEventListener(type,(raw)=>{
+     const e=raw as PointerEvent;
+-    eventsLocal.push({type:e.type,trusted:e.isTrusted,pointer:e.pointerType,x:e.clientX,y:e.clientY,id:e.pointerId});
++    eventsLocal.push({type:e.type,trusted:e.isTrusted,pointer:e.pointerType,x:e.clientX,y:e.clientY,id:e.pointerId,buttons:e.buttons,button:e.button});
+   },true);
+   function groundPointAtClient(x: number, y: number): { x: number; z: number } | null {
+     if(isometricRenderer){
+@@ -433,6 +434,20 @@
+       const rect = canvas.getBoundingClientRect();
+       const x = anchor?.x ?? rect.left + rect.width / 2;
+       const y = anchor?.y ?? rect.top + rect.height / 2;
++      if(groundMethodLocal==='affine-pan'&&isometricRenderer){
++        const a=isometricRenderer.zoomViewLocal(x,y);
++        const b=isometricRenderer.zoomViewLocal(x+deltaX,y+deltaY);
++        if(a&&b){
++          const from=a.projection.inverse(a.point.x,a.point.y,.5);
++          const to=b.projection.inverse(b.point.x,b.point.y,.5);
++          const state=()=>({centerX,centerY,localPanX,localPanZ});
++          const start=state(),diff={x:from.x-to.x,z:from.z-to.z};
++          applyCameraPan(diff);
++          pansLocal.push({method:groundMethodLocal,anchor:[x,y],delta:[deltaX,deltaY],
++            points:[a.point,b.point],diff,start,end:state()});
++          return;
++        }
++      }
+       let before = groundPointAtClient(x, y), after = groundPointAtClient(x + deltaX, y + deltaY);
+       if (!before || !after) {
+         const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+@@ -926,10 +941,13 @@
+       (cameraInput as any).zoom=zoom;
+       move(x-centerX,y-centerY);
+       groundMethodLocal=method;
+-      eventsLocal.length=zoomsLocal.length=0;
++      eventsLocal.length=zoomsLocal.length=pansLocal.length=0;
++      (window as any).__dragInputTrace=[];
+     },
++    pointerState:()=>({pointers:[...(cameraInput as any).pointers.entries()],
++      mode:(cameraInput as any).dragMode, focused:document.hasFocus()}),
+     read:(x:number,y:number)=>traceLocal(isometricRenderer,x,y),
+-    result:()=>({zoom,events:[...eventsLocal],zooms:[...zoomsLocal]}),
++    result:()=>({zoom,events:[...eventsLocal],zooms:[...zoomsLocal],pans:[...pansLocal]}),
+   };
+   const resizeObserver = new ResizeObserver(resizeCanvas);
+   resizeObserver.observe(canvas);
+--- a/web/src/input/camera-input.ts
++++ b/web/src/input/camera-input.ts
+@@ -112,7 +112,8 @@
+     if (document.visibilityState === 'hidden') this.clearGesture();
+   };
+ 
+-  private readonly clearGesture = (): void => {
++  private readonly clearGesture = (event?: Event): void => {
++    (window as any).__dragInputTrace?.push({type:'clearGesture',trigger:event?.type??'internal',count:this.pointers.size,visibility:document.visibilityState});
+     if (this.gestureFrame !== null) cancelAnimationFrame(this.gestureFrame);
+     this.gestureFrame = null;
+     this.pointers.clear(); this.drag = null; this.dragMode = null;
+@@ -215,6 +216,7 @@
+   };
+ 
+   private readonly onPointerMove = (event: PointerEvent): void => {
++    (window as any).__dragInputTrace?.push({type:event.type,count:this.pointers.size,has:this.pointers.has(event.pointerId),capture:this.canvas.hasPointerCapture(event.pointerId)});
+     if (!this.pointers.has(event.pointerId)) return;
+     event.preventDefault();
+ 
+@@ -295,6 +297,7 @@
+   };
+ 
+   private readonly onPointerStop = (event: PointerEvent): void => {
++    (window as any).__dragInputTrace?.push({type:event.type,count:this.pointers.size,has:this.pointers.has(event.pointerId),capture:this.canvas.hasPointerCapture(event.pointerId)});
+     if (!this.pointers.has(event.pointerId)) return;
+     event.preventDefault();
+     if (this.gestureFrame !== null) {
