@@ -1,25 +1,25 @@
-# G00 current-main audit delta, 2026-12-03
+# G00: 이전 목록과 최신 main의 그래픽 차이, 2026-12-03
 
-- Frozen inventory: [AUDIT_INVENTORY.csv](../../AUDIT_INVENTORY.csv), 705 rows, originating at `4b2039780aa39c6bc0580f6519875751bcc74093`. Preserve it as the historical record.
-- Comparison: main `d3fd7b405e75674f17a6191fa5d68458cdf6d765` (PR #1078). Render and field asset trees are identical to `13cd6ff7`, where the scans ran.
-- Compared Git blob identities under `web/src/render/` and `web/public/field/`. There are 86 unchanged, 14 modified and 5 new render files. The field folder has 45 unchanged and 42 added image files. The [changed-renderer audit](CURRENT_CHANGED_RENDERERS.md) maps the 14 modified files to current checks and explicit coverage gaps.
+- 보존할 기준 목록: [파일별 감사 목록](../../AUDIT_INVENTORY.csv). `4b2039780aa39c6bc0580f6519875751bcc74093` 기준 705행입니다.
+- 비교 대상: `main`의 `d3fd7b405e75674f17a6191fa5d68458cdf6d765`(PR #1078). 렌더러와 현장 자산의 파일 트리는 검사 당시 `13cd6ff7`과 같습니다.
+- `web/src/render/`과 `web/public/field/`의 Git 파일 식별값을 비교했습니다. 렌더 파일은 유지 86개, 수정 14개, 추가 5개입니다. 현장 폴더는 기존 이미지 45개, 추가 42개입니다. [수정 렌더러 감사](CURRENT_CHANGED_RENDERERS.md)에 수정 파일별 검사와 미확인 범위를 적었습니다.
 
-## New renderer modules: route and next check
+## 추가 렌더러의 사용 경로와 후속 검사
 
-| Source | Blob prefix | Current route and disposition | Evidence and open check |
+| 소스 | 파일 식별값 앞자리 | 사용 경로와 판정 | 근거와 남은 검사 |
 |---|---|---|---|
-| `field-rig-actions.ts` | `d1232aab35` | Active atlas reader shared with authoring fixtures. Keep: ten visible pose keys select nine distinct sheet clips; eating and drinking share a clip. | [Rig evidence](../g06/walk-rig/README.md) and current atlas dimension verification. Keep actual live action coverage separate. |
-| `field-surface-mesh.mjs` | `9223c61e49` | No caller found in Web source, tests, Tools or CI from the module/export search. Preserve as an unreferenced experiment; do not use this file to claim production coverage. The active projected terrain mesh is in `field-terrain-compositor.ts`. | [Production terrain browser evidence](../g02/acceptance/README.md). Do not remove the unreferenced module before full reachability and ownership review. |
-| `field-wildlife-motion.ts` | `0b9827dfd7` | Active 2.5D motion and atlas plumbing. Keep: uses observed animal tracks and clears presentation state on world reset. | `field-observer-f0-f1-checks.mjs` checks track continuity/reset; `native-wildlife-observer/field-atlas.mjs` is an authoring fixture, not live all-species acceptance. |
-| `resident-fiber-cloth.ts` | `316cac9b88` | Active 3D wardrobe material, imported by `resident-basic-clothing.ts`. Keep; rendering only. | [Wardrobe evidence](../g06/walk-rig/README.md). Current live material rendering and broader device coverage remain open. |
-| `resident-worn-garment.ts` | `93477c6e5c` | Active in both 2.5D residents and 3D authored garment code. Retain the validator as an observed-wearable presentation contract. | `web/tests/resident-motion/run.mjs` and [worn garment evidence](../g06/walk-rig/README.md). Neither this audit nor the test grants an item or changes Core. |
+| `field-rig-actions.ts` | `d1232aab35` | 제품과 제작용 통제 장면이 공유하는 이미지 읽기 코드. 유지. 자세 10개는 이미지 동작 9개를 선택하고, 먹기·마시기는 한 동작을 공유합니다. | [동작 근거](../g06/walk-rig/README.md) 및 현재 이미지 크기 검사. 실제 행동은 별개로 확인합니다. |
+| `field-surface-mesh.mjs` | `9223c61e49` | 웹·검사·Tools·CI에서 모듈 또는 외부 공개 함수의 호출을 찾지 못했습니다. 미사용 실험으로 보존하고 제품 검증 근거로 쓰지 않습니다. 실제 투영 지형 메시는 `field-terrain-compositor.ts`입니다. | [제품 지형 브라우저 근거](../g02/acceptance/README.md). 전체 연결과 담당 범위를 확인하기 전에 삭제하지 않습니다. |
+| `field-wildlife-motion.ts` | `0b9827dfd7` | 실제 2.5D 동물 동작과 이미지 연결. 유지. 관찰된 이동을 쓰고 월드가 바뀌면 표시 상태를 비웁니다. | `field-observer-f0-f1-checks.mjs`의 이동 연속성·초기화 검사. `native-wildlife-observer/field-atlas.mjs`는 제작용 검사이며 전 종의 실제 화면 검증이 아닙니다. |
+| `resident-fiber-cloth.ts` | `316cac9b88` | `resident-basic-clothing.ts`에서 불러오는 실제 3D 의상 재질. 화면 전용이므로 유지합니다. | [의상 근거](../g06/walk-rig/README.md). 현재 실제 재질 렌더와 다양한 기기는 아직 미확인입니다. |
+| `resident-worn-garment.ts` | `93477c6e5c` | 2.5D 주민과 3D 의상 제작 코드에서 사용합니다. 실제 입은 의상만 표시하도록 검증하는 규칙을 유지합니다. | `web/tests/resident-motion/run.mjs` 및 [착용 근거](../g06/walk-rig/README.md). 이 감사나 검사가 아이템을 주거나 Core를 수정하지 않습니다. |
 
-## Added field art
+## 추가 현장 자산
 
-[Per-file hashes, sizes, decoded dimensions and alpha bounds](CURRENT_FIELD_ASSET_DELTA.csv) for 4 action, 4 gathering, 24 sleep, 4 walk and 6 wildlife atlases. All 42 matched the active reader's sheet dimensions and contained both transparent pixels and content. This is whole-atlas metadata only: per-cell clipping and pivots, authoring/reuse rights, and live scene coverage are not cleared by this scan. It does not approve reuse of the 45 unchanged field images.
+[파일별 해시·용량·디코딩 크기·투명 경계](CURRENT_FIELD_ASSET_DELTA.csv): 상호작용 4, 채집 4, 수면 24, 걷기 4, 동물 6개. 42개 모두 제품이 읽는 이미지 크기와 일치했고 투명 픽셀과 그림 내용을 포함했습니다. 전체 이미지의 정보만 확인한 것으로, 칸별 잘림·기준점·제작 및 재사용 권한·실제 사용 화면을 인수한 것은 아닙니다. 기존 현장 이미지 45개의 재사용 승인도 아닙니다.
 
-## Fresh continuity evidence
+## 저장 연속성
 
-[PR #1078](https://github.com/sjLim91/lifelens-ue/pull/1078) addresses field ↔ region mode switching. The pre-fix live deployed browser showed 09:51 → 08:36 after the field-to-region click (4 residents before and after). [Candidate trace](field-region-continuity-2026-12-03.json) uses fixed seed 12345 with real, checksum-matched public WASM revision `bd272a4021204c6e47f418e84a9fd26f5c252342`, Chromium 158, a 412×915 emulated viewport, and the source-side PR head `c143340051763044d3f788076e65fa77de229ee4`. Both directions kept the seed, advanced the persisted checkpoint to at least the pre-click observed minute, and kept one exclusive writer after restoration. It does not address arbitrary reloads, WebGL auto-save errors, 3D/legacy transitions, or physical-device performance.
+[PR #1078](https://github.com/sjLim91/lifelens-ue/pull/1078)은 현장↔지역 버튼을 수정했습니다. 수정 전 실제 배포판에서 현장을 지역으로 전환했을 때 09:51→08:36으로 돌아갔습니다. 전후 주민은 4명이었습니다. [수정 후보 측정](field-region-continuity-2026-12-03.json)은 고정 시드 12345, 체크섬이 일치한 실제 배포 WASM `bd272a4021204c6e47f418e84a9fd26f5c252342`, Chromium 158, 화면 412×915, PR 커밋 `c143340051763044d3f788076e65fa77de229ee4`를 사용했습니다. 두 방향 모두 시드를 유지했고, 복구한 저장 시점이 클릭 전 시간보다 앞서거나 같았으며, 단일 쓰기 탭을 유지했습니다. 직접 새로고침, WebGL 자동 저장 오류, 3D·이전 화면 전환, 실기기 성능은 이 결과의 범위가 아닙니다.
 
-G00 is still open. Next: add current, file-level evidence for changed production render files, starting with `field-terrain-compositor.ts`, `field-observer-renderer.ts`, and `field-asset-atlas.ts`, and keep the unresolved provenance and browser transition cases explicit.
+G00은 아직 진행 중입니다. 이후 제품 렌더 파일의 변경 근거는 `field-terrain-compositor.ts`, `field-observer-renderer.ts`, `field-asset-atlas.ts`부터 파일별로 보강하고, 미확인 출처와 화면 전환 경로를 계속 기록합니다.

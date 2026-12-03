@@ -1,20 +1,22 @@
-# G00 QA matrix — baseline
-Baseline `4b2039780aa39c6bc0580f6519875751bcc74093`. No lockfile at baseline; existing CI install command is authoritative.
-| Check | Actual command or requirement | Status |
-|---|---|---|
-| Install | cd web && npm install --ignore-scripts --no-audit --no-fund | PASS with writable npm cache |
-| Types | cd web && npm run typecheck | PASS |
-| Regression | python3 Tools/ci_web.py regressions | PASS (36 entrypoints) |
-| Build | cd web && npm run build | PASS (Vite chunk-size warning) |
-| Preflight | .github/workflows/preflight.yml full job | PASS (local workflow Python commands) |
-| Runtime | download web-runtime-latest release lifelens_core.js + .wasm; record release ID, actual SHA256 hashes and ABI/version | PASS provenance and checksums; browser real Core boot recorded |
-| Smoke | existing Tools/probe_lifelens_field_browser.mjs on preview /?view=2.5d with Chromium; existing 390×844 thresholds | PASS (headless Chromium, 390×844) |
-| Fixed seed | use real seed replay UI; initial seed 12345 from existing web/tests/tests.json; confirm UI reports seed; record exact minute and camera | CONFIRMED 12345 in UI; pauses at minute 491 and 488; renderer view, including local pan, captured in the follow-up for seed 12345 and snow |
-| Baseline scene capture | real Core snapshots for land/forest/lake or coast/river/relief/settlement/day/night/rain/snow; report absent states as unverified | CAPTURED — woodland, lake, river, relief, settlement, plains, day/night rain and snowy coast; reference comparison pending |
-| Viewport/zoom | 360×800, 412×915, 915×412, 1440×900; wide/mid/close, pan/zoom; record state, mode and actual CSS/DPR | PARTIAL — 16 fixed-minute mouse/zoom/pan captures plus four default captures; touch pinch/pan captured separately; renderer view, including local pan, captured in the follow-up for seed 12345 and snow |
-| Paint trace | instrument field drawImage destination and projected geometry without changing rendering; compare land/water and sampled shore; record causal screenshot | REPRODUCED — 412×915 screenshot edge matches axis-aligned water draw rectangle; four lake-boundary pairs matched shared Core samples; analytical flat-projection bias 19.47–28.16 px for the wide capture |
-| Frame and lifecycle | ≥10 min; average FPS, p95 frame interval, cache/memory/resource counts, exceptions, mode/resize/zoom; distinguish CI vs real device | PARTIAL — 601.8 s headless; 15.1 rAF/s, 9.6 Canvas redraws/s, per-minute p95 83.4–400.0 ms (target missed); 56 short-run cache samples recorded separately; field/region transitions use document navigation and showed no field dispose before pagehide; WebGL fault teardown observed; 600.6s separate cache run sampled canopy 384, ground 0, terrain 109–109; browser eviction remains open; separate mode replay rewound 3 min |
-| Core immutability | compare complete changed paths and protected Core/WASM/simulation boundaries; snapshot identity replay/mode switch | PARTIAL — app/Core path diff clean; same-WASM deterministic readback passed; browser rewind reproduced; second-tab writer rejected; owner closure and successor reload traced with distinct exclusive lock holders; history-navigation and pending-save timing open; prior auto-save error not reproduced in one repeat; same saved bytes restored at minute 1489 after live minute 1620 |
-| Visual review | inspect actual captures independently of automated pass | PARTIAL — rectangular lake and real Core sleep pivots observed; controlled Protected-sleep Canvas anchors matched; natural Protected capture, interior/body contact and original visual reference remain open |
+# G00 기준 검증표
 
-Existing `web/tests/tests.json` and workflows remain intact. No npm test script exists at this baseline. No fixture can satisfy actual Core acceptance. No default-mode switch. G00 remains incomplete until evidence is stored and reviewed. For missing scene states, report unverified; do not fabricate.
+기준 커밋: `4b2039780aa39c6bc0580f6519875751bcc74093`. 이 시점에는 잠금 파일이 없어 기존 자동 검사의 설치 명령을 기준으로 합니다.
+
+| 항목 | 실제 명령 또는 요구사항 | 결과 |
+|---|---|---|
+| 설치 | `cd web && npm install --ignore-scripts --no-audit --no-fund` | 통과. 쓰기 가능한 npm 캐시 사용. |
+| 타입 검사 | `cd web && npm run typecheck` | 통과. |
+| 회귀 검사 | `python3 Tools/ci_web.py regressions` | 진입점 36개 통과. |
+| 빌드 | `cd web && npm run build` | 통과. Vite 번들 크기 경고. |
+| 사전 검사 | `.github/workflows/preflight.yml`의 전체 작업 | 로컬에서 해당 Python 명령 통과. |
+| 실행 환경 | `web-runtime-latest` 배포의 `lifelens_core.js`와 WASM 다운로드. 배포 ID, 실제 SHA-256, 연결 규칙과 버전 기록. | 출처·체크섬 일치, 실제 Core의 브라우저 시작 기록. |
+| 브라우저 기본 검사 | Chromium에서 기존 `Tools/probe_lifelens_field_browser.mjs` 실행. 미리보기 `/?view=2.5d`, 기존 390×844 기준. | 화면 없는 Chromium 390×844에서 통과. |
+| 고정 시드 | 실제 시드 재생 UI에서 `web/tests/tests.json`의 초기 시드 12345를 사용하고, 표시된 시드·정확한 게임 시간·카메라 기록. | 화면에서 12345 확인. 분 491·488에 정지. 후속에서 시드 12345와 눈 장면의 현장 이동을 포함한 렌더러 화면 기록. |
+| 기준 화면 | 실제 Core 저장 장면의 지면·숲·호수 또는 해안·하천·기복·정착지·낮·밤·비·눈. 없는 장면은 미검증 표시. | 숲·호수·하천·기복·정착지·평원·낮밤의 비·눈 내리는 해안 캡처. 참고 이미지 대조는 남음. |
+| 화면 크기·확대 | 360×800, 412×915, 915×412, 1440×900에서 원·중·근거리 및 이동과 확대. 상태·모드·실제 CSS 크기·픽셀 비율 기록. | 부분 검증. 시간을 고정한 마우스 이동·확대 화면 16개, 기본 화면 4개. 터치 확대·이동 별도 캡처. 시드 12345와 눈 장면의 후속 렌더러 화면에 현장 이동도 기록. |
+| 그리기 경로 | 화면은 변경하지 않고 현장 `drawImage` 대상과 투영 도형을 계측. 땅·물과 물가를 비교하고 인과를 보여 주는 화면 기록. | 412×915 화면의 문제 경계가 축에 정렬된 사각 물 이미지와 일치. 호수 경계 4쌍은 공유 Core 표본과 일치. 원거리 화면에서 평면 투영의 계산 오차 19.47~28.16픽셀. |
+| 프레임과 수명주기 | 10분 이상 평균 프레임·p95 간격·캐시·메모리·자원·예외 및 모드·크기·확대 변경. 자동 검사와 실기기 구분. | 부분 검증. 화면 없는 브라우저 601.8초, rAF 초당 15.1회, 실제 Canvas 다시 그리기 초당 9.6회, 분별 p95 83.4~400.0ms(목표 미달). 짧은 별도 측정 56개 기록. 현장↔지역 문서 이동에서 `pagehide` 전 현장 해제를 확인하지 못함. WebGL 장애 정리 관찰. 별도 600.6초 캐시 실행: 수관 384, 지면 0, 지형 109~109. 브라우저 캐시 퇴출은 미확인. 별도 모드 재생에서 3분 되감김. [2026-12-03 최신 후속](evidence/g00/CURRENT_BROWSER_2026-12-03.md) |
+| Core 불변 | 전체 변경 경로와 보호 영역 대조, 저장 상태 재생과 모드 전환 확인. | 부분 검증. 앱·Core 보호 경로 변경 없음. 같은 WASM에서 결정론적 재읽기 통과. 브라우저 되감김 재현, 두 번째 탭 쓰기 거부. 기존 탭을 닫고 뒤따르는 탭이 다시 열릴 때 별도 단독 잠금 보유자 확인. 방문 기록 이동 및 저장 대기 시점은 미확인. 한 번 반복했을 때 이전 자동 저장 오류는 재현되지 않음. 실행 중 관찰된 시간은 게임 분 1620이었으나, 기존과 같은 저장 바이트는 게임 분 1489로 복원됨. |
+| 시각 검토 | 자동 검사 통과와 별개로 실제 캡처 육안 확인. | 부분 검증. 사각 호수와 실제 Core 수면 이미지 기준점 관찰. 통제된 보호 수면 Canvas 기준점 일치. 자연 발생 보호 수면, 실내·신체 접촉, 최초 시각 참고 자료는 미확인. |
+
+기존 `web/tests/tests.json` 및 자동 검사 정의는 유지합니다. 이 기준에는 npm test 명령이 없습니다. 통제 장면만으로 실제 Core 검증을 대체하거나 기본 모드를 바꾸지 않습니다. 근거가 보존·검토되기 전에는 G00을 완료 처리하지 않습니다. 찾지 못한 장면은 미검증입니다.
