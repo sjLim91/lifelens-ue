@@ -2,7 +2,7 @@
 
 - Frozen inventory: [AUDIT_INVENTORY.csv](../../AUDIT_INVENTORY.csv), 705 rows, originating at `4b2039780aa39c6bc0580f6519875751bcc74093`. Preserve it as the historical record.
 - Comparison: main `d3fd7b405e75674f17a6191fa5d68458cdf6d765` (PR #1078). Render and field asset trees are identical to `13cd6ff7`, where the scans ran.
-- Compared Git blob identities under `web/src/render/` and `web/public/field/`. There are 86 unchanged, 14 modified and 5 new render files. The field folder has 45 unchanged and 42 added image files. The 14 modified files still need file-by-file evidence against current main.
+- Compared Git blob identities under `web/src/render/` and `web/public/field/`. There are 86 unchanged, 14 modified and 5 new render files. The field folder has 45 unchanged and 42 added image files. The [changed-renderer audit](CURRENT_CHANGED_RENDERERS.md) maps the 14 modified files to current checks and explicit coverage gaps.
 
 ## New renderer modules: route and next check
 
