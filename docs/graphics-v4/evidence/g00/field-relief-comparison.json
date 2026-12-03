@@ -1,0 +1,120 @@
+{
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "productCommit": "9061606be8115bcb51c98626aae602660994e56a",
+  "coreRuntimeCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "contrast": {
+    "factor": 1.65,
+    "clamp": [
+      -62,
+      44
+    ],
+    "landOnly": true
+  },
+  "errors": [],
+  "result": [
+    {
+      "seed": "2",
+      "center": [
+        18,
+        35
+      ],
+      "minute": 498,
+      "snapshotSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "zoom": 0.88,
+      "sampleHeightSpreadMax": 0.222893,
+      "sampleForestMean": 0.3293953333333333,
+      "width": 412,
+      "height": 915,
+      "triangleCount": 400,
+      "markerCount": 19,
+      "candidateVsBaseline": {
+        "pixels": 95307,
+        "avgAbsDeltaLumaChanged": 2.4172,
+        "maxAbsDeltaLuma": 17.7112
+      },
+      "replayVsBaseline": {
+        "pixels": 0,
+        "avgAbsDeltaLumaChanged": 0,
+        "maxAbsDeltaLuma": 0
+      }
+    },
+    {
+      "seed": "2",
+      "center": [
+        18,
+        35
+      ],
+      "minute": 498,
+      "snapshotSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "zoom": 1.65,
+      "sampleHeightSpreadMax": 0.222893,
+      "sampleForestMean": 0.3293953333333333,
+      "width": 412,
+      "height": 915,
+      "triangleCount": 169,
+      "markerCount": 12,
+      "candidateVsBaseline": {
+        "pixels": 167878,
+        "avgAbsDeltaLumaChanged": 3.4546,
+        "maxAbsDeltaLuma": 17.639
+      },
+      "replayVsBaseline": {
+        "pixels": 0,
+        "avgAbsDeltaLumaChanged": 0,
+        "maxAbsDeltaLuma": 0
+      }
+    },
+    {
+      "seed": "12345",
+      "center": [
+        -26,
+        -18
+      ],
+      "minute": 488,
+      "snapshotSha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "zoom": 0.88,
+      "sampleHeightSpreadMax": 0.057155999999999985,
+      "sampleForestMean": 0.5728448888888888,
+      "width": 412,
+      "height": 915,
+      "triangleCount": 400,
+      "markerCount": 17,
+      "candidateVsBaseline": {
+        "pixels": 88213,
+        "avgAbsDeltaLumaChanged": 0.8208,
+        "maxAbsDeltaLuma": 3.9278
+      },
+      "replayVsBaseline": {
+        "pixels": 0,
+        "avgAbsDeltaLumaChanged": 0,
+        "maxAbsDeltaLuma": 0
+      }
+    },
+    {
+      "seed": "12345",
+      "center": [
+        -26,
+        -18
+      ],
+      "minute": 488,
+      "snapshotSha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "zoom": 1.65,
+      "sampleHeightSpreadMax": 0.057155999999999985,
+      "sampleForestMean": 0.5728448888888888,
+      "width": 412,
+      "height": 915,
+      "triangleCount": 180,
+      "markerCount": 14,
+      "candidateVsBaseline": {
+        "pixels": 164790,
+        "avgAbsDeltaLumaChanged": 0.7845,
+        "maxAbsDeltaLuma": 3.29
+      },
+      "replayVsBaseline": {
+        "pixels": 0,
+        "avgAbsDeltaLumaChanged": 0,
+        "maxAbsDeltaLuma": 0
+      }
+    }
+  ]
+}
