@@ -9,7 +9,7 @@
 | 소스 | 파일 식별값 앞자리 | 사용 경로와 판정 | 근거와 남은 검사 |
 |---|---|---|---|
 | `field-rig-actions.ts` | `d1232aab35` | 제품과 제작용 통제 장면이 공유하는 이미지 읽기 코드. 유지. 자세 10개는 이미지 동작 9개를 선택하고, 먹기·마시기는 한 동작을 공유합니다. | [동작 근거](../g06/walk-rig/README.md) 및 현재 이미지 크기 검사. 실제 행동은 별개로 확인합니다. |
-| `field-surface-mesh.mjs` | `9223c61e49` | 웹·검사·Tools·CI에서 모듈 또는 외부 공개 함수의 호출을 찾지 못했습니다. 미사용 실험으로 보존하고 제품 검증 근거로 쓰지 않습니다. 실제 투영 지형 메시는 `field-terrain-compositor.ts`입니다. | [제품 지형 브라우저 근거](../g02/acceptance/README.md). 전체 연결과 담당 범위를 확인하기 전에 삭제하지 않습니다. |
+| `field-surface-mesh.mjs` | `9223c61e49` | 제품 웹·웹 검사·Tools·CI에서는 호출을 찾지 못했습니다. [G01 비교 스크립트](../g01/compare.mjs)에서는 가져오는 실험 전용 파일로 확인했습니다. 제품 검증 근거나 삭제 대상으로 보지 않습니다. 실제 투영 지형 메시는 `field-terrain-compositor.ts`입니다. | [제품 지형 브라우저 근거](../g02/acceptance/README.md). 전체 연결과 담당 범위를 확인하기 전에 삭제하지 않습니다. |
 | `field-wildlife-motion.ts` | `0b9827dfd7` | 실제 2.5D 동물 동작과 이미지 연결. 유지. 관찰된 이동을 쓰고 월드가 바뀌면 표시 상태를 비웁니다. | `field-observer-f0-f1-checks.mjs`의 이동 연속성·초기화 검사. `native-wildlife-observer/field-atlas.mjs`는 제작용 검사이며 전 종의 실제 화면 검증이 아닙니다. |
 | `resident-fiber-cloth.ts` | `316cac9b88` | `resident-basic-clothing.ts`에서 불러오는 실제 3D 의상 재질. 화면 전용이므로 유지합니다. | [의상 근거](../g06/walk-rig/README.md). 현재 실제 재질 렌더와 다양한 기기는 아직 미확인입니다. |
 | `resident-worn-garment.ts` | `93477c6e5c` | 2.5D 주민과 3D 의상 제작 코드에서 사용합니다. 실제 입은 의상만 표시하도록 검증하는 규칙을 유지합니다. | `web/tests/resident-motion/run.mjs` 및 [착용 근거](../g06/walk-rig/README.md). 이 감사나 검사가 아이템을 주거나 Core를 수정하지 않습니다. |
