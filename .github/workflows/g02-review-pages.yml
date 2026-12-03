@@ -1,0 +1,65 @@
+name: G02 검토판 Pages 배포
+on:
+  push:
+    branches: ['deploy/g02-pages-20261203']
+permissions:
+  contents: write
+concurrency:
+  group: lifelens-web-preview
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d83359f75721c5a615d2e9fd416f00bcf06ca273
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 공개판과 검토판의 브라우저 저장소 분리
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for path, key in (
+              ('web/src/runtime/offline-world-store.ts', 'LifeLensContinuingWorld'),
+              ('web/src/runtime/world-writer-lease.ts', 'lifelens-active-core-world'),
+              ('web/src/render/render-mode.ts', 'lifelens.web.renderMode'),
+          ):
+              p = Path(path)
+              text = p.read_text()
+              assert text.count("'" + key + "'") == 1, path
+              p.write_text(text.replace("'" + key + "'", "'" + key + "-g02-review'"))
+          PY
+      - name: 공개판과 동일한 Core 검증
+        shell: bash
+        run: |
+          mkdir -p web/public/runtime
+          cd web/public/runtime
+          for file in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl --retry 3 --fail --silent --show-error --location "https://sjlim91.github.io/lifelens-ue/runtime/$file" -o "$file"
+          done
+          test "$(tr -d '\r\n' < RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -
+      - name: 검토판 빌드
+        working-directory: web
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          test -s dist/index.html
+          test -s dist/runtime/lifelens_core.wasm
+          grep -rql 'LifeLensContinuingWorld-g02-review' dist/assets
+          printf '%s\n' 'd83359f75721c5a615d2e9fd416f00bcf06ca273' > dist/G02_REVIEW_COMMIT.txt
+          printf '# Generated verified CC0 assets.\n' > dist/vendor/characters/.gitignore
+      - name: 검토판만 배포
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./web/dist
+          destination_dir: g02-review
+          enable_jekyll: true
+          commit_message: "G02 검토판 배포: d83359f75721c5a615d2e9fd416f00bcf06ca273"
