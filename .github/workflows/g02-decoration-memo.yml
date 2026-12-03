@@ -12,7 +12,6 @@ jobs:
     env:
       SOAK_SECONDS: '60'
       SOAK_BASE: http://127.0.0.1:8924
-      CDP_PORT: '9403'
     steps:
       - name: 검사 스크립트 받기
         uses: actions/checkout@v4
@@ -78,5 +77,6 @@ jobs:
             results/soak-*.json
             results/checkpoints.jsonl
             results/vite.log
+            results/*.chrome.log
           if-no-files-found: warn
           retention-days: 7

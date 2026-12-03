@@ -5,14 +5,28 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const profile=await fs.mkdtemp('/tmp/ll-g01-gesture-');
-const port=+process.env.CDP_PORT||9403, base=process.env.SOAK_BASE||'http://127.0.0.1:8924';
-const chrome=spawn(process.env.CHROME_BIN||'/tmp/chromium',['--headless=new','--no-sandbox','--disable-gpu','--no-first-run','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+const base=process.env.SOAK_BASE||'http://127.0.0.1:8924';
+const chromeLog=await fs.open((process.env.SOAK_RESULT||'results/soak-fast.json')+'.chrome.log','w');
+const chrome=spawn(process.env.CHROME_BIN||'/tmp/chromium',['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore',chromeLog.fd,chromeLog.fd]});
+let launchError;
+chrome.on('error',error=>{launchError=error;});
 let ws;
 const fail=setTimeout(()=>{console.error('time limit');chrome.kill();process.exit(1)},(Number(process.env.SOAK_SECONDS||605)+200)*1000);
 try{
-let page;
-const dbg='http://127.0.0.1:'+port;
-for(let i=0;i<120&&!page;i++){try{page=(await fetch(dbg+'/json').then(r=>r.json())).find(x=>x.type==='page');}catch{}if(!page)await delay(100);}
+let page,dbg,lastDiscovery;
+for(let i=0;i<420&&!page;i++){
+ if(launchError)throw launchError;
+ if(chrome.exitCode!==null || chrome.signalCode!==null)throw Error('Chrome stopped before discovery: '+chrome.exitCode+'/'+chrome.signalCode);
+ try{
+   const port=Number((await fs.readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0]);
+   assert(Number.isInteger(port)&&port>0,'Chrome-owned CDP port');
+   dbg='http://127.0.0.1:'+port;
+   const list=await fetch(dbg+'/json/list',{signal:AbortSignal.timeout(2000)}).then(r=>r.json());
+   page=list.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+ }catch(error){lastDiscovery=String(error);}
+ if(!page)await delay(100);
+}
+if(!page)console.error('Chrome discovery:',lastDiscovery);
 assert(page,'CDP page');console.log('CDP');
 ws=new WebSocket(page.webSocketDebuggerUrl);await once(ws,'open');
 const jobs=new Map(),errors=[],failedResponses=[];let id=0;
@@ -150,4 +164,4 @@ console.log(JSON.stringify({event:'COMPLETE',mode,elapsed:event.elapsed,summary:
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
 assert(loss,'queue exceeded limits');
-}finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
+}finally{clearTimeout(fail);ws?.close();chrome.kill();await chromeLog.close().catch(()=>{});await fs.rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:100}).catch(()=>{});}
