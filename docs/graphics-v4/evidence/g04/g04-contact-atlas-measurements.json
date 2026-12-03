@@ -1,0 +1,152 @@
+[
+  {
+    "name": "pine",
+    "sha256": "2c8cdd450eb3ef6a926735ee9cf3fc087c007eabd2c1b18a3d63a2e712915075",
+    "sourceSize": [
+      480,
+      592
+    ],
+    "atlasCrop": [
+      112,
+      315,
+      254,
+      258
+    ],
+    "threshold": 185,
+    "pixelsInLowerBand": 4091,
+    "alphaBounds": [
+      5,
+      5,
+      251,
+      255
+    ],
+    "bottomPaddingPx": 3,
+    "bottomPaddingFraction": 0.01163,
+    "contactCentroidX": 0.542
+  },
+  {
+    "name": "cedar",
+    "sha256": "3951cb5d4262fc376ea5f3d0b7dee037f67dda0b82b82e13827f41885558c56f",
+    "sourceSize": [
+      480,
+      592
+    ],
+    "atlasCrop": [
+      152,
+      290,
+      176,
+      283
+    ],
+    "threshold": 185,
+    "pixelsInLowerBand": 2343,
+    "alphaBounds": [
+      3,
+      5,
+      172,
+      280
+    ],
+    "bottomPaddingPx": 3,
+    "bottomPaddingFraction": 0.0106,
+    "contactCentroidX": 0.5116
+  },
+  {
+    "name": "oak",
+    "sha256": "5d0f08a7c572d2870ec98b87ae7828aba3a78f4adc07613e1ee656819c9140a9",
+    "sourceSize": [
+      480,
+      568
+    ],
+    "atlasCrop": [
+      104,
+      283,
+      270,
+      266
+    ],
+    "threshold": 185,
+    "pixelsInLowerBand": 4064,
+    "alphaBounds": [
+      4,
+      2,
+      267,
+      264
+    ],
+    "bottomPaddingPx": 2,
+    "bottomPaddingFraction": 0.00752,
+    "contactCentroidX": 0.5145
+  },
+  {
+    "name": "bush",
+    "sha256": "a991f930d0951cb713678371504ed685f56c06ed421a45af589b8e434481180f",
+    "sourceSize": [
+      480,
+      380
+    ],
+    "atlasCrop": [
+      138,
+      176,
+      204,
+      191
+    ],
+    "threshold": 185,
+    "pixelsInLowerBand": 2676,
+    "alphaBounds": [
+      3,
+      3,
+      201,
+      188
+    ],
+    "bottomPaddingPx": 3,
+    "bottomPaddingFraction": 0.01571,
+    "contactCentroidX": 0.4743
+  },
+  {
+    "name": "rock",
+    "sha256": "e0c47c39be407eb0210011384af3a5824810df1bd47df591773c81dfb5f50348",
+    "sourceSize": [
+      520,
+      374
+    ],
+    "atlasCrop": [
+      140,
+      160,
+      239,
+      200
+    ],
+    "threshold": 185,
+    "pixelsInLowerBand": 3272,
+    "alphaBounds": [
+      4,
+      3,
+      236,
+      198
+    ],
+    "bottomPaddingPx": 2,
+    "bottomPaddingFraction": 0.01,
+    "contactCentroidX": 0.4315
+  },
+  {
+    "name": "cliff",
+    "sha256": "1cc7b25255f9a7a5781fe27d14e309aea3d6223351e5d0d230885d68e3a7c02e",
+    "sourceSize": [
+      520,
+      560
+    ],
+    "atlasCrop": [
+      132,
+      291,
+      255,
+      251
+    ],
+    "threshold": 185,
+    "pixelsInLowerBand": 6266,
+    "alphaBounds": [
+      2,
+      3,
+      252,
+      248
+    ],
+    "bottomPaddingPx": 3,
+    "bottomPaddingFraction": 0.01195,
+    "contactCentroidX": 0.4728
+  }
+]

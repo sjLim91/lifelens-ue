@@ -5,6 +5,16 @@
 
 **G00 기술 기준선과 G01 개발 경로 선택을 검증했습니다. G02 지형은 격리 상태에서 개발합니다. 실제 제품 통합·시각 인수·배포는 별개입니다.** [G00 판정](G00_EXIT_REVIEW.md)과 [첫 좌표 검증](evidence/g01/CURRENT_COORDINATE_COMPARISON.md). [렌더러·이미지 감사](evidence/g00/CURRENT_MAIN_AUDIT_DELTA.md), [605초 성능 측정과 그래픽 장애 후 저장](evidence/g00/CURRENT_BROWSER_2026-12-03.md), [실제 Core의 주민·호랑이 화면](evidence/g00/CURRENT_726_FIELD_BASELINE.md)에서 최근 근거를 확인할 수 있습니다. 현장↔지역 버튼은 최신 저장을 기다리도록 고쳤고 배포판에서도 되감김 없이 확인했습니다. 브라우저에서 안전 모드 주소로 직접 이동하는 별도 경로에서는 마지막 저장 시점으로 게임 시간 18분이 돌아갔습니다. [호랑이 이미지 해상도 비교](evidence/g00/CURRENT_726_TIGER_ATLAS_EXPERIMENT.md)는 실험입니다. 배포 자산은 바꾸지 않았습니다.
 
+### G02 현재: 지형 기술을 확인했고, 시각은 아직 인수하지 않았습니다
+
+- **확인한 것:** 실제 Core 높이의 세부 메시·선택 일치와 청크 이동을 격리 후보에서 확인했습니다. 하천 옆 마른 땅만 바꾸는 시험은 396,756회 지면 선택 결과와 물·경계 보호 표본 15,289곳의 색을 유지했습니다. [물길 주변 검증](evidence/g02/G02_MIXED_CHANNEL_BANK_PROOF.md)
+- **남은 것:** 가까이서 실제 비탈과 능선·골짜기가 자연스럽고 선명하게 읽혀야 합니다. 낮춘 카메라는 원거리 선택에 오차가 생겼고, 높이 음영·암반색·지형 자체 그림자는 개선 폭이 작아 기본값으로 쓰지 않았습니다. G03의 물 모양은 별도이며 아직 통합하지 않습니다. [능선·골짜기 비교](evidence/g02/G02_RIDGE_VALLEY_DISPLAY_STUDY.md) · [지형 자체 그림자](evidence/g02/G02_HORIZON_OCCLUSION_STUDY.md)
+- **모바일 성능과 배포:** 어떤 결합 후보는 고지대의 프레임 간격을 줄였지만 해안의 긴 작업이 늘었습니다. Canvas가 실제로 그린 속도는 약 14회/초이며 30fps를 검증하지 않았습니다. 제품 기본값과 배포는 바꾸지 않았습니다. [고지대·해안 결합 비교](evidence/g02/G02_COMBINED_FIELD_CHECK.md)
+
+### G04 병행 준비: 그림과 지면의 접촉
+
+[나무·바위 접지 비교](evidence/g04/G04_SCENERY_CONTACT_STUDY.md)에서 6개 화면의 그림 432건의 위치·순서와 지면 해시를 유지하면서, 분리돼 보이는 타원 그림자를 땅 가까이로 옮겼습니다. 자산 외형·사용권·전체 스타일과 G04 통합은 별도입니다.
+
 ### G01 최신 확인 범위
 
 - [렌더러 기술 결정](ADR-001-RENDERER.md): 읽기 전용 Core 장면과 공유 삼각형 Canvas를 V4 개발 경로로 선택했습니다. [앞면 선택·경계 검증](evidence/g01/G01_SHARED_SURFACE_BROWSER.md), [실험 모드·안전 전환](evidence/g01/G01_SCENE_CONTRACT_DRAFT.md), [마우스·터치 조작](evidence/g01/CURRENT_REGION_DRAG.md)은 실제 제품 전환과 구분합니다.
