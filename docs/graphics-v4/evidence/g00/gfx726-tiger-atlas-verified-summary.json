@@ -1,0 +1,206 @@
+{
+  "viewport": {
+    "width": 412,
+    "height": 915
+  },
+  "fixture": {
+    "worldSeed": "58",
+    "minute": 600,
+    "sha256": "94b956511bf2400cb72783b08d0a3014815bf95575611887306fd91976c034dc",
+    "tiger": {
+      "id": "-5:-7:2821284284969517072",
+      "species": "Tiger",
+      "sex": "Female",
+      "gridX": -151,
+      "gridY": -212,
+      "ageDays": 921,
+      "behavior": "Flee"
+    }
+  },
+  "comparisons": [
+    {
+      "view": "near",
+      "zoom": 3.6,
+      "cropCanvasPx": [
+        110,
+        178,
+        302,
+        348
+      ],
+      "destinationCanvasPx": [
+        138.06,
+        194.76623622819994,
+        135.88,
+        135.88
+      ],
+      "frames": {
+        "80": {
+          "sheet": "wildlife-tiger.webp",
+          "source": [
+            80,
+            0,
+            80,
+            80
+          ],
+          "destination": [
+            138.06,
+            194.76623622819994,
+            135.88,
+            135.88
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "112-mid": {
+          "sheet": "wildlife-tiger.webp",
+          "source": [
+            112,
+            0,
+            112,
+            112
+          ],
+          "destination": [
+            138.06,
+            194.76623622819994,
+            135.88,
+            135.88
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "112-full": {
+          "sheet": "wildlife-tiger.webp",
+          "source": [
+            112,
+            0,
+            112,
+            112
+          ],
+          "destination": [
+            138.06,
+            194.76623622819994,
+            135.88,
+            135.88
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "cropPixelsWithAChannelDiffOver8": {
+        "80 vs 112-mid": 522,
+        "112-mid vs 112-full": 94
+      }
+    },
+    {
+      "view": "far",
+      "zoom": 0.88,
+      "cropCanvasPx": [
+        110,
+        296,
+        302,
+        466
+      ],
+      "destinationCanvasPx": [
+        162.49243744,
+        337.25751404476,
+        87.01512512000001,
+        87.01512512000001
+      ],
+      "frames": {
+        "80": {
+          "sheet": "wildlife-tiger.webp",
+          "source": [
+            80,
+            0,
+            80,
+            80
+          ],
+          "destination": [
+            162.49243744,
+            337.25751404476,
+            87.01512512000001,
+            87.01512512000001
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "112-mid": {
+          "sheet": "wildlife-tiger.webp",
+          "source": [
+            112,
+            0,
+            112,
+            112
+          ],
+          "destination": [
+            162.49243744,
+            337.25751404476,
+            87.01512512000001,
+            87.01512512000001
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "112-full": {
+          "sheet": "wildlife-tiger.webp",
+          "source": [
+            112,
+            0,
+            112,
+            112
+          ],
+          "destination": [
+            162.49243744,
+            337.25751404476,
+            87.01512512000001,
+            87.01512512000001
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "cropPixelsWithAChannelDiffOver8": {
+        "80 vs 112-mid": 439,
+        "112-mid vs 112-full": 156
+      }
+    }
+  ],
+  "errors": [],
+  "method": "same browser, seed and minute; phase fixed for the naturally observed tiger, matching atlas cell and actual destination; canvas exported synchronously with its render"
+}
