@@ -1,3 +1,4 @@
+import { formatResidentName } from '../localization/korean';
 import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { ResidentContinuity } from '../runtime/resident-continuity';
@@ -342,12 +343,13 @@ export function paintFieldWorld(
       *fieldLifeStageScale(resident);
     const marker:FieldMarker={kind:'resident',id:resident.id,
       x:p.x,y:p.y-6,bodyHeight:size*1.27,radius:15+size*.22};
-    const label=(resident as Resident & {name?:string}).name;
+    const selected=resident.id===options.selectedResidentId;
+    const label=selected?formatResidentName(resident.name):undefined;
     const targetId=resident.presentation?.targetResidentId;
     const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
     const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined);
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
-      resident.id===options.selectedResidentId,typeof label==='string'?label:undefined,
+      selected,label,
       resident,frame);
   }
   const animals=terrain.wildlife?.available?terrain.wildlife.animals:[];
