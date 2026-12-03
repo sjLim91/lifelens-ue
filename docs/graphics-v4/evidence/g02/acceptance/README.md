@@ -1,26 +1,26 @@
-# Production 2.5D terrain acceptance, 2026-11-30
+# 제품 2.5D 지형 검증, 2026-11-30
 
-Chromium restored real Core snapshots in the production observer with the default elevation mesh. The scenarios cover seed 8 coast and ocean, seed 12345 river and meadow, and seed 2 lake and highland. Wide, initial and close captures were taken at 360×800, 412×915, 915×412 and 1440×900 across the test matrix. Wheel input changed zoom. In the compact coastal and landscape river cases, the actual observer action moved the viewport one chunk east before a second mesh test. [Visual comparison](zoom-overview.jpg) · [Driver](../field-terrain-browser.mjs)
+Chromium에서 실제 Core 저장 상태를 제품 관찰 화면으로 복원하고 기본 높이 메시를 사용했습니다. 시드 8의 해안과 바다, 시드 12345의 하천과 초원, 시드 2의 호수와 고지대를 확인했습니다. 360×800, 412×915, 915×412, 1440×900에서 원거리·초기 화면·근거리 캡처를 남겼습니다. 휠 입력으로 확대했고, 작은 해안 화면과 가로 하천 화면에서는 실제 관찰 화면을 동쪽으로 한 청크 옮긴 뒤 메시를 다시 검사했습니다. [시각 비교](zoom-overview.jpg) · [검사 코드](../field-terrain-browser.mjs)
 
-All 7,533 close, wide and streamed picking probes matched the projected triangle coordinates to within 6.36e-14 world units. Across 2,928 shared-vertex observations, neighboring chunks had zero observed screen offset in both streamed cases. This measures projected geometry. The screenshots still show angular water edges and thin channel artifacts. Pan coverage consists of one streamed move in each of two viewports, not continuous tracking through arbitrary terrain.
+근거리·원거리·지형을 새로 불러온 뒤 총 7,533개 화면 좌표의 지형 선택 결과가 투영 삼각형 좌표와 월드 단위 6.36e-14 이내로 일치했습니다. 청크 사이의 공유 꼭짓점 관찰 2,928건에서 화면 어긋남은 0이었습니다. 투영 도형을 측정한 결과입니다. 캡처에는 각진 물가와 얇은 하천 표시 문제도 남아 있습니다. 이동 범위는 화면 두 종류에서 각각 한 번의 청크 전환이며, 임의 지형을 계속 따라가는 검사는 아닙니다.
 
-| Run | Duration | Mean rAF/s | Frame interval p95 | Canvas draw p95 | Texture cache |
+| 실행 | 시간 | 평균 rAF 호출/초 | 프레임 간격 p95 | Canvas 그리기 p95 | 텍스처 캐시 |
 |---|---:|---:|---:|---:|---:|
-| Seed 2, 412×915, close, 1× | 605.12 s | 35.28 | 66.7 ms | 55.2 ms | 55 |
-| Seed 8, 360×800, wide after streaming, 1× | 60.05 s | 54.05 | 33.3 ms | 17.7 ms | 66 |
+| 시드 2, 412×915, 근거리, 1배 | 605.12초 | 35.28 | 66.7ms | 55 |
+| 시드 8, 360×800, 지형 이동 후 원거리, 1배 | 60.05초 | 54.05 | 33.3ms | 17.7ms | 66 |
 
-The sustained run advanced Core from minute 490 to 7750 and recorded zero page exceptions. Its 41 samples retained 185 visible triangles and 55 texture-cache entries. Sampled JS heap was 27.0–62.5 MB and finished at 28.8 MB. This metric excludes some native and decoded-image allocations. Software Chromium on a desktop host emulated the viewport sizes. Physical-device and GPU measurements are outside this evidence.
+지속 검사에서 Core는 게임 분 490~7750로 진행했고 페이지 예외는 없었습니다. 41개 표본에서 보이는 삼각형 185개와 캐시된 텍스처 55개를 유지했습니다. 표본의 JavaScript 힙은 27.0~62.5MB, 마지막 28.8MB였습니다. 일부 네이티브 메모리와 디코딩된 이미지의 할당은 이 수치에 포함되지 않습니다. 데스크톱 소프트웨어 Chromium으로 화면 크기를 흉내 냈고 실기기·GPU는 측정하지 않았습니다.
 
-The sustained test met the suggested average cadence and exceeded the 50 ms p95 limit. G02 final acceptance remains open. The coast short run is a separate workload and does not replace the prolonged result. Visual acceptance remains open for water boundaries, snow/night coverage and broader streaming.
+지속 실행은 제안된 평균 호출 빈도를 만족했으나 p95 간격 한도인 50ms를 넘겼습니다. G02 최종 인수는 아직입니다. 짧은 해안 검사는 별도 부하이며 장기 검사를 대신하지 않습니다. 물 경계, 눈과 밤, 더 넓은 지형 이동의 시각 인수가 남아 있습니다.
 
-- [Coast 412×915](seed-8-mobile.json) · [Coast 360×800](seed-8-compact.json)
-- [River 1440×900](seed-12345-desktop.json) · [River 915×412](seed-12345-landscape.json)
-- [Lake and highland 1440×900](seed-2-desktop.json) · [Sustained mobile measurement](seed-2-mobile-sustained.json)
+- [해안 412×915](seed-8-mobile.json) · [해안 360×800](seed-8-compact.json)
+- [하천 1440×900](seed-12345-desktop.json) · [하천 915×412](seed-12345-landscape.json)
+- [호수·고지대 1440×900](seed-2-desktop.json) · [모바일 크기 지속 측정](seed-2-mobile-sustained.json)
 
-## Projected ground cache follow-up
+## 투영 지면 캐시 후속 검사
 
-The 412×915 software Chromium run on seed 2 recorded 29,258 rAF callbacks in 605.17 s (48.35/s). Frame interval p95 was 33.4 ms and Canvas draw p95 was 47.1 ms. Both cadence targets passed for this sampled workload. Core advanced from minute 483 to 7744 with zero browser exceptions. All 41 samples held 185 visible triangles and 55 cached textures. Sampled JS heap ranged from 24.7 to 63.6 MB and finished at 43.5 MB. Retained heap and native Canvas memory were outside this measurement. Both the projected ground cache and the water footprint fix were present relative to the baseline above. [Sustained run](static-ground-mobile-605s.json)
+412×915 소프트웨어 Chromium에서 시드 2를 605.17초 실행했습니다. rAF 호출 29,258회(초당 48.35회), 프레임 간격 p95 33.4ms, Canvas 그리기 p95 47.1ms였습니다. 이 장면에서는 두 호출·간격 목표를 통과했습니다. Core는 게임 분 483~7744로 진행했고 브라우저 예외는 없었습니다. 표본 41개 모두 보이는 삼각형 185개, 캐시 텍스처 55개였습니다. JavaScript 힙 표본은 24.7~63.6MB, 마지막 43.5MB였습니다. 해제되지 않은 힙과 네이티브 Canvas 메모리의 측정은 포함하지 않았습니다. 위 기준과 달리 투영 지면 캐시와 실제 수역 범위 수정이 모두 적용돼 있었습니다. [지속 실행](static-ground-mobile-605s.json)
 
-Coast seed 8 and river seed 12345 completed wide, initial, close, and streamed views. The close and wide tests ran at effective zoom 3.6 and 0.88 respectively. Shared mesh vertices stayed at zero observed screen offset. Physical-device performance and broader environmental coverage remain open. [Zoom and stream captures](static-ground-zoom.jpg) · [Coast geometry](static-ground-coast.json) · [River geometry](static-ground-river.json)
+해안 시드 8과 하천 시드 12345의 원거리·초기·근거리·지형 이동을 검증했습니다. 근거리·원거리 실효 배율은 각각 3.6, 0.88입니다. 공유 메시 꼭짓점의 화면 어긋남은 0픽셀이었습니다. 실기기 성능과 더 다양한 환경 검증은 아직입니다. [확대 및 이동 캡처](static-ground-zoom.jpg) · [해안 도형](static-ground-coast.json) · [하천 도형](static-ground-river.json)
 
-The same run sampled 433 live Core snapshots between world minutes 2419 and 7615. The field motion selector returned idle, sleep, craft, wash, gather, work and build. The census measures Core directives and selector output. Remaining action families still need live scene captures. [Action census](../../g00/coverage/field-live-action-census.json)
+같은 검사에서 게임 분 2419~7615에 실제 Core 상태 433개를 추출했습니다. 현장 동작 선택 값은 정지·수면·제작·씻기·채집·일·건설이었습니다. 이 조사는 Core 지시와 동작 선택 결과를 측정한 것으로, 다른 종류의 동작은 실제 장면 캡처가 더 필요합니다. [동작 조사](../../g00/coverage/field-live-action-census.json)
