@@ -1,0 +1,347 @@
+{
+  "productCommit": "229dc34790e34dc2b65f153fc79b1ceea2ee6f8a",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "rows": [
+    {
+      "seed": "2",
+      "x": 18,
+      "y": 35,
+      "phase": 0,
+      "coreSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "totalChunks": 1089,
+      "cache": {
+        "scans": 1,
+        "scanEntries": 1089,
+        "hit": 4435,
+        "miss": 887,
+        "pruned": 0,
+        "bypass": 0,
+        "size": 887,
+        "eligible": 887
+      },
+      "initialFill": 887,
+      "stalePruned": 0,
+      "steadyHit": 4435,
+      "steadyMiss": 0,
+      "steadyScans": 0,
+      "actualTerrainPicks": 117,
+      "pickTests": 117,
+      "markerCount": 11,
+      "pixelPngDataUrlSha256": "984ad2e8d8ca06e0c0e9862bed328003dd232124c94d1e5ab972f05c7e998001",
+      "base": {
+        "n": 5,
+        "median": 59.1,
+        "p95": 143.6
+      },
+      "candidate": {
+        "n": 5,
+        "median": 17.4,
+        "p95": 17.8
+      }
+    },
+    {
+      "seed": "2",
+      "x": 20,
+      "y": 35,
+      "phase": 1,
+      "coreSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "totalChunks": 1089,
+      "cache": {
+        "scans": 2,
+        "scanEntries": 2178,
+        "hit": 9696,
+        "miss": 936,
+        "pruned": 51,
+        "bypass": 0,
+        "size": 885,
+        "eligible": 885
+      },
+      "initialFill": 49,
+      "stalePruned": 51,
+      "steadyHit": 4425,
+      "steadyMiss": 0,
+      "steadyScans": 0,
+      "actualTerrainPicks": 117,
+      "pickTests": 117,
+      "markerCount": 0,
+      "pixelPngDataUrlSha256": "8d2191ed80fa73f320eaea1155649c99774c76ed09cd5e9ca1b33cd1f4b04383",
+      "base": {
+        "n": 5,
+        "median": 56.2,
+        "p95": 63
+      },
+      "candidate": {
+        "n": 5,
+        "median": 12.2,
+        "p95": 12.8
+      }
+    },
+    {
+      "seed": "2",
+      "x": 20,
+      "y": 37,
+      "phase": 2,
+      "coreSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "totalChunks": 1089,
+      "cache": {
+        "scans": 3,
+        "scanEntries": 3267,
+        "hit": 15303,
+        "miss": 999,
+        "pruned": 54,
+        "bypass": 0,
+        "size": 945,
+        "eligible": 945
+      },
+      "initialFill": 63,
+      "stalePruned": 3,
+      "steadyHit": 4725,
+      "steadyMiss": 0,
+      "steadyScans": 0,
+      "actualTerrainPicks": 117,
+      "pickTests": 117,
+      "markerCount": 0,
+      "pixelPngDataUrlSha256": "25edfe445987010c2c610b0b4276d60cc9a27ebf0296928f257a86029ec63d1c",
+      "base": {
+        "n": 5,
+        "median": 57.7,
+        "p95": 82.5
+      },
+      "candidate": {
+        "n": 5,
+        "median": 10.8,
+        "p95": 14.6
+      }
+    },
+    {
+      "seed": "2",
+      "x": 18,
+      "y": 35,
+      "phase": 3,
+      "coreSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "totalChunks": 1089,
+      "cache": {
+        "scans": 4,
+        "scanEntries": 4356,
+        "hit": 20571,
+        "miss": 1053,
+        "pruned": 166,
+        "bypass": 0,
+        "size": 887,
+        "eligible": 887
+      },
+      "initialFill": 54,
+      "stalePruned": 112,
+      "steadyHit": 4435,
+      "steadyMiss": 0,
+      "steadyScans": 0,
+      "actualTerrainPicks": 117,
+      "pickTests": 117,
+      "markerCount": 11,
+      "pixelPngDataUrlSha256": "984ad2e8d8ca06e0c0e9862bed328003dd232124c94d1e5ab972f05c7e998001",
+      "base": {
+        "n": 5,
+        "median": 56.2,
+        "p95": 57.6
+      },
+      "candidate": {
+        "n": 5,
+        "median": 11.9,
+        "p95": 14.9
+      }
+    },
+    {
+      "seed": "12345",
+      "x": -26,
+      "y": -18,
+      "phase": 0,
+      "coreSha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "totalChunks": 1089,
+      "cache": {
+        "scans": 5,
+        "scanEntries": 5445,
+        "hit": 25391,
+        "miss": 2017,
+        "pruned": 1053,
+        "bypass": 0,
+        "size": 964,
+        "eligible": 964
+      },
+      "initialFill": 964,
+      "stalePruned": 887,
+      "steadyHit": 4820,
+      "steadyMiss": 0,
+      "steadyScans": 0,
+      "actualTerrainPicks": 117,
+      "pickTests": 117,
+      "markerCount": 11,
+      "pixelPngDataUrlSha256": "cfcffcb649c9c53d222d7d69ac335025716b7e773f9ab5ba12cdb9d4d2e3d8ab",
+      "base": {
+        "n": 5,
+        "median": 88.9,
+        "p95": 101.1
+      },
+      "candidate": {
+        "n": 5,
+        "median": 16.1,
+        "p95": 21.6
+      }
+    },
+    {
+      "seed": "12345",
+      "x": -24,
+      "y": -18,
+      "phase": 1,
+      "coreSha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "totalChunks": 1089,
+      "cache": {
+        "scans": 6,
+        "scanEntries": 6534,
+        "hit": 31163,
+        "miss": 2077,
+        "pruned": 1105,
+        "bypass": 0,
+        "size": 972,
+        "eligible": 972
+      },
+      "initialFill": 60,
+      "stalePruned": 52,
+      "steadyHit": 4860,
+      "steadyMiss": 0,
+      "steadyScans": 0,
+      "actualTerrainPicks": 117,
+      "pickTests": 117,
+      "markerCount": 1,
+      "pixelPngDataUrlSha256": "5c5b57d46db80bcd369d5070d7895d4219e9eb920d1deeba63ea00167a3ecf67",
+      "base": {
+        "n": 5,
+        "median": 88,
+        "p95": 101.6
+      },
+      "candidate": {
+        "n": 5,
+        "median": 13.3,
+        "p95": 21
+      }
+    },
+    {
+      "seed": "12345",
+      "x": -24,
+      "y": -16,
+      "phase": 2,
+      "coreSha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "totalChunks": 1089,
+      "cache": {
+        "scans": 7,
+        "scanEntries": 7623,
+        "hit": 36967,
+        "miss": 2129,
+        "pruned": 1153,
+        "bypass": 0,
+        "size": 976,
+        "eligible": 976
+      },
+      "initialFill": 52,
+      "stalePruned": 48,
+      "steadyHit": 4880,
+      "steadyMiss": 0,
+      "steadyScans": 0,
+      "actualTerrainPicks": 117,
+      "pickTests": 117,
+      "markerCount": 0,
+      "pixelPngDataUrlSha256": "d56c33956795f4b518555b8e4b36260d6263ebdc7cc187060f06a42658b5ba04",
+      "base": {
+        "n": 5,
+        "median": 82.6,
+        "p95": 121.4
+      },
+      "candidate": {
+        "n": 5,
+        "median": 12.2,
+        "p95": 14.2
+      }
+    },
+    {
+      "seed": "12345",
+      "x": -26,
+      "y": -18,
+      "phase": 3,
+      "coreSha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "totalChunks": 1089,
+      "cache": {
+        "scans": 8,
+        "scanEntries": 8712,
+        "hit": 42653,
+        "miss": 2227,
+        "pruned": 1263,
+        "bypass": 0,
+        "size": 964,
+        "eligible": 964
+      },
+      "initialFill": 98,
+      "stalePruned": 110,
+      "steadyHit": 4820,
+      "steadyMiss": 0,
+      "steadyScans": 0,
+      "actualTerrainPicks": 117,
+      "pickTests": 117,
+      "markerCount": 11,
+      "pixelPngDataUrlSha256": "cfcffcb649c9c53d222d7d69ac335025716b7e773f9ab5ba12cdb9d4d2e3d8ab",
+      "base": {
+        "n": 5,
+        "median": 85,
+        "p95": 96.3
+      },
+      "candidate": {
+        "n": 5,
+        "median": 15.1,
+        "p95": 19.1
+      }
+    }
+  ],
+  "empty": {
+    "before": {
+      "scans": 8,
+      "scanEntries": 8712,
+      "hit": 42653,
+      "miss": 2227,
+      "pruned": 1263,
+      "bypass": 0,
+      "size": 964,
+      "eligible": 964
+    },
+    "after": {
+      "scans": 9,
+      "scanEntries": 8712,
+      "hit": 42653,
+      "miss": 2227,
+      "pruned": 2227,
+      "bypass": 0,
+      "size": 0,
+      "eligible": 0
+    }
+  },
+  "dispose": {
+    "before": {
+      "scans": 10,
+      "scanEntries": 9801,
+      "hit": 42653,
+      "miss": 3114,
+      "pruned": 2227,
+      "bypass": 0,
+      "size": 887,
+      "eligible": 887
+    },
+    "after": {
+      "scans": 11,
+      "scanEntries": 9801,
+      "hit": 42653,
+      "miss": 3114,
+      "pruned": 3114,
+      "bypass": 0,
+      "size": 0,
+      "eligible": 0
+    }
+  }
+}
