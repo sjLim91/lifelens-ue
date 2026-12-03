@@ -60,7 +60,6 @@ jobs:
           node -e "require('fs').writeFileSync('repo/web/public/favicon.ico',Buffer.from('00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000','hex'))"
           python3 validation/validation/g02-cadence-soak/measure.py
           python3 validation/validation/g02-seam-underlay/instrument.py
-          python3 validation/validation/g02-cadence-soak/measure.py
           cp validation/validation/g02-seam-underlay/g02-mixed-underlay-test.ts repo/web/src/render/
           node "$evidence/g02-directional-relief-fixture.mjs"
           if [ "$SOAK_SCENE" = water ]; then node validation/validation/g02-decoration-scenes/fixture.mjs; fi
