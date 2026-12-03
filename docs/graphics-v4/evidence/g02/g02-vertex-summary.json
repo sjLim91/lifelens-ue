@@ -1,0 +1,239 @@
+{
+  "baselineSource": "d83359f75721c5a615d2e9fd416f00bcf06ca273",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/158.0.8127.0",
+  "parity": [
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "baseline",
+      "label": "wide",
+      "ground": "b017b5b339eef9d4b3be2cdd0afeb631061eea6c67e6a1eee8b18835d5fa8262",
+      "image": "e13e3617f3c71e6319d01e2b7577f4318383b801f7cca24b2152eabdf2217d31",
+      "picks": 63,
+      "scenery": 184,
+      "maxPx": 1.0256272275910306e-13
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "baseline",
+      "label": "mid",
+      "ground": "9e4a0e74259737bb354ce56a5278e957d5c2111af5dc53e03466f642af625300",
+      "image": "5e3b2d2241b44b8ea30320d4ed1d2caaf93eb937c23d7f92ad330b665f589af4",
+      "picks": 63,
+      "scenery": 35,
+      "maxPx": 1.340308308783733e-13
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "baseline",
+      "label": "close",
+      "ground": "c7e314ac0ae69e6f47f634375784a27842f9e96b50e9c22a3c86eb786033e43a",
+      "image": "71eb4fe7431f125acbc9825ad587d335485ed5ec41104cb7011d74221be59195",
+      "picks": 63,
+      "scenery": 15,
+      "maxPx": 2.097873874618017e-13
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "candidate",
+      "label": "wide",
+      "ground": "b017b5b339eef9d4b3be2cdd0afeb631061eea6c67e6a1eee8b18835d5fa8262",
+      "image": "e13e3617f3c71e6319d01e2b7577f4318383b801f7cca24b2152eabdf2217d31",
+      "picks": 63,
+      "scenery": 184,
+      "maxPx": 1.0256272275910306e-13
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "candidate",
+      "label": "mid",
+      "ground": "9e4a0e74259737bb354ce56a5278e957d5c2111af5dc53e03466f642af625300",
+      "image": "5e3b2d2241b44b8ea30320d4ed1d2caaf93eb937c23d7f92ad330b665f589af4",
+      "picks": 63,
+      "scenery": 35,
+      "maxPx": 1.340308308783733e-13
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "kind": "candidate",
+      "label": "close",
+      "ground": "c7e314ac0ae69e6f47f634375784a27842f9e96b50e9c22a3c86eb786033e43a",
+      "image": "71eb4fe7431f125acbc9825ad587d335485ed5ec41104cb7011d74221be59195",
+      "picks": 63,
+      "scenery": 15,
+      "maxPx": 2.097873874618017e-13
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "baseline",
+      "label": "wide",
+      "ground": "c5c505e8d6e5418d4b71347c3572c048ecabd77540d9b7e462c9415686233a50",
+      "image": "b9b62d16b59c27498ed55b064ea9ef1ea52f37d33d6e37c436151aa6a9253bb2",
+      "picks": 63,
+      "scenery": 138,
+      "maxPx": 0.8025537520000527
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "baseline",
+      "label": "mid",
+      "ground": "1fe07d01824e7cb8d08e70cf8330645200454f9d737cf042579a66ded57c81d9",
+      "image": "c0e94b8be29dbcb3582ae0d3ddae1e27904b195ffafddbe3dd39bb1487c6c1a9",
+      "picks": 63,
+      "scenery": 37,
+      "maxPx": 2.0975836700000703
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "baseline",
+      "label": "close",
+      "ground": "43206a6a60d7ca7a6600c9b3d344712dac8ee9bee59f3fb0112e51c241a82d41",
+      "image": "f735c28fa1f551f3f86bb724475b534e2a2de86e28ce5f1e9fd21e23c5a3d69f",
+      "picks": 63,
+      "scenery": 23,
+      "maxPx": 3.2831744399999008
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "candidate",
+      "label": "wide",
+      "ground": "c5c505e8d6e5418d4b71347c3572c048ecabd77540d9b7e462c9415686233a50",
+      "image": "b9b62d16b59c27498ed55b064ea9ef1ea52f37d33d6e37c436151aa6a9253bb2",
+      "picks": 63,
+      "scenery": 138,
+      "maxPx": 0.8025537520000527
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "candidate",
+      "label": "mid",
+      "ground": "1fe07d01824e7cb8d08e70cf8330645200454f9d737cf042579a66ded57c81d9",
+      "image": "c0e94b8be29dbcb3582ae0d3ddae1e27904b195ffafddbe3dd39bb1487c6c1a9",
+      "picks": 63,
+      "scenery": 37,
+      "maxPx": 2.0975836700000703
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "kind": "candidate",
+      "label": "close",
+      "ground": "43206a6a60d7ca7a6600c9b3d344712dac8ee9bee59f3fb0112e51c241a82d41",
+      "image": "f735c28fa1f551f3f86bb724475b534e2a2de86e28ce5f1e9fd21e23c5a3d69f",
+      "picks": 63,
+      "scenery": 23,
+      "maxPx": 3.2831744399999008
+    }
+  ],
+  "motion": [
+    {
+      "scene": "ridge",
+      "variant": "candidate",
+      "seed": "2",
+      "seconds": 35.012,
+      "realCanvasDrawPerSecond": 14.91,
+      "appDrawP95Ms": 25.2,
+      "frameIntervalP95Ms": 16.8,
+      "longTasks": 36,
+      "longTaskMaxMs": 250,
+      "trustedTouches": 156,
+      "viewports": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "projectSnapshotMedianMs": 0.7,
+      "endMinute": 930
+    },
+    {
+      "scene": "ridge",
+      "variant": "baseline",
+      "seed": "2",
+      "seconds": 35.014,
+      "realCanvasDrawPerSecond": 14.99,
+      "appDrawP95Ms": 24.2,
+      "frameIntervalP95Ms": 16.8,
+      "longTasks": 40,
+      "longTaskMaxMs": 239,
+      "trustedTouches": 156,
+      "viewports": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "projectSnapshotMedianMs": 0.9,
+      "endMinute": 930
+    },
+    {
+      "scene": "valley",
+      "variant": "baseline",
+      "seed": "8",
+      "seconds": 35.023,
+      "realCanvasDrawPerSecond": 15.05,
+      "appDrawP95Ms": 21,
+      "frameIntervalP95Ms": 16.8,
+      "longTasks": 34,
+      "longTaskMaxMs": 235,
+      "trustedTouches": 156,
+      "viewports": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "projectSnapshotMedianMs": 0.5,
+      "endMinute": 930
+    },
+    {
+      "scene": "valley",
+      "variant": "candidate",
+      "seed": "8",
+      "seconds": 35.013,
+      "realCanvasDrawPerSecond": 15.02,
+      "appDrawP95Ms": 19.4,
+      "frameIntervalP95Ms": 16.8,
+      "longTasks": 29,
+      "longTaskMaxMs": 245,
+      "trustedTouches": 156,
+      "viewports": [
+        [
+          824,
+          1710
+        ],
+        [
+          1830,
+          704
+        ]
+      ],
+      "projectSnapshotMedianMs": 0.35,
+      "endMinute": 930
+    }
+  ],
+  "browserErrors": [],
+  "failedNetworkRequests": []
+}

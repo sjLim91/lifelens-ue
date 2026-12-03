@@ -1,0 +1,42 @@
+--- a/web/src/render/field-g02-preview.ts
++++ b/web/src/render/field-g02-preview.ts
+@@ -93,7 +93,6 @@
+    if(y===0||y===side){const k=Math.min(12,Math.floor(x/stride)*stride);return lerp(at(k,y),at(k+4,y),(x-k)/4);}
+    return at(x,y);
+   };
+-  const vertex=(x:number,y:number):Vertex=>({u:x/side,v:y/side,h:h(x,y)});
+   const tasks:{x:number;y:number;refine:boolean}[]=[], edges=new Set<string>();
+   for(let y=0;y<side;y+=4)for(let x=0;x<side;x+=4){
+    const [a,b,c,d]=[h(x,y),h(x+4,y),h(x+4,y+4),h(x,y+4)];
+@@ -125,7 +124,12 @@
+    }
+    return h(x,y);
+   };
+-  const point=(x:number,y:number):Vertex=>({...vertex(x,y),h:stripHeight(x,y)});
++  // All faces that touch a lattice coordinate share the same vertex.
++  const lattice: (Vertex|undefined)[]=new Array(289);
++  const point=(x:number,y:number):Vertex=>{
++   const i=y*17+x;
++   return lattice[i]??={u:x/side,v:y/side,h:stripHeight(x,y)};
++  };
+   const list:FieldPreviewFace[]=[],blocks:FieldPreviewFace[][]=[];
+   for(const {x,y,refine} of tasks){
+    const faces:FieldPreviewFace[]=[];
+@@ -188,8 +192,16 @@
+   let fullL=Infinity,fullT=Infinity,fullR=-Infinity,fullB=-Infinity;
+   const complete:PixelFace[]=[];
+   const projected:PixelFace[]=[];
++  // Projection is shared only within one paint, never across camera poses.
++  const points=new Map<Vertex,Point>();
++  const screen=(v:Vertex)=>{
++   let p=points.get(v);
++   if(!p){p=project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h);points.set(v,p);}
++   return p;
++  };
+   for(const world of mesh.list){
+-   const [a,b,c]=world.map(v=>project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h)); const area=cross(a,b,c);
++   const [A,B,C]=world;
++   const a=screen(A),b=screen(B),c=screen(C); const area=cross(a,b,c);
+    if(![a.x,a.y,b.x,b.y,c.x,c.y].every(Number.isFinite)||Math.abs(area)<1e-5)continue;
+    const lowX=Math.ceil(Math.min(a.x,b.x,c.x)-.5),highX=1+Math.floor(Math.max(a.x,b.x,c.x)-.5);
+    const lowY=Math.ceil(Math.min(a.y,b.y,c.y)-.5),highY=1+Math.floor(Math.max(a.y,b.y,c.y)-.5);
