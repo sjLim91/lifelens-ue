@@ -1,0 +1,280 @@
+{
+  "softwareBrowser": "Chromium 131.0.6778.0",
+  "v8CleanupRequested": true,
+  "viewport": [
+    412,
+    915
+  ],
+  "waitAfterModeLandingMs": 1200,
+  "fixture": {
+    "seed": "2",
+    "minute": 480,
+    "sha256": "71e45ba6232f5ba4c28618bcb8f2ad927b2629476668575680c113fa19a1749f"
+  },
+  "samples": [
+    {
+      "phase": "initial-field",
+      "view": "2.5d",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 20347648,
+        "totalSize": 25501696
+      },
+      "after": {
+        "usedSize": 10209804,
+        "totalSize": 13180928
+      },
+      "domBefore": {
+        "documents": 2,
+        "nodes": 230,
+        "jsEventListeners": 284
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 226,
+        "jsEventListeners": 230
+      },
+      "startedAt": 486,
+      "endedAt": 504
+    },
+    {
+      "phase": "round-1-after-region",
+      "view": "region",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 20835256,
+        "totalSize": 29544448
+      },
+      "after": {
+        "usedSize": 8601400,
+        "totalSize": 12132352
+      },
+      "domBefore": {
+        "documents": 2,
+        "nodes": 1070,
+        "jsEventListeners": 308
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 155,
+        "jsEventListeners": 185
+      },
+      "startedAt": 525,
+      "endedAt": 537
+    },
+    {
+      "phase": "round-1-after-2.5d",
+      "view": "2.5d",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 19141000,
+        "totalSize": 27860992
+      },
+      "after": {
+        "usedSize": 9975916,
+        "totalSize": 12656640
+      },
+      "domBefore": {
+        "documents": 1,
+        "nodes": 227,
+        "jsEventListeners": 273
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 227,
+        "jsEventListeners": 231
+      },
+      "startedAt": 546,
+      "endedAt": 559
+    },
+    {
+      "phase": "round-2-after-region",
+      "view": "region",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 18279676,
+        "totalSize": 32948224
+      },
+      "after": {
+        "usedSize": 8587484,
+        "totalSize": 11608064
+      },
+      "domBefore": {
+        "documents": 2,
+        "nodes": 389,
+        "jsEventListeners": 280
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 155,
+        "jsEventListeners": 185
+      },
+      "startedAt": 580,
+      "endedAt": 592
+    },
+    {
+      "phase": "round-2-after-2.5d",
+      "view": "2.5d",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 19277652,
+        "totalSize": 27598848
+      },
+      "after": {
+        "usedSize": 10270552,
+        "totalSize": 12918784
+      },
+      "domBefore": {
+        "documents": 1,
+        "nodes": 228,
+        "jsEventListeners": 286
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 228,
+        "jsEventListeners": 232
+      },
+      "startedAt": 601,
+      "endedAt": 619
+    },
+    {
+      "phase": "round-3-after-region",
+      "view": "region",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 20607632,
+        "totalSize": 40030208
+      },
+      "after": {
+        "usedSize": 8587548,
+        "totalSize": 11345920
+      },
+      "domBefore": {
+        "documents": 2,
+        "nodes": 390,
+        "jsEventListeners": 281
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 155,
+        "jsEventListeners": 185
+      },
+      "startedAt": 636,
+      "endedAt": 648
+    },
+    {
+      "phase": "round-3-after-2.5d",
+      "view": "2.5d",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 17076372,
+        "totalSize": 28123136
+      },
+      "after": {
+        "usedSize": 10323228,
+        "totalSize": 15540224
+      },
+      "domBefore": {
+        "documents": 1,
+        "nodes": 226,
+        "jsEventListeners": 272
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 226,
+        "jsEventListeners": 230
+      },
+      "startedAt": 657,
+      "endedAt": 669
+    },
+    {
+      "phase": "round-4-after-region",
+      "view": "region",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 20418204,
+        "totalSize": 38195200
+      },
+      "after": {
+        "usedSize": 8588376,
+        "totalSize": 11345920
+      },
+      "domBefore": {
+        "documents": 2,
+        "nodes": 390,
+        "jsEventListeners": 281
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 155,
+        "jsEventListeners": 185
+      },
+      "startedAt": 700,
+      "endedAt": 712
+    },
+    {
+      "phase": "round-4-after-2.5d",
+      "view": "2.5d",
+      "viewport": [
+        412,
+        915
+      ],
+      "before": {
+        "usedSize": 15672628,
+        "totalSize": 29958144
+      },
+      "after": {
+        "usedSize": 9906540,
+        "totalSize": 12132352
+      },
+      "domBefore": {
+        "documents": 1,
+        "nodes": 226,
+        "jsEventListeners": 254
+      },
+      "domAfter": {
+        "documents": 1,
+        "nodes": 226,
+        "jsEventListeners": 230
+      },
+      "startedAt": 721,
+      "endedAt": 733
+    }
+  ],
+  "transitions": 8,
+  "matchedDocumentExits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "errors": []
+}
