@@ -1,0 +1,126 @@
+name: LifeLens Graphics V4 G00 Browser Evidence
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/graphics-v4-g00-browser.yml'
+      - 'Tools/g00_seed_checkpoint.mjs'
+      - 'docs/graphics-v4/evidence/g02/field-terrain-browser.mjs'
+      - 'docs/graphics-v4/evidence/g00/failover-checkpoint-browser.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  browser-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare the verified Core and browser
+        id: setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts web/public/runtime
+          npm --prefix web install --ignore-scripts --no-audit --no-fund
+          gh release download web-runtime-latest --repo "$GITHUB_REPOSITORY" \
+            --pattern lifelens_core.js --pattern lifelens_core.wasm \
+            --pattern SHA256SUMS.txt --pattern RUNTIME_COMMIT.txt \
+            --dir web/public/runtime --clobber
+          (cd web/public/runtime && sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          browser=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)
+          {
+            git rev-parse HEAD
+            cat web/public/runtime/RUNTIME_COMMIT.txt
+            cat web/public/runtime/SHA256SUMS.txt
+            "$browser" --version
+            node --version
+            lscpu | grep -E '^(Architecture|CPU\(s\)|Model name):' || true
+          } | tee artifacts/provenance.txt
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+
+      - name: Measure sustained true-Core rendering for 605 seconds
+        env:
+          BROWSER: ${{ steps.setup.outputs.browser }}
+          LIFELENS_TERRAIN_SAMPLE_FILE: artifacts/terrain-samples.json
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/g00-seed-2.json"
+          node Tools/g00_seed_checkpoint.mjs "$fixture" | tee artifacts/fixed-seed-receipt.txt
+          npm --prefix web run dev -- --host 127.0.0.1 --port 4175 --strictPort >artifacts/terrain-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4175/ -o /dev/null; then break; fi
+            kill -0 "$server"
+            sleep 1
+          done
+          timeout 850s node docs/graphics-v4/evidence/g02/field-terrain-browser.mjs \
+            'http://127.0.0.1:4175/?view=2.5d' "$BROWSER" \
+            artifacts/seed-2-mobile-605s.json "$fixture" mobile accept 605 \
+            | tee artifacts/terrain-browser.log
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const d = JSON.parse(readFileSync('artifacts/seed-2-mobile-605s.json','utf8'));
+          assert.equal(d.viewport.width,412);
+          assert.equal(d.viewport.height,915);
+          assert.deepEqual(d.errors,[]);
+          const {seed,performance:p,mesh,wide} = d.captures[0];
+          assert.equal(seed,'2');
+          assert(p.durationMs >= 600000 && p.lastMinute > p.firstMinute && p.sizes.length >= 38);
+          const hz = p.frameCount * 1000 / p.durationMs;
+          console.log('FIELD_PERFORMANCE_RESULT '+JSON.stringify({
+            viewport:d.viewport,seed,durationMs:p.durationMs,zoom:p.zoom,
+            callbackHz:hz,canvasDrawHz:p.drawCount*1000/p.durationMs,
+            frameIntervalP95:p.frameIntervalP95,drawP95:p.drawP95,
+            firstMinute:p.firstMinute,lastMinute:p.lastMinute,
+            geometryProbes:mesh.probes,wideGeometryProbes:wide.probes,maxWideSeamPixels:wide.maxSeamPixels,
+            proposedCadenceTargetsMet:hz>=30&&p.frameIntervalP95<=50,
+            samples:p.sizes.length,first:p.sizes[0],last:p.sizes.at(-1),
+          }));
+          NODE
+
+      - name: Verify storage after independent WebGL context loss
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          BROWSER: ${{ steps.setup.outputs.browser }}
+        run: |
+          set -euo pipefail
+          npm --prefix web run dev -- --host 127.0.0.1 --port 4176 --strictPort >artifacts/failover-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4176/ -o /dev/null; then break; fi
+            kill -0 "$server"
+            sleep 1
+          done
+          timeout 180s node docs/graphics-v4/evidence/g00/failover-checkpoint-browser.mjs \
+            'http://127.0.0.1:4176/?view=3d' "$BROWSER" artifacts/webgl-after-loss.json \
+            | tee artifacts/webgl-browser.log
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const d = JSON.parse(readFileSync('artifacts/webgl-after-loss.json','utf8'));
+          console.log('FIELD_WEBGL_RESULT '+JSON.stringify({
+            rows:d.rows.map(r=>({
+              phase:r.phase,seed:r.seed,liveMinute:r.minute,savedMinute:r.checkpoint?.minute,
+              storageFailures:r.storageFailures,oneWriter:r.locks===1,
+            })),errors:d.errors,
+          }));
+          NODE
+
+      - name: Preserve evidence including partial samples on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-graphics-v4-g00-evidence
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 30
