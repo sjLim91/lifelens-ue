@@ -1,0 +1,37 @@
+{
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "proof": [
+    {
+      "label": "ridge",
+      "worldSeed": "2",
+      "x": 20,
+      "y": 37,
+      "u": 0.625,
+      "v": 0.625,
+      "sha": "74acbd5c98f35a90ed39afa9ef86b3c1fd6c79e51a40c3f1338d145d67b4512f",
+      "minute": 510,
+      "curveX": 0.06513599999999997,
+      "curveY": 0.04823500000000003,
+      "range": 0.11015300000000006,
+      "weather": "None",
+      "daylight": 0.608761,
+      "biome": "RockyHighland"
+    },
+    {
+      "label": "valley",
+      "worldSeed": "8",
+      "x": -14,
+      "y": -10,
+      "u": 0.3125,
+      "v": 0.625,
+      "sha": "5cc7e0835f0cba7c60488b1596b3feced013863683de33b3dd0beae61b485c35",
+      "minute": 510,
+      "curveX": 0.0008215000000000305,
+      "curveY": -0.004620999999999986,
+      "range": 0.015083000000000013,
+      "weather": "None",
+      "daylight": 0.608761,
+      "biome": "TemperateForest"
+    }
+  ]
+}
