@@ -1,0 +1,64 @@
+--- a/web/src/render/field-observer-renderer.ts
++++ b/web/src/render/field-observer-renderer.ts
+@@ -250,6 +250,7 @@
+   // The real Core resident/facility/animal locations reserve an *observer
+   // sightline*, not simulation space. Decorative forest cover must not make
+   // a real person's life impossible to watch.
++  const floraCacheFlag=new URLSearchParams(globalThis.location?.search??'').get('g02flora')==='cache';
+   const clearance=fieldCoreClearances(terrain,options.residents,
+     options.civilization,continuity);
+   // Forest decoration follows Core canopy coverage but leaves actual working
+@@ -264,6 +265,13 @@
+       const gx=c.x+u,gy=c.y+v;
+       const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
+         :name==='bush'?.055:.105);
++      if(floraCacheFlag){
++        // Field x is independent of height. Reuse the existing put() bounds
++        // without computing Core height/clearance or a sprite variant offscreen.
++        const sx=screen(c.x+u-.5,c.y+v-.5,.5).x;
++        const r=Math.max(fieldArtworkWidth(name,h),h);
++        if(sx+r<0||sx-r>width)return;
++      }
+       if(!fieldDecorativePositionClear(gx,gy,clearance,radius))return;
+       const p=screen(c.x+u-.5,c.y+v-.5,sample(c.x,c.y,u,v));
+       // Stable world-position variation only: camera movement never
+@@ -274,7 +282,7 @@
+     };
+     // Cohesive observed-forest canopy groups. No extra ecology or
+     // navigational obstacles exist in Core because of these decorations.
+-    const canopy=fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
++    const canopy=floraCacheFlag?cachedFieldCanopy(seed,c.x,c.y,forest,biome):fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
+     for(const tree of canopy) {
+       const matureHeight=tree.name==='cedar'?4.6:tree.name==='pine'?3.6:3.2;
+       addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48);
+@@ -322,6 +330,10 @@
+     }
+   }
+   phase('floraItems');
++  if((globalThis as any).__g02live){
++    (globalThis as any).__g02FloraItems={cache:floraCacheFlag,items:items.map(x=>[x.name,x.x,x.y,x.w,x.h,x.depth,x.variation])};
++  }
++
+   for(const trace of visibleHumanTraces(terrain)){
+     if(trace.kind!=='Facility' || !Number.isFinite(trace.gridX+trace.gridY))continue;
+     const elevation=sampleGrid(trace.gridX,trace.gridY);
+@@ -492,6 +504,19 @@
+   return result;
+ }
+ 
++const realFieldCanopy=new Map<string,ReturnType<typeof fieldForestDisplayClusters>>();
++function cachedFieldCanopy(seed:string,x:number,y:number,coverage:number,biome:string){
++  const key=JSON.stringify([seed,x,y,coverage,biome]);
++  const previous=realFieldCanopy.get(key);
++  if(previous!==undefined)return previous;
++  const result=fieldForestDisplayClusters(seed,x,y,coverage,biome);
++  if(realFieldCanopy.size>=2048){
++    const first=realFieldCanopy.keys().next().value;
++    if(first!==undefined)realFieldCanopy.delete(first);
++  }
++  realFieldCanopy.set(key,result);return result;
++}
++
+ /** Field/region mapping share the exact same authoritative WorldSession. */
+ export class FieldObserverRenderer {
+   private readonly ctx:CanvasRenderingContext2D;

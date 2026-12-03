@@ -1,0 +1,370 @@
+[
+  {
+    "order": "interactive",
+    "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+    "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "errors": [],
+    "failedHTTP": [],
+    "rows": [
+      {
+        "seed": "2",
+        "variant": "base",
+        "startMinute": 498,
+        "endMinute": 674,
+        "elapsed": 15122.229154999999,
+        "events": 95,
+        "trusted": true,
+        "groundHash": "8c28d4476094df70e5ef1e8ae1f26aaa50b4cc9543f59b6a8de34de7f8c189f0",
+        "terrainHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+        "floraHash": "dbcea1f49702af80678424746d60965974c66f20d3390c55b5d7db5a29d71459",
+        "floraCount": 33,
+        "rafP95": 66.70000000000073,
+        "longCount": 47,
+        "shortPhases": {
+          "ground": {
+            "p95": 19.799999999813735,
+            "samples": 196
+          },
+          "surfaceWaterExtras": {
+            "p95": 0.10000000009313226,
+            "samples": 196
+          },
+          "environmentSetup": {
+            "p95": 0.5,
+            "samples": 196
+          },
+          "floraItems": {
+            "p95": 45.39999999990687,
+            "samples": 196
+          },
+          "builtItems": {
+            "p95": 0.20000000018626451,
+            "samples": 196
+          },
+          "residentItems": {
+            "p95": 0.19999999972060323,
+            "samples": 196
+          },
+          "wildlifeItems": {
+            "p95": 0.19999999972060323,
+            "samples": 196
+          },
+          "itemSort": {
+            "p95": 0.10000000009313226,
+            "samples": 196
+          },
+          "spritesAndSelection": {
+            "p95": 6.100000000093132,
+            "samples": 196
+          },
+          "weatherAndLabels": {
+            "p95": 0,
+            "samples": 196
+          }
+        },
+        "nativeReadP95": 31.899999999906868
+      },
+      {
+        "seed": "2",
+        "variant": "flora",
+        "startMinute": 498,
+        "endMinute": 673,
+        "elapsed": 15011.369500999997,
+        "events": 95,
+        "trusted": true,
+        "groundHash": "8c28d4476094df70e5ef1e8ae1f26aaa50b4cc9543f59b6a8de34de7f8c189f0",
+        "terrainHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+        "floraHash": "dbcea1f49702af80678424746d60965974c66f20d3390c55b5d7db5a29d71459",
+        "floraCount": 33,
+        "rafP95": 16.80000000000109,
+        "longCount": 15,
+        "shortPhases": {
+          "ground": {
+            "p95": 16.899999999906868,
+            "samples": 214
+          },
+          "surfaceWaterExtras": {
+            "p95": 0,
+            "samples": 214
+          },
+          "environmentSetup": {
+            "p95": 0.3000000002793968,
+            "samples": 214
+          },
+          "floraItems": {
+            "p95": 5.699999999720603,
+            "samples": 214
+          },
+          "builtItems": {
+            "p95": 0.19999999972060323,
+            "samples": 214
+          },
+          "residentItems": {
+            "p95": 0.10000000009313226,
+            "samples": 214
+          },
+          "wildlifeItems": {
+            "p95": 0.10000000009313226,
+            "samples": 214
+          },
+          "itemSort": {
+            "p95": 0.10000000009313226,
+            "samples": 214
+          },
+          "spritesAndSelection": {
+            "p95": 8.900000000372529,
+            "samples": 214
+          },
+          "weatherAndLabels": {
+            "p95": 0,
+            "samples": 214
+          }
+        },
+        "nativeReadP95": 30
+      }
+    ]
+  },
+  {
+    "order": "reverse",
+    "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+    "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+    "browser": "HeadlessChrome/131.0.6778.0",
+    "errors": [],
+    "failedHTTP": [],
+    "rows": [
+      {
+        "seed": "2",
+        "variant": "flora",
+        "startMinute": 498,
+        "endMinute": 677,
+        "elapsed": 15158.295450999998,
+        "events": 95,
+        "trusted": true,
+        "groundHash": "8c28d4476094df70e5ef1e8ae1f26aaa50b4cc9543f59b6a8de34de7f8c189f0",
+        "terrainHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+        "floraHash": "dbcea1f49702af80678424746d60965974c66f20d3390c55b5d7db5a29d71459",
+        "floraCount": 33,
+        "rafP95": 16.80000000000291,
+        "longCount": 17,
+        "shortPhases": {
+          "ground": {
+            "p95": 18.800000000279397,
+            "samples": 211
+          },
+          "surfaceWaterExtras": {
+            "p95": 0,
+            "samples": 211
+          },
+          "environmentSetup": {
+            "p95": 0.3000000002793968,
+            "samples": 211
+          },
+          "floraItems": {
+            "p95": 5.300000000279397,
+            "samples": 211
+          },
+          "builtItems": {
+            "p95": 0.20000000018626451,
+            "samples": 211
+          },
+          "residentItems": {
+            "p95": 0.20000000018626451,
+            "samples": 211
+          },
+          "wildlifeItems": {
+            "p95": 0.10000000009313226,
+            "samples": 211
+          },
+          "itemSort": {
+            "p95": 0.10000000009313226,
+            "samples": 211
+          },
+          "spritesAndSelection": {
+            "p95": 4.599999999627471,
+            "samples": 211
+          },
+          "weatherAndLabels": {
+            "p95": 0,
+            "samples": 211
+          }
+        },
+        "nativeReadP95": 26.600000000093132
+      },
+      {
+        "seed": "2",
+        "variant": "base",
+        "startMinute": 498,
+        "endMinute": 677,
+        "elapsed": 15126.272989000001,
+        "events": 95,
+        "trusted": true,
+        "groundHash": "8c28d4476094df70e5ef1e8ae1f26aaa50b4cc9543f59b6a8de34de7f8c189f0",
+        "terrainHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+        "floraHash": "dbcea1f49702af80678424746d60965974c66f20d3390c55b5d7db5a29d71459",
+        "floraCount": 33,
+        "rafP95": 50,
+        "longCount": 37,
+        "shortPhases": {
+          "ground": {
+            "p95": 17.40000000037253,
+            "samples": 201
+          },
+          "surfaceWaterExtras": {
+            "p95": 0,
+            "samples": 201
+          },
+          "environmentSetup": {
+            "p95": 0.39999999990686774,
+            "samples": 201
+          },
+          "floraItems": {
+            "p95": 39.39999999990687,
+            "samples": 201
+          },
+          "builtItems": {
+            "p95": 0.20000000018626451,
+            "samples": 201
+          },
+          "residentItems": {
+            "p95": 0.19999999972060323,
+            "samples": 201
+          },
+          "wildlifeItems": {
+            "p95": 0.10000000009313226,
+            "samples": 201
+          },
+          "itemSort": {
+            "p95": 0.10000000009313226,
+            "samples": 201
+          },
+          "spritesAndSelection": {
+            "p95": 6.2000000001862645,
+            "samples": 201
+          },
+          "weatherAndLabels": {
+            "p95": 0,
+            "samples": 201
+          }
+        },
+        "nativeReadP95": 23.40000000037253
+      },
+      {
+        "seed": "8",
+        "variant": "flora",
+        "startMinute": 480,
+        "endMinute": 658,
+        "elapsed": 15019.791987000004,
+        "events": 95,
+        "trusted": true,
+        "groundHash": "d5e73f0d737909e1446513d78f24f6cbec3ede8e3d81ba01165991978923fa5f",
+        "terrainHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+        "floraHash": "8f7c903597e006996750a995245e62f350429786af70da337fa8cc8cc69e3518",
+        "floraCount": 22,
+        "rafP95": 16.800000000000182,
+        "longCount": 11,
+        "shortPhases": {
+          "ground": {
+            "p95": 17.90000000037253,
+            "samples": 216
+          },
+          "surfaceWaterExtras": {
+            "p95": 0.10000000009313226,
+            "samples": 216
+          },
+          "environmentSetup": {
+            "p95": 0.2999999998137355,
+            "samples": 216
+          },
+          "floraItems": {
+            "p95": 1.900000000372529,
+            "samples": 216
+          },
+          "builtItems": {
+            "p95": 0.10000000009313226,
+            "samples": 216
+          },
+          "residentItems": {
+            "p95": 0.10000000009313226,
+            "samples": 216
+          },
+          "wildlifeItems": {
+            "p95": 0.19999999972060323,
+            "samples": 216
+          },
+          "itemSort": {
+            "p95": 0.10000000009313226,
+            "samples": 216
+          },
+          "spritesAndSelection": {
+            "p95": 17.399999999906868,
+            "samples": 216
+          },
+          "weatherAndLabels": {
+            "p95": 0,
+            "samples": 216
+          }
+        },
+        "nativeReadP95": 26.600000000093132
+      },
+      {
+        "seed": "8",
+        "variant": "base",
+        "startMinute": 480,
+        "endMinute": 655,
+        "elapsed": 15013.113999000001,
+        "events": 95,
+        "trusted": true,
+        "groundHash": "d5e73f0d737909e1446513d78f24f6cbec3ede8e3d81ba01165991978923fa5f",
+        "terrainHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+        "floraHash": "8f7c903597e006996750a995245e62f350429786af70da337fa8cc8cc69e3518",
+        "floraCount": 22,
+        "rafP95": 16.800000000000182,
+        "longCount": 13,
+        "shortPhases": {
+          "ground": {
+            "p95": 17.90000000037253,
+            "samples": 216
+          },
+          "surfaceWaterExtras": {
+            "p95": 0,
+            "samples": 216
+          },
+          "environmentSetup": {
+            "p95": 0.3000000002793968,
+            "samples": 216
+          },
+          "floraItems": {
+            "p95": 3,
+            "samples": 216
+          },
+          "builtItems": {
+            "p95": 0.20000000018626451,
+            "samples": 216
+          },
+          "residentItems": {
+            "p95": 0.10000000009313226,
+            "samples": 216
+          },
+          "wildlifeItems": {
+            "p95": 0.19999999972060323,
+            "samples": 216
+          },
+          "itemSort": {
+            "p95": 0.10000000009313226,
+            "samples": 216
+          },
+          "spritesAndSelection": {
+            "p95": 18.799999999813735,
+            "samples": 216
+          },
+          "weatherAndLabels": {
+            "p95": 0,
+            "samples": 216
+          }
+        },
+        "nativeReadP95": 29
+      }
+    ]
+  }
+]
