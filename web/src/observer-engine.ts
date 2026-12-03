@@ -31,6 +31,7 @@ import { CameraInput } from './input/camera-input';
 
 import { LegacyCanvasWorldRenderer } from './render/legacy-canvas-world-renderer';
 import { IsometricCanvasWorldRenderer } from './render/isometric-canvas-world-renderer';
+import { fieldG02MotionFlags } from './render/field-g02-preview';
 import { FieldObserverRenderer } from './render/field-observer-renderer';
 import { readRenderMode } from './render/render-mode';
 import { useCanvasCompatibilityProfile } from './runtime/device-performance';
@@ -942,11 +943,12 @@ export function startObserverEngine(): () => void {
     }
   }, 15000);
 
+  const fieldMotionInterval=fieldG02MotionFlags(window.location.search).intervalMs;
   // Interpolate presentation between authoritative half-second Core reads.
   const fieldMotionTimer=window.setInterval(()=>{
     if(fieldRenderer && worldSession && !fastForwardRunning
       && observerStore.getSnapshot().simulationSpeed>0)drawWorld();
-  },100);
+  },fieldMotionInterval);
   void boot();
   return () => {
     window.clearInterval(fieldMotionTimer);

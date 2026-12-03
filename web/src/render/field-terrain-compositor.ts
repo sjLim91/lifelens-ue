@@ -235,7 +235,8 @@ export class FieldTerrainCompositor {
   private readonly adaptive?:FieldG02Ground;
   private previewDirty=false;
   constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
-    previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false) {
+    previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false,
+    readonly cacheDecor=false) {
     if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs);
   }
 
@@ -245,7 +246,9 @@ export class FieldTerrainCompositor {
   }
   previewOnReady(cb:()=>void){this.adaptive?.onReady(cb);}
   previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,worker:this.adaptive?.workerStats(),faces:this.triangles.length};}
-  requestPreviewRefresh(){this.previewDirty=true;}
+  private decorRevision=0;
+  decorationRevision(){return this.decorRevision;}
+  requestPreviewRefresh(){this.previewDirty=true;this.decorRevision++;}
 
   beginFrame(){this.triangles.length=0;this.adaptive?.beginFrame();}
 
@@ -279,6 +282,7 @@ export class FieldTerrainCompositor {
   }
 
   invalidateProjectedLayer(){
+    this.decorRevision++;
     this.beginFrame();
     this.projectedLayer=undefined;
     this.previewDirty=false;
