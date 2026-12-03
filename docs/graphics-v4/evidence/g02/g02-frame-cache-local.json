@@ -1,0 +1,172 @@
+{
+  "productCommit": "c0bd98c652b9555f4eaa9bb16eb8d885657ad41c",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "rows": [
+    {
+      "seed": "2",
+      "poses": [
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0.35,
+          "panZ": -0.2,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 3.2,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 915,
+          "height": 412,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "east"
+        }
+      ],
+      "stats": {
+        "draws": 5,
+        "hit": 60,
+        "invalidated": 4,
+        "active": true
+      },
+      "coldP95": 47.79999999998836,
+      "hotP95": 0.29999999998835847,
+      "hotMax": 0.7999999999883585,
+      "allBytesEqual": true
+    },
+    {
+      "seed": "12345",
+      "poses": [
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0.35,
+          "panZ": -0.2,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 3.2,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 915,
+          "height": 412,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "east"
+        }
+      ],
+      "stats": {
+        "draws": 5,
+        "hit": 60,
+        "invalidated": 4,
+        "active": true
+      },
+      "coldP95": 23.399999999965075,
+      "hotP95": 0.20000000001164153,
+      "hotMax": 0.29999999998835847,
+      "allBytesEqual": true
+    },
+    {
+      "seed": "8",
+      "poses": [
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0.35,
+          "panZ": -0.2,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 3.2,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 915,
+          "height": 412,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "initial"
+        },
+        {
+          "width": 412,
+          "height": 915,
+          "zoom": 1.5,
+          "panX": 0,
+          "panZ": 0,
+          "worldRevision": "east"
+        }
+      ],
+      "stats": {
+        "draws": 5,
+        "hit": 60,
+        "invalidated": 4,
+        "active": true
+      },
+      "coldP95": 20.79999999998836,
+      "hotP95": 0.20000000001164153,
+      "hotMax": 0.5,
+      "allBytesEqual": true
+    }
+  ]
+}
