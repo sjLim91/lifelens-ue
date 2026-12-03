@@ -1,25 +1,25 @@
-# Graphics V4 integration record — 2026-11-30
+# 그래픽 V4 통합 기록, 2026-11-30
 
-The integration candidate is based on main `4b2039780aa39c6bc0580f6519875751bcc74093`. This is a product checkpoint submitted through [PR #1065](https://github.com/sjLim91/lifelens-ue/pull/1065). Milestone acceptance remains tracked in [PROGRESS.md](PROGRESS.md).
+후보는 당시 main `4b2039780aa39c6bc0580f6519875751bcc74093` 기준입니다. [PR #1065](https://github.com/sjLim91/lifelens-ue/pull/1065)로 제품 중간 통합을 제출했습니다. 단계별 인수 여부는 [진행표](PROGRESS.md)에서 별도로 관리합니다.
 
-## Shipped scope in this candidate
+## 후보에 포함한 제품 범위
 
-| Area | Included work and evidence |
+| 영역 | 작업과 근거 |
 |---|---|
-| G00 baseline and audit | Fixed Core snapshots, browser captures, discovery of rectangular water, runtime lifecycle, save and writer handoff, file classifications, asset checksums and reuse dispositions. [Baseline](BASELINE_2026-11-26.md) · [QA matrix](QA_MATRIX.md) · [705-file ledger](AUDIT_INVENTORY.csv) · [Art and source audit](evidence/g00/coverage/FILE_AND_ART_AUDIT.md) |
-| G01 comparison | Canvas and WebGL experiments, picking and resource measurements, narrow-water and rounded coastline experiments. The comparison decision remains experimental. [Comparison](evidence/g01/README.md) · [Performance](evidence/g01/rounded/PERFORMANCE.md) |
-| G02 terrain | Shared-elevation triangles and procedural land material in the selected 2.5D field, with matching ground picking. Four viewport sizes and three terrain scenes. 7,533 picking probes and 2,928 shared-vertex observations passed. Software Chromium mobile-sized cadence averaged 35.28 rAF/s over 605 seconds, with p95 66.7 ms against the 50 ms target. [Terrain evidence](evidence/g02/acceptance/README.md) |
-| G03 water | Rounded shoreline shading inside observed lake and ocean chunks, and a visual fade where Core links enter open water. In three comparisons, candidate terrain digests matched baseline. 6,463 picking probes passed. [Water evidence](evidence/g03/shore/README.md) |
-| G06 residents | Stance-foot and pelvis control, adult directional walk/idle and fibre gathering, four on-demand adult interaction sheets, the woven wrap in 2.5D and 3D, and historical notes on the upper cut and fabric. Browser evidence distinguishes real Core restores, authored fixture directives and unassisted progression. [Motion evidence](evidence/g06/walk-rig/README.md) · [Wardrobe evidence](evidence/g06/walk-rig/HISTORICAL_CLOTHING.md) |
-| Core exception authorized during follow-up | Personal wearable inventory determines whether the resident's wrap demand is satisfied. Warehouse count does not fulfil personal demand. The recipe still consumes real inputs. The native and WASM seed-77 autonomous runs produced different observed outcomes. The warehousing bug has its own regression and Chromium checkpoint replay. [Core and browser evidence](evidence/g06/walk-rig/core-wrap-personal-demand.json) |
+| G00 기준과 감사 | 고정 Core 저장본, 브라우저 화면, 사각 수역 확인, 실행 수명주기와 저장·쓰기 권한 인계, 파일 분류, 자산 해시 및 재사용 판단. [기준](BASELINE_2026-11-26.md) · [검증표](QA_MATRIX.md) · [파일 705개 기록](AUDIT_INVENTORY.csv) · [시각 자산·소스 감사](evidence/g00/coverage/FILE_AND_ART_AUDIT.md) |
+| G01 비교 | Canvas와 WebGL 실험, 지형 선택·자원 계측, 좁은 물길과 둥근 해안 실험. 비교 판단은 여전히 실험입니다. [비교](evidence/g01/README.md) · [성능](evidence/g01/rounded/PERFORMANCE.md) |
+| G02 지형 | 선택한 2.5D 현장에 공유 높이 삼각형과 절차적 지면 질감, 이에 맞춘 지형 선택. 화면 4종과 지형 3종. 좌표 선택 7,533건과 공유 꼭짓점 관찰 2,928건 통과. 모바일 크기 소프트웨어 Chromium 605초에서 평균 rAF 초당 35.28회, p95 66.7ms로 목표 50ms보다 느렸습니다. [지형 근거](evidence/g02/acceptance/README.md) |
+| G03 수계 | 관찰한 호수와 바다 청크 안의 둥근 물가색, Core 물길이 넓은 수역으로 이어지는 곳의 색이 점차 옅어지는 표현. 3개 비교에서 후보와 기준의 지형 해시가 같았으며 선택 검사 6,463건을 통과했습니다. [수계 근거](evidence/g03/shore/README.md) |
+| G06 주민 | 디딤발과 골반 조정, 성인의 방향별 걷기·정지·섬유 채집, 필요할 때 불러오는 상호작용 그림 4종, 2.5D·3D의 섬유 두름옷과 윗옷 재단·천의 역사적 근거. 실제 Core 복원·통제 장면 지시·별도 조작 없는 진행을 구분해 기록합니다. [동작 근거](evidence/g06/walk-rig/README.md) · [복장 근거](evidence/g06/walk-rig/HISTORICAL_CLOTHING.md) |
+| 후속에서 별도로 승인된 Core 예외 | 개인의 입을 수 있는 재고로 두름옷 수요 충족 여부를 결정합니다. 창고 재고는 개인 수요를 충족하지 않으며 제작에는 실제 재료가 필요합니다. 네이티브·WASM의 시드 77 자율 실행은 서로 다른 관찰 결과를 냈습니다. 창고 문제는 별도 회귀 검사와 Chromium 저장본 재생으로 검증했습니다. [Core와 브라우저 근거](evidence/g06/walk-rig/core-wrap-personal-demand.json) |
 
-The selected 2.5D field uses the new terrain and adult rigs by default. Application startup still follows the existing renderer preference and fallback logic. The 45 field images flagged for direct review continue to have an open provenance disposition. The [per-file records](evidence/g00/coverage/asset-origin-decisions.json) identify every asset, introduction source and decision. No flag in this checkpoint grants reuse rights or records visual approval.
+선택한 2.5D 현장은 새 지형과 성인 뼈대를 기본으로 사용합니다. 앱 시작은 기존 렌더러 설정과 대체 규칙을 그대로 따릅니다. 별도 검토가 필요한 현장 이미지 45개의 출처는 아직 확인되지 않았습니다. [파일별 기록](evidence/g00/coverage/asset-origin-decisions.json)에 자산과 도입 출처, 재사용 판단을 남겼습니다. 이 통합에서 재사용 권한을 새로 승인하거나 시각 인수를 기록하지 않았습니다.
 
-G00 outstanding audit, the G01 production renderer decision, G02 p95, G03 wider water acceptance and G06 live action coverage, sleep and non-adult art remain open. Physical GPU measurement was deferred. The PR and main-triggered Runtime Release, Pages build and External Preview Probe provide integration and deployment evidence separately from the milestone evidence above.
+G00 감사 잔여, G01 제품 렌더러 결정, G02 p95, G03 더 넓은 수역 검토와 G06 실제 행동 범위·수면·성인이 아닌 주민 그림은 열린 상태입니다. 실물 GPU 측정은 보류했습니다. PR과 main의 실행 환경 배포·Pages 빌드·외부 접속 검사는 통합 및 배포 근거이며 위 단계별 인수 근거와 별개입니다.
 
-## Commit index
+## 커밋 목록
 
-The following commits were recorded from the baseline through the last implementation change. This index preserves the working history if the repository uses a squash merge.
+기준부터 마지막 구현 변경까지의 이력입니다. 원본 커밋 설명을 유지하며, 하나로 합쳐 병합하는 경우에도 작업 이력을 볼 수 있습니다.
 
 ```text
 6a9d4c10 docs(graphics-v4): register user-supplied canonical rebuild plan
@@ -74,4 +74,4 @@ d342b289 Record terrain zoom, streamed seams and sustained field cadence
 a646f595 Round observed shorelines in the projected field renderer
 ```
 
-The remote PR also contains `e67b9adf` and `30ebbf75`, which add a bounded field paint trace to the existing smoke probe and retain it with the workflow artifacts. The integration branch merges those commits to preserve the existing PR evidence.
+원격 PR에는 `e67b9adf`와 `30ebbf75`도 있습니다. 기존 기본 검사에 기록량을 제한한 현장 그리기 추적을 추가하고 증거 파일과 함께 보존하는 변경입니다. 통합 브랜치에 두 커밋을 넣어 기존 PR 근거를 보존합니다.

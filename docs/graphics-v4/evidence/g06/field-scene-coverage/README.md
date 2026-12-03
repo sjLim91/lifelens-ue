@@ -1,24 +1,24 @@
-# 2.5D sleep art and live scene coverage
+# 2.5D 수면 그림과 실제 장면 검증
 
-## Age-specific sleep art
+## 나이별 수면 그림
 
-The field chooses a directional sleep sheet from the same native character rig by observed life stage, body variant and worn garment. Core YoungAdult and MiddleAge use the Adult art group. Twenty new on-demand WebP sheets cover Baby, Toddler, Child, Teen and Elderly. The existing adult sheets cover the sixth group. The bake uses the native age morphology and a closer knee curl for younger ages. The existing field life-stage scale and projected ground anchor control placement.
+관찰한 생애 단계·체형·착용 의상에 따라 같은 네이티브 주민 뼈대로 만든 방향별 수면 그림을 고릅니다. Core의 청년(`YoungAdult`)과 중년(`MiddleAge`)은 성인 그림을 공유합니다. 필요할 때 불러오는 새 WebP 이미지 묶음 20개는 아기·걸음마기·어린이·청소년·노년을 담당하고, 기존 성인 그림까지 합쳐 6개 그룹입니다. 나이별 신체 비율과 어린 단계의 더 굽힌 무릎을 사용했습니다. 현장에서는 기존 생애 단계별 크기와 투영한 지면 기준점에 맞춥니다.
 
-Chromium drew all 192 combinations of life stage, body variant, garment and facing in the isolated field painter. The source atlas audit measures hip and trunk clearance from the support plane and records each new asset's hash. The browser also restored Core-produced Child, Teen and Elderly sleep interactions from prepared scenes. Baby and Toddler are covered by the isolated painter. Core's dependent-age autonomous path does not emit the same standalone sleep directive in these scenes. [Prepared Core sleep scenes](live-age-sleep.jpg) · [Painter comparison](age-sleep-matrix.png) · [Canvas draw trace](age-sleep-matrix.json) · [Bake contact and hashes](sleep-atlas-contact.json)
+Chromium의 독립 현장 그리기 검사에서 생애 단계·체형·의상·방향 조합 192개를 모두 그렸습니다. 새 이미지마다 해시를 기록했고 골반과 몸통이 받침면에서 얼마나 떨어지는지 측정했습니다. 어린이·청소년·노년의 수면 동작은 준비해 둔 실제 Core 장면에서 복원했습니다. 아기와 걸음마기는 독립 그리기 검사에만 포함됩니다. 이 장면에서 보호가 필요한 생애 단계의 Core 자율 행동은 같은 별도 수면 지시를 내보내지 않았습니다. [준비한 Core 수면 장면](live-age-sleep.jpg) · [그리기 비교](age-sleep-matrix.png) · [Canvas 그리기 기록](age-sleep-matrix.json) · [접지와 자산 해시](sleep-atlas-contact.json)
 
-## Interactions in the production field
+## 제품 현장의 상호작용
 
-The observer rendered actual WASM checkpoints at 412×915. For short production outcomes whose transient activity is cleared by loading a save, the driver restores a lead-in checkpoint and advances the real Core to the recorded minute. It holds the simulation clock during capture. Each action trace pairs the observed resident and directive with a Canvas draw at the same projected resident marker. Prepared states seed needs, stocks, relationships or a facility as applicable. The actual directive is issued by Core. They support visual verification of those scenarios. Natural-run traces come from unmodified new-game seeds.
+412×915 화면에서 실제 WASM 저장 데이터를 제품 코드로 그렸습니다. 저장을 불러올 때 사라지는 짧은 행동은 행동 직전 저장을 복원한 뒤 실제 Core를 기록한 분까지 진행시켰습니다. 캡처 동안 시간은 고정했습니다. 관찰 주민과 행동 지시는 같은 투영 위치에서 수행한 Canvas 그리기와 비교했습니다. 준비 장면은 상황에 따라 욕구·재고·관계·시설의 시작 조건을 조정했지만, 실제 지시는 Core가 내보냈습니다. 수정 없는 새 게임 시드의 자연 발생 기록과 구분합니다.
 
-| Source | Interaction examples |
+| 출처 | 확인한 상호작용 예 |
 | --- | --- |
-| Natural run or exact replay | Adult sleep, wash, social talk, knowledge teaching, craft, construction work, material delivery, gathering |
-| Prepared Core starting state | Eating, drinking, parental feeding, crop planting, Child/Teen/Elderly sleep |
+| 자연 발생 또는 같은 상태 재생 | 성인 수면, 씻기, 대화, 지식 교육, 제작, 건설 작업, 자재 운반, 채집 |
+| 준비한 Core 시작 상태 | 식사, 음용, 부모가 먹이기, 파종, 어린이·청소년·노년 수면 |
 
-[Action comparison](live-actions.jpg) · [Core and Canvas scene observations](verified-scenes.json) · [Chromium driver](../../g02/field-terrain-browser.mjs)
+[행동 비교](live-actions.jpg) · [Core·Canvas 관찰값](verified-scenes.json) · [Chromium 검사 코드](../../g02/field-terrain-browser.mjs)
 
-## Water, weather and light
+## 수계·날씨·빛
 
-The captures add five exact-moment atmosphere scenes: clear night, rainy night, snowy night, snowy daylight and storm at dawn. They verify the Core weather label, light derived from the Core clock, and actual Canvas rain, snow and dimming calls. The storm and snow observations include coast and ocean windows beyond the founder settlement. Counts in scene traces describe the streamed window. The screen samples cover visible portions of those windows.
+맑은 밤, 비 오는 밤, 눈 오는 밤, 낮의 눈, 새벽 폭풍의 고정 시점 장면 5개를 추가했습니다. Core 날씨 이름, Core 시계로 정한 밝기, Canvas의 비·눈·어둡게 그리기 호출을 확인했습니다. 폭풍과 눈에는 초기 주민의 거주지 밖 해안·바다도 포함했습니다. 기록의 개수는 불러온 지형 전체 기준이며 캡처는 화면에 보인 부분입니다.
 
-At 915×412, seed 6 forest/river and seed 77 coastal lowland passed 6,255 combined picking probes at effective zoom 0.60–2.02, including one streamed step east per seed. All 4,612 shared-vertex observations had zero screen offset. The visuals still show angular stretches of open coast and some abruptly ending narrow water marks. The numerical seam test checks the ground mesh geometry. Shoreline shape remains open on G03. [Weather comparison](weather-and-night.jpg) · [Zoom and streaming comparison](water-zoom-stream.jpg) · [Seed 6](water-seed-6.json) · [Seed 77](water-seed-77.json)
+915×412에서 시드 6의 숲·하천과 시드 77의 해안 저지대, 실효 줌 0.60~2.02를 검사했습니다. 지형 선택을 합계 6,255회 했으며 시드마다 동쪽으로 한 청크 옮겼습니다. 공유 꼭짓점 4,612건에서 화면 어긋남은 0픽셀이었습니다. 일부 해안이 각지고 좁은 물 표시가 갑자기 끊기는 모습은 남아 있었습니다. 수치 검사는 지면 메시 경계를 다룹니다. 물가 형태의 시각 인수는 G03에서 계속됩니다. [날씨 비교](weather-and-night.jpg) · [확대와 이동 비교](water-zoom-stream.jpg) · [시드 6](water-seed-6.json) · [시드 77](water-seed-77.json)
