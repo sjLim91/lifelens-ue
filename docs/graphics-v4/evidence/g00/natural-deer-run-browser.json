@@ -1,0 +1,843 @@
+{
+  "evidence": [
+    {
+      "corePair": {
+        "seed": "58",
+        "center": [
+          -5,
+          -7
+        ],
+        "minute": 600,
+        "id": "-5:-7:2821284284969517064",
+        "species": "Deer",
+        "sex": "Female",
+        "behavior": "Flee",
+        "prior": [
+          -157,
+          -211
+        ],
+        "current": [
+          -156,
+          -210
+        ],
+        "delta": 1.4142135623730951,
+        "dir": 7,
+        "priorHash": "6879e6e7deaba3eff2f2e1252a3673f8da351959e9273fd109c10821b53c90b2",
+        "currentHash": "94b956511bf2400cb72783b08d0a3014815bf95575611887306fd91976c034dc"
+      },
+      "samples": [
+        {
+          "seed": "58",
+          "zoom": 3.6,
+          "offset": 20,
+          "part": "moving",
+          "tile": 726.768,
+          "expectedHeading": 7,
+          "frameIndex": 0,
+          "source": [
+            784,
+            896,
+            112,
+            112
+          ],
+          "destination": [
+            137.5482650000003,
+            206.3451346256763,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            208.49826500000032,
+            311.3511346256763
+          ],
+          "worldGrid": [
+            -156.89,
+            -210.89
+          ],
+          "clip": "run",
+          "silhouettePixels": 1122,
+          "visibleDifferencePixels": 1122,
+          "visibleBounds": [
+            182,
+            270,
+            233,
+            310
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 3.6,
+          "offset": 65,
+          "part": "moving",
+          "tile": 726.768,
+          "expectedHeading": 7,
+          "frameIndex": 1,
+          "source": [
+            784,
+            1008,
+            112,
+            112
+          ],
+          "destination": [
+            143.16936124999972,
+            211.09259110274675,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            214.1193612499997,
+            316.09859110274675
+          ],
+          "worldGrid": [
+            -156.6425,
+            -210.6425
+          ],
+          "clip": "run",
+          "silhouettePixels": 1233,
+          "visibleDifferencePixels": 1233,
+          "visibleBounds": [
+            183,
+            273,
+            237,
+            316
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 3.6,
+          "offset": 110,
+          "part": "moving",
+          "tile": 726.768,
+          "expectedHeading": 7,
+          "frameIndex": 1,
+          "source": [
+            784,
+            1008,
+            112,
+            112
+          ],
+          "destination": [
+            148.79045749999977,
+            215.84004757981788,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            219.74045749999976,
+            320.8460475798179
+          ],
+          "worldGrid": [
+            -156.395,
+            -210.395
+          ],
+          "clip": "run",
+          "silhouettePixels": 1231,
+          "visibleDifferencePixels": 1231,
+          "visibleBounds": [
+            188,
+            278,
+            242,
+            320
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 3.6,
+          "offset": 155,
+          "part": "moving",
+          "tile": 726.768,
+          "expectedHeading": 7,
+          "frameIndex": 2,
+          "source": [
+            784,
+            1120,
+            112,
+            112
+          ],
+          "destination": [
+            154.41155374999983,
+            220.58750405688883,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            225.3615537499998,
+            325.59350405688883
+          ],
+          "worldGrid": [
+            -156.1475,
+            -210.1475
+          ],
+          "clip": "run",
+          "silhouettePixels": 1230,
+          "visibleDifferencePixels": 1230,
+          "visibleBounds": [
+            190,
+            275,
+            250,
+            332
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 3.6,
+          "offset": 205,
+          "part": "settled",
+          "tile": 726.768,
+          "expectedHeading": 7,
+          "frameIndex": 2,
+          "source": [
+            784,
+            224,
+            112,
+            112
+          ],
+          "destination": [
+            157.7615,
+            223.4167963008001,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            228.7115,
+            328.4227963008001
+          ],
+          "worldGrid": [
+            -156,
+            -210
+          ],
+          "clip": "idle",
+          "silhouettePixels": 1164,
+          "visibleDifferencePixels": 1164,
+          "visibleBounds": [
+            202,
+            281,
+            251,
+            333
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 0.88,
+          "offset": 20,
+          "part": "moving",
+          "tile": 177.6544,
+          "expectedHeading": 7,
+          "frameIndex": 0,
+          "source": [
+            784,
+            896,
+            112,
+            112
+          ],
+          "destination": [
+            161.17557420000009,
+            361.44408818672093,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            206.61068700000007,
+            428.6880551307209
+          ],
+          "worldGrid": [
+            -156.89,
+            -210.89
+          ],
+          "clip": "run",
+          "silhouettePixels": 460,
+          "visibleDifferencePixels": 460,
+          "visibleBounds": [
+            189,
+            402,
+            222,
+            427
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 0.88,
+          "offset": 65,
+          "part": "moving",
+          "tile": 177.6544,
+          "expectedHeading": 7,
+          "frameIndex": 1,
+          "source": [
+            784,
+            1008,
+            112,
+            112
+          ],
+          "destination": [
+            162.5496199499999,
+            362.6045775477826,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            207.98473274999992,
+            429.84854449178255
+          ],
+          "worldGrid": [
+            -156.6425,
+            -210.6425
+          ],
+          "clip": "run",
+          "silhouettePixels": 506,
+          "visibleDifferencePixels": 506,
+          "visibleBounds": [
+            188,
+            402,
+            222,
+            429
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 0.88,
+          "offset": 110,
+          "part": "moving",
+          "tile": 177.6544,
+          "expectedHeading": 7,
+          "frameIndex": 1,
+          "source": [
+            784,
+            1008,
+            112,
+            112
+          ],
+          "destination": [
+            163.92366569999996,
+            363.76506690884435,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            209.35877849999994,
+            431.00903385284437
+          ],
+          "worldGrid": [
+            -156.395,
+            -210.395
+          ],
+          "clip": "run",
+          "silhouettePixels": 495,
+          "visibleDifferencePixels": 495,
+          "visibleBounds": [
+            189,
+            403,
+            224,
+            430
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 0.88,
+          "offset": 155,
+          "part": "moving",
+          "tile": 177.6544,
+          "expectedHeading": 7,
+          "frameIndex": 2,
+          "source": [
+            784,
+            1120,
+            112,
+            112
+          ],
+          "destination": [
+            165.29771144999995,
+            364.9255562699062,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            210.73282424999996,
+            432.16952321390625
+          ],
+          "worldGrid": [
+            -156.1475,
+            -210.1475
+          ],
+          "clip": "run",
+          "silhouettePixels": 506,
+          "visibleDifferencePixels": 506,
+          "visibleBounds": [
+            188,
+            400,
+            226,
+            436
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "58",
+          "zoom": 0.88,
+          "offset": 205,
+          "part": "settled",
+          "tile": 177.6544,
+          "expectedHeading": 7,
+          "frameIndex": 2,
+          "source": [
+            784,
+            224,
+            112,
+            112
+          ],
+          "destination": [
+            166.11658720000003,
+            365.6171610406401,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            211.5517,
+            432.86112798464006
+          ],
+          "worldGrid": [
+            -156,
+            -210
+          ],
+          "clip": "idle",
+          "silhouettePixels": 474,
+          "visibleDifferencePixels": 474,
+          "visibleBounds": [
+            195,
+            402,
+            225,
+            435
+          ],
+          "outsideSpriteDifference": 0
+        }
+      ]
+    },
+    {
+      "corePair": {
+        "seed": "12",
+        "center": [
+          -30,
+          -1
+        ],
+        "minute": 540,
+        "id": "-30:-1:5561816785272963080",
+        "species": "Deer",
+        "sex": "Female",
+        "behavior": "Flee",
+        "prior": [
+          -940,
+          -25
+        ],
+        "current": [
+          -942,
+          -25
+        ],
+        "delta": 2,
+        "dir": 2,
+        "priorHash": "aef88cb450fa0d59ec8e30bacad9ad15047832148611217259dd8264d1a2f30a",
+        "currentHash": "a30fe099ebcbeb50b6f35203f5c9ee04769467e1e52ee9028597fa968a5069bf"
+      },
+      "samples": [
+        {
+          "seed": "12",
+          "zoom": 3.6,
+          "offset": 20,
+          "part": "moving",
+          "tile": 726.768,
+          "expectedHeading": 2,
+          "frameIndex": 2,
+          "source": [
+            224,
+            1120,
+            112,
+            112
+          ],
+          "destination": [
+            130.05346999999938,
+            309.140282158152,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            201.00346999999937,
+            414.14628215815196
+          ],
+          "worldGrid": [
+            -940.22,
+            -25
+          ],
+          "clip": "run",
+          "silhouettePixels": 1522,
+          "visibleDifferencePixels": 1522,
+          "visibleBounds": [
+            165,
+            365,
+            243,
+            417
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 3.6,
+          "offset": 65,
+          "part": "moving",
+          "tile": 726.768,
+          "expectedHeading": 2,
+          "frameIndex": 3,
+          "source": [
+            224,
+            1232,
+            112,
+            112
+          ],
+          "destination": [
+            118.81127749999926,
+            308.5727582932441,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            189.76127749999927,
+            413.5787582932441
+          ],
+          "worldGrid": [
+            -940.715,
+            -25
+          ],
+          "clip": "run",
+          "silhouettePixels": 1358,
+          "visibleDifferencePixels": 1358,
+          "visibleBounds": [
+            152,
+            366,
+            232,
+            415
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 3.6,
+          "offset": 110,
+          "part": "moving",
+          "tile": 726.768,
+          "expectedHeading": 2,
+          "frameIndex": 3,
+          "source": [
+            224,
+            1232,
+            112,
+            112
+          ],
+          "destination": [
+            107.56908499999916,
+            308.00523442833594,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            178.51908499999917,
+            413.01123442833597
+          ],
+          "worldGrid": [
+            -941.21,
+            -25
+          ],
+          "clip": "run",
+          "silhouettePixels": 1357,
+          "visibleDifferencePixels": 1357,
+          "visibleBounds": [
+            140,
+            365,
+            221,
+            415
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 3.6,
+          "offset": 155,
+          "part": "moving",
+          "tile": 726.768,
+          "expectedHeading": 2,
+          "frameIndex": 0,
+          "source": [
+            224,
+            896,
+            112,
+            112
+          ],
+          "destination": [
+            96.32689249999906,
+            307.437710563428,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            167.27689249999906,
+            412.443710563428
+          ],
+          "worldGrid": [
+            -941.705,
+            -25
+          ],
+          "clip": "run",
+          "silhouettePixels": 1389,
+          "visibleDifferencePixels": 1389,
+          "visibleBounds": [
+            131,
+            365,
+            202,
+            416
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 3.6,
+          "offset": 205,
+          "part": "settled",
+          "tile": 726.768,
+          "expectedHeading": 2,
+          "frameIndex": 0,
+          "source": [
+            224,
+            0,
+            112,
+            112
+          ],
+          "destination": [
+            89.627,
+            307.0994892702,
+            141.9,
+            141.9
+          ],
+          "anchor": [
+            160.577,
+            412.1054892702
+          ],
+          "worldGrid": [
+            -942,
+            -25
+          ],
+          "clip": "idle",
+          "silhouettePixels": 1396,
+          "visibleDifferencePixels": 1396,
+          "visibleBounds": [
+            125,
+            358,
+            195,
+            416
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 0.88,
+          "offset": 20,
+          "part": "moving",
+          "tile": 177.6544,
+          "expectedHeading": 2,
+          "frameIndex": 2,
+          "source": [
+            224,
+            1120,
+            112,
+            112
+          ],
+          "destination": [
+            159.34351319999985,
+            386.5717909168816,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            204.77862599999986,
+            453.8157578608816
+          ],
+          "worldGrid": [
+            -940.22,
+            -25
+          ],
+          "clip": "run",
+          "silhouettePixels": 627,
+          "visibleDifferencePixels": 466,
+          "visibleBounds": [
+            182,
+            422,
+            231,
+            455
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 0.88,
+          "offset": 65,
+          "part": "moving",
+          "tile": 177.6544,
+          "expectedHeading": 2,
+          "frameIndex": 3,
+          "source": [
+            224,
+            1232,
+            112,
+            112
+          ],
+          "destination": [
+            156.5954216999998,
+            386.4330628610153,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            202.03053449999982,
+            453.67702980501525
+          ],
+          "worldGrid": [
+            -940.715,
+            -25
+          ],
+          "clip": "run",
+          "silhouettePixels": 552,
+          "visibleDifferencePixels": 448,
+          "visibleBounds": [
+            178,
+            423,
+            228,
+            454
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 0.88,
+          "offset": 110,
+          "part": "moving",
+          "tile": 177.6544,
+          "expectedHeading": 2,
+          "frameIndex": 3,
+          "source": [
+            224,
+            1232,
+            112,
+            112
+          ],
+          "destination": [
+            153.84733019999982,
+            386.2943348051489,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            199.2824429999998,
+            453.53830174914884
+          ],
+          "worldGrid": [
+            -941.21,
+            -25
+          ],
+          "clip": "run",
+          "silhouettePixels": 553,
+          "visibleDifferencePixels": 463,
+          "visibleBounds": [
+            175,
+            424,
+            224,
+            454
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 0.88,
+          "offset": 155,
+          "part": "moving",
+          "tile": 177.6544,
+          "expectedHeading": 2,
+          "frameIndex": 0,
+          "source": [
+            224,
+            896,
+            112,
+            112
+          ],
+          "destination": [
+            151.09923869999977,
+            386.15560674928247,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            196.5343514999998,
+            453.39957369328243
+          ],
+          "worldGrid": [
+            -941.705,
+            -25
+          ],
+          "clip": "run",
+          "silhouettePixels": 566,
+          "visibleDifferencePixels": 454,
+          "visibleBounds": [
+            173,
+            423,
+            217,
+            455
+          ],
+          "outsideSpriteDifference": 0
+        },
+        {
+          "seed": "12",
+          "zoom": 0.88,
+          "offset": 205,
+          "part": "settled",
+          "tile": 177.6544,
+          "expectedHeading": 2,
+          "frameIndex": 0,
+          "source": [
+            224,
+            0,
+            112,
+            112
+          ],
+          "destination": [
+            149.46148720000002,
+            386.0729304331601,
+            90.8702256,
+            90.8702256
+          ],
+          "anchor": [
+            194.8966,
+            453.31689737716005
+          ],
+          "worldGrid": [
+            -942,
+            -25
+          ],
+          "clip": "idle",
+          "silhouettePixels": 572,
+          "visibleDifferencePixels": 507,
+          "visibleBounds": [
+            172,
+            419,
+            217,
+            456
+          ],
+          "outsideSpriteDifference": 0
+        }
+      ]
+    }
+  ],
+  "photoCount": 20,
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": []
+}
