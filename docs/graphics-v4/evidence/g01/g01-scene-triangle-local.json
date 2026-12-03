@@ -1,0 +1,160 @@
+{
+  "productCommit": "4fbdd75374e883e98dd1fbc8fb7f5e3da8a89287",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "stats": [
+    {
+      "seed": "2",
+      "setup": [
+        412,
+        915,
+        1.4,
+        0,
+        0
+      ],
+      "comparisons": 615,
+      "visible": 492,
+      "overlaps": 123,
+      "boundary": 207,
+      "maxError": 5.628179015913432e-13,
+      "vertices": 1681,
+      "triangles": 3200
+    },
+    {
+      "seed": "2",
+      "setup": [
+        915,
+        412,
+        2.1,
+        0.4,
+        -0.6
+      ],
+      "comparisons": 450,
+      "visible": 331,
+      "overlaps": 119,
+      "boundary": 135,
+      "maxError": 1.0248771759008173e-13,
+      "vertices": 1681,
+      "triangles": 3200
+    },
+    {
+      "seed": "2",
+      "setup": [
+        1440,
+        900,
+        0.8,
+        -0.3,
+        0.2
+      ],
+      "comparisons": 640,
+      "visible": 513,
+      "overlaps": 127,
+      "boundary": 222,
+      "maxError": 5.832790148611396e-13,
+      "vertices": 1681,
+      "triangles": 3200
+    },
+    {
+      "seed": "12345",
+      "setup": [
+        412,
+        915,
+        1.4,
+        0,
+        0
+      ],
+      "comparisons": 615,
+      "visible": 615,
+      "overlaps": 0,
+      "boundary": 260,
+      "maxError": 4.0194980254992147e-14,
+      "vertices": 1681,
+      "triangles": 3200
+    },
+    {
+      "seed": "12345",
+      "setup": [
+        915,
+        412,
+        2.1,
+        0.4,
+        -0.6
+      ],
+      "comparisons": 531,
+      "visible": 531,
+      "overlaps": 0,
+      "boundary": 217,
+      "maxError": 2.842192627001133e-14,
+      "vertices": 1681,
+      "triangles": 3200
+    },
+    {
+      "seed": "12345",
+      "setup": [
+        1440,
+        900,
+        0.8,
+        -0.3,
+        0.2
+      ],
+      "comparisons": 640,
+      "visible": 640,
+      "overlaps": 0,
+      "boundary": 275,
+      "maxError": 4.019452027135386e-14,
+      "vertices": 1681,
+      "triangles": 3200
+    },
+    {
+      "seed": "8",
+      "setup": [
+        412,
+        915,
+        1.4,
+        0,
+        0
+      ],
+      "comparisons": 615,
+      "visible": 567,
+      "overlaps": 48,
+      "boundary": 244,
+      "maxError": 1.4472528427238576e-12,
+      "vertices": 1681,
+      "triangles": 3200
+    },
+    {
+      "seed": "8",
+      "setup": [
+        915,
+        412,
+        2.1,
+        0.4,
+        -0.6
+      ],
+      "comparisons": 493,
+      "visible": 447,
+      "overlaps": 46,
+      "boundary": 192,
+      "maxError": 2.8141532374739153e-13,
+      "vertices": 1681,
+      "triangles": 3200
+    },
+    {
+      "seed": "8",
+      "setup": [
+        1440,
+        900,
+        0.8,
+        -0.3,
+        0.2
+      ],
+      "comparisons": 640,
+      "visible": 589,
+      "overlaps": 51,
+      "boundary": 259,
+      "maxError": 3.4171175440913047e-13,
+      "vertices": 1681,
+      "triangles": 3200
+    }
+  ]
+}
