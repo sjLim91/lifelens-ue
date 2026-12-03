@@ -1,0 +1,55 @@
+{
+  "productCommit": "b2ab2e3e0adee166146c1e883ed59a7e5de13ef5",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "out": [
+    {
+      "seed": "2",
+      "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "same": 8960,
+      "returnedWet": 2048,
+      "omitted": 4162,
+      "reasons": {
+        "available→halo-missing": 1792,
+        "original-water-path→original-water-path": 2048,
+        "halo-missing→available": 160,
+        "halo-missing→halo-missing": 162
+      },
+      "internalSeams": 420,
+      "maxBoundaryDelta": 0.0010732980233996159,
+      "materialRaster": 192
+    },
+    {
+      "seed": "12345",
+      "sha": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "same": 9728,
+      "returnedWet": 512,
+      "omitted": 3394,
+      "reasons": {
+        "available→halo-missing": 2560,
+        "halo-missing→available": 160,
+        "original-water-path→original-water-path": 512,
+        "halo-missing→halo-missing": 162
+      },
+      "internalSeams": 540,
+      "maxBoundaryDelta": 0.0003789187709912767,
+      "materialRaster": 192
+    },
+    {
+      "seed": "8",
+      "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+      "same": 2816,
+      "returnedWet": 10018,
+      "omitted": 10306,
+      "reasons": {
+        "original-water-path→original-water-path": 10018,
+        "halo-missing→halo-missing": 16,
+        "available→halo-missing": 256,
+        "halo-missing→available": 16
+      },
+      "internalSeams": 60,
+      "maxBoundaryDelta": 0.00038951364265926713,
+      "materialRaster": 192
+    }
+  ]
+}

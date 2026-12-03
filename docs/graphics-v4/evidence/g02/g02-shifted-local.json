@@ -1,0 +1,76 @@
+{
+  "rows": [
+    {
+      "seed": "2",
+      "core": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "axis": "east",
+      "overlap": 20,
+      "added": 5,
+      "faces": 6168,
+      "samples": 5780,
+      "exactHeight": 3745,
+      "maxCoordinatePx": 0
+    },
+    {
+      "seed": "2",
+      "core": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "sha": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+      "axis": "south",
+      "overlap": 20,
+      "added": 5,
+      "faces": 6256,
+      "samples": 5780,
+      "exactHeight": 3790,
+      "maxCoordinatePx": 0
+    },
+    {
+      "seed": "12345",
+      "core": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "sha": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "axis": "east",
+      "overlap": 20,
+      "added": 5,
+      "faces": 4328,
+      "samples": 5780,
+      "exactHeight": 2828,
+      "maxCoordinatePx": 0
+    },
+    {
+      "seed": "12345",
+      "core": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "sha": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+      "axis": "south",
+      "overlap": 20,
+      "added": 5,
+      "faces": 4342,
+      "samples": 5780,
+      "exactHeight": 2834,
+      "maxCoordinatePx": 0
+    },
+    {
+      "seed": "8",
+      "core": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+      "axis": "east",
+      "overlap": 20,
+      "added": 5,
+      "faces": 5870,
+      "samples": 5780,
+      "exactHeight": 3595,
+      "maxCoordinatePx": 0
+    },
+    {
+      "seed": "8",
+      "core": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+      "sha": "3be05c314b3b27cadb9ce8043233a95ff22a4e90436f9e2337ec312d89ef1b05",
+      "axis": "south",
+      "overlap": 20,
+      "added": 5,
+      "faces": 5564,
+      "samples": 5780,
+      "exactHeight": 3442,
+      "maxCoordinatePx": 0
+    }
+  ]
+}
