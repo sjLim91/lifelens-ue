@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import ts from 'typescript';
 import { terrainSeamChecks } from './terrain-seam-checks.mjs';
@@ -36,12 +37,31 @@ class AssetLayer {
   setEnvironment() {} setCivilization() {} setTerrain() {} setResidents() {} setWetness() {} setSnowCoverage() {} update() {}
   setSimulationSpeed() {} setSelectedResident() {} setObservationFocus() {} observationFocuses() { return []; } dispose() {}
 }
+// This regression loader evaluates CommonJS. Preserve the actual source URL
+// used by Vite's Worker constructor without requiring a browser in these tests.
+function sourceModuleUrl(path) {
+  const url = pathToFileURL(path).href;
+  return context => {
+    const visit = node => {
+      if (ts.isPropertyAccessExpression(node) && node.name.text === 'url'
+          && ts.isMetaProperty(node.expression)
+          && node.expression.keywordToken === ts.SyntaxKind.ImportKeyword) {
+        return context.factory.createStringLiteral(url);
+      }
+      return ts.visitEachChild(node, visit, context);
+    };
+    return file => ts.visitNode(file, visit);
+  };
+}
+
 function load(path) {
   if (modules.has(path)) return modules.get(path).exports;
   const module = { exports: {} };
   modules.set(path, module);
   const code = ts.transpileModule(readFileSync(path, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    fileName: path,
+    transformers: { before: [sourceModuleUrl(path)] },
   }).outputText;
   new Function('require', 'module', 'exports', code)(id => {
     if (id === './tree-asset-layer') return { InstancedTreeAsset: class {

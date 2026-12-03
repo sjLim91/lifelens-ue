@@ -1,0 +1,295 @@
+import {FieldG02WorkerQueue} from './field-g02-worker-queue';
+import type {TerrainChunk} from '../runtime/core-types';
+import {createFieldProjection,type FieldView} from './field-projection';
+
+export function fieldG02Flags(search:string) {
+ const q=new URLSearchParams(search);
+ const enabled=q.get('terrain')==='adaptive-g02';
+ const worker=enabled&&q.get('g02raster')==='worker';
+ return {enabled,worker,cacheChunks:enabled&&q.get('g02pan')==='chunks',
+   cacheFlora:enabled&&q.get('g02flora')==='cache',
+   bitmap:worker&&q.get('g02bitmap')==='1',
+   quietMs:worker&&q.get('g02debounce')==='1'?100:0};
+}
+export function fieldG02DisplayView(view:FieldView){
+ const p=createFieldProjection(view),x=(view.panX??0)/8,z=(view.panZ??0)/8;
+ const sx=Math.round(x*p.tile),sy=Math.round(z*p.tile*p.depth);
+ return {...view,panX:sx/p.tile*8,panZ:sy/(p.tile*p.depth)*8};
+}
+type Vertex={u:number;v:number;h:number};
+export type FieldPreviewFace=readonly [Vertex,Vertex,Vertex];
+type Point={x:number;y:number};
+type Project=(x:number,y:number,h:number)=>Point;
+type PixelFace={world:FieldPreviewFace;points:readonly [Point,Point,Point];area:number};
+export type PreviewLookup=(x:number,y:number)=>TerrainChunk|undefined;
+const stride=4,side=16;
+const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
+const clamp=(x:number,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const cross=(a:Point,b:Point,c:Point)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+const key=(a:number,b:number,c:number,d:number)=>[a+':'+b,c+':'+d].sort().join('|');
+const sides=(x:number,y:number)=>[[x,y,x+4,y],[x+4,y,x+4,y+4],[x+4,y+4,x,y+4],[x,y+4,x,y]];
+function valid(c:TerrainChunk|undefined):c is TerrainChunk&{elevationSamples:number[]}{
+ return c?.waterKind==='None'&&!c.waterFootprintLinear&&!(Number(c.waterFootprintRadiusCells)>0)
+  &&c.elevationSamples?.length===289&&c.elevationSamples.every(Number.isFinite);
+}
+export class FieldG02Ground {
+ private readonly meshes=new WeakMap<number[],Map<number,{list:FieldPreviewFace[];blocks:FieldPreviewFace[][]}>>();
+ private readonly sources=new WeakMap<HTMLCanvasElement,ImageData>();
+ private readonly checked=new WeakMap<TerrainChunk,boolean>();
+ private readonly eligibles=new WeakMap<TerrainChunk,{lookup:PreviewLookup;mask:number|null}>();
+ private scratch?:HTMLCanvasElement;
+ private readonly cached=new Map<string,{canvas:HTMLCanvasElement|ImageBitmap;x:number;y:number;pixel:Point;axes:number[];image:HTMLCanvasElement;mesh:FieldPreviewFace[]}>();
+ private bytes=0;
+ private readonly byteLimit=32*1024*1024;
+ private readonly pipe?:FieldG02WorkerQueue;
+ private readonly rendered=new Set<string>();
+ private readonly objects=new WeakMap<object,number>();
+ private nextObject=0;
+ constructor(private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0) {
+   if(worker)this.pipe=new FieldG02WorkerQueue(quietMs);
+ }
+ setFrame(pose:string,revision:object){this.pipe?.setFrame(pose,revision);}
+ onReady(cb:()=>void){this.pipe?.connect(cb);}
+ workerStats(){return this.pipe?.stats()??null;}
+ private release(c:HTMLCanvasElement|ImageBitmap){if('close' in c)c.close();else{c.width=c.height=0;}}
+ private identify(o:object){let v=this.objects.get(o);if(v===undefined){v=++this.nextObject;this.objects.set(o,v);}return v;}
+
+ clearChunkCache(){
+  for(const v of this.cached.values())this.release(v.canvas);
+  this.cached.clear();this.bytes=0;
+ }
+ private forget(k:string){
+  const a=this.cached.get(k);if(!a)return;
+  this.bytes-=a.canvas.width*a.canvas.height*4;this.release(a.canvas);this.cached.delete(k);
+ }
+ stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};
+ beginFrame(){this.rendered.clear();this.stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};}
+ private valid(c:TerrainChunk|undefined){
+  if(!c)return false;
+  const old=this.checked.get(c);if(old!==undefined)return old;
+  const ok=valid(c);this.checked.set(c,ok);return ok;
+ }
+ private meshFor(c:TerrainChunk,lookup:PreviewLookup){
+  const prev=this.eligibles.get(c);
+  if(prev?.lookup!==lookup){
+   let mask:number|null=this.valid(c)?0:null;
+   for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+    const q=lookup(c.x+i-1,c.y+j-1);
+    if(!q||q.elevationSamples?.length!==289)mask=null;
+    else if(mask!==null&&!this.valid(q))mask|=1<<(j*3+i);
+   }
+   this.eligibles.set(c,{lookup,mask});
+  }
+  const mask=this.eligibles.get(c)?.mask;
+  if(mask==null||!c.elevationSamples)return null;
+  const raw=c.elevationSamples;
+  const pool=this.meshes.get(raw)??new Map<number,{list:FieldPreviewFace[];blocks:FieldPreviewFace[][]}>();
+  const saved=pool.get(mask);if(saved)return saved;
+  const at=(x:number,y:number)=>raw[y*17+x];
+  // Far edges use the same quarter-span linear geometry as the original
+  // field. The display may split those spans but must not open a wet seam.
+  const h=(x:number,y:number)=>{
+   if(x===0||x===side){const k=Math.min(12,Math.floor(y/stride)*stride);return lerp(at(x,k),at(x,k+4),(y-k)/4);}
+   if(y===0||y===side){const k=Math.min(12,Math.floor(x/stride)*stride);return lerp(at(k,y),at(k+4,y),(x-k)/4);}
+   return at(x,y);
+  };
+  const vertex=(x:number,y:number):Vertex=>({u:x/side,v:y/side,h:h(x,y)});
+  const tasks:{x:number;y:number;refine:boolean}[]=[], edges=new Set<string>();
+  for(let y=0;y<side;y+=4)for(let x=0;x<side;x+=4){
+   const [a,b,c,d]=[h(x,y),h(x+4,y),h(x+4,y+4),h(x,y+4)];
+   let refine=false;
+   for(let j=0;j<=4;j++)for(let i=0;i<=4;i++){
+    const u=i/4,v=j/4,q=u>=v?a*(1-u)+b*(u-v)+c*v:a*(1-v)+d*(v-u)+c*u;
+    if(Math.abs(h(x+i,y+j)-q)>.0015)refine=true;
+   }
+   // Wet neighbors get the original geometry for the entire adjacent
+   // quarter; preserve both shore and existing water-layer order.
+   if((x===0&&(mask&8))||(x===12&&(mask&32))||(y===0&&(mask&2))||(y===12&&(mask&128))||
+      (x===0&&y===0&&(mask&1))||(x===12&&y===0&&(mask&4))||
+      (x===0&&y===12&&(mask&64))||(x===12&&y===12&&(mask&256)))
+     refine=false;
+   if(refine)for(const [a,b,c,d] of sides(x,y))edges.add(key(a,b,c,d));
+   tasks.push({x,y,refine});
+  }
+  const protectedCell=(x:number,y:number)=>Boolean((x===0&&(mask&8))||(x===12&&(mask&32))
+    ||(y===0&&(mask&2))||(y===12&&(mask&128))||(x===0&&y===0&&(mask&1))||
+      (x===12&&y===0&&(mask&4))||(x===0&&y===12&&(mask&64))||(x===12&&y===12&&(mask&256)));
+  const stripHeight=(x:number,y:number)=>{
+   // A border vertex used by both a protected and an adaptive cell uses the
+   // common quarter plane. Interior points not touching that strip use Core.
+   for(const cy of [Math.min(12,Math.floor(y/4)*4),Math.floor((y-1)/4)*4])
+    for(const cx of [Math.min(12,Math.floor(x/4)*4),Math.floor((x-1)/4)*4]){
+    if(cx<0||cy<0||cx>12||cy>12||x<cx||x>cx+4||y<cy||y>cy+4||!protectedCell(cx,cy))continue;
+    const u=(x-cx)/4,v=(y-cy)/4,a=h(cx,cy),b=h(cx+4,cy),c=h(cx+4,cy+4),d=h(cx,cy+4);
+    return u>=v?a*(1-u)+b*(u-v)+c*v:a*(1-v)+d*(v-u)+c*u;
+   }
+   return h(x,y);
+  };
+  const point=(x:number,y:number):Vertex=>({...vertex(x,y),h:stripHeight(x,y)});
+  const list:FieldPreviewFace[]=[],blocks:FieldPreviewFace[][]=[];
+  for(const {x,y,refine} of tasks){
+   const faces:FieldPreviewFace[]=[];
+   function square(x:number,y:number,n:number){
+    const a=point(x,y),b=point(x+n,y),c=point(x+n,y+n),d=point(x,y+n);
+    faces.push([a,b,c],[a,c,d]);
+   }
+   if(refine)for(let j=0;j<4;j++)for(let i=0;i<4;i++)square(x+i,y+j,1);
+   else if(sides(x,y).some(([a,b,c,d])=>edges.has(key(a,b,c,d)))){
+    const rim:Vertex[]=[];
+    for(const [a,b,c,d] of sides(x,y)){
+     rim.push(point(a,b));
+     if(edges.has(key(a,b,c,d)))for(let i=1;i<4;i++)rim.push(point(lerp(a,c,i/4),lerp(b,d,i/4)));
+    }
+    const middle=point(x+2,y+2);
+    for(let i=0;i<rim.length;i++)faces.push([middle,rim[i],rim[(i+1)%rim.length]]);
+   }else square(x,y,4);
+   blocks.push(faces);list.push(...faces);
+  }
+  const result={list,blocks};pool.set(mask,result);this.meshes.set(raw,pool);return result;
+ }
+ sample(c:TerrainChunk|undefined,lookup:PreviewLookup,u:number,v:number):number|null{
+  // The positions depend on what the current frame actually drew, not on
+  // whether a Worker or the synchronous raster was used to prepare it.
+  if(!c||!this.rendered.has(c.x+':'+c.y))return null;
+  const m=this.meshFor(c,lookup);if(!m)return null;
+  const x=clamp(u),y=clamp(v),i=Math.min(3,Math.floor(x*4)),j=Math.min(3,Math.floor(y*4));
+  for(const [a,b,c] of m.blocks[j*4+i]){
+   const point={x,y},pa={x:a.u,y:a.v},pb={x:b.u,y:b.v},pc={x:c.u,y:c.v};
+   const area=cross(pa,pb,pc),u=cross(point,pb,pc)/area,v=cross(pa,point,pc)/area,w=1-u-v;
+   if(Math.min(u,v,w)>=-1e-9)return u*a.h+v*b.h+w*c.h;
+  }
+  return null;
+ }
+ paint(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,chunk:TerrainChunk,
+    project:Project,lookup:PreviewLookup,add:(face:PixelFace)=>void):boolean{
+  let mark=performance.now();
+  const mesh=this.meshFor(chunk,lookup);
+  this.stats.meshMs+=performance.now()-mark;
+  if(!mesh){this.stats.rejected++;return false;}
+  mark=performance.now();
+  let texture=this.sources.get(image);
+  if(!texture){
+   const c=image.getContext('2d');
+   if(!c)return false;
+   try{texture=c.getImageData(0,0,image.width,image.height);}
+   catch{return false;}
+   this.sources.set(image,texture);
+  }
+  this.stats.textureMs+=performance.now()-mark;mark=performance.now();
+  const canCache=this.cacheChunks||!!this.pipe;
+  const id=chunk.x+':'+chunk.y;
+  const pixel=project(chunk.x-.5,chunk.y-.5,.5),px=project(chunk.x+.5,chunk.y-.5,.5),py=project(chunk.x-.5,chunk.y+.5,.5);
+  const axes=[px.x-pixel.x,px.y-pixel.y,py.x-pixel.x,py.y-pixel.y];
+  const cached=canCache?this.cached.get(id):undefined;
+  const dx=cached?pixel.x-cached.pixel.x:0,dy=cached?pixel.y-cached.pixel.y:0;
+  const cachedHit=!!cached&&cached.image===image&&cached.mesh===mesh.list&&axes.every((a,i)=>Math.abs(a-cached.axes[i])<1e-7)
+    &&Math.abs(dx-Math.round(dx))<1e-7&&Math.abs(dy-Math.round(dy))<1e-7;
+  let x0=ctx.canvas.width,y0=ctx.canvas.height,x1=0,y1=0;
+  let fullL=Infinity,fullT=Infinity,fullR=-Infinity,fullB=-Infinity;
+  const complete:PixelFace[]=[];
+  const projected:PixelFace[]=[];
+  for(const world of mesh.list){
+   const [a,b,c]=world.map(v=>project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h)); const area=cross(a,b,c);
+   if(![a.x,a.y,b.x,b.y,c.x,c.y].every(Number.isFinite)||Math.abs(area)<1e-5)continue;
+   const lowX=Math.ceil(Math.min(a.x,b.x,c.x)-.5),highX=1+Math.floor(Math.max(a.x,b.x,c.x)-.5);
+   const lowY=Math.ceil(Math.min(a.y,b.y,c.y)-.5),highY=1+Math.floor(Math.max(a.y,b.y,c.y)-.5);
+   const f:PixelFace={world,points:[a,b,c],area};
+   complete.push(f);
+   fullL=Math.min(fullL,lowX);fullT=Math.min(fullT,lowY);fullR=Math.max(fullR,highX);fullB=Math.max(fullB,highY);
+   if(highX<=0||highY<=0||lowX>=ctx.canvas.width||lowY>=ctx.canvas.height)continue;
+   x0=Math.min(x0,Math.max(0,lowX));y0=Math.min(y0,Math.max(0,lowY));
+   x1=Math.max(x1,Math.min(ctx.canvas.width,highX));y1=Math.max(y1,Math.min(ctx.canvas.height,highY));
+   projected.push(f);
+  }
+  this.stats.projectMs+=performance.now()-mark;
+  const present=()=>{for(const f of projected)add(f);this.rendered.add(id);};
+  if(x1<=x0||y1<=y0)return true;
+  this.stats.cachedBytes=this.bytes;
+  const hitLeft=cached?cached.x+Math.round(dx):0,hitTop=cached?cached.y+Math.round(dy):0;
+  if(cachedHit&&cached&&hitLeft<=x0&&hitTop<=y0&&hitLeft+cached.canvas.width>=x1&&hitTop+cached.canvas.height>=y1){
+    this.cached.delete(id);this.cached.set(id,cached);
+    ctx.drawImage(cached.canvas,cached.x+Math.round(dx),cached.y+Math.round(dy));
+    this.stats.calls++;this.stats.triangles+=projected.length;this.stats.chunkHits++;
+    present();return true;
+  }
+  // Keep enough offscreen guard to survive ordinary drag, but do not
+  // rasterize a whole far edge of a magnified chunk just to fill the cache.
+  const margin=96;
+  const coverL=Math.max(fullL,-margin),coverT=Math.max(fullT,-margin);
+  const coverR=Math.min(fullR,ctx.canvas.width+margin),coverB=Math.min(fullB,ctx.canvas.height+margin);
+  const nBytes=(coverR-coverL)*(coverB-coverT)*4;
+  const prepareFull=canCache&&Number.isFinite(nBytes)&&nBytes>0&&nBytes<=Math.min(this.byteLimit,8*1024*1024);
+  if(prepareFull){
+    this.forget(id);
+    while(this.bytes+nBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}
+    x0=coverL;y0=coverT;x1=coverR;y1=coverB;
+  }
+  mark=performance.now();
+  const w=x1-x0,h=y1-y0;
+  if(this.pipe){
+   const requestKey=JSON.stringify([id,this.identify(image),this.identify(mesh.list),pixel.x,pixel.y,...axes,x0,y0,w,h]);
+   const ready=this.pipe.take(requestKey);
+   if(!ready){
+     this.pipe.offer(requestKey,w,h,()=>{
+      const list=prepareFull?complete:projected, packed=new Float64Array(list.length*12);
+      for(let i=0;i<list.length;i++){
+       const {points:[a,b,c],world:[A,B,C]}=list[i];
+       packed.set([a.x,a.y,b.x,b.y,c.x,c.y,A.u,A.v,B.u,B.v,C.u,C.v],i*12);
+      }
+      return {w,h,originX:x0,originY:y0,textureW:texture.width,textureH:texture.height,
+       faces:packed,texture:new Uint8ClampedArray(texture.data),bitmap:this.preferBitmap};
+     });
+     return false;
+   }
+   let scratch:HTMLCanvasElement|ImageBitmap;
+   if(ready.bitmap)scratch=ready.bitmap;
+   else{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d');if(!g||!ready.rgba)return false;
+    const converted=g.createImageData(w,h);converted.data.set(ready.rgba);g.putImageData(converted,0,0);scratch=c;
+   }
+   ctx.drawImage(scratch,x0,y0);
+   const actualBytes=w*h*4;
+   this.forget(id);
+   while(this.bytes+actualBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}
+   this.cached.set(id,{canvas:scratch,x:x0,y:y0,pixel,axes,image,mesh:mesh.list});this.bytes+=actualBytes;
+   this.stats.cachedBytes=this.bytes;this.stats.chunkBuilds++;this.stats.commitMs+=performance.now()-mark;
+   this.stats.calls++;this.stats.triangles+=projected.length;this.stats.pixels+=w*h;
+   present();return true;
+  }
+  const scratch=prepareFull?document.createElement('canvas'):(this.scratch??=document.createElement('canvas'));
+  scratch.width=w;scratch.height=h;
+  const layer=scratch.getContext('2d');if(!layer)return false;
+  const out=layer.createImageData(w,h),pixels=out.data,src=texture.data,n=texture.width,k=texture.height;
+  for(const f of prepareFull?complete:projected){
+   const [a,b,c]=f.points, [A,B,C]=f.world;
+   const X=Math.max(x0,Math.ceil(Math.min(a.x,b.x,c.x)-.5)),XX=Math.min(x1-1,Math.floor(Math.max(a.x,b.x,c.x)-.5));
+   const Y=Math.max(y0,Math.ceil(Math.min(a.y,b.y,c.y)-.5)),YY=Math.min(y1-1,Math.floor(Math.max(a.y,b.y,c.y)-.5));
+   const du=(b.y-c.y)/f.area,dv=(c.y-a.y)/f.area;
+   for(let y=Y;y<=YY;y++){
+    const p={x:X+.5,y:y+.5};
+    let u=cross(p,b,c)/f.area,v=cross(a,p,c)/f.area;
+    for(let x=X;x<=XX;x++,u+=du,v+=dv){
+     const ww=1-u-v;
+     if(u< -1e-8||v< -1e-8||ww< -1e-8)continue;
+     const a0=clamp((A.u*u+B.u*v+C.u*ww)*n-.5,0,n-1),a1=clamp((A.v*u+B.v*v+C.v*ww)*k-.5,0,k-1);
+     const index=(y-y0)*w+x-x0;
+     const ax=Math.min(n-2,Math.floor(a0)),ay=Math.min(k-2,Math.floor(a1)),fx=a0-ax,fy=a1-ay;
+     const s=(ay*n+ax)*4,d=index*4;
+     for(let c=0;c<3;c++)pixels[d+c]=lerp(lerp(src[s+c],src[s+c+4],fx),lerp(src[s+c+n*4],src[s+c+n*4+4],fx),fy);
+     pixels[d+3]=255;
+    }
+   }
+  }
+  this.stats.rasterMs+=performance.now()-mark;mark=performance.now();
+  layer.putImageData(out,0,0);ctx.drawImage(scratch,x0,y0);present();
+  this.stats.commitMs+=performance.now()-mark;
+  if(prepareFull){
+   this.cached.set(id,{canvas:scratch,x:x0,y:y0,pixel,axes,image,mesh:mesh.list});
+   this.bytes+=w*h*4;this.stats.cachedBytes=this.bytes;this.stats.chunkBuilds++;
+  }
+  this.stats.calls++;this.stats.triangles+=projected.length;this.stats.pixels+=w*h;
+  return true;
+ }
+ dispose(){this.pipe?.dispose();this.clearChunkCache();if(this.scratch){this.scratch.width=this.scratch.height=0;this.scratch=undefined;}}
+}
