@@ -1,0 +1,526 @@
+{
+  "productCommit": "2ef6a2c8ec74bfdfcb9ca170741d169fc62ecefc",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/131.0.6778.0",
+  "errors": [],
+  "failedResponses": [],
+  "entries": [
+    {
+      "seed": "2",
+      "screen": [
+        412,
+        915,
+        2,
+        true
+      ],
+      "variant": "base",
+      "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+      "events": 90,
+      "poses": {
+        "mid": {
+          "zoom": 2.3,
+          "width": 824,
+          "height": 1710,
+          "layerHash": "8c28d4476094df70e5ef1e8ae1f26aaa50b4cc9543f59b6a8de34de7f8c189f0"
+        },
+        "wide": {
+          "zoom": 0.88,
+          "width": 824,
+          "height": 1710,
+          "layerHash": "353e4c6cb8994c7219e36f0acb513b34a08f66070e8c173954d88423e7b817ea"
+        },
+        "close": {
+          "zoom": 3.6,
+          "width": 824,
+          "height": 1710,
+          "layerHash": "0355e5c35ac41e01f47bb12d553fe0463316eed50a90f75861b8876206068777"
+        }
+      },
+      "compare": []
+    },
+    {
+      "seed": "2",
+      "screen": [
+        412,
+        915,
+        2,
+        true
+      ],
+      "variant": "worker",
+      "coreHash": "2584569a531b4a6c1ca2e40d044e6908defabca5823af5bd71c649419f9c6edb",
+      "events": 90,
+      "poses": {
+        "mid": {
+          "zoom": 2.3,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 2,
+            "applied": 2,
+            "stale": 0,
+            "skipped": 0,
+            "failed": 0,
+            "deferred": 0,
+            "bitmaps": 0,
+            "maxBytes": 3366784,
+            "jobMs": [
+              18.90000000037253,
+              39.69999999925494
+            ],
+            "generation": 1,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "fa986a10ff9b4a82bf816bd1e8ba35c7746350e4118df2d8c6c6201a4d67ca26"
+        },
+        "wide": {
+          "zoom": 0.88,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 21,
+            "applied": 18,
+            "stale": 3,
+            "skipped": 21,
+            "failed": 0,
+            "deferred": 54,
+            "bitmaps": 0,
+            "maxBytes": 3366784,
+            "jobMs": [
+              18.90000000037253,
+              39.69999999925494,
+              1.2999999998137355,
+              4.5,
+              8.400000000372529,
+              9.5,
+              2,
+              3.2999999998137355,
+              4.1000000005587935,
+              6,
+              25.90000000037253,
+              2.699999999254942,
+              2.2000000001862645,
+              3.599999999627471,
+              8,
+              4.099999999627471,
+              10.199999999254942,
+              11.799999999813735
+            ],
+            "generation": 8,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "9aa672ccfaca0d83f1af5d0dce83b51c81bad11cfe07ebfd2a2877f71e5e8d55"
+        },
+        "close": {
+          "zoom": 3.6,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 30,
+            "applied": 27,
+            "stale": 3,
+            "skipped": 22,
+            "failed": 0,
+            "deferred": 72,
+            "bitmaps": 0,
+            "maxBytes": 4088384,
+            "jobMs": [
+              4.5,
+              8.400000000372529,
+              9.5,
+              2,
+              3.2999999998137355,
+              4.1000000005587935,
+              6,
+              25.90000000037253,
+              2.699999999254942,
+              2.2000000001862645,
+              3.599999999627471,
+              8,
+              4.099999999627471,
+              10.199999999254942,
+              11.799999999813735,
+              1.2000000001862645,
+              3.7000000001862645,
+              5.099999999627471,
+              4.2999999998137355,
+              6.3999999994412065,
+              10.400000000372529,
+              21.5,
+              38.200000000186265,
+              57.90000000037253
+            ],
+            "generation": 18,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "59040204623f3cbd106f8bcb4c30a913da183aa1b82fc9f45616eb4395b37e5e"
+        }
+      },
+      "compare": [
+        {
+          "pose": "mid",
+          "poseDelta": 0,
+          "wet": 492,
+          "wetMissingOrChanged": 0,
+          "matched": 944,
+          "groundExact": false
+        },
+        {
+          "pose": "wide",
+          "poseDelta": 0,
+          "wet": 658,
+          "wetMissingOrChanged": 0,
+          "matched": 885,
+          "groundExact": false
+        },
+        {
+          "pose": "close",
+          "poseDelta": 0,
+          "wet": 687,
+          "wetMissingOrChanged": 0,
+          "matched": 1333,
+          "groundExact": false
+        }
+      ]
+    },
+    {
+      "seed": "8",
+      "screen": [
+        412,
+        915,
+        2,
+        true
+      ],
+      "variant": "base",
+      "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "events": 90,
+      "poses": {
+        "mid": {
+          "zoom": 2.3,
+          "width": 824,
+          "height": 1710,
+          "layerHash": "d5e73f0d737909e1446513d78f24f6cbec3ede8e3d81ba01165991978923fa5f"
+        },
+        "wide": {
+          "zoom": 0.88,
+          "width": 824,
+          "height": 1710,
+          "layerHash": "254b59850cbabb6725f8b30e23507fa38ab8d7d1a4c889bbd9ac276aff5038ce"
+        },
+        "close": {
+          "zoom": 3.6,
+          "width": 824,
+          "height": 1710,
+          "layerHash": "58ab369dd7e40ba3cfaba7ce334854bfe056d3550abd49669116e02dc0383d56"
+        }
+      },
+      "compare": []
+    },
+    {
+      "seed": "8",
+      "screen": [
+        412,
+        915,
+        2,
+        true
+      ],
+      "variant": "worker",
+      "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "events": 90,
+      "poses": {
+        "mid": {
+          "zoom": 2.3,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 2,
+            "applied": 2,
+            "stale": 0,
+            "skipped": 0,
+            "failed": 0,
+            "deferred": 0,
+            "bitmaps": 0,
+            "maxBytes": 3273984,
+            "jobMs": [
+              48.299999999813735,
+              33.40000000037253
+            ],
+            "generation": 1,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "75f28bf0491a44822f5a78e3570bd44e4da86df6c81189b699bd3e4cc5688989"
+        },
+        "wide": {
+          "zoom": 0.88,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 18,
+            "applied": 15,
+            "stale": 3,
+            "skipped": 6,
+            "failed": 0,
+            "deferred": 20,
+            "bitmaps": 0,
+            "maxBytes": 3273984,
+            "jobMs": [
+              48.299999999813735,
+              33.40000000037253,
+              8.5,
+              11,
+              7.1000000005587935,
+              2.7999999998137355,
+              4.2999999998137355,
+              3.6000000005587935,
+              2.5,
+              2.8999999994412065,
+              2.599999999627471,
+              4.400000000372529,
+              10.599999999627471,
+              15.200000000186265,
+              3.6000000005587935
+            ],
+            "generation": 8,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "8b02a17df80700527a3c856fb3fb2f007ca1d3bf4e56c36eb943f760dcc9460b"
+        },
+        "close": {
+          "zoom": 3.6,
+          "width": 824,
+          "height": 1710,
+          "worker": {
+            "submitted": 29,
+            "applied": 26,
+            "stale": 3,
+            "skipped": 6,
+            "failed": 0,
+            "deferred": 42,
+            "bitmaps": 0,
+            "maxBytes": 5612384,
+            "jobMs": [
+              8.5,
+              11,
+              7.1000000005587935,
+              2.7999999998137355,
+              4.2999999998137355,
+              3.6000000005587935,
+              2.5,
+              2.8999999994412065,
+              2.599999999627471,
+              4.400000000372529,
+              10.599999999627471,
+              15.200000000186265,
+              3.6000000005587935,
+              7.2999999998137355,
+              6.5,
+              5.2999999998137355,
+              2.5,
+              21.399999999441206,
+              14.299999999813735,
+              4.1000000005587935,
+              45.10000000055879,
+              21.299999999813735,
+              43.30000000074506,
+              19.09999999962747
+            ],
+            "generation": 18,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": false
+          },
+          "layerHash": "b5f7a1c79716fccf7a7c5b0b5bd9fdc26c0a7598aef9e7f7618b32bc1432bec8"
+        }
+      },
+      "compare": [
+        {
+          "pose": "mid",
+          "poseDelta": 0,
+          "wet": 252,
+          "wetMissingOrChanged": 0,
+          "matched": 1060,
+          "groundExact": false
+        },
+        {
+          "pose": "wide",
+          "poseDelta": 0,
+          "wet": 665,
+          "wetMissingOrChanged": 0,
+          "matched": 897,
+          "groundExact": false
+        },
+        {
+          "pose": "close",
+          "poseDelta": 0,
+          "wet": 8,
+          "wetMissingOrChanged": 0,
+          "matched": 1082,
+          "groundExact": false
+        }
+      ]
+    },
+    {
+      "seed": "8",
+      "screen": [
+        1440,
+        900,
+        1,
+        false
+      ],
+      "variant": "base",
+      "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "events": 9,
+      "poses": {
+        "mid": {
+          "zoom": 1.25,
+          "width": 1080,
+          "height": 836,
+          "layerHash": "bf9cb36232307f52bcd015e810d3baa2e451fb8e1a1602667c9dc380c7f61314"
+        },
+        "wide": {
+          "zoom": 0.88,
+          "width": 1080,
+          "height": 836,
+          "layerHash": "5155cf045f68241f352015e6bc3bafd6cf360308b39e9d3acc00342132cb2c5c"
+        },
+        "close": {
+          "zoom": 3.6,
+          "width": 1080,
+          "height": 836,
+          "layerHash": "9d7080181748b3df96a745ce3529f50ede225c8a01bd18521f8827234ffc74ef"
+        }
+      },
+      "compare": []
+    },
+    {
+      "seed": "8",
+      "screen": [
+        1440,
+        900,
+        1,
+        false
+      ],
+      "variant": "blocked",
+      "coreHash": "f5bdde8fe5b4672068446f6f26fd2ac877be51c1139e9556f5acb0d6808bae7e",
+      "events": 9,
+      "poses": {
+        "mid": {
+          "zoom": 1.25,
+          "width": 1080,
+          "height": 836,
+          "worker": {
+            "submitted": 0,
+            "applied": 0,
+            "stale": 0,
+            "skipped": 0,
+            "failed": 1,
+            "deferred": 0,
+            "bitmaps": 0,
+            "maxBytes": 0,
+            "jobMs": [],
+            "generation": 2,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": true
+          },
+          "layerHash": "bf9cb36232307f52bcd015e810d3baa2e451fb8e1a1602667c9dc380c7f61314"
+        },
+        "wide": {
+          "zoom": 0.88,
+          "width": 1080,
+          "height": 836,
+          "worker": {
+            "submitted": 0,
+            "applied": 0,
+            "stale": 0,
+            "skipped": 0,
+            "failed": 1,
+            "deferred": 0,
+            "bitmaps": 0,
+            "maxBytes": 0,
+            "jobMs": [],
+            "generation": 9,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": true
+          },
+          "layerHash": "5155cf045f68241f352015e6bc3bafd6cf360308b39e9d3acc00342132cb2c5c"
+        },
+        "close": {
+          "zoom": 3.6,
+          "width": 1080,
+          "height": 836,
+          "worker": {
+            "submitted": 0,
+            "applied": 0,
+            "stale": 0,
+            "skipped": 0,
+            "failed": 1,
+            "deferred": 0,
+            "bitmaps": 0,
+            "maxBytes": 0,
+            "jobMs": [],
+            "generation": 22,
+            "busy": false,
+            "pending": 0,
+            "ready": 0,
+            "readyBytes": 0,
+            "unavailable": true
+          },
+          "layerHash": "9d7080181748b3df96a745ce3529f50ede225c8a01bd18521f8827234ffc74ef"
+        }
+      },
+      "compare": [
+        {
+          "pose": "mid",
+          "poseDelta": 0,
+          "wet": 436,
+          "wetMissingOrChanged": 0,
+          "matched": 575,
+          "groundExact": true
+        },
+        {
+          "pose": "wide",
+          "poseDelta": 0,
+          "wet": 505,
+          "wetMissingOrChanged": 0,
+          "matched": 603,
+          "groundExact": true
+        },
+        {
+          "pose": "close",
+          "poseDelta": 0,
+          "wet": 0,
+          "wetMissingOrChanged": 0,
+          "matched": 602,
+          "groundExact": true
+        }
+      ]
+    }
+  ]
+}
