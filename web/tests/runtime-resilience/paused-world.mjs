@@ -32,7 +32,7 @@ const clockStub = {
 };
 const factory = new Function(
   'document', 'Date', 'worldSession', 'simulationClock', 'saveCheckpoint', 'residentAI',
-  `let stopped = false, fastForwardRunning = false;
+  `let stopped = false, fastForwardRunning = false, viewNavigationPending = false;
   ${code}
   return { onWorldVisibility, onWorldPageHide, onWorldPageShow };`,
 );
@@ -58,7 +58,7 @@ assert.equal(calls.at(-1), 'stop');
 assert.deepEqual(aiCalls.at(-1), { suspended: true, reason: 'stopped' },
   'pagehide must cancel in-flight AI proposals before saving Core');
 assert.equal(checkpointTimes.at(-1), now);
-lifecycle.onWorldPageShow();
+lifecycle.onWorldPageShow({ persisted: true });
 assert.deepEqual(aiCalls.at(-1), { suspended: false, reason: undefined },
   'BFCache return must allow new resident inference');
 assert.deepEqual(calls.slice(-2), ['reset', 'start'],

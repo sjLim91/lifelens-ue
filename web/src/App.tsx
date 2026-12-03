@@ -79,6 +79,7 @@ function WorldViewport({
   const resident = snapshot.residents.find(person => person.id === snapshot.selectedResidentId);
   const gatherReason = resident && residentGatherReason(resident);
   const foodOutcome = resident && recentResidentGatherAndMealOutcome(resident, snapshot.world.minute);
+  const [viewSwitchPending, setViewSwitchPending] = useState(false);
   const activeRenderMode = readRenderMode();
   const experimentalWorldStyleAvailable = !useCanvasCompatibilityProfile() && activeRenderMode === 'three-world';
   const currentWorldStyle = readWorldVisualStyle();
@@ -99,10 +100,16 @@ function WorldViewport({
         className="isometric-view-switch"
         aria-label={activeRenderMode === 'field-canvas' ? '지역 2.5D 지도 열기' : '현장 2.5D 관찰 화면 열기'}
         title="현장은 주민과 실제 Core 환경을 근접 스프라이트로 관찰하고, 지역 지도는 지형과 정착지를 넓게 탐색합니다."
+        disabled={viewSwitchPending || snapshot.runtime.status !== 'ready' || snapshot.fastForward.status === 'running'}
+        aria-busy={viewSwitchPending}
         onClick={() => {
+          if (viewSwitchPending) return;
           const next = activeRenderMode === 'field-canvas' ? 'isometric-canvas' : 'field-canvas';
-          writeRenderMode(next);
-          window.location.assign(urlForRenderMode(window.location.href, next));
+          setViewSwitchPending(true);
+          void observerActions.navigateAfterViewCheckpoint(() => {
+            writeRenderMode(next);
+            window.location.assign(urlForRenderMode(window.location.href, next));
+          }).finally(() => setViewSwitchPending(false));
         }}
       >
         {activeRenderMode === 'field-canvas' ? '지역 2.5D 지도' : '현장 2.5D'}

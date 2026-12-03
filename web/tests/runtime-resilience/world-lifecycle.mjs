@@ -64,6 +64,7 @@ try {
     const dependencies = {
       worldSession: { createWorld: seed => { calls.push('world:' + seed); } },
       fastForwardRunning: running,
+      viewNavigationPending: false,
       saveCheckpoint: () => { calls.push('save-world'); },
       generateWorldSeed: () => '123',
       characterLayer: null,
@@ -102,6 +103,69 @@ try {
   assert.deepEqual(active.calls, [], 'new-world actions must be ignored during yielded fast-forward work');
   assert.deepEqual([...active.fieldRenderer.observedWildlife], ['previous-world-deer']);
   assert.equal(observerStore.getSnapshot().simulationSpeed, 4);
+  // Run the real checkpoint/navigation functions with a deferred IDB write.
+  // A view must never leave before the commit or on a failed write.
+  const saveBegin = engine.indexOf('function saveCheckpoint(');
+  const saveEnd = engine.indexOf('let angle =', saveBegin);
+  assert(saveBegin >= 0 && saveEnd > saveBegin);
+  function navigationFixture({ready = true, running = false} = {}) {
+    const calls = [];
+    let finish;
+    let reject;
+    const commit = new Promise((resolve, fail) => { finish = resolve; reject = fail; });
+    const deps = {
+      worldSession: { saveWorld: () => { calls.push('capture'); return 'AA=='; } },
+      stopped: false,
+      ownedCore: { worldOverview: () => ({ worldSeed: '12345', minute: 591 }) },
+      worldWriterLease: { active: true },
+      activeEarthOrigin: null,
+      pendingSaves: Promise.resolve(),
+      storageStatus: message => calls.push(['error', message]),
+      writePersistedWorld: saved => { calls.push(['write', saved.worldSeed, saved.minute]); return commit; },
+      viewNavigationPending: false,
+      fastForwardRunning: running,
+      observerStore: { getSnapshot: () => ({ runtime: { status: ready ? 'ready' : 'loading' } }) },
+      residentAI: { suspend: value => calls.push(value ? 'suspend' : 'resume') },
+      simulationClock: {
+        stop: () => calls.push('stop'), start: () => calls.push('start'),
+        resetAccumulator: () => calls.push('reset-accumulator'),
+      },
+      document: { visibilityState: 'visible' },
+    };
+    const api = new Function(...Object.keys(deps), engine.slice(saveBegin, saveEnd)
+      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow};')(...Object.values(deps));
+    return { ...api, calls, finish, reject };
+  }
+  const nav = navigationFixture();
+  const switchView = nav.navigateAfterViewCheckpoint(() => nav.calls.push('navigate'));
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(nav.calls, ['suspend', 'stop', 'capture', ['write', '12345', 591]]);
+  await nav.navigateAfterViewCheckpoint(() => nav.calls.push('duplicate-navigation'));
+  nav.onWorldPageHide();
+  assert(!nav.calls.includes('navigate'));
+  nav.finish();
+  await switchView;
+  assert.deepEqual(nav.calls.slice(-2), [['write', '12345', 591], 'navigate']);
+  nav.onWorldPageShow({ persisted: true });
+  assert.deepEqual(nav.calls.slice(-3), ['resume', 'reset-accumulator', 'start']);
+
+  const failed = navigationFixture();
+  const attempt = failed.navigateAfterViewCheckpoint(() => failed.calls.push('navigate'));
+  await Promise.resolve();
+  await Promise.resolve();
+  failed.reject(new Error('test disk failure'));
+  await attempt;
+  assert(!failed.calls.includes('navigate'));
+  assert(failed.calls.some(call => Array.isArray(call) && call[1].includes('test disk failure')));
+  assert.deepEqual(failed.calls.slice(-3), ['resume', 'reset-accumulator', 'start']);
+
+  for (const opts of [{ ready: false }, { running: true }]) {
+    const blocked = navigationFixture(opts);
+    await blocked.navigateAfterViewCheckpoint(() => blocked.calls.push('navigate'));
+    assert.deepEqual(blocked.calls, []);
+  }
+  console.log('PASS view navigation waits for a durable world checkpoint and retains the view on error');
   console.log('PASS world lifecycle: selection reset, clock/render speed alignment, wildlife reset, fast-forward isolation');
 } finally {
   rmSync(temporary, { recursive: true, force: true });
