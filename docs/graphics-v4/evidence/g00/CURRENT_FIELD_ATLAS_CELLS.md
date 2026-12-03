@@ -1,29 +1,29 @@
-# G00 field atlas cell and source audit, 2026-12-03
+# G00 현장 이미지의 프레임과 출처 감사, 2026-12-03
 
-Inspected the 42 added field images identified in [CURRENT_FIELD_ASSET_DELTA.csv](CURRENT_FIELD_ASSET_DELTA.csv), on the unchanged field asset tree from main `7e4ff1eb`. These are input files used by the game, not temporary substitute art.
+[추가 현장 자산 목록](CURRENT_FIELD_ASSET_DELTA.csv)의 42개 이미지를 검사했습니다. `main`의 `7e4ff1eb`와 같은 현장 자산 트리입니다. 게임에서 사용하는 실제 입력 파일이며 임시 대체 그림이 아닙니다.
 
-## Frame geometry
+## 프레임 경계
 
-[Per-file alpha receipt](CURRENT_FIELD_ATLAS_CELLS.csv). Decode each shipped image with Pillow, divide into the actual reader's cells (residents 96×112, wildlife 80×80, deer 112×112), and inspect the bounding box of pixels whose alpha is nonzero. Empty cells and any contact with a cell edge are recorded separately. This catches edge contact, not pose quality, and does not prove foot pivots.
+[파일별 투명 픽셀 검사](CURRENT_FIELD_ATLAS_CELLS.csv). 배포 이미지를 Pillow로 열어 실제 제품이 읽는 칸(주민 96×112, 야생동물 80×80, 사슴 112×112)으로 나눴습니다. 투명도가 0이 아닌 픽셀의 바깥 경계를 확인하고 빈 칸과 테두리에 닿은 칸을 별도로 기록했습니다. 자세의 품질이나 발 기준점을 확인한 검사는 아닙니다.
 
-| Family | Files | Cells | Empty or touching an edge | Minimum transparent inset |
+| 분류 | 파일 | 칸 | 비었거나 테두리에 닿은 칸 | 최소 투명 여백 |
 |---|---:|---:|---:|---:|
-| Adult action | 4 | 1152 | 0 | 2 px |
-| Adult gathering | 4 | 256 | 0 | 2 px |
-| Life-stage sleep | 24 | 192 | 0 | 2 px |
-| Adult walk/idle | 4 | 416 | 0 | 4 px |
-| Wildlife | 6 | 1184 | 0 | 3 px |
-| **Total** | **42** | **3200** | **0** | **2 px** |
+| 성인 상호작용 | 4 | 1152 | 0 | 2픽셀 |
+| 성인 채집 | 4 | 256 | 0 | 2픽셀 |
+| 생애 단계별 수면 | 24 | 192 | 0 | 2픽셀 |
+| 성인 걷기·정지 | 4 | 416 | 0 | 4픽셀 |
+| 야생동물 | 6 | 1184 | 0 | 3픽셀 |
+| **합계** | **42** | **3200** | **0** | **2픽셀** |
 
-## Source chain on record
+## 문서에 기록된 출처
 
-These are repository attribution records, not new legal clearance. Match paths in the receipts by family and preserve attribution on any later packaging.
+저장소에 기재된 출처이지 새 법적 이용 허락은 아닙니다. 자산을 다시 묶을 때는 분류별 파일 경로와 출처 표기를 유지합니다.
 
-| Outputs | Derivation and evidence | Disposition |
+| 결과 파일 | 제작 경로와 근거 | 판정 |
 |---|---|---|
-| `walk-rig-adult-*.png`, `action-rig-adult-*.webp` | The [rig bake record](../g06/walk-rig/README.md) names MakeHuman bodies and Quaternius clips, with LifeLens gait adjustments and garment/lighting treatment. [Origin ledger](coverage/asset-origin-decisions.json) has pinned hashes/terms for the upstream character and animation inputs; [action atlas proof](../g06/walk-rig/action-atlas-proof.json) connects the adult source families and bake. | Keep existing sheets. Per-output reproducible receipts for the full resident set and natural all-action visual coverage remain separate. |
-| `gather-rig-adult-*.webp` | [PR #1074](https://github.com/sjLim91/lifelens-ue/pull/1074) records authoring from the existing resident rig/outfits, using `Farm_Harvest` and `Fixing_Kneeling`. Fibre remains in the existing `LifeLens_LowHarvest` portion of the walk sheets. | Keep existing sheets and pinned input receipts. Do not infer a different garment or action from art alone. |
-| `sleep-rig-*.webp` | The [side-lying bake record](../g06/walk-rig/README.md#adult-side-lying-sleep-and-ground-contact) covers adult garment variants and [older/newer life-stage field evidence](../g06/field-scene-coverage/README.md) distinguishes actual observed from fixture-only positions. | Keep existing sheets; retain open tags for per-variant authoring trace/pivots and natural baby/toddler sleep. Do not turn a valid cell into a claim about bedding. |
-| `wildlife-*.webp` | [Bundled wildlife credits](../../../../web/public/vendor/wildlife/CREDITS.md) record source authors and modifications; [PR #1075](https://github.com/sjLim91/lifelens-ue/pull/1075) records the eight-direction bake and [PR #1076](https://github.com/sjLim91/lifelens-ue/pull/1076) the full-detail deer re-bake. Browser bake uses `web/tests/native-wildlife-observer/field-atlas.html`. | Keep existing sheets with the source/attribution link intact. Current all-species live behavior is a different acceptance check. |
+| `walk-rig-adult-*.png`, `action-rig-adult-*.webp` | [동작 이미지 제작 기록](../g06/walk-rig/README.md)에 MakeHuman 신체, Quaternius 동작, LifeLens의 보행·의상·조명 조정이 기록되어 있습니다. [출처 목록](coverage/asset-origin-decisions.json)에 원본 캐릭터와 애니메이션의 고정 해시와 사용 조건이 있습니다. [동작 이미지 근거](../g06/walk-rig/action-atlas-proof.json)가 성인 원본과 제작 결과를 연결합니다. | 기존 이미지 유지. 모든 주민 출력의 개별 재현 자료와 실제 게임에서 자연 발생한 동작 전체는 별도 검사입니다. |
+| `gather-rig-adult-*.webp` | [PR #1074](https://github.com/sjLim91/lifelens-ue/pull/1074)에 기존 주민 뼈대·의상을 바탕으로 `Farm_Harvest`, `Fixing_Kneeling`을 사용한 기록이 있습니다. 섬유 채집은 기존 걷기 이미지의 `LifeLens_LowHarvest` 부분을 유지합니다. | 기존 이미지와 고정 입력 근거 보존. 그림만으로 다른 의상이나 행동이라고 판단하지 않습니다. |
+| `sleep-rig-*.webp` | [옆으로 눕는 수면 이미지 제작 기록](../g06/walk-rig/README.md#adult-side-lying-sleep-and-ground-contact)은 성인 복장별 버전을 다룹니다. [생애 단계별 현장 근거](../g06/field-scene-coverage/README.md)는 실제 관찰 위치와 통제 장면만의 위치를 구분합니다. | 기존 이미지 유지. 개별 제작 이력·기준점, 자연 발생한 아기·걸음마기 수면은 미검증입니다. 유효한 이미지 칸을 침구 접촉 증거로 쓰지 않습니다. |
+| `wildlife-*.webp` | [야생동물 출처 표기](../../../../web/public/vendor/wildlife/CREDITS.md)에 제작자와 수정 이력이 있습니다. [PR #1075](https://github.com/sjLim91/lifelens-ue/pull/1075)는 8방향 제작, [PR #1076](https://github.com/sjLim91/lifelens-ue/pull/1076)은 고상세도 사슴 재제작을 기록합니다. 브라우저 제작 도구는 `web/tests/native-wildlife-observer/field-atlas.html`입니다. | 출처 표기와 함께 유지. 모든 종의 실제 행동 검증은 별도입니다. |
 
-The 45 unchanged pre-V4 images still lack a documented reuse grant in the audited material. Preserve existing behavior for compatibility, but keep them out of new reuse selections. If provenance cannot be established, the V4 replacement pipeline needs an independently sourced or original substitute, not an assumption. No old asset, model, or renderer was removed by this audit.
+V4 이전부터 그대로인 이미지 45개의 재사용 권한은 조사 자료에서 확인되지 않았습니다. 기존 동작은 호환을 위해 유지하되 새 재사용 후보에는 넣지 않습니다. 출처를 입증할 수 없다면 V4에서 출처가 독립적으로 확인된 자산이나 직접 만든 자산으로 교체해야 합니다. 이 감사로 기존 자산·모델·렌더러를 지우지는 않았습니다.
