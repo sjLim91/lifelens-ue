@@ -26,7 +26,7 @@ LifeLensCore C++17
 WASM 실행 환경
       |
       v
-React + TypeScript + Three.js 웹 관찰 화면
+React + TypeScript + Three.js 웹 관찰 화면 (Web Observer)
 ```
 
 브라우저는 표시, 입력, 카메라, 조작 화면, 보간, 상세도 조절(LOD), 시각 효과를 담당합니다. 시뮬레이션 결과를 Core와 별개로 판단하지 않습니다.
