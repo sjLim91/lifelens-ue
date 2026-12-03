@@ -1,0 +1,2782 @@
+{
+  "workflowRun": 47061505049,
+  "diagnosticHead": "88e5ba7f8b606fe35ae85663214bac1fed2ddee3",
+  "productPages": "a42a9ad14fd5952a93133cd7139cf508f8c9be90",
+  "coreRuntime": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "results": [
+    {
+      "stats": {
+        "path": [
+          {
+            "label": "start",
+            "view": {
+              "x": 18,
+              "y": 35,
+              "zoom": 2.3,
+              "tx": 18,
+              "ty": 35,
+              "count": 441,
+              "spanX": 21,
+              "spanY": 21
+            },
+            "seconds": 4.001399999999994,
+            "hit": 61650,
+            "miss": 0,
+            "evict": 0,
+            "peak": 411,
+            "presentCalls": 141,
+            "presentP95": 5.5
+          },
+          {
+            "label": "east two",
+            "view": {
+              "x": 20,
+              "y": 35,
+              "zoom": 2.3,
+              "tx": 20,
+              "ty": 35,
+              "count": 441,
+              "spanX": 21,
+              "spanY": 21
+            },
+            "seconds": 4.004999999999993,
+            "hit": 69552,
+            "miss": 0,
+            "evict": 0,
+            "peak": 414,
+            "presentCalls": 160,
+            "presentP95": 7.099999999998545
+          },
+          {
+            "label": "south two",
+            "view": {
+              "x": 20,
+              "y": 37,
+              "zoom": 2.3,
+              "tx": 20,
+              "ty": 37,
+              "count": 441,
+              "spanX": 21,
+              "spanY": 21
+            },
+            "seconds": 4.007699999999997,
+            "hit": 65208,
+            "miss": 0,
+            "evict": 0,
+            "peak": 418,
+            "presentCalls": 148,
+            "presentP95": 7.600000000005821
+          },
+          {
+            "label": "return",
+            "view": {
+              "x": 18,
+              "y": 35,
+              "zoom": 2.3,
+              "tx": 18,
+              "ty": 35,
+              "count": 441,
+              "spanX": 21,
+              "spanY": 21
+            },
+            "seconds": 4.005,
+            "hit": 68637,
+            "miss": 0,
+            "evict": 0,
+            "peak": 418,
+            "presentCalls": 159,
+            "presentP95": 9
+          }
+        ],
+        "seed": "2",
+        "limit": 1089,
+        "canopyBefore": {
+          "hit": 68637,
+          "miss": 411,
+          "evict": 0,
+          "peak": 411,
+          "scans": 1
+        },
+        "canopyAfter": {
+          "hit": 10765619,
+          "miss": 564,
+          "evict": 153,
+          "peak": 418,
+          "scans": 4
+        },
+        "round": 1,
+        "delay": 25,
+        "duration": 605.0267,
+        "browser": "Chrome/158.0.8127.88",
+        "originFixtureSha256": "a475797ff7ffaecabfa064d4207c7aff1997f5e688743b793074cd40cad7481f",
+        "begin": {
+          "visibility": "visible",
+          "font": "1일차 · 09:06",
+          "terrain": "바위 고지대 · 숲 21%",
+          "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+        },
+        "end": {
+          "visibility": "visible",
+          "font": "6일차 · 13:42",
+          "terrain": "바위 고지대 · 숲 21%"
+        },
+        "atSave": {
+          "seed": "2",
+          "minute": 498,
+          "b64": 42380
+        },
+        "endSave": {
+          "seed": "2",
+          "minute": 7866,
+          "b64": 389752
+        },
+        "canvasSize": "412x855",
+        "rafPerSec": 59.832,
+        "drawsPerSec": 41.901,
+        "rafInterval": {
+          "n": 36199,
+          "p50": 16.7,
+          "p95": 16.7,
+          "max": 233.4
+        },
+        "drawInterval": {
+          "n": 25350,
+          "p50": 25,
+          "p95": 25.1,
+          "max": 244.1
+        },
+        "frameReasons": {
+          "presentation": 24141,
+          "refresh": 1210,
+          "tick": 0,
+          "other": 0
+        },
+        "callStat": {
+          "presentation": {
+            "interval": {
+              "n": 24140,
+              "p50": 25,
+              "p95": 25.1,
+              "max": 244
+            },
+            "duration": {
+              "n": 24141,
+              "p50": 5.6,
+              "p95": 6.2,
+              "max": 21.9
+            }
+          },
+          "refresh": {
+            "interval": {
+              "n": 1209,
+              "p50": 500,
+              "p95": 501.5,
+              "max": 597.8
+            },
+            "duration": {
+              "n": 1210,
+              "p50": 10.7,
+              "p95": 24.7,
+              "max": 28.8
+            }
+          },
+          "tick": {
+            "interval": {
+              "n": 4838,
+              "p50": 125,
+              "p95": 125.6,
+              "max": 245.1
+            },
+            "duration": {
+              "n": 4839,
+              "p50": 0.3,
+              "p95": 1.7,
+              "max": 237.3
+            }
+          },
+          "other": {
+            "interval": {
+              "n": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "duration": {
+              "n": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0
+            }
+          }
+        },
+        "longtasks": {
+          "count": 19,
+          "totalMs": 1819
+        },
+        "registrations": [
+          {
+            "kind": "presentation",
+            "ms": 100,
+            "interval": 25,
+            "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+          },
+          {
+            "kind": "tick",
+            "ms": 125,
+            "interval": 125,
+            "source": "()=>this.tick()"
+          },
+          {
+            "kind": "refresh",
+            "ms": 500,
+            "interval": 500,
+            "source": "()=>this.refresh()"
+          }
+        ],
+        "errors": [],
+        "failed": []
+      },
+      "segments": [
+        {
+          "elapsed": 15007.300000000003,
+          "draws": 620,
+          "raf": 880,
+          "longTasks": 6,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 599123,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 846,
+            "b64": 149696
+          }
+        },
+        {
+          "elapsed": 30023.800000000003,
+          "draws": 1244,
+          "raf": 1770,
+          "longTasks": 9,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 855587,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 1026,
+            "b64": 162420
+          }
+        },
+        {
+          "elapsed": 45032.900000000016,
+          "draws": 1868,
+          "raf": 2662,
+          "longTasks": 11,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 1112051,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 1206,
+            "b64": 180736
+          }
+        },
+        {
+          "elapsed": 60040.49999999999,
+          "draws": 2497,
+          "raf": 3561,
+          "longTasks": 11,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 1370570,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 1386,
+            "b64": 188428
+          }
+        },
+        {
+          "elapsed": 75051.30000000002,
+          "draws": 3124,
+          "raf": 4455,
+          "longTasks": 13,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 1628267,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 1566,
+            "b64": 195500
+          }
+        },
+        {
+          "elapsed": 90066.70000000001,
+          "draws": 3730,
+          "raf": 5317,
+          "longTasks": 17,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 1877333,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 1746,
+            "b64": 210216
+          }
+        },
+        {
+          "elapsed": 105086.30000000002,
+          "draws": 4357,
+          "raf": 6212,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 2135030,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 1926,
+            "b64": 220444
+          }
+        },
+        {
+          "elapsed": 120098.9,
+          "draws": 4988,
+          "raf": 7112,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 2394371,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 2106,
+            "b64": 238680
+          }
+        },
+        {
+          "elapsed": 135109.80000000002,
+          "draws": 5618,
+          "raf": 8013,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 2653301,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 2286,
+            "b64": 252284
+          }
+        },
+        {
+          "elapsed": 150124.2,
+          "draws": 6249,
+          "raf": 8913,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 2912642,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 2466,
+            "b64": 264732
+          }
+        },
+        {
+          "elapsed": 165130.7,
+          "draws": 6879,
+          "raf": 9814,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 3171572,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 2646,
+            "b64": 273272
+          }
+        },
+        {
+          "elapsed": 180136.7,
+          "draws": 7508,
+          "raf": 10714,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 3430091,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 2826,
+            "b64": 282412
+          }
+        },
+        {
+          "elapsed": 195148.9,
+          "draws": 8139,
+          "raf": 11614,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 3689432,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 3006,
+            "b64": 289828
+          }
+        },
+        {
+          "elapsed": 210161.6,
+          "draws": 8769,
+          "raf": 12515,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 3948362,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 3186,
+            "b64": 292556
+          }
+        },
+        {
+          "elapsed": 225174.19999999998,
+          "draws": 9400,
+          "raf": 13415,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 4207703,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 3366,
+            "b64": 296564
+          }
+        },
+        {
+          "elapsed": 240181.90000000002,
+          "draws": 10030,
+          "raf": 14315,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 4466633,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 3546,
+            "b64": 302936
+          }
+        },
+        {
+          "elapsed": 255191.2,
+          "draws": 10660,
+          "raf": 15216,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 4725563,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 3726,
+            "b64": 306860
+          }
+        },
+        {
+          "elapsed": 270213.7,
+          "draws": 11292,
+          "raf": 16117,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 4985315,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 3906,
+            "b64": 309748
+          }
+        },
+        {
+          "elapsed": 285228.80000000005,
+          "draws": 11923,
+          "raf": 17018,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 5244656,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 4086,
+            "b64": 314172
+          }
+        },
+        {
+          "elapsed": 300241.2,
+          "draws": 12553,
+          "raf": 17919,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 5503586,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 4266,
+            "b64": 316020
+          }
+        },
+        {
+          "elapsed": 315259.00000000006,
+          "draws": 13184,
+          "raf": 18820,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 5762927,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 4446,
+            "b64": 321416
+          }
+        },
+        {
+          "elapsed": 330274.30000000005,
+          "draws": 13815,
+          "raf": 19721,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 6022268,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 4626,
+            "b64": 324632
+          }
+        },
+        {
+          "elapsed": 345284.4,
+          "draws": 14445,
+          "raf": 20622,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 6281198,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 4806,
+            "b64": 328968
+          }
+        },
+        {
+          "elapsed": 360291.30000000005,
+          "draws": 15075,
+          "raf": 21522,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 6540128,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 4986,
+            "b64": 333536
+          }
+        },
+        {
+          "elapsed": 375302.60000000003,
+          "draws": 15706,
+          "raf": 22423,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 6799469,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 5166,
+            "b64": 337648
+          }
+        },
+        {
+          "elapsed": 390309.2,
+          "draws": 16336,
+          "raf": 23323,
+          "longTasks": 18,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 7058399,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 5346,
+            "b64": 339112
+          }
+        },
+        {
+          "elapsed": 405324.9,
+          "draws": 16964,
+          "raf": 24220,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 7316507,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 5526,
+            "b64": 342212
+          }
+        },
+        {
+          "elapsed": 420340.2,
+          "draws": 17594,
+          "raf": 25120,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 7575437,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 5706,
+            "b64": 345260
+          }
+        },
+        {
+          "elapsed": 435356.50000000006,
+          "draws": 18225,
+          "raf": 26019,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 7834778,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 5886,
+            "b64": 347724
+          }
+        },
+        {
+          "elapsed": 450366.3,
+          "draws": 18855,
+          "raf": 26920,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 8093708,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 6066,
+            "b64": 352128
+          }
+        },
+        {
+          "elapsed": 465379.10000000003,
+          "draws": 19486,
+          "raf": 27821,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 8353049,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 6246,
+            "b64": 359408
+          }
+        },
+        {
+          "elapsed": 480387.50000000006,
+          "draws": 20116,
+          "raf": 28721,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 8611979,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 6426,
+            "b64": 363768
+          }
+        },
+        {
+          "elapsed": 495407.60000000003,
+          "draws": 20747,
+          "raf": 29623,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 8871320,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 6606,
+            "b64": 367684
+          }
+        },
+        {
+          "elapsed": 510414.7,
+          "draws": 21377,
+          "raf": 30523,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 9130250,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 6786,
+            "b64": 371504
+          }
+        },
+        {
+          "elapsed": 525430.4,
+          "draws": 22008,
+          "raf": 31424,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 9389591,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 6966,
+            "b64": 373716
+          }
+        },
+        {
+          "elapsed": 540439.5,
+          "draws": 22638,
+          "raf": 32325,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 9648521,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 7146,
+            "b64": 377220
+          }
+        },
+        {
+          "elapsed": 555456.7999999999,
+          "draws": 23269,
+          "raf": 33226,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 9907862,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 7326,
+            "b64": 380848
+          }
+        },
+        {
+          "elapsed": 570464.7999999999,
+          "draws": 23899,
+          "raf": 34126,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10166792,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 7506,
+            "b64": 383968
+          }
+        },
+        {
+          "elapsed": 585477.6,
+          "draws": 24530,
+          "raf": 35027,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10426133,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 7686,
+            "b64": 385616
+          }
+        },
+        {
+          "elapsed": 600488.7,
+          "draws": 25160,
+          "raf": 35928,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10685063,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 7866,
+            "b64": 389752
+          }
+        },
+        {
+          "elapsed": 605016.2999999999,
+          "draws": 25350,
+          "raf": 36199,
+          "longTasks": 19,
+          "window": {
+            "x": 18,
+            "y": 35,
+            "zoom": 2.3,
+            "tx": 18,
+            "ty": 35,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10763153,
+            "miss": 564,
+            "evict": 153,
+            "peak": 418,
+            "scans": 4
+          },
+          "save": {
+            "seed": "2",
+            "minute": 7866,
+            "b64": 389752
+          }
+        }
+      ],
+      "artifact": {
+        "id": 15699000114,
+        "digest": "sha256:861db9b575658659a6ffe7b26a58214a40ee46455cdcdac6d260b73e3702c6ba"
+      }
+    },
+    {
+      "stats": {
+        "path": [
+          {
+            "label": "start",
+            "view": {
+              "x": -26,
+              "y": -18,
+              "zoom": 2.3,
+              "tx": -26,
+              "ty": -18,
+              "count": 441,
+              "spanX": 21,
+              "spanY": 21
+            },
+            "seconds": 4.001399999999965,
+            "hit": 68805,
+            "miss": 0,
+            "evict": 0,
+            "peak": 417,
+            "presentCalls": 156,
+            "presentP95": 5.5
+          },
+          {
+            "label": "east two",
+            "view": {
+              "x": -24,
+              "y": -18,
+              "zoom": 2.3,
+              "tx": -24,
+              "ty": -18,
+              "count": 441,
+              "spanX": 21,
+              "spanY": 21
+            },
+            "seconds": 4.0045,
+            "hit": 57510,
+            "miss": 0,
+            "evict": 0,
+            "peak": 426,
+            "presentCalls": 127,
+            "presentP95": 5.7000000000116415
+          },
+          {
+            "label": "south two",
+            "view": {
+              "x": -24,
+              "y": -16,
+              "zoom": 2.3,
+              "tx": -24,
+              "ty": -16,
+              "count": 441,
+              "spanX": 21,
+              "spanY": 21
+            },
+            "seconds": 4.009800000000046,
+            "hit": 64368,
+            "miss": 0,
+            "evict": 0,
+            "peak": 432,
+            "presentCalls": 141,
+            "presentP95": 5.7999999999883585
+          },
+          {
+            "label": "return",
+            "view": {
+              "x": -26,
+              "y": -18,
+              "zoom": 2.3,
+              "tx": -26,
+              "ty": -18,
+              "count": 441,
+              "spanX": 21,
+              "spanY": 21
+            },
+            "seconds": 4.0048999999999655,
+            "hit": 63384,
+            "miss": 0,
+            "evict": 0,
+            "peak": 432,
+            "presentCalls": 144,
+            "presentP95": 6.400000000023283
+          }
+        ],
+        "seed": "12345",
+        "limit": 1089,
+        "canopyBefore": {
+          "hit": 69639,
+          "miss": 417,
+          "evict": 0,
+          "peak": 417,
+          "scans": 1
+        },
+        "canopyAfter": {
+          "hit": 10884726,
+          "miss": 564,
+          "evict": 147,
+          "peak": 432,
+          "scans": 4
+        },
+        "round": 1,
+        "delay": 25,
+        "duration": 605.0156,
+        "browser": "Chrome/158.0.8127.88",
+        "originFixtureSha256": "85503d78af44ba8b3848ddf1bee01cb0c9a9d441db33877e0a4d449f9da1f990",
+        "begin": {
+          "visibility": "visible",
+          "font": "1일차 · 08:56",
+          "terrain": "온대림 · 숲 54%",
+          "url": "http://127.0.0.1:8892/lifelens-ue/?view=2.5d"
+        },
+        "end": {
+          "visibility": "visible",
+          "font": "6일차 · 13:32",
+          "terrain": "온대림 · 숲 54%"
+        },
+        "atSave": {
+          "seed": "12345",
+          "minute": 488,
+          "b64": 31496
+        },
+        "endSave": {
+          "seed": "12345",
+          "minute": 7857,
+          "b64": 619668
+        },
+        "canvasSize": "412x855",
+        "rafPerSec": 59.741,
+        "drawsPerSec": 41.806,
+        "rafInterval": {
+          "n": 36143,
+          "p50": 16.7,
+          "p95": 16.7,
+          "max": 400
+        },
+        "drawInterval": {
+          "n": 25292,
+          "p50": 25,
+          "p95": 25.1,
+          "max": 424.1
+        },
+        "frameReasons": {
+          "presentation": 24083,
+          "refresh": 1210,
+          "tick": 0,
+          "other": 0
+        },
+        "callStat": {
+          "presentation": {
+            "interval": {
+              "n": 24082,
+              "p50": 25,
+              "p95": 25.2,
+              "max": 424.1
+            },
+            "duration": {
+              "n": 24083,
+              "p50": 4.9,
+              "p95": 5.7,
+              "max": 13.3
+            }
+          },
+          "refresh": {
+            "interval": {
+              "n": 1209,
+              "p50": 500,
+              "p95": 505.5,
+              "max": 681.4
+            },
+            "duration": {
+              "n": 1210,
+              "p50": 9.3,
+              "p95": 21.6,
+              "max": 23.9
+            }
+          },
+          "tick": {
+            "interval": {
+              "n": 4836,
+              "p50": 125,
+              "p95": 125.1,
+              "max": 422.5
+            },
+            "duration": {
+              "n": 4837,
+              "p50": 0.4,
+              "p95": 3.6,
+              "max": 413.3
+            }
+          },
+          "other": {
+            "interval": {
+              "n": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "duration": {
+              "n": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0
+            }
+          }
+        },
+        "longtasks": {
+          "count": 23,
+          "totalMs": 3113
+        },
+        "registrations": [
+          {
+            "kind": "presentation",
+            "ms": 100,
+            "interval": 25,
+            "source": "()=>{x&&T&&!O&&ne.getSnapshot().simulationSpeed>0&&ft()}"
+          },
+          {
+            "kind": "tick",
+            "ms": 125,
+            "interval": 125,
+            "source": "()=>this.tick()"
+          },
+          {
+            "kind": "refresh",
+            "ms": 500,
+            "interval": 500,
+            "source": "()=>this.refresh()"
+          }
+        ],
+        "errors": [],
+        "failed": []
+      },
+      "segments": [
+        {
+          "elapsed": 15008.299999999988,
+          "draws": 582,
+          "raf": 831,
+          "longTasks": 8,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 578154,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 837,
+            "b64": 146092
+          }
+        },
+        {
+          "elapsed": 30023.29999999999,
+          "draws": 1206,
+          "raf": 1722,
+          "longTasks": 11,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 838362,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 1017,
+            "b64": 156240
+          }
+        },
+        {
+          "elapsed": 45029.59999999998,
+          "draws": 1795,
+          "raf": 2571,
+          "longTasks": 20,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 1083975,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 1197,
+            "b64": 185056
+          }
+        },
+        {
+          "elapsed": 60036.90000000002,
+          "draws": 2418,
+          "raf": 3462,
+          "longTasks": 21,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 1343766,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 1377,
+            "b64": 209956
+          }
+        },
+        {
+          "elapsed": 75048.79999999999,
+          "draws": 3045,
+          "raf": 4358,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 1605225,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 1557,
+            "b64": 219684
+          }
+        },
+        {
+          "elapsed": 90054.70000000001,
+          "draws": 3674,
+          "raf": 5257,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 1867518,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 1737,
+            "b64": 230340
+          }
+        },
+        {
+          "elapsed": 105073.20000000001,
+          "draws": 4303,
+          "raf": 6156,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 2129811,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 1917,
+            "b64": 243804
+          }
+        },
+        {
+          "elapsed": 120085.20000000001,
+          "draws": 4933,
+          "raf": 7057,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 2392521,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 2097,
+            "b64": 253208
+          }
+        },
+        {
+          "elapsed": 135099.09999999998,
+          "draws": 5564,
+          "raf": 7958,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 2655648,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 2277,
+            "b64": 263384
+          }
+        },
+        {
+          "elapsed": 150107.59999999998,
+          "draws": 6194,
+          "raf": 8859,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 2918358,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 2457,
+            "b64": 274176
+          }
+        },
+        {
+          "elapsed": 165114.8,
+          "draws": 6824,
+          "raf": 9759,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 3181068,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 2637,
+            "b64": 284196
+          }
+        },
+        {
+          "elapsed": 180127.8,
+          "draws": 7455,
+          "raf": 10660,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 3444195,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 2817,
+            "b64": 296444
+          }
+        },
+        {
+          "elapsed": 195134.09999999998,
+          "draws": 8085,
+          "raf": 11560,
+          "longTasks": 22,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 3706905,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 2997,
+            "b64": 301240
+          }
+        },
+        {
+          "elapsed": 210148.3,
+          "draws": 8710,
+          "raf": 12453,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 3967530,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 3177,
+            "b64": 309616
+          }
+        },
+        {
+          "elapsed": 225160.3,
+          "draws": 9340,
+          "raf": 13354,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 4230240,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 3357,
+            "b64": 313904
+          }
+        },
+        {
+          "elapsed": 240173.40000000002,
+          "draws": 9971,
+          "raf": 14254,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 4493367,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 3537,
+            "b64": 316680
+          }
+        },
+        {
+          "elapsed": 255182.69999999995,
+          "draws": 10601,
+          "raf": 15155,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 4756077,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 3717,
+            "b64": 318812
+          }
+        },
+        {
+          "elapsed": 270190.6,
+          "draws": 11231,
+          "raf": 16056,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 5018787,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 3897,
+            "b64": 334020
+          }
+        },
+        {
+          "elapsed": 285201.80000000005,
+          "draws": 11862,
+          "raf": 16957,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 5281914,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 4077,
+            "b64": 339252
+          }
+        },
+        {
+          "elapsed": 300207.1,
+          "draws": 12492,
+          "raf": 17857,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 5544624,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 4257,
+            "b64": 357200
+          }
+        },
+        {
+          "elapsed": 315223.30000000005,
+          "draws": 13123,
+          "raf": 18758,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 5807751,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 4437,
+            "b64": 371520
+          }
+        },
+        {
+          "elapsed": 330248.19999999995,
+          "draws": 13755,
+          "raf": 19659,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 6071295,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 4617,
+            "b64": 381484
+          }
+        },
+        {
+          "elapsed": 345257.5,
+          "draws": 14385,
+          "raf": 20560,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 6334005,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 4797,
+            "b64": 395904
+          }
+        },
+        {
+          "elapsed": 360263.9,
+          "draws": 15015,
+          "raf": 21461,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 6596715,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 4977,
+            "b64": 410612
+          }
+        },
+        {
+          "elapsed": 375279.1,
+          "draws": 15646,
+          "raf": 22361,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 6859842,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 5157,
+            "b64": 419304
+          }
+        },
+        {
+          "elapsed": 390285.19999999995,
+          "draws": 16276,
+          "raf": 23262,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 7122552,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 5337,
+            "b64": 441344
+          }
+        },
+        {
+          "elapsed": 405300.19999999995,
+          "draws": 16907,
+          "raf": 24163,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 7385679,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 5517,
+            "b64": 460468
+          }
+        },
+        {
+          "elapsed": 420311.9,
+          "draws": 17537,
+          "raf": 25064,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 7648389,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 5697,
+            "b64": 476020
+          }
+        },
+        {
+          "elapsed": 435323.5,
+          "draws": 18168,
+          "raf": 25963,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 7911516,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 5877,
+            "b64": 485308
+          }
+        },
+        {
+          "elapsed": 450333.6,
+          "draws": 18798,
+          "raf": 26864,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 8174226,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 6057,
+            "b64": 498800
+          }
+        },
+        {
+          "elapsed": 465349.1,
+          "draws": 19429,
+          "raf": 27764,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 8437353,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 6237,
+            "b64": 511636
+          }
+        },
+        {
+          "elapsed": 480356.80000000005,
+          "draws": 20059,
+          "raf": 28665,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 8700063,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 6417,
+            "b64": 524164
+          }
+        },
+        {
+          "elapsed": 495362.6,
+          "draws": 20689,
+          "raf": 29566,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 8962773,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 6597,
+            "b64": 539596
+          }
+        },
+        {
+          "elapsed": 510383.30000000005,
+          "draws": 21320,
+          "raf": 30467,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 9225900,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 6777,
+            "b64": 553804
+          }
+        },
+        {
+          "elapsed": 525390.6,
+          "draws": 21949,
+          "raf": 31367,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 9488193,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 6957,
+            "b64": 566036
+          }
+        },
+        {
+          "elapsed": 540407.5,
+          "draws": 22580,
+          "raf": 32268,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 9751320,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 7137,
+            "b64": 577572
+          }
+        },
+        {
+          "elapsed": 555423.8,
+          "draws": 23211,
+          "raf": 33168,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10014447,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 7317,
+            "b64": 589868
+          }
+        },
+        {
+          "elapsed": 570433.4,
+          "draws": 23841,
+          "raf": 34069,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10277157,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 7497,
+            "b64": 599528
+          }
+        },
+        {
+          "elapsed": 585440.6,
+          "draws": 24471,
+          "raf": 34970,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10539867,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 7677,
+            "b64": 607544
+          }
+        },
+        {
+          "elapsed": 600453.6,
+          "draws": 25102,
+          "raf": 35870,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10802994,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 7857,
+            "b64": 619668
+          }
+        },
+        {
+          "elapsed": 605010.1,
+          "draws": 25293,
+          "raf": 36144,
+          "longTasks": 23,
+          "window": {
+            "x": -26,
+            "y": -18,
+            "zoom": 2.3,
+            "tx": -26,
+            "ty": -18,
+            "count": 441,
+            "spanX": 21,
+            "spanY": 21
+          },
+          "canopy": {
+            "hit": 10882641,
+            "miss": 564,
+            "evict": 147,
+            "peak": 432,
+            "scans": 4
+          },
+          "save": {
+            "seed": "12345",
+            "minute": 7857,
+            "b64": 619668
+          }
+        }
+      ],
+      "artifact": {
+        "id": 15698826080,
+        "digest": "sha256:b74337e35c11f96c7bc95e57598861c9f78dc64b0d206dddcefd3d2f8d010b89"
+      }
+    }
+  ]
+}
