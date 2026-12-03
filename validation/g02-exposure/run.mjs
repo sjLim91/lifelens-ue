@@ -127,9 +127,9 @@ function seamSummary(mesh){
 }
 // Reconstruct elevation from the verified horizontal projection and
 // measure only triangles that intersect the clipped screen bounds.
-function projectionStats({triangles,view,width,height,center,yCenter}){
+function projectionStats({triangles,view,width,height,center,yCenter,projectionDepth}){
  const tile=Math.max(16,Math.min(view.width*.49,view.height*.35)*view.zoom);
- const depth=.77*tile, heightScale=1.30*tile;
+ const depth=projectionDepth*tile, commonDepth=.77*tile, heightScale=1.30*tile;
  const visible=triangles.filter(({points:p})=>
    !p.every(q=>q.screen.x<0)&&!p.every(q=>q.screen.x>width)&&
    !p.every(q=>q.screen.y<0)&&!p.every(q=>q.screen.y>height));
@@ -142,7 +142,7 @@ function projectionStats({triangles,view,width,height,center,yCenter}){
    const q=(b.screen.x-a.screen.x)*(c.screen.y-a.screen.y)-
      (b.screen.y-a.screen.y)*(c.screen.x-a.screen.x);
    if(Math.abs(d)<1e-10)continue;
-   const ratio=q/(d*tile*depth);
+   const ratio=q/(d*tile*commonDepth);
    if(ratio<=0)folded++;
    normal.push(ratio);
    const e=[z(f,a),z(f,b),z(f,c)];
@@ -154,7 +154,7 @@ function projectionStats({triangles,view,width,height,center,yCenter}){
  }
  const quant=(a,t)=>{const b=a.toSorted((x,y)=>x-y);return b.length?+b[Math.round((b.length-1)*t)].toFixed(3):null};
  const beds=visibleElevations.reduce((r,h)=>[Math.min(r[0],h),Math.max(r[1],h)],[Infinity,-Infinity]);
- return {tile:+tile.toFixed(3),visibleFaces:normal.length,folded,ratioP05:quant(normal,.05),
+ return {projectionDepth,tile:+tile.toFixed(3),visibleFaces:normal.length,folded,ratioP05:quant(normal,.05),
    ratioP95:quant(normal,.95),riseP50px:quant(rises,.5),riseP95px:quant(rises,.95),
    reliefToDepthP95:quant(relativeDepth,.95),relativeHeightSpan:visibleElevations.length?+(beds[1]-beds[0]).toFixed(4):null};
 }
@@ -164,7 +164,7 @@ for(const [w,h] of [[412,915],[915,412]]){
   await ev(`__g04ContactProbe.reset(${save.x+next},${save.y});__g04ContactProbe.pose(${zoom},${x},${z})`);
   await delay(900);
   const row=await ev(`(()=>{const p=__g04ContactProbe,t=p.seamMesh();return {
-   triangles:t.triangles,view:t.view,yCenter:p.status().centerY,width:t.width,height:t.height,b64:t.b64,drawn:t.drawn,center:p.status().centerX,minute:p.status().world.minute,
+   triangles:t.triangles,view:t.view,projectionDepth:t.depth,yCenter:p.status().centerY,width:t.width,height:t.height,b64:t.b64,drawn:t.drawn,center:p.status().centerX,minute:p.status().world.minute,
    worker:p.workerInfo(),textures:(window.__g02RockCreation??[]).slice(-128)};})()`);
   const s=seamSummary({...row,rgba:Buffer.from(row.b64,'base64')});
   const durations=row.textures.map(t=>t[2]).sort((a,b)=>a-b);
