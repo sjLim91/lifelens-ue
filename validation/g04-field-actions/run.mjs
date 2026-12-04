@@ -82,7 +82,7 @@ await ev(`(()=>{
 await until('window.__qaFieldActual');
 const actual=await ev('window.__qaFieldActual');
 console.log('G04 실제 현장 자세 '+JSON.stringify(actual));
-const getView=()=>ev(`(()=>({status:__g04ContactProbe.status(),marker:__g04ContactProbe.markerProof().find(r=>r.kind==='resident'&&r.id===${actor}),core:__g04ContactProbe.sampleCore(),image:__g04ContactProbe.canvasImage(),test:window.__qaFieldContact??null}))()`);
+const getView=()=>ev(`(()=>({status:__g04ContactProbe.status(),marker:__g04ContactProbe.markerProof().find(r=>r.kind==='resident'&&r.id===${actor}),core:__g04ContactProbe.sampleCore(),image:__g04ContactProbe.canvasImage(),test:window.__qaFieldContact??null,native:window.__qaFieldNativePaint??null}))()`);
 const state=await getView();assert(state.marker&&state.status.world.minute===save.minute,'actual source person not in test field');
 const hash=x=>createHash('sha256').update(x).digest('hex');
 async function png(name,data){const bytes=Buffer.from(data.split(',')[1],'base64');await fs.writeFile('results/'+name+'.png',bytes);return hash(bytes);}
@@ -90,6 +90,23 @@ const baseline=await png('field-original',state.image);
 await fs.writeFile('results/field-source.json',JSON.stringify({action,minute:save.minute,grid:save.grid,target:save.target,actual},null,2));
 assert.equal(actual.pose,action,'Core 원본 동작과 복원 후 현장 표시가 다름');
 assert.equal(actual.tool,false,'손 자세 시안은 실제 도구가 없는 경우만 검증');
+// Exercise the same native art reader, same person and same wardrobe.
+const sameRig=[];
+for(const phase of [.16,.67]){
+ await ev(`window.__qaFieldNativePaint=null;window.__qaFieldNativePhase={actor:${actor},action:${JSON.stringify(action)},phase:${phase}};
+ ${placement};true`);
+ await until(`window.__qaFieldNativePaint?.phase===${phase}&&window.__qaFieldNativePaint.calls.length`);
+ const real=await getView();assert.deepEqual(real.marker,state.marker);assert.equal(real.core,state.core);
+ assert.equal(real.status.world.minute,save.minute);
+ assert.equal(real.native.action,action);
+ assert(Math.abs(real.native.x-state.marker.x)<1e-9&&Math.abs(real.native.y-state.marker.y-6)<1e-9);
+ const sha=await png('field-native-'+String(phase).replace('.','-'),real.image);
+ sameRig.push({...real.native,sha});
+}
+await ev('window.__qaFieldNativePhase=null;true');
+assert.deepEqual(sameRig[0].calls.map(v=>v.asset),sameRig[1].calls.map(v=>v.asset),'same resident changed stock atlas identity');
+assert.notDeepEqual(sameRig[0].calls.map(v=>v.rect),sameRig[1].calls.map(v=>v.rect),'stock atlas did not vary by action phase');
+await fs.writeFile('results/field-native-proof.json',JSON.stringify({action,minute:save.minute,sourceHash:hash(state.core),sameRig},null,2));
 const sex=String(save.sex).toLowerCase(),stage=String(save.stage).toLowerCase();
 const age=/child|juvenile|infant/.test(stage)?'child':/old|elder/.test(stage)?'old':'young';
 assert(['female','male'].includes(sex));
