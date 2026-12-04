@@ -10,6 +10,7 @@ export function fieldG02Flags(search:string) {
    cacheFlora:enabled&&q.get('g02flora')==='cache',
    bitmap:worker&&q.get('g02bitmap')==='1',
    stablePendingFaces:worker&&q.get('g02stable')==='1',
+   dryEdgePrecision:enabled&&q.get('g02dryedge')==='1',
    shiftPendingRaster:worker&&q.get('g02stable')==='1'&&q.get('g02shiftraster')==='1',
    quietMs:worker&&q.get('g02debounce')==='1'?100:0};
 }
@@ -49,7 +50,7 @@ export class FieldG02Ground {
  private readonly meshes=new WeakMap<number[],Map<number,{list:FieldPreviewFace[];blocks:FieldPreviewFace[][]}>>();
  private readonly sources=new WeakMap<HTMLCanvasElement,ImageData>();
  private readonly checked=new WeakMap<TerrainChunk,boolean>();
- private readonly eligibles=new WeakMap<TerrainChunk,{lookup:PreviewLookup;mask:number|null}>();
+ private readonly eligibles=new WeakMap<TerrainChunk,{lookup:PreviewLookup;mask:number|null;dryEdges:number}>();
  private scratch?:HTMLCanvasElement;
  private readonly cached=new Map<string,{canvas:HTMLCanvasElement|ImageBitmap;x:number;y:number;pixel:Point;axes:number[];image:HTMLCanvasElement;mesh:FieldPreviewFace[]}>();
  private bytes=0;
@@ -58,7 +59,7 @@ export class FieldG02Ground {
  private readonly rendered=new Set<string>();
  private readonly objects=new WeakMap<object,number>();
  private nextObject=0;
- constructor(private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0,private readonly stablePendingFaces=false,private readonly shiftPendingRaster=false) {
+ constructor(private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0,private readonly stablePendingFaces=false,private readonly shiftPendingRaster=false,private readonly dryEdgePrecision=false) {
    if(worker)this.pipe=new FieldG02WorkerQueue(quietMs);
  }
  setFrame(pose:string,revision:object){this.pipe?.setFrame(pose,revision);}
@@ -83,6 +84,31 @@ export class FieldG02Ground {
   const old=this.checked.get(c);if(old!==undefined)return old;
   const ok=valid(c);this.checked.set(c,ok);return ok;
  }
+ // Keep the four-sample baseline on wet, incomplete or disagreeing
+ // borders. A more detailed border is allowed only if both mesh owners can
+ // independently build exactly the same border from real Core heights.
+ private resolveDryEdges(c:TerrainChunk,lookup:PreviewLookup):number{
+  const raw=c.elevationSamples;
+  if(!raw)return 0;
+  let flags=0;
+  for(const [dx,dy,bit] of [[-1,0,1],[1,0,2],[0,-1,4],[0,1,8]] as const){
+   const neighbor=lookup(c.x+dx,c.y+dy),other=neighbor?.elevationSamples;
+   if(!neighbor||!this.valid(neighbor)||!other)continue;
+   let allDry=true;
+   for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+    if(!this.valid(lookup(neighbor.x+x,neighbor.y+y)))allDry=false;
+   }
+   if(!allDry)continue;
+   let agree=true;
+   for(let i=0;i<=16;i++){
+    const a=dx?i*17+(dx>0?16:0):(dy>0?272:0)+i;
+    const b=dx?i*17+(dx>0?0:16):(dy>0?0:272)+i;
+    if(raw[a]!==other[b]){agree=false;break;}
+   }
+   if(agree)flags|=bit;
+  }
+  return flags;
+ }
  private meshFor(c:TerrainChunk,lookup:PreviewLookup){
   const prev=this.eligibles.get(c);
   if(prev?.lookup!==lookup){
@@ -92,19 +118,22 @@ export class FieldG02Ground {
     if(!q||q.elevationSamples?.length!==289)mask=null;
     else if(mask!==null&&!this.valid(q))mask|=1<<(j*3+i);
    }
-   this.eligibles.set(c,{lookup,mask});
+   const dryEdges=this.dryEdgePrecision&&mask===0?this.resolveDryEdges(c,lookup):0;
+   this.eligibles.set(c,{lookup,mask,dryEdges});
   }
-  const mask=this.eligibles.get(c)?.mask;
+  const eligibility=this.eligibles.get(c);
+  const mask=eligibility?.mask,dryEdges=eligibility?.dryEdges??0;
   if(mask==null||!c.elevationSamples)return null;
   const raw=c.elevationSamples;
   const pool=this.meshes.get(raw)??new Map<number,{list:FieldPreviewFace[];blocks:FieldPreviewFace[][]}>();
-  const saved=pool.get(mask);if(saved)return saved;
+  const meshKey=mask|(dryEdges<<9);
+  const saved=pool.get(meshKey);if(saved)return saved;
   const at=(x:number,y:number)=>raw[y*17+x];
   // Far edges use the same quarter-span linear geometry as the original
   // field. The display may split those spans but must not open a wet seam.
   const h=(x:number,y:number)=>{
-   if(x===0||x===side){const k=Math.min(12,Math.floor(y/stride)*stride);return lerp(at(x,k),at(x,k+4),(y-k)/4);}
-   if(y===0||y===side){const k=Math.min(12,Math.floor(x/stride)*stride);return lerp(at(k,y),at(k+4,y),(x-k)/4);}
+   if(x===0||x===side){if(dryEdges&(x===0?1:2))return at(x,y);const k=Math.min(12,Math.floor(y/stride)*stride);return lerp(at(x,k),at(x,k+4),(y-k)/4);}
+   if(y===0||y===side){if(dryEdges&(y===0?4:8))return at(x,y);const k=Math.min(12,Math.floor(x/stride)*stride);return lerp(at(k,y),at(k+4,y),(x-k)/4);}
    return at(x,y);
   };
   const vertex=(x:number,y:number):Vertex=>({u:x/side,v:y/side,h:h(x,y)});
@@ -122,6 +151,8 @@ export class FieldG02Ground {
       (x===0&&y===0&&(mask&1))||(x===12&&y===0&&(mask&4))||
       (x===0&&y===12&&(mask&64))||(x===12&&y===12&&(mask&256)))
      refine=false;
+   if((x===0&&(dryEdges&1))||(x===12&&(dryEdges&2))||
+      (y===0&&(dryEdges&4))||(y===12&&(dryEdges&8)))refine=true;
    if(refine)for(const [a,b,c,d] of sides(x,y))edges.add(key(a,b,c,d));
    tasks.push({x,y,refine});
   }
@@ -159,7 +190,7 @@ export class FieldG02Ground {
    }else square(x,y,4);
    blocks.push(faces);list.push(...faces);
   }
-  const result={list,blocks};pool.set(mask,result);this.meshes.set(raw,pool);return result;
+  const result={list,blocks};pool.set(meshKey,result);this.meshes.set(raw,pool);return result;
  }
  sample(c:TerrainChunk|undefined,lookup:PreviewLookup,u:number,v:number):number|null{
   // The positions depend on what the current frame actually drew, not on
