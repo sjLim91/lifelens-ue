@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="374" viewBox="0 0 520 374">
+  <defs>
+    <linearGradient id="cap" x2="0.8" y2="1"><stop stop-color="#9b9c83"/><stop offset="1" stop-color="#6d7466"/></linearGradient>
+    <linearGradient id="front" x2="0.9" y2="1"><stop stop-color="#868979"/><stop offset="1" stop-color="#4c574f"/></linearGradient>
+    <linearGradient id="right" x2="0.8" y2="1"><stop stop-color="#636d65"/><stop offset="1" stop-color="#394941"/></linearGradient>
+  </defs>
+  <!-- The bottom of this silhouette is the ground contact. No painted oval shadow. -->
+  <path fill="#4b584e" d="M146 305 172 231 218 182 276 167 313 183 345 238 371 265 371 306 349 332 300 350 246 356 196 352 158 334Z"/>
+  <path fill="url(#cap)" d="M148 304 175 232 218 185 275 169 313 184 339 228 300 239 259 232 241 257 199 259 169 296Z"/>
+  <path fill="url(#front)" d="M148 304 169 296 199 259 241 257 259 232 300 239 313 273 296 315 284 339 246 356 196 352 158 334Z"/>
+  <path fill="url(#right)" d="M300 239 339 228 346 240 371 265 371 305 349 332 300 350 246 356 284 339 296 315 313 273Z"/>
+  <path fill="#a4a18a" opacity=".58" d="M177 234 221 187 275 171 301 185 259 188 230 207 206 215 191 239Z"/>
+  <path fill="#495951" opacity=".57" d="M171 292 197 262 239 260 257 239 254 259 222 271 199 269 187 290Z"/>
+  <path fill="#aeb09b" opacity=".55" d="M160 311 194 299 221 292 241 273 260 270 238 290 211 307 186 310 165 323Z"/>
+  <path fill="#394740" opacity=".72" d="M163 326 198 323 231 314 252 293 276 286 264 302 242 330 197 341 167 339Z"/>
+  <path fill="#98a292" opacity=".42" d="M205 339 247 327 263 313 276 313 267 329 226 345 207 348Z"/>
+  <path fill="#86927d" opacity=".48" d="M313 253 338 244 351 256 334 261 326 280 315 282 320 270Z"/>
+  <path fill="#37473f" opacity=".56" d="M318 305 333 286 356 279 363 283 352 295 337 299 316 326 298 333Z"/>
+  <path fill="none" stroke="#b5baa0" stroke-linecap="round" opacity=".34" stroke-width="2" d="M206 220l30-14 19-9m-82 109 24-9m39-5 13-11m67 18 14-12m-115 51 27-9"/>
+  <path fill="#6f7959" d="M185 242 205 233 216 235 206 240 192 251 177 255Z M267 189 284 184 298 188 290 193 275 195Z M315 232 331 230 339 238 337 242 322 241Z"/>
+  <path fill="#8c9266" opacity=".65" d="M187 242 201 236 206 238 195 243Z M272 189 282 187 291 188 286 191Z"/>
+</svg>

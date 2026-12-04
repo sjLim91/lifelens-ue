@@ -59,7 +59,7 @@ await ev(`new Promise((resolve,reject)=>{
  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error);};
 })`);
 const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1';
-await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02motion=fast&g02decor=cache'+'&g02seam=underlay'+(mode==='exposed'?'&g04contact=soft':'')});
+await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02motion=fast&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'+(mode==='exposed'?'&g04rock=study':'')});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.05,${(save.u-.5)*8},${(save.v-.5)*8})`);
 await until('__g04ContactProbe.allAtlasReady()');
@@ -168,6 +168,8 @@ for(const [w,h] of [[412,915],[915,412]]){
    worker:p.workerInfo(),textures:(window.__g02RockCreation??[]).slice(-128)};})()`);
   const s=seamSummary({...row,rgba:Buffer.from(row.b64,'base64')});
   const durations=row.textures.map(t=>t[2]).sort((a,b)=>a-b);
+  const rockQA=await ev("performance.getEntriesByType('resource').some(e=>e.name.endsWith('/field/rock-layered-study.webp'))");
+  assert.equal(rockQA,mode==='exposed');
   const snap=await ev('__g04ContactProbe.canvasImage()');
   const raw=await ev('__g04ContactProbe.mappedGround()');
   for(const [tag,image] of [['scene',snap],['ground',raw]])
@@ -176,8 +178,8 @@ for(const [w,h] of [[412,915],[915,412]]){
     for(let y=1;y<=9;y++)for(let x=1;x<=7;x++)points.push(p.read(s.canvas.left+s.canvas.width*x/8,s.canvas.top+s.canvas.height*y/10));
     return {points,core:p.sampleCore()};})()`);
   const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
-  assert(row.contact && row.contact.option===(mode==='exposed') && row.contact.usedRamp===(mode==='exposed') && row.contact.items.some(i=>i[6]));
-  report.push({w,h,zoom,x,z,next,projection:projectionStats(row),contact:{visible:row.contact.items.length,drawn:row.contact.items.filter(i=>i[6]).length,props:digest(row.contact.items),ground:hash(raw),picks:digest(stable.points),pickCount:stable.points.length,core:digest(stable.core),shadowCpu:row.contact.shadowMs},center:row.center,minute:row.minute,textureTiming:{n:durations.length,p95:durations[Math.ceil(durations.length*.95)-1],max:durations.at(-1)},worker:row.worker&&{busy:row.worker.busy,pending:row.worker.pending,ready:row.worker.ready},...s});
+  assert(row.contact && row.contact.option && row.contact.usedRamp && row.contact.items.some(i=>i[6]));
+  report.push({w,h,zoom,x,z,next,projection:projectionStats(row),contact:{rockQA,rockCount:row.contact.items.filter(i=>i[0]==='rock'&&i[6]).length,visible:row.contact.items.length,drawn:row.contact.items.filter(i=>i[6]).length,props:digest(row.contact.items),ground:hash(raw),picks:digest(stable.points),pickCount:stable.points.length,core:digest(stable.core),shadowCpu:row.contact.shadowMs},center:row.center,minute:row.minute,textureTiming:{n:durations.length,p95:durations[Math.ceil(durations.length*.95)-1],max:durations.at(-1)},worker:row.worker&&{busy:row.worker.busy,pending:row.worker.pending,ready:row.worker.ready},...s});
   console.log(JSON.stringify({event:'SEAM_PROBE',scene:save.label,mode,...report.at(-1)}));
   assert(s.pairCount>0&&s.tested>0);
  }

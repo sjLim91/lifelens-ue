@@ -55,3 +55,11 @@ insert(a,"""  if(contactMeasure)(globalThis as any).__g04ContactFrame={
   };
 """+a)
 p.write_text(s)
+
+p=Path('repo/web/src/render/field-asset-atlas.ts')
+s=p.read_text()
+a="      image.src = new URL('field/' + name + '.webp', document.baseURI).toString();"
+b="""      const rockQA=name==='rock'&&new URLSearchParams(location.search).get('g04rock')==='study';
+      image.src=new URL(rockQA?'field/rock-layered-study.webp':'field/'+name+'.webp',document.baseURI).toString();"""
+assert s.count(a)==1
+p.write_text(s.replace(a,b,1))

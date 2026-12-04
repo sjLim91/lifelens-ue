@@ -1,4 +1,4 @@
-name: G02 검토판 자연 장식 접지 원본 검증
+name: G04 자체 제작 암석 모양 브라우저 비교
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -56,6 +56,7 @@ jobs:
           git -C repo apply "$PWD/validation/validation/g02-exposure/clean-baseline.patch"
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
+          cp validation/validation/g02-exposure/rock-layered-study.webp repo/web/public/field/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
           node -e "require('fs').writeFileSync('repo/web/public/favicon.ico',Buffer.from('00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000','hex'))"
           python3 validation/validation/g02-exposure/instrument.py
