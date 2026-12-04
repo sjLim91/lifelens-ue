@@ -1,0 +1,51 @@
+name: G02 실제 지형을 자르는 선택형 단면 뷰 시험
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-section-observer/**', '.github/workflows/g02-section-observer.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 실제 Core 지형과 원경 윤곽이 펼쳐지는 지점 검증
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results repo/web/public/horizon
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fsSL --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          node validation/validation/g02-skyline-geometry/core.mjs
+          mv ridge.json valley.json results/
+          cp results/{ridge,valley}.json repo/web/public/horizon/
+          cp validation/validation/g02-section-observer/page.html repo/web/section-qa.html
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+      - name: 같은 정사영에서 실제 지형의 단면을 분리하여 캡처
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/section-qa.html >/dev/null
+          node validation/validation/g02-section-observer/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-real-skyline-diagnostic
+          path: results/
+          retention-days: 7

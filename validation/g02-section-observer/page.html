@@ -1,0 +1,91 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="module">
+import * as THREE from 'three';
+import {fieldWorldGroundColor} from '/src/render/field-terrain-compositor.ts';
+const H=1.52;
+window.__skyQA=async()=>{
+ const sample=['ridge','valley'];
+ const result=[];
+ const width=660,height=440,renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(1);renderer.setSize(width,height,false);renderer.setClearColor(0xc6d9df,0);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+ ctx.canvas.width=width;ctx.canvas.height=height;
+ for(const name of sample){
+  const d=await (await fetch('/horizon/'+name+'.json')).json();
+  const s=new THREE.Scene();
+  s.add(new THREE.HemisphereLight(0xe3e6e3,0x615e53,2.25));
+  const sun=new THREE.DirectionalLight(0xffead4,1.45);sun.position.set(-3,8,2);s.add(sun);
+  const lookup=new Map(d.chunks.map(x=>[x.x+':'+x.y,x]));
+  const chunk=(x,y)=>lookup.get(x+':'+y);
+  const vertices=[],colors=[],idx=[];
+  for(const x of d.chunks){
+   const start=vertices.length/3,n=16;
+   const vx=x.x-d.x,vy=x.y-d.y;
+   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+    const h=x.elevationSamples[j*17+i],u=i/n,v=j/n;
+    const [r,g,b]=fieldWorldGroundColor(d.seed,x.x,x.y,u,v,chunk);
+    vertices.push(vx-.5+u,H*h,-(vy-.5+v));
+    const col=new THREE.Color().setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace);
+    colors.push(col.r,col.g,col.b);
+   }
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const a=start+j*17+i,b=a+1,e=a+17,c=e+1;idx.push(a,b,c,a,c,e);
+   }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1});
+  const whole=new THREE.Mesh(g,m);s.add(whole);
+  const cam=new THREE.OrthographicCamera(-3.0,3.0,2.0,-2.0,.05,30);
+  const center=chunk(d.x,d.y).elevation01*H;
+  cam.position.set(-5,center+3.25,-5.7);cam.lookAt(0,center*.9,0);
+  renderer.localClippingEnabled=true;
+  const band=[],topPoints=[],joinErrors=[];
+  // Vertical section on x=0 intersects real mesh vertices on each y segment.
+  // These bars represent the cut block, not new cliffs or fabricated strata.
+  for(let dy=-2;dy<=2;dy++){
+   const a=chunk(d.x,d.y+dy);
+   if(!a?.elevationSamples)throw Error('missing Core section row');
+   for(let j=0;j<=16;j++){
+    const e=a.elevationSamples[j*17+8];
+    if(j===0&&dy>-2){joinErrors.push(Math.abs(e-band.at(-1)[1]));continue;}
+    const y=dy-.5+j/16;
+    band.push([y,e]);
+    topPoints.push(new THREE.Vector3(0,e*H,-y));
+   }
+  }
+  if(band.length!==81||Math.max(...joinErrors)>1e-6)throw Error('broken Core section seam');
+  const floor=Math.max(0,Math.min(...band.map(x=>x[1]))*H-.24);
+  const v=[],index=[];
+  for(let i=0;i<band.length;i++){
+   const [y,h]=band[i];v.push(0,h*H,-y,0,floor,-y);
+   if(i+1<band.length){const j=i*2;index.push(j,j+1,j+2,j+1,j+3,j+2);}
+  }
+  const cutGeometry=new THREE.BufferGeometry();cutGeometry.setAttribute('position',new THREE.Float32BufferAttribute(v,3));cutGeometry.setIndex(index);cutGeometry.computeVertexNormals();
+  const cutMat=new THREE.MeshStandardMaterial({color:0x80674d,side:THREE.DoubleSide,roughness:1});
+  const outlineMat=new THREE.LineBasicMaterial({color:0xffdeb0,depthTest:true});
+  const outlineGeom=new THREE.BufferGeometry().setFromPoints(topPoints);
+  const outline=new THREE.Line(outlineGeom,outlineMat);outline.position.x=-.002;
+  const cut=new THREE.Mesh(cutGeometry,cutMat);
+  s.add(cut,outline);
+  const range=Math.max(...band.map(x=>x[1]))-Math.min(...band.map(x=>x[1]));
+  const low=Math.min(...band.slice(25,57).map(x=>x[1]));
+  if(range<.015)throw Error('insufficient Core height variation for section');
+  for(const mode of ['overview','section']){
+    cut.visible=outline.visible=mode==='section';
+    m.clippingPlanes=mode==='section'?[new THREE.Plane(new THREE.Vector3(1,0,0),0)]:[];
+    m.needsUpdate=true;
+    renderer.render(s,cam);ctx.clearRect(0,0,width,height);ctx.drawImage(renderer.domElement,0,0);
+    const raster=ctx.getImageData(0,0,width,height).data;
+    let art=0;for(let i=3;i<raster.length;i+=4)if(raster[i]>=128)art++;
+    if(art<Math.floor(width*height*.15))throw Error('too little terrain visible');
+    const final=document.createElement('canvas');final.width=width;final.height=height;
+    const draw=final.getContext('2d');
+    draw.fillStyle='#262c24';draw.fillRect(0,0,width,height);draw.drawImage(ctx.canvas,0,0);
+    result.push({name,mode,view:{art,samples:band.length,range,low,joinErrors},triangles:idx.length/3,png:final.toDataURL('image/png').split(',')[1]});
+  }
+  g.dispose();m.dispose();cutMat.dispose();outlineMat.dispose();outlineGeom.dispose();cutGeometry.dispose();
+ }
+ renderer.dispose();return result;
+};
+</script>
