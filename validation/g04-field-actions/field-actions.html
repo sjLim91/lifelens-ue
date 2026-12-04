@@ -10,19 +10,22 @@ try{
  window.__fieldActionProgress={minute:0,want};
  if(!c.newGame(seed,'',4))throw Error('source world missing');
  const first=JSON.parse(c.worldOverviewJson()).minute;
+ let beforeGather=null;
  for(let t=0;t<=1440&&!found[want];t++){
   if(t%4===0){window.__fieldActionProgress={minute:t,want};await new Promise(r=>setTimeout(r,0));}
   const minute=JSON.parse(c.worldOverviewJson()).minute;
   if(minute!==first+t)throw Error('source clock mismatch');
+  if(want==='gather'&&minute===486)beforeGather=c.saveSnapshotBase64();
   const residents=JSON.parse(c.residentRuntimeJson()).residents;
   for(const r of residents){
    const p=r.presentation;if(!r.alive||!r.hasPosition||!p?.hasTargetGrid||!Number.isFinite(r.gridX+r.gridY+p.targetGridX+p.targetGridY))continue;
    const f=fieldResidentAction(r,r.gridX,r.gridY),action=f.pose;
    if(action!==want||found[action]||!((action==='wash'&&p.directNaturalWaterSource&&!p.designatedSanitationSite)||(action==='gather'&&!f.tool)))continue;
    const x=Math.floor(r.gridX/span),y=Math.floor(r.gridY/span);
-   found[action]={action,worldSeed:seed,minute,x,y,u:(r.gridX+.5)/span-x,v:(r.gridY+.5)/span-y,
+   if(action==='gather'&&(minute!==487||!beforeGather))throw Error('gather fixture changed from pinned 486→487');
+   found[action]={action,worldSeed:seed,minute,loadedMinute:action==='gather'?486:minute,x,y,u:(r.gridX+.5)/span-x,v:(r.gridY+.5)/span-y,
     stage:r.lifeStage,sex:r.sex,id:r.id,grid:[r.gridX,r.gridY],target:[p.targetGridX,p.targetGridY],
-    key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:c.saveSnapshotBase64()};
+    key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:action==='gather'?beforeGather:c.saveSnapshotBase64()};
   }
   if(t<1440&&!found[want])c.runMinutes(1);
  }

@@ -9,3 +9,9 @@ p.write_text(s.replace(a,'''    if(vectorResident){
       const painted=override?.(ctx,item.resident,item.frame,item.x,item.y,item.h);
       if(!painted)drawFieldResident(ctx,item.resident!,item.x,item.y,item.w,item.h,item.frame!,art);
     }'''))
+
+e=Path('repo/web/src/observer-engine.ts')
+t=e.read_text()
+a='qaBoundaryAdvance:(minutes:number)=>{worldSession?.runMinutes(minutes);refresh();},'
+assert t.count(a)==1
+e.write_text(t.replace(a,a+'\n      qaFirstDayActualStep:()=>{worldSession?.runMinutes(1);refresh(true);},'))

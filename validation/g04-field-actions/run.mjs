@@ -58,6 +58,11 @@ await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status(
 const placement=`__g04ContactProbe.pose(2.0,${(save.u-.5)*8},${(save.v-.5)*8})`;
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});${placement}`);
 await until('__g04ContactProbe.allAtlasReady()');
+assert.equal(await ev('__g04ContactProbe.status().world.minute'),save.loadedMinute);
+if(action==='gather'){
+  await ev('__g04ContactProbe.qaFirstDayActualStep()');
+  assert.equal(await ev('__g04ContactProbe.status().world.minute'),save.minute);
+}
 await delay(900);
 const actor=JSON.stringify(save.id);
 await ev(`(()=>{
