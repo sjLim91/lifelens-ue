@@ -37,8 +37,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p results repo/web/public/volume-proof
-          test "$(gh run view 47379201960 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 301aaf3235c7987129a1b9e5899bb5cd41af1d26
-          gh run download 47379201960 --repo "$GITHUB_REPOSITORY" --name lifelens-g02-volume-layout-${{ matrix.scene }} --dir results/source
+          test "$(gh run view 47382890198 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 21bef4ed26c0f6f066032b3feef0ee6c325256cd
+          gh run watch 47382890198 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
+          gh run download 47382890198 --repo "$GITHUB_REPOSITORY" --name lifelens-g02-volume-layout-${{ matrix.scene }} --dir results/source
           cp results/source/volume-layout.json repo/web/public/volume-proof/
           cp validation/validation/g02-cedar-structural-art/cedar.ts repo/web/
           cp validation/validation/g02-layered-depth/layered-depth.html repo/web/

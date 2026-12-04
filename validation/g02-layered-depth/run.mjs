@@ -34,7 +34,7 @@ for(const width of [915,412]){
  const out=await until('window.__volumeProof',1100);
  const r=out.report;
  assert(r.rootMax<1e-6,'prototype projected placement does not match original input '+JSON.stringify(r));
- assert(r.plants>50&&r.rocks>0&&r.triangles===49*16*16*2&&r.diagnostics===0);
+ assert(r.plants>50&&r.rocks>0&&r.triangles===121*16*16*2&&r.diagnostics===0);
  assert.notEqual(out.images.volume,out.images.layered,'no layered geometry changed rendering');
  assert(r.bakedUse>=r.plants&&r.rootDrift<1e-6&&r.layerInfo.triangles<r.volumeInfo.triangles*.25);
  for(const [name,png] of Object.entries(out.images))await fs.writeFile('results/volume-'+width+'-'+name+'.png',Buffer.from(png.split(',')[1],'base64'));
