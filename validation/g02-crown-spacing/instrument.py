@@ -6,11 +6,11 @@ f=Path('repo/web/src/render/field-observer-renderer.ts');s=f.read_text()
 a='  const projection=createFieldProjection(view),{tile}=projection;'
 assert s.count(a)==1
 s=s.replace(a,a+"""
-  const canopySpacing=MODE==='crown-spacing';
+  const canopySpacing=MODEFLAG;
   let testedCrowns=0,scaledCrowns=0,minCrown=1;
   // In the QA frame collect metrics for the same renderer; do not alter terrain data.
   (globalThis as any).__qaG02Crowns={mode:MODE,tested:0,scaled:0,min:1};
-""".replace('MODE',repr(mode)))
+""".replace('MODEFLAG','true' if mode=='crown-spacing' else 'false').replace('MODE',repr(mode)))
 a='      for(const tree of canopy) {'
 assert s.count(a)==1
 s=s.replace(a,"""      for(const tree of canopy) {""")
@@ -29,6 +29,6 @@ s=s.replace(a,"""
           if(scale<.999){scaledCrowns++;minCrown=Math.min(minCrown,scale);}
         }
         testedCrowns++;
-        (globalThis as any).__qaG02Crowns={mode:MODE,tested:testedCrowns,scaled:scaledCrowns,min:minCrown};
+        const qa=(globalThis as any).__qaG02Crowns;qa.tested=testedCrowns;qa.scaled=scaledCrowns;qa.min=minCrown;
         addScenery(tree.name,tree.u,tree.v,ideal*scale);""".replace('MODE',repr(mode)))
 f.write_text(s)
