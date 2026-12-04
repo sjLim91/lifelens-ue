@@ -121,3 +121,24 @@ a='      qaBoundaryAdvance:(minutes:number)=>{worldSession?.runMinutes(minutes);
 assert s.count(a)==1
 s=s.replace(a,a+'\n      qaBoundaryPanBy:(dx:number,dz:number)=>applyCameraPan({x:dx,z:dz}),')
 p.write_text(s)
+
+p=Path('repo/web/src/runtime/world-session.ts');s=p.read_text()
+a="""      const stripped=splitAllowed&&this.stableTerrain?qaMark('terrainWindowStrips',()=>readAdjacentFieldTerrain(
+        this.stableTerrain!, this.centerX, this.centerY, queryRadius, String(overview.worldSeed),
+        (x,y,r)=>this.core.terrainWindow(x,y,r),(x,y,r)=>this.core.humanTracesWindow(x,y,r),
+      )):null;"""
+assert s.count(a)==1
+s=s.replace(a,"""
+      const prior=this.stableTerrain;
+      let tileQueries=0,dynamicQueries=0;
+      const stripped=splitAllowed&&prior?qaMark('terrainWindowStrips',()=>readAdjacentFieldTerrain(
+        prior, this.centerX, this.centerY, queryRadius, String(overview.worldSeed),
+        (x,y,r)=>{tileQueries++;return this.core.terrainWindow(x,y,r);},
+        (x,y,r)=>{dynamicQueries++;return this.core.humanTracesWindow(x,y,r);},
+      )):null;
+      const trace=(globalThis as any).__qaChunkCost;
+      if(trace)trace.push({name:'qaStripPolicy',priorRadius:prior?.radiusChunks??null,radius:queryRadius,
+        priorCenter:prior?[prior.centerChunkX,prior.centerChunkY]:null,center:[this.centerX,this.centerY],
+        snapshotMinute:overview.minute,priorMinute:this.fieldStableTerrainMinute,
+        splitAllowed,used:!!stripped,tileQueries,dynamicQueries});
+""");p.write_text(s)

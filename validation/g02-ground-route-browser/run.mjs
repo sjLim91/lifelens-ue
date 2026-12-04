@@ -97,8 +97,19 @@ const checked={variant,scene:save.label,seed:save.worldSeed,wet:save.wet,results
 await fs.writeFile(result,JSON.stringify(checked,null,2));
 console.log('G02_STRIP_WORLD_ROUTES '+JSON.stringify(checked));
 if(variant==='strips'){
- assert(results.some(r=>r.name==='south'&&r.strips&&!r.full),'true south strip not reached');
- assert(results.some(r=>r.name==='diagonal'&&r.strips&&!r.full),'true diagonal rebuild not reached');
+ const proof=results.map(r=>({r,p:r.measured.costs.find(x=>x.name==='qaStripPolicy')}));
+ assert(proof.every(x=>x.p&&x.p.used===x.r.strips),'policy telemetry mismatches actual rendering path');
+ for(const {r,p} of proof){
+   if(r.strips)assert(p.radius===p.priorRadius&&Number(p.snapshotMinute)===p.priorMinute&&p.tileQueries>0&&p.dynamicQueries===1);
+   else assert(p.tileQueries===0,'unexpected fallback after reading small strips');
+ }
+ if(save.label==='coast'){
+   assert(proof.some(x=>x.r.name==='south'&&x.r.strips),'true south strip not reached');
+   assert(proof.some(x=>x.r.name==='diagonal'&&x.r.strips),'true diagonal rebuild not reached');
+ }else{
+   assert(proof.some(x=>x.r.strips),'valley never reused its same-radius strip');
+   assert(proof.some(({r,p})=>r.full&&p.radius!==p.priorRadius),'valley query-radius change not exercised');
+ }
 }
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
