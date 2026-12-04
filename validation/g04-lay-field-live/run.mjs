@@ -54,7 +54,7 @@ for(const scene of fixtures){
   await ev(`globalThis.__qaLiveAtlas={};__g04ContactProbe.pose(3.15,${x},${y});`);
   const id=JSON.stringify(scene.id);
    await until(`window.__qaLiveAtlas?.[${id}]?.pose&&window.__qaLiveAtlas?.[${id}]?.pose!=='sleep'`);
-  await until('__g04ContactProbe.allAtlasReady()');
+  await until('__g04ContactProbe.allAtlasReady()',350);
   const series=await ev(`(async()=>{const q=__g04ContactProbe,frames=[],pictures=[];
     const indices=new Set([0,5,6,7,10,18,30,41]);
     const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(performance.now())));
@@ -75,6 +75,8 @@ for(const scene of fixtures){
   assert(frames.slice(6).every(f=>f.minute===scene.sleepMinute));
   const firstSleep=frames.findIndex(f=>f.current.pose==='sleep');
   assert(firstSleep>=6,'resident never visibly lay down in the actual field renderer');
+  assert(frames.every(f=>f.resident.x===scene.gridX&&f.resident.y===scene.gridY),'Core resident drifted');
+  if(layMode==='lay')assert(shown.every(x=>Number.isFinite(x.scale)&&x.scale>=1&&x.scale<=1.417),'invalid lying projection scale');
   for(const {n,image} of pictures)await fs.writeFile('results/'+label+'-'+n+'.png',Buffer.from(image,'base64'));
   proof.push({layMode,id:scene.id,sex:scene.sex,firstSleep,label,initial:scene.minute,expected:scene.sleepMinute,initialGrid:[scene.gridX,scene.gridY],restingSites:scene.restingSites,frames});
  }

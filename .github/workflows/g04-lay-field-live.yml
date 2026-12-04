@@ -51,10 +51,13 @@ jobs:
           if [ "$WAKE_FIELD_MODE" = lay ]; then
             test "$(gh run view 47314904046 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 9c0a36104de937ac6398515706dcf545797d2323
             gh run watch 47314904046 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
-            gh run download 47314904046 --repo "$GITHUB_REPOSITORY" --name "g04-native-lay-$PACK_SEX" --dir wake-native
-            lower="$(printf '%s' "$PACK_SEX" | tr '[:upper:]' '[:lower:]')"
-            cp wake-native/earth-basic-lay.png "repo/web/public/field/lay-rig-adult-${lower}.png"
-            cp wake-native/earth-woven-lay.png "repo/web/public/field/lay-rig-adult-${lower}-wrap.png"
+            for sex in Male Female; do
+              gh run download 47314904046 --repo "$GITHUB_REPOSITORY" --name "g04-native-lay-$sex" --dir "wake-native/$sex"
+              lower="$(printf '%s' "$sex" | tr '[:upper:]' '[:lower:]')"
+              cp "wake-native/$sex/earth-basic-lay.png" "repo/web/public/field/lay-rig-adult-${lower}.png"
+              cp "wake-native/$sex/earth-woven-lay.png" "repo/web/public/field/lay-rig-adult-${lower}-wrap.png"
+            done
+            node -e 'const fs=require("node:fs");for(const sex of ["male","female"])for(const garment of ["","-wrap"]){const p="repo/web/public/field/lay-rig-adult-"+sex+garment+".png",b=fs.readFileSync(p);if(b.toString("ascii",12,16)!=="IHDR"||b.readUInt32BE(16)!==960||b.readUInt32BE(20)!==896)throw Error("Invalid PNG: "+p);console.log("G04_LAY_INPUT "+p+" 960x896");}'
           fi
           if [ "$PACK_MODE" = candidate ]; then
             test "$(gh run view 47300369067 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = af369e5bae1feca7d2b1b2d4f60f4ba9c575c461
