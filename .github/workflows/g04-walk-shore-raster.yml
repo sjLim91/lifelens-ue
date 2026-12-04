@@ -1,0 +1,86 @@
+name: G04 물가의 픽셀을 유지하는 래스터 최적화
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['.github/workflows/g04-walk-shore-raster.yml','validation/g04-walk-shore-raster/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [candidate]
+        sex: [Male, Female]
+    env:
+      PACK_MODE: ${{ matrix.mode }}
+      PACK_SEX: ${{ matrix.sex }}
+      CDP_PORT: '9403'
+      QA_CROSSING: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 검토 전후 소스와 같은 월드 준비
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results repo/web/public/runtime
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fsSL --retry 2 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          cp runtime/* repo/web/public/runtime/
+          git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
+          python3 validation/validation/g04-walk-height-route/instrument.py
+          python3 validation/validation/g04-walk-shore-raster/ground.py
+          if [ "$PACK_MODE" = candidate ]; then
+            test "$(gh run view 47325083972 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 3b31495f3bc64fc95438eba6e9881639dec044f2
+            gh run download 47325083972 --repo "$GITHUB_REPOSITORY" --name 'g04-creator-adult-2d-package' --dir package
+            test "$(find package/atlas -type f \( -name '*.webp' -o -name '*.png' \) | wc -l)" = 24
+            cp package/atlas/*.webp package/atlas/*.png repo/web/public/field/
+          fi
+          printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          node validation/validation/g04-walk-tile-crossing/fixture.mjs
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund; npm ls rollup @rollup/rollup-linux-x64-gnu; npm run typecheck; npm run build)
+      - name: 모바일 세로·가로 화면에서 같은 실제 주민을 비교할 캡처
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/gesture-setup.html >/dev/null
+          for pair in pinned-first raster-first; do
+            ORDER='pinned raster'
+            if [ "$pair" = raster-first ]; then ORDER='raster pinned'; fi
+            for variant in $ORDER; do
+              QA_RASTER="$variant" node validation/validation/g04-walk-shore-raster/run.mjs
+              mkdir -p "results/$pair-$variant"
+              mv results/walk-*.json results/protected-rgba-proof.json "results/$pair-$variant/"
+            done
+          done
+          node validation/validation/g04-walk-shore-raster/compare.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-walk-shore-raster-${{ matrix.sex }}
+          path: |
+            results/*.png
+            results/*/walk-*.json
+            results/*/protected-rgba-proof.json
+            results/paired-shore.json
+            results/vite.log
+          retention-days: 7
