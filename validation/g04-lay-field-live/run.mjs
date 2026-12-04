@@ -56,7 +56,7 @@ for(const scene of fixtures){
    await until(`window.__qaLiveAtlas?.[${id}]?.pose&&window.__qaLiveAtlas?.[${id}]?.pose!=='sleep'`);
   await until('__g04ContactProbe.allAtlasReady()',350);
   const series=await ev(`(async()=>{const q=__g04ContactProbe,frames=[],pictures=[];
-    const indices=new Set([0,5,6,7,10,18,30,41]);
+    const indices=new Set([0,5,6,7,10,18,25,27,28,29,30,31,32,35,41]);
     const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(performance.now())));
     for(let n=0;n<42;n++){
       await frame();
@@ -76,6 +76,8 @@ for(const scene of fixtures){
   const firstSleep=frames.findIndex(f=>f.current.pose==='sleep');
   assert(firstSleep>=6,'resident never visibly lay down in the actual field renderer');
   assert(frames.every(f=>f.resident.x===scene.gridX&&f.resident.y===scene.gridY),'Core resident drifted');
+  if(layMode==='lay')assert(frames.slice(6).every(f=>f.current.wake?f.current.qaDraw==='lay':f.current.qaDraw==='reclined'),
+    'non-reclined frame after actual sleep: '+JSON.stringify(frames.slice(6).filter(f=>!['lay','reclined'].includes(f.current.qaDraw)).map(f=>[f.n,f.current.qaDraw])));
   if(layMode==='lay')assert(shown.every(x=>Number.isFinite(x.scale)&&x.scale>=1&&x.scale<=1.417),'invalid lying projection scale');
   for(const {n,image} of pictures)await fs.writeFile('results/'+label+'-'+n+'.png',Buffer.from(image,'base64'));
   proof.push({layMode,id:scene.id,sex:scene.sex,firstSleep,label,initial:scene.minute,expected:scene.sleepMinute,initialGrid:[scene.gridX,scene.gridY],restingSites:scene.restingSites,frames});
@@ -84,7 +86,7 @@ for(const scene of fixtures){
 assert.equal(proof.length,1);
 await fs.rm('results/fixtures.json');
 await fs.writeFile('results/sleep-entry.json',JSON.stringify(proof,null,2));
-console.log('G04_LIVE_LAY_PIXELS '+JSON.stringify(proof.map(x=>({id:x.id,sex:x.sex,firstSleep:x.firstSleep,layMode:x.layMode,lay:x.frames.map(f=>f.current.wake?.column??null),poses:x.frames.map(f=>f.current.pose),before:x.initial,after:x.expected,coreBefore:x.frames[5].resident,coreAfter:x.frames[6].resident,restingSites:x.restingSites}))));
+console.log('G04_LIVE_LAY_PIXELS '+JSON.stringify(proof.map(x=>({id:x.id,sex:x.sex,firstSleep:x.firstSleep,layMode:x.layMode,lay:x.frames.map(f=>f.current.wake?.column??null),drawPaths:x.frames.map(f=>f.current.qaDraw),poses:x.frames.map(f=>f.current.pose),before:x.initial,after:x.expected,coreBefore:x.frames[5].resident,coreAfter:x.frames[6].resident,restingSites:x.restingSites}))));
 assert.deepEqual(errors,[]);
 assert.deepEqual(failedResponses.filter(s=>!s.url.endsWith('/favicon.ico')),[]);
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}

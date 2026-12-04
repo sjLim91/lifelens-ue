@@ -80,9 +80,14 @@ a='  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean'
 assert s.count(a)==1
 s=s.replace(a,"""  wakeSheetReady(female:boolean,wrapped:boolean,preload:boolean):boolean{
     if(!this.rigResidentsEnabled||this.disposed||!this.started)return false;
-    const key='lay-rig-adult-'+(female?'female':'male')+(wrapped?'-wrap':'');
+    const garment=(female?'female':'male')+(wrapped?'-wrap':'');
+    const key='lay-rig-adult-'+garment,sleepKey='sleep-rig-adult-'+garment;
     const sheet=preload?this.loadRigSheet(key):this.rigSheets.get(key);
-    return !!sheet&&sheet.complete&&sheet.naturalWidth===960&&sheet.naturalHeight===896;
+    // The transition draws before drawRigResident would otherwise request this.
+    // Require the standing→reclined endpoint to be ready before starting.
+    const end=preload?this.loadRigSheet(sleepKey):this.rigSheets.get(sleepKey);
+    return !!sheet&&sheet.complete&&sheet.naturalWidth===960&&sheet.naturalHeight===896
+      &&!!end&&end.complete&&end.naturalWidth===96&&end.naturalHeight===896;
   }
 
   drawWakePicture(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,picture:FieldWakePicture,width:number,height:number):boolean{
@@ -101,13 +106,16 @@ assert s.count(a)==1
 s=s.replace(a,a+"\nimport type {FieldWakePicture} from './field-wake-sequence';")
 a='  breath?:number;'
 assert s.count(a)==1
-s=s.replace(a,a+'\n  wake?:FieldWakePicture;')
+s=s.replace(a,a+"\n  wake?:FieldWakePicture;\n  qaDraw?:'lay'|'reclined'|'upright-fallback'|'other';")
 a='    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose,frame.step,100*a.build,153,lifeStage,'
 assert s.count(a)==1
 s=s.replace(a,"""    if(lifeStage==='Adult'&&frame.wake&&art.drawWakePicture?.(ctx,female,wrapped,frame.wake,100*a.build,153)){
-      ctx.restore();ctx.restore();return;
+      frame.qaDraw='lay';ctx.restore();ctx.restore();return;
     }
 """+a)
+a="    if(!painted && frame.pose!=='idle'){"
+assert s.count(a)==1
+s=s.replace(a,"    frame.qaDraw=frame.pose==='sleep'?(painted?'reclined':'upright-fallback'):'other';\n"+a)
 p.write_text(s)
 p=Path('repo/web/src/render/field-observer-renderer.ts');s=p.read_text()
 a="import { drawFieldResident, FieldResidentMotion, type FieldResidentFrame } from './field-resident-presentation';"
@@ -149,5 +157,5 @@ s=s.replace('resetMotion():void {this.motion.reset();}','resetMotion():void {thi
 s=s.replace('dispose():void {this.motion.reset();this.resetWildlife();','dispose():void {this.resetMotion();this.resetWildlife();')
 a='         pose:item.frame!.pose,facing:item.frame!.facing,phase:item.frame!.step,'
 assert s.count(a)==1
-s=s.replace(a,a+'wake:item.frame!.wake??null,')
+s=s.replace(a,a+'wake:item.frame!.wake??null,qaDraw:item.frame!.qaDraw??null,')
 p.write_text(s)
