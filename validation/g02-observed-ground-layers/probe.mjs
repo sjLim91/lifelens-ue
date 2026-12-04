@@ -39,7 +39,7 @@ console.log('protocol', await ev('location.href'));
 const records=JSON.parse(await fs.readFile('results/core-landscape-saves.json','utf8'));
 
 const channel=process.env.QA_STRIPE;assert(['stock','broad'].includes(channel));
-const mode='baseline',foot=process.env.QA_GROUND_LAYERS;assert(['stock','stratified'].includes(foot));
+const mode='baseline',foot=process.env.QA_GROUND_LAYERS;assert(['stock','calibrated'].includes(foot));
 const canopy=process.env.QA_CANOPY;assert(['continuous'].includes(canopy));
 const billboard=process.env.QA_CLIFF;assert(['stock','mesh'].includes(billboard));
 const seconds=Number(process.env.SOAK_SECONDS||605);

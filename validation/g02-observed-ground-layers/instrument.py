@@ -7,7 +7,7 @@ def edit(a,b):
  s=s.replace(a,b)
 a='    const relief=new Float32Array(81);'
 edit(a,'''    const materials=revised&&chunk.waterKind==='None'&&!chunk.waterFootprintLinear
-      &&!(Number(chunk.waterFootprintRadiusCells)>0)&&(globalThis as any).__qaTerrainLayers==='stratified';
+      &&!(Number(chunk.waterFootprintRadiusCells)>0)&&(globalThis as any).__qaTerrainLayers==='calibrated';
     const matProtection=materials?offsets.filter(([dx,dy])=>{
       const c=lookup(chunk.x+dx,chunk.y+dy);
       return !c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0;
@@ -50,12 +50,17 @@ edit(a,'''      if(materials){
           const leaf=terrainPigment(gx*48+gy*10,gy*32-gx*6,salt^119);
           const humus=terrainPigment(gx*14+gy*2,gy*19-gx*4,salt^327);
           const stone=terrainPigment(gx*19+gy*5+dx*4,gy*47-gx*8+dy*12,salt^649);
-          const rock=smooth((m(0)*(.75+.25*stone)-.04)/.26);
+          const middle=terrainPigment(gx*7.5+gy*2.7,gy*8.4-gx*2.4,salt^419);
+          const rock=smooth((m(0)*(.68+.22*stone+.14*middle)-.055)/.29);
           const canopy=smooth(m(2))*(1-rock), grass=smooth(m(1))*(1-rock)*(1-canopy);
-          const materialR=r+22*rock+12*canopy-4*grass;
-          const materialG=g-15*rock-9*canopy+9*grass;
-          const materialB=b+5*rock-7*canopy-5*grass;
-          const grain=(leaf*14*grass+humus*20*canopy+stone*28*rock);
+          // Restrict mineral to a neutral slate color; the material faces
+          // carry structure instead of painting a broad magenta slope.
+          const split=rock*(.36+.14*smooth((middle+.45)/.9));
+          const litter=canopy*.22;
+          const materialR=mix(mix(r,151,split),132,litter)-2*grass;
+          const materialG=mix(mix(g,153,split),122,litter)+6*grass;
+          const materialB=mix(mix(b,140,split),94,litter)-3*grass;
+          const grain=(leaf*15*grass+humus*17*canopy+(stone*21+middle*13)*rock);
           const exposed=safe*Math.min(1,rock+canopy*.72+grass*.78);
           d[k]=mix(r+light+pigment,materialR+light+grain,exposed);
           d[k+1]=mix(g+light+pigment*.87,materialG+light+grain*.86,exposed);
