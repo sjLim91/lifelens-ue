@@ -73,8 +73,10 @@ try{
    assert.equal(kinds.filter(x=>x.endsWith('.svg')).length,fail?2:0);
    const dismissDialog=async()=>{
     if(await evalJS("!!document.querySelector('dialog[open]')")){
-      await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
-      await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+      const close=await until("(()=>{const b=document.querySelector('dialog[open] button[aria-label=\"팝업 닫기\"]');if(!b)return null;const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()");
+      await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:7,x:close.x,y:close.y}]});
+      await delay(75);
+      await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await until("!document.querySelector('dialog[open]')",30);
     }
    };
