@@ -51,7 +51,7 @@ jobs:
           test "$(gh run view 47416935199 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 8511fe95cde455bcd739589abde49bff089e87b2
           gh run watch 47416935199 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
           gh run download 47416935199 --repo "$GITHUB_REPOSITORY" --name lifelens-g02-independent-site-${{ matrix.scene }} --dir results/source
-          cp results/source/volume-layout.json repo/web/public/volume-proof/
+          cp results/source/volume-layout.json results/source/core-landscape-proof.json repo/web/public/volume-proof/
           cp validation/validation/g02-cedar-structural-art/cedar.ts repo/web/
           cp validation/validation/g02-canopy-hybrid/ground-native.html repo/web/
           (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)

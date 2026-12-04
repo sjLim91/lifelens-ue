@@ -49,7 +49,7 @@ await ev(`new Promise((ok,bad)=>{
  q.onupgradeneeded=()=>q.result.createObjectStore('checkpoints',{keyPath:'key'});
  q.onerror=()=>bad(q.error);
  q.onsuccess=()=>{const db=q.result,tx=db.transaction('checkpoints','readwrite');
- tx.objectStore('checkpoints').put(window.__fieldActionSaves[${key}]);
+ tx.objectStore('checkpoints').put({...window.__fieldActionSaves[${key}],minute:window.__fieldActionSaves[${key}].loadedMinute});
  tx.oncomplete=()=>{db.close();ok(true)};tx.onerror=()=>bad(tx.error);};
 })`);
 console.log('격리 브라우저에 스냅샷 저장 성공');

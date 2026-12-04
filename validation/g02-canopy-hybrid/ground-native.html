@@ -541,6 +541,47 @@ function restoreDepthCards(){
 const pictures={},metrics=[];
 const stocks=ornament.children.filter(o=>o.name==='verified-rock-anchor'),cuts=bakedOrnaments.children.slice();
 const black=new THREE.Color(0x000000);
+const profileReceipt=await fetch('/volume-proof/core-landscape-proof.json').then(async response=>{
+ if(!response.ok||!response.headers.get('content-type')?.includes('json'))return null;
+ return response.json();
+}).catch(()=>null);
+function profileVisibility(withTrees){
+ if(!profileReceipt)return null;
+ const q=profileReceipt,coords=[],indices=[],source=[];
+ const pos=new THREE.Vector3();
+ for(const col of [-3,0,3])for(let row=-6;row<=6;row++){
+  const x=Math.round((q.x+q.u-.5)*16)+col,z=Math.round((q.y+q.v-.5)*16)+row*3;
+  const h=getH(x,z);
+  if(h===null)throw Error('exact natural profile leaves verified mesh');
+  pos.set(x/16-view.x,depthHeight(h),z/16-view.y);
+  const [px,py]=pix(pos),id=1+source.length;
+  coords.push(pos.x,pos.y+.002,pos.z);indices.push(id);
+  source.push({id,col,row,h,px,py,inFrame:px>=3&&px<view.width-3&&py>=3&&py<view.height-3});
+ }
+ const material=new THREE.ShaderMaterial({depthWrite:false,vertexShader:`
+  attribute float sampleId;varying float id;
+  void main(){id=sampleId;gl_PointSize=5.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+ `,fragmentShader:`
+  varying float id;
+  void main(){gl_FragColor=vec4(id/255.,1.,0.,1.);}
+ `});
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+ geometry.setAttribute('sampleId',new THREE.Float32BufferAttribute(indices,1));
+ const probes=new THREE.Points(geometry,material);probes.renderOrder=1000;
+ graph.add(probes);
+ const image=png();
+ read2.clearRect(0,0,view.width,view.height);read2.drawImage(renderer.domElement,0,0);
+ const got=source.map(v=>{
+  if(!v.inFrame)return {...v,seen:false};
+  const area=read2.getImageData(Math.round(v.px)-5,Math.round(v.py)-5,11,11).data;
+  let seen=false;for(let k=0;k<area.length;k+=4)if(area[k]===v.id&&area[k+1]===255&&area[k+2]===0&&area[k+3]===255){seen=true;break;}
+  return {...v,seen};
+ });
+ probes.removeFromParent();geometry.dispose();material.dispose();
+ return {image,withTrees,source:got};
+}
+
 for(const rock of stocks)rock.material.onBeforeCompile=shader=>{
  bindAir(shader);
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
@@ -561,6 +602,8 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  restoreDepthCards();
  pictures[mode+'-depth-canopy']=png();
  const depthCalls={...renderer.info.render};
+ const profileTrees=profileVisibility(true);
+ if(profileTrees)pictures[mode+'-core-profile-trees']=profileTrees.image;
  spatialMix.value=mode==='wide'?.31:0;
  pictures[mode+'-depth-air']=png();
  spatialMix.value=0;
@@ -575,6 +618,8 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  pictures[mode+'-base-bare']=png();
  soil.material=candidate;
  artMode.value=0;pictures[mode+'-material-bare']=png();
+ const profileBare=profileVisibility(false);
+ if(profileBare)pictures[mode+'-core-profile-bare']=profileBare.image;
  spatialMix.value=mode==='wide'?.31:0;
  pictures[mode+'-depth-air-bare']=png();
  spatialMix.value=0;
@@ -593,7 +638,13 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  graph.background=save;
  for(const [o,m,r]of originals){o.material=m;r.dispose();}
  const current=renderer.info.programs.filter(v=>v.diagnostics?.runnable===false).length;
- metrics.push({mode,zoom,renderCost,depthCalls,hybrid,hybridCalls,clustered,clusteredCalls,emptyShaders:current,faceBare,faceVisible});
+ const profile=profileTrees&&profileBare?{
+  bare:profileBare.source,trees:profileTrees.source,
+  inside:profileBare.source.filter(x=>x.inFrame).length,
+  directlyVisible:profileBare.source.filter(x=>x.seen).length,
+  visibleAmongObjects:profileTrees.source.filter(x=>x.seen).length
+ }:null;
+ metrics.push({mode,zoom,profile,renderCost,depthCalls,hybrid,hybridCalls,clustered,clusteredCalls,emptyShaders:current,faceBare,faceVisible});
 }
 Object.assign(window,{__volumeProof:{images:pictures,report:{...report,shapeFacts,depthInfo:{depthBytes,depthRootDrift,depthRoots,depthEmpty},rootDrift,alphaEmpty,alphaEdges,bakedUse,actualFaces:{candidates:countCandidates,faces:faces.sort((a,b)=>b-a),marked:marks.reduce((a,b)=>a+b,0)},textureSize:floors.map(x=>[x.image.width,x.image.height]),normalSize:normals.map(x=>[x.image.width,x.image.height]),protectedVertices:shared.filter(x=>x.protected).length,view,scene:fixture.source,metrics}}});
 </script></html>
