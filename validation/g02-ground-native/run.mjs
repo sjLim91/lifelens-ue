@@ -45,8 +45,11 @@ for (const width of [915,412]){
     assert.notEqual(out.images[mode+'-detail-bare'],out.images[mode+'-material-bare'],'micronormal has no actual visible shader output');
     assert.notEqual(out.images[mode+'-base-bare'],out.images[mode+'-material-bare'],'shader changed nothing on bare soil');
   }
-  assert(out.images['wide-base-bare']!==out.images['wide-observed-faces-bare']||r.actualFaces.marked===0,
-    'matched rock components exist in captured lattice but are visually absent at this fixed wide lens');
+  for(const {mode,faceBare,faceVisible} of r.metrics) {
+   assert(faceVisible<=faceBare,'canopy cannot increase visible observed rock');
+   if(faceBare>0)assert.notEqual(out.images[mode+'-base-bare'],out.images[mode+'-observed-faces-bare'],'no solved pixels where independent face mask is visible');
+   if(faceVisible>0)assert.notEqual(out.images[mode+'-base'],out.images[mode+'-observed-faces'],'visible face shape unchanged');
+  }
   for(const [name,png] of Object.entries(out.images)) await fs.writeFile('results/native-'+width+'-'+name+'.png',Buffer.from(png.split(',')[1],'base64'));
   reports.push({width,...r});
   console.log('G02_NATIVE_GROUND '+JSON.stringify({width,...r}));

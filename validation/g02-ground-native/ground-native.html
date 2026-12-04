@@ -317,6 +317,19 @@ const wetShader=new THREE.ShaderMaterial({
  vertexShader:`attribute float protection;varying float wet;void main(){wet=protection;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying float wet;void main(){gl_FragColor=vec4(vec3(step(.999,wet)),1.);}`
 });
+const faceID=new THREE.ShaderMaterial({
+ vertexShader:`attribute float protection;attribute float observedFace;varying float wet;varying float face;void main(){wet=protection;face=observedFace;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying float wet;varying float face;void main(){gl_FragColor=vec4(vec3(step(.40,face)*(1.0-step(.999,wet))),1.);}`
+});
+const readMask=document.createElement('canvas');readMask.width=view.width;readMask.height=view.height;
+const read2=readMask.getContext('2d',{willReadFrequently:true});
+function positiveMask(){
+ read2.clearRect(0,0,view.width,view.height);
+ read2.drawImage(renderer.domElement,0,0);
+ const bytes=read2.getImageData(0,0,view.width,view.height).data;let n=0;
+ for(let i=0;i<bytes.length;i+=4)if(bytes[i]>127)n++;
+ return n;
+}
 const pictures={},metrics=[];
 const stocks=ornament.children.filter(o=>o.name==='verified-rock-anchor'),cuts=bakedOrnaments.children.slice();
 const black=new THREE.Color(0x000000);
@@ -342,12 +355,14 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  const originals=[...stocks,...cuts].map(o=>{const m=o.material;const replacement=m.clone();replacement.color.copy(black);replacement.toneMapped=false;o.material=replacement;return [o,m,replacement];});
  obstructions(true);soil.material=visibleDepth;
  pictures[mode+'-visible-mask']=png();
+ soil.material=faceID;pictures[mode+'-face-visible-mask']=png();const faceVisible=positiveMask();
+ obstructions(false);soil.material=faceID;pictures[mode+'-face-bare-mask']=png();const faceBare=positiveMask();
  obstructions(false);soil.material=wetShader;
  pictures[mode+'-protected-mask']=png();
  graph.background=save;
  for(const [o,m,r]of originals){o.material=m;r.dispose();}
  const current=renderer.info.programs.filter(v=>v.diagnostics?.runnable===false).length;
- metrics.push({mode,zoom,renderCost,emptyShaders:current});
+ metrics.push({mode,zoom,renderCost,emptyShaders:current,faceBare,faceVisible});
 }
 Object.assign(window,{__volumeProof:{images:pictures,report:{...report,rootDrift,alphaEmpty,alphaEdges,bakedUse,actualFaces:{candidates:countCandidates,faces:faces.sort((a,b)=>b-a),marked:marks.reduce((a,b)=>a+b,0)},textureSize:floors.map(x=>[x.image.width,x.image.height]),normalSize:normals.map(x=>[x.image.width,x.image.height]),protectedVertices:shared.filter(x=>x.protected).length,view,scene:fixture.source,metrics}}});
 </script></html>
