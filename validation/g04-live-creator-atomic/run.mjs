@@ -25,7 +25,7 @@ const jobs=new Map(),errors=[],failedResponses=[];let id=0;
 ws.onmessage=e=>{const x=JSON.parse(e.data);if(x.id){const p=jobs.get(x.id);jobs.delete(x.id);if(p)(x.error?p[1]:p[0])(x.error??x.result);}if(x.method==='Runtime.exceptionThrown')errors.push(x.params.exceptionDetails);if(x.method==='Network.responseReceived'&&x.params.response.status>=400)failedResponses.push({url:x.params.response.url,status:x.params.response.status});};
 const call=(method,params={})=>new Promise((res,rej)=>{jobs.set(++id,[res,rej]);ws.send(JSON.stringify({id,method,params}));});
 const ev=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
-const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pred);}catch(e){if(i===n-1)throw e;}if(got)return got;await delay(100);}throw Error('wait: '+pred+' '+JSON.stringify(await ev('window.__g02live?.status()??{href:location.href,page:document.body?.innerText?.slice(0,600)}'))+' '+JSON.stringify(failedResponses.slice(-5)));};
+const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pred);}catch(e){if(i===n-1)throw e;}if(got)return got;await delay(100);}throw Error('wait: '+pred+' '+JSON.stringify(await ev('window.__g02live?.status()??{href:location.href,page:document.body?.innerText?.slice(0,600),atomic:window.__qaCreatorAtomic,qaCreatorFailure:window.__qaCreatorFailure,secure:isSecureContext}'))+' '+JSON.stringify(failedResponses.slice(-5)));};
 console.log('WS');await call('Runtime.enable');await call('Page.enable');await call('Network.enable');
 console.log('protocol', await ev('location.href'));
 const fixtures=JSON.parse(await fs.readFile('results/fixtures.json','utf8'));
@@ -58,7 +58,7 @@ for(const scene of fixtures){
   await until('__g04ContactProbe.allAtlasReady()');
   await delay(500);
   const r=await ev(`(()=>{const p=__g04ContactProbe,s=p.status(),pts=[];for(let i=1;i<5;i++)for(let j=1;j<5;j++)pts.push(p.read(s.canvas.left+s.canvas.width*i/5,s.canvas.top+s.canvas.height*j/5));
-   return {s,pts,body:__qaLiveAtlas[${id}],marker:p.markerProof().find(m=>m.kind==='resident'&&m.id===${id}),paint:window.__qaLifePaint?.[${id}],directive:p.qaLifeDirective(${id}),bundle:window.__qaCreatorAtomic??'stock',shownArt:window.__qaCreatorDrawn??null,core:p.sampleCore(),image:p.canvasImage(),ground:p.mappedGround()};})()`);
+   return {s,pts,body:__qaLiveAtlas[${id}],marker:p.markerProof().find(m=>m.kind==='resident'&&m.id===${id}),paint:window.__qaLifePaint?.[${id}],directive:p.qaLifeDirective(${id}),bundle:window.__qaCreatorAtomic??'stock',packFailure:window.__qaCreatorFailure??null,shownArt:window.__qaCreatorDrawn??null,core:p.sampleCore(),image:p.canvasImage(),ground:p.mappedGround()};})()`);
   assert.equal(r.s.world.minute,scene.minute,'QA core time advanced');
   assert(r.marker&&r.body,'target is not drawn in the live field');
   const known=scene.readOnlyAppearance.presentation, actual=r.directive;
@@ -70,12 +70,13 @@ for(const scene of fixtures){
   }else assert.equal(actual?.physicalGoal,known.physicalGoal);
   assert.equal(r.body.pose,scene.label,'observed pose from actual directive: '+JSON.stringify(actual));
   assert.equal(r.bundle,mode==='candidate'?'creator':'stock');
+  if(mode==='missing')assert(r.packFailure?.endsWith('unavailable wake-rig-adult-female-wrap.png'),r.packFailure);
   if(mode==='candidate')assert(r.shownArt?.licenseSource==='creator','creator source not used by actual renderer');
   else assert(!r.shownArt,'partial creator path leaked');
   assert(r.paint?.painted&&r.paint.pose===scene.label,'actual action sheet did not paint: '+JSON.stringify(r.paint));
   const bytes=Buffer.from(r.image.split(',')[1],'base64');
   await fs.writeFile('results/'+scene.label+'-'+label+'.png',bytes);
-  proof.push({mode,scene:scene.label,orientation:label,id:scene.id,sex:scene.sex,minute:scene.minute,snapshot:scene.sha,canvas:r.s.buffer,core:sha(r.core),picks:r.pts,marker:r.marker,paint:r.paint,bundle:r.bundle,directive:r.directive,replay:[scene.replayFrom,scene.replayMinutes],body:r.body,screen:sha(bytes),ground:sha(Buffer.from(r.ground.split(',')[1],'base64'))});
+  proof.push({mode,scene:scene.label,orientation:label,id:scene.id,sex:scene.sex,minute:scene.minute,snapshot:scene.sha,canvas:r.s.buffer,core:sha(r.core),picks:r.pts,marker:r.marker,paint:r.paint,bundle:r.bundle,packFailure:r.packFailure,directive:r.directive,replay:[scene.replayFrom,scene.replayMinutes],body:r.body,screen:sha(bytes),ground:sha(Buffer.from(r.ground.split(',')[1],'base64'))});
  }
 }
 assert.equal(proof.length,4);

@@ -59,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
-          (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          (cd repo/web/dist; exec python3 -m http.server 8924 --bind 127.0.0.1)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/gesture-setup.html >/dev/null
           node validation/validation/g04-live-creator-atomic/run.mjs

@@ -50,11 +50,11 @@ change(a,a+"""
           }finally{URL.revokeObjectURL(url);}
         }
       }));
-      if(completed.some(x=>x.status==='rejected')||verified.size!==24)throw Error('unverified assets');
+      if(completed.some(x=>x.status==='rejected')||verified.size!==24)throw Error('unverified assets: '+completed.filter(x=>x.status==='rejected').map(x=>String(x.reason)).join('; '));
       if(this.disposed||epoch!==this.creatorEpoch||ac.signal.aborted)return;
       this.creator=verified;state.__qaCreatorAtomic='creator';this.onReady();
-    }catch{
-      if(!this.disposed&&epoch===this.creatorEpoch){state.__qaCreatorAtomic='stock';this.onReady();}
+    }catch(error){
+      if(!this.disposed&&epoch===this.creatorEpoch){state.__qaCreatorFailure=String(error);state.__qaCreatorAtomic='stock';this.onReady();}
     }finally{if(this.creatorAbort===ac)this.creatorAbort=undefined;}
   }
 """)
