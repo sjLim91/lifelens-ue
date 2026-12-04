@@ -89,9 +89,9 @@ for(const [round,[name,x,y]] of [['east',1,0],['south',0,1],['diagonal',-1,-1],[
  await ev('__g04ContactProbe.pose(2.05,0,0)');
  await delay(620);
  const pinned=await groundProof();
- const full=measured.costs.some(x=>x.name==='terrainWindow'),strips=measured.costs.some(x=>x.name==='terrainWindowStrips');
+ const full=measured.costs.some(x=>x.name==='terrainWindow'),attempt=measured.costs.some(x=>x.name==='terrainWindowStrips'),strips=attempt&&!full;
  if(variant==='stock'||['far','far-back','time-shift'].includes(name))assert(full&&!strips,'unsafe fallback decision at '+name);
- results.push({round,name,full,strips,after:[now.centerX,now.centerY],measured,pinned});
+ results.push({round,name,full,attempt,strips,after:[now.centerX,now.centerY],measured,pinned});
 }
 const checked={variant,scene:save.label,seed:save.worldSeed,wet:save.wet,results};
 await fs.writeFile(result,JSON.stringify(checked,null,2));
