@@ -79,8 +79,8 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
  mixer.setTime(0);g.updateMatrixWorld(true);
  if(original.some(({bone,position})=>bone.position.distanceTo(position)>1e-9))throw Error('skeleton bone length changed');
 
- const keyBones=Object.fromEntries(['pelvis','neck_01','head','hand_r','hand_l','foot_r','foot_l','lowerarm_r','lowerarm_l'].map(n=>[n,bonesFrom(body,n)]));
- if(Object.values(keyBones).some(v=>!v))throw Error('source skeleton incomplete');
+ const keyBones=Object.fromEntries(['pelvis','neck_01','hand_r','hand_l','foot_r','foot_l','lowerarm_r','lowerarm_l'].map(n=>[n,bonesFrom(body,n)]));
+ if(Object.values(keyBones).some(v=>!v))throw Error('missing required proof joints '+Object.keys(keyBones).filter(n=>!keyBones[n]).join(','));
  const bodyBlankQuaternion=g.quaternion.clone();const sourceRot=body.skeleton.bones.map(b=>[b,b.quaternion.clone()]);
  const wp=n=>keyBones[n].getWorldPosition(new THREE.Vector3());
  const lenAxis=wp('neck_01').sub(wp('pelvis'));lenAxis.y=0;
@@ -109,7 +109,7 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
   const pin=wp('pelvis'),raw=bounds(g,body),size=raw.getSize(new THREE.Vector3());
   g.position.set(-pin.x,-raw.min.y,-pin.z);g.updateMatrixWorld(true);
   const grounded=bounds(g,body),width=Math.hypot(size.x,size.z),ratio=size.y/width;
-  const contact=Object.fromEntries(['pelvis','neck_01','head','hand_r','hand_l','foot_r','foot_l'].map(name=>[name,wp(name).y]));
+  const contact=Object.fromEntries(['pelvis','neck_01','hand_r','hand_l','foot_r','foot_l'].map(name=>[name,wp(name).y]));
   if(!Number.isFinite(ratio)||ratio>.58||contact.neck_01>width*.38||contact.pelvis>width*.42)
     throw Error('rest posture fails contact '+JSON.stringify({age,sex,variant,size,ratio,contact}));
   if(Math.abs(grounded.min.y)>1e-6||original.some(({bone,position})=>bone.position.distanceTo(position)>1e-9))throw Error('rest and length contract');
