@@ -49,7 +49,14 @@ jobs:
             test "$(gh run view 47325083972 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 3b31495f3bc64fc95438eba6e9881639dec044f2
             gh run download 47325083972 --repo "$GITHUB_REPOSITORY" --name 'g04-creator-adult-2d-package' --dir package
             test "$(find package/atlas -type f \( -name '*.webp' -o -name '*.png' \) | wc -l)" = 24
-            cp package/atlas/*.webp package/atlas/*.png repo/web/public/field/
+            mkdir -p repo/web/public/qa-creator
+            ORIGINAL_MANIFEST="$(find package -type f -name creator-package.json)"
+            test -f "$ORIGINAL_MANIFEST"
+            cp "$ORIGINAL_MANIFEST" repo/web/public/qa-creator/creator-package.json
+            cp package/atlas/*.webp package/atlas/*.png repo/web/public/qa-creator/
+            if [ "$PACK_MODE" = missing ]; then
+              rm repo/web/public/qa-creator/wake-rig-adult-female-wrap.png
+            fi
           fi
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
           python3 validation/validation/g04-live-creator-atomic/instrument.py
@@ -62,6 +69,11 @@ jobs:
           (cd repo/web/dist; exec python3 -m http.server 8924 --bind 127.0.0.1)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/gesture-setup.html >/dev/null
+          if [ "$PACK_MODE" != stock ]; then
+            curl -fsS http://127.0.0.1:8924/qa-creator/creator-package.json >/dev/null
+            STATUS="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8924/qa-creator/wake-rig-adult-female-wrap.png)"
+            if [ "$PACK_MODE" = missing ]; then test "$STATUS" = 404; else test "$STATUS" = 200; fi
+          fi
           node validation/validation/g04-live-creator-atomic/run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
