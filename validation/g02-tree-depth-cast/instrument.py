@@ -43,7 +43,7 @@ s=s.replace(a,"""
         }
         if(!available||points.length<4)continue;
         for(let j=0;j<points.length;j++){
-          const {t,h}=points[j],trail=j/(points.length-1);
+          const {t}=points[j],trail=j/(points.length-1);
           const half=(.022+.118*Math.sin(Math.PI*trail))*Math.min(1,item.w/(.72*tile));
           const a=x+t*.81,b=y+t*.59;
           const leftX=a-.59*half,leftY=b+.81*half,rightX=a+.59*half,rightY=b-.81*half;
@@ -54,7 +54,8 @@ s=s.replace(a,"""
         if(!available||pxs.length!==points.length)continue;
         const relief=Math.max(...points.map(p=>p.h))-Math.min(...points.map(p=>p.h));
         if(relief>.018)moved++;
-        const a=px(x,y,source),end=px(x+points.at(-1)!.t*.81,y+points.at(-1)!.t*.59,points.at(-1)!.h);
+        const last=points[points.length-1];
+        const a=px(x,y,source),end=px(x+last.t*.81,y+last.t*.59,last.h);
         if(Math.hypot(a.x-end.x,a.y-end.y)<12)continue;
         const g=ctx.createLinearGradient(a.x,a.y,end.x,end.y);
         g.addColorStop(0,'rgba(22,30,27,.04)');g.addColorStop(.52,'rgba(22,30,27,.25)');g.addColorStop(1,'rgba(22,30,27,0)');
