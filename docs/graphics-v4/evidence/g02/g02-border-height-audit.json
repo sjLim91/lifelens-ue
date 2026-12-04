@@ -1,0 +1,232 @@
+[
+  {
+    "source": "open-valley",
+    "scenes": [
+      {
+        "viewport": [
+          915,
+          412
+        ],
+        "checkedDryEdges": 51,
+        "samples": 612,
+        "maxRawAlias": 0,
+        "medianCssPx": 0.15721946240000662,
+        "p95CssPx": 1.626668243200013,
+        "maxCssPx": 7.585856678400009,
+        "atLeastOneCssPx": 47,
+        "worstEdges": [
+          {
+            "chunk": [
+              -21,
+              16
+            ],
+            "side": "east",
+            "maxCssPx": 7.585856678400009
+          },
+          {
+            "chunk": [
+              -26,
+              14
+            ],
+            "side": "south",
+            "maxCssPx": 7.517077568000018
+          },
+          {
+            "chunk": [
+              -21,
+              15
+            ],
+            "side": "south",
+            "maxCssPx": 7.144007270400009
+          },
+          {
+            "chunk": [
+              -25,
+              12
+            ],
+            "side": "east",
+            "maxCssPx": 6.977062892800005
+          },
+          {
+            "chunk": [
+              -20,
+              9
+            ],
+            "side": "south",
+            "maxCssPx": 5.640662227200006
+          }
+        ]
+      },
+      {
+        "viewport": [
+          412,
+          915
+        ],
+        "checkedDryEdges": 51,
+        "samples": 612,
+        "maxRawAlias": 0,
+        "medianCssPx": 0.2576255281600109,
+        "p95CssPx": 2.6655177348800216,
+        "maxCssPx": 12.430460602560016,
+        "atLeastOneCssPx": 79,
+        "worstEdges": [
+          {
+            "chunk": [
+              -21,
+              16
+            ],
+            "side": "east",
+            "maxCssPx": 12.430460602560016
+          },
+          {
+            "chunk": [
+              -26,
+              14
+            ],
+            "side": "south",
+            "maxCssPx": 12.317756651200032
+          },
+          {
+            "chunk": [
+              -21,
+              15
+            ],
+            "side": "south",
+            "maxCssPx": 11.706430095360016
+          },
+          {
+            "chunk": [
+              -25,
+              12
+            ],
+            "side": "east",
+            "maxCssPx": 11.432868967520008
+          },
+          {
+            "chunk": [
+              -20,
+              9
+            ],
+            "side": "south",
+            "maxCssPx": 9.24299424048001
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "source": "open-ridge",
+    "scenes": [
+      {
+        "viewport": [
+          915,
+          412
+        ],
+        "checkedDryEdges": 89,
+        "samples": 1068,
+        "maxRawAlias": 0,
+        "medianCssPx": 0.11969397439998768,
+        "p95CssPx": 1.000609209600005,
+        "maxCssPx": 7.960547795199995,
+        "atLeastOneCssPx": 54,
+        "worstEdges": [
+          {
+            "chunk": [
+              -35,
+              45
+            ],
+            "side": "east",
+            "maxCssPx": 7.960547795199995
+          },
+          {
+            "chunk": [
+              -33,
+              43
+            ],
+            "side": "south",
+            "maxCssPx": 6.606811411199998
+          },
+          {
+            "chunk": [
+              -34,
+              42
+            ],
+            "side": "south",
+            "maxCssPx": 6.2465667263999824
+          },
+          {
+            "chunk": [
+              -41,
+              44
+            ],
+            "side": "east",
+            "maxCssPx": 6.23747604480001
+          },
+          {
+            "chunk": [
+              -36,
+              38
+            ],
+            "side": "south",
+            "maxCssPx": 6.0510113664
+          }
+        ]
+      },
+      {
+        "viewport": [
+          412,
+          915
+        ],
+        "checkedDryEdges": 89,
+        "samples": 1068,
+        "maxRawAlias": 0,
+        "medianCssPx": 0.19613489895997982,
+        "p95CssPx": 1.6396346366400085,
+        "maxCssPx": 13.044443091679993,
+        "atLeastOneCssPx": 115,
+        "worstEdges": [
+          {
+            "chunk": [
+              -35,
+              45
+            ],
+            "side": "east",
+            "maxCssPx": 13.044443091679993
+          },
+          {
+            "chunk": [
+              -33,
+              43
+            ],
+            "side": "south",
+            "maxCssPx": 10.826161426079999
+          },
+          {
+            "chunk": [
+              -34,
+              42
+            ],
+            "side": "south",
+            "maxCssPx": 10.235851385759972
+          },
+          {
+            "chunk": [
+              -41,
+              44
+            ],
+            "side": "east",
+            "maxCssPx": 10.220955064320018
+          },
+          {
+            "chunk": [
+              -36,
+              38
+            ],
+            "side": "south",
+            "maxCssPx": 9.91540726176
+          }
+        ]
+      }
+    ]
+  }
+]
