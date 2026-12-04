@@ -1,0 +1,84 @@
+name: G04 실제 현장에서 기상 중간 그림을 선택적으로 재생
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['.github/workflows/g04-wake-field-live.yml', 'validation/g04-wake-field-live/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        sex: [Male, Female]
+        mode: [stock, wake]
+    env:
+      WAKE_FIELD_MODE: ${{ matrix.mode }}
+      PACK_MODE: candidate
+      PACK_VIEW: separated
+      PACK_SEX: ${{ matrix.sex }}
+      CDP_PORT: '9403'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 검토 전후 소스와 같은 월드 준비
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results repo/web/public/runtime
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fsSL --retry 2 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          cp runtime/* repo/web/public/runtime/
+          git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
+          cp validation/validation/g04-wake-sequence/field-wake-sequence.ts repo/web/src/render/
+          python3 validation/validation/g04-wake-field-live/instrument.py
+          if [ "$WAKE_FIELD_MODE" = wake ]; then
+            test "$(gh run view 47310336661 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 41092dcdd58a8b2469f16cc34e74b23514c36802
+            gh run watch 47310336661 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
+            gh run download 47310336661 --repo "$GITHUB_REPOSITORY" --name "g04-native-wake-$PACK_SEX" --dir wake-native
+            lower="$(printf '%s' "$PACK_SEX" | tr '[:upper:]' '[:lower:]')"
+            cp wake-native/earth-basic-wake.png "repo/web/public/field/wake-rig-adult-${lower}.png"
+            cp wake-native/earth-woven-wake.png "repo/web/public/field/wake-rig-adult-${lower}-wrap.png"
+          fi
+          if [ "$PACK_MODE" = candidate ]; then
+            test "$(gh run view 47300369067 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = af369e5bae1feca7d2b1b2d4f60f4ba9c575c461
+            gh run download 47300369067 --repo "$GITHUB_REPOSITORY" --name 'g04-adult-2d-loader-proof' --dir package
+            test "$(find package/atlas -type f \( -name '*.webp' -o -name '*.png' \) | wc -l)" = 16
+            cp package/atlas/*.webp package/atlas/*.png repo/web/public/field/
+          fi
+          printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          node validation/validation/g04-wake-boundary/fixture.mjs
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+      - name: 모바일 세로·가로 화면에서 같은 실제 주민을 비교할 캡처
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/gesture-setup.html >/dev/null
+          node validation/validation/g04-wake-field-live/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-wake-field-${{ matrix.sex }}-${{ matrix.mode }}
+          path: |
+            results/*.png
+            results/wake-boundary.json
+            results/vite.log
+          retention-days: 7
