@@ -429,20 +429,38 @@ for(const plan of bakePlans)for(let bin=0;bin<3;bin++){
 renderer.setSize(view.width,view.height);renderer.setClearColor(0x829779,1);
 
 const volumeDetail=new THREE.Group();volumeDetail.visible=false;graph.add(volumeDetail);
-function chooseLod(){
+function chooseLod(mode){
  let geometryRoots=0,cardRoots=0,notInViewport=0,maxVolumeFaces=0;
+ const faceBudget=mode==='near'?210000:0;
  for(const o of [...volumeDetail.children]){volumeDetail.remove(o);o.material.dispose();o.dispose();}
+ const candidates=[];
+ const outside=new Set();
+ const cssToBuffer=view.width/a.viewport[0];
+ const factor=(p,r)=>Math.min((r.width/tile)/Math.max(p.xSize,p.zSize,.01),(r.height/tile)/Math.max(.08,cos*p.ySize));
+ for(const {plan,list}of depthRecords){
+  const faces=plan.g.reduce((n,g)=>n+(g.index?.count??g.getAttribute('position').count)/3,0);
+  for(const entry of list){
+   const {position,r}=entry,f=factor(plan,r);
+   const [x,y]=pix(position),diameter=extent*f*tile*camera.zoom*2;
+   if(x+diameter<0||x-diameter>view.width||y+diameter<0||y-diameter>view.height){
+    outside.add(entry);notInViewport++;continue;
+   }
+   const cssDiameter=diameter/cssToBuffer;
+   const offset=Math.hypot((x-view.width/2)/view.width,(y-view.height/2)/view.height);
+   if(mode==='near'&&cssDiameter>96)candidates.push({entry,faces,priority:cssDiameter/(1+1.8*offset)});
+  }
+ }
+ const eligible=new Set();
+ for(const {entry,faces} of candidates.sort((l,r)=>r.priority-l.priority)){
+  if(maxVolumeFaces+faces<=faceBudget){eligible.add(entry);maxVolumeFaces+=faces;}
+ }
  for(const {card,plan,bin,list}of depthRecords){
   const volumes=[];let n=0;
   const angle=(bin+.5)*Math.PI*2/3;
-  for(const {position,r}of list){
-   const f=Math.min((r.width/tile)/Math.max(plan.xSize,plan.zSize,.01),(r.height/tile)/Math.max(.08,cos*plan.ySize));
-   const [x,y]=pix(position),diameter=extent*f*tile*camera.zoom*2;
-   // Use a conservative screen overlap with the complete same-axis atlas quad.
-   if(x+diameter<0||x-diameter>view.width||y+diameter<0||y-diameter>view.height){
-     notInViewport++;continue;
-   }
-   if(diameter>144){volumes.push({position,f});geometryRoots++;continue;}
+  for(const entry of list){
+   if(outside.has(entry))continue;
+   const {position,r}=entry,f=factor(plan,r);
+   if(eligible.has(entry)){volumes.push({position,f});geometryRoots++;continue;}
    basis.compose(position,camera.quaternion,scale.set(f,f,f));card.setMatrixAt(n++,basis);cardRoots++;
   }
   card.count=n;card.visible=n>0;card.instanceMatrix.needsUpdate=true;card.computeBoundingSphere();
@@ -456,11 +474,10 @@ function chooseLod(){
     basis.compose(position,compose,scale.set(f,f,f));mesh.setMatrixAt(i,basis);
    }
    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();volumeDetail.add(mesh);
-   maxVolumeFaces+=(g.index?.count??g.getAttribute('position').count)*volumes.length/3;
   }
  }
- if(geometryRoots+cardRoots+notInViewport!==report.plants)throw Error('missing original tree at LOD split');
- return {geometryRoots,cardRoots,notInViewport,maxVolumeFaces};
+ if(geometryRoots+cardRoots+notInViewport!==report.plants||maxVolumeFaces>faceBudget)throw Error('lost tree or exceeded volume budget');
+ return {geometryRoots,cardRoots,notInViewport,maxVolumeFaces,faceBudget,cssToBuffer,eligible:candidates.length};
 }
 function restoreDepthCards(){
  for(const {card,plan,list}of depthRecords){
@@ -489,7 +506,7 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  restoreDepthCards();
  pictures[mode+'-depth-canopy']=png();
  const depthCalls={...renderer.info.render};
- const hybrid=chooseLod();volumeDetail.visible=true;
+ const hybrid=chooseLod(mode);volumeDetail.visible=true;
  pictures[mode+'-hybrid-canopy']=png();const hybridCalls={...renderer.info.render};
  volumeDetail.visible=false;
  for(const it of depthPlants.children)it.material.uniforms.rangeZ.value=camera.far-camera.near;

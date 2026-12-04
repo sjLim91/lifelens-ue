@@ -40,7 +40,9 @@ for (const width of [915,412]){
   assert(r.depthInfo.depthRoots===r.plants&&r.depthInfo.depthRootDrift<1e-6&&r.depthInfo.depthEmpty===0,'depth atlas source and positions');
   for(const mode of ['wide','near']) assert.notEqual(out.images[mode+'-depth-canopy'],out.images[mode+'-material'],'depth canopy path did not change display');
   assert(r.metrics.every(x=>x.hybrid.geometryRoots+x.hybrid.cardRoots+x.hybrid.notInViewport===r.plants),'tree identities');
-  console.log('G02_CANOPY_HYBRID '+JSON.stringify({width,info:r.depthInfo,metrics:r.metrics}));
+  assert(r.metrics.some(x=>x.mode==='wide'&&x.hybrid.geometryRoots===0&&x.hybrid.cardRoots>0),'wide should use atlas');
+  assert(r.metrics.some(x=>x.mode==='near'&&x.hybrid.geometryRoots>0&&x.hybrid.cardRoots>0&&x.hybrid.maxVolumeFaces<=210000),'near must exercise both paths');
+  console.log('G02_CANOPY_HYBRID_BUDGET '+JSON.stringify({width,info:r.depthInfo,metrics:r.metrics}));
   assert(r.shapeFacts.crest>0&&r.shapeFacts.valley>0,'no true bilateral shape');
   console.log('G02_RELIEF_SEAMS '+JSON.stringify({width,shape:r.shapeFacts,changes:['wide','near'].map(k=>[k,out.images[k+'-material']!==out.images[k+'-shape-seams'],out.images[k+'-material-bare']!==out.images[k+'-shape-seams-bare']])}));
   assert.deepEqual(r.textureSize,[[1024,1024],[1024,1024],[1024,1024]]);
