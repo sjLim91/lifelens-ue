@@ -55,7 +55,7 @@ jobs:
           fi
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
           node validation/validation/g04-walk-tile-crossing/fixture.mjs
-          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund; npm ls rollup @rollup/rollup-linux-x64-gnu; npm run typecheck; npm run build)
       - name: 모바일 세로·가로 화면에서 같은 실제 주민을 비교할 캡처
         run: |
           set -euo pipefail

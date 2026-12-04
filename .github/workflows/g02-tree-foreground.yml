@@ -79,7 +79,9 @@ jobs:
           gh run download 47311636913 --repo "$GITHUB_REPOSITORY" --name g02-natural-profile-search --dir profiles
           node validation/validation/g02-wide-landforms/fixture.mjs
           cd repo/web
+          npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'
           npm install --ignore-scripts --no-audit --no-fund
+          npm ls rollup @rollup/rollup-linux-x64-gnu
           npm run typecheck
           npm run build
 
