@@ -45,7 +45,7 @@ export class FieldGroundDetailQueue {
      mask.push(clear);
     }
    }
-   if(verts.length===0)return;
+   if(verts.length===0)return false;
 
    const id=++this.serial, v=new Float32Array(verts),u=new Float32Array(uv),d=new Float32Array(mask);
    this.pending={cb,id};
