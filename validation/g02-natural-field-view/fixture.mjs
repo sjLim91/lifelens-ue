@@ -1,0 +1,27 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+globalThis.window=globalThis;globalThis.document={currentScript:null};
+const coreCommit=fs.readFileSync('runtime/RUNTIME_COMMIT.txt','utf8').trim();
+assert.equal(coreCommit,'bd272a4021204c6e47f418e84a9fd26f5c252342');
+const {default:factory}=await import('data:text/javascript;base64,'+fs.readFileSync('runtime/lifelens_core.js').toString('base64'));
+const wasm=await factory({wasmBinary:fs.readFileSync('runtime/lifelens_core.wasm'),locateFile:x=>x});
+
+const label=process.env.SOAK_SCENE;
+assert(/^(ridge|valley)[12]$/.test(label));
+const kind=label.slice(0,-1), second=label.endsWith('2');
+const list=JSON.parse(fs.readFileSync('profiles/strong-profiles.json','utf8')).filter(o=>o.kind===kind);
+const selected=second?(list.slice(1).find(o=>o.seed!==list[0]?.seed)??list[1]):list[0];
+assert(selected,'real independent landform not located');
+const {seed:worldSeed,x,y,u,v}=selected;
+const c=new wasm.LifeLensWebClient();assert(c.newGame(worldSeed,'',4));
+const minute=510;c.runMinutes(minute-JSON.parse(c.worldOverviewJson()).minute);
+const actual=JSON.parse(c.terrainWindowJson(x,y,1));
+assert(actual.chunks.some(q=>q.x===x&&q.y===y&&q.waterKind==='None'&&q.elevationSamples?.length===289));
+const snapshotBase64=c.saveSnapshotBase64();
+const digest=createHash('sha256').update(Buffer.from(snapshotBase64,'base64')).digest('hex');
+const proof={...selected,label,worldSeed,x,y,u,v,minute,digest,coreCommit};
+fs.writeFileSync('results/core-landscape-saves.json',JSON.stringify([{...proof,key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64}]));
+fs.writeFileSync('results/core-landscape-proof.json',JSON.stringify(proof,null,2));
+console.log('G02_HELD_OUT_FIXTURE '+JSON.stringify(proof));
+c.delete();
