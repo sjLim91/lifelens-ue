@@ -1,0 +1,60 @@
+import {createHash} from 'node:crypto';
+import fs from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const profile=await fs.mkdtemp('/tmp/ll-g01-gesture-');
+const base=process.env.SOAK_BASE||'http://127.0.0.1:8924';
+const chrome=spawn(process.env.CHROME_BIN||'/tmp/chromium',['--headless=new','--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+let chromeLog='';chrome.stderr.on('data',s=>{chromeLog=(chromeLog+s).slice(-4000);});
+let ws;
+const fail=setTimeout(()=>{console.error('time limit');chrome.kill();process.exit(1)},(Number(process.env.SOAK_SECONDS||605)+200)*1000);
+try{
+let page;
+for(let i=0;i<330&&!page;i++){
+  try{
+    const port=+(await fs.readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0];
+    page=(await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json())).find(x=>x.type==='page');
+  }catch{}
+  if(!page)await delay(100);
+}
+assert(page,'CDP page did not start: '+chromeLog);console.log('CDP');
+ws=new WebSocket(page.webSocketDebuggerUrl);await once(ws,'open');
+const jobs=new Map(),errors=[],failedResponses=[];let id=0;
+ws.onmessage=e=>{const x=JSON.parse(e.data);if(x.id){const p=jobs.get(x.id);jobs.delete(x.id);if(p)(x.error?p[1]:p[0])(x.error??x.result);}if(x.method==='Runtime.exceptionThrown')errors.push(x.params.exceptionDetails);if(x.method==='Network.responseReceived'&&x.params.response.status>=400)failedResponses.push({url:x.params.response.url,status:x.params.response.status});};
+const call=(method,params={})=>new Promise((res,rej)=>{jobs.set(++id,[res,rej]);ws.send(JSON.stringify({id,method,params}));});
+const ev=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
+const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pred);}catch(e){if(i===n-1)throw e;}if(got)return got;await delay(100);}throw Error('wait: '+pred+' '+JSON.stringify(await ev('window.__g02live?.status()??{href:location.href,page:document.body?.innerText?.slice(0,600)}'))+' '+JSON.stringify(failedResponses.slice(-5)));};
+console.log('WS');await call('Runtime.enable');await call('Page.enable');await call('Network.enable');
+console.log('protocol', await ev('location.href'));
+
+const reports=[];
+for (const width of [915,412]){
+  await call('Page.navigate',{url:base+'/ground-native.html?w='+width});
+  const out=await until('window.__volumeProof',1100);
+  const r=out.report;
+  assert(r.rootMax<1e-6&&r.rootDrift<1e-6&&r.maximumRawAlias===0&&r.heights===31329&&r.triangles===61952);
+  assert(r.plants>0&&r.bakedUse===r.plants*2&&r.alphaEdges===0&&r.alphaEmpty===0);
+  assert(r.metrics.every(x=>!x.emptyShaders));
+  assert.deepEqual(r.textureSize,[[1024,1024],[1024,1024],[1024,1024]]);
+  assert.deepEqual(r.normalSize,r.textureSize);
+  assert(r.actualFaces.candidates>=r.actualFaces.marked&&r.actualFaces.faces.every(x=>x>=26));
+  for (const mode of ['near','wide']) {
+    assert.notEqual(out.images[mode+'-base'],out.images[mode+'-material'],'no terrain material difference: '+mode);
+    assert.notEqual(out.images[mode+'-detail-bare'],out.images[mode+'-material-bare'],'micronormal has no actual visible shader output');
+    assert.notEqual(out.images[mode+'-base-bare'],out.images[mode+'-material-bare'],'shader changed nothing on bare soil');
+  }
+  for(const {mode,faceBare,faceVisible} of r.metrics) {
+   assert(faceVisible<=faceBare,'canopy cannot increase visible observed rock');
+   if(faceBare>0)assert.notEqual(out.images[mode+'-base-bare'],out.images[mode+'-observed-faces-bare'],'no solved pixels where independent face mask is visible');
+   if(faceVisible>0)assert.notEqual(out.images[mode+'-base'],out.images[mode+'-observed-faces'],'visible face shape unchanged');
+  }
+  for(const [name,png] of Object.entries(out.images)) await fs.writeFile('results/native-'+width+'-'+name+'.png',Buffer.from(png.split(',')[1],'base64'));
+  reports.push({width,...r});
+  console.log('G02_NATIVE_GROUND '+JSON.stringify({width,...r}));
+}
+await fs.writeFile('results/native-scenes.json',JSON.stringify({isolated:true,reports},null,2));
+assert.equal(errors.length,0,JSON.stringify(errors));
+assert.deepEqual(failedResponses.filter(r=>!r.url.endsWith('/favicon.ico')),[]);
+}finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
