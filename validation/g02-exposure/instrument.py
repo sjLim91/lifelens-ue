@@ -56,10 +56,23 @@ insert(a,"""  if(contactMeasure)(globalThis as any).__g04ContactFrame={
 """+a)
 p.write_text(s)
 
-p=Path('repo/web/src/render/field-asset-atlas.ts')
+p=Path('repo/web/src/render/field-observer-renderer.ts')
 s=p.read_text()
-a="      image.src = new URL('field/' + name + '.webp', document.baseURI).toString();"
-b="""      const rockQA=name==='rock'&&new URLSearchParams(location.search).get('g04rock')==='study';
-      image.src=new URL(rockQA?'field/rock-layered-study.webp':'field/'+name+'.webp',document.baseURI).toString();"""
+a="  const {width,height} = view;"
+b=a+"\n  const fitRockFace=terrainPainter?.hasG02Preview===true&&new URLSearchParams(globalThis.location?.search??'').get('g04face')==='fit';"
+assert s.count(a)==1
+s=s.replace(a,b,1)
+a="""          addScenery(steep?'cliff':'rock',u,v,
+            steep?size*3.8:size);"""
+b="""          if(fitRockFace&&steep){
+            // The picture is an accent on an observed front-facing slope,
+            // not a substitute landform. Keep the anchor at measured ground.
+            const left=slopeSamples[0]-slopeSamples[2],right=slopeSamples[1]-slopeSamples[3];
+            const supported=Math.min(left,right)>.032&&Math.max(left,right)<=3*Math.min(left,right);
+            const realRise=(left+right)*.5*projection.heightScale;
+            const fit=Math.min(size*2.65,realRise*.82);
+            if(supported&&fit>=size*.86)addScenery('cliff',u,v,fit);
+            else addScenery('rock',u,v,size);
+          }else addScenery(steep?'cliff':'rock',u,v,steep?size*3.8:size);"""
 assert s.count(a)==1
 p.write_text(s.replace(a,b,1))
