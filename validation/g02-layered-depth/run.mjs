@@ -37,6 +37,10 @@ for(const width of [915,412]){
  assert(r.plants>50&&r.rocks>0&&r.triangles===121*16*16*2&&r.diagnostics===0);
  assert.notEqual(out.images.volume,out.images.layered,'no layered geometry changed rendering');
  assert(r.bakedUse>=r.plants&&r.rootDrift<1e-6&&r.layerInfo.triangles<r.volumeInfo.triangles*.25);
+ assert.equal(r.alphaEmpty,0);assert.equal(r.alphaEdges,0);
+ assert.equal(r.bakedUse,2*r.plants);assert.equal(r.shadowPlants,r.plants);
+ assert.notEqual(out.images.lit,out.images.layered,'same canopy without light-space ground shadows');
+ assert(r.litInfo.triangles<r.volumeInfo.triangles*.25,'cast shadows gave up geometry reduction');
  for(const [name,png] of Object.entries(out.images))await fs.writeFile('results/volume-'+width+'-'+name+'.png',Buffer.from(png.split(',')[1],'base64'));
  reports.push({width,...r});
  console.log('G02_VOLUME_SCENE '+JSON.stringify({width,...r}));
