@@ -1,0 +1,51 @@
+name: G04 제작자 주민 그림 묶음의 부분 읽기 방지
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['.github/workflows/g04-creator-atomic.yml','validation/g04-creator-atomic/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 해시가 고정된 실제 성인 검토 묶음 준비
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results repo/web/public/qa-creator
+          test "$(gh run view 47325083972 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 3b31495f3bc64fc95438eba6e9881639dec044f2
+          gh run download 47325083972 --repo "$GITHUB_REPOSITORY" --name g04-creator-adult-2d-package --dir package
+          cp package/atlas/*.png package/atlas/*.webp package/atlas/creator-package.json repo/web/public/qa-creator/
+          test "$(find repo/web/public/qa-creator -type f | wc -l)" = 25
+      - name: 실제 브라우저에서 전부 맞는 묶음만 활성
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cp validation/validation/g04-creator-atomic/page.html repo/web/public/qa-creator-test.html
+          (cd repo/web/public; exec python3 -m http.server 8924 --bind 127.0.0.1)>results/server.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/qa-creator-test.html >/dev/null
+          node validation/validation/g04-creator-atomic/run.mjs | tee results/atomic.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-creator-atomic-proof
+          path: results/
+          retention-days: 7

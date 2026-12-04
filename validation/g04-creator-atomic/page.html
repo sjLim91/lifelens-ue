@@ -1,0 +1,58 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>라이프렌즈 검토 묶음 보호</title>
+<body><p>검토 묶음 결과</p><script type="module">
+const root=new URL('./qa-creator/',location.href);
+const manifest=await fetch(new URL('creator-package.json',root),{cache:'no-store'}).then(r=>r.json());
+const sizes={walk:[1248,896,'png'],gather:[768,896,'webp'],action:[3456,896,'webp'],sleep:[96,896,'webp'],lay:[960,896,'png'],wake:[960,896,'png']};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const check=(ok,why)=>{if(!ok)throw Error(why);};
+function required(sex,outfit){
+ const dst=sex.toLowerCase()+(outfit==='woven'?'-wrap':'');
+ return Object.entries(sizes).map(([family,[width,height,ext]])=>({family,width,height,filename:family+'-rig-adult-'+dst+'.'+ext}));
+}
+const digest=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pack(sex,outfit,inject){
+ const set=required(sex,outfit);
+ const info=manifest.assets.filter(a=>a.sex===sex&&a.outfit===outfit);
+ check(manifest.artifactOnly&&manifest.fileCount===24&&manifest.cellCount===2496&&info.length===set.length,'invalid validated package roster');
+ const settled=await Promise.allSettled(set.map(async x=>{
+   const e=info.find(a=>a.family===x.family);
+   check(e?.filename===x.filename&&eq(e.size,[x.width,x.height])&&/^[a-f0-9]{64}$/.test(e.sha256),'unexpected package entry');
+   const result=inject?.target===x.family&&inject.kind==='missing'
+     ?new Response('',{status:404})
+     :await fetch(new URL(x.filename,root),{cache:'no-store'});
+   check(result.ok,'missing official asset');
+   let bytes=await result.arrayBuffer();
+   if(inject?.target===x.family&&inject.kind==='bytes'){
+     const a=new Uint8Array(bytes);a[a.length-1]^=1;
+   }
+   check((await digest(bytes))===e.sha256,'hash mismatch');
+   const bitmap=await createImageBitmap(new Blob([bytes]));
+   if(bitmap.width!==x.width||bitmap.height!==x.height){bitmap.close();throw Error('unexpected decoded dimensions');}
+   return {key:x.family,bitmap};
+ }));
+ const ok=settled.every(x=>x.status==='fulfilled');
+ const decoded=settled.filter(x=>x.status==='fulfilled').map(x=>x.value);
+ if(!ok){
+   for(const x of decoded)x.bitmap.close();
+   return {route:'stock',published:0,discarded:decoded.length,why:settled.filter(x=>x.status==='rejected').map(x=>x.reason.message)};
+ }
+ const holder=new Map(decoded.map(x=>[x.key,x.bitmap]));
+ check(holder.size===6,'incomplete atomic publication');
+ for(const x of holder.values())x.close();
+ return {route:'creator',published:holder.size,discarded:0};
+}
+window.__tested=async()=>{
+ const result=[];
+ for(const sex of ['Female','Male'])for(const outfit of ['basic','woven']){
+   const valid=await pack(sex,outfit,null);
+   check(valid.route==='creator'&&valid.published===6,'full package only');
+   result.push({sex,outfit,type:'intact',...valid});
+   for(const target of Object.keys(sizes))for(const kind of ['missing','bytes']){
+      const out=await pack(sex,outfit,{target,kind});
+      check(out.route==='stock'&&out.published===0&&out.discarded===5,'partial package leaked');
+      result.push({sex,outfit,target,type:kind,...out});
+   }
+ }
+ return result;
+};
+</script>
