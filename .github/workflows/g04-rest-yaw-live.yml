@@ -1,0 +1,108 @@
+name: G04 같은 주민에게 방향 보정 그림 전후 대조
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['.github/workflows/g04-rest-yaw-live.yml', 'validation/g04-rest-yaw-live/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        sex: [Male, Female]
+        art: [previous, yaw]
+    env:
+      REST_MODE: combined
+      ART_VARIANT: ${{ matrix.art }}
+      PACK_MODE: candidate
+      PACK_VIEW: separated
+      PACK_SEX: ${{ matrix.sex }}
+      CDP_PORT: '9403'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 검토 전후 소스와 같은 월드 준비
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results repo/web/public/runtime
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fsSL --retry 2 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          cp runtime/* repo/web/public/runtime/
+          git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
+          cp validation/validation/g04-rest-sequence/field-rest-sequence.ts repo/web/src/render/
+          node --experimental-strip-types validation/validation/g04-rest-sequence/test.mjs
+          python3 validation/validation/g04-rest-yaw-live/instrument.py
+          if [ "$REST_MODE" = combined ]; then
+            if [ "$ART_VARIANT" = yaw ]; then
+              lay_id=47320694558; wake_id=47320694366
+              lay_sha=42978e298aa34c68950557853fe07bd8666e5c0d; wake_sha="$lay_sha"
+              lay_name=g04-yaw-lay; wake_name=g04-yaw-wake
+            else
+              lay_id=47314904046; wake_id=47310336661
+              lay_sha=9c0a36104de937ac6398515706dcf545797d2323; wake_sha=41092dcdd58a8b2469f16cc34e74b23514c36802
+              lay_name=g04-native-lay; wake_name=g04-native-wake
+            fi
+            test "$(gh run view "$lay_id" --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = "$lay_sha"
+            gh run watch "$lay_id" --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
+            for sex in Male Female; do
+              gh run download "$lay_id" --repo "$GITHUB_REPOSITORY" --name "$lay_name-$sex" --dir "wake-native/$sex"
+              lower="$(printf '%s' "$sex" | tr '[:upper:]' '[:lower:]')"
+              cp "wake-native/$sex/earth-basic-lay.png" "repo/web/public/field/lay-rig-adult-${lower}.png"
+              cp "wake-native/$sex/earth-woven-lay.png" "repo/web/public/field/lay-rig-adult-${lower}-wrap.png"
+            done
+            test "$(gh run view "$wake_id" --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = "$wake_sha"
+            gh run watch "$wake_id" --repo "$GITHUB_REPOSITORY" --interval 10 --exit-status
+            for sex in Male Female; do
+              gh run download "$wake_id" --repo "$GITHUB_REPOSITORY" --name "$wake_name-$sex" --dir "wake-rise/$sex"
+              lower="$(printf '%s' "$sex" | tr '[:upper:]' '[:lower:]')"
+              cp "wake-rise/$sex/earth-basic-wake.png" "repo/web/public/field/wake-rig-adult-${lower}.png"
+              cp "wake-rise/$sex/earth-woven-wake.png" "repo/web/public/field/wake-rig-adult-${lower}-wrap.png"
+            done
+            node -e 'const fs=require("node:fs");for(const edge of ["lay","wake"])for(const sex of ["male","female"])for(const garment of ["","-wrap"]){const p="repo/web/public/field/"+edge+"-rig-adult-"+sex+garment+".png",b=fs.readFileSync(p);if(b.toString("ascii",12,16)!=="IHDR"||b.readUInt32BE(16)!==960||b.readUInt32BE(20)!==896)throw Error("Invalid PNG: "+p);console.log("G04_LAY_INPUT "+p+" 960x896");}'
+          fi
+          if [ "$PACK_MODE" = candidate ]; then
+            test "$(gh run view 47300369067 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = af369e5bae1feca7d2b1b2d4f60f4ba9c575c461
+            gh run download 47300369067 --repo "$GITHUB_REPOSITORY" --name 'g04-adult-2d-loader-proof' --dir package
+            test "$(find package/atlas -type f \( -name '*.webp' -o -name '*.png' \) | wc -l)" = 16
+            cp package/atlas/*.webp package/atlas/*.png repo/web/public/field/
+          fi
+          printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          node validation/validation/g04-sleep-entry/fixture.mjs
+          node validation/validation/g04-continuous-sleep/fixture.mjs
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+      - name: 모바일 세로·가로 화면에서 같은 실제 주민을 비교할 캡처
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/gesture-setup.html >/dev/null
+          node validation/validation/g04-rest-yaw-live/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-rest-yaw-${{ matrix.sex }}-${{ matrix.art }}
+          path: |
+            results/*.png
+            results/rest-loop.json
+            results/continuous-observation.json
+            results/vite.log
+          retention-days: 7
