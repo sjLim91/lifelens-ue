@@ -28,7 +28,6 @@ const ev=async expression=>{const r=await call('Runtime.evaluate',{expression,re
 const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pred);}catch(e){if(i===n-1)throw e;}if(got)return got;await delay(100);}throw Error('wait: '+pred+' '+JSON.stringify(await ev('window.__g02live?.status()??{href:location.href,page:document.body?.innerText?.slice(0,600)}'))+' '+JSON.stringify(failedResponses.slice(-5)));};
 console.log('WS');await call('Runtime.enable');await call('Page.enable');await call('Network.enable');
 console.log('protocol', await ev('location.href'));
-const dry=JSON.parse(await fs.readFile('results/core-landscape-saves.json','utf8'));
 const fixtures=JSON.parse(await fs.readFile('results/fixtures.json','utf8'));
 const mode=process.env.PACK_MODE;assert(['stock','candidate'].includes(mode));
 await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
