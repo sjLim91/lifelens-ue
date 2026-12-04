@@ -1,0 +1,71 @@
+name: G02 실제 골과 능선의 연속 방향선 시안
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-relief-seams/**', '.github/workflows/g02-relief-seams.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fixed-orthographic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [open-valley, open-ridge]
+    env:
+      SOAK_BASE: http://127.0.0.1:8924
+      SOAK_SECONDS: '60'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 동일한 실제 지형 배치로 브라우저 깊이 차이 확인
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results repo/web/public/volume-proof
+          mkdir -p repo/web/public/native-ground
+          curl --retry 3 -fsSL 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg' -o repo/web/public/native-ground/grass.jpg
+          curl --retry 3 -fsSL 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg' -o repo/web/public/native-ground/forest.jpg
+          curl --retry 3 -fsSL 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg' -o repo/web/public/native-ground/rock.jpg
+          curl --retry 3 -fsSL 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg' -o repo/web/public/native-ground/grass-normal.jpg
+          curl --retry 3 -fsSL 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_nor_gl_1k.jpg' -o repo/web/public/native-ground/forest-normal.jpg
+          curl --retry 3 -fsSL 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.jpg' -o repo/web/public/native-ground/rock-normal.jpg
+          (
+            cd repo/web/public/native-ground
+            printf '%s\n' 'a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b  grass.jpg' '3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800  forest.jpg' '57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d  rock.jpg' '7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826  grass-normal.jpg' '32528a7cdee962cc0b248ee4023a74d0df175737ea90e1eb425122351e0bdab4  forest-normal.jpg' '1aa3e23bff453f152e089b9f83aa36b4901651e019f7e2ca01d5331a9bbbda78  rock-normal.jpg' | sha256sum -c -
+          )
+          test "$(gh run view 47390993964 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 5ac3715a0e505d80944155ac0b0d85572caa94ae
+          gh run watch 47390993964 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
+          gh run download 47390993964 --repo "$GITHUB_REPOSITORY" --name lifelens-g02-open-site-layout-${{ matrix.scene }} --dir results/source
+          cp results/source/volume-layout.json repo/web/public/volume-proof/
+          cp validation/validation/g02-cedar-structural-art/cedar.ts repo/web/
+          cp validation/validation/g02-relief-seams/ground-native.html repo/web/
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/ground-native.html" >/dev/null
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g02-relief-seams/run.mjs | tee -a results/checkpoints.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lifelens-g02-relief-seams-${{ matrix.scene }}
+          path: |
+            results/native-*
+            results/source/profile-*-stock.png
+            results/checkpoints.jsonl
+            results/vite.log
+          retention-days: 7
