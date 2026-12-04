@@ -1,4 +1,4 @@
-name: G02 실제 지형 공유 투영과 시야 방향 검증
+name: G02 전경 지형과 자연 장식 가림 검증
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
