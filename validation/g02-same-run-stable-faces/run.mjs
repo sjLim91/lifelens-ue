@@ -105,6 +105,13 @@ for(const [round,dx] of route.entries()){
  assert(actual.pointers.length>=2&&actual.pointers.every(([trusted,type])=>trusted&&type==='touch'),'not a trusted browser touch route');
  assert.deepEqual([actual.state.centerX,actual.state.centerY],[before.centerX+dx,before.centerY],'actual touch did not cross intended adjacent chunk: '+JSON.stringify({before:[before.centerX,before.centerY,before.panX],after:[actual.state.centerX,actual.state.centerY,actual.state.panX],dx}));
  const immediate=await groundProof();
+ const wetNow=async()=>{
+  if(save.label!=='coast')return null;
+  const rows=await ev(`__g04ContactProbe.bankPixels(14,7)?.filter(x=>['wet-core','wet-inbound','wet-rim','untouched-tile'].includes(x[4]))`);
+  assert(Array.isArray(rows));
+  return {rows, sizes:rows.reduce((o,x)=>(o[x[4]]=(o[x[4]]??0)+1,o),{})};
+ };
+ const wetImmediate=await wetNow();
  const t0=performance.now(),after=[];
  let scene,previous=null;
  for(let i=0;i<12;i++){
@@ -121,14 +128,15 @@ for(const [round,dx] of route.entries()){
  const routes=actual.trace.filter(x=>x.name==='qaStripPolicy');
  assert(routes.length>0);
  console.log('G02_TOUCH_SEAM '+JSON.stringify({round,dx,center:scene.center,minute:scene.minute,pointers:actual.pointers.length,routes}));
- results.push({round,dx,scene,immediate,after,pointers:actual.pointers,stages:actual.stages,routes});
+ const wetSettled=await wetNow();
+ results.push({round,dx,scene,immediate,after,pointers:actual.pointers,stages:actual.stages,routes,wetImmediate,wetSettled});
 }
 const used=results.flatMap(x=>x.routes).filter(x=>x.used);
 assert.equal(variant==='stock',used.length===0,'expected at least one real touch reuse only on candidate');
 assert(used.every(x=>x.priorRadius===x.radius&&Number(x.snapshotMinute)===x.priorMinute&&x.dynamicQueries===1&&x.tileQueries>0));
 const fallback=await ev('window.__qaStableFaceFallback');
 assert(fallback&&(stable==='1'?fallback.calls>0&&fallback.faces>fallback.calls:fallback.calls===0),'same-geometry fallback never executed');
-await fs.writeFile(result,JSON.stringify({variant,stable,seed:save.worldSeed,used:used.length,fallback,results},null,2));
+await fs.writeFile(result,JSON.stringify({variant,stable,label:save.label,coreWetChunks:save.wet,seed:save.worldSeed,used:used.length,fallback,results},null,2));
 
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));

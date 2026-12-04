@@ -9,10 +9,14 @@ jobs:
   mobile-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [valley, coast]
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
-      ROUTE_SCENE: valley
+      ROUTE_SCENE: ${{ matrix.scene }}
       SOAK_MODE: integrated
       SOAK_SECONDS: '30'
       SOAK_BASE: http://127.0.0.1:8924
@@ -75,15 +79,15 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
           pass=0
           for flag in 0 1 1 0; do
-            STABLE_FACES="$flag" SOAK_RESULT="results/soak-$pass.json" node validation/g02-same-run-stable-faces/run.mjs | tee -a results/checkpoints.jsonl
+            STABLE_FACES="$flag" SOAK_RESULT="results/soak-$pass.json" node validation/validation/g02-same-run-stable-faces/run.mjs | tee -a results/checkpoints.jsonl
             pass=$((pass + 1))
           done
-          node validation/g02-same-run-stable-faces/compare.mjs | tee -a results/checkpoints.jsonl
+          node validation/validation/g02-same-run-stable-faces/compare.mjs | tee -a results/checkpoints.jsonl
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lifelens-g02-same-run-stable-faces
+          name: lifelens-g02-same-run-stable-faces-${{ matrix.scene }}
           path: |
             results/soak-*.json
             results/checkpoints.jsonl
