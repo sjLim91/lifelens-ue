@@ -1,0 +1,113 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>실제 골과 능선 깊이 비교</title>
+<style>body{margin:0;background:#53604b;font:14px system-ui}canvas{display:block;max-width:100%;height:auto}</style>
+<script type="module">
+import * as THREE from 'three';
+import {acquireTreeGeometry} from '/src/render/procedural-tree-generator.ts';
+import {ILLUSTRATED_GROUND_PALETTE} from '/src/render/world-visual-style.ts';
+import {fieldNaturalFloorColor} from '/src/render/field-natural-art.ts';
+import {buildCedar} from './cedar.ts';
+const url=new URL(location.href),fixture=await fetch('/volume-proof/volume-layout.json').then(r=>r.json());
+const a=fixture.viewports.find(v=>v.viewport[0]===Number(url.searchParams.get('w')||915));
+if(!a)throw Error('verified actual viewport is absent');
+const {view,plants,ground}=a.scene;
+const sin=.77,cos=Math.sqrt(1-sin*sin),tile=view.tile;
+const depthHeight=h=>1.30*(h-.5)/cos;
+const hw=view.width/(2*tile),hh=view.height/(2*tile);
+const graph=new THREE.Scene();graph.background=new THREE.Color(0x829779);
+const camera=new THREE.OrthographicCamera(-hw,hw,hh,-hh,.01,70);
+const target=new THREE.Vector3((view.panX??0)/8,view.height*.01/(tile*cos),(view.panZ??0)/8);
+camera.position.copy(target).add(new THREE.Vector3(0,18*sin,18*cos));
+camera.lookAt(target);camera.updateMatrixWorld(true);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);renderer.setSize(view.width,view.height);renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;document.body.append(renderer.domElement);
+const light=new THREE.DirectionalLight(0xfff2d9,1.9);light.position.set(-3,6.2,3.1);light.target.position.copy(target);
+light.shadow.mapSize.set(1024,1024);
+Object.assign(light.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.2,far:18});light.shadow.camera.updateProjectionMatrix();
+light.shadow.bias=-.00022;light.shadow.normalBias=.018;light.shadow.radius=2;
+graph.add(light,light.target,new THREE.HemisphereLight(0xd9e5cd,0x526551,1.85));
+const vertices=[],colors=[],tris=[],keys=new Map(),shared=[];
+let maximumRawAlias=0;
+const vertex=(c,i,j)=>{
+ const x=c.x*16+i-8,z=c.y*16+j-8,id=x+':'+z,h=c.heights[j*17+i];
+ const color=new THREE.Color(fieldNaturalFloorColor({x:c.x,y:c.y,biome:c.biome,grassCoverage01:c.grass,forestCoverage01:c.forest,
+    rockCoverage01:c.rock,moisture01:c.moisture,waterKind:c.water,elevation01:h,temperature01:.5,shrubCoverage01:0}));
+ if(!Number.isFinite(h))throw Error('real terrain vertex missing');
+ const before=keys.get(id);
+ if(before!==undefined){
+   const s=shared[before];maximumRawAlias=Math.max(maximumRawAlias,Math.abs(s.first-h));s.h+=h;s.r+=color.r;s.g+=color.g;s.b+=color.b;s.count++;
+   return before;
+ }
+ const n=shared.length;keys.set(id,n);shared.push({x,z,h,first:h,r:color.r,g:color.g,b:color.b,count:1});return n;
+};
+for(const chunk of ground){
+ if(chunk.heights.length!==289)throw Error('bad actual Core height block');
+ const ids=[];for(let j=0;j<=16;j++)for(let i=0;i<=16;i++)ids.push(vertex(chunk,i,j));
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+   const k=y*17+x,a=ids[k],b=ids[k+1],c=ids[k+18],d=ids[k+17];
+   tris.push(a,c,b,a,d,c);
+ }
+}
+for(const v of shared){
+ const h=v.h/v.count;
+ vertices.push(v.x/16-view.x,depthHeight(h),v.z/16-view.y);
+ colors.push(v.r/v.count,v.g/v.count,v.b/v.count);
+}
+const terrainGeometry=new THREE.BufferGeometry();
+terrainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+terrainGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+terrainGeometry.setIndex(tris);terrainGeometry.computeVertexNormals();
+const soil=new THREE.Mesh(terrainGeometry,new THREE.MeshLambertMaterial({vertexColors:true}));
+soil.receiveShadow=true;graph.add(soil);
+const ornament=new THREE.Group();graph.add(ornament);
+const groups=new Map(),pix=(p)=>{const w=p.clone().project(camera);return [(w.x+1)*view.width/2,(1-w.y)*view.height/2];};
+const report={rootMax:0,heights:shared.length,triangles:tris.length/3,maximumRawAlias,plants:0,rocks:0,layoutCounts:{},baseline:a.core};
+for(const r of plants){
+ const v=new THREE.Vector3(r.gx-view.x,depthHeight(r.h),r.gy-view.y);
+ const [sx,sy]=pix(v);
+ report.rootMax=Math.max(report.rootMax,Math.hypot(sx-r.pinX,sy-r.pinY));
+ const variation=r.variant>=.5?'1':'0';
+ const key=r.species+':'+variation;
+ if(!groups.has(key))groups.set(key,[]);
+ groups.get(key).push({position:v,r});
+ report.layoutCounts[r.species]=(report.layoutCounts[r.species]??0)+1;
+ if(r.species==='rock')report.rocks++;else report.plants++;
+}
+const basis=new THREE.Matrix4(),compose=new THREE.Quaternion(),scale=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+const geology=new THREE.DodecahedronGeometry(.5,0);
+for(const [key,list] of groups){
+ const [kind,variation]=key.split(':');let art;
+ if(kind==='cedar')art=buildCedar(variation);
+ else if(kind!=='rock')art=acquireTreeGeometry(kind,kind+':'+variation,true);
+ const g=kind==='rock'?[geology]:[art.geometry.bark,art.geometry.foliage];
+ const union=new THREE.Box3();
+ for(const a of g){a.computeBoundingBox();union.union(a.boundingBox);}
+ const xSize=union.max.x-union.min.x,zSize=union.max.z-union.min.z,ySize=union.max.y-union.min.y;
+ for(const [idx,geometry] of g.entries()){
+   const paint=idx>0?kind==='cedar'?0xffffff:ILLUSTRATED_GROUND_PALETTE.foliage[kind==='pine'?Number(variation):3+Number(variation)]
+     :kind==='rock'?0x85877a:0xffffff;
+   const mat=new THREE.MeshLambertMaterial({vertexColors:kind!=='rock',color:paint,side:idx>0?THREE.DoubleSide:THREE.FrontSide,flatShading:kind==='rock'});
+   const inst=new THREE.InstancedMesh(geometry,mat,list.length);inst.castShadow=true;inst.receiveShadow=true;ornament.add(inst);
+   for(const [i,{r,position}] of list.entries()){
+    const horizontal=(r.width/tile)/Math.max(xSize,zSize,.01);
+    const vert=Math.min((r.height/tile)/Math.max(.08,cos*ySize),horizontal*1.35);
+    scale.set(horizontal,vert,horizontal);
+    compose.setFromAxisAngle(up,(r.variant??.5)*Math.PI*2);
+    const pin=position.clone();pin.y-=union.min.y*vert;
+    basis.compose(pin,compose,scale);inst.setMatrixAt(i,basis);
+   }
+   inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();
+ }
+}
+const png=()=>{renderer.render(graph,camera);return renderer.domElement.toDataURL();};
+light.castShadow=true;
+const shadows=png(); const completeInfo={...renderer.info.render};
+light.castShadow=false;
+const volume=png();
+light.castShadow=true;
+const cast=png();
+ornament.visible=false;
+const bare=png();
+const diagnostics=renderer.info.programs.filter(v=>v.diagnostics?.runnable===false).length;
+Object.assign(window,{__volumeProof:{report:{...report,diagnostics,completeInfo,view,scene:fixture.source},images:{shadows,volume,cast,bare}}});
+</script></html>

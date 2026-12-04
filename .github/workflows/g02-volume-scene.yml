@@ -1,0 +1,59 @@
+name: G02 실제 지형과 같은 뿌리 좌표의 고정 2.5D 깊이 대조
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-volume-scene/**', '.github/workflows/g02-volume-scene.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fixed-orthographic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [wide-valley, wide-ridge]
+    env:
+      SOAK_BASE: http://127.0.0.1:8924
+      SOAK_SECONDS: '60'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 동일한 실제 지형 배치로 브라우저 깊이 차이 확인
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results repo/web/public/volume-proof
+          test "$(gh run view 47379201960 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 301aaf3235c7987129a1b9e5899bb5cd41af1d26
+          gh run download 47379201960 --repo "$GITHUB_REPOSITORY" --name lifelens-g02-volume-layout-${{ matrix.scene }} --dir results/source
+          cp results/source/volume-layout.json repo/web/public/volume-proof/
+          cp validation/validation/g02-cedar-structural-art/cedar.ts repo/web/
+          cp validation/validation/g02-volume-scene/volume-scene.html repo/web/
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/volume-scene.html" >/dev/null
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g02-volume-scene/run.mjs | tee -a results/checkpoints.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lifelens-g02-volume-scene-${{ matrix.scene }}
+          path: |
+            results/volume-*
+            results/source/profile-*-stock.png
+            results/checkpoints.jsonl
+            results/vite.log
+          retention-days: 7
