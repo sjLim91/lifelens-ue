@@ -1,0 +1,42 @@
+name: G04 주민 눈동자 소스 모델 브라우저 확인
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-resident-iris/**', '.github/workflows/g04-resident-iris.yml']
+permissions:
+  contents: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 시험 스크립트 받기
+        uses: actions/checkout@v4
+        with: {path: validation, persist-credentials: false}
+      - name: 정확한 공개 전 검토 모델 받기
+        uses: actions/checkout@v4
+        with: {path: repo, ref: f15adbf33acb341569936f95dfbdd1a298f6adf9, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 눈 표면 좌표만 다른 후보로 브라우저 캡처
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          python3 validation/validation/g04-resident-iris/make-iris-glb.py repo/web/public/vendor/characters/resident-male.glb repo/web/public/resident-male-iris-candidate.glb | tee results/iris-binary.json
+          cp validation/validation/g04-resident-iris/page.html repo/web/iris-qa.html
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          export CHROME_BIN
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/iris-qa.html >/dev/null
+          node validation/validation/g04-resident-iris/run.mjs
+      - name: 양 눈 픽셀과 전후 이미지 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g04-resident-iris-browser
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7

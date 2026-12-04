@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const load=async path=>(await new GLTFLoader().loadAsync(path)).scene;
+const direction=[0,23,45,90,180];
+window.__irisQA=async ()=>{
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
+ renderer.setSize(260,250,false);
+ renderer.setClearColor(0x33423a,1);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1;
+ const s=new THREE.Scene();
+ s.add(new THREE.HemisphereLight(0xe8eeff,0x493a26,2.1));
+ for(const [color,energy,position] of [[0xffddc2,2.1,[-1,2.6,1.4]],[0xddeaff,.9,[1,2.3,.8]]]){
+  const l=new THREE.DirectionalLight(color,energy);l.position.set(...position);s.add(l);
+ }
+ const d=0.075, camera=new THREE.OrthographicCamera(-d*1.04,d*1.04,d,-d,.05,10);
+ const center=new THREE.Vector3(0,1.648,.069);
+ const data=[], canvas=document.createElement('canvas');
+ canvas.width=renderer.domElement.width; canvas.height=renderer.domElement.height;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const fmt=renderer.getContext().getParameter(renderer.getContext().VERSION);
+ // The source and candidate share the same geometry. All coordinates and
+ // lighting are identical. Count dark brown iris pixels near each eye.
+ const span=(x,y)=>{const v=new THREE.Vector3(x,1.647,.086).project(camera);return [(v.x*.5+.5)*260,(-v.y*.5+.5)*250];};
+ const masks=()=>{
+  const all=ctx.getImageData(0,0,260,250).data;
+  return [-.032,.032].map(x=>{
+   const [a,b]=span(x);
+   let dark=0;
+   for(let y=Math.floor(b-15);y<=b+15;y++)for(let x=Math.floor(a-15);x<=a+15;x++){
+    if(x<0||y<0||x>=260||y>=250||(x-a)**2+(y-b)**2>14**2)continue;
+    const k=(y*260+x)*4,[r,g,b0]=all.slice(k,k+3);
+    if(r>g+8&&g>b0+4&&r<148&&g<115&&b0<99)dark++;
+   }
+   return dark;
+  });
+ };
+ let skeleton=null;
+ for(const [label,url] of [['original','/vendor/characters/resident-male.glb'],['candidate','/resident-male-iris-candidate.glb']]){
+  const obj=await load(url);s.add(obj);
+  let names=[],eye=null;
+  obj.traverse(o=>{if(o.isBone)names.push(o.name);if(o.isMesh&&o.name.includes('NativeResidentEyes'))eye=o;});
+  if(!eye)throw Error('same original eye mesh required');
+  const identity={names,triangles:eye.geometry.index.count/3,verts:eye.geometry.attributes.position.count,format:fmt};
+  if(skeleton&&JSON.stringify(skeleton)!==JSON.stringify(identity))throw Error('source structure changed');
+  skeleton=identity;
+  for(const yaw of direction){
+   const t=THREE.MathUtils.degToRad(yaw);
+   camera.position.copy(center).add(new THREE.Vector3(Math.sin(t)*.88,.068,Math.cos(t)*.88));
+   camera.lookAt(center);camera.updateMatrixWorld();
+   renderer.render(s,camera);ctx.clearRect(0,0,260,250);ctx.drawImage(renderer.domElement,0,0);
+   data.push({label,yaw,dark:yaw===0?masks():null,png:canvas.toDataURL('image/png').split(',')[1]});
+  }
+  s.remove(obj);
+ }
+ renderer.dispose();
+ return {skeleton,data};
+};
+</script>
