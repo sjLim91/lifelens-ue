@@ -24,7 +24,7 @@ export function fieldFacilityFallbackEnabled(search:string):boolean {
  * Neither the Core anchor nor the destination slot/hit test changes. */
 export function fieldFacilityFallbackRect(name:string,sw:number,sh:number,
   x:number,y:number,width:number,height:number):Box|null {
-  const pair=Object.hasOwn(facilityBounds,name)?facilityBounds[name]:undefined;
+  const pair=Object.prototype.hasOwnProperty.call(facilityBounds,name)?facilityBounds[name]:undefined;
   if(!pair||![sw,sh,x,y,width,height].every(Number.isFinite)||Math.min(sw,sh,width,height)<=0)return null;
   const [[nl,nt,nr,nb],[sl,st,sr,sb]]=pair;
   const scale=Math.min(width*(nr-nl)/((sr-sl)*sw),height*(nb-nt)/((sb-st)*sh));
