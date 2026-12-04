@@ -1,0 +1,60 @@
+name: G04 채집과 대화에서 같은 주민 외형 검증
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-action-wardrobe/**', '.github/workflows/g04-native-actions.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 원래 게임의 주민 소스·동작·실제 출생 정보 준비
+        run: |
+          set -euo pipefail
+          mkdir runtime results
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fsSL --retry 2 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          node validation/validation/g04-source-wardrobe/core.mjs
+          cp native-fixture.json repo/web/public/native-fixture.json
+          cp validation/validation/g04-action-wardrobe/page.html repo/web/wardrobe-qa.html
+          python3 validation/validation/g04-source-wardrobe/instrument.py
+          base=repo/web/public/vendor/characters
+          curl -fsSL --retry 2 'https://raw.githubusercontent.com/programasweights/avatar/ddd5fc34a445bcded3cf9836607aaeebc19a5c78/public/assets/character.glb' -o "$base/character.glb"
+          curl -fsSL --retry 2 'https://raw.githubusercontent.com/Seyamalam/blood-league-kickoff/aa02a4e6d8337a0604d2da131bcbbeb1f01badf0/public/assets/vendor/quaternius/universal-animation-library.glb' -o "$base/ual1.glb"
+          test "$(git hash-object "$base/ual1.glb")" = 4fccf561b9b2ef73f611efe21981ef8739080065
+          curl -fsSL --retry 2 'https://raw.githubusercontent.com/richardanaya/metaverse-avatar/84fd636910bf713099010efbab7f3c84550f4bcb/anims/UAL2_Standard.glb' -o "$base/ual2.glb"
+          python3 validation/validation/g04-native-swept/candidate.py "$base/resident-male.glb" "$base/resident-male-swept-qa.glb" | tee results/candidate.json
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+      - name: 실제 주민 렌더러에서 채집·대화 8방향을 2D로 굽기
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/wardrobe-qa.html >/dev/null
+          for mode in original swept; do
+            HAIR_MODE=$mode node validation/validation/g04-action-wardrobe/run.mjs
+          done
+          python3 validation/validation/g04-action-wardrobe/compare.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-native-action-wardrobe-atlas
+          path: results/
+          retention-days: 7
