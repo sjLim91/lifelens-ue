@@ -29,7 +29,7 @@ const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pr
 console.log('WS');await call('Runtime.enable');await call('Page.enable');await call('Network.enable');
 console.log('protocol', await ev('location.href'));
 const scene=JSON.parse(await fs.readFile('results/wildlife-case.json','utf8'));
-const id=JSON.stringify(scene.animal.id);
+const trackedId=JSON.stringify(scene.animal.id);
 const results=[];
 await call('Emulation.setDeviceMetricsOverride',{width:915,height:412,deviceScaleFactor:2,mobile:true});
 await call('Page.navigate',{url:base+'/gesture-setup.html'});
@@ -48,11 +48,11 @@ const x=(scene.u-.5)*8,y=(scene.v-.5-(scene.elev-.5)*1.30/.77)*8;
 for(const [width,height] of [[915,412],[412,915]]){
  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2,mobile:true});
  await ev(`__g04ContactProbe.reset(${scene.cx},${scene.cy});__g04ContactProbe.pose(3.35,${x},${y});`);
- await until('window.__qaWildlifeReview?.['+id+']?.id');
+ await until('window.__qaWildlifeReview?.['+trackedId+']?.id');
  await ev('__g04ContactProbe.qaWildlifeNow(0)');
  for(const t of [0,250,550,850,1150,1450,1750,2050]){
   const a=await ev(`(()=>{const q=__g04ContactProbe;q.qaWildlifeNow(${t});const s=q.status();
-   return {frame:window.__qaWildlifeReview[${id}],marker:q.markerProof().find(m=>m.kind==='animal'&&m.id===${id}),world:s.world,screen:q.canvasImage(),buffer:s.buffer};})()`);
+   return {frame:window.__qaWildlifeReview[${trackedId}],marker:q.markerProof().find(m=>m.kind==='animal'&&m.id===${trackedId}),world:s.world,screen:q.canvasImage(),buffer:s.buffer};})()`);
   assert.equal(a.world.minute,scene.minute);
   assert.equal(a.frame.species,scene.animal.species);assert.equal(a.frame.id,scene.animal.id);
   assert.deepEqual(a.frame.grid,[scene.animal.gridX,scene.animal.gridY]);assert(a.marker);
