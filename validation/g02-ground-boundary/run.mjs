@@ -87,16 +87,19 @@ for(const delta of [-180,180,-180,180]){
   })()`);
   assert(p,'open canvas gesture point');
   await delay(200);
+  await ev('window.__qaChunkCost=[];window.__llCameraStages=[]');
   await call('Input.dispatchMouseEvent',{type:'mouseWheel',x:p.x,y:p.y,deltaX:0,deltaY:delta});
   await delay(550);
   const checks=await ev('__g04ContactProbe.zoomProfile()');assert(checks.length>0,'wheel event never reached game');
-  resultRows.push(...checks.map(x=>({...x,side,delta,at:p})));
+  const costs=await ev('(()=>{const a=[window.__qaChunkCost,window.__llCameraStages];window.__qaChunkCost=null;window.__llCameraStages=null;return a;})()');
+  resultRows.push(...checks.map(x=>({...x,side,delta,at:p,sessionCalls:costs[0],cameraStages:costs[1]})));
  }
 }
 const candidates=resultRows.filter(x=>x.anchor&&x.centerBefore&&x.centerAfter&&x.centerBefore.some((c,i)=>c!==x.centerAfter[i]));
 const resultObject={keyMode,samples:resultRows,crossing:candidates};
 await fs.writeFile(result,JSON.stringify(resultObject,null,2)+'\n');
 console.log('G02_BOUNDARY_WORLD_ANCHOR '+JSON.stringify(resultObject));
+assert(candidates.every(x=>x.sessionCalls?.some(z=>z.name==='terrainWindow')&&x.cameraStages?.some(z=>z[0]==='qaSessionRefresh')),'boundary cost is not attributed');
 assert(candidates.length>=1,'the exact chunk rebase was never exercised');
 assert(candidates.some(x=>x.anchorResidualCells>30),'old local-coordinate measurement was not reproduced');
 assert(candidates.every(x=>x.anchorWorldResidualCells<1),'real world-coordinate drift exceeded one grid cell at chunk seam');

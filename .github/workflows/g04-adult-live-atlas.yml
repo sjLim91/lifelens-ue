@@ -29,7 +29,9 @@ jobs:
           ref: e4ba27abd42924e013fc6fe746c86642672610c4
           path: repo
           persist-credentials: false
-          sparse-checkout: web
+          sparse-checkout: |
+            web
+            Source/LifeLensCore/include/lifelens
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
