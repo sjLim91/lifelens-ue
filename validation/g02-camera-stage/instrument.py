@@ -30,7 +30,7 @@ for a,b in [
  ('groundPointAtClient(zoomAnchor.x, zoomAnchor.y) : null','measureCameraStage("zoomPickBefore",()=>groundPointAtClient(zoomAnchor.x, zoomAnchor.y)) : null'),
  ('      drawWorld();','      measureCameraStage("zoomDraw",()=>drawWorld());'),
  ('const after = groundPointAtClient(zoomAnchor.x, zoomAnchor.y);','const after = measureCameraStage("zoomPickAfter",()=>groundPointAtClient(zoomAnchor.x, zoomAnchor.y));'),
- ('if (after) applyCameraPan({ x: before.x - after.x, z: before.z - after.z });','if (after) measureCameraStage("zoomCorrectPan",()=>applyCameraPan({ x: before.x - after.x, z: before.z - after.z }));'),
+ ('          applyCameraPan({ x: before.x - after.x, z: before.z - after.z });','          measureCameraStage("zoomCorrectPan",()=>applyCameraPan({ x: before.x - after.x, z: before.z - after.z }));'),
  ('let before = groundPointAtClient(x, y), after = groundPointAtClient(x + deltaX, y + deltaY);','let before = measureCameraStage("panPick",()=>groundPointAtClient(x,y)), after = measureCameraStage("panPick",()=>groundPointAtClient(x+deltaX,y+deltaY));'),
  ('if (before && after) applyCameraPan({ x: before.x - after.x, z: before.z - after.z });','if (before && after) { const px=before.x-after.x,pz=before.z-after.z; measureCameraStage("panMove",()=>applyCameraPan({x:px,z:pz})); }'),
 ]:
