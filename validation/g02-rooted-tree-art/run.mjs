@@ -32,13 +32,13 @@ await call('Page.navigate',{url:base+'/rooted-tree-review.html'});
 const rows=await until('window.__rootedTreeArt',650);
 assert.equal(rows.length,24);
 for(const t of rows){
- assert(t.mainTrunk>0 && t.foliage>0 && t.openAlpha>100 && t.margin>=2 && t.rootAlpha>0);
+ assert(t.mainTrunk>0 && t.foliage>0 && t.openAlpha>100 && t.margin>=2 && t.rootAlpha>0 && t.green>100);
  const png=Buffer.from(t.image.split(',')[1],'base64');delete t.image;
  t.file=t.name+'-'+t.variation+'-'+t.pitch+'-'+t.heading+'.png';
  t.sha256=createHash('sha256').update(png).digest('hex');t.bytes=png.length;
  await fs.writeFile('results/'+t.file,png);
 }
-await fs.writeFile('results/rooted-tree-art.json',JSON.stringify({source:'The repository native procedural tree geometry, no cross-species substitution',rows,previewOnly:true},null,2));
+await fs.writeFile('results/rooted-tree-art.json',JSON.stringify({source:'The repository native procedural tree geometry and existing illustrated foliage palette, no cross-species substitution',rows,previewOnly:true},null,2));
 console.log('G02_ROOTED_TREE_ART '+JSON.stringify(rows.map(({rootAlpha,...t})=>t)));
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.deepEqual(failedResponses.filter(r=>!r.url.endsWith('/favicon.ico')),[]);
