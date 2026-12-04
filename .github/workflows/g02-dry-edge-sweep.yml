@@ -1,4 +1,4 @@
-name: G02 마른 공유 경계의 반복 터치·물가 보호 비교
+name: G02 검토판 마른 경계 옵션의 터치와 물가 회귀
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -32,7 +32,7 @@ jobs:
       - name: 라이프렌즈 검토 기준 받기
         uses: actions/checkout@v4
         with:
-          ref: 3c950cb99ea057405efbef796d385ecef6e106ab
+          ref: b812b15c31b8f4aaca0cd3c1d70be171896f2e1f
           path: repo
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -63,7 +63,7 @@ jobs:
 
           python3 validation/validation/g02-product-stable-faces/instrument.py
           python3 validation/validation/g02-product-shifted-raster/instrument.py
-          python3 validation/validation/g02-dry-edge/instrument.py
+          python3 validation/validation/g02-dry-edge-sweep/receipt.py
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
