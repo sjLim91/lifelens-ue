@@ -45,7 +45,7 @@ await ev(`new Promise((resolve,reject)=>{
  tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=()=>reject(tx.error);};
 })`);
 await call('Page.navigate',{url:base+(raster==='worker'?prefix:prefix+'&qaPinWalkGround='+(raster==='pinned'?1:2))});
-await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==="2"');
+await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(scene.before.record.worldSeed)+'');
 const x=(scene.after.gridX/32-scene.after.cx-.5)*8,y=((scene.after.gridY/32-scene.after.cy-.5)-(scene.elevation-.5)*1.30/.77)*8;
 await ev(`__g04ContactProbe.reset(${scene.after.cx},${scene.after.cy});__g04ContactProbe.pose(2.6,${x},${y});`);
 await until('__g04ContactProbe.allAtlasReady()');
