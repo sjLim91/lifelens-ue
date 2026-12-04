@@ -1,0 +1,102 @@
+{
+  "wide-valley": {
+    "915-wide": {
+      "canvas": 1288320,
+      "visible": 238529,
+      "visible_over_canvas": 0.18515,
+      "inland": 236173,
+      "wet": 27406,
+      "wet_visible": 2356,
+      "wet_bare_different": 0,
+      "wet_foreground_different": 0,
+      "dry_visible_delta8": 59083,
+      "bare_delta8": 288261
+    },
+    "915-near": {
+      "canvas": 1288320,
+      "visible": 69358,
+      "visible_over_canvas": 0.05384,
+      "inland": 69358,
+      "wet": 0,
+      "wet_visible": 0,
+      "wet_bare_different": 0,
+      "wet_foreground_different": 0,
+      "dry_visible_delta8": 6864,
+      "bare_delta8": 171826
+    },
+    "412-wide": {
+      "canvas": 1409040,
+      "visible": 221625,
+      "visible_over_canvas": 0.15729,
+      "inland": 221625,
+      "wet": 0,
+      "wet_visible": 0,
+      "wet_bare_different": 0,
+      "wet_foreground_different": 0,
+      "dry_visible_delta8": 45267,
+      "bare_delta8": 257880
+    },
+    "412-near": {
+      "canvas": 1409040,
+      "visible": 102525,
+      "visible_over_canvas": 0.07276,
+      "inland": 102525,
+      "wet": 0,
+      "wet_visible": 0,
+      "wet_bare_different": 0,
+      "wet_foreground_different": 0,
+      "dry_visible_delta8": 15570,
+      "bare_delta8": 195749
+    }
+  },
+  "wide-ridge": {
+    "915-wide": {
+      "canvas": 1288320,
+      "visible": 161314,
+      "visible_over_canvas": 0.12521,
+      "inland": 161314,
+      "wet": 0,
+      "wet_visible": 0,
+      "wet_bare_different": 0,
+      "wet_foreground_different": 0,
+      "dry_visible_delta8": 29602,
+      "bare_delta8": 199492
+    },
+    "915-near": {
+      "canvas": 1288320,
+      "visible": 362256,
+      "visible_over_canvas": 0.28118,
+      "inland": 362256,
+      "wet": 0,
+      "wet_visible": 0,
+      "wet_bare_different": 0,
+      "wet_foreground_different": 0,
+      "dry_visible_delta8": 111002,
+      "bare_delta8": 213251
+    },
+    "412-wide": {
+      "canvas": 1409040,
+      "visible": 209067,
+      "visible_over_canvas": 0.14838,
+      "inland": 209067,
+      "wet": 0,
+      "wet_visible": 0,
+      "wet_bare_different": 0,
+      "wet_foreground_different": 0,
+      "dry_visible_delta8": 62497,
+      "bare_delta8": 185891
+    },
+    "412-near": {
+      "canvas": 1409040,
+      "visible": 376694,
+      "visible_over_canvas": 0.26734,
+      "inland": 376694,
+      "wet": 0,
+      "wet_visible": 0,
+      "wet_bare_different": 0,
+      "wet_foreground_different": 0,
+      "dry_visible_delta8": 39149,
+      "bare_delta8": 157163
+    }
+  }
+}
