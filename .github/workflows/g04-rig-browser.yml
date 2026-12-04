@@ -1,0 +1,54 @@
+name: G04 주민 움직임 아틀라스 브라우저 검증
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-rig-browser/**', '.github/workflows/g04-rig-browser.yml']
+permissions:
+  contents: read
+jobs:
+  rig-atlas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c7a99b6ef2ed80f8aa18b69d18a3bdc024eca467
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 기존 아틀라스 소스의 브라우저 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cp validation/validation/g04-rig-browser/rig-qa{.html,-entry.js} repo/web/
+          (cd repo/web && npm install --ignore-scripts --no-audit --no-fund)
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --strictPort --port 8926)>evidence/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl -fSs --retry 25 --retry-connrefused --retry-delay 1 http://127.0.0.1:8926/rig-qa.html >/dev/null
+          CHROME="$(command -v google-chrome || command -v chromium)"
+          timeout 75 "$CHROME" --headless --no-sandbox --disable-gpu --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8926/rig-qa.html >evidence/dom.html 2>evidence/chrome.log
+          python3 - <<'PY'
+          from html import unescape
+          from pathlib import Path
+          import json,re
+          s=Path('evidence/dom.html').read_text()
+          report=json.loads(unescape(re.search(r'<pre id="qa-result">(.*?)</pre>',s,re.S).group(1)))
+          Path('evidence/rig-browser.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report))
+          assert report['status']=='pass', report
+          assert report['total']==2144 and len(report['sequences'])==32
+          PY
+      - name: 검사 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-rig-browser
+          path: evidence/
+          retention-days: 7
