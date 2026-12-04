@@ -78,7 +78,11 @@ try{
     // made from the same fixed Core snapshot in every browser condition.
     const centerX=proof.rows.reduce((n,r)=>n+r.x,0)/proof.rows.length/32;
     const centerY=proof.rows.reduce((n,r)=>n+r.y,0)/proof.rows.length/32;
-    await evalJS('__g04ContactProbe.pose(2.12,'+((centerX-scene.cx)*8)+','+((centerY-scene.cy)*8)+')');
+    await evalJS('__g04ContactProbe.pose(2.12,'+((centerX-scene.cx-.5)*8)+','+((centerY-scene.cy-.5)*8)+')');
+    await delay(720);
+    const pan=await evalJS("(()=>{const p=__g04ContactProbe,s=p.status(),m=p.markerProof().filter(m=>m.kind==='trace'&&"+JSON.stringify(ids)+".includes(m.id));if(m.length!==2)return null;const [w,h]=s.buffer,t=Math.max(16,Math.min(w*.49,h*.35)*s.zoom);return {x:s.panX+((m[0].x+m[1].x)/2-w*.5)/t*8,y:s.panZ+((m[0].y+m[1].y)/2-h*.44)/(t*.77)*8};})()");
+    assert(pan,'both actual facility markers');
+    await evalJS('__g04ContactProbe.clearFacilitySelection();__g04ContactProbe.pose(2.12,'+pan.x+','+pan.y+')');
     await delay(1250);
     const v=await evalJS("(()=>{const p=__g04ContactProbe,s=p.status(),q=[];for(let y=1;y<=9;y++)for(let x=1;x<=7;x++)q.push(p.read(s.canvas.left+s.canvas.width*x/8,s.canvas.top+s.canvas.height*y/10));return {s,q,ground:p.mappedGround(),image:p.canvasImage(),core:p.sampleCore(),markers:p.markerProof(),facility:p.facilitySceneProof()};})()");
     assert.equal(v.s.world.minute,proof.minute,'fixture minute changed');

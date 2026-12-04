@@ -2,6 +2,7 @@ from pathlib import Path
 p=Path('repo/web/src/observer-engine.ts');s=p.read_text()
 a='      markerProof:()=> (fieldRenderer as any)?.last?.markers??[],'
 b=a+"""
+      clearFacilitySelection:()=>selectHumanTrace(null),
       facilitySceneProof:()=>({
         trace:terrain?.humanTraces?.entries.filter(t=>t.kind==='Facility')??[],
         selected:observerStore.getSnapshot().selectedHumanTraceId??null,
