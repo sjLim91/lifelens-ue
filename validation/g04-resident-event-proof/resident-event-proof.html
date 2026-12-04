@@ -11,7 +11,7 @@ const near=(p,x,y)=>p.hasTargetGrid===true&&Number.isFinite(p.targetGridX)&&Numb
   &&Math.hypot(x-p.targetGridX,y-p.targetGridY)<=3.5;
 const out={readOnlyObserver:true,freshIsolatedWorld:true,seed,frames:0,firstMinute:0,lastMinute:0,observed:0,directives:0,
   potential:{eat:0,plant:0,harvest:0},exact:{eat:0,plant:0,harvest:0},activeWindows:{eat:0,plant:0,harvest:0},
-  examples:{},rejections:{},poses:{},mismatches:[]};
+  examples:{},rejections:{},poses:{},mismatches:[],contexts:{sleep:{},wash:{},gather:{},craft:{},build:{}},contact:{}};
 const bump=(map,key)=>map[key]=(map[key]??0)+1;
 const previous=new Map();
 try {
@@ -35,6 +35,25 @@ try {
    bump(out.poses,result.pose);
    if(!p)continue;
    out.directives++;
+   // Observe existing display evidence without writing a prop, creating a plot, or retaining identifiers.
+   const atom=v=>typeof v==='string'&&/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(v)?v:'Unspecified';
+   const pose=result.pose,dist=near(p,r.gridX,r.gridY);
+   if(Object.hasOwn(out.contexts,pose)){
+    const site=p.hasTargetGrid===true?(dist?'NearTarget':'AwayFromTarget'):'NoTarget';
+    let key='';
+    if(pose==='sleep')key=[atom(p.sleepContext),atom(p.objectKind),site,p.emergencyFallback===true?'Emergency':'Ordinary'].join('/');
+    if(pose==='wash')key=[p.directNaturalWaterSource===true?'NaturalWater':'NoNaturalWater',p.designatedSanitationSite===true?'SanitationSite':'NoSanitationSite',atom(p.objectKind),site].join('/');
+    if(pose==='gather')key=[atom(p.civilizationMaterial),atom(p.civilizationResourceNode),result.tool?'SelectedTool':'BareHands',site].join('/');
+    if(pose==='craft'||pose==='build')key=[atom(p.facilityKind),atom(p.facilityAction),atom(p.civilizationTechnique),site].join('/');
+    bump(out.contexts[pose],key);
+    const c=out.contact[pose]??={targeted:0,contactWithinHalfGrid:0,targetOffsetGridMin:null,targetOffsetGridMax:null};
+    if(p.hasTargetGrid===true&&Number.isFinite(p.targetGridX)&&Number.isFinite(p.targetGridY)){
+      const dist=Math.hypot(r.gridX-p.targetGridX,r.gridY-p.targetGridY);
+      c.targeted++;if(dist<=.5)c.contactWithinHalfGrid++;
+      c.targetOffsetGridMin=c.targetOffsetGridMin===null?dist:Math.min(c.targetOffsetGridMin,dist);
+      c.targetOffsetGridMax=c.targetOffsetGridMax===null?dist:Math.max(c.targetOffsetGridMax,dist);
+    }
+   }
    const label=p.physicalGoal==='Eat'?'eat':p.facilityAction==='Plant'?'plant':p.facilityAction==='Harvest'?'harvest':null;
    if(!label)continue;
    out.potential[label]++;
