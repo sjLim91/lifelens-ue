@@ -1,0 +1,18 @@
+name: G04 기상 그림 재생 조건과 기준점 보존
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['.github/workflows/g04-wake-sequence.yml','validation/g04-wake-sequence/**']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node validation/g04-wake-sequence/check.mjs
