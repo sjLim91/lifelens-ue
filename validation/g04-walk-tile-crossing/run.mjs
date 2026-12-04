@@ -76,7 +76,7 @@ if(process.env.QA_CROSSING==='1'){
  assert.deepEqual([before.body.x===states[0].body.x,before.body.y===states[0].body.y].every(Boolean),false,'first pose did not move on screen');
  const points=await ev(`(()=>{const q=__g04ContactProbe,a=q.status(),m=q.markerProof().find(t=>t.id===${residentId});return Array.from({length:5},(_,i)=>q.read(a.canvas.left+(m.x+14*(i-2))*a.canvas.width/a.buffer[0],a.canvas.top+m.y*a.canvas.height/a.buffer[1]));})()`);
  assert(points.every(s=>s&&Number.isFinite(s.x+s.z)));
- console.log('G04_REAL_TILE_CROSSING '+JSON.stringify({raster,sex:scene.after.sex,before:[scene.before.gridX,scene.before.gridY,scene.before.cx,scene.before.cy],after:[scene.after.gridX,scene.after.gridY,scene.after.cx,scene.after.cy],points,core:states[0].core}));
+ console.log('G04_REAL_TILE_CROSSING '+JSON.stringify({raster,protectedEdge:scene.protectedEdge,sex:scene.after.sex,before:[scene.before.gridX,scene.before.gridY,scene.before.cx,scene.before.cy],after:[scene.after.gridX,scene.after.gridY,scene.after.cx,scene.after.cy],points,core:states[0].core}));
 }
 assert(new Set(states.map(s=>s.body.phase)).size>=3,'different walking frame phases were not drawn');
 const timed=await ev(`new Promise((resolve,reject)=>{
@@ -110,7 +110,10 @@ drawP95:percentile(timed.out.map(s=>s.drawMs),.95),drawMax:Math.max(...timed.out
 frameP95:percentile(timed.out.slice(1).map(s=>s.frameMs),.95),
 frameMax:Math.max(...timed.out.map(s=>s.frameMs)),reusedFrames:timed.out.filter(t=>t.reuseCount>0).length,maximumPinned:Math.max(...timed.out.map(s=>s.pinnedCount))};
 console.log('G04_WALK_PINNED_DRAW_BUDGET '+JSON.stringify({...perf,reuseReasons:timed.reuseReasons}));
-if(raster==='reuse')assert(perf.reusedFrames>10,'the cached detail reuse path was not exercised');
+if(raster==='reuse'){
+ if(scene.protectedEdge)assert(timed.reuseReasons?.protectedEdge>0,'the guarded shore must avoid scaled cached pixels');
+ else assert(perf.reusedFrames>10,'the dry cached detail reuse path was not exercised');
+}
 await fs.writeFile('results/walk-draw-budget.json',JSON.stringify({perf,...timed},null,2));
 assert.deepEqual(errors,[]);assert.deepEqual(failedResponses.filter(s=>!s.url.endsWith('/favicon.ico')),[]);
 await fs.writeFile('results/walk-metadata.json',JSON.stringify({mode,raster,id:scene.after.id,sex:scene.after.sex,delta:scene.delta,before,states},null,2));

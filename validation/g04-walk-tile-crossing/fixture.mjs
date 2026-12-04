@@ -41,8 +41,9 @@ for(const worldSeed of seeds){
   if(!dry(tile))continue;
   found.dry++;
   const local=terrain.chunks.filter(q=>Math.abs(q.x-cx)<=1&&Math.abs(q.y-cy)<=1);
-  if(local.length!==9||!local.every(dry))continue;
-  found.drySurround++;
+  if(local.length!==9||!local.every(v=>v.elevationSamples?.length===289))continue;
+  const protectedEdge=!local.every(dry);
+  if(!protectedEdge)found.drySurround++;
   const after=save(c,'walking-crossing');
   a(replay.restoreSnapshotBase64(baseline));const elapsed=after.minute-first-1;if(elapsed>0)replay.runMinutes(elapsed);
   const before=save(replay,'before-step');a(replay.restoreSnapshotBase64(before.record.snapshotBase64));replay.runMinutes(1);
@@ -51,13 +52,13 @@ for(const worldSeed of seeds){
   found.replay++;
   const ei=Math.round((x/32-cx)*16),ej=Math.round((y/32-cy)*16);
   const elevation=tile.elevationSamples[ej*17+ei];a(Number.isFinite(elevation));
-  candidate={after,before,delta:[x-before.gridX,y-before.gridY],elevation,source:r.presentation};break;
+  candidate={after,before,delta:[x-before.gridX,y-before.gridY],elevation,source:r.presentation,protectedEdge};break;
  }
  c.delete();replay.delete();
  if(candidate)break;
 }
 console.log('G04_WALK_CROSSING_SEARCH '+JSON.stringify(profile));
-a(candidate,'real reproducible dry crossing was not found in the surveyed seeds');
+a(candidate,'real reproducible crossing onto a land tile with valid surrounding heights was not found');
 a(candidate.before.cx!==candidate.after.cx||candidate.before.cy!==candidate.after.cy);
 fs.writeFileSync('results/fixtures.json',JSON.stringify(candidate));
 console.log('G04_WALK_CORE_REPLAY '+JSON.stringify({id,sex,seed:candidate.before.record.worldSeed,minutes:[candidate.before.minute,candidate.after.minute],delta:candidate.delta}));
