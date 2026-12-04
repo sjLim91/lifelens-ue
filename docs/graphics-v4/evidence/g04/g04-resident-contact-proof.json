@@ -1,0 +1,283 @@
+[
+  {
+    "readOnlyObserver": true,
+    "freshIsolatedWorld": true,
+    "seed": "2",
+    "frames": 1441,
+    "firstMinute": 480,
+    "lastMinute": 1920,
+    "observed": 5764,
+    "directives": 5764,
+    "potential": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "exact": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "activeWindows": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "examples": {},
+    "rejections": {},
+    "poses": {
+      "idle": 3639,
+      "gather": 139,
+      "craft": 21,
+      "wash": 27,
+      "sleep": 1936,
+      "work": 1,
+      "build": 1
+    },
+    "mismatches": [],
+    "contexts": {
+      "sleep": {
+        "Exposed/Chair/NearTarget/Emergency": 1722,
+        "Exposed/Chair/NearTarget/Ordinary": 214
+      },
+      "wash": {
+        "NaturalWater/NoSanitationSite/Chair/NearTarget": 27
+      },
+      "gather": {
+        "Clay/Unspecified/BareHands/NearTarget": 59,
+        "Flint/Unspecified/BareHands/NearTarget": 10,
+        "Fiber/Unspecified/BareHands/NearTarget": 25,
+        "Stone/Unspecified/BareHands/NearTarget": 10,
+        "PlantFood/Unspecified/BareHands/NearTarget": 20,
+        "Wood/Unspecified/BareHands/NearTarget": 10,
+        "Water/Unspecified/BareHands/NearTarget": 5
+      },
+      "craft": {
+        "PrimitiveStorage/None/PrimitiveStorage/NoTarget": 7,
+        "PrimitiveStorage/None/SimpleContainer/NoTarget": 8,
+        "PrimitiveStorage/None/FiberCordage/NoTarget": 4,
+        "PrimitiveStorage/None/SharpFlake/NoTarget": 2
+      },
+      "build": {
+        "SleepingPlace/Work/None/NearTarget": 1
+      }
+    },
+    "contact": {
+      "gather": {
+        "targeted": 139,
+        "contactWithinHalfGrid": 0,
+        "targetOffsetGridMin": 1,
+        "targetOffsetGridMax": 1.4142135623730951
+      },
+      "craft": {
+        "targeted": 0,
+        "contactWithinHalfGrid": 0,
+        "targetOffsetGridMin": null,
+        "targetOffsetGridMax": null
+      },
+      "wash": {
+        "targeted": 27,
+        "contactWithinHalfGrid": 27,
+        "targetOffsetGridMin": 0,
+        "targetOffsetGridMax": 0
+      },
+      "sleep": {
+        "targeted": 1936,
+        "contactWithinHalfGrid": 1936,
+        "targetOffsetGridMin": 0,
+        "targetOffsetGridMax": 0
+      },
+      "build": {
+        "targeted": 1,
+        "contactWithinHalfGrid": 0,
+        "targetOffsetGridMin": 1.4142135623730951,
+        "targetOffsetGridMax": 1.4142135623730951
+      }
+    }
+  },
+  {
+    "readOnlyObserver": true,
+    "freshIsolatedWorld": true,
+    "seed": "8",
+    "frames": 1441,
+    "firstMinute": 480,
+    "lastMinute": 1920,
+    "observed": 5764,
+    "directives": 5764,
+    "potential": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "exact": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "activeWindows": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "examples": {},
+    "rejections": {},
+    "poses": {
+      "idle": 3971,
+      "gather": 125,
+      "craft": 19,
+      "talk": 20,
+      "sleep": 1600,
+      "wash": 21,
+      "work": 2,
+      "teach": 6
+    },
+    "mismatches": [],
+    "contexts": {
+      "sleep": {
+        "Exposed/Chair/NearTarget/Emergency": 1600
+      },
+      "wash": {
+        "NaturalWater/NoSanitationSite/Chair/NearTarget": 21
+      },
+      "gather": {
+        "Clay/Unspecified/BareHands/NearTarget": 54,
+        "Fiber/Unspecified/BareHands/NearTarget": 21,
+        "Flint/Unspecified/BareHands/NearTarget": 5,
+        "Stone/Unspecified/BareHands/NearTarget": 15,
+        "PlantFood/Unspecified/BareHands/NearTarget": 20,
+        "Wood/Unspecified/BareHands/NearTarget": 10
+      },
+      "craft": {
+        "PrimitiveStorage/None/SimpleContainer/NoTarget": 8,
+        "PrimitiveStorage/None/PrimitiveStorage/NoTarget": 7,
+        "PrimitiveStorage/None/FiberCordage/NoTarget": 2,
+        "PrimitiveStorage/None/SharpFlake/NoTarget": 1,
+        "PrimitiveStorage/None/DiggingStick/NoTarget": 1
+      },
+      "build": {}
+    },
+    "contact": {
+      "gather": {
+        "targeted": 125,
+        "contactWithinHalfGrid": 0,
+        "targetOffsetGridMin": 1,
+        "targetOffsetGridMax": 1.4142135623730951
+      },
+      "craft": {
+        "targeted": 0,
+        "contactWithinHalfGrid": 0,
+        "targetOffsetGridMin": null,
+        "targetOffsetGridMax": null
+      },
+      "sleep": {
+        "targeted": 1600,
+        "contactWithinHalfGrid": 1600,
+        "targetOffsetGridMin": 0,
+        "targetOffsetGridMax": 0
+      },
+      "wash": {
+        "targeted": 21,
+        "contactWithinHalfGrid": 21,
+        "targetOffsetGridMin": 0,
+        "targetOffsetGridMax": 0
+      }
+    }
+  },
+  {
+    "readOnlyObserver": true,
+    "freshIsolatedWorld": true,
+    "seed": "12345",
+    "frames": 1441,
+    "firstMinute": 480,
+    "lastMinute": 1920,
+    "observed": 5764,
+    "directives": 5764,
+    "potential": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "exact": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "activeWindows": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "examples": {},
+    "rejections": {},
+    "poses": {
+      "idle": 3817,
+      "gather": 165,
+      "craft": 23,
+      "wash": 27,
+      "sleep": 1723,
+      "build": 7,
+      "work": 2
+    },
+    "mismatches": [],
+    "contexts": {
+      "sleep": {
+        "Exposed/Chair/NearTarget/Emergency": 1460,
+        "Exposed/Chair/NearTarget/Ordinary": 263
+      },
+      "wash": {
+        "NaturalWater/NoSanitationSite/Chair/NearTarget": 27
+      },
+      "gather": {
+        "Clay/Unspecified/BareHands/NearTarget": 70,
+        "Fiber/Unspecified/BareHands/NearTarget": 25,
+        "Flint/Unspecified/BareHands/NearTarget": 10,
+        "Stone/Unspecified/BareHands/NearTarget": 15,
+        "PlantFood/Unspecified/BareHands/NearTarget": 20,
+        "Wood/Unspecified/BareHands/NearTarget": 25
+      },
+      "craft": {
+        "PrimitiveStorage/None/PrimitiveStorage/NoTarget": 6,
+        "PrimitiveStorage/None/SimpleContainer/NoTarget": 10,
+        "PrimitiveStorage/None/FiberCordage/NoTarget": 5,
+        "PrimitiveStorage/None/FireMaking/NoTarget": 1,
+        "PrimitiveStorage/None/SharpFlake/NoTarget": 1
+      },
+      "build": {
+        "SleepingPlace/Work/None/NearTarget": 3,
+        "WorkSurface/Work/None/NearTarget": 4
+      }
+    },
+    "contact": {
+      "gather": {
+        "targeted": 165,
+        "contactWithinHalfGrid": 0,
+        "targetOffsetGridMin": 1,
+        "targetOffsetGridMax": 1.4142135623730951
+      },
+      "craft": {
+        "targeted": 0,
+        "contactWithinHalfGrid": 0,
+        "targetOffsetGridMin": null,
+        "targetOffsetGridMax": null
+      },
+      "wash": {
+        "targeted": 27,
+        "contactWithinHalfGrid": 27,
+        "targetOffsetGridMin": 0,
+        "targetOffsetGridMax": 0
+      },
+      "sleep": {
+        "targeted": 1723,
+        "contactWithinHalfGrid": 1723,
+        "targetOffsetGridMin": 0,
+        "targetOffsetGridMax": 0
+      },
+      "build": {
+        "targeted": 7,
+        "contactWithinHalfGrid": 0,
+        "targetOffsetGridMin": 1.4142135623730951,
+        "targetOffsetGridMax": 1.4142135623730951
+      }
+    }
+  }
+]
