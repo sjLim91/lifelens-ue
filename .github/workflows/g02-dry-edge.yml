@@ -65,9 +65,6 @@ jobs:
           evidence="$PWD/validation/validation/g02-rock-soak"
           git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
           python3 validation/validation/g02-radial-wet/instrument.py
-          cp validation/validation/g02-ground-detail-review/field-ground-detail*.ts repo/web/src/render/
-          python3 validation/validation/g02-ground-detail-review/integrate.py
-          python3 validation/validation/g02-ground-detail-review/probe.py
           python3 validation/validation/g02-volume-layout/instrument.py
           mkdir -p repo/web/public/runtime
 
