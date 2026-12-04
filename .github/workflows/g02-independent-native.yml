@@ -2,7 +2,7 @@ name: G02 독립 지형의 원본 높이와 공유 지형 그물 비교
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['.github/workflows/g02-independent-native.yml']
+    paths: ['.github/workflows/g02-independent-native.yml','validation/g02-continuous-field/ground-native.html','validation/g02-continuous-field/run.mjs']
 permissions:
   contents: read
   actions: read
@@ -53,12 +53,12 @@ jobs:
           gh run download 47416935199 --repo "$GITHUB_REPOSITORY" --name lifelens-g02-independent-site-${{ matrix.scene }} --dir results/source
           cp results/source/volume-layout.json results/source/core-landscape-proof.json repo/web/public/volume-proof/
           cp validation/validation/g02-cedar-structural-art/cedar.ts repo/web/
-          cp validation/validation/g02-canopy-hybrid/ground-native.html repo/web/
+          cp validation/validation/g02-continuous-field/ground-native.html repo/web/
           (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
           (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/ground-native.html" >/dev/null
-          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g02-canopy-hybrid/run.mjs | tee -a results/checkpoints.jsonl
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g02-continuous-field/run.mjs | tee -a results/checkpoints.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
