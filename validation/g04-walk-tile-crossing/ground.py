@@ -21,7 +21,7 @@ edit('field-observer-renderer.ts',[
   const occupied=new Set<string>();
   const pinMode=Number(new URLSearchParams(location.search).get('qaPinWalkGround'))||0;
   (globalThis as any).__qaPinWarpUses??=0;
-  if(pinMode===1||pinMode===2){
+  if(pinMode===1||pinMode===2||pinMode===3){
     const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
     const observed=options.residents.slice().sort((a,b)=>Number(b.id===options.selectedResidentId)-Number(a.id===options.selectedResidentId));
     for(const r of observed){
@@ -44,7 +44,7 @@ edit('field-observer-renderer.ts',[
 edit('field-g02-preview.ts',[
  ('    this.forget(id);\n    while(this.bytes+nBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}', ''),
  ('  if(this.pipe&&syncOccupied!==1){', '  if(this.pipe&&syncOccupied!==1){'),
- ('     return false;\n   }\n   let scratch:HTMLCanvasElement|ImageBitmap;',"""     if(syncOccupied===2){
+ ('     return false;\n   }\n   let scratch:HTMLCanvasElement|ImageBitmap;',"""     if(syncOccupied===2||syncOccupied===3){
       const metrics=((globalThis as any).__qaPinWarpReasons??={noSource:0,scale:0,bounds:0,hit:0,exactWorker:0,exactCache:0,protectedEdge:0});
       if(this.eligibles.get(chunk)?.mask!==0)metrics.protectedEdge=(metrics.protectedEdge??0)+1;
       else if(cached?.image!==image||cached?.mesh!==mesh.list)metrics.noSource++;
@@ -68,7 +68,7 @@ edit('field-g02-preview.ts',[
 ])
 
 edit('field-g02-preview.ts',[
- ('  const margin=96;', '  const visibleL=x0,visibleT=y0,visibleR=x1,visibleB=y1;\n  const margin=96;'),
+ ('  const margin=96;', '  const visibleL=x0,visibleT=y0,visibleR=x1,visibleB=y1;\n  const margin=syncOccupied===3&&this.eligibles.get(chunk)?.mask!==0?32:96;'),
  ('tx<=x0+2&&ty<=y0+2&&tx+cached.canvas.width*s>=x1-2&&ty+cached.canvas.height*s>=y1-2',
   'tx<=visibleL+.5&&ty<=visibleT+.5&&tx+cached.canvas.width*s>=visibleR-.5&&ty+cached.canvas.height*s>=visibleB-.5'),
 ])

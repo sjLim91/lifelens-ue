@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [candidate]
-        raster: [pinned, reuse]
+        raster: [pinned, reuse, tight]
         sex: [Male, Female]
     env:
       QA_RASTER: ${{ matrix.raster }}
