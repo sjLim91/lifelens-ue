@@ -1,4 +1,4 @@
-name: G02 실제 비탈이 지면에 만드는 그림자 대조
+name: G02 실제 높이로 지형 자체가 가리는 원경 빛 비교
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -13,13 +13,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [ridge1, valley1]
-        variant: [stock, horizon]
+        scene: [open-valley, open-ridge]
+        horizon: [0, 1]
+
+
     env:
       SOAK_SCENE: ${{ matrix.scene }}
+      QA_DRY_EDGE: '0'
+      QA_ROOT: '1'
+      QA_FRAMING: '0.88'
+      QA_HORIZON: '${{ matrix.horizon }}'
       SOAK_SECONDS: '35'
       QA_DEPTH: '0.77'
-      QA_HORIZON: ${{ matrix.variant }}
+      QA_STRIPE: broad
+      QA_CLIFF: mesh
+      QA_CANOPY: continuous
+
       SOAK_BASE: http://127.0.0.1:8924
       CDP_PORT: '9403'
     steps:
@@ -31,7 +40,7 @@ jobs:
       - name: 라이프렌즈 검토 기준 받기
         uses: actions/checkout@v4
         with:
-          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          ref: 58975fe39493010547343bdf3445eecd99dc3a29
           path: repo
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -60,24 +69,21 @@ jobs:
           evidence="$PWD/validation/validation/g02-rock-soak"
           git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
           python3 validation/validation/g02-radial-wet/instrument.py
-          cp validation/validation/g02-ground-detail-review/field-ground-detail*.ts repo/web/src/render/
-          python3 validation/validation/g02-ground-detail-review/integrate.py
-          python3 validation/validation/g02-ground-detail-review/probe.py
-          python3 validation/validation/g02-terrain-horizon/instrument.py
           mkdir -p repo/web/public/runtime
+
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
           printf '%s' '00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000' | xxd -r -p > repo/web/public/favicon.ico
-          test "$(gh run view 47311636913 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 351dcaf233ab8d188dd0e76cf73a28652bf87409
-          gh run watch 47311636913 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
-          gh run download 47311636913 --repo "$GITHUB_REPOSITORY" --name g02-natural-profile-search --dir profiles
-          node validation/validation/g02-natural-field-view/fixture.mjs
+          python3 validation/validation/g02-terrain-horizon/instrument.py
+          node validation/validation/g02-independent-site/fixture.mjs
           cd repo/web
+          npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'
           npm install --ignore-scripts --no-audit --no-fund
+          npm ls rollup @rollup/rollup-linux-x64-gnu
           npm run typecheck
           npm run build
 
-      - name: 원거리·근거리·실제 물가의 겹친 재질과 안정성
+      - name: 실제 지면 투영과 좌표 검증
         shell: bash
         run: |
           set -euo pipefail
@@ -89,14 +95,15 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lifelens-g02-terrain-horizon-${{ matrix.scene }}-${{ matrix.variant }}
+          name: lifelens-g02-terrain-horizon-${{ matrix.scene }}-${{ matrix.horizon }}
           path: |
             results/soak-*.json
             results/checkpoints.jsonl
             results/vite.log
             results/core-landscape-proof.json
-            results/relief-boundary.json
-            results/seam-*-display.png
+            results/volume-layout.json
+            results/profile-*.png
+            results/ground-*.png
             results/seam-*-ground.png
           if-no-files-found: warn
           retention-days: 7

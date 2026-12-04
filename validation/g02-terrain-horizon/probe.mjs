@@ -38,11 +38,14 @@ console.log('WS');await call('Runtime.enable');await call('Page.enable');await c
 console.log('protocol', await ev('location.href'));
 const records=JSON.parse(await fs.readFile('results/core-landscape-saves.json','utf8'));
 
-const mode=process.env.QA_HORIZON==='horizon'?'horizon':'baseline';
+const channel=process.env.QA_STRIPE;assert(['stock','broad'].includes(channel));
+const mode='baseline';
+const canopy=process.env.QA_CANOPY;assert(['continuous'].includes(canopy));
+const billboard=process.env.QA_CLIFF;assert(['stock','mesh'].includes(billboard));
 const seconds=Number(process.env.SOAK_SECONDS||605);
 const result=process.env.SOAK_RESULT||`results/soak-${mode}.json`;
-const save=records.find(x=>x.label===(process.env.SOAK_SCENE||'ridge'));
-assert(save&&Number.isFinite(save.exactHeight));
+const save=records.find(x=>x.label===(process.env.SOAK_SCENE||'open-ridge'));
+assert(save&&Number.isFinite(save.exactHeight)&&save.surrounding<=.43&&save.forest<=.36&&save.dry>=32);
 // Center the real elevated point instead of centering a fictitious flat base.
 const depth=Number(process.env.QA_DEPTH);
 assert([.77,.98].includes(depth));
@@ -51,7 +54,7 @@ assert(save&&seconds>=15);
 const metrics=(width,height)=>({width,height,deviceScaleFactor:2,mobile:true});
 await call('Emulation.setDeviceMetricsOverride',metrics(412,915));
 await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
-await call('Page.addScriptToEvaluateOnNewDocument',{source:'window.__g02RockSlices=[];window.__g02MemoAccounting={hit:0,miss:0};'});
+await call('Page.addScriptToEvaluateOnNewDocument',{source:'window.__g02RockSlices=[];window.__g02MemoAccounting={hit:0,miss:0};window.__qaVolumeProof=true;window.__qaTerrainCrossSection='+JSON.stringify({x:save.x,y:save.y,u:save.u,v:save.v,hideTrees:false})+';'});
 await call('Page.navigate',{url:base+'/gesture-setup.html'});
 await until("location.pathname==='/gesture-setup.html' && document.readyState==='complete'");
 await ev(`new Promise((resolve,reject)=>{
@@ -62,70 +65,43 @@ await ev(`new Promise((resolve,reject)=>{
  tx.objectStore('checkpoints').put(${JSON.stringify(save)});
  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error);};
 })`);
-const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1';
-await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02motion=fast&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'+'&g02pigment=radial'+(mode==='horizon'?'&g02ground=detail&qahorizon=1':'')});
+const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache';
+await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'+'&g02pigment=radial&qaprojective='+process.env.QA_DRY_EDGE+'&g02roots='+process.env.QA_ROOT+'&qasunhorizon='+process.env.QA_HORIZON+(mode==='overlay'?'&g02ground=detail':mode==='fallback'?'&g02ground=detail&qafaildetail=1':'')});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.05,${(save.u-.5)*8},${focusZ})`);
 await until('__g04ContactProbe.allAtlasReady()');
 await delay(400);
 const state0=await ev('__g04ContactProbe.status()');
 assert(state0.world.minute>=save.minute&&state0.world.minute-save.minute<=24);
-const measurements=[];
-for(const [w,h] of [[412,915],[915,412]]){
- await call('Emulation.setDeviceMetricsOverride',metrics(w,h));await delay(350);
- for(const zoom of [2.3,3.6]){
-  await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(${zoom},${(save.u-.5)*8},${focusZ})`);
-  await delay(1300);
-  const row=await ev(`(async()=>{
-   const q=__g04ContactProbe,s=q.status(),raw=q.mappedGround();
-   const img=new Image();img.src=raw;await img.decode();
-   const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
-   const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0);
-   const {width,height}=cv,d=c.getImageData(0,0,width,height).data;
-   const light=(x,y)=>{const i=(y*width+x)*4;return d[i+3]<245?NaN:.22*d[i]+.70*d[i+1]+.08*d[i+2];};
-   const diff=(x,y)=>{let v=0;for(let k=1;k<=4;k++)v+=light(x,y+k)-light(x,y-k);return v/4;};
-   const b=s.canvas,pick=(x,y)=>q.read(b.left+x*b.width/width,b.top+y*b.height/height),columns=[];
-   for(let n=1;n<=17;n++){
-    const x=Math.round(width*(.10+.8*n/18));
-    let best=null;
-    for(let y=Math.round(height*.30);y<=Math.round(height*.70);y+=2){
-      const delta=diff(x,y);
-      if(Number.isFinite(delta)&&(!best||Math.abs(delta)>Math.abs(best.delta)))best={x,y,delta};
-    }
-    if(!best)continue;
-    const steps=[],samples=[];
-    for(let j=-8;j<=8;j+=2){
-      const py=best.y+j,p=pick(x,py),prev=samples.at(-1)?.p;
-      if(prev&&p)steps.push(Math.hypot(p.x-prev.x,p.z-prev.z));
-      samples.push({j,p,light:light(x,py)});
-    }
-    columns.push({...best,samples,steps});
-   }
-   const shared=JSON.parse(q.sampleCore()).map(o=>({key:[o.x,o.y].join(','),content:JSON.stringify(o)}));
-   const center=q.read(b.left+b.width*.50,b.top+b.height*.51);
-   const cqs=[.43,.47,.50,.53,.57].map(y=>q.read(b.left+b.width*.50,b.top+b.height*y));
-   return {columns,minute:s.world.minute,zoom:s.zoom,center,cqs,shared,horizon:window.__qaG02Horizon?.at(-1)??null,display:q.canvasImage(),ground:raw};
-  })()`);
-  assert(row.columns.length>=10,'actual visible terrain columns required');
-  assert.equal(row.minute,save.minute);
-  assert.equal(row.zoom,zoom);
-  if(mode==='horizon')assert(row.horizon&&row.horizon.total>0,'horizon worker geometry was not prepared');
-  assert(row.center&&row.cqs.every(Boolean),'real picked ground at anchor and its stripe');
-  const expected=[(save.x+save.u-.5)*8,(save.y+save.v-.5)*8];
-  row.anchorError=Math.hypot(row.center.x-expected[0],row.center.z-expected[1]);
-  row.expected=expected;
-  assert(row.shared.some(x=>x.key===save.x+','+save.y),'same real anchor chunk present');
-  row.sharedHashes=Object.fromEntries(row.shared.map(x=>[x.key,createHash('sha256').update(x.content).digest('hex')]));
-  delete row.shared;
-  for(const k of ['display','ground']){
-   await fs.writeFile('results/seam-'+save.label+'-'+w+'-'+zoom+'-'+k+'.png',Buffer.from(row[k].split(',')[1],'base64'));
-   delete row[k];
-  }
-  measurements.push({zoom,viewport:[w,h],...row});
- }
+const app=[];
+const framing=Number(process.env.QA_FRAMING);
+assert([.62,.88,1.16].includes(framing));
+for(const [x,y] of [[915,412],[412,915]]){
+ await call('Emulation.setDeviceMetricsOverride',metrics(x,y));await delay(520);
+ await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(${framing},${(save.u-.5)*8},${focusZ});`);
+ const pose=await until(`globalThis.__qaVolumeScene?.view?.zoom===${framing} && window.__qaVolumeScene`,300);
+ await delay(850);
+ const out=await ev(`(()=>{
+  const q=__g04ContactProbe,s=q.status(),b=s.canvas;
+  const points=[];for(let j=1;j<5;j++)for(let i=1;i<5;i++)points.push(q.read(b.left+b.width*i/5,b.top+b.height*j/5));
+  return {minute:s.world.minute,dryEdges:window.__qaDryEdgeReceipts??{},projection:window.__qaProjection,coverage:window.__qaTerrainCoverage,horizon:window.__qaTerrainSun??{},wet:q.wetPaintProof(),scene:window.__qaVolumeScene,core:q.sampleCore(),points,image:q.canvasImage()};
+ })()`);
+ assert.equal(out.minute,save.minute);
+ assert(out.coverage?.total>0&&out.coverage.drawn>=1,"actual terrain backing absent");
+ assert.equal(out.scene.seed,save.worldSeed);
+ assert.equal(out.scene.ground.length,121);
+ assert(out.scene.ground.every(c=>c.heights?.length===289),'missing actual height lattice');
+ assert(out.scene.plants.length>0&&new Set(out.scene.plants.map(x=>x.species)).size>=2);
+ for(const v of out.scene.plants)assert(Number.isFinite(v.gx+v.gy+v.h+v.pinX+v.pinY+v.width+v.height));
+ out.core=createHash('sha256').update(out.core).digest('hex');
+ await fs.writeFile('results/profile-'+x+'-stock.png',Buffer.from(out.image.split(',')[1],'base64')); delete out.image;
+ const expected=process.env.QA_DRY_EDGE==='1';
+ assert(out.projection.pins.length>=4,'too few actual projected anchors');
+ for(const p of out.projection.pins){assert(p.pick,'visible pin missing mesh');assert(Math.hypot(p.x-p.pick.x,p.y-p.pick.y)<.025,'visual pin selected different source terrain');}
+ assert(out.projection.pins.some(p=>expected?Math.abs(p.scale-1)>.06:p.scale===1));
+ app.push({viewport:[x,y],...out});
+ console.log('G02_ACTUAL_SCENE_VOLUME_LAYOUT '+JSON.stringify({scene:save.label,viewport:[x,y],plants:out.scene.plants.length,ground:out.scene.ground.length,picks:out.points.length,core:out.core}));
 }
-assert.deepEqual(errors,[]);
-assert.deepEqual(failedResponses.filter(o=>!o.url.endsWith('/favicon.ico')),[]);
-await fs.writeFile('results/relief-boundary.json',JSON.stringify({fixture:save.label,seed:save.worldSeed,depth,measurements},null,2));
-console.log('G02_HORIZON_FOCUS '+JSON.stringify(measurements.map(s=>({mode,horizon:s.horizon,depth,zoom:s.zoom,viewport:s.viewport,anchorError:s.anchorError,center:s.center,expected:s.expected,columns:s.columns.map(({y,delta,steps})=>[y,+delta.toFixed(2),Math.max(0,...steps)])}))));
+await fs.writeFile('results/volume-layout.json',JSON.stringify({source:save.label,viewports:app},null,2));
+assert.deepEqual(errors,[]);assert.deepEqual(failedResponses.filter(o=>!o.url.endsWith('/favicon.ico')),[]);
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await chromeLog.close().catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
