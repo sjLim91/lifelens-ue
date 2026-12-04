@@ -1,0 +1,81 @@
+name: G04 검토판 시설 여덟 종 대체 경로 검증
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-facility-draft/**', '.github/workflows/g04-facility-draft.yml']
+permissions:
+  contents: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: 검증 코드 받기
+        uses: actions/checkout@v4
+        with: {path: validation, persist-credentials: false}
+      - name: 실제 현장 소스 고정
+        uses: actions/checkout@v4
+        with: {path: repo, ref: f15adbf33acb341569936f95dfbdd1a298f6adf9, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 아홉 그림 각각 정상·실패 주입 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          cp validation/validation/g04-facility-draft/page.html repo/web/facility-qa.html
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          export CHROME_BIN
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+          (cd repo/web; npm run typecheck)
+          node --experimental-strip-types --input-type=module - <<'JS'
+          import a from 'node:assert/strict';
+          import {fieldFacilityFallbackRect as fit,fieldFacilityFallbackEnabled as enabled} from './repo/web/src/render/field-facility-fallback.ts';
+          a.equal(enabled('?terrain=adaptive-g02&g04facility=fit'),true);
+          for(const q of ['','?terrain=adaptive-g02','?g04facility=fit','?terrain=legacy&g04facility=fit'])a.equal(enabled(q),false);
+          for(const id of ['flag','pine','undefined','__proto__'])a.equal(fit(id,235,202,30,20,130.6,96),null);
+          for(const sw of [0,-1,NaN,Infinity])a.equal(fit('site',sw,202,30,20,130.6,96),null);
+          for(const size of [24,48,96,192]){
+           const box=fit('site',235,202,30,20,size*1.36,size);
+           a(box&&Math.abs(box[2]/box[3]-235/202)<1e-12);
+          }
+          JS
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 55 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/facility-qa.html >/dev/null
+          for fit in 0 1; do
+            FACILITY_FIT="$fit" node validation/validation/g04-facility-draft/run.mjs
+          done
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const get=k=>JSON.parse(fs.readFileSync('results/facility-fallback-'+k+'.json')).manifest;
+          const baseline=get('baseline'),candidate=get('fit');
+          const width=b=>b[2]-b[0],height=b=>b[3]-b[1];
+          const boxDiff=[];
+          for(const b of baseline){
+           const q=candidate.find(x=>x.name===b.name);assert(q);
+           assert.deepEqual(b.webp,q.webp);assert.equal(b.whenMissing,q.whenMissing);
+           assert(fs.readFileSync('results/original-normal-'+b.name+'.png').equals(fs.readFileSync('results/fit-normal-'+b.name+'.png')),'normal pixel parity');
+           if(b.name==='flag'){
+             assert.deepEqual(b.svg,q.svg);
+             assert(fs.readFileSync('results/original-fallback-flag.png').equals(fs.readFileSync('results/fit-fallback-flag.png')));
+             continue;
+           }
+           assert(Math.abs(q.webp[3]-q.svg[3])<=2,'candidate bottom alignment for '+b.name);
+           assert(width(q.svg)<=width(q.webp)+2 && height(q.svg)<=height(q.webp)+2,'candidate silhouette out of footprint '+b.name);
+           const gain=height(q.svg)-height(b.svg);
+           boxDiff.push({name:b.name,normalHeight:height(b.webp),height:[height(b.svg),height(q.svg)],width:[width(b.svg),width(q.svg)],bottomError:[b.svg[3]-b.webp[3],q.svg[3]-q.webp[3]],gain});
+          }
+          assert(boxDiff.filter(x=>x.gain>1).length>=6,'expected altered fallback footprint');
+          fs.writeFileSync('results/fit-summary.json',JSON.stringify(boxDiff,null,2));
+          console.log('FACILITY_FIT_SUMMARY '+JSON.stringify(boxDiff));
+          JS
+      - name: 브라우저 비교 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g04-facility-draft-browser
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7
