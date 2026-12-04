@@ -238,8 +238,8 @@ export class FieldTerrainCompositor {
   private previewDirty=false;
   constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
     previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false,
-    readonly cacheDecor=false,readonly blendMixedEdges=false,readonly radialGround=false) {
-    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs);
+    readonly cacheDecor=false,readonly blendMixedEdges=false,readonly radialGround=false,previewStableFaces=false) {
+    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs,previewStableFaces);
   }
 
   get hasG02Preview(){return !!this.adaptive;}

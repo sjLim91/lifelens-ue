@@ -9,6 +9,7 @@ export function fieldG02Flags(search:string) {
  return {enabled,worker,cacheChunks:enabled&&q.get('g02pan')==='chunks',
    cacheFlora:enabled&&q.get('g02flora')==='cache',
    bitmap:worker&&q.get('g02bitmap')==='1',
+   stablePendingFaces:worker&&q.get('g02stable')==='1',
    quietMs:worker&&q.get('g02debounce')==='1'?100:0};
 }
 /** Review switches: neither changes the regular Field view. */
@@ -56,7 +57,7 @@ export class FieldG02Ground {
  private readonly rendered=new Set<string>();
  private readonly objects=new WeakMap<object,number>();
  private nextObject=0;
- constructor(private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0) {
+ constructor(private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0,private readonly stablePendingFaces=false) {
    if(worker)this.pipe=new FieldG02WorkerQueue(quietMs);
  }
  setFrame(pose:string,revision:object){this.pipe?.setFrame(pose,revision);}
@@ -74,8 +75,8 @@ export class FieldG02Ground {
   const a=this.cached.get(k);if(!a)return;
   this.bytes-=a.canvas.width*a.canvas.height*4;this.release(a.canvas);this.cached.delete(k);
  }
- stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};
- beginFrame(){this.rendered.clear();this.stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0};}
+ stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0,pendingCalls:0,pendingFaces:0,pendingMs:0};
+ beginFrame(){this.rendered.clear();this.stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0,pendingCalls:0,pendingFaces:0,pendingMs:0};}
  private valid(c:TerrainChunk|undefined){
   if(!c)return false;
   const old=this.checked.get(c);if(old!==undefined)return old;
@@ -172,6 +173,21 @@ export class FieldG02Ground {
   }
   return null;
  }
+ private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[]) {
+  const t0=performance.now();
+  for(const f of projected){
+   const [A,B,C]=f.world,[a,b,c]=f.points;
+   const u=B.u-A.u,v=B.v-A.v,U=C.u-A.u,V=C.v-A.v;
+   const det=u*V-v*U;
+   if(!Number.isFinite(det)||Math.abs(det)<1e-9)continue;
+   const x=b.x-a.x,y=b.y-a.y,X=c.x-a.x,Y=c.y-a.y;
+   const ax=(x*V-X*v)/det,ay=(y*V-Y*v)/det,bx=(X*u-x*U)/det,by=(Y*u-y*U)/det;
+   ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();ctx.clip();
+   ctx.transform(ax,ay,bx,by,a.x-ax*A.u-bx*A.v,a.y-ay*A.u-by*A.v);
+   ctx.drawImage(image,0,0,1,1);ctx.restore();
+  }
+  this.stats.pendingCalls++;this.stats.pendingFaces+=projected.length;this.stats.pendingMs+=performance.now()-t0;
+ }
  paint(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,chunk:TerrainChunk,
     project:Project,lookup:PreviewLookup,add:(face:PixelFace)=>void):boolean{
   let mark=performance.now();
@@ -251,7 +267,12 @@ export class FieldG02Ground {
       return {w,h,originX:x0,originY:y0,textureW:texture.width,textureH:texture.height,
        faces:packed,texture:new Uint8ClampedArray(texture.data),bitmap:this.preferBitmap};
      });
-     return false;
+     if(!this.stablePendingFaces)return false;
+     // Keep the painted surface and ground hit testing on the same mesh;
+     // only the texture sampler changes when the worker finishes.
+     this.paintPendingFaces(ctx,image,projected);
+     this.stats.calls++;this.stats.triangles+=projected.length;
+     present();return true;
    }
    let scratch:HTMLCanvasElement|ImageBitmap;
    if(ready.bitmap)scratch=ready.bitmap;
