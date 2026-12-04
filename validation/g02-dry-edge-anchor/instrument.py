@@ -5,7 +5,7 @@ a='  items.sort((a,b)=>a.depth-b.depth||a.x-b.x);'
 assert s.count(a)==1
 p.write_text(s.replace(a,a+'''
   if((globalThis as any).__qaVolumeProof&&terrainPainter?.hasProjectedMesh){
-    const canDraw=(c:TerrainChunk|undefined):c is TerrainChunk=>!!c&&c.waterKind==='None'&&
+    const canDraw=(c:(typeof chunks)[number]|undefined):boolean=>!!c&&c.waterKind==='None'&&
       !c.waterFootprintLinear&&!(Number(c.waterFootprintRadiusCells)>0)&&c.elevationSamples?.length===289;
     const entire=(x:number,y:number)=>[-1,0,1].every(i=>[-1,0,1].every(j=>canDraw(terrainLookup(x+i,y+j))));
     const out=[];
