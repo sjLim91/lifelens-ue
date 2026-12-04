@@ -189,6 +189,6 @@ window.__wardrobeQA=async()=>{
  if(errors)throw Error('native garment shader errors: '+errors);
  const id=resident.id;
  layer.dispose();renderer.dispose();
- return {id,rows,anchors,shaderErrors:errors};
+ return {id,rows,anchors,shaderErrors:errors,transitions};
 };
 </script></html>
