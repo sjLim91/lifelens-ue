@@ -1,4 +1,4 @@
-name: G04 브라우저 주민 이동과 동작 추적
+name: G04 실제 주민 걸음 연결 비교
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -70,7 +70,7 @@ jobs:
           (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
-          for mode in baseline fast; do
+          for mode in fast fast-bridge; do
             SOAK_MODE="$mode" SOAK_RESULT="results/soak-seams-$mode.json" node validation/validation/g04-rig-world/run.mjs | tee -a results/checkpoints.jsonl
           done
       - name: 검사 결과 보존

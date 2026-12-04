@@ -59,7 +59,7 @@ await ev(`new Promise((resolve,reject)=>{
  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error);};
 })`);
 const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1';
-await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+(mode==='fast'?'&g02motion=fast':'')+'&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'});
+await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02motion=fast'+(mode==='fast-bridge'?'&g04walk=bridge':'')+'&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.05,${(save.u-.5)*8},${(save.v-.5)*8})`);
 await until('__g04ContactProbe.allAtlasReady()');
@@ -81,12 +81,13 @@ for(const row of report.rows){
 }
 const dirs=['E','SE','S','SW','W','NW','N','NE'];
 const summarize=rows=>{
- let observed=0,directed=0,opposite=0,moving=0,holdIdle=0,walk=0,staleWalk=0;
+ let observed=0,directed=0,opposite=0,moving=0,holdIdle=0,walk=0,staleWalk=0,staleWalk650=0,activeTarget=0,idleWithTarget=0;
  const gap=[],walkSpan=[];
  let anchor=null,lastMove=null;
  for(let i=0;i<rows.length;i++){
-  const [,t,mt,minute,x,y,phase,active,pose,facing]=rows[i];
+  const [,t,mt,minute,x,y,phase,active,pose,facing,step,hasTarget]=rows[i];
   if(phase==='Moving'&&active){moving++;if(pose==='idle')holdIdle++;}
+  if(phase==='Moving'&&active&&hasTarget){activeTarget++;if(pose==='idle')idleWithTarget++;}
   if(pose==='walk')walk++;
   if(i){
    const [,prevT,,prevMinute,px,py]=rows[i-1],dx=x-px,dy=y-py,dist=Math.hypot(dx,dy);
@@ -101,10 +102,11 @@ const summarize=rows=>{
    }
   }
   if(lastMove!==null&&pose==='walk'&&t-lastMove>500)staleWalk++;
+  if(lastMove!==null&&pose==='walk'&&t-lastMove>650)staleWalk650++;
   if(lastMove!==null&&pose==='walk'&&t-lastMove<1000)anchor=t-lastMove;
  }
  const pct=(a,p)=>a.length?[...a].sort((x,y)=>x-y)[Math.floor((a.length-1)*p)]:null;
- return {samples:rows.length,observed,directed,opposite,moving,holdIdle,walk,staleWalk,observationGapMedian:pct(gap,.5),observationGapP95:pct(gap,.95),walkSpanMedian:pct(walkSpan,.5)};
+ return {samples:rows.length,observed,directed,opposite,moving,holdIdle,walk,staleWalk,staleWalk650,activeTarget,idleWithTarget,observationGapMedian:pct(gap,.5),observationGapP95:pct(gap,.95),walkSpanMedian:pct(walkSpan,.5)};
 };
 const summary=[...by.values()].map(summarize);
 console.log(JSON.stringify({event:'RESIDENT_WORLD_MOTION',mode,minuteStart:report.start,minuteEnd:report.end,summary}));
