@@ -83,7 +83,8 @@ window.__wardrobeQA=async()=>{
   rest.setResidents([resting],sleep.terrain,sleep.centerX,sleep.centerY);
   for(let i=0;i<218;i++)rest.update(1/60);
   if(source.active!=='sleep'||!source.sleepMotion.active||!source.sleepMotion.resting)throw Error('not settled actual Core sleep');
-  layout('sleep',1,1.27);
+  // Allow the full diagonal resting body to fit under the anchored 95px mark.
+  layout('sleep',1,1.60);
   const actualSupport=source.sleepSupportHeightWorldUnits;
   source.model.updateMatrixWorld(true);sleepSkin.skeleton.update();
   const point=new THREE.Vector3(),rootY=source.root.getWorldPosition(new THREE.Vector3()).y;

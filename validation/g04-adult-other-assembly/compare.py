@@ -52,10 +52,12 @@ for mode in ('basic','woven'):
    for y in range(112):
     line=raster[r*112+y]
     for x in range(96):
-     if line[(c*96+x)*4+3]>=128:
+     alpha=line[(c*96+x)*4+3]
+     if family=='sleep' and alpha>0 and (x in (0,95) or y in (0,111)):edge+=1
+     if alpha>=128:
       occupied+=1
       low=min(low,y);high=max(high,y)
-      if x in (0,95) or y in (0,111):edge+=1
+      if family!='sleep' and (x in (0,95) or y in (0,111)):edge+=1
    minPixels=min(minPixels,occupied)
   summary.append({'sex':sex,'clothing':mode,'family':family,'poses':len(rows),'limits':[low,high],'cropPixels':edge,'minOpacityPixels':minPixels,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
 (root/'other-family-proof.json').write_text(json.dumps(summary,indent=2))

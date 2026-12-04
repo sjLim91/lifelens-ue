@@ -37,7 +37,7 @@ try{
  a.deepEqual(errors,[]);a.deepEqual(requests.filter(u=>!u.endsWith('/favicon.ico')),[]);
  a.equal(stage.length,2);a(stage.every(x=>Number.isFinite(x.support)&&Math.abs(x.clearance-.012)<.02),'actual sleep support missing');
  const sleep=rows.filter(x=>x.kind==='sleep');a.equal(sleep.length,16);
- for(const x of sleep)a(Math.abs(x.sourceGridPinY-x.pin[1]-x.support*Math.cos(28*Math.PI/180)*112/(2*1.27))<1e-5,'sleep atlas baked a world-only support offset');
+ for(const x of sleep)a(Math.abs(x.sourceGridPinY-x.pin[1]-x.support*Math.cos(28*Math.PI/180)*112/(2*1.60))<1e-5,'sleep atlas sleep support anchor did not move by the measured world and mesh offset');
  console.log('G04_SLEEP_CANONICAL_SUPPORT '+JSON.stringify(stage));
  for(const r of anchors)await fs.writeFile('results/'+mode+'-'+r.mode+'.png',Buffer.from(r.art,'base64'));
  await fs.writeFile('results/'+mode+'.json',JSON.stringify({id:residentId,rows,stage,shaderErrors},null,2)+'\n');
