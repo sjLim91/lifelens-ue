@@ -1,0 +1,54 @@
+name: G04 생애별 8방향 그림의 축소 표시와 전체 묶음 검증
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-age-atlas-preview/**', '.github/workflows/g04-age-atlas-preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  atlas-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOAK_BASE: http://127.0.0.1:8924
+      SOAK_SECONDS: '30'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 검증된 제작 실행의 정확한 이미지로 미리보기 준비
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir results repo/web/public/review-age
+          test "$(gh run view 47373213733 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 864c1a72035e84da32bda629d22fe5993557e9f2
+          gh run download 47373213733 --repo "$GITHUB_REPOSITORY" --name lifelens-g04-age-atlas-author --dir results/source
+          cp results/source/atlas-*.png results/source/age-atlas-manifest.json repo/web/public/review-age/
+          cp validation/validation/g04-age-atlas-preview/age-atlas-preview.html repo/web/
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/age-atlas-preview.html" >/dev/null
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g04-age-atlas-preview/run.mjs | tee -a results/checkpoints.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lifelens-g04-age-atlas-preview
+          path: |
+            results/age-atlas-display.json
+            results/age-atlas-grid-preview.png
+            results/checkpoints.jsonl
+            results/vite.log
+          retention-days: 7

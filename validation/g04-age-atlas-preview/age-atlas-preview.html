@@ -1,0 +1,64 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>주민 여섯 외형의 실제 픽셀 크기 비교</title>
+<style>body{background:#243629;color:#e3e9df;font:16px system-ui}canvas{max-width:100%;height:auto}</style>
+<h1>나이별 대기·걷기 그림 크기 검토</h1><p>제작용 화면: 실제 월드나 게임 배포판이 아닙니다.</p>
+<script type="module">
+const M=await fetch('/review-age/age-atlas-manifest.json').then(r=>r.json());
+const AGE=['young','child','old'],SEX=['female','male'];
+const sha=async d=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',d)),v=>v.toString(16).padStart(2,'0')).join('');
+const byFile=new Map(M.complete.map(m=>[m.file,m]));
+const proof=[];
+async function load(age,sex,woven,simulateMissing=false){
+ const key='atlas-'+age+'-'+sex+'-'+(woven?'woven':'base')+'.png';
+ if(simulateMissing && woven)return null;
+ const m=byFile.get(key);
+ if(!m||m.empty||m.clipped||m.cells.length!==72)return null;
+ const resp=await fetch('/review-age/'+key);
+ const data=await resp.arrayBuffer();
+ if(!resp.ok||m.bytes!==data.byteLength||m.sha256!==await sha(data))return null;
+ const bmp=await createImageBitmap(new Blob([data],{type:'image/png'}));
+ if(bmp.width!==864||bmp.height!==896){bmp.close();return null;}
+ return {bmp,m};
+}
+async function select(old,age,sex,show,inject=false){
+ if(!show)return old;
+ const pair=await Promise.all([load(age,sex,false,inject),load(age,sex,true,inject)]);
+ if(pair.some(p=>!p)){pair.forEach(x=>x?.bmp.close());return old;}
+ return pair;
+}
+const old={fallback:'existing',pose:'unchanged'};
+const defaultUnchanged=await select(old,'young','female',false)===old;
+const partialGuard=await select(old,'child','female',true,true)===old;
+const images={};
+const plate=document.createElement('canvas');plate.width=940;plate.height=490;document.body.append(plate);
+const ctx=plate.getContext('2d',{willReadFrequently:true});
+let decoded=0,maxActive=0,peakBytes=0,integrityFailures=0,accepted=0;
+for(const [row,age] of AGE.entries())for(const [col,sex] of SEX.entries()){
+ const pair=await select(old,age,sex,true);
+ if(pair===old){integrityFailures++;continue;}
+ decoded+=2;maxActive=Math.max(maxActive,decoded);peakBytes=Math.max(peakBytes,decoded*864*896*4);accepted+=2;
+ const entries=[];
+ const rows=['S?','사선','옆','뒤 사선','뒤','뒤 반대','반대 옆','반대 사선'];
+ const x=col*470,y=row*160;
+ ctx.fillStyle='#2b4836';ctx.fillRect(x,y,464,154);
+ ctx.fillStyle='#e8f0db';ctx.font='14px system-ui';ctx.fillText(age+' / '+sex,x+8,y+18);
+ for(let g=0;g<2;g++){
+   const {bmp,m}=pair[g],c=document.createElement('canvas');c.width=96;c.height=112;
+   const a=c.getContext('2d',{willReadFrequently:true});
+   for(let n=0;n<9;n++){
+    a.clearRect(0,0,96,112);
+    a.drawImage(bmp,n*96,2*112,96,112,0,0,96,112);
+    const rgba=a.getImageData(0,0,96,112).data;
+    const hash=await sha(rgba.buffer);
+    entries.push({phase:n,kind:n===8?'대기':'걷기',garment:g,anchor:m.foot,sha256:hash});
+   }
+   const mul=.57;
+   for(let j=0;j<8;j++)ctx.drawImage(bmp,(g?5:8)*96,j*112,96,112,x+4+j*57,y+22+g*63,96*mul,112*mul);
+ }
+ const image=plate.toDataURL();
+ const minMargin=Math.min(...pair.flatMap(({m})=>m.cells.map(v=>Math.min(v.bounds[0],v.bounds[1],95-v.bounds[2],111-v.bounds[3]))));
+ proof.push({age,sex,staticFrames:entries.filter(v=>v.phase===8).length,motionFrames:new Set(entries.filter(v=>v.phase!==8).map(v=>v.sha256)).size,minMargin,previewFrames:entries});
+ pair.forEach(r=>r.bmp.close());decoded-=2;
+}
+images['age-atlas-grid-preview']=plate.toDataURL();
+Object.assign(window,{__atlasPreviewProof:{images,report:{groups:proof,accepted,integrityFailures,partialGuard,defaultUnchanged,maxActive,peakBytes,decodedAtEnd:decoded}}});
+</script></html>
