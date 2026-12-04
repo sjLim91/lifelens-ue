@@ -1,0 +1,47 @@
+name: G04 주민별 얼굴 리소스 실제 브라우저 확인
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-resident-identity/**', '.github/workflows/g04-resident-identity.yml']
+permissions:
+  contents: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 테스트 코드
+        uses: actions/checkout@v4
+        with: {path: validation, persist-credentials: false}
+      - name: 실제 검토 소스 고정
+        uses: actions/checkout@v4
+        with: {path: repo, ref: f15adbf33acb341569936f95dfbdd1a298f6adf9, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 같은 실제 WASM에서 주민을 읽고 그림을 비교
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results runtime
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl --fail --silent --show-error --location --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          node validation/validation/g04-resident-identity/fixture.mjs
+          cp validation/validation/g04-resident-identity/page.html repo/web/identity-qa.html
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          export CHROME_BIN
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/identity-qa.html >/dev/null
+          node validation/validation/g04-resident-identity/run.mjs
+      - name: 원본 비교 그림과 수치 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g04-resident-identity-browser
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7
