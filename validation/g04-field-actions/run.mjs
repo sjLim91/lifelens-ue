@@ -60,11 +60,31 @@ await ev(`__g04ContactProbe.reset(${save.x},${save.y});${placement}`);
 await until('__g04ContactProbe.allAtlasReady()');
 await delay(900);
 const actor=JSON.stringify(save.id);
+await ev(`(()=>{
+ window.__qaFieldActual=null;
+ window.__qaFieldActionPaint=(ctx,r,f,x,y,h)=>{
+   if(r.id!==${actor})return false;
+   const p=r.presentation;
+   window.__qaFieldActual={pose:f.pose,tool:!!f.tool,facing:f.facing,
+    grid:[r.gridX,r.gridY],target:[p?.targetGridX,p?.targetGridY],
+    present:!!p,phase:p?.phase,active:p?.active,kind:p?.kind,
+    intent:p?.civilizationIntent,resource:!!p?.civilizationResourceNode,
+    material:p?.civilizationMaterial,x,y,h};return false;
+ };
+ ${placement};
+ return true;
+})()`);
+await until('window.__qaFieldActual');
+const actual=await ev('window.__qaFieldActual');
+console.log('G04 실제 현장 자세 '+JSON.stringify(actual));
 const getView=()=>ev(`(()=>({status:__g04ContactProbe.status(),marker:__g04ContactProbe.markerProof().find(r=>r.kind==='resident'&&r.id===${actor}),core:__g04ContactProbe.sampleCore(),image:__g04ContactProbe.canvasImage(),test:window.__qaFieldContact??null}))()`);
 const state=await getView();assert(state.marker&&state.status.world.minute===save.minute,'actual source person not in test field');
 const hash=x=>createHash('sha256').update(x).digest('hex');
 async function png(name,data){const bytes=Buffer.from(data.split(',')[1],'base64');await fs.writeFile('results/'+name+'.png',bytes);return hash(bytes);}
 const baseline=await png('field-original',state.image);
+await fs.writeFile('results/field-source.json',JSON.stringify({action,minute:save.minute,grid:save.grid,target:save.target,actual},null,2));
+assert.equal(actual.pose,action,'Core 원본 동작과 복원 후 현장 표시가 다름');
+assert.equal(actual.tool,false,'손 자세 시안은 실제 도구가 없는 경우만 검증');
 const sex=String(save.sex).toLowerCase(),stage=String(save.stage).toLowerCase();
 const age=/child|juvenile|infant/.test(stage)?'child':/old|elder/.test(stage)?'old':'young';
 assert(['female','male'].includes(sex));
