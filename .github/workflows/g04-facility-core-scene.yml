@@ -1,0 +1,46 @@
+name: G04 Core 시설 저장 장면 이식 검증
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-facility-core-scene/**', '.github/workflows/g04-facility-core-scene.yml']
+permissions:
+  contents: read
+jobs:
+  native-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 검증 소스 받기
+        uses: actions/checkout@v4
+        with: {path: validation, persist-credentials: false}
+      - name: 공개 실행판 Core와 같은 소스 받기
+        uses: actions/checkout@v4
+        with:
+          path: core
+          ref: bd272a4021204c6e47f418e84a9fd26f5c252342
+          persist-credentials: false
+          sparse-checkout: Source/LifeLensCore
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 시설 테스트 저장 생성과 공개 Web Core 복원
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results runtime
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl --fail --silent --show-error --location --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          cmake -S core/Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target lifelens_core --parallel 2
+          c++ -std=c++17 -O2 -ffp-contract=off -I core/Source/LifeLensCore/include validation/validation/g04-facility-core-scene/fixture.cpp build/liblifelens_core.a -o build/g04-fixture
+          build/g04-fixture results/core-facility.lls | tee results/core-native-fixture.json
+          node validation/validation/g04-facility-core-scene/verify.mjs
+      - name: 저장본 및 결과 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g04-core-native-facility-scene
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7
