@@ -42,6 +42,24 @@ edit('        scale=.103\n        transforms={}; segment_ratios={}', '''        
         factors={}
         def bone_point(mesh,bone):
             return mesh[rig['joints'][rig['bones'][groups[bone][0]]['head']]].mean(axis=0)
+        # Use anatomical chains, not an arbitrary common drift limit for
+        # the short helper joints inside one torso. Shape landmarks determine
+        # the entire real torso; the donor distributes it along its spine.
+        def landmark(mesh,bone):
+            key=rig['bones'][bone]['head']
+            return mesh[rig['joints'][key]].mean(axis=0)
+        def source_span(mesh,pair):
+            return np.linalg.norm(landmark(mesh,pair[0])-landmark(mesh,pair[1]))
+        spans={}
+        for side,axis in [('L','l'),('R','r')]:
+            spans['calf_'+axis]=('upperleg01.'+side,'lowerleg01.'+side)
+            spans['foot_'+axis]=('lowerleg01.'+side,'foot.'+side)
+            spans['lowerarm_'+axis]=('upperarm01.'+side,'lowerarm01.'+side)
+            spans['hand_'+axis]=('lowerarm01.'+side,'wrist.'+side)
+            spans['thigh_'+axis]=('upperleg01.L','upperleg01.R')
+            spans['upperarm_'+axis]=('upperarm01.L','upperarm01.R')
+        for name in ['spine_01','spine_02','spine_03','neck_01','Head']:
+            spans[name]=('spine05','neck01')
         def place(name):
             if name in new: return new[name]
             old=original[name][:3,3]
@@ -51,13 +69,13 @@ edit('        scale=.103\n        transforms={}; segment_ratios={}', '''        
                 return new[name]
             offset=old-original[parent][:3,3]
             ratio=1.
-            if name in groups and parent in groups:
-                a=np.linalg.norm(bone_point(adults,name)-bone_point(adults,parent))
-                b=np.linalg.norm(bone_point(vertices,name)-bone_point(vertices,parent))
-                if a>1e-4:
-                    assert .55 < b/a < 1.35,(name,parent,b/a)
-                    ratio=b/a
-            factors[name]=float(ratio)
+            pair=spans.get(name)
+            if pair is not None:
+                baseline=source_span(adults,pair)
+                assert baseline>.01,(name,pair,baseline)
+                ratio=source_span(vertices,pair)/baseline
+                assert .55 < ratio < 1.35,(name,pair,float(ratio))
+            factors[name]={'ratio':float(ratio),'sourceSpan':pair,'keptDonorSegment':pair is None}
             new[name]=place(parent)+offset*ratio
             return new[name]
         target={name:place(name) for name in names}
