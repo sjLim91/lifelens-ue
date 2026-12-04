@@ -1,4 +1,4 @@
-name: G04 실제 주민 걸음 연결 비교
+name: G04 선택형 걸음 연결 검토판 원본 브라우저 확인
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -27,7 +27,7 @@ jobs:
       - name: 라이프렌즈 검토 기준 받기
         uses: actions/checkout@v4
         with:
-          ref: c7a99b6ef2ed80f8aa18b69d18a3bdc024eca467
+          ref: 947008ce9e5fc0d1e2aaac23081fa68a2988df4b
           path: repo
           persist-credentials: false
       - uses: actions/setup-node@v4

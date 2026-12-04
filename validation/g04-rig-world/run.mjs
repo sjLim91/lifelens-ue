@@ -67,6 +67,18 @@ await delay(400);
 const state0=await ev('__g04ContactProbe.status()');
 assert(state0.world.minute>=save.minute&&state0.world.minute-save.minute<=24);
 
+const synthetic=await ev(`(async()=>{
+ const {FieldResidentMotion}=await import('/src/render/field-resident-presentation.ts');
+ const make=(target=4)=>({id:'render-contract',hasPosition:true,presentation:{active:true,phase:'Moving',hasTargetGrid:true,targetGridX:target,targetGridY:0}});
+ const inactive={...make(),presentation:{active:false,phase:'Idle'}};
+ const start=(enabled,r=make())=>{const m=new FieldResidentMotion(enabled);m.frame(r,0,0,0);m.frame(r,1,0,100);return m;};
+ const b=start(true),l=start(false),stop=start(true),end=start(true,make(1)),jump=start(true);
+ return {bridge:b.frame(make(),1,0,530).pose,default:l.frame(make(),1,0,530).pose,
+   expiry:b.frame(make(),1,0,651).pose,stopped:stop.frame(inactive,1,0,450).pose,
+   reached:end.frame(make(1),1,0,450).pose,teleport:jump.frame(make(),11,0,200).pose};
+})()`);
+assert.deepEqual(synthetic,{bridge:'walk',default:'idle',expiry:'idle',stopped:'idle',reached:'idle',teleport:'idle'});
+console.log(JSON.stringify({event:'RESIDENT_WALK_GUARDS',...synthetic}));
 await ev('__g04ContactProbe.startResidentTrace()');
 for(let elapsed=0;elapsed<seconds;elapsed+=5)await delay(5000);
 const report=await ev('__g04ContactProbe.stopResidentTrace()');
