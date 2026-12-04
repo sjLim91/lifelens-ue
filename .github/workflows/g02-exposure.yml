@@ -1,4 +1,4 @@
-name: G02 실제 지형면과 큰 절벽 그림 비교
+name: G02 검토판 자연 장식 접지 원본 검증
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -28,7 +28,7 @@ jobs:
       - name: 라이프렌즈 검토 기준 받기
         uses: actions/checkout@v4
         with:
-          ref: ac94ed91bee7f278f26dab526ff99ef2ecae8831
+          ref: c7a99b6ef2ed80f8aa18b69d18a3bdc024eca467
           path: repo
           persist-credentials: false
       - uses: actions/setup-node@v4
