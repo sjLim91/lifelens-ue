@@ -91,7 +91,7 @@ for(const [w,h] of [[412,915],[915,412]]){
        ground:q.mappedGround(),image:q.canvasImage(),crowns:window.__qaG02Crowns,scenery:window.__qaG02Scenery});
    }return frames;
   })()`);
-  const q=next[0];
+  const q={...next[0]};
   for(const [i,a] of next.entries()){
    assert.equal(a.minute,save.minute);
    assert.deepEqual(a.center,q.center);assert.equal(a.core,q.core);assert.deepEqual(a.picks,q.picks);
