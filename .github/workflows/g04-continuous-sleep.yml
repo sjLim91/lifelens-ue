@@ -1,0 +1,40 @@
+name: G04 같은 월드에서 실제 잠들고 깨는 연속 관찰
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['.github/workflows/g04-continuous-sleep.yml', 'validation/g04-continuous-sleep/**']
+permissions:
+  contents: read
+jobs:
+  core-observation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        sex: [Male, Female]
+    env:
+      PACK_SEX: ${{ matrix.sex }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 같은 원본·같은 주민으로 잠들기와 깨기 찾기
+        run: |
+          set -euo pipefail
+          mkdir runtime results
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fsSL --retry 2 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          node validation/g04-sleep-entry/fixture.mjs
+          node validation/g04-continuous-sleep/fixture.mjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: g04-continuous-sleep-${{ matrix.sex }}
+          path: results/continuous-observation.json
+          retention-days: 7
