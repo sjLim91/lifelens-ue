@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>라이프렌즈 성인 그림 묶음 실제 로더 검사</title><script type="module">
+import {FieldSpriteAtlas} from '/src/render/field-asset-atlas.ts';
+import {fieldRigActionClips,fieldRigActions} from '/src/render/field-rig-actions.ts';
+const W=96,H=112;
+const directions=['S','SW','W','NW','N','NE','E','SE'];
+const sleepSide=[1,1,2,2,5,5,6,6];
+const sleepOpts=new URLSearchParams(location.search);
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const canvas=()=>Object.assign(document.createElement('canvas'),{width:W,height:H}).getContext('2d',{willReadFrequently:true});
+const sheet=async path=>{const img=new Image();img.src=new URL('field/'+path,document.baseURI);await img.decode();return img;};
+window.__atlasReady=true;
+window.__adultAtlasProof=async()=>{
+ const atlas=new FieldSpriteAtlas(()=>{},true);atlas.warm();
+ const drawn=canvas(),reference=canvas(),proof=[];
+ try{
+ for(const sex of ['male','female'])for(const woven of [false,true]){
+   const g=sex+(woven?'-wrap':''), female=sex==='female', floor=female?95.4:95;
+   const files={walk:'walk-rig-adult-'+g+'.png',gather:'gather-rig-adult-'+g+'.webp',action:'action-rig-adult-'+g+'.webp',sleep:'sleep-rig-adult-'+g+'.webp'};
+   const source=Object.fromEntries(await Promise.all(Object.entries(files).map(async([k,v])=>[k,await sheet(v)])));
+   const check=async(kind,pose,col,row,phase,material)=>{
+     const checkRow=kind==='sleep'?sleepSide[row]:row;
+     let ok=false;
+     for(let i=0;i<80&&!ok;i++){
+       drawn.setTransform(1,0,0,1,0,0);drawn.clearRect(0,0,W,H);
+       drawn.setTransform(1,0,0,1,W/2,floor);
+       ok=atlas.drawRigResident(drawn,female,woven,directions[row],pose,phase,W,H,'Adult',material);
+       if(!ok)await delay(20);
+     }
+     if(!ok)throw Error('existing loader did not paint '+g+' '+kind);
+     reference.clearRect(0,0,W,H);
+     reference.drawImage(source[kind],col*W,checkRow*H,W,H,0,0,W,H);
+     const a=drawn.getImageData(0,0,W,H).data,b=reference.getImageData(0,0,W,H).data;
+     if(!a.some((t,i)=>i%4===3&&t>=128)||a.some((t,i)=>t!==b[i]))throw Error('unexpected atlas cell '+JSON.stringify({g,kind,pose,col,row,phase,material}));
+   };
+   let n=0;
+   for(let row=0;row<8;row++){
+     for(let p=0;p<8;p++){await check('walk','walk',p,row,(p+.5)/8);n++;}
+     await check('walk','idle',8,row,.5);n++;
+     for(let p=0;p<4;p++){
+       await check('walk','gather',9+p,row,(p+.5)/4,'Fiber');n++;
+       for(const [j,material] of ['PlantFood','Stone'].entries()){await check('gather','gather',j*4+p,row,(p+.5)/4,material);n++;}
+       for(const pose of Object.keys(fieldRigActions)){await check('action',pose,fieldRigActionClips.indexOf(fieldRigActions[pose])*4+p,row,(p+.5)/4);n++;}
+     }
+     await check('sleep','sleep',0,row,.5);n++;
+   }
+   if(n!==496)throw Error('some expected actions were not exercised '+ n);
+   proof.push({g,n});
+ }
+ return proof;
+ }finally{atlas.dispose();}
+};
+</script>
