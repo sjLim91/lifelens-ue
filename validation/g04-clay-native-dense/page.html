@@ -1,0 +1,194 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>G04 주민 복장과 발 기준 대조</title><script type="module">
+import * as THREE from 'three';
+import {ResidentWorldLayer} from '/src/render/resident-world-layer.ts';
+import {ResidentTwoBoneIK} from '/src/render/resident-rig.ts';
+const W=96,H=112;
+window.__wardrobeQA=async()=>{
+ const group=new URLSearchParams(location.search).get('qagroup');
+ const requested=['gatherClay'];
+ const candidate=group!=='original';
+ const lean=true;
+ const bounded=true;
+ const coherent=group==='coherent';
+ const ik=new ResidentTwoBoneIK();
+ if(!requested)throw Error('unknown canonical action set');
+ const fixture=await (await fetch('/native-fixture.json')).json();
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(1);renderer.setSize(W,H,false);renderer.setClearColor(0x000000,0);
+ const world=new THREE.Scene();world.add(new THREE.HemisphereLight(0xfff4e8,0x4c5546,2.5));
+ const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(3,5,6);world.add(sun);
+ const layer=new ResidentWorldLayer();world.add(layer.group);
+ const wait=()=>new Promise(r=>setTimeout(r,20));
+ for(let i=0;i<1300&&!layer.ready;i++)await wait();
+ if(!layer.ready)throw Error('tested product actor layer not ready');
+ const {resident,terrain}=fixture;
+ const first=JSON.stringify(fixture);
+ const frame=document.createElement('canvas');frame.width=W;frame.height=H;
+ const fc=frame.getContext('2d',{willReadFrequently:true});
+ const rows=[], anchors=[], transitions=[];
+ const modes=['basic','woven'];
+ for(const mode of modes){
+   const drawn={...resident,civilization:{...resident.civilization,wornGarment:mode==='woven'?{item:'PrimitiveWrap',material:'Fiber',quantity:1,quality:.8,durability:.9}:null}};
+   layer.setResidents([drawn],terrain,0,0);
+   for(let i=0;i<1300&&!layer.actors.get(resident.id)?.model.userData.nativeResidentBody;i++){layer.update(0.016);await wait();}
+   for(let i=0;i<20;i++)layer.update(.016);
+   const actor=layer.actors.get(resident.id);
+   const native=actor.model.getObjectByName('LifeLensNativeResident');
+   const near=native.children.find(n=>n.name==='NativeResidentLOD:near');
+   const body=near.children.find(m=>m.name==='LifeLensAuthoredAnatomicalBody');
+   const hair=near.children.find(m=>m.name==='NativeResidentHair:near');
+   const donor=actor.model.getObjectByName('SuperHero_Male');
+   if(!body||!hair||hair.skeleton!==donor.skeleton||hair.geometry.attributes.position.count!==2061)throw Error('real near-lod source not bound');
+   if(Boolean(body.material.userData.observerFiberWrap?.value)!==(mode==='woven'))throw Error('actual native garment not selected');
+   for(const x of native.children)x.visible=x===near;
+   // Use the posed original skin, not only the wrist or finger joint; an
+   // apparently aligned bone can leave visible fingers below the ground.
+   const hands=[],indices=body.geometry.attributes.skinIndex,weights=body.geometry.attributes.skinWeight;
+   for(let v=0;v<indices.count;v++){
+    let w=0;
+    for(let k=0;k<4;k++){
+     const n=body.skeleton.bones[indices.getComponent(v,k)]?.name??'';
+     if(/^hand_r$|^(index|middle|ring|pinky|thumb)_.*_r(_leaf)?$/.test(n))w+=weights.getComponent(v,k);
+    }
+    if(w>=.52)hands.push(v);
+   }
+   if(hands.length<16)throw Error('native right palm/finger vertices missing: '+hands.length);
+   const skinPoint=new THREE.Vector3();
+   const skin=(target)=>{
+    actor.model.updateMatrixWorld(true);body.skeleton.update();
+    let low=Infinity,nearest=Infinity;
+    for(const v of hands){
+      body.getVertexPosition(v,skinPoint).applyMatrix4(body.matrixWorld);
+      low=Math.min(low,skinPoint.y);nearest=Math.min(nearest,skinPoint.distanceTo(target));
+    }
+    return {low,nearest,vertices:hands.length};
+   };
+
+   const layout=document.createElement('canvas');layout.width=W*24;layout.height=H*4;
+   const sprite=layout.getContext('2d',{willReadFrequently:true});
+   const yaws=[0,45,90,270],half=1.13;
+   const camera=new THREE.OrthographicCamera(-half*W/H,half*W/H,half,-half,.01,28);
+   const origin=actor.root.getWorldPosition(new THREE.Vector3());
+   for(const [slot,clip] of requested.entries()){
+    const action=actor.actions.get(clip);
+    if(!action)throw Error('actual clip missing '+clip);
+    actor.mixer.stopAllAction();action.reset().play();
+    const phases=Array.from({length:24},(_,i)=>(i+.5)/24);
+    const resetBones=['spine_01','spine_02','upperarm_r','lowerarm_r','hand_r'].map(n=>donor.skeleton.getBoneByName(n));
+    const rest=resetBones.map(b=>b.quaternion.clone());
+    const poseAt=phase=>{
+     resetBones.forEach((b,i)=>b.quaternion.copy(rest[i]));
+     actor.mixer.setTime(action.getClip().duration*phase);
+     actor.model.updateMatrixWorld(true);donor.skeleton.update();
+     const get=name=>{const q=donor.skeleton.getBoneByName(name);if(!q)throw Error('missing existing joint '+name);return q};
+     const xyz=name=>get(name).getWorldPosition(new THREE.Vector3());
+     const fixed0=['pelvis','foot_l','foot_r'].map(n=>xyz(n).toArray());
+     const priorHand=xyz('hand_r');
+     // Asset review only, relative to the fixed foot pivot, not a resource
+     // placement. The real field actor/pivot and Core are not replaced.
+     const heading=actor.root.getWorldQuaternion(new THREE.Quaternion());
+     const offset=new THREE.Vector3(-.23,.045,.37).applyQuaternion(heading);
+     const target=origin.clone().add(offset);
+     const u=THREE.MathUtils.clamp(1-Math.abs(phase-.55)/.42,0,1);
+     const weight=u*u*(3-2*u);
+     const head0=xyz('Head');
+     const active=['spine_01','spine_02','upperarm_r','lowerarm_r','hand_r'].map(get);
+     const saved=active.map(b=>b.quaternion.clone());
+     const plane=origin.y+.012;
+     const apply=(leanStrength,extraHeight)=>{
+      for(let k=0;k<active.length;k++)active[k].quaternion.copy(saved[k]);
+      actor.model.updateMatrixWorld(true);
+      if(leanStrength>0&&weight>0){
+       for(const [name,amount] of [['spine_01',.25],['spine_02',.16]]){
+        const joint=get(name),pivot=xyz(name);
+        const upper=xyz('upperarm_r').sub(pivot).normalize(),desired=target.clone().sub(pivot).normalize();
+        const axis=new THREE.Vector3().crossVectors(upper,desired);
+        const delta=Math.min(amount*weight*leanStrength,upper.angleTo(desired));
+        if(axis.lengthSq()<1e-9||delta<1e-7)continue;
+        axis.normalize().applyQuaternion(joint.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+        joint.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,delta));
+        joint.updateWorldMatrix(true,true);
+       }
+      }
+      const aim=target.clone();aim.y+=extraHeight;
+      if(candidate)ik.solve(get('upperarm_r'),get('lowerarm_r'),get('hand_r'),aim,Math.min(1,weight*1.24));
+      return skin(target);
+     };
+     return {phase,weight,plane,apply,target,priorHand,head0,fixed0,xyz};
+    };
+    const states=[];
+    for(const phase of phases){
+     const p=poseAt(phase),options=[];
+     for(const blend of p.weight>0?[0,.2,.4,.6,.8,1]:[0]){
+      for(const raised of p.weight>0?[0,.027,.054,.081,.108,.135]:[0]){
+       const r=p.apply(blend,raised);
+       if(r.low+1e-8<p.plane)continue;
+       options.push({blend,raised,cost:(r.nearest+.08*Math.abs(blend-.55)+raised*.16)*p.weight});
+      }
+     }
+     if(!options.length)throw Error('no skin-safe pose at '+phase);
+     states.push(options);
+    }
+    const costs=states.map(x=>x.map(()=>Infinity)), prev=states.map(x=>x.map(()=>-1));
+    states[0].forEach((x,k)=>costs[0][k]=x.cost);
+    for(let i=1;i<states.length;i++)for(const [k,to] of states[i].entries()){
+     for(const [j,fr] of states[i-1].entries()){
+      const db=Math.abs(fr.blend-to.blend),dr=Math.abs(fr.raised-to.raised);
+      const delta=coherent?.23*db*db+2.3*dr*dr:0;
+      const score=costs[i-1][j]+to.cost+delta;
+      if(score<costs[i][k]){costs[i][k]=score;prev[i][k]=j;}
+     }
+    }
+    let index=costs.at(-1).indexOf(Math.min(...costs.at(-1)));
+    const path=Array(states.length);
+    for(let i=states.length-1;i>=0;i--){path[i]=states[i][index];index=prev[i][index];}
+    for(let i=1;i<phases.length;i++){
+     for(const t of [.25,.5,.75]){
+      const a=path[i-1],b=path[i],p=poseAt(THREE.MathUtils.lerp(phases[i-1],phases[i],t));
+      const r=p.apply(THREE.MathUtils.lerp(a.blend,b.blend,t),THREE.MathUtils.lerp(a.raised,b.raised,t));
+      transitions.push({mode,phase:p.phase,t,from:a,to:b,plane:p.plane,skin:r});
+     }
+    }
+    for(const [i,phase] of phases.entries()){
+     const {weight,plane,apply,target,priorHand,head0,fixed0,xyz}=poseAt(phase);
+     const chosen=path[i],safety=apply(chosen.blend,chosen.raised);
+     actor.model.updateMatrixWorld(true);donor.skeleton.update();
+     const fixed1=['pelvis','foot_l','foot_r'].map(n=>xyz(n).toArray());
+     const arm={target:target.toArray(),baseline:priorHand.distanceTo(target),distance:xyz('hand_r').distanceTo(target),
+       fixed0,fixed1,weight,candidate,lean,bounded,chosen,safety,plane,headShift:xyz('Head').distanceTo(head0),tip:(()=>{const names=['middle_03_r','middle_03_r_leaf','index_03_r'];const n=names.find(x=>donor.skeleton.getBoneByName(x));if(!n)return null;return {bone:n,gap:xyz(n).distanceTo(target),height:xyz(n).y};})()};
+     const bp=['Head','pelvis','hand_l','hand_r','foot_l','foot_r'].map(n=>donor.skeleton.getBoneByName(n).getWorldPosition(new THREE.Vector3()).toArray());
+     for(let j=0;j<yaws.length;j++){
+      const yaw=yaws[j],a=THREE.MathUtils.degToRad(yaw),target=origin.clone().add(new THREE.Vector3(0,.88,0));
+      camera.position.copy(target).add(new THREE.Vector3(Math.sin(a)*5,1.3,Math.cos(a)*5));
+      camera.lookAt(target);camera.updateMatrixWorld(true);
+      const anchor=origin.clone().project(camera);
+      const y=(1-anchor.y)*H/2;
+      camera.position.add(new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion).multiplyScalar((95-y)*2*half/H));
+      camera.updateMatrixWorld(true);
+      const projected=origin.clone().project(camera);
+      const pin=[(projected.x+1)*W/2,(1-projected.y)*H/2];
+      renderer.render(world,camera);fc.clearRect(0,0,W,H);fc.drawImage(renderer.domElement,0,0);
+      const col=slot*24+i;
+      const point=new THREE.Vector3(), rect=[Infinity,Infinity,-Infinity,-Infinity];
+      hair.updateMatrixWorld(true);
+      for(let v=0;v<hair.geometry.attributes.position.count;v++){
+       hair.getVertexPosition(v,point).applyMatrix4(hair.matrixWorld).project(camera);
+       const x=(1+point.x)*W/2,y=(1-point.y)*H/2;
+       rect[0]=Math.min(rect[0],x);rect[1]=Math.min(rect[1],y);
+       rect[2]=Math.max(rect[2],x);rect[3]=Math.max(rect[3],y);
+      }
+      sprite.drawImage(frame,W*col,H*j);
+      rows.push({mode,yaw,clip,phase,i,col,row:j,bones:bp,arm,pin,hairRect:rect,clipName:action.getClip().name});
+     }
+    }
+   }
+   anchors.push({mode,art:layout.toDataURL('image/png').split(',')[1]});
+ }
+ if(first!==JSON.stringify(fixture))throw Error('observed resident mutated');
+ const errors=renderer.info.programs.filter(x=>x.diagnostics?.runnable===false).length;
+ if(errors)throw Error('native garment shader errors: '+errors);
+ const id=resident.id;
+ layer.dispose();renderer.dispose();
+ return {id,rows,anchors,shaderErrors:errors};
+};
+</script></html>
