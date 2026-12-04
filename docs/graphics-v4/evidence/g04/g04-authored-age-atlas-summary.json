@@ -1,0 +1,494 @@
+[
+  {
+    "age": "young",
+    "sex": "female",
+    "woven": false,
+    "covered": 1728,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-young-female-base.png",
+    "sha256": "4d780849570a7a83a33773b8e45b6327fb8a3172ea493cb92f6af5392485e761",
+    "bytes": 268455,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "young",
+    "sex": "female",
+    "woven": true,
+    "covered": 1728,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-young-female-woven.png",
+    "sha256": "9f6f84527e5f96951b732e1b9aa83945a1f7b9b62b1976e8befb56171dd699da",
+    "bytes": 274399,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "young",
+    "sex": "male",
+    "woven": false,
+    "covered": 1614,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-young-male-base.png",
+    "sha256": "3bc88cd95c3dce299688563b35257a57bd59a60c5fb8d0359a882b584af6baba",
+    "bytes": 272217,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "young",
+    "sex": "male",
+    "woven": true,
+    "covered": 1614,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-young-male-woven.png",
+    "sha256": "b3dbb07cd863e456dd472903d6e92862056afb6a77836c8e5a84fbb732b4c5c1",
+    "bytes": 278450,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "child",
+    "sex": "female",
+    "woven": false,
+    "covered": 1956,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-child-female-base.png",
+    "sha256": "bafb3b3a8177dce1847137ad729cd770b4d07a8f6b83c8fe79c254531f5be750",
+    "bytes": 204819,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "child",
+    "sex": "female",
+    "woven": true,
+    "covered": 1956,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-child-female-woven.png",
+    "sha256": "ee9ebae557311adf2376d0e3e9d0f2c522b730b8a69681e9abab7f80d19450eb",
+    "bytes": 208240,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "child",
+    "sex": "male",
+    "woven": false,
+    "covered": 1986,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-child-male-base.png",
+    "sha256": "ca6df62ade09cb2661540483ab7c920be35bb5bf02c41a1feeba684c84fcb7ca",
+    "bytes": 204560,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "child",
+    "sex": "male",
+    "woven": true,
+    "covered": 1986,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-child-male-woven.png",
+    "sha256": "84384a6043822eead867220eb77c56aad10c231c450f59c03723e3b34a32eefd",
+    "bytes": 208415,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "old",
+    "sex": "female",
+    "woven": false,
+    "covered": 1720,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-old-female-base.png",
+    "sha256": "94a98ba29ad9e85487bd6a614bf30cf8c7d3fbc3bb6e7aa9657429af265f5152",
+    "bytes": 267597,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "old",
+    "sex": "female",
+    "woven": true,
+    "covered": 1720,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-old-female-woven.png",
+    "sha256": "da4885118009f60a8a39d2459716ff799ab59ba8b0489634c94627204e8fdd99",
+    "bytes": 273928,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "old",
+    "sex": "male",
+    "woven": false,
+    "covered": 1679,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-old-male-base.png",
+    "sha256": "6b63788a9dc84edbafab573286e7a1f6846ea8198a5e7e1e20ef4c8822fdb609",
+    "bytes": 263909,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  },
+  {
+    "age": "old",
+    "sex": "male",
+    "woven": true,
+    "covered": 1679,
+    "foot": [
+      48,
+      95
+    ],
+    "cell": [
+      96,
+      112
+    ],
+    "order": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "clips": {
+      "walk": [
+        0,
+        7
+      ],
+      "idle": 8
+    },
+    "size": [
+      864,
+      896
+    ],
+    "file": "atlas-old-male-woven.png",
+    "sha256": "3b62ab38d5d87ebeed3a57f07112f77e31159d2bad9a3dd8f48bc020c5c72e13",
+    "bytes": 269030,
+    "empty": 0,
+    "clipped": 0,
+    "frames": 72
+  }
+]
