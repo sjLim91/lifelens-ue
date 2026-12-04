@@ -1,0 +1,104 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>라이프렌즈 성인 채집·생활·수면 그림 묶음</title><script type="module">
+import * as THREE from 'three';
+import {fieldRigActionClips} from '/src/render/field-rig-actions.ts';
+import {ResidentWorldLayer} from '/src/render/resident-world-layer.ts';
+const W=96,H=112,PI=THREE.MathUtils.degToRad;
+window.__wardrobeQA=async()=>{
+ const fixture=await (await fetch('/native-fixture.json')).json();
+ const {resident,terrain,centerX,centerY,sleep}=fixture;
+ const initial=JSON.stringify(fixture);
+ if(sleep.resident.id!==resident.id||sleep.resident.sex!==resident.sex)throw Error('the same resident must be rendered for all families');
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(1);renderer.setSize(W,H,false);renderer.setClearColor(0x000000,0);
+ const world=new THREE.Scene();world.add(new THREE.HemisphereLight(0xfff4e8,0x4c5546,2.5));
+ const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(3,5,6);world.add(sun);
+ const rows=[],anchors=[],progress=[];
+ const floorPin=resident.sex==='Female'?95.4:95;
+ const hairExpected=resident.sex==='Female'?4049:2061;
+ const wait=()=>new Promise(r=>setTimeout(r,20));
+ const yaws=[0,45,90,135,180,225,270,315];
+ const camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,28);
+ for(const mode of ['basic','woven']){
+  const wornGarment=mode==='woven'?{item:'PrimitiveWrap',material:'Fiber',quantity:1,quality:.8,durability:.9}:null;
+  let canvas,ctx,kind,half,source;
+  const layout=(family,columns,extent)=>{
+   kind=family;half=extent;canvas=document.createElement('canvas');canvas.width=W*columns;canvas.height=H*8;
+   ctx=canvas.getContext('2d',{willReadFrequently:true});
+   camera.left=-half*W/H;camera.right=half*W/H;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+  };
+  const exportAtlas=()=>anchors.push({mode:mode+'-'+kind,art:canvas.toDataURL('image/png').split(',')[1]});
+  const capture=(family,clip,col,phase,support=0)=>{
+   source.model.updateMatrixWorld(true);const bones=source.model.getObjectByName('SuperHero_Male').skeleton;bones.update();
+   const origin=source.root.getWorldPosition(new THREE.Vector3()), relative=source.root.rotation.y;
+   const supportOrigin=origin.clone();supportOrigin.y+=support;
+   const limb=['Head','pelvis','foot_l','foot_r'].map(n=>bones.getBoneByName(n).getWorldPosition(new THREE.Vector3()).sub(origin).toArray());
+   for(const [row,yaw] of yaws.entries()){
+    const a=PI(yaw)+relative, target=supportOrigin.clone().add(new THREE.Vector3(0,.85,0));
+    camera.position.copy(target).add(new THREE.Vector3(Math.sin(a)*5,Math.tan(PI(28))*5,Math.cos(a)*5));camera.lookAt(target);camera.updateMatrixWorld(true);
+    const y=(1-supportOrigin.clone().project(camera).y)*H/2;
+    camera.position.add(new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion).multiplyScalar((floorPin-y)*2*half/H));
+    camera.updateMatrixWorld(true);
+    const p=supportOrigin.clone().project(camera),base=origin.clone().project(camera),pin=[(p.x+1)*W/2,(1-p.y)*H/2];
+    if(Math.abs(pin[0]-48)>.000001||Math.abs(pin[1]-floorPin)>.000001)throw Error('bad feet reference');
+    renderer.render(world,camera);ctx.drawImage(renderer.domElement,W*col,H*row);
+    const pixels=ctx.getImageData(W*col,H*row,W,H).data;
+    let occupied=0,edge=0;
+    for(let k=3;k<pixels.length;k+=4){const x=((k-3)/4)%W,y=Math.floor(((k-3)/4)/W);if(pixels[k]>=128)occupied++;if(pixels[k]>0&&(x===0||x===W-1||y===0||y===H-1))edge++;}
+    if(occupied<100||edge)throw Error('clipped or blank native pose '+JSON.stringify({col,row,occupied,edge}));
+    rows.push({mode,kind,family,clip,col,row,phase,pin,sourceGridPinY:(1-base.y)*H/2,support,bones:limb});
+   }
+  };
+  const rest=new ResidentWorldLayer(); world.add(rest.group);
+  for(let i=0;i<1200&&!rest.ready;i++)await wait();
+  if(!rest.ready)throw Error('sleep renderer not ready');
+  const resting={...sleep.resident,civilization:{...sleep.resident.civilization,wornGarment}};
+  rest.setResidents([{...sleep.awake,civilization:{...sleep.awake.civilization,wornGarment}}],sleep.terrain,sleep.centerX,sleep.centerY);
+  for(let i=0;i<1200&&!rest.actors.get(resting.id)?.model.userData.nativeResidentBody;i++){rest.update(.016);await wait();}
+  const sleepingActor=rest.actors.get(resting.id);source=sleepingActor;
+  const sleepRig=source.model.getObjectByName('LifeLensNativeResident'),sleepNear=sleepRig.children.find(n=>n.name==='NativeResidentLOD:near');
+  for(const n of sleepRig.children)n.visible=n===sleepNear;
+  const sleepSkin=sleepNear.children.find(n=>n.name==='LifeLensAuthoredAnatomicalBody');
+  if(Boolean(sleepSkin.material.userData.observerFiberWrap?.value)!==(mode==='woven'))throw Error('incorrect sleeping outfit');
+  for(let i=0;i<100;i++)rest.update(1/60);
+  const a=source.actions.get('idle');
+  if(source.active!=='idle'||!a?.isRunning()||a.getEffectiveWeight()<.99)throw Error('actual standing pose not ready');
+  layout('lay',10,1.60);
+  capture('idle',a.getClip().name,0,0,0);
+  rest.setResidents([resting],sleep.terrain,sleep.centerX,sleep.centerY);
+  const actualSupport=source.sleepSupportHeightWorldUnits,transition=source.sleepMotion,total=transition.calibration.duration;
+  if(!(total>0&&Number.isFinite(actualSupport)))throw Error('invalid sleep renderer contract');
+  const thresholds=[.125,.25,.375,.5,.625,.75,.875];
+  const ticks=[];let n=0,next=0;
+  for(;n<360;n++){
+    rest.update(1/60);
+    const ratio=1-transition.time/total;
+    if(next<thresholds.length&&transition.active&&ratio>=thresholds[next]){
+      capture('lay','native-sleep-entry',next+1,ratio,transition.support);
+      ticks.push({n,phase:ratio,support:transition.support});next++;
+    }
+    if(transition.resting&&next===thresholds.length)break;
+  }
+  if(next!==7||n>=360||!transition.resting)throw Error('native lay transition incomplete '+JSON.stringify({next,n,time:transition.time}));
+  const point=new THREE.Vector3(),rootY=source.root.getWorldPosition(new THREE.Vector3()).y;
+  let minimum=Infinity;
+  source.model.updateMatrixWorld(true);sleepSkin.skeleton.update();
+  for(let i=0;i<sleepSkin.geometry.attributes.position.count;i++){
+    sleepSkin.getVertexPosition(i,point).applyMatrix4(sleepSkin.matrixWorld);
+    minimum=Math.min(minimum,point.y);
+  }
+  const remaining=minimum-rootY-actualSupport;
+  if(remaining<-.025||remaining>.15||!Number.isFinite(remaining))throw Error('observed sleep misses local support '+remaining);
+  const drawSupport=minimum-rootY-.012;
+  capture('sleep','native-sleep-settled',8,1,drawSupport);
+  for(let n=0;n<12;n++)rest.update(1/60);
+  capture('sleep','native-sleep-settled',9,1,drawSupport);
+  exportAtlas();
+  progress.push({mode,seed:sleep.seed,before:sleep.minute,after:sleep.sleepMinute,ticks,ending:n,actualSupport,remaining,drawSupport});
+  world.remove(rest.group);rest.dispose();
+ }
+ if(JSON.stringify(fixture)!==initial)throw Error('observed data mutated');
+ const errors=renderer.info.programs.filter(n=>n.diagnostics?.runnable===false).length;
+ renderer.dispose();
+ return {id:resident.id,rows,anchors,stage:progress,shaderErrors:errors};
+};
+</script></html>
