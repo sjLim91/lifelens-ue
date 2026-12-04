@@ -1,0 +1,58 @@
+name: G04 성인 그림 묶음 무손실 변환과 실제 로더 검사
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['.github/workflows/g04-adult-atlas-loader.yml', 'validation/g04-adult-atlas-loader/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 출처가 고정된 브라우저 결과를 받아 검토용 그림 생성
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results walk rest
+          test "$(gh run view 47297011310 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 7773a8caf84ecaa2e9b6c960432b57280637181e
+          test "$(gh run view 47300288306 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 50c6efd52f450bc181032d4b8c8975177930e6aa
+          gh run watch 47300288306 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
+          gh run download 47297011310 --repo "$GITHUB_REPOSITORY" --pattern 'g04-adult-walk-assembly-*' --dir walk
+          gh run download 47300288306 --repo "$GITHUB_REPOSITORY" --pattern 'g04-adult-other-assembly-*' --dir rest
+          python3 -m venv .atlas-venv
+          .atlas-venv/bin/pip --disable-pip-version-check install Pillow==11.3.0
+          .atlas-venv/bin/python validation/validation/g04-adult-atlas-loader/stage.py --walk walk --other rest --out results/atlas | tee results/package.txt
+      - name: 실제 2.5D 그림 로더가 지목한 원본 칸과 대조
+        run: |
+          set -euo pipefail
+          test "$(git -C repo rev-parse HEAD)" = e4ba27abd42924e013fc6fe746c86642672610c4
+          cp results/atlas/*.png results/atlas/*.webp repo/web/public/field/
+          cp validation/validation/g04-adult-atlas-loader/page.html repo/web/adult-atlas-qa.html
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/adult-atlas-qa.html >/dev/null
+          node validation/validation/g04-adult-atlas-loader/run.mjs | tee results/loader.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-adult-2d-loader-proof
+          path: results/
+          retention-days: 7
