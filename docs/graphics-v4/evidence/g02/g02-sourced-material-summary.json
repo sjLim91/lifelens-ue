@@ -1,0 +1,314 @@
+[
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "removed": 94,
+    "coreHash": "fe2ff7b06e6afc1ca67bf796e888256a6bbbcb5620812cafee902b0b23f5e784",
+    "compared_authored_builds": 106,
+    "scene": "valley",
+    "normal": {
+      "changed": 625600,
+      "gte8": 119874,
+      "max": 27
+    },
+    "no-trees": {
+      "changed": 1300796,
+      "gte8": 393269,
+      "max": 27
+    },
+    "ground": {
+      "changed": 1407407,
+      "gte8": 606988,
+      "max": 31
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "removed": 52,
+    "coreHash": "fe2ff7b06e6afc1ca67bf796e888256a6bbbcb5620812cafee902b0b23f5e784",
+    "compared_authored_builds": 108,
+    "scene": "valley",
+    "normal": {
+      "changed": 762783,
+      "gte8": 182568,
+      "max": 22
+    },
+    "no-trees": {
+      "changed": 1339671,
+      "gte8": 481000,
+      "max": 22
+    },
+    "ground": {
+      "changed": 1407626,
+      "gte8": 673680,
+      "max": 25
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "removed": 27,
+    "coreHash": "fe2ff7b06e6afc1ca67bf796e888256a6bbbcb5620812cafee902b0b23f5e784",
+    "compared_authored_builds": 108,
+    "scene": "valley",
+    "normal": {
+      "changed": 845841,
+      "gte8": 264671,
+      "max": 24
+    },
+    "no-trees": {
+      "changed": 1369855,
+      "gte8": 564861,
+      "max": 24
+    },
+    "ground": {
+      "changed": 1407182,
+      "gte8": 724715,
+      "max": 28
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "removed": 186,
+    "coreHash": "fe2ff7b06e6afc1ca67bf796e888256a6bbbcb5620812cafee902b0b23f5e784",
+    "compared_authored_builds": 167,
+    "scene": "valley",
+    "normal": {
+      "changed": 577661,
+      "gte8": 130882,
+      "max": 25
+    },
+    "no-trees": {
+      "changed": 1150453,
+      "gte8": 360373,
+      "max": 26
+    },
+    "ground": {
+      "changed": 1232900,
+      "gte8": 539369,
+      "max": 30
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "removed": 83,
+    "coreHash": "fe2ff7b06e6afc1ca67bf796e888256a6bbbcb5620812cafee902b0b23f5e784",
+    "compared_authored_builds": 203,
+    "scene": "valley",
+    "normal": {
+      "changed": 554661,
+      "gte8": 115598,
+      "max": 22
+    },
+    "no-trees": {
+      "changed": 1210200,
+      "gte8": 395950,
+      "max": 25
+    },
+    "ground": {
+      "changed": 1286929,
+      "gte8": 581723,
+      "max": 29
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "removed": 52,
+    "coreHash": "fe2ff7b06e6afc1ca67bf796e888256a6bbbcb5620812cafee902b0b23f5e784",
+    "compared_authored_builds": 236,
+    "scene": "valley",
+    "normal": {
+      "changed": 694835,
+      "gte8": 201422,
+      "max": 22
+    },
+    "no-trees": {
+      "changed": 1251213,
+      "gte8": 541864,
+      "max": 23
+    },
+    "ground": {
+      "changed": 1287178,
+      "gte8": 688495,
+      "max": 28
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "removed": 118,
+    "coreHash": "20843c1eb9f79aac8c4a293e80fb9b85b293ac935edb80e0770e43f6a1342e87",
+    "compared_authored_builds": 116,
+    "scene": "ridge",
+    "normal": {
+      "changed": 604010,
+      "gte8": 115867,
+      "max": 21
+    },
+    "no-trees": {
+      "changed": 1313948,
+      "gte8": 356677,
+      "max": 22
+    },
+    "ground": {
+      "changed": 1407438,
+      "gte8": 548459,
+      "max": 26
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "removed": 48,
+    "coreHash": "20843c1eb9f79aac8c4a293e80fb9b85b293ac935edb80e0770e43f6a1342e87",
+    "compared_authored_builds": 121,
+    "scene": "ridge",
+    "normal": {
+      "changed": 653092,
+      "gte8": 119888,
+      "max": 21
+    },
+    "no-trees": {
+      "changed": 1320052,
+      "gte8": 322286,
+      "max": 22
+    },
+    "ground": {
+      "changed": 1407518,
+      "gte8": 503920,
+      "max": 26
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "removed": 28,
+    "coreHash": "20843c1eb9f79aac8c4a293e80fb9b85b293ac935edb80e0770e43f6a1342e87",
+    "compared_authored_builds": 124,
+    "scene": "ridge",
+    "normal": {
+      "changed": 1077772,
+      "gte8": 339050,
+      "max": 27
+    },
+    "no-trees": {
+      "changed": 1378294,
+      "gte8": 531184,
+      "max": 27
+    },
+    "ground": {
+      "changed": 1407877,
+      "gte8": 694887,
+      "max": 32
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "removed": 195,
+    "coreHash": "20843c1eb9f79aac8c4a293e80fb9b85b293ac935edb80e0770e43f6a1342e87",
+    "compared_authored_builds": 189,
+    "scene": "ridge",
+    "normal": {
+      "changed": 562040,
+      "gte8": 115768,
+      "max": 27
+    },
+    "no-trees": {
+      "changed": 1206581,
+      "gte8": 341456,
+      "max": 27
+    },
+    "ground": {
+      "changed": 1286788,
+      "gte8": 521219,
+      "max": 31
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "removed": 104,
+    "coreHash": "20843c1eb9f79aac8c4a293e80fb9b85b293ac935edb80e0770e43f6a1342e87",
+    "compared_authored_builds": 243,
+    "scene": "ridge",
+    "normal": {
+      "changed": 640928,
+      "gte8": 124943,
+      "max": 21
+    },
+    "no-trees": {
+      "changed": 1204149,
+      "gte8": 353456,
+      "max": 22
+    },
+    "ground": {
+      "changed": 1286968,
+      "gte8": 545324,
+      "max": 26
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "removed": 51,
+    "coreHash": "20843c1eb9f79aac8c4a293e80fb9b85b293ac935edb80e0770e43f6a1342e87",
+    "compared_authored_builds": 286,
+    "scene": "ridge",
+    "normal": {
+      "changed": 1086441,
+      "gte8": 393381,
+      "max": 27
+    },
+    "no-trees": {
+      "changed": 1247812,
+      "gte8": 502225,
+      "max": 27
+    },
+    "ground": {
+      "changed": 1287020,
+      "gte8": 657574,
+      "max": 31
+    }
+  }
+]
