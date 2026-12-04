@@ -1,0 +1,25 @@
+name: G02 검토 코드 인접 조회 허용·거부 계약
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-adjacent-unit/**', '.github/workflows/g02-adjacent-unit.yml']
+permissions:
+  contents: read
+jobs:
+  read-only-adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: afcd2945ac2a8ce8660c7d9901aa5dfd1b1d3fc5
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --experimental-strip-types validation/validation/g02-adjacent-unit/run.mjs
