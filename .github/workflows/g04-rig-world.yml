@@ -27,7 +27,7 @@ jobs:
       - name: 라이프렌즈 검토 기준 받기
         uses: actions/checkout@v4
         with:
-          ref: 947008ce9e5fc0d1e2aaac23081fa68a2988df4b
+          ref: 1cfc4c6146186d324d4bfa18e56684ea4c14fcaa
           path: repo
           persist-credentials: false
       - uses: actions/setup-node@v4
