@@ -8,9 +8,11 @@ export type RestInput={id:string;generation:number;now:number;x:number;y:number;
 export type RestPicture={kind:RestMotion;row:number;column:number;phase:number;scale:number};
 type Active={kind:RestMotion;start:number;x:number;y:number;row:number;generation:number};
 type Memory={seen:RestInput;active?:Active};
-const sleepRows=[1,1,2,2,5,5,6,6] as const;
+export const sleepRows=[1,1,2,2,5,5,6,6] as const;
 const span=430,delta=.025;
 export class FieldRestSequence {
+ private readonly bakedYaw:boolean;
+ constructor(bakedYaw=false){this.bakedYaw=bakedYaw;}
  private readonly history=new Map<string,Memory>();
  get size(){return this.history.size;}
  reset(){this.history.clear();}
@@ -32,8 +34,10 @@ export class FieldRestSequence {
    if(!hadActive&&steady){
      const kind:RestMotion|undefined=prior.pose==='idle'&&input.pose==='sleep'?'lay':
        prior.pose==='sleep'&&input.pose==='idle'?'wake':undefined;
-     if(kind&&ready(kind))active={kind,start:input.now,
-       row:sleepRows[kind==='lay'?i:directions.indexOf(prior.facing)],x:input.x,y:input.y,generation:input.generation};
+     // A dedicated heading row already blends to its matching nearest sleep side.
+     // If the real pose changes heading at the edge, the basic atlas remains authoritative.
+     if(kind&&ready(kind)&&(!this.bakedYaw||prior.facing===input.facing))active={kind,start:input.now,
+       row:this.bakedYaw?i:sleepRows[kind==='lay'?i:directions.indexOf(prior.facing)],x:input.x,y:input.y,generation:input.generation};
    }
    this.history.set(input.id,{seen:{...input},active});
    if(!active)return null;
@@ -42,3 +46,4 @@ export class FieldRestSequence {
    return {kind:active.kind,phase,column,row:active.row,scale:1+(1.60/1.13-1)*v*v*(3-2*v)};
  }
 }
+

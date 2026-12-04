@@ -19,3 +19,18 @@ assert.equal(s(7390,'sleep',{generation:2,x:23}),null,'walking to a changed grou
 assert.equal(s(7395,'sleep',{id:'2',adult:false}),null);
 assert.equal(q.size,1);q.retain(new Set());assert.equal(q.size,0);
 console.log('G04_REST_STATE combined visual branch guard passed');
+
+const yaw=new FieldRestSequence(true);
+for(const facing of ['S','SW','W','NW','N','NE','E','SE']){
+ yaw.reset();
+ const a=(now,pose,extra={})=>yaw.frame({...state,now,pose,facing,...extra});
+ assert.equal(a(0,'idle'),null);
+ const lay=a(16,'sleep');
+ assert.equal(lay.kind,'lay');assert.equal(lay.row,['S','SW','W','NW','N','NE','E','SE'].indexOf(facing));
+ assert.equal(a(447,'sleep'),null);
+ assert.equal(a(480,'idle').row,lay.row);
+ yaw.reset();a(0,'idle');
+ assert.equal(a(16,'sleep',{facing:facing==='S'?'E':'S'}),null,'heading changes must not pick an atlas with the wrong idle endpoint');
+}
+console.log('G04 Rest heading guard passed for all eight visual directions');
+
