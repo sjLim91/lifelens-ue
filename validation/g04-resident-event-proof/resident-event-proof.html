@@ -1,6 +1,7 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><title>실제 Core 주민 입출력 관찰</title>
 <script type="module">
-import factory from '/runtime/lifelens_core.js';
+const nativeModule=new URL('/runtime/lifelens_core.js',location.href).href;
+const {default:factory}=await import(/* @vite-ignore */ nativeModule);
 import {fieldResidentAction} from '/src/render/field-resident-actions.ts';
 const seed=new URL(location.href).searchParams.get('seed');
 if(!['2','8','12345'].includes(seed))throw Error('unapproved test seed');
