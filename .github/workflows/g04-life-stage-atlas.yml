@@ -1,0 +1,44 @@
+name: G04 실제 아틀라스를 생애 단계별로 브라우저에서 검증
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-life-stage-atlas/**', '.github/workflows/g04-life-stage-atlas.yml']
+permissions:
+  contents: read
+jobs:
+  atlas-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SOAK_BASE: http://127.0.0.1:8924
+      SOAK_SECONDS: '25'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 기존 앱 소스와 소유 아틀라스 디코딩
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir results
+          cp validation/validation/g04-life-stage-atlas/life-stage-atlas-review.{html,ts} repo/web/
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/life-stage-atlas-review.html" >/dev/null
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g04-life-stage-atlas/run.mjs | tee -a results/checkpoints.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lifelens-g04-life-stage-atlas
+          path: results/
+          retention-days: 7
