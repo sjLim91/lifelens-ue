@@ -1,0 +1,64 @@
+name: G04 시설 대체 그림 크기와 바닥선 보정 대조
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-facility-fit/**', '.github/workflows/g04-facility-fit.yml']
+permissions:
+  contents: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: 검증 코드 받기
+        uses: actions/checkout@v4
+        with: {path: validation, persist-credentials: false}
+      - name: 실제 현장 소스 고정
+        uses: actions/checkout@v4
+        with: {path: repo, ref: 1cfc4c6146186d324d4bfa18e56684ea4c14fcaa, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 아홉 그림 각각 정상·실패 주입 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          cp validation/validation/g04-facility-fit/page.html repo/web/facility-qa.html
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          export CHROME_BIN
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+          python3 validation/validation/g04-facility-fit/instrument.py
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 55 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/facility-qa.html >/dev/null
+          for fit in 0 1; do
+            FACILITY_FIT="$fit" node validation/validation/g04-facility-fit/run.mjs
+          done
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const get=k=>JSON.parse(fs.readFileSync('results/facility-fallback-'+k+'.json')).manifest;
+          const baseline=get('baseline'),candidate=get('fit');
+          const width=b=>b[2]-b[0],height=b=>b[3]-b[1];
+          const boxDiff=[];
+          for(const b of baseline){
+           const q=candidate.find(x=>x.name===b.name);assert(q);
+           assert.deepEqual(b.webp,q.webp);assert.equal(b.whenMissing,q.whenMissing);
+           assert(fs.readFileSync('results/original-normal-'+b.name+'.png').equals(fs.readFileSync('results/fit-normal-'+b.name+'.png')),'normal pixel parity');
+           assert(Math.abs(q.webp[3]-q.svg[3])<=2,'candidate bottom alignment for '+b.name);
+           assert(width(q.svg)<=width(q.webp)+2 && height(q.svg)<=height(q.webp)+2,'candidate silhouette out of footprint '+b.name);
+           const gain=height(q.svg)-height(b.svg);
+           boxDiff.push({name:b.name,normalHeight:height(b.webp),height:[height(b.svg),height(q.svg)],width:[width(b.svg),width(q.svg)],bottomError:[b.svg[3]-b.webp[3],q.svg[3]-q.webp[3]],gain});
+          }
+          assert(boxDiff.filter(x=>x.gain>1).length>=6,'expected altered fallback footprint');
+          fs.writeFileSync('results/fit-summary.json',JSON.stringify(boxDiff,null,2));
+          console.log('FACILITY_FIT_SUMMARY '+JSON.stringify(boxDiff));
+          JS
+      - name: 브라우저 비교 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g04-facility-fit-browser
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7
