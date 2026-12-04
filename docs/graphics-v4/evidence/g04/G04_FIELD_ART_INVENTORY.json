@@ -234,7 +234,12 @@
       "route": "static-primary-webp",
       "family": "ground",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "cedar.svg",
@@ -262,7 +267,12 @@
       "route": "static-primary-webp",
       "family": "ground",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "citizen_f.svg",
@@ -290,7 +300,12 @@
       "route": "static-primary-webp",
       "family": "historic-resident",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "citizen_m.svg",
@@ -318,7 +333,12 @@
       "route": "static-primary-webp",
       "family": "historic-resident",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "cliff.svg",
@@ -346,7 +366,12 @@
       "route": "static-primary-webp",
       "family": "ground",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "deer.svg",
@@ -374,7 +399,12 @@
       "route": "static-primary-webp",
       "family": "historic-fauna",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "farm.svg",
@@ -402,7 +432,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "fire.svg",
@@ -430,7 +465,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "flag.svg",
@@ -458,7 +498,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "flowers.svg",
@@ -486,7 +531,12 @@
       "route": "static-primary-webp",
       "family": "ground",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "furnace.svg",
@@ -514,7 +564,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "gather-rig-adult-female-wrap.webp",
@@ -710,7 +765,12 @@
       "route": "static-primary-webp",
       "family": "historic-fauna",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "hut.svg",
@@ -738,7 +798,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "meadow-floor.webp",
@@ -757,7 +822,12 @@
       "route": "legacy-ground-texture",
       "family": "ground",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1063,
+        "mergeSha": "4b2039780aa39c6bc0580f6519875751bcc74093",
+        "proof": "Git blob equality with product review commit"
+      }
     },
     {
       "file": "motion-f-base.webp",
@@ -901,7 +971,12 @@
       "route": "static-primary-webp",
       "family": "ground",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "pine.svg",
@@ -929,7 +1004,12 @@
       "route": "static-primary-webp",
       "family": "ground",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "rock.svg",
@@ -957,7 +1037,12 @@
       "route": "static-primary-webp",
       "family": "ground",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "site.svg",
@@ -985,7 +1070,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "sleep-rig-adult-female-wrap.webp",
@@ -2021,7 +2111,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "store.svg",
@@ -2049,7 +2144,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     },
     {
       "file": "walk-rig-adult-female-wrap.png",
@@ -2425,7 +2525,12 @@
       "route": "static-primary-webp",
       "family": "facility",
       "source": "static-art-origin-needs-attribution-check",
-      "cellCount": 1
+      "cellCount": 1,
+      "introducedBy": {
+        "pr": 1060,
+        "mergeSha": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+        "proof": "Git blob equality with product review commit; generated output stated by PR, source recipe and licenses not stated there"
+      }
     }
   ]
 }
