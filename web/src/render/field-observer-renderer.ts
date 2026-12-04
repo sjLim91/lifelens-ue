@@ -1,4 +1,7 @@
-import {fieldG02Flags,fieldG02DisplayView} from './field-g02-preview';
+import {fieldRadialGroundEnabled} from './field-ground-pigment';
+import {fieldFacilityFallbackEnabled} from './field-facility-fallback';
+import {fieldG02Flags,fieldG02DisplayView,fieldG02EdgeUnderlay,fieldG02MotionFlags} from './field-g02-preview';
+import {FieldSceneryContact,fieldSceneryContactEnabled} from './field-scenery-contact';
 import { formatResidentName } from '../localization/korean';
 import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
@@ -60,6 +63,15 @@ const facilityHeight:Partial<Record<FieldSpriteName,number>>={
   fire:.43,furnace:.92,farm:.90,
 };
 
+type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number;h:number;
+    marker?:FieldMarker;selected?:boolean;label?:string;
+    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
+    resident?:Resident;frame?:FieldResidentFrame;variation?:number;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
+
+/** One cached list per renderer, containing only decorative positions. */
+const fieldDecorationMemo=new WeakMap<FieldTerrainCompositor,{
+  terrain:TerrainWindow;key:string;items:readonly DrawItem[];
+}>();
 export function paintFieldWorld(
   ctx: CanvasRenderingContext2D,
   view: FieldView,
@@ -70,6 +82,7 @@ export function paintFieldWorld(
   nowMs = 0,
   terrainPainter?:FieldTerrainCompositor,
   wildlifeMotion?:FieldWildlifeMotion,
+  sceneryContact?:FieldSceneryContact,
 ): FieldPaintResult {
   const {width,height} = view;
   ctx.clearRect(0,0,width,height);
@@ -224,10 +237,6 @@ export function paintFieldWorld(
       return [{id:t.id,x:p.x,y:p.y,kind:t.kind==='Facility'?t.facilityKind??'Unknown':'Unknown'}];
     });
   paintFieldCampGround(ctx,campAnchors,tile);
-  type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number;h:number;
-    marker?:FieldMarker;selected?:boolean;label?:string;
-    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
-    resident?:Resident;frame?:FieldResidentFrame;variation?:number;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
     marker?:FieldMarker,selected=false,label?:string,
@@ -244,80 +253,91 @@ export function paintFieldWorld(
   const floraCacheFlag=terrainPainter?.cacheFlora===true;
   const clearance=fieldCoreClearances(terrain,options.residents,
     options.civilization,continuity);
-  // Forest decoration follows Core canopy coverage but leaves actual working
-  // sites readable. The underlying ecology remains untouched.
-  for(const c of chunks) {
-    if(c.waterKind==='Ocean'||c.waterKind==='Lake')continue;
-    const forest=clamp01(c.forestCoverage01),rock=clamp01(c.rockCoverage01);
-    const shrub=clamp01(c.shrubCoverage01),grass=clamp01(c.grassCoverage01);
-    const biome=String(c.biome??'');
-    const addScenery=(name:FieldSpriteName,u:number,v:number,h:number)=>{
-      const gx=c.x+u,gy=c.y+v;
-      const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
-        :name==='bush'?.055:.105);
-      if(floraCacheFlag){
-        // Field x is independent of height. Reuse the existing put() bounds
-        // without computing Core height/clearance or a sprite variant offscreen.
-        const sx=screen(c.x+u-.5,c.y+v-.5,.5).x;
-        const r=Math.max(fieldArtworkWidth(name,h),h);
-        if(sx+r<0||sx-r>width)return;
+  // Exact locations and projection affect placement, not the draw order or opacity.
+  const memoPainter=terrainPainter?.hasG02Preview&&terrainPainter.cacheDecor?terrainPainter:undefined;
+  const decorationKey=memoPainter?JSON.stringify([width,height,view.zoom,view.centerChunkX,
+    view.centerChunkY,view.panX,view.panZ,adultHeight,memoPainter.decorationRevision(),
+    clearance.map(c=>[c.x,c.y,c.radius])]):'';
+  const reuse=memoPainter?fieldDecorationMemo.get(memoPainter):undefined;
+  if(reuse?.terrain===terrain&&reuse.key===decorationKey){
+    for(const item of reuse.items)items.push(item);
+  }else{
+    // Forest decoration follows Core canopy coverage but leaves actual working
+    // sites readable. The underlying ecology remains untouched.
+    for(const c of chunks) {
+      if(c.waterKind==='Ocean'||c.waterKind==='Lake')continue;
+      const forest=clamp01(c.forestCoverage01),rock=clamp01(c.rockCoverage01);
+      const shrub=clamp01(c.shrubCoverage01),grass=clamp01(c.grassCoverage01);
+      const biome=String(c.biome??'');
+      const addScenery=(name:FieldSpriteName,u:number,v:number,h:number)=>{
+        const gx=c.x+u,gy=c.y+v;
+        const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
+          :name==='bush'?.055:.105);
+        if(floraCacheFlag){
+          // Field x is independent of height. Reuse the existing put() bounds
+          // without computing Core height/clearance or a sprite variant offscreen.
+          const sx=screen(c.x+u-.5,c.y+v-.5,.5).x;
+          const r=Math.max(fieldArtworkWidth(name,h),h);
+          if(sx+r<0||sx-r>width)return;
+        }
+        if(!fieldDecorativePositionClear(gx,gy,clearance,radius))return;
+        const p=screen(c.x+u-.5,c.y+v-.5,sample(c.x,c.y,u,v));
+        // Stable world-position variation only: camera movement never
+        // changes species, hue or silhouette for a decorative plant.
+        const variation=fieldVisualUnit(seed,c.x,c.y,
+          20000+Math.floor(u*1024)+Math.floor(v*1024)*1031);
+        put(name,p,fieldArtworkWidth(name,h),h,undefined,false,undefined,undefined,undefined,variation);
+      };
+      // Cohesive observed-forest canopy groups. No extra ecology or
+      // navigational obstacles exist in Core because of these decorations.
+      const canopy=floraCacheFlag?cachedFieldCanopy(seed,c.x,c.y,forest,biome):fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
+      for(const tree of canopy) {
+        const matureHeight=tree.name==='cedar'?4.6:tree.name==='pine'?3.6:3.2;
+        addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48);
       }
-      if(!fieldDecorativePositionClear(gx,gy,clearance,radius))return;
-      const p=screen(c.x+u-.5,c.y+v-.5,sample(c.x,c.y,u,v));
-      // Stable world-position variation only: camera movement never
-      // changes species, hue or silhouette for a decorative plant.
-      const variation=fieldVisualUnit(seed,c.x,c.y,
-        20000+Math.floor(u*1024)+Math.floor(v*1024)*1031);
-      put(name,p,fieldArtworkWidth(name,h),h,undefined,false,undefined,undefined,undefined,variation);
-    };
-    // Cohesive observed-forest canopy groups. No extra ecology or
-    // navigational obstacles exist in Core because of these decorations.
-    const canopy=floraCacheFlag?cachedFieldCanopy(seed,c.x,c.y,forest,biome):fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
-    for(const tree of canopy) {
-      const matureHeight=tree.name==='cedar'?4.6:tree.name==='pine'?3.6:3.2;
-      addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48);
-    }
-    if(rock>.2) {
-      const count=Math.min(4,Math.floor(rock*3)+1);
-      for(let i=0;i<count;i++) {
-        const u=.16+rand(c.x,c.y,220+i*3)*.68;
-        const v=.14+rand(c.x,c.y,221+i*3)*.7;
-        const size=adultHeight*(.38+rock*.30);
-        // A rock-rich flat plain cannot pretend to be a sheer mountain.
-        // Inspect the real surface around this visual rock placement.
-        const slopeSamples=[
-          sample(c.x,c.y,Math.max(0,u-.1),Math.max(0,v-.1)),
-          sample(c.x,c.y,Math.min(1,u+.1),Math.max(0,v-.1)),
-          sample(c.x,c.y,Math.max(0,u-.1),Math.min(1,v+.1)),
-          sample(c.x,c.y,Math.min(1,u+.1),Math.min(1,v+.1)),
-        ];
-        const steep=i===0&&fieldObservedRockFace(slopeSamples,rock);
-        addScenery(steep?'cliff':'rock',u,v,
-          steep?size*3.8:size);
+      if(rock>.2) {
+        const count=Math.min(4,Math.floor(rock*3)+1);
+        for(let i=0;i<count;i++) {
+          const u=.16+rand(c.x,c.y,220+i*3)*.68;
+          const v=.14+rand(c.x,c.y,221+i*3)*.7;
+          const size=adultHeight*(.38+rock*.30);
+          // A rock-rich flat plain cannot pretend to be a sheer mountain.
+          // Inspect the real surface around this visual rock placement.
+          const slopeSamples=[
+            sample(c.x,c.y,Math.max(0,u-.1),Math.max(0,v-.1)),
+            sample(c.x,c.y,Math.min(1,u+.1),Math.max(0,v-.1)),
+            sample(c.x,c.y,Math.max(0,u-.1),Math.min(1,v+.1)),
+            sample(c.x,c.y,Math.min(1,u+.1),Math.min(1,v+.1)),
+          ];
+          const steep=i===0&&fieldObservedRockFace(slopeSamples,rock);
+          addScenery(steep?'cliff':'rock',u,v,
+            steep?size*3.8:size);
+        }
+      }
+      const bushes=Math.min(4,Math.floor(shrub*4));
+      for(let i=0;i<bushes;i++) {
+        // Shrubs nestle near observed canopy clusters rather than forming
+        // unrelated evenly spaced visual wallpaper.
+        const anchor=canopy.length?canopy[i%canopy.length]:null;
+        const u=anchor?Math.max(.08,Math.min(.92,anchor.u+(rand(c.x,c.y,350+i*2)-.5)*.31))
+          :.13+rand(c.x,c.y,350+i*2)*.74;
+        const v=anchor?Math.max(.08,Math.min(.92,anchor.v+(rand(c.x,c.y,351+i*2)-.5)*.32))
+          :.13+rand(c.x,c.y,351+i*2)*.74;
+        addScenery('bush',u,v,adultHeight*(.45+shrub*.22));
+      }
+      // Flowers are non-interactable art for actual grass habitat only.
+      if(grass>.36 && forest<.67) {
+        const count=Math.min(3,Math.floor(grass*3));
+        const centerU=.23+rand(c.x,c.y,490)*.54;
+        const centerV=.23+rand(c.x,c.y,491)*.54;
+        for(let i=0;i<count;i++) {
+          const u=Math.max(.08,Math.min(.92,centerU+(rand(c.x,c.y,492+i*2)-.5)*.24));
+          const v=Math.max(.08,Math.min(.92,centerV+(rand(c.x,c.y,493+i*2)-.5)*.24));
+          addScenery('flowers',u,v,adultHeight*.21);
+        }
       }
     }
-    const bushes=Math.min(4,Math.floor(shrub*4));
-    for(let i=0;i<bushes;i++) {
-      // Shrubs nestle near observed canopy clusters rather than forming
-      // unrelated evenly spaced visual wallpaper.
-      const anchor=canopy.length?canopy[i%canopy.length]:null;
-      const u=anchor?Math.max(.08,Math.min(.92,anchor.u+(rand(c.x,c.y,350+i*2)-.5)*.31))
-        :.13+rand(c.x,c.y,350+i*2)*.74;
-      const v=anchor?Math.max(.08,Math.min(.92,anchor.v+(rand(c.x,c.y,351+i*2)-.5)*.32))
-        :.13+rand(c.x,c.y,351+i*2)*.74;
-      addScenery('bush',u,v,adultHeight*(.45+shrub*.22));
-    }
-    // Flowers are non-interactable art for actual grass habitat only.
-    if(grass>.36 && forest<.67) {
-      const count=Math.min(3,Math.floor(grass*3));
-      const centerU=.23+rand(c.x,c.y,490)*.54;
-      const centerV=.23+rand(c.x,c.y,491)*.54;
-      for(let i=0;i<count;i++) {
-        const u=Math.max(.08,Math.min(.92,centerU+(rand(c.x,c.y,492+i*2)-.5)*.24));
-        const v=Math.max(.08,Math.min(.92,centerV+(rand(c.x,c.y,493+i*2)-.5)*.24));
-        addScenery('flowers',u,v,adultHeight*.21);
-      }
-    }
+    if(memoPainter)fieldDecorationMemo.set(memoPainter,{terrain,key:decorationKey,items:items.slice()});
   }
   for(const trace of visibleHumanTraces(terrain)){
     if(trace.kind!=='Facility' || !Number.isFinite(trace.gridX+trace.gridY))continue;
@@ -422,10 +442,12 @@ export function paintFieldWorld(
     }else if(item.name!=='flowers'&&item.name!=='flag'){
       // Ground-contact ellipse anchors illustrated sprites to Core ground.
       // Its footprint is only a visual shadow, never a Core occupancy cell.
-      ctx.fillStyle='rgba(15, 31, 25, .20)';
-      ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
-        item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
-        0,0,Math.PI*2);ctx.fill();
+      if(!sceneryContact?.draw(ctx,item.name,item.x,item.y,item.w,item.variation)){
+        ctx.fillStyle='rgba(15, 31, 25, .20)';
+        ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
+          item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
+          0,0,Math.PI*2);ctx.fill();
+      }
     }
     if(item.selected) {
       ctx.strokeStyle='#f6e9b1';ctx.lineWidth=2.4;ctx.beginPath();
@@ -499,12 +521,16 @@ function cachedFieldCanopy(seed:string,x:number,y:number,coverage:number,biome:s
 export class FieldObserverRenderer {
   private readonly ctx:CanvasRenderingContext2D;
   private readonly atlas:FieldSpriteAtlas;
-  private readonly motion=new FieldResidentMotion();
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
+  private readonly motion=new FieldResidentMotion(this.preview.enabled
+    &&new URLSearchParams(this.search).get('g04walk')==='bridge');
+  private readonly sceneryContact=fieldSceneryContactEnabled(this.preview.enabled,this.search)
+    ?new FieldSceneryContact():undefined;
   private readonly terrainPainter=new FieldTerrainCompositor(
     new URLSearchParams(this.search).get('terrain')!=='legacy',
-    this.preview.enabled,this.preview.cacheChunks,this.preview.worker,this.preview.bitmap,this.preview.quietMs,this.preview.cacheFlora);
+    this.preview.enabled,this.preview.cacheChunks,this.preview.worker,this.preview.bitmap,this.preview.quietMs,this.preview.cacheFlora,
+    fieldG02MotionFlags(this.search).cacheDecor,fieldG02EdgeUnderlay(this.search),fieldRadialGroundEnabled(this.search));
   private readonly wildlifeMotion=new FieldWildlifeMotion();
   private lastWildlifeMinute:number|undefined;
   private motionTime=0;
@@ -515,7 +541,7 @@ export class FieldObserverRenderer {
     const ctx=canvas.getContext('2d');
     if(!ctx)throw new Error('현장 관찰 Canvas 2D를 사용할 수 없습니다.');
     this.ctx=ctx;this.atlas=new FieldSpriteAtlas(onAssetsReady,
-      new URLSearchParams(globalThis.location?.search).get('residentWalk')!=='legacy');
+      new URLSearchParams(this.search).get('residentWalk')!=='legacy',fieldFacilityFallbackEnabled(this.search));
     this.atlas.warm();
     this.terrainPainter.warm(onAssetsReady);
     this.terrainPainter.previewOnReady(()=>{this.terrainPainter.requestPreviewRefresh();onAssetsReady();});
@@ -547,7 +573,8 @@ export class FieldObserverRenderer {
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
     const stats=paintFieldWorld(this.ctx,view,{...options,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
-      this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion);
+      this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
+      options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
       ?{view,terrain:options.terrain,markers:stats.markers}:null;
     runtimeDiagnostics.recordRender(performance.now()-started);

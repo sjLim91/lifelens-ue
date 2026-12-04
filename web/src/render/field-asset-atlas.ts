@@ -1,3 +1,4 @@
+import {fieldFacilityFallbackRect} from './field-facility-fallback';
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 import { FIELD_WILDLIFE_ATLAS, FIELD_WILDLIFE_CLIPS, FIELD_WILDLIFE_FISH_CLIPS, type FieldWildlifeFrame } from './field-wildlife-motion';
 import type { LifeVisualStage } from './resident-life-presentation';
@@ -74,7 +75,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   private started = false;
   private disposed = false;
 
-  constructor(private readonly onReady: () => void,readonly rigResidentsEnabled=false) {}
+  constructor(private readonly onReady: () => void,readonly rigResidentsEnabled=false,
+    private readonly fitFacilityFallback=false) {}
 
   warm(): void {
     if (this.started || this.disposed || typeof Image === 'undefined'
@@ -141,7 +143,10 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const [sx,sy,sw,sh]=artworkBounds[name];
       ctx.drawImage(variant??image,sx,sy,sw,sh,x,y,width,height);
     }else{
-      ctx.drawImage(variant??image,x,y,width,height);
+      const fit=this.fitFacilityFallback&&image.src.endsWith('.svg')
+        ?fieldFacilityFallbackRect(name,image.naturalWidth,image.naturalHeight,x,y,width,height):null;
+      if(fit)ctx.drawImage(variant??image,...fit);
+      else ctx.drawImage(variant??image,x,y,width,height);
     }
     return true;
   }
