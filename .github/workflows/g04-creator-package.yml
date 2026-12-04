@@ -1,0 +1,67 @@
+name: G04 제작자 원본 성인 24개 묶음과 실제 로더 검증
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-creator-package/**', '.github/workflows/g04-creator-package.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 출처가 고정된 브라우저 결과를 받아 검토용 그림 생성
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results walk rest lay wake
+          test "$(gh run view 47324597882 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 112bde0ed7609c62651672ba8c084cfe0b5cb381
+          test "$(gh run view 47324597808 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 112bde0ed7609c62651672ba8c084cfe0b5cb381
+          gh run watch 47324597808 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
+          gh run download 47324597882 --repo "$GITHUB_REPOSITORY" --pattern 'g04-creator-walk-assembly-*' --dir walk
+          gh run download 47324597808 --repo "$GITHUB_REPOSITORY" --pattern 'g04-creator-other-assembly-*' --dir rest
+          test "$(gh run view 47323851285 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 7dbc1b4e2f3430d8c931367b1e51f2a4c5f52431
+          test "$(gh run view 47323528759 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 37a14940f65a1508d40030ae2ac4d377520918dc
+          gh run download 47323851285 --repo "$GITHUB_REPOSITORY" --pattern 'g04-creator-unreal-lay-*' --dir lay
+          gh run download 47323528759 --repo "$GITHUB_REPOSITORY" --pattern 'g04-creator-unreal-wake-*' --dir wake
+          for sx in Male Female; do
+            mv "walk/g04-creator-walk-assembly-$sx" "walk/g04-adult-walk-assembly-$sx"
+            mv "rest/g04-creator-other-assembly-$sx" "rest/g04-adult-other-assembly-$sx"
+          done
+          python3 -m venv .atlas-venv
+          .atlas-venv/bin/pip --disable-pip-version-check install Pillow==11.3.0
+          .atlas-venv/bin/python validation/validation/g04-adult-atlas-loader/stage.py --walk walk --other rest --out results/atlas | tee results/package.txt
+          .atlas-venv/bin/python validation/validation/g04-creator-package/add-transitions.py | tee -a results/package.txt
+      - name: 실제 2.5D 그림 로더가 지목한 원본 칸과 대조
+        run: |
+          set -euo pipefail
+          test "$(git -C repo rev-parse HEAD)" = e4ba27abd42924e013fc6fe746c86642672610c4
+          cp results/atlas/*.png results/atlas/*.webp repo/web/public/field/
+          cp validation/validation/g04-adult-atlas-loader/page.html repo/web/adult-atlas-qa.html
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/adult-atlas-qa.html >/dev/null
+          node validation/validation/g04-adult-atlas-loader/run.mjs | tee results/loader.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-creator-adult-2d-package
+          path: results/
+          retention-days: 7
