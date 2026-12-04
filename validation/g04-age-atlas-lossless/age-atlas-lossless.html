@@ -7,7 +7,9 @@ const canvas=document.createElement('canvas');canvas.width=864;canvas.height=896
 const ctx=canvas.getContext('2d',{willReadFrequently:true});
 const rows=[];
 for(const g of spec){
- const pix=[];
+ const pix=[],linear=[],scaled=[];
+ const mini=document.createElement('canvas');mini.width=492;mini.height=511;
+ const sm=mini.getContext('2d',{willReadFrequently:true});
  for(const [path,expected,bytes] of [[g.source,g.sourceSHA256,g.pngBytes],[g.file,g.sha256,g.webpBytes]]){
   const resp=await fetch('/review-age/'+path);
   if(!resp.ok)throw Error('missing asset '+path);
@@ -15,11 +17,26 @@ for(const g of spec){
   if(b.byteLength!==bytes||await hashes(b)!==expected)throw Error('asset hash mismatch '+path);
   const image=await createImageBitmap(new Blob([b]));
   if(image.width!==864||image.height!==896)throw Error('bad dimensions');
-  ctx.clearRect(0,0,864,896);ctx.drawImage(image,0,0);image.close();
+  ctx.clearRect(0,0,864,896);ctx.drawImage(image,0,0);
   pix.push(ctx.getImageData(0,0,864,896).data);
+  sm.fillStyle='#2b4836';sm.fillRect(0,0,492,511);sm.drawImage(image,0,0,492,511);
+  scaled.push(sm.getImageData(0,0,492,511).data);image.close();
+  const native=await createImageBitmap(new Blob([b]),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+  ctx.clearRect(0,0,864,896);ctx.drawImage(native,0,0);native.close();
+  linear.push(ctx.getImageData(0,0,864,896).data);
  }
- let bad=0;for(let i=0;i<pix[0].length;i++)if(pix[0][i]!==pix[1][i])bad++;
- rows.push({source:g.source,file:g.file,original:g.pngBytes,compressed:g.webpBytes,mismatchedChannels:bad});
+ const diff=(data)=>{
+   let mismatchedChannels=0,alphaMismatch=0,max=0,largerThanOne=0,opaqueMismatch=0;
+   for(let i=0;i<data[0].length;i++){
+      const a=data[0][i],b=data[1][i],d=Math.abs(a-b);
+      if(!d)continue;mismatchedChannels++;max=Math.max(max,d);if(d>1)largerThanOne++;
+      if(i%4===3)alphaMismatch++;
+      else if(data[0][Math.floor(i/4)*4+3]===255&&data[1][Math.floor(i/4)*4+3]===255)opaqueMismatch++;
+   }
+   return {mismatchedChannels,alphaMismatch,max,largerThanOne,opaqueMismatch};
+ };
+ rows.push({source:g.source,file:g.file,original:g.pngBytes,compressed:g.webpBytes,originalFileRGBAExact:g.allDecodedRGBAExact,
+   displayDefault:diff(pix),displayScaled:diff(scaled),unmanaged:diff(linear)});
 }
 Object.assign(window,{__losslessProof:rows});
 </script></html>
