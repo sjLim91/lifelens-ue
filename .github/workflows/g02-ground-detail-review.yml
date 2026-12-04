@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [dry-ridge-window]
+        scene: [water]
     env:
       SOAK_SCENE: ${{ matrix.scene }}
       SOAK_SECONDS: '35'
@@ -104,8 +104,8 @@ jobs:
           a(d.every(x=>x.core&&x.picks&&x.alpha&&x.locks[0]===x.locks[1]),'Core, picks, alpha or locked boundaries changed');
           a(d.filter(x=>x.zoom<2.3).every(x=>x.ground&&x.applied===0),'distant terrain changed');
           const close=d.filter(x=>x.zoom>=2.3);
-          if(process.env.SOAK_SCENE==='water')a(close.some(x=>x.dense>0&&x.wet>0),'requires real nearby water');
-          a(close.every(x=>x.applied>0&&x.stable),'quiet viewport did not remain stable');
+          if(process.env.SOAK_SCENE==='water')a(close.some(x=>x.dense>0&&x.wet>0)&&d.reduce((s,x)=>s+x.matched,0)>1000,'requires real nearby water and banks');
+          a(close.every(x=>x.applied>0&&x.stable&&x.fade.intermediate>=3),'quiet viewport did not remain stable');
           a(close.some(x=>!x.ground),'overlay never altered any nearby dry ground');
           a(d.every(x=>x.changed===0&&x.missing===0),'water/bank protected pixel change');
           JS
