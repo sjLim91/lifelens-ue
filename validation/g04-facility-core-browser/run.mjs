@@ -90,7 +90,17 @@ try{
     await fs.writeFile('results/facility-'+mode+'-'+label+'.png',image);
     const targets=[];
     for(const id of ids){
-     const loc=await until('__g04ContactProbe.facilityTapPoint('+JSON.stringify(id)+')',35);
+     // A successful prior tap can raise the details drawer over the sibling.
+     // Dismiss that real drawer via the existing selection state before trying a new tap.
+     await evalJS('__g04ContactProbe.clearFacilitySelection()');
+     await delay(340);
+     let loc;
+     try {loc=await until('__g04ContactProbe.facilityTapPoint('+JSON.stringify(id)+')',55);}
+     catch(error){
+       const info=await evalJS("(()=>{const p=__g04ContactProbe,s=p.status();return {label:"+JSON.stringify(label)+",markers:p.markerProof(),rect:s.canvas,details:document.body.innerText.slice(-700),selected:p.facilitySceneProof().selected};})()");
+       console.error('FACILITY_TAP_BLOCK '+mode+' '+id+' '+JSON.stringify(info));
+       throw error;
+     }
      await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:loc.x,y:loc.y,id:1}]});
      await delay(90);
      await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});

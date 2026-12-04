@@ -13,7 +13,11 @@ b=a+"""
         const marker=((fieldRenderer as any).last?.markers??[]).find((m:any)=>m.kind==='trace'&&m.id===id);
         if(!marker)return null;
         const rect=canvas.getBoundingClientRect();
-        for(const v of [[0,0],[-.35,0],[.35,0],[0,-.42],[0,.42],[-.55,-.55],[.55,.55]]){
+        const offsets=[[0,0]];
+        for(const r of [.32,.55,.77,.93])for(let i=0;i<16;i++){
+          offsets.push([r*Math.cos(i*Math.PI/8),r*Math.sin(i*Math.PI/8)]);
+        }
+        for(const v of offsets){
           const x=rect.left+(marker.x+v[0]*marker.radius)*rect.width/canvas.width;
           const y=rect.top+(marker.y+v[1]*marker.radius)*rect.height/canvas.height;
           if(document.elementFromPoint(x,y)===canvas&&!fieldRenderer.pickResident(x,y)&&fieldRenderer.pickHumanTrace(x,y)===id)return {x,y};
