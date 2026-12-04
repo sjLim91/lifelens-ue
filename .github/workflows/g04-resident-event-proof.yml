@@ -1,0 +1,53 @@
+name: G04 실제 Core에서 주민 섭취·파종·수확 관찰
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-resident-event-proof/**', '.github/workflows/g04-resident-event-proof.yml']
+permissions:
+  contents: read
+jobs:
+  browser-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ['2','8','12345']
+    env:
+      SOAK_BASE: http://127.0.0.1:8924
+      SOAK_SECONDS: '330'
+      ACTIVITY_SEED: ${{ matrix.seed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 배포된 원본 Core와 실제 표시 동작만 읽기
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results repo/web/public/runtime
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fsSL --retry 4 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "repo/web/public/runtime/$f"
+          done
+          (cd repo/web/public/runtime; test "$(cat RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          cp validation/validation/g04-resident-event-proof/resident-event-proof.html repo/web/
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/resident-event-proof.html" >/dev/null
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g04-resident-event-proof/run.mjs | tee results/checkpoints.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lifelens-g04-resident-events-${{ matrix.seed }}
+          path: results/
+          retention-days: 7

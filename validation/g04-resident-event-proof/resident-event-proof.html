@@ -1,0 +1,63 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>실제 Core 주민 입출력 관찰</title>
+<script type="module">
+import factory from '/runtime/lifelens_core.js';
+import {fieldResidentAction} from '/src/render/field-resident-actions.ts';
+const seed=new URL(location.href).searchParams.get('seed');
+if(!['2','8','12345'].includes(seed))throw Error('unapproved test seed');
+const W=await factory({locateFile:f=>'/runtime/'+f});
+const C=new W.LifeLensWebClient();
+const near=(p,x,y)=>p.hasTargetGrid===true&&Number.isFinite(p.targetGridX)&&Number.isFinite(p.targetGridY)
+  &&Math.hypot(x-p.targetGridX,y-p.targetGridY)<=3.5;
+const out={readOnlyObserver:true,freshIsolatedWorld:true,seed,frames:0,firstMinute:0,lastMinute:0,observed:0,directives:0,
+  potential:{eat:0,plant:0,harvest:0},exact:{eat:0,plant:0,harvest:0},activeWindows:{eat:0,plant:0,harvest:0},
+  examples:{},rejections:{},poses:{},mismatches:[]};
+const bump=(map,key)=>map[key]=(map[key]??0)+1;
+const previous=new Map();
+try {
+ if(!C.newGame(seed,'',4))throw Error('Core newGame failed');
+ out.firstMinute=JSON.parse(C.worldOverviewJson()).minute;
+ for(let i=0;i<=1440;i++){
+  const minute=JSON.parse(C.worldOverviewJson()).minute;
+  if(minute!==out.firstMinute+i)throw Error('Core minute was not advanced exactly');
+  out.lastMinute=minute;
+  const rows=JSON.parse(C.residentRuntimeJson()).residents;
+  if(!Array.isArray(rows))throw Error('missing original resident array');
+  out.frames++;const current=new Map();
+  const byId=new Map(rows.map(r=>[r.id,r]));
+  for(const r of rows){
+   if(!r.alive||r.hasPosition!==true||!Number.isFinite(r.gridX)||!Number.isFinite(r.gridY))continue;
+   out.observed++;
+   const p=r.presentation;
+   const target=byId.get(r.activityTargetId);
+   const dir=target?.hasPosition===true?{x:target.gridX,y:target.gridY}:undefined;
+   const result=fieldResidentAction(r,r.gridX,r.gridY,dir);
+   bump(out.poses,result.pose);
+   if(!p)continue;
+   out.directives++;
+   const label=p.physicalGoal==='Eat'?'eat':p.facilityAction==='Plant'?'plant':p.facilityAction==='Harvest'?'harvest':null;
+   if(!label)continue;
+   out.potential[label]++;
+   let reason='';
+   if(p.active!==true||p.phase!=='Interacting')reason='not-active-interaction';
+   else if(label==='eat'&&p.kind!=='Physical')reason='not-physical';
+   else if(label!=='eat'&&(p.kind!=='Civilization'||!['Craft','Experiment'].includes(p.civilizationIntent)))reason='not-plot-activity';
+   else if(label!=='eat'&&(p.facilityKind!=='CultivatedPlot'||!p.facilityId||p.facilityId==='0'))reason='no-cultivated-plot';
+   else if(label!=='eat'&&!near(p,r.gridX,r.gridY))reason='not-at-core-target';
+   if(reason){bump(out.rejections,label+':'+reason);continue;}
+   const expected=label==='eat'?'eat':'tend';
+   if(result.pose!==expected){
+    if(out.mismatches.length<8)out.mismatches.push({minute,label,actual:result.pose,expected});
+    continue;
+   }
+   if(!out.examples[label])out.examples[label]={firstMinute:minute,lifeStage:r.lifeStage,phase:p.phase,facilityKind:p.facilityKind??null,pose:result.pose};
+   out.examples[label].lastMinute=minute;
+   out.exact[label]++; const key=r.id;current.set(key,label);
+   if(previous.get(key)!==label)out.activeWindows[label]++;
+  }
+  previous.clear();for(const [id,label]of current)previous.set(id,label);
+  if(i<1440)C.runMinutes(1);
+  if(i%45===0){document.body.textContent='검증한 세계 시간 '+i+'/1440';await new Promise(r=>setTimeout(r,0));}
+ }
+}finally{C.delete();}
+window.__activityProof=out;
+</script></html>
