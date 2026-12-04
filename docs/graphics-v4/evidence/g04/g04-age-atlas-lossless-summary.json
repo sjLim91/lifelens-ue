@@ -1,0 +1,343 @@
+{
+  "rows": [
+    {
+      "source": "atlas-young-female-base.png",
+      "file": "atlas-young-female-base.webp",
+      "original": 268455,
+      "compressed": 150916,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 17183,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 10005,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 5555,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 5555
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-young-female-woven.png",
+      "file": "atlas-young-female-woven.webp",
+      "original": 274399,
+      "compressed": 158978,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 18725,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 11566,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 6135,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 6135
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-young-male-base.png",
+      "file": "atlas-young-male-base.webp",
+      "original": 272217,
+      "compressed": 155156,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 16659,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 9810,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 5286,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 5286
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-young-male-woven.png",
+      "file": "atlas-young-male-woven.webp",
+      "original": 278450,
+      "compressed": 155870,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 18054,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 11208,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 5734,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 5734
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-child-female-base.png",
+      "file": "atlas-child-female-base.webp",
+      "original": 204819,
+      "compressed": 114290,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 14503,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 8383,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 4746,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 4746
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-child-female-woven.png",
+      "file": "atlas-child-female-woven.webp",
+      "original": 208240,
+      "compressed": 114240,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 15588,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 9512,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 5096,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 5096
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-child-male-base.png",
+      "file": "atlas-child-male-base.webp",
+      "original": 204560,
+      "compressed": 114532,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 13945,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 7948,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 4542,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 4542
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-child-male-woven.png",
+      "file": "atlas-child-male-woven.webp",
+      "original": 208415,
+      "compressed": 116138,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 14950,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 9051,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 4870,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 4870
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-old-female-base.png",
+      "file": "atlas-old-female-base.webp",
+      "original": 267597,
+      "compressed": 149596,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 17329,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 9900,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 5585,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 5585
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-old-female-woven.png",
+      "file": "atlas-old-female-woven.webp",
+      "original": 273928,
+      "compressed": 157404,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 18992,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 11624,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 6156,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 6156
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-old-male-base.png",
+      "file": "atlas-old-male-base.webp",
+      "original": 263909,
+      "compressed": 149624,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 16145,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 9415,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 5181,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 5181
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    },
+    {
+      "source": "atlas-old-male-woven.png",
+      "file": "atlas-old-male-woven.webp",
+      "original": 269030,
+      "compressed": 156904,
+      "originalFileRGBAExact": true,
+      "displayDefault": {
+        "mismatchedChannels": 17578,
+        "alphaMismatch": 0,
+        "max": 4,
+        "largerThanOne": 10849,
+        "opaqueMismatch": 0
+      },
+      "displayScaled": {
+        "mismatchedChannels": 5683,
+        "alphaMismatch": 0,
+        "max": 1,
+        "largerThanOne": 0,
+        "opaqueMismatch": 5683
+      },
+      "unmanaged": {
+        "mismatchedChannels": 0,
+        "alphaMismatch": 0,
+        "max": 0,
+        "largerThanOne": 0,
+        "opaqueMismatch": 0
+      }
+    }
+  ],
+  "defaultExact": false,
+  "original": 2994019,
+  "compressed": 1693648
+}
