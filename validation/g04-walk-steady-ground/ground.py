@@ -20,7 +20,7 @@ edit('field-observer-renderer.ts',[
   // set of walking residents. Worker queue remains enabled for other tiles.
   const occupied=new Set<string>();
   const pinMode=Number(new URLSearchParams(location.search).get('qaPinWalkGround'))||0;
-  (globalThis as any).__qaPinWarpUses=0;
+  (globalThis as any).__qaPinWarpUses??=0;
   if(pinMode===1||pinMode===2){
     const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
     const observed=options.residents.slice().sort((a,b)=>Number(b.id===options.selectedResidentId)-Number(a.id===options.selectedResidentId));
@@ -44,14 +44,19 @@ edit('field-observer-renderer.ts',[
 edit('field-g02-preview.ts',[
  ('    this.forget(id);\n    while(this.bytes+nBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}', ''),
  ('  if(this.pipe&&syncOccupied!==1){', '  if(this.pipe&&syncOccupied!==1){'),
- ('     return false;\n   }\n   let scratch:HTMLCanvasElement|ImageBitmap;',"""     if(syncOccupied===2&&cached?.image===image&&cached.mesh===mesh.list){
+ ('     return false;\n   }\n   let scratch:HTMLCanvasElement|ImageBitmap;',"""     if(syncOccupied===2){
+      const metrics=((globalThis as any).__qaPinWarpReasons??={noSource:0,scale:0,bounds:0,hit:0,exactWorker:0,exactCache:0});
+      if(cached?.image!==image||cached?.mesh!==mesh.list)metrics.noSource++;
+      else{
       const s=axes[0]/cached.axes[0];
       const fits=s>=.95&&s<=1.05&&axes.every((v,i)=>Math.abs(v-cached.axes[i]*s)<1e-6);
       const tx=pixel.x+(cached.x-cached.pixel.x)*s,ty=pixel.y+(cached.y-cached.pixel.y)*s;
       if(fits&&tx<=x0+2&&ty<=y0+2&&tx+cached.canvas.width*s>=x1-2&&ty+cached.canvas.height*s>=y1-2){
        ctx.drawImage(cached.canvas,tx,ty,cached.canvas.width*s,cached.canvas.height*s);
        (globalThis as any).__qaPinWarpUses=((globalThis as any).__qaPinWarpUses??0)+1;
+       metrics.hit++;
        this.stats.calls++;this.stats.triangles+=projected.length;present();return true;
+      }else metrics.bounds++;
       }
      }
      if(!syncOccupied)return false;

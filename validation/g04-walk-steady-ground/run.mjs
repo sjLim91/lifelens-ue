@@ -79,14 +79,14 @@ const timed=await ev(`new Promise((resolve,reject)=>{
    const i=out.length,k=i%120;
    let pan=k<30?0:k<60?(k-30)*.012:k<90?.36-(k-60)*.012:0;
    let zoom=k<90?2.6:2.6+Math.sin((k-90)*Math.PI/29)*.05;
-   const a=performance.now();
+   const a=performance.now(),beforeReuse=window.__qaPinWarpUses??0;
    q.pose(zoom,${x}+pan,${y});q.qaWalkNow((i%8)*45);
    const b=performance.now(),p=window.__qaWalkSpace?.[${residentId}];
    if(!p)throw Error('moving resident escaped the view');
    if(q.status().world.minute!==${scene.after.minute})throw Error('unexpected Core clock advance');
-   out.push({drawMs:b-a,frameMs:previous===undefined?0:now-previous,grid:p.position,raw:p.raw,coarse:p.coarse,adaptive:p.adaptive,elevation:p.elevation,pinnedCount:window.__qaPinnedCount??0,reuseCount:window.__qaPinWarpUses??0});
+   out.push({drawMs:b-a,frameMs:previous===undefined?0:now-previous,grid:p.position,raw:p.raw,coarse:p.coarse,adaptive:p.adaptive,elevation:p.elevation,pinnedCount:window.__qaPinnedCount??0,reuseCount:(window.__qaPinWarpUses??0)-beforeReuse});
    previous=now;
-   if(out.length<480)requestAnimationFrame(draw);else resolve({out,elapsed:now-first});
+   if(out.length<480)requestAnimationFrame(draw);else resolve({out,elapsed:now-first,reuseReasons:window.__qaPinWarpReasons??null});
   }catch(error){reject(error);}
  }
  requestAnimationFrame(draw);
@@ -101,8 +101,8 @@ const perf={raster,sex:scene.after.sex,frames:timed.out.length,elapsed:timed.ela
 drawP95:percentile(timed.out.map(s=>s.drawMs),.95),drawMax:Math.max(...timed.out.map(s=>s.drawMs)),
 frameP95:percentile(timed.out.slice(1).map(s=>s.frameMs),.95),
 frameMax:Math.max(...timed.out.map(s=>s.frameMs)),reusedFrames:timed.out.filter(t=>t.reuseCount>0).length,maximumPinned:Math.max(...timed.out.map(s=>s.pinnedCount))};
+console.log('G04_WALK_PINNED_DRAW_BUDGET '+JSON.stringify({...perf,reuseReasons:timed.reuseReasons}));
 if(raster==='reuse')assert(perf.reusedFrames>10,'the cached detail reuse path was not exercised');
-console.log('G04_WALK_PINNED_DRAW_BUDGET '+JSON.stringify(perf));
 await fs.writeFile('results/walk-draw-budget.json',JSON.stringify({perf,...timed},null,2));
 assert.deepEqual(errors,[]);assert.deepEqual(failedResponses.filter(s=>!s.url.endsWith('/favicon.ico')),[]);
 await fs.writeFile('results/walk-metadata.json',JSON.stringify({mode,raster,id:scene.after.id,sex:scene.after.sex,delta:scene.delta,before,states},null,2));
