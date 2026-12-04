@@ -7,7 +7,7 @@
 | 실제 Core 높이와 지형을 공유 경계로 표현 | [기준 검토 소스 #1145](https://github.com/sjLim91/lifelens-ue/pull/1145), [청크 이음새 검사](G02_CHUNK_SEAMS_REVIEW.md): 3개 지형 24포즈 체크한 접점 좌표 차이 0px, 빈 픽셀 0/5,164 | 검토판 측정 통과 |
 | 확대·회전에서도 지형 및 선택 위치 유지 | [장식 배치 캐시 기록](G02_DECORATION_MEMO_REVIEW.md) 및 [실제 소스 #1147](https://github.com/sjLim91/lifelens-ue/pull/1147): 시험판과 소스에서 능선·계곡·물가 고정 포즈 및 선택 일치. 계곡 한 장면에 미사용 준비 결과 4개 남음 | 정지 장면 확인, 모든 장면 보장 아님 |
 | 혼합 렌더링 경계 점선 완화 | [전후 확대 캡처](g02-mixed-edge-before-after.jpg): 능선·물가 16개 포즈에서 도드라진 표본 7→0, 기존 불투명 픽셀 변화 0 | 정지 및 605초 원자료 확인. [실제 초안 소스 16포즈와 회귀 172개 통과](https://github.com/sjLim91/lifelens-ue/actions/runs/47172958197). |
-| 실제 비탈·능선·골의 판독성 | [면과 광원](G02_MESH_FACE_REVIEW.md), [근접 시점](G02_NEAR_VIEW_PROJECTION.md), [장식 가림](G02_SCENERY_OCCLUSION_REVIEW.md)을 실제 Core 화면에서 각각 시험했지만 지형 자체가 읽힐 만큼 개선되지 않음 | 미완료. 색과 각도만 바꾸는 시험을 반복하지 않는다. |
+| 실제 비탈·능선·골의 판독성 | [면과 광원](G02_MESH_FACE_REVIEW.md), [근접 시점](G02_NEAR_VIEW_PROJECTION.md), [장식 가림](G02_SCENERY_OCCLUSION_REVIEW.md)을 실제 Core 화면에서 각각 시험했지만 지형 자체가 읽힐 만큼 개선되지 않음 | 미완료. [실제 높이를 따르는 지층 재질](G02_SLOPE_STRATA_REVIEW.md)도 가독성 이득이 없어 미채택. 색과 각도만 바꾸는 시험을 반복하지 않는다. |
 | 반복 무늬 억제 및 가까운 지형 질감 | [실제 근접 화면·물가·조작 검증](G02_RADIAL_GROUND_PIGMENT_REVIEW.md): 체크 패턴 완화, 물가 표본 11,782점 동일. 확대·이동 중 재그리기 유지, 텍스처 생성 비용 증가 | 검토 옵션 한정. 최종 재질·지형 판독성 미완료 |
 | 모바일 브라우저 성능·긴 멈춤 | [대조 결과](G02_DRAW_CADENCE_605S.md): 관측한 긴 멈춤 상위 12개 중 11개가 Core 시간 진행과 겹침. [장식 재사용](G02_DECORATION_MEMO_REVIEW.md)은 능선 605초 35.53회/초, 30ms 단독 대비 작업 43.8% 절감 | 검토판 해당 조건 측정 충족, 장시간 정지 원인 평가는 별개 |
 | 최신 옵션 동시 활성 | [605초 통합 검사](G02_G04_INTEGRATED_MOBILE_SOAK.md): 각 605초, 약 35회/초·재그리기 간격 p95 30.4ms 유지. 통합군에서 느린 터치가 더 많았으며 컴퓨터가 달라 원인은 미확정 | 605초 두 경로 실행 완료, 원인 교차 검증 중 |
