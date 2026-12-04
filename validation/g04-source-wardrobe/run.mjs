@@ -31,11 +31,11 @@ try{
  a(ready,'application fixture ready '+JSON.stringify({errors,requests}));
  const result=await call('Runtime.evaluate',{expression:'__wardrobeQA()',awaitPromise:true,returnByValue:true});
  a(!result.exceptionDetails,JSON.stringify(result.exceptionDetails));
- const {id,rows,anchors,shaderErrors}=result.result.value;
+ const {id:residentId,rows,anchors,shaderErrors}=result.result.value;
  a.equal(rows.length,144);a.equal(anchors.length,2);a.equal(shaderErrors,0);
  a.deepEqual(errors,[]);a.deepEqual(requests.filter(u=>!u.endsWith('/favicon.ico')),[]);
  a(rows.every(x=>Math.abs(x.pin[0]-48)<1e-6&&Math.abs(x.pin[1]-95)<1e-6),'actor anchor projected off product spec');
  for(const r of anchors)await fs.writeFile('results/'+mode+'-'+r.mode+'.png',Buffer.from(r.art,'base64'));
- await fs.writeFile('results/'+mode+'.json',JSON.stringify({id,rows,shaderErrors},null,2)+'\n');
- console.log('G04_NATIVE_WARDROBE_CAPTURE '+JSON.stringify({mode,id,frames:rows.length,shaderErrors}));
+ await fs.writeFile('results/'+mode+'.json',JSON.stringify({id:residentId,rows,shaderErrors},null,2)+'\n');
+ console.log('G04_NATIVE_WARDROBE_CAPTURE '+JSON.stringify({mode,id:residentId,frames:rows.length,shaderErrors}));
 }finally{clearTimeout(cap);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true,maxRetries:6,retryDelay:100}).catch(()=>{});}
