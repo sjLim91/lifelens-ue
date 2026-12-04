@@ -7,7 +7,7 @@ const canvas=document.createElement('canvas');canvas.width=864;canvas.height=896
 const ctx=canvas.getContext('2d',{willReadFrequently:true});
 const rows=[];
 for(const g of spec){
- const pix=[],linear=[],scaled=[];
+ const pix=[],linear=[],scaled=[],scaledLinear=[];
  const mini=document.createElement('canvas');mini.width=492;mini.height=511;
  const sm=mini.getContext('2d',{willReadFrequently:true});
  for(const [path,expected,bytes] of [[g.source,g.sourceSHA256,g.pngBytes],[g.file,g.sha256,g.webpBytes]]){
@@ -24,6 +24,9 @@ for(const g of spec){
   const native=await createImageBitmap(new Blob([b]),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
   ctx.clearRect(0,0,864,896);ctx.drawImage(native,0,0);native.close();
   linear.push(ctx.getImageData(0,0,864,896).data);
+  const direct=await createImageBitmap(new Blob([b]),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+  sm.fillStyle='#2b4836';sm.fillRect(0,0,492,511);sm.drawImage(direct,0,0,492,511);direct.close();
+  scaledLinear.push(sm.getImageData(0,0,492,511).data);
  }
  const diff=(data)=>{
    let mismatchedChannels=0,alphaMismatch=0,max=0,largerThanOne=0,opaqueMismatch=0;
@@ -36,7 +39,7 @@ for(const g of spec){
    return {mismatchedChannels,alphaMismatch,max,largerThanOne,opaqueMismatch};
  };
  rows.push({source:g.source,file:g.file,original:g.pngBytes,compressed:g.webpBytes,originalFileRGBAExact:g.allDecodedRGBAExact,
-   displayDefault:diff(pix),displayScaled:diff(scaled),unmanaged:diff(linear)});
+   displayDefault:diff(pix),displayScaled:diff(scaled),unmanaged:diff(linear),unmanagedScaled:diff(scaledLinear),pngDefaultVsWebpExplicit:diff([pix[0],linear[1]]),pngDefaultVsWebpExplicitScaled:diff([scaled[0],scaledLinear[1]])});
 }
 Object.assign(window,{__losslessProof:rows});
 </script></html>
