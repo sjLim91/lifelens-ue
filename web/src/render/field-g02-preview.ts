@@ -192,10 +192,10 @@ export class FieldG02Ground {
   }
   const result={list,blocks};pool.set(meshKey,result);this.meshes.set(raw,pool);return result;
  }
- sample(c:TerrainChunk|undefined,lookup:PreviewLookup,u:number,v:number):number|null{
+ sample(c:TerrainChunk|undefined,lookup:PreviewLookup,u:number,v:number,requirePaint=true):number|null{
   // The positions depend on what the current frame actually drew, not on
   // whether a Worker or the synchronous raster was used to prepare it.
-  if(!c||!this.rendered.has(c.x+':'+c.y))return null;
+  if(!c||(requirePaint&&!this.rendered.has(c.x+':'+c.y)))return null;
   const m=this.meshFor(c,lookup);if(!m)return null;
   const x=clamp(u),y=clamp(v),i=Math.min(3,Math.floor(x*4)),j=Math.min(3,Math.floor(y*4));
   for(const [a,b,c] of m.blocks[j*4+i]){

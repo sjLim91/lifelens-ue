@@ -281,7 +281,19 @@ export function paintFieldWorld(
           if(sx+r<0||sx-r>width)return;
         }
         if(!fieldDecorativePositionClear(gx,gy,clearance,radius))return;
-        const p=screen(c.x+u-.5,c.y+v-.5,sample(c.x,c.y,u,v));
+        const worldX=c.x+u-.5,worldY=c.y+v-.5;
+        const height01=sample(c.x,c.y,u,v);
+        let p=screen(worldX,worldY,height01);
+        // A tree crown can be visible when its root (and even the entire
+        // ground chunk) is clipped. Keep its root height on the same mesh.
+        // Never replace a visible root or alter the visual water surface.
+        if(terrainPainter?.hasG02Preview&&terrainPainter.stableOffscreenRoots&&!visible(p.x,p.y,0)){
+          const h=terrainPainter.offscreenRootHeight(c,terrainLookup,u,v);
+          if(h!==null&&h!==height01){
+            const root=screen(worldX,worldY,h);
+            if(!visible(root.x,root.y,0))p=root;
+          }
+        }
         // Stable world-position variation only: camera movement never
         // changes species, hue or silhouette for a decorative plant.
         const variation=fieldVisualUnit(seed,c.x,c.y,

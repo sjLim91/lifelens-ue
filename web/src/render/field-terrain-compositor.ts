@@ -236,6 +236,10 @@ export class FieldTerrainCompositor {
 
   private readonly adaptive?:FieldG02Ground;
   private previewDirty=false;
+  // Preview only. The released renderer and default review URLs are unchanged.
+  readonly stableOffscreenRoots=typeof location!=='undefined'
+    &&new URLSearchParams(location.search).get('g02roots')==='1';
+
   constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
     previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false,
     readonly cacheDecor=false,readonly blendMixedEdges=false,readonly radialGround=false,previewStableFaces=false,previewShiftRaster=false,previewDryEdgePrecision=false) {
@@ -245,6 +249,9 @@ export class FieldTerrainCompositor {
   get hasG02Preview(){return !!this.adaptive;}
   previewHeight(chunk:TerrainChunk|undefined,lookup:FieldTerrainLookup,u:number,v:number){
     return this.adaptive?.sample(chunk,lookup,u,v)??null;
+  }
+  offscreenRootHeight(chunk:TerrainChunk,lookup:FieldTerrainLookup,u:number,v:number){
+    return this.stableOffscreenRoots?this.adaptive?.sample(chunk,lookup,u,v,false)??null:null;
   }
   previewOnReady(cb:()=>void){this.adaptive?.onReady(cb);}
   previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,worker:this.adaptive?.workerStats(),faces:this.triangles.length};}
