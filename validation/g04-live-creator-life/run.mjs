@@ -46,7 +46,7 @@ for(const scene of fixtures){
  })`);
  await call('Page.navigate',{url:base+prefix});
  await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==="2"');
- await ev(`__g04ContactProbe.reset(${scene.cx},${scene.cy});`);
+ await ev(`__g04ContactProbe.reset(${scene.cx},${scene.cy});__g04ContactProbe.qaLifeAdvance(${scene.replayMinutes});`);
  for(const [label,width,height] of [['portrait',412,915],['landscape',915,412]]){
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2,mobile:true});
   const x=(scene.gridX/32-scene.cx-.5)*8,y=(scene.gridY/32-scene.cy-.5)*8;
@@ -56,14 +56,21 @@ for(const scene of fixtures){
   await until('__g04ContactProbe.allAtlasReady()');
   await delay(500);
   const r=await ev(`(()=>{const p=__g04ContactProbe,s=p.status(),pts=[];for(let i=1;i<5;i++)for(let j=1;j<5;j++)pts.push(p.read(s.canvas.left+s.canvas.width*i/5,s.canvas.top+s.canvas.height*j/5));
-   return {s,pts,body:__qaLiveAtlas[${id}],marker:p.markerProof().find(m=>m.kind==='resident'&&m.id===${id}),paint:window.__qaLifePaint?.[${id}],core:p.sampleCore(),image:p.canvasImage(),ground:p.mappedGround()};})()`);
+   return {s,pts,body:__qaLiveAtlas[${id}],marker:p.markerProof().find(m=>m.kind==='resident'&&m.id===${id}),paint:window.__qaLifePaint?.[${id}],directive:p.qaLifeDirective(${id}),core:p.sampleCore(),image:p.canvasImage(),ground:p.mappedGround()};})()`);
   assert.equal(r.s.world.minute,scene.minute,'QA core time advanced');
   assert(r.marker&&r.body,'target is not drawn in the live field');
-  assert.equal(r.body.pose,scene.label,'real stage did not match');
+  const known=scene.readOnlyAppearance.presentation, actual=r.directive;
+  if(scene.group==='material'){
+    assert(actual?.active&&actual.phase==='Interacting'&&actual.kind==='Civilization');
+    assert.equal(actual.civilizationIntent,'Gather');
+    assert.equal(actual.civilizationResourceNode,known.civilizationResourceNode);
+    assert.equal(actual.civilizationMaterial,known.civilizationMaterial);
+  }else assert.equal(actual?.physicalGoal,known.physicalGoal);
+  assert.equal(r.body.pose,scene.label,'observed pose from actual directive: '+JSON.stringify(actual));
   assert(r.paint?.painted&&r.paint.pose===scene.label,'actual action sheet did not paint: '+JSON.stringify(r.paint));
   const bytes=Buffer.from(r.image.split(',')[1],'base64');
   await fs.writeFile('results/'+scene.label+'-'+label+'.png',bytes);
-  proof.push({mode,scene:scene.label,orientation:label,id:scene.id,sex:scene.sex,minute:scene.minute,snapshot:scene.sha,canvas:r.s.buffer,core:sha(r.core),picks:r.pts,marker:r.marker,paint:r.paint,body:r.body,screen:sha(bytes),ground:sha(Buffer.from(r.ground.split(',')[1],'base64'))});
+  proof.push({mode,scene:scene.label,orientation:label,id:scene.id,sex:scene.sex,minute:scene.minute,snapshot:scene.sha,canvas:r.s.buffer,core:sha(r.core),picks:r.pts,marker:r.marker,paint:r.paint,directive:r.directive,replay:[scene.replayFrom,scene.replayMinutes],body:r.body,screen:sha(bytes),ground:sha(Buffer.from(r.ground.split(',')[1],'base64'))});
  }
 }
 assert.equal(proof.length,4);

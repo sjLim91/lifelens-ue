@@ -24,3 +24,15 @@ s=s.replace(a,"""    if(new URLSearchParams(location.search).has('qaliveatlas'))
     }
 """+a)
 p.write_text(s)
+
+p=Path('repo/web/src/observer-engine.ts');s=p.read_text()
+a='      markerProof:()=> (fieldRenderer as any)?.last?.markers??[],'
+assert s.count(a)==1
+s=s.replace(a,a+"""
+      qaLifeAdvance:(n:number)=>{
+        if(!Number.isInteger(n)||n<1||n>4320)throw Error("QA replay outside fixture");
+        worldSession?.runMinutes(n);refresh();
+      },
+      qaLifeDirective:(id:string)=>residentSnapshot.find(r=>r.id===id)?.presentation??null,
+""")
+p.write_text(s)

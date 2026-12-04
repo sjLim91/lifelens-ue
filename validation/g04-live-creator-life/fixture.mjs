@@ -16,6 +16,7 @@ const save=label=>{
  const snapshotBase64=c.saveSnapshotBase64(),sha=createHash('sha256').update(Buffer.from(snapshotBase64,'base64')).digest('hex');
  return {label,gridX,gridY,id,sex,minute,cx:Math.floor(gridX/32),cy:Math.floor(gridY/32),goal:resident.presentation?.physicalGoal??null,sha,record:{key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,worldSeed,minute,snapshotBase64}};
 };
+const baseline=save('baseline');
 const scenes=[],found=new Set(),materials=new Set(['PlantFood','Stone','Flint','CopperOre','TinOre','IronOre']);
 for(let minute=0;minute<4320&&scenes.length<2;minute++){
  c.runMinutes(1);
@@ -34,6 +35,24 @@ for(let minute=0;minute<4320&&scenes.length<2;minute++){
  scenes.push(scene);found.add(group);
 }
 a.equal(scenes.length,2,'both adult life and gather must be observed: '+JSON.stringify([...found]));
+for(const scene of scenes){
+ const wanted=scene.readOnlyAppearance.presentation;
+ const matches=(r)=>r?.gridX===scene.gridX&&r?.gridY===scene.gridY&&r.presentation?.active&&r.presentation.phase==='Interacting'
+   &&(scene.group==='material'?r.presentation.kind==='Civilization'&&r.presentation.civilizationIntent==='Gather'
+    &&r.presentation.civilizationResourceNode===wanted.civilizationResourceNode&&r.presentation.civilizationMaterial===wanted.civilizationMaterial
+    :r.presentation.kind==='Physical'&&r.presentation.physicalGoal===wanted.physicalGoal);
+ let chosen;
+ for(const back of [1,2,4,8,15,30,scene.minute-baseline.minute]){
+    if(back<1||scene.minute-back<baseline.minute)continue;
+    a(c.restoreSnapshotBase64(baseline.record.snapshotBase64));
+    const from=scene.minute-back-baseline.minute;if(from>0)c.runMinutes(from);
+    const start=save('replay-before-'+scene.label);
+    a(c.restoreSnapshotBase64(start.record.snapshotBase64));c.runMinutes(back);
+    if(matches(target())){chosen={replayFrom:start.minute,replayMinutes:back,record:start.record};break;}
+ }
+ a(chosen,'Could not re-observe the original Core behavior on replay: '+scene.label);
+ Object.assign(scene,chosen);
+}
 fs.writeFileSync('results/fixtures.json',JSON.stringify(scenes));
 console.log('G04_CREATOR_LIFE_CORE '+JSON.stringify(scenes.map(({record,...r})=>r)));
 c.delete();
