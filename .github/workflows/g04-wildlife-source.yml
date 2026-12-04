@@ -1,0 +1,27 @@
+name: G04 야생동물 원본의 출처와 실제 동작 검사
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-wildlife-source/**','.github/workflows/g04-wildlife-source.yml']
+permissions:
+  contents: read
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 공개 사슴과 늑대 파일을 특정 버전으로 수신
+        run: |
+          set -euo pipefail
+          mkdir -p wildlife
+          curl -fLsS --compressed --retry 2 --max-time 30 https://static.poly.pizza/4b6c2a41-43c7-404c-ae37-e8c4645ff93b.glb -o wildlife/deer.glb
+          curl -fLsS --compressed --retry 2 --max-time 30 https://static.poly.pizza/f1d12388-e39b-4157-b32a-646a1d089fc4.glb -o wildlife/wolf.glb
+          python3 validation/g04-wildlife-source/audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g04-wildlife-source-proof
+          path: wildlife/audit.json
+          retention-days: 14
