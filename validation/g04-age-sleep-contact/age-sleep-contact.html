@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {installResidentBasicClothing} from '/src/render/resident-basic-clothing.ts';
 const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
-renderer.setSize(96,112);document.body.append(renderer.domElement);
+const cellWidth=144,cellHeight=112;
+renderer.setSize(cellWidth,cellHeight);document.body.append(renderer.domElement);
 const scene=new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xfff4e8,0x465b4f,2.6));
 const sun=new THREE.DirectionalLight(0xfff8eb,2.8);sun.position.set(3,4,5);scene.add(sun);
-const camera=new THREE.OrthographicCamera(-1.07,1.07,1.248,-1.248,.04,30);
+const camera=new THREE.OrthographicCamera(-1.605,1.605,1.248,-1.248,.04,30);
 const loader=new GLTFLoader();
 const rows=[];
 const bonesFrom = (body,n)=>body.skeleton.bones.find(b=>b.name===n);
@@ -69,7 +70,7 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
  if(covered<200)throw Error('clothing coverage failed');
  scene.add(g);g.updateMatrixWorld(true);
  const original=body.skeleton.bones.map(b=>({bone:b,position:b.position.clone(),quaternion:b.quaternion.clone(),scale:b.scale.clone()}));
- const canvases=[false,true].map(woven=>{const c=document.createElement('canvas');c.width=96;c.height=8*112;return {woven,c,ctx:c.getContext('2d',{willReadFrequently:true})};});
+ const canvases=[false,true].map(woven=>{const c=document.createElement('canvas');c.width=cellWidth;c.height=8*cellHeight;return {woven,c,ctx:c.getContext('2d',{willReadFrequently:true})};});
  const yaws=[0,45,90,135,180,225,270,315];
  const rootY=(80-56)*(2*1.248)/(112*Math.cos(28*Math.PI/180));
 
@@ -95,8 +96,8 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
   const elevation=28*Math.PI/180,angle=yaw*Math.PI/180;
   camera.position.set(5*Math.sin(angle)*Math.cos(elevation),rootY+5*Math.sin(elevation),5*Math.cos(angle)*Math.cos(elevation));
   camera.lookAt(0,rootY,0);camera.updateMatrixWorld(true);
-  const p=new THREE.Vector3().project(camera),groundPin=[(p.x+1)*48,(1-p.y)*56];
-  if(Math.hypot(groundPin[0]-48,groundPin[1]-80)>.01)throw Error('wrong horizontal root projection');
+  const p=new THREE.Vector3().project(camera),groundPin=[(p.x+1)*cellWidth/2,(1-p.y)*cellHeight/2];
+  if(Math.hypot(groundPin[0]-72,groundPin[1]-80)>.01)throw Error('wrong horizontal root projection');
   for(const {woven,ctx} of canvases){
    body.material.userData.observerFiberWrap.value=woven;
    renderer.render(scene,camera);
@@ -109,15 +110,15 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
    const cells=[];
    const image=ctx.getImageData(0,0,c.width,c.height).data;
    for(let r=0;r<8;r++)for(let col=0;col<1;col++){
-     const bounds=[96,112,-1,-1];let n=0;
-     for(let y=0;y<112;y++)for(let x=0;x<96;x++){
-      if(image[((r*112+y)*c.width+col*96+x)*4+3]===0)continue;
+     const bounds=[cellWidth,cellHeight,-1,-1];let n=0;
+     for(let y=0;y<112;y++)for(let x=0;x<cellWidth;x++){
+      if(image[((r*112+y)*c.width+col*cellWidth+x)*4+3]===0)continue;
       n++;bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
       bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y);
      }
      cells.push({r,col,bounds,n});
    }
-   rows.push({age,sex,woven,covered,groundPin:[48,80],cell:[96,112],order:yaws,source:source.name,tracks:chosen.length,ratio,contact,minimumY:grounded.min.y,size:[c.width,c.height],cells,image:c.toDataURL()});
+   rows.push({age,sex,woven,covered,groundPin:[72,80],cell:[cellWidth,cellHeight],order:yaws,source:source.name,tracks:chosen.length,ratio,contact,minimumY:grounded.min.y,size:[c.width,c.height],cells,image:c.toDataURL()});
  }
  scene.remove(g);
 }
