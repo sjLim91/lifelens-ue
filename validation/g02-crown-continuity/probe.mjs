@@ -83,18 +83,31 @@ for(const [w,h] of [[412,915],[915,412]]){
    const q=__g04ContactProbe,before=q.status(),b=before.canvas;
    const wait=()=>new Promise(r=>requestAnimationFrame(r));
    const frames=[];
+   const settle=async(strength)=>{
+     let old='',streak=0;
+     for(let n=0;n<120;n++){
+       q.qaCrownStrength(strength);
+       await wait();await new Promise(r=>setTimeout(r,35));
+       const worker=q.workerInfo(),preview=q.mappedGround();
+       if(preview&&worker&&!worker.busy&&!worker.pending&&!worker.ready){
+         streak=preview===old?streak+1:1;old=preview;
+         if(streak>=3)return {polls:n+1,worker};
+       }else{old='';streak=0;}
+     }
+     throw new Error('real 2D raster could not settle: '+JSON.stringify(q.workerInfo()));
+   };
    for(const strength of [0,.45,1,0]){
-     q.qaCrownStrength(strength);await wait();await wait();
+     const settled=await settle(strength);
      const a=q.status(),picks=[];
      for(let x=1;x<=4;x++)for(let y=1;y<=4;y++)picks.push(q.read(b.left+b.width*x/5,b.top+b.height*y/5));
      frames.push({strength,minute:a.world.minute,center:[a.centerX,a.centerY],core:q.sampleCore(),picks,
-       ground:q.mappedGround(),image:q.canvasImage(),crowns:window.__qaG02Crowns,scenery:window.__qaG02Scenery});
+       ground:q.mappedGround(),image:q.canvasImage(),settled,crowns:window.__qaG02Crowns,scenery:window.__qaG02Scenery});
    }return frames;
   })()`);
   const q={...next[0]};
   for(const [i,a] of next.entries()){
    assert.equal(a.minute,save.minute);
-   assert.deepEqual(a.center,q.center);assert.equal(a.core,q.core);assert.deepEqual(a.picks,q.picks);
+   assert.deepEqual(a.center,q.center);assert.equal(a.core,q.core);assert.deepEqual(a.picks,q.picks,'world selection changed: '+JSON.stringify([w,h,zoom,a.strength,a.settled]));
    assert.equal(a.ground,q.ground,'same canvas ground changed when only canopy draw strength changed');
    assert(a.crowns&&a.scenery);
    if(zoom===2.3)assert.equal(a.image,q.image,'close presentation is unchanged');
