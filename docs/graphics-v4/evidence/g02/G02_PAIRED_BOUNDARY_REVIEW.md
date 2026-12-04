@@ -12,4 +12,4 @@
 
 이전 [605초 입력](G02_FAST_STRIPS_605S_REVIEW.md)은 인접 경로가 발동하지 않았다. 이번 결과를 그 때로 소급하지 않는다. 브라우저 화면 밖의 동적 객체·사람 흔적·야생동물까지 완전 일치하는지 별도의 의미 검사를 진행한다. [짝별 자료](g02-paired-boundary-summary.json). 제품 기본값과 배포는 그대로다.
 
-[전체 필드 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47363176177)에서 실제 인접 조회가 실행된 7건의 8개 관측 필드·배열 순서·값이 원래 전체 읽기와 모두 일치했다. [선택형 제품 검토 PR #1149](https://github.com/sjLim91/lifelens-ue/pull/1149). 별도 소스 검증 중이며 배포되지 않았다.
+[전체 필드 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47363176177)에서 실제 인접 조회가 실행된 7건의 8개 관측 필드·배열 순서·값이 원래 전체 읽기와 모두 일치했다. [선택형 제품 검토 PR #1149](https://github.com/sjLim91/lifelens-ue/pull/1149). 제품 검토 소스와 옵션을 별도로 실제 브라우저에서 검증했다. [고정 SHA에서 골·해안 32쌍](https://github.com/sjLim91/lifelens-ue/actions/runs/47363779456)의 전체 지면과 선택 63점이 같고, 후보의 실제 인접 사용은 14회였다. 양쪽 타입 검사와 빌드를 통과했다. 제품 기본값으로 병합하거나 배포하지 않았다.
