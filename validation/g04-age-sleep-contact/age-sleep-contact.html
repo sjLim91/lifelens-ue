@@ -1,0 +1,125 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>실제 표본의 노출 취침 접지 검토</title>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {installResidentBasicClothing} from '/src/render/resident-basic-clothing.ts';
+const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(96,112);document.body.append(renderer.domElement);
+const scene=new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xfff4e8,0x465b4f,2.6));
+const sun=new THREE.DirectionalLight(0xfff8eb,2.8);sun.position.set(3,4,5);scene.add(sun);
+const camera=new THREE.OrthographicCamera(-1.07,1.07,1.248,-1.248,.04,30);
+const loader=new GLTFLoader();
+const rows=[];
+const bonesFrom = (body,n)=>body.skeleton.bones.find(b=>b.name===n);
+function bounds(g,body){
+ g.updateMatrixWorld(true);body.skeleton.update();
+ const b=new THREE.Box3(),p=new THREE.Vector3();
+ for(let i=0;i<body.geometry.getAttribute('position').count;i++)b.expandByPoint(body.getVertexPosition(i,p).applyMatrix4(body.matrixWorld));
+ return b;
+}
+const axes=(body)=>Object.fromEntries([['leg','thigh_l','foot_l'],['trunk','pelvis','neck_01'],['upperArm','upperarm_l','lowerarm_l']]
+  .map(([k,a,b])=>[k,bonesFrom(body,a).getWorldPosition(new THREE.Vector3()).distanceTo(bonesFrom(body,b).getWorldPosition(new THREE.Vector3()))]));
+const vendor=await Promise.all(['ual1','ual2'].map(s=>loader.loadAsync('/vendor/characters/'+s+'.glb')));
+const clips=vendor.flatMap(g=>g.animations);
+const posed=(g,body,name)=>{
+ const names=new Set(body.skeleton.bones.map(b=>b.name));
+ const source=clips.find(c=>c.name===name);
+ if(!source)throw Error('missing pinned action '+name);
+ const chosen=source.tracks.filter(t=>t.name.endsWith('.quaternion')&&names.has(t.name.slice(0,-11)));
+ if(chosen.length<18||!chosen.some(t=>t.name==='thigh_l.quaternion'))throw Error('track compatibility '+name+' '+chosen.length);
+ const clip=new THREE.AnimationClip(name+'_ROTATIONS',source.duration,chosen.map(t=>t.clone()));
+ const mixer=new THREE.AnimationMixer(g),action=mixer.clipAction(clip);
+ action.setLoop(THREE.LoopRepeat,Infinity);action.play();
+ return {source,chosen,mixer,action};
+};
+function feet(g,body){
+ const idx=body.geometry.getAttribute('skinIndex'),weights=body.geometry.getAttribute('skinWeight');
+ const pos=new THREE.Vector3(),world=body.matrixWorld;
+ const groups={l:{min:Infinity,max:-Infinity,n:0,samples:[]},r:{min:Infinity,max:-Infinity,n:0,samples:[]}};
+ g.updateMatrixWorld(true);body.skeleton.update();
+ for(let z=0;z<idx.count;z++){
+   let chosen=null;
+   for(let k=0;k<4;k++){
+     const n=body.skeleton.bones[idx.getComponent(z,k)].name;
+     const m=n.match(/^(foot|ball)_([lr])(?:_leaf)?$/);
+     if(m&&weights.getComponent(z,k)>=.65){chosen=m[2];break;}
+   }
+   if(chosen){
+     const b=groups[chosen],v=body.getVertexPosition(z,pos).applyMatrix4(world);
+     b.n++;b.min=Math.min(v.y,b.min);b.max=Math.max(v.y,b.max);b.samples.push([v.x,v.y,v.z]);
+   }
+ }
+ for(const g of Object.values(groups)){
+   const pad=g.samples.filter(x=>x[1]-g.min<.018);const middle=pad.length?pad:g.samples;
+   g.pad=middle.map(x=>[x[0],x[2]]).reduce((a,v)=>[a[0]+v[0]/middle.length,a[1]+v[1]/middle.length],[0,0]);
+   g.padN=middle.length;delete g.samples;
+ }
+ return groups;
+}
+const meshReceipts=[];
+for(const age of ['young','child','old'])for(const sex of ['female','male']){
+ const g=(await loader.loadAsync('/age-review/'+age+'-'+sex+'.glb')).scene;
+ const body=g.getObjectByName('NativeResidentBody');
+ if(!(body instanceof THREE.SkinnedMesh)||!body.geometry.getAttribute('uv')||!body.material.map)throw Error('missing sourced skin');
+ installResidentBasicClothing(body,{seed:137});
+ if(!body.material.userData.observerBasicClothing||!body.material.userData.observerFiberWrap)throw Error('clothing required');
+ const lens=body.geometry.getAttribute('llBasicClothing');
+ let covered=0;for(let i=0;i<lens.count;i++)if(lens.getX(i)>.65)covered++;
+ if(covered<200)throw Error('clothing coverage failed');
+ scene.add(g);g.updateMatrixWorld(true);
+ const original=body.skeleton.bones.map(b=>({bone:b,position:b.position.clone(),quaternion:b.quaternion.clone(),scale:b.scale.clone()}));
+ const canvases=[false,true].map(woven=>{const c=document.createElement('canvas');c.width=96;c.height=8*112;return {woven,c,ctx:c.getContext('2d',{willReadFrequently:true})};});
+ const yaws=[0,45,90,135,180,225,270,315];
+ const rootY=(80-56)*(2*1.248)/(112*Math.cos(28*Math.PI/180));
+
+ const {source,chosen,mixer,action}=posed(g,body,'LayToIdle');
+ // Only the authored resting start; do not reverse standing-up or call it breathing.
+ mixer.setTime(0);g.updateMatrixWorld(true);
+ if(original.some(({bone,position})=>bone.position.distanceTo(position)>1e-9))throw Error('skeleton bone length changed');
+ const pelvis=bonesFrom(body,'pelvis');if(!pelvis)throw Error('missing rested body anchor');
+ const pin=pelvis.getWorldPosition(new THREE.Vector3()),raw=bounds(g,body);
+ const size=raw.getSize(new THREE.Vector3());
+ g.position.set(-pin.x,-raw.min.y,-pin.z);g.updateMatrixWorld(true);
+ const grounded=bounds(g,body),width=Math.hypot(size.x,size.z),ratio=size.y/width;
+ // A stretching / kneeling / upright start must fail: only a low resting body is eligible.
+ const joints=['pelvis','neck_01','hand_r','hand_l','foot_r','foot_l'];
+ const contact=Object.fromEntries(joints.map(name=>{
+  const joint=bonesFrom(body,name);if(!joint)throw Error('proof joint '+name);
+  return [name,joint.getWorldPosition(new THREE.Vector3()).y];
+ }));
+ if(!Number.isFinite(ratio)||ratio>.58||contact.neck_01>width*.38||contact.pelvis>width*.42)
+   throw Error('actual LayToIdle opening has no grounded resting posture '+JSON.stringify({age,sex,size,ratio,contact}));
+ if(Math.abs(grounded.min.y)>1e-6||grounded.min.y<0-1e-6)throw Error('body not on published ground plane');
+ for(const [row,yaw] of yaws.entries()){
+  const elevation=28*Math.PI/180,angle=yaw*Math.PI/180;
+  camera.position.set(5*Math.sin(angle)*Math.cos(elevation),rootY+5*Math.sin(elevation),5*Math.cos(angle)*Math.cos(elevation));
+  camera.lookAt(0,rootY,0);camera.updateMatrixWorld(true);
+  const p=new THREE.Vector3().project(camera),groundPin=[(p.x+1)*48,(1-p.y)*56];
+  if(Math.hypot(groundPin[0]-48,groundPin[1]-80)>.01)throw Error('wrong horizontal root projection');
+  for(const {woven,ctx} of canvases){
+   body.material.userData.observerFiberWrap.value=woven;
+   renderer.render(scene,camera);
+   if(renderer.info.programs.some(p=>p.diagnostics?.runnable===false))throw Error('shader failed');
+   ctx.drawImage(renderer.domElement,0,row*112);
+  }
+ }
+ action.stop();mixer.uncacheRoot(g);
+ for(const {woven,c,ctx} of canvases){
+   const cells=[];
+   const image=ctx.getImageData(0,0,c.width,c.height).data;
+   for(let r=0;r<8;r++)for(let col=0;col<1;col++){
+     const bounds=[96,112,-1,-1];let n=0;
+     for(let y=0;y<112;y++)for(let x=0;x<96;x++){
+      if(image[((r*112+y)*c.width+col*96+x)*4+3]===0)continue;
+      n++;bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
+      bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y);
+     }
+     cells.push({r,col,bounds,n});
+   }
+   rows.push({age,sex,woven,covered,groundPin:[48,80],cell:[96,112],order:yaws,source:source.name,tracks:chosen.length,ratio,contact,minimumY:grounded.min.y,size:[c.width,c.height],cells,image:c.toDataURL()});
+ }
+ scene.remove(g);
+}
+Object.assign(window,{__ageReview:rows});
+</script></html>
