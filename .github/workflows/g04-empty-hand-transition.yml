@@ -1,0 +1,53 @@
+name: G04 맨손 씻기와 채집의 연속 접지 검사
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-empty-hand-transition/**', '.github/workflows/g04-empty-hand-transition.yml']
+permissions:
+  contents: read
+jobs:
+  source-action-rig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SOAK_BASE: http://127.0.0.1:8924
+      SOAK_SECONDS: '240'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 검증한 무료 원본으로 세 생애 뼈대 제작
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-numpy
+          (cd repo; python3 Tools/assets/fetch_resident_cc0_sources.py --verify-local; python3 Tools/prepare_web_character_assets.py)
+          python3 validation/validation/g04-age-rest-rig/prepare.py
+          (cd repo; for age in young child old; do /usr/bin/python3 Tools/blender/author_age_rest_review.py --review-age "$age"; done)
+          cp validation/validation/g04-empty-hand-transition/empty-hand-transition.html repo/web/
+      - name: 착의된 원본 28도 시안 브라우저 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/empty-hand-transition.html" >/dev/null
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g04-empty-hand-transition/run.mjs | tee -a results/checkpoints.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lifelens-g04-empty-hand-transition
+          path: results/
+          retention-days: 7
