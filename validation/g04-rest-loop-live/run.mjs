@@ -31,7 +31,7 @@ console.log('protocol', await ev('location.href'));
 const [scene]=JSON.parse(await fs.readFile('results/fixtures.json','utf8'));
 const ref=JSON.parse(await fs.readFile('results/continuous-observation.json','utf8'));
 const mode=process.env.REST_MODE;assert(['stock','combined'].includes(mode));
-const combined=mode==='combined', id=JSON.stringify(scene.id);
+const combined=mode==='combined', residentIdJson=JSON.stringify(scene.id);
 const prefix='/?view=field&g04probe=1&qaliveatlas=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1&g02motion=fast&g02decor=cache&g02seam=underlay&g04contact=soft&g04walk=bridge&qaposture=separated';
 await call('Emulation.setDeviceMetricsOverride',{width:412,height:915,deviceScaleFactor:2,mobile:true});
 await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
@@ -50,7 +50,7 @@ await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status(
 const mount=await ev('performance.timeOrigin');
 const x=(scene.gridX/32-scene.cx-.5)*8,y=(scene.gridY/32-scene.cy-.5)*8;
 await ev(`__g04ContactProbe.reset(${scene.cx},${scene.cy});globalThis.__qaLiveAtlas={};__g04ContactProbe.pose(3.15,${x},${y});`);
-await until(`window.__qaLiveAtlas?.[${id}]?.pose==='idle'`);
+await until(`window.__qaLiveAtlas?.[${residentIdJson}]?.pose==='idle'`);
 await until('__g04ContactProbe.allAtlasReady()',350);
 const stateAt=(minute)=>{const r=ref.samples.find(o=>o.minute===minute);assert(r,'minute missing in original WASM reference');let {id,x,y,goal,phase,active}=r;return {id,x,y,goal,phase,active}};
 async function edge(kind,start,end){
@@ -60,7 +60,7 @@ async function edge(kind,start,end){
  for(let n=0;n<42;n++){
    await new Promise(r=>requestAnimationFrame(r));
    if(n===6)q.wakeAdvanceOne();else q.wakeDraw();
-   const current=window.__qaLiveAtlas?.[${id}],resident=q.wakeResident(${id});
+   const current=window.__qaLiveAtlas?.[${residentIdJson}],resident=q.wakeResident(${residentIdJson});
    frames.push({n,minute:q.status().world.minute,current,resident});
    if(indices.has(n))pictures.push({n,image:q.canvasImage().split(',')[1]});
  }return {frames,pictures};})()`);
@@ -83,7 +83,7 @@ const lie=await edge('lay',scene.minute,scene.sleepMinute);
 const middle=[];
 for(let t=scene.sleepMinute;t<ref.wake.before.minute;){
  const step=Math.min(8,ref.wake.before.minute-t);t+=step;
- const row=await ev(`(()=>{const q=__g04ContactProbe;q.restAdvance(${step});return {minute:q.status().world.minute,resident:q.wakeResident(${id})};})()`);
+ const row=await ev(`(()=>{const q=__g04ContactProbe;q.restAdvance(${step});return {minute:q.status().world.minute,resident:q.wakeResident(${residentIdJson})};})()`);
  assert.equal(row.minute,t);assert.deepEqual(row.resident,stateAt(t));middle.push(row);
 }
 await until('__g04ContactProbe.allAtlasReady()',350);
