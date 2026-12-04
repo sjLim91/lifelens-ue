@@ -1,0 +1,40 @@
+name: G04 시설 원본 로드 실패 브라우저 검사
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-facility-fallback/**', '.github/workflows/g04-facility-fallback.yml']
+permissions:
+  contents: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: 검증 코드 받기
+        uses: actions/checkout@v4
+        with: {path: validation, persist-credentials: false}
+      - name: 실제 현장 소스 고정
+        uses: actions/checkout@v4
+        with: {path: repo, ref: 1cfc4c6146186d324d4bfa18e56684ea4c14fcaa, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 아홉 그림 각각 정상·실패 주입 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          cp validation/validation/g04-facility-fallback/page.html repo/web/facility-qa.html
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          export CHROME_BIN
+          (cd repo/web; npm ci --ignore-scripts --no-audit --no-fund; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 55 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/facility-qa.html >/dev/null
+          node validation/validation/g04-facility-fallback/run.mjs
+      - name: 브라우저 비교 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g04-facility-fallback-browser
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7

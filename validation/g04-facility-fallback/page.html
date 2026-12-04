@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="module">
+import {FieldSpriteAtlas,fieldArtworkWidth} from '/src/render/field-asset-atlas.ts';
+import {fieldFacilityArt} from '/src/render/field-scene-clarity.ts';
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const atlas=new FieldSpriteAtlas(()=>{});atlas.warm();
+window.__facilityQA=async ids=>{
+  const c=document.createElement('canvas');c.width=300;c.height=230;const ctx=c.getContext('2d');
+  const draw=ctx.drawImage.bind(ctx);let path,args;
+  ctx.drawImage=(source,...rest)=>{path=new URL(source.src).pathname;args=rest.slice(-4);draw(source,...rest);};
+  const output=[];
+  for(const n of ids){
+    const width=fieldArtworkWidth(n,96), left=150-width/2,top=84;
+    let ok=false;
+    for(let k=0;k<100;k++){
+      ctx.clearRect(0,0,300,230);
+      if(atlas.draw(ctx,n,left,top,width,96)){ok=true;break;}
+      await delay(40);
+    }
+    if(!ok)throw new Error(n+' blank or missing');
+    const a=ctx.getImageData(0,0,300,230).data;
+    let l=300,r=0,t=230,b=0;
+    for(let y=0;y<230;y++)for(let x=0;x<300;x++)if(a[(y*300+x)*4+3]>=185){l=Math.min(l,x);r=Math.max(r,x+1);t=Math.min(t,y);b=Math.max(b,y+1);}
+    if(r<=l||b<=t||b>181)throw new Error(n+' invalid alpha footprint');
+    output.push({name:n,path,dest:args,box:[l,t,r,b]});
+  }
+  const roles=[
+   ['Shelter','Operational'],['PrimitiveStorage','Operational'],['WorkSurface','Operational'],['SleepingPlace','Operational'],
+   ['FirePit','Operational'],['Furnace','Operational'],['CultivatedPlot','Operational'],
+   ['Shelter','UnderConstruction'],['Shelter','Planned'],['Shelter','Ruined'],['Furnace','UnderConstruction'],['Unknown','Operational'],
+  ].map(([facilityKind,state])=>{const o=fieldFacilityArt({facilityKind,state});return [facilityKind,state,o.sprite,o.groundMark??null];});
+  return {ids:output,roles};
+};
+</script>
