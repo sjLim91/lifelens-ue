@@ -1,3 +1,4 @@
+import {fieldFacilityFallbackEnabled} from './field-facility-fallback';
 import {fieldG02Flags,fieldG02DisplayView,fieldG02EdgeUnderlay,fieldG02MotionFlags} from './field-g02-preview';
 import {FieldSceneryContact,fieldSceneryContactEnabled} from './field-scenery-contact';
 import { formatResidentName } from '../localization/korean';
@@ -539,7 +540,7 @@ export class FieldObserverRenderer {
     const ctx=canvas.getContext('2d');
     if(!ctx)throw new Error('현장 관찰 Canvas 2D를 사용할 수 없습니다.');
     this.ctx=ctx;this.atlas=new FieldSpriteAtlas(onAssetsReady,
-      new URLSearchParams(globalThis.location?.search).get('residentWalk')!=='legacy');
+      new URLSearchParams(this.search).get('residentWalk')!=='legacy',fieldFacilityFallbackEnabled(this.search));
     this.atlas.warm();
     this.terrainPainter.warm(onAssetsReady);
     this.terrainPainter.previewOnReady(()=>{this.terrainPainter.requestPreviewRefresh();onAssetsReady();});
