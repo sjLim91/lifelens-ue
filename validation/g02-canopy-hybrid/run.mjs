@@ -45,6 +45,10 @@ for (const width of [915,412]){
   assert(r.metrics.every(x=>x.clustered.geometryRoots+x.clustered.cardRoots+x.clustered.notInViewport===r.plants&&x.clustered.maxVolumeFaces<=210000),'clustered tree coverage/budget');
   assert.equal(out.images['wide-hybrid-canopy'],out.images['wide-clustered-canopy'],'wide image must stay exact');
   assert.notEqual(out.images['near-hybrid-canopy'],out.images['near-clustered-canopy'],'clustered option did not produce an actual change');
+  assert.equal(out.images['near-depth-canopy'],out.images['near-depth-air'],'near unchanged');
+  assert.equal(out.images['near-material-bare'],out.images['near-depth-air-bare'],'near ground unchanged');
+  assert.notEqual(out.images['wide-depth-canopy'],out.images['wide-depth-air'],'no spatial contribution with forest');
+  assert.notEqual(out.images['wide-material-bare'],out.images['wide-depth-air-bare'],'no spatial contribution on bare ground');
   console.log('G02_CANOPY_HYBRID_BUDGET '+JSON.stringify({width,info:r.depthInfo,metrics:r.metrics}));
   assert(r.shapeFacts.crest>0&&r.shapeFacts.valley>0,'no true bilateral shape');
   console.log('G02_RELIEF_SEAMS '+JSON.stringify({width,shape:r.shapeFacts,changes:['wide','near'].map(k=>[k,out.images[k+'-material']!==out.images[k+'-shape-seams'],out.images[k+'-material-bare']!==out.images[k+'-shape-seams-bare']])}));

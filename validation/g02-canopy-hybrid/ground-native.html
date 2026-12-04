@@ -229,9 +229,19 @@ const normals=await Promise.all(['grass','forest','rock'].map(async kind=>{
  if(tex.image.width!==1024||tex.image.height!==1024)throw Error('normal source changed');
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;
 }));
+// One physical camera-space layer shared by dry ground, canopy and rocks.
+const spatialMix={value:0}, spatialRange={value:camera.far-camera.near}, spatialColor={value:new THREE.Color(0x94aba5)};
+const spatialCode=`
+ uniform float spatialMix;uniform float spatialRange;uniform vec3 spatialColor;
+ vec3 spatialAir(vec3 source,float depth,float allowed){
+  float t=smoothstep(18.0,21.15,depth);
+  return mix(source,spatialColor,t*spatialMix*allowed);
+ }`;
+function bindAir(shader){Object.assign(shader.uniforms,{spatialMix,spatialRange,spatialColor});}
 const artMode={value:0};
 const candidate=baselineMaterial.clone();
 candidate.onBeforeCompile=shader=>{
+ bindAir(shader);
  Object.assign(shader.uniforms,{groundGrass:{value:floors[0]},groundForest:{value:floors[1]},groundRock:{value:floors[2]},
   groundGrassNormal:{value:normals[0]},groundForestNormal:{value:normals[1]},groundRockNormal:{value:normals[2]},artMode,
   worldOffset:{value:new THREE.Vector2(view.x,view.y)}});
@@ -248,6 +258,7 @@ candidate.onBeforeCompile=shader=>{
    vLocalGround=position;vLocalNormal=normal;vEcology=ecology;vProtection=protection;vObservedFace=observedFace;vShapeValues=shapeValues;
  `);
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+   ${spatialCode}
    varying vec4 vEcology;
    varying float vProtection;
    varying vec3 vLocalGround;
@@ -338,7 +349,8 @@ candidate.onBeforeCompile=shader=>{
     }
     diffuseColor.rgb=mix(diffuseColor.rgb,authored,dryBlend);
   }
- `);
+ `).replace('#include <opaque_fragment>',`outgoingLight=spatialAir(outgoingLight,0.01+gl_FragCoord.z*spatialRange,1.0-step(.999,vProtection));
+ #include <opaque_fragment>`);
 };
 const visibleDepth=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
 const wetShader=new THREE.ShaderMaterial({
@@ -394,13 +406,14 @@ for(const plan of bakePlans)for(let bin=0;bin<3;bin++){
  bake.overrideMaterial=null;renderer.setClearColor(0,0);
  for(const o of [...shape.children]){shape.remove(o);o.material.dispose();}
  const mat=new THREE.ShaderMaterial({
-  uniforms:{rgbaSource:{value:image},depthSource:{value:depth},rangeZ:{value:camera.far-camera.near}},
+  uniforms:{rgbaSource:{value:image},depthSource:{value:depth},rangeZ:{value:camera.far-camera.near},spatialMix,spatialRange,spatialColor},
   vertexShader:`
    varying vec2 imageUv;varying float treeScale;
    void main(){imageUv=uv;treeScale=length(instanceMatrix[0].xyz);
     gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.0);}
   `,
   fragmentShader:`
+   ${spatialCode}
    uniform sampler2D rgbaSource;uniform sampler2D depthSource;uniform float rangeZ;
    varying vec2 imageUv;varying float treeScale;
    void main(){
@@ -410,7 +423,7 @@ for(const plan of bakePlans)for(let bin=0;bin<3;bin++){
     float bakedDepth=8.0+8.0*dot(bytes,vec2(256.,1.))/65535.0;
     float delta=(bakedDepth-12.0)*treeScale;
     gl_FragDepth=clamp(gl_FragCoord.z+delta/rangeZ,0.,1.);
-    gl_FragColor=vec4(paint.rgb,1.);
+    gl_FragColor=vec4(spatialAir(paint.rgb,.01+gl_FragCoord.z*rangeZ+delta,1.0),1.);
     #include <colorspace_fragment>
    }
   `,
@@ -528,6 +541,12 @@ function restoreDepthCards(){
 const pictures={},metrics=[];
 const stocks=ornament.children.filter(o=>o.name==='verified-rock-anchor'),cuts=bakedOrnaments.children.slice();
 const black=new THREE.Color(0x000000);
+for(const rock of stocks)rock.material.onBeforeCompile=shader=>{
+ bindAir(shader);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+ ${spatialCode}`).replace('#include <opaque_fragment>',`outgoingLight=spatialAir(outgoingLight,.01+gl_FragCoord.z*spatialRange,1.0);
+ #include <opaque_fragment>`);
+};
 function obstructions(set){ stocks.forEach(o=>o.visible=set);bakedOrnaments.visible=set; }
 for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  camera.zoom=zoom;camera.updateProjectionMatrix();
@@ -542,6 +561,9 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  restoreDepthCards();
  pictures[mode+'-depth-canopy']=png();
  const depthCalls={...renderer.info.render};
+ spatialMix.value=mode==='wide'?.31:0;
+ pictures[mode+'-depth-air']=png();
+ spatialMix.value=0;
  const hybrid=chooseLod(mode);volumeDetail.visible=true;
  pictures[mode+'-hybrid-canopy']=png();const hybridCalls={...renderer.info.render};
  const clustered=chooseLod(mode,true);
@@ -553,6 +575,9 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  pictures[mode+'-base-bare']=png();
  soil.material=candidate;
  artMode.value=0;pictures[mode+'-material-bare']=png();
+ spatialMix.value=mode==='wide'?.31:0;
+ pictures[mode+'-depth-air-bare']=png();
+ spatialMix.value=0;
  artMode.value=1;pictures[mode+'-detail-bare']=png();
  artMode.value=2;pictures[mode+'-observed-faces-bare']=png();artMode.value=3;pictures[mode+'-shape-seams-bare']=png();artMode.value=0;
  const renderCost={...renderer.info.render};
