@@ -10,6 +10,7 @@ export function fieldG02Flags(search:string) {
    cacheFlora:enabled&&q.get('g02flora')==='cache',
    bitmap:worker&&q.get('g02bitmap')==='1',
    stablePendingFaces:worker&&q.get('g02stable')==='1',
+   shiftPendingRaster:worker&&q.get('g02stable')==='1'&&q.get('g02shiftraster')==='1',
    quietMs:worker&&q.get('g02debounce')==='1'?100:0};
 }
 /** Review switches: neither changes the regular Field view. */
@@ -57,7 +58,7 @@ export class FieldG02Ground {
  private readonly rendered=new Set<string>();
  private readonly objects=new WeakMap<object,number>();
  private nextObject=0;
- constructor(private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0,private readonly stablePendingFaces=false) {
+ constructor(private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0,private readonly stablePendingFaces=false,private readonly shiftPendingRaster=false) {
    if(worker)this.pipe=new FieldG02WorkerQueue(quietMs);
  }
  setFrame(pose:string,revision:object){this.pipe?.setFrame(pose,revision);}
@@ -75,8 +76,8 @@ export class FieldG02Ground {
   const a=this.cached.get(k);if(!a)return;
   this.bytes-=a.canvas.width*a.canvas.height*4;this.release(a.canvas);this.cached.delete(k);
  }
- stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0,pendingCalls:0,pendingFaces:0,pendingMs:0};
- beginFrame(){this.rendered.clear();this.stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0,pendingCalls:0,pendingFaces:0,pendingMs:0};}
+ stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0,pendingCalls:0,pendingFaces:0,pendingMs:0,shiftCalls:0,shiftFaces:0,shiftMs:0};
+ beginFrame(){this.rendered.clear();this.stats={calls:0,triangles:0,pixels:0,rejected:0,chunkHits:0,chunkBuilds:0,cachedBytes:0,meshMs:0,textureMs:0,projectMs:0,rasterMs:0,commitMs:0,pendingCalls:0,pendingFaces:0,pendingMs:0,shiftCalls:0,shiftFaces:0,shiftMs:0};}
  private valid(c:TerrainChunk|undefined){
   if(!c)return false;
   const old=this.checked.get(c);if(old!==undefined)return old;
@@ -240,6 +241,16 @@ export class FieldG02Ground {
     this.stats.calls++;this.stats.triangles+=projected.length;this.stats.chunkHits++;
     present();return true;
   }
+  let reusePending=false;
+  if(this.shiftPendingRaster&&cached&&cached.image===image&&cached.mesh===mesh.list
+     &&axes.every((a,i)=>Math.abs(a-cached.axes[i])<1e-7)
+     &&Math.abs(dx)<96&&Math.abs(dy)<96&&(!Number.isInteger(dx)||!Number.isInteger(dy))){
+    const l=cached.x+dx,t=cached.y+dy,r=l+cached.canvas.width,b=t+cached.canvas.height;
+    // A complete mesh needs no margin beyond its actual edge. Cropped sides
+    // need spare coverage so texture filtering never pulls from a blank edge.
+    reusePending=(l<=fullL+1||l<=x0-2)&&(t<=fullT+1||t<=y0-2)
+      &&(r>=fullR-1||r>=x1+2)&&(b>=fullB-1||b>=y1+2);
+  }
   // Keep enough offscreen guard to survive ordinary drag, but do not
   // rasterize a whole far edge of a magnified chunk just to fill the cache.
   const margin=96;
@@ -248,8 +259,12 @@ export class FieldG02Ground {
   const nBytes=(coverR-coverL)*(coverB-coverT)*4;
   const prepareFull=canCache&&Number.isFinite(nBytes)&&nBytes>0&&nBytes<=Math.min(this.byteLimit,8*1024*1024);
   if(prepareFull){
-    this.forget(id);
-    while(this.bytes+nBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}
+    // The worker keeps its own bounded queue; keep the prior exact image
+    // available until the new worker result replaces it through the 32 MiB LRU.
+    if(!this.shiftPendingRaster){
+      this.forget(id);
+      while(this.bytes+nBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}
+    }
     x0=coverL;y0=coverT;x1=coverR;y1=coverB;
   }
   mark=performance.now();
@@ -268,6 +283,14 @@ export class FieldG02Ground {
        faces:packed,texture:new Uint8ClampedArray(texture.data),bitmap:this.preferBitmap};
      });
      if(!this.stablePendingFaces)return false;
+     if(reusePending&&cached){
+       const started=performance.now();
+       ctx.drawImage(cached.canvas,cached.x+dx,cached.y+dy);
+       this.cached.delete(id);this.cached.set(id,cached);
+       this.stats.shiftCalls++;this.stats.shiftFaces+=projected.length;this.stats.shiftMs+=performance.now()-started;
+       this.stats.calls++;this.stats.triangles+=projected.length;
+       present();return true;
+     }
      // Keep the painted surface and ground hit testing on the same mesh;
      // only the texture sampler changes when the worker finishes.
      this.paintPendingFaces(ctx,image,projected);
