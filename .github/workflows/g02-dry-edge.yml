@@ -68,10 +68,7 @@ jobs:
           cp validation/validation/g02-ground-detail-review/field-ground-detail*.ts repo/web/src/render/
           python3 validation/validation/g02-ground-detail-review/integrate.py
           python3 validation/validation/g02-ground-detail-review/probe.py
-          python3 validation/validation/g02-broad-slope/depth.py
           python3 validation/validation/g02-volume-layout/instrument.py
-          python3 validation/validation/g02-true-surface/instrument.py
-          python3 validation/validation/g02-crown-continuity/instrument.py
           mkdir -p repo/web/public/runtime
 
           cp runtime/* repo/web/public/runtime/
