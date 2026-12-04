@@ -21,17 +21,23 @@ for(let i=0;i<330&&!page;i++){
 }
 assert(page,'CDP page did not start: '+chromeLog);console.log('CDP');
 ws=new WebSocket(page.webSocketDebuggerUrl);await once(ws,'open');
-const jobs=new Map(),errors=[],failedResponses=[];let id=0;
-ws.onmessage=e=>{const x=JSON.parse(e.data);if(x.id){const p=jobs.get(x.id);jobs.delete(x.id);if(p)(x.error?p[1]:p[0])(x.error??x.result);}if(x.method==='Runtime.exceptionThrown')errors.push(x.params.exceptionDetails);if(x.method==='Network.responseReceived'&&x.params.response.status>=400)failedResponses.push({url:x.params.response.url,status:x.params.response.status});};
+const jobs=new Map(),errors=[],failedResponses=[],missingPaths=[];let id=0;
+ws.onmessage=e=>{const x=JSON.parse(e.data);if(x.id){const p=jobs.get(x.id);jobs.delete(x.id);if(p)(x.error?p[1]:p[0])(x.error??x.result);}if(x.method==='Fetch.requestPaused'){
+ const p=x.params,u=new URL(p.request.url);
+ if(u.origin===base&&u.pathname.startsWith('/field/wake-rig-adult-')&&u.pathname.endsWith('.png')){
+   missingPaths.push(u.pathname);
+   void call('Fetch.fulfillRequest',{requestId:p.requestId,responseCode:404,responseHeaders:[{name:'Cache-Control',value:'no-store'},{name:'Content-Type',value:'image/png'}],body:''}).catch(e=>errors.push(e));
+ }else void call('Fetch.continueRequest',{requestId:p.requestId}).catch(e=>errors.push(e));
+}if(x.method==='Runtime.exceptionThrown')errors.push(x.params.exceptionDetails);if(x.method==='Network.responseReceived'&&x.params.response.status>=400)failedResponses.push({url:x.params.response.url,status:x.params.response.status});};
 const call=(method,params={})=>new Promise((res,rej)=>{jobs.set(++id,[res,rej]);ws.send(JSON.stringify({id,method,params}));});
 const ev=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
 const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pred);}catch(e){if(i===n-1)throw e;}if(got)return got;await delay(100);}throw Error('wait: '+pred+' '+JSON.stringify(await ev('window.__g02live?.status()??{href:location.href,page:document.body?.innerText?.slice(0,600)}'))+' '+JSON.stringify(failedResponses.slice(-5)));};
 console.log('WS');await call('Runtime.enable');await call('Page.enable');await call('Network.enable');
 console.log('protocol', await ev('location.href'));
-await call('Page.addScriptToEvaluateOnNewDocument',{source:`window.__qaWakeImageFailures=[];window.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&/wake-rig-adult-/.test(e.target.currentSrc||e.target.src))window.__qaWakeImageFailures.push(e.target.currentSrc||e.target.src);},true);`});
 const fixtures=JSON.parse(await fs.readFile('results/fixtures.json','utf8'));
 const mode=process.env.PACK_VIEW;assert(mode==='separated');
 const wakeMode=process.env.WAKE_FIELD_MODE;assert(['wake','missing'].includes(wakeMode));
+if(wakeMode==='missing')await call('Fetch.enable',{patterns:[{urlPattern:base+'/field/wake-rig-adult-*.png',requestStage:'Request'}]});
 await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
 const proof=[],sha=x=>createHash('sha256').update(x).digest('hex');
 const prefix='/?view=field&g04probe=1&qaliveatlas=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1&g02motion=fast&g02decor=cache&g02seam=underlay&g04contact=soft&g04walk=bridge';
@@ -59,9 +65,10 @@ for(const scene of fixtures){
   else{
     // Only the deliberately absent wake sheet may be missing; the old
     // resident atlas and actual regular field still have to render.
-    const missingURLs=await until('window.__qaWakeImageFailures?.length&&window.__qaWakeImageFailures');
-    assert(missingURLs.every(u=>/wake-rig-adult-/.test(u)),'weak image-failure witness');
-    console.log('G04_WAKE_IMAGE_ERROR '+JSON.stringify(missingURLs.map(u=>new URL(u).pathname)));
+    for(let i=0;i<120&&!missingPaths.length;i++)await delay(60);
+    assert(missingPaths.length>0&&missingPaths.every(u=>u.startsWith('/field/wake-rig-adult-')),
+      'the real browser never requested an intentionally removed wake atlas');
+    console.log('G04_WAKE_IMAGE_ERROR '+JSON.stringify(missingPaths));
     await delay(300);
   }
   const series=await ev(`(async()=>{const q=__g04ContactProbe,frames=[],pictures=[];
