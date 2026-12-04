@@ -1,0 +1,62 @@
+name: G04 실제 Core 시설 장면 브라우저 검사
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-facility-core-browser/**', '.github/workflows/g04-facility-core-browser.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 검사 코드 받기
+        uses: actions/checkout@v4
+        with: {path: validation, persist-credentials: false}
+      - name: 실제 현장 검토 소스 받기
+        uses: actions/checkout@v4
+        with: {path: repo, ref: f15adbf33acb341569936f95dfbdd1a298f6adf9, persist-credentials: false}
+      - name: 실제 Core로 검증한 시험 저장본 받기
+        uses: actions/download-artifact@v4
+        with:
+          name: g04-core-native-facility-scene
+          path: fixture
+          run-id: 47271736409
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 기준 Core와 브라우저 준비
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results repo/web/public/runtime
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl --fail --silent --show-error --location --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          cp runtime/* repo/web/public/runtime/
+          printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          printf '%s' '00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000' | xxd -r -p > repo/web/public/favicon.ico
+          git -C repo apply "$PWD/validation/validation/g02-exposure/clean-baseline.patch"
+          python3 validation/validation/g04-facility-core-browser/instrument.py
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck)
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          echo "CHROME_BIN=$CHROME_BIN" >> "$GITHUB_ENV"
+      - name: 원본과 실패 시 보정 경로의 위치 및 선택을 비교
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/gesture-setup.html >/dev/null
+          node validation/validation/g04-facility-core-browser/run.mjs
+      - name: 전후 이미지와 판정 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g04-native-facility-browser
+          path: results/
+          if-no-files-found: warn
+          retention-days: 7
