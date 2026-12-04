@@ -86,7 +86,7 @@ for(const [x,y] of [[915,412],[412,915]]){
  })()`);
  assert.equal(out.minute,save.minute);
  assert.equal(out.scene.seed,save.worldSeed);
- assert.equal(out.scene.ground.length,49);
+ assert.equal(out.scene.ground.length,121);
  assert(out.scene.ground.every(c=>c.heights?.length===289),'missing actual height lattice');
  assert(out.scene.plants.length>50&&new Set(out.scene.plants.map(x=>x.species)).size>=3);
  for(const v of out.scene.plants)assert(Number.isFinite(v.gx+v.gy+v.h+v.pinX+v.pinY+v.width+v.height));

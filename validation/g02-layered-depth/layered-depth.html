@@ -155,7 +155,7 @@ for(const plan of bakePlans)for(let bin=0;bin<3;bin++){
    const horizontal=(r.width/tile)/Math.max(plan.xSize,plan.zSize,.01);
    const vertical=(r.height/tile)/Math.max(.08,cos*plan.ySize);
    const factor=Math.min(horizontal,vertical);
-   const at=position.clone().addScaledVector(toward,(cut.front?.30:-.20)*factor);
+   const at=position.clone().addScaledVector(toward,(cut.front ? .30 : -.20)*factor);
    const [x,y]=pix(at);rootDrift=Math.max(rootDrift,Math.hypot(x-r.pinX,y-r.pinY));
    basis.compose(at,camera.quaternion,scale.set(factor,factor,factor));instance.setMatrixAt(i,basis);
   }

@@ -20,7 +20,7 @@ old='  items.sort((a,b)=>a.depth-b.depth||a.x-b.x);'
 assert s.count(old)==1
 s=s.replace(old,old+"""
   if((globalThis as any).__qaVolumeProof){
-    const local=chunks.filter(c=>Math.abs(options.centerX-c.x)<=3&&Math.abs(options.centerY-c.y)<=3);
+    const local=chunks.filter(c=>Math.abs(options.centerX-c.x)<=5&&Math.abs(options.centerY-c.y)<=5);
     const list=items.filter(x=>x.name&&['pine','cedar','oak','rock'].includes(x.name)).flatMap(x=>{
       const z=qaVolumeAnchors.get(x);return z?[{...z,species:x.name,width:x.w,height:x.h,variant:x.variation}]:[];
     });
