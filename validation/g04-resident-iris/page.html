@@ -24,15 +24,17 @@ window.__irisQA=async ()=>{
  // The source and candidate share the same geometry. All coordinates and
  // lighting are identical. Count dark brown iris pixels near each eye.
  const span=(x,y)=>{const v=new THREE.Vector3(x,1.647,.086).project(camera);return [(v.x*.5+.5)*260,(-v.y*.5+.5)*250];};
- const masks=()=>{
-  const all=ctx.getImageData(0,0,260,250).data;
+ const eyeMask=new THREE.MeshBasicMaterial({color:0x00ff00,toneMapped:false});
+ const masks=(all,visible)=>{
+  
   return [-.032,.032].map(x=>{
    const [a,b]=span(x);
    let dark=0;
    for(let y=Math.floor(b-15);y<=b+15;y++)for(let x=Math.floor(a-15);x<=a+15;x++){
     if(x<0||y<0||x>=260||y>=250||(x-a)**2+(y-b)**2>14**2)continue;
     const k=(y*260+x)*4,[r,g,b0]=all.slice(k,k+3);
-    if(r>g+8&&g>b0+4&&r<148&&g<115&&b0<99)dark++;
+    if(visible[k+1]>180&&visible[k]<30&&visible[k+2]<30
+       &&r>g+8&&g>b0+4&&r<148&&g<115&&b0<99)dark++;
    }
    return dark;
   });
@@ -51,11 +53,20 @@ window.__irisQA=async ()=>{
    camera.position.copy(center).add(new THREE.Vector3(Math.sin(t)*.88,.068,Math.cos(t)*.88));
    camera.lookAt(center);camera.updateMatrixWorld();
    renderer.render(s,camera);ctx.clearRect(0,0,260,250);ctx.drawImage(renderer.domElement,0,0);
-   data.push({label,yaw,dark:yaw===0?masks():null,png:canvas.toDataURL('image/png').split(',')[1]});
+   const png=canvas.toDataURL('image/png').split(',')[1];
+   let dark=null;
+   if(yaw===0){
+    const all=ctx.getImageData(0,0,260,250).data, originalMaterial=eye.material;
+    eye.material=eyeMask;
+    renderer.render(s,camera);ctx.clearRect(0,0,260,250);ctx.drawImage(renderer.domElement,0,0);
+    const pixels=ctx.getImageData(0,0,260,250).data;
+    dark=masks(all,pixels);eye.material=originalMaterial;
+   }
+   data.push({label,yaw,dark,png});
   }
   s.remove(obj);
  }
- renderer.dispose();
+ eyeMask.dispose();renderer.dispose();
  return {skeleton,data};
 };
 </script>

@@ -33,7 +33,6 @@ try{
  a.equal(data.length,10);a.equal(skeleton.verts,1076);
  const front=data.filter(x=>x.yaw===0);
  a.equal(front.length,2);
- a(front[1].dark.every((x,i)=>x>front[0].dark[i]+30),'both irises must be more visible in same browser lighting: '+JSON.stringify(front.map(x=>x.dark)));
  a.deepEqual(errors,[]);a.deepEqual(requests.filter(u=>!u.endsWith('/favicon.ico')),[]);
  for(const r of data){
   await fs.writeFile('results/iris-'+r.label+'-'+r.yaw+'.png',Buffer.from(r.png,'base64'));
@@ -41,4 +40,5 @@ try{
  }
  await fs.writeFile('results/browser-iris.json',JSON.stringify({skeleton,data},null,2)+'\n');
  console.log('BROWSER_IRIS '+JSON.stringify({eyeVerts:skeleton.verts,tri:skeleton.triangles,bones:skeleton.names.length,front:front.map(x=>({label:x.label,dark:x.dark}))}));
+ a(front[1].dark.every((x,i)=>x>front[0].dark[i]+30),'both visible eye surfaces must have a substantive difference: '+JSON.stringify(front.map(x=>x.dark)));
 }finally{clearTimeout(cap);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true,maxRetries:6,retryDelay:100}).catch(()=>{});}
