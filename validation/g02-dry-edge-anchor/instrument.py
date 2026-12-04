@@ -35,3 +35,14 @@ p.write_text(s.replace(a,a+'''
     (globalThis as any).__qaActualEdgePicks=out;
   }
 '''))
+
+g=Path('repo/web/src/render/field-g02-preview.ts')
+t=g.read_text()
+k='   this.eligibles.set(c,{lookup,mask,dryEdges});'
+assert t.count(k)==1
+g.write_text(t.replace(k,k+'''
+   if(dryEdges){
+    const w=globalThis as any;
+    (w.__qaDryEdgeReceipts??={})[c.x+':'+c.y]=dryEdges;
+   }
+'''))

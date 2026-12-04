@@ -36,7 +36,7 @@ jobs:
       - name: 라이프렌즈 검토 기준 받기
         uses: actions/checkout@v4
         with:
-          ref: 3c950cb99ea057405efbef796d385ecef6e106ab
+          ref: b812b15c31b8f4aaca0cd3c1d70be171896f2e1f
           path: repo
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -71,7 +71,6 @@ jobs:
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
           printf '%s' '00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000' | xxd -r -p > repo/web/public/favicon.ico
-          python3 validation/validation/g02-dry-edge/instrument.py
           python3 validation/validation/g02-dry-edge-anchor/instrument.py
           node validation/validation/g02-independent-site/fixture.mjs
           cd repo/web
