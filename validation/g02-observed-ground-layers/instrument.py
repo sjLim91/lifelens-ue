@@ -7,7 +7,7 @@ def edit(a,b):
  s=s.replace(a,b)
 a='    const relief=new Float32Array(81);'
 edit(a,'''    const materials=revised&&chunk.waterKind==='None'&&!chunk.waterFootprintLinear
-      &&!(Number(chunk.waterFootprintRadiusCells)>0)&&(globalThis as any).__qaTerrainLayers==='calibrated';
+      &&!(Number(chunk.waterFootprintRadiusCells)>0)&&['calibrated','calibrated-fast'].includes((globalThis as any).__qaTerrainLayers);
     const matProtection=materials?offsets.filter(([dx,dy])=>{
       const c=lookup(chunk.x+dx,chunk.y+dy);
       return !c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0;
@@ -18,6 +18,21 @@ edit(a,'''    const materials=revised&&chunk.waterKind==='None'&&!chunk.waterFoo
       const L=Math.floor(x),T=Math.floor(y),u=smooth(x-L),v=smooth(y-T);
       const get=(dx:number,dy:number)=>{const c=lookup(L+dx,T+dy);return read(c?.waterKind==='None'?c:chunk);};
       return mix(mix(get(0,0),get(1,0),u),mix(get(0,1),get(1,1),u),v);
+    };
+    // Shared world-coordinate endpoints avoid a phase shift across a tile.
+    const fastMaterials=materials&&(globalThis as any).__qaTerrainLayers==='calibrated-fast';
+    const mSide=25;
+    const grains=fastMaterials?new Float32Array(mSide*mSide*3):null;
+    if(grains)for(let j=0;j<mSide;j++)for(let i=0;i<mSide;i++){
+      const x=chunk.x+i/(mSide-1)-.5,y=chunk.y+j/(mSide-1)-.5,k=(j*mSide+i)*3;
+      grains[k]=terrainPigment(x*48+y*10,y*32-x*6,salt^119);
+      grains[k+1]=terrainPigment(x*14+y*2,y*19-x*4,salt^327);
+      grains[k+2]=terrainPigment(x*7.5+y*2.7,y*8.4-x*2.4,salt^419);
+    }
+    const grainAt=(u:number,v:number,c:number)=>{
+      const x=Math.floor(u*(mSide-1)),y=Math.floor(v*(mSide-1)),m=(y*mSide+x)*3+c;
+      const fx=u*(mSide-1)-x,fy=v*(mSide-1)-y,dy=mSide*3,g=grains!;
+      return mix(mix(g[m],g[m+3],fx),mix(g[m+dy],g[m+dy+3],fx),fy);
     };
     const matNodes:MaterialNode[]=[];
     if(materials) for(let my=0;my<=8;my++)for(let mx=0;mx<=8;mx++){
@@ -47,10 +62,10 @@ edit(a,'''      if(materials){
           // Distinct continuous material bands. Foliage is fine and broken,
           // litter lies at a different scale, and visible mineral faces
           // follow the real terrain gradient instead of a repeating tile.
-          const leaf=terrainPigment(gx*48+gy*10,gy*32-gx*6,salt^119);
-          const humus=terrainPigment(gx*14+gy*2,gy*19-gx*4,salt^327);
+          const leaf=grains?grainAt(u,v,0):terrainPigment(gx*48+gy*10,gy*32-gx*6,salt^119);
+          const humus=grains?grainAt(u,v,1):terrainPigment(gx*14+gy*2,gy*19-gx*4,salt^327);
           const stone=terrainPigment(gx*19+gy*5+dx*4,gy*47-gx*8+dy*12,salt^649);
-          const middle=terrainPigment(gx*7.5+gy*2.7,gy*8.4-gx*2.4,salt^419);
+          const middle=grains?grainAt(u,v,2):terrainPigment(gx*7.5+gy*2.7,gy*8.4-gx*2.4,salt^419);
           const rock=smooth((m(0)*(.68+.22*stone+.14*middle)-.055)/.29);
           const canopy=smooth(m(2))*(1-rock), grass=smooth(m(1))*(1-rock)*(1-canopy);
           // Restrict mineral to a neutral slate color; the material faces
