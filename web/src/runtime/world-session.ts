@@ -1,4 +1,5 @@
 import type { LifeLensCoreBridge } from './core-bridge';
+import { readAdjacentFieldTerrain } from './field-terrain-rebase';
 import {
   OBSERVER_RUNTIME_CONTRACT,
   WORLD_GRID_CONTRACT,
@@ -41,6 +42,7 @@ export class WorldSession {
   private followResidents = false;
   private stableTerrain: TerrainWindow | null = null;
   private stableTerrainCenterKey: string | null = null;
+  private stableTerrainMinute: number | null = null;
   private recenterRequested = false;
   private residentDetailRefreshCountdown = 0;
   private residentDetailSnapshot: Resident[] = [];
@@ -62,6 +64,7 @@ export class WorldSession {
   constructor(
     private readonly core: LifeLensCoreBridge,
     private readonly continuity: ResidentContinuity,
+    private readonly canReuseAdjacentFieldTerrain: () => boolean = () => false,
   ) {}
 
   createWorld(seed: string): void {
@@ -92,6 +95,7 @@ export class WorldSession {
     this.followResidents = false;
     this.stableTerrain = null;
     this.stableTerrainCenterKey = null;
+    this.stableTerrainMinute = null;
     this.recenterRequested = true;
     this.residentDetailRefreshCountdown = 0;
     this.residentDetailSnapshot = [];
@@ -286,11 +290,18 @@ export class WorldSession {
       this.stableTerrain === null
       || this.stableTerrainCenterKey !== centerKey
     ) {
-      const candidate = this.core.terrainWindow(
-        this.centerX,
-        this.centerY,
-        queryRadius,
-      );
+      // The optional field renderer may reuse only a neighboring window
+      // observed in the same simulation minute. Fresh activity and unknown
+      // shapes always use the original authoritative full read.
+      const observedMinute = Number(overview.minute);
+      const prior = this.stableTerrain;
+      const adjacent = !requireFreshActivity && prior && this.canReuseAdjacentFieldTerrain()
+        && Number.isSafeInteger(observedMinute) && observedMinute === this.stableTerrainMinute
+        ? readAdjacentFieldTerrain(prior, this.centerX, this.centerY, queryRadius, String(overview.worldSeed ?? ''),
+            (x, y, r) => this.core.terrainWindow(x, y, r),
+            (x, y, r) => this.core.humanTracesWindow(x, y, r))
+        : null;
+      const candidate = adjacent ?? this.core.terrainWindow(this.centerX, this.centerY, queryRadius);
       const candidateValid = candidate.available === true
         && Array.isArray(candidate.chunks)
         && candidate.chunks.length > 0;
@@ -298,6 +309,7 @@ export class WorldSession {
       if (candidateValid) {
         this.stableTerrain = candidate;
         this.stableTerrainCenterKey = centerKey;
+        this.stableTerrainMinute = Number.isSafeInteger(observedMinute) ? observedMinute : null;
         terrainStaticChanged = true;
         terrain = candidate;
       } else if (

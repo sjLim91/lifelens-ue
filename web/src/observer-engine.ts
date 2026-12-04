@@ -896,7 +896,9 @@ export function startObserverEngine(): () => void {
       // Every world has resident agency from boot. Discover a local language
       // inference engine automatically; no user-toggle or network cloud key.
       residentAI.startAutomatically();
-      worldSession = new WorldSession(core, residentContinuity);
+      const adjacentFieldPreview = new URLSearchParams(window.location?.search ?? '').get('g02strips') === '1'
+        && new URLSearchParams(window.location?.search ?? '').get('terrain') === 'adaptive-g02';
+      worldSession = new WorldSession(core, residentContinuity, () => adjacentFieldPreview && fieldRenderer !== null);
       // Never overwrite a corrupted or newer Core save with a fresh world.
       const saved = await readPersistedWorld();
       if (stopped) return;
