@@ -27,7 +27,9 @@ async function inspect(){
  const verify=document.createElement('canvas');verify.width=verify.height=80;
  const g=verify.getContext('2d',{willReadFrequently:true});if(!g)throw Error('no pixel analyzer');
  const frames=[];
- const head=rig.getObjectByName('Bip01_Head');if(!head?.isBone)throw Error('original actual head joint absent');
+ const headName=a.parser.json.asset.extras?.lifelensTiger?.head_joint;
+ if(typeof headName!=='string'||!headName.startsWith('Bip01_Head'))throw Error('original head contract missing: '+headName);
+ const head=rig.getObjectByName(headName);if(!head?.isBone)throw Error('original actual head joint absent: '+headName);
  for(const key of ['idle','run']){
   const clip=a.animations.find(x=>x.name==='tiger_'+key);
   if(!clip)throw Error('missing original clip '+key);
