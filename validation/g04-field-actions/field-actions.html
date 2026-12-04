@@ -1,27 +1,30 @@
-<!doctype html><meta charset=utf-8><script type="module">
+<!doctype html><meta charset=utf-8><title>LifeLens QA action fixture</title><script type="module">
 const {default:factory}=await import(/* @vite-ignore */ new URL('/runtime/lifelens_core.js',location.href).href);
 import {WORLD_GRID_CONTRACT} from '/src/runtime/lifelens-contract';
 import {fieldResidentAction} from '/src/render/field-resident-actions';
 const wasm=await factory({locateFile:f=>'/runtime/'+f}),c=new wasm.LifeLensWebClient(),found={};
-const seed='2',span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+const seed='2',want=new URLSearchParams(location.search).get('action'),span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
 try{
+ if(!['wash','gather'].includes(want))throw Error('missing action');
+ window.__fieldActionProgress={minute:0,want};
  if(!c.newGame(seed,'',4))throw Error('source world missing');
  const first=JSON.parse(c.worldOverviewJson()).minute;
- for(let t=0;t<=1440&&!('wash'in found&&'gather'in found);t++){
+ for(let t=0;t<=1440&&!found[want];t++){
+  if(t%4===0){window.__fieldActionProgress={minute:t,want};await new Promise(r=>setTimeout(r,0));}
   const minute=JSON.parse(c.worldOverviewJson()).minute;
   if(minute!==first+t)throw Error('source clock mismatch');
   const residents=JSON.parse(c.residentRuntimeJson()).residents;
   for(const r of residents){
    const p=r.presentation;if(!r.alive||!r.hasPosition||!p?.hasTargetGrid||!Number.isFinite(r.gridX+r.gridY+p.targetGridX+p.targetGridY))continue;
    const f=fieldResidentAction(r,r.gridX,r.gridY),action=f.pose;
-   if(found[action]||!((action==='wash'&&p.directNaturalWaterSource&&!p.designatedSanitationSite)||(action==='gather'&&!f.tool)))continue;
+   if(action!==want||found[action]||!((action==='wash'&&p.directNaturalWaterSource&&!p.designatedSanitationSite)||(action==='gather'&&!f.tool)))continue;
    const x=Math.floor(r.gridX/span),y=Math.floor(r.gridY/span);
    found[action]={action,worldSeed:seed,minute,x,y,u:(r.gridX+.5)/span-x,v:(r.gridY+.5)/span-y,
     stage:r.lifeStage,sex:r.sex,id:r.id,grid:[r.gridX,r.gridY],target:[p.targetGridX,p.targetGridY],
     key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:c.saveSnapshotBase64()};
   }
-  if(t<1440)c.runMinutes(1);
+  if(t<1440&&!found[want])c.runMinutes(1);
  }
-}finally{c.delete();}
+}catch(e){window.__fieldActionError=String(e);throw e;}finally{c.delete();}
 window.__fieldActionSaves=found;
 </script>

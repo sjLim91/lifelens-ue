@@ -9,7 +9,7 @@ const base=process.env.SOAK_BASE||'http://127.0.0.1:8924';
 const chrome=spawn(process.env.CHROME_BIN||'/tmp/chromium',['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
 let chromeLog='';chrome.stderr.on('data',s=>{chromeLog=(chromeLog+s).slice(-4000);});
 let ws;
-const fail=setTimeout(()=>{console.error('time limit');chrome.kill();process.exit(1)},(Number(process.env.SOAK_SECONDS||605)+200)*1000);
+const fail=setTimeout(()=>{console.error('time limit');chrome.kill();process.exit(1)},(Number(process.env.SOAK_SECONDS||605)+360)*1000);
 try{
 let page;
 for(let i=0;i<330&&!page;i++){
@@ -36,9 +36,10 @@ console.log('protocol', await ev('location.href'));
 const action=process.env.ACTION_KIND;
 assert(['wash','gather'].includes(action));
 await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
-await call('Page.navigate',{url:base+'/field-actions.html'});
+await call('Page.navigate',{url:base+'/field-actions.html?action='+action});
 console.log('후보 페이지 이동 성공');
-await until('Boolean(window.__fieldActionSaves)',500);
+await until("Boolean(window.__fieldActionSaves||window.__fieldActionError)",1200);
+assert.equal(await ev('window.__fieldActionError??null'),null);
 const key=JSON.stringify(action);
 const save=await ev(`(()=>{const s=window.__fieldActionSaves[${key}];if(!s)return null;const {snapshotBase64,...meta}=s;return meta;})()`);
 assert(save,'first day has no actual '+action);

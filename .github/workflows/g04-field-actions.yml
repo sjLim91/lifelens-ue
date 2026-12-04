@@ -76,7 +76,16 @@ jobs:
           npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'
           npm install --ignore-scripts --no-audit --no-fund
           npm run typecheck
+          python3 - <<'PYBUILD'
+          from pathlib import Path
+          p = Path('vite.config.ts')
+          src = p.read_text()
+          needle = '      maxParallelFileOps: 128,'
+          assert src.count(needle) == 1
+          p.write_text(src.replace(needle, needle + "\n      input: { main: 'index.html', fieldActions: 'field-actions.html' },"))
+          PYBUILD
           npm run build
+          test -f dist/field-actions.html
       - name: 누른 지점·그리기·보정·청크 갱신 비용을 기록
         shell: bash
         run: |
@@ -84,6 +93,7 @@ jobs:
           (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
+          curl -fsS "$SOAK_BASE/field-actions.html" | grep -Fq "LifeLens QA action fixture"
           node validation/validation/g04-field-actions/run.mjs | tee -a results/checkpoints.jsonl
       - name: 검사 결과 보존
         if: always()
