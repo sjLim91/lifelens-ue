@@ -71,8 +71,16 @@ try{
    }
    const kinds=await evalJS("performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname).filter(x=>/^\\/field\\/(sleeping|site)\\.(webp|svg)$/.test(x))");
    assert.equal(kinds.filter(x=>x.endsWith('.svg')).length,fail?2:0);
+   const dismissDialog=async()=>{
+    if(await evalJS("!!document.querySelector('dialog[open]')")){
+      await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+      await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+      await until("!document.querySelector('dialog[open]')",30);
+    }
+   };
    const rows=[];
    for(const [label,w,h] of [['portrait',412,915],['landscape',915,412]]){
+    await dismissDialog();
     await dimensions(w,h);await delay(250);
     // Project the actual pair's midpoint. Width and height decisions are
     // made from the same fixed Core snapshot in every browser condition.
@@ -92,6 +100,7 @@ try{
     for(const id of ids){
      // A successful prior tap can raise the details drawer over the sibling.
      // Dismiss that real drawer via the existing selection state before trying a new tap.
+     await dismissDialog();
      await evalJS('__g04ContactProbe.clearFacilitySelection()');
      await delay(340);
      let loc;
