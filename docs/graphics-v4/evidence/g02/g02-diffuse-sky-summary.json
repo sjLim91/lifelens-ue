@@ -1,0 +1,350 @@
+[
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "scene": "valley",
+    "textureBuilds": 88,
+    "ground": {
+      "nonzero": 1380649,
+      "gte8": 34045,
+      "max": 11
+    },
+    "meanCenterChanges": {
+      "edge": 1.07,
+      "slope": -3.21,
+      "middle": -3.63
+    },
+    "normal": {
+      "nonzero": 556386,
+      "gte8": 3549,
+      "max": 10
+    },
+    "no-trees": {
+      "nonzero": 1252034,
+      "gte8": 8491,
+      "max": 10
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "scene": "valley",
+    "textureBuilds": 90,
+    "ground": {
+      "nonzero": 1391408,
+      "gte8": 54127,
+      "max": 10
+    },
+    "meanCenterChanges": {
+      "edge": 1.13,
+      "slope": -3.16,
+      "middle": -3.57
+    },
+    "normal": {
+      "nonzero": 692121,
+      "gte8": 2300,
+      "max": 8
+    },
+    "no-trees": {
+      "nonzero": 1313699,
+      "gte8": 8286,
+      "max": 9
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "scene": "valley",
+    "textureBuilds": 90,
+    "ground": {
+      "nonzero": 1392263,
+      "gte8": 15136,
+      "max": 10
+    },
+    "meanCenterChanges": {
+      "edge": 0.75,
+      "slope": -3.27,
+      "middle": -3.62
+    },
+    "normal": {
+      "nonzero": 788127,
+      "gte8": 554,
+      "max": 8
+    },
+    "no-trees": {
+      "nonzero": 1350331,
+      "gte8": 5310,
+      "max": 9
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "scene": "valley",
+    "textureBuilds": 147,
+    "ground": {
+      "nonzero": 1043318,
+      "gte8": 10532,
+      "max": 10
+    },
+    "meanCenterChanges": {
+      "edge": 1.25,
+      "slope": -3.16,
+      "middle": -3.62
+    },
+    "normal": {
+      "nonzero": 435338,
+      "gte8": 292,
+      "max": 8
+    },
+    "no-trees": {
+      "nonzero": 942770,
+      "gte8": 1214,
+      "max": 9
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "scene": "valley",
+    "textureBuilds": 183,
+    "ground": {
+      "nonzero": 1215245,
+      "gte8": 13995,
+      "max": 10
+    },
+    "meanCenterChanges": {
+      "edge": 0.99,
+      "slope": -3.16,
+      "middle": -3.67
+    },
+    "normal": {
+      "nonzero": 444189,
+      "gte8": 8,
+      "max": 8
+    },
+    "no-trees": {
+      "nonzero": 1117739,
+      "gte8": 2318,
+      "max": 9
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "scene": "valley",
+    "textureBuilds": 216,
+    "ground": {
+      "nonzero": 1285901,
+      "gte8": 0,
+      "max": 7
+    },
+    "meanCenterChanges": {
+      "slope": -3.16,
+      "middle": -3.62,
+      "edge": 0.46
+    },
+    "normal": {
+      "nonzero": 609863,
+      "gte8": 0,
+      "max": 6
+    },
+    "no-trees": {
+      "nonzero": 1243038,
+      "gte8": 0,
+      "max": 7
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "scene": "ridge",
+    "textureBuilds": 98,
+    "ground": {
+      "nonzero": 1336276,
+      "gte8": 9999,
+      "max": 9
+    },
+    "meanCenterChanges": {
+      "edge": -2.06,
+      "slope": -4.48,
+      "middle": -0.07
+    },
+    "normal": {
+      "nonzero": 536669,
+      "gte8": 254,
+      "max": 8
+    },
+    "no-trees": {
+      "nonzero": 1215529,
+      "gte8": 254,
+      "max": 8
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "scene": "ridge",
+    "textureBuilds": 103,
+    "ground": {
+      "nonzero": 1395471,
+      "gte8": 11285,
+      "max": 9
+    },
+    "meanCenterChanges": {
+      "edge": -2.09,
+      "slope": -4.45,
+      "middle": -0.03
+    },
+    "normal": {
+      "nonzero": 613771,
+      "gte8": 558,
+      "max": 8
+    },
+    "no-trees": {
+      "nonzero": 1287199,
+      "gte8": 558,
+      "max": 8
+    }
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "scene": "ridge",
+    "textureBuilds": 106,
+    "ground": {
+      "nonzero": 1401199,
+      "gte8": 16234,
+      "max": 9
+    },
+    "meanCenterChanges": {
+      "edge": -1.55,
+      "slope": -4.5,
+      "middle": -0.02
+    },
+    "normal": {
+      "nonzero": 1029880,
+      "gte8": 1391,
+      "max": 8
+    },
+    "no-trees": {
+      "nonzero": 1367653,
+      "gte8": 1391,
+      "max": 8
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "scene": "ridge",
+    "textureBuilds": 171,
+    "ground": {
+      "nonzero": 1254864,
+      "gte8": 35721,
+      "max": 12
+    },
+    "meanCenterChanges": {
+      "edge": -2.09,
+      "slope": -4.42,
+      "middle": -0.02
+    },
+    "normal": {
+      "nonzero": 501355,
+      "gte8": 775,
+      "max": 11
+    },
+    "no-trees": {
+      "nonzero": 1157557,
+      "gte8": 12352,
+      "max": 11
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "scene": "ridge",
+    "textureBuilds": 225,
+    "ground": {
+      "nonzero": 1275544,
+      "gte8": 47737,
+      "max": 12
+    },
+    "meanCenterChanges": {
+      "edge": -1.6,
+      "slope": -4.41,
+      "middle": -0.14
+    },
+    "normal": {
+      "nonzero": 587610,
+      "gte8": 1529,
+      "max": 11
+    },
+    "no-trees": {
+      "nonzero": 1181037,
+      "gte8": 20791,
+      "max": 11
+    }
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "scene": "ridge",
+    "textureBuilds": 268,
+    "ground": {
+      "nonzero": 1278831,
+      "gte8": 40500,
+      "max": 11
+    },
+    "meanCenterChanges": {
+      "edge": -1.6,
+      "slope": -4.52,
+      "middle": 0.04
+    },
+    "normal": {
+      "nonzero": 1063130,
+      "gte8": 3825,
+      "max": 9
+    },
+    "no-trees": {
+      "nonzero": 1231954,
+      "gte8": 11012,
+      "max": 10
+    }
+  }
+]
