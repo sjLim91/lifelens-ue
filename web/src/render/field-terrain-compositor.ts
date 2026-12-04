@@ -1,3 +1,4 @@
+import {fieldRadialGroundPigment} from './field-ground-pigment';
 import { paintMixedGroundUnderlay } from './field-g02-edge-underlay';
 import {FieldG02Ground} from './field-g02-preview';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
@@ -237,7 +238,7 @@ export class FieldTerrainCompositor {
   private previewDirty=false;
   constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
     previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false,
-    readonly cacheDecor=false,readonly blendMixedEdges=false) {
+    readonly cacheDecor=false,readonly blendMixedEdges=false,readonly radialGround=false) {
     if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs);
   }
 
@@ -261,6 +262,7 @@ export class FieldTerrainCompositor {
     draw:(target:CanvasRenderingContext2D)=>number):number {
     const key=JSON.stringify([terrain.worldSeed,view.width,view.height,view.zoom,
       view.centerChunkX,view.centerChunkY,view.panX,view.panZ]);
+    this.projectedZoom=view.zoom;
     this.adaptive?.setFrame(key,terrain.chunks);
     const previous=this.projectedLayer;
     if(!this.previewDirty&&previous?.key===key&&previous.chunks===terrain.chunks){
@@ -366,7 +368,8 @@ export class FieldTerrainCompositor {
   private readonly textures=new Map<string,HTMLCanvasElement>();
   private readonly limit=112;
   private readonly size=80;
-  private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation){
+  private projectedZoom=0;
+  private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation,radial:boolean){
     if(typeof document==='undefined')return null;
     const tex=document.createElement('canvas');
     tex.width=this.size;tex.height=this.size;
@@ -393,6 +396,12 @@ export class FieldTerrainCompositor {
     const shore=bank.some(Boolean);
     const landTiles=shore?offsets.filter((_,index)=>bank[index]):[];
     const salt=Math.floor(code(seed)*2147483647);
+    // Preserve stock pigment close to a wet footprint, including a diagonal
+    // border. All continuous noise is evaluated in absolute world UVs.
+    const protectedTiles=radial?offsets.filter(([dx,dy])=>{
+      const c=lookup(chunk.x+dx,chunk.y+dy);
+      return !c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0;
+    }):[];
     const relief=new Float32Array(81);
     if(!isWater(chunk))for(let y=0;y<=8;y++)for(let x=0;x<=8;x++){
       const u=x/8,v=y/8,r=.0625;
@@ -413,11 +422,24 @@ export class FieldTerrainCompositor {
       const light=(relief[n]*(1-fx)+relief[n+1]*fx)*(1-fy)
         +(relief[n+9]*(1-fx)+relief[n+10]*fx)*fy;
       const gx=chunk.x+u-.5,gy=chunk.y+v-.5;
-      const pigment=revised
+      const stock=revised
         ? 23*terrainPigment(gx*2.6,gy*2.6,salt)
           +15*terrainPigment(gx*10,gy*10,salt^117)
           +8*terrainPigment(gx*41,gy*41,salt^901)
         : 0;
+      let pigment=stock;
+      if(radial){
+        let exposure=1;
+        for(const [dx,dy] of protectedTiles){
+          const qx=limit(u-dx)+dx,qy=limit(v-dy)+dy;
+          exposure=Math.min(exposure,smooth((Math.hypot(u-qx,v-qy)-.035)/.14));
+        }
+        if(exposure>0){
+          const broad=fieldRadialGroundPigment((gx*.868+gy*.496)*5.2,(gy*.868-gx*.496)*5.2,salt);
+          const medium=fieldRadialGroundPigment((gx*.545-gy*.839)*18,(gy*.545+gx*.839)*18,salt^117);
+          pigment=stock*(1-exposure)+(32*broad+19*medium+5*terrainPigment(gx*42,gy*42,salt^901))*exposure;
+        }
+      }
       // Recede open-water pigment inside known water and leave a softly
       // colored bank. Cache this with the terrain texture and its neighbors.
       const depth=shore?fieldOceanShoreDepth(u,v,bank,terrainPigment(gx*3,gy*3,salt^791)):1;
@@ -523,10 +545,12 @@ export class FieldTerrainCompositor {
         ...(this.useV4Terrain?[c.biome,c.moisture01,this.elevationKey(c.elevationSamples)]:[]),
       ].join(','):'-';
     }));
-    const key=JSON.stringify([seed,chunk.x,chunk.y,...neighbors]);
+    const radial=this.radialGround&&this.hasG02Preview&&this.projectedZoom>=2.3
+      &&chunk.waterKind==='None'&&!chunk.waterFootprintLinear&&!(Number(chunk.waterFootprintRadiusCells)>0);
+    const key=JSON.stringify([seed,chunk.x,chunk.y,...neighbors,radial]);
     let image=this.textures.get(key);
     if(!image) {
-      const created=this.create(seed,chunk,lookup,elev);
+      const created=this.create(seed,chunk,lookup,elev,radial);
       if(!created)return false;
       if(this.textures.size>=this.limit){
         const first=this.textures.keys().next().value;
