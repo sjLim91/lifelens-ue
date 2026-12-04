@@ -126,7 +126,7 @@ s=s.replace(a,a+"""
     if(frame&&wakeSequence){
       const adult=deriveResidentLifeVisualState(resident).stage==='Adult';
       const actualSleep=frame.pose==='sleep'&&resident.presentation?.physicalGoal==='Sleep'&&
-        resident.presentation.active&&resident.presentation.phase==='Interacting';
+        resident.presentation.active===true&&resident.presentation.phase==='Interacting';
       const artReady=adult&&!!art.wakeSheetReady?.(resident.sex==='Female',
         validWornPrimitiveWrap(resident.civilization?.wornGarment),actualSleep);
       const pic=wakeSequence.frame({id:resident.id,x:pos.x,y:pos.y,nowMs:presentationMs,
