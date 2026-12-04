@@ -1,0 +1,117 @@
+<!doctype html><meta charset="utf-8"><title>G02 연속 재질 검토</title><script type="module">
+import * as THREE from 'three';
+import {createFieldProjection} from '/src/render/field-projection.ts';
+import {fieldWorldGroundColor} from '/src/render/field-terrain-compositor.ts';
+const vertex=`
+ attribute vec2 worldUv;
+ attribute vec3 rgb;
+ attribute float dry;
+ varying vec2 uvWorld;
+ varying vec3 base;
+ varying float safeDry;
+ void main(){
+   gl_Position=vec4(position,1.0);
+   uvWorld=worldUv; base=rgb; safeDry=dry;
+ }`;
+const fragment=`
+ uniform float newGrain;
+ varying vec2 uvWorld;
+ varying vec3 base;
+ varying float safeDry;
+ float hash(vec2 p){
+   vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1099,.1187));
+   q+=dot(q,q.yzx+33.30);
+   return fract((q.x+q.y)*q.z);
+ }
+ float noise2(vec2 p){
+   vec2 i=floor(p),f=fract(p);
+   f=f*f*(3.0-2.0*f);
+   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.0),f.x),f.y);
+ }
+ // A common world-UV field at every surface point; no per-vertex noise,
+ // texture tile, chunk border, extra image asset or change to geometry.
+ void main(){
+   vec2 q=mat2(.837,.547,-.547,.837)*uvWorld;
+   float dry=smoothstep(.28,.96,safeDry);
+   float footprint=max(length(dFdx(q)),length(dFdy(q)));
+   float low=noise2(q*5.4+.52*noise2(q*1.6));
+   float broad=smoothstep(.33,.72,low);
+   float ground=clamp((base.g-base.r)*5.1+.25,0.0,1.0);
+   float wrkA=noise2(vec2(q.x*79.0,q.y*56.0));
+   float wrkB=noise2(vec2(q.x*25.0,q.y*19.0));
+   float grit=(wrkA-.5)*(1.0-smoothstep(.22,.73,footprint*79.0));
+   float mottles=(wrkB-.5)*(1.0-smoothstep(.32,1.0,footprint*25.0));
+   float grassDensity=smoothstep(.51,.79,wrkB)*broad*ground;
+   vec3 interleaved=mix(vec3(.11,.072,.034),vec3(.052,.11,.023),grassDensity);
+   vec3 tint=interleaved*(broad-.45)+vec3(.080,.099,.040)*grit+vec3(.17,.165,.105)*mottles;
+   gl_FragColor=vec4(clamp(base+tint*dry*newGrain,0.0,1.0),1.0);
+ }`;
+window.__screenGroundQA=async()=>{
+ const result=[], renderer=new THREE.WebGLRenderer({alpha:true,preserveDrawingBuffer:true,antialias:false});
+ renderer.setPixelRatio(1);renderer.setClearColor(0x000000,0);
+ const c=new THREE.Camera();
+ for(const name of ['ridge','valley']){
+  const d=await (await fetch('/horizon/'+name+'.json')).json();
+  const lookup=new Map(d.chunks.map(q=>[q.x+':'+q.y,q]));
+  const at=(x,y)=>lookup.get(x+':'+y);
+  const wet=q=>!q||q.waterKind!=='None'||q.waterFootprintLinear||Number(q.waterFootprintRadiusCells)>0;
+  for(const [w,h] of [[412,780],[760,384]]){
+   const view={width:w,height:h,zoom:3.05,centerChunkX:d.x,centerChunkY:d.y};
+   const project=createFieldProjection(view).project;
+   renderer.setSize(w,h,false);
+   const frame=document.createElement('canvas');frame.width=w;frame.height=h;
+   const ctx=frame.getContext('2d',{willReadFrequently:true});
+   const verts=[],colors=[],xy=[],dry=[],indices=[];
+   for(const q of d.chunks){
+    const x=q.x-d.x,y=q.y-d.y;
+    if(Math.abs(x)>2||Math.abs(y)>2)continue;
+    const n=16,k=verts.length/3,neighbors=[];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(wet(at(q.x+dx,q.y+dy)))neighbors.push([dx,dy]);
+    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+     const u=i/n,v=j/n,X=x+u-.5,Y=y+v-.5;
+     const px=project(X,Y,q.elevationSamples[j*17+i]);
+     verts.push(px.x/w*2-1,1-px.y/h*2,-Y*.21);
+     xy.push(X+d.x,Y+d.y);
+     const z=fieldWorldGroundColor(d.seed,q.x,q.y,u,v,at);
+     colors.push(...z.map(c=>c/255));
+     let clear=1;
+     for(const [i,j] of neighbors){
+      const du=u-i,dv=v-j;
+      const dx=du-Math.max(0,Math.min(1,du)),dy=dv-Math.max(0,Math.min(1,dv));
+      clear=Math.min(clear,Math.max(0,Math.min(1,(Math.hypot(dx,dy)-.055)/.14)));
+     }
+     dry.push(clear);
+    }
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+     const a=k+j*17+i,b=a+1,e=a+17,t=e+1;
+     indices.push(a,b,t,a,t,e);
+    }
+   }
+   const g=new THREE.BufferGeometry();
+   g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+   g.setAttribute('worldUv',new THREE.Float32BufferAttribute(xy,2));
+   g.setAttribute('rgb',new THREE.Float32BufferAttribute(colors,3));
+   g.setAttribute('dry',new THREE.Float32BufferAttribute(dry,1));g.setIndex(indices);
+   const m=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,
+      uniforms:{newGrain:{value:0}},side:THREE.DoubleSide});
+   const s=new THREE.Scene(),p=new THREE.Mesh(g,m);
+   p.frustumCulled=false;s.add(p);
+   let baseline=null;
+   for(const mode of ['base','world']){
+    m.uniforms.newGrain.value=mode==='world'?1:0;
+    renderer.render(s,c);ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,0);
+    const rgba=ctx.getImageData(0,0,w,h).data;
+    let alpha=0,tone=0;
+    if(baseline)for(let i=0;i<rgba.length;i+=4){
+     if(rgba[i+3]!==baseline[i+3])alpha++;
+     if(rgba[i+3]===255&&Math.max(...[0,1,2].map(k=>Math.abs(rgba[i+k]-baseline[i+k])))>5)tone++;
+    }
+    if(!baseline)baseline=rgba;
+    result.push({name,mode,w,h,colorChanges:tone,alphaChanges:alpha,triangles:indices.length/3,png:frame.toDataURL('image/png').split(',')[1]});
+   }
+   g.dispose();m.dispose();
+  }
+ }
+ renderer.dispose();return result;
+};
+</script>
