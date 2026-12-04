@@ -30,7 +30,7 @@ console.log('WS');await call('Runtime.enable');await call('Page.enable');await c
 console.log('protocol', await ev('location.href'));
 const scene=JSON.parse(await fs.readFile('results/fixtures.json','utf8'));
 const mode=process.env.PACK_MODE;assert(['stock','candidate'].includes(mode));
-const raster=process.env.QA_RASTER;assert(['worker','pinned'].includes(raster));
+const raster=process.env.QA_RASTER;assert(['worker','pinned','reuse'].includes(raster));
 const residentId=JSON.stringify(scene.after.id), prefix='/?view=field&g04probe=1&qaliveatlas=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1&g02motion=fast&g02decor=cache&g02seam=underlay&g04contact=soft&g04walk=bridge';
 await call('Emulation.setDeviceMetricsOverride',{width:915,height:412,deviceScaleFactor:2,mobile:true});
 await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
@@ -44,7 +44,7 @@ await ev(`new Promise((resolve,reject)=>{
  tx.objectStore('checkpoints').put(${JSON.stringify(scene.before.record)});
  tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=()=>reject(tx.error);};
 })`);
-await call('Page.navigate',{url:base+(raster==='worker'?prefix:prefix+'&qaPinWalkGround=1')});
+await call('Page.navigate',{url:base+(raster==='worker'?prefix:prefix+'&qaPinWalkGround='+(raster==='pinned'?1:2))});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==="2"');
 const x=(scene.after.gridX/32-scene.after.cx-.5)*8,y=((scene.after.gridY/32-scene.after.cy-.5)-(scene.elevation-.5)*1.30/.77)*8;
 await ev(`__g04ContactProbe.reset(${scene.after.cx},${scene.after.cy});__g04ContactProbe.pose(2.6,${x},${y});`);
@@ -66,7 +66,7 @@ for(const dt of [0,45,90,135,180,225,270,315]){
  await fs.writeFile('results/walk-'+dt+'.png',Buffer.from(z.image.split(',')[1],'base64'));delete z.image;
  states.push({dt,...z});
 }
-if(raster==='pinned'){
+if(raster!=='worker'){
  assert(states.every(x=>x.space.adaptive!==null&&Math.abs(x.space.elevation-states[0].space.elevation)<1e-10),'adaptive ground and feet must agree from the first painted frame');
  assert(Math.max(...states.map(x=>x.body.y))-Math.min(...states.map(x=>x.body.y))<.01,'screen feet must not jump at the same observed position');
 }
@@ -84,7 +84,7 @@ const timed=await ev(`new Promise((resolve,reject)=>{
    const b=performance.now(),p=window.__qaWalkSpace?.[${residentId}];
    if(!p)throw Error('moving resident escaped the view');
    if(q.status().world.minute!==${scene.after.minute})throw Error('unexpected Core clock advance');
-   out.push({drawMs:b-a,frameMs:previous===undefined?0:now-previous,grid:p.position,raw:p.raw,coarse:p.coarse,adaptive:p.adaptive,elevation:p.elevation,pinnedCount:window.__qaPinnedCount??0});
+   out.push({drawMs:b-a,frameMs:previous===undefined?0:now-previous,grid:p.position,raw:p.raw,coarse:p.coarse,adaptive:p.adaptive,elevation:p.elevation,pinnedCount:window.__qaPinnedCount??0,reuseCount:window.__qaPinWarpUses??0});
    previous=now;
    if(out.length<480)requestAnimationFrame(draw);else resolve({out,elapsed:now-first});
   }catch(error){reject(error);}
@@ -93,14 +93,15 @@ const timed=await ev(`new Promise((resolve,reject)=>{
 })`);
 const percentile=(arr,p)=>arr.slice().sort((a,b)=>a-b)[Math.ceil(arr.length*p)-1];
 assert(timed.out.every(s=>JSON.stringify(s.grid)===JSON.stringify([scene.after.gridX,scene.after.gridY])),'grid anchor changed during camera motion');
-if(raster==='pinned'){
+if(raster!=='worker'){
  assert(timed.out.every(t=>t.pinnedCount>0&&t.pinnedCount<=2),'occupied tile bound failed');
  assert(timed.out.every(t=>t.adaptive!==null&&t.elevation===t.raw),'moving resident changed surface tier during camera motion');
 }
 const perf={raster,sex:scene.after.sex,frames:timed.out.length,elapsed:timed.elapsed,
 drawP95:percentile(timed.out.map(s=>s.drawMs),.95),drawMax:Math.max(...timed.out.map(s=>s.drawMs)),
 frameP95:percentile(timed.out.slice(1).map(s=>s.frameMs),.95),
-frameMax:Math.max(...timed.out.map(s=>s.frameMs)),maximumPinned:Math.max(...timed.out.map(s=>s.pinnedCount))};
+frameMax:Math.max(...timed.out.map(s=>s.frameMs)),reusedFrames:timed.out.filter(t=>t.reuseCount>0).length,maximumPinned:Math.max(...timed.out.map(s=>s.pinnedCount))};
+if(raster==='reuse')assert(perf.reusedFrames>10,'the cached detail reuse path was not exercised');
 console.log('G04_WALK_PINNED_DRAW_BUDGET '+JSON.stringify(perf));
 await fs.writeFile('results/walk-draw-budget.json',JSON.stringify({perf,...timed},null,2));
 assert.deepEqual(errors,[]);assert.deepEqual(failedResponses.filter(s=>!s.url.endsWith('/favicon.ico')),[]);
