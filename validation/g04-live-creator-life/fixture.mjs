@@ -30,7 +30,13 @@ for(let minute=0;minute<4320&&scenes.length<2;minute++){
    group='body';label=p.physicalGoal.toLowerCase();
  }
  if(!group||found.has(group))continue;
- const scene=save(label);scene.group=group;scene.readOnlyAppearance={id:r.id,gridX:r.gridX,gridY:r.gridY,lifeStage:r.lifeStage,sex:r.sex,
+ const scene=save(label);scene.group=group;
+ const terrain=JSON.parse(c.terrainWindowJson(scene.cx,scene.cy,1));
+ const tile=terrain.chunks.find(x=>x.x===scene.cx&&x.y===scene.cy);
+ const ei=Math.round((r.gridX/32-scene.cx)*16),ej=Math.round((r.gridY/32-scene.cy)*16);
+ const trueZ=tile?.elevationSamples?.[ej*17+ei];
+ a(Number.isFinite(trueZ),'known Core ground sample required');
+ scene.baseElevation=trueZ;scene.readOnlyAppearance={id:r.id,gridX:r.gridX,gridY:r.gridY,lifeStage:r.lifeStage,sex:r.sex,
   presentation:p,garment:r.civilization?.wornGarment??null};
  scenes.push(scene);found.add(group);
 }

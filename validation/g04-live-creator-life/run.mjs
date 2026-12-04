@@ -49,9 +49,10 @@ for(const scene of fixtures){
  await ev(`__g04ContactProbe.reset(${scene.cx},${scene.cy});__g04ContactProbe.qaLifeAdvance(${scene.replayMinutes});`);
  for(const [label,width,height] of [['portrait',412,915],['landscape',915,412]]){
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2,mobile:true});
-  const x=(scene.gridX/32-scene.cx-.5)*8,y=(scene.gridY/32-scene.cy-.5)*8;
+  const x=(scene.gridX/32-scene.cx-.5)*8,y=((scene.gridY/32-scene.cy-.5)-(scene.baseElevation-.5)*1.30/.77)*8;
   await ev(`globalThis.__qaLiveAtlas={};__g04ContactProbe.pose(3.15,${x},${y});`);
   const id=JSON.stringify(scene.id);
+  console.log('G04_QA_FIELD_VIEW_TARGET '+JSON.stringify({label,scene:scene.label,id:scene.id,x,y,baseElevation:scene.baseElevation}));
   const body=await until(`(()=>{const a=window.__qaLiveAtlas?.[${id}],p=__g04ContactProbe?.status();return a&&p&&a.x>30&&a.x<p.buffer[0]-30&&a.y>a.h*.75&&a.y<p.buffer[1]-35?a:null;})()`);
   await until('__g04ContactProbe.allAtlasReady()');
   await delay(500);
