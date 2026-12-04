@@ -3,17 +3,18 @@ import fs from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 const profile=await fs.mkdtemp('/tmp/ll-resident-id-');
-const chrome=spawn(process.env.CHROME_BIN,['--headless=new','--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+const chrome=spawn(process.env.CHROME_BIN,['--headless=new','--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+let chromeLog='';chrome.stderr.on('data',s=>{chromeLog=(chromeLog+s).slice(-4000);});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const cap=setTimeout(()=>{chrome.kill();process.exit(1);},180000);
 let ws;
 try{
  let page;
- for(let i=0;i<140&&!page;i++){
+ for(let i=0;i<330&&!page;i++){
   try{const p=+(await fs.readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0];page=(await fetch('http://127.0.0.1:'+p+'/json/list').then(r=>r.json())).find(x=>x.type==='page');}catch{}
   if(!page)await delay(100);
  }
- a(page);ws=new WebSocket(page.webSocketDebuggerUrl);await once(ws,'open');
+ a(page,'Chrome page unavailable: '+chromeLog);ws=new WebSocket(page.webSocketDebuggerUrl);await once(ws,'open');
  let id=0;const pending=new Map(),errors=[],requests=[];
  const call=(method,params={})=>new Promise((res,rej)=>{pending.set(++id,[res,rej]);ws.send(JSON.stringify({id,method,params}));});
  ws.onmessage=e=>{
