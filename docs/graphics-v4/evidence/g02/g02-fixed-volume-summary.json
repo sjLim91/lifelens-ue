@@ -1,0 +1,142 @@
+[
+  {
+    "width": 915,
+    "rootMax": 5.727256544613122e-13,
+    "heights": 12769,
+    "triangles": 25088,
+    "maximumRawAlias": 0,
+    "plants": 218,
+    "rocks": 92,
+    "layoutCounts": {
+      "cedar": 73,
+      "oak": 93,
+      "pine": 52,
+      "rock": 92
+    },
+    "baseline": "fe2ff7b06e6afc1ca67bf796e888256a6bbbcb5620812cafee902b0b23f5e784",
+    "diagnostics": 0,
+    "completeInfo": {
+      "frame": 1,
+      "calls": 15,
+      "triangles": 2670708,
+      "points": 0,
+      "lines": 0
+    },
+    "view": {
+      "width": 1830,
+      "height": 704,
+      "tile": 216.832,
+      "zoom": 0.88,
+      "x": -35,
+      "y": -31,
+      "panX": 0,
+      "panZ": 0.38332387801100903
+    },
+    "scene": "wide-valley"
+  },
+  {
+    "width": 412,
+    "rootMax": 7.983731028902324e-13,
+    "heights": 12769,
+    "triangles": 25088,
+    "maximumRawAlias": 0,
+    "plants": 107,
+    "rocks": 45,
+    "layoutCounts": {
+      "cedar": 40,
+      "oak": 36,
+      "pine": 31,
+      "rock": 45
+    },
+    "baseline": "fe2ff7b06e6afc1ca67bf796e888256a6bbbcb5620812cafee902b0b23f5e784",
+    "diagnostics": 0,
+    "completeInfo": {
+      "frame": 1,
+      "calls": 15,
+      "triangles": 1456224,
+      "points": 0,
+      "lines": 0
+    },
+    "view": {
+      "width": 824,
+      "height": 1710,
+      "tile": 355.3088,
+      "zoom": 0.88,
+      "x": -35,
+      "y": -31,
+      "panX": 0,
+      "panZ": 0.3801339428264514
+    },
+    "scene": "wide-valley"
+  },
+  {
+    "width": 915,
+    "rootMax": 4.687428401686771e-13,
+    "heights": 12769,
+    "triangles": 25088,
+    "maximumRawAlias": 0,
+    "plants": 225,
+    "rocks": 80,
+    "layoutCounts": {
+      "cedar": 60,
+      "pine": 65,
+      "oak": 100,
+      "rock": 80
+    },
+    "baseline": "20843c1eb9f79aac8c4a293e80fb9b85b293ac935edb80e0770e43f6a1342e87",
+    "diagnostics": 0,
+    "completeInfo": {
+      "frame": 1,
+      "calls": 15,
+      "triangles": 2372948,
+      "points": 0,
+      "lines": 0
+    },
+    "view": {
+      "width": 1830,
+      "height": 704,
+      "tile": 216.832,
+      "zoom": 0.88,
+      "x": -33,
+      "y": -35,
+      "panX": -1.9923258559622197,
+      "panZ": -7.3789846517119235
+    },
+    "scene": "wide-ridge"
+  },
+  {
+    "width": 412,
+    "rootMax": 4.687428401686771e-13,
+    "heights": 12769,
+    "triangles": 25088,
+    "maximumRawAlias": 0,
+    "plants": 131,
+    "rocks": 36,
+    "layoutCounts": {
+      "cedar": 33,
+      "oak": 59,
+      "pine": 39,
+      "rock": 36
+    },
+    "baseline": "20843c1eb9f79aac8c4a293e80fb9b85b293ac935edb80e0770e43f6a1342e87",
+    "diagnostics": 0,
+    "completeInfo": {
+      "frame": 1,
+      "calls": 15,
+      "triangles": 1342616,
+      "points": 0,
+      "lines": 0
+    },
+    "view": {
+      "width": 824,
+      "height": 1710,
+      "tile": 355.3088,
+      "zoom": 0.88,
+      "x": -33,
+      "y": -35,
+      "panX": -2.003890700145901,
+      "panZ": -7.368750276328135
+    },
+    "scene": "wide-ridge"
+  }
+]
