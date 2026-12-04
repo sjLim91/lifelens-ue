@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>주민 PNG와 WebP 무손실 브라우저 확인</title>
+<h1>주민 그림 파일 크기와 동일 픽셀 확인</h1>
+<script type="module">
+const spec=await fetch('/review-age/lossless-review.json').then(r=>r.json());
+const hashes=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
+const canvas=document.createElement('canvas');canvas.width=864;canvas.height=896;
+const ctx=canvas.getContext('2d',{willReadFrequently:true});
+const rows=[];
+for(const g of spec){
+ const pix=[];
+ for(const [path,expected,bytes] of [[g.source,g.sourceSHA256,g.pngBytes],[g.file,g.sha256,g.webpBytes]]){
+  const resp=await fetch('/review-age/'+path);
+  if(!resp.ok)throw Error('missing asset '+path);
+  const b=await resp.arrayBuffer();
+  if(b.byteLength!==bytes||await hashes(b)!==expected)throw Error('asset hash mismatch '+path);
+  const image=await createImageBitmap(new Blob([b]));
+  if(image.width!==864||image.height!==896)throw Error('bad dimensions');
+  ctx.clearRect(0,0,864,896);ctx.drawImage(image,0,0);image.close();
+  pix.push(ctx.getImageData(0,0,864,896).data);
+ }
+ let bad=0;for(let i=0;i<pix[0].length;i++)if(pix[0][i]!==pix[1][i])bad++;
+ rows.push({source:g.source,file:g.file,original:g.pngBytes,compressed:g.webpBytes,mismatchedChannels:bad});
+}
+Object.assign(window,{__losslessProof:rows});
+</script></html>
