@@ -39,11 +39,14 @@ for (const width of [915,412]){
   assert(r.metrics.every(x=>!x.emptyShaders));
   assert.deepEqual(r.textureSize,[[1024,1024],[1024,1024],[1024,1024]]);
   assert.deepEqual(r.normalSize,r.textureSize);
+  assert(r.actualFaces.candidates>=r.actualFaces.marked&&r.actualFaces.faces.every(x=>x>=26));
   for (const mode of ['near','wide']) {
     assert.notEqual(out.images[mode+'-base'],out.images[mode+'-material'],'no terrain material difference: '+mode);
     assert.notEqual(out.images[mode+'-detail-bare'],out.images[mode+'-material-bare'],'micronormal has no actual visible shader output');
     assert.notEqual(out.images[mode+'-base-bare'],out.images[mode+'-material-bare'],'shader changed nothing on bare soil');
   }
+  assert(out.images['wide-base-bare']!==out.images['wide-observed-faces-bare']||r.actualFaces.marked===0,
+    'matched rock components exist in captured lattice but are visually absent at this fixed wide lens');
   for(const [name,png] of Object.entries(out.images)) await fs.writeFile('results/native-'+width+'-'+name+'.png',Buffer.from(png.split(',')[1],'base64'));
   reports.push({width,...r});
   console.log('G02_NATIVE_GROUND '+JSON.stringify({width,...r}));

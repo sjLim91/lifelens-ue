@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {acquireTreeGeometry} from '/src/render/procedural-tree-generator.ts';
 import {ILLUSTRATED_GROUND_PALETTE} from '/src/render/world-visual-style.ts';
-import {fieldNaturalFloorColor} from '/src/render/field-natural-art.ts';
+import {fieldNaturalFloorColor,fieldObservedRockFace} from '/src/render/field-natural-art.ts';
 import {buildCedar} from './cedar.ts';
 const url=new URL(location.href),fixture=await fetch('/volume-proof/volume-layout.json').then(r=>r.json());
 const a=fixture.viewports.find(v=>v.viewport[0]===Number(url.searchParams.get('w')||915));
@@ -61,6 +61,30 @@ terrainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertice
 terrainGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 terrainGeometry.setAttribute('ecology',new THREE.Float32BufferAttribute(ecology,4));
 terrainGeometry.setAttribute('protection',new THREE.Float32BufferAttribute(shared.map(v=>v.protected),1));
+// Never add a cliff mesh. Mark contiguous steep existing terrain only at
+// raster samples that satisfy the existing app's Core-derived face rule.
+const marks=new Float32Array(shared.length),candidates=new Set();
+const neighbor=(v,dx,dz)=>keys.get((v.x+dx)+':'+(v.z+dz));
+for(const [i,v] of shared.entries()){
+ const ids=[neighbor(v,-2,0),neighbor(v,2,0),neighbor(v,0,-2),neighbor(v,0,2)];
+ if(ids.some(k=>k===undefined)||v.protected)continue;
+ const actualSamples=ids.map(k=>shared[k].first);
+ if(fieldObservedRockFace(actualSamples,v.rock/v.count))candidates.add(i);
+}
+const countCandidates=candidates.size,faces=[];
+for(const key of candidates){
+ candidates.delete(key);
+ const path=[key];
+ for(let i=0;i<path.length;i++){const v=shared[path[i]];
+  for(const [x,z] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+   const next=neighbor(v,x,z);if(candidates.delete(next))path.push(next);
+  }
+ }
+ if(path.length<26)continue;
+ for(const i of path)marks[i]=1;
+ faces.push(path.length);
+}
+terrainGeometry.setAttribute('observedFace',new THREE.BufferAttribute(marks,1));
 terrainGeometry.setIndex(tris);terrainGeometry.computeVertexNormals();
 const soil=new THREE.Mesh(terrainGeometry,new THREE.MeshLambertMaterial({vertexColors:true}));
 soil.receiveShadow=true;graph.add(soil);
@@ -193,18 +217,21 @@ candidate.onBeforeCompile=shader=>{
  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
    attribute vec4 ecology;
    attribute float protection;
+   attribute float observedFace;
+   varying float vObservedFace;
    varying vec4 vEcology;
    varying float vProtection;
    varying vec3 vLocalGround;
    varying vec3 vLocalNormal;
  `).replace('#include <begin_vertex>',`#include <begin_vertex>
-   vLocalGround=position;vLocalNormal=normal;vEcology=ecology;vProtection=protection;
+   vLocalGround=position;vLocalNormal=normal;vEcology=ecology;vProtection=protection;vObservedFace=observedFace;
  `);
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
    varying vec4 vEcology;
    varying float vProtection;
    varying vec3 vLocalGround;
    varying vec3 vLocalNormal;
+   varying float vObservedFace;
    uniform sampler2D groundGrass;
    uniform sampler2D groundForest;
    uniform sampler2D groundRock;
@@ -269,6 +296,18 @@ candidate.onBeforeCompile=shader=>{
       float sourceTone=clamp(.74+1.6*mu,.73,1.42);
       authored=received*mix(vec3(1.),sourceChromatic,.37)*sourceTone*relief*microLight*moisture;
     }
+    if(artMode>1.5){
+      // Real connected steep faces expose stone with a world-vertical grain.
+      // Elsewhere keep the existing material instead of fabricating cliffs.
+      vec2 wall=vec2(mix(world.x,world.y,face.x/(.001+face.x+face.z)),vLocalGround.y);
+      vec3 sidePigment=detailPair(groundRock,wall*.89+vec2(.26,.52));
+      vec3 colorRef=clamp(sidePigment/max(nativeLuma(sidePigment),.02),vec3(.68),vec3(1.24));
+      vec3 surface=diffuseColor.rgb*vec3(1.13,1.08,.98)*mix(vec3(1.),colorRef,.48);
+      surface*=clamp(.77+nativeLuma(sidePigment),.74,1.27);
+      float localLight=clamp(.92+.32*(dot(up,normalize(vec3(-.5,.66,.55)))-.45),.69,1.13);
+      float actualFace=smoothstep(.30,.89,vObservedFace);
+      authored=mix(diffuseColor.rgb,surface*localLight,actualFace);
+    }
     diffuseColor.rgb=mix(diffuseColor.rgb,authored,dryBlend);
   }
  `);
@@ -289,12 +328,14 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  pictures[mode+'-base']=png();
  soil.material=candidate;
  artMode.value=0;pictures[mode+'-material']=png();
- artMode.value=1;pictures[mode+'-detail']=png();artMode.value=0;
+ artMode.value=1;pictures[mode+'-detail']=png();
+ artMode.value=2;pictures[mode+'-observed-faces']=png();artMode.value=0;
  obstructions(false);soil.material=baselineMaterial;
  pictures[mode+'-base-bare']=png();
  soil.material=candidate;
  artMode.value=0;pictures[mode+'-material-bare']=png();
- artMode.value=1;pictures[mode+'-detail-bare']=png();artMode.value=0;
+ artMode.value=1;pictures[mode+'-detail-bare']=png();
+ artMode.value=2;pictures[mode+'-observed-faces-bare']=png();artMode.value=0;
  const renderCost={...renderer.info.render};
  // Pure native visibility: same alpha-test as the trees, with saturated masks by semantic layer.
  const save=graph.background;graph.background=black;
@@ -308,5 +349,5 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  const current=renderer.info.programs.filter(v=>v.diagnostics?.runnable===false).length;
  metrics.push({mode,zoom,renderCost,emptyShaders:current});
 }
-Object.assign(window,{__volumeProof:{images:pictures,report:{...report,rootDrift,alphaEmpty,alphaEdges,bakedUse,textureSize:floors.map(x=>[x.image.width,x.image.height]),normalSize:normals.map(x=>[x.image.width,x.image.height]),protectedVertices:shared.filter(x=>x.protected).length,view,scene:fixture.source,metrics}}});
+Object.assign(window,{__volumeProof:{images:pictures,report:{...report,rootDrift,alphaEmpty,alphaEdges,bakedUse,actualFaces:{candidates:countCandidates,faces:faces.sort((a,b)=>b-a),marked:marks.reduce((a,b)=>a+b,0)},textureSize:floors.map(x=>[x.image.width,x.image.height]),normalSize:normals.map(x=>[x.image.width,x.image.height]),protectedVertices:shared.filter(x=>x.protected).length,view,scene:fixture.source,metrics}}});
 </script></html>
