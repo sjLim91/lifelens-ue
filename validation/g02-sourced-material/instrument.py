@@ -48,14 +48,15 @@ s=s.replace(a,'''      if(grid){
         const m=(ch:number)=>lerp(lerp(grid[n*4+ch],grid[(n+1)*4+ch],fx),lerp(grid[(n+9)*4+ch],grid[(n+10)*4+ch],fx),fy);
         const protect=m(3);
         if(protect>1e-5){
-          const basis=[r+light+pigment*.24,g+light+pigment*.21,b+light*.8+pigment*.16];
+          const fade=1-.76*protect;
+          const basis=[r+light+pigment*fade,g+light+pigment*.87*fade,b+light*.8+pigment*.65*fade];
           for(let layer=0;layer<3;layer++){
             const w=m(layer)*protect;
             if(w<.02)continue;
             const x=93*(.87*gx+.24*gy)+17*layer,y=93*(-.24*gx+.87*gy)+23*layer;
             const X=27*(-.41*gx+.91*gy)+17*layer,Y=27*(.91*gx+.41*gy)+23*layer;
             const map=layer*2;
-            const fine=smooth((this.projectedZoom-.68)/1.2)*.51+.26;
+            const fine=.58;
             const ny=sampleSrc(map+1,1,x,y)-loaded![map+1].means[1];
             const nx=sampleSrc(map+1,0,x,y)-loaded![map+1].means[0];
             const cue=(nx*.16-ny*.22)*fine;
