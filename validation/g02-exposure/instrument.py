@@ -8,49 +8,76 @@ b=a+"""
         const rgba=c.getContext('2d')!.getImageData(0,0,c.width,c.height).data;
         let bytes='';
         for(let i=0;i<rgba.length;i+=8192)bytes+=String.fromCharCode(...rgba.subarray(i,i+8192));
-        // Bounded read-only evidence for triangles with inverted winding.
-        const inversions=[];
-        for(let index=0;index<t.triangles.length;index++){
-          const f=t.triangles[index], [a,b,d]=f.points;
-          const world=(b.u-a.u)*(d.v-a.v)-(b.v-a.v)*(d.u-a.u);
-          const screen=(b.screen.x-a.screen.x)*(d.screen.y-a.screen.y)
-            -(b.screen.y-a.screen.y)*(d.screen.x-a.screen.x);
-          if(Math.abs(world)<1e-8||world*screen>0)continue;
-          const x=(a.screen.x+b.screen.x+d.screen.x)/3, y=(a.screen.y+b.screen.y+d.screen.y)/3;
-          if(x<0||x>=c.width||y<0||y>=c.height)continue;
-          const u=(a.u+b.u+d.u)/3,v=(a.v+b.v+d.v)/3;
-          const actual=t.pick(x,y);
-          const owners=[];
-          for(let ix=0;ix<t.triangles.length;ix++){
-            const g=t.triangles[ix], [e,h,k]=g.points;
-            const dx=x-e.screen.x,dy=y-e.screen.y;
-            const ux=h.screen.x-e.screen.x,uy=h.screen.y-e.screen.y;
-            const vx=k.screen.x-e.screen.x,vy=k.screen.y-e.screen.y;
-            const det=ux*vy-uy*vx;
-            if(Math.abs(det)<1e-8)continue;
-            const B=(dx*vy-dy*vx)/det,C=(ux*dy-uy*dx)/det,A=1-B-C;
-            if(Math.min(A,B,C)<-1e-8)continue;
-            owners.push({ix,chunk:[g.x,g.y],uv:g.points.map((p:any)=>[p.u,p.v]),
-              world:[g.x-.5+A*e.u+B*h.u+C*k.u,g.y-.5+A*e.v+B*h.v+C*k.v]});
-          }
-          inversions.push({index,chunk:[f.x,f.y],face:f.points.map((p:any)=>[p.u,p.v]),x,y,
-            uv:[u,v],route:t.adaptive?.rendered?.has(f.x+':'+f.y)?'adaptive':'canvas',
-            area:screen*.5, alpha:rgba[(Math.floor(y)*c.width+Math.floor(x))*4+3],
-            own:[f.x-.5+u,f.y-.5+v], actual, covering:owners.length, last:owners[owners.length-1]});
-          if(inversions.length===32)break;
-        }
-        return {triangles:t.triangles,inversions,width:c.width,height:c.height,b64:btoa(bytes),drawn:[...(t.adaptive?.rendered??[])],view:{...t.projectedLayer.view},depth:new URLSearchParams(location.search).get('g02GroundArt')==='exposed-rock' ? .92 : .77};
+        return {triangles:t.triangles,contact:(globalThis as any).__g04ContactFrame,width:c.width,height:c.height,b64:btoa(bytes),drawn:[...(t.adaptive?.rendered??[])],view:{...t.projectedLayer.view},depth:.77};
       },
 """
 assert s.count(a)==1
 p.write_text(s.replace(a,b,1))
 
 
-p=Path('repo/web/src/render/field-projection.ts')
+p=Path('repo/web/src/render/field-observer-renderer.ts')
 s=p.read_text()
-a='  const depth = .77;'
-b="""  // Validation only: preserve planar X, world height, and shared inverse.
-  const depth = new URLSearchParams(globalThis.location?.search??'').get('g02GroundArt')==='exposed-rock' ? .92 : .77;"""
-assert s.count(a)==1
-p.write_text(s.replace(a,b,1))
+k='const facilityHeight:Partial<Record<FieldSpriteName,number>>={'
+assert s.count(k)==1
+s=s.replace(k,"""// Isolated asset-style study: existing crops stay at the same ground anchor.
+const contactCentroids:Partial<Record<FieldSpriteName,number>>={
+  pine:.5420,cedar:.5116,oak:.5145,bush:.4743,rock:.4315,cliff:.4728,
+};
+let contactRamp:HTMLCanvasElement|undefined;
+function sceneryContactRamp(){
+  if(contactRamp||typeof document==='undefined')return contactRamp;
+  const tex=document.createElement('canvas');
+  tex.width=72;tex.height=36;
+  const stamp=tex.getContext('2d');
+  if(!stamp)return undefined;
+  stamp.setTransform(1,0,0,.5,0,0);
+  const pigment=stamp.createRadialGradient(36,36,0,36,36,35.5);
+  pigment.addColorStop(0,'rgba(14,29,23,.24)');
+  pigment.addColorStop(.30,'rgba(14,29,23,.20)');
+  pigment.addColorStop(.66,'rgba(14,29,23,.063)');
+  pigment.addColorStop(1,'rgba(14,29,23,0)');
+  stamp.fillStyle=pigment;stamp.fillRect(0,0,72,72);
+  return contactRamp=tex;
+}
+"""+k)
+k="  for(const item of items) {"
+assert s.count(k)==1
+s=s.replace(k,"""  const contactQuery=new URLSearchParams(globalThis.location?.search??'');
+  const contactOption=contactQuery.get('g02GroundArt')==='exposed-rock';
+  const contactMeasure=contactQuery.get('g04probe')==='1';
+  const contactArt=contactOption?sceneryContactRamp():undefined;
+  const contactRows:Array<readonly unknown[]>=[];
+  let contactShadowCpu=0;
+"""+k)
+k="""      ctx.fillStyle='rgba(15, 31, 25, .20)';
+      ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
+        item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
+        0,0,Math.PI*2);ctx.fill();"""
+assert s.count(k)==1
+s=s.replace(k,"""      const foot=contactCentroids[item.name];
+      const since=contactMeasure&&foot!==undefined?performance.now():0;
+      if(contactArt&&foot!==undefined){
+        const mirrored=(item.variation??0)>.51&&
+          (item.name==='pine'||item.name==='cedar'||item.name==='oak'||item.name==='bush');
+        const pivot=mirrored?1-foot:foot;
+        const rx=item.w*(item.name==='cliff'?.31:item.name==='rock'?.27:.23);
+        const ry=Math.max(2,item.w*(item.name==='cliff'?.065:.058));
+        ctx.drawImage(contactArt,item.x+item.w*(pivot-.5)-rx,item.y-item.w*.014-ry,rx*2,ry*2);
+      }else{
+        ctx.fillStyle='rgba(15, 31, 25, .20)';
+        ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
+          item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
+          0,0,Math.PI*2);ctx.fill();
+      }
+      if(contactMeasure&&foot!==undefined)contactShadowCpu+=performance.now()-since;""")
+k='    result.sprites[item.name]++;\n    if(!drawn){'
+assert s.count(k)==1
+s=s.replace(k,"""    if(contactMeasure&&contactCentroids[item.name]!==undefined)
+      contactRows.push([item.name,item.x,item.y,item.w,item.h,item.variation??null,drawn,opacity]);
+"""+k)
+k='  // Weather/light is drawn over the world, not over the UI controls.'
+assert s.count(k)==1
+s=s.replace(k,"""  if(contactMeasure)(globalThis as any).__g04ContactFrame={items:contactRows,shadowMs:contactShadowCpu,option:contactOption,usedRamp:!!contactArt};
+"""+k)
+p.write_text(s)
 
