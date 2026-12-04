@@ -1,0 +1,162 @@
+{
+  "Idle_Loop:14:0": {
+    "silhouette": 18,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:14:45": {
+    "silhouette": 12,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:14:90": {
+    "silhouette": 18,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:14:135": {
+    "silhouette": 19,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:14:180": {
+    "silhouette": 19,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:14:225": {
+    "silhouette": 25,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:14:270": {
+    "silhouette": 33,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:14:315": {
+    "silhouette": 27,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:55:0": {
+    "silhouette": 18,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:55:45": {
+    "silhouette": 15,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:55:90": {
+    "silhouette": 18,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:55:135": {
+    "silhouette": 18,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:55:180": {
+    "silhouette": 22,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:55:225": {
+    "silhouette": 25,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:55:270": {
+    "silhouette": 33,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Idle_Loop:55:315": {
+    "silhouette": 29,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:14:0": {
+    "silhouette": 18,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:14:45": {
+    "silhouette": 9,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:14:90": {
+    "silhouette": 11,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:14:135": {
+    "silhouette": 17,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:14:180": {
+    "silhouette": 20,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:14:225": {
+    "silhouette": 19,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:14:270": {
+    "silhouette": 33,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:14:315": {
+    "silhouette": 28,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:55:0": {
+    "silhouette": 16,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:55:45": {
+    "silhouette": 9,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:55:90": {
+    "silhouette": 13,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:55:135": {
+    "silhouette": 17,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:55:180": {
+    "silhouette": 21,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:55:225": {
+    "silhouette": 20,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:55:270": {
+    "silhouette": 32,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  },
+  "Walk_Loop:55:315": {
+    "silhouette": 30,
+    "alphaLowerBody": 0,
+    "visibleLowerDiff": 0
+  }
+}
