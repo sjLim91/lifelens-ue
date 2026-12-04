@@ -40,20 +40,21 @@ window.__wardrobeQA=async()=>{
    camera.left=-half*W/H;camera.right=half*W/H;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
   };
   const exportAtlas=()=>anchors.push({mode:mode+'-'+kind,art:canvas.toDataURL('image/png').split(',')[1]});
-  const capture=(family,clip,col,phase)=>{
+  const capture=(family,clip,col,phase,support=0)=>{
    source.model.updateMatrixWorld(true);const bones=source.model.getObjectByName('SuperHero_Male').skeleton;bones.update();
    const origin=source.root.getWorldPosition(new THREE.Vector3()), relative=source.root.rotation.y;
+   const supportOrigin=origin.clone();supportOrigin.y+=support;
    const limb=['Head','pelvis','foot_l','foot_r'].map(n=>bones.getBoneByName(n).getWorldPosition(new THREE.Vector3()).sub(origin).toArray());
    for(const [row,yaw] of yaws.entries()){
-    const a=PI(yaw)+relative, target=origin.clone().add(new THREE.Vector3(0,.85,0));
+    const a=PI(yaw)+relative, target=supportOrigin.clone().add(new THREE.Vector3(0,.85,0));
     camera.position.copy(target).add(new THREE.Vector3(Math.sin(a)*5,Math.tan(PI(28))*5,Math.cos(a)*5));camera.lookAt(target);camera.updateMatrixWorld(true);
-    const y=(1-origin.clone().project(camera).y)*H/2;
+    const y=(1-supportOrigin.clone().project(camera).y)*H/2;
     camera.position.add(new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion).multiplyScalar((floorPin-y)*2*half/H));
     camera.updateMatrixWorld(true);
-    const p=origin.clone().project(camera),pin=[(p.x+1)*W/2,(1-p.y)*H/2];
+    const p=supportOrigin.clone().project(camera),base=origin.clone().project(camera),pin=[(p.x+1)*W/2,(1-p.y)*H/2];
     if(Math.abs(pin[0]-48)>.000001||Math.abs(pin[1]-floorPin)>.000001)throw Error('bad feet reference');
     renderer.render(world,camera);ctx.drawImage(renderer.domElement,W*col,H*row);
-    rows.push({mode,kind,family,clip,col,row,phase,pin,bones:limb});
+    rows.push({mode,kind,family,clip,col,row,phase,pin,sourceGridPinY:(1-base.y)*H/2,support,bones:limb});
    }
   };
   const direct=(name,start,phases)=>{
@@ -83,8 +84,18 @@ window.__wardrobeQA=async()=>{
   for(let i=0;i<218;i++)rest.update(1/60);
   if(source.active!=='sleep'||!source.sleepMotion.active||!source.sleepMotion.resting)throw Error('not settled actual Core sleep');
   layout('sleep',1,1.27);
-  capture('sleep','actual-sleep',0,1);exportAtlas();
-  progress.push({mode,seed:sleep.seed,minute:sleep.minute,support:source.sleepSupportHeightWorldUnits});
+  const actualSupport=source.sleepSupportHeightWorldUnits;
+  source.model.updateMatrixWorld(true);sleepSkin.skeleton.update();
+  const point=new THREE.Vector3(),rootY=source.root.getWorldPosition(new THREE.Vector3()).y;
+  let lowest=Infinity;
+  for(let i=0;i<sleepSkin.geometry.attributes.position.count;i++){
+   sleepSkin.getVertexPosition(i,point).applyMatrix4(sleepSkin.matrixWorld);
+   lowest=Math.min(lowest,point.y);
+  }
+  const clearance=lowest-rootY-actualSupport;
+  if(!Number.isFinite(clearance)||Math.abs(clearance-.012)>.02||actualSupport<0)throw Error('actual support plane missed '+JSON.stringify({lowest,rootY,clearance,actualSupport}));
+  capture('sleep','actual-sleep',0,1,actualSupport);exportAtlas();
+  progress.push({mode,seed:sleep.seed,minute:sleep.minute,support:actualSupport,clearance});
   world.remove(rest.group);rest.dispose();
  }
  if(JSON.stringify(fixture)!==initial)throw Error('observed data mutated');
