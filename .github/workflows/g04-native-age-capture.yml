@@ -1,0 +1,58 @@
+name: G04 실제 원본의 나이별 2.5D 시점 검토 컷
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-native-age-capture/**', '.github/workflows/g04-native-age-capture.yml']
+permissions:
+  contents: read
+jobs:
+  native-age-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SOAK_BASE: http://127.0.0.1:8924
+      SOAK_SECONDS: '50'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 실제 저장소 원본과 브라우저 도구 준비
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir results
+          (cd repo; python3 Tools/assets/fetch_resident_cc0_sources.py --verify-local; python3 Tools/prepare_web_character_assets.py)
+          (cd repo; python3 - <<'PY'
+          import hashlib,json,pathlib
+          spec=json.loads(pathlib.Path('docs/asset-reviews/resident-makehuman/generated/retarget.json').read_text())
+          for asset in spec['assets']:
+              p=pathlib.Path('web/public/vendor/characters')/asset['file']
+              print(p,hashlib.sha256(p.read_bytes()).hexdigest())
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==asset['sha256'],p
+          PY
+          )
+          cp validation/validation/g04-native-age-capture/age-review.html repo/web/tests/native-resident/
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
+      - name: 원본 뼈대와 복장을 쓴 28도 투명 브라우저 검토
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/tests/native-resident/age-review.html" >/dev/null
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node validation/validation/g04-native-age-capture/run.mjs | tee -a results/checkpoints.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lifelens-g04-native-age-capture
+          path: results/
+          retention-days: 7
