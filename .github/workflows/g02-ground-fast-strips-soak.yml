@@ -66,6 +66,7 @@ jobs:
           python3 validation/validation/g02-ground-detail-review/probe.py
           python3 validation/validation/g02-broad-slope-soak/depth.py
           python3 validation/validation/g02-observed-ground-layers/instrument.py
+          cp validation/validation/g02-ground-strip-browser/field-terrain-rebase.ts repo/web/src/runtime/
           python3 validation/validation/g02-ground-route-browser/instrument.py
           python3 validation/validation/g02-true-surface/instrument.py
           python3 validation/validation/g02-crown-continuity/instrument.py
@@ -91,7 +92,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lifelens-g02-crown-spacing-605s-${{ matrix.variant }}
+          name: lifelens-g02-fast-strips-605s-${{ matrix.variant }}
           path: |
             results/soak-*.json
             results/checkpoints.jsonl

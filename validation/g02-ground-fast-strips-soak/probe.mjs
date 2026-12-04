@@ -102,7 +102,7 @@ globalThis.__llCross={mark:name=>phases.push({name,t:performance.now()-start}), 
 })()`);
 let step=0,mark=0;
 let sampleState;
-await ev('window.__llCameraStages=[];__g04ContactProbe.beginMotion()');
+await ev('window.__llCameraStages=[];window.__qaChunkCost=[];__g04ContactProbe.beginMotion()');
 console.log(JSON.stringify({event:'START',mode,seconds,seed:save.worldSeed,initialMinute:state0.world.minute,base}));
 const touch=(type,touchPoints)=>call('Input.dispatchTouchEvent',{type,touchPoints});
 const steady=async () => {
@@ -160,6 +160,11 @@ for(let j=0;j<Math.ceil(seconds/7.5);j++){
 await delay(Math.max(0,seconds*1000-(performance.now()-start)));
 await checkpoint(true);
 const event=await ev('__g04ContactProbe.endMotion()');
+const chunkTrace=await ev('(()=>{const rows=window.__qaChunkCost;delete window.__qaChunkCost;return rows})()');
+const chunkPolicy=chunkTrace.filter(x=>x.name==='qaStripPolicy');
+const stripSummary={policies:chunkPolicy.length,eligible:chunkPolicy.filter(x=>x.splitAllowed).length,used:chunkPolicy.filter(x=>x.used).length,full:chunkTrace.filter(x=>x.name==='terrainWindow').length,usedTileQueries:chunkPolicy.filter(x=>x.used).map(x=>x.tileQueries),usedDynamicQueries:chunkPolicy.filter(x=>x.used).map(x=>x.dynamicQueries)};
+if(layers==='stock')assert.equal(stripSummary.used,0,'stock cannot use striped calls');
+console.log('G02_STRIP_ACTIVATION '+JSON.stringify(stripSummary));
 const cross=await ev('__llCross.read()');
 const stages=await ev('window.__llCameraStages');
 const textureKey=await ev('window.__llRadialCosts');
@@ -202,7 +207,7 @@ const finalGround=await stableGround('returned');
  console.log('G02_REVIEW_DETAIL_605 '+JSON.stringify({keyMode,before:beforeDetail&&{painted:beforeDetail.painted,submitted:beforeDetail.submitted,stale:beforeDetail.stale},settledCount,stepCount,zoom:settled.zoom}));
 const version=await fetch(dbg+'/json/version').then(r=>r.json());
 const loss=rows.every(x=>x.rockPending<=6&&x.rockReady<=48);
-const complete={layers,crownMode,detail,textureKey,keyMode,cross,stageStats,stages,status:'complete',mode,seconds,elapsed:event.elapsed,coreCommit:'bd272a4021204c6e47f418e84a9fd26f5c252342',browser:version.Browser,rows,pointChecks,final:{worldSeed:final.world.worldSeed,minute:final.world.minute},setupGround,finalGround,settled,settledCount,matchingPoseGround:setupGround.ground===finalGround.ground,matchingPosePicks:JSON.stringify(setupGround.points)===JSON.stringify(finalGround.points),verifiedQueueCaps:loss,errors,failedResponses,summary:{actualDrawHz:+(event.draw.length*1000/event.elapsed).toFixed(2),frameP95:q(event.raf),actualRedrawGapP95:q(event.drawStamps.slice(1).map((t,i)=>t-event.drawStamps[i])),drawP95:q(event.draw),inputP95:q(pointChecks.map(t=>t.ms)),inputMax:q(pointChecks.map(t=>t.ms),1),inputCount:pointChecks.length,anchorMaxCells:q(pointChecks.map(x=>x.anchorResidualCells).filter(Number.isFinite),1),longCount:event.long.length,longMax:q(event.long,1),touchEvents:event.events.length,rockMaxReady:Math.max(...rows.map(r=>r.rockReady)),rockMaxPending:Math.max(...rows.map(r=>r.rockPending)),rockSliceMaxMs:Math.max(...rows.map(r=>r.maxRockSlice)),maxTextureCount:Math.max(...rows.map(r=>r.textures)),memoryStarted:rows[0].heapUsed,memoryEnded:rows.at(-1).heapUsed,firstInputMs:pointChecks[0]?.ms}};
+const complete={layers,stripSummary,chunkTrace,crownMode,detail,textureKey,keyMode,cross,stageStats,stages,status:'complete',mode,seconds,elapsed:event.elapsed,coreCommit:'bd272a4021204c6e47f418e84a9fd26f5c252342',browser:version.Browser,rows,pointChecks,final:{worldSeed:final.world.worldSeed,minute:final.world.minute},setupGround,finalGround,settled,settledCount,matchingPoseGround:setupGround.ground===finalGround.ground,matchingPosePicks:JSON.stringify(setupGround.points)===JSON.stringify(finalGround.points),verifiedQueueCaps:loss,errors,failedResponses,summary:{actualDrawHz:+(event.draw.length*1000/event.elapsed).toFixed(2),frameP95:q(event.raf),actualRedrawGapP95:q(event.drawStamps.slice(1).map((t,i)=>t-event.drawStamps[i])),drawP95:q(event.draw),inputP95:q(pointChecks.map(t=>t.ms)),inputMax:q(pointChecks.map(t=>t.ms),1),inputCount:pointChecks.length,anchorMaxCells:q(pointChecks.map(x=>x.anchorResidualCells).filter(Number.isFinite),1),longCount:event.long.length,longMax:q(event.long,1),touchEvents:event.events.length,rockMaxReady:Math.max(...rows.map(r=>r.rockReady)),rockMaxPending:Math.max(...rows.map(r=>r.rockPending)),rockSliceMaxMs:Math.max(...rows.map(r=>r.maxRockSlice)),maxTextureCount:Math.max(...rows.map(r=>r.textures)),memoryStarted:rows[0].heapUsed,memoryEnded:rows.at(-1).heapUsed,firstInputMs:pointChecks[0]?.ms}};
 await fs.writeFile(result+'.tmp',JSON.stringify(complete,null,2)+'\n');
 await fs.rename(result+'.tmp',result);
 console.log(JSON.stringify({event:'COMPLETE',mode,layers,crownMode,elapsed:event.elapsed,summary:complete.summary,keyMode,settledCount,stepCount,textureKey,stageStats,attribution:{
@@ -221,6 +226,7 @@ assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
 assert(loss,'queue exceeded limits');
 assert.equal(poseKey(setupGround),poseKey(finalGround),'camera or viewport differs between checks');
+assert.equal(setupGround.core,finalGround.core,'read-only Core terrain changed at fixed pose');
 assert(complete.matchingPoseGround && complete.matchingPosePicks,'fixed terrain or picks changed after worker settled');
 assert(event.draw.length===event.drawStamps.length&&event.draw.length>1000,'actual redraw intervals');
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
