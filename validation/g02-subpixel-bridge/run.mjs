@@ -45,7 +45,7 @@ assert(save&&seconds>=15);
 const metrics=(width,height)=>({width,height,deviceScaleFactor:2,mobile:true});
 await call('Emulation.setDeviceMetricsOverride',save.label==='coast'?metrics(915,412):metrics(412,915));
 await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
-await call('Page.addScriptToEvaluateOnNewDocument',{source:'window.__g02RockSlices=[];window.__qaFractionalTerrain={enabled:'+(fractional==='1')+',calls:0,faces:0,ms:0};'});
+await call('Page.addScriptToEvaluateOnNewDocument',{source:'window.__g02RockSlices=[];window.__qaFractionalTerrain={enabled:'+(fractional==='1')+',calls:0,faces:0,ms:0,reasons:{}};'});
 await call('Page.navigate',{url:base+'/gesture-setup.html'});
 await until("location.pathname==='/gesture-setup.html' && document.readyState==='complete'");
 await ev(`new Promise((resolve,reject)=>{
@@ -88,6 +88,10 @@ const results=[];
 const route=[1,-1,1,-1,1,-1,1,-1];
 for(const [round,dx] of route.entries()){
  await ev(`__g04ContactProbe.pose(2.05,${dx*7.68},0);window.__qaChunkCost=[];window.__llCameraStages=[];window.__llRealBoundaryPointer.length=0;window.__llCameraStages=[];`);
+ // Separate from the older rapid cold route. Wait equally in each condition before the gesture.
+ await delay(720);
+ await until('(__g04ContactProbe.workerInfo?.()?.pending??0)===0',80);
+ await ev('window.__qaChunkCost=[];window.__llCameraStages=[];window.__llRealBoundaryPointer.length=0;');
  const before=await ev('__g04ContactProbe.status()');
  const point=await ev(`(()=>{
   const rect=__g04ContactProbe.status().canvas;
@@ -140,7 +144,8 @@ const fallback=await ev('window.__qaStableFaceFallback');
 assert(fallback&&fallback.calls>0,'same-geometry fallback never executed');
 const shifted=await ev('window.__qaFractionalTerrain');
 assert(shifted&&shifted.enabled===(fractional==='1'));
-if(fractional==='1')assert(shifted.calls>0,'subpixel-cache did not actually run');
+console.log('G02_SHIFT_ELIGIBILITY '+JSON.stringify(shifted));
+if(fractional==='1')assert(shifted.calls>0,'subpixel-cache did not actually run '+JSON.stringify(shifted));
 await fs.writeFile(result,JSON.stringify({variant,stable,fractional,shifted,label:save.label,coreWetChunks:save.wet,seed:save.worldSeed,used:used.length,fallback,results},null,2));
 
 assert.equal(errors.length,0,JSON.stringify(errors));

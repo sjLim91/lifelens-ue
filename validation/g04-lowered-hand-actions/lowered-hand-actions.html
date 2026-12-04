@@ -96,7 +96,7 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
     const bone=joint(name), pivot=bone.getWorldPosition(new THREE.Vector3());
     const arm=wp('neck_01').sub(pivot);
     const direction=across.clone().cross(arm).dot(forward)>=0?1:-1;
-    const angle=(variant===0?[13,11,8]:[17,16,13])[i]*Math.PI/180*direction;
+    const angle=(variant===0?[13,11,8]:[14,12,10])[i]*Math.PI/180*direction;
     const move=new THREE.Quaternion().setFromAxisAngle(across,angle);
     const newWorld=move.multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
     bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(newWorld));
