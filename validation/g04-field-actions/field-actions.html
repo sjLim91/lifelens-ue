@@ -1,7 +1,8 @@
 <!doctype html><meta charset=utf-8><title>LifeLens QA action fixture</title><script type="module">
-const {default:factory}=await import(/* @vite-ignore */ new URL('/runtime/lifelens_core.js',location.href).href);
 import {WORLD_GRID_CONTRACT} from '/src/runtime/lifelens-contract';
 import {fieldResidentAction} from '/src/render/field-resident-actions';
+(async()=>{
+const {default:factory}=await import(/* @vite-ignore */ new URL('/runtime/lifelens_core.js',location.href).href);
 const wasm=await factory({locateFile:f=>'/runtime/'+f}),c=new wasm.LifeLensWebClient(),found={};
 const seed='2',want=new URLSearchParams(location.search).get('action'),span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
 try{
@@ -27,4 +28,5 @@ try{
  }
 }catch(e){window.__fieldActionError=String(e);throw e;}finally{c.delete();}
 window.__fieldActionSaves=found;
+})().catch(e=>{window.__fieldActionError=String(e);console.error(e);});
 </script>
