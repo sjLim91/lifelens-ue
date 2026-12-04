@@ -1,4 +1,5 @@
 import {fieldG02Flags,fieldG02DisplayView,fieldG02EdgeUnderlay,fieldG02MotionFlags} from './field-g02-preview';
+import {FieldSceneryContact,fieldSceneryContactEnabled} from './field-scenery-contact';
 import { formatResidentName } from '../localization/korean';
 import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
@@ -79,6 +80,7 @@ export function paintFieldWorld(
   nowMs = 0,
   terrainPainter?:FieldTerrainCompositor,
   wildlifeMotion?:FieldWildlifeMotion,
+  sceneryContact?:FieldSceneryContact,
 ): FieldPaintResult {
   const {width,height} = view;
   ctx.clearRect(0,0,width,height);
@@ -438,10 +440,12 @@ export function paintFieldWorld(
     }else if(item.name!=='flowers'&&item.name!=='flag'){
       // Ground-contact ellipse anchors illustrated sprites to Core ground.
       // Its footprint is only a visual shadow, never a Core occupancy cell.
-      ctx.fillStyle='rgba(15, 31, 25, .20)';
-      ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
-        item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
-        0,0,Math.PI*2);ctx.fill();
+      if(!sceneryContact?.draw(ctx,item.name,item.x,item.y,item.w,item.variation)){
+        ctx.fillStyle='rgba(15, 31, 25, .20)';
+        ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
+          item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
+          0,0,Math.PI*2);ctx.fill();
+      }
     }
     if(item.selected) {
       ctx.strokeStyle='#f6e9b1';ctx.lineWidth=2.4;ctx.beginPath();
@@ -518,6 +522,8 @@ export class FieldObserverRenderer {
   private readonly motion=new FieldResidentMotion();
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
+  private readonly sceneryContact=fieldSceneryContactEnabled(this.preview.enabled,this.search)
+    ?new FieldSceneryContact():undefined;
   private readonly terrainPainter=new FieldTerrainCompositor(
     new URLSearchParams(this.search).get('terrain')!=='legacy',
     this.preview.enabled,this.preview.cacheChunks,this.preview.worker,this.preview.bitmap,this.preview.quietMs,this.preview.cacheFlora,
@@ -564,7 +570,8 @@ export class FieldObserverRenderer {
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
     const stats=paintFieldWorld(this.ctx,view,{...options,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
-      this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion);
+      this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
+      options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
       ?{view,terrain:options.terrain,markers:stats.markers}:null;
     runtimeDiagnostics.recordRender(performance.now()-started);
