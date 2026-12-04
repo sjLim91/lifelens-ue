@@ -1,0 +1,469 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>실제 골과 능선 깊이 비교</title>
+<style>body{margin:0;background:#53604b;font:14px system-ui}canvas{display:block;max-width:100%;height:auto}</style>
+<script type="module">
+import * as THREE from 'three';
+import {acquireTreeGeometry} from '/src/render/procedural-tree-generator.ts';
+import {ILLUSTRATED_GROUND_PALETTE} from '/src/render/world-visual-style.ts';
+import {fieldNaturalFloorColor,fieldObservedRockFace} from '/src/render/field-natural-art.ts';
+import {buildCedar} from './cedar.ts';
+const url=new URL(location.href),fixture=await fetch('/volume-proof/volume-layout.json').then(r=>r.json());
+const a=fixture.viewports.find(v=>v.viewport[0]===Number(url.searchParams.get('w')||915));
+if(!a)throw Error('verified actual viewport is absent');
+const {view,plants,ground}=a.scene;
+const sin=.77,cos=Math.sqrt(1-sin*sin),tile=view.tile;
+const depthHeight=h=>1.30*(h-.5)/cos;
+const hw=view.width/(2*tile),hh=view.height/(2*tile);
+const graph=new THREE.Scene();graph.background=new THREE.Color(0x829779);
+const camera=new THREE.OrthographicCamera(-hw,hw,hh,-hh,.01,70);
+const target=new THREE.Vector3((view.panX??0)/8,view.height*.01/(tile*cos),(view.panZ??0)/8);
+camera.position.copy(target).add(new THREE.Vector3(0,18*sin,18*cos));
+camera.lookAt(target);camera.updateMatrixWorld(true);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);renderer.setSize(view.width,view.height);renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;document.body.append(renderer.domElement);
+const light=new THREE.DirectionalLight(0xfff2d9,1.9);light.position.set(-3,6.2,3.1);light.target.position.copy(target);
+light.shadow.mapSize.set(1024,1024);
+Object.assign(light.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.2,far:18});light.shadow.camera.updateProjectionMatrix();
+light.shadow.bias=-.00022;light.shadow.normalBias=.018;light.shadow.radius=2;
+graph.add(light,light.target,new THREE.HemisphereLight(0xd9e5cd,0x526551,1.85));
+const vertices=[],colors=[],ecology=[],tris=[],keys=new Map(),shared=[];
+let maximumRawAlias=0;
+const vertex=(c,i,j)=>{
+ const x=c.x*16+i-8,z=c.y*16+j-8,id=x+':'+z,h=c.heights[j*17+i];
+ const color=new THREE.Color(fieldNaturalFloorColor({x:c.x,y:c.y,biome:c.biome,grassCoverage01:c.grass,forestCoverage01:c.forest,
+    rockCoverage01:c.rock,moisture01:c.moisture,waterKind:c.water,elevation01:h,temperature01:.5,shrubCoverage01:0}));
+ if(!Number.isFinite(h))throw Error('real terrain vertex missing');
+ const clamp=(n,fallback=0)=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):fallback;
+ const grass=clamp(c.grass),forest=clamp(c.forest),rock=clamp(c.rock),wet=clamp(c.moisture);
+ const fixedWater=c.water!=null&&c.water!==0&&c.water!==''&&c.water!==false&&!['land','none','dry'].includes(String(c.water).toLowerCase());
+ const before=keys.get(id);
+ if(before!==undefined){
+   const s=shared[before];maximumRawAlias=Math.max(maximumRawAlias,Math.abs(s.first-h));s.h+=h;s.r+=color.r;s.g+=color.g;s.b+=color.b;s.grass+=grass;s.forest+=forest;s.rock+=rock;s.wet+=wet;s.protected=Math.max(s.protected,Number(fixedWater));s.count++;
+   return before;
+ }
+ const n=shared.length;keys.set(id,n);shared.push({x,z,h,first:h,r:color.r,g:color.g,b:color.b,grass,forest,rock,wet,protected:Number(fixedWater),count:1});return n;
+};
+for(const chunk of ground){
+ if(chunk.heights.length!==289)throw Error('bad actual Core height block');
+ const ids=[];for(let j=0;j<=16;j++)for(let i=0;i<=16;i++)ids.push(vertex(chunk,i,j));
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+   const k=y*17+x,a=ids[k],b=ids[k+1],c=ids[k+18],d=ids[k+17];
+   tris.push(a,c,b,a,d,c);
+ }
+}
+for(const v of shared){
+ const h=v.h/v.count;
+ vertices.push(v.x/16-view.x,depthHeight(h),v.z/16-view.y);
+ colors.push(v.r/v.count,v.g/v.count,v.b/v.count);ecology.push(v.grass/v.count,v.forest/v.count,v.rock/v.count,v.wet/v.count);
+}
+// Isolated shape-line art on the welded original heights, no world mutation.
+const shapeValues=[],shapeFacts={crest:0,valley:0,wet:0};
+const getH=(x,z)=>{const i=keys.get(x+':'+z);return i===undefined?null:shared[i].h/shared[i].count;};
+function shapeSupport(v,sign,r){
+ const h=v.h/v.count;let best=0;
+ for(const [dx,dz] of [[1,0],[1,1],[0,1],[-1,1]]){
+  const a=getH(v.x-dx*r,v.z-dz*r),b=getH(v.x+dx*r,v.z+dz*r);
+  const k=Math.floor(r/2),c=getH(v.x-dx*k,v.z-dz*k),d=getH(v.x+dx*k,v.z+dz*k);
+  if(a===null||b===null||c===null||d===null)continue;
+  const outside=Math.min((h-a)*sign,(h-b)*sign),inside=Math.min((h-c)*sign,(h-d)*sign);
+  if(outside>=.0015&&inside>=0)best=Math.max(best,Math.min(outside*.72,inside*1.85));
+ }
+ return best;
+}
+for(const v of shared){
+ if(v.protected){shapeValues.push(0,0);shapeFacts.wet++;continue;}
+ const a=Math.min(shapeSupport(v,1,6),shapeSupport(v,1,13)*.8);
+ const b=Math.min(shapeSupport(v,-1,6),shapeSupport(v,-1,13)*.8);
+ shapeValues.push(a,b);if(a>.002)shapeFacts.crest++;if(b>.002)shapeFacts.valley++;
+}
+const terrainGeometry=new THREE.BufferGeometry();
+terrainGeometry.setAttribute('shapeValues',new THREE.Float32BufferAttribute(shapeValues,2));
+terrainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+terrainGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+terrainGeometry.setAttribute('ecology',new THREE.Float32BufferAttribute(ecology,4));
+terrainGeometry.setAttribute('protection',new THREE.Float32BufferAttribute(shared.map(v=>v.protected),1));
+// Never add a cliff mesh. Mark contiguous steep existing terrain only at
+// raster samples that satisfy the existing app's Core-derived face rule.
+const marks=new Float32Array(shared.length),candidates=new Set();
+const neighbor=(v,dx,dz)=>keys.get((v.x+dx)+':'+(v.z+dz));
+for(const [i,v] of shared.entries()){
+ const ids=[neighbor(v,-2,0),neighbor(v,2,0),neighbor(v,0,-2),neighbor(v,0,2)];
+ if(ids.some(k=>k===undefined)||v.protected)continue;
+ const actualSamples=ids.map(k=>shared[k].first);
+ if(fieldObservedRockFace(actualSamples,v.rock/v.count))candidates.add(i);
+}
+const countCandidates=candidates.size,faces=[];
+for(const key of candidates){
+ candidates.delete(key);
+ const path=[key];
+ for(let i=0;i<path.length;i++){const v=shared[path[i]];
+  for(const [x,z] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+   const next=neighbor(v,x,z);if(candidates.delete(next))path.push(next);
+  }
+ }
+ if(path.length<26)continue;
+ for(const i of path)marks[i]=1;
+ faces.push(path.length);
+}
+terrainGeometry.setAttribute('observedFace',new THREE.BufferAttribute(marks,1));
+terrainGeometry.setIndex(tris);terrainGeometry.computeVertexNormals();
+const soil=new THREE.Mesh(terrainGeometry,new THREE.MeshLambertMaterial({vertexColors:true}));
+soil.receiveShadow=true;graph.add(soil);
+const ornament=new THREE.Group();graph.add(ornament);
+const groups=new Map(),pix=(p)=>{const w=p.clone().project(camera);return [(w.x+1)*view.width/2,(1-w.y)*view.height/2];};
+const report={rootMax:0,heights:shared.length,triangles:tris.length/3,maximumRawAlias,plants:0,rocks:0,layoutCounts:{},baseline:a.core};
+for(const r of plants){
+ const v=new THREE.Vector3(r.gx-view.x,depthHeight(r.h),r.gy-view.y);
+ const [sx,sy]=pix(v);
+ report.rootMax=Math.max(report.rootMax,Math.hypot(sx-r.pinX,sy-r.pinY));
+ const variation=r.variant>=.5?'1':'0';
+ const key=r.species+':'+variation;
+ if(!groups.has(key))groups.set(key,[]);
+ groups.get(key).push({position:v,r});
+ report.layoutCounts[r.species]=(report.layoutCounts[r.species]??0)+1;
+ if(r.species==='rock')report.rocks++;else report.plants++;
+}
+const basis=new THREE.Matrix4(),compose=new THREE.Quaternion(),scale=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+const geology=new THREE.DodecahedronGeometry(.5,0);
+const bakePlans=[];
+const bakedOrnaments=new THREE.Group();bakedOrnaments.visible=false;graph.add(bakedOrnaments);
+for(const [key,list] of groups){
+ const [kind,variation]=key.split(':');let art;
+ if(kind==='cedar')art=buildCedar(variation);
+ else if(kind!=='rock')art=acquireTreeGeometry(kind,kind+':'+variation,true);
+ const g=kind==='rock'?[geology]:[art.geometry.bark,art.geometry.foliage];
+ const union=new THREE.Box3();
+ for(const a of g){a.computeBoundingBox();union.union(a.boundingBox);}
+ const xSize=union.max.x-union.min.x,zSize=union.max.z-union.min.z,ySize=union.max.y-union.min.y;
+ if(kind!=='rock')bakePlans.push({kind,variation,list,g,union,xSize,ySize,zSize});
+ for(const [idx,geometry] of g.entries()){
+   const paint=idx>0?kind==='cedar'?0xffffff:ILLUSTRATED_GROUND_PALETTE.foliage[kind==='pine'?Number(variation):3+Number(variation)]
+     :kind==='rock'?0x85877a:0xffffff;
+   const mat=new THREE.MeshLambertMaterial({vertexColors:kind!=='rock',color:paint,side:idx>0?THREE.DoubleSide:THREE.FrontSide,flatShading:kind==='rock'});
+   const inst=new THREE.InstancedMesh(geometry,mat,list.length);inst.castShadow=true;inst.receiveShadow=true;ornament.add(inst);
+   if(kind==='rock'){inst.name='verified-rock-anchor';}
+   for(const [i,{r,position}] of list.entries()){
+    const horizontal=(r.width/tile)/Math.max(xSize,zSize,.01);
+    const vert=Math.min((r.height/tile)/Math.max(.08,cos*ySize),horizontal*1.35);
+    scale.set(horizontal,vert,horizontal);
+    compose.setFromAxisAngle(up,(r.variant??.5)*Math.PI*2);
+    const pin=position.clone();pin.y-=union.min.y*vert;
+    basis.compose(pin,compose,scale);inst.setMatrixAt(i,basis);
+   }
+   inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();
+ }
+}
+const png=()=>{renderer.render(graph,camera);return renderer.domElement.toDataURL();};
+light.castShadow=false;
+const volume=png(),volumeInfo={...renderer.info.render};
+const toward=new THREE.Vector3(0,sin,cos).normalize();
+const bake=new THREE.Scene(),shape=new THREE.Group();
+const bakeKey=new THREE.DirectionalLight(0xfff2d9,1.9);bakeKey.position.copy(light.position);
+bake.add(shape,new THREE.HemisphereLight(0xd9e5cd,0x526551,1.85),bakeKey);
+const extent=1.12,side=128,bakeCam=new THREE.OrthographicCamera(-extent,extent,extent,-extent,.01,28);
+bakeCam.position.copy(toward).multiplyScalar(12);bakeCam.lookAt(0,0,0);
+renderer.localClippingEnabled=true;renderer.setSize(side,side);renderer.setClearColor(0,0);
+const atlas=new Map();let atlasBytes=0;
+for(const plan of bakePlans){
+ const key=plan.kind+':'+plan.variation;
+ for(let bin=0;bin<3;bin++){
+  shape.rotation.y=(bin+.5)*Math.PI*2/3;
+  const pair=[];
+  for(const front of [false,true]){
+   const plane=new THREE.Plane(toward.clone().multiplyScalar(front?1:-1),front?-.05:.05);
+   for(const [i,g] of plan.g.entries()){
+    const color=i?plan.kind==='cedar'?0xffffff:ILLUSTRATED_GROUND_PALETTE.foliage[plan.kind==='pine'?Number(plan.variation):3+Number(plan.variation)]:0xffffff;
+    shape.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color,vertexColors:true,clippingPlanes:[plane],side:i?THREE.DoubleSide:THREE.FrontSide})));
+   }
+   renderer.render(bake,bakeCam);
+   const c=document.createElement('canvas');c.width=c.height=side;
+   const ctx=c.getContext('2d');ctx.drawImage(renderer.domElement,0,0);
+   const a=ctx.getImageData(0,0,side,side).data;let ink=0,edge=0;
+   for(let i=3;i<a.length;i+=4)if(a[i]){
+     const x=(i-3)/4%side,y=Math.floor((i-3)/4/side);ink++;
+     if(!x||x===side-1||!y||y===side-1)edge++;
+   }
+   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+   pair.push({front,map,ink,edge});atlasBytes+=side*side*4;
+   for(const o of [...shape.children]){shape.remove(o);o.material.dispose();}
+  }
+  atlas.set(key+':'+bin,pair);
+ }
+}
+renderer.localClippingEnabled=false;renderer.setSize(view.width,view.height);renderer.setClearColor(0x829779,1);
+const quad=new THREE.PlaneGeometry(2*extent,2*extent);
+let alphaEmpty=0,alphaEdges=0,rootDrift=0,bakedUse=0;
+for(const plan of bakePlans)for(let bin=0;bin<3;bin++){
+ const rows=plan.list.filter(v=>Math.min(2,Math.floor((v.r.variant??.5)*3))===bin);
+ if(!rows.length)continue;
+ for(const cut of atlas.get(plan.kind+':'+plan.variation+':'+bin)){
+  if(!cut.ink){alphaEmpty++;continue;}
+  alphaEdges+=cut.edge;
+  const mat=new THREE.MeshBasicMaterial({map:cut.map,alphaTest:.14,depthWrite:true,depthTest:true,toneMapped:false});
+  const instance=new THREE.InstancedMesh(quad,mat,rows.length);
+  for(const [i,{position,r}] of rows.entries()){
+   const horizontal=(r.width/tile)/Math.max(plan.xSize,plan.zSize,.01);
+   const vertical=(r.height/tile)/Math.max(.08,cos*plan.ySize);
+   const factor=Math.min(horizontal,vertical);
+   const at=position.clone().addScaledVector(toward,(cut.front ? .30 : -.20)*factor);
+   const [x,y]=pix(at);rootDrift=Math.max(rootDrift,Math.hypot(x-r.pinX,y-r.pinY));
+   basis.compose(at,camera.quaternion,scale.set(factor,factor,factor));instance.setMatrixAt(i,basis);
+  }
+  instance.instanceMatrix.needsUpdate=true;instance.computeBoundingSphere();bakedOrnaments.add(instance);bakedUse+=rows.length;
+ }
+}
+ornament.children.forEach(o=>o.visible=o.name==='verified-rock-anchor');
+bakedOrnaments.visible=true;
+const layered=png(),layerInfo={...renderer.info.render};
+
+const baselineMaterial=soil.material;
+const textureLoader=new THREE.TextureLoader();
+const floors=await Promise.all(['grass','forest','rock'].map(async kind=>{
+  const result=await textureLoader.loadAsync('/native-ground/'+kind+'.jpg');
+  if(result.image.width!==1024||result.image.height!==1024)throw Error('source material resolution changed');
+  result.colorSpace=THREE.SRGBColorSpace;result.wrapS=result.wrapT=THREE.RepeatWrapping;
+  result.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return result;
+}));
+const normals=await Promise.all(['grass','forest','rock'].map(async kind=>{
+ const tex=await textureLoader.loadAsync('/native-ground/'+kind+'-normal.jpg');
+ if(tex.image.width!==1024||tex.image.height!==1024)throw Error('normal source changed');
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;
+}));
+const artMode={value:0};
+const candidate=baselineMaterial.clone();
+candidate.onBeforeCompile=shader=>{
+ Object.assign(shader.uniforms,{groundGrass:{value:floors[0]},groundForest:{value:floors[1]},groundRock:{value:floors[2]},
+  groundGrassNormal:{value:normals[0]},groundForestNormal:{value:normals[1]},groundRockNormal:{value:normals[2]},artMode,
+  worldOffset:{value:new THREE.Vector2(view.x,view.y)}});
+ shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+   attribute vec4 ecology;
+   attribute float protection;
+   attribute float observedFace;attribute vec2 shapeValues;
+   varying float vObservedFace;varying vec2 vShapeValues;
+   varying vec4 vEcology;
+   varying float vProtection;
+   varying vec3 vLocalGround;
+   varying vec3 vLocalNormal;
+ `).replace('#include <begin_vertex>',`#include <begin_vertex>
+   vLocalGround=position;vLocalNormal=normal;vEcology=ecology;vProtection=protection;vObservedFace=observedFace;vShapeValues=shapeValues;
+ `);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+   varying vec4 vEcology;
+   varying float vProtection;
+   varying vec3 vLocalGround;
+   varying vec3 vLocalNormal;
+   varying float vObservedFace;varying vec2 vShapeValues;
+   uniform sampler2D groundGrass;
+   uniform sampler2D groundForest;
+   uniform sampler2D groundRock;
+   uniform sampler2D groundGrassNormal;
+   uniform sampler2D groundForestNormal;
+   uniform sampler2D groundRockNormal;
+   uniform float artMode;
+   uniform vec2 worldOffset;
+   float nativeLuma(vec3 a){return dot(a,vec3(.2126,.7152,.0722));}
+   vec3 detailPair(sampler2D a,vec2 uv){
+     return mix(texture2D(a,uv).rgb,texture2D(a,vec2(uv.y,-uv.x)*.381+vec2(.27,.63)).rgb,.32);
+   }
+ `).replace('#include <color_fragment>',`#include <color_fragment>
+  if(vProtection<.999){
+    vec3 up=normalize(vLocalNormal);
+    vec2 world=vLocalGround.xz+worldOffset;
+    // All bands are anchored in real world coordinates, not per chunk or screen.
+    vec3 grass=detailPair(groundGrass,world*3.7);
+    vec3 forest=detailPair(groundForest,world*2.7+vec2(.37,.68));
+    vec3 face=abs(up);face*=face;face/=max(.001,face.x+face.y+face.z);
+    vec3 rock=(detailPair(groundRock,world*2.4)*face.y
+         +detailPair(groundRock,vec2(world.y,vLocalGround.y)*2.4)*face.x
+         +detailPair(groundRock,vec2(world.x,vLocalGround.y)*2.4)*face.z);
+    // Slopes only reveal material where rock already exists in the source.
+    float steepness=clamp((1.0-up.y)*2.4,0.0,1.0);
+    float branchFloor=smoothstep(.08,.82,vEcology.y);
+    float rockFace=smoothstep(.03,.58,vEcology.z)*mix(.38,.92,steepness);
+    float dryGrass=smoothstep(.01,.70,vEcology.x)*(1.0-branchFloor*.75);
+    float tint=mix(nativeLuma(forest),nativeLuma(grass),dryGrass);
+    float textureTone=mix(tint,nativeLuma(rock),rockFace);
+    vec3 ecologyTint=mix(vec3(.89,.80,.68),vec3(.77,.93,.67),dryGrass);
+    ecologyTint=mix(ecologyTint,vec3(1.02,1.00,.96),rockFace);
+    // Retain biome color and preserve its exposure; fine details borrow only local contrast.
+    float contrast=clamp(.81+textureTone*1.05,.80,1.32);
+    float authoredRelief=dot(up,normalize(vec3(-.62,.56,.54)));
+    float relief=.97+.37*(authoredRelief-.49);
+    float moisture=1.05-vEcology.w*.12;
+    float dryBlend=1.0-smoothstep(.92,.999,vProtection);
+    vec3 authored=diffuseColor.rgb*mix(vec3(1),ecologyTint,.30)*contrast*relief*moisture;
+    if(artMode>.5&&artMode<2.5){
+      // A true sampled micro-normal changes lighting only, not geometry/contact.
+      // A slower world scale lets the source grain survive the orthographic minification.
+      vec2 grassUV=world*.94; vec2 soilUV=world*.79+vec2(.37,.68);
+      vec2 rockUV=world*.91+vec2(.24,.14);
+      vec3 grassSource=detailPair(groundGrass,grassUV);
+      vec3 soilSource=detailPair(groundForest,soilUV);
+      vec3 rockSource=detailPair(groundRock,rockUV);
+      vec3 nGrass=texture2D(groundGrassNormal,grassUV).xyz*2.-1.;
+      vec3 nSoil=texture2D(groundForestNormal,soilUV).xyz*2.-1.;
+      vec3 nRock=texture2D(groundRockNormal,rockUV).xyz*2.-1.;
+      vec3 micro=normalize(mix(mix(nSoil,nGrass,dryGrass),nRock,rockFace));
+      vec3 tangent=normalize(cross(up,vec3(0.0,0.0,1.0)));
+      if(abs(up.z)>.99)tangent=vec3(1.0,0.0,0.0);
+      vec3 bitangent=normalize(cross(tangent,up));
+      vec3 detailNormal=normalize(up*max(.35,micro.z)+(micro.x*tangent+micro.y*bitangent)*.48);
+      vec3 lightDir=normalize(vec3(-.64,.59,.49));
+      float microLight=clamp(1.0+.85*(dot(detailNormal,lightDir)-dot(up,lightDir)),.70,1.23);
+      vec3 groundSource=mix(mix(soilSource*.95,grassSource,dryGrass),rockSource,rockFace);
+      vec3 received=diffuseColor.rgb*mix(vec3(1.),ecologyTint,.30);
+      float mu=max(.015,nativeLuma(groundSource));
+      vec3 sourceChromatic=clamp(groundSource/mu,vec3(.36),vec3(1.62));
+      float sourceTone=clamp(.74+1.6*mu,.73,1.42);
+      authored=received*mix(vec3(1.),sourceChromatic,.37)*sourceTone*relief*microLight*moisture;
+    }
+    if(artMode>1.5&&artMode<2.5){
+      // Real connected steep faces expose stone with a world-vertical grain.
+      // Elsewhere keep the existing material instead of fabricating cliffs.
+      vec2 wall=vec2(mix(world.x,world.y,face.x/(.001+face.x+face.z)),vLocalGround.y);
+      vec3 sidePigment=detailPair(groundRock,wall*.89+vec2(.26,.52));
+      vec3 colorRef=clamp(sidePigment/max(nativeLuma(sidePigment),.02),vec3(.68),vec3(1.24));
+      vec3 surface=diffuseColor.rgb*vec3(1.13,1.08,.98)*mix(vec3(1.),colorRef,.48);
+      surface*=clamp(.77+nativeLuma(sidePigment),.74,1.27);
+      float localLight=clamp(.92+.32*(dot(up,normalize(vec3(-.5,.66,.55)))-.45),.69,1.13);
+      float actualFace=smoothstep(.30,.89,vObservedFace);
+      authored=mix(diffuseColor.rgb,surface*localLight,actualFace);
+    }
+    if(artMode>2.5){
+      // Mark only bilateral curvature at two scales, not regular altitude contours.
+      float crest=smoothstep(.002,.019,vShapeValues.x);
+      float valley=smoothstep(.002,.017,vShapeValues.y);
+      authored=mix(authored,authored*vec3(1.20,1.12,1.02),crest*.74);
+      authored=mix(authored,authored*vec3(.63,.72,.75),valley*.67);
+    }
+    diffuseColor.rgb=mix(diffuseColor.rgb,authored,dryBlend);
+  }
+ `);
+};
+const visibleDepth=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+const wetShader=new THREE.ShaderMaterial({
+ vertexShader:`attribute float protection;varying float wet;void main(){wet=protection;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying float wet;void main(){gl_FragColor=vec4(vec3(step(.999,wet)),1.);}`
+});
+const faceID=new THREE.ShaderMaterial({
+ vertexShader:`attribute float protection;attribute float observedFace;varying float wet;varying float face;void main(){wet=protection;face=observedFace;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying float wet;varying float face;void main(){gl_FragColor=vec4(vec3(step(.40,face)*(1.0-step(.999,wet))),1.);}`
+});
+const readMask=document.createElement('canvas');readMask.width=view.width;readMask.height=view.height;
+const read2=readMask.getContext('2d',{willReadFrequently:true});
+function positiveMask(){
+ read2.clearRect(0,0,view.width,view.height);
+ read2.drawImage(renderer.domElement,0,0);
+ const bytes=read2.getImageData(0,0,view.width,view.height).data;let n=0;
+ for(let i=0;i<bytes.length;i+=4)if(bytes[i]>127)n++;
+ return n;
+}
+
+// Single color impostor with its true mesh depth; compare on identical fixed source roots.
+const depthPlants=new THREE.Group();depthPlants.visible=false;graph.add(depthPlants);
+const physicalDepthMaterial=new THREE.ShaderMaterial({
+ side:THREE.DoubleSide,toneMapped:false,
+ vertexShader:`varying float viewDepth;void main(){vec4 p=modelViewMatrix*vec4(position,1.0);viewDepth=-p.z;gl_Position=projectionMatrix*p;}`,
+ fragmentShader:`varying float viewDepth;void main(){float bits=floor(clamp((viewDepth-8.0)/8.0,0.0,1.0)*65535.0+.5);gl_FragColor=vec4(floor(bits/256.0)/255.0,mod(bits,256.0)/255.0,0.,1.);}`
+});
+const depthColor=new Map();let depthBytes=0,depthRoots=0,depthRootDrift=0,depthEmpty=0;
+renderer.setSize(side,side);renderer.setClearColor(0,0);
+function bakeCanvas(mark){
+  renderer.render(bake,bakeCam);
+  const image=document.createElement('canvas');image.width=image.height=side;
+  const cx=image.getContext('2d');cx.drawImage(renderer.domElement,0,0);
+  if(mark){
+   const bytes=cx.getImageData(0,0,side,side).data;let seen=0;
+   for(let i=3;i<bytes.length;i+=4)if(bytes[i]>24)seen++;
+   if(!seen)depthEmpty++;
+  }
+  return image;
+}
+for(const plan of bakePlans)for(let bin=0;bin<3;bin++){
+ const list=plan.list.filter(v=>Math.min(2,Math.floor((v.r.variant??.5)*3))===bin);
+ if(!list.length)continue;
+ shape.rotation.y=(bin+.5)*Math.PI*2/3;
+ for(const [i,geometry]of plan.g.entries()){
+  const color=i?plan.kind==='cedar'?0xffffff:ILLUSTRATED_GROUND_PALETTE.foliage[plan.kind==='pine'?Number(plan.variation):3+Number(plan.variation)]:0xffffff;
+  shape.add(new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({color,vertexColors:true,side:i?THREE.DoubleSide:THREE.FrontSide})));
+ }
+ const image=new THREE.CanvasTexture(bakeCanvas(true));image.colorSpace=THREE.SRGBColorSpace;
+ bake.overrideMaterial=physicalDepthMaterial;renderer.setClearColor(0xffffff,1);
+ const depth=new THREE.CanvasTexture(bakeCanvas(false));
+ depth.minFilter=depth.magFilter=THREE.NearestFilter;depth.generateMipmaps=false;
+ bake.overrideMaterial=null;renderer.setClearColor(0,0);
+ for(const o of [...shape.children]){shape.remove(o);o.material.dispose();}
+ const mat=new THREE.ShaderMaterial({
+  uniforms:{rgbaSource:{value:image},depthSource:{value:depth},rangeZ:{value:camera.far-camera.near}},
+  vertexShader:`
+   varying vec2 imageUv;varying float treeScale;
+   void main(){imageUv=uv;treeScale=length(instanceMatrix[0].xyz);
+    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.0);}
+  `,
+  fragmentShader:`
+   uniform sampler2D rgbaSource;uniform sampler2D depthSource;uniform float rangeZ;
+   varying vec2 imageUv;varying float treeScale;
+   void main(){
+    vec4 paint=texture2D(rgbaSource,imageUv);
+    if(paint.a<.14)discard;
+    vec2 bytes=floor(texture2D(depthSource,imageUv).rg*255.0+.5);
+    float bakedDepth=8.0+8.0*dot(bytes,vec2(256.,1.))/65535.0;
+    float delta=(bakedDepth-12.0)*treeScale;
+    gl_FragDepth=clamp(gl_FragCoord.z+delta/rangeZ,0.,1.);
+    gl_FragColor=vec4(paint.rgb,1.);
+    #include <colorspace_fragment>
+   }
+  `,
+  depthWrite:true,depthTest:true,toneMapped:false
+ });
+ const card=new THREE.InstancedMesh(quad,mat,list.length);
+ for(const [i,{position,r}]of list.entries()){
+  const f=Math.min((r.width/tile)/Math.max(plan.xSize,plan.zSize,.01),(r.height/tile)/Math.max(.08,cos*plan.ySize));
+  const [x,y]=pix(position);depthRootDrift=Math.max(depthRootDrift,Math.hypot(x-r.pinX,y-r.pinY));
+  basis.compose(position,camera.quaternion,scale.set(f,f,f));card.setMatrixAt(i,basis);
+ }
+ card.instanceMatrix.needsUpdate=true;card.computeBoundingSphere();depthPlants.add(card);
+ depthRoots+=list.length;depthBytes+=side*side*8;
+}
+renderer.setSize(view.width,view.height);renderer.setClearColor(0x829779,1);
+const pictures={},metrics=[];
+const stocks=ornament.children.filter(o=>o.name==='verified-rock-anchor'),cuts=bakedOrnaments.children.slice();
+const black=new THREE.Color(0x000000);
+function obstructions(set){ stocks.forEach(o=>o.visible=set);bakedOrnaments.visible=set; }
+for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
+ camera.zoom=zoom;camera.updateProjectionMatrix();
+ // The wider image is the exact app camera; the near crop is a test-only lens using the same world data.
+ obstructions(true);soil.material=baselineMaterial;
+ pictures[mode+'-base']=png();
+ soil.material=candidate;
+ artMode.value=0;pictures[mode+'-material']=png();
+ artMode.value=1;pictures[mode+'-detail']=png();
+ artMode.value=2;pictures[mode+'-observed-faces']=png();artMode.value=3;pictures[mode+'-shape-seams']=png();artMode.value=0;
+ bakedOrnaments.visible=false;depthPlants.visible=true;
+ pictures[mode+'-depth-canopy']=png();
+ const depthCalls={...renderer.info.render};
+ for(const it of depthPlants.children)it.material.uniforms.rangeZ.value=camera.far-camera.near;
+ depthPlants.visible=false;
+ obstructions(false);soil.material=baselineMaterial;
+ pictures[mode+'-base-bare']=png();
+ soil.material=candidate;
+ artMode.value=0;pictures[mode+'-material-bare']=png();
+ artMode.value=1;pictures[mode+'-detail-bare']=png();
+ artMode.value=2;pictures[mode+'-observed-faces-bare']=png();artMode.value=3;pictures[mode+'-shape-seams-bare']=png();artMode.value=0;
+ const renderCost={...renderer.info.render};
+ // Pure native visibility: same alpha-test as the trees, with saturated masks by semantic layer.
+ const save=graph.background;graph.background=black;
+ const originals=[...stocks,...cuts].map(o=>{const m=o.material;const replacement=m.clone();replacement.color.copy(black);replacement.toneMapped=false;o.material=replacement;return [o,m,replacement];});
+ obstructions(true);soil.material=visibleDepth;
+ pictures[mode+'-visible-mask']=png();
+ soil.material=faceID;pictures[mode+'-face-visible-mask']=png();const faceVisible=positiveMask();
+ obstructions(false);soil.material=faceID;pictures[mode+'-face-bare-mask']=png();const faceBare=positiveMask();
+ obstructions(false);soil.material=wetShader;
+ pictures[mode+'-protected-mask']=png();
+ graph.background=save;
+ for(const [o,m,r]of originals){o.material=m;r.dispose();}
+ const current=renderer.info.programs.filter(v=>v.diagnostics?.runnable===false).length;
+ metrics.push({mode,zoom,renderCost,depthCalls,emptyShaders:current,faceBare,faceVisible});
+}
+Object.assign(window,{__volumeProof:{images:pictures,report:{...report,shapeFacts,depthInfo:{depthBytes,depthRootDrift,depthRoots,depthEmpty},rootDrift,alphaEmpty,alphaEdges,bakedUse,actualFaces:{candidates:countCandidates,faces:faces.sort((a,b)=>b-a),marked:marks.reduce((a,b)=>a+b,0)},textureSize:floors.map(x=>[x.image.width,x.image.height]),normalSize:normals.map(x=>[x.image.width,x.image.height]),protectedVertices:shared.filter(x=>x.protected).length,view,scene:fixture.source,metrics}}});
+</script></html>
