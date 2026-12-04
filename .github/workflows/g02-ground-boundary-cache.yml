@@ -77,7 +77,7 @@ jobs:
           (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
-          SOAK_RESULT="results/soak-$PIGMENT_MODE.json" node validation/validation/g02-ground-boundary-cache/run.mjs | tee -a results/checkpoints.jsonl
+          SOAK_RESULT="results/soak-$BOUNDARY_VARIANT.json" node validation/validation/g02-ground-boundary-cache/run.mjs | tee -a results/checkpoints.jsonl
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
