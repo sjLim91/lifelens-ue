@@ -1,0 +1,72 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="module">
+import * as THREE from 'three';
+import {fieldWorldGroundColor} from '/src/render/field-terrain-compositor.ts';
+const H=1.52;
+window.__skyQA=async()=>{
+ const sample=await (await fetch('/horizon/terrain-horizon-poses.json')).json();
+ const result=[];
+ const width=576,height=324,renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(1);renderer.setSize(width,height,false);renderer.setClearColor(0xc6d9df,0);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+ ctx.canvas.width=width;ctx.canvas.height=height;
+ for(const {name,choice} of sample){
+  const d=await (await fetch('/horizon/'+name+'.json')).json();
+  if(choice.accepted!==26)throw Error('no CPU interior silhouette in expected viewing direction');
+  const s=new THREE.Scene();
+  s.add(new THREE.HemisphereLight(0xe3e6e3,0x615e53,2.25));
+  const sun=new THREE.DirectionalLight(0xffead4,1.45);sun.position.set(-3,8,2);s.add(sun);
+  const lookup=new Map(d.chunks.map(x=>[x.x+':'+x.y,x]));
+  const chunk=(x,y)=>lookup.get(x+':'+y);
+  const vertices=[],colors=[],idx=[];
+  for(const x of d.chunks){
+   const start=vertices.length/3,n=16;
+   const vx=x.x-d.x,vy=x.y-d.y;
+   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+    const h=x.elevationSamples[j*17+i],u=i/n,v=j/n;
+    const [r,g,b]=fieldWorldGroundColor(d.seed,x.x,x.y,u,v,chunk);
+    vertices.push(vx-.5+u,H*h,-(vy-.5+v));
+    const col=new THREE.Color().setRGB(r/255,g/255,b/255,THREE.SRGBColorSpace);
+    colors.push(col.r,col.g,col.b);
+   }
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const a=start+j*17+i,b=a+1,e=a+17,c=e+1;idx.push(a,b,c,a,c,e);
+   }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1});
+  s.add(new THREE.Mesh(g,m));
+  for(const mode of ['overview','horizon']){
+   let cam;
+   if(mode==='overview'){
+    cam=new THREE.OrthographicCamera(-2.2,2.2,1.2375,-1.2375,.05,24);
+    const height=chunk(d.x,d.y).elevation01*H;
+    cam.position.set(0,height+4.2,-7.1);cam.lookAt(0,height,0);
+   }else{
+    const fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(25))/(width/height)));
+    cam=new THREE.PerspectiveCamera(fov,width/height,.025,25);
+    const [x,y,z]=choice.camera,a=THREE.MathUtils.degToRad(choice.directionDeg);
+    cam.position.set(x,z*H,-y);
+    cam.lookAt(x+Math.sin(a)*4,z*H+Math.tan(THREE.MathUtils.degToRad(10))*4,-y-Math.cos(a)*4);
+   }
+   renderer.render(s,cam);ctx.clearRect(0,0,width,height);ctx.drawImage(renderer.domElement,0,0);
+   const px=ctx.getImageData(0,0,width,height).data;
+   const tops=[];
+   for(let x=0;x<width;x++){
+    let y=0;while(y<height&&px[(y*width+x)*4+3]<224)y++;
+    tops.push(y);
+   }
+   const view={visibleSky:tops.filter(y=>y>10&&y<height-15).length,
+     min:Math.min(...tops),max:Math.max(...tops),sky:tops.reduce((a,b)=>a+b,0)/(width*height)};
+   const final=document.createElement('canvas');final.width=width;final.height=height;
+   const draw=final.getContext('2d'), gradient=draw.createLinearGradient(0,0,0,height);
+   gradient.addColorStop(0,'#a4c3ce');gradient.addColorStop(1,'#e4e7d9');
+   draw.fillStyle=gradient;draw.fillRect(0,0,width,height);draw.drawImage(ctx.canvas,0,0);
+   result.push({name,mode,view,triangles:idx.length/3,choice,png:final.toDataURL('image/png').split(',')[1]});
+  }
+  g.dispose();m.dispose();
+ }
+ renderer.dispose();return result;
+};
+</script>
