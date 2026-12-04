@@ -80,7 +80,7 @@ const timed=await ev(`new Promise((resolve,reject)=>{
    let pan=k<30?0:k<60?(k-30)*.012:k<90?.36-(k-60)*.012:0;
    let zoom=k<90?2.6:2.6+Math.sin((k-90)*Math.PI/29)*.05;
    const a=performance.now();
-   q.pose(zoom,${x}+pan,${y});q.qaWalkNow(i*17);
+   q.pose(zoom,${x}+pan,${y});q.qaWalkNow((i%8)*45);
    const b=performance.now(),p=window.__qaWalkSpace?.[${residentId}];
    if(!p)throw Error('moving resident escaped the view');
    if(q.status().world.minute!==${scene.after.minute})throw Error('unexpected Core clock advance');

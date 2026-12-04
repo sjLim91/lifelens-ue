@@ -62,12 +62,30 @@ async function groundProof(){
  const frame=await ev(`(()=>{
   const p=__g04ContactProbe,s=p.status(),a=[];
   for(let y=1;y<=9;y++)for(let x=1;x<=7;x++)a.push(p.read(s.canvas.left+s.canvas.width*x/8,s.canvas.top+s.canvas.height*y/10));
-  return {points:a,core:p.sampleCore(),zoom:s.zoom,pan:[s.panX,s.panZ],center:[s.centerX,s.centerY],minute:s.world.minute,image:p.mappedGround()};
+  return {points:a,core:p.sampleCore(),zoom:s.zoom,pan:[s.panX,s.panZ],center:[s.centerX,s.centerY],minute:s.world.minute,buffer:s.buffer,viewport:[s.canvas.width,s.canvas.height],worker:p.workerInfo(),image:p.mappedGround()};
  })()`);
  const png=frame.image;delete frame.image;frame.core=createHash('sha256').update(frame.core).digest('hex');frame.ground=hash(png);
  return frame;
 }
-const setupGround=await groundProof();
+async function stableGround(label){
+ const observed=[];let consecutive=0,last;
+ for(let i=0;i<50;i++){
+  await delay(225);
+  const f=await groundProof();
+  const sameKey=JSON.stringify([f.ground,f.points,f.zoom,f.pan,f.center,f.buffer,f.viewport]);
+  const pending=f.worker?.pending??null;
+  consecutive=pending===0&&sameKey===last?consecutive+1:pending===0?1:0;
+  observed.push({ground:f.ground,zoom:f.zoom,pan:f.pan,center:f.center,buffer:f.buffer,viewport:f.viewport,pending,consecutive});
+  last=sameKey;
+  if(i>=5&&consecutive>=4){
+   console.log('G02_FIXED_TERRAIN_READY '+JSON.stringify({label,observed}));
+   return f;
+  }
+ }
+ console.log('G02_FIXED_TERRAIN_UNREADY '+JSON.stringify({label,observed}));
+ throw Error('worker terrain did not settle: '+label);
+}
+const setupGround=await stableGround('initial');
 const start=performance.now();
 await ev(`(()=>{
 const start=performance.now(), samples=[], frames=[], phases=[];
@@ -160,7 +178,10 @@ assert(event.elapsed>=seconds*1000-60);
 await call('Emulation.setDeviceMetricsOverride',metrics(412,915));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(.95,${(save.u-.5)*8},${(save.v-.5)*8})`);
 await delay(600);
-const finalGround=await groundProof();
+const finalGround=await stableGround('returned');
+ const poseKey=f=>JSON.stringify([f.zoom,f.pan,f.center,f.buffer,f.viewport]);
+ const pointDeltas=setupGround.points.map((a,i)=>{const b=finalGround.points[i];return a&&b?Math.hypot(a.x-b.x,a.z-b.z)*4:a===b?0:null;});
+ console.log('G02_FIXED_TERRAIN_RETURN '+JSON.stringify({poseBefore:poseKey(setupGround),poseAfter:poseKey(finalGround),samePose:poseKey(setupGround)===poseKey(finalGround),different:pointDeltas.filter(d=>d!==0).length,maxDistanceCells:Math.max(0,...pointDeltas.filter(Number.isFinite)),nullMismatches:pointDeltas.filter(d=>d===null).length,coreTerrainSame:setupGround.core===finalGround.core,ground:[setupGround.ground,finalGround.ground],affected:pointDeltas}));
  const settledBefore=(await ev('__g04ContactProbe.groundDetailProof()?.painted'))??0;
  await ev('__g04ContactProbe.pose(3.15,0,0)');
  if(keyMode==='overlay')await until('(__g04ContactProbe.groundDetailProof()?.painted??0)>'+settledBefore,65);
@@ -198,6 +219,7 @@ console.log(JSON.stringify({event:'COMPLETE',mode,crownMode,elapsed:event.elapse
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
 assert(loss,'queue exceeded limits');
-assert(complete.matchingPoseGround && complete.matchingPosePicks,'fixed terrain or picks changed');
+assert.equal(poseKey(setupGround),poseKey(finalGround),'camera or viewport differs between checks');
+assert(complete.matchingPoseGround && complete.matchingPosePicks,'fixed terrain or picks changed after worker settled');
 assert(event.draw.length===event.drawStamps.length&&event.draw.length>1000,'actual redraw intervals');
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
