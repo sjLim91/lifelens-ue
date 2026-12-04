@@ -38,7 +38,7 @@ jobs:
           (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
           node validation/validation/g04-female-sleep/core.mjs
           cp native-fixture.json repo/web/public/native-fixture.json
-          cp validation/validation/g04-female-sleep/page.html repo/web/wardrobe-qa.html
+          cp validation/validation/g04-female-canonical-sleep/page.html repo/web/wardrobe-qa.html
           python3 validation/validation/g04-female-canonical-sleep/instrument.py
           base=repo/web/public/vendor/characters
           curl -fsSL --retry 2 'https://raw.githubusercontent.com/programasweights/avatar/ddd5fc34a445bcded3cf9836607aaeebc19a5c78/public/assets/character.glb' -o "$base/character.glb"
