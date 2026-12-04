@@ -1,0 +1,47 @@
+name: G04 걷는 남성 주민의 머리 실루엣 비교
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-native-swept/**', '.github/workflows/g04-swept-hair.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 기존 모델과 UAL 원본 애니메이션 확인
+        run: |
+          set -euo pipefail
+          mkdir results
+          curl --fail --silent --show-error --location --retry 2 -H 'Accept: application/vnd.github.raw+json' 'https://api.github.com/repos/sjLim91/lifelens-ue/git/blobs/4fccf561b9b2ef73f611efe21981ef8739080065' -o repo/web/public/g04-ual1.glb
+          test "$(git hash-object repo/web/public/g04-ual1.glb)" = 4fccf561b9b2ef73f611efe21981ef8739080065
+          python3 validation/validation/g04-native-swept/candidate.py repo/web/public/vendor/characters/resident-male.glb repo/web/public/g04-male-swept.glb | tee results/candidate.json
+          cp validation/validation/g04-native-swept/page.html repo/web/hair-qa.html
+          (cd repo/web; npm install --ignore-scripts --no-audit --no-fund)
+      - name: 모바일 크기 Chrome에서 실제 8방향과 두 동작 캡처
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/hair-qa.html >/dev/null
+          node validation/validation/g04-native-swept/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-resident-head-motion
+          path: results/
+          retention-days: 7
