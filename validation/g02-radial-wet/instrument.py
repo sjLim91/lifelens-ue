@@ -72,11 +72,12 @@ a='      markerProof:()=> (fieldRenderer as any)?.last?.markers??[],'
 b=a+"""
       wetPaintProof:()=>{
         const p=(fieldRenderer as any)?.terrainPainter,layer=p?.projectedLayer;
-        if(!p||!layer||!terrain?.available)return null;
+        const visibleTerrain=terrain;
+        if(!p||!layer||!visibleTerrain?.available)return null;
         const canvas=layer.canvas as HTMLCanvasElement,width=canvas.width,height=canvas.height;
         const data=canvas.getContext('2d')!.getImageData(0,0,width,height).data;
-        const map=new Map(terrain.chunks.map(c=>[c.x+':'+c.y,c]));
-        const wet=(c: (typeof terrain.chunks)[number]|undefined)=>!!c&&(c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0);
+        const map=new Map(visibleTerrain.chunks.map(c=>[c.x+':'+c.y,c]));
+        const wet=(c: (typeof visibleTerrain.chunks)[number]|undefined)=>!!c&&(c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0);
         const out=[];
         let open=0,shore=0;
         for(let i=1;i<56;i++)for(let j=1;j<42;j++){
