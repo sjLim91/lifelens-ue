@@ -5,15 +5,21 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const profile=await fs.mkdtemp('/tmp/ll-g01-gesture-');
-const port=+process.env.CDP_PORT||9403, base=process.env.SOAK_BASE||'http://127.0.0.1:8924';
-const chrome=spawn(process.env.CHROME_BIN||'/tmp/chromium',['--headless=new','--no-sandbox','--disable-gpu','--no-first-run','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+const base=process.env.SOAK_BASE||'http://127.0.0.1:8924';
+const chrome=spawn(process.env.CHROME_BIN||'/tmp/chromium',['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+let chromeLog='';chrome.stderr.on('data',s=>{chromeLog=(chromeLog+s).slice(-4000);});
 let ws;
 const fail=setTimeout(()=>{console.error('time limit');chrome.kill();process.exit(1)},(Number(process.env.SOAK_SECONDS||605)+200)*1000);
 try{
 let page;
-const dbg='http://127.0.0.1:'+port;
-for(let i=0;i<120&&!page;i++){try{page=(await fetch(dbg+'/json').then(r=>r.json())).find(x=>x.type==='page');}catch{}if(!page)await delay(100);}
-assert(page,'CDP page');console.log('CDP');
+for(let i=0;i<330&&!page;i++){
+  try{
+    const port=+(await fs.readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0];
+    page=(await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json())).find(x=>x.type==='page');
+  }catch{}
+  if(!page)await delay(100);
+}
+assert(page,'CDP page did not start: '+chromeLog);console.log('CDP');
 ws=new WebSocket(page.webSocketDebuggerUrl);await once(ws,'open');
 const jobs=new Map(),errors=[],failedResponses=[];let id=0;
 ws.onmessage=e=>{const x=JSON.parse(e.data);if(x.id){const p=jobs.get(x.id);jobs.delete(x.id);if(p)(x.error?p[1]:p[0])(x.error??x.result);}if(x.method==='Runtime.exceptionThrown')errors.push(x.params.exceptionDetails);if(x.method==='Network.responseReceived'&&x.params.response.status>=400)failedResponses.push({url:x.params.response.url,status:x.params.response.status});};
