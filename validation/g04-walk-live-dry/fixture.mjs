@@ -17,6 +17,7 @@ for(const worldSeed of seeds){
  const replay=new core.LifeLensWebClient();
  a(c.newGame(worldSeed,'',4));a(replay.newGame(worldSeed,'',4));
  const first=JSON.parse(c.worldOverviewJson()).minute;
+ const checked=new Map();
  const baseline=c.saveSnapshotBase64();
  const found={seed:worldSeed,steps:0,crossings:0,dry:0,drySurround:0,replay:0,position:null};
  profile.push(found);
@@ -36,13 +37,22 @@ for(const worldSeed of seeds){
   found.steps++;found.position=[x,y];
 
   found.crossings++;
-  const terrain=JSON.parse(c.terrainWindowJson(cx,cy,2)),tile=terrain.chunks.find(q=>q.x===cx&&q.y===cy);
+  const key=cx+':'+cy;
   const dry=q=>q?.waterKind==='None'&&!q.waterFootprintLinear&&!(Number(q.waterFootprintRadiusCells)>0)&&q.elevationSamples?.length===289;
-  if(!dry(tile))continue;
+  let probe=checked.get(key);
+  if(!probe){
+    const w=JSON.parse(c.terrainWindowJson(cx,cy,2));
+    const d=w.chunks.find(q=>q.x===cx&&q.y===cy);
+    const local=w.chunks.filter(q=>Math.abs(q.x-cx)<=1&&Math.abs(q.y-cy)<=1);
+    probe={insideDry:dry(d),isDry:local.length===9&&local.every(dry)};
+    checked.set(key,probe);
+  }
+  if(!probe.insideDry)continue;
   found.dry++;
-  const local=terrain.chunks.filter(q=>Math.abs(q.x-cx)<=1&&Math.abs(q.y-cy)<=1);
-  if(local.length!==9||!local.every(v=>v.elevationSamples?.length===289))continue;
-  const protectedEdge=!local.every(dry);
+  if(!probe.isDry)continue;
+  const terrain=JSON.parse(c.terrainWindowJson(cx,cy,2)),tile=terrain.chunks.find(q=>q.x===cx&&q.y===cy);
+  const exactLocal=terrain.chunks.filter(q=>Math.abs(q.x-cx)<=1&&Math.abs(q.y-cy)<=1);
+  const protectedEdge=!dry(tile)||exactLocal.length!==9||!exactLocal.every(dry);
   if(protectedEdge)continue;
   found.drySurround++;
   const after=save(c,'walking-dry-window');
