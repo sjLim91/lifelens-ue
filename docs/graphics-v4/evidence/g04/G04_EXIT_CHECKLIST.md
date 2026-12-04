@@ -5,7 +5,7 @@
 | 관문 | 확인한 자료 | 판정 |
 |---|---|---|
 | 공통 제작 시점·색·화풍 | [28도 제작 기준](G04_NATIVE_ATLAS_VIEW_CALIBRATION.md), [기본복 색](G04_EXISTING_CLOTH_MATCH.md) | 두 성인 남성 시드의 28도 비교 및 갈색 근접은 확인. 기존 다리 자세와 전체 화풍은 미일치 |
-| 성인 남성의 동작과 복장 일관성 | [대기·걷기](G04_NATIVE_WARDROBE_HEAD_REVIEW.md), [채집·대화·나머지 행동](G04_NATIVE_ACTION_HEAD_REVIEW.md), [두 시드 수면](G04_NATIVE_SLEEP_HEAD_REVIEW.md) | [남녀 걷기 416칸 조립](G04_ADULT_WALK_ASSEMBLY.md) 통과. 세트 전체의 2.5D 교체 검증 아님 |
+| 성인 남성의 동작과 복장 일관성 | [대기·걷기](G04_NATIVE_WARDROBE_HEAD_REVIEW.md), [채집·대화·나머지 행동](G04_NATIVE_ACTION_HEAD_REVIEW.md), [두 시드 수면](G04_NATIVE_SLEEP_HEAD_REVIEW.md) | [걷기 416칸](G04_ADULT_WALK_ASSEMBLY.md), [채집·생활·수면 1,440칸과 수면 기준](G04_ADULT_OTHER_ASSEMBLY.md) 검토판 확인. 실제 현장 교체 검증 아님 |
 | 성인 여성의 앞·옆 윤곽 | [정면·사선과 두 복장](G04_FEMALE_HAIR_WARDROBE_REVIEW.md) | 정면 28/32에서 머리 실루엣 기준 충족. 두 시드 수면 기준과 여덟 추가 동작 표본까지 통과, 다른 연령·실제 ID 적용 필요 |
 | 몸과 바닥 지지 | [실제 걷기 접지](G04_LIVE_GAIT_COMPARISON.md), [장식 접지](G04_CONTACT_ON_G02_REVIEW.md) | 기존 아틀라스와 실제 발 위치 차이 남음. 머리/옷이 기준점을 옮기지 않아야 함 |
 | 나이가 달라져도 외형 유지 | 현재 게임의 수면 생애 단계는 기존 아틀라스로 분리됨 | 새 연령별 그림과 모든 동작 조합 미완료 |
