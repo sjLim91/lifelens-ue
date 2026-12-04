@@ -59,7 +59,7 @@ await ev(`new Promise((resolve,reject)=>{
  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error);};
 })`);
 const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1';
-await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02motion=fast&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'+(mode==='exposed'?'&g02sceneryCover=cut':'')});
+await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02motion=fast&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'+(mode==='exposed'?'&g04rock=study':'')});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.05,${(save.u-.5)*8},${(save.v-.5)*8})`);
 await until('__g04ContactProbe.allAtlasReady()');
@@ -127,14 +127,14 @@ function seamSummary(mesh){
 }
 // Reconstruct elevation from the verified horizontal projection and
 // measure only triangles that intersect the clipped screen bounds.
-function projectionStats({triangles,view,width,height,center,yCenter,projectionDepth,yaw}){
+function projectionStats({triangles,view,width,height,center,yCenter,projectionDepth}){
  const tile=Math.max(16,Math.min(view.width*.49,view.height*.35)*view.zoom);
  const depth=projectionDepth*tile, commonDepth=.77*tile, heightScale=1.30*tile;
  const visible=triangles.filter(({points:p})=>
    !p.every(q=>q.screen.x<0)&&!p.every(q=>q.screen.x>width)&&
    !p.every(q=>q.screen.y<0)&&!p.every(q=>q.screen.y>height));
  const normal=[], rises=[], relativeDepth=[], visibleElevations=[];
- const z=(f,d)=>-(d.screen.y-(Math.sin(yaw)*(f.x-center+d.u)+Math.cos(yaw)*(f.y-yCenter+d.v))*depth)/heightScale;
+ const z=(f,d)=>-(d.screen.y-(f.y-yCenter+d.v)*depth)/heightScale;
  let folded=0;
  for(const f of visible){
    const [a,b,c]=f.points;
@@ -154,7 +154,7 @@ function projectionStats({triangles,view,width,height,center,yCenter,projectionD
  }
  const quant=(a,t)=>{const b=a.toSorted((x,y)=>x-y);return b.length?+b[Math.round((b.length-1)*t)].toFixed(3):null};
  const beds=visibleElevations.reduce((r,h)=>[Math.min(r[0],h),Math.max(r[1],h)],[Infinity,-Infinity]);
- return {projectionDepth,yaw,tile:+tile.toFixed(3),visibleFaces:normal.length,folded,ratioP05:quant(normal,.05),
+ return {projectionDepth,tile:+tile.toFixed(3),visibleFaces:normal.length,folded,ratioP05:quant(normal,.05),
    ratioP95:quant(normal,.95),riseP50px:quant(rises,.5),riseP95px:quant(rises,.95),
    reliefToDepthP95:quant(relativeDepth,.95),relativeHeightSpan:visibleElevations.length?+(beds[1]-beds[0]).toFixed(4):null};
 }
@@ -164,11 +164,12 @@ for(const [w,h] of [[412,915],[915,412]]){
   await ev(`__g04ContactProbe.reset(${save.x+next},${save.y});__g04ContactProbe.pose(${zoom},${x},${z})`);
   await delay(900);
   const row=await ev(`(()=>{const p=__g04ContactProbe,t=p.seamMesh();return {
-   triangles:t.triangles,uniqueChecked:t.uniqueChecked,uniqueFailed:t.uniqueFailed,contact:t.contact,view:t.view,projectionDepth:t.depth,yaw:t.yaw,yCenter:p.status().centerY,width:t.width,height:t.height,b64:t.b64,drawn:t.drawn,center:p.status().centerX,minute:p.status().world.minute,
+   triangles:t.triangles,contact:t.contact,view:t.view,projectionDepth:t.depth,yCenter:p.status().centerY,width:t.width,height:t.height,b64:t.b64,drawn:t.drawn,center:p.status().centerX,minute:p.status().world.minute,
    worker:p.workerInfo(),textures:(window.__g02RockCreation??[]).slice(-128)};})()`);
   const s=seamSummary({...row,rgba:Buffer.from(row.b64,'base64')});
   const durations=row.textures.map(t=>t[2]).sort((a,b)=>a-b);
-  const cliffRows=row.contact.items.filter(i=>i[0]==='cliff'&&i[6]).map(i=>[i[1],i[2],i[3],i[4]]);
+  const rockQA=await ev("performance.getEntriesByType('resource').some(e=>e.name.endsWith('/field/rock-grained-study.webp'))");
+  assert.equal(rockQA,mode==='exposed');
   const snap=await ev('__g04ContactProbe.canvasImage()');
   const raw=await ev('__g04ContactProbe.mappedGround()');
   for(const [tag,image] of [['scene',snap],['ground',raw]])
@@ -178,7 +179,7 @@ for(const [w,h] of [[412,915],[915,412]]){
     return {points,core:p.sampleCore()};})()`);
   const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
   assert(row.contact && row.contact.option && row.contact.usedRamp && row.contact.items.some(i=>i[6]));
-  report.push({w,h,zoom,x,z,next,uniqueChecked:row.uniqueChecked,uniqueFailed:row.uniqueFailed,projection:projectionStats(row),contact:{groundCover:row.contact.groundCover,cliffRows,rockCount:row.contact.items.filter(i=>i[0]==='rock'&&i[6]).length,visible:row.contact.items.length,drawn:row.contact.items.filter(i=>i[6]).length,props:digest(row.contact.items),ground:hash(raw),picks:digest(stable.points),pickCount:stable.points.length,core:digest(stable.core),shadowCpu:row.contact.shadowMs},center:row.center,minute:row.minute,textureTiming:{n:durations.length,p95:durations[Math.ceil(durations.length*.95)-1],max:durations.at(-1)},worker:row.worker&&{busy:row.worker.busy,pending:row.worker.pending,ready:row.worker.ready},...s});
+  report.push({w,h,zoom,x,z,next,projection:projectionStats(row),contact:{rockQA,rockCount:row.contact.items.filter(i=>i[0]==='rock'&&i[6]).length,visible:row.contact.items.length,drawn:row.contact.items.filter(i=>i[6]).length,props:digest(row.contact.items),ground:hash(raw),picks:digest(stable.points),pickCount:stable.points.length,core:digest(stable.core),shadowCpu:row.contact.shadowMs},center:row.center,minute:row.minute,textureTiming:{n:durations.length,p95:durations[Math.ceil(durations.length*.95)-1],max:durations.at(-1)},worker:row.worker&&{busy:row.worker.busy,pending:row.worker.pending,ready:row.worker.ready},...s});
   console.log(JSON.stringify({event:'SEAM_PROBE',scene:save.label,mode,...report.at(-1)}));
   assert(s.pairCount>0&&s.tested>0);
  }
