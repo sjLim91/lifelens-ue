@@ -69,13 +69,14 @@ b="""    let stamps=0,strokes=0;
       ctx.save();
       ctx.lineCap='round';
       for(const chunk of chunks){
-        if(!dry(chunk)||chunk.grassCoverage01<.32||chunk.rockCoverage01>.62||
+        const grass=chunk.grassCoverage01,rock=chunk.rockCoverage01;
+        if(!dry(chunk)||grass===undefined||rock===undefined||grass<.32||rock>.62||
           ![[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dy])=>dry(terrainLookup(chunk.x+dx,chunk.y+dy))))continue;
         const c=screen(chunk.x,chunk.y,chunk.elevation01);
         if(!visible(c.x,c.y,tile*.86))continue;
         // Real Core grass cover determines the amount of ground brushwork.
         // Each individual mark is pigment on the surface, not a spawned plant.
-        const density=Math.round(6+17*chunk.grassCoverage01);
+        const density=Math.round(6+17*grass);
         const slope=(coreSample(chunk.x,chunk.y,.57,.5)-coreSample(chunk.x,chunk.y,.43,.5));
         for(let i=0;i<density;i++){
           const u=.10+.80*rand(chunk.x,chunk.y,2223+i*17);
