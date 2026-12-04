@@ -9,6 +9,7 @@ export function fieldG02Flags(search:string) {
  return {enabled,worker,cacheChunks:enabled&&q.get('g02pan')==='chunks',
    cacheFlora:enabled&&q.get('g02flora')==='cache',
    bitmap:worker&&q.get('g02bitmap')==='1',
+   exactWalkingGround:worker&&q.get('g04ground')==='exact',
    quietMs:worker&&q.get('g02debounce')==='1'?100:0};
 }
 /** Review switches: neither changes the regular Field view. */
@@ -49,6 +50,7 @@ export class FieldG02Ground {
  private readonly checked=new WeakMap<TerrainChunk,boolean>();
  private readonly eligibles=new WeakMap<TerrainChunk,{lookup:PreviewLookup;mask:number|null}>();
  private scratch?:HTMLCanvasElement;
+ private exactScratch?:ImageData;
  private readonly cached=new Map<string,{canvas:HTMLCanvasElement|ImageBitmap;x:number;y:number;pixel:Point;axes:number[];image:HTMLCanvasElement;mesh:FieldPreviewFace[]}>();
  private bytes=0;
  private readonly byteLimit=32*1024*1024;
@@ -173,7 +175,7 @@ export class FieldG02Ground {
   return null;
  }
  paint(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,chunk:TerrainChunk,
-    project:Project,lookup:PreviewLookup,add:(face:PixelFace)=>void):boolean{
+    project:Project,lookup:PreviewLookup,add:(face:PixelFace)=>void,exactOccupied=false):boolean{
   let mark=performance.now();
   const mesh=this.meshFor(chunk,lookup);
   this.stats.meshMs+=performance.now()-mark;
@@ -251,8 +253,11 @@ export class FieldG02Ground {
       return {w,h,originX:x0,originY:y0,textureW:texture.width,textureH:texture.height,
        faces:packed,texture:new Uint8ClampedArray(texture.data),bitmap:this.preferBitmap};
      });
-     return false;
-   }
+     // With the review option on, a visible walking resident must use
+     // the same real detailed surface from the first frame. The remaining
+     // terrain keeps the original asynchronous path and fallback.
+     if(!exactOccupied)return false;
+   }else{
    let scratch:HTMLCanvasElement|ImageBitmap;
    if(ready.bitmap)scratch=ready.bitmap;
    else{
@@ -268,11 +273,17 @@ export class FieldG02Ground {
    this.stats.cachedBytes=this.bytes;this.stats.chunkBuilds++;this.stats.commitMs+=performance.now()-mark;
    this.stats.calls++;this.stats.triangles+=projected.length;this.stats.pixels+=w*h;
    present();return true;
+   }
   }
   const scratch=prepareFull?document.createElement('canvas'):(this.scratch??=document.createElement('canvas'));
   scratch.width=w;scratch.height=h;
   const layer=scratch.getContext('2d');if(!layer)return false;
-  const out=layer.createImageData(w,h),pixels=out.data,src=texture.data,n=texture.width,k=texture.height;
+  const keep=exactOccupied&&w*h<=2*1024*1024;
+  const old=keep&&this.exactScratch?.width===w&&this.exactScratch.height===h?this.exactScratch:undefined;
+  const out=old??layer.createImageData(w,h);
+  if(old)old.data.fill(0);
+  if(keep)this.exactScratch=out;
+  const pixels=out.data,src=texture.data,n=texture.width,k=texture.height;
   for(const f of prepareFull?complete:projected){
    const [a,b,c]=f.points, [A,B,C]=f.world;
    const X=Math.max(x0,Math.ceil(Math.min(a.x,b.x,c.x)-.5)),XX=Math.min(x1-1,Math.floor(Math.max(a.x,b.x,c.x)-.5));
@@ -288,7 +299,12 @@ export class FieldG02Ground {
      const index=(y-y0)*w+x-x0;
      const ax=Math.min(n-2,Math.floor(a0)),ay=Math.min(k-2,Math.floor(a1)),fx=a0-ax,fy=a1-ay;
      const s=(ay*n+ax)*4,d=index*4;
-     for(let c=0;c<3;c++)pixels[d+c]=lerp(lerp(src[s+c],src[s+c+4],fx),lerp(src[s+c+n*4],src[s+c+n*4+4],fx),fy);
+     if(exactOccupied){
+      const r=s+n*4,z=r+4,b=s+4;
+      pixels[d]=lerp(lerp(src[s],src[b],fx),lerp(src[r],src[z],fx),fy);
+      pixels[d+1]=lerp(lerp(src[s+1],src[b+1],fx),lerp(src[r+1],src[z+1],fx),fy);
+      pixels[d+2]=lerp(lerp(src[s+2],src[b+2],fx),lerp(src[r+2],src[z+2],fx),fy);
+     }else for(let c=0;c<3;c++)pixels[d+c]=lerp(lerp(src[s+c],src[s+c+4],fx),lerp(src[s+c+n*4],src[s+c+n*4+4],fx),fy);
      pixels[d+3]=255;
     }
    }
@@ -303,5 +319,5 @@ export class FieldG02Ground {
   this.stats.calls++;this.stats.triangles+=projected.length;this.stats.pixels+=w*h;
   return true;
  }
- dispose(){this.pipe?.dispose();this.clearChunkCache();if(this.scratch){this.scratch.width=this.scratch.height=0;this.scratch=undefined;}}
+ dispose(){this.pipe?.dispose();this.clearChunkCache();this.exactScratch=undefined;if(this.scratch){this.scratch.width=this.scratch.height=0;this.scratch=undefined;}}
 }
