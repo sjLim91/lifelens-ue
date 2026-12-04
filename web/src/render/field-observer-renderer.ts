@@ -130,6 +130,22 @@ export function paintFieldWorld(
     if(!byId.has(cx+':'+cy))return null;
     return sample(cx,cy,gx/span-cx,gy/span-cy);
   };
+  const occupied=new Set<string>();
+  if(terrainPainter?.exactWalkingGround){
+    const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+    const observed=options.residents.slice().sort((a,b)=>Number(b.id===options.selectedResidentId)-Number(a.id===options.selectedResidentId));
+    for(const resident of observed){
+      if(occupied.size>=2)break;
+      if(!resident.presentation?.active||resident.presentation.phase!=='Moving')continue;
+      const pos=continuity.positionFor(resident);
+      if(!pos)continue;
+      const h=sampleGrid(pos.x,pos.y);
+      if(h===null)continue;
+      const p=projection.gridPoint(pos.x,pos.y,h);
+      if(visible(p.x,p.y,24))occupied.add(Math.floor(pos.x/span)+':'+Math.floor(pos.y/span));
+    }
+  }
+  const occupiedKey=occupied.size?[...occupied].sort().join('|'):'';
   const drawGround=(ctx:CanvasRenderingContext2D)=>{
     let count=0;
     const poly=(points:Array<{x:number;y:number}>,fill:string)=>{
@@ -152,7 +168,7 @@ export function paintFieldWorld(
         south:byChunk.get(chunk.x+':'+(chunk.y+1)),
       };
       const textured=terrainPainter?.paint(ctx,seed,chunk,
-        terrainLookup,screen,coreSample)===true;
+        terrainLookup,screen,coreSample,occupied.has(chunk.x+':'+chunk.y))===true;
       if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
         const u=ix/16,v=iy/16,d=step/16;
         const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
@@ -216,7 +232,7 @@ export function paintFieldWorld(
     }
     return count;
   };
-  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
+  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround,occupiedKey):drawGround(ctx);
   // Narrow connected Core water edges; do not draw map-like blue roads.
   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
     const a=screen(edge.from.x,edge.from.y,
@@ -530,7 +546,7 @@ export class FieldObserverRenderer {
   private readonly terrainPainter=new FieldTerrainCompositor(
     new URLSearchParams(this.search).get('terrain')!=='legacy',
     this.preview.enabled,this.preview.cacheChunks,this.preview.worker,this.preview.bitmap,this.preview.quietMs,this.preview.cacheFlora,
-    fieldG02MotionFlags(this.search).cacheDecor,fieldG02EdgeUnderlay(this.search),fieldRadialGroundEnabled(this.search));
+    fieldG02MotionFlags(this.search).cacheDecor,fieldG02EdgeUnderlay(this.search),fieldRadialGroundEnabled(this.search),this.preview.exactWalkingGround);
   private readonly wildlifeMotion=new FieldWildlifeMotion();
   private lastWildlifeMinute:number|undefined;
   private motionTime=0;

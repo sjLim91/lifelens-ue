@@ -238,7 +238,8 @@ export class FieldTerrainCompositor {
   private previewDirty=false;
   constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
     previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false,
-    readonly cacheDecor=false,readonly blendMixedEdges=false,readonly radialGround=false) {
+    readonly cacheDecor=false,readonly blendMixedEdges=false,readonly radialGround=false,
+    readonly exactWalkingGround=false) {
     if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs);
   }
 
@@ -259,9 +260,9 @@ export class FieldTerrainCompositor {
   };
 
   paintProjectedLayer(ctx:CanvasRenderingContext2D,view:FieldView,terrain:TerrainWindow,
-    draw:(target:CanvasRenderingContext2D)=>number):number {
+    draw:(target:CanvasRenderingContext2D)=>number,occupiedRevision=''):number {
     const key=JSON.stringify([terrain.worldSeed,view.width,view.height,view.zoom,
-      view.centerChunkX,view.centerChunkY,view.panX,view.panZ]);
+      view.centerChunkX,view.centerChunkY,view.panX,view.panZ,occupiedRevision]);
     this.projectedZoom=view.zoom;
     this.adaptive?.setFrame(key,terrain.chunks);
     const previous=this.projectedLayer;
@@ -534,7 +535,7 @@ export class FieldTerrainCompositor {
   }
   paint(
     ctx:CanvasRenderingContext2D,seed:string,chunk:TerrainChunk,
-    lookup:FieldTerrainLookup,project:GroundProject,elev:GroundElevation,
+    lookup:FieldTerrainLookup,project:GroundProject,elev:GroundElevation,exactOccupied=false,
   ):boolean {
     if(typeof ctx.drawImage!=='function'||typeof document==='undefined')return false;
     const neighbors=[-1,0,1].flatMap(dy=>[-1,0,1].map(dx=>{
@@ -563,7 +564,7 @@ export class FieldTerrainCompositor {
         const [a,b,c]=face.world,[x,y,z]=face.points;
         this.triangles.push({x:chunk.x,y:chunk.y,points:[
           {screen:x,u:a.u,v:a.v},{screen:y,u:b.u,v:b.v},{screen:z,u:c.u,v:c.v}]});
-      }))return true;
+      },exactOccupied))return true;
       this.paintMesh(ctx,image,chunk,project,elev);
       return true;
     }
