@@ -1,0 +1,2431 @@
+{
+  "exactProductReviewCommit": "e4ba27abd42924e013fc6fe746c86642672610c4",
+  "status": "stock inspection; neither all provenance nor art approval",
+  "summary": {
+    "field-resident-rig": {
+      "files": 36,
+      "cellCount": 2016,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    "fallback-svg": {
+      "files": 20,
+      "cellCount": 0,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    "static-primary-webp": {
+      "files": 20,
+      "cellCount": 20,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    "legacy-ground-texture": {
+      "files": 1,
+      "cellCount": 1,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    "legacy-resident-when-rig-disabled": {
+      "files": 4,
+      "cellCount": 96,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    "field-species-animation": {
+      "files": 6,
+      "cellCount": 1184,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    }
+  },
+  "files": [
+    {
+      "file": "action-rig-adult-female-wrap.webp",
+      "sha256": "aa038f8141a56fb671619364127de86dbd07864a7354b6f000ab5bd7a7bbfbd4",
+      "bytes": 299910,
+      "bounds": [
+        27,
+        22,
+        3427,
+        886
+      ],
+      "size": [
+        3456,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "action",
+      "age": "adult",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 288,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "action-rig-adult-female.webp",
+      "sha256": "efff5b527e88442492681c87b934f6b84acc97a058654ee3ddf2f18172bf804e",
+      "bytes": 272780,
+      "bounds": [
+        27,
+        22,
+        3427,
+        886
+      ],
+      "size": [
+        3456,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "action",
+      "age": "adult",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 288,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "action-rig-adult-male-wrap.webp",
+      "sha256": "a62165f76382bc4e19857f1fd32389dde9ff5455edd3965c75adba24e1593bd0",
+      "bytes": 297530,
+      "bounds": [
+        26,
+        22,
+        3428,
+        887
+      ],
+      "size": [
+        3456,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "action",
+      "age": "adult",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 288,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "action-rig-adult-male.webp",
+      "sha256": "ca66c059b8181c2b8e8875edd88bc36cf0559e111643a68858615ef24cf6f974",
+      "bytes": 287076,
+      "bounds": [
+        26,
+        22,
+        3428,
+        887
+      ],
+      "size": [
+        3456,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "action",
+      "age": "adult",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 288,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "bush.svg",
+      "sha256": "d5e893ae777cae6869e374a4c4fd7a9f46ee8a2f849c2c71db83901530dcab85",
+      "bytes": 21654,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 240 190",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "bush.webp",
+      "sha256": "a991f930d0951cb713678371504ed685f56c06ed421a45af589b8e434481180f",
+      "bytes": 28292,
+      "bounds": [
+        137,
+        175,
+        343,
+        368
+      ],
+      "size": [
+        480,
+        380
+      ],
+      "route": "static-primary-webp",
+      "family": "ground",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "cedar.svg",
+      "sha256": "82c06950d9a1c9ed668fdab3949a91918c38d72109c784085becc2d1b34cd31d",
+      "bytes": 17958,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 240 296",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "cedar.webp",
+      "sha256": "3951cb5d4262fc376ea5f3d0b7dee037f67dda0b82b82e13827f41885558c56f",
+      "bytes": 28366,
+      "bounds": [
+        150,
+        289,
+        329,
+        574
+      ],
+      "size": [
+        480,
+        592
+      ],
+      "route": "static-primary-webp",
+      "family": "ground",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "citizen_f.svg",
+      "sha256": "58cdf7cc39d8d4cbf19a903090c497f0dfd69410b2981f425351356fb600a172",
+      "bytes": 3390,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 220 234",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "citizen_f.webp",
+      "sha256": "e5689b1e662d3b269a7d1ed67d32f4778fb4825b86087cfd4d6dd4a51624744d",
+      "bytes": 26074,
+      "bounds": [
+        126,
+        118,
+        314,
+        453
+      ],
+      "size": [
+        440,
+        468
+      ],
+      "route": "static-primary-webp",
+      "family": "historic-resident",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "citizen_m.svg",
+      "sha256": "c1d84f54a1352dbf42a40131dafa2554d10ee4db740782352405e4a970d149ee",
+      "bytes": 3227,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 220 234",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "citizen_m.webp",
+      "sha256": "afe239419a8fced3dff0c7dc8be4aa6b4ac20a19db4f6a130517325ba5708c48",
+      "bytes": 26802,
+      "bounds": [
+        139,
+        103,
+        301,
+        453
+      ],
+      "size": [
+        440,
+        468
+      ],
+      "route": "static-primary-webp",
+      "family": "historic-resident",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "cliff.svg",
+      "sha256": "df7e6ba7b1c105578f1e475adcf40ac74407712d63f646041e3da91b233456c4",
+      "bytes": 6869,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 260 280",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "cliff.webp",
+      "sha256": "1cc7b25255f9a7a5781fe27d14e309aea3d6223351e5d0d230885d68e3a7c02e",
+      "bytes": 31694,
+      "bounds": [
+        131,
+        290,
+        388,
+        543
+      ],
+      "size": [
+        520,
+        560
+      ],
+      "route": "static-primary-webp",
+      "family": "ground",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "deer.svg",
+      "sha256": "dffdcb3a57b8f562bbfae7cb006b6073c017bcb56e1e602685a58da9d8998d80",
+      "bytes": 4690,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 260 206",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "deer.webp",
+      "sha256": "5de232817bbae10e323f4bf39d38135774effe6778e1ab4ecc121f2ec465eae9",
+      "bytes": 30254,
+      "bounds": [
+        150,
+        85,
+        370,
+        399
+      ],
+      "size": [
+        520,
+        412
+      ],
+      "route": "static-primary-webp",
+      "family": "historic-fauna",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "farm.svg",
+      "sha256": "0ef6489379b6a9a87cba4ecfc912bab6894adb425921889d3d764945ea1d5406",
+      "bytes": 8257,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 250 186",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "farm.webp",
+      "sha256": "23b36943349f4731e76ec939206d24f4972ad501106450173b9549c3704bc821",
+      "bytes": 31610,
+      "bounds": [
+        120,
+        153,
+        380,
+        360
+      ],
+      "size": [
+        500,
+        372
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "fire.svg",
+      "sha256": "6be98d5d612d414c99d00cbe316745301d4062db5d41e1f875b400d0404d303b",
+      "bytes": 4232,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 240 196",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "fire.webp",
+      "sha256": "eaef55c3ead875aa4534d2b1e4efc1407b3a2383f43383db2754fc4743040192",
+      "bytes": 16356,
+      "bounds": [
+        136,
+        200,
+        344,
+        380
+      ],
+      "size": [
+        480,
+        392
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "flag.svg",
+      "sha256": "d3190b585bf6f295bb38e2817e802d5eedcd221340a68eabaa0a86d5daa038e0",
+      "bytes": 3131,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 224 198",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "flag.webp",
+      "sha256": "56ef72bcb2962850f3cc1ce815915638c873f442dd1da80857bf21fde8da0c46",
+      "bytes": 16644,
+      "bounds": [
+        158,
+        127,
+        290,
+        384
+      ],
+      "size": [
+        448,
+        396
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "flowers.svg",
+      "sha256": "7d55841d00112b8b3758d08cf06409d45e16a851b19d6a9f65ce9f4dc9500632",
+      "bytes": 42040,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 240 190",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "flowers.webp",
+      "sha256": "8dbd79509fcfdf1797c8347f7a040a5b271871684d3010f55c96921e504e8160",
+      "bytes": 29510,
+      "bounds": [
+        134,
+        166,
+        345,
+        368
+      ],
+      "size": [
+        480,
+        380
+      ],
+      "route": "static-primary-webp",
+      "family": "ground",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "furnace.svg",
+      "sha256": "0c9f1472ba0c0df3250851c27dac4e90480e2e856214f74e9771248f404dae1d",
+      "bytes": 4552,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 235 213",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "furnace.webp",
+      "sha256": "0ca5dc6635f1d9a4d190c1d07ab0cf71785b1192830bf1453bcdc4cf10aecff3",
+      "bytes": 19762,
+      "bounds": [
+        118,
+        210,
+        352,
+        413
+      ],
+      "size": [
+        470,
+        426
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "gather-rig-adult-female-wrap.webp",
+      "sha256": "cb8b56c843ba84d16735f2b827b167e60dbb252d78930c132d477c08c59f8c8a",
+      "bytes": 65626,
+      "bounds": [
+        26,
+        23,
+        755,
+        886
+      ],
+      "size": [
+        768,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "gather",
+      "age": "adult",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 64,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "gather-rig-adult-female.webp",
+      "sha256": "2087c210a95dc0f4c8c85239efcb3e0dabf3ede1f5ba59ab594d7be5ab907ccc",
+      "bytes": 59752,
+      "bounds": [
+        26,
+        23,
+        755,
+        886
+      ],
+      "size": [
+        768,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "gather",
+      "age": "adult",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 64,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "gather-rig-adult-male-wrap.webp",
+      "sha256": "6b8a0fd5aeda383b9a371b92a5cde55a996c5234020552966070cb77d6f0acd7",
+      "bytes": 65916,
+      "bounds": [
+        25,
+        23,
+        756,
+        887
+      ],
+      "size": [
+        768,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "gather",
+      "age": "adult",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 64,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "gather-rig-adult-male.webp",
+      "sha256": "9301e5d745705ee58fa2c22d87d04197a763fd4b1810ad9ea1f1fb1a2b8f6536",
+      "bytes": 61978,
+      "bounds": [
+        25,
+        23,
+        756,
+        887
+      ],
+      "size": [
+        768,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "gather",
+      "age": "adult",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 64,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "hare.svg",
+      "sha256": "880e7fb50778fcc9b138b21ad7626a5686b6a43754df64ea82dcdfd48167567b",
+      "bytes": 2614,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 225 188",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "hare.webp",
+      "sha256": "766b1e576961b2055738ac340fc9f08bc9dddbbc2810b0d869e422bba01a4c24",
+      "bytes": 13208,
+      "bounds": [
+        157,
+        171,
+        293,
+        364
+      ],
+      "size": [
+        450,
+        376
+      ],
+      "route": "static-primary-webp",
+      "family": "historic-fauna",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "hut.svg",
+      "sha256": "facc67a550fb951088fcff2fb4d8f22d122ced7d91e15a79ba09d2b54293174c",
+      "bytes": 6567,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 246 236",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "hut.webp",
+      "sha256": "a0a06a7589112761e565b0811e386d562e2ffc4a48be60985cf97f735aa28c20",
+      "bytes": 30448,
+      "bounds": [
+        104,
+        230,
+        388,
+        457
+      ],
+      "size": [
+        492,
+        472
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "meadow-floor.webp",
+      "sha256": "512315031777317e7b21e43ffe8718db4c709522107277b5731e22af7bdc3300",
+      "bytes": 171632,
+      "bounds": [
+        0,
+        0,
+        640,
+        640
+      ],
+      "size": [
+        640,
+        640
+      ],
+      "route": "legacy-ground-texture",
+      "family": "ground",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "motion-f-base.webp",
+      "sha256": "211ce2c0f0c291a2d8bb64defc0359ae80d061483bbba476b50ad85d567bb13f",
+      "bytes": 192860,
+      "bounds": [
+        33,
+        14,
+        745,
+        1146
+      ],
+      "size": [
+        768,
+        1152
+      ],
+      "route": "legacy-resident-when-rig-disabled",
+      "family": "resident-fallback",
+      "frameAnchor": [
+        96,
+        186
+      ],
+      "source": "legacy-provenance-not-yet-linked",
+      "cell": [
+        192,
+        192
+      ],
+      "cellCount": 24,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "motion-f-wrap.webp",
+      "sha256": "520befa4c36a7310ca0110551b9fa7677b2c6f466053510c288b8ffa077b1357",
+      "bytes": 194288,
+      "bounds": [
+        34,
+        28,
+        738,
+        1146
+      ],
+      "size": [
+        768,
+        1152
+      ],
+      "route": "legacy-resident-when-rig-disabled",
+      "family": "resident-fallback",
+      "frameAnchor": [
+        96,
+        186
+      ],
+      "source": "legacy-provenance-not-yet-linked",
+      "cell": [
+        192,
+        192
+      ],
+      "cellCount": 24,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "motion-m-base.webp",
+      "sha256": "0ce7f7839d15dcfae6421909402e653bbe9b724c1acb23ba39104720cae9bf7c",
+      "bytes": 195990,
+      "bounds": [
+        31,
+        22,
+        746,
+        1146
+      ],
+      "size": [
+        768,
+        1152
+      ],
+      "route": "legacy-resident-when-rig-disabled",
+      "family": "resident-fallback",
+      "frameAnchor": [
+        96,
+        186
+      ],
+      "source": "legacy-provenance-not-yet-linked",
+      "cell": [
+        192,
+        192
+      ],
+      "cellCount": 24,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "motion-m-wrap.webp",
+      "sha256": "8d3cde69b0237e2aa8b8e99db4f1d1a33b68c6a01cd9a93cf66bdd25ee264504",
+      "bytes": 208334,
+      "bounds": [
+        28,
+        21,
+        745,
+        1146
+      ],
+      "size": [
+        768,
+        1152
+      ],
+      "route": "legacy-resident-when-rig-disabled",
+      "family": "resident-fallback",
+      "frameAnchor": [
+        96,
+        186
+      ],
+      "source": "legacy-provenance-not-yet-linked",
+      "cell": [
+        192,
+        192
+      ],
+      "cellCount": 24,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "oak.svg",
+      "sha256": "0dcd7b784574a4fd523da81917ee313b42c27857fb4d60771ed412cfb757ee30",
+      "bytes": 42675,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 240 284",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "oak.webp",
+      "sha256": "5d0f08a7c572d2870ec98b87ae7828aba3a78f4adc07613e1ee656819c9140a9",
+      "bytes": 41840,
+      "bounds": [
+        104,
+        281,
+        375,
+        550
+      ],
+      "size": [
+        480,
+        568
+      ],
+      "route": "static-primary-webp",
+      "family": "ground",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "pine.svg",
+      "sha256": "2c8fa359399016e3a426120876dbb1e56b0bc8525f19c4a7e7d5f69906a6fb9d",
+      "bytes": 17930,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 240 296",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "pine.webp",
+      "sha256": "2c8cdd450eb3ef6a926735ee9cf3fc087c007eabd2c1b18a3d63a2e712915075",
+      "bytes": 35158,
+      "bounds": [
+        111,
+        315,
+        368,
+        574
+      ],
+      "size": [
+        480,
+        592
+      ],
+      "route": "static-primary-webp",
+      "family": "ground",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "rock.svg",
+      "sha256": "34c5b7f54eba57830bc9f4744dc9f304c735b11d08483ca92f0b61ec6b4dc182",
+      "bytes": 5265,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 260 187",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "rock.webp",
+      "sha256": "e0c47c39be407eb0210011384af3a5824810df1bd47df591773c81dfb5f50348",
+      "bytes": 24018,
+      "bounds": [
+        138,
+        159,
+        381,
+        362
+      ],
+      "size": [
+        520,
+        374
+      ],
+      "route": "static-primary-webp",
+      "family": "ground",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "site.svg",
+      "sha256": "0ca98798a49a6392dc911923efc43f887277addedb24a7ada28b54f12d88ee2c",
+      "bytes": 4464,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 235 202",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "site.webp",
+      "sha256": "63d26f1d8b28fa8a5258ac8bb9a6c7165bf21950e8e1ecd3f65441b0dd17e4ac",
+      "bytes": 37964,
+      "bounds": [
+        92,
+        181,
+        377,
+        391
+      ],
+      "size": [
+        470,
+        404
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "sleep-rig-adult-female-wrap.webp",
+      "sha256": "7914442351ee0c73f65379a51119d96a5a62e2c560ee847a6c5f41c7be0067b4",
+      "bytes": 7868,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "adult",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-adult-female.webp",
+      "sha256": "68a741c571eb2ac9c0e4d726cd44cca5a7de8513cb88ec0fd536db928096f673",
+      "bytes": 7846,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "adult",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-adult-male-wrap.webp",
+      "sha256": "8cd453af87640e085a5b9a1a03c96c560a15fe13bd55a673f13b18927add752e",
+      "bytes": 7692,
+      "bounds": [
+        6,
+        72,
+        90,
+        883
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "adult",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-adult-male.webp",
+      "sha256": "788c1f4c893a21cdab689dd60cdfbe7d5a027fa475674e0b7cdff5046eaa04eb",
+      "bytes": 7328,
+      "bounds": [
+        6,
+        72,
+        90,
+        883
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "adult",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-baby-female-wrap.webp",
+      "sha256": "74affaf69f553cfb24b626012b4f6eaa15fed7b897895df104c5e574ea74e638",
+      "bytes": 6366,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "baby",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-baby-female.webp",
+      "sha256": "3c3095df64fdb20d05d7f30543d641101775ea70d225047126a6daf211b32213",
+      "bytes": 5856,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "baby",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-baby-male-wrap.webp",
+      "sha256": "b76034c8d1c4e8060d8767f07234e974403f565042b84c6b4d5f06085bbd3f23",
+      "bytes": 6002,
+      "bounds": [
+        6,
+        72,
+        90,
+        881
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "baby",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-baby-male.webp",
+      "sha256": "1db6266165e2e0969ee278ecf49790bc5e04022bfdbde6ad99693a4536c0d950",
+      "bytes": 5628,
+      "bounds": [
+        6,
+        72,
+        90,
+        881
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "baby",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-child-female-wrap.webp",
+      "sha256": "33f3444b588fba099c854af92e3f347658ef3384fc55e1cf45ab0608cee28501",
+      "bytes": 6326,
+      "bounds": [
+        6,
+        72,
+        90,
+        885
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "child",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-child-female.webp",
+      "sha256": "c301f72e5a192946b0c2592d2ffe216b55aabb4a9c83c1c3bfa5dadf796e5d53",
+      "bytes": 5908,
+      "bounds": [
+        6,
+        72,
+        90,
+        885
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "child",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-child-male-wrap.webp",
+      "sha256": "84dcd5e098399332a2fb58b5bbfe397e0b2853ca7b69033e3ab05c07acd64c35",
+      "bytes": 6086,
+      "bounds": [
+        6,
+        72,
+        90,
+        882
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "child",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-child-male.webp",
+      "sha256": "80360ea91bb62a21d5ecca697dea75ac143650a065135943f708071a1c8d3b6e",
+      "bytes": 5644,
+      "bounds": [
+        6,
+        72,
+        90,
+        882
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "child",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-elderly-female-wrap.webp",
+      "sha256": "f363c5d545b299a1a723a6268a759b679efed9be1f40e6e5d4268f79598320ba",
+      "bytes": 6532,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "elderly",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-elderly-female.webp",
+      "sha256": "92dbb938b6eaaa523b20f9ad67dea8a5299c68e75e772744b55e3a6c672d3e9e",
+      "bytes": 6008,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "elderly",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-elderly-male-wrap.webp",
+      "sha256": "c22ca70afd04c9b3a9c4a394d33feec30097ddaf183db9037ee1b7d69c1c195b",
+      "bytes": 6122,
+      "bounds": [
+        6,
+        72,
+        90,
+        883
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "elderly",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-elderly-male.webp",
+      "sha256": "cd1479980f3abb494bfd0ba65b78866769f1865bb73adda43d8adacabd4d3489",
+      "bytes": 5798,
+      "bounds": [
+        6,
+        72,
+        90,
+        883
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "elderly",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-teen-female-wrap.webp",
+      "sha256": "81f31e6ed45f29850d75e33075d0ae3ea766090f93603c4a718f03944dbfa300",
+      "bytes": 6302,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "teen",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-teen-female.webp",
+      "sha256": "519d13a29262411ba36290fca3240e22f3a20ed63205423c9a857228d9cc2ee8",
+      "bytes": 5842,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "teen",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-teen-male-wrap.webp",
+      "sha256": "f22fa3e32682f4111e6a0213db6304e7e82c1c586146cba50de2b9e0aab4a2c0",
+      "bytes": 6228,
+      "bounds": [
+        6,
+        72,
+        90,
+        883
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "teen",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-teen-male.webp",
+      "sha256": "d792e8e3e4bf1e8789a52dd3d5d31a9339be3ef7ce5fb38927737d7277d34e78",
+      "bytes": 5800,
+      "bounds": [
+        6,
+        72,
+        90,
+        883
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "teen",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-toddler-female-wrap.webp",
+      "sha256": "fe781dc70e8790252cccbf15ad2f63e59c84a3297199d8742b46324e9abd766a",
+      "bytes": 6276,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "toddler",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-toddler-female.webp",
+      "sha256": "4f44f15efa10149379f614fd590fc148cf1904d5a1232f62c7bd3e633c76592d",
+      "bytes": 5792,
+      "bounds": [
+        6,
+        72,
+        90,
+        884
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "toddler",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-toddler-male-wrap.webp",
+      "sha256": "3705288a109803afb7f4906c630fc0ccd0c5910299c21db09288f82f6a533ac4",
+      "bytes": 5862,
+      "bounds": [
+        6,
+        72,
+        90,
+        881
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "toddler",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleep-rig-toddler-male.webp",
+      "sha256": "7751c162ed76600294976aa3f4b36af5d66198429f36e224a0ed835f76c6779e",
+      "bytes": 5480,
+      "bounds": [
+        6,
+        72,
+        90,
+        881
+      ],
+      "size": [
+        96,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "sleep",
+      "age": "toddler",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 8,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "sleeping.svg",
+      "sha256": "25ff82b7c8749fe77e972caebb516108449c4fce1d75e39b9b15de7527c24c2f",
+      "bytes": 5493,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 242 174",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "sleeping.webp",
+      "sha256": "c2186cc3408828b235f6b3d3b250c3f2846c0df941fe701653650a4ee3873b6e",
+      "bytes": 15990,
+      "bounds": [
+        128,
+        172,
+        356,
+        337
+      ],
+      "size": [
+        484,
+        348
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "store.svg",
+      "sha256": "319a2c8764db5f5afcdcdea2b57009677d767ae92d5492212859b0eb61606947",
+      "bytes": 6871,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 250 221",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "store.webp",
+      "sha256": "aa025cf95f613adac32d94bb08b2115331c7c17d843e06bd78e9869ee8e73f9e",
+      "bytes": 28822,
+      "bounds": [
+        118,
+        206,
+        381,
+        428
+      ],
+      "size": [
+        500,
+        442
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    },
+    {
+      "file": "walk-rig-adult-female-wrap.png",
+      "sha256": "9006c196b3b815b0ae27ba28513c0c6d13c3f65bf3e171dfaf84f642ab8c1845",
+      "bytes": 412266,
+      "bounds": [
+        18,
+        23,
+        1224,
+        886
+      ],
+      "size": [
+        1248,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "walk",
+      "age": "adult",
+      "sex": "female",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 104,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "walk-rig-adult-female.png",
+      "sha256": "4751bbe50891560a348acab6df034f69f6074e3ac79e6c5f2a9a7cb414de6028",
+      "bytes": 391689,
+      "bounds": [
+        18,
+        23,
+        1224,
+        886
+      ],
+      "size": [
+        1248,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "walk",
+      "age": "adult",
+      "sex": "female",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95.4
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 104,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "walk-rig-adult-male-wrap.png",
+      "sha256": "9d360e1f351e8c40293d829cea3165ff3085c5405bcc728461ac751a907855cb",
+      "bytes": 410949,
+      "bounds": [
+        22,
+        23,
+        1224,
+        889
+      ],
+      "size": [
+        1248,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "walk",
+      "age": "adult",
+      "sex": "male",
+      "outfit": "woven",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 104,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "walk-rig-adult-male.png",
+      "sha256": "e4c4f5a1d4d2a31a8dba5b9e108ab82c50637fb9afb7b7f4a9c5bc311e65f143",
+      "bytes": 398236,
+      "bounds": [
+        22,
+        23,
+        1224,
+        889
+      ],
+      "size": [
+        1248,
+        896
+      ],
+      "route": "field-resident-rig",
+      "family": "walk",
+      "age": "adult",
+      "sex": "male",
+      "outfit": "basic",
+      "directions": [
+        "S",
+        "SW",
+        "W",
+        "NW",
+        "N",
+        "NE",
+        "E",
+        "SE"
+      ],
+      "frameAnchor": [
+        48,
+        95
+      ],
+      "source": "existing-resident-not-same-bytes-as-QA-candidate",
+      "cell": [
+        96,
+        112
+      ],
+      "cellCount": 104,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "wildlife-deer-antlers.webp",
+      "sha256": "64cd7290d90fbbf5a2569cc9a3971637b12c78914a2d831b68eaae4fec1a77de",
+      "bytes": 397352,
+      "bounds": [
+        24,
+        12,
+        888,
+        3122
+      ],
+      "size": [
+        896,
+        3136
+      ],
+      "route": "field-species-animation",
+      "family": "fauna",
+      "directionCount": 8,
+      "frameAnchor": [
+        56,
+        82.88
+      ],
+      "source": "match-to-wildlife-3d-receipt-and-generator",
+      "cell": [
+        112,
+        112
+      ],
+      "cellCount": 224,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "wildlife-deer.webp",
+      "sha256": "b8f9604b631337e52b7bcb88f1dc9c34d39a382f1c029d5e65f2fad40e490b2f",
+      "bytes": 240706,
+      "bounds": [
+        46,
+        30,
+        866,
+        3122
+      ],
+      "size": [
+        896,
+        3136
+      ],
+      "route": "field-species-animation",
+      "family": "fauna",
+      "directionCount": 8,
+      "frameAnchor": [
+        56,
+        82.88
+      ],
+      "source": "match-to-wildlife-3d-receipt-and-generator",
+      "cell": [
+        112,
+        112
+      ],
+      "cellCount": 224,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "wildlife-freshwater-fish.webp",
+      "sha256": "6816b5cc8f16fb75c73e01b23cd93fbe6e4ddb622dd730a979eaca4e0a8425a2",
+      "bytes": 33750,
+      "bounds": [
+        28,
+        20,
+        620,
+        621
+      ],
+      "size": [
+        640,
+        640
+      ],
+      "route": "field-species-animation",
+      "family": "fauna",
+      "directionCount": 8,
+      "frameAnchor": [
+        40,
+        40
+      ],
+      "source": "match-to-wildlife-3d-receipt-and-generator",
+      "cell": [
+        80,
+        80
+      ],
+      "cellCount": 64,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "wildlife-hare.webp",
+      "sha256": "de0b4e9167333576556a70af7697d4f72547614c773e748fe1e8f7bb02d9bbda",
+      "bytes": 166070,
+      "bounds": [
+        29,
+        19,
+        623,
+        2228
+      ],
+      "size": [
+        640,
+        2240
+      ],
+      "route": "field-species-animation",
+      "family": "fauna",
+      "directionCount": 8,
+      "frameAnchor": [
+        40,
+        59.2
+      ],
+      "source": "match-to-wildlife-3d-receipt-and-generator",
+      "cell": [
+        80,
+        80
+      ],
+      "cellCount": 224,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "wildlife-tiger.webp",
+      "sha256": "918f072d99e99f3bef7f217dc2ee9dea26b107f0fa5973342707484cd45794d4",
+      "bytes": 121190,
+      "bounds": [
+        30,
+        28,
+        619,
+        2234
+      ],
+      "size": [
+        640,
+        2240
+      ],
+      "route": "field-species-animation",
+      "family": "fauna",
+      "directionCount": 8,
+      "frameAnchor": [
+        40,
+        59.2
+      ],
+      "source": "match-to-wildlife-3d-receipt-and-generator",
+      "cell": [
+        80,
+        80
+      ],
+      "cellCount": 224,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "wildlife-wolf.webp",
+      "sha256": "8314f93a9c5af4167f6c9e3ce264dabd2bf85fd234578d6d0d46ba9655179af2",
+      "bytes": 112032,
+      "bounds": [
+        33,
+        31,
+        618,
+        2229
+      ],
+      "size": [
+        640,
+        2240
+      ],
+      "route": "field-species-animation",
+      "family": "fauna",
+      "directionCount": 8,
+      "frameAnchor": [
+        40,
+        59.2
+      ],
+      "source": "match-to-wildlife-3d-receipt-and-generator",
+      "cell": [
+        80,
+        80
+      ],
+      "cellCount": 224,
+      "emptyCells": 0,
+      "edgeTouchCells": 0
+    },
+    {
+      "file": "workbench.svg",
+      "sha256": "6d0018f8e3261443af0cde78eaf2b94b12699e5d10d5546e0be16e78b5892fd5",
+      "bytes": 6572,
+      "route": "fallback-svg",
+      "canvasBox": "0 0 250 197",
+      "source": "static-art-origin-needs-attribution-check",
+      "externalImageReference": false
+    },
+    {
+      "file": "workbench.webp",
+      "sha256": "a5193f5460a555f5b93c01b1b8b3ea570c885656d3eb8fdd876a3f6e93a3dd21",
+      "bytes": 25484,
+      "bounds": [
+        126,
+        179,
+        374,
+        382
+      ],
+      "size": [
+        500,
+        394
+      ],
+      "route": "static-primary-webp",
+      "family": "facility",
+      "source": "static-art-origin-needs-attribution-check",
+      "cellCount": 1
+    }
+  ]
+}

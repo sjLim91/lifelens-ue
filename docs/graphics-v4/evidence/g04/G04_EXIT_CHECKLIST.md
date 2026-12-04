@@ -63,3 +63,11 @@
 원본을 다시 점검했다. [확인표](G04_NATIVE_PROVENANCE_AUDIT.json)는 정확한 제품 검토 커밋에서 가져온 것이다. [MakeHuman 생성 기록](https://github.com/sjLim91/lifelens-ue/blob/e4ba27abd42924e013fc6fe746c86642672610c4/docs/asset-reviews/resident-makehuman/generated/retarget.json)으로 연결되는 원본 22개 해시, 남녀 근·중·원거리 GLB 6개 해시와 내부 PNG 18개를 모두 대조했다. 보관된 피부·눈·머리 재질의 실제 데이터와 일치하며, GLB가 바깥의 별도 텍스처를 불러오지 않는다. [MakeHuman 그래픽 자산 라이선스](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.ASSETS.md)와 소프트웨어 라이선스는 구분한다.
 
 반면 [Quaternius 1](https://opengameart.org/content/universal-animation-library)과 [Quaternius 2](https://opengameart.org/content/universal-animation-library-2)의 제작자 배포본은 CC0 표기지만, 저장소가 기존 검증에 불러온 복제본과 같은 파일은 아니다. 각 GLB의 관절·채널·보간·타임스탬프·값을 정확히 대조해, 같은 이름의 각 43개 동작에도 최소 한 차이가 확인됐다. 이것 자체가 문제 자산이라는 뜻은 아니다. 출처가 명확한 제작자 파일로 잠들기와 기상을 다시 구워 호환성과 끝 자세를 검증한다. 기존 묶음을 제작자 원본으로 교체했다고 기록하지 않는다. 기초 골격을 가져오는 별도 파일은 내부 CC0 표기를 확인했지만, 3D 제작 경로 전부를 제작자 원본만으로 검증했다는 뜻은 아니다.
+
+### 현장 전체 그림의 파일 검사
+
+정확한 제품 검토 커밋에서 [현장 2D 원본 87개](G04_FIELD_ART_INVENTORY.json)를 실제 디코딩했다. 정적 WebP 20개 및 SVG 예비 그림 20개, 예전 지면 1개, 이전 주민 그림 4개, 주민 리그 36개, 종별 야생동물 그림 6개다. 주민 리그 2,016칸, 이전 주민 그림 96칸, 종별 야생동물 1,184칸은 빈 칸·가장자리에 닿는 칸이 없었다. 기존 화면의 파일이 정상이라는 사실과 새 아트로 교체할 수 있다는 판단은 다르다. 정적 그림 20개의 바닥 받침·채색·화풍과 원래 출처는 아직 개별 인수하지 않았다.
+
+그림을 나란히 놓으니 나무·바위의 땅 조각은 눈에 띄고, 시설은 더 밝고 또렷하다. 기존 주민·동물의 정적 그림은 새 모션 리그와 혼동하지 않는다. 이후 비교는 한 화면에서 같은 광원과 바닥 깊이, 실제 시설 및 종 상태를 유지한 상태로 확인한다.
+
+![정적 현장 그림의 실제 픽셀](g04-static-field-contact-sheet.jpg)
