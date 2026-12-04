@@ -99,15 +99,15 @@ window.__wardrobeQA=async()=>{
   }
   if(next!==7||n>=360||transition.active)throw Error('native transition did not run to valid waking endpoint '+JSON.stringify({next,n,time:transition.time}));
   const idleEndpoints=[];
-  const activeIdle=()=>source.active==='idle'&&source.actions.get('idle')?.isRunning();
-  for(let i=0;i<40&&!activeIdle();i++)rest.update(1/60);
+  const activeIdle=()=>{const a=source.actions.get('idle');return source.active==='idle'&&a?.isRunning()&&a.getEffectiveWeight()>=.99;};
+  for(let i=0;i<90&&!activeIdle();i++)rest.update(1/60);
   if(!activeIdle())throw Error('native awake idle not evaluated; do not export the bind pose');
   const captureIdle=(col)=>{
    source.model.updateMatrixWorld(true);sleepSkin.skeleton.update();
    const pose=n=>sleepSkin.skeleton.getBoneByName(n).getWorldPosition(new THREE.Vector3());
    const ratio=pose('hand_l').distanceTo(pose('hand_r'))/pose('Head').distanceTo(pose('pelvis'));
    if(!Number.isFinite(ratio)||ratio>=1.7)throw Error('possible bind pose replaces real standing endpoint '+ratio);
-   idleEndpoints.push({col,ratio,action:source.actions.get('idle').getClip().name});
+   idleEndpoints.push({col,ratio,weight:source.actions.get('idle').getEffectiveWeight(),action:source.actions.get('idle').getClip().name});
    capture('awake',source.active,col,1,0);
   };
   rest.update(1/60);captureIdle(8);
