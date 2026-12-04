@@ -68,7 +68,7 @@ jobs:
           test "$(gh run view 47311636913 --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = 351dcaf233ab8d188dd0e76cf73a28652bf87409
           gh run watch 47311636913 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
           gh run download 47311636913 --repo "$GITHUB_REPOSITORY" --name g02-natural-profile-search --dir profiles
-          node validation/validation/g02-natural-field-view/fixture.mjs
+          node validation/validation/g02-tree-depth-cast/fixture.mjs
           cd repo/web
           npm install --ignore-scripts --no-audit --no-fund
           npm run typecheck
