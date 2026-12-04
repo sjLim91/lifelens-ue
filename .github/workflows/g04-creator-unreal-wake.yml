@@ -1,4 +1,4 @@
-name: G04 제작자 Unreal 원본 골격과 실제 기상 호환
+name: G04 고정 Blender로 제작자 원본 기상 검증
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -6,7 +6,34 @@ on:
 permissions:
   contents: read
 jobs:
+  bake-official-motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - name: 같은 공식 Blender 4.3.2와 원본 동작 준비
+        run: |
+          set -euo pipefail
+          file=blender-4.3.2-linux-x64.tar.xz
+          curl -fsSL --retry 2 --max-time 240 "https://download.blender.org/release/Blender4.3/$file" -o "$file"
+          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  $file" | sha256sum -c -
+          tar -xJf "$file"
+          tool="$PWD/blender-4.3.2-linux-x64/blender"
+          "$tool" --version | head -1
+          mkdir ready
+          LL_BLENDER="$tool" LL_CONVERT_ONLY=1 bash validation/validation/g04-creator-unreal/install.sh ready
+          (cd ready; sha256sum ual1.glb ual2.glb > SHA256SUMS.txt)
+          cp results/creator-unreal-hashes.txt results/author-export.txt ready/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g04-creator-unreal-motion-input
+          path: ready/
+          retention-days: 7
   browser:
+    needs: bake-official-motion
     runs-on: ubuntu-latest
     timeout-minutes: 24
     strategy:
@@ -28,14 +55,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: 그림 변환에 사용할 Blender 준비
-        run: |
-          set -euo pipefail
-          if ! command -v blender >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq blender
-          fi
-          blender --version | head -1
+      - uses: actions/download-artifact@v4
+        with:
+          name: g04-creator-unreal-motion-input
+          path: owner-ready
       - name: 원래 게임의 주민 소스·동작·실제 출생 정보 준비
         run: |
           set -euo pipefail
@@ -50,7 +73,10 @@ jobs:
           python3 validation/validation/g04-native-wake/instrument.py
           base=repo/web/public/vendor/characters
           curl -fsSL --retry 2 'https://raw.githubusercontent.com/programasweights/avatar/ddd5fc34a445bcded3cf9836607aaeebc19a5c78/public/assets/character.glb' -o "$base/character.glb"
-          bash validation/validation/g04-creator-unreal/install.sh "$base"
+          (cd owner-ready; sha256sum -c SHA256SUMS.txt)
+          cp owner-ready/ual1.glb owner-ready/ual2.glb "$base/"
+          cp owner-ready/creator-unreal-hashes.txt results/
+          python3 validation/validation/g04-creator-unreal/require-local.py
           if [ "$G04_PACK_SEX" = Female ]; then
             python3 validation/validation/g04-female-front-shape/candidate.py "$base/resident-female.glb" "$base/resident-female-swept-qa.glb" | tee results/candidate.json
           else
