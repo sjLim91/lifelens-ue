@@ -103,10 +103,24 @@ for(const [round,dx] of route.entries()){
  const actual=await ev(`(()=>({state:__g04ContactProbe.status(),trace:window.__qaChunkCost,pointers:window.__llRealBoundaryPointer}))()`);
  assert(actual.pointers.length>=2&&actual.pointers.every(([trusted,type])=>trusted&&type==='touch'),'not a trusted browser touch route');
  assert.deepEqual([actual.state.centerX,actual.state.centerY],[before.centerX+dx,before.centerY],'actual touch did not cross intended adjacent chunk: '+JSON.stringify({before:[before.centerX,before.centerY,before.panX],after:[actual.state.centerX,actual.state.centerY,actual.state.panX],dx}));
- const scene=await groundProof(); const routes=actual.trace.filter(x=>x.name==='qaStripPolicy');
+ const immediate=await groundProof();
+ const t0=performance.now(),after=[];
+ let scene,previous=null;
+ for(let i=0;i<12;i++){
+   await delay(i===0?220:135);
+   scene=await groundProof();
+   const waiting=await ev('__g04ContactProbe.workerInfo?.()?.pending??0');
+   const sig=JSON.stringify(scene);
+   after.push({ms:performance.now()-t0,ground:scene.ground,waiting,unchanged:sig===previous});
+   if(sig===previous&&!waiting&&performance.now()-t0>=475)break;
+   previous=sig;
+ }
+ assert(after.at(-1).unchanged&&!after.at(-1).waiting,'renderer did not settle after real touch');
+ assert.deepEqual(scene.pan,immediate.pan,'camera unexpectedly moved while paused after touch');
+ const routes=actual.trace.filter(x=>x.name==='qaStripPolicy');
  assert(routes.length>0);
  console.log('G02_TOUCH_SEAM '+JSON.stringify({round,dx,center:scene.center,minute:scene.minute,pointers:actual.pointers.length,routes}));
- results.push({round,dx,scene,pointers:actual.pointers,routes});
+ results.push({round,dx,scene,immediate,after,pointers:actual.pointers,routes});
 }
 const used=results.flatMap(x=>x.routes).filter(x=>x.used);
 assert.equal(variant==='stock',used.length===0,'expected at least one real touch reuse only on candidate');
