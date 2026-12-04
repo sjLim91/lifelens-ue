@@ -33,6 +33,7 @@ edit('field-observer-renderer.ts',[
       if(visible(p.x,p.y,24))occupied.add(Math.floor(xy.x/span)+':'+Math.floor(xy.y/span));
     }
   }
+  (globalThis as any).__qaPinnedCount=occupied.size;
   const drawGround=(ctx:CanvasRenderingContext2D)=>{"""),
  ('        terrainLookup,screen,coreSample)===true;','        terrainLookup,screen,coreSample,occupied.has(chunk.x+\':\'+chunk.y))===true;'),
  ('terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);','terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround,[...occupied].sort().join(\'|\')):drawGround(ctx);'),

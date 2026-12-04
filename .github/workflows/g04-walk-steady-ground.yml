@@ -72,5 +72,6 @@ jobs:
           path: |
             results/*.png
             results/walk-metadata.json
+            results/walk-draw-budget.json
             results/vite.log
           retention-days: 7

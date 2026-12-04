@@ -71,6 +71,38 @@ if(raster==='pinned'){
  assert(Math.max(...states.map(x=>x.body.y))-Math.min(...states.map(x=>x.body.y))<.01,'screen feet must not jump at the same observed position');
 }
 assert(new Set(states.map(s=>s.body.phase)).size>=3,'different walking frame phases were not drawn');
+const timed=await ev(`new Promise((resolve,reject)=>{
+ const q=__g04ContactProbe, out=[]; let first,previous;
+ function draw(now){
+  try{
+   first??=now;
+   const i=out.length,k=i%120;
+   let pan=k<30?0:k<60?(k-30)*.012:k<90?.36-(k-60)*.012:0;
+   let zoom=k<90?2.6:2.6+Math.sin((k-90)*Math.PI/29)*.05;
+   const a=performance.now();
+   q.pose(zoom,${x}+pan,${y});q.qaWalkNow(i*17);
+   const b=performance.now(),p=window.__qaWalkSpace?.[${residentId}];
+   if(!p)throw Error('moving resident escaped the view');
+   if(q.status().world.minute!==${scene.after.minute})throw Error('unexpected Core clock advance');
+   out.push({drawMs:b-a,frameMs:previous===undefined?0:now-previous,grid:p.position,raw:p.raw,coarse:p.coarse,adaptive:p.adaptive,elevation:p.elevation,pinnedCount:window.__qaPinnedCount??0});
+   previous=now;
+   if(out.length<480)requestAnimationFrame(draw);else resolve({out,elapsed:now-first});
+  }catch(error){reject(error);}
+ }
+ requestAnimationFrame(draw);
+})`);
+const percentile=(arr,p)=>arr.slice().sort((a,b)=>a-b)[Math.ceil(arr.length*p)-1];
+assert(timed.out.every(s=>JSON.stringify(s.grid)===JSON.stringify([scene.after.gridX,scene.after.gridY])),'grid anchor changed during camera motion');
+if(raster==='pinned'){
+ assert(timed.out.every(t=>t.pinnedCount>0&&t.pinnedCount<=2),'occupied tile bound failed');
+ assert(timed.out.every(t=>t.adaptive!==null&&t.elevation===t.raw),'moving resident changed surface tier during camera motion');
+}
+const perf={raster,sex:scene.after.sex,frames:timed.out.length,elapsed:timed.elapsed,
+drawP95:percentile(timed.out.map(s=>s.drawMs),.95),drawMax:Math.max(...timed.out.map(s=>s.drawMs)),
+frameP95:percentile(timed.out.slice(1).map(s=>s.frameMs),.95),
+frameMax:Math.max(...timed.out.map(s=>s.frameMs)),maximumPinned:Math.max(...timed.out.map(s=>s.pinnedCount))};
+console.log('G04_WALK_PINNED_DRAW_BUDGET '+JSON.stringify(perf));
+await fs.writeFile('results/walk-draw-budget.json',JSON.stringify({perf,...timed},null,2));
 assert.deepEqual(errors,[]);assert.deepEqual(failedResponses.filter(s=>!s.url.endsWith('/favicon.ico')),[]);
 await fs.writeFile('results/walk-metadata.json',JSON.stringify({mode,raster,id:scene.after.id,sex:scene.after.sex,delta:scene.delta,before,states},null,2));
 console.log('G04_WALK_PINNED_GROUND '+JSON.stringify({mode,raster,samples:states.map(s=>[s.dt,s.body.y,s.space]),sex:scene.after.sex,id:scene.after.id,delta:scene.delta,phases:states.map(x=>x.body.phase),facing:states.map(x=>x.body.facing)}));
