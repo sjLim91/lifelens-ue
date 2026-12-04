@@ -1,0 +1,170 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>실제 골과 능선 깊이 비교</title>
+<style>body{margin:0;background:#53604b;font:14px system-ui}canvas{display:block;max-width:100%;height:auto}</style>
+<script type="module">
+import * as THREE from 'three';
+import {acquireTreeGeometry} from '/src/render/procedural-tree-generator.ts';
+import {ILLUSTRATED_GROUND_PALETTE} from '/src/render/world-visual-style.ts';
+import {fieldNaturalFloorColor} from '/src/render/field-natural-art.ts';
+import {buildCedar} from './cedar.ts';
+const url=new URL(location.href),fixture=await fetch('/volume-proof/volume-layout.json').then(r=>r.json());
+const a=fixture.viewports.find(v=>v.viewport[0]===Number(url.searchParams.get('w')||915));
+if(!a)throw Error('verified actual viewport is absent');
+const {view,plants,ground}=a.scene;
+const sin=.77,cos=Math.sqrt(1-sin*sin),tile=view.tile;
+const depthHeight=h=>1.30*(h-.5)/cos;
+const hw=view.width/(2*tile),hh=view.height/(2*tile);
+const graph=new THREE.Scene();graph.background=new THREE.Color(0x829779);
+const camera=new THREE.OrthographicCamera(-hw,hw,hh,-hh,.01,70);
+const target=new THREE.Vector3((view.panX??0)/8,view.height*.01/(tile*cos),(view.panZ??0)/8);
+camera.position.copy(target).add(new THREE.Vector3(0,18*sin,18*cos));
+camera.lookAt(target);camera.updateMatrixWorld(true);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);renderer.setSize(view.width,view.height);renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;document.body.append(renderer.domElement);
+const light=new THREE.DirectionalLight(0xfff2d9,1.9);light.position.set(-3,6.2,3.1);light.target.position.copy(target);
+light.shadow.mapSize.set(1024,1024);
+Object.assign(light.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.2,far:18});light.shadow.camera.updateProjectionMatrix();
+light.shadow.bias=-.00022;light.shadow.normalBias=.018;light.shadow.radius=2;
+graph.add(light,light.target,new THREE.HemisphereLight(0xd9e5cd,0x526551,1.85));
+const vertices=[],colors=[],tris=[],keys=new Map(),shared=[];
+let maximumRawAlias=0;
+const vertex=(c,i,j)=>{
+ const x=c.x*16+i-8,z=c.y*16+j-8,id=x+':'+z,h=c.heights[j*17+i];
+ const color=new THREE.Color(fieldNaturalFloorColor({x:c.x,y:c.y,biome:c.biome,grassCoverage01:c.grass,forestCoverage01:c.forest,
+    rockCoverage01:c.rock,moisture01:c.moisture,waterKind:c.water,elevation01:h,temperature01:.5,shrubCoverage01:0}));
+ if(!Number.isFinite(h))throw Error('real terrain vertex missing');
+ const before=keys.get(id);
+ if(before!==undefined){
+   const s=shared[before];maximumRawAlias=Math.max(maximumRawAlias,Math.abs(s.first-h));s.h+=h;s.r+=color.r;s.g+=color.g;s.b+=color.b;s.count++;
+   return before;
+ }
+ const n=shared.length;keys.set(id,n);shared.push({x,z,h,first:h,r:color.r,g:color.g,b:color.b,count:1});return n;
+};
+for(const chunk of ground){
+ if(chunk.heights.length!==289)throw Error('bad actual Core height block');
+ const ids=[];for(let j=0;j<=16;j++)for(let i=0;i<=16;i++)ids.push(vertex(chunk,i,j));
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+   const k=y*17+x,a=ids[k],b=ids[k+1],c=ids[k+18],d=ids[k+17];
+   tris.push(a,c,b,a,d,c);
+ }
+}
+for(const v of shared){
+ const h=v.h/v.count;
+ vertices.push(v.x/16-view.x,depthHeight(h),v.z/16-view.y);
+ colors.push(v.r/v.count,v.g/v.count,v.b/v.count);
+}
+const terrainGeometry=new THREE.BufferGeometry();
+terrainGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+terrainGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+terrainGeometry.setIndex(tris);terrainGeometry.computeVertexNormals();
+const soil=new THREE.Mesh(terrainGeometry,new THREE.MeshLambertMaterial({vertexColors:true}));
+soil.receiveShadow=true;graph.add(soil);
+const ornament=new THREE.Group();graph.add(ornament);
+const groups=new Map(),pix=(p)=>{const w=p.clone().project(camera);return [(w.x+1)*view.width/2,(1-w.y)*view.height/2];};
+const report={rootMax:0,heights:shared.length,triangles:tris.length/3,maximumRawAlias,plants:0,rocks:0,layoutCounts:{},baseline:a.core};
+for(const r of plants){
+ const v=new THREE.Vector3(r.gx-view.x,depthHeight(r.h),r.gy-view.y);
+ const [sx,sy]=pix(v);
+ report.rootMax=Math.max(report.rootMax,Math.hypot(sx-r.pinX,sy-r.pinY));
+ const variation=r.variant>=.5?'1':'0';
+ const key=r.species+':'+variation;
+ if(!groups.has(key))groups.set(key,[]);
+ groups.get(key).push({position:v,r});
+ report.layoutCounts[r.species]=(report.layoutCounts[r.species]??0)+1;
+ if(r.species==='rock')report.rocks++;else report.plants++;
+}
+const basis=new THREE.Matrix4(),compose=new THREE.Quaternion(),scale=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+const geology=new THREE.DodecahedronGeometry(.5,0);
+const bakePlans=[];
+const bakedOrnaments=new THREE.Group();bakedOrnaments.visible=false;graph.add(bakedOrnaments);
+for(const [key,list] of groups){
+ const [kind,variation]=key.split(':');let art;
+ if(kind==='cedar')art=buildCedar(variation);
+ else if(kind!=='rock')art=acquireTreeGeometry(kind,kind+':'+variation,true);
+ const g=kind==='rock'?[geology]:[art.geometry.bark,art.geometry.foliage];
+ const union=new THREE.Box3();
+ for(const a of g){a.computeBoundingBox();union.union(a.boundingBox);}
+ const xSize=union.max.x-union.min.x,zSize=union.max.z-union.min.z,ySize=union.max.y-union.min.y;
+ if(kind!=='rock')bakePlans.push({kind,variation,list,g,union,xSize,ySize,zSize});
+ for(const [idx,geometry] of g.entries()){
+   const paint=idx>0?kind==='cedar'?0xffffff:ILLUSTRATED_GROUND_PALETTE.foliage[kind==='pine'?Number(variation):3+Number(variation)]
+     :kind==='rock'?0x85877a:0xffffff;
+   const mat=new THREE.MeshLambertMaterial({vertexColors:kind!=='rock',color:paint,side:idx>0?THREE.DoubleSide:THREE.FrontSide,flatShading:kind==='rock'});
+   const inst=new THREE.InstancedMesh(geometry,mat,list.length);inst.castShadow=true;inst.receiveShadow=true;ornament.add(inst);
+   if(kind==='rock'){inst.name='verified-rock-anchor';}
+   for(const [i,{r,position}] of list.entries()){
+    const horizontal=(r.width/tile)/Math.max(xSize,zSize,.01);
+    const vert=Math.min((r.height/tile)/Math.max(.08,cos*ySize),horizontal*1.35);
+    scale.set(horizontal,vert,horizontal);
+    compose.setFromAxisAngle(up,(r.variant??.5)*Math.PI*2);
+    const pin=position.clone();pin.y-=union.min.y*vert;
+    basis.compose(pin,compose,scale);inst.setMatrixAt(i,basis);
+   }
+   inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();
+ }
+}
+const png=()=>{renderer.render(graph,camera);return renderer.domElement.toDataURL();};
+light.castShadow=false;
+const volume=png(),volumeInfo={...renderer.info.render};
+const toward=new THREE.Vector3(0,sin,cos).normalize();
+const bake=new THREE.Scene(),shape=new THREE.Group();
+const bakeKey=new THREE.DirectionalLight(0xfff2d9,1.9);bakeKey.position.copy(light.position);
+bake.add(shape,new THREE.HemisphereLight(0xd9e5cd,0x526551,1.85),bakeKey);
+const extent=1.12,side=128,bakeCam=new THREE.OrthographicCamera(-extent,extent,extent,-extent,.01,28);
+bakeCam.position.copy(toward).multiplyScalar(12);bakeCam.lookAt(0,0,0);
+renderer.localClippingEnabled=true;renderer.setSize(side,side);renderer.setClearColor(0,0);
+const atlas=new Map();let atlasBytes=0;
+for(const plan of bakePlans){
+ const key=plan.kind+':'+plan.variation;
+ for(let bin=0;bin<3;bin++){
+  shape.rotation.y=(bin+.5)*Math.PI*2/3;
+  const pair=[];
+  for(const front of [false,true]){
+   const plane=new THREE.Plane(toward.clone().multiplyScalar(front?1:-1),front?-.05:.05);
+   for(const [i,g] of plan.g.entries()){
+    const color=i?plan.kind==='cedar'?0xffffff:ILLUSTRATED_GROUND_PALETTE.foliage[plan.kind==='pine'?Number(plan.variation):3+Number(plan.variation)]:0xffffff;
+    shape.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color,vertexColors:true,clippingPlanes:[plane],side:i?THREE.DoubleSide:THREE.FrontSide})));
+   }
+   renderer.render(bake,bakeCam);
+   const c=document.createElement('canvas');c.width=c.height=side;
+   const ctx=c.getContext('2d');ctx.drawImage(renderer.domElement,0,0);
+   const a=ctx.getImageData(0,0,side,side).data;let ink=0,edge=0;
+   for(let i=3;i<a.length;i+=4)if(a[i]){
+     const x=(i-3)/4%side,y=Math.floor((i-3)/4/side);ink++;
+     if(!x||x===side-1||!y||y===side-1)edge++;
+   }
+   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+   pair.push({front,map,ink,edge});atlasBytes+=side*side*4;
+   for(const o of [...shape.children]){shape.remove(o);o.material.dispose();}
+  }
+  atlas.set(key+':'+bin,pair);
+ }
+}
+renderer.localClippingEnabled=false;renderer.setSize(view.width,view.height);renderer.setClearColor(0x829779,1);
+const quad=new THREE.PlaneGeometry(2*extent,2*extent);
+let alphaEmpty=0,alphaEdges=0,rootDrift=0,bakedUse=0;
+for(const plan of bakePlans)for(let bin=0;bin<3;bin++){
+ const rows=plan.list.filter(v=>Math.min(2,Math.floor((v.r.variant??.5)*3))===bin);
+ if(!rows.length)continue;
+ for(const cut of atlas.get(plan.kind+':'+plan.variation+':'+bin)){
+  if(!cut.ink){alphaEmpty++;continue;}
+  alphaEdges+=cut.edge;
+  const mat=new THREE.MeshBasicMaterial({map:cut.map,alphaTest:.14,depthWrite:true,depthTest:true,toneMapped:false});
+  const instance=new THREE.InstancedMesh(quad,mat,rows.length);
+  for(const [i,{position,r}] of rows.entries()){
+   const horizontal=(r.width/tile)/Math.max(plan.xSize,plan.zSize,.01);
+   const vertical=(r.height/tile)/Math.max(.08,cos*plan.ySize);
+   const factor=Math.min(horizontal,vertical);
+   const at=position.clone().addScaledVector(toward,(cut.front?.30:-.20)*factor);
+   const [x,y]=pix(at);rootDrift=Math.max(rootDrift,Math.hypot(x-r.pinX,y-r.pinY));
+   basis.compose(at,camera.quaternion,scale.set(factor,factor,factor));instance.setMatrixAt(i,basis);
+  }
+  instance.instanceMatrix.needsUpdate=true;instance.computeBoundingSphere();bakedOrnaments.add(instance);bakedUse+=rows.length;
+ }
+}
+ornament.children.forEach(o=>o.visible=o.name==='verified-rock-anchor');
+bakedOrnaments.visible=true;
+const layered=png(),layerInfo={...renderer.info.render};
+const diagnostics=renderer.info.programs.filter(v=>v.diagnostics?.runnable===false).length;
+Object.assign(window,{__volumeProof:{report:{...report,diagnostics,volumeInfo,layerInfo,rootDrift,alphaEmpty,alphaEdges,bakedUse,atlasBytes,view,scene:fixture.source},images:{volume,layered}}});
+</script></html>
