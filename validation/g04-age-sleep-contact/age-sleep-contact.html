@@ -70,7 +70,7 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
  if(covered<200)throw Error('clothing coverage failed');
  scene.add(g);g.updateMatrixWorld(true);
  const original=body.skeleton.bones.map(b=>({bone:b,position:b.position.clone(),quaternion:b.quaternion.clone(),scale:b.scale.clone()}));
- const canvases=[false,true].map(woven=>{const c=document.createElement('canvas');c.width=cellWidth;c.height=8*cellHeight;return {woven,c,ctx:c.getContext('2d',{willReadFrequently:true})};});
+ const canvases=[false,true].map(woven=>{const c=document.createElement('canvas');c.width=2*cellWidth;c.height=8*cellHeight;return {woven,c,ctx:c.getContext('2d',{willReadFrequently:true})};});
  const yaws=[0,45,90,135,180,225,270,315];
  const rootY=(80-56)*(2*1.248)/(112*Math.cos(28*Math.PI/180));
 
@@ -78,38 +78,60 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
  // Only the authored resting start; do not reverse standing-up or call it breathing.
  mixer.setTime(0);g.updateMatrixWorld(true);
  if(original.some(({bone,position})=>bone.position.distanceTo(position)>1e-9))throw Error('skeleton bone length changed');
- const pelvis=bonesFrom(body,'pelvis');if(!pelvis)throw Error('missing rested body anchor');
- const pin=pelvis.getWorldPosition(new THREE.Vector3()),raw=bounds(g,body);
- const size=raw.getSize(new THREE.Vector3());
- g.position.set(-pin.x,-raw.min.y,-pin.z);g.updateMatrixWorld(true);
- const grounded=bounds(g,body),width=Math.hypot(size.x,size.z),ratio=size.y/width;
- // A stretching / kneeling / upright start must fail: only a low resting body is eligible.
- const joints=['pelvis','neck_01','hand_r','hand_l','foot_r','foot_l'];
- const contact=Object.fromEntries(joints.map(name=>{
-  const joint=bonesFrom(body,name);if(!joint)throw Error('proof joint '+name);
-  return [name,joint.getWorldPosition(new THREE.Vector3()).y];
- }));
- if(!Number.isFinite(ratio)||ratio>.58||contact.neck_01>width*.38||contact.pelvis>width*.42)
-   throw Error('actual LayToIdle opening has no grounded resting posture '+JSON.stringify({age,sex,size,ratio,contact}));
- if(Math.abs(grounded.min.y)>1e-6||grounded.min.y<0-1e-6)throw Error('body not on published ground plane');
- for(const [row,yaw] of yaws.entries()){
-  const elevation=28*Math.PI/180,angle=yaw*Math.PI/180;
-  camera.position.set(5*Math.sin(angle)*Math.cos(elevation),rootY+5*Math.sin(elevation),5*Math.cos(angle)*Math.cos(elevation));
-  camera.lookAt(0,rootY,0);camera.updateMatrixWorld(true);
-  const p=new THREE.Vector3().project(camera),groundPin=[(p.x+1)*cellWidth/2,(1-p.y)*cellHeight/2];
-  if(Math.hypot(groundPin[0]-72,groundPin[1]-80)>.01)throw Error('wrong horizontal root projection');
-  for(const {woven,ctx} of canvases){
-   body.material.userData.observerFiberWrap.value=woven;
-   renderer.render(scene,camera);
-   if(renderer.info.programs.some(p=>p.diagnostics?.runnable===false))throw Error('shader failed');
-   ctx.drawImage(renderer.domElement,0,row*112);
+
+ const keyBones=Object.fromEntries(['pelvis','neck_01','head','hand_r','hand_l','foot_r','foot_l','lowerarm_r','lowerarm_l'].map(n=>[n,bonesFrom(body,n)]));
+ if(Object.values(keyBones).some(v=>!v))throw Error('source skeleton incomplete');
+ const bodyBlankQuaternion=g.quaternion.clone();const sourceRot=body.skeleton.bones.map(b=>[b,b.quaternion.clone()]);
+ const wp=n=>keyBones[n].getWorldPosition(new THREE.Vector3());
+ const lenAxis=wp('neck_01').sub(wp('pelvis'));lenAxis.y=0;
+ if(lenAxis.length()<.10)throw Error('lying source axis absent');
+ lenAxis.normalize();
+ function aimForearm(side,factor){
+   const arm=keyBones['lowerarm_'+side], wrist=wp('hand_'+side), elbow=wp('lowerarm_'+side);
+   const current=wrist.sub(elbow).normalize();
+   // Bend toward the near chest without changing shoulder or hand length.
+   const chest=wp('neck_01').lerp(wp('pelvis'),.38).sub(elbow).normalize();
+   const target=current.clone().lerp(chest,factor).normalize();
+   const newWorld=new THREE.Quaternion().setFromUnitVectors(current,target).multiply(arm.getWorldQuaternion(new THREE.Quaternion()));
+   arm.quaternion.copy(arm.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(newWorld));
+   g.updateMatrixWorld(true);
+ }
+ const localPoses=[];
+ for(let variant=0;variant<2;variant++){
+  g.position.set(0,0,0);g.quaternion.copy(bodyBlankQuaternion);
+  for(const [b,q]of sourceRot)b.quaternion.copy(q);
+  if(variant){
+   g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(lenAxis,Math.PI*0.30));
+   g.updateMatrixWorld(true);
+   aimForearm('r',.31);aimForearm('l',.44);
+  }
+  g.updateMatrixWorld(true);
+  const pin=wp('pelvis'),raw=bounds(g,body),size=raw.getSize(new THREE.Vector3());
+  g.position.set(-pin.x,-raw.min.y,-pin.z);g.updateMatrixWorld(true);
+  const grounded=bounds(g,body),width=Math.hypot(size.x,size.z),ratio=size.y/width;
+  const contact=Object.fromEntries(['pelvis','neck_01','head','hand_r','hand_l','foot_r','foot_l'].map(name=>[name,wp(name).y]));
+  if(!Number.isFinite(ratio)||ratio>.58||contact.neck_01>width*.38||contact.pelvis>width*.42)
+    throw Error('rest posture fails contact '+JSON.stringify({age,sex,variant,size,ratio,contact}));
+  if(Math.abs(grounded.min.y)>1e-6||original.some(({bone,position})=>bone.position.distanceTo(position)>1e-9))throw Error('rest and length contract');
+  localPoses.push({name:variant?'authored-side-rest':'source-opening',ratio,contact,minimumY:grounded.min.y});
+  for(const [row,yaw] of yaws.entries()){
+   const elevation=28*Math.PI/180,angle=yaw*Math.PI/180;
+   camera.position.set(5*Math.sin(angle)*Math.cos(elevation),rootY+5*Math.sin(elevation),5*Math.cos(angle)*Math.cos(elevation));
+   camera.lookAt(0,rootY,0);camera.updateMatrixWorld(true);
+   const p=new THREE.Vector3().project(camera),groundPin=[(p.x+1)*cellWidth/2,(1-p.y)*cellHeight/2];
+   if(Math.hypot(groundPin[0]-72,groundPin[1]-80)>.01)throw Error('wrong ground projection');
+   for(const {woven,ctx} of canvases){
+    body.material.userData.observerFiberWrap.value=woven;renderer.render(scene,camera);
+    if(renderer.info.programs.some(p=>p.diagnostics?.runnable===false))throw Error('shader failed');
+    ctx.drawImage(renderer.domElement,variant*cellWidth,row*cellHeight);
+   }
   }
  }
  action.stop();mixer.uncacheRoot(g);
  for(const {woven,c,ctx} of canvases){
    const cells=[];
    const image=ctx.getImageData(0,0,c.width,c.height).data;
-   for(let r=0;r<8;r++)for(let col=0;col<1;col++){
+   for(let r=0;r<8;r++)for(let col=0;col<2;col++){
      const bounds=[cellWidth,cellHeight,-1,-1];let n=0;
      for(let y=0;y<112;y++)for(let x=0;x<cellWidth;x++){
       if(image[((r*112+y)*c.width+col*cellWidth+x)*4+3]===0)continue;
@@ -118,7 +140,7 @@ for(const age of ['young','child','old'])for(const sex of ['female','male']){
      }
      cells.push({r,col,bounds,n});
    }
-   rows.push({age,sex,woven,covered,groundPin:[72,80],cell:[cellWidth,cellHeight],order:yaws,source:source.name,tracks:chosen.length,ratio,contact,minimumY:grounded.min.y,size:[c.width,c.height],cells,image:c.toDataURL()});
+   rows.push({age,sex,woven,covered,groundPin:[72,80],cell:[cellWidth,cellHeight],order:yaws,source:source.name,tracks:chosen.length,poses:localPoses,size:[c.width,c.height],cells,image:c.toDataURL()});
  }
  scene.remove(g);
 }

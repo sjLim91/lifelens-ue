@@ -40,9 +40,9 @@ for(const r of rows){
  const margin=Math.min(...r.cells.map(c=>Math.min(c.bounds[0],c.bounds[1],r.cell[0]-1-c.bounds[2],r.cell[1]-1-c.bounds[3])));
  complete.push({...r,margin,empty:r.cells.filter(c=>c.n===0).length,clipped:r.cells.filter(c=>c.bounds[0]===0||c.bounds[1]===0||c.bounds[2]===r.cell[0]-1||c.bounds[3]===111).length});
 }
-await fs.writeFile('results/age-sleep-manifest.json',JSON.stringify({artOnly:true,animation:'actual LayToIdle opening pose, no fabricated motion',notReadyForRuntime:true,complete},null,2));
+await fs.writeFile('results/age-sleep-manifest.json',JSON.stringify({artOnly:true,animation:'actual LayToIdle opening with labeled independently authored resting variant',notReadyForRuntime:true,complete},null,2));
 console.log('G04_AUTHORED_SLEEP '+JSON.stringify(complete.map(({cells,...r})=>r)));
-assert(complete.every(r=>r.cells.length===8&&r.tracks===65&&Math.abs(r.minimumY)<1e-6 && r.ratio<=.58&&r.empty===0&&r.clipped===0&&r.margin>=8));
+assert(complete.every(r=>r.cells.length===16&&r.tracks===65&&r.poses.length===2&&r.poses.every(x=>Math.abs(x.minimumY)<1e-6&&x.ratio<=.58)&&r.empty===0&&r.clipped===0&&r.margin>=8));
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.deepEqual(failedResponses.filter(r=>!r.url.endsWith('/favicon.ico')),[]);
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
