@@ -59,11 +59,6 @@ jobs:
           python3 validation/validation/g02-integrated-soak/instrument.py
           python3 validation/validation/g02-camera-stage/instrument.py
           python3 validation/validation/g02-radial-motion/instrument.py
-          cp validation/validation/g02-ground-detail-review/field-ground-detail*.ts repo/web/src/render/
-          python3 validation/validation/g02-ground-detail-review/integrate.py
-          python3 validation/validation/g02-ground-detail-review/probe.py
-
-          python3 validation/validation/g02-adjacent-product/instrument.py
           python3 validation/validation/g02-product-stable-faces/instrument.py
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/

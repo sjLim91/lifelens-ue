@@ -33,7 +33,6 @@ const records=dry;
 
 const mode=process.env.SOAK_MODE||'baseline';
 const seconds=Number(process.env.SOAK_SECONDS||605);
-const keyMode='radial';
 const variant=process.env.BOUNDARY_VARIANT;
 assert(['stock','strips'].includes(variant));
 const result=process.env.SOAK_RESULT||`results/soak-${mode}.json`;
@@ -54,7 +53,7 @@ await ev(`new Promise((resolve,reject)=>{
  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error);};
 })`);
 const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1';
-await call('Page.navigate',{url:base+(prefix+'&g02pigment=radial&g02stable=1'+(variant==='strips'?'&g02strips=1':'')+(keyMode==='overlay'?'&g02ground=detail':''))+'&g02motion=fast&g02decor=cache&g02seam=underlay'+({baseline:'',contact:'&g04contact=soft',walk:'&g04walk=bridge',integrated:'&g04contact=soft&g04walk=bridge'}[mode]??assert.fail('unknown condition'))});
+await call('Page.navigate',{url:base+(prefix+'&g02pigment=radial&g02stable=1'+(variant==='strips'?'&g02strips=1':''))+'&g02motion=fast&g02decor=cache&g02seam=underlay'+({baseline:'',contact:'&g04contact=soft',walk:'&g04walk=bridge',integrated:'&g04contact=soft&g04walk=bridge'}[mode]??assert.fail('unknown condition'))});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.05,${(save.u-.5)*8},${(save.v-.5)*8})`);
 await until('__g04ContactProbe.allAtlasReady()');
