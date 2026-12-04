@@ -2,7 +2,7 @@ name: G02 멈춰 보는 바닥 재질을 별도 작업에서 준비
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-quiet-worker/motion.mjs', '.github/workflows/g02-quiet-worker.yml']
+    paths: ['validation/g02-quiet-worker/**', '.github/workflows/g02-quiet-worker.yml']
 permissions:
   contents: read
 jobs:
