@@ -42,6 +42,9 @@ for (const width of [915,412]){
   assert(r.metrics.every(x=>x.hybrid.geometryRoots+x.hybrid.cardRoots+x.hybrid.notInViewport===r.plants),'tree identities');
   assert(r.metrics.some(x=>x.mode==='wide'&&x.hybrid.geometryRoots===0&&x.hybrid.cardRoots>0),'wide should use atlas');
   assert(r.metrics.some(x=>x.mode==='near'&&x.hybrid.geometryRoots>0&&x.hybrid.cardRoots>0&&x.hybrid.maxVolumeFaces<=210000),'near must exercise both paths');
+  assert(r.metrics.every(x=>x.clustered.geometryRoots+x.clustered.cardRoots+x.clustered.notInViewport===r.plants&&x.clustered.maxVolumeFaces<=210000),'clustered tree coverage/budget');
+  assert.equal(out.images['wide-hybrid-canopy'],out.images['wide-clustered-canopy'],'wide image must stay exact');
+  assert.notEqual(out.images['near-hybrid-canopy'],out.images['near-clustered-canopy'],'clustered option did not produce an actual change');
   console.log('G02_CANOPY_HYBRID_BUDGET '+JSON.stringify({width,info:r.depthInfo,metrics:r.metrics}));
   assert(r.shapeFacts.crest>0&&r.shapeFacts.valley>0,'no true bilateral shape');
   console.log('G02_RELIEF_SEAMS '+JSON.stringify({width,shape:r.shapeFacts,changes:['wide','near'].map(k=>[k,out.images[k+'-material']!==out.images[k+'-shape-seams'],out.images[k+'-material-bare']!==out.images[k+'-shape-seams-bare']])}));

@@ -429,7 +429,43 @@ for(const plan of bakePlans)for(let bin=0;bin<3;bin++){
 renderer.setSize(view.width,view.height);renderer.setClearColor(0x829779,1);
 
 const volumeDetail=new THREE.Group();volumeDetail.visible=false;graph.add(volumeDetail);
-function chooseLod(mode){
+// QA only: clustered mesh keeps original vertices/materials and preserves the exact
+// bark, root transform, foliage extrema and depth cards. No procedural new foliage.
+function clusteredFoliage(source){
+ source.computeBoundingBox();
+ const b=source.boundingBox, size=b.getSize(new THREE.Vector3()), p=source.getAttribute('position');
+ const c=source.getAttribute('color'), n=source.getAttribute('normal'), bins=13;
+ const bucket=new Map(),mapped=new Uint32Array(p.count),points=[];
+ const v=new THREE.Vector3();
+ for(let i=0;i<p.count;i++){
+  v.fromBufferAttribute(p,i);
+  const u=v.clone().sub(b.min).divide(new THREE.Vector3(Math.max(size.x,1e-8),Math.max(size.y,1e-8),Math.max(size.z,1e-8)));
+  const q=[u.x,u.y,u.z].map(x=>x<=1e-7?-1:x>=1-1e-7?bins:Math.floor(x*bins));
+  const key=q.join(',');
+  let j=bucket.get(key);
+  if(j===undefined){j=points.length;bucket.set(key,j);points.push(i);}
+  mapped[i]=j;
+ }
+ const faces=[],seen=new Set(), idx=source.index;
+ for(let i=0,n=(idx?.count??p.count);i<n;i+=3){
+  const tri=[0,1,2].map(k=>mapped[idx?idx.getX(i+k):i+k]);
+  if(new Set(tri).size!==3)continue;
+  const key=[...tri].sort((x,y)=>x-y).join(',');
+  if(seen.has(key))continue;seen.add(key);faces.push(...tri);
+ }
+ if(!faces.length||faces.length>=(idx?.count??p.count))return source;
+ const out=new THREE.BufferGeometry();
+ for(const [key,attr] of [['position',p],['color',c],['normal',n]]){
+  if(!attr)continue;
+  const data=points.flatMap(i=>[attr.getX(i),attr.getY(i),attr.getZ(i)]);
+  out.setAttribute(key,new THREE.Float32BufferAttribute(data,3));
+ }
+ out.setIndex(faces);out.computeBoundingBox();out.computeBoundingSphere();
+ if(!out.boundingBox.equals(b))throw Error('clustered foliage changed source extrema');
+ return out;
+}
+for(const plan of bakePlans)plan.clustered=[plan.g[0],clusteredFoliage(plan.g[1])];
+function chooseLod(mode,simplified=false){
  let geometryRoots=0,cardRoots=0,notInViewport=0,maxVolumeFaces=0;
  const faceBudget=mode==='near'?210000:0;
  for(const o of [...volumeDetail.children]){volumeDetail.remove(o);o.material.dispose();o.dispose();}
@@ -438,7 +474,7 @@ function chooseLod(mode){
  const cssToBuffer=view.width/a.viewport[0];
  const factor=(p,r)=>Math.min((r.width/tile)/Math.max(p.xSize,p.zSize,.01),(r.height/tile)/Math.max(.08,cos*p.ySize));
  for(const {plan,list}of depthRecords){
-  const faces=plan.g.reduce((n,g)=>n+(g.index?.count??g.getAttribute('position').count)/3,0);
+  const faces=(simplified?plan.clustered:plan.g).reduce((n,g)=>n+(g.index?.count??g.getAttribute('position').count)/3,0);
   for(const entry of list){
    const {position,r}=entry,f=factor(plan,r);
    const [x,y]=pix(position),diameter=extent*f*tile*camera.zoom*2;
@@ -465,7 +501,7 @@ function chooseLod(mode){
   }
   card.count=n;card.visible=n>0;card.instanceMatrix.needsUpdate=true;card.computeBoundingSphere();
   if(!volumes.length)continue;
-  for(const [j,g] of plan.g.entries()){
+  for(const [j,g] of (simplified?plan.clustered:plan.g).entries()){
    const color=j?plan.kind==='cedar'?0xffffff:ILLUSTRATED_GROUND_PALETTE.foliage[plan.kind==='pine'?Number(plan.variation):3+Number(plan.variation)]:0xffffff;
    const mat=new THREE.MeshLambertMaterial({color,vertexColors:true,side:j?THREE.DoubleSide:THREE.FrontSide});
    const mesh=new THREE.InstancedMesh(g,mat,volumes.length);
@@ -508,6 +544,8 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  const depthCalls={...renderer.info.render};
  const hybrid=chooseLod(mode);volumeDetail.visible=true;
  pictures[mode+'-hybrid-canopy']=png();const hybridCalls={...renderer.info.render};
+ const clustered=chooseLod(mode,true);
+ pictures[mode+'-clustered-canopy']=png();const clusteredCalls={...renderer.info.render};
  volumeDetail.visible=false;
  for(const it of depthPlants.children)it.material.uniforms.rangeZ.value=camera.far-camera.near;
  depthPlants.visible=false;
@@ -530,7 +568,7 @@ for(const [mode,zoom] of [['wide',1],['near',2.3/.88]]){
  graph.background=save;
  for(const [o,m,r]of originals){o.material=m;r.dispose();}
  const current=renderer.info.programs.filter(v=>v.diagnostics?.runnable===false).length;
- metrics.push({mode,zoom,renderCost,depthCalls,hybrid,hybridCalls,emptyShaders:current,faceBare,faceVisible});
+ metrics.push({mode,zoom,renderCost,depthCalls,hybrid,hybridCalls,clustered,clusteredCalls,emptyShaders:current,faceBare,faceVisible});
 }
 Object.assign(window,{__volumeProof:{images:pictures,report:{...report,shapeFacts,depthInfo:{depthBytes,depthRootDrift,depthRoots,depthEmpty},rootDrift,alphaEmpty,alphaEdges,bakedUse,actualFaces:{candidates:countCandidates,faces:faces.sort((a,b)=>b-a),marked:marks.reduce((a,b)=>a+b,0)},textureSize:floors.map(x=>[x.image.width,x.image.height]),normalSize:normals.map(x=>[x.image.width,x.image.height]),protectedVertices:shared.filter(x=>x.protected).length,view,scene:fixture.source,metrics}}});
 </script></html>
