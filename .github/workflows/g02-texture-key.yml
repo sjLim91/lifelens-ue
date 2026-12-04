@@ -1,0 +1,106 @@
+name: G02 지형 재질 식별 재사용 교차 비교
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-texture-key/**', '.github/workflows/g02-texture-key.yml']
+permissions:
+  contents: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        order: [forward, reverse]
+    env:
+      PINCH_FLOW: translate
+      RUN_ORDER: ${{ matrix.order }}
+      SOAK_MODE: integrated
+      SOAK_SECONDS: '75'
+      SOAK_BASE: http://127.0.0.1:8924
+      CDP_PORT: '9403'
+    steps:
+      - name: 검사 스크립트 받기
+        uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - name: 라이프렌즈 검토 기준 받기
+        uses: actions/checkout@v4
+        with:
+          ref: 1cfc4c6146186d324d4bfa18e56684ea4c14fcaa
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Core 원본과 브라우저 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl --fail --silent --show-error --location --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$CHROME_BIN"
+          echo "CHROME_BIN=$CHROME_BIN" >> "$GITHUB_ENV"
+          "$CHROME_BIN" --version
+      - name: 테스트 전용 계측 설정
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$PWD/validation/validation/g02-rock-soak"
+          git -C repo apply "$PWD/validation/validation/g02-exposure/clean-baseline.patch"
+          python3 validation/validation/g02-integrated-soak/instrument.py
+          python3 validation/validation/g02-camera-stage/instrument.py
+          python3 validation/validation/g02-texture-key/instrument.py
+          mkdir -p repo/web/public/runtime
+          cp runtime/* repo/web/public/runtime/
+          printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          printf '%s' '00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000' | xxd -r -p > repo/web/public/favicon.ico
+          node "$evidence/g02-directional-relief-fixture.mjs"
+          cd repo/web
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+      - name: 누른 지점·그리기·보정·청크 갱신 비용을 기록
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
+          case "$RUN_ORDER" in
+            forward) variants="uncached cached" ;;
+            reverse) variants="cached uncached" ;;
+            *) exit 1 ;;
+          esac
+          for variant in $variants; do
+            TEXTURE_KEY_MODE="$variant" SOAK_RESULT="results/soak-$variant.json" node validation/validation/g02-texture-key/run.mjs | tee -a results/checkpoints.jsonl
+          done
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import a from 'node:assert/strict';
+          const read=v=>JSON.parse(fs.readFileSync('results/soak-'+v+'.json'));
+          const p=read('uncached'), q=read('cached');
+          a.deepEqual(p.setupGround.points,q.setupGround.points);
+          a.equal(p.setupGround.ground,q.setupGround.ground);
+          a.equal(p.setupGround.core,q.setupGround.core);
+          a.equal(p.finalGround.ground,q.finalGround.ground);
+          a.deepEqual(p.finalGround.points,q.finalGround.points);
+          console.log('TEXTURE_KEY_EQUALITY initial Core, before/after ground and picks agree');
+          JS
+      - name: 검사 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-g02-texture-key-${{ matrix.order }}
+          path: |
+            results/soak-*.json
+            results/checkpoints.jsonl
+            results/vite.log
+          if-no-files-found: warn
+          retention-days: 7
