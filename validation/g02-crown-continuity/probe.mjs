@@ -65,7 +65,7 @@ await ev(`new Promise((resolve,reject)=>{
  tx.objectStore('checkpoints').put(${JSON.stringify(save)});
  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error);};
 })`);
-const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1';
+const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache';
 await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02motion=fast&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'+'&g02pigment=radial'+(mode==='overlay'?'&g02ground=detail':mode==='fallback'?'&g02ground=detail&qafaildetail=1':'')});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.05,${(save.u-.5)*8},${focusZ})`);
@@ -89,7 +89,7 @@ for(const [w,h] of [[412,915],[915,412]]){
        q.qaCrownStrength(strength);
        await wait();await new Promise(r=>setTimeout(r,35));
        const worker=q.workerInfo(),preview=q.mappedGround();
-       if(preview&&worker&&!worker.busy&&!worker.pending&&!worker.ready){
+       if(preview&&(!worker||!worker.busy&&!worker.pending&&!worker.ready)){
          streak=preview===old?streak+1:1;old=preview;
          if(streak>=3)return {polls:n+1,worker};
        }else{old='';streak=0;}
@@ -119,7 +119,7 @@ for(const [w,h] of [[412,915],[915,412]]){
 }
 assert.deepEqual(errors,[]);assert.deepEqual(failedResponses.filter(o=>!o.url.endsWith('/favicon.ico')),[]);
 await fs.writeFile('results/crown-replay.json',JSON.stringify({label:save.label,measurements},null,2));
-console.log('G02_CROWN_SAME_FRAME '+JSON.stringify(measurements.map(x=>({view:x.viewport,zoom:x.zoom,
+console.log('G02_CROWN_SAME_FRAME_SYNC '+JSON.stringify(measurements.map(x=>({view:x.viewport,zoom:x.zoom,
    strengths:x.frames.map(a=>a.strength),count:x.frames.map(a=>['pine','cedar','oak'].map(k=>a.scenery[k]).reduce((a,b)=>a+b,0)),
    scales:x.frames.map(a=>a.crowns.min)}))));
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await chromeLog.close().catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}

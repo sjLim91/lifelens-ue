@@ -30,7 +30,7 @@ console.log('WS');await call('Runtime.enable');await call('Page.enable');await c
 console.log('protocol', await ev('location.href'));
 const scene=JSON.parse(await fs.readFile('results/fixtures.json','utf8'));
 const mode=process.env.PACK_MODE;assert(['stock','candidate'].includes(mode));
-const id=JSON.stringify(scene.after.id), prefix='/?view=field&g04probe=1&qaliveatlas=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1&g02motion=fast&g02decor=cache&g02seam=underlay&g04contact=soft&g04walk=bridge';
+const residentId=JSON.stringify(scene.after.id), prefix='/?view=field&g04probe=1&qaliveatlas=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1&g02motion=fast&g02decor=cache&g02seam=underlay&g04contact=soft&g04walk=bridge';
 await call('Emulation.setDeviceMetricsOverride',{width:915,height:412,deviceScaleFactor:2,mobile:true});
 await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
 await call('Page.navigate',{url:base+'/gesture-setup.html'});
@@ -48,15 +48,15 @@ await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status(
 const x=(scene.after.gridX/32-scene.after.cx-.5)*8,y=((scene.after.gridY/32-scene.after.cy-.5)-(scene.elevation-.5)*1.30/.77)*8;
 await ev(`__g04ContactProbe.reset(${scene.after.cx},${scene.after.cy});__g04ContactProbe.pose(2.6,${x},${y});`);
 await until('__g04ContactProbe.allAtlasReady()');
-const before=await ev(`({minute:__g04ContactProbe.status().world.minute,id:${id},body:__qaLiveAtlas[${id}]})`);
+const before=await ev(`({minute:__g04ContactProbe.status().world.minute,id:${residentId},body:__qaLiveAtlas[${residentId}]})`);
 assert.equal(before.minute,scene.before.minute);assert(before.body);
 await ev('__g04ContactProbe.qaLifeAdvance(1)');
-await until(`window.__qaLiveAtlas?.[${id}]?.pose==='walk'`,90);
+await until(`window.__qaLiveAtlas?.[${residentId}]?.pose==='walk'`,90);
 const states=[];
 for(const dt of [0,90,180,270]){
  const z=await ev(`(()=>{const q=__g04ContactProbe;q.qaWalkNow(${dt});const s=q.status();
-  return {minute:s.world.minute,body:__qaLiveAtlas[${id}],paint:__qaLifePaint[${id}],
-    directive:q.qaLifeDirective(${id}),core:q.sampleCore(),image:q.canvasImage(),ground:q.mappedGround()};})()`);
+  return {minute:s.world.minute,body:__qaLiveAtlas[${residentId}],paint:__qaLifePaint[${residentId}],
+    directive:q.qaLifeDirective(${residentId}),core:q.sampleCore(),image:q.canvasImage(),ground:q.mappedGround()};})()`);
  assert.equal(z.minute,scene.after.minute);
  assert.equal(z.directive.phase,'Moving');assert.equal(z.body.pose,'walk');assert(z.paint.painted);
  assert(z.body.x>=0&&z.body.y>=0);

@@ -1,4 +1,4 @@
-name: G02 같은 브라우저에서 원경 수관 강도와 지면 보존 대조
+name: G02 동기 지면으로 원경 수관의 단독 변화 대조
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
