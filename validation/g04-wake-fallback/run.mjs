@@ -28,6 +28,7 @@ const ev=async expression=>{const r=await call('Runtime.evaluate',{expression,re
 const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pred);}catch(e){if(i===n-1)throw e;}if(got)return got;await delay(100);}throw Error('wait: '+pred+' '+JSON.stringify(await ev('window.__g02live?.status()??{href:location.href,page:document.body?.innerText?.slice(0,600)}'))+' '+JSON.stringify(failedResponses.slice(-5)));};
 console.log('WS');await call('Runtime.enable');await call('Page.enable');await call('Network.enable');
 console.log('protocol', await ev('location.href'));
+await call('Page.addScriptToEvaluateOnNewDocument',{source:`window.__qaWakeImageFailures=[];window.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&/wake-rig-adult-/.test(e.target.currentSrc||e.target.src))window.__qaWakeImageFailures.push(e.target.currentSrc||e.target.src);},true);`});
 const fixtures=JSON.parse(await fs.readFile('results/fixtures.json','utf8'));
 const mode=process.env.PACK_VIEW;assert(mode==='separated');
 const wakeMode=process.env.WAKE_FIELD_MODE;assert(['wake','missing'].includes(wakeMode));
@@ -58,8 +59,9 @@ for(const scene of fixtures){
   else{
     // Only the deliberately absent wake sheet may be missing; the old
     // resident atlas and actual regular field still have to render.
-    for(let i=0;i<180&&!failedResponses.some(r=>/wake-rig-adult-/.test(r.url));i++)await delay(70);
-    assert(failedResponses.some(r=>/wake-rig-adult-/.test(r.url)),'missing atlas case was not exercised');
+    const missingURLs=await until('window.__qaWakeImageFailures?.length&&window.__qaWakeImageFailures');
+    assert(missingURLs.every(u=>/wake-rig-adult-/.test(u)),'weak image-failure witness');
+    console.log('G04_WAKE_IMAGE_ERROR '+JSON.stringify(missingURLs.map(u=>new URL(u).pathname)));
     await delay(300);
   }
   const series=await ev(`(async()=>{const q=__g04ContactProbe,frames=[],pictures=[];

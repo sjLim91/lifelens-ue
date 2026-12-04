@@ -42,6 +42,9 @@ const mode=process.env.SOAK_MODE||'baseline';
 const seconds=Number(process.env.SOAK_SECONDS||605);
 const result=process.env.SOAK_RESULT||`results/soak-${mode}.json`;
 const save=records.find(x=>x.label===(process.env.SOAK_SCENE||'ridge'));
+assert(save&&Number.isFinite(save.exactHeight));
+// Center the real elevated point instead of centering a fictitious flat base.
+const focusZ=((save.v-.5)-(save.exactHeight-.5)*1.30/.77)*8;
 assert(save&&seconds>=15);
 const metrics=(width,height)=>({width,height,deviceScaleFactor:2,mobile:true});
 await call('Emulation.setDeviceMetricsOverride',metrics(412,915));
@@ -60,7 +63,7 @@ await ev(`new Promise((resolve,reject)=>{
 const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1';
 await call('Page.navigate',{url:base+(mode==='sync'?prefix.replace('&g02raster=worker&g02debounce=1&g02bitmap=1',''):prefix)+'&g02motion=fast&g02decor=cache'+'&g02seam=underlay'+'&g04contact=soft'+'&g02pigment=radial'+(mode==='overlay'?'&g02ground=detail':mode==='fallback'?'&g02ground=detail&qafaildetail=1':'')});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
-await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.05,${(save.u-.5)*8},${(save.v-.5)*8})`);
+await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.05,${(save.u-.5)*8},${focusZ})`);
 await until('__g04ContactProbe.allAtlasReady()');
 await delay(400);
 const state0=await ev('__g04ContactProbe.status()');
@@ -159,7 +162,7 @@ function projectionStats({triangles,view,width,height,center,yCenter,projectionD
 }
 for(const [w,h] of [[412,915],[915,412]]){
  await call('Emulation.setDeviceMetricsOverride',metrics(w,h));await delay(350);
- for(const [zoom,x,z,next] of [.88,1.62,2.3,3.6].map(zoom=>[zoom,(save.u-.5)*8,(save.v-.5)*8,0])){
+ for(const [zoom,x,z,next] of [.88,1.62,2.3,3.6].map(zoom=>[zoom,(save.u-.5)*8,focusZ,0])){
   const priorSurface=(await ev('__g04ContactProbe.groundDetailProof()?.painted??0'));
   const priorTrace=(await ev('__g04ContactProbe.groundDetailProof()?.steps.length??0'));
   await ev(`__g04ContactProbe.reset(${save.x+next},${save.y});__g04ContactProbe.pose(${zoom},${x},${z})`);
@@ -190,7 +193,7 @@ for(const [w,h] of [[412,915],[915,412]]){
   const s=seamSummary({...row,rgba});
   const durations=row.textures.map(t=>t[2]).sort((a,b)=>a-b);
   const slices=await ev('__g04ContactProbe.crossSection('+save.x+','+save.y+','+save.u+','+save.v+')');
-  assert(slices?.rows.length>=16,'actual drawn cross section');
+  assert(slices?.rows.length>=16&&slices.rows.filter(row=>row[1]===0).every(row=>row[6]),'actual centered section must be visible '+JSON.stringify({rows:slices?.rows,zoom,x,z,saveHeight:save.exactHeight}));
   const snap=await ev('__g04ContactProbe.canvasImage()');
   const raw=await ev('__g04ContactProbe.mappedGround()');
   for(const [tag,image] of [['scene',snap],['ground',raw]])
