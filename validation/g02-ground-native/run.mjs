@@ -38,8 +38,10 @@ for (const width of [915,412]){
   assert(r.plants>50&&r.bakedUse===r.plants*2&&r.alphaEdges===0&&r.alphaEmpty===0);
   assert(r.metrics.every(x=>!x.emptyShaders));
   assert.deepEqual(r.textureSize,[[1024,1024],[1024,1024],[1024,1024]]);
+  assert.deepEqual(r.normalSize,r.textureSize);
   for (const mode of ['near','wide']) {
     assert.notEqual(out.images[mode+'-base'],out.images[mode+'-material'],'no terrain material difference: '+mode);
+    assert.notEqual(out.images[mode+'-detail-bare'],out.images[mode+'-material-bare'],'micronormal has no actual visible shader output');
     assert.notEqual(out.images[mode+'-base-bare'],out.images[mode+'-material-bare'],'shader changed nothing on bare soil');
   }
   for(const [name,png] of Object.entries(out.images)) await fs.writeFile('results/native-'+width+'-'+name+'.png',Buffer.from(png.split(',')[1],'base64'));
