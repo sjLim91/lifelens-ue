@@ -1,0 +1,73 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>G04 주민 복장과 발 기준 대조</title><script type="module">
+import * as THREE from 'three';
+import {ResidentWorldLayer} from '/src/render/resident-world-layer.ts';
+const W=96,H=112;
+window.__wardrobeQA=async()=>{
+ const fixture=await (await fetch('/native-fixture.json')).json();
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(1);renderer.setSize(W,H,false);renderer.setClearColor(0x000000,0);
+ const world=new THREE.Scene();world.add(new THREE.HemisphereLight(0xfff4e8,0x4c5546,2.5));
+ const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(3,5,6);world.add(sun);
+ const layer=new ResidentWorldLayer();world.add(layer.group);
+ const wait=()=>new Promise(r=>setTimeout(r,20));
+ for(let i=0;i<1300&&!layer.ready;i++)await wait();
+ if(!layer.ready)throw Error('tested product actor layer not ready');
+ const {resident,terrain,centerX,centerY,minute,seed}=fixture;
+ const first=JSON.stringify(fixture);
+ const frame=document.createElement('canvas');frame.width=W;frame.height=H;
+ const fc=frame.getContext('2d',{willReadFrequently:true});
+ const rows=[], anchors=[];
+ const upright={...resident,presentation:null};
+ layer.setResidents([upright],terrain,centerX,centerY);
+ for(let i=0;i<1300&&!layer.actors.get(resident.id)?.model.userData.nativeResidentBody;i++){layer.update(.016);await wait();}
+ for(let i=0;i<50;i++)layer.update(.016);
+ const actor=layer.actors.get(resident.id);
+ const native=actor.model.getObjectByName('LifeLensNativeResident');
+ const near=native.children.find(n=>n.name==='NativeResidentLOD:near');
+ const body=near.children.find(m=>m.name==='LifeLensAuthoredAnatomicalBody');
+ const hair=near.children.find(m=>m.name==='NativeResidentHair:near');
+ const donor=actor.model.getObjectByName('SuperHero_Male');
+ if(!body||!hair||hair.skeleton!==donor.skeleton||hair.geometry.attributes.position.count!==2061)throw Error('real near-lod source not bound');
+ for(const x of native.children)x.visible=x===near;
+ const layout=document.createElement('canvas');layout.width=W*2;layout.height=H*8;
+ const sprite=layout.getContext('2d',{willReadFrequently:true});
+ const yaws=[0,45,90,135,180,225,270,315],half=1.19;
+ const c=new THREE.OrthographicCamera(-half*W/H,half*W/H,half,-half,.01,28);
+ layer.setResidents([resident],terrain,centerX,centerY);
+ for(const [col,frames] of [18,180].entries()){
+  for(let i=0;i<frames;i++)layer.update(1/60);
+  if(actor.active!=='sleep'||!actor.sleepMotion.active)throw Error('native renderer did not enter sleep on Core observation');
+  if(col===1&&!actor.sleepMotion.resting)throw Error('sleep has not settled');
+  actor.model.updateMatrixWorld(true);donor.skeleton.update();
+  const bones=['Head','pelvis','hand_l','hand_r','foot_l','foot_r'].map(n=>donor.skeleton.getBoneByName(n).getWorldPosition(new THREE.Vector3()).toArray());
+  const origin=actor.root.getWorldPosition(new THREE.Vector3());
+  for(const [row,yaw] of yaws.entries()){
+   const ang=THREE.MathUtils.degToRad(yaw);
+   const target=origin.clone().add(new THREE.Vector3(0,.66,0));
+   c.position.copy(target).add(new THREE.Vector3(Math.sin(ang)*5,2.10,Math.cos(ang)*5));
+   c.lookAt(target);c.updateMatrixWorld(true);
+   const y=(1-origin.clone().project(c).y)*H/2;
+   c.position.add(new THREE.Vector3(0,1,0).applyQuaternion(c.quaternion).multiplyScalar((95-y)*2*half/H));
+   c.updateMatrixWorld(true);
+   const projected=origin.clone().project(c),pin=[(projected.x+1)*W/2,(1-projected.y)*H/2];
+   renderer.render(world,c);fc.clearRect(0,0,W,H);fc.drawImage(renderer.domElement,0,0);sprite.drawImage(frame,W*col,H*row);
+   const point=new THREE.Vector3(),hairRect=[Infinity,Infinity,-Infinity,-Infinity];
+   hair.updateMatrixWorld(true);
+   for(let v=0;v<hair.geometry.attributes.position.count;v++){
+    hair.getVertexPosition(v,point).applyMatrix4(hair.matrixWorld).project(c);
+    const x=(1+point.x)*W/2,y=(1-point.y)*H/2;
+    hairRect[0]=Math.min(hairRect[0],x);hairRect[1]=Math.min(hairRect[1],y);
+    hairRect[2]=Math.max(hairRect[2],x);hairRect[3]=Math.max(hairRect[3],y);
+   }
+   rows.push({seed,minute,yaw,row,col,hairRect,bones,pin,resting:actor.sleepMotion.resting,support:actor.sleepSupportHeightWorldUnits});
+  }
+ }
+ anchors.push({mode:'sleep',art:layout.toDataURL('image/png').split(',')[1]});
+ if(first!==JSON.stringify(fixture))throw Error('observed resident mutated');
+ const errors=renderer.info.programs.filter(x=>x.diagnostics?.runnable===false).length;
+ if(errors)throw Error('native garment shader errors: '+errors);
+ const id=resident.id;
+ layer.dispose();renderer.dispose();
+ return {id,rows,anchors,shaderErrors:errors};
+};
+</script></html>
