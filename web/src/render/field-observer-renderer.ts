@@ -519,7 +519,8 @@ function cachedFieldCanopy(seed:string,x:number,y:number,coverage:number,biome:s
 export class FieldObserverRenderer {
   private readonly ctx:CanvasRenderingContext2D;
   private readonly atlas:FieldSpriteAtlas;
-  private readonly motion=new FieldResidentMotion();
+  private readonly motion=new FieldResidentMotion(this.preview.enabled
+    &&new URLSearchParams(this.search).get('g04walk')==='bridge');
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
   private readonly sceneryContact=fieldSceneryContactEnabled(this.preview.enabled,this.search)
