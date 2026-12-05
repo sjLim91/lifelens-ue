@@ -236,15 +236,22 @@ export class FieldTerrainCompositor {
 
   private readonly adaptive?:FieldG02Ground;
   private previewDirty=false;
+  // Preview only. The released renderer and default review URLs are unchanged.
+  readonly stableOffscreenRoots=typeof location!=='undefined'
+    &&new URLSearchParams(location.search).get('g02roots')==='1';
+
   constructor(readonly useV4Terrain=false,adaptivePreview=false,previewCacheChunks=false,
     previewWorker=false,previewBitmap=false,previewQuietMs=0,readonly cacheFlora=false,
-    readonly cacheDecor=false,readonly blendMixedEdges=false,readonly radialGround=false) {
-    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs);
+    readonly cacheDecor=false,readonly blendMixedEdges=false,readonly radialGround=false,previewStableFaces=false,previewShiftRaster=false,previewDryEdgePrecision=false) {
+    if(useV4Terrain&&adaptivePreview)this.adaptive=new FieldG02Ground(previewCacheChunks,previewWorker,previewBitmap,previewQuietMs,previewStableFaces,previewShiftRaster,previewDryEdgePrecision);
   }
 
   get hasG02Preview(){return !!this.adaptive;}
   previewHeight(chunk:TerrainChunk|undefined,lookup:FieldTerrainLookup,u:number,v:number){
     return this.adaptive?.sample(chunk,lookup,u,v)??null;
+  }
+  offscreenRootHeight(chunk:TerrainChunk,lookup:FieldTerrainLookup,u:number,v:number){
+    return this.stableOffscreenRoots?this.adaptive?.sample(chunk,lookup,u,v,false)??null:null;
   }
   previewOnReady(cb:()=>void){this.adaptive?.onReady(cb);}
   previewStats(){return {enabled:!!this.adaptive,...this.adaptive?.stats,worker:this.adaptive?.workerStats(),faces:this.triangles.length};}
@@ -368,6 +375,9 @@ export class FieldTerrainCompositor {
   private readonly textures=new Map<string,HTMLCanvasElement>();
   private readonly limit=112;
   private readonly size=80;
+  private readonly substrateArtwork=typeof location!=='undefined'
+    &&new URLSearchParams(location.search).get('g02substrate')==='1';
+
   private projectedZoom=0;
   private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation,radial:boolean){
     if(typeof document==='undefined')return null;
@@ -398,10 +408,31 @@ export class FieldTerrainCompositor {
     const salt=Math.floor(code(seed)*2147483647);
     // Preserve stock pigment close to a wet footprint, including a diagonal
     // border. All continuous noise is evaluated in absolute world UVs.
-    const protectedTiles=radial?offsets.filter(([dx,dy])=>{
+    const artSubstrate=this.hasG02Preview&&revised
+      &&chunk.waterKind==='None'&&!chunk.waterFootprintLinear&&!(Number(chunk.waterFootprintRadiusCells)>0)
+      &&this.substrateArtwork;
+    const protectedTiles=radial||artSubstrate?offsets.filter(([dx,dy])=>{
       const c=lookup(chunk.x+dx,chunk.y+dy);
       return !c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0;
     }):[];
+    // Bilinear across authoritative adjacent observations. A dry corner
+    // cannot pull substrate from an ocean or a missing chunk.
+    const coverAt=(wx:number,wy:number)=>{
+      const x0=Math.floor(wx),y0=Math.floor(wy),u=wx-x0,v=wy-y0;
+      const c=(x:number,y:number)=>{const n=lookup(x,y);return n&&n.waterKind==='None'?n:chunk;};
+      const[a,b,c0,d]=[c(x0,y0),c(x0+1,y0),c(x0,y0+1),c(x0+1,y0+1)];
+      const blend=(k:'rockCoverage01'|'forestCoverage01'|'grassCoverage01')=>
+        ((a[k]??0)*(1-u)+(b[k]??0)*u)*(1-v)+((c0[k]??0)*(1-u)+(d[k]??0)*u)*v;
+      return [blend('rockCoverage01'),blend('forestCoverage01'),blend('grassCoverage01')];
+    };
+    const mineral=new Float32Array(81),duff=new Float32Array(81),leaves=new Float32Array(81);
+    if(artSubstrate)for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){
+      const x=chunk.x+i/8-.5,y=chunk.y+j/8-.5,k=j*9+i;
+      const [r,f,g]=coverAt(x,y),surface=terrainPigment(x*3.05,y*3.05,salt^8923);
+      mineral[k]=smooth((r+.19*surface-.25)/.36);
+      duff[k]=smooth((f+.12*surface-.18)/.32)*(1-mineral[k]*.58);
+      leaves[k]=smooth((g-.28)/.50)*(1-duff[k]*.74);
+    }
     const relief=new Float32Array(81);
     if(!isWater(chunk))for(let y=0;y<=8;y++)for(let x=0;x<=8;x++){
       const u=x/8,v=y/8,r=.0625;
@@ -440,6 +471,32 @@ export class FieldTerrainCompositor {
           pigment=stock*(1-exposure)+(32*broad+19*medium+5*terrainPigment(gx*42,gy*42,salt^901))*exposure;
         }
       }
+      let artR=0,artG=0,artB=0;
+      if(artSubstrate){
+        let margin=1;
+        for(const [dx,dy] of protectedTiles){
+          const qx=limit(u-dx)+dx,qy=limit(v-dy)+dy;
+          margin=Math.min(margin,smooth((Math.hypot(u-qx,v-qy)-.16)/.46));
+        }
+        const read=(v:Float32Array)=>(v[n]*(1-fx)+v[n+1]*fx)*(1-fy)+(v[n+9]*(1-fx)+v[n+10]*fx)*fy;
+        const rock=read(mineral),forest=read(duff),grass=read(leaves);
+        const twist=terrainPigment(gx*1.1,gy*1.1,salt^567)*.14;
+        // Mineral = broken matrix grains. Leaf litter = irregular brush
+        // fragments. Grass = narrow directional marks. This is not an
+        // extra prop and cannot put a rock/grass silhouette off the mesh.
+        const grain=terrainPigment((gx+twist)*21,(gy-twist)*25,salt^8820);
+        const cleft=smooth((grain+.085)/.09)-smooth((grain-.14)/.16);
+        const darkCell=terrainPigment(gx*6.4+gy*.77,gy*9.1,salt^55);
+        const flakes=smooth((terrainPigment(gx*35,gy*26,salt^710)+.11)/.19)-.50;
+        const blade=terrainPigment(gx*46+gy*15,gy*15,salt^308);
+        const smoke=terrainPigment(gx*9,gy*7,salt^913);
+        const stone=rock*(.53+.47*smooth((darkCell+.34)/.50));
+        const litter=forest*(.48+.52*smooth((smoke+.27)/.52));
+        pigment*=1-margin*Math.max(stone,litter)*.66;
+        artR=margin*(stone*(30+28*grain-15*cleft)+litter*(12+23*flakes)+grass*(9*blade));
+        artG=margin*(stone*(19+24*grain-12*cleft)+litter*(-5+18*flakes)+grass*(12*blade));
+        artB=margin*(stone*(15+17*grain-9*cleft)+litter*(-8+11*flakes)+grass*(5*blade));
+      }
       // Recede open-water pigment inside known water and leave a softly
       // colored bank. Cache this with the terrain texture and its neighbors.
       const depth=shore?fieldOceanShoreDepth(u,v,bank,terrainPigment(gx*3,gy*3,salt^791)):1;
@@ -456,9 +513,9 @@ export class FieldTerrainCompositor {
       }
       const silt=bankWeight>0?(1-depth)/bankWeight:0;
       const waterWeight=bankWeight>0?depth:1;
-      d[k]=(r+light+pigment)*waterWeight+bankR*silt;
-      d[k+1]=(g+light+pigment*.87)*waterWeight+bankG*silt;
-      d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;
+      d[k]=(r+light+pigment+artR)*waterWeight+bankR*silt;
+      d[k+1]=(g+light+pigment*.87+artG)*waterWeight+bankG*silt;
+      d[k+2]=(b+light*.8+pigment*.65+artB)*waterWeight+bankB*silt;
       d[k+3]=255;
     }
     ctx.putImageData(img,0,0);

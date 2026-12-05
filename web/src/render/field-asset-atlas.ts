@@ -130,12 +130,56 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     }
   }
 
+  private readonly variedRockShapes=typeof location!=='undefined'
+    &&new URLSearchParams(location.search).get('terrain')==='adaptive-g02'
+    &&new URLSearchParams(location.search).get('g02rockform')==='1';
+  private readonly rockForms=new Map<number,HTMLCanvasElement>();
+  private rockForm(image:HTMLImageElement,index:number){
+    const known=this.rockForms.get(index);if(known)return known;
+    const [sx,sy,sw,sh]=artworkBounds.rock,src=document.createElement('canvas');
+    src.width=sw;src.height=sh;
+    const painter=src.getContext('2d');if(!painter)return null;
+    // Horizontal section shapes are explicit rather than color rotations.
+    // Narrow crown, offset wedge, flat shelf, low rounded split rock.
+    // [fraction of body height, width, centre shift in source-width units]
+    const forms=[
+      [[0,.57,.00],[.25,.76,-.04],[.52,.78,-.08],[.74,.92,-.03],[1,1,0]],
+      [[0,.43,.27],[.24,.72,.17],[.55,.93,.08],[.78,1,.02],[1,1,0]],
+      [[0,.85,-.19],[.23,1,-.12],[.45,.91,-.18],[.76,.96,-.04],[1,1,0]],
+      [[0,.57,.06],[.23,.86,.11],[.5,1,.05],[.75,.96,0],[1,1,0]],
+    ];
+    const cut=forms[index],crest=[.03,.10,.29,.40][index],bend=[1.05,1.02,.91,.82][index];
+    for(let y=0;y<sh;y++){
+      const v=y/(sh-1);
+      if(v<crest)continue;
+      const t=Math.min(1,Math.max(0,((v-crest)/(1-crest))**bend));
+      let n=1;while(n<cut.length-1&&v>cut[n][0])n++;
+      const a=cut[n-1],b=cut[n],w=(v-a[0])/(b[0]-a[0]);
+      const size=(a[1]+(b[1]-a[1])*w)*sw,shift=(a[2]+(b[2]-a[2])*w)*sw;
+      const lift=Math.min(sh-1,Math.floor(t*(sh-1)));
+      // Alternate the taper direction without turning the painted stone
+      // upside down. Keep the same base row and no padding outside the tile.
+      painter.drawImage(image,sx,sy+lift,sw,1,(sw-size)*.5+shift,y,size,1);
+    }
+    this.rockForms.set(index,src);
+    return src;
+  }
+
   draw(ctx: CanvasRenderingContext2D, name: FieldSpriteName,
     x: number, y: number, width: number, height: number,
     variation?: number): boolean {
     this.warm();
     const image = this.images.get(name);
     if (!image || !image.complete || image.naturalWidth <= 0) return false;
+    if(name==='rock'&&typeof document!=='undefined'
+      &&this.variedRockShapes&&variation!==undefined){
+      const index=Math.min(3,Math.max(0,Math.floor(variation*4)));
+      const tile=this.rockForm(image,index);
+      if(tile){
+        ctx.drawImage(tile,x,y,width,height);
+        return true;
+      }
+    }
     const variant=variation===undefined?null:
       this.plantVariants.get(name+':'+Math.min(2,Math.max(0,
         Math.floor(variation*3))));
