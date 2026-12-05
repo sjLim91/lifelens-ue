@@ -29,7 +29,6 @@ p.write_text(s.replace(a,'''    if(vectorResident){
               if(ground){
                 const q=new DOMPoint(ground.x,ground.y).matrixTransform(t.inverse());
                 const target=[(q.x-dx)*96/dw,(q.y-dy)*112/dh];
-                const col=Math.floor(args[1]/96)-9;
                 const key=qa.frame===8?'approach':qa.frame===16?'return':'reach';
                 const art=(globalThis as any).__qaLayeredClay?.[key];
                 if(art?.image?.complete&&art.image.naturalWidth===96&&art.image.naturalHeight===112){
