@@ -17,7 +17,7 @@ a='  function refresh(requireFreshActivity = false): WorldSessionSnapshot | null
 assert s.count(a)==1
 s=s.replace(a,'  function refresh(requireFreshActivity = false, deferPanPresent = false): WorldSessionSnapshot | null {')
 i=s.index('  function refresh(');j=s.index('  function createWorld(',i)
-region=s[i:j];a='    drawWorld();\n    return snapshot;'
-assert region.count(a)==1
-s=s[:i]+region.replace(a,'    if(!deferPanPresent)drawWorld();\n    return snapshot;')+s[j:]
+region=s[i:j];a='    measureCameraStage("qaRefreshDraw",()=>drawWorld());'
+assert region.count(a)==1,(a,region.count(a))
+s=s[:i]+region.replace(a,'    if(!deferPanPresent)measureCameraStage("qaRefreshDraw",()=>drawWorld());')+s[j:]
 f.write_text(s)
