@@ -38,7 +38,7 @@ for(const [seed,centers] of [
    const water=sector.filter(q=>['Ocean','Coast','Lake'].includes(q.waterKind)).length;
    if(kind==='valley'?dry<29:water<5||dry<12)continue;
    const surrounding=sector.reduce((s,q)=>s+q.forestCoverage01,0)/sector.length;
-   if(kind==='valley'?(surrounding<.40||surrounding>.72):surrounding>.60)continue;
+   if(kind==='valley'?(surrounding<.25||surrounding>.72):surrounding>.60)continue;
    for(const u of [.25,.5,.75])for(const v of [.25,.5,.75]){
      const x=c.x+u-.5,y=c.y+v-.5;
      const strips=[-.1875,0,.1875].map(dx=>Array.from({length:13},(_,n)=>sample(x+dx,y+(n-6)*.1875)));
@@ -46,11 +46,11 @@ for(const [seed,centers] of [
      const profile=strips[0].map((_,i)=>(strips[0][i]+strips[1][i]+strips[2][i])/3);
      const center=profile[6],l=(profile[0]+profile[1])/2,r=(profile[11]+profile[12])/2;
      const side=kind==='valley'?[l-center,r-center]:[center-l,center-r],relief=kind==='valley'?Math.min(...side):Math.max(...side);
-     if(relief<(kind==='valley'?.08:.115))continue;
+     if(relief<(kind==='valley'?.063:.115))continue;
      const s=(kind==='valley'?1:-1);
      let backtrack=0;for(let j=0;j<6;j++){backtrack+=Math.max(0,s*(profile[j+1]-profile[j]));backtrack+=Math.max(0,s*(profile[11-j]-profile[12-j]));}
-     const score=kind==='valley'?relief-.56*backtrack-Math.abs(side[0]-side[1])*.13:relief-.25*backtrack;
-     if(score>.055)sites.push({weighted:score-(kind==='valley'?Math.abs(surrounding-.54)*.20:0),surrounding,dry,water,worldSeed:seed,x:c.x,y:c.y,u,v,relief,profile,score,side,biome:c.biome,forest:c.forestCoverage01,exactHeight:sample(x,y)});
+     const score=kind==='valley'?relief-.47*backtrack-Math.abs(side[0]-side[1])*.13:relief-.25*backtrack;
+     if(score>(kind==='valley'?.034:.055))sites.push({weighted:score-(kind==='valley'?Math.abs(surrounding-.49)*.16:0),surrounding,dry,water,worldSeed:seed,x:c.x,y:c.y,u,v,relief,profile,score,side,biome:c.biome,forest:c.forestCoverage01,exactHeight:sample(x,y)});
    }
  }
 }

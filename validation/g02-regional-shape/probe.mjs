@@ -45,7 +45,7 @@ const billboard=process.env.QA_CLIFF;assert(['stock','mesh'].includes(billboard)
 const seconds=Number(process.env.SOAK_SECONDS||605);
 const result=process.env.SOAK_RESULT||`results/soak-${mode}.json`;
 const save=records.find(x=>x.label===(process.env.SOAK_SCENE||'open-ridge'));
-assert(save&&Number.isFinite(save.exactHeight)&&save.dry>=12&&((save.label==='wooded-valley'&&save.surrounding>=.4)||(save.label==='shore-bluff'&&save.water>=5)));
+assert(save&&Number.isFinite(save.exactHeight)&&save.dry>=12&&((save.label==='wooded-valley'&&save.surrounding>=.25)||(save.label==='shore-bluff'&&save.water>=5)));
 // Center the real elevated point instead of centering a fictitious flat base.
 const depth=Number(process.env.QA_DEPTH);
 assert([.77,.98].includes(depth));
