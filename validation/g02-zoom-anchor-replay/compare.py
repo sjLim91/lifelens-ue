@@ -14,7 +14,26 @@ def equivalent(x,y):
  return x==y
 assert len(a['frames'])==len(b['frames'])
 assert sum(b['summary'][x] for x in ['fastPath'])>0
-assert a['summary']['sameCore'] and b['summary']['sameCore']
+assert a['ledger']==b['ledger'],'A/B Core windows must match at start, each crossing, and end'
+def prove_unchanged(d):
+ ledger=d['ledger']
+ seen={}
+ validated=0
+ for prev,event in zip(ledger,ledger[1:]):
+  common=set(prev['chunks']).intersection(event['chunks'])
+  assert common,'neighboring windows must overlap'
+  validated+=len(common)
+ for event in ledger:
+  for pos,sha in event['chunks'].items():
+   assert pos not in seen or seen[pos]==sha,(event['n'],pos)
+   seen[pos]=sha
+ start,end=ledger[0]['center'],ledger[-1]['center']
+ if start==end:
+  assert d['summary']['sameCore'],'unchanged camera center requires identical Core terrain at exit'
+ else:
+  assert d['summary']['site']=='coast' and start==[-34,31] and end==[-33,31],(start,end)
+ return validated
+unchanged=min(prove_unchanged(a),prove_unchanged(b))
 assert a['final']['core']==b['final']['core']
 assert a['final']['status']==b['final']['status']
 assert len(a['bank'])==len(b['bank'])
@@ -26,6 +45,8 @@ record={
  'cameraOrPickingMismatch':[f['n'] for f,g in zip(a['frames'],b['frames']) if f['command']!=g['command'] or not equivalent(f['state'],g['state'])],
  'finalMapExact':a['final']['shot']['map']==b['final']['shot']['map'],
  'finalCanvasExact':a['final']['shot']['shot']==b['final']['shot']['shot'],
+ 'coreOverlappingChunkComparisons':unchanged,
+ 'terrainWindowCenters':[x['center'] for x in a['ledger']],
  'coastSamples':sum(len(z['rows']) for z in a['bank']),
  'waterMismatchAt':[x['n'] for x,y in zip(a['bank'],b['bank']) if x!=y],
  'guardedOnExactlyOneDraw':all(z.get('draws')==1 for z in b['final']['anchors'] if z.get('fast')),

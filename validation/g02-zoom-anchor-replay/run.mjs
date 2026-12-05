@@ -68,7 +68,7 @@ for(const save of records){
  const start=await ev(`(()=>{const p=__g04ContactProbe,s=p.status(),b=s.canvas;
    for(const py of [.50,.45,.55,.41,.59])for(const px of ${save.label===`coast`?`[.63,.57,.49,.43]`:`[.49,.57,.43,.63]`}){
      const x=Math.round(b.left+b.width*px),y=Math.round(b.top+b.height*py);
-     if([-90,0,90].every(dx=>document.elementFromPoint(x+dx,y)?.id==='worldCanvas'))return {x,y,core:p.sampleCore()};
+     if([-90,0,90].every(dx=>document.elementFromPoint(x+dx,y)?.id==='worldCanvas'))return {x,y,core:p.sampleCore(),center:[s.centerX,s.centerY]};
    }return null;
  })()`);
  assert(start,'trusted touch target missing');
@@ -84,6 +84,16 @@ for(const save of records){
    __g04ContactProbe.zoomProfile();
  })()`);
  const cpus=(x,y)=>ev(`(()=>{const p=__g04ContactProbe,s=p.status();return {minute:s.world.minute,seed:s.world.worldSeed,zoom:s.zoom,pan:[s.panX,s.panZ],center:[s.centerX,s.centerY],picks:[p.read(${x}-92,${y}),p.read(${x},${y}),p.read(${x}+92,${y})]};})()`);
+ const ledger=[];
+ const captureCore=(n,center,serialized)=>{
+   const chunks=JSON.parse(serialized);
+   assert(Array.isArray(chunks)&&chunks.length>0,'actual Core terrain must be present');
+   assert(chunks.some(c=>c.x===center[0]&&c.y===center[1]),'window must contain camera center');
+   const indexed=Object.fromEntries(chunks.map(c=>[c.x+','+c.y,createHash('sha256').update(JSON.stringify(c)).digest('hex')]));
+   assert.equal(Object.keys(indexed).length,chunks.length,'duplicate chunk coordinates');
+   ledger.push({n,center,chunks:indexed});
+ };
+ captureCore(-1,start.center,start.core);
  const frames=[],laps=[],bank=[],commands=trace[save.label][process.env.QA_TRACE];
  assert(commands?.length>=60,'recorded live callback stream missing');
  for(const [n,command] of commands.entries()){
@@ -93,6 +103,7 @@ for(const save of records){
    const state=await cpus(x,y);
    assert.equal(state.minute,save.minute);assert.equal(state.seed,save.worldSeed);
    frames.push({n,command,state});
+   if(state.center.some((v,i)=>v!==ledger.at(-1).center[i]))captureCore(n,state.center,await ev('__g04ContactProbe.sampleCore()'));
    if(save.label==='coast'&&(target>=1.22&&target<=1.24||target>1.64&&target<1.66||target>=1.999)){
      const rows=await ev(`__g04ContactProbe.bankPixels(24,11)?.filter(x=>['wet-core','wet-inbound','wet-rim','untouched-tile'].includes(x[4])).map(x=>[x[0],x[1],x[4],...x.slice(5)])`);
      assert(Array.isArray(rows),'missing coastal water proof');bank.push({n,rows});
@@ -100,6 +111,7 @@ for(const save of records){
  }
  const final=await ev(`(()=>{const f=window.__qaOverheadPerf,p=__g04ContactProbe;f.active=false;f.observer.disconnect();
    return {profiles:p.zoomProfile(),raf:f.raf,long:f.obs,pointers:f.touch,untrusted:f.untrusted,core:p.sampleCore(),status:p.status().world,anchors:window.__qaProjectedAnchors};})()`);
+ captureCore(commands.length,frames.at(-1).state.center,final.core);
  const sameCore=final.core===start.core;
  assert(final.profiles.length===commands.length&&final.pointers===0&&final.untrusted===0,'callback replay sample count must equal the recorded input stream');
 
@@ -120,7 +132,7 @@ for(const save of records){
  }
  final.shot=out;
  final.core=createHash('sha256').update(final.core).digest('hex');
- observations.push({summary,frames,final,bank});
+ observations.push({summary,frames,final,bank,ledger});
  await fs.writeFile(process.env.SOAK_RESULT,JSON.stringify({arm,fast,observations},null,2));
 }
 assert.equal(observations.length,1);
