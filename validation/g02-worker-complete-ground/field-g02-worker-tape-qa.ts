@@ -24,7 +24,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
  const lane=g.__qaForcePendingGround?'pending':'warm';
  const regions=new WeakMap<object,number>(),gradients=new WeakMap<object,number>();
  let nextGrad=0;
- const add=(q:Cmd)=>{if(ops.length<16000)ops.push(q);else failed='command budget';};
+ const add=(q:Cmd)=>{if(ops.length<96000)ops.push(q);else failed='command budget';};
  const args=(a:any[])=>{
   if(a.some(i=>typeof i==='object'&&i!==null&&!Array.isArray(i)))failed='non-primitive path argument';
   return a;
@@ -107,7 +107,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
   let worker:Worker|undefined;
   try{
    const images=await Promise.all(imgs);bitmaps=images.filter((s):s is ImageBitmap=>!!s);
-   if(failed||bitmaps.length!==images.length)return {ok:false,error:failed||'missing bitmap',ops:ops.length,images:images.length,size};
+   if(failed||bitmaps.length!==images.length)return {ok:false,error:failed||'missing bitmap',lane,capturedRecipes:recipes.size,ops:ops.length,images:images.length,size};
    const staging=document.createElement('canvas');staging.width=width;staging.height=height;
    const staged=staging.getContext('2d')!;
    const typed=canvasRaw.map((q,i)=>q?restoreCanvas(q):bitmaps[i]);
@@ -123,9 +123,30 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
     if(split<0)throw Error('clipped triangle missing save boundary');
     if(ops.slice(0,split).some(r=>r[0]==='c'&&!['setTransform','setLineDash','clearRect'].includes(r[1])))throw Error('native boundary is preceded by a path or state stack');
    }
-   const prefixDraws=ops.slice(0,split).filter(r=>r[0]==='i').length;
+   const segments:{from:number;to:number;draws:Cmd[];left:number;top:number;width:number;height:number}[]=[];
+   if(lane==='pending'){
+    let at=0,bytes=0;
+    while(at<ops.length){
+     if(ops[at][0]!=='i'||!recipes.has(ops[at][1])){at++;continue;}
+     const from=at,draws:Cmd[]=[];
+     let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+     while(at<ops.length&&ops[at][0]==='i'&&recipes.has(ops[at][1])){
+      const row=ops[at++],q=row[2];
+      if(q.length!==8||q[0]!==0||q[1]!==0||q[2]!==q[6]||q[3]!==q[7]||q.some((v:number)=>!Number.isSafeInteger(v)))throw Error('non-native geometry placement');
+      l=Math.min(l,q[4]);t=Math.min(t,q[5]);r=Math.max(r,q[4]+q[6]);b=Math.max(b,q[5]+q[7]);
+      draws.push(row);
+     }
+     const left=Math.max(0,l),top=Math.max(0,t),w=Math.min(width,r)-left,h=Math.min(height,b)-top;
+     if(w<=0||h<=0)throw Error('empty segment');
+     bytes+=w*h*4;
+     if(segments.length>=48||bytes>100663296)throw Error('segment output budget');
+     segments.push({from,to:at,draws,left,top,width:w,height:h});
+    }
+   }
+   const segmentMode=segments.length>0;
+   const prefixDraws=segmentMode?segments.reduce((n,x)=>n+x.draws.length,0):ops.slice(0,split).filter(r=>r[0]==='i').length;
    if(prefixDraws===0)throw Error('no work to offload');
-   const required=new Set<number>(ops.slice(0,split).filter(r=>r[0]==='i').map(r=>r[1]));
+   const required=new Set<number>((segmentMode?segments.flatMap(x=>x.draws):ops.slice(0,split)).filter(r=>r[0]==='i').map(r=>r[1]));
    // This prefix receives real submitted B2 pieces in place of their already-rendered bitmaps.
    const geometryInputs:{width:number;height:number;pixels:ArrayBuffer}[]=[],materials=new Map<HTMLCanvasElement,number>();
    let projectedFaces=0,geometryBytes=0,skippedBitmapBytes=0;
@@ -146,29 +167,42 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    });
    if(geometryBytes>4*1024*1024||projectedFaces>48000||geometry.length>64)throw Error('original geometry diagnostic budget');
    const geometryIds=new Set(geometry.map(x=>x.id));
-   const tail=split<ops.length?canvasRaw.map((q,i)=>q?restoreCanvas(q,true):bitmaps[i]):[];
+   const tail=segmentMode||split<ops.length?canvasRaw.map((q,i)=>q?restoreCanvas(q,true):bitmaps[i]):[];
    // Original native ImageBitmaps can be closed after their original draw; keep the capture clone here.
    const rawPrefix=canvasRaw.map((q,i)=>required.has(i)?q:null);
-   for(let i=0;i<bitmaps.length;i++)outbound.push(required.has(i)&&!rawPrefix[i]&&!geometryIds.has(i)?(split<ops.length?await createImageBitmap(bitmaps[i]):bitmaps[i]):null);
+   for(let i=0;i<bitmaps.length;i++)outbound.push(required.has(i)&&!rawPrefix[i]&&!geometryIds.has(i)?(segmentMode||split<ops.length?await createImageBitmap(bitmaps[i]):bitmaps[i]):null);
    worker=new Worker(new URL('./field-g02-replay.worker.ts',import.meta.url),{type:'module'});
    const tag=performance.now();const ack=await new Promise<any>((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(Error('worker draw timeout')),15000);
     worker!.onmessage=e=>{clearTimeout(timeout);resolve(e.data);};
     worker!.onerror=e=>{clearTimeout(timeout);reject(Error(e.message));};
-    worker!.postMessage({width,height,ops:ops.slice(0,split),images:outbound,canvasRaw:rawPrefix,split,geometry,geometryInputs},[...geometryInputs.map(r=>r.pixels),...outbound.flatMap(i=>i?[i]:[]),...rawPrefix.flatMap(q=>q?[q.pixels]:[])]);
+    worker!.postMessage({width,height,ops:ops.slice(0,split),images:outbound,canvasRaw:rawPrefix,split,geometry,geometryInputs,segments},[...geometryInputs.map(r=>r.pixels),...outbound.flatMap(i=>i?[i]:[]),...rawPrefix.flatMap(q=>q?[q.pixels]:[])]);
    });
    if(!ack.ok)return ack;
-   const output=ack.bitmap as ImageBitmap;
    const mixedCanvas=document.createElement('canvas');mixedCanvas.width=width;mixedCanvas.height=height;
    const mixed=mixedCanvas.getContext('2d')!;
-   try{
-    mixed.drawImage(output,0,0);
-    if(split<ops.length)replayCommands(mixed,[...ops.slice(0,split).filter(r=>r[0]==='s'||r[0]==='c'&&['setTransform','setLineDash'].includes(r[1])),...ops.slice(split)],tail);
-   }finally{output.close();}
+   if(segmentMode){
+    const output=ack.segmentBitmaps as ImageBitmap[];
+    try{
+     if(output.length!==segments.length)throw Error('ordered segment length mismatch');
+     const renderOps=ops.slice(),table=[...tail,...output];
+     for(let k=segments.length-1;k>=0;k--){
+      const s=segments[k];
+      renderOps.splice(s.from,s.to-s.from,['i',tail.length+k,[s.left,s.top]]);
+     }
+     replayCommands(mixed,renderOps,table);
+    }finally{output.forEach(i=>i.close());}
+   }else{
+    const output=ack.bitmap as ImageBitmap;
+    try{
+     mixed.drawImage(output,0,0);
+     if(split<ops.length)replayCommands(mixed,[...ops.slice(0,split).filter(r=>r[0]==='s'||r[0]==='c'&&['setTransform','setLineDash'].includes(r[1])),...ops.slice(split)],tail);
+    }finally{output.close();}
+   }
    const hybrid=diff(source,mixed.getImageData(0,0,width,height).data);
    return {ok:true,...hybrid,lane,capturedRecipes:recipes.size,hybrid,split,prefixDraws,remainingOps:ops.length-split,
     originalTypeMirror,typedMain,ops:ops.length,images:images.length,size,
-    canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
+    canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,segments:segments.length,resultBitmaps:segmentMode?segments.length:1,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
     workerPaintMs:ack.paintMs,workerBitmapMs:ack.bitmapMs};
 
   }catch(e){return {ok:false,error:String(e),ops:ops.length};}
