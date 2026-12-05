@@ -1,0 +1,65 @@
+{
+  "sourceSha256": "e4c4f5a1d4d2a31a8dba5b9e108ab82c50637fb9afb7b7f4a9c5bc311e65f143",
+  "crop": [
+    1152,
+    0,
+    1248,
+    112
+  ],
+  "armPolygon": [
+    [
+      28,
+      45
+    ],
+    [
+      46,
+      46
+    ],
+    [
+      46,
+      53
+    ],
+    [
+      43,
+      56
+    ],
+    [
+      41,
+      59
+    ],
+    [
+      38,
+      62
+    ],
+    [
+      39,
+      69
+    ],
+    [
+      37,
+      72
+    ],
+    [
+      27,
+      71
+    ]
+  ],
+  "armOpaquePixels": 83,
+  "armNonzeroAlpha": 108,
+  "reconstructionChangedPixels": 0,
+  "protectedBodyChangedPixels": 0,
+  "armBounds": [
+    33,
+    49,
+    47,
+    69
+  ],
+  "bodyAnchor": [
+    48,
+    95
+  ],
+  "shoulderSeam": [
+    44,
+    53
+  ]
+}
