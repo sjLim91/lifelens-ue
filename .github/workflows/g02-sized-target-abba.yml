@@ -1,0 +1,116 @@
+name: G02 지면 표면 크기별 동일 실행기 반복 대조
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['.github/workflows/g02-sized-target-abba.yml']
+permissions:
+  contents: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [valley, coast]
+        viewport: [portrait, landscape]
+    env:
+      PINCH_FLOW: translate
+      BOUNDARY_VARIANT: strips
+      ROUTE_SCENE: ${{ matrix.scene }}
+      QA_VIEWPORT: ${{ matrix.viewport }}
+      ROUTE_HEAT: warm
+      SOAK_MODE: integrated
+      SOAK_SECONDS: '80'
+      SOAK_BASE: http://127.0.0.1:8924
+      CDP_PORT: '9403'
+    steps:
+      - name: 검사 스크립트 받기
+        uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - name: 라이프렌즈 검토 기준 받기
+        uses: actions/checkout@v4
+        with:
+          ref: ac5cb511ea29bd4100f91cc6f5aa959aa6d70b90
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Core 원본과 브라우저 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl --fail --silent --show-error --location --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$CHROME_BIN"
+          echo "CHROME_BIN=$CHROME_BIN" >> "$GITHUB_ENV"
+          "$CHROME_BIN" --version
+      - name: 테스트 전용 계측 설정
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
+          python3 validation/validation/g02-integrated-soak/instrument.py
+          python3 validation/validation/g02-camera-stage/instrument.py
+          python3 validation/validation/g02-ordered-abba/timing.py
+          python3 validation/validation/g02-radial-motion/instrument.py
+
+          python3 validation/validation/g02-product-stable-faces/instrument.py
+          python3 validation/validation/g02-product-shifted-raster/instrument.py
+          python3 validation/validation/g02-shift-touch-605s/instrument.py
+          python3 validation/validation/g02-sized-raster-targets/patch.py
+          python3 - <<'PYNOREAD'
+          from pathlib import Path
+          f=Path('repo/web/src/render/field-g02-preview.ts')
+          s=f.read_text(); a='private readonly qaCoverage={calls:0,'
+          assert s.count(a)==1
+          s=s.replace(a,'private readonly qaCoverage={totalPatchMs:0,totalPresentMs:0,calls:0,')
+          a='  const all=[st.ms,st.paintMs,st.presentMs]'
+          assert s.count(a)==1
+          f.write_text(s.replace(a,'  st.totalPatchMs+=performance.now()-start;st.totalPresentMs+=end-staged;\n'+a))
+          PYNOREAD
+          mkdir -p repo/web/public/runtime
+          cp runtime/* repo/web/public/runtime/
+          printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          printf '%s' '00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000' | xxd -r -p > repo/web/public/favicon.ico
+          node validation/validation/g02-batch-water-view/fixture.mjs
+          cd repo/web
+          npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm run build
+      - name: 누른 지점·그리기·보정·청크 갱신 비용을 기록
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
+          pass=0
+          tests=(2 5 5 2)
+          for i in "${!tests[@]}"; do
+            echo "검사 $i 옵션 ${tests[$i]}"
+            QA_MASK="${tests[$i]}" SOAK_RESULT="results/soak-outline-$i.json" node validation/validation/g02-ordered-abba/run.mjs | tee -a results/checkpoints.jsonl
+            if [[ "${tests[$i]}" == 5 ]]; then node -e 'const s=require("./results/soak-outline-"+process.argv[1]+".json").coverageSum;if(!(s?.guardSegments>0&&s?.classCounts.filter(x=>x>0).length>1&&s.gpuFallback===0)) process.exit(5)' "$i"; fi
+            sleep 3
+          done
+      - name: 검사 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-g02-sized-target-abba-${{ matrix.scene }}-${{ matrix.viewport }}
+          path: |
+            results/soak-*.json
+            results/checkpoints.jsonl
+            results/vite.log
+            results/ground/
+          if-no-files-found: warn
+          retention-days: 7
