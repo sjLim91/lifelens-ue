@@ -1,0 +1,42 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+globalThis.window=globalThis;
+globalThis.document={ currentScript:null };
+const coreCommit=fs.readFileSync('runtime/RUNTIME_COMMIT.txt','utf8').trim();
+assert.equal(coreCommit,'bd272a4021204c6e47f418e84a9fd26f5c252342');
+const lib=await import('data:text/javascript;base64,'+fs.readFileSync('runtime/lifelens_core.js').toString('base64'));
+const wasm=await lib.default({wasmBinary:fs.readFileSync('runtime/lifelens_core.wasm'),locateFile:x=>x});
+const worldSeed='193',minute=510;
+const c=new wasm.LifeLensWebClient();
+assert(c.newGame(worldSeed,'',4));
+c.runMinutes(minute-JSON.parse(c.worldOverviewJson()).minute);
+const map=new Map(JSON.parse(c.terrainWindowJson(-41,31,6)).chunks.map(q=>[q.x+':'+q.y,q]));
+const get=(x,y)=>map.get(x+':'+y);
+const dry=q=>q&&q.waterKind==='None'&&!q.waterFootprintLinear&&!(Number(q.waterFootprintRadiusCells)>0);
+const anchors=[];
+for(const q of map.values()){
+  if(q.biome!=='RockyHighland'||!dry(q)||!(q.rockCoverage01>=.28)||q.elevationSamples?.length!==289)continue;
+  const group=[];
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)group.push(get(q.x+i,q.y+j));
+  if(!group.every(dry))continue;
+  const sides=[get(q.x-1,q.y),get(q.x+1,q.y),get(q.x,q.y-1),get(q.x,q.y+1)];
+  if(sides.filter(t=>t.rockCoverage01>=.25).length<2)continue;
+  const neighborRock=sides.reduce((s,v)=>s+(v.rockCoverage01??0),0)/4;
+  const e=q.elevationSamples,min=Math.min(...e),max=Math.max(...e),relief=max-min;
+  if(relief<.12)continue;
+  const fitness=relief*(.4+q.rockCoverage01*.3+neighborRock*.3)-.005*Math.hypot(q.x+41,q.y-31);
+  anchors.push({x:q.x,y:q.y,u:.5,v:.5,relief,rock:q.rockCoverage01,neighborRock,min,max,fitness,
+    biome:q.biome,exactHeight:e[144],dryNeighbors:group.length});
+}
+anchors.sort((a,b)=>b.fitness-a.fitness);
+const picked=anchors[0];
+console.log('G02_DRY_LANDFORM_SOURCE '+JSON.stringify({total:anchors.length,anchor:picked,alternatives:anchors.slice(1,4)}));
+assert(picked,'no actual connected dry rock available');
+const snapshotBase64=c.saveSnapshotBase64();
+const digest=createHash('sha256').update(Buffer.from(snapshotBase64,'base64')).digest('hex');
+const proof={...picked,label:'dry-back-slope',minute,worldSeed,coreCommit,digest};
+fs.mkdirSync('results',{recursive:true});
+fs.writeFileSync('results/core-landscape-saves.json',JSON.stringify([{...proof,key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64}]));
+fs.writeFileSync('results/core-landscape-proof.json',JSON.stringify(proof,null,2));
+c.delete();
