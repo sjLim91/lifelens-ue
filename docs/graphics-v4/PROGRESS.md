@@ -10,7 +10,7 @@
 | 지형 연속성·선택 좌표·기존 물가 보존 | 가로 확대의 동일 입력 248개에서 지형 선택이 일치했고 해안 표본 2,170개도 같았습니다. [동일 입력 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/47520572863) |
 | 회전 뒤 지형이 빠르게 안정될 것 | 백그라운드 지형 처리가 끝나면 최종 지면·완성 화면·물가가 같습니다. 고정 화면에서 작업 묶음을 늘리자 가로 회전 뒤 반복 그리기 요청이 12–13회에서 6–7회로 줄었습니다. [고정 화면 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47524558544) |
 | 10분 이상 실제 화면 갱신 p95 50ms 이하, 초당 실제 그리기 30회 이상 | 후보의 네 조건이 38.0~44.5ms, 초당 34.46~35.28회였습니다. 모바일 크기 Chrome의 [605초 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47527955524)입니다. |
-| 이동 중 지형 전달·자원 사용 | [해안 세로 보충](https://github.com/sjLim91/lifelens-ue/actions/runs/47529193626)을 포함한 네 방향·장면 검사의 같은 지형 묶음 64개는 픽셀 단위로 일치합니다. [회전 간격 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47531974873)에서 새 재질이 그려진 뒤 같은 지면의 이전 재질 이미지 하나가 남은 경우를 재현했습니다. 이전 재질만 해제하는 실험을 검증 중입니다. |
+| 이동 중 지형 전달·자원 사용 | [해안 세로 보충](https://github.com/sjLim91/lifelens-ue/actions/runs/47529193626)을 포함한 네 방향·장면 검사의 같은 지형 묶음 64개는 픽셀 단위로 일치합니다. [회전 간격 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47531974873)에서 새 재질이 그려진 뒤 같은 지면의 이전 재질 이미지 하나가 남은 경우를 재현했습니다. 반복 검사에서는 문제가 다시 나오지 않았습니다. 실제 브라우저 작업자로 이전·새 재질 순서를 재현하는 검사와 해안 원경 원인 확인을 따로 진행합니다. |
 | 원경·근경의 시각 인수 | [화면 4종·거리 3단계](https://github.com/sjLim91/lifelens-ue/actions/runs/47532082663)에서 계곡 원경의 깊이가 수관에 가려집니다. 해안 가로 원경은 큐 안정화에 실패했습니다. 시각 인수 전입니다. |
 
 [상세 검증표와 근거](evidence/g02/G02_PINCH_AND_GROUND_REVIEW.md). 배포 경로는 기존 GitHub Pages만 사용합니다.
