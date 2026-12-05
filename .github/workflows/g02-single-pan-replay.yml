@@ -67,6 +67,7 @@ jobs:
           python3 validation/validation/g02-shift-touch-605s/instrument.py
           python3 validation/validation/g02-sized-raster-targets/patch.py
           python3 validation/validation/g02-bitmap-surface/instrument.py
+          python3 validation/validation/g02-worker-batch-settle/instrument.py
           python3 validation/validation/g02-bitmap-ready/trace.py
           python3 validation/validation/g02-material-retire/treatment.py
           python3 validation/validation/g02-single-pan-present/patch.py
