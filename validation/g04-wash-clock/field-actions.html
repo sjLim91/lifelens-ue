@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><title>LifeLens QA action fixture</title>
+<script type="module">
+import {WORLD_GRID_CONTRACT} from '/src/runtime/lifelens-contract';
+import {fieldResidentAction} from '/src/render/field-resident-actions';
+(async()=>{
+  const seed=new URL(location.href).searchParams.get('seed');
+  if(!['2','8'].includes(seed))throw Error('unknown seed');
+  const {default:factory}=await import(/* @vite-ignore */new URL('/runtime/lifelens_core.js',location.href).href);
+  const wasm=await factory({locateFile:f=>'/runtime/'+f}), c=new wasm.LifeLensWebClient();
+  let found=null,history=[];
+  try{
+    if(!c.newGame(seed,'',4))throw Error('world unavailable');
+    const first=JSON.parse(c.worldOverviewJson()).minute,span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+    for(let t=0;t<=1440&&!found;t++){
+      const minute=JSON.parse(c.worldOverviewJson()).minute;
+      if(minute!==t+first)throw Error('actual clock mismatch');
+      if(t%8===0){
+        history.push({minute,snapshot:c.saveSnapshotBase64()});
+        history=history.slice(-4);
+        window.__qaWashProgress={seed,minute};
+        await new Promise(done=>setTimeout(done,0));
+      }
+      for(const r of JSON.parse(c.residentRuntimeJson()).residents){
+        const p=r.presentation;
+        if(!r.alive||!r.hasPosition||!p?.hasTargetGrid||!p.directNaturalWaterSource||p.designatedSanitationSite
+            ||!Number.isFinite(r.gridX+r.gridY+p.targetGridX+p.targetGridY))continue;
+        const f=fieldResidentAction(r,r.gridX,r.gridY);
+        const checkpoint=history.filter(i=>i.minute<=minute-12).at(-1);
+        if(f.pose!=='wash'||!checkpoint)continue;
+        const x=Math.floor(r.gridX/span),y=Math.floor(r.gridY/span);
+        found={seed,actor:r.id,stage:r.lifeStage,sex:r.sex,before:checkpoint.minute,minute,
+          target:[p.targetGridX,p.targetGridY],grid:[r.gridX,r.gridY],x,y,
+          u:(r.gridX+.5)/span-x,v:(r.gridY+.5)/span-y,start:first,
+          state:{key:'active-world',schemaVersion:1,worldSeed:seed,savedAtWallMs:1,earthOrigin:null,
+            snapshotBase64:checkpoint.snapshot}};
+        break;
+      }
+      if(!found&&t<1440)c.runMinutes(1);
+    }
+    if(!found)throw Error('no real natural-water wash in first sampled day');
+  }finally{c.delete();}
+  window.__qaOther=found;
+})().catch(e=>{window.__qaOtherError=String(e);console.error(e);});
+</script>
