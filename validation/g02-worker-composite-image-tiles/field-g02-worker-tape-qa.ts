@@ -37,7 +37,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
  const makeTile=(c:CanvasRenderingContext2D,a:any[])=>{
   if(!(a[0] instanceof HTMLImageElement))return null;
   const src=a[0] as HTMLImageElement;
-  sourceNames.add(new URL(src.currentSrc||src.src,location.href).pathname.split('/').at(-1)??'unknown');
+  sourceNames.add(new URL(src.currentSrc||src.src,location.href).pathname.split('/').pop()??'unknown');
   const v=a.slice(1) as number[];
   const box=v.length===2?[v[0],v[1],src.naturalWidth,src.naturalHeight]:v.slice(-4);
   if(![2,4,8].includes(v.length)||c.filter!=='none'||c.globalCompositeOperation!=='source-over'||
