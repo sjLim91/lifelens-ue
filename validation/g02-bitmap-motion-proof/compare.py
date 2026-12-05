@@ -17,13 +17,14 @@ def pairs(lhs,rhs):
  return out
 shadow=[m for d in (b,c) for x in d['results'] for m in x['drySameFrame']]
 reports={n:pairs(u,v) for n,u,v in [('stock-stock',a,d),('bitmap-bitmap',b,c),('stock-bitmap-1',a,b),('stock-bitmap-2',d,c)]}
-assert shadow and all(not s.get('failed',False) for s in shadow),'missing same-call shadow'
+bad=[s for s in shadow if s.get('failed',False)]
 r={'site':a['label'],'viewport':a['viewport'],'shadowBatches':len(shadow),'shadowPixels':sum(z['w']*z['h'] for z in shadow),
-   'shadowDifferentPixels':sum(z['differ'] for z in shadow),'shadowNewHoles':sum(z['newHoles'] for z in shadow),
+   'shadowDifferentPixels':sum(z.get('differ',0) for z in shadow),'shadowNewHoles':sum(z.get('newHoles',0) for z in shadow),'shadowControlFailures':len(bad),
+   'motionHandoffs':{x['treatment']:[(r['name'],len(r['handoff']),len(r['drySameFrame'])) for r in x['results']] for x in (a,b)},
    'pairs':reports}
 (p/'zoom-comparison.json').write_text(json.dumps(r,indent=2))
 print(r)
-assert len(shadow)>=4 and not r['shadowDifferentPixels'] and not r['shadowNewHoles'],r
+assert not bad and len(shadow)>=4 and not r['shadowDifferentPixels'] and not r['shadowNewHoles'],r
 for name,rows in reports.items():
  assert rows and sum(x['state'] for x in rows)>=math.ceil(len(rows)*.5),'too few matched camera poses'
  assert all(x['wetExact'] for x in rows if x['state']), (name,rows)

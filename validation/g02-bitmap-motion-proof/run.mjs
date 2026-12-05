@@ -91,10 +91,11 @@ await ev(`(function(){
 const results=[];
 await fs.mkdir('results/ground',{recursive:true});
 const file=async(name,png)=>fs.writeFile('results/ground/'+name+'.png',Buffer.from(png.split(',')[1],'base64'));
-for(const zoom of (save.label==='coast'?[1.15,1.55]:[1.42,2.05]))for(const axis of ['x','y'])for(const dir of [-1,1]){
+const coastPortrait=save.label==='coast'&&process.env.QA_VIEWPORT==='portrait';
+for(const zoom of (save.label==='coast'?(coastPortrait?[1.15,1.55,1.9,2.05]:[1.15,1.55]):[1.42,2.05]))for(const axis of ['x','y'])for(const dir of [-1,1]){
   const name=[String(zoom).replace('.','p'),axis,dir===1?'plus':'minus'].join('-');
   if(process.env.QA_PAIRED==='1'&&!(save.label==='coast'
-    ? (zoom===1.15&&axis==='y')||(zoom===1.55&&axis==='x'&&dir===-1)
+    ? (zoom===1.15&&axis==='y')||(zoom===1.55&&axis==='x'&&dir===-1)||(coastPortrait&&((zoom===1.9&&axis==='y'&&dir===1)||(zoom===2.05&&axis==='x'&&dir===-1)))
     : zoom===1.42&&((axis==='y'&&dir===1)||(axis==='x'&&dir===-1))))continue;
   const [x,y]=axis==='x'?[dir*7.68,0]:[0,dir*7.68];
   await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(${zoom},${x},${y})`);
@@ -147,8 +148,8 @@ for(const zoom of (save.label==='coast'?[1.15,1.55]:[1.42,2.05]))for(const axis 
   const pickSame=JSON.stringify(immediate.points)===JSON.stringify(settled.points);
   const wetSame=JSON.stringify(wetEnd)===JSON.stringify(wetSettled);
   const crossing=immediate.center[axis==='x'?0:1]-start.center[axis==='x'?0:1];
-  results.push({name,zoom,axis,dir,start,moves,immediate,settled,drySameFrame,sameLocation,pickSame,wetSame,wetSamples:wetEnd?.length??0,crossing,trace});
-  console.log('G02_LIVE_GRID '+JSON.stringify({name,crossing,sameLocation,pickSame,wetSame,wetSamples:wetEnd?.length??0,immediateIdentical:immediate.ground===settled.ground,pointers:trace.pointers.length}));
+  results.push({name,zoom,axis,dir,start,moves,immediate,settled,drySameFrame,handoff,sameLocation,pickSame,wetSame,wetSamples:wetEnd?.length??0,crossing,trace});
+  console.log('G02_LIVE_GRID '+JSON.stringify({name,crossing,sameLocation,pickSame,wetSame,wetSamples:wetEnd?.length??0,shadowBatches:drySameFrame.length,handoff:handoff.length,immediateIdentical:immediate.ground===settled.ground,pointers:trace.pointers.length}));
 }
 await fs.writeFile(result,JSON.stringify({seed:save.worldSeed,label:save.label,viewport:process.env.QA_VIEWPORT,treatment:process.env.QA_BITMAP_SURFACE,coverageSum:await ev('window.__qaCoverageSum??null'),policy:'untouched geometry; in-order persistent GPU raster groups of original verified dry geometry; preserve stock paths and moves; matched native snapshots, no device performance claims',results},null,2));
 assert(results.some(r=>r.crossing!==0),'no crossing observed');

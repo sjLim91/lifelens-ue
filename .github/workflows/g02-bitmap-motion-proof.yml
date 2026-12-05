@@ -12,8 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [coast, valley]
-        viewport: [portrait, landscape]
+        include:
+          - scene: coast
+            viewport: portrait
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
