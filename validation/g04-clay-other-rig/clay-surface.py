@@ -9,7 +9,8 @@ s=s.replace(needle,'''  const qaClay=(globalThis as any).__qaClaySurface;
     const deposits=options.civilization.available?(options.civilization.resources??[]):[];
     const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
     const readout=(globalThis as any).__qaClaySurfaceReceipt;
-    const present=(globalThis as any).__qaClaySurfaceFrame=[];
+    const present:Array<{node:string;center:number[];quantity:number;material:string;count:number;access:Array<number|undefined>;status:string;projected:number[];polygon:number[][];height:number}>=[];
+    (globalThis as any).__qaClaySurfaceFrame=present;
     const seen=new Set<string>();
     for(const r of deposits){
       if(r.material!=='Clay'||seen.has(String(r.id)))continue;
