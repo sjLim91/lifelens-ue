@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><title>LifeLens QA action fixture</title>
+<script type="module">
+import {WORLD_GRID_CONTRACT} from '/src/runtime/lifelens-contract';
+(async()=>{
+const seed=new URL(location.href).searchParams.get('seed'),plan={'2':{before:568,minute:586,grid:[590,1133],target:[590,1132],catalogFacing:'E'},'12':{before:468,minute:482,grid:[-918,-10],target:[-917,-11],catalogFacing:'S'}}[seed];
+if(!plan)throw Error('unknown scenario');
+const {default:F}=await import(/* @vite-ignore */ new URL('/runtime/lifelens_core.js',location.href).href);
+const m=await F({locateFile:f=>'/runtime/'+f}),c=new m.LifeLensWebClient();
+try{
+ if(!c.newGame(seed,'',4))throw Error('world missing');
+ let minute=JSON.parse(c.worldOverviewJson()).minute;
+ for(;minute<plan.before;minute+=2){
+  if(minute%20===0)await new Promise(ok=>setTimeout(ok,0));
+  c.runMinutes(2);
+ }
+ const span=WORLD_GRID_CONTRACT.gridCellsPerChunk,x=Math.floor(plan.grid[0]/span),y=Math.floor(plan.grid[1]/span);
+ if(JSON.parse(c.worldOverviewJson()).minute!==plan.before)throw Error('pre-action minute not reproduced');
+ window.__qaOther={...plan,x,y,seed,actor:'3',u:(plan.grid[0]+.5)/span-x,v:(plan.grid[1]+.5)/span-y,
+  state:{key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:c.saveSnapshotBase64()}};
+}finally{c.delete();}
+})().catch(e=>{window.__qaOtherError=String(e);console.error(e);});
+</script>
