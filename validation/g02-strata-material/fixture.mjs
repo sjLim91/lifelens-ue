@@ -1,0 +1,25 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+globalThis.window=globalThis;globalThis.document={currentScript:null};
+const coreCommit=fs.readFileSync('runtime/RUNTIME_COMMIT.txt','utf8').trim();
+assert.equal(coreCommit,'bd272a4021204c6e47f418e84a9fd26f5c252342');
+const {default:factory}=await import('data:text/javascript;base64,'+fs.readFileSync('runtime/lifelens_core.js').toString('base64'));
+const wasm=await factory({wasmBinary:fs.readFileSync('runtime/lifelens_core.wasm'),locateFile:x=>x});
+
+const scene=process.env.ROUTE_SCENE;
+assert(['valley','ridge','coast'].includes(scene));
+const [worldSeed,x,y,minute]=scene==='ridge'?['2',20,37,510]:scene==='coast'?['17',-34,31,510]:['12345',-35,-31,510];
+const c=new wasm.LifeLensWebClient();assert(c.newGame(worldSeed,'',4));
+c.runMinutes(minute-JSON.parse(c.worldOverviewJson()).minute);
+const terrain=JSON.parse(c.terrainWindowJson(x,y,4));
+assert(terrain.available&&terrain.chunks.length===81);
+const wet=terrain.chunks.filter(x=>x.waterKind!=='None'&&(x.waterKind||x.waterFootprintRadiusCells>0)).length;
+const h=terrain.chunks.flatMap(t=>t.elevationSamples??[t.elevation01]).filter(Number.isFinite);
+const relief=[Math.min(...h),Math.max(...h)];
+assert(h.length>=81&&relief[1]>relief[0]);
+const snapshotBase64=c.saveSnapshotBase64(),digest=createHash('sha256').update(Buffer.from(snapshotBase64,'base64')).digest('hex');
+const record={label:scene,x,y,worldSeed,minute,u:.5,v:.5,key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64,digest,wet,relief};
+fs.writeFileSync('results/core-landscape-saves.json',JSON.stringify([record]));
+console.log('G02_ROUTE_ORIGIN '+JSON.stringify({scene,worldSeed,x,y,minute,wet,digest}));
+c.delete();
