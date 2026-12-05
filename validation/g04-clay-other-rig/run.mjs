@@ -64,7 +64,14 @@ if(variant==='candidate'){
   .then(v=>assert(v,'candidate atlas dimensions'));
 }
 
+const surface=process.env.QA_SURFACE||null;
 const out=await ev(`(async()=>{
+ const surface=${JSON.stringify(surface)},terrainReceipts=[],dedupe=new Set();
+ if(surface){
+   window.__qaClaySurface=surface;
+   window.__qaClaySurfaceReceipt=q=>{const k=JSON.stringify(q);if(!dedupe.has(k)){dedupe.add(k);terrainReceipts.push(q);}};
+ }
+
  const probe=__g04ContactProbe,notes=[];let latest=null,capture=null,last=null,clip=null,best=null;
  window.__qaLiveClayRows=[];
  window.__qaFieldNativePhase={actor:${actor},action:'gather',live:true,candidate:false};
@@ -103,16 +110,17 @@ const out=await ev(`(async()=>{
  const final=probe.status();probe.qaClaySpeed(false);recorder.stop();await closed;
  for(const t of stream.getTracks())t.stop();
  clip=await new Promise((yes,no)=>{const r=new FileReader();r.onload=()=>yes(r.result);r.onerror=no;r.readAsDataURL(new Blob(bits,{type:recorder.mimeType}));});
- return{capture,clip,notes,final,best,video:recorder.mimeType,native:window.__qaLiveClayRows};
+ return{capture,clip,notes,final,best,terrainReceipts,video:recorder.mimeType,native:window.__qaLiveClayRows};
 })()`);
 if(out.capture){
  for(const n of ['image','crop'])if(out.capture[n]){await fs.writeFile('results/field-other-'+n+'.png', Buffer.from(out.capture[n].split(',')[1],'base64'));delete out.capture[n];}
 }
 if(out.best)for(const n of ['image','crop']){await fs.writeFile('results/field-best-'+n+'.png',Buffer.from(out.best[n].split(',')[1],'base64'));delete out.best[n];}
 await fs.writeFile('results/field-other-real.webm' ,Buffer.from(out.clip.split(',')[1],'base64'));delete out.clip;
-await fs.writeFile('results/field-other-rig.json',JSON.stringify({plan:p,variant,...out},null,2));
+await fs.writeFile('results/field-other-rig.json',JSON.stringify({plan:p,variant,surface,...out},null,2));
 console.log('G04_OTHER '+JSON.stringify({seed,expected:p.catalogFacing,observed:out.capture?.at,draws:out.native.length,minutes:out.final.world.minute}));
 assert(out.capture&&out.capture.at.sex==='Female'&&!out.capture.at.tool,'actual planned female barehand gather not seen');
-if(variant==='candidate')assert(out.best&&out.best.error<3,'live hand contact not drawn');
+if(variant==='candidate'&&!surface)assert(out.best&&out.best.error<3,'live hand contact not drawn');
+if(surface)assert(out.terrainReceipts.length>0,'no resource record from active render');
 assert.equal(errors.length,0,JSON.stringify(errors));
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}

@@ -15,12 +15,15 @@ jobs:
       matrix:
         include:
           - seed: 2
-            variant: original
+            variant: candidate
+            surface: measure
           - seed: 2
             variant: candidate
+            surface: paint
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
+      QA_SURFACE: '${{ matrix.surface }}'
       QA_VARIANT: '${{ matrix.variant }}'
       QA_SEED: '${{ matrix.seed }}'
       SOAK_MODE: integrated
@@ -70,6 +73,7 @@ jobs:
           python3 validation/validation/g02-product-stable-faces/instrument.py
           python3 validation/validation/g04-clay-clock/instrument.py
           python3 validation/validation/g04-clay-other-rig/project-target.py
+          python3 validation/validation/g04-clay-other-rig/clay-surface.py
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
@@ -102,7 +106,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lifelens-g04-female-reach-${{ matrix.seed }}-${{ matrix.variant }}
+          name: lifelens-g04-clay-surface-${{ matrix.seed }}-${{ matrix.surface }}
           path: |
             results/field-*.json
             results/field-*.png
