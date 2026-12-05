@@ -28,3 +28,20 @@ p.write_text(s)
 src=Path(__file__).parent
 for name in ('field-g02-worker-tape-qa.ts','field-g02-replay.worker.ts','field-g02-replay-shared.ts'):
  Path('repo/web/src/render',name).write_text((src/name).read_text())
+
+# Reuse the exact WebGL raster implementation already validated on the B2 worker.
+import runpy
+runpy.run_path(str(src.parent/'g02-live-worker-ground-gate'/'treatment.py'))
+q=Path('repo/web/src/render')
+b=(q/'field-g02-b2-qa.worker.ts').read_text()
+boundary=b.index('type Raw=')
+assert 'class QaDryTriangleTarget' in b[:boundary]
+(q/'field-g02-b2-shared-qa.ts').write_text(b[:boundary].replace('class QaDryTriangleTarget','export class QaDryTriangleTarget'))
+p=q/'field-g02-preview.ts'
+s=p.read_text()
+a='   try{layer.drawImage(snapshot??gpu.canvas,0,0,w,h,l,t,w,h);}'
+assert s.count(a)==1
+s=s.replace(a,'''   if((globalThis as any).__qaGroundRecipeCapture)
+    ((globalThis as any).__qaGroundNativeRecipes??=new WeakMap()).set(snapshot??gpu.canvas,{pieces,l,t,w,h,smooth:layer.imageSmoothingEnabled});
+'''+a)
+p.write_text(s)
