@@ -27,6 +27,8 @@
 
 **백그라운드 지형 계산:** 실제 원경 터치에서 [백그라운드 지형 계산을 조사](https://github.com/sjLim91/lifelens-ue/actions/runs/47559042934)했습니다. 새 작업 전에 픽셀을 그대로 쓸 수 있었던 경우는 계곡 353건 중 1건, 해안 178건 중 0건이었습니다. 계곡의 한 쌍은 37,720개 불투명 픽셀과 투명도를 모두 일치시켰지만 자주 쓰이지 않아, 화면 기준 비트맵을 더 오래 저장하는 방식은 추진하지 않습니다. [렌더러 다음 구조](evidence/g02/G02_RENDERER_NEXT_STRUCTURE.md).
 
+**골·능선 시각 대조:** 실제 고도에서 골만 어둡게 만든 [화면 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47559256018) 36쌍에서 위치 선택·Core와 보호한 물가는 같았습니다. 다만 원경에서는 수관이 계속 지형을 가리고, 근경에는 비탈이 통째로 어두워지는 경우도 있어 이 시안은 채택하지 않습니다.
+
 ## 2026-12-03 기록
 
 **G00 기술 기준선과 G01 개발 경로 선택을 검증했습니다. G02 지형은 격리 상태에서 개발합니다. 실제 제품 통합·시각 인수·배포는 별개입니다.** [G00 판정](G00_EXIT_REVIEW.md)과 [첫 좌표 검증](evidence/g01/CURRENT_COORDINATE_COMPARISON.md). [렌더러·이미지 감사](evidence/g00/CURRENT_MAIN_AUDIT_DELTA.md), [605초 성능 측정과 그래픽 장애 후 저장](evidence/g00/CURRENT_BROWSER_2026-12-03.md), [실제 Core의 주민·호랑이 화면](evidence/g00/CURRENT_726_FIELD_BASELINE.md)에서 최근 근거를 확인할 수 있습니다. 현장↔지역 버튼은 최신 저장을 기다리도록 고쳤고 배포판에서도 되감김 없이 확인했습니다. 브라우저에서 안전 모드 주소로 직접 이동하는 별도 경로에서는 마지막 저장 시점으로 게임 시간 18분이 돌아갔습니다. [호랑이 이미지 해상도 비교](evidence/g00/CURRENT_726_TIGER_ATLAS_EXPERIMENT.md)는 실험입니다. 배포 자산은 바꾸지 않았습니다.
