@@ -14,11 +14,12 @@ jobs:
       fail-fast: false
       matrix:
         ready: [0, 1]
+        when: [{seed: 2, before: 704}, {seed: 8, before: 805}, {seed: 8, before: 806}]
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
-      QA_SEED: '2'
-      QA_BEFORE: '704'
+      QA_SEED: '${{ matrix.when.seed }}'
+      QA_BEFORE: '${{ matrix.when.before }}'
       QA_WASH_READY: '${{ matrix.ready }}'
       SOAK_MODE: integrated
       SOAK_SECONDS: '30'
@@ -100,7 +101,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lifelens-g04-wash-ready-${{ matrix.ready }}
+          name: lifelens-g04-wash-ready-${{ matrix.when.seed }}-${{ matrix.when.before }}-${{ matrix.ready }}
           path: |
             results/field-*.json
             results/field-*.png
