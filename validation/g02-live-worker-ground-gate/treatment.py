@@ -170,9 +170,9 @@ s=s.replace(a,' setFrame(pose:string,revision:object){this.qaCheckDryView(pose,r
 a=' onReady(cb:()=>void){this.pipe?.connect(cb);}'
 assert s.count(a)==1
 s=s.replace(a,' onReady(cb:()=>void){this.qaNotifyWorkerView=cb;this.pipe?.connect(cb);}')
-a=' beginFrame(){this.rendered.clear();'
+a=' beginFrame(){'
 assert s.count(a)==1
-s=s.replace(a,' beginFrame(){this.qaSelectedWorkerGroup=false;this.rendered.clear();')
+s=s.replace(a,a+'this.qaSelectedWorkerGroup=false;')
 a=' dispose(){for(const target of this.qaTargets.values())'
 assert s.count(a)==1
 s=s.replace(a,' dispose(){this.qaLiveGate?.close();if(this.qaLiveRefresh!==undefined)cancelAnimationFrame(this.qaLiveRefresh);for(const target of this.qaTargets.values())')
