@@ -58,6 +58,7 @@ for(const save of records.filter(x=>x.label==='valley-best'||x.label==='ridge-be
  await call('Page.navigate',{url:base+prefix+(fit?'&g02canopy=fit':'')+(overhead?'&qaOverhead='+arm:'')});
  await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 
+ await ev('window.__qaCurvedAuditInput=[];window.__qaCurvedAuditMuteTrees=false');
  const focus=(save.v-.5-(save.exactHeight-.5)*1.30/.77)*8, panX=(save.u-.5)*8;
  await call('Emulation.setDeviceMetricsOverride',view(915,412));
  await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(.88,${panX},${focus});__g04ContactProbe.primeGestureZoom(.88)`);
