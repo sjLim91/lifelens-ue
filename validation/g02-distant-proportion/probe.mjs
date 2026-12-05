@@ -45,7 +45,8 @@ const billboard=process.env.QA_CLIFF;assert(['stock','mesh'].includes(billboard)
 const seconds=Number(process.env.SOAK_SECONDS||605);
 const result=process.env.SOAK_RESULT||`results/soak-${mode}.json`;
 const save=records.find(x=>x.label===(process.env.SOAK_SCENE||'open-ridge'));
-assert(save?.label==='dry-back-slope'&&Number.isFinite(save.exactHeight)&&save.dryNeighbors===9&&save.rock>=.28&&save.relief>=.12);
+assert(save&&Number.isFinite(save.exactHeight)&&['dry-back-slope','wooded-valley'].includes(save.label));
+if(save.label==='dry-back-slope')assert(save.dryNeighbors===9&&save.rock>=.28&&save.relief>=.12);
 // Center the real elevated point instead of centering a fictitious flat base.
 const depth=Number(process.env.QA_DEPTH);
 assert([.77,.98].includes(depth));
@@ -74,7 +75,7 @@ await delay(400);
 const state0=await ev('__g04ContactProbe.status()');
 assert(state0.world.minute>=save.minute&&state0.world.minute-save.minute<=24);
 const app=[];
-for(const [x,y,z] of [[915,412,.88],[412,915,.88],[915,412,1.62],[412,915,1.62]]){
+for(const [x,y,z] of [[915,412,.88],[412,915,.88],[915,412,1.14],[412,915,1.14],[915,412,1.62],[412,915,1.62]]){
  await ev('globalThis.__qaLandformRows={};true');
  await call('Emulation.setDeviceMetricsOverride',metrics(x,y));await delay(520);
  await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(${z},${(save.u-.5)*8},${focusZ});`);
@@ -83,7 +84,7 @@ for(const [x,y,z] of [[915,412,.88],[412,915,.88],[915,412,1.62],[412,915,1.62]]
  const out=await ev(`(()=>{
   const q=__g04ContactProbe,s=q.status(),b=s.canvas;
   const points=[];for(let j=1;j<5;j++)for(let i=1;i<5;i++)points.push(q.read(b.left+b.width*i/5,b.top+b.height*j/5));
-  return {minute:s.world.minute,dryEdges:window.__qaDryEdgeReceipts??{},projection:window.__qaProjection,material:window.__qaSubstrate??[],landform:window.__qaLandformRows??{},wet:q.wetPaintProof(),scene:window.__qaVolumeScene,core:q.sampleCore(),points,image:q.canvasImage()};
+  return {minute:s.world.minute,canopyRatio:window.__qaCanopyFrameRatio,dryEdges:window.__qaDryEdgeReceipts??{},projection:window.__qaProjection,material:window.__qaSubstrate??[],landform:window.__qaLandformRows??{},wet:q.wetPaintProof(),scene:window.__qaVolumeScene,core:q.sampleCore(),points,image:q.canvasImage()};
  })()`);
  assert.equal(out.minute,save.minute);
  assert.equal(out.scene.seed,save.worldSeed);
@@ -101,10 +102,11 @@ for(const [x,y,z] of [[915,412,.88],[412,915,.88],[915,412,1.62],[412,915,1.62]]
  console.log('G02_ACTUAL_SCENE_VOLUME_LAYOUT '+JSON.stringify({scene:save.label,viewport:[x,y],plants:out.scene.plants.length,ground:out.scene.ground.length,picks:out.points.length,core:out.core}));
 }
 await fs.writeFile('results/volume-layout.json',JSON.stringify({source:save.label,viewports:app},null,2));
-const central=app.filter(v=>v.landform?.[save.x+':'+save.y]?.count>0).length;
-if(process.env.QA_MATERIAL==='1')assert(central>=1,'dry rock source not visible/active');
-else assert.equal(central,0,'baseline received experimental rock paint');
-console.log('G02_DRY_LANDFORM_CENTER '+JSON.stringify({central,poses:app.length}));
-
+assert(app.every(v=>v.canopyRatio>0&&v.canopyRatio<=1));
+const ratios=app.map(x=>x.canopyRatio);
+assert(ratios[4]===1&&ratios[5]===1);
+if(process.env.QA_MATERIAL==='1')assert(ratios[0]===.64&&ratios[1]===.64&&ratios[2]>.64&&ratios[2]<1,'distant size option was not exercised');
+else assert(ratios.every(r=>r===1),'baseline received distance scale');
+console.log('G02_CANOPY_RATIO '+JSON.stringify({ratios,poses:app.length}));
 assert.deepEqual(errors,[]);assert.deepEqual(failedResponses.filter(o=>!o.url.endsWith('/favicon.ico')),[]);
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await chromeLog.close().catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
