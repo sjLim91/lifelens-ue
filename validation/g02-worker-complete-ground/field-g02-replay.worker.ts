@@ -4,7 +4,7 @@ const scope=globalThis as unknown as {onmessage:(e:MessageEvent)=>void;postMessa
 scope.onmessage=(e)=>{
  const {width,height,ops,images,canvasRaw,split,geometry,geometryInputs,segments}=e.data as {
   width:number;height:number;ops:any[][];images:(ImageBitmap|null)[];canvasRaw:(RawCanvas|null)[];split:number;
-  geometry:{id:number;pieces:{image:number;faces:any[];edgeMask:number}[];l:number;t:number;w:number;h:number;smooth:boolean}[];
+  geometry:{id:number;pieces:{image:number;faces:any[];edgeMask:number}[];l:number;t:number;w:number;h:number;bw:number;bh:number;smooth:boolean}[];
   geometryInputs:RawCanvas[];
   segments:{draws:any[][];left:number;top:number;width:number;height:number}[];
  };
@@ -20,7 +20,10 @@ scope.onmessage=(e)=>{
   const startGeometry=performance.now();
   if(geometry.length)target=new QaDryTriangleTarget(12*1024*1024);
   for(const recipe of geometry){
-   const {id,pieces,l,t,w,h,smooth}=recipe;
+   const {id,pieces,l,t,w,h,bw,bh,smooth}=recipe;
+   if(!target||bw<w||bh<h||bw*bh*4>12582912)throw Error('invalid original GPU target bounds');
+   if(target.canvas.width!==bw)target.canvas.width=bw;
+   if(target.canvas.height!==bh)target.canvas.height=bh;
    if(!target?.paint(pieces.map(p=>({...p,image:materials[p.image]})),l,t,w,h,smooth,false))throw Error('worker original B2 geometry failed');
    const rendered=target.canvas.transferToImageBitmap();internal.push(rendered);buffer[id]=rendered;
   }

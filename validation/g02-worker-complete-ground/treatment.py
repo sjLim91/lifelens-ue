@@ -42,7 +42,7 @@ s=p.read_text()
 a='   try{layer.drawImage(snapshot??gpu.canvas,0,0,w,h,l,t,w,h);}'
 assert s.count(a)==1
 s=s.replace(a,'''   if((globalThis as any).__qaGroundRecipeCapture)
-    ((globalThis as any).__qaGroundNativeRecipes??=new WeakMap()).set(snapshot??gpu.canvas,{pieces,l,t,w,h,smooth:layer.imageSmoothingEnabled});
+    ((globalThis as any).__qaGroundNativeRecipes??=new WeakMap()).set(snapshot??gpu.canvas,{pieces,l,t,w,h,bw:gpu.canvas.width,bh:gpu.canvas.height,smooth:layer.imageSmoothingEnabled});
 '''+a)
 # Two lanes: untouched warm replay and ordinary native pending lane at the same actual pose.
 # The override is active only during the requested QA capture and never the measured production path.

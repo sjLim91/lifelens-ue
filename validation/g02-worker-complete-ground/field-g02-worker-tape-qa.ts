@@ -19,7 +19,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
  const mirror=originalMirror.getContext('2d') as CanvasRenderingContext2D;
  const gradMirror=new WeakMap<object,CanvasGradient>();
  const ops:Cmd[]=[],imgs:Promise<ImageBitmap|undefined>[]=[],canvasRaw:(RawCanvas|null)[]=[];
- const recipes=new Map<number,{pieces:any[];l:number;t:number;w:number;h:number;smooth:boolean}>();
+ const recipes=new Map<number,{pieces:any[];l:number;t:number;w:number;h:number;bw:number;bh:number;smooth:boolean}>();
  let canvasBytes=0;
  const lane=g.__qaForcePendingGround?'pending':'warm';
  const regions=new WeakMap<object,number>(),gradients=new WeakMap<object,number>();
@@ -163,7 +163,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
     });
     if(t.w*t.h<=0||t.w*t.h*4>12*1024*1024)throw Error('invalid original raster extent');
     skippedBitmapBytes+=bitmaps[id].width*bitmaps[id].height*4;
-    return {id,pieces,l:t.l,t:t.t,w:t.w,h:t.h,smooth:t.smooth};
+    return {id,pieces,l:t.l,t:t.t,w:t.w,h:t.h,bw:t.bw,bh:t.bh,smooth:t.smooth};
    });
    if(geometryBytes>4*1024*1024||projectedFaces>48000||geometry.length>64)throw Error('original geometry diagnostic budget');
    const geometryIds=new Set(geometry.map(x=>x.id));
@@ -181,7 +181,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    if(!ack.ok)return ack;
    const mixedCanvas=document.createElement('canvas');mixedCanvas.width=width;mixedCanvas.height=height;
    const mixed=mixedCanvas.getContext('2d')!;
-   let nativeRasterChecks:{id:number;changed:number;alpha:number;max:number}[]=[];
+   let nativeRasterChecks:{id:number;originalW:number;originalH:number;receivedW:number;receivedH:number;changed:number;alpha:number;max:number}[]=[];
    if(segmentMode){
     const output=ack.nativeBitmaps as {id:number;bitmap:ImageBitmap}[];
     try{
@@ -205,7 +205,8 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
        p.width=recipe.w;p.height=recipe.h;q.drawImage(image,0,0,recipe.w,recipe.h,0,0,recipe.w,recipe.h);
        return q.getImageData(0,0,recipe.w,recipe.h).data;
       };
-      nativeRasterChecks.push({id,...differences(pixels(bitmaps[id]),pixels(bitmap))});
+      if(bitmap.width!==recipe.bw||bitmap.height!==recipe.bh||bitmaps[id].width!==recipe.bw||bitmaps[id].height!==recipe.bh)throw Error('native GPU canvas dimensions changed');
+      nativeRasterChecks.push({id,originalW:recipe.bw,originalH:recipe.bh,receivedW:bitmap.width,receivedH:bitmap.height,...differences(pixels(bitmaps[id]),pixels(bitmap))});
      }
      // Exactly the original image sources' positions and crop, no extra 2D color blend.
      replayCommands(mixed,ops,nativeTable);
