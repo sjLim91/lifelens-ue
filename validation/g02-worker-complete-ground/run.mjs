@@ -118,6 +118,9 @@ for (const [tag,zoom,dx=0,panX=opPan] of [['wide',.88],['mid',1.42],['close',2.3
 await fs.writeFile(result,JSON.stringify({backgroundProof,scene:save.label,seed:save.worldSeed,viewport:[vw,vh],style:process.env.QA_DEPTH_STYLE,innerRange:save.innerRange,snapshots,errors,failedResponses},null,2));
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
+const exact=x=>x&&x.changed===0&&x.alpha===0;
+assert(backgroundProof.every(x=>x.ok&&x.offscreenMain&&x.offscreenMainTransferred&&(!x.canvasCount||(x.workerReadback&&Object.keys(x.alternates).length===3))),'missing diagnostic coverage');
+console.log(JSON.stringify({event:'GROUND_BACKING_DIAGNOSTIC',scene:save.label,view:process.env.QA_AUDIT_VIEW,rows:backgroundProof.map(x=>({tag:x.tag,canvasCount:x.canvasCount,mainOffscreen:exact(x.offscreenMain),mainTransfer:exact(x.offscreenMainTransferred),workerRead:exact(x.workerReadback),original:exact(x),...Object.fromEntries(Object.entries(x.alternates).map(([k,v])=>[k,exact(v)]))}))}));
 assert(backgroundProof.length===3&&backgroundProof.every(x=>x.ok&&x.ops>0&&x.covered>0&&x.changed===0&&x.alpha===0),'stage changed in worker replay');
 assert(snapshots.every(x=>!x.worker.timeout),'a fixed pose did not settle; do not use unsettled images for visual review');
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}

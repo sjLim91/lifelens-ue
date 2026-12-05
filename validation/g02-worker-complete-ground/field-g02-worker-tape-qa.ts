@@ -115,6 +115,12 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    replayCommands(staged,ops,typed);
    const typedMainPixels=staged.getImageData(0,0,width,height).data;
    const typedMain=diff(source,typedMainPixels);
+   const offscreen=new OffscreenCanvas(width,height),offCtx=offscreen.getContext('2d')!;
+   replayCommands(offCtx,ops,typed);
+   const offscreenMain=diff(source,offCtx.getImageData(0,0,width,height).data);
+   const offscreenImage=offscreen.transferToImageBitmap();
+   staging.width=width;staged.drawImage(offscreenImage,0,0);offscreenImage.close();
+   const offscreenMainTransferred=diff(source,staged.getImageData(0,0,width,height).data);
    worker=new Worker(new URL('./field-g02-replay.worker.ts',import.meta.url),{type:'module'});
    const tag=performance.now();const ack=await new Promise<any>((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(Error('worker draw timeout')),15000);
@@ -129,7 +135,13 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    let dest:Uint8ClampedArray;
    try{proof.drawImage(out,0,0);dest=proof.getImageData(0,0,width,height).data;}
    finally{out.close();}
-   return {ok:true,...diff(source,dest),originalTypeMirror,snapshotMain,restoredCanvasOriginalImages,typedMain,workerVsTypedMain:diff(typedMainPixels,dest),ops:ops.length,images:images.length,size,canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,
+   const alternates:Record<string,ReturnType<typeof diff>>={};
+   for(const [name,bitmap] of Object.entries(ack.alternates) as [string,ImageBitmap][]){
+    try{proofCanvas.width=width;proof.drawImage(bitmap,0,0);alternates[name]=diff(source,proof.getImageData(0,0,width,height).data);}
+    finally{bitmap.close();}
+   }
+   const workerReadback=ack.raw?diff(source,new Uint8ClampedArray(ack.raw)):null;
+   return {ok:true,...diff(source,dest),offscreenMain,offscreenMainTransferred,workerReadback,alternates,originalTypeMirror,snapshotMain,restoredCanvasOriginalImages,typedMain,workerVsTypedMain:diff(typedMainPixels,dest),ops:ops.length,images:images.length,size,canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,
       workerPaintMs:ack.paintMs,workerBitmapMs:ack.bitmapMs,workerTransfers:1,replayRoundtripMs:performance.now()-tag};
   }catch(e){return {ok:false,error:String(e),ops:ops.length};}
   finally{worker?.terminate();bitmaps.forEach(b=>b.close());}
