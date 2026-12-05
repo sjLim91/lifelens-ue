@@ -26,7 +26,7 @@ assert s.count(a)==1
 s=s.replace(a,'      ((globalThis as any).__qaWorkerImmutable??=new WeakSet()).add(created);\n'+a)
 p.write_text(s)
 src=Path(__file__).parent
-for name in ('field-g02-worker-tape-qa.ts','field-g02-replay.worker.ts','field-g02-replay-shared.ts'):
+for name in ('field-g02-worker-tape-qa.ts','field-g02-replay.worker.ts','field-g02-replay-shared.ts','atlas-layout.mjs','atlas-layout.d.mts'):
  Path('repo/web/src/render',name).write_text((src/name).read_text())
 
 # Reuse the exact WebGL raster implementation already validated on the B2 worker.

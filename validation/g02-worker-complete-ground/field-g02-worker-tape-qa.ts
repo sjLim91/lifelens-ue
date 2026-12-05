@@ -182,7 +182,21 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    const mixedCanvas=document.createElement('canvas');mixedCanvas.width=width;mixedCanvas.height=height;
    const mixed=mixedCanvas.getContext('2d')!;
    let nativeRasterChecks:{id:number;originalW:number;originalH:number;receivedW:number;receivedH:number;changed:number;alpha:number;max:number}[]=[];
-   if(segmentMode){
+   if(segmentMode&&ack.atlas){
+    const atlas=ack.atlas as {width:number;height:number;bytes:number;slots:{id:number;x:number;y:number;w:number;h:number}[];bitmap:ImageBitmap};
+    try{
+     if(atlas.bitmap.width!==atlas.width||atlas.bitmap.height!==atlas.height||atlas.slots.length!==geometry.length)throw Error('incorrect GPU atlas output');
+     const slots=new Map(atlas.slots.map(s=>[s.id,s]));
+     const renderOps=ops.map(row=>{
+      if(row[0]!=='i'||!geometryIds.has(row[1]))return row;
+      const s=slots.get(row[1]),q=row[2].slice();
+      if(!s||s.w!==q[2]||s.h!==q[3])throw Error('incorrect atlas region');
+      q[0]+=s.x;q[1]+=s.y;
+      return ['i',tail.length,q];
+     });
+     replayCommands(mixed,renderOps,[...tail,atlas.bitmap]);
+    }finally{atlas.bitmap.close();}
+   }else if(segmentMode){
     const output=ack.nativeBitmaps as {id:number;bitmap:ImageBitmap}[];
     try{
      if(output.length!==geometry.length)throw Error('ordered native bitmap length mismatch');
@@ -221,7 +235,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    const hybrid=diff(source,mixed.getImageData(0,0,width,height).data);
    return {ok:true,...hybrid,lane,capturedRecipes:recipes.size,hybrid,split,prefixDraws,remainingOps:ops.length-split,
     originalTypeMirror,typedMain,ops:ops.length,images:images.length,size,
-    canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,segments:segments.length,resultBitmaps:segmentMode?geometry.length:1,nativeRasterChecks,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
+    canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,segments:segments.length,atlasUsed:!!ack.atlas,atlasBytes:ack.atlas?.bytes??0,resultBitmaps:segmentMode&&!ack.atlas?geometry.length:1,nativeRasterChecks,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
     workerPaintMs:ack.paintMs,workerBitmapMs:ack.bitmapMs};
 
   }catch(e){return {ok:false,error:String(e),ops:ops.length};}
