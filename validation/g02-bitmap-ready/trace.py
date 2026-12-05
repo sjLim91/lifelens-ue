@@ -22,5 +22,5 @@ patch(d/'field-g02-worker-queue.ts',[
 patch(d/'field-g02-preview.ts',[
  (' beginFrame(){this.rendered.clear();',' beginFrame(){this.pipe?.traceQa("frame",null);this.rendered.clear();'),
  ('  if(x1<=x0||y1<=y0)return true;','  if(x1<=x0||y1<=y0){this.pipe?.traceQa("out-of-view",id);return true;}'),
- ('    this.cached.delete(id);this.cached.set(id,cached);\n    ctx.drawImage', '    this.pipe?.traceQa("cache-hit",id);this.cached.delete(id);this.cached.set(id,cached);\n    ctx.drawImage'),
+ ('this.stats.chunkHits++;','this.stats.chunkHits++;this.pipe?.traceQa("cache-hit",id);'),
 ])
