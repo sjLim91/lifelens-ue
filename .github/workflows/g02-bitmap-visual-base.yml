@@ -1,4 +1,4 @@
-name: G02 실제 지형: 화면 크기 네 종류와 거리 세 단계
+name: 'G02 실제 지형: 화면 크기 네 종류와 거리 세 단계'
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
