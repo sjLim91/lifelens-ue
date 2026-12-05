@@ -44,4 +44,16 @@ assert s.count(a)==1
 s=s.replace(a,'''   if((globalThis as any).__qaGroundRecipeCapture)
     ((globalThis as any).__qaGroundNativeRecipes??=new WeakMap()).set(snapshot??gpu.canvas,{pieces,l,t,w,h,smooth:layer.imageSmoothingEnabled});
 '''+a)
+# Two lanes: untouched warm replay and ordinary native pending lane at the same actual pose.
+# The override is active only during the requested QA capture and never the measured production path.
+for a,b in [
+ ('const cached=canCache?this.cached.get(id):undefined;',
+  'const forcePending=Boolean((globalThis as any).__qaGroundRecipeCapture&&(globalThis as any).__qaForcePendingGround);\n  const cached=canCache&&!forcePending?this.cached.get(id):undefined;'),
+ ('const ready=this.pipe.take(requestKey);',
+  'const ready=forcePending?undefined:this.pipe.take(requestKey);'),
+ ('     this.pipe.offer(requestKey,w,h,()=>{',
+  '     if(!forcePending)this.pipe.offer(requestKey,w,h,()=>{'),
+]:
+ assert s.count(a)==1,(a,s.count(a))
+ s=s.replace(a,b)
 p.write_text(s)

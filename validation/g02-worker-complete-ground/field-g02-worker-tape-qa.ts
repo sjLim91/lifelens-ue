@@ -21,6 +21,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
  const ops:Cmd[]=[],imgs:Promise<ImageBitmap|undefined>[]=[],canvasRaw:(RawCanvas|null)[]=[];
  const recipes=new Map<number,{pieces:any[];l:number;t:number;w:number;h:number;smooth:boolean}>();
  let canvasBytes=0;
+ const lane=g.__qaForcePendingGround?'pending':'warm';
  const regions=new WeakMap<object,number>(),gradients=new WeakMap<object,number>();
  let nextGrad=0;
  const add=(q:Cmd)=>{if(ops.length<16000)ops.push(q);else failed='command budget';};
@@ -165,7 +166,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
     if(split<ops.length)replayCommands(mixed,[...ops.slice(0,split).filter(r=>r[0]==='s'||r[0]==='c'&&['setTransform','setLineDash'].includes(r[1])),...ops.slice(split)],tail);
    }finally{output.close();}
    const hybrid=diff(source,mixed.getImageData(0,0,width,height).data);
-   return {ok:true,...hybrid,hybrid,split,prefixDraws,remainingOps:ops.length-split,
+   return {ok:true,...hybrid,lane,capturedRecipes:recipes.size,hybrid,split,prefixDraws,remainingOps:ops.length-split,
     originalTypeMirror,typedMain,ops:ops.length,images:images.length,size,
     canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
     workerPaintMs:ack.paintMs,workerBitmapMs:ack.bitmapMs};

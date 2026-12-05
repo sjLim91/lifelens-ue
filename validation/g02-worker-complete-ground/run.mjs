@@ -112,15 +112,21 @@ for (const [tag,zoom,dx=0,panX=opPan] of [['wide',.88],['mid',1.42],['close',2.3
   const proof=await ev('globalThis.__qaFieldWorkerReplay?.()??null');
   backgroundProof.push({tag,...proof});
   console.log(JSON.stringify({event:'COMPLETE_GROUND_WORKER',tag,scene:save.label,proof}));
+  await ev(`(()=>{globalThis.__qaForcePendingGround=true;globalThis.__qaCaptureWorld=true;
+   try{__g04ContactProbe.pose(${zoom},${panX},${(save.v-.5)*8})}finally{globalThis.__qaForcePendingGround=false}})()`);
+  const pending=await ev('globalThis.__qaFieldWorkerReplay?.()??null');
+  backgroundProof.push({tag,...pending});
+  console.log(JSON.stringify({event:'PENDING_GROUND_WORKER',tag,scene:save.label,proof:pending}));
+
  }
  console.log(JSON.stringify({tag,view:process.env.QA_AUDIT_VIEW,site:save.label,ground:scene.ground,canvas:scene.screen,settled:!worker.timeout,wet:scene.wet?.length??0}));
 }
 await fs.writeFile(result,JSON.stringify({backgroundProof,scene:save.label,seed:save.worldSeed,viewport:[vw,vh],style:process.env.QA_DEPTH_STYLE,innerRange:save.innerRange,snapshots,errors,failedResponses},null,2));
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
-console.log(JSON.stringify({event:'GROUND_ORDERED_HYBRID',scene:save.label,view:process.env.QA_AUDIT_VIEW,rows:backgroundProof.map(x=>({tag:x.tag,changed:x.changed,alpha:x.alpha,split:x.split,prefixDraws:x.prefixDraws,originalGroups:x.originalGroups,projectedFaces:x.projectedFaces,skippedBitmapBytes:x.skippedBitmapBytes,remainingOps:x.remainingOps,workerTransfers:x.workerTransfers}))}));
-assert(backgroundProof.some(x=>x.originalGroups>0&&x.projectedFaces>0&&x.skippedBitmapBytes>0),'missing original geometry route');
+console.log(JSON.stringify({event:'GROUND_ORDERED_HYBRID',scene:save.label,view:process.env.QA_AUDIT_VIEW,rows:backgroundProof.map(x=>({tag:x.tag,lane:x.lane,capturedRecipes:x.capturedRecipes,changed:x.changed,alpha:x.alpha,split:x.split,prefixDraws:x.prefixDraws,originalGroups:x.originalGroups,projectedFaces:x.projectedFaces,skippedBitmapBytes:x.skippedBitmapBytes,remainingOps:x.remainingOps,workerTransfers:x.workerTransfers}))}));
+assert(backgroundProof.some(x=>x.lane==='pending'&&x.originalGroups>0&&x.projectedFaces>0&&x.skippedBitmapBytes>0),'missing original geometry route');
 assert(backgroundProof.every(x=>x.ok&&x.workerTransfers===1&&x.prefixDraws>0), 'missing hybrid proof');
-assert(backgroundProof.length===3&&backgroundProof.every(x=>x.ok&&x.ops>0&&x.covered>0&&x.changed===0&&x.alpha===0),'stage changed in worker replay');
+assert(backgroundProof.length===6&&backgroundProof.every(x=>x.ok&&x.ops>0&&x.covered>0&&x.changed===0&&x.alpha===0),'stage changed in worker replay');
 assert(snapshots.every(x=>!x.worker.timeout),'a fixed pose did not settle; do not use unsettled images for visual review');
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
