@@ -44,10 +44,10 @@ sub('      // Recede open-water pigment inside known water and leave a softly','
           blend=Math.min(blend,smooth(Math.hypot(u-xu,v-yv)/.35));
         }
         const raw=(form[n]*(1-fx)+form[n+1]*fx)*(1-fy)+(form[n+9]*(1-fx)+form[n+10]*fx)*fy;
-        const v=raw*blend;
-        if(Math.abs(v)>.02)alteredTexels++;
-        if(v>0){artR+=22*v;artG+=7*v;artB-=13*v;}
-        else{const depression=-v;pigment*=1-.46*depression;artR-=18*depression;artG-=6*depression;artB+=7*depression;}
+        const formAmount=raw*blend;
+        if(Math.abs(formAmount)>.02)alteredTexels++;
+        if(formAmount>0){artR+=22*formAmount;artG+=7*formAmount;artB-=13*formAmount;}
+        else{const depression=-formAmount;pigment*=1-.46*depression;artR-=18*depression;artG-=6*depression;artB+=7*depression;}
       }
       // Recede open-water pigment inside known water and leave a softly''')
 sub('    ctx.putImageData(img,0,0);','''    ctx.putImageData(img,0,0);
