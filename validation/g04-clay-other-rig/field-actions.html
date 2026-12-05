@@ -8,15 +8,17 @@ const {default:F}=await import(/* @vite-ignore */ new URL('/runtime/lifelens_cor
 const m=await F({locateFile:f=>'/runtime/'+f}),c=new m.LifeLensWebClient();
 try{
  if(!c.newGame(seed,'',4))throw Error('world missing');
- let minute=JSON.parse(c.worldOverviewJson()).minute;
- for(;minute<plan.before;minute+=2){
-  if(minute%20===0)await new Promise(ok=>setTimeout(ok,0));
+ const start=JSON.parse(c.worldOverviewJson()).minute;
+ const checkpoint=start+2*Math.floor((plan.before-start)/2);
+ if(checkpoint<start||checkpoint>=plan.minute)throw Error('invalid checkpoint: '+JSON.stringify({start,checkpoint,plan}));
+ for(let offset=0;start+offset<checkpoint;offset+=2){
+  if(offset%20===0){window.__qaOtherProgress={seed,start,checkpoint,offset};await new Promise(ok=>setTimeout(ok,0));}
   c.runMinutes(2);
  }
  const span=WORLD_GRID_CONTRACT.gridCellsPerChunk,x=Math.floor(plan.grid[0]/span),y=Math.floor(plan.grid[1]/span);
- if(JSON.parse(c.worldOverviewJson()).minute!==plan.before)throw Error('pre-action minute not reproduced');
- window.__qaOther={...plan,x,y,seed,actor:'3',u:(plan.grid[0]+.5)/span-x,v:(plan.grid[1]+.5)/span-y,
-  state:{key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:c.saveSnapshotBase64()}};
+ if(JSON.parse(c.worldOverviewJson()).minute!==checkpoint)throw Error('pre-action minute not reproduced: '+JSON.stringify({start,checkpoint,actual:JSON.parse(c.worldOverviewJson()).minute}));
+ window.__qaOther={...plan,before:checkpoint,start,x,y,seed,actor:'3',u:(plan.grid[0]+.5)/span-x,v:(plan.grid[1]+.5)/span-y,
+  state:{key:'active-world',schemaVersion:1,worldSeed:seed,savedAtWallMs:1,earthOrigin:null,snapshotBase64:c.saveSnapshotBase64()}};
 }finally{c.delete();}
 })().catch(e=>{window.__qaOtherError=String(e);console.error(e);});
 </script>

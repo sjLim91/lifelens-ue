@@ -39,6 +39,7 @@ await call('Page.navigate',{url:base+'/field-actions.html?seed='+seed});
 await until("Boolean(window.__qaOther||window.__qaOtherError)",1800);
 assert.equal(await ev('window.__qaOtherError??null'),null);
 const p=await ev('(({state,...meta})=>meta)(window.__qaOther)');
+console.log('실제 월드 검사 지점 '+JSON.stringify(p));
 await ev(`new Promise((ok,bad)=>{
  const q=indexedDB.open('LifeLensContinuingWorld',1);
  q.onupgradeneeded=()=>q.result.createObjectStore('checkpoints',{keyPath:'key'});
@@ -47,7 +48,7 @@ await ev(`new Promise((ok,bad)=>{
  t.objectStore('checkpoints').put({...window.__qaOther.state,minute:${p.before}});
  t.oncomplete=()=>{db.close();ok(true)};t.onerror=()=>bad(t.error)};
 })`);
-await call('Page.navigate',{url:base+'/?view=field&g04probe=1&terrain=adaptive-g02&g02raster=worker&g02stable=1&g02shiftraster=1&g02motion=fast'});
+await call('Page.navigate',{url:base+'/?view=field&g04probe=1&terrain=adaptive-g02&g02raster=worker&g02stable=1&g02shiftraster=1'});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(seed));
 await ev(`__g04ContactProbe.reset(${p.x},${p.y});__g04ContactProbe.pose(2.0,${(p.u-.5)*8},${(p.v-.5)*8})`);
 await until('__g04ContactProbe.allAtlasReady()');
@@ -64,13 +65,14 @@ const out=await ev(`(async()=>{
   return false;
  };
  const source=Array.from(document.querySelectorAll('canvas')).find(c=>c.width>396&&c.height>500);
+ if(!source)throw Error('실제 현장 캔버스를 찾지 못했습니다');
  const crop=document.createElement('canvas');crop.width=306;crop.height=322;
  const pen=crop.getContext('2d'),stream=crop.captureStream(25),recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
  const bits=[];recorder.ondataavailable=e=>{if(e.data.size)bits.push(e.data)};
  const closed=new Promise(ok=>recorder.onstop=ok),started=performance.now();
  recorder.start();probe.qaClaySpeed(true);
- await new Promise(ok=>{
-  const draw=()=>{
+ await new Promise((ok,reject)=>{
+  const draw=()=>{try{
    const elapsed=performance.now()-started,s=probe.status();
    if(latest){
     const key=JSON.stringify([s.world.minute,latest]);if(key!==last){notes.push({ms:elapsed,minute:s.world.minute,...latest});last=key;}
@@ -81,6 +83,7 @@ const out=await ev(`(async()=>{
     }
    }
    if(elapsed<6700)requestAnimationFrame(draw);else ok();
+   }catch(e){reject(e);}
   };requestAnimationFrame(draw);
  });
  const final=probe.status();probe.qaClaySpeed(false);recorder.stop();await closed;
