@@ -146,7 +146,7 @@ a=s.index('type QaWorldPiece=')
 b=s.index('export class FieldG02Ground',a)
 body=s[a:b].replace('HTMLCanvasElement','OffscreenCanvas').replace(
  "this.canvas=background&&typeof OffscreenCanvas==='function'?new OffscreenCanvas(300,150):document.createElement('canvas');",
- "this.canvas=new OffscreenCanvas(300,150);")
+ "this.canvas=new OffscreenCanvas(300,150);").replace('capacity=24*1024*1024,background=false','capacity=24*1024*1024')
 out=Path('repo/web/src/render/field-g02-b2-qa.worker.ts')
 out.write_text('type Vertex={u:number;v:number;h:number};\ntype Point={x:number;y:number};\ntype PixelFace={world:readonly Vertex[];points:readonly Point[];area:number};\n'+body+Path(__file__).with_name('worker-suffix.ts').read_text())
 a='   g.__qaLiveWorldProof??=()=>this.qaProofWorld(g.__qaLiveWorldTape);'

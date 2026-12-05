@@ -11,7 +11,7 @@ scope.onmessage=async e=>{
    if(!g)throw Error('worker source canvas');
    g.putImageData(new ImageData(new Uint8ClampedArray(r.rgba),r.w,r.h),0,0);return c;
   });
-  target=new QaDryTriangleTarget(24*1024*1024,true);
+  target=new QaDryTriangleTarget(24*1024*1024);
   const rows=[];
   for(const t of packed){
    if(!target.paint(t.pieces.map(p=>({...p,image:mats[p.image]})),t.l,t.t,t.w,t.h,t.smooth,true))throw Error('worker B2 render');
