@@ -99,7 +99,7 @@ jobs:
           assert s.count(a)==1
           p.write_text(s.replace(a,'const qa=globalThis as any;qa.__qaRetiredMaterialCount=(qa.__qaRetiredMaterialCount??0)+1;'))
           PYCOUNT
-          python3 validation/validation/g02-project-memo/instrument.py
+          python3 validation/validation/g02-project-memo/patch.py
           python3 validation/validation/g02-drag-frame-cost/instrument.py
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
