@@ -66,7 +66,7 @@ jobs:
           python3 validation/validation/g04-field-clay-layered/instrument.py
           python3 -m venv /tmp/lifelens-art-qa
           /tmp/lifelens-art-qa/bin/pip -q install pillow numpy
-          /tmp/lifelens-art-qa/bin/python validation/validation/g04-field-clay-layered/pose.py repo/web/public/field/walk-rig-adult-male.png results/poses
+          /tmp/lifelens-art-qa/bin/python validation/validation/g04-field-clay-layered/pose_v2.py repo/web/public/field/walk-rig-adult-male.png results/poses
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
