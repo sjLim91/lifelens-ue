@@ -15,9 +15,9 @@ replace(p,'      this.onRefresh();','''      const qa=(globalThis as any).__qaSt
       this.onRefresh();
       if(qa&&qa.length<16000)qa.push(['CoreObservationRefresh',qaStart,performance.now()]);''')
 p=root/'render/field-observer-renderer.ts'
-replace(p,'    runtimeDiagnostics.recordRender(performance.now()-started);','''    const finished=performance.now(),qa=(globalThis as any).__qaStageSpans;
-    if(qa&&qa.length<16000)qa.push(['FieldComplete',started,finished,view.zoom]);
-    runtimeDiagnostics.recordRender(finished-started);''')
+replace(p,'    runtimeDiagnostics.recordRender(ended-started);','''    const qa=(globalThis as any).__qaStageSpans;
+    if(qa&&qa.length<16000)qa.push(['FieldComplete',started,ended,view.zoom]);
+    runtimeDiagnostics.recordRender(ended-started);''')
 p=root/'render/field-g02-preview.ts'
 replace(p,'   const t1=performance.now();','''   const t1=performance.now();
    const qa=(globalThis as any).__qaStageSpans;
