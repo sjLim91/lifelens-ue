@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>LifeLens QA action fixture</title>
+<script type="module">
+import {fieldResidentAction} from '/src/render/field-resident-actions';
+const seed=new URL(location.href).searchParams.get('seed');
+(async()=>{
+ if(!['2','12','17'].includes(seed))throw Error('unknown seed');
+ const {default:F}=await import(/* @vite-ignore */new URL('/runtime/lifelens_core.js',location.href).href);
+ const m=await F({locateFile:f=>'/runtime/'+f}),c=new m.LifeLensWebClient();
+ const sample={}, previous=new Map(),runs=[],meta=[];
+ const allowed=['gather','wash','drink','eat','sleep','carry','work','fetch','rest'];
+ try{
+  if(!c.newGame(seed,'',4))throw Error('world missing');
+  const start=JSON.parse(c.worldOverviewJson()).minute;
+  for(let offset=0;offset<=840;offset+=2){
+    const minute=JSON.parse(c.worldOverviewJson()).minute;
+    if(minute!==start+offset)throw Error('minute mismatch');
+    if(offset%20===0){window.__qaCatalogProgress={seed,minute,buckets:Object.keys(sample).length};await new Promise(ok=>setTimeout(ok,0));}
+    const active=new Set();
+    for(const p of JSON.parse(c.residentRuntimeJson()).residents){
+      if(!p.alive||!p.hasPosition)continue;
+      const a=fieldResidentAction(p,p.gridX,p.gridY),q=p.presentation;
+      if(!allowed.includes(a.pose)||p.lifeStage!=='Adult')continue;
+      const point=q?.hasTargetGrid?[q.targetGridX,q.targetGridY]:null;
+      const key=[a.pose,p.sex,a.facing,!!a.tool,q?.civilizationMaterial??'',q?.directNaturalWaterSource?'water':''].join('/');
+      const signature=JSON.stringify([key,p.gridX,p.gridY,point]);
+      active.add(p.id);
+      const prior=previous.get(p.id);
+      if(prior?.signature===signature){
+        prior.last=minute;prior.hits++;
+        if(prior.hits===3&&sample[key]?.id===p.id&&sample[key].minute===prior.first)sample[key].observedSpan=prior.last-prior.first;
+      }else{
+        if(prior){const {signature,...row}=prior;runs.push(row);}
+        previous.set(p.id,{id:p.id,key,first:minute,last:minute,hits:1,signature});
+      }
+      if(!sample[key]&&point&&Number.isFinite(point[0]+point[1])&&q?.active!==false){
+        sample[key]={key,id:p.id,minute,pose:a.pose,sex:p.sex,facing:a.facing,equipment:!!a.tool,
+          material:q?.civilizationMaterial,active:q?.active,grid:[p.gridX,p.gridY],target:point,observedSpan:0,worldSeed:seed,
+          checkpoint:c.saveSnapshotBase64()};
+      }
+    }
+    for(const [id,r] of previous)if(!active.has(id)){const {signature,...row}=r;runs.push(row);previous.delete(id);}
+    if(offset<840)c.runMinutes(2);
+  }
+  for(const r of previous.values()){const {signature,...row}=r;runs.push(row);}
+  window.__qaCatalog={seed,minutes:[start,start+840],entries:Object.values(sample),runs};
+ }finally{c.delete();}
+})().catch(e=>{window.__qaCatalogError=String(e);console.error(e);});
+</script>
