@@ -120,7 +120,8 @@ for(const save of records){
   await fs.writeFile('results/pinch-'+save.label+'.json',JSON.stringify(report,null,2));
   if(overhead){
     assert(frames.some(f=>f.zoom>=.94&&f.zoom<1.45&&f.audit?.transition>0),'actual touch never displayed mixed canopy');
-    if(arm==='2')assert(frames.some(f=>f.audit?.isolated===f.audit?.transition&&f.audit?.isolated>0),'isolated alpha not exercised');
+    if(arm==='2'||arm==='3')assert(frames.some(f=>f.audit?.isolated===f.audit?.transition&&f.audit?.isolated>0),'isolated alpha not exercised');
+    if(arm==='3')assert(frames.some(f=>f.audit?.boundedMorph>0),'rooted transition shape not exercised');
     assert(frames.some(f=>f.zoom>=1.45&&!(f.audit?.overhead>0)),'actual touch did not return to unmixed near art');
   }
  }

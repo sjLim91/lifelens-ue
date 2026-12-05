@@ -56,7 +56,8 @@ p=Path('repo/web/src/render/field-asset-atlas.ts');s=p.read_text()
 a='  private readonly qaOverheadImages=new Map<string,HTMLImageElement>();'
 assert s.count(a)==1
 s=s.replace(a,a+'''
-  private readonly qaIsolatedMix=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qaOverhead')==='2';
+  private readonly qaIsolatedMix=typeof location!=='undefined'&&['2','3'].includes(new URLSearchParams(location.search).get('qaOverhead')??'');
+  private readonly qaMorphMix=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qaOverhead')==='3';
   private readonly qaMixed=new Map<string,HTMLCanvasElement>();
   private qaMixTree(name:FieldSpriteName,image:HTMLImageElement,source:CanvasImageSource,
     style:number,crown:HTMLImageElement,mix:number){
@@ -67,14 +68,19 @@ s=s.replace(a,a+'''
     const canvas=document.createElement('canvas'),w=268,h=232;
     canvas.width=w;canvas.height=h;
     const layer=canvas.getContext('2d');if(!layer)return null;
-    const H=h/(1+.87*(26/132));
+    const envelope=this.qaMorphMix?4*weight*(1-weight):0;
+    const nearHeight=1-.23*envelope,nearWidth=200*(1+.10*envelope);
+    const farHeight=.87*(1+.22*envelope);
+    const H=h/(1+.87*(this.qaMorphMix?1.22:1)*(26/132));
+    const dx=(w-nearWidth)*.5,dy=H-H*nearHeight;
+
     layer.globalAlpha=1-weight;
     if(image.src.endsWith('.webp')){
       const [sx,sy,sw,sh]=artworkBounds[name];
-      layer.drawImage(source,sx,sy,sw,sh,34,0,200,H);
-    }else layer.drawImage(source,34,0,200,H);
+      layer.drawImage(source,sx,sy,sw,sh,dx,dy,nearWidth,H*nearHeight);
+    }else layer.drawImage(source,dx,dy,nearWidth,H*nearHeight);
     layer.globalCompositeOperation='lighter';layer.globalAlpha=weight;
-    layer.drawImage(crown,0,H-H*.87*(106/132),w,H*.87);
+    layer.drawImage(crown,0,H-H*farHeight*(106/132),w,H*farHeight);
     if(this.qaMixed.size>=24){const first=this.qaMixed.keys().next().value;if(first!==undefined)this.qaMixed.delete(first);}
     this.qaMixed.set(key,canvas);
     const audit=(globalThis as any).__qaCurvedAuditOutput;
@@ -84,7 +90,7 @@ s=s.replace(a,a+'''
 ''')
 a="new URLSearchParams(location.search).get('qaOverhead')==='1';"
 assert s.count(a)==1
-s=s.replace(a,"['1','2'].includes(new URLSearchParams(location.search).get('qaOverhead')??'');")
+s=s.replace(a,"['1','2','3'].includes(new URLSearchParams(location.search).get('qaOverhead')??'');")
 a='        const ownW=width*1.34,ownH=height*.87;'
 assert s.count(a)==1
 s=s.replace(a,a+'''
@@ -93,11 +99,12 @@ s=s.replace(a,a+'''
           const variant=idx<0?null:this.plantVariants.get(name+':'+idx);
           const mixed=this.qaMixTree(name,image,variant??image,variant?idx:-1,crown,mix);
           if(mixed){
-            ctx.drawImage(mixed,x-width*.17,y,ownW,height+ownH*(26/132));
+            ctx.drawImage(mixed,x-width*.17,y,ownW,height+ownH*(this.qaMorphMix?1.22:1)*(26/132));
             audit.overhead=(audit.overhead??0)+1;audit.mix=mix;
             audit.transition=(audit.transition??0)+1;
             audit.isolated=(audit.isolated??0)+1;
             audit.isolatedCache=this.qaMixed.size;
+            if(this.qaMorphMix)audit.boundedMorph=(audit.boundedMorph??0)+1;
             return true;
           }
         }''')
