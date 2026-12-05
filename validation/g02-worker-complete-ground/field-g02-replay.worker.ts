@@ -2,12 +2,14 @@ import {planGroundAtlas} from './atlas-layout.mjs';
 import {QaDryTriangleTarget} from './field-g02-b2-shared-qa';
 import {replayCommands,restoreCanvas,type RawCanvas} from './field-g02-replay-shared';
 const scope=globalThis as unknown as {onmessage:(e:MessageEvent)=>void;postMessage:(v:any,t?:Transferable[])=>void};
+let retainedTarget:QaDryTriangleTarget|undefined;
 scope.onmessage=(e)=>{
- const {width,height,ops,images,canvasRaw,split,geometry,geometryInputs,segments}=e.data as {
+ const {width,height,ops,images,canvasRaw,split,geometry,geometryInputs,segments,benchmark}=e.data as {
   width:number;height:number;ops:any[][];images:(ImageBitmap|null)[];canvasRaw:(RawCanvas|null)[];split:number;
   geometry:{id:number;pieces:{image:number;faces:any[];edgeMask:number}[];l:number;t:number;w:number;h:number;bw:number;bh:number;smooth:boolean}[];
   geometryInputs:RawCanvas[];
   segments:{draws:any[][];left:number;top:number;width:number;height:number}[];
+  benchmark?:'atlas'|'direct';
  };
  let bitmap:ImageBitmap|undefined;
  let target:QaDryTriangleTarget|undefined;
@@ -16,13 +18,14 @@ scope.onmessage=(e)=>{
  let atlasTexture:WebGLTexture|null=null,atlasFramebuffer:WebGLFramebuffer|null=null;
  try{
   const bg=new OffscreenCanvas(width,height),ctx=bg.getContext('2d');
-  if(!ctx||split<=0||split>ops.length)throw Error('invalid worker layer or ordered boundary');
+  if(!ctx||(!benchmark&&(split<=0||split>ops.length)))throw Error('invalid worker layer or ordered boundary');
   const buffer=canvasRaw.map((q,i)=>q?restoreCanvas(q):images[i]!) as CanvasImageSource[];
   const materials=geometryInputs.map(r=>restoreCanvas(r) as OffscreenCanvas);
   const startGeometry=performance.now();
-  if(geometry.length)target=new QaDryTriangleTarget(12*1024*1024);
+  if(geometry.length)target=benchmark?(retainedTarget??=new QaDryTriangleTarget(12*1024*1024)):new QaDryTriangleTarget(12*1024*1024);
+  let snapshotMs=0,snapshotCount=0;
   const gl=target?.gl;
-  const plan=segments.length&&gl?planGroundAtlas(geometry.map(({id,w,h})=>({id,w,h})),{maxSide:Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),4096),maxBytes:32*1024*1024}):null;
+  const plan=benchmark!=='direct'&&segments.length&&gl?planGroundAtlas(geometry.map(({id,w,h})=>({id,w,h})),{maxSide:Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),4096),maxBytes:32*1024*1024}):null;
   const slots=new Map(plan?.slots.map(v=>[v.id,v]));
   if(plan&&gl){
    atlasTexture=gl.createTexture();
@@ -49,7 +52,9 @@ scope.onmessage=(e)=>{
     gl.bindTexture(gl.TEXTURE_2D,null);
     if(gl.getError()!==gl.NO_ERROR)throw Error('GPU region copy failed');
    }else{
-    const rendered=target.canvas.transferToImageBitmap();internal.push(rendered);buffer[id]=rendered;
+    const p=performance.now(),rendered=target.canvas.transferToImageBitmap();
+    snapshotMs+=performance.now()-p;snapshotCount++;
+    internal.push(rendered);buffer[id]=rendered;
    }
   }
   const geometryMs=performance.now()-startGeometry;
@@ -68,14 +73,14 @@ scope.onmessage=(e)=>{
    if(gl.getError()!==gl.NO_ERROR)throw Error('GPU atlas present failed');
    const p=performance.now();
    bitmap=target.canvas.transferToImageBitmap();
-   scope.postMessage({ok:true,geometryMs,paintMs:p-t,bitmapMs:performance.now()-p,atlas:{...plan,bitmap}},[bitmap]);
+   scope.postMessage({ok:true,geometryMs,paintMs:p-t,bitmapMs:performance.now()-p,snapshotMs:performance.now()-p,snapshotCount:1,atlas:{...plan,bitmap}},[bitmap]);
    return;
   }
   if(segments.length){
    const nativeBitmaps=geometry.map(({id})=>({id,bitmap:buffer[id] as ImageBitmap}));
    const bytes=nativeBitmaps.reduce((n,b)=>n+b.bitmap.width*b.bitmap.height*4,0);
    if(bytes>100663296||nativeBitmaps.length>48)throw Error('native output budget');
-   scope.postMessage({ok:true,geometryMs,paintMs:performance.now()-t,bitmapMs:null,nativeBitmaps},internal);
+   scope.postMessage({ok:true,geometryMs,paintMs:performance.now()-t,bitmapMs:null,snapshotMs,snapshotCount,nativeBitmaps},internal);
    transferred=true;
    return;
   }
@@ -84,6 +89,6 @@ scope.onmessage=(e)=>{
   bitmap=bg.transferToImageBitmap();
   scope.postMessage({ok:true,paintMs,geometryMs,bitmapMs:performance.now()-b,bitmap},[bitmap]);
  }catch(err){bitmap?.close();scope.postMessage({ok:false,error:String(err)});}
- finally{images.forEach(i=>i?.close());if(!transferred)internal.forEach(i=>i.close());if(atlasFramebuffer)target?.gl.deleteFramebuffer(atlasFramebuffer);if(atlasTexture)target?.gl.deleteTexture(atlasTexture);target?.dispose();}
+ finally{images.forEach(i=>i?.close());if(!transferred)internal.forEach(i=>i.close());if(atlasFramebuffer)target?.gl.deleteFramebuffer(atlasFramebuffer);if(atlasTexture)target?.gl.deleteTexture(atlasTexture);if(!benchmark)target?.dispose();}
 };
 export {};

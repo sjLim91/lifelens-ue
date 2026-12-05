@@ -112,11 +112,17 @@ for (const [tag,zoom,dx=0,panX=opPan] of [['wide',.88],['mid',1.42],['close',2.3
   const proof=await ev('globalThis.__qaFieldWorkerReplay?.()??null');
   backgroundProof.push({tag,...proof});
   console.log(JSON.stringify({event:'COMPLETE_GROUND_WORKER',tag,scene:save.label,proof}));
-  await ev(`(()=>{globalThis.__qaForcePendingGround=true;globalThis.__qaCaptureWorld=true;
+  await ev(`(()=>{globalThis.__qaForcePendingGround=true;globalThis.__qaCaptureWorld=true;globalThis.__qaGroundTime=true;
    try{__g04ContactProbe.pose(${zoom},${panX},${(save.v-.5)*8})}finally{globalThis.__qaForcePendingGround=false}})()`);
   const pending=await ev('globalThis.__qaFieldWorkerReplay?.()??null');
   backgroundProof.push({tag,...pending});
   console.log(JSON.stringify({event:'PENDING_GROUND_WORKER',tag,scene:save.label,proof:pending}));
+  const rows=pending?.benchmarkRows??[];
+  const summaries=['atlas','direct'].map(method=>{
+   const a=rows.filter(x=>x.method===method);
+   return {method,n:a.length,medianMs:q(a.map(x=>x.roundtripMs),.5),p95Ms:q(a.map(x=>x.roundtripMs)),snapshotMedianMs:q(a.map(x=>x.snapshotMs),.5),snapshotP95Ms:q(a.map(x=>x.snapshotMs)),tranfers:a[0]?.tranfers,bytes:a[0]?.bytes};
+  });
+  console.log(JSON.stringify({event:'GROUND_WARM_HANDOFF_TIME',scene:save.label,tag,view:process.env.QA_AUDIT_VIEW,rows:summaries}));
 
  }
  console.log(JSON.stringify({tag,view:process.env.QA_AUDIT_VIEW,site:save.label,ground:scene.ground,canvas:scene.screen,settled:!worker.timeout,wet:scene.wet?.length??0}));

@@ -172,6 +172,30 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    const rawPrefix=canvasRaw.map((q,i)=>required.has(i)?q:null);
    for(let i=0;i<bitmaps.length;i++)outbound.push(required.has(i)&&!rawPrefix[i]&&!geometryIds.has(i)?(segmentMode||split<ops.length?await createImageBitmap(bitmaps[i]):bitmaps[i]):null);
    worker=new Worker(new URL('./field-g02-replay.worker.ts',import.meta.url),{type:'module'});
+   const benchmarkRows:{method:string;sample:number;roundtripMs:number;snapshotMs:number;geometryMs:number;compositeMs:number;tranfers:number;bytes:number}[]=[];
+   if(g.__qaGroundTime&&segmentMode){
+    const bench=(method:'atlas'|'direct')=>new Promise<any>((resolve,reject)=>{
+     const raw=geometryInputs.map(q=>({...q,pixels:q.pixels.slice(0)}));
+     const keys=Array(bitmaps.length).fill(null);
+     const timeout=setTimeout(()=>reject(Error('warm worker timing timeout')),15000);
+     worker!.onmessage=e=>{clearTimeout(timeout);resolve(e.data);};
+     worker!.onerror=e=>{clearTimeout(timeout);reject(Error(e.message));};
+     worker!.postMessage({width,height,ops:[],images:keys,canvasRaw:keys,split:0,geometry,geometryInputs:raw,segments,benchmark:method},raw.map(q=>q.pixels));
+    });
+    // Two unreported warm-ups, then six pairs in reverse-alternating order.
+    for(let sample=-1;sample<6;sample++){
+     const order:(('atlas'|'direct'))[]=sample%2===0?['atlas','direct']:['direct','atlas'];
+     for(const method of order){
+      const start=performance.now(),q=await bench(method),roundtripMs=performance.now()-start;
+      if(!q.ok)throw Error(q.error);
+      const bytes=q.atlas?.bytes??q.nativeBitmaps.reduce((n:number,x:any)=>n+x.bitmap.width*x.bitmap.height*4,0);
+      q.atlas?.bitmap.close();
+      q.nativeBitmaps?.forEach((x:any)=>x.bitmap.close());
+      if(method==='atlas'&&!q.atlas)continue;
+      if(sample>=0)benchmarkRows.push({method,sample,roundtripMs,snapshotMs:q.snapshotMs,geometryMs:q.geometryMs,compositeMs:q.paintMs,tranfers:q.snapshotCount,bytes});
+     }
+    }
+   }
    const tag=performance.now();const ack=await new Promise<any>((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(Error('worker draw timeout')),15000);
     worker!.onmessage=e=>{clearTimeout(timeout);resolve(e.data);};
@@ -235,7 +259,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    const hybrid=diff(source,mixed.getImageData(0,0,width,height).data);
    return {ok:true,...hybrid,lane,capturedRecipes:recipes.size,hybrid,split,prefixDraws,remainingOps:ops.length-split,
     originalTypeMirror,typedMain,ops:ops.length,images:images.length,size,
-    canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,segments:segments.length,atlasUsed:!!ack.atlas,atlasBytes:ack.atlas?.bytes??0,resultBitmaps:segmentMode&&!ack.atlas?geometry.length:1,nativeRasterChecks,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
+    canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,segments:segments.length,benchmarkRows,atlasUsed:!!ack.atlas,atlasBytes:ack.atlas?.bytes??0,resultBitmaps:segmentMode&&!ack.atlas?geometry.length:1,nativeRasterChecks,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
     workerPaintMs:ack.paintMs,workerBitmapMs:ack.bitmapMs};
 
   }catch(e){return {ok:false,error:String(e),ops:ops.length};}
