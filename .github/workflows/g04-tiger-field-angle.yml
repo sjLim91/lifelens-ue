@@ -1,0 +1,46 @@
+name: G04 주민 그림과 같은 각도에서 실제 호랑이 발·머리 비교
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-tiger-field-angle/**','.github/workflows/g04-tiger-field-angle.yml']
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ba27abd42924e013fc6fe746c86642672610c4
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 설치와 정확한 모델 검사
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          test -f repo/web/public/vendor/wildlife/tiger-mid.glb
+          printf '<!doctype html><meta charset=utf-8><script type=module src="./tiger-native-review.mjs"></script>\n' > repo/web/tiger-source-review.html
+          cp validation/validation/g04-tiger-field-angle/view.mjs repo/web/tiger-native-review.mjs
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund)
+      - name: 80픽셀의 시점별 원본 머리와 몸통 렌더링
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/tiger-source-review.html >/dev/null
+          node validation/validation/g04-tiger-field-angle/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g04-tiger-field-angle
+          path: results/
+          retention-days: 7
