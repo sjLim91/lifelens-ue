@@ -1,0 +1,131 @@
+name: G04 실제 채집의 실시간 애니메이션 대조
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g04-clay-live-render/**', '.github/workflows/g04-clay-live-render.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        action: [gather]
+    env:
+      PINCH_FLOW: translate
+      BOUNDARY_VARIANT: strips
+      ACTION_KIND: ${{ matrix.action }}
+      SOAK_MODE: integrated
+      SOAK_SECONDS: '30'
+      SOAK_BASE: http://127.0.0.1:8924
+      CDP_PORT: '9403'
+    steps:
+      - name: 검사 스크립트 받기
+        uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - name: 라이프렌즈 검토 기준 받기
+        uses: actions/checkout@v4
+        with:
+          ref: 3c950cb99ea057405efbef796d385ecef6e106ab
+          path: repo
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Core 원본과 브라우저 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl --fail --silent --show-error --location --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$CHROME_BIN"
+          echo "CHROME_BIN=$CHROME_BIN" >> "$GITHUB_ENV"
+          "$CHROME_BIN" --version
+      - name: 테스트 전용 계측 설정
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
+          python3 validation/validation/g02-integrated-soak/instrument.py
+          python3 validation/validation/g02-camera-stage/instrument.py
+          python3 validation/validation/g02-radial-motion/instrument.py
+
+          python3 validation/validation/g02-product-stable-faces/instrument.py
+          python3 validation/validation/g04-clay-live-render/instrument.py
+          python3 -m venv /tmp/lifelens-art-qa
+          /tmp/lifelens-art-qa/bin/pip -q install pillow numpy scipy
+          cp validation/validation/g04-field-clay-layered/pose_v2.py validation/validation/g04-clay-curve-browser/pose_v2.py
+          /tmp/lifelens-art-qa/bin/python validation/validation/g04-clay-curve-browser/curve_v2.py repo/web/public/field/walk-rig-adult-male.png results/base-poses
+          /tmp/lifelens-art-qa/bin/python validation/validation/g04-clay-native-bridge/single.py repo/web/public/field/walk-rig-adult-male.png results/base-poses results/poses
+          mkdir -p repo/web/public/runtime
+          cp runtime/* repo/web/public/runtime/
+          printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
+          printf '%s' '00000100010001010000010020003000000016000000280000000100000002000000010020000000000004000000000000000000000000000000000000000000000000000000' | xxd -r -p > repo/web/public/favicon.ico
+          cp validation/validation/g04-field-actions/field-actions.html repo/web/
+          cd repo/web
+          npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          python3 - <<'PYBUILD'
+          from pathlib import Path
+          p = Path('vite.config.ts')
+          src = p.read_text()
+          needle = '      maxParallelFileOps: 128,'
+          assert src.count(needle) == 1
+          p.write_text(src.replace(needle, needle + "\n      input: { main: 'index.html', fieldActions: 'field-actions.html' },"))
+          PYBUILD
+          npm run build
+          test -f dist/field-actions.html
+      - name: 누른 지점·그리기·보정·청크 갱신 비용을 기록
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
+          curl -fsS "$SOAK_BASE/field-actions.html" | grep -Fq "LifeLens QA action fixture"
+          node validation/validation/g04-clay-live-render/run.mjs | tee -a results/checkpoints.jsonl
+      - name: 주민 확대본과 원래 장면 확인 파일 보존
+        if: always()
+        shell: bash
+        run: |
+          if test -x /tmp/lifelens-art-qa/bin/python; then
+            /tmp/lifelens-art-qa/bin/python - <<'PYTH'
+          from pathlib import Path
+          from PIL import Image
+          d=Path('results')
+          for f in d.glob('field-clay-*.png'):
+              i=Image.open(f).convert('RGB')
+              i.crop((310,342,446,486)).save(f.with_suffix('.jpg'),quality=89)
+              if f.name not in ('field-clay-8-stock.png','field-clay-11-candidate.png','field-clay-16-candidate.png'):
+                  f.unlink()
+          PYTH
+          fi
+      - name: 검사 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-g04-clay-live-render-${{ matrix.action }}
+          path: |
+            results/field-*.json
+            results/field-*.png
+            results/field-*.jpg
+            results/field-*.webm
+            results/checkpoints.jsonl
+            results/vite.log
+            results/ground/
+            results/poses/
+          if-no-files-found: warn
+          retention-days: 7
