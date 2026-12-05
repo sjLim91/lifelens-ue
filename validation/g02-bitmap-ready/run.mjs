@@ -93,8 +93,11 @@ const settle=async ()=>{
  }
  return {...w,timeout:true,history};
 };
+const resizeDelay=Number(process.env.QA_RESIZE_DELAY||0);
+assert(Number.isInteger(resizeDelay)&&resizeDelay>=0&&resizeDelay<=120);
 const forward=async (tag,landscape)=>{
  await call('Emulation.setDeviceMetricsOverride',device(landscape));
+ if(resizeDelay)await delay(resizeDelay);
  await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(.88,${opPan},${(save.v-.5)*8})`);
  const worker=await settle();
  return {...await readProof(tag),worker};
@@ -105,6 +108,6 @@ const trace=await ev('window.__qaReadyEvents');
 assert(Array.isArray(trace)&&trace.some(t=>t[1]==='complete')&&trace.some(t=>t[1]==='take-hit')&&trace.some(t=>t[1]==='cache-hit'),'missing instrumentation coverage');
 assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
-await fs.writeFile(result,JSON.stringify({seed:save.worldSeed,mode:process.env.QA_BITMAP_SURFACE,frozen,trace},null,2));
-console.log(JSON.stringify({result,events:trace.length,poses:Object.fromEntries(Object.entries(frozen).map(([k,v])=>[k,{timeout:!!v.worker.timeout,ready:v.worker.ready,items:v.worker.qaReadyKeys}]))}));
+await fs.writeFile(result,JSON.stringify({seed:save.worldSeed,mode:process.env.QA_BITMAP_SURFACE,resizeDelay,frozen,trace},null,2));
+console.log(JSON.stringify({result,resizeDelay,events:trace.length,poses:Object.fromEntries(Object.entries(frozen).map(([k,v])=>[k,{timeout:!!v.worker.timeout,ready:v.worker.ready,items:v.worker.qaReadyKeys}]))}));
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}

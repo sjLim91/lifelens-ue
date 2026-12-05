@@ -1,4 +1,4 @@
-name: G02 지면 작업 완료 후 남은 결과의 열쇠 추적
+name: G02 회전과 카메라 갱신 간격별 지면 작업 추적
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -15,6 +15,7 @@ jobs:
         scene: [valley]
         viewport: [landscape]
         bitmap: ['0', '1']
+        phases: ['near', 'later']
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
@@ -24,6 +25,7 @@ jobs:
       SOAK_MODE: integrated
       SOAK_SECONDS: '60'
       QA_BITMAP_SURFACE: ${{ matrix.bitmap }}
+      PHASES: ${{ matrix.phases }}
       SOAK_BASE: http://127.0.0.1:8924
       CDP_PORT: '9403'
     steps:
@@ -102,15 +104,16 @@ jobs:
           (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
-          for i in 1 2 3 4 5; do
-            QA_MASK=2 QA_ZOOM_FAST=1 SOAK_RESULT="results/soak-ready-$i.json" node validation/validation/g02-bitmap-ready/run.mjs | tee -a results/checkpoints.jsonl
+          if [ "$PHASES" = near ]; then delays=(3 7 12 17 23); else delays=(29 36 48 65 100); fi
+          for i in "${delays[@]}"; do
+            QA_MASK=2 QA_ZOOM_FAST=1 QA_RESIZE_DELAY="$i" SOAK_RESULT="results/soak-ready-$i.json" node validation/validation/g02-bitmap-ready/run.mjs | tee -a results/checkpoints.jsonl
             mv results/ground "results/ground-$i"
           done
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lifelens-g02-bitmap-ready-${{ matrix.scene }}-${{ matrix.viewport }}-${{ matrix.bitmap }}
+          name: lifelens-g02-bitmap-ready-${{ matrix.scene }}-${{ matrix.viewport }}-${{ matrix.bitmap }}-${{ matrix.phases }}
           path: |
             results/soak-*.json
             results/checkpoints.jsonl
