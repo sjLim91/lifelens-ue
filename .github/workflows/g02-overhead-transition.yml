@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fit: [0, 1]
+        fit: [0, 2]
 
 
     env:
@@ -107,6 +107,7 @@ jobs:
             results/volume-layout.json
             results/profile-*.png
             results/pinch-*.png
+            results/pinch-*.json
             results/volume-layout.json
             results/ground-*.png
             results/seam-*-ground.png

@@ -39,7 +39,7 @@ console.log('protocol', await ev('location.href'));
 const records=JSON.parse(await fs.readFile('results/broad-landform-saves.json','utf8'));
 assert(records.length>0,'no actual qualifying morphology');
 const view=(width,height)=>({width,height,deviceScaleFactor:2,mobile:true});
-const fit=true, mute=false, overhead=process.env.QA_OVERHEAD==='1';
+const fit=true, mute=false, arm=process.env.QA_OVERHEAD??'0', overhead=arm!=='0';
 const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02decor=cache&g02seam=underlay&g02pigment=radial';
 const figures=[],gestures=[];
 for(const save of records){
@@ -55,7 +55,7 @@ for(const save of records){
    tx.oncomplete=()=>{db.close();ok(true);};tx.onerror=()=>bad(tx.error);
   };
  })`);
- await call('Page.navigate',{url:base+prefix+(fit?'&g02canopy=fit':'')+(overhead?'&qaOverhead=1':'')});
+ await call('Page.navigate',{url:base+prefix+(fit?'&g02canopy=fit':'')+(overhead?'&qaOverhead='+arm:'')});
  await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
  const selected=(save.chain??[]).flatMap(x=>x.s.map(p=>p.slice(0,3)));
  await ev(`window.__qaCurvedAuditInput=${JSON.stringify(selected)};window.__qaCurvedAuditMuteTrees=${mute};true`);
@@ -120,11 +120,12 @@ for(const save of records){
   await fs.writeFile('results/pinch-'+save.label+'.json',JSON.stringify(report,null,2));
   if(overhead){
     assert(frames.some(f=>f.zoom>=.94&&f.zoom<1.45&&f.audit?.transition>0),'actual touch never displayed mixed canopy');
+    if(arm==='2')assert(frames.some(f=>f.audit?.isolated===f.audit?.transition&&f.audit?.isolated>0),'isolated alpha not exercised');
     assert(frames.some(f=>f.zoom>=1.45&&!(f.audit?.overhead>0)),'actual touch did not return to unmixed near art');
   }
  }
 }
-await fs.writeFile('results/volume-layout.json',JSON.stringify({fit,mute,overhead,figures,gestures},null,2));
+await fs.writeFile('results/volume-layout.json',JSON.stringify({fit,mute,overhead,arm,figures,gestures},null,2));
 assert.deepEqual(errors,[]);
 assert.deepEqual(failedResponses.filter(o=>!o.url.endsWith('/favicon.ico')),[]);
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await chromeLog.close().catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
