@@ -1,0 +1,614 @@
+{
+  "walk-rig-adult-female.png": {
+    "sha256": "4751bbe50891560a348acab6df034f69f6074e3ac79e6c5f2a9a7cb414de6028",
+    "kind": "walk",
+    "size": [
+      1248,
+      896
+    ],
+    "expected": [
+      1248,
+      896
+    ],
+    "frames": 104,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {
+      "S": 10,
+      "SW": 9,
+      "W": 5,
+      "NW": 10,
+      "N": 12,
+      "NE": 12,
+      "E": 9,
+      "SE": 4
+    }
+  },
+  "gather-rig-adult-female.webp": {
+    "sha256": "2087c210a95dc0f4c8c85239efcb3e0dabf3ede1f5ba59ab594d7be5ab907ccc",
+    "kind": "gather",
+    "size": [
+      768,
+      896
+    ],
+    "expected": [
+      768,
+      896
+    ],
+    "frames": 64,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "action-rig-adult-female.webp": {
+    "sha256": "efff5b527e88442492681c87b934f6b84acc97a058654ee3ddf2f18172bf804e",
+    "kind": "action",
+    "size": [
+      3456,
+      896
+    ],
+    "expected": [
+      3456,
+      896
+    ],
+    "frames": 288,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-baby-female.webp": {
+    "sha256": "3c3095df64fdb20d05d7f30543d641101775ea70d225047126a6daf211b32213",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-toddler-female.webp": {
+    "sha256": "4f44f15efa10149379f614fd590fc148cf1904d5a1232f62c7bd3e633c76592d",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-child-female.webp": {
+    "sha256": "c301f72e5a192946b0c2592d2ffe216b55aabb4a9c83c1c3bfa5dadf796e5d53",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-teen-female.webp": {
+    "sha256": "519d13a29262411ba36290fca3240e22f3a20ed63205423c9a857228d9cc2ee8",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-adult-female.webp": {
+    "sha256": "68a741c571eb2ac9c0e4d726cd44cca5a7de8513cb88ec0fd536db928096f673",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-elderly-female.webp": {
+    "sha256": "92dbb938b6eaaa523b20f9ad67dea8a5299c68e75e772744b55e3a6c672d3e9e",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "walk-rig-adult-female-wrap.png": {
+    "sha256": "9006c196b3b815b0ae27ba28513c0c6d13c3f65bf3e171dfaf84f642ab8c1845",
+    "kind": "walk",
+    "size": [
+      1248,
+      896
+    ],
+    "expected": [
+      1248,
+      896
+    ],
+    "frames": 104,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {
+      "S": 10,
+      "SW": 9,
+      "W": 5,
+      "NW": 10,
+      "N": 12,
+      "NE": 12,
+      "E": 9,
+      "SE": 4
+    }
+  },
+  "gather-rig-adult-female-wrap.webp": {
+    "sha256": "cb8b56c843ba84d16735f2b827b167e60dbb252d78930c132d477c08c59f8c8a",
+    "kind": "gather",
+    "size": [
+      768,
+      896
+    ],
+    "expected": [
+      768,
+      896
+    ],
+    "frames": 64,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "action-rig-adult-female-wrap.webp": {
+    "sha256": "aa038f8141a56fb671619364127de86dbd07864a7354b6f000ab5bd7a7bbfbd4",
+    "kind": "action",
+    "size": [
+      3456,
+      896
+    ],
+    "expected": [
+      3456,
+      896
+    ],
+    "frames": 288,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-baby-female-wrap.webp": {
+    "sha256": "74affaf69f553cfb24b626012b4f6eaa15fed7b897895df104c5e574ea74e638",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-toddler-female-wrap.webp": {
+    "sha256": "fe781dc70e8790252cccbf15ad2f63e59c84a3297199d8742b46324e9abd766a",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-child-female-wrap.webp": {
+    "sha256": "33f3444b588fba099c854af92e3f347658ef3384fc55e1cf45ab0608cee28501",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-teen-female-wrap.webp": {
+    "sha256": "81f31e6ed45f29850d75e33075d0ae3ea766090f93603c4a718f03944dbfa300",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-adult-female-wrap.webp": {
+    "sha256": "7914442351ee0c73f65379a51119d96a5a62e2c560ee847a6c5f41c7be0067b4",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-elderly-female-wrap.webp": {
+    "sha256": "f363c5d545b299a1a723a6268a759b679efed9be1f40e6e5d4268f79598320ba",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "walk-rig-adult-male.png": {
+    "sha256": "e4c4f5a1d4d2a31a8dba5b9e108ab82c50637fb9afb7b7f4a9c5bc311e65f143",
+    "kind": "walk",
+    "size": [
+      1248,
+      896
+    ],
+    "expected": [
+      1248,
+      896
+    ],
+    "frames": 104,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {
+      "S": 9,
+      "SW": 7,
+      "W": 5,
+      "NW": 13,
+      "N": 13,
+      "NE": 9,
+      "E": 5,
+      "SE": 8
+    }
+  },
+  "gather-rig-adult-male.webp": {
+    "sha256": "9301e5d745705ee58fa2c22d87d04197a763fd4b1810ad9ea1f1fb1a2b8f6536",
+    "kind": "gather",
+    "size": [
+      768,
+      896
+    ],
+    "expected": [
+      768,
+      896
+    ],
+    "frames": 64,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "action-rig-adult-male.webp": {
+    "sha256": "ca66c059b8181c2b8e8875edd88bc36cf0559e111643a68858615ef24cf6f974",
+    "kind": "action",
+    "size": [
+      3456,
+      896
+    ],
+    "expected": [
+      3456,
+      896
+    ],
+    "frames": 288,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-baby-male.webp": {
+    "sha256": "1db6266165e2e0969ee278ecf49790bc5e04022bfdbde6ad99693a4536c0d950",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-toddler-male.webp": {
+    "sha256": "7751c162ed76600294976aa3f4b36af5d66198429f36e224a0ed835f76c6779e",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-child-male.webp": {
+    "sha256": "80360ea91bb62a21d5ecca697dea75ac143650a065135943f708071a1c8d3b6e",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-teen-male.webp": {
+    "sha256": "d792e8e3e4bf1e8789a52dd3d5d31a9339be3ef7ce5fb38927737d7277d34e78",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-adult-male.webp": {
+    "sha256": "788c1f4c893a21cdab689dd60cdfbe7d5a027fa475674e0b7cdff5046eaa04eb",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-elderly-male.webp": {
+    "sha256": "cd1479980f3abb494bfd0ba65b78866769f1865bb73adda43d8adacabd4d3489",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "walk-rig-adult-male-wrap.png": {
+    "sha256": "9d360e1f351e8c40293d829cea3165ff3085c5405bcc728461ac751a907855cb",
+    "kind": "walk",
+    "size": [
+      1248,
+      896
+    ],
+    "expected": [
+      1248,
+      896
+    ],
+    "frames": 104,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {
+      "S": 9,
+      "SW": 7,
+      "W": 5,
+      "NW": 13,
+      "N": 13,
+      "NE": 9,
+      "E": 5,
+      "SE": 8
+    }
+  },
+  "gather-rig-adult-male-wrap.webp": {
+    "sha256": "6b8a0fd5aeda383b9a371b92a5cde55a996c5234020552966070cb77d6f0acd7",
+    "kind": "gather",
+    "size": [
+      768,
+      896
+    ],
+    "expected": [
+      768,
+      896
+    ],
+    "frames": 64,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "action-rig-adult-male-wrap.webp": {
+    "sha256": "a62165f76382bc4e19857f1fd32389dde9ff5455edd3965c75adba24e1593bd0",
+    "kind": "action",
+    "size": [
+      3456,
+      896
+    ],
+    "expected": [
+      3456,
+      896
+    ],
+    "frames": 288,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-baby-male-wrap.webp": {
+    "sha256": "b76034c8d1c4e8060d8767f07234e974403f565042b84c6b4d5f06085bbd3f23",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-toddler-male-wrap.webp": {
+    "sha256": "3705288a109803afb7f4906c630fc0ccd0c5910299c21db09288f82f6a533ac4",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-child-male-wrap.webp": {
+    "sha256": "84dcd5e098399332a2fb58b5bbfe397e0b2853ca7b69033e3ab05c07acd64c35",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-teen-male-wrap.webp": {
+    "sha256": "f22fa3e32682f4111e6a0213db6304e7e82c1c586146cba50de2b9e0aab4a2c0",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-adult-male-wrap.webp": {
+    "sha256": "8cd453af87640e085a5b9a1a03c96c560a15fe13bd55a673f13b18927add752e",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  },
+  "sleep-rig-elderly-male-wrap.webp": {
+    "sha256": "c22ca70afd04c9b3a9c4a394d33feec30097ddaf183db9037ee1b7d69c1c195b",
+    "kind": "sleep",
+    "size": [
+      96,
+      896
+    ],
+    "expected": [
+      96,
+      896
+    ],
+    "frames": 8,
+    "alphaEmpty": [],
+    "strongEdge": [],
+    "bottomDeltaByDirection": {}
+  }
+}

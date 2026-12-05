@@ -1,0 +1,22 @@
+{
+  "productCommit": "d83359f75721c5a615d2e9fd416f00bcf06ca273",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/158.0.8127.0",
+  "errors": [],
+  "failedResponses": [],
+  "entries": [
+    {
+      "canceled": {
+        "before": 6,
+        "after": 0,
+        "epoch": ""
+      },
+      "after": {
+        "pending": 0,
+        "ready": 0,
+        "epoch": "",
+        "jobs": []
+      }
+    }
+  ]
+}

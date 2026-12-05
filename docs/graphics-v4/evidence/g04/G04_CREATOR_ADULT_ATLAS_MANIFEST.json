@@ -1,0 +1,452 @@
+{
+  "artifactOnly": true,
+  "fileCount": 24,
+  "cellCount": 2496,
+  "bodyBaseProof": "e4ba27abd42924e013fc6fe746c86642672610c4",
+  "walkProducer": 47324597882,
+  "otherProducer": 47324597808,
+  "creatorUAL1ConvertedSha256": "08b784ae5c7708be3bc4fd2987d3790500e0151bf83aa8470d45cdf10918206b",
+  "creatorUAL2OriginalSha256": "0815dd05531cae9bc313fc9c0ba81330bc72f8e19ec45f73738e74ddc5796a43",
+  "assets": [
+    {
+      "filename": "walk-rig-adult-male.png",
+      "family": "walk",
+      "sex": "Male",
+      "outfit": "basic",
+      "size": [
+        1248,
+        896
+      ],
+      "frames": 104,
+      "sha256": "22a72ef689b140613f8af01522d1e724934c9b25bf3e90dcaa2b8265c4eed4d7",
+      "sourcePNG": "22a72ef689b140613f8af01522d1e724934c9b25bf3e90dcaa2b8265c4eed4d7"
+    },
+    {
+      "filename": "gather-rig-adult-male.webp",
+      "family": "gather",
+      "sex": "Male",
+      "outfit": "basic",
+      "size": [
+        768,
+        896
+      ],
+      "frames": 64,
+      "sha256": "f1b8c8db5c3009af56f3d518c395c0f5d1c78df682d4b684d1ef3d0f1fba9c38",
+      "sourcePNG": "6b228cd31a050826e0c74dd9877c0d6d3d885eb3dc8a38e0806aff4ebd94552e"
+    },
+    {
+      "filename": "action-rig-adult-male.webp",
+      "family": "action",
+      "sex": "Male",
+      "outfit": "basic",
+      "size": [
+        3456,
+        896
+      ],
+      "frames": 288,
+      "sha256": "266fb0220f0ff08b0cf01d4361e25645e955329fdd29f5125834d1991df1d282",
+      "sourcePNG": "4368128a475e22ab2be0c251451cc4e8e972bdcf79836fa5b188d9ce2c591d74"
+    },
+    {
+      "filename": "sleep-rig-adult-male.webp",
+      "family": "sleep",
+      "sex": "Male",
+      "outfit": "basic",
+      "size": [
+        96,
+        896
+      ],
+      "frames": 8,
+      "sha256": "f9fd087299c07dea023cf92b7055be566ea20dc9adabf0be5d932fe703df83f3",
+      "sourcePNG": "c68f6e23f8a548cfb31a5413457b9a2bb7f4543d27cac4274412b2f11b0c6786"
+    },
+    {
+      "filename": "walk-rig-adult-male-wrap.png",
+      "family": "walk",
+      "sex": "Male",
+      "outfit": "woven",
+      "size": [
+        1248,
+        896
+      ],
+      "frames": 104,
+      "sha256": "b424e7e25efb797bd3be045fcd8fa66d3517a5f55aad5e2ae5dd087a80c29df9",
+      "sourcePNG": "b424e7e25efb797bd3be045fcd8fa66d3517a5f55aad5e2ae5dd087a80c29df9"
+    },
+    {
+      "filename": "gather-rig-adult-male-wrap.webp",
+      "family": "gather",
+      "sex": "Male",
+      "outfit": "woven",
+      "size": [
+        768,
+        896
+      ],
+      "frames": 64,
+      "sha256": "44256532122cf946c7f9b035c108f1de13f57af366136f7fca61a626ed2fd84c",
+      "sourcePNG": "55c7685b6400eb40dd59a3dbbc1fde0a0e992f5eb9a3b5553f9d4a139d18fc52"
+    },
+    {
+      "filename": "action-rig-adult-male-wrap.webp",
+      "family": "action",
+      "sex": "Male",
+      "outfit": "woven",
+      "size": [
+        3456,
+        896
+      ],
+      "frames": 288,
+      "sha256": "657b2ac6d2a9e0a8c356f8029369c77c3e9776c40686cd7ed8c7716faaa774c7",
+      "sourcePNG": "e1067535eb23aece721a2b46cef8d128b3a9f11ff01cb967f4bb18b04351d639"
+    },
+    {
+      "filename": "sleep-rig-adult-male-wrap.webp",
+      "family": "sleep",
+      "sex": "Male",
+      "outfit": "woven",
+      "size": [
+        96,
+        896
+      ],
+      "frames": 8,
+      "sha256": "0c380fa54b7c45293304af2adcd0cdf352eacb569f9d3597073ddac3a8b7d552",
+      "sourcePNG": "c67f92e3c1878427922b544efefb38900cff0bee865f77466d6962781d3d5ea2"
+    },
+    {
+      "filename": "walk-rig-adult-female.png",
+      "family": "walk",
+      "sex": "Female",
+      "outfit": "basic",
+      "size": [
+        1248,
+        896
+      ],
+      "frames": 104,
+      "sha256": "b47fd863c9856762bba75a5cf2e41af9e6cc2a151c6bebbdd4d0c8636e5a6dfb",
+      "sourcePNG": "b47fd863c9856762bba75a5cf2e41af9e6cc2a151c6bebbdd4d0c8636e5a6dfb"
+    },
+    {
+      "filename": "gather-rig-adult-female.webp",
+      "family": "gather",
+      "sex": "Female",
+      "outfit": "basic",
+      "size": [
+        768,
+        896
+      ],
+      "frames": 64,
+      "sha256": "86bcdc91be490943a19041d3076b432431b5183074fc57e94f9bc0d4903d60a1",
+      "sourcePNG": "f167523dc229fdaf5854c340e3dbd4d68c90a9c9430391622155ce4f6730d061"
+    },
+    {
+      "filename": "action-rig-adult-female.webp",
+      "family": "action",
+      "sex": "Female",
+      "outfit": "basic",
+      "size": [
+        3456,
+        896
+      ],
+      "frames": 288,
+      "sha256": "dda96aa5ded9601dcfddd1ec46aa0ae6d92410d4a64994ebb04e18b382a6389c",
+      "sourcePNG": "84900b2b177d6efc74a4e7f33845d682c91eb1745293b09ba0ba67459d8599c6"
+    },
+    {
+      "filename": "sleep-rig-adult-female.webp",
+      "family": "sleep",
+      "sex": "Female",
+      "outfit": "basic",
+      "size": [
+        96,
+        896
+      ],
+      "frames": 8,
+      "sha256": "58e7343a5836fb29a68062af580821919f23a0ae5c48e72a104d58e9f6bf2b72",
+      "sourcePNG": "17d7bfaeaaa7c3df34a628d274c07fc5de478c3732ac62aab139019c1ee30fcd"
+    },
+    {
+      "filename": "walk-rig-adult-female-wrap.png",
+      "family": "walk",
+      "sex": "Female",
+      "outfit": "woven",
+      "size": [
+        1248,
+        896
+      ],
+      "frames": 104,
+      "sha256": "034604957194e0bb02da3bc5076cc1dec64978af293877df81aba2e63c9cf696",
+      "sourcePNG": "034604957194e0bb02da3bc5076cc1dec64978af293877df81aba2e63c9cf696"
+    },
+    {
+      "filename": "gather-rig-adult-female-wrap.webp",
+      "family": "gather",
+      "sex": "Female",
+      "outfit": "woven",
+      "size": [
+        768,
+        896
+      ],
+      "frames": 64,
+      "sha256": "0acc23b8e8badc35f6f83b19ea1b4b5d49b637d5c0c719dd148612fe3bbb8e49",
+      "sourcePNG": "9903210704ce6c526c8699c63ee6c0d8dd70b67e9af542edb244b352c95d9d68"
+    },
+    {
+      "filename": "action-rig-adult-female-wrap.webp",
+      "family": "action",
+      "sex": "Female",
+      "outfit": "woven",
+      "size": [
+        3456,
+        896
+      ],
+      "frames": 288,
+      "sha256": "63dd29be82d7a41abefbf4ea7fc41f5f171bd41992f5bd1c6d52b15a83ea26b5",
+      "sourcePNG": "fcade39cb7996d8894d56459547e3ff123cf3ba842eb8532f9b13aaae6a2f9b0"
+    },
+    {
+      "filename": "sleep-rig-adult-female-wrap.webp",
+      "family": "sleep",
+      "sex": "Female",
+      "outfit": "woven",
+      "size": [
+        96,
+        896
+      ],
+      "frames": 8,
+      "sha256": "cc4b36c50701d2119bfa3c9e242d27f57e90ecffdc0047c3b211c78ee4953ecf",
+      "sourcePNG": "ae2c270a93c0b7c6156dfa4a875215a8f8f255b9ad9268878677b9b2272ba857"
+    },
+    {
+      "filename": "lay-rig-adult-male.png",
+      "family": "lay",
+      "sex": "Male",
+      "outfit": "basic",
+      "size": [
+        960,
+        896
+      ],
+      "frames": 80,
+      "sha256": "e602c085cc360362be3b7e83faeb4a299a2fa1932ba287320f46fcc942c061a7",
+      "sourceRun": 47323851285,
+      "activeColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "referenceColumn": 9,
+      "pivot": [
+        48,
+        95
+      ]
+    },
+    {
+      "filename": "lay-rig-adult-male-wrap.png",
+      "family": "lay",
+      "sex": "Male",
+      "outfit": "woven",
+      "size": [
+        960,
+        896
+      ],
+      "frames": 80,
+      "sha256": "72b53588be8c99c83b51a604336594afb9fda14bc4054cf0bbd95730a2e1addd",
+      "sourceRun": 47323851285,
+      "activeColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "referenceColumn": 9,
+      "pivot": [
+        48,
+        95
+      ]
+    },
+    {
+      "filename": "lay-rig-adult-female.png",
+      "family": "lay",
+      "sex": "Female",
+      "outfit": "basic",
+      "size": [
+        960,
+        896
+      ],
+      "frames": 80,
+      "sha256": "16b1a4601b4aeb27a37cb769772127434387fb2de7272c8660008013b99aa834",
+      "sourceRun": 47323851285,
+      "activeColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "referenceColumn": 9,
+      "pivot": [
+        48,
+        95.4
+      ]
+    },
+    {
+      "filename": "lay-rig-adult-female-wrap.png",
+      "family": "lay",
+      "sex": "Female",
+      "outfit": "woven",
+      "size": [
+        960,
+        896
+      ],
+      "frames": 80,
+      "sha256": "98769f7c41fac4213be0422fb3a75f6e78d87e083f3914d86dafe10191b19f0a",
+      "sourceRun": 47323851285,
+      "activeColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "referenceColumn": 9,
+      "pivot": [
+        48,
+        95.4
+      ]
+    },
+    {
+      "filename": "wake-rig-adult-male.png",
+      "family": "wake",
+      "sex": "Male",
+      "outfit": "basic",
+      "size": [
+        960,
+        896
+      ],
+      "frames": 80,
+      "sha256": "1e6cd81febdd10d4a16f6890e015dda96a8390acb0c3144ba108e089fbdbbdf4",
+      "sourceRun": 47323528759,
+      "activeColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "referenceColumn": 9,
+      "pivot": [
+        48,
+        95
+      ]
+    },
+    {
+      "filename": "wake-rig-adult-male-wrap.png",
+      "family": "wake",
+      "sex": "Male",
+      "outfit": "woven",
+      "size": [
+        960,
+        896
+      ],
+      "frames": 80,
+      "sha256": "c76dcb7bc34e5d1422566db2e81f839cd8dcf6990bef4e7da8dae4b9d7ceadf2",
+      "sourceRun": 47323528759,
+      "activeColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "referenceColumn": 9,
+      "pivot": [
+        48,
+        95
+      ]
+    },
+    {
+      "filename": "wake-rig-adult-female.png",
+      "family": "wake",
+      "sex": "Female",
+      "outfit": "basic",
+      "size": [
+        960,
+        896
+      ],
+      "frames": 80,
+      "sha256": "1a8a4319dfc5f0399a96d741486a71928a48a62175832c62b2e5d16dd5341c36",
+      "sourceRun": 47323528759,
+      "activeColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "referenceColumn": 9,
+      "pivot": [
+        48,
+        95.4
+      ]
+    },
+    {
+      "filename": "wake-rig-adult-female-wrap.png",
+      "family": "wake",
+      "sex": "Female",
+      "outfit": "woven",
+      "size": [
+        960,
+        896
+      ],
+      "frames": 80,
+      "sha256": "8fe6bb3b904f91b9b9c112a0f708c0134e9283da83a7404959913e47f2f68c65",
+      "sourceRun": 47323528759,
+      "activeColumns": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "referenceColumn": 9,
+      "pivot": [
+        48,
+        95.4
+      ]
+    }
+  ]
+}

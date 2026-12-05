@@ -1,0 +1,229 @@
+{
+  "localCache": [
+    {
+      "scene": "ridge",
+      "baseline": {
+        "medianMs": 54.6,
+        "p95Ms": 70.9,
+        "maxMs": 90.5,
+        "singleDraw": 0
+      },
+      "candidate": {
+        "medianMs": 26.1,
+        "p95Ms": 53.1,
+        "maxMs": 53.5,
+        "singleDraw": 24
+      },
+      "shadowQualified": 24,
+      "shadowExact": 24,
+      "sameAnchorCount": 2,
+      "finalPanDelta": [
+        -2.842170943040401e-14,
+        -0.031103203455643325
+      ]
+    },
+    {
+      "scene": "valley",
+      "baseline": {
+        "medianMs": 44.6,
+        "p95Ms": 81.5,
+        "maxMs": 90.7,
+        "singleDraw": 0
+      },
+      "candidate": {
+        "medianMs": 22.5,
+        "p95Ms": 30.5,
+        "maxMs": 35.5,
+        "singleDraw": 24
+      },
+      "shadowQualified": 24,
+      "shadowExact": 24,
+      "sameAnchorCount": 24,
+      "finalPanDelta": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "scene": "water",
+      "baseline": {
+        "medianMs": 55.45,
+        "p95Ms": 69.5,
+        "maxMs": 83.3,
+        "singleDraw": 0
+      },
+      "candidate": {
+        "medianMs": 28.3,
+        "p95Ms": 34,
+        "maxMs": 34.9,
+        "singleDraw": 24
+      },
+      "shadowQualified": 24,
+      "shadowExact": 24,
+      "sameAnchorCount": 24,
+      "finalPanDelta": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "localCacheWithCurvatureGuard": [
+    {
+      "scene": "ridge",
+      "baseline": {
+        "medianMs": 51.15,
+        "p95Ms": 76,
+        "maxMs": 77.9,
+        "singleDraw": 0
+      },
+      "candidate": {
+        "medianMs": 52.75,
+        "p95Ms": 79.6,
+        "maxMs": 168,
+        "singleDraw": 0
+      },
+      "shadowQualified": 0,
+      "shadowExact": 0,
+      "sameAnchorCount": 2,
+      "finalPanDelta": [
+        -2.842170943040401e-14,
+        0.1920104557268587
+      ]
+    },
+    {
+      "scene": "valley",
+      "baseline": {
+        "medianMs": 40.3,
+        "p95Ms": 51.4,
+        "maxMs": 62.3,
+        "singleDraw": 0
+      },
+      "candidate": {
+        "medianMs": 21.6,
+        "p95Ms": 38.5,
+        "maxMs": 39.7,
+        "singleDraw": 24
+      },
+      "shadowQualified": 24,
+      "shadowExact": 24,
+      "sameAnchorCount": 7,
+      "finalPanDelta": [
+        4.263256414560601e-14,
+        0.0004591473048520811
+      ]
+    },
+    {
+      "scene": "water",
+      "baseline": {
+        "medianMs": 60.1,
+        "p95Ms": 72.2,
+        "maxMs": 78,
+        "singleDraw": 0
+      },
+      "candidate": {
+        "medianMs": 34.65,
+        "p95Ms": 48.7,
+        "maxMs": 82.1,
+        "singleDraw": 24
+      },
+      "shadowQualified": 24,
+      "shadowExact": 24,
+      "sameAnchorCount": 24,
+      "finalPanDelta": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "ridgeBaselineRepeat": [
+    {
+      "run": "baseline-1",
+      "finalPanZ": 1.798030946370318,
+      "anchorsMatchingFirst": 24
+    },
+    {
+      "run": "baseline-2",
+      "finalPanZ": 1.798030946370318,
+      "anchorsMatchingFirst": 24
+    },
+    {
+      "run": "baseline-3",
+      "finalPanZ": 1.798030946370318,
+      "anchorsMatchingFirst": 24
+    }
+  ],
+  "stillParity": [
+    {
+      "scene": "ridge",
+      "zoom": "wide",
+      "picks": 63,
+      "scenery": 184,
+      "ground": "b017b5b339eef9d4b3be2cdd0afeb631061eea6c67e6a1eee8b18835d5fa8262",
+      "image": "e13e3617f3c71e6319d01e2b7577f4318383b801f7cca24b2152eabdf2217d31"
+    },
+    {
+      "scene": "ridge",
+      "zoom": "mid",
+      "picks": 63,
+      "scenery": 35,
+      "ground": "9e4a0e74259737bb354ce56a5278e957d5c2111af5dc53e03466f642af625300",
+      "image": "5e3b2d2241b44b8ea30320d4ed1d2caaf93eb937c23d7f92ad330b665f589af4"
+    },
+    {
+      "scene": "ridge",
+      "zoom": "close",
+      "picks": 63,
+      "scenery": 15,
+      "ground": "c7e314ac0ae69e6f47f634375784a27842f9e96b50e9c22a3c86eb786033e43a",
+      "image": "71eb4fe7431f125acbc9825ad587d335485ed5ec41104cb7011d74221be59195"
+    },
+    {
+      "scene": "valley",
+      "zoom": "wide",
+      "picks": 63,
+      "scenery": 138,
+      "ground": "c5c505e8d6e5418d4b71347c3572c048ecabd77540d9b7e462c9415686233a50",
+      "image": "b9b62d16b59c27498ed55b064ea9ef1ea52f37d33d6e37c436151aa6a9253bb2"
+    },
+    {
+      "scene": "valley",
+      "zoom": "mid",
+      "picks": 63,
+      "scenery": 37,
+      "ground": "1fe07d01824e7cb8d08e70cf8330645200454f9d737cf042579a66ded57c81d9",
+      "image": "c0e94b8be29dbcb3582ae0d3ddae1e27904b195ffafddbe3dd39bb1487c6c1a9"
+    },
+    {
+      "scene": "valley",
+      "zoom": "close",
+      "picks": 63,
+      "scenery": 23,
+      "ground": "43206a6a60d7ca7a6600c9b3d344712dac8ee9bee59f3fb0112e51c241a82d41",
+      "image": "f735c28fa1f551f3f86bb724475b534e2a2de86e28ce5f1e9fd21e23c5a3d69f"
+    },
+    {
+      "scene": "water",
+      "zoom": "wide",
+      "picks": 63,
+      "scenery": 230,
+      "ground": "391dafcb16e5ddf42067452cce1bfa919456ea8ee74cb26dd0774de5d75564c9",
+      "image": "1a78b6115965eed61cea0c72c7cb7cc000f6475c4ca19798761fc4d12782e58f"
+    },
+    {
+      "scene": "water",
+      "zoom": "mid",
+      "picks": 63,
+      "scenery": 56,
+      "ground": "323b96bab128a5f2bab9fa818bbfb5b659841f7cfcd9705d9f1a7aabc362faaf",
+      "image": "efc759bcb738d9083eb9933700174e38b1d1a6f08d54904588cfa3f68ed3e43a"
+    },
+    {
+      "scene": "water",
+      "zoom": "close",
+      "picks": 63,
+      "scenery": 28,
+      "ground": "4f1cf1708bde9ba90b7cdeb99cfab535257feec52f25333559892077b4088517",
+      "image": "3910c5869eff26143c4f8f7d0550149bdfa42fe33335903626515a621db9860f"
+    }
+  ]
+}

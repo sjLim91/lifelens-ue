@@ -1,0 +1,460 @@
+{
+  "id": "g04-qa-female-adult-south-clay-1",
+  "상태": "검토 전용. 전체 자세/생애/복장/거리 그룹이 아니므로 제품 대체 금지.",
+  "범위": {
+    "age": "Adult",
+    "sex": "Female",
+    "outfit": "기존 기본 복장",
+    "action": "gather",
+    "direction": "S",
+    "camera": "기존 2.5D",
+    "matchedSeed": "2",
+    "residentId": "3",
+    "gatherer": [
+      590,
+      1133
+    ],
+    "target": [
+      590,
+      1132
+    ],
+    "material": "Clay",
+    "tool": false,
+    "anchor": [
+      48,
+      95
+    ],
+    "lod": "기존 현장 확대 크기에서만 확인"
+  },
+  "원본": {
+    "repository": "sjLim91/lifelens-ue",
+    "commit": "3c950cb99ea057405efbef796d385ecef6e106ab",
+    "path": "web/public/field/walk-rig-adult-female.png",
+    "sha256": "4751bbe50891560a348acab6df034f69f6074e3ac79e6c5f2a9a7cb414de6028",
+    "권한": "기존 제품 그림에서 파생. 이 검사는 기존 그림의 전체 원권리 검증을 대체하지 않음."
+  },
+  "시안": {
+    "commit": "e46001767e778ab0b4efed639097c2e404b1768b",
+    "path": "validation/g04-female-south-arm/candidate.png",
+    "sha256": "86bf26dff780b8b46f59991d8d40d0c063543a92cf6a2bb3daae4f6c1269e44b",
+    "size": [
+      576,
+      224
+    ],
+    "decodedBytes": 516096,
+    "frames": [
+      {
+        "stockRect": [
+          864,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          0,
+          0,
+          96,
+          112
+        ],
+        "step": 1,
+        "alphaBounds": [
+          32,
+          48,
+          70,
+          106
+        ],
+        "rgbaSHA256": "e33f25aadcb617271aee8c6923aa6924235f419068ea494e7e71d94fa5f0b205",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "23a2600943d630eb132a8ff9875ed1cf4269109e711a7d01695854481fd3f788",
+        "jointSegmentsPx": [
+          11.006361796706488,
+          9.575489543621249,
+          5.608921464952064
+        ]
+      },
+      {
+        "stockRect": [
+          864,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          96,
+          0,
+          96,
+          112
+        ],
+        "step": 2,
+        "alphaBounds": [
+          32,
+          49,
+          69,
+          106
+        ],
+        "rgbaSHA256": "b83222a1b990cd05884b1830b450ec407a7131c20ed19c729fa9b01a1269ab08",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "23a2600943d630eb132a8ff9875ed1cf4269109e711a7d01695854481fd3f788",
+        "jointSegmentsPx": [
+          11.00636179670648,
+          9.575489543621256,
+          5.608921464952068
+        ]
+      },
+      {
+        "stockRect": [
+          864,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          192,
+          0,
+          96,
+          112
+        ],
+        "step": 3,
+        "alphaBounds": [
+          32,
+          50,
+          67,
+          106
+        ],
+        "rgbaSHA256": "633f3fc364b8458bb68be25ea5f066d2d7fc6f15a4a390400f03863cf85ea93f",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "23a2600943d630eb132a8ff9875ed1cf4269109e711a7d01695854481fd3f788",
+        "jointSegmentsPx": [
+          11.006361796706486,
+          9.575489543621263,
+          5.608921464952057
+        ]
+      },
+      {
+        "stockRect": [
+          864,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          288,
+          0,
+          96,
+          112
+        ],
+        "step": 4,
+        "alphaBounds": [
+          32,
+          50,
+          67,
+          106
+        ],
+        "rgbaSHA256": "3fd6d55b256b02d3711009aa286114ae601a33fa35e5fcd513717044098c061b",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "23a2600943d630eb132a8ff9875ed1cf4269109e711a7d01695854481fd3f788",
+        "jointSegmentsPx": [
+          11.006361796706488,
+          9.575489543621252,
+          5.608921464952057
+        ]
+      },
+      {
+        "stockRect": [
+          864,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          384,
+          0,
+          96,
+          112
+        ],
+        "step": 5,
+        "alphaBounds": [
+          32,
+          51,
+          67,
+          106
+        ],
+        "rgbaSHA256": "9ac6bc82ecfb573f8a0596f4e6651a837c29aea55b1572de19848b2385b54591",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "23a2600943d630eb132a8ff9875ed1cf4269109e711a7d01695854481fd3f788",
+        "jointSegmentsPx": [
+          11.006361796706484,
+          9.575489543621261,
+          5.608921464952061
+        ]
+      },
+      {
+        "stockRect": [
+          864,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          480,
+          0,
+          96,
+          112
+        ],
+        "step": 6,
+        "alphaBounds": [
+          32,
+          51,
+          67,
+          106
+        ],
+        "rgbaSHA256": "f00af9e63700805a37fdd8ec3d991ae2b1100da49be657d75b34611890f703e1",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "23a2600943d630eb132a8ff9875ed1cf4269109e711a7d01695854481fd3f788",
+        "jointSegmentsPx": [
+          11.006361796706488,
+          9.575489543621252,
+          5.608921464952067
+        ]
+      },
+      {
+        "stockRect": [
+          960,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          0,
+          112,
+          96,
+          112
+        ],
+        "step": 1,
+        "alphaBounds": [
+          32,
+          49,
+          70,
+          107
+        ],
+        "rgbaSHA256": "3e44819389f08948b69929c5a7040c495aa25ca7805f0ac59b1cd30b63185008",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "c585f3787e6e0f332dee4e1bf13b75430a0174bd0288d50c990f908c47188d21",
+        "jointSegmentsPx": [
+          9.230926280715279,
+          9.60468635614926,
+          6.135144660071203
+        ]
+      },
+      {
+        "stockRect": [
+          960,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          96,
+          112,
+          96,
+          112
+        ],
+        "step": 2,
+        "alphaBounds": [
+          32,
+          50,
+          69,
+          107
+        ],
+        "rgbaSHA256": "1ec9f02188dd058d8a8c31c172d1ed95c250fefb3022eaad4bb77afc611e0b7d",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "c585f3787e6e0f332dee4e1bf13b75430a0174bd0288d50c990f908c47188d21",
+        "jointSegmentsPx": [
+          9.23092628071528,
+          9.604686356149266,
+          6.135144660071204
+        ]
+      },
+      {
+        "stockRect": [
+          960,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          192,
+          112,
+          96,
+          112
+        ],
+        "step": 3,
+        "alphaBounds": [
+          32,
+          50,
+          67,
+          107
+        ],
+        "rgbaSHA256": "16c5fb881f36359e1b714ed0b5fc34bcf3bd9a14fc45e3358409c8d6937c45e8",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "c585f3787e6e0f332dee4e1bf13b75430a0174bd0288d50c990f908c47188d21",
+        "jointSegmentsPx": [
+          9.230926280715273,
+          9.604686356149266,
+          6.135144660071194
+        ]
+      },
+      {
+        "stockRect": [
+          960,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          288,
+          112,
+          96,
+          112
+        ],
+        "step": 4,
+        "alphaBounds": [
+          32,
+          51,
+          67,
+          107
+        ],
+        "rgbaSHA256": "743b2d0df83fb9034b13a3c339817e2f093d2a66aaa89d1e4a6464b6390a3ac7",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "c585f3787e6e0f332dee4e1bf13b75430a0174bd0288d50c990f908c47188d21",
+        "jointSegmentsPx": [
+          9.230926280715273,
+          9.604686356149267,
+          6.1351446600712025
+        ]
+      },
+      {
+        "stockRect": [
+          960,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          384,
+          112,
+          96,
+          112
+        ],
+        "step": 5,
+        "alphaBounds": [
+          32,
+          51,
+          67,
+          107
+        ],
+        "rgbaSHA256": "1096c4c97d6fc6f5a225d1e3b8e94b448aca37083a927cef11b16201e9261d7c",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "c585f3787e6e0f332dee4e1bf13b75430a0174bd0288d50c990f908c47188d21",
+        "jointSegmentsPx": [
+          9.230926280715282,
+          9.604686356149266,
+          6.1351446600711945
+        ]
+      },
+      {
+        "stockRect": [
+          960,
+          0,
+          96,
+          112
+        ],
+        "encodedRect": [
+          480,
+          112,
+          96,
+          112
+        ],
+        "step": 6,
+        "alphaBounds": [
+          32,
+          52,
+          67,
+          107
+        ],
+        "rgbaSHA256": "132365b93e18691c2f98215b9d27984b16bb7d42e01ba02ac7a003320f595739",
+        "legRegion": [
+          54,
+          87,
+          96,
+          112
+        ],
+        "legRGBA": "c585f3787e6e0f332dee4e1bf13b75430a0174bd0288d50c990f908c47188d21",
+        "jointSegmentsPx": [
+          9.230926280715279,
+          9.604686356149266,
+          6.135144660071204
+        ]
+      }
+    ]
+  },
+  "브라우저": {
+    "run": 47482532716,
+    "scope": "시드 2 한 실제 남향 맨손 채집 장면"
+  }
+}
