@@ -5,10 +5,10 @@ type V={screen:GroundScreenPoint;u:number;v:number};
 type F={points:readonly [V,V,V]};
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const smooth=(x:number)=>{const z=clamp(x);return z*z*(3-2*z);};
-const dxy=[[-1,0],[1,0],[0,-1],[0,1]];
+const dxy=[[-1,0],[1,0],[0,-1],[0,1]] as const;
 const dry=(c:TerrainChunk|undefined):c is TerrainChunk=>!!c&&c.waterKind==='None'
   &&!c.waterFootprintLinear&&!(Number(c.waterFootprintRadiusCells)>0);
-const rock=(c:TerrainChunk)=>Number.isFinite(c.rockCoverage01)?c.rockCoverage01:0;
+const rock=(c:TerrainChunk):number=>{const v=c.rockCoverage01??0;return Number.isFinite(v)?v:0;};
 
 /** Returns only exact source rock habitat with neighboring rock support.
  * Skip the actual water chunk and its one-cell dry margin; no new rock prop,
@@ -32,7 +32,7 @@ export function paintQaDryLandform(ctx:CanvasRenderingContext2D,faces:readonly F
   const packs:Array<{path:Path2D;count:number;area:number}>=[];
   for(const face of faces){
     const [a,b,d]=face.points;
-    const uv=[b.u-a.u,b.v-a.v,d.u-a.u,d.v-a.v];
+    const uv=[b.u-a.u,b.v-a.v,d.u-a.u,d.v-a.v] as const;
     const det=uv[0]*uv[3]-uv[1]*uv[2];
     if(Math.abs(det)<1e-9)continue;
     const h0=sourceAt(a,c,elev),h1=sourceAt(b,c,elev),h2=sourceAt(d,c,elev);
