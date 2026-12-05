@@ -39,3 +39,14 @@ a="      }\n      audit.overheadPending=(audit.overheadPending??0)+1;"
 assert s.count(a)==1
 s=s.replace(a,"      }else audit.overheadPending=(audit.overheadPending??0)+1;")
 p.write_text(s)
+
+# Keep the test-only starting pose and the native gesture controller in sync.
+p=Path('repo/web/src/observer-engine.ts');s=p.read_text()
+a='      pose:(z:number,x:number,q:number)=>{'
+assert s.count(a)==1
+p.write_text(s.replace(a,'''      gesturePose:()=>cameraInput.snapshot(),
+      primeGestureZoom:(z:number)=>{
+        if(!Number.isFinite(z)||z!==zoom)throw Error('QA starting zoom must equal rendered pose');
+        (cameraInput as unknown as {zoom:number}).zoom=z;
+      },
+'''+a))

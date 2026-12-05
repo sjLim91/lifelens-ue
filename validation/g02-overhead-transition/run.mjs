@@ -86,16 +86,17 @@ for(const save of records){
   console.log('G02_BROAD_LANDFORM '+JSON.stringify({name:id,seed:save.worldSeed,angle:save.angle,fit,range:save.range}));
  }
  if(save.label==='valley-best'||save.label==='ridge-best'){
-  await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(.88,${panX},${focus});window.__qaZoomEvents=[];document.getElementById('worldCanvas').addEventListener('pointermove',e=>{window.__qaZoomEvents.push([e.pointerType,e.isTrusted]);},true);`);
+  await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(.88,${panX},${focus});__g04ContactProbe.primeGestureZoom(.88);window.__qaZoomEvents=[];document.getElementById('worldCanvas').addEventListener('pointermove',e=>{window.__qaZoomEvents.push([e.pointerType,e.isTrusted]);},true);`);
   await delay(300);
   const start=await ev(`(()=>{
     const p=__g04ContactProbe,s=p.status(),b=s.canvas;
     for(const y of [.50,.45,.55,.41,.59])for(const x of [.49,.57,.43,.63]){
       const X=Math.round(b.left+b.width*x),Y=Math.round(b.top+b.height*y);
-      if([-90,-60,0,60,90].every(dx=>document.elementFromPoint(X+dx,Y)?.id==='worldCanvas'))return {x:X,y:Y,z:s.zoom};
+      if([-90,-60,0,60,90].every(dx=>document.elementFromPoint(X+dx,Y)?.id==='worldCanvas'))return {x:X,y:Y,z:s.zoom,inputZ:p.gesturePose().zoom};
     }return null;
   })()`);
   assert(start,'touch region not on world canvas');
+  assert.equal(start.inputZ,start.z,'input zoom did not match displayed initial zoom');
   const pts=d=>[{x:start.x-d,y:start.y,id:0},{x:start.x+d,y:start.y,id:1}];
   const press=(type,p)=>call('Input.dispatchTouchEvent',{type,touchPoints:p});
   await press('touchStart',pts(33));
@@ -103,6 +104,7 @@ for(const save of records){
   for(const d of [34,37,41,46,51,55,59,62,67,72,78,86]){
     await press('touchMove',pts(d));await delay(75);
     const f=await ev(`(()=>{const p=__g04ContactProbe,s=p.status();return {zoom:s.zoom,pan:[s.panX,s.panZ],minute:s.world.minute,seed:s.world.worldSeed,audit:window.__qaCurvedAuditOutput,photo:p.canvasImage()};})()`);
+    assert(Math.abs(f.zoom-start.z*d/33)<.015,'native pinch must follow the two-finger distance');
     assert.equal(f.minute,save.minute);
     assert.equal(f.seed,save.worldSeed);
     const path='results/pinch-'+save.label+'-'+d+'.png';
@@ -113,8 +115,13 @@ for(const save of records){
   const events=await ev('window.__qaZoomEvents');
   if(frames.at(-1).zoom>start.z+.25)assert(events.length>=2&&events.every(e=>e[0]==='touch'&&e[1]),'not trusted touch');
   assert(frames.at(-1).zoom>start.z+.25,'zoom did not reach transition');
-  if(overhead)assert(frames.some(f=>f.audit?.transition>0),'actual touch never displayed mixed canopy');
-  gestures.push({site:save.label,start,events:events.length,frames});
+  const report={site:save.label,start,events:events.length,frames};
+  gestures.push(report);
+  await fs.writeFile('results/pinch-'+save.label+'.json',JSON.stringify(report,null,2));
+  if(overhead){
+    assert(frames.some(f=>f.zoom>=.94&&f.zoom<1.45&&f.audit?.transition>0),'actual touch never displayed mixed canopy');
+    assert(frames.some(f=>f.zoom>=1.45&&!(f.audit?.overhead>0)),'actual touch did not return to unmixed near art');
+  }
  }
 }
 await fs.writeFile('results/volume-layout.json',JSON.stringify({fit,mute,overhead,figures,gestures},null,2));

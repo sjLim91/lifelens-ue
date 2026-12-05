@@ -86,9 +86,10 @@ edit("new URLSearchParams(location.search).get('qaCoverageSumOn')==='2';",
   const methods=['drawImage','fill','stroke','fillRect','putImageData'];
   const target=ctx as any;
   const prior=methods.map(k=>[k,Object.getOwnPropertyDescriptor(ctx,k),target[k]] as const);
-  const state=this.qaFrame={ctx,restore:()=>{
+  const state:{ctx:CanvasRenderingContext2D;restore:()=>void;dirty:boolean;gpu:QaDryTriangleTarget|null}={ctx,restore:()=>{
     for(const [k,desc] of prior){if(desc)Object.defineProperty(ctx,k,desc);else delete target[k];}
   },dirty:false,gpu:null};
+  this.qaFrame=state;
   for(const [k,,fn] of prior)target[k]=(...args:any[])=>{state.dirty=true;return fn.apply(ctx,args);};
  }
  private qaUploadStock(layer:CanvasRenderingContext2D,gpu:QaDryTriangleTarget){
