@@ -1,5 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>LifeLens QA action fixture</title>
 <script type="module">
+import {FieldResidentMotion} from '/src/render/field-resident-presentation';
 import {fieldResidentAction} from '/src/render/field-resident-actions';
 const seed=new URL(location.href).searchParams.get('seed');
 (async()=>{
@@ -7,6 +8,7 @@ const seed=new URL(location.href).searchParams.get('seed');
  const {default:F}=await import(/* @vite-ignore */new URL('/runtime/lifelens_core.js',location.href).href);
  const m=await F({locateFile:f=>'/runtime/'+f}),c=new m.LifeLensWebClient();
  const sample={}, previous=new Map(),runs=[],meta=[];
+ const motion=new FieldResidentMotion();
  const allowed=['gather','wash','drink','eat','sleep','carry','work','fetch','rest'];
  try{
   if(!c.newGame(seed,'',4))throw Error('world missing');
@@ -19,9 +21,10 @@ const seed=new URL(location.href).searchParams.get('seed');
     for(const p of JSON.parse(c.residentRuntimeJson()).residents){
       if(!p.alive||!p.hasPosition)continue;
       const a=fieldResidentAction(p,p.gridX,p.gridY),q=p.presentation;
-      if(!allowed.includes(a.pose)||p.lifeStage!=='Adult')continue;
+      const frame=motion.frame(p,p.gridX,p.gridY,offset*1000);
+      if(!allowed.includes(a.pose)||!['Adult','YoungAdult','MiddleAge'].includes(p.lifeStage))continue;
       const point=q?.hasTargetGrid?[q.targetGridX,q.targetGridY]:null;
-      const key=[a.pose,p.sex,a.facing,!!a.tool,q?.civilizationMaterial??'',q?.directNaturalWaterSource?'water':''].join('/');
+      const key=[a.pose,p.sex,frame.facing,!!a.tool,q?.civilizationMaterial??'',q?.directNaturalWaterSource?'water':''].join('/');
       const signature=JSON.stringify([key,p.gridX,p.gridY,point]);
       active.add(p.id);
       const prior=previous.get(p.id);
@@ -33,7 +36,7 @@ const seed=new URL(location.href).searchParams.get('seed');
         previous.set(p.id,{id:p.id,key,first:minute,last:minute,hits:1,signature});
       }
       if(!sample[key]&&point&&Number.isFinite(point[0]+point[1])&&q?.active!==false){
-        sample[key]={key,id:p.id,minute,pose:a.pose,sex:p.sex,facing:a.facing,equipment:!!a.tool,
+        sample[key]={key,id:p.id,minute,pose:a.pose,sex:p.sex,lifeStage:p.lifeStage,facing:frame.facing,motionPose:frame.pose,equipment:!!a.tool,
           material:q?.civilizationMaterial,active:q?.active,grid:[p.gridX,p.gridY],target:point,observedSpan:0,worldSeed:seed,
           checkpoint:c.saveSnapshotBase64()};
       }
