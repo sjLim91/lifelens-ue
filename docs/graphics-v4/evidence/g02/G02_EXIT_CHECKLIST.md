@@ -77,3 +77,5 @@
 - **화면 밖 나무 접지:** [고정 화면과 실제 세로 터치](G02_TRUSTED_ROOT_MOTION_REVIEW.md)에서 6,651개 공통 인접 시점 비교의 높이 변동 69→0. 기본값에는 포함하지 않고 [검토판 선택 기능](G02_OFFSCREEN_ROOT_STABILITY.md)으로만 유지한다.
 - **원경 판독:** [세 거리](G02_PANORAMA_FRAMING_REVIEW.md)에서 화면 지형은 온전히 채워졌지만, [실제 비탈 그림자](G02_TERRAIN_HORIZON_LIGHT_REVIEW.md), [넓은 굴곡 소재](G02_FORM_MATERIAL_REVIEW.md), [원근](G02_PROJECTIVE_ROOT_REVIEW.md)은 계곡과 능선을 충분히 구분하지 못했다. 미채택. 기존 지면과 수관의 변화가 잘 읽히는 실제 브라우저 화면을 계속 검증한다.
 - **단계와 배포:** G02 진행 중. 시각 기준 미충족으로 G03 제품 반영과 공개 배포는 보류한다. 별도로 가능한 G04 자산 작업은 계속한다.
+
+[다른 월드의 숲 골과 가파른 물가](G02_REGIONAL_SHAPE_REVIEW.md)에서 실제 브라우저 8쌍의 선택 128점과 물·경계 색 4,099점이 일치했다. 두 사례 모두 원경 지형 판독은 미통과라 가까운 재질과 별도로 본다.
