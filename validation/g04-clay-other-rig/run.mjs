@@ -54,8 +54,18 @@ await ev(`__g04ContactProbe.reset(${p.x},${p.y});__g04ContactProbe.pose(2.0,${(p
 await until('__g04ContactProbe.allAtlasReady()');
 assert.equal(await ev('__g04ContactProbe.status().world.minute'),p.before);
 const actor=JSON.stringify(p.actor),want=JSON.stringify(p.target);
+const variant=process.env.QA_VARIANT||'original';
+if(variant==='candidate'){
+ const path='validation/validation/g04-female-south-arm/';
+ const rows=JSON.parse(await fs.readFile(path+'reach.json','utf8'));
+ const img=(await fs.readFile(path+'candidate.png')).toString('base64');
+ await ev(`(async()=>{const image=new Image();image.src=${JSON.stringify('data:image/png;base64,'+img)};await image.decode();
+ window.__qaFemaleReach={image,rows:${JSON.stringify(rows)}};return image.naturalWidth===576&&image.naturalHeight===224;})()`)
+  .then(v=>assert(v,'candidate atlas dimensions'));
+}
+
 const out=await ev(`(async()=>{
- const probe=__g04ContactProbe,notes=[];let latest=null,capture=null,last=null,clip=null;
+ const probe=__g04ContactProbe,notes=[];let latest=null,capture=null,last=null,clip=null,best=null;
  window.__qaLiveClayRows=[];
  window.__qaFieldNativePhase={actor:${actor},action:'gather',live:true,candidate:false};
  window.__qaFieldActionPaint=(_c,r,f,x,y,h)=>{
@@ -78,6 +88,10 @@ const out=await ev(`(async()=>{
     const key=JSON.stringify([s.world.minute,latest]);if(key!==last){notes.push({ms:elapsed,minute:s.world.minute,...latest});last=key;}
     const left=Math.max(0,Math.min(source.width-153,latest.x-76)),top=Math.max(0,Math.min(source.height-161,latest.y-105));
     pen.drawImage(source,left,top,153,161,0,0,306,322);
+    const measured=window.__qaLiveClayRows.at(-1)?.calls?.[0]?.candidate;
+    if(measured&&measured.step>=5&&(!best||measured.pxError<best.error)){
+      best={error:measured.pxError,step:measured.step,image:probe.canvasImage(),crop:crop.toDataURL(),minute:s.world.minute};
+    }
     if(!capture&&latest.pose==='gather'&&latest.material==='Clay'&&JSON.stringify(latest.target)===JSON.stringify(${want})){
       capture={image:probe.canvasImage(),crop:crop.toDataURL(),marker:probe.markerProof().find(v=>v.kind==='resident'&&v.id===${actor}),at:{...latest,minute:s.world.minute}};
     }
@@ -89,14 +103,16 @@ const out=await ev(`(async()=>{
  const final=probe.status();probe.qaClaySpeed(false);recorder.stop();await closed;
  for(const t of stream.getTracks())t.stop();
  clip=await new Promise((yes,no)=>{const r=new FileReader();r.onload=()=>yes(r.result);r.onerror=no;r.readAsDataURL(new Blob(bits,{type:recorder.mimeType}));});
- return{capture,clip,notes,final,video:recorder.mimeType,native:window.__qaLiveClayRows};
+ return{capture,clip,notes,final,best,video:recorder.mimeType,native:window.__qaLiveClayRows};
 })()`);
 if(out.capture){
  for(const n of ['image','crop'])if(out.capture[n]){await fs.writeFile('results/field-other-'+n+'.png', Buffer.from(out.capture[n].split(',')[1],'base64'));delete out.capture[n];}
 }
-await fs.writeFile('results/field-other-real.webm',Buffer.from(out.clip.split(',')[1],'base64'));delete out.clip;
-await fs.writeFile('results/field-other-rig.json',JSON.stringify({plan:p,...out},null,2));
+if(out.best)for(const n of ['image','crop']){await fs.writeFile('results/field-best-'+n+'.png',Buffer.from(out.best[n].split(',')[1],'base64'));delete out.best[n];}
+await fs.writeFile('results/field-other-real.webm' ,Buffer.from(out.clip.split(',')[1],'base64'));delete out.clip;
+await fs.writeFile('results/field-other-rig.json',JSON.stringify({plan:p,variant,...out},null,2));
 console.log('G04_OTHER '+JSON.stringify({seed,expected:p.catalogFacing,observed:out.capture?.at,draws:out.native.length,minutes:out.final.world.minute}));
 assert(out.capture&&out.capture.at.sex==='Female'&&!out.capture.at.tool,'actual planned female barehand gather not seen');
+if(variant==='candidate')assert(out.best&&out.best.error<3,'live hand contact not drawn');
 assert.equal(errors.length,0,JSON.stringify(errors));
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
