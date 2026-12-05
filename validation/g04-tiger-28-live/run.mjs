@@ -48,18 +48,15 @@ if(useCandidate){
  assert(study.ok,study.error);assert.equal(study.frames.length,4);
  for(const v of study.frames)assert(v.alpha>100&&v.rect[0]>0&&v.rect[1]>0&&v.rect[2]<79&&v.rect[3]<79,'native cell cropped at actual field pin '+JSON.stringify(v.rect));
  for(const v of study.frames){await fs.writeFile('results/tiger-native-frame-'+v.i+'.png',Buffer.from(v.png.split(',')[1],'base64'));}
-}
-await call('Page.navigate',{url:base+'/?view=field&g04probe=1&qaWildlifeReview=1&terrain=adaptive-g02&g02seam=underlay'+(useCandidate?'&qaTiger28=1&qaTigerActor='+encodeURIComponent(scene.before.id):'')});
-if(useCandidate){
- await until('new URLSearchParams(location.search).get("qaTiger28")==="1"');
- await ev(`(async()=>{const imgs=${JSON.stringify(study.frames.map(x=>x.png))}.map(v=>{const i=new Image();i.src=v;return i;});
- await Promise.all(imgs.map(x=>x.decode()));window.__qaTigerRunImages=imgs;return true;})()`);
+ await ev(`sessionStorage.setItem('lifeLensQATiger28',${JSON.stringify(JSON.stringify({id:String(scene.before.id),images:study.frames.map(x=>x.png)}))}); true`);
  for(const v of study.frames)delete v.png;
 }
+await call('Page.navigate',{url:base+'/?view=field&g04probe=1&qaWildlifeReview=1&terrain=adaptive-g02&g02seam=underlay'+(useCandidate?'&qaTiger28=1&qaTigerActor='+encodeURIComponent(scene.before.id):'')});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(scene.record.worldSeed));
 const x=(scene.u-.5)*8,y=(scene.v-.5-(scene.elev-.5)*1.30/.77)*8;
 await ev(`__g04ContactProbe.reset(${scene.cx},${scene.cy});__g04ContactProbe.pose(3.0,${x},${y});`);
 await until('window.__qaWildlifeReview?.['+trackedId+']?.id');
+if(useCandidate)await until('window.__qaTigerRunImages?.length===4&&window.__qaTigerRunImages.every(x=>x.complete&&x.naturalWidth===80)');
 const snapshot=await ev(`(()=>{const p=__g04ContactProbe;p.qaWildlifeNow(0);return {a:window.__qaWildlifeReview[${trackedId}],minute:p.status().world.minute};})()`);
 assert.equal(snapshot.minute,scene.record.minute);
 assert.deepEqual(snapshot.a.grid,[scene.before.gridX,scene.before.gridY]);
@@ -76,10 +73,11 @@ for(const t of [0,35,70,105,140,175,215,260,325,415]){
  run.push({t,...r});
 }
 const [dx,dy]=scene.delta, direction=(Math.round(Math.atan2(-dx,dy)*4/Math.PI)+8)%8;
+await fs.writeFile('results/wildlife-real-step.json',JSON.stringify({candidate:useCandidate,native:study,initial:snapshot,run},null,2));
 const moving=run.filter(({a})=>a.clip==='hunt'||a.clip==='run'||a.clip==='walk');
 assert(moving.length>=2,'real translation did not show locomotion');
 assert(moving.every(r=>r.a.direction===direction));
-assert(moving.every(r=>(r.a.drawSource==='tiger28')===useCandidate),'new image not drawn only on intended real move');
+assert(moving.every(r=>(r.a.drawSource==='tiger28')===useCandidate),'new image not drawn only on intended real move '+JSON.stringify(moving.map(x=>[x.t,x.a.id,x.a.qa,x.a.drawSource])));
 assert(run.filter(r=>r.a.clip!=='run').every(r=>r.a.drawSource!=='tiger28'),'non-run art swapped');
 assert.deepEqual(run.at(-1).a.renderedGrid,[scene.after.gridX,scene.after.gridY]);
 if(scene.after.behavior==='Flee')assert(moving.every(x=>x.a.clip==='run'));
@@ -87,5 +85,5 @@ if(scene.after.behavior==='Hunt')assert(moving.every(x=>x.a.clip==='hunt'));
 assert.deepEqual(errors,[]);
 assert.deepEqual(failedResponses.filter(s=>!s.url.endsWith('/favicon.ico')),[]);
 console.log('G04_NATIVE_WILDLIFE_REAL_STEP '+JSON.stringify({species:scene.after.species,behavior:scene.after.behavior,delta:scene.delta,initial:snapshot,qualifying:moving.length,direction,frames:run.map(({t,a})=>[t,a.renderedGrid,a.clip,a.row])}));
-await fs.writeFile('results/wildlife-real-step.json',JSON.stringify({candidate:useCandidate,native:study,initial:snapshot,run},null,2));
+
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}

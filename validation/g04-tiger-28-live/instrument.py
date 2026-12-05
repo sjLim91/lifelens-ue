@@ -16,13 +16,22 @@ edit('render/field-asset-atlas.ts','    const row = clip * frames + Math.min(fra
         pin:animal.species==='FreshwaterFish'?fishAnchor:anchor};
     }''')
 
-edit('render/field-asset-atlas.ts','    ctx.drawImage(sheet, frame.direction * cell, row * cell, cell, cell,','''    const qaQ=new URLSearchParams(location.search);
-    if(qaQ.get('qaTiger28')==='1'&&qaQ.get('qaTigerActor')===animal.id&&animal.species==='Tiger'&&frame.clip==='run'&&frame.direction===1){
-      const list=(globalThis as any).__qaTigerRunImages as HTMLImageElement[]|undefined;
-      const candidate=list?.[row%frames];
-      if(candidate?.complete&&candidate.naturalWidth===80&&candidate.naturalHeight===80){
+edit('render/field-asset-atlas.ts','    ctx.drawImage(sheet, frame.direction * cell, row * cell, cell, cell,','''    const qag=globalThis as any;
+    const qaQ=new URLSearchParams(location.search);
+    const stored=qaQ.has('qaWildlifeReview')?sessionStorage.getItem('lifeLensQATiger28'):null;
+    if(stored){
+      const qa=qag.__qaTigerRunRecord??=JSON.parse(stored);
+      if(!qag.__qaTigerRunImages){
+        qag.__qaTigerRunImages=(qa.images as string[]).map(v=>{const img=new Image();img.onload=()=>{if(!this.disposed)this.onReady();};img.src=v;return img;});
+      }
+      const match=String(qa.id)===String(animal.id), intended=match&&animal.species==='Tiger'&&frame.clip==='run'&&frame.direction===1;
+      const candidate=(qag.__qaTigerRunImages as HTMLImageElement[])?.[row%frames];
+      const loadOK=Boolean(candidate?.complete&&candidate.naturalWidth===80&&candidate.naturalHeight===80);
+      const receipt=qag.__qaWildlifeReview?.[animal.id];
+      if(receipt)receipt.qa={match,intended,loadOK,requested:qaQ.get('qaTiger28')};
+      if(intended&&loadOK){
         ctx.drawImage(candidate,x-size/2,y-size*anchor,size,size);
-        (globalThis as any).__qaWildlifeReview[animal.id].drawSource='tiger28';
+        if(receipt)receipt.drawSource='tiger28';
         return true;
       }
     }
