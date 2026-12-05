@@ -111,6 +111,7 @@ for (const [tag,zoom,dx=0,panX=opPan] of [['wide',.88],['mid',1.42],['close',2.3
   await ev(`globalThis.__qaCaptureWorld=true;__g04ContactProbe.pose(${zoom},${panX},${(save.v-.5)*8})`);
   const proof=await ev('globalThis.__qaFieldWorkerReplay?.()??null');
   backgroundProof.push({tag,...proof});
+  if(proof?.prefixDiagnostic)console.log(JSON.stringify({event:'GROUND_DRAW_PREFIX',scene:save.label,view:process.env.QA_AUDIT_VIEW,tag,proof:proof.prefixDiagnostic}));
   console.log(JSON.stringify({event:'COMPLETE_GROUND_WORKER',tag,scene:save.label,proof}));
  }
  console.log(JSON.stringify({tag,view:process.env.QA_AUDIT_VIEW,site:save.label,ground:scene.ground,canvas:scene.screen,settled:!worker.timeout,wet:scene.wet?.length??0}));

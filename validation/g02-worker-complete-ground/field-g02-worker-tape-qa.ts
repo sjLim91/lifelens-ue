@@ -118,6 +118,39 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    const offscreen=new OffscreenCanvas(width,height),offCtx=offscreen.getContext('2d')!;
    replayCommands(offCtx,ops,typed);
    const offscreenMain=diff(source,offCtx.getImageData(0,0,width,height).data);
+   let prefixDiagnostic:Record<string,unknown>|null=null;
+   if(typedMain.changed===0&&offscreenMain.changed>0){
+    // A full-frame oracle at checkpoints. First divergent bracket is diagnostic, not
+    // a claim of globally monotone compositing: many intermediate pixels are later overwritten.
+    const dom=document.createElement('canvas'),off=new OffscreenCanvas(width,height);
+    const d=dom.getContext('2d')!,o=off.getContext('2d')!;
+    const checked=new Map<number,ReturnType<typeof diff>>();
+    const compare=(end:number)=>{
+     const existing=checked.get(end);if(existing)return existing;
+     dom.width=width;dom.height=height;off.width=width;off.height=height;
+     const prefix=ops.slice(0,end);
+     replayCommands(d,prefix,typed);replayCommands(o,prefix,typed);
+     const r=diff(d.getImageData(0,0,width,height).data,o.getImageData(0,0,width,height).data);
+     checked.set(end,r);return r;
+    };
+    let low=0,high=ops.length;
+    for(let end=1;end<=ops.length;end+=Math.max(1,Math.floor(ops.length/16))){
+     if(compare(end).changed>0){high=end;break;}low=end;
+    }
+    while(high-low>1){const mid=Math.floor((low+high)/2);if(compare(mid).changed>0)high=mid;else low=mid;}
+    const summarize=(q:Cmd,index:number)=>{
+     const src=q[0]==='i'?typed[q[1]]:null;
+     return {at:index,op:q,source:src?{kind:src.constructor.name,width:(src as any).width,height:(src as any).height,rawCanvas:!!canvasRaw[q[1]]}:null};
+    };
+    // Compare the linked representation offscreen, independent of worker messaging.
+    const placeholder=document.createElement('canvas');placeholder.width=width;placeholder.height=height;
+    const linked=placeholder.transferControlToOffscreen(),linkContext=linked.getContext('2d')!;
+    replayCommands(linkContext,ops,typed);
+    prefixDiagnostic={low,high,before:compare(low),after:compare(high),checks:checked.size,
+      priorState:ops.slice(0,high).map((r,i)=>({r,i})).filter(({r})=>r[0]==='s'||r[0]==='c'&&['clip','scale','setTransform','translate','rotate','transform','save','restore'].includes(r[1])).slice(-16),
+      neighborhood:ops.slice(Math.max(0,high-5),high+3).map((q,i)=>summarize(q,Math.max(0,high-5)+i)),
+      linkedOffscreen:diff(source,linkContext.getImageData(0,0,width,height).data)};
+   }
    const offscreenImage=offscreen.transferToImageBitmap();
    staging.width=width;staged.drawImage(offscreenImage,0,0);offscreenImage.close();
    const offscreenMainTransferred=diff(source,staged.getImageData(0,0,width,height).data);
@@ -141,7 +174,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
     finally{bitmap.close();}
    }
    const workerReadback=ack.raw?diff(source,new Uint8ClampedArray(ack.raw)):null;
-   return {ok:true,...diff(source,dest),offscreenMain,offscreenMainTransferred,workerReadback,alternates,originalTypeMirror,snapshotMain,restoredCanvasOriginalImages,typedMain,workerVsTypedMain:diff(typedMainPixels,dest),ops:ops.length,images:images.length,size,canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,
+   return {ok:true,...diff(source,dest),offscreenMain,offscreenMainTransferred,prefixDiagnostic,workerReadback,alternates,originalTypeMirror,snapshotMain,restoredCanvasOriginalImages,typedMain,workerVsTypedMain:diff(typedMainPixels,dest),ops:ops.length,images:images.length,size,canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,
       workerPaintMs:ack.paintMs,workerBitmapMs:ack.bitmapMs,workerTransfers:1,replayRoundtripMs:performance.now()-tag};
   }catch(e){return {ok:false,error:String(e),ops:ops.length};}
   finally{worker?.terminate();bitmaps.forEach(b=>b.close());}
