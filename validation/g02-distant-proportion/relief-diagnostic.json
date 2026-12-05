@@ -1,0 +1,99 @@
+{
+  "dataSource": "47463748865:15907827890",
+  "worldSeed": "193",
+  "scene": "dry-back-slope",
+  "center": [
+    -40,
+    35
+  ],
+  "nineChunks": [
+    [
+      -41,
+      34
+    ],
+    [
+      -40,
+      34
+    ],
+    [
+      -39,
+      34
+    ],
+    [
+      -41,
+      35
+    ],
+    [
+      -40,
+      35
+    ],
+    [
+      -39,
+      35
+    ],
+    [
+      -41,
+      36
+    ],
+    [
+      -40,
+      36
+    ],
+    [
+      -39,
+      36
+    ]
+  ],
+  "snapshotSHA256": "f17be9c513bf81c737c16e781d7395b3a64715261cdd372675cc0296a8b5b9c8",
+  "status": "독립 지형 읽기 진단, 제품 화면 아님. 원본과 동일한 위치, 시험용 바닥색, 3D 수관 아님.",
+  "results": [
+    {
+      "scale": 1.3,
+      "canopyScale": 1.0,
+      "triangles": 4608,
+      "folded": 0,
+      "multiplePixels": 2619,
+      "latestDiffGtQuarterCell": 0,
+      "maxDepthGapGridCells": 2.2737367544323206e-13,
+      "actualRootCount": 51,
+      "treeAlphaSamplesMasked": 502,
+      "insideDryPanelPixels": 265994
+    },
+    {
+      "scale": 1.3,
+      "canopyScale": 0.6,
+      "triangles": 4608,
+      "folded": 0,
+      "multiplePixels": 2619,
+      "latestDiffGtQuarterCell": 0,
+      "maxDepthGapGridCells": 2.2737367544323206e-13,
+      "actualRootCount": 51,
+      "treeAlphaSamplesMasked": 19,
+      "insideDryPanelPixels": 265994
+    },
+    {
+      "scale": 1.9,
+      "canopyScale": 1.0,
+      "triangles": 4608,
+      "folded": 0,
+      "multiplePixels": 2529,
+      "latestDiffGtQuarterCell": 0,
+      "maxDepthGapGridCells": 2.2737367544323206e-13,
+      "actualRootCount": 51,
+      "treeAlphaSamplesMasked": 1665,
+      "insideDryPanelPixels": 257642
+    },
+    {
+      "scale": 1.9,
+      "canopyScale": 0.6,
+      "triangles": 4608,
+      "folded": 0,
+      "multiplePixels": 2529,
+      "latestDiffGtQuarterCell": 0,
+      "maxDepthGapGridCells": 2.2737367544323206e-13,
+      "actualRootCount": 51,
+      "treeAlphaSamplesMasked": 277,
+      "insideDryPanelPixels": 257642
+    }
+  ]
+}
