@@ -77,6 +77,7 @@ jobs:
           cp validation/validation/g02-connected-landform/landform.ts repo/web/src/render/qa-dry-landform.ts
           python3 validation/validation/g02-connected-landform/instrument.py
           python3 validation/validation/g02-distant-proportion/instrument.py
+          python3 validation/validation/g02-canopy-touch/sync-fixture.py
           if [ "$SOAK_SCENE" = dry-back-slope ]; then
             node validation/validation/g02-dry-back-slope/fixture.mjs
           else

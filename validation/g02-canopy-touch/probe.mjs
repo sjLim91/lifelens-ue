@@ -107,7 +107,7 @@ const tracks=[];
 const measure=()=>ev(`(()=>{
   const q=__g04ContactProbe,s=q.status(),v=__qaVolumeScene;
   const row=v.plants.find(r=>r.species==='pine'&&r.pinX>=0&&r.pinX<v.view.width&&r.pinY>=0&&r.pinY<v.view.height);
-  return {zoom:v.view.zoom,ratio:__qaCanopyFrameRatio,minute:s.world.minute,
+  return {zoom:v.view.zoom,inputZoom:q.qaInputZoom(),ratio:__qaCanopyFrameRatio,minute:s.world.minute,
     view:[v.view.width,v.view.height,v.view.panX,v.view.panZ],pin:row?[row.gx,row.gy,row.h,row.pinX,row.pinY]:null};
 })()`);
 for(const [w,h] of [[915,412],[412,915]]){
@@ -119,6 +119,7 @@ for(const [w,h] of [[915,412],[412,915]]){
   const touch=(type,r)=>call('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[
     {x:x-r,y,id:1},{x:x+r,y,id:2}]});
   const before=await measure(),rows=[before];
+  assert.equal(await ev('__g04ContactProbe.qaInputZoom()'),before.zoom,'pinch internal start must match view');
   const image=await ev('__g04ContactProbe.canvasImage()');
   await fs.writeFile('results/profile-touch-'+w+'-before.png',Buffer.from(image.split(',')[1],'base64'));
   await touch('touchStart',64);
@@ -146,6 +147,7 @@ for(const t of tracks){
   for(const r of [...t.rows,t.after]){
     const expected=process.env.QA_MATERIAL==='1'?Math.max(.64,Math.min(1,.64+.36*(r.zoom-.88)/.40)):1;
     assert(Math.abs(r.ratio-expected)<1e-8,'canopy curve moment differs from actual viewport zoom');
+    assert(Math.abs(r.inputZoom-r.zoom)<1e-8,'input model and actual viewport diverged');
   }
   assert(new Set(t.rows.map(r=>r.zoom.toFixed(3))).size>=10,'too few distinct real viewport poses');
   console.log('G02_TOUCH_CANOPY '+JSON.stringify({viewport:t.viewport,peak,after:t.after,poses:t.rows.length}));
