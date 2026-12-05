@@ -13,7 +13,7 @@
 | 이동 중 지형 전달·자원 사용 | [해안 세로 보충](https://github.com/sjLim91/lifelens-ue/actions/runs/47529193626)을 포함한 네 방향·장면 검사의 같은 지형 묶음 64개는 픽셀 단위로 일치합니다. [회전 간격 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47531974873)에서 새 재질이 그려진 뒤 같은 지면의 이전 재질 이미지 하나가 남은 경우를 재현했습니다. [해안 가로 원경](https://github.com/sjLim91/lifelens-ue/actions/runs/47532852949)에서 쓰이지 않는 이전 재질 4개를 0개로 줄였으며 지면과 물가는 동일했습니다. 155초 이동·회전 비교에서 최종 장면과 큐가 유지됐습니다. 잦은 회전의 계곡 세로는 약 54ms였습니다. [회전·터치·유휴 분리 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47536424707)에서 원인을 확인합니다. |
 | 원경·근경의 시각 인수 | [화면 4종·거리 3단계](https://github.com/sjLim91/lifelens-ue/actions/runs/47532082663)에서 계곡 원경의 깊이가 수관에 가려집니다. 해안 가로 원경은 큐 안정화에 실패했습니다. [나무 가림을 분리한 화면](https://github.com/sjLim91/lifelens-ue/actions/runs/47534933179)에서도 골과 비탈의 표면이 비슷합니다. 나무 폭·색뿐 아니라 상대 높이 기반 재질도 형태가 잘 드러나지 않아 채택하지 않았습니다. 시각 인수 전입니다. |
 
-[상세 검증표와 근거](evidence/g02/G02_PINCH_AND_GROUND_REVIEW.md). 배포 경로는 기존 GitHub Pages만 사용합니다.
+[인수 조건별 검증표](evidence/g02/G02_CURRENT_ACCEPTANCE_MATRIX.md) · [상세 검증과 근거](evidence/g02/G02_PINCH_AND_GROUND_REVIEW.md). 배포 경로는 기존 GitHub Pages만 사용합니다.
 
 ## 2026-12-03 기록
 
