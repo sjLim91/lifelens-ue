@@ -48,12 +48,19 @@ jobs:
           node validation/validation/g04-wildlife-real-step/fixture.mjs
           printf '<!doctype html><meta charset=utf-8><script type=module src="./tiger-28-native.mjs"></script>\n' > repo/web/tiger-28-native.html
           cp validation/validation/g04-tiger-28-live/view.mjs repo/web/tiger-28-native.mjs
-          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+          python3 - <<'PYVITE'
+          from pathlib import Path
+          p=Path('repo/web/vite.config.ts')
+          s=p.read_text();a='      maxParallelFileOps: 128,'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,a+"\n      input: {main:'index.html', tiger:'tiger-28-native.html'},"))
+          PYVITE
+          (cd repo/web; npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build; test -f dist/tiger-28-native.html)
       - name: 실제 동물의 가로와 세로 화면을 기록
         run: |
           set -euo pipefail
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
-          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
+          (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8924/gesture-setup.html >/dev/null
           node validation/validation/g04-tiger-28-live/run.mjs
