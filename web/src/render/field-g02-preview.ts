@@ -8,6 +8,7 @@ export function fieldG02Flags(search:string) {
  const worker=enabled&&q.get('g02raster')==='worker';
  return {enabled,worker,cacheChunks:enabled&&q.get('g02pan')==='chunks',
    cacheFlora:enabled&&q.get('g02flora')==='cache',
+   fitDistantCanopies:enabled&&q.get('g02canopy')==='fit',
    bitmap:worker&&q.get('g02bitmap')==='1',
    stablePendingFaces:worker&&q.get('g02stable')==='1',
    dryEdgePrecision:enabled&&q.get('g02dryedge')==='1',
@@ -24,6 +25,11 @@ export function fieldG02MotionFlags(search:string):{intervalMs:30|100;cacheDecor
 export function fieldG02EdgeUnderlay(search:string):boolean{
  const q=new URLSearchParams(search);
  return q.get('terrain')==='adaptive-g02'&&q.get('g02seam')==='underlay';
+}
+/** Draw-size only. Keep the authoritative tree roots and near-view art unchanged. */
+export function fieldG02CanopyScale(enabled:boolean,zoom:number):number{
+ return enabled&&Number.isFinite(zoom)
+  ?Math.max(.64,Math.min(1,.64+.36*(zoom-.88)/.40)):1;
 }
 export function fieldG02DisplayView(view:FieldView){
  const p=createFieldProjection(view),x=(view.panX??0)/8,z=(view.panZ??0)/8;
