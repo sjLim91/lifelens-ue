@@ -13,11 +13,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [2, 8]
+        include:
+          - seed: 2
+            before: 704
+          - seed: 8
+            before: 805
+          - seed: 8
+            before: 806
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
       QA_SEED: '${{ matrix.seed }}'
+      QA_BEFORE: '${{ matrix.before }}'
       SOAK_MODE: integrated
       SOAK_SECONDS: '30'
       SOAK_BASE: http://127.0.0.1:8924
@@ -97,7 +104,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lifelens-g04-wash-clock-${{ matrix.seed }}
+          name: lifelens-g04-wash-clock-${{ matrix.seed }}-${{ matrix.before }}
           path: |
             results/field-*.json
             results/field-*.png

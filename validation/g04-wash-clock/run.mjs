@@ -35,7 +35,7 @@ console.log('WS');await call('Runtime.enable');await call('Page.enable');await c
 console.log('protocol', await ev('location.href'));
 const seed=process.env.QA_SEED;
 await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
-await call('Page.navigate',{url:base+'/field-actions.html?seed='+seed});
+await call('Page.navigate',{url:base+'/field-actions.html?seed='+seed+'&before='+(process.env.QA_BEFORE||0)});
 await until("Boolean(window.__qaOther||window.__qaOtherError)",1800);
 assert.equal(await ev('window.__qaOtherError??null'),null);
 const p=await ev('(({state,...meta})=>meta)(window.__qaOther)');
@@ -98,7 +98,7 @@ if(out.capture){
 }
 await fs.writeFile('results/field-wash-real.webm',Buffer.from(out.clip.split(',')[1],'base64'));delete out.clip;
 await fs.writeFile('results/field-wash-rig.json',JSON.stringify({plan:p,...out},null,2));
-console.log('G04_WASH '+JSON.stringify({seed,plan:p.target,observed:out.capture?.at,ground:out.capture?.targetGeometry,draws:out.native.length,until:out.final.world.minute}));
+console.log('G04_WASH '+JSON.stringify({seed,plan:p.target,observed:out.capture?.at,ground:out.capture?.targetGeometry&&{waterKind:out.capture.targetGeometry.waterKind,depth:out.capture.targetGeometry.waterProof?.sourceDepth,nearest:out.capture.targetGeometry.waterProof?.nearest},draws:out.native.length,until:out.final.world.minute}));
 assert(out.capture&&out.capture.at.directNaturalWater&&out.native.some(e=>e.calls?.length>0),
     'natural water wash not rendered in native clock observation');
 assert.equal(errors.length,0,JSON.stringify(errors));
