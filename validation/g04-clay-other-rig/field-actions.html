@@ -2,7 +2,7 @@
 <script type="module">
 import {WORLD_GRID_CONTRACT} from '/src/runtime/lifelens-contract';
 (async()=>{
-const seed=new URL(location.href).searchParams.get('seed'),plan={'2':{before:568,minute:586,grid:[590,1133],target:[590,1132],catalogFacing:'E'},'12':{before:468,minute:482,grid:[-918,-10],target:[-917,-11],catalogFacing:'S'}}[seed];
+const seed=new URL(location.href).searchParams.get('seed'),plan={'2':{before:568,minute:586,grid:[590,1133],target:[590,1132],catalogFacing:'E'},'12':{before:480,minute:482,grid:[-918,-10],target:[-917,-11],catalogFacing:'S'}}[seed];
 if(!plan)throw Error('unknown scenario');
 const {default:F}=await import(/* @vite-ignore */ new URL('/runtime/lifelens_core.js',location.href).href);
 const m=await F({locateFile:f=>'/runtime/'+f}),c=new m.LifeLensWebClient();
