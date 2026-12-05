@@ -10,7 +10,8 @@ scope.onmessage=(e)=>{
  };
  let bitmap:ImageBitmap|undefined;
  let target:QaDryTriangleTarget|undefined;
- const internal:ImageBitmap[]=[],sent:ImageBitmap[]=[];
+ const internal:ImageBitmap[]=[];
+ let transferred=false;
  try{
   const bg=new OffscreenCanvas(width,height),ctx=bg.getContext('2d');
   if(!ctx||split<=0||split>ops.length)throw Error('invalid worker layer or ordered boundary');
@@ -26,22 +27,18 @@ scope.onmessage=(e)=>{
   const geometryMs=performance.now()-startGeometry;
   const t=performance.now();
   if(segments.length){
-   for(const s of segments){
-    const c=new OffscreenCanvas(s.width,s.height),g=c.getContext('2d');
-    if(!g)throw Error('segment canvas');
-    replayCommands(g,s.draws.map(r=>{
-     const q=r[2].slice();q[4]-=s.left;q[5]-=s.top;return ['i',r[1],q];
-    }),buffer);
-    sent.push(c.transferToImageBitmap());
-   }
-   scope.postMessage({ok:true,geometryMs,paintMs:performance.now()-t,bitmapMs:null,segmentBitmaps:sent},sent);
+   const nativeBitmaps=geometry.map(({id})=>({id,bitmap:buffer[id] as ImageBitmap}));
+   const bytes=nativeBitmaps.reduce((n,b)=>n+b.bitmap.width*b.bitmap.height*4,0);
+   if(bytes>100663296||nativeBitmaps.length>48)throw Error('native output budget');
+   scope.postMessage({ok:true,geometryMs,paintMs:performance.now()-t,bitmapMs:null,nativeBitmaps},internal);
+   transferred=true;
    return;
   }
   replayCommands(ctx,ops.slice(0,split),buffer);
   const paintMs=performance.now()-t,b=performance.now();
   bitmap=bg.transferToImageBitmap();
   scope.postMessage({ok:true,paintMs,geometryMs,bitmapMs:performance.now()-b,bitmap},[bitmap]);
- }catch(err){sent.forEach(i=>i.close());bitmap?.close();scope.postMessage({ok:false,error:String(err)});}
- finally{images.forEach(i=>i?.close());internal.forEach(i=>i.close());target?.dispose();}
+ }catch(err){bitmap?.close();scope.postMessage({ok:false,error:String(err)});}
+ finally{images.forEach(i=>i?.close());if(!transferred)internal.forEach(i=>i.close());target?.dispose();}
 };
 export {};

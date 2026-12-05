@@ -181,17 +181,35 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    if(!ack.ok)return ack;
    const mixedCanvas=document.createElement('canvas');mixedCanvas.width=width;mixedCanvas.height=height;
    const mixed=mixedCanvas.getContext('2d')!;
+   let nativeRasterChecks:{id:number;changed:number;alpha:number;max:number}[]=[];
    if(segmentMode){
-    const output=ack.segmentBitmaps as ImageBitmap[];
+    const output=ack.nativeBitmaps as {id:number;bitmap:ImageBitmap}[];
     try{
-     if(output.length!==segments.length)throw Error('ordered segment length mismatch');
-     const renderOps=ops.slice(),table=[...tail,...output];
-     for(let k=segments.length-1;k>=0;k--){
-      const s=segments[k];
-      renderOps.splice(s.from,s.to-s.from,['i',tail.length+k,[s.left,s.top]]);
+     if(output.length!==geometry.length)throw Error('ordered native bitmap length mismatch');
+     const nativeTable=tail.slice(),seen=new Set<number>();
+     const p=document.createElement('canvas'),q=p.getContext('2d')!;
+     const differences=(before:Uint8ClampedArray,after:Uint8ClampedArray)=>{
+      let changed=0,alpha=0,max=0;
+      for(let i=0;i<before.length;i+=4){
+       const d=Math.max(Math.abs(before[i]-after[i]),Math.abs(before[i+1]-after[i+1]),Math.abs(before[i+2]-after[i+2]),Math.abs(before[i+3]-after[i+3]));
+       if(d){changed++;max=Math.max(max,d);}
+       if(before[i+3]!==after[i+3])alpha++;
+      }
+      return {changed,alpha,max};
+     };
+     for(const {id,bitmap} of output){
+      if(!geometryIds.has(id)||seen.has(id))throw Error('stale or extra geometry bitmap ID');
+      seen.add(id);nativeTable[id]=bitmap;
+      const recipe=geometry.find(x=>x.id===id)!;
+      const pixels=(image:ImageBitmap)=>{
+       p.width=recipe.w;p.height=recipe.h;q.drawImage(image,0,0,recipe.w,recipe.h,0,0,recipe.w,recipe.h);
+       return q.getImageData(0,0,recipe.w,recipe.h).data;
+      };
+      nativeRasterChecks.push({id,...differences(pixels(bitmaps[id]),pixels(bitmap))});
      }
-     replayCommands(mixed,renderOps,table);
-    }finally{output.forEach(i=>i.close());}
+     // Exactly the original image sources' positions and crop, no extra 2D color blend.
+     replayCommands(mixed,ops,nativeTable);
+    }finally{output.forEach(v=>v.bitmap.close());}
    }else{
     const output=ack.bitmap as ImageBitmap;
     try{
@@ -202,7 +220,7 @@ export function qaCaptureFieldWorld<T>(ctx:CanvasRenderingContext2D,paint:(q:Can
    const hybrid=diff(source,mixed.getImageData(0,0,width,height).data);
    return {ok:true,...hybrid,lane,capturedRecipes:recipes.size,hybrid,split,prefixDraws,remainingOps:ops.length-split,
     originalTypeMirror,typedMain,ops:ops.length,images:images.length,size,
-    canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,segments:segments.length,resultBitmaps:segmentMode?segments.length:1,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
+    canvasCount:canvasRaw.filter(Boolean).length,canvasBytes,width,height,workerTransfers:1,segments:segments.length,resultBitmaps:segmentMode?geometry.length:1,nativeRasterChecks,originalGroups:geometry.length,projectedFaces,geometryBytes,skippedBitmapBytes,workerGeometryMs:ack.geometryMs,replayRoundtripMs:performance.now()-tag,
     workerPaintMs:ack.paintMs,workerBitmapMs:ack.bitmapMs};
 
   }catch(e){return {ok:false,error:String(e),ops:ops.length};}
