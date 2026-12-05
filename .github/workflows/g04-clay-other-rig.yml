@@ -1,4 +1,4 @@
-name: G04 다른 주민의 실제 점토 채집 복장과 방향
+name: G04 실제 점토 표면의 채집 전후 지속
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -106,7 +106,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lifelens-g04-clay-surface-${{ matrix.seed }}-${{ matrix.surface }}
+          name: lifelens-g04-clay-persistent-${{ matrix.seed }}-${{ matrix.surface }}
           path: |
             results/field-*.json
             results/field-*.png

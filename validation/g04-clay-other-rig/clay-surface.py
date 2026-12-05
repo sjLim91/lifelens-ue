@@ -9,25 +9,16 @@ s=s.replace(needle,'''  const qaClay=(globalThis as any).__qaClaySurface;
     const deposits=options.civilization.available?(options.civilization.resources??[]):[];
     const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
     const readout=(globalThis as any).__qaClaySurfaceReceipt;
+    const present=(globalThis as any).__qaClaySurfaceFrame=[];
     const seen=new Set<string>();
-    for(const resident of options.residents){
-      const a=resident.presentation;
-      if(!a?.active||a.civilizationIntent!=='Gather'||a.civilizationMaterial!=='Clay'
-        ||!a.civilizationResourceNode||!a.hasTargetGrid)continue;
-      const tx=a.targetGridX,ty=a.targetGridY;
-      if(typeof tx!=='number'||typeof ty!=='number')continue;
-      // Accept only a Core-reported deposit whose id and access point agree.
-      const r=deposits.find(q=>String(q.id)===String(a.civilizationResourceNode)&&q.material==='Clay');
-      const base={resident:resident.id,target:[tx,ty],node:String(a.civilizationResourceNode),
-        count:deposits.length,clayCount:deposits.filter(x=>x.material==='Clay').length};
-      if(!r){readout?.({...base,status:'not-reported'});continue;}
-      if(seen.has(String(r.id)))continue;
+    for(const r of deposits){
+      if(r.material!=='Clay'||seen.has(String(r.id)))continue;
       seen.add(String(r.id));
       const x=r.gridX,y=r.gridY;
-      const report={...base,center:[x,y],quantity:r.quantity,
-        access:[r.hasAccessGrid?r.accessGridX:x,r.hasAccessGrid?r.accessGridY:y]};
-      if(!Number.isFinite(x+y+r.quantity)||r.quantity<=0||Math.hypot(tx-x,ty-y)>.01){
-        readout?.({...report,status:'not-at-live-contact'});continue;
+      const report={node:String(r.id),center:[x,y],quantity:r.quantity,material:r.material,
+        count:deposits.length,access:[r.hasAccessGrid?r.accessGridX:x,r.hasAccessGrid?r.accessGridY:y]};
+      if(!Number.isFinite(x+y+r.quantity)||r.quantity<=0){
+        readout?.({...report,status:'empty'});continue;
       }
       const centerHeight=sampleGrid(x,y);
       if(centerHeight===null)continue;
@@ -44,12 +35,17 @@ s=s.replace(needle,'''  const qaClay=(globalThis as any).__qaClaySurface;
         }
         return projection.gridPoint(gx,gy,h);
       };
-      const outline=[[-.68,-.18],[-.43,-.47],[.02,-.62],[.48,-.48],[.66,-.20],
-        [.61,.16],[.37,.40],[.08,.55],[-.34,.47],[-.64,.26]];
-      const paint=outline.map(([u,v])=>point(u,v));
-      const edge=outline.map(([u,v])=>point(u*1.17,v*1.17));
-      const fine=[[-.4,.12,-.07,.17],[-.26,-.16,.11,-.08],[.08,.27,.40,.20],
-        [.12,-.25,.43,-.16],[-.12,.33,.11,.34]].map(([a,b,c,d])=>[point(a,b),point(c,d)]);
+      const phase=rand(x,y,722)*2*Math.PI;
+      const detail=(u:number,v:number)=>point(Math.cos(phase)*u-Math.sin(phase)*v,Math.sin(phase)*u+Math.cos(phase)*v);
+      const rings=[1,.82,.63,.46,.27].map(radius=>Array.from({length:18},(_,i)=>{
+        const theta=i/18*2*Math.PI;
+        const variability=.94+.11*Math.sin(theta*3+phase)+.08*Math.sin(theta*5-phase);
+        return detail(radius*variability*.74*Math.cos(theta),radius*variability*.56*Math.sin(theta));
+      }));
+      const fine=Array.from({length:6},(_,i)=>{
+        const u=(rand(x,y,750+i*2)-.5)*.73,v=(rand(x,y,751+i*2)-.5)*.49;
+        return [detail(u-.06,v+.025),detail(u+.065,v-.023)];
+      });
       if(!safe){readout?.({...report,status:'wet-or-outside'});continue;}
       if(qaClay==='paint'){
         const shape=(v:{x:number;y:number}[],color:string)=>{
@@ -58,18 +54,21 @@ s=s.replace(needle,'''  const qaClay=(globalThis as any).__qaClaySurface;
           ctx.closePath();ctx.fill();
         };
         ctx.save();
-        shape(edge,'rgba(115,91,64,.23)');
-        shape(paint,'rgba(161,108,73,.76)');
-        ctx.lineWidth=Math.max(.45,tile/span*.039);
+        const colors=['rgba(128,101,69,.12)','rgba(149,103,70,.22)','rgba(167,115,80,.25)',
+          'rgba(173,119,84,.29)','rgba(177,128,91,.21)'];
+        for(let i=0;i<rings.length;i++)shape(rings[i],colors[i]);
+        ctx.lineWidth=Math.max(.45,tile/span*.027);
         for(let i=0;i<fine.length;i++){
           const [a,b]=fine[i];
-          ctx.strokeStyle=i%2?'rgba(229,183,131,.52)':'rgba(95,62,43,.45)';
+          ctx.strokeStyle=i%2?'rgba(217,174,129,.25)':'rgba(97,69,51,.23)';
           ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
         }
         ctx.restore();
       }
-      readout?.({...report,status:qaClay==='paint'?'drawn':'present',projected:[center.x,center.y],
-        polygon:edge.map(p=>[p.x,p.y]),height:centerHeight});
+      const receipt={...report,status:qaClay==='paint'?'drawn':'present',projected:[center.x,center.y],
+        polygon:rings[0].map(p=>[p.x,p.y]),height:centerHeight};
+      present.push(receipt);
+      readout?.(receipt);
     }
   }
 '''+needle)
