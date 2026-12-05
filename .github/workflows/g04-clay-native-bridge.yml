@@ -68,7 +68,7 @@ jobs:
           /tmp/lifelens-art-qa/bin/pip -q install pillow numpy scipy
           cp validation/validation/g04-field-clay-layered/pose_v2.py validation/validation/g04-clay-curve-browser/pose_v2.py
           /tmp/lifelens-art-qa/bin/python validation/validation/g04-clay-curve-browser/curve_v2.py repo/web/public/field/walk-rig-adult-male.png results/base-poses
-          /tmp/lifelens-art-qa/bin/python validation/validation/g04-clay-native-bridge/bridge.py repo/web/public/field/walk-rig-adult-male.png results/base-poses results/poses
+          /tmp/lifelens-art-qa/bin/python validation/validation/g04-clay-native-bridge/single.py repo/web/public/field/walk-rig-adult-male.png results/base-poses results/poses
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
