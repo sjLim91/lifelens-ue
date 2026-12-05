@@ -25,6 +25,8 @@
 
 **GPU 내부 복사 대조:** 원래 좌표로 그린 지형을 GPU 내부에서 옮긴 [후속 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/47558049580)에서는 계곡의 61건 모두 기존 경로로 돌아갔고 해안은 새 경로에 진입하지 않았습니다. 이번의 녹색 검사는 기존 경로의 고정 화면 검증입니다. 새 합성의 픽셀 일치나 성능 개선을 뜻하지 않습니다.
 
+**백그라운드 지형 계산:** 실제 원경 터치에서 [백그라운드 지형 계산을 조사](https://github.com/sjLim91/lifelens-ue/actions/runs/47559042934)했습니다. 새 작업 전에 픽셀을 그대로 쓸 수 있었던 경우는 계곡 353건 중 1건, 해안 178건 중 0건이었습니다. 계곡의 한 쌍은 37,720개 불투명 픽셀과 투명도를 모두 일치시켰지만 자주 쓰이지 않아, 화면 기준 비트맵을 더 오래 저장하는 방식은 추진하지 않습니다. [렌더러 다음 구조](evidence/g02/G02_RENDERER_NEXT_STRUCTURE.md).
+
 ## 2026-12-03 기록
 
 **G00 기술 기준선과 G01 개발 경로 선택을 검증했습니다. G02 지형은 격리 상태에서 개발합니다. 실제 제품 통합·시각 인수·배포는 별개입니다.** [G00 판정](G00_EXIT_REVIEW.md)과 [첫 좌표 검증](evidence/g01/CURRENT_COORDINATE_COMPARISON.md). [렌더러·이미지 감사](evidence/g00/CURRENT_MAIN_AUDIT_DELTA.md), [605초 성능 측정과 그래픽 장애 후 저장](evidence/g00/CURRENT_BROWSER_2026-12-03.md), [실제 Core의 주민·호랑이 화면](evidence/g00/CURRENT_726_FIELD_BASELINE.md)에서 최근 근거를 확인할 수 있습니다. 현장↔지역 버튼은 최신 저장을 기다리도록 고쳤고 배포판에서도 되감김 없이 확인했습니다. 브라우저에서 안전 모드 주소로 직접 이동하는 별도 경로에서는 마지막 저장 시점으로 게임 시간 18분이 돌아갔습니다. [호랑이 이미지 해상도 비교](evidence/g00/CURRENT_726_TIGER_ATLAS_EXPERIMENT.md)는 실험입니다. 배포 자산은 바꾸지 않았습니다.
