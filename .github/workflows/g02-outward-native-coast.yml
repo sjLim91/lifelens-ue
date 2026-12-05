@@ -96,6 +96,7 @@ jobs:
           python3 validation/validation/g02-stable-material-window/treatment.py
           python3 validation/validation/g02-wet-canonical-edge/treatment.py
           python3 validation/validation/g02-outward-replay/treatment.py
+          python3 validation/validation/g02-zoom-anchor-replay/instrument.py
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html

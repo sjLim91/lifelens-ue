@@ -41,7 +41,8 @@ r={'scene':ref['scene'],'initialLandscape':ref['startLandscape'],'baseline':perf
 print(r)
 assert all(all(x[k] for k in ('coreExact','picksExact','groundExact','waterExact','canvasExact')) for x in fixed.values()),'fixed Core, geometry or wet regression'
 if r['scene']=='coast':assert sum(x['waterCount'] for x in fixed.values())>0,'wet fixture did not cover water'
-assert candidate['guarded']>0 and candidate['fallback']>0 and candidate['guardedOnExactlyOneDraw'],'long run did not cover both routes'
+assert candidate['guarded']>0 and candidate['guardedOnExactlyOneDraw']
+assert all(d['edgeProof']['trace'][0].get('fast',False)==False and d['edgeProof']['profile'][0]['draws']>=2 for d in (ref,candidate))
 
 assert all(d['workerEnd']['qaPeakPending']<=3 and d['workerEnd']['qaPeakQueueBytes']<=24*1024*1024 for d in (ref,candidate))
 assert not any(x['worker'].get('timeout',False) for x in candidate['frozen'].values()),'fixed candidate not settled'

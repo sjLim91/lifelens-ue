@@ -47,7 +47,7 @@ await ev(`new Promise((resolve,reject)=>{
  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error);};
 })`);
 const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02raster=worker&g02debounce=1&g02bitmap=1';
-await call('Page.navigate',{url:base+prefix+'&g02stable=1&g02shiftraster=1&g02strips=1&g02pigment=radial&qaCoverageSumOn='+process.env.QA_MASK+(process.env.QA_ZOOM_FAST==='1'?'&qaZoomSingleDraw=1':'')+(process.env.QA_BITMAP_SURFACE==='1'?'&qaBitmapSurface=1':'')+'&g02motion=fast&g02decor=cache&g02seam=underlay'+(mode==='integrated'?'&g04contact=soft&g04walk=bridge':'')+(process.env.QA_RETIRE_MATERIAL==='1'?'&qaRetireOtherMaterial=1':'')});
+await call('Page.navigate',{url:base+prefix+'&qaReplayZoom=1&g02stable=1&g02shiftraster=1&g02strips=1&g02pigment=radial&qaCoverageSumOn='+process.env.QA_MASK+(process.env.QA_ZOOM_FAST==='1'?'&qaZoomSingleDraw=1':'')+(process.env.QA_BITMAP_SURFACE==='1'?'&qaBitmapSurface=1':'')+'&g02motion=fast&g02decor=cache&g02seam=underlay'+(mode==='integrated'?'&g04contact=soft&g04walk=bridge':'')+(process.env.QA_RETIRE_MATERIAL==='1'?'&qaRetireOtherMaterial=1':'')});
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(.88,${(save.u-.5)*8},${(save.v-.5)*8})`);
 await until('__g04ContactProbe.allAtlasReady()');
@@ -203,5 +203,24 @@ assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
 assert(loss,'queue exceeded limits');
 assert(event.draw.length===event.drawStamps.length&&event.draw.length>400,'actual redraw intervals');
 assert(orientationSwaps>=2,'not enough real orientation changes');
-assert(complete.fallback>0 && (!complete.fastRequested || complete.guardedOnExactlyOneDraw), 'guard/fallback measurement invalid');
+
+assert(complete.guarded>0 && complete.guardedOnExactlyOneDraw, 'guarded performance route missing actual one-draw cases');
+// The native center route can make every call eligible. Check an actual recorded
+// CameraInput edge dispatch separately, after all performance and fixed evidence.
+await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(2.30,${opPan},${(save.v-.5)*8});__g04ContactProbe.primeGestureZoom(2.30);window.__qaProjectedAnchors=[];__g04ContactProbe.zoomProfile();`);
+const preEdge=await settle();
+assert(!preEdge.timeout,'edge proof initial pose not settled');
+const edge=await ev(`(()=>{
+ const p=__g04ContactProbe,s=p.status(),c=s.canvas;
+ const x=Math.round(c.left+c.width*.06),y=Math.round(c.top+c.height*.5);
+ const app=__qaReplayZoom(2.3,.72,x,y);
+ const trace=window.__qaProjectedAnchors??[];
+ const profile=p.zoomProfile();
+ return {app,trace,profile};
+})()`);
+complete.edgeProof=edge;
+await fs.writeFile(result+'.tmp',JSON.stringify(complete,null,2)+'\n');
+await fs.rename(result+'.tmp',result);
+assert.equal(edge.app,.72);
+assert(edge.trace.length===1&&!edge.trace[0].fast&&edge.trace[0].from===2.3&&edge.trace[0].to===.72&&edge.profile.length===1&&edge.profile[0].draws>=2,'explicit edge fallback missing');
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
