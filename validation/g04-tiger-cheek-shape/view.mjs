@@ -94,7 +94,7 @@ async function inspect(){
   const clip=a.animations.find(x=>x.name==='tiger_'+key);
   if(!clip)throw Error('missing original clip '+key);
   mixer.stopAllAction();const action=mixer.clipAction(clip);
-  for(const phase of [.18,.45,.72])for(const azimuth of [0,45])for(const mode of ['original','cheek']){
+  for(const phase of [.18,.45,.72])for(const azimuth of [0,45])for(const mode of ['original','cheek'])for(const framing of ['stock','wide']){
    action.reset().play();mixer.setTime(clip.duration*phase);rig.position.copy(base);rig.updateMatrixWorld(true);
    const centerBefore=head.getWorldPosition(new THREE.Vector3());
    setShape(mode==='cheek');rig.updateMatrixWorld(true);
@@ -102,6 +102,8 @@ async function inspect(){
    if(offset>1e-7)throw Error('native bone anchor moved');
    const elevation=55,e=THREE.MathUtils.degToRad(elevation),az=THREE.MathUtils.degToRad(azimuth),d=7;
    camera.position.copy(center).add(new THREE.Vector3(d*Math.cos(e)*Math.sin(az),d*Math.sin(e),d*Math.cos(e)*Math.cos(az)));
+   const h=half*(framing==='stock'?1:1.22);
+   camera.left=-h;camera.right=h;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();
    camera.lookAt(center);renderer.render(w,camera);
    g.clearRect(0,0,80,80);g.drawImage(renderer.domElement,0,0);
    const p=g.getImageData(0,0,80,80).data;let alpha=0,x0=80,x1=0,y0=80,y1=0;
@@ -109,7 +111,7 @@ async function inspect(){
     alpha++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
    }
    const hp=head.getWorldPosition(new THREE.Vector3()).project(camera);
-   frames.push({clip:key,phase,elevation,azimuth,mode,offset,alpha,rect:[x0,y0,x1,y1],headPoint:[(hp.x+1)*40,(1-hp.y)*40],png:verify.toDataURL()});
+   frames.push({clip:key,phase,elevation,azimuth,mode,framing,offset,alpha,clips:x0===0||y0===0||x1===79||y1===79,rect:[x0,y0,x1,y1],headPoint:[(hp.x+1)*40,(1-hp.y)*40],png:verify.toDataURL()});
   }
  }
  setShape(false);

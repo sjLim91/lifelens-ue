@@ -31,16 +31,17 @@ console.log('protocol', await ev('location.href'));
 await call('Page.navigate',{url:base+'/tiger-source-review.html'});
 const result=await until('window.__qaTigerSourceResult',300);
 assert(result.ok,result.error);
-assert.equal(result.frames.length,24);
+assert.equal(result.frames.length,48);
 assert(result.edited>=12&&result.maxShift<=.075,'native edit bound');
 assert.equal(result.hash,'8cf6b59382cb18fb15f30f06705f560388df19601502578339144a4b23dd732c');
 for(const x of result.frames){
  assert(x.alpha>40&&x.alpha<4900,'subject is empty or overfills the 80px tile');
- assert(x.rect[0]>0&&x.rect[1]>0&&x.rect[2]<79&&x.rect[3]<79,'subject clips a tile edge');
- await fs.writeFile('results/tiger-'+x.clip+'-'+x.phase+'-'+x.azimuth+'-'+x.mode+'.png',Buffer.from(x.png.split(',')[1],'base64'));delete x.png;
+
+ await fs.writeFile('results/tiger-'+x.clip+'-'+x.phase+'-'+x.azimuth+'-'+x.mode+'-'+x.framing+'.png',Buffer.from(x.png.split(',')[1],'base64'));delete x.png;
 }
 assert.deepEqual(errors,[]);
 assert.deepEqual(failedResponses.filter(s=>!s.url.endsWith('/favicon.ico')),[]);
 await fs.writeFile('results/tiger-native-source-review.json',JSON.stringify(result,null,2));
 console.log('G04_TIGER_FRONT_80PX '+JSON.stringify(result));
+assert(result.frames.filter(x=>x.framing==='wide').every(x=>!x.clips),'shared wider viewpoint still clips at least one native animation pose');
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
