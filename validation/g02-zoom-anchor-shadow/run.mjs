@@ -1,0 +1,123 @@
+import {createHash} from 'node:crypto';
+import fs from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const profile=await fs.mkdtemp('/tmp/ll-g01-gesture-');
+const base=process.env.SOAK_BASE||'http://127.0.0.1:8924';
+const chromeLog=await fs.open((process.env.SOAK_RESULT||'results/soak-fast.json')+'.chrome.log','w');
+const chrome=spawn(process.env.CHROME_BIN||'/tmp/chromium',['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore',chromeLog.fd,chromeLog.fd]});
+let launchError;
+chrome.on('error',error=>{launchError=error;});
+let ws;
+const fail=setTimeout(()=>{console.error('time limit');chrome.kill();process.exit(1)},(Number(process.env.SOAK_SECONDS||605)+200)*1000);
+try{
+let page,dbg,lastDiscovery;
+for(let i=0;i<420&&!page;i++){
+ if(launchError)throw launchError;
+ if(chrome.exitCode!==null || chrome.signalCode!==null)throw Error('Chrome stopped before discovery: '+chrome.exitCode+'/'+chrome.signalCode);
+ try{
+   const port=Number((await fs.readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0]);
+   assert(Number.isInteger(port)&&port>0,'Chrome-owned CDP port');
+   dbg='http://127.0.0.1:'+port;
+   const list=await fetch(dbg+'/json/list',{signal:AbortSignal.timeout(2000)}).then(r=>r.json());
+   page=list.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+ }catch(error){lastDiscovery=String(error);}
+ if(!page)await delay(100);
+}
+if(!page)console.error('Chrome discovery:',lastDiscovery);
+assert(page,'CDP page');console.log('CDP');
+ws=new WebSocket(page.webSocketDebuggerUrl);await once(ws,'open');
+const jobs=new Map(),errors=[],failedResponses=[];let id=0;
+ws.onmessage=e=>{const x=JSON.parse(e.data);if(x.id){const p=jobs.get(x.id);jobs.delete(x.id);if(p)(x.error?p[1]:p[0])(x.error??x.result);}if(x.method==='Runtime.exceptionThrown')errors.push(x.params.exceptionDetails);if(x.method==='Network.responseReceived'&&x.params.response.status>=400)failedResponses.push({url:x.params.response.url,status:x.params.response.status});};
+const call=(method,params={})=>new Promise((res,rej)=>{jobs.set(++id,[res,rej]);ws.send(JSON.stringify({id,method,params}));});
+const ev=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
+const until=async(pred,n=200)=>{for(let i=0;i<n;i++){let got;try{got=await ev(pred);}catch(e){if(i===n-1)throw e;}if(got)return got;await delay(100);}throw Error('wait: '+pred+' '+JSON.stringify(await ev('window.__g02live?.status()??{href:location.href,page:document.body?.innerText?.slice(0,600)}'))+' '+JSON.stringify(failedResponses.slice(-5)));};
+console.log('WS');await call('Runtime.enable');await call('Page.enable');await call('Network.enable'); await call('Performance.enable',{timeDomain:'timeTicks'}); await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+console.log('protocol', await ev('location.href'));
+const records=JSON.parse(await fs.readFile('results/broad-landform-saves.json','utf8'));
+assert(records.length>0,'no actual qualifying morphology');
+const view=(width,height)=>({width,height,deviceScaleFactor:2,mobile:true});
+const fit=true, mute=false, arm=process.env.QA_OVERHEAD??'0', overhead=arm!=='0';
+const prefix='/?view=field&g04probe=1&terrain=adaptive-g02&g02pan=chunks&g02flora=cache&g02decor=cache&g02seam=underlay&g02pigment=radial';
+const observations=[];
+for(const save of records.filter(x=>x.label==='valley-best'||x.label==='ridge-best')){
+ await call('Emulation.setDeviceMetricsOverride',view(412,915));
+ await call('Page.navigate',{url:base+'/gesture-setup.html'});
+ await until("location.pathname==='/gesture-setup.html'&&document.readyState==='complete'");
+ await ev(`new Promise((ok,bad)=>{
+  const r=indexedDB.open('LifeLensContinuingWorld',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('checkpoints',{keyPath:'key'});
+  r.onerror=()=>bad(r.error);r.onsuccess=()=>{
+   const db=r.result,tx=db.transaction('checkpoints','readwrite');
+   tx.objectStore('checkpoints').put(${JSON.stringify(save)});
+   tx.oncomplete=()=>{db.close();ok(true);};tx.onerror=()=>bad(tx.error);
+  };
+ })`);
+ await call('Page.navigate',{url:base+prefix+(fit?'&g02canopy=fit':'')+(overhead?'&qaOverhead='+arm:'')});
+ await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
+
+ await ev('window.__qaCurvedAuditInput=[];window.__qaCurvedAuditMuteTrees=false');
+ const focus=(save.v-.5-(save.exactHeight-.5)*1.30/.77)*8, panX=(save.u-.5)*8;
+ await call('Emulation.setDeviceMetricsOverride',view(915,412));
+ await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(.88,${panX},${focus});__g04ContactProbe.primeGestureZoom(.88)`);
+ await until('__g04ContactProbe.allAtlasReady()');
+ if(overhead)await until("window.__qaCurvedAuditOutput?.overhead>0&&!(window.__qaCurvedAuditOutput?.overheadPending>0)");
+ const start=await ev(`(()=>{const p=__g04ContactProbe,s=p.status(),b=s.canvas;
+   for(const py of [.50,.45,.55,.41,.59])for(const px of [.49,.57,.43,.63]){
+     const x=Math.round(b.left+b.width*px),y=Math.round(b.top+b.height*py);
+     if([-90,0,90].every(dx=>document.elementFromPoint(x+dx,y)?.id==='worldCanvas'))return {x,y,core:p.sampleCore()};
+   }return null;
+ })()`);
+ assert(start,'trusted touch target missing');
+ await ev(`(()=>{
+   window.__qaOverheadPerf={active:true,touch:0,untrusted:0,raf:[],last:0,obs:[],seenMorph:0};
+   const f=window.__qaOverheadPerf,c=document.getElementById('worldCanvas');
+   c.addEventListener('pointermove',e=>{if(!f.active)return;if(e.isTrusted&&e.pointerType==='touch')f.touch++;else f.untrusted++;},true);
+   function sample(t){if(!f.active)return;if(f.last)f.raf.push(t-f.last);f.last=t;requestAnimationFrame(sample);}
+   requestAnimationFrame(sample);
+   f.observer=new PerformanceObserver(l=>f.obs.push(...l.getEntries().map(y=>y.duration)));
+   f.observer.observe({entryTypes:['longtask']});
+   window.__qaProjectedAnchors=[];
+   __g04ContactProbe.zoomProfile();
+ })()`);
+ const pts=d=>[{x:start.x-d,y:start.y,id:0},{x:start.x+d,y:start.y,id:1}];
+ const press=(type,p)=>call('Input.dispatchTouchEvent',{type,touchPoints:p});
+ const cpus=()=>ev(`(()=>{const p=__g04ContactProbe,s=p.status(),a=window.__qaCurvedAuditOutput;return {minute:s.world.minute,seed:s.world.worldSeed,zoom:s.zoom,morph:a?.boundedMorph??0,pan:[s.panX,s.panZ]};})()`);
+ const frames=[],laps=[];
+ for(let lap=0;lap<7;lap++){
+   await press('touchStart',pts(33));
+   for(const d of [34,37,41,46,51,55,58,62,68,75,68,62,58,55,51,46,41,37,34,33]){
+     const t=performance.now();
+     await press('touchMove',pts(d));await delay(55);
+     let state=await cpus();
+     for(let i=0;i<6&&Math.abs(state.zoom-.88*d/33)>=.015;i++){await delay(12);state=await cpus();}
+     assert(Math.abs(state.zoom-.88*d/33)<.015,'mobile pinch did not reach expected pose');
+     assert.equal(state.minute,save.minute);assert.equal(state.seed,save.worldSeed);
+     frames.push({lap,d,zoom:state.zoom,morph:state.morph,elapsed:performance.now()-t});
+   }
+   await press('touchEnd',[]);
+   laps.push(await ev('performance.memory?.usedJSHeapSize??null'));
+   await delay(160);
+ }
+ const final=await ev(`(()=>{const f=window.__qaOverheadPerf,p=__g04ContactProbe;f.active=false;f.observer.disconnect();
+   return {profiles:p.zoomProfile(),raf:f.raf,long:f.obs,pointers:f.touch,untrusted:f.untrusted,core:p.sampleCore(),status:p.status().world,anchors:window.__qaProjectedAnchors};})()`);
+ const sameCore=final.core===start.core;
+ assert(final.profiles.length>=100&&final.pointers>=200&&final.untrusted===0,'not enough valid gesture samples');
+ if(arm==='3')assert(frames.filter(x=>x.morph>0).length>=50,'shape not applied while zooming');
+ const q=(a,p=.95)=>{const v=a.filter(Number.isFinite).sort((a,b)=>a-b);return v[Math.max(0,Math.ceil(v.length*p)-1)]??null;};
+ const summary={site:save.label,arm,poses:frames.length,zoomProfiles:final.profiles.length,raf95:q(final.raf),
+   touchDrawWall95:q(final.profiles.map(x=>x.ms)),firstDraw95:q(final.profiles.map(x=>x.firstMs)),
+   anchorResidualMax:q(final.profiles.map(x=>x.anchorResidualCells),1),longTaskCount:final.long.length,
+   longTaskMax:q(final.long,1),morphFrames:frames.filter(x=>x.morph>0).length,memorySamples:laps,
+   pointers:final.pointers,sameCore};
+ console.log('G02_OVERHEAD_LOAD '+JSON.stringify(summary));
+ final.core=createHash('sha256').update(final.core).digest('hex');
+ observations.push({summary,frames,final});
+ await fs.writeFile(process.env.SOAK_RESULT,JSON.stringify({arm,observations},null,2));
+}
+assert.equal(observations.length,2);
+assert.deepEqual(errors,[]);
+assert.deepEqual(failedResponses.filter(o=>!o.url.endsWith('/favicon.ico')),[]);
+}finally{clearTimeout(fail);ws?.close();chrome.kill();await chromeLog.close().catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
