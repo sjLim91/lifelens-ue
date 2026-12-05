@@ -78,6 +78,7 @@ jobs:
           PYNOREAD
           python3 validation/validation/g02-radial-wet/instrument.py
           python3 validation/validation/g02-zoom-single-draw/instrument.py
+          python3 validation/validation/g02-camera-stage/instrument.py
           python3 validation/validation/g02-native-integrated-zoom/setup.py
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
