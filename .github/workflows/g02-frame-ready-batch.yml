@@ -78,12 +78,12 @@ jobs:
           PYNOREAD
           python3 validation/validation/g02-radial-wet/instrument.py
           python3 validation/validation/g02-zoom-single-draw/instrument.py
-          python3 validation/validation/g02-frame-ready-batch/treatment.py
           python3 validation/validation/g02-camera-stage/instrument.py
           python3 validation/validation/g02-native-integrated-zoom/setup.py
           python3 validation/validation/g02-worker-batch-settle/instrument.py
           python3 validation/validation/g02-bitmap-surface/instrument.py
           python3 validation/validation/g02-bitmap-ready/trace.py
+          python3 validation/validation/g02-frame-ready-batch/treatment.py
           python3 validation/validation/g02-material-retire/treatment.py
           python3 - <<'PYCOUNT'
           from pathlib import Path
