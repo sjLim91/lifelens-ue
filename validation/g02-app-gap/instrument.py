@@ -8,9 +8,9 @@ def edit(path, pairs):
     p.write_text(s)
 
 edit('observer-engine.ts', [
- ("    const snapshot = worldSession.refresh(requireFreshActivity);",
+ ("    const snapshot = measureCameraStage(\"qaSessionRefresh\",()=>worldSession!.refresh(requireFreshActivity));",
  """    const qa=(globalThis as any).__qaGapTape;
-    const snapshot = worldSession.refresh(requireFreshActivity);
+    const snapshot = measureCameraStage("qaSessionRefresh",()=>worldSession!.refresh(requireFreshActivity));
     if(qa)qa.stage.push(['query',queryStartedAt,performance.now()]);"""),
  ("        worldSession?.runMinutes(minutes);",
  """        const qa=(globalThis as any).__qaGapTape;
