@@ -1,0 +1,56 @@
+name: G02 마른 지형의 화면 레이어 분리 실험
+on:
+  push:
+    branches: [validation/g02-retained-dom-terrain-20261206]
+    paths: ['validation/g02-retained-dom/**', '.github/workflows/g02-retained-dom-terrain.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  terrain-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [valley, coast]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          repository: sjLim91/lifelens-ue
+          run-id: 47673258024
+          github-token: ${{ github.token }}
+          name: g02-revisit-package
+          path: packaged
+      - name: 실제 Core의 마른 지형으로 독립 브라우저 층 검사
+        env:
+          ROUTE_SCENE: ${{ matrix.scene }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-retained-dom"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test "$(cat packaged/BUILD-SOURCE.txt)" = '4b077ba3aee9a85d8f1eecea92ff0dcd4c7b027d'
+          (cd packaged/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-source.txt
+          mkdir -p results site
+          ln -s "$PWD/packaged/web/dist/runtime" runtime
+          node "$QA/terrain-fixture.mjs" | tee results/core.log
+          cp "$QA/index.html" "$QA/layer.mjs" results/retained-terrain.json site/
+          python3 -m http.server 8974 --bind 127.0.0.1 --directory site > results/http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8974/ >/dev/null
+          node "$QA/browser.mjs" 2>&1 | tee results/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-retained-dom-${{ matrix.scene }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            results/
+            verified-source.txt
