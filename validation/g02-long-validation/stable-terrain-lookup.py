@@ -11,7 +11,7 @@ def edit(file,changes):
  p.write_text(s)
 edit('field-observer-renderer.ts',[
  ("const fieldIndexEnabled=typeof location","""const qaStableTerrainLookup=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qaStableTerrainLookup')==='1';
-const qaLookupByChunks=new WeakMap<TerrainWindow['chunks'],(x:number,y:number)=>TerrainChunk|undefined>();
+const qaLookupByChunks=new WeakMap<TerrainWindow['chunks'],(x:number,y:number)=>TerrainWindow['chunks'][number]|undefined>();
 const fieldIndexEnabled=typeof location"""),
  ("  const terrainLookup=(x:number,y:number)=>byChunk.get(x+':'+y);","""  let terrainLookup=(x:number,y:number)=>byChunk.get(x+':'+y);
   if(qaStableTerrainLookup){
