@@ -355,7 +355,6 @@ export function startObserverEngine(): () => void {
     }, true);
     drawWorld();
   }
-  const reviewAffineZoom=new URLSearchParams(window.location.search).get('g02anchor')==='1';
   const cameraInput = new CameraInput(canvas, {
     touchDragMode: requestedRenderMode === 'field-canvas' || requestedRenderMode === 'isometric-canvas' ? 'pan' : 'orbit',
     leftDragMode: requestedRenderMode === 'field-canvas' || requestedRenderMode === 'isometric-canvas' ? 'pan' : 'select',
@@ -367,7 +366,7 @@ export function startObserverEngine(): () => void {
       const closeupWasActive=closeupResident!==null;
       closeupResident=null;
       const before = zoomAnchor ? groundPointAtClient(zoomAnchor.x, zoomAnchor.y) : null;
-      const forecast=reviewAffineZoom&&before&&zoomAnchor&&!closeupWasActive&&worldSession&&!followResidents
+      const forecast=before&&zoomAnchor&&!closeupWasActive&&worldSession&&!followResidents
         &&!worldViewOccluded&&!document.hidden
         ?fieldRenderer?.zoomPanFromDisplayedGround(zoomAnchor.x,zoomAnchor.y,terrain,centerX,centerY,
           zoom,next.zoom,localPanX,localPanZ)??null:null;
