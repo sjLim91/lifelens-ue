@@ -34,6 +34,26 @@ type Vertex={u:number;v:number;h:number};
 export type FieldPreviewFace=readonly [Vertex,Vertex,Vertex];
 type Point={x:number;y:number};
 type Project=(x:number,y:number,h:number)=>Point;
+type MeshBounds=readonly [minU:number,minV:number,minH:number,maxU:number,maxV:number,maxH:number];
+
+/** Only for the affine field projection. Uncertain or edge-touching meshes
+ * fall through to normal drawing, including its hit-testing path. */
+export function fieldMeshOutsideViewport(
+ bounds:MeshBounds,chunkX:number,chunkY:number,width:number,height:number,project:Project,
+):boolean{
+ if(![chunkX,chunkY,width,height,...bounds].every(Number.isFinite)||width<=0||height<=0)return false;
+ const [u0,v0,h0,u1,v1,h1]=bounds;
+ if(u0>u1||v0>v1||h0>h1)return false;
+ let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+ for(const u of [u0,u1])for(const v of [v0,v1])for(const h of [h0,h1]){
+  const p=project(chunkX+u-.5,chunkY+v-.5,h);
+  if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return false;
+  left=Math.min(left,p.x);top=Math.min(top,p.y);
+  right=Math.max(right,p.x);bottom=Math.max(bottom,p.y);
+ }
+ return right<-.5||bottom<-.5||left>width+.5||top>height+.5;
+}
+
 type PixelFace={world:FieldPreviewFace;points:readonly [Point,Point,Point];area:number};
 export type PreviewLookup=(x:number,y:number)=>TerrainChunk|undefined;
 const stride=4,side=16;
@@ -49,6 +69,7 @@ function valid(c:TerrainChunk|undefined):c is TerrainChunk&{elevationSamples:num
 export class FieldG02Ground {
  private readonly meshes=new WeakMap<number[],Map<number,{list:FieldPreviewFace[];blocks:FieldPreviewFace[][]}>>();
  private readonly sources=new WeakMap<HTMLCanvasElement,ImageData>();
+ private readonly bounds=new WeakMap<FieldPreviewFace[],MeshBounds>();
  private readonly checked=new WeakMap<TerrainChunk,boolean>();
  private readonly eligibles=new WeakMap<TerrainChunk,{lookup:PreviewLookup;mask:number|null;dryEdges:number}>();
  private scratch?:HTMLCanvasElement;
@@ -204,6 +225,21 @@ export class FieldG02Ground {
    if(Math.min(u,v,w)>=-1e-9)return u*a.h+v*b.h+w*c.h;
   }
   return null;
+ }
+ outsideAffineViewport(chunk:TerrainChunk,lookup:PreviewLookup,width:number,height:number,project:Project){
+  const mesh=this.meshFor(chunk,lookup);
+  if(!mesh?.list.length)return false;
+  let bounds=this.bounds.get(mesh.list);
+  if(!bounds){
+   let u0=Infinity,v0=Infinity,h0=Infinity,u1=-Infinity,v1=-Infinity,h1=-Infinity;
+   for(const face of mesh.list)for(const {u,v,h} of face){
+    u0=Math.min(u0,u);v0=Math.min(v0,v);h0=Math.min(h0,h);
+    u1=Math.max(u1,u);v1=Math.max(v1,v);h1=Math.max(h1,h);
+   }
+   bounds=[u0,v0,h0,u1,v1,h1];
+   this.bounds.set(mesh.list,bounds);
+  }
+  return fieldMeshOutsideViewport(bounds,chunk.x,chunk.y,width,height,project);
  }
  private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[]) {
   const t0=performance.now();
