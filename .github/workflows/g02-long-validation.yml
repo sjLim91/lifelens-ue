@@ -1,8 +1,8 @@
-name: G02 카메라 고정 시 바뀐 지형 영역만 원래 묶음으로 갱신
+name: G02 카메라 고정 시 카메라 이동의 중복 그리기 제거
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/damage-groups.mjs']
+    paths: ['validation/g02-long-validation/camera-final-frame.mjs']
 permissions:
   contents: read
 jobs:
@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {scene: valley, viewport: landscape, order: 'baseline damage'}
-          - {scene: valley, viewport: portrait, order: 'damage baseline'}
-          - {scene: coast, viewport: landscape, order: 'damage baseline'}
+          - {scene: valley, viewport: landscape, order: 'baseline final'}
+          - {scene: valley, viewport: portrait, order: 'final baseline'}
+          - {scene: coast, viewport: landscape, order: 'final baseline'}
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
@@ -108,7 +108,7 @@ jobs:
           python3 validation/validation/g02-palette-window/instrument.py
           python3 validation/validation/g02-long-validation/instrument.py
           python3 validation/validation/g02-long-validation/rock-seam-fade.py
-          python3 validation/validation/g02-long-validation/damage-groups.py
+          python3 validation/validation/g02-long-validation/camera-final-frame.py
           node validation/validation/g02-long-validation/test.mjs
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
@@ -136,9 +136,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g02-damage-${{ matrix.scene }}-${{ matrix.viewport }}
+          name: g02-final-camera-${{ matrix.scene }}-${{ matrix.viewport }}
           path: |
-            results/damage-*.json
+            results/camera-final-*.json
             results/soak-605*.json
             results/checkpoints-*.jsonl
             results/vite.log
