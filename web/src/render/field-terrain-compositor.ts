@@ -236,9 +236,6 @@ export class FieldTerrainCompositor {
 
   private readonly adaptive?:FieldG02Ground;
   private previewDirty=false;
-  // Benchmarked separately. Never affects the standard Field renderer.
-  private readonly cullOffscreenMesh=typeof location!=='undefined'
-    &&new URLSearchParams(location.search).get('g02cull')==='1';
   // Preview only. The released renderer and default review URLs are unchanged.
   readonly stableOffscreenRoots=typeof location!=='undefined'
     &&new URLSearchParams(location.search).get('g02roots')==='1';
@@ -597,7 +594,7 @@ export class FieldTerrainCompositor {
     lookup:FieldTerrainLookup,project:GroundProject,elev:GroundElevation,affineViewport=false,
   ):boolean {
     if(typeof ctx.drawImage!=='function'||typeof document==='undefined')return false;
-    if(this.cullOffscreenMesh&&affineViewport&&typeof ctx.transform==='function'&&
+    if(affineViewport&&typeof ctx.transform==='function'&&
       this.adaptive?.outsideAffineViewport(chunk,lookup,ctx.canvas.width,ctx.canvas.height,project))return true;
     const neighbors=[-1,0,1].flatMap(dy=>[-1,0,1].map(dx=>{
       const c=lookup(chunk.x+dx,chunk.y+dy);
