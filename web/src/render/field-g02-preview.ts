@@ -1,4 +1,4 @@
-import {fieldExactRasterPlacement} from './field-g02-exact-raster';
+import {fieldBoundedPendingRasterPlacement,fieldExactRasterPlacement} from './field-g02-exact-raster';
 import {FieldG02WorkerQueue} from './field-g02-worker-queue';
 import type {TerrainChunk} from '../runtime/core-types';
 import {createFieldProjection,type FieldView} from './field-projection';
@@ -80,6 +80,9 @@ export class FieldG02Ground {
  // Review only; both entries still share the original 32 MiB LRU.
  private readonly revisitPose=typeof location!=='undefined'
    &&new URLSearchParams(location.search).get('g02revisit')==='1';
+ private readonly revisitShift=typeof location!=='undefined'
+   &&new URLSearchParams(location.search).get('g02revisitshift')==='1';
+ private pendingRevisitHits=0;
  private transientHits=0;
  private readonly pipe?:FieldG02WorkerQueue;
  private readonly rendered=new Set<string>();
@@ -335,6 +338,7 @@ export class FieldG02Ground {
     reusePending=(l<=fullL+1||l<=x0-2)&&(t<=fullT+1||t<=y0-2)
       &&(r>=fullR-1||r>=x1+2)&&(b>=fullB-1||b>=y1+2);
   }
+  const visibleForRevisit=this.revisitShift?[x0,y0,x1,y1] as const:undefined;
   // Keep enough offscreen guard to survive ordinary drag, but do not
   // rasterize a whole far edge of a magnified chunk just to fill the cache.
   const margin=96;
@@ -374,6 +378,22 @@ export class FieldG02Ground {
        this.stats.shiftCalls++;this.stats.shiftFaces+=projected.length;this.stats.shiftMs+=performance.now()-started;
        this.stats.calls++;this.stats.triangles+=projected.length;
        present();return true;
+     }
+     // The worker was offered the current pose. Only its temporary dry-land
+     // paint can reuse the previous scale, and only with very small phase.
+     if(this.revisitPose&&this.shiftPendingRaster&&visibleForRevisit){
+       const prior=this.cached.get(alternateKey);
+       const at=prior&&fieldBoundedPendingRasterPlacement(prior,image,mesh.list,axes,pixel,
+         visibleForRevisit,[fullL,fullT,fullR,fullB]);
+       if(prior&&at&&[-1,0,1].every(dy=>[-1,0,1].every(dx=>this.valid(lookup(chunk.x+dx,chunk.y+dy))))){
+         const started=performance.now();
+         this.cached.delete(alternateKey);this.cached.set(alternateKey,prior);
+         ctx.drawImage(prior.canvas,at.x,at.y);
+         this.stats.shiftCalls++;this.stats.shiftFaces+=projected.length;this.stats.shiftMs+=performance.now()-started;
+         this.stats.calls++;this.stats.triangles+=projected.length;
+         if(this.pendingRevisitHits++<64)performance.mark('g02-prior-zoom-dry-temporary');
+         present();return true;
+       }
      }
      // Keep the painted surface and ground hit testing on the same mesh;
      // only the texture sampler changes when the worker finishes.
