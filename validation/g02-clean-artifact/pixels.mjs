@@ -8,15 +8,15 @@ const scene=process.env.ROUTE_SCENE??'valley',args=['--headless=new','--no-sandb
 const base=process.env.SOAK_BASE??'http://127.0.0.1:8974', bin=process.env.CHROME_BIN??'/tmp/chromium';
 const [save]=JSON.parse(await fs.readFile((process.env.FIXTURE_PATH??('../clean-g02-release/results/'+scene+'.json')),'utf8'));
 const wait=ms=>new Promise(r=>setTimeout(r,ms)), sha=x=>createHash('sha256').update(x).digest('hex');
-const viewport=[[412,915],[915,412]], port=+(process.env.CDP_PORT??9407);
+const viewport=[[412,915],[915,412]];
 async function arm(flag){
  const profile=await fs.mkdtemp('/tmp/ll-g02-clean-');
- const chrome=spawn(bin,[...args,'--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+ const chrome=spawn(bin,[...args,'--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
  let err='';chrome.stderr.on('data',b=>{if(err.length<3000)err+=b;});
  let ws;
  try{
-  let page;for(let i=0;i<120&&!page;i++){
-   try{page=(await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json())).find(p=>p.type==='page');}catch{}
+  let page;for(let i=0;i<300&&!page;i++){
+   try{const port=Number((await fs.readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0]);if(port)page=(await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(2000)}).then(r=>r.json())).find(p=>p.type==='page');}catch{}
    if(!page)await wait(100);
   }
   assert(page,err);
