@@ -76,7 +76,7 @@ async function arm(flag){
   })()`;
   const orient=Number(process.env.ORIENTATION??1), seconds=Number(process.env.SECONDS_RUN??40);
   await size(orient);
-  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'});
+  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+(process.env.G02_REVISIT==='1'?'&g02revisit=1':'')});
   await until(`!!(${inspect})&&window.__fieldFrames.spans.length>=20`);
   if(process.env.REACH_TARGET==='1'){
    const goal=[save.x,save.y];
@@ -144,8 +144,9 @@ async function arm(flag){
   const last=await ev(inspect);
   const q=(xs,p=.95)=>xs.length?+xs.slice().sort((a,b)=>a-b)[Math.ceil(xs.length*p)-1].toFixed(2):null;
   const intervals=stat.spans.slice(1).map((r,i)=>r[1]-stat.spans[i][1]);
+  const priorHits=await ev(`performance.getEntriesByName('g02-exact-prior-zoom').length`);
   const segments=marks.map((m,i)=>{const stop=marks[i+1]?.pageMs??stat.now;const times=stat.spans.filter(r=>r[1]>=m.pageMs&&r[1]<stop).map(r=>r[1]);return {orientation:m.orientation,elapsed:(stop-m.pageMs)/1000,draws:times.length,p95:q(times.slice(1).map((t,j)=>t-times[j])),rate:times.length*1000/(stop-m.pageMs)};});
-  const result={scene,orient,rotate:stressRotation,marks,segments,initial,last,attempts,touch:stat.touch,elapsed:(stat.now-time)/1000,intervalP95:q(intervals),frequency:stat.spans.length*1000/(stat.now-time),synchronousPaintP95:q(stat.spans.map(([s,e])=>e-s)),long:stat.long.length,num:stat.spans.length,errors:errors.length};
+  const result={scene,orient,rotate:stressRotation,priorHits,marks,segments,initial,last,attempts,touch:stat.touch,elapsed:(stat.now-time)/1000,intervalP95:q(intervals),frequency:stat.spans.length*1000/(stat.now-time),synchronousPaintP95:q(stat.spans.map(([s,e])=>e-s)),long:stat.long.length,num:stat.spans.length,errors:errors.length};
   await fs.writeFile(scene+'-baseline.json',JSON.stringify({result,stat},null,2));
   console.log('G02_CLEAN_BASELINE '+JSON.stringify(result));
   assert(stat.touch>=attempts*6&&stat.spans.length>seconds*5&&!errors.length);
