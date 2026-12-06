@@ -307,3 +307,5 @@ if(true){
 // Retain the existing panRefresh and field-render timing wrappers.
 
 // This file is now the explicit CI entry point for both camera runs.
+
+// 지형 조회 선언 수정 후 실제 브라우저 검사 재실행.
