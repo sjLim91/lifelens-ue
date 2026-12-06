@@ -1,8 +1,8 @@
-name: G02 같은 지형의 이웃 조회를 다시 만들지 않기
+name: G02 물가 그림을 만들 때 색 배열을 재사용
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/stable-terrain-lookup.mjs']
+    paths: ['validation/g02-long-validation/wet-output-buffer.mjs']
 permissions:
   contents: read
 jobs:
@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {scene: valley, viewport: landscape, order: 'affine lookup'}
-          - {scene: valley, viewport: portrait, order: 'lookup affine'}
-          - {scene: coast, viewport: landscape, order: 'lookup affine'}
+          - {scene: valley, viewport: landscape, order: 'affine buffer'}
+          - {scene: valley, viewport: portrait, order: 'buffer affine'}
+          - {scene: coast, viewport: landscape, order: 'buffer affine'}
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
@@ -108,8 +108,9 @@ jobs:
           python3 validation/validation/g02-palette-window/instrument.py
           python3 validation/validation/g02-long-validation/instrument.py
           python3 validation/validation/g02-long-validation/rock-seam-fade.py
-          python3 validation/validation/g02-long-validation/stable-terrain-lookup.py
+          python3 validation/validation/g02-long-validation/wet-output-buffer.py
           node validation/validation/g02-long-validation/test.mjs
+          node validation/validation/g02-long-validation/wet-output-buffer-test.mjs
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
@@ -129,16 +130,16 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
           for arm in $QA_ORDERED_PAIR; do
             export QA_ORDERED_ATLAS=$arm
-            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/stable-terrain-lookup.mjs | tee results/checkpoints-$arm.jsonl
+            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/wet-output-buffer.mjs | tee results/checkpoints-$arm.jsonl
             sleep 2
           done
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g02-stable-terrain-lookup-${{ matrix.scene }}-${{ matrix.viewport }}
+          name: g02-wet-output-buffer-${{ matrix.scene }}-${{ matrix.viewport }}
           path: |
-            results/stable-terrain-lookup-*.json
+            results/wet-output-buffer-*.json
             results/soak-605*.json
             results/checkpoints-*.jsonl
             results/vite.log
