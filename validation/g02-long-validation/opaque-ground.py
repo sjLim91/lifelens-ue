@@ -16,7 +16,8 @@ edit('field-observer-renderer.ts',[
   }""")
 ])
 edit('field-terrain-compositor.ts',[
- ('  private projectedLayer?: {',"""  readonly qaOpaqueGround=this.useV4Terrain&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('qaOpaqueGround')==='1';
+ ('  private projectedLayer?: {',"""  private readonly qaOpaqueRequested=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qaOpaqueGround')==='1';
+  get qaOpaqueGround(){return this.useV4Terrain&&this.qaOpaqueRequested;}
   private projectedLayer?: {"""),
  ('    const previous=this.projectedLayer;',"""    const opaque=this.qaOpaqueGround;
     const audit=(globalThis as any).__qaOpaqueGroundStats;
