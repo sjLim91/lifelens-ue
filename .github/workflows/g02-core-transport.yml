@@ -1,0 +1,72 @@
+name: G02 G02 동일한 Core 지형의 중복 전달 비교
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-core-transport/**', '.github/workflows/g02-core-transport.yml']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [coast, valley]
+        order: ['worker-full,worker-reuse', 'worker-reuse,worker-full']
+    env:
+      ROUTE_SCENE: ${{ matrix.scene }}
+      QA_ORDER: ${{ matrix.order }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          ref: ac5cb511ea29bd4100f91cc6f5aa959aa6d70b90
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 공개 WASM 체크섬과 시작 월드 확인
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results repo/web/public/runtime repo/web/src/g02-core-isolation
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fLsS --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          cp runtime/* repo/web/public/runtime/
+          node validation/validation/g02-batch-water-view/fixture.mjs
+          cp validation/validation/g02-core-transport/*.ts repo/web/src/g02-core-isolation/
+          cp validation/validation/g02-core-transport/g02-core-isolation.html repo/web/
+      - name: 변경 없는 연결 코드와 격리 검사 타입 확인
+        working-directory: repo/web
+        run: |
+          npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+      - name: 두 실행 위치의 상태·저장 파일과 입력 지연 비교
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          "$CHROME_BIN" --version
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8919 --strictPort) >results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8919/g02-core-isolation.html >/dev/null
+          node validation/validation/g02-core-transport/run.mjs | tee results/core-transport.log
+      - name: 검증 근거 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g02-core-transport-${{ matrix.scene }}-${{ strategy.job-index }}
+          path: |
+            results/core-transport.json
+            results/core-transport-raw.json
+            results/core-transport.log
+            results/vite.log
+          if-no-files-found: warn
+          retention-days: 7
