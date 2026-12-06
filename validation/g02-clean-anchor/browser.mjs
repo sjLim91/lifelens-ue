@@ -49,6 +49,7 @@ async function arm(flag){
   const replies=[];
   const worldBefore=await ev('__g02PinchProbe.status().world');
   const cellScale=await ev('__g02PinchProbe.cellScale');
+  let gestureNo=0;
   for(const i of [0,1,0]){
    await size(i);await wait(300);
    for(let j=0;j<5;j++){
@@ -63,7 +64,7 @@ async function arm(flag){
     assert(point,'visible ground at pinch center');
     const {x,y}=point, fingers=r=>[{x:x-r,y,id:1},{x:x+r,y,id:2}];
     const before=await ev(`__g02PinchProbe.read(${x},${y})`);
-    const radius=j%2?[52,40,31]:[31,40,52];
+    const radius=gestureNo++%2?[44,39,34]:[34,39,44];
     await touch('touchStart',fingers(radius[0]));await wait(70);
     for(const r of radius.slice(1)){await touch('touchMove',fingers(r));await wait(90);}
     await touch('touchEnd',[]);await wait(100);
@@ -81,7 +82,9 @@ async function arm(flag){
   const fast=samples.filter(r=>r.path==='한 번'),retried=samples.filter(r=>r.path==='재확인');
   assert(samples.length>=20);
   assert.equal(fast.every(r=>r.draws===1),true);
-  assert(flag==='1'?fast.length>10:fast.length===0,'affine fast path only for the requested variant');
+  const gate=Object.fromEntries(['forecast','within','followResidents','closeupWasActive','occluded','hidden','hadPoint'].map(k=>[k,samples.filter(r=>r[k]).length]));
+  console.log('G02_CLEAN_ANCHOR_GATES '+JSON.stringify({flag,scene,samples:samples.length,fast:fast.length,retried:retried.length,gate}));
+  assert(flag==='1'?fast.length>=Math.ceil(samples.length*.65):fast.length===0,'affine fast path not exercised enough within the supported zoom range');
   const q=(a,p=.95)=>a.slice().sort((x,y)=>x-y)[Math.ceil(p*a.length)-1];
   return {flag,scene,events:check.events.length,angles:samples.length,fast:fast.length,retried:retried.length,
    maxCells:q(replies,1),p95Cells:q(replies),drawP95:q(samples.map(r=>r.draws)),inputP95:q(samples.map(r=>r.ms))};
