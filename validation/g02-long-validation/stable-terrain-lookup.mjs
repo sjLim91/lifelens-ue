@@ -135,6 +135,7 @@ const earlyRaster=await ev('(()=>{const v=window.__qaScalarAudit;window.__qaScal
 assert.equal(earlyRaster.changedChannels,0);
 console.log('G02_LONG_EARLY_RASTER '+JSON.stringify(earlyRaster));
 await ev('window.__qaScalarRaster={calls:0,pixels:0,ms:[]};window.__qaCroppedTransfer={calls:0,logicalBytes:0,backingBytes:0,readMs:0,packMs:0};window.__qaMeshBoundStats={checked:0,culled:0,avoidedFaces:0,witness:0,bad:0}');
+await ev('window.__qaStableLookupStats={hits:0,builds:0,audits:0,bad:0,eligibilityHits:0,eligibilityBuilds:0,edgeHits:0,edgeBuilds:0}');
 const start=performance.now();
 let step=0,orientationSwaps=0,landscape=startLandscape;
 let sampleState;
