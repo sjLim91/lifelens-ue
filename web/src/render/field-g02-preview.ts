@@ -56,6 +56,11 @@ export function fieldMeshOutsideViewport(
 }
 
 type PixelFace={world:FieldPreviewFace;points:readonly [Point,Point,Point];area:number};
+type ProjectedChunk={
+ mesh:FieldPreviewFace[];width:number;height:number;
+ complete:PixelFace[];projected:PixelFace[];
+ x0:number;y0:number;x1:number;y1:number;fullL:number;fullT:number;fullR:number;fullB:number;
+};
 export type PreviewLookup=(x:number,y:number)=>TerrainChunk|undefined;
 const stride=4,side=16;
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
@@ -80,6 +85,14 @@ export class FieldG02Ground {
  // Review only; both entries still share the original 32 MiB LRU.
  private readonly revisitPose=typeof location!=='undefined'
    &&new URLSearchParams(location.search).get('g02revisit')==='1';
+ // Review only. Entries share the same projection function parameters via
+ // the exact compositor pose, and only retain current immutable mesh faces.
+ private readonly retainProjected=typeof location!=='undefined'
+   &&new URLSearchParams(location.search).get('g02facecache')==='1';
+ private readonly screenFaces=new Map<string,ProjectedChunk>();
+ private screenPose:string|undefined;
+ private screenFaceCount=0;
+ private screenFaceHits=0;
  private transientHits=0;
  private readonly pipe?:FieldG02WorkerQueue;
  private readonly rendered=new Set<string>();
@@ -88,7 +101,18 @@ export class FieldG02Ground {
  constructor(private readonly cacheChunks=false,worker=false,private readonly preferBitmap=false,quietMs=0,private readonly stablePendingFaces=false,private readonly shiftPendingRaster=false,private readonly dryEdgePrecision=false) {
    if(worker)this.pipe=new FieldG02WorkerQueue(quietMs);
  }
- setFrame(pose:string,revision:object){this.pipe?.setFrame(pose,revision);}
+ setFrame(pose:string,revision:object){
+  if(this.retainProjected&&pose!==this.screenPose){this.clearScreenFaces();this.screenPose=pose;}
+  this.pipe?.setFrame(pose,revision);
+ }
+ private clearScreenFaces(){this.screenFaces.clear();this.screenFaceCount=0;this.screenPose=undefined;}
+ private keepScreenFaces(id:string,data:ProjectedChunk){
+  const existing=this.screenFaces.get(id);
+  if(existing){this.screenFaceCount-=existing.complete.length;this.screenFaces.delete(id);}
+  if(this.screenFaces.size<96&&this.screenFaceCount+data.complete.length<=16384){
+   this.screenFaces.set(id,data);this.screenFaceCount+=data.complete.length;
+  }
+ }
  onReady(cb:()=>void){this.pipe?.connect(cb);}
  workerStats(){return this.pipe?.stats()??null;}
  hasRenderedChunk(id:string){return this.rendered.has(id);}
@@ -97,7 +121,7 @@ export class FieldG02Ground {
 
  clearChunkCache(){
   for(const v of this.cached.values())this.release(v.canvas);
-  this.cached.clear();this.bytes=0;
+  this.cached.clear();this.bytes=0;this.clearScreenFaces();
  }
  private forget(k:string){
   const a=this.cached.get(k);if(!a)return;
@@ -261,6 +285,26 @@ export class FieldG02Ground {
   }
   this.stats.pendingCalls++;this.stats.pendingFaces+=projected.length;this.stats.pendingMs+=performance.now()-t0;
  }
+ private projectFaces(mesh:FieldPreviewFace[],chunk:TerrainChunk,project:Project,width:number,height:number):ProjectedChunk{
+   let x0=width,y0=height,x1=0,y1=0;
+   let fullL=Infinity,fullT=Infinity,fullR=-Infinity,fullB=-Infinity;
+   const complete:PixelFace[]=[];
+   const projected:PixelFace[]=[];
+   for(const world of mesh){
+    const [a,b,c]=world.map(v=>project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h)); const area=cross(a,b,c);
+    if(![a.x,a.y,b.x,b.y,c.x,c.y].every(Number.isFinite)||Math.abs(area)<1e-5)continue;
+    const lowX=Math.ceil(Math.min(a.x,b.x,c.x)-.5),highX=1+Math.floor(Math.max(a.x,b.x,c.x)-.5);
+    const lowY=Math.ceil(Math.min(a.y,b.y,c.y)-.5),highY=1+Math.floor(Math.max(a.y,b.y,c.y)-.5);
+    const f:PixelFace={world,points:[a,b,c],area};
+    complete.push(f);
+    fullL=Math.min(fullL,lowX);fullT=Math.min(fullT,lowY);fullR=Math.max(fullR,highX);fullB=Math.max(fullB,highY);
+    if(highX<=0||highY<=0||lowX>=width||lowY>=height)continue;
+    x0=Math.min(x0,Math.max(0,lowX));y0=Math.min(y0,Math.max(0,lowY));
+    x1=Math.max(x1,Math.min(width,highX));y1=Math.max(y1,Math.min(height,highY));
+    projected.push(f);
+   }
+  return {mesh,width,height,complete,projected,x0,y0,x1,y1,fullL,fullT,fullR,fullB};
+ }
  paint(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,chunk:TerrainChunk,
     project:Project,lookup:PreviewLookup,add:(face:PixelFace)=>void):boolean{
   let mark=performance.now();
@@ -285,23 +329,15 @@ export class FieldG02Ground {
   const dx=cached?pixel.x-cached.pixel.x:0,dy=cached?pixel.y-cached.pixel.y:0;
   const cachedHit=!!cached&&cached.image===image&&cached.mesh===mesh.list&&axes.every((a,i)=>Math.abs(a-cached.axes[i])<1e-7)
     &&Math.abs(dx-Math.round(dx))<1e-7&&Math.abs(dy-Math.round(dy))<1e-7;
-  let x0=ctx.canvas.width,y0=ctx.canvas.height,x1=0,y1=0;
-  let fullL=Infinity,fullT=Infinity,fullR=-Infinity,fullB=-Infinity;
-  const complete:PixelFace[]=[];
-  const projected:PixelFace[]=[];
-  for(const world of mesh.list){
-   const [a,b,c]=world.map(v=>project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h)); const area=cross(a,b,c);
-   if(![a.x,a.y,b.x,b.y,c.x,c.y].every(Number.isFinite)||Math.abs(area)<1e-5)continue;
-   const lowX=Math.ceil(Math.min(a.x,b.x,c.x)-.5),highX=1+Math.floor(Math.max(a.x,b.x,c.x)-.5);
-   const lowY=Math.ceil(Math.min(a.y,b.y,c.y)-.5),highY=1+Math.floor(Math.max(a.y,b.y,c.y)-.5);
-   const f:PixelFace={world,points:[a,b,c],area};
-   complete.push(f);
-   fullL=Math.min(fullL,lowX);fullT=Math.min(fullT,lowY);fullR=Math.max(fullR,highX);fullB=Math.max(fullB,highY);
-   if(highX<=0||highY<=0||lowX>=ctx.canvas.width||lowY>=ctx.canvas.height)continue;
-   x0=Math.min(x0,Math.max(0,lowX));y0=Math.min(y0,Math.max(0,lowY));
-   x1=Math.max(x1,Math.min(ctx.canvas.width,highX));y1=Math.max(y1,Math.min(ctx.canvas.height,highY));
-   projected.push(f);
-  }
+  const width=ctx.canvas.width,height=ctx.canvas.height;
+  const memo=this.retainProjected&&this.screenPose!==undefined?this.screenFaces.get(id):undefined;
+  const exact=!!memo&&memo.mesh===mesh.list&&memo.width===width&&memo.height===height;
+  const screen=exact?memo:this.projectFaces(mesh.list,chunk,project,width,height);
+  if(exact){
+   if(this.screenFaceHits++<64)performance.mark('g02-exact-screen-geometry');
+  }else if(this.retainProjected&&this.screenPose!==undefined)this.keepScreenFaces(id,screen);
+  const {complete,projected,fullL,fullT,fullR,fullB}=screen;
+  let {x0,y0,x1,y1}=screen;
   this.stats.projectMs+=performance.now()-mark;
   const present=()=>{for(const f of projected)add(f);this.rendered.add(id);};
   if(x1<=x0||y1<=y0)return true;
