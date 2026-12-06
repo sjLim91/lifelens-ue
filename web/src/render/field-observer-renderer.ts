@@ -84,13 +84,19 @@ export function paintFieldWorld(
   terrainPainter?:FieldTerrainCompositor,
   wildlifeMotion?:FieldWildlifeMotion,
   sceneryContact?:FieldSceneryContact,
+  retainedGround?:HTMLCanvasElement,
 ): FieldPaintResult {
   const {width,height} = view;
   ctx.clearRect(0,0,width,height);
-  ctx.fillStyle = '#89a885';
-  ctx.fillRect(0,0,width,height);
-  const result: FieldPaintResult = {chunks:0,sprites:blankCounts(),markers:[],tile:0};
   const terrain = options.terrain;
+  const direct=retainedGround&&terrainPainter?.useV4Terrain&&terrain?.available&&terrain.chunks.length
+    ?retainedGround:undefined;
+  if(retainedGround)retainedGround.style.visibility=direct?'visible':'hidden';
+  if(!direct){
+    ctx.fillStyle = '#89a885';
+    ctx.fillRect(0,0,width,height);
+  }
+  const result: FieldPaintResult = {chunks:0,sprites:blankCounts(),markers:[],tile:0};
   if (!terrain?.available || !terrain.chunks.length) {
     terrainPainter?.invalidateProjectedLayer();
     ctx.fillStyle='#e7eed5';ctx.textAlign='center';ctx.font='15px sans-serif';
@@ -217,7 +223,7 @@ export function paintFieldWorld(
     }
     return count;
   };
-  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
+  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround,direct):drawGround(ctx);
   // Narrow connected Core water edges; do not draw map-like blue roads.
   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
     const a=screen(edge.from.x,edge.from.y,
@@ -568,6 +574,7 @@ export class FieldObserverRenderer {
   private lastWildlifeMinute:number|undefined;
   private motionTime=0;
   private lastDrawTime=0;
+  private readonly retainedGround?:HTMLCanvasElement;
   private last:{view:FieldView;terrain:TerrainWindow;markers:FieldMarker[]}|null=null;
   constructor(private readonly canvas:HTMLCanvasElement,
     private readonly continuity:ResidentContinuity,onAssetsReady:()=>void){
@@ -575,6 +582,16 @@ export class FieldObserverRenderer {
     if(!ctx)throw new Error('현장 관찰 Canvas 2D를 사용할 수 없습니다.');
     this.ctx=ctx;this.atlas=new FieldSpriteAtlas(onAssetsReady,
       new URLSearchParams(this.search).get('residentWalk')!=='legacy',fieldFacilityFallbackEnabled(this.search));
+    if(this.terrainPainter.useV4Terrain&&new URLSearchParams(this.search).get('g02domground')==='1'&&canvas.parentElement){
+      const ground=document.createElement('canvas');
+      if(ground.getContext('2d')){
+        ground.id='g02RetainedGround';
+        ground.setAttribute('aria-hidden','true');
+        ground.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0;visibility:hidden;background:#89a885';
+        canvas.before(ground);
+        this.retainedGround=ground;
+      }
+    }
     this.atlas.warm();
     this.terrainPainter.warm(onAssetsReady);
     this.terrainPainter.previewOnReady(()=>{this.terrainPainter.requestPreviewRefresh();onAssetsReady();});
@@ -607,7 +624,7 @@ export class FieldObserverRenderer {
     this.lastDrawTime=started;
     const stats=paintFieldWorld(this.ctx,view,{...options,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
-      options.residentCloseup?undefined:this.sceneryContact);
+      options.residentCloseup?undefined:this.sceneryContact,this.retainedGround);
     this.last=options.terrain?.available
       ?{view,terrain:options.terrain,markers:stats.markers}:null;
     runtimeDiagnostics.recordRender(performance.now()-started);
@@ -668,5 +685,5 @@ export class FieldObserverRenderer {
   resetMotion():void {this.motion.reset();}
   resetWildlife(){this.wildlifeMotion.reset();this.lastWildlifeMinute=undefined;}
   dispose(){this.motion.reset();this.resetWildlife();this.terrainPainter.clear();
-    this.atlas.dispose();this.last=null;}
+    this.retainedGround?.remove();this.atlas.dispose();this.last=null;}
 }
