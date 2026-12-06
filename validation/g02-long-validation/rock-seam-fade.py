@@ -14,6 +14,7 @@ edit(a,'''    const seamGuard:Array<readonly [number,number]>=[];
       });
       for(const [dx,dy] of offsets)
         if(!stoneAllowed(chunk.x+dx,chunk.y+dy))seamGuard.push([dx,dy]);
+      if(seamGuard.length){const q=globalThis as any;q.__qaFadeTextures=(q.__qaFadeTextures??0)+1;}
     }
 '''+a)
 a='        if(weight>.015){'
