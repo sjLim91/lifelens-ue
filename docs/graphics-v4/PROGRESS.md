@@ -19,7 +19,7 @@
 
 **실제 10분 복합 검사:** [현장·지역과 터치/회전](https://github.com/sjLim91/lifelens-ue/actions/runs/47617569276)을 섞은 16회 전환과 안전 재열기 2회에서 되감김 0. 계곡 현장 한 구간은 **29.75회/초** 미달로 인수 보류.
 
-**현재 후보 장기 검증:** [실제 영역 복사 / 605초](https://github.com/sjLim91/lifelens-ue/actions/runs/47639021977)에서 가로 해안 **53.0ms**, 가로 계곡 **60.3ms**로 50ms 기준 미달입니다. 세로 해안 43.8ms, 세로 계곡 47.8ms. 네 조건 실제 초당 30회 이상, 원위치 지형과 선택 같음. [빈 지형 층 직접 기록](https://github.com/sjLim91/lifelens-ue/actions/runs/47640737352)은 해안 입력이 늦어져 미채택입니다. [보이는 물가 주변만 그리기](https://github.com/sjLim91/lifelens-ue/actions/runs/47641942390)는 다시 그리는 횟수가 늘어 미채택입니다. [실제 브라우저 화면 주기로 그리기](https://github.com/sjLim91/lifelens-ue/actions/runs/47642953694)는 가로 갱신 횟수가 줄어 미채택입니다. [화면 밖 지형을 재질 준비 전에 제외](https://github.com/sjLim91/lifelens-ue/actions/runs/47643810529)한 짧은 비교에서 계곡 가로 62.7→57.9ms. 같은 후보로 [네 조건 605초](https://github.com/sjLim91/lifelens-ue/actions/runs/47644713224)를 검증 중입니다. 공개판은 변경하지 않았습니다.
+**현재 후보 장기 검증:** [화면 밖 지형 제외 / 605초](https://github.com/sjLim91/lifelens-ue/actions/runs/47644713224)에서 해안 가로 34.7ms·세로 42.2ms, 계곡 가로 48.3ms 통과. 계곡 세로 **54.6ms로 미달**, 네 조건 모두 30회/초 이상·원위치 지형과 선택 일치. [계곡 세로 605초 같은 러너 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47646579640)와 [재질 이름 계산 재사용 후보](https://github.com/sjLim91/lifelens-ue/actions/runs/47646664316)를 확인 중입니다. 공개판은 변경하지 않았습니다.
 
 | 인수 항목 | 최신 확인 | 남은 일 |
 | --- | --- | --- |
