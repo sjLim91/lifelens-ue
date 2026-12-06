@@ -90,7 +90,7 @@ async function arm(flag){
   })()`;
   const orient=Number(process.env.ORIENTATION??1);
   await c('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
-  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+'&g02revisit=1&g02pendingpattern='+(process.env.G02_PENDING_PATTERN??'0')});
+  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+'&g02revisit=1&g02pendingpattern='+(process.env.G02_PENDING_PATTERN==='1'?'edge':'0')});
   await until(`!!(${inspect})&&document.querySelector('button[title=일시정지]')?.getAttribute('aria-pressed')==='true'&&!!window.__fieldFrames.ground`);
   await size(orient);await wait(500);
   if(process.env.REACH_TARGET==='1'){
@@ -134,13 +134,21 @@ async function arm(flag){
     const radii=zoomOut?[48,40,33]:[33,40,48];
     await touch('touchStart',touchAt(radii[0]));await wait(65);
     const movement=[];
+    const zoomAtStart=(await ev(inspect)).zoom;
     for(const d of radii.slice(1)){
-     await touch('touchMove',touchAt(d));await wait(60);
-     const pose=await ev(inspect);
+     const count=await ev(`performance.getEntriesByName('g02-pending-pattern').length`);
+     await touch('touchMove',touchAt(d));
+     const goal=zoomAtStart*d/radii[0];
+     let pose;
+     for(let waitIndex=0;waitIndex<8;waitIndex++){
+       pose=await ev(inspect);
+       if(Math.abs(pose.zoom-goal)<1e-8)break;
+       await wait(32);
+     }
      const shot=await ev('__fieldFrames.ground?.toDataURL()');
      assert(shot&&shot.length>1000);
      await fs.writeFile(scene+'-move-'+frames.length+'-'+d+'.png',Buffer.from(shot.split(',')[1],'base64'));
-     movement.push({radius:d,zoom:pose.zoom,x:pose.x,y:pose.y,minute:pose.minute,sha:sha(shot),
+     movement.push({radius:d,zoom:pose.zoom,goal,x:pose.x,y:pose.y,minute:pose.minute,sha:sha(shot),count,
       marks:await ev(`performance.getEntriesByName('g02-pending-pattern').length`)});
     }
     await touch('touchEnd',[]);
@@ -162,8 +170,11 @@ async function arm(flag){
    }
   }
   assert.equal(errors.length,0);
-  const patternHits=await ev(`performance.getEntriesByName('g02-pending-pattern').length`);
-  await fs.writeFile(scene+'-pixels.json',JSON.stringify({scene,initial,frames,patternHits,errors:errors.length},null,2));
+  const patternBudget=await ev(`performance.getEntriesByName('g02-pending-pattern').map(r=>r.detail)`);
+  const patternHits=patternBudget.length;
+  const memory={textures:Math.max(0,...patternBudget.map(r=>r.textures)),bytes:Math.max(0,...patternBudget.map(r=>r.bytes))};
+  assert(memory.textures<=64&&memory.bytes<=2*1024*1024);
+  await fs.writeFile(scene+'-pixels.json',JSON.stringify({scene,initial,frames,patternHits,memory,errors:errors.length},null,2));
   console.log('G02_PRODUCT_PIXELS '+JSON.stringify({scene,frames,errors:errors.length}));
  }finally{ws?.close();chrome.kill();await Promise.race([once(chrome,'exit'),wait(1500)]).catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
 }
