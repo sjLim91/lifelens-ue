@@ -1,0 +1,1 @@
+공개 변경 없이 현재 main의 실제 GitHub Pages 빌드와 WASM 원본, 출시 파일을 확인한다.
