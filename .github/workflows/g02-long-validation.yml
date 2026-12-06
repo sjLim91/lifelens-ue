@@ -1,8 +1,8 @@
-name: G02 지형·물가의 원래 순서를 유지하는 그리기 구조
+name: G02 지형·물가를 GPU 화면 한 장으로 합성
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/atlas-tape.mjs']
+    paths: ['validation/g02-long-validation/atlas-compose.mjs']
 permissions:
   contents: read
 jobs:
@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {scene: valley, viewport: landscape, order: 'ordered tape'}
-          - {scene: valley, viewport: portrait, order: 'tape ordered'}
-          - {scene: coast, viewport: landscape, order: 'tape ordered'}
+          - {scene: valley, viewport: landscape, order: 'tape compose'}
+          - {scene: valley, viewport: portrait, order: 'compose tape'}
+          - {scene: coast, viewport: landscape, order: 'compose tape'}
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
@@ -113,6 +113,7 @@ jobs:
           python3 validation/validation/g02-long-validation/atlas-live.py
           python3 validation/validation/g02-long-validation/atlas-barrier.py
           python3 validation/validation/g02-long-validation/atlas-tape.py
+          python3 validation/validation/g02-long-validation/atlas-compose.py
           node validation/validation/g02-long-validation/test.mjs
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
@@ -133,14 +134,14 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
           for arm in $QA_ORDERED_PAIR; do
             export QA_ORDERED_ATLAS=$arm
-            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/atlas-tape.mjs | tee results/checkpoints-$arm.jsonl
+            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/atlas-compose.mjs | tee results/checkpoints-$arm.jsonl
             sleep 2
           done
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g02-atlas-tape-${{ matrix.scene }}-${{ matrix.viewport }}
+          name: g02-atlas-compose-${{ matrix.scene }}-${{ matrix.viewport }}
           path: |
             results/atlas-live-*.json
             results/soak-605*.json
