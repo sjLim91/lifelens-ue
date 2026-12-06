@@ -2,7 +2,7 @@ name: G02 실제 화면 전환 및 저장 검증
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/**', '.github/workflows/g02-long-validation.yml']
+    paths: ['validation/g02-long-validation/visual.mjs']
 permissions:
   contents: read
 jobs:
