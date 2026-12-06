@@ -1,8 +1,8 @@
-name: G02 같은 검토판에서 네 화면 실제 10분 검사
+name: G02 새 암반 후보의 네 화면 실제 10분 검사
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/wet-word-brush-long.mjs']
+    paths: ['validation/g02-long-validation/stone-brush-long.mjs']
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {scene: coast, viewport: landscape, order: 'texel'}
-          - {scene: coast, viewport: portrait, order: 'texel'}
-          - {scene: valley, viewport: landscape, order: 'texel'}
-          - {scene: valley, viewport: portrait, order: 'texel'}
+          - {scene: coast, viewport: landscape, order: 'buffer'}
+          - {scene: coast, viewport: portrait, order: 'buffer'}
+          - {scene: valley, viewport: landscape, order: 'buffer'}
+          - {scene: valley, viewport: portrait, order: 'buffer'}
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
@@ -131,7 +131,7 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
           for arm in $QA_ORDERED_PAIR; do
             export QA_ORDERED_ATLAS=$arm
-            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/wet-word-brush-long.mjs | tee results/checkpoints-$arm.jsonl
+            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/stone-brush-long.mjs | tee results/checkpoints-$arm.jsonl
             sleep 2
           done
           (
@@ -141,10 +141,10 @@ jobs:
           ) >results/web-tree.txt
           export TREE_DIGEST="$(sha256sum results/web-tree.txt | cut -d' ' -f1)"
           export RUNTIME_DIGEST="$(sha256sum runtime/SHA256SUMS.txt | cut -d' ' -f1)"
-          export FLAGS_DIGEST="$(sha256sum validation/validation/g02-long-validation/wet-word-brush-long.mjs | cut -d' ' -f1)"
+          export FLAGS_DIGEST="$(sha256sum validation/validation/g02-long-validation/stone-brush-long.mjs | cut -d' ' -f1)"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
-          const m=JSON.parse(fs.readFileSync('results/soak-605-texel.json','utf8'));
+          const m=JSON.parse(fs.readFileSync('results/soak-605-buffer.json','utf8'));
           const context={webTree:process.env.TREE_DIGEST,runtime:process.env.RUNTIME_DIGEST,flags:process.env.FLAGS_DIGEST,
             run:'https://github.com/sjLim91/lifelens-ue/actions/runs/'+process.env.GITHUB_RUN_ID};
           const scene=process.env.ROUTE_SCENE,direction=process.env.QA_VIEWPORT;
@@ -156,7 +156,7 @@ jobs:
       - name: 네 방향 판정용 원자료 보존
         uses: actions/upload-artifact@v4
         with:
-          name: g02-anchor-metrics-${{ matrix.scene }}-${{ matrix.viewport }}
+          name: g02-stone-metrics-${{ matrix.scene }}-${{ matrix.viewport }}
           path: results/g02-metrics-*.json
           if-no-files-found: error
           retention-days: 7
@@ -164,9 +164,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g02-wet-word-brush-${{ matrix.scene }}-${{ matrix.viewport }}
+          name: g02-stone-brush-long-${{ matrix.scene }}-${{ matrix.viewport }}
           path: |
-            results/wet-word-brush-*.json
+            results/stone-brush-long-*.json
             results/soak-605*.json
             results/checkpoints-*.jsonl
             results/vite.log
@@ -184,7 +184,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'g02-anchor-metrics-*', path: metrics, merge-multiple: true}
+        with: {pattern: 'g02-stone-metrics-*', path: metrics, merge-multiple: true}
       - name: 같은 검토판 기준으로 10분 성능 판정
         shell: bash
         run: |
