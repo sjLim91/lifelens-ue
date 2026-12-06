@@ -19,7 +19,7 @@
 
 **실제 10분 복합 검사:** [현장·지역과 터치/회전](https://github.com/sjLim91/lifelens-ue/actions/runs/47617569276)을 섞은 16회 전환과 안전 재열기 2회에서 되감김 0. 계곡 현장 한 구간은 **29.75회/초** 미달로 인수 보류.
 
-**최근 성능 후보:** [물가 임시 그림 재사용](https://github.com/sjLim91/lifelens-ue/actions/runs/47631944876)은 계곡 가로 66.0ms·28.77회/초로 인수하지 않았고, 입력도 느려졌습니다. [마른 지면 정점 저장소 재사용](https://github.com/sjLim91/lifelens-ue/actions/runs/47633138624)은 동일 화면·좌표에 대해 실제 터치 비교 중입니다. 제품 배포와 별개입니다.
+**최근 성능 후보:** [정점 메모리 순환 사용](https://github.com/sjLim91/lifelens-ue/actions/runs/47633138624)은 계곡 가로 재할당 598→8회로 줄었으나 실제 갱신이 53.4ms로 기준 미달이라 미채택입니다. [바탕색과 지형 한 번에 합성](https://github.com/sjLim91/lifelens-ue/actions/runs/47634037597)은 동일 시각·실제 터치 비교 중입니다. 둘 다 공개 배포 후보 인수와 별개입니다.
 
 | 인수 항목 | 최신 확인 | 남은 일 |
 | --- | --- | --- |
