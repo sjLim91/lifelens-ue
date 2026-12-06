@@ -8,15 +8,15 @@ const scene=process.env.ROUTE_SCENE??'valley',args=['--headless=new','--no-sandb
 const base=process.env.SOAK_BASE??'http://127.0.0.1:8974', bin=process.env.CHROME_BIN??'/tmp/chromium';
 const [save]=JSON.parse(await fs.readFile((process.env.FIXTURE_PATH??('../clean-g02-release/results/'+scene+'.json')),'utf8'));
 const wait=ms=>new Promise(r=>setTimeout(r,ms)), sha=x=>createHash('sha256').update(x).digest('hex');
-const viewport=[[412,915],[915,412]], port=+(process.env.CDP_PORT??9407);
+const viewport=[[412,915],[915,412]];
 async function arm(flag){
  const profile=await fs.mkdtemp('/tmp/ll-g02-clean-');
- const chrome=spawn(bin,[...args,'--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+ const chrome=spawn(bin,[...args,'--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
  let err='';chrome.stderr.on('data',b=>{if(err.length<3000)err+=b;});
  let ws;
  try{
-  let page;for(let i=0;i<120&&!page;i++){
-   try{page=(await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json())).find(p=>p.type==='page');}catch{}
+  let page;for(let i=0;i<300&&!page;i++){
+   try{const port=Number((await fs.readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0]);if(port)page=(await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(2000)}).then(r=>r.json())).find(p=>p.type==='page');}catch{}
    if(!page)await wait(100);
   }
   assert(page,err);
@@ -110,7 +110,7 @@ async function arm(flag){
   console.log('G02_CLEAN_LOCATION '+JSON.stringify({scene,fixture:[save.x,save.y],observed:initial}));
   const view=()=>ev(`(()=>{const c=document.getElementById('worldCanvas'),r=c.getBoundingClientRect();return {width:innerWidth,height:innerHeight,client:[r.width,r.height],buffer:[c.width,c.height]};})()`);
   const marks=[{ms:0,orientation:orient,view:await view()}];
-  const time=await ev('performance.now()');
+  const time=await ev('performance.now()');marks[0].pageMs=time;
   let attempts=0,activeOrient=orient;
   const stressRotation=process.env.ROTATE==='1';
   let rotateAt=0;
@@ -125,7 +125,7 @@ async function arm(flag){
       await wait(150);
       const rect=await view();
       assert.deepEqual([rect.width,rect.height],viewport[activeOrient]);
-      marks.push({ms:Date.now()-start,orientation:activeOrient,view:rect});
+      marks.push({ms:Date.now()-start,pageMs:await ev('performance.now()'),orientation:activeOrient,view:rect});
       rotateAt++;
     }
     const point=await ev(`(()=>{const r=document.getElementById('worldCanvas').getBoundingClientRect();
@@ -144,7 +144,8 @@ async function arm(flag){
   const last=await ev(inspect);
   const q=(xs,p=.95)=>xs.length?+xs.slice().sort((a,b)=>a-b)[Math.ceil(xs.length*p)-1].toFixed(2):null;
   const intervals=stat.spans.slice(1).map((r,i)=>r[1]-stat.spans[i][1]);
-  const result={scene,orient,rotate:stressRotation,marks,initial,last,attempts,touch:stat.touch,elapsed:(stat.now-time)/1000,intervalP95:q(intervals),frequency:stat.spans.length*1000/(stat.now-time),synchronousPaintP95:q(stat.spans.map(([s,e])=>e-s)),long:stat.long.length,num:stat.spans.length,errors:errors.length};
+  const segments=marks.map((m,i)=>{const stop=marks[i+1]?.pageMs??stat.now;const times=stat.spans.filter(r=>r[1]>=m.pageMs&&r[1]<stop).map(r=>r[1]);return {orientation:m.orientation,elapsed:(stop-m.pageMs)/1000,draws:times.length,p95:q(times.slice(1).map((t,j)=>t-times[j])),rate:times.length*1000/(stop-m.pageMs)};});
+  const result={scene,orient,rotate:stressRotation,marks,segments,initial,last,attempts,touch:stat.touch,elapsed:(stat.now-time)/1000,intervalP95:q(intervals),frequency:stat.spans.length*1000/(stat.now-time),synchronousPaintP95:q(stat.spans.map(([s,e])=>e-s)),long:stat.long.length,num:stat.spans.length,errors:errors.length};
   await fs.writeFile(scene+'-baseline.json',JSON.stringify({result,stat},null,2));
   console.log('G02_CLEAN_BASELINE '+JSON.stringify(result));
   assert(stat.touch>=attempts*6&&stat.spans.length>seconds*5&&!errors.length);
