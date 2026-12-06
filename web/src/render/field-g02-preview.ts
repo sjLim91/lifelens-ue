@@ -1,3 +1,4 @@
+import {fieldExactRasterPlacement} from './field-g02-exact-raster';
 import {FieldG02WorkerQueue} from './field-g02-worker-queue';
 import type {TerrainChunk} from '../runtime/core-types';
 import {createFieldProjection,type FieldView} from './field-projection';
@@ -76,6 +77,10 @@ export class FieldG02Ground {
  private readonly cached=new Map<string,{canvas:HTMLCanvasElement|ImageBitmap;x:number;y:number;pixel:Point;axes:number[];image:HTMLCanvasElement;mesh:FieldPreviewFace[]}>();
  private bytes=0;
  private readonly byteLimit=32*1024*1024;
+ // Review only; both entries still share the original 32 MiB LRU.
+ private readonly revisitPose=typeof location!=='undefined'
+   &&new URLSearchParams(location.search).get('g02revisit')==='1';
+ private transientHits=0;
  private readonly pipe?:FieldG02WorkerQueue;
  private readonly rendered=new Set<string>();
  private readonly objects=new WeakMap<object,number>();
@@ -308,6 +313,18 @@ export class FieldG02Ground {
     this.stats.calls++;this.stats.triangles+=projected.length;this.stats.chunkHits++;
     present();return true;
   }
+  const alternateKey=id+':prior';
+  if(this.revisitPose&&this.pipe){
+   const alternate=this.cached.get(alternateKey);
+   const at=alternate&&fieldExactRasterPlacement(alternate,image,mesh.list,axes,pixel,[x0,y0,x1,y1]);
+   if(alternate&&at){
+    this.cached.delete(alternateKey);this.cached.set(alternateKey,alternate);
+    ctx.drawImage(alternate.canvas,at.x,at.y);
+    this.stats.calls++;this.stats.triangles+=projected.length;this.stats.chunkHits++;
+    if(this.transientHits++<64)performance.mark('g02-exact-prior-zoom');
+    present();return true;
+   }
+  }
   let reusePending=false;
   if(this.shiftPendingRaster&&cached&&cached.image===image&&cached.mesh===mesh.list
      &&axes.every((a,i)=>Math.abs(a-cached.axes[i])<1e-7)
@@ -373,7 +390,19 @@ export class FieldG02Ground {
    }
    ctx.drawImage(scratch,x0,y0);
    const actualBytes=w*h*4;
-   this.forget(id);
+   const previous=this.cached.get(id);
+   if(this.revisitPose&&previous&&previous.image===image&&previous.mesh===mesh.list
+       &&axes.some((a,i)=>Math.abs(a-previous.axes[i])>=1e-7)){
+    this.forget(alternateKey);
+    this.cached.delete(id);
+    this.cached.set(alternateKey,previous);
+   }else{
+    this.forget(id);
+    if(this.revisitPose){
+     const prior=this.cached.get(alternateKey);
+     if(prior&&(prior.image!==image||prior.mesh!==mesh.list))this.forget(alternateKey);
+    }
+   }
    while(this.bytes+actualBytes>this.byteLimit){const stale=this.cached.keys().next().value;if(!stale)break;this.forget(stale);}
    this.cached.set(id,{canvas:scratch,x:x0,y:y0,pixel,axes,image,mesh:mesh.list});this.bytes+=actualBytes;
    this.stats.cachedBytes=this.bytes;this.stats.chunkBuilds++;this.stats.commitMs+=performance.now()-mark;
