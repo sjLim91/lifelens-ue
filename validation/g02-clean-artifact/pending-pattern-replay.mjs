@@ -75,7 +75,7 @@ async function arm(flag){
       const w=Math.min(source.canvas.width-8,Math.ceil(r)+1)-x;
       const h=Math.min(source.canvas.height-8,Math.ceil(b)+1)-y;
       if(w<30||h<30||w*h>330000||l<8||t<8||r>source.canvas.width-8||b>source.canvas.height-8)return;
-      const layers=[false,true].map(use=>{
+      const layers=[0,1,2,3].map(use=>{
         const c=document.createElement('canvas');
         c.width=w;c.height=h;
         const g=c.getContext('2d');
@@ -85,26 +85,45 @@ async function arm(flag){
         drawBoth(g,use);
         return [c,g.getImageData(0,0,w,h).data];
       });
-      const a=layers[0][1],z=layers[1][1];
-      let equal=0,opaque=0,rgbBig=0,rgbTot=0,recover=0,degrade=0,newEmpty=0,deltaWeak=0;
-      for(let k=0;k<a.length;k+=4){
-        const same=a[k]===z[k]&&a[k+1]===z[k+1]&&a[k+2]===z[k+2]&&a[k+3]===z[k+3];
-        if(same)equal++;
-        if(a[k+3]===255&&z[k+3]===255){
-          opaque++;
-          const dr=Math.abs(a[k]-z[k]),dg=Math.abs(a[k+1]-z[k+1]),db=Math.abs(a[k+2]-z[k+2]);
-          rgbTot+=dr+dg+db;
-          if(Math.max(dr,dg,db)>15)rgbBig++;
-        }
-        if(a[k+3]>=248&&z[k+3]<248)degrade++;
-        if(a[k+3]>0&&a[k+3]<248&&z[k+3]>=248)recover++;
-        if(a[k+3]>=248&&z[k+3]===0)newEmpty++;
-        if(Math.abs(a[k+3]-z[k+3])>12)deltaWeak++;
+      const outer=[];
+      for(const f of faces)for(const [i,j] of [[0,1],[1,2],[2,0]]){
+        const u=f.world[i],v=f.world[j];
+        if((u.u===v.u&&(u.u===0||u.u===1))||(u.v===v.v&&(u.v===0||u.v===1)))outer.push([f.points[i],f.points[j]]);
       }
+      const atOuter=(px,py)=>outer.some(([u,v])=>{
+        const dx=v.x-u.x,dy=v.y-u.y,scale=dx*dx+dy*dy;
+        if(scale<=0)return false;
+        const t=((px-u.x)*dx+(py-u.y)*dy)/scale;
+        if(t<-.06||t>1.06)return false;
+        return Math.abs((px-u.x)*dy-(py-u.y)*dx)<1.75*Math.sqrt(scale);
+      });
+      const a=layers[0][1];
+      const diffs=layers.slice(1).map((row,m)=>{
+        const z=row[1];
+        let equal=0,opaque=0,rgbBig=0,rgbTot=0,recover=0,degrade=0,degradeOuter=0,newEmpty=0,deltaWeak=0;
+        for(let k=0;k<a.length;k+=4){
+          if(a[k]===z[k]&&a[k+1]===z[k+1]&&a[k+2]===z[k+2]&&a[k+3]===z[k+3])equal++;
+          if(a[k+3]===255&&z[k+3]===255){
+            opaque++;
+            const dr=Math.abs(a[k]-z[k]),dg=Math.abs(a[k+1]-z[k+1]),db=Math.abs(a[k+2]-z[k+2]);
+            rgbTot+=dr+dg+db;
+            if(Math.max(dr,dg,db)>15)rgbBig++;
+          }
+          if(a[k+3]>=248&&z[k+3]<248){
+            degrade++;
+            const p=k/4;
+            if(atOuter(x+p%w+.5,y+Math.floor(p/w)+.5))degradeOuter++;
+          }
+          if(a[k+3]>0&&a[k+3]<248&&z[k+3]>=248)recover++;
+          if(a[k+3]>=248&&z[k+3]===0)newEmpty++;
+          if(Math.abs(a[k+3]-z[k+3])>12)deltaWeak++;
+        }
+        return {mode:['direct','edgePadding','edgePaddingWithClip'][m],equal,opaque,rgbBig,rgbMean:opaque?rgbTot/(opaque*3):null,recover,degrade,degradeOuter,newEmpty,deltaWeak};
+      });
       const key=q.stage+'-'+q.used;
       q.summaries.push({key,w,h,source:[source.canvas.width,source.canvas.height],origin:[x,y],texture:[image.width,image.height],
-        faces:faces.length,equal,opaque,rgbBig,rgbMean:opaque?rgbTot/(opaque*3):null,recover,degrade,newEmpty,deltaWeak});
-      if(q.used===0)q.pictures.push([key,layers[0][0].toDataURL(),layers[1][0].toDataURL()]);
+        faces:faces.length,outerEdges:outer.length,diffs});
+      if(q.used===0)q.pictures.push([key,...layers.map(l=>l[0].toDataURL())]);
       q.used++;
     };
     const observer=new MutationObserver(()=>{
@@ -210,12 +229,11 @@ async function arm(flag){
   const replay=await ev('__g02Replay.summaries');
   assert(replay.length>=3,'활성 프레임에서 한 화면 안에 있고 실제 지면을 그린 마른 청크 표본 부족');
   const pictures=await ev('__g02Replay.pictures');
-  for(const [key,a,b] of pictures){
-    await fs.writeFile(scene+'-replay-'+key+'-old.png',Buffer.from(a.split(',')[1],'base64'));
-    await fs.writeFile(scene+'-replay-'+key+'-new.png',Buffer.from(b.split(',')[1],'base64'));
+  for(const [key,...tiles] of pictures){
+    for(let j=0;j<tiles.length;j++)await fs.writeFile(scene+'-replay-'+key+'-'+j+'.png',Buffer.from(tiles[j].split(',')[1],'base64'));
   }
   await fs.writeFile(scene+'-direct-replay.json',JSON.stringify(replay,null,2));
-  console.log('G02_MATCHED_PATTERN_REPLAY '+JSON.stringify({scene,replay}));
+  console.log('G02_PATTERN_COVERAGE_REPLAY '+JSON.stringify({scene,replay}));
   const patternHits=await ev(`performance.getEntriesByName('g02-pending-pattern').length`);
   await fs.writeFile(scene+'-pixels.json',JSON.stringify({scene,initial,frames,patternHits,errors:errors.length},null,2));
   console.log('G02_PRODUCT_PIXELS '+JSON.stringify({scene,frames,errors:errors.length}));
