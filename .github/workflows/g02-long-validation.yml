@@ -1,8 +1,8 @@
-name: G02 비어 있는 지형 층에 직접 기록
+name: G02 보이는 물가 주변만 그리기
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/blank-layer.mjs']
+    paths: ['validation/g02-long-validation/visible-wet.mjs']
 permissions:
   contents: read
 jobs:
@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {scene: valley, viewport: landscape, order: 'crop direct'}
-          - {scene: valley, viewport: portrait, order: 'direct crop'}
-          - {scene: coast, viewport: landscape, order: 'direct crop'}
+          - {scene: valley, viewport: landscape, order: 'crop clipped'}
+          - {scene: valley, viewport: portrait, order: 'clipped crop'}
+          - {scene: coast, viewport: landscape, order: 'clipped crop'}
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
@@ -108,8 +108,9 @@ jobs:
           python3 validation/validation/g02-palette-window/instrument.py
           python3 validation/validation/g02-long-validation/instrument.py
           python3 validation/validation/g02-long-validation/rock-seam-fade.py
-          python3 validation/validation/g02-long-validation/blank-layer.py
+          python3 validation/validation/g02-long-validation/visible-wet.py
           node validation/validation/g02-long-validation/test.mjs
+          node validation/validation/g02-long-validation/visible-wet-test.mjs
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
           printf '<!doctype html><meta charset=utf-8>LifeLens QA setup\n' > repo/web/public/gesture-setup.html
@@ -129,16 +130,16 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
           for arm in $QA_ORDERED_PAIR; do
             export QA_ORDERED_ATLAS=$arm
-            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/blank-layer.mjs | tee results/checkpoints-$arm.jsonl
+            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/visible-wet.mjs | tee results/checkpoints-$arm.jsonl
             sleep 2
           done
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g02-blank-layer-${{ matrix.scene }}-${{ matrix.viewport }}
+          name: g02-visible-wet-${{ matrix.scene }}-${{ matrix.viewport }}
           path: |
-            results/blank-layer-*.json
+            results/visible-wet-*.json
             results/soak-605*.json
             results/checkpoints-*.jsonl
             results/vite.log
