@@ -1,0 +1,127 @@
+name: G02 실제 계곡에서 카메라 이동 지면 직접 합성 ABBA
+on:
+  push:
+    branches: [validation/g02-direct-transient-ground-20261206]
+    paths: ['.github/workflows/g02-direct-transient-ground.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-pending-pattern-padded-product-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47685577729
+          github-token: ${{ github.token }}
+          path: released
+      - name: 같은 Core로 실제 제품 파일 조립 및 해시 생성
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat released/BUILD-SOURCE.txt)" = 6e33dba7a7691ac7cb07eca2c4d0d501bb1555e0
+          (cd released/web/dist; sha256sum -c ../../BUILD-SHA256SUMS.txt)
+          mkdir -p web/public/runtime
+          cp released/web/dist/runtime/* web/public/runtime/
+          (
+            cd web
+            npm install --ignore-scripts --no-audit --no-fund
+            npm run typecheck
+            node tests/presentation/g02-field-ground-noise-cache.mjs
+            node tests/presentation/g02-field-decoration-culling.mjs
+            node tests/presentation/g02-exact-raster-revisit.mjs
+            npm run build
+            test -s dist/launch.html
+            grep -q lifelens-bootstrap dist/index.html
+          )
+          printf '# Generated verified CC0 assets are intentionally published here.\n' > web/dist/vendor/characters/.gitignore
+          cmp released/web/dist/runtime/lifelens_core.js web/dist/runtime/lifelens_core.js
+          cmp released/web/dist/runtime/lifelens_core.wasm web/dist/runtime/lifelens_core.wasm
+          (cd web/dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > BUILD-SHA256SUMS.txt
+          printf '%s\n' "$GITHUB_SHA" > BUILD-SOURCE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g02-direct-pose-product
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            web/dist/
+            BUILD-SHA256SUMS.txt
+            BUILD-SOURCE.txt
+  same-runner:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [paused, live]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-direct-pose-product
+          path: packaged
+      - name: 같은 제품 해시와 시작 시각에서 직접 합성을 대조
+        env:
+          SOAK_BASE: http://127.0.0.1:8974
+          ROUTE_SCENE: valley
+          TEST_MODE: ${{ matrix.mode }}
+          REACH_TARGET: '1'
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cd packaged
+          test "$(cat BUILD-SOURCE.txt)" = "$GITHUB_SHA"
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p results
+          ln -s web/dist/runtime runtime
+          for at in 510; do
+            FIXTURE_MINUTE="$at" node "$QA/valley-cold-fixture.mjs"
+            mv results/core-landscape-saves.json "results/fixture-$at.json"
+          done
+          python3 "$QA/serve.py" > http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          ix=0
+          for side in 0 1 1 0; do
+            ix=$((ix+1))
+            vp=0
+            if [ "$ix" -le 2 ] && [ "$TEST_MODE" = "paused" ]; then vp=1; fi
+            FIXTURE_PATH="$PWD/results/fixture-510.json" PROFILE_MODE="$TEST_MODE" WARM_GESTURES=0 G02_DIRECT="$side" VISUAL_PROBE="$vp" COLD_ORDINAL="$ix" node "$QA/direct-pose-audit.mjs" 2>&1 | tee "results/cold-$ix.log"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const a=fs.readdirSync('results').filter(f=>/^cold-.*\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)).summary);
+          assert.equal(a.length,4);
+          for(const q of a){
+            assert.equal(q.touch,a[0].touch);
+            assert.deepEqual([q.initial.x,q.initial.y,q.initial.seed],[a[0].initial.x,a[0].initial.y,a[0].initial.seed]);
+            assert(Math.abs(q.initial.zoom-a[0].initial.zoom)<1e-8);
+          }
+          console.log('G02_DIRECT_POSE_ABBA '+JSON.stringify(a.map(q=>({ordinal:q.ordinal,at:q.initial.minute,mode:q.mode,warm:q.warm,p95:q.liveIntervalP95,paint:q.synchronousPaintP95,cpu:q.cpuGroups,long:q.durationsOver50ms, direct:q.direct, directPaints:q.directPaints,copyCosts:q.copyCosts}))));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-direct-transient-ground-${{ matrix.mode }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            packaged/results/cold-*
+            packaged/results/direct-visual-*
+            packaged/verified-files.txt
