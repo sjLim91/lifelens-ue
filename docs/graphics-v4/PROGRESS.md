@@ -19,7 +19,7 @@
 
 **실제 10분 복합 검사:** [현장·지역과 터치/회전](https://github.com/sjLim91/lifelens-ue/actions/runs/47617569276)을 섞은 16회 전환과 안전 재열기 2회에서 되감김 0. 계곡 현장 한 구간은 **29.75회/초** 미달로 인수 보류.
 
-**최근 비교:** [필요한 지면 영역만 옮긴 비교](https://github.com/sjLim91/lifelens-ue/actions/runs/47637825718)는 같은 지면을 유지했고 계곡 가로 68.5→60.7ms로 개선됐으나 50ms·30회 기준 미달입니다. 해안 입력은 느려졌습니다. [그래픽에서 행을 뒤집는 추가 복사](https://github.com/sjLim91/lifelens-ue/actions/runs/47638758794)는 세 조건 모두 느려 미채택입니다. [원래 영역 복사의 605초 실제 조작](https://github.com/sjLim91/lifelens-ue/actions/runs/47639021977)은 계속하고 있으며 [큰 영역에만 새 복사 사용](https://github.com/sjLim91/lifelens-ue/actions/runs/47639494956)은 속도·해안 입력 이득이 없어 미채택입니다. [브라우저의 지면 표시 구역 직접 전달](https://github.com/sjLim91/lifelens-ue/actions/runs/47639989911)을 별도로 비교 중입니다. 공개판은 변경하지 않았습니다.
+**현재 후보 장기 검증:** [실제 영역 복사 / 605초](https://github.com/sjLim91/lifelens-ue/actions/runs/47639021977)에서 가로 해안 **53.0ms**, 가로 계곡 **60.3ms**로 50ms 기준 미달입니다. 세로 해안 43.8ms, 세로 계곡 47.8ms. 네 조건 실제 초당 30회 이상, 원위치 지형과 선택 같음. [빈 지형 층에는 중간 그림 없이 직접 기록](https://github.com/sjLim91/lifelens-ue/actions/runs/47640737352)을 비교 중입니다. 공개판은 변경하지 않았습니다.
 
 | 인수 항목 | 최신 확인 | 남은 일 |
 | --- | --- | --- |
