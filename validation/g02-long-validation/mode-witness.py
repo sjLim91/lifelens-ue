@@ -6,7 +6,7 @@ a='        // Old wall timestamps only order saves; never imply skipped Core min
 assert s.count(a)==1
 s=s.replace(a,"""        (window as any).__qaTransitionBoot={seed:overview.worldSeed,minute:Number(overview.minute),committedMinute:saved.minute,savedBase64:saved.snapshotBase64};
 """+a)
-a="      observerStore.setRuntime('ready');\n      startSimulationClock();"
+a="      observerStore.setRuntime('ready');"
 assert s.count(a)==1
 s=s.replace(a,"""      (window as any).__qaTransitionResume=()=>{if(observerStore.getSnapshot().simulationSpeed===0)setSimulationSpeed(1);};
       (window as any).__qaTransitionState=()=>{
