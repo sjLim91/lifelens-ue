@@ -30,7 +30,7 @@ edit('observer-engine.ts',[
       const qaGuess=before&&zoomAnchor?(affine?{x:before.x-affine.x,z:before.z-affine.z}
         :fieldRenderer?.qaProjectedZoomAnchor(zoomAnchor.x,zoomAnchor.y,next.zoom,localPanX,localPanZ)??null):null;"""),
  ("      const qaDelta=qaGuess&&before?{x:before.x-qaGuess.x,z:before.z-qaGuess.z}:null;","      const qaDelta=affine??(qaGuess&&before?{x:before.x-qaGuess.x,z:before.z-qaGuess.z}:null);"),
- ("!worldViewOccluded&&!document.hidden&&next.zoom>qaZoomBefore&&fieldRenderer?.qaCanUsePriorGround(terrain)&&","!worldViewOccluded&&!document.hidden&&(affine?next.zoom!==qaZoomBefore:next.zoom>qaZoomBefore)&&fieldRenderer?.qaCanUsePriorGround(terrain)&&"),
+ ("!worldViewOccluded&&!document.hidden&&next.zoom>qaZoomBefore&&fieldRenderer?.qaCanUsePriorGround(terrain)&&","!worldViewOccluded&&!document.hidden&&!(qaAffineAnchor&&(globalThis as any).__qaForceAnchorFallback)&&\n        (affine?next.zoom!==qaZoomBefore:next.zoom>qaZoomBefore)&&fieldRenderer?.qaCanUsePriorGround(terrain)&&"),
  ("history.push({fast:true,from:qaZoomBefore,to:zoom,before,guess:qaGuess,actual:finalPoint,","history.push({fast:true,affine:!!affine,from:qaZoomBefore,to:zoom,before,guess:qaGuess,actual:finalPoint,"),
  ("if(finalPoint)Object.assign(sample,{anchorResidualCells:Math.max(Math.abs(finalPoint.x-before.x),Math.abs(finalPoint.z-before.z))*WORLD_GRID_CONTRACT.gridCellsPerChunk/qaUnits});","""if(finalPoint){
             const cells=Math.max(Math.abs(finalPoint.x-before.x),Math.abs(finalPoint.z-before.z))*WORLD_GRID_CONTRACT.gridCellsPerChunk/qaUnits;
