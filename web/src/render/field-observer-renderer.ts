@@ -13,7 +13,7 @@ import { shade } from './terrain-presentation';
 import { observedRiverLinks } from './isometric-natural-presentation';
 import type { IsometricWorldDrawOptions } from './isometric-canvas-world-renderer';
 import { createFieldProjection, fieldZoomPanDelta, type FieldView } from './field-projection';
-import { fieldDecorationOutsideView } from './field-decoration-culling';
+import { fieldDecorationElevationWindow, fieldDecorationOutsideView } from './field-decoration-culling';
 import { fieldArtworkWidth, FieldSpriteAtlas, type FieldSpriteName, type FieldSpritePainter } from './field-asset-atlas';
 import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, type FacilityTrace, type FieldFacilityGroundMark,
   fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
@@ -281,9 +281,17 @@ export function paintFieldWorld(
     }
     for(const c of chunks) {
       if(c.waterKind==='Ocean'||c.waterKind==='Lake')continue;
-      if(canCullDecor&&fieldDecorationOutsideView(
-        screen(c.x-.5,c.y,.5).x,screen(c.x+.5,c.y,.5).x,width,decorRadius,
-      ))continue;
+      if(canCullDecor){
+        if(fieldDecorationOutsideView(
+          screen(c.x-.5,c.y,.5).x,screen(c.x+.5,c.y,.5).x,width,decorRadius,
+        ))continue;
+        // A listed height grid allows a tighter bound without guessing the
+        // slope. Missing, unknown or extended terrain keeps the old path.
+        const heights=fieldDecorationElevationWindow(c.elevationSamples);
+        if(heights&&fieldDecorationOutsideView(
+          screen(c.x,c.y-.5,heights[1]).y,screen(c.x,c.y+.5,heights[0]).y,height,decorRadius,
+        ))continue;
+      }
       const forest=clamp01(c.forestCoverage01),rock=clamp01(c.rockCoverage01);
       const shrub=clamp01(c.shrubCoverage01),grass=clamp01(c.grassCoverage01);
       const biome=String(c.biome??'');
