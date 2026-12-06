@@ -250,14 +250,20 @@ export class FieldG02Ground {
   }
   return fieldMeshOutsideViewport(bounds,chunk.x,chunk.y,width,height,project);
  }
- private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[],dry=false) {
+ private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[],dry=false,qaPattern?:boolean) {
+  if(dry&&qaPattern===undefined){
+   const probe=(globalThis as typeof globalThis&{__g02PatternReplay?:(
+    original:CanvasRenderingContext2D,texture:HTMLCanvasElement,faces:readonly PixelFace[],
+    draw:(target:CanvasRenderingContext2D,pattern:boolean)=>void)=>void}).__g02PatternReplay;
+   probe?.(ctx,image,projected,(target,pattern)=>this.paintPendingFaces(target,image,projected,true,pattern));
+  }
   const t0=performance.now();
   let pattern:CanvasPattern|null|undefined;
-  if(dry&&this.pendingPattern&&typeof DOMMatrix!=='undefined'&&image.width>0&&image.height>0){
-   pattern=this.patterns.get(image);
+  if(dry&&(qaPattern??this.pendingPattern)&&typeof DOMMatrix!=='undefined'&&image.width>0&&image.height>0){
+   pattern=qaPattern===undefined?this.patterns.get(image):undefined;
    if(!pattern){
     pattern=ctx.createPattern(image,'no-repeat');
-    if(pattern)this.patterns.set(image,pattern);
+    if(pattern&&qaPattern===undefined)this.patterns.set(image,pattern);
    }
   }
   const oldFill=pattern?ctx.fillStyle:null;
@@ -284,6 +290,7 @@ export class FieldG02Ground {
    }
   }
   if(oldFill!==null)ctx.fillStyle=oldFill;
+  if(qaPattern!==undefined)return;
   if(drawnByPattern&&this.patternCalls++<128)performance.mark('g02-pending-pattern');
   this.stats.pendingCalls++;this.stats.pendingFaces+=projected.length;this.stats.pendingMs+=performance.now()-t0;
  }
