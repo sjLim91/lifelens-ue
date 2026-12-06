@@ -10,20 +10,39 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const viewport=[[412,915],[915,412]];
 async function arm(){
  const profile=await fs.mkdtemp('/tmp/ll-g02-clean-');
- const chrome=spawn(bin,[...args,'--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
- let err='';chrome.stderr.on('data',b=>{if(err.length<3000)err+=b;});
- let ws;
- try{
-  let page;for(let i=0;i<300&&!page;i++){
-   try{const port=Number((await fs.readFile(profile+'/DevToolsActivePort','utf8')).split('\n')[0]);if(port)page=(await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(2000)}).then(r=>r.json())).find(p=>p.type==='page');}catch{}
-   if(!page)await wait(100);
+ const chrome=spawn(bin,[...args,'--remote-debugging-pipe','--user-data-dir='+profile,'about:blank'],
+   {stdio:['ignore','ignore','pipe','pipe','pipe']});
+ let err='',buffer='',sessionId,seq=0;
+ chrome.stderr.on('data',b=>{if(err.length<3000)err+=b;});
+ const jobs=new Map(),errors=[];
+ const fail=e=>{for(const p of jobs.values()){clearTimeout(p.timer);p.reject(e);}jobs.clear();};
+ chrome.once('error',fail);
+ chrome.once('exit',(code,signal)=>fail(Error('Chrome 종료: '+code+'/'+signal+' '+err)));
+ chrome.stdio[3].on('error',fail);
+ chrome.stdio[4].on('error',fail);
+ chrome.stdio[4].setEncoding('utf8');
+ chrome.stdio[4].on('data',part=>{
+  buffer+=part;
+  for(let end;(end=buffer.indexOf('\0'))>=0;){
+   const packet=buffer.slice(0,end);buffer=buffer.slice(end+1);
+   if(!packet)continue;
+   let m;try{m=JSON.parse(packet);}catch(e){fail(e);return;}
+   if(m.id){
+    const p=jobs.get(m.id);if(!p)continue;
+    jobs.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);
+   }else if(m.sessionId===sessionId&&m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails);
   }
-  assert(page,err);
-  ws=new WebSocket(page.webSocketDebuggerUrl);await once(ws,'open');
-  const jobs=new Map(), errors=[];let seq=0;
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=jobs.get(m.id);if(p){jobs.delete(m.id);m.error?p[1](m.error):p[0](m.result);}}
-    else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails);};
-  const c=(method,params={})=>new Promise((resolve,reject)=>{jobs.set(++seq,[resolve,reject]);ws.send(JSON.stringify({id:seq,method,params}));});
+ });
+ const c=(method,params={})=>new Promise((resolve,reject)=>{
+  const id=++seq;
+  const timer=setTimeout(()=>{jobs.delete(id);reject(Error('CDP 응답 지연 '+method+' '+err));},25000);
+  jobs.set(id,{resolve,reject,timer});
+  const target=sessionId?{sessionId}:{};
+  chrome.stdio[3].write(JSON.stringify({id,method,params,...target})+'\0');
+ });
+ try{
+  const {targetId}=await c('Target.createTarget',{url:'about:blank'});
+  ({sessionId}=await c('Target.attachToTarget',{targetId,flatten:true}));
   const ev=async expression=>{const r=await c('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
   const until=async expression=>{for(let i=0;i<160;i++){try{if(await ev(expression))return;}catch{}await wait(125);}
    throw Error('준비 지연 '+expression+' '+JSON.stringify({page:await ev('({body:document.body?.innerText?.slice(0,350), stats:window.__smoke,html:document.body?.innerHTML?.slice(0,160),url:location.href})'),errors:errors.slice(0,3),err:err.slice(0,1500)}));};
@@ -172,6 +191,6 @@ async function arm(){
   assert((profile.samples?.length??0)>100);
   assert.deepEqual([initial.x,initial.y,initial.seed],[last.x,last.y,last.seed]);
   if(live)assert(last.minute>initial.minute);else assert.equal(initial.minute,last.minute);
- }finally{ws?.close();chrome.kill();await Promise.race([once(chrome,'exit'),wait(1500)]).catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
+ }finally{chrome.stdio[3].end();chrome.kill();if(chrome.exitCode===null&&chrome.signalCode===null)await Promise.race([once(chrome,'exit'),wait(1500)]).catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
 }
 await arm();
