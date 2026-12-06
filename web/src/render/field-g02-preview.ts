@@ -81,6 +81,10 @@ export class FieldG02Ground {
  private readonly revisitPose=typeof location!=='undefined'
    &&new URLSearchParams(location.search).get('g02revisit')==='1';
  private transientHits=0;
+ private readonly pendingPattern=typeof location!=='undefined'
+   &&new URLSearchParams(location.search).get('g02pendingpattern')==='1';
+ private readonly patterns=new WeakMap<HTMLCanvasElement,CanvasPattern>();
+ private patternCalls=0;
  private readonly pipe?:FieldG02WorkerQueue;
  private readonly rendered=new Set<string>();
  private readonly objects=new WeakMap<object,number>();
@@ -246,8 +250,20 @@ export class FieldG02Ground {
   }
   return fieldMeshOutsideViewport(bounds,chunk.x,chunk.y,width,height,project);
  }
- private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[]) {
+ private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[],dry=false) {
   const t0=performance.now();
+  let pattern:CanvasPattern|null|undefined;
+  if(dry&&this.pendingPattern&&typeof DOMMatrix!=='undefined'&&image.width>0&&image.height>0){
+   pattern=this.patterns.get(image);
+   if(!pattern){
+    pattern=ctx.createPattern(image,'no-repeat');
+    if(pattern)this.patterns.set(image,pattern);
+   }
+  }
+  const oldFill=pattern?ctx.fillStyle:null;
+  const matrix=pattern?new DOMMatrix():null;
+  if(pattern)ctx.fillStyle=pattern;
+  let drawnByPattern=0;
   for(const f of projected){
    const [A,B,C]=f.world,[a,b,c]=f.points;
    const u=B.u-A.u,v=B.v-A.v,U=C.u-A.u,V=C.v-A.v;
@@ -255,10 +271,20 @@ export class FieldG02Ground {
    if(!Number.isFinite(det)||Math.abs(det)<1e-9)continue;
    const x=b.x-a.x,y=b.y-a.y,X=c.x-a.x,Y=c.y-a.y;
    const ax=(x*V-X*v)/det,ay=(y*V-Y*v)/det,bx=(X*u-x*U)/det,by=(Y*u-y*U)/det;
-   ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();ctx.clip();
-   ctx.transform(ax,ay,bx,by,a.x-ax*A.u-bx*A.v,a.y-ay*A.u-by*A.v);
-   ctx.drawImage(image,0,0,1,1);ctx.restore();
+   const tx=a.x-ax*A.u-bx*A.v,ty=a.y-ay*A.u-by*A.v;
+   if(!pattern)ctx.save();
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();
+   if(pattern&&matrix){
+    matrix.a=ax/image.width;matrix.b=ay/image.width;matrix.c=bx/image.height;matrix.d=by/image.height;
+    matrix.e=tx;matrix.f=ty;
+    pattern.setTransform(matrix);ctx.fill();drawnByPattern++;
+   }else{
+    ctx.clip();ctx.transform(ax,ay,bx,by,tx,ty);
+    ctx.drawImage(image,0,0,1,1);ctx.restore();
+   }
   }
+  if(oldFill!==null)ctx.fillStyle=oldFill;
+  if(drawnByPattern&&this.patternCalls++<128)performance.mark('g02-pending-pattern');
   this.stats.pendingCalls++;this.stats.pendingFaces+=projected.length;this.stats.pendingMs+=performance.now()-t0;
  }
  paint(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,chunk:TerrainChunk,
@@ -377,7 +403,7 @@ export class FieldG02Ground {
      }
      // Keep the painted surface and ground hit testing on the same mesh;
      // only the texture sampler changes when the worker finishes.
-     this.paintPendingFaces(ctx,image,projected);
+     this.paintPendingFaces(ctx,image,projected,this.eligibles.get(chunk)?.mask===0);
      this.stats.calls++;this.stats.triangles+=projected.length;
      present();return true;
    }
