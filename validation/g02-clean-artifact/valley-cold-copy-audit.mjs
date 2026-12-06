@@ -90,7 +90,7 @@ async function arm(){
     };
     p.drawImage=function(){
       const src=arguments[0],world=this.canvas.id==='worldCanvas';
-      const record=world&&arguments.length===3&&arguments[1]===0&&arguments[2]===0&&src instanceof HTMLCanvasElement&&src.width>0&&src.height>0;
+      const record=world&&arguments.length===3&&arguments[1]===0&&arguments[2]===0&&src instanceof HTMLCanvasElement&&src.width===this.canvas.width&&src.height===this.canvas.height;
       const t=record?performance.now():0;
       const r=Reflect.apply(draw,this,arguments);
       if(active&&world)painted=true;
