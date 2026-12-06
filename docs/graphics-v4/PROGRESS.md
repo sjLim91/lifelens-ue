@@ -9,7 +9,7 @@
 
 **물가 재사용 후보 10분 검사:** [605초 결과](https://github.com/sjLim91/lifelens-ue/actions/runs/47652638179)에서 계곡 가로 49.6ms 통과, 계곡 세로 55.5ms와 해안 가로 52.9ms는 미달. 해안 세로는 43.4ms로 통과했습니다. [동일 후보 저장 복합 검증](https://github.com/sjLim91/lifelens-ue/actions/runs/47653807443)은 전환 16회와 안전 재열기 2회에서 저장 차이·되감김 없이 통과했습니다.
 
-**실제 화면·병목:** [낮·비·밤·눈 32장](https://github.com/sjLim91/lifelens-ue/actions/runs/47656457854)을 확보하고 한글 글꼴을 확인했습니다. [CPU 병목 측정](https://github.com/sjLim91/lifelens-ue/actions/runs/47656194236)에서 해안 가로는 물가 계산, 계곡 세로는 지면 이미지 전달이 가장 큰 작업으로 확인됐습니다. [계곡 이미지 경로](https://github.com/sjLim91/lifelens-ue/actions/runs/47658001839)와 [해안 물가 계산](https://github.com/sjLim91/lifelens-ue/actions/runs/47658077492)을 별도로 개선 중. 시각 인수/배포는 아닙니다.
+**실제 화면·병목:** [낮·비·밤·눈 32장](https://github.com/sjLim91/lifelens-ue/actions/runs/47656457854)을 확보하고 한글 글꼴을 확인했습니다. [CPU 병목 측정](https://github.com/sjLim91/lifelens-ue/actions/runs/47656194236)에서 해안 가로는 물가 계산, 계곡 세로는 지면 이미지 전달이 가장 큰 작업으로 확인됐습니다. [크기를 매번 바꾼 직접 전달](https://github.com/sjLim91/lifelens-ue/actions/runs/47658001839)은 계곡이 느려졌고 [과거 물가 캐시](https://github.com/sjLim91/lifelens-ue/actions/runs/47658077492)는 조작에서 적중하지 않아 제외했습니다. 현재 [기존 GPU 크기를 유지한 복사](https://github.com/sjLim91/lifelens-ue/actions/runs/47659195596)와 마른 지면 시각 개선을 검증 중입니다. 시각 인수/배포는 아닙니다.
 
 **이전 짧은 비교:** [짧은 대조 결과](evidence/g02/G02_CHROMIUM_TIMELINE.md#71차-지형-조회-재사용은-보류-물가-출력-배열-재사용을-장기-재검)에서 지형 이웃 조회는 제외했습니다. 물가 출력 배열 재사용으로 해안 가로의 그림 비용이 7.9% 줄고 화면은 유지됐습니다. 해안 세로를 포함한 네 조건 10분 검증을 다시 실행합니다.
 
