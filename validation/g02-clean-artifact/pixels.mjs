@@ -135,11 +135,12 @@ async function arm(flag){
     await touch('touchStart',touchAt(radii[0]));await wait(65);
     for(const d of radii.slice(1)){await touch('touchMove',touchAt(d));await wait(80);}
     await touch('touchEnd',[]);
-    let previous=null,stable=0,ground=null;
+    let previous=null,stable=0,ground=null,world=null;
     for(let i=0;i<25&&stable<3;i++){
      await wait(250);
      ground=await ev('__fieldFrames.ground?.toDataURL()');
-     const digest=ground?sha(ground):null;
+     world=await ev("document.getElementById('worldCanvas')?.toDataURL()");
+     const digest=ground&&world?sha(ground)+':'+sha(world):null;
      stable=digest!==null&&digest===previous?stable+1:0;previous=digest;
     }
     assert(stable>=3&&ground&&ground.length>1000,'정착한 지형을 읽지 못했습니다');
@@ -147,7 +148,8 @@ async function arm(flag){
     assert.equal(pose.minute,save.minute);assert.equal(pose.seed,initial.seed);
     const file=scene+'-ground-'+frames.length+'.png';
     await fs.writeFile(file,Buffer.from(ground.split(',')[1],'base64'));
-    frames.push({display,pose:{x:pose.x,y:pose.y,zoom:pose.zoom,seed:pose.seed,minute:pose.minute},ground:previous});
+    await fs.writeFile(scene+'-world-'+frames.length+'.png',Buffer.from(world.split(',')[1],'base64'));
+    frames.push({display,pose:{x:pose.x,y:pose.y,zoom:pose.zoom,seed:pose.seed,minute:pose.minute},ground:sha(ground),world:sha(world)});
    }
   }
   assert.equal(errors.length,0);
