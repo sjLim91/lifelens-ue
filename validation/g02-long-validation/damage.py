@@ -13,7 +13,8 @@ edit(worker,' take(key:string){',''' qaDamage(){
  }
  take(key:string){''')
 preview='field-g02-preview.ts'
-edit(preview,' beginFrame(){this.qaSelectedWorkerGroup=false;this.rendered.clear();',' qaDamage(){return this.pipe?.qaDamage()??[];}\n beginFrame(preserve=false){this.qaSelectedWorkerGroup=false;if(!preserve)this.rendered.clear();')
+edit(preview,' beginFrame(){',' qaDamage(){return this.pipe?.qaDamage()??[];}\n beginFrame(preserve=false){')
+edit(preview,'this.rendered.clear();','if(!preserve)this.rendered.clear();')
 comp='field-terrain-compositor.ts'
 edit(comp,'private readonly triangles:ProjectedTriangle[]=[];', 'private triangles:ProjectedTriangle[]=[];')
 edit(comp,'  private projectedLayer?: {','''  private qaDamageTouched?:{get:(x:number,y:number)=>boolean};
