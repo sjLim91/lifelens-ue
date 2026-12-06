@@ -1,8 +1,8 @@
-name: G02 해안 경계 지면 좌표와 암반 재질 대조
+name: G02 해안 암반 질감 경계 완화 검증
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/source-seam.mjs']
+    paths: ['validation/g02-long-validation/seam-fade-check.mjs']
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
       matrix:
         scene: [coast]
         size: [small]
-        arm: [candidate, no-rock]
+        arm: [candidate, seam-fade]
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
@@ -107,6 +107,7 @@ jobs:
           python3 validation/validation/g02-exposed-rock-slabs/treatment.py
           python3 validation/validation/g02-palette-window/instrument.py
           python3 validation/validation/g02-long-validation/instrument.py
+          python3 validation/validation/g02-long-validation/rock-seam-fade.py
           python3 validation/validation/g02-long-validation/source-witness.py
           node validation/validation/g02-long-validation/test.mjs
           mkdir -p repo/web/public/runtime
@@ -126,7 +127,7 @@ jobs:
           (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
-          QA_GROUND_DIR=results/ground QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605.json node validation/validation/g02-long-validation/source-seam.mjs | tee results/checkpoints.jsonl
+          QA_GROUND_DIR=results/ground QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605.json node validation/validation/g02-long-validation/seam-fade-check.mjs | tee results/checkpoints.jsonl
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
