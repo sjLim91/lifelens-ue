@@ -129,7 +129,7 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
           for arm in $QA_ORDERED_PAIR; do
             export QA_ORDERED_ATLAS=$arm
-            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/damage.mjs | tee results/checkpoints-$arm.jsonl
+            QA_GROUND_DIR=results/ground-$arm QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605-$arm.json node validation/validation/g02-long-validation/camera-final-frame.mjs | tee results/checkpoints-$arm.jsonl
             sleep 2
           done
       - name: 검사 결과 보존
