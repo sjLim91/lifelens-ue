@@ -67,7 +67,9 @@ const facilityHeight:Partial<Record<FieldSpriteName,number>>={
 type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number;h:number;
     marker?:FieldMarker;selected?:boolean;label?:string;
     wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
-    resident?:Resident;frame?:FieldResidentFrame;variation?:number;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
+    resident?:Resident;frame?:FieldResidentFrame;variation?:number;terrainLight?:number;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
+
+let terrainLightSampleMarks=0;
 
 /** One cached list per renderer, containing only decorative positions. */
 const fieldDecorationMemo=new WeakMap<FieldTerrainCompositor,{
@@ -84,6 +86,7 @@ export function paintFieldWorld(
   terrainPainter?:FieldTerrainCompositor,
   wildlifeMotion?:FieldWildlifeMotion,
   sceneryContact?:FieldSceneryContact,
+  terrainCanopyLight=false,
 ): FieldPaintResult {
   const {width,height} = view;
   ctx.clearRect(0,0,width,height);
@@ -114,6 +117,21 @@ export function paintFieldWorld(
   const byChunk=new Map(chunks.map(c=>[c.x+':'+c.y,c] as const));
   const byId=new Set(byChunk.keys());
   const terrainLookup=(x:number,y:number)=>byChunk.get(x+':'+y);
+  // With a wide view the visible tree crowns convey the local relief even
+  // where they mask the ground. Near observation keeps the original art.
+  const fade=terrainCanopyLight?clamp01((1.95-view.zoom)/.88):0;
+  const rootHeight=(x:number,y:number)=>{
+    const cx=Math.floor(x+.5),cy=Math.floor(y+.5),c=terrainLookup(cx,cy);
+    if(!c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0)return;
+    return coreSample(cx,cy,x-cx+.5,y-cy+.5);
+  };
+  const landscapeLight=(x:number,y:number)=>{
+    const r=.32,w=rootHeight(x-r,y),e=rootHeight(x+r,y),n=rootHeight(x,y-r),s=rootHeight(x,y+r),h=rootHeight(x,y);
+    if(w===undefined||e===undefined||n===undefined||s===undefined||h===undefined)return 0;
+    const slope=-.62*(e-w)-.38*(s-n),bowl=(w+e+n+s)*.25-h;
+    const light=fade*(3.4*slope-4.4*bowl);
+    return light<-.16?-2:light<-.043?-1:light>.12?2:light>.045?1:0;
+  };
   const coarseSample=(x:number,y:number,u:number,v:number)=>sampleFieldMeshElevation(coreSample,x,y,u,v);
   const sample=mesh
     ?terrainPainter.hasG02Preview
@@ -316,7 +334,14 @@ export function paintFieldWorld(
         // changes species, hue or silhouette for a decorative plant.
         const variation=fieldVisualUnit(seed,c.x,c.y,
           20000+Math.floor(u*1024)+Math.floor(v*1024)*1031);
-        put(name,p,fieldArtworkWidth(name,h),h,undefined,false,undefined,undefined,undefined,variation);
+        const item=put(name,p,fieldArtworkWidth(name,h),h,undefined,false,undefined,undefined,undefined,variation);
+        if(item&&fade>0&&['pine','cedar','oak','bush'].includes(name)){
+          const band=landscapeLight(worldX,worldY);
+          if(band){
+            item.terrainLight=band;
+            if(terrainLightSampleMarks++<96)performance.mark('g02-canopy-relief-light',{detail:{band}});
+          }
+        }
       };
       // Cohesive observed-forest canopy groups. No extra ecology or
       // navigational obstacles exist in Core because of these decorations.
@@ -500,7 +525,7 @@ export function paintFieldWorld(
         // pre-rasterized once at SVG load by the local FieldSpriteAtlas.
         if(u>.51){ctx.translate(item.x*2,0);ctx.scale(-1,1);}
       }
-      drawn=art.draw(ctx,item.name,left,top,item.w,item.h,item.variation);
+      drawn=art.draw(ctx,item.name,left,top,item.w,item.h,item.variation,item.terrainLight);
       if(varyPlant)ctx.restore();
     }
     result.sprites[item.name]++;
@@ -556,6 +581,7 @@ export class FieldObserverRenderer {
   private readonly atlas:FieldSpriteAtlas;
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
+  private readonly canopyByRelief=this.preview.enabled&&new URLSearchParams(this.search).get('g02canopyRelief')==='1';
   private readonly motion=new FieldResidentMotion(this.preview.enabled
     &&new URLSearchParams(this.search).get('g04walk')==='bridge');
   private readonly sceneryContact=fieldSceneryContactEnabled(this.preview.enabled,this.search)
@@ -607,7 +633,7 @@ export class FieldObserverRenderer {
     this.lastDrawTime=started;
     const stats=paintFieldWorld(this.ctx,view,{...options,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
-      options.residentCloseup?undefined:this.sceneryContact);
+      options.residentCloseup?undefined:this.sceneryContact,this.canopyByRelief&&!options.residentCloseup);
     this.last=options.terrain?.available
       ?{view,terrain:options.terrain,markers:stats.markers}:null;
     runtimeDiagnostics.recordRender(performance.now()-started);
