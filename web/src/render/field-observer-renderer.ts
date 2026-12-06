@@ -84,6 +84,7 @@ export function paintFieldWorld(
   terrainPainter?:FieldTerrainCompositor,
   wildlifeMotion?:FieldWildlifeMotion,
   sceneryContact?:FieldSceneryContact,
+  skipUnchangedPlantTransform=false,
 ): FieldPaintResult {
   const {width,height} = view;
   ctx.clearRect(0,0,width,height);
@@ -493,7 +494,9 @@ export function paintFieldWorld(
       &&typeof ctx.save==='function'&&typeof ctx.restore==='function'
       &&typeof ctx.translate==='function'&&typeof ctx.scale==='function';
     if(!drawn){
-      if(varyPlant){
+      // Ordinary-facing plants use the caller's unchanged transform.
+      const savePlantState=varyPlant&&(!skipUnchangedPlantTransform||item.variation!>.51);
+      if(savePlantState){
         ctx.save();
         const u=item.variation!;
         // Only geometric mirroring happens per frame; palette variants are
@@ -501,7 +504,7 @@ export function paintFieldWorld(
         if(u>.51){ctx.translate(item.x*2,0);ctx.scale(-1,1);}
       }
       drawn=art.draw(ctx,item.name,left,top,item.w,item.h,item.variation);
-      if(varyPlant)ctx.restore();
+      if(savePlantState)ctx.restore();
     }
     result.sprites[item.name]++;
     if(!drawn){
@@ -556,6 +559,7 @@ export class FieldObserverRenderer {
   private readonly atlas:FieldSpriteAtlas;
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
+  private readonly plantStateReview=this.preview.enabled&&new URLSearchParams(this.search).get('g02plantstate')==='1';
   private readonly motion=new FieldResidentMotion(this.preview.enabled
     &&new URLSearchParams(this.search).get('g04walk')==='bridge');
   private readonly sceneryContact=fieldSceneryContactEnabled(this.preview.enabled,this.search)
@@ -607,7 +611,7 @@ export class FieldObserverRenderer {
     this.lastDrawTime=started;
     const stats=paintFieldWorld(this.ctx,view,{...options,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
-      options.residentCloseup?undefined:this.sceneryContact);
+      options.residentCloseup?undefined:this.sceneryContact,this.plantStateReview);
     this.last=options.terrain?.available
       ?{view,terrain:options.terrain,markers:stats.markers}:null;
     runtimeDiagnostics.recordRender(performance.now()-started);
