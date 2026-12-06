@@ -194,7 +194,7 @@ async function arm(){
     const frames=[];
     for(let k=id;k&&frames.length<99;k=parents.get(k))frames.push(nodes.get(k)?.callFrame);
     const f=n.callFrame,name=f.functionName||'(익명)',url=f.url??'';
-    const g=name==='(idle)'?'idle':frames.some(f=>/wasm-function|^wasm:/i.test((f?.functionName??'')+' '+(f?.url??'')))?'wasm':
+    const g=name==='(idle)'?'idle':frames.some(f=>/wasm-function|^wasm:/i.test((f?.functionName??'')+' '+(f?.url??'')))?(frames.some(f=>f?.functionName==='runMinutes')?'wasm_runMinutes':'other_wasm'):
       frames.some(f=>/paintPendingFaces|projectFaces|paintProjectedLayer|paintMesh/.test(f?.functionName??''))?'terrain_stack':
       /^(drawImage|clip|restore|putImageData|fillRect|fill|transform|setTransform)$/.test(name)?'native_canvas_without_terrain_stack':'other';
     cpuGroups[g]=(cpuGroups[g]??0)+weight;
