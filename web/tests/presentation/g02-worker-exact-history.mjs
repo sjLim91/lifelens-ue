@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 const src=readFileSync(new URL('../../src/render/field-g02-worker-queue.ts',import.meta.url),'utf8')
  .replace('import.meta.url',"'file:///test.js'");
-const code=stripTypeScriptTypes(src).replace(/^export /gm,'');
+const code=stripTypeScriptTypes(src,{mode:'transform'}).replace(/^export /gm,'');
 let worker, raf=0;
 class Worker{
  constructor(){worker=this;}
