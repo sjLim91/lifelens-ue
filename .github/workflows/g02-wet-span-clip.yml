@@ -14,7 +14,8 @@ jobs:
       matrix:
         include:
           - {scene: valley, viewport: portrait, order: 'clip buffer'}
-          - {scene: coast, viewport: landscape, order: 'buffer affine'}
+          - {scene: coast, viewport: landscape, order: 'buffer clip'}
+          - {scene: coast, viewport: portrait, order: 'clip buffer'}
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
