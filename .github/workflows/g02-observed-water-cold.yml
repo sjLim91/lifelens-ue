@@ -1,0 +1,70 @@
+name: G02 물가 보존 원경 제품의 고정 저장 계곡 첫 조작 대조
+on:
+  push:
+    branches: [validation/g02-canopy-observed-water-20261206]
+    paths: ['.github/workflows/g02-observed-water-cold.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  same-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: packaged
+      - name: 계곡 가로에서 기존·후보·후보·기존 각각 64번 핀치
+        env:
+          ROUTE_SCENE: valley
+          SOAK_BASE: http://127.0.0.1:8974
+          REACH_TARGET: '1'
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cd packaged
+          test "$(cat BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p results
+          ln -s web/dist/runtime runtime
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          node "$QA/fixture.mjs"
+          export FIXTURE_PATH="$PWD/results/core-landscape-saves.json"
+          python3 "$QA/serve.py" > http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          ix=0
+          for flag in 0 1 1 0; do
+            ix=$((ix+1))
+            FIT_ARM="$flag" FIT_ORDINAL="$ix" node "$QA/dry-fit-fixed.mjs" 2>&1 | tee "results/fixed-$ix.log"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const results=[1,2,3,4].map(i=>JSON.parse(fs.readFileSync('results/valley-fixed-'+i+'.json')).summary);
+          for(const item of results){
+            assert.deepEqual(item.initial,results[0].initial);
+            assert.equal(item.touch,results[0].touch);
+            assert(item.elapsed>=64&&item.gestures===64);
+          }
+          console.log('G02_DRY_FIT_COLD_TIMING_REVIEW '+JSON.stringify(results.map(({ordinal,fit,p95,freq,segments,initial,last,touch})=>({ordinal,fit,p95,freq,segments,initial,last,touch}))));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-dry-fit-fixed-timing
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            packaged/results/*fixed*
+            packaged/verified-files.txt
