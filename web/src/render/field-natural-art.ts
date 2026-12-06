@@ -1,6 +1,7 @@
 import type { TerrainChunk } from '../runtime/core-types';
 import { terrainColor } from './terrain-presentation';
 import { fieldVisualUnit } from './field-scene-clarity';
+import { makeFieldGroundNoiseCache } from './field-ground-noise-cache';
 import type { FieldSpriteName } from './field-asset-atlas';
 
 const clamp=(n:unknown):number=>typeof n==='number'&&Number.isFinite(n)
@@ -146,6 +147,8 @@ export function fieldVisualSpriteTile(tile:number,width:number,height:number):nu
 
 /** Seamless seed-derived ground pigment. Absolute Core chunk coordinates,
  * not per-chunk random seeds, give identical values at chunk boundaries. */
+const fieldGroundNoiseUnit = makeFieldGroundNoiseCache(fieldVisualUnit);
+
 export function fieldContinuousGroundNoise(
   seed:string,globalX:number,globalY:number,
 ):number {
@@ -154,10 +157,10 @@ export function fieldContinuousGroundNoise(
     const ix=Math.floor(x),iy=Math.floor(y);
     const smooth=(n:number)=>n*n*(3-2*n);
     const tx=smooth(x-ix),ty=smooth(y-iy);
-    const n00=fieldVisualUnit(seed,ix,iy,salt);
-    const n10=fieldVisualUnit(seed,ix+1,iy,salt);
-    const n01=fieldVisualUnit(seed,ix,iy+1,salt);
-    const n11=fieldVisualUnit(seed,ix+1,iy+1,salt);
+    const n00=fieldGroundNoiseUnit(seed,ix,iy,salt);
+    const n10=fieldGroundNoiseUnit(seed,ix+1,iy,salt);
+    const n01=fieldGroundNoiseUnit(seed,ix,iy+1,salt);
+    const n11=fieldGroundNoiseUnit(seed,ix+1,iy+1,salt);
     return (n00*(1-tx)+n10*tx)*(1-ty)
       +(n01*(1-tx)+n11*tx)*ty;
   };
