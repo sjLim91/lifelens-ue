@@ -1,8 +1,8 @@
-name: G02 실제 지형 조각의 묶음 픽셀 대조
+name: G02 실제 앱의 연속 마른 지형 묶음 적용 대조
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/atlas-replay.mjs']
+    paths: ['validation/g02-long-validation/atlas-live.mjs']
 permissions:
   contents: read
 jobs:
@@ -14,11 +14,13 @@ jobs:
       matrix:
         scene: [valley]
         viewport: [portrait, landscape]
+        arm: [baseline, ordered]
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
       ROUTE_SCENE: ${{ matrix.scene }}
       QA_VIEWPORT: ${{ matrix.viewport }}
+      QA_ORDERED_ATLAS: ${{ matrix.arm }}
       QA_COLD_DIRECT: '0'
       ROUTE_HEAT: warm
       SOAK_MODE: integrated
@@ -107,6 +109,7 @@ jobs:
           python3 validation/validation/g02-long-validation/rock-seam-fade.py
           python3 validation/validation/g02-long-validation/atlas-opportunities.py
           python3 validation/validation/g02-long-validation/atlas-replay.py
+          python3 validation/validation/g02-long-validation/atlas-live.py
           node validation/validation/g02-long-validation/test.mjs
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
@@ -125,15 +128,14 @@ jobs:
           (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
-          QA_GROUND_DIR=results/ground QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605.json node validation/validation/g02-long-validation/atlas-replay.mjs | tee results/checkpoints.jsonl
+          QA_GROUND_DIR=results/ground QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605.json node validation/validation/g02-long-validation/atlas-live.mjs | tee results/checkpoints.jsonl
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g02-atlas-replay-${{ matrix.scene }}-${{ matrix.viewport }}
+          name: g02-atlas-live-${{ matrix.viewport }}-${{ matrix.arm }}
           path: |
-            results/atlas-opportunities.json
-            results/atlas-replay.json
+            results/atlas-live.json
             results/soak-605*.json
             results/checkpoints.jsonl
             results/vite.log
