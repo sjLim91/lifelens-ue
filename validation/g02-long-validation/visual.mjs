@@ -145,4 +145,4 @@ await fs.writeFile('results/visual.json',JSON.stringify(final,null,2));
 console.log('G02_VISUAL_RESULT '+JSON.stringify({scene:save.label,viewport,groups,errors:errors.length,failed:failedResponses.length}));
 assert(groups.every(q=>q.samePicks&&q.usableField&&q.sameGround&&q.sameCore&&q.acrossChunk===1&&q.changedGround&&q.sameMinutes&&q.settled),'visual pose or picked ground validation failed');
 assert.equal(errors.length,0,JSON.stringify(errors));assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
-} finally {clearTimeout(fail);if(ws)ws.close();chrome.kill();await once(chrome,'exit').catch(()=>{});await fs.rm(profile,{recursive:true,force:true});}
+} finally {clearTimeout(fail);if(ws)ws.close();chrome.kill();await once(chrome,'exit').catch(()=>{});await fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:120});}
