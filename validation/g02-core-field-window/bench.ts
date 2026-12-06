@@ -119,7 +119,8 @@ async function run(mode:Path, save:Save) {
   const lease=await acquireWorldWriterLease();
   const transport=endpoint(mode);
   let minute=save.minute;
-  const raw=[], timing=[];
+  const raw:Array<{minute:number;obs:Payload['observation'];snapshot:string|undefined}>=[];
+  const timing:Array<{core:number;roundTrip:number;late:number;completed:number}>=[];
   const verify=(result:Payload)=>{if(result.minute!==minute||result.seed!==save.worldSeed) throw Error('World/minute mismatch '+JSON.stringify([result.minute,minute,result.seed,save.worldSeed]));};
   try {
     verify(await transport.run({kind:'restore',snapshot:save.snapshotBase64}));
