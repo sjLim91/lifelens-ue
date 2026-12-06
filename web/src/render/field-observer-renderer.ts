@@ -1,6 +1,6 @@
 import {fieldRadialGroundEnabled} from './field-ground-pigment';
 import {fieldFacilityFallbackEnabled} from './field-facility-fallback';
-import {fieldG02Flags,fieldG02DisplayView,fieldG02EdgeUnderlay,fieldG02MotionFlags,fieldG02CanopyScale} from './field-g02-preview';
+import {fieldG02Flags,fieldG02DisplayView,fieldG02EdgeUnderlay,fieldG02MotionFlags,fieldG02CanopyScale,fieldG02DryCanopyWeight} from './field-g02-preview';
 import {FieldSceneryContact,fieldSceneryContactEnabled} from './field-scenery-contact';
 import { formatResidentName } from '../localization/korean';
 import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
@@ -34,6 +34,7 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   residentCloseup?:boolean;
   pixelRatio?:number;
   fitDistantCanopies?:boolean;
+  guardCanopyWater?:boolean;
   paused?:boolean;
 };
 
@@ -244,7 +245,6 @@ export function paintFieldWorld(
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
     marker?:FieldMarker,selected=false,label?:string,
     resident?:Resident,frame?:FieldResidentFrame,variation?:number):DrawItem|undefined=>{
-    if(name==='pine'||name==='cedar'||name==='oak'){w*=canopyScale;h*=canopyScale;}
     if(!visible(p.x,p.y,Math.max(w,h)))return;
     const item={name,x:p.x,y:p.y,w,h,depth:p.y,marker,selected,label,resident,frame,variation};
     items.push(item);
@@ -261,7 +261,7 @@ export function paintFieldWorld(
   const memoPainter=terrainPainter?.hasG02Preview&&terrainPainter.cacheDecor?terrainPainter:undefined;
   const decorationKey=memoPainter?JSON.stringify([width,height,view.zoom,view.centerChunkX,
     view.centerChunkY,view.panX,view.panZ,adultHeight,memoPainter.decorationRevision(),
-    canopyScale,clearance.map(c=>[c.x,c.y,c.radius])]):'';
+    canopyScale,options.guardCanopyWater===true,clearance.map(c=>[c.x,c.y,c.radius])]):'';
   const reuse=memoPainter?fieldDecorationMemo.get(memoPainter):undefined;
   if(reuse?.terrain===terrain&&reuse.key===decorationKey){
     for(const item of reuse.items)items.push(item);
@@ -324,8 +324,11 @@ export function paintFieldWorld(
       // Cohesive observed-forest canopy groups. No extra ecology or
       // navigational obstacles exist in Core because of these decorations.
       const canopy=floraCacheFlag?cachedFieldCanopy(seed,c.x,c.y,forest,biome):fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
+      const canopyWeight=canopyScale<1&&options.guardCanopyWater&&canopy.length
+        ?fieldG02DryCanopyWeight(c.x,c.y,terrainLookup):1;
+      const treeScale=1-(1-canopyScale)*canopyWeight;
       for(const tree of canopy) {
-        addScenery(tree.name,tree.u,tree.v,fieldTreeVisualHeight(tree.name,adultHeight,tree.sizeFactor));
+        addScenery(tree.name,tree.u,tree.v,fieldTreeVisualHeight(tree.name,adultHeight,tree.sizeFactor)*treeScale);
       }
       if(rock>.2) {
         const count=Math.min(4,Math.floor(rock*3)+1);
@@ -608,7 +611,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
