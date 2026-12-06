@@ -1,0 +1,44 @@
+name: G02 겹치지 않는 지형 조각을 한 이미지로 전달
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-independent-image-sheet/**', '.github/workflows/g02-independent-image-sheet.yml']
+permissions:
+  contents: read
+jobs:
+  canvas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: 실제 Chrome에서 분리 영역과 합성 순서 대조
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          python3 -m http.server 8781 --bind 127.0.0.1 --directory validation/g02-independent-image-sheet >results/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8781/ >/dev/null
+          CHROME="$(command -v google-chrome || command -v chromium)"
+          "$CHROME" --headless=new --no-sandbox --disable-dev-shm-usage --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --dump-dom --virtual-time-budget=30000 http://127.0.0.1:8781/ > results/page.html 2>results/chromium.log
+          python3 - <<'PY'
+          import html,json,re
+          from pathlib import Path
+          page=Path('results/page.html').read_text()
+          m=re.search(r'<pre id="result">(.*?)</pre>',page,re.S)
+          assert m,page[:1000]
+          o=json.loads(html.unescape(m[1]))
+          Path('results/sheet.json').write_text(json.dumps(o,indent=2))
+          print('G02_IMAGE_SHEET '+json.dumps(o,separators=(',',':')))
+          assert 'error' not in o,o
+          assert len(o['samples'])==6
+          assert o['canonicalAllExact'],'integer-coordinate pixels changed'
+          PY
+      - name: 비교 결과 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g02-independent-image-sheet
+          path: results
+          retention-days: 7
