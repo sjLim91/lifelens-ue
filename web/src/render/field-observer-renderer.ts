@@ -290,7 +290,7 @@ export function paintFieldWorld(
       const forest=clamp01(c.forestCoverage01),rock=clamp01(c.rockCoverage01);
       const shrub=clamp01(c.shrubCoverage01),grass=clamp01(c.grassCoverage01);
       const biome=String(c.biome??'');
-      const addScenery=(name:FieldSpriteName,u:number,v:number,h:number)=>{
+      const addScenery=(name:FieldSpriteName,u:number,v:number,h:number,drawScale=1)=>{
         const gx=c.x+u,gy=c.y+v;
         const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
           :name==='bush'?.055:.105);
@@ -319,7 +319,7 @@ export function paintFieldWorld(
         // changes species, hue or silhouette for a decorative plant.
         const variation=fieldVisualUnit(seed,c.x,c.y,
           20000+Math.floor(u*1024)+Math.floor(v*1024)*1031);
-        put(name,p,fieldArtworkWidth(name,h),h,undefined,false,undefined,undefined,undefined,variation);
+        put(name,p,fieldArtworkWidth(name,h)*drawScale,h*drawScale,undefined,false,undefined,undefined,undefined,variation);
       };
       // Cohesive observed-forest canopy groups. No extra ecology or
       // navigational obstacles exist in Core because of these decorations.
@@ -328,7 +328,7 @@ export function paintFieldWorld(
         ?fieldG02DryCanopyWeight(c.x,c.y,terrainLookup):1;
       const treeScale=1-(1-canopyScale)*canopyWeight;
       for(const tree of canopy) {
-        addScenery(tree.name,tree.u,tree.v,fieldTreeVisualHeight(tree.name,adultHeight,tree.sizeFactor)*treeScale);
+        addScenery(tree.name,tree.u,tree.v,fieldTreeVisualHeight(tree.name,adultHeight,tree.sizeFactor),treeScale);
       }
       if(rock>.2) {
         const count=Math.min(4,Math.floor(rock*3)+1);
