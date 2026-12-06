@@ -286,3 +286,5 @@ assert(complete.fallback>0 && (!complete.fastRequested || complete.guardedOnExac
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
 
 // Retry with the current preview worker frame initializer.
+
+// Retain the original worker frame initializer and replay only recorded damage.
