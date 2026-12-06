@@ -1,3 +1,4 @@
+import {fieldAngledGroundGrain,fieldGroundGrainExposure} from './field-grain-treatment';
 import {fieldRadialGroundPigment} from './field-ground-pigment';
 import { paintMixedGroundUnderlay } from './field-g02-edge-underlay';
 import {FieldG02Ground} from './field-g02-preview';
@@ -378,6 +379,9 @@ export class FieldTerrainCompositor {
   private readonly substrateArtwork=typeof location!=='undefined'
     &&new URLSearchParams(location.search).get('g02substrate')==='1';
 
+  // Visual review only. Leaves the published palette path unchanged.
+  private readonly testGrain=typeof location!=='undefined'
+    &&new URLSearchParams(location.search).get('g02grain')==='angle';
   private projectedZoom=0;
   private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation,radial:boolean){
     if(typeof document==='undefined')return null;
@@ -411,7 +415,9 @@ export class FieldTerrainCompositor {
     const artSubstrate=this.hasG02Preview&&revised
       &&chunk.waterKind==='None'&&!chunk.waterFootprintLinear&&!(Number(chunk.waterFootprintRadiusCells)>0)
       &&this.substrateArtwork;
-    const protectedTiles=radial||artSubstrate?offsets.filter(([dx,dy])=>{
+    const angleGrain=this.testGrain&&this.hasG02Preview&&revised&&!radial
+      &&chunk.waterKind==='None'&&!chunk.waterFootprintLinear&&!(Number(chunk.waterFootprintRadiusCells)>0);
+    const protectedTiles=radial||artSubstrate||angleGrain?offsets.filter(([dx,dy])=>{
       const c=lookup(chunk.x+dx,chunk.y+dy);
       return !c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0;
     }):[];
@@ -453,12 +459,14 @@ export class FieldTerrainCompositor {
       const light=(relief[n]*(1-fx)+relief[n+1]*fx)*(1-fy)
         +(relief[n+9]*(1-fx)+relief[n+10]*fx)*fy;
       const gx=chunk.x+u-.5,gy=chunk.y+v-.5;
-      const stock=revised
-        ? 23*terrainPigment(gx*2.6,gy*2.6,salt)
-          +15*terrainPigment(gx*10,gy*10,salt^117)
-          +8*terrainPigment(gx*41,gy*41,salt^901)
-        : 0;
-      let pigment=stock;
+      const broad=revised?terrainPigment(gx*2.6,gy*2.6,salt):0;
+      const grainMix=angleGrain
+        ?fieldGroundGrainExposure(u,v,protectedTiles as [number,number][]):0;
+      const stock=grainMix===1?fieldAngledGroundGrain(gx,gy,salt,broad,terrainPigment)
+        :revised?23*broad+15*terrainPigment(gx*10,gy*10,salt^117)+8*terrainPigment(gx*41,gy*41,salt^901):0;
+      let pigment=grainMix>0&&grainMix<1
+        ?stock*(1-grainMix)+fieldAngledGroundGrain(gx,gy,salt,broad,terrainPigment)*grainMix
+        :stock;
       if(radial){
         let exposure=1;
         for(const [dx,dy] of protectedTiles){
