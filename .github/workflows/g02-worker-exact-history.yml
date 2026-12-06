@@ -2,7 +2,7 @@ name: G02 늦은 지형 워커 작업의 정확한 재사용
 on:
   push:
     branches: [validation/g02-stale-raster-exact-20261206]
-    paths: ['.github/workflows/g02-worker-exact-history.yml']
+    paths: ['.github/workflows/g02-worker-exact-history.yml', 'web/tests/presentation/g02-worker-exact-history.mjs']
 permissions:
   contents: read
   actions: read
