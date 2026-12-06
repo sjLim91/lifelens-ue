@@ -1,4 +1,4 @@
-name: G02 실제 화면 전환 및 저장 검증
+name: G02 네 가지 화면의 지형 경계와 선택 검증
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -13,14 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         scene: [valley, coast]
-        size: [small, desktop]
+        size: [small, portrait, landscape, desktop]
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
       ROUTE_SCENE: ${{ matrix.scene }}
       QA_VIEWPORT: portrait
       QA_COLD_DIRECT: '0'
-      QA_TRANSITION_SIZE: ${{ matrix.size }}
+      QA_VISUAL_VIEWPORT: ${{ matrix.size }}
       ROUTE_HEAT: warm
       SOAK_MODE: integrated
       SOAK_SECONDS: '605'
@@ -105,7 +105,6 @@ jobs:
           python3 validation/validation/g02-exposed-rock-slabs/treatment.py
           python3 validation/validation/g02-palette-window/instrument.py
           python3 validation/validation/g02-long-validation/instrument.py
-          python3 validation/validation/g02-long-validation/mode-witness.py
           node validation/validation/g02-long-validation/test.mjs
           mkdir -p repo/web/public/runtime
           cp runtime/* repo/web/public/runtime/
@@ -124,14 +123,14 @@ jobs:
           (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
-          QA_GROUND_DIR=results/ground QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605.json node validation/validation/g02-long-validation/mode-switch.mjs | tee results/checkpoints.jsonl
+          QA_GROUND_DIR=results/ground QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605.json node validation/validation/g02-long-validation/visual.mjs | tee results/checkpoints.jsonl
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: g02-long-validation-${{ matrix.scene }}-${{ strategy.job-index }}
           path: |
-            results/transition.json
+            results/visual.json
             results/checkpoints.jsonl
             results/vite.log
             results/ground/
