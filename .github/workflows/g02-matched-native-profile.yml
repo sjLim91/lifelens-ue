@@ -1,0 +1,79 @@
+name: G02 같은 월드에서 지면 그리기와 시뮬레이션 시간 분리
+on:
+  push:
+    branches: [validation/g02-matched-native-profile-20261206]
+    paths: ['.github/workflows/g02-matched-native-profile.yml', 'validation/g02-clean-artifact/matched-native-profile.mjs']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {scene: valley, orientation: '1', order: 'paused live'}
+          - {scene: valley, orientation: '0', order: 'live paused'}
+          - {scene: coast, orientation: '1', order: 'live paused'}
+          - {scene: coast, orientation: '0', order: 'paused live'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-revisit-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47673258024
+          github-token: ${{ github.token }}
+          path: packaged
+      - name: 같은 저장에서 정지와 실행의 실제 터치 그리기 비교
+        env:
+          ROUTE_SCENE: ${{ matrix.scene }}
+          ORIENTATION: ${{ matrix.orientation }}
+          ORDER: ${{ matrix.order }}
+          SOAK_BASE: http://127.0.0.1:8974
+          REACH_TARGET: '1'
+          G02_REVISIT: '1'
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cd packaged
+          test "$(cat BUILD-SOURCE.txt)" = 4b077ba3aee9a85d8f1eecea92ff0dcd4c7b027d
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p results
+          ln -s web/dist/runtime runtime
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          node "$QA/fixture.mjs"
+          export FIXTURE_PATH="$PWD/results/core-landscape-saves.json"
+          python3 "$QA/serve.py" > http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          for mode in $ORDER; do
+            PROFILE_MODE="$mode" node "$QA/matched-native-profile.mjs" 2>&1 | tee "results/$ROUTE_SCENE-$ORIENTATION-$mode.log"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const key=process.env.ROUTE_SCENE+'-'+process.env.ORIENTATION;
+          const get=mode=>JSON.parse(fs.readFileSync('results/'+key+'-'+mode+'.json')).summary;
+          const a=get('paused'),b=get('live');
+          assert.deepEqual(a.initial,b.initial);
+          assert.equal(a.gestures,b.gestures);
+          console.log('G02_MATCHED_PROFILE_PAIR '+JSON.stringify({scene:a.scene,orientation:a.orientation,exactInitial:a.initial,paused:{paintP95:a.synchronousPaintP95,wasm:a.cpuGroups.wasm??0,terrain:a.cpuGroups.terrain_stack??0},live:{paintP95:b.synchronousPaintP95,wasm:b.cpuGroups.wasm??0,terrain:b.cpuGroups.terrain_stack??0}}));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-matched-profile-${{ matrix.scene }}-${{ matrix.orientation }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            packaged/results/*.cpuprofile
+            packaged/results/${{ matrix.scene }}-*
+            packaged/verified-files.txt
