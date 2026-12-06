@@ -1,0 +1,120 @@
+name: G02 현재 그래픽 후보와 분리 Core의 실제 관찰 주기
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-core-field-paced/**', '.github/workflows/g02-core-field-paced.yml']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [coast, valley]
+        order: ['main,worker-reuse', 'worker-reuse,main']
+    env:
+      ROUTE_SCENE: ${{ matrix.scene }}
+      QA_ORDER: ${{ matrix.order }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          ref: ac5cb511ea29bd4100f91cc6f5aa959aa6d70b90
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 공개 WASM 체크섬과 시작 월드 확인
+        run: |
+          set -euo pipefail
+          mkdir -p runtime results repo/web/public/runtime repo/web/src/g02-core-isolation
+          for f in lifelens_core.js lifelens_core.wasm SHA256SUMS.txt RUNTIME_COMMIT.txt; do
+            curl -fLsS --retry 3 "https://sjlim91.github.io/lifelens-ue/runtime/$f" -o "runtime/$f"
+          done
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd runtime; sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | sha256sum -c -)
+          cp runtime/* repo/web/public/runtime/
+          node validation/validation/g02-batch-water-view/fixture.mjs
+          cp validation/validation/g02-core-field-paced/*.ts repo/web/src/g02-core-isolation/
+          cp validation/validation/g02-core-field-paced/g02-core-isolation.html repo/web/
+      - name: 기존 G02 비교용 현장 렌더 후보 적용
+        run: |
+          set -euo pipefail
+          git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
+          python3 validation/validation/g02-integrated-soak/instrument.py
+          python3 validation/validation/g02-ordered-abba/timing.py
+          python3 validation/validation/g02-radial-motion/instrument.py
+
+          python3 validation/validation/g02-product-stable-faces/instrument.py
+          python3 validation/validation/g02-product-shifted-raster/instrument.py
+          python3 validation/validation/g02-shift-touch-605s/instrument.py
+          python3 validation/validation/g02-sized-raster-targets/patch.py
+          python3 - <<'PYNOREAD'
+          from pathlib import Path
+          f=Path('repo/web/src/render/field-g02-preview.ts')
+          s=f.read_text(); a='private readonly qaCoverage={calls:0,'
+          assert s.count(a)==1
+          s=s.replace(a,'private readonly qaCoverage={totalPatchMs:0,totalPresentMs:0,calls:0,')
+          a='  const all=[st.ms,st.paintMs,st.presentMs]'
+          assert s.count(a)==1
+          f.write_text(s.replace(a,'  st.totalPatchMs+=performance.now()-start;st.totalPresentMs+=end-staged;\n'+a))
+          PYNOREAD
+          python3 validation/validation/g02-radial-wet/instrument.py
+          python3 validation/validation/g02-zoom-single-draw/instrument.py
+          python3 validation/validation/g02-camera-stage/instrument.py
+          python3 validation/validation/g02-native-integrated-zoom/setup.py
+          python3 validation/validation/g02-worker-batch-settle/instrument.py
+          python3 validation/validation/g02-bitmap-surface/instrument.py
+          python3 validation/validation/g02-bitmap-ready/trace.py
+          python3 validation/validation/g02-material-retire/treatment.py
+          python3 - <<'PYCOUNT'
+          from pathlib import Path
+          p=Path('repo/web/src/render/field-g02-worker-queue.ts')
+          s=p.read_text()
+          a='this.traceQa("retire-material",[old,key]);'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,'const qa=globalThis as any;qa.__qaRetiredMaterialCount=(qa.__qaRetiredMaterialCount??0)+1;'))
+          PYCOUNT
+          python3 validation/validation/g02-stable-material-window/treatment.py
+          python3 validation/validation/g02-wet-canonical-edge/treatment.py
+          node --test validation/validation/g02-live-worker-ground-gate/frame-owner.test.mjs
+          python3 validation/validation/g02-live-worker-ground-gate/treatment.py
+          python3 validation/validation/g02-dry-array-batches/treatment.py
+          python3 validation/validation/g02-observer-snapshot-index/treatment.py
+          python3 validation/validation/g02-far-canopy-forms/treatment.py
+          python3 validation/validation/g02-inland-strata/material.py
+          python3 validation/validation/g02-exposed-rock-slabs/treatment.py
+      - name: 변경 없는 연결 코드와 격리 검사 타입 확인
+        working-directory: repo/web
+        run: |
+          npm pkg set overrides.rollup=4.69.3 'optionalDependencies.@rollup/rollup-linux-x64-gnu=4.69.3'
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          python3 ../Tools/prepare_web_character_assets.py
+      - name: 두 실행 위치의 상태·저장 파일과 입력 지연 비교
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          "$CHROME_BIN" --version
+          (cd repo/web; exec node_modules/.bin/vite --host 127.0.0.1 --port 8919 --strictPort) >results/vite.log 2>&1 & PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8919/g02-core-isolation.html >/dev/null
+          node validation/validation/g02-core-field-paced/run.mjs | tee results/core-field-paced.log
+      - name: 검증 근거 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g02-core-field-paced-${{ matrix.scene }}-${{ strategy.job-index }}
+          path: |
+            results/core-field-paced.json
+            results/core-field-paced-raw.json
+            results/core-field-paced.log
+            results/vite.log
+          if-no-files-found: warn
+          retention-days: 7
