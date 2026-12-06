@@ -82,8 +82,10 @@ export class FieldG02Ground {
    &&new URLSearchParams(location.search).get('g02revisit')==='1';
  private transientHits=0;
  private readonly pendingPattern=typeof location!=='undefined'
-   &&new URLSearchParams(location.search).get('g02pendingpattern')==='1';
- private readonly patterns=new WeakMap<HTMLCanvasElement,CanvasPattern>();
+   &&new URLSearchParams(location.search).get('g02pendingpattern')==='edge';
+ private readonly patterns=new Map<HTMLCanvasElement,{texture:HTMLCanvasElement;pattern:CanvasPattern;bytes:number}>();
+ private patternBytes=0;
+ private readonly patternLimit=2*1024*1024;
  private patternCalls=0;
  private readonly pipe?:FieldG02WorkerQueue;
  private readonly rendered=new Set<string>();
@@ -101,7 +103,7 @@ export class FieldG02Ground {
 
  clearChunkCache(){
   for(const v of this.cached.values())this.release(v.canvas);
-  this.cached.clear();this.bytes=0;
+  this.cached.clear();this.bytes=0;this.patterns.clear();this.patternBytes=0;
  }
  private forget(k:string){
   const a=this.cached.get(k);if(!a)return;
@@ -250,16 +252,34 @@ export class FieldG02Ground {
   }
   return fieldMeshOutsideViewport(bounds,chunk.x,chunk.y,width,height,project);
  }
+ private paddedTerrainPattern(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement){
+  const existing=this.patterns.get(image);
+  if(existing){this.patterns.delete(image);this.patterns.set(image,existing);return existing.pattern;}
+  const w=image.width,h=image.height,p=2,bytes=(w+2*p)*(h+2*p)*4;
+  if(bytes>this.patternLimit)return;
+  const texture=document.createElement('canvas');texture.width=w+2*p;texture.height=h+2*p;
+  const g=texture.getContext('2d');if(!g)return;
+  g.imageSmoothingEnabled=false;
+  g.drawImage(image,p,p);
+  for(const [x,s] of [[0,0],[p+w,w-1]]){
+   g.drawImage(image,s,0,1,h,x,p,p,h);
+   for(const [y,v] of [[0,0],[p+h,h-1]])g.drawImage(image,s,v,1,1,x,y,p,p);
+  }
+  g.drawImage(image,0,0,w,1,p,0,w,p);
+  g.drawImage(image,0,h-1,w,1,p,p+h,w,p);
+  const pattern=ctx.createPattern(texture,'no-repeat');if(!pattern)return;
+  while(this.patterns.size>=64||this.patternBytes+bytes>this.patternLimit){
+   const first=this.patterns.keys().next().value;if(!first)break;
+   const old=this.patterns.get(first)!;
+   this.patterns.delete(first);this.patternBytes-=old.bytes;
+  }
+  this.patterns.set(image,{texture,pattern,bytes});this.patternBytes+=bytes;
+  return pattern;
+ }
  private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[],dry=false) {
   const t0=performance.now();
-  let pattern:CanvasPattern|null|undefined;
-  if(dry&&this.pendingPattern&&typeof DOMMatrix!=='undefined'&&image.width>0&&image.height>0){
-   pattern=this.patterns.get(image);
-   if(!pattern){
-    pattern=ctx.createPattern(image,'no-repeat');
-    if(pattern)this.patterns.set(image,pattern);
-   }
-  }
+  const pattern=dry&&this.pendingPattern&&typeof DOMMatrix!=='undefined'&&image.width>0&&image.height>0
+   ?this.paddedTerrainPattern(ctx,image):undefined;
   const oldFill=pattern?ctx.fillStyle:null;
   const matrix=pattern?new DOMMatrix():null;
   if(pattern)ctx.fillStyle=pattern;
@@ -276,7 +296,7 @@ export class FieldG02Ground {
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();
    if(pattern&&matrix){
     matrix.a=ax/image.width;matrix.b=ay/image.width;matrix.c=bx/image.height;matrix.d=by/image.height;
-    matrix.e=tx;matrix.f=ty;
+    matrix.e=tx-2*(matrix.a+matrix.c);matrix.f=ty-2*(matrix.b+matrix.d);
     pattern.setTransform(matrix);ctx.fill();drawnByPattern++;
    }else{
     ctx.clip();ctx.transform(ax,ay,bx,by,tx,ty);
@@ -284,7 +304,7 @@ export class FieldG02Ground {
    }
   }
   if(oldFill!==null)ctx.fillStyle=oldFill;
-  if(drawnByPattern&&this.patternCalls++<128)performance.mark('g02-pending-pattern');
+  if(drawnByPattern&&this.patternCalls++<128)performance.mark('g02-pending-pattern',{detail:{textures:this.patterns.size,bytes:this.patternBytes}});
   this.stats.pendingCalls++;this.stats.pendingFaces+=projected.length;this.stats.pendingMs+=performance.now()-t0;
  }
  paint(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,chunk:TerrainChunk,
