@@ -90,7 +90,7 @@ async function arm(flag){
   })()`;
   const orient=Number(process.env.ORIENTATION??1);
   await c('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
-  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+(process.env.G02_REVISIT==='1'?'&g02revisit=1':'')});
+  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+(process.env.G02_REVISIT==='1'?'&g02revisit=1':'')+(process.env.G02_PRIOR_SHIFT==='1'?'&g02revisitshift=1':'')});
   await until(`!!(${inspect})&&document.querySelector('button[title=일시정지]')?.getAttribute('aria-pressed')==='true'&&!!window.__fieldFrames.ground`);
   await size(orient);await wait(500);
   if(process.env.REACH_TARGET==='1'){
