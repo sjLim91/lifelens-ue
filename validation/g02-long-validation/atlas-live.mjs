@@ -284,3 +284,5 @@ if(reuseOn){
 assert(orientationSwaps>=2,'not enough real orientation changes');
 assert(complete.fallback>0 && (!complete.fastRequested || complete.guardedOnExactlyOneDraw), 'guard/fallback measurement invalid');
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
+
+// Retry after aligning candidate disposal with the current QA cache cleanup.
