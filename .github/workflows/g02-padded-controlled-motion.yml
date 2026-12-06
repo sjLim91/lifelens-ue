@@ -1,0 +1,86 @@
+name: G02 동일한 준비 중 경로의 실제 지면 화질 대조
+on:
+  push:
+    branches: [validation/g02-padded-retained-timing-20261206]
+    paths: ['.github/workflows/g02-padded-controlled-motion.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [valley, coast]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-pending-pattern-padded-product-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47685577729
+          github-token: ${{ github.token }}
+          path: packaged
+      - name: 두 브라우저에서 지형 준비 완료만 늦춰 동일 경로의 두 실제 그림 확보
+        env:
+          ROUTE_SCENE: ${{ matrix.scene }}
+          ORIENTATION: '1'
+          SOAK_BASE: http://127.0.0.1:8974
+          REACH_TARGET: '1'
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cd packaged
+          test "$(cat BUILD-SOURCE.txt)" = 6e33dba7a7691ac7cb07eca2c4d0d501bb1555e0
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p results
+          ln -s web/dist/runtime runtime
+          test "$(cat runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          node "$QA/fixture.mjs"
+          export FIXTURE_PATH="$PWD/results/core-landscape-saves.json"
+          python3 "$QA/serve.py" > http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          for flag in 0 1; do
+            G02_PENDING_PATTERN="$flag" node "$QA/padded-controlled-motion.mjs" 2>&1 | tee "results/controlled-$flag.log"
+            for f in "$ROUTE_SCENE"-{pixels.json,ground-*.png,world-*.png,move-*.png}; do mv "$f" "results/revisit-$flag-$f"; done
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const scene=process.env.ROUTE_SCENE;
+          const [a,b]=[0,1].map(i=>JSON.parse(fs.readFileSync('results/revisit-'+i+'-'+scene+'-pixels.json')));
+          assert.deepEqual(a.initial,b.initial);
+          assert.equal(a.patternHits,0);
+          assert(b.paintOnly.suppressed>0);
+          assert.equal(a.frames.length,4);
+          assert.equal(b.frames.length,4);
+          if(scene==='valley')assert(b.patternHits>0,'계곡 시안 사용 기록 누락');
+          const pose=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+          const pair=a.frames.map((x,i)=>{
+            const y=b.frames[i],movement=x.movement.map((p,j)=>{
+              const q=y.movement[j],{sha:a,marks:m,count:n, ...u}=p,{sha:b,marks:o,count:r,...v}=q;
+              return {radius:p.radius,samePose:pose(u,v),sameGround:a===b};
+            });
+            return {display:x.display,samePose:pose(x.pose,y.pose),sameGround:x.ground===y.ground,sameWorld:x.world===y.world,movement};
+          });
+          assert(pair.every(x=>x.samePose));
+          console.log('G02_PADDED_CONTROLLED_MOTION '+JSON.stringify({scene,pair,probe:[a.paintOnly,b.paintOnly],hits:[a.patternHits,b.patternHits],memory:b.memory,initial:a.initial}));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-padded-controlled-motion-${{ matrix.scene }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            packaged/results/revisit-*
+            packaged/results/controlled-*
+            packaged/verified-files.txt
