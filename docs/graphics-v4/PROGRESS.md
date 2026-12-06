@@ -7,7 +7,7 @@
 
 **배포 경로 확인:** [GitHub Pages 배포 직전 빌드](https://github.com/sjLim91/lifelens-ue/actions/runs/47653948221) 통과. 현재 main에서 원본 WASM과 배포 입력 파일 134개를 확인했습니다. 실제 게시는 하지 않았습니다.
 
-**물가 재사용 후보 10분 검사:** [605초 결과](https://github.com/sjLim91/lifelens-ue/actions/runs/47652638179)에서 계곡 가로 49.6ms 통과, 계곡 세로 55.5ms와 해안 가로 52.9ms는 미달. 해안 세로 대조와 [동일 후보 저장 복합 검증](https://github.com/sjLim91/lifelens-ue/actions/runs/47653807443)은 진행 중입니다.
+**물가 재사용 후보 10분 검사:** [605초 결과](https://github.com/sjLim91/lifelens-ue/actions/runs/47652638179)에서 계곡 가로 49.6ms 통과, 계곡 세로 55.5ms와 해안 가로 52.9ms는 미달. 해안 세로는 43.4ms로 통과했습니다. [동일 후보 저장 복합 검증](https://github.com/sjLim91/lifelens-ue/actions/runs/47653807443)은 전환 16회와 안전 재열기 2회에서 저장 차이·되감김 없이 통과했습니다.
 
 **이전 짧은 비교:** [짧은 대조 결과](evidence/g02/G02_CHROMIUM_TIMELINE.md#71차-지형-조회-재사용은-보류-물가-출력-배열-재사용을-장기-재검)에서 지형 이웃 조회는 제외했습니다. 물가 출력 배열 재사용으로 해안 가로의 그림 비용이 7.9% 줄고 화면은 유지됐습니다. 해안 세로를 포함한 네 조건 10분 검증을 다시 실행합니다.
 
