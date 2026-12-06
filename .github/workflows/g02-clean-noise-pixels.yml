@@ -1,0 +1,108 @@
+name: G02 지면 격자 재사용 픽셀 일치 확인
+on:
+  push:
+    branches: [validation/g02-noise-cache-20261206]
+    paths: ['.github/workflows/g02-clean-noise-pixels.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {scene: valley, order: '01'}
+          - {scene: coast, order: '10'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-clean-candidate-518e577a726c85d2b8838055c78aa9b9122481c4
+          repository: sjLim91/lifelens-ue
+          run-id: 47667296732
+          github-token: ${{ github.token }}
+          path: before
+      - name: 동일한 Core 및 두 제품 파일 조립
+        run: |
+          set -euo pipefail
+          test "$(cat before/BUILD-SOURCE.txt)" = 518e577a726c85d2b8838055c78aa9b9122481c4
+          (cd before/web/dist; sha256sum -c ../../BUILD-SHA256SUMS.txt) >/dev/null
+          mkdir -p web/public/runtime after/web results
+          cp before/web/dist/runtime/* web/public/runtime/
+          (
+            cd web
+            npm install --ignore-scripts --no-audit --no-fund
+            npm run typecheck
+            node tests/presentation/g02-field-ground-noise-cache.mjs
+            npm run build
+          )
+          mv web/dist after/web/
+          cmp before/web/dist/runtime/lifelens_core.js after/web/dist/runtime/lifelens_core.js
+          cmp before/web/dist/runtime/lifelens_core.wasm after/web/dist/runtime/lifelens_core.wasm
+          (cd after/web/dist; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > after/BUILD-SHA256SUMS.txt
+          printf '%s\n' "$GITHUB_SHA" > after/BUILD-SOURCE.txt
+          ln -s before/web/dist/runtime runtime
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 같은 좌표와 시계에서 네 화면 지면 대조
+        env:
+          ROUTE_SCENE: ${{ matrix.scene }}
+          ORDER: ${{ matrix.order }}
+          ORIENTATION: '1'
+          REACH_TARGET: '1'
+          SOAK_BASE: 'http://127.0.0.1:8974'
+        run: |
+          set -euo pipefail
+          root=$PWD
+          qa="$root/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          node "$qa/fixture.mjs"
+          export FIXTURE_PATH="$root/results/core-landscape-saves.json"
+          for arm in $(printf '%s' "$ORDER" | grep -o .); do
+            stage=before; if [ "$arm" = 1 ]; then stage=after; fi
+            (
+              cd "$stage"
+              python3 "$qa/serve.py" > "$root/results/$stage-http.log" 2>&1 &
+              pid=$!
+              trap 'kill "$pid" 2>/dev/null || true' EXIT
+              curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+              node "$qa/pixels.mjs" 2>&1 | tee "$root/results/$stage-browser.log"
+              cp "$ROUTE_SCENE-pixels.json" "$root/results/$stage-pixels.json"
+              for f in "$ROUTE_SCENE"-ground-*.png; do cp "$f" "$root/results/$stage-$f"; done
+            )
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const get=arm=>JSON.parse(fs.readFileSync('results/'+arm+'-pixels.json'));
+          const a=get('before'),b=get('after');
+          assert.equal(a.scene,b.scene);
+          assert.equal(a.errors+b.errors,0);
+          assert.equal(a.frames.length,4);
+          assert.equal(b.frames.length,4);
+          const differences=a.frames.map((f,i)=>({index:i,samePose:JSON.stringify(f.pose)===JSON.stringify(b.frames[i].pose),sameGround:f.ground===b.frames[i].ground}));
+          const row={scene:a.scene,seed:a.initial.seed,minute:a.initial.minute,views:differences};
+          fs.writeFileSync('results/pixels-diff.json',JSON.stringify(row,null,2));
+          console.log('G02_PRODUCT_PIXELS_AB '+JSON.stringify(row));
+          assert(differences.every(d=>d.samePose&&d.sameGround),'고정 지면 그림이나 카메라의 위치·시계가 일치하지 않습니다.');
+          JS
+      - name: 소스와 원자료 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g02-noise-pixels-${{ matrix.scene }}
+          path: |
+            results/*-pixels.json
+            results/*-ground-*.png
+            results/pixels-diff.json
+            results/*-browser.log
+            results/*-http.log
+            after/BUILD-SHA256SUMS.txt
+            after/BUILD-SOURCE.txt
+          retention-days: 7
