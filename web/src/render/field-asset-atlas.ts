@@ -58,29 +58,6 @@ export interface FieldSpritePainter {
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
-  private lightPlant(name:FieldSpriteName,index:number,band:number,image:HTMLImageElement,source:CanvasImageSource){
-    const bright=band===-2?.78:band===-1?.89:band===1?1.08:band===2?1.16:1;
-    if(bright===1||typeof document==='undefined'||!['pine','cedar','oak','bush'].includes(name))return;
-    const key=name+':'+index+':'+band,old=this.terrainPlantLight.get(key);
-    if(old){
-      this.terrainPlantLight.delete(key);
-      if(old.source===source){this.terrainPlantLight.set(key,old);return old.tile;}
-      this.terrainPlantLightBytes-=old.bytes;
-    }
-    const bytes=image.naturalWidth*image.naturalHeight*4,limit=4*1024*1024;
-    if(bytes>limit)return;
-    const tile=document.createElement('canvas');tile.width=image.naturalWidth;tile.height=image.naturalHeight;
-    const g=tile.getContext('2d');if(!g||!('filter' in g))return;
-    g.filter='brightness('+bright+')';
-    g.drawImage(source,0,0);
-    while(this.terrainPlantLight.size>=24||this.terrainPlantLightBytes+bytes>limit){
-      const first=this.terrainPlantLight.keys().next().value;if(first===undefined)break;
-      this.terrainPlantLightBytes-=this.terrainPlantLight.get(first)!.bytes;this.terrainPlantLight.delete(first);
-    }
-    this.terrainPlantLight.set(key,{source,tile,bytes});this.terrainPlantLightBytes+=bytes;
-    return tile;
-  }
-
   draw(ctx: CanvasRenderingContext2D, name: FieldSpriteName,
     x: number, y: number, width: number, height: number,
     variation?: number, terrainLight?: number): boolean;
@@ -188,6 +165,29 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     }
     this.rockForms.set(index,src);
     return src;
+  }
+
+  private lightPlant(name:FieldSpriteName,index:number,band:number,image:HTMLImageElement,source:CanvasImageSource){
+    const bright=band === -2 ? 0.78 : band === -1 ? 0.89 : band === 1 ? 1.08 : band === 2 ? 1.16 : 1;
+    if(bright===1||typeof document==='undefined'||!['pine','cedar','oak','bush'].includes(name))return;
+    const key=name+':'+index+':'+band,old=this.terrainPlantLight.get(key);
+    if(old){
+      this.terrainPlantLight.delete(key);
+      if(old.source===source){this.terrainPlantLight.set(key,old);return old.tile;}
+      this.terrainPlantLightBytes-=old.bytes;
+    }
+    const bytes=image.naturalWidth*image.naturalHeight*4,limit=4*1024*1024;
+    if(bytes>limit)return;
+    const tile=document.createElement('canvas');tile.width=image.naturalWidth;tile.height=image.naturalHeight;
+    const g=tile.getContext('2d');if(!g||!('filter' in g))return;
+    g.filter='brightness('+bright+')';
+    g.drawImage(source,0,0);
+    while(this.terrainPlantLight.size>=24||this.terrainPlantLightBytes+bytes>limit){
+      const first=this.terrainPlantLight.keys().next().value;if(first===undefined)break;
+      this.terrainPlantLightBytes-=this.terrainPlantLight.get(first)!.bytes;this.terrainPlantLight.delete(first);
+    }
+    this.terrainPlantLight.set(key,{source,tile,bytes});this.terrainPlantLightBytes+=bytes;
+    return tile;
   }
 
   draw(ctx: CanvasRenderingContext2D, name: FieldSpriteName,
