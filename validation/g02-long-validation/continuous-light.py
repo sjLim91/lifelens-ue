@@ -13,7 +13,7 @@ e('    let brushChanged=0;\n    const relief=new Float32Array(81);',"""    let b
     const lightMode=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qaContinuousLight')==='1';
     let lightSafe=lightMode&&revised;
     if(lightSafe){
-      for(let y=-2;y<=2&&lightSafe;y++)for(let x=-2;x<=2;x++){
+      for(let y=-1;y<=1&&lightSafe;y++)for(let x=-1;x<=1;x++){
         const c=lookup(chunk.x+x,chunk.y+y);
         if(!c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0){lightSafe=false;break;}
       }
