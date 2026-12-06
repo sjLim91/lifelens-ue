@@ -12,7 +12,7 @@ import { createTerrainElevationSampler } from './terrain-geometry';
 import { shade } from './terrain-presentation';
 import { observedRiverLinks } from './isometric-natural-presentation';
 import type { IsometricWorldDrawOptions } from './isometric-canvas-world-renderer';
-import { createFieldProjection, type FieldView } from './field-projection';
+import { createFieldProjection, fieldZoomPanDelta, type FieldView } from './field-projection';
 import { fieldArtworkWidth, FieldSpriteAtlas, type FieldSpriteName, type FieldSpritePainter } from './field-asset-atlas';
 import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, type FacilityTrace, type FieldFacilityGroundMark,
   fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
@@ -596,6 +596,18 @@ export class FieldObserverRenderer {
     if(rect.width<=0||rect.height<=0)return null;
     return{x:(clientX-rect.left)*this.canvas.width/rect.width,
       y:(clientY-rect.top)*this.canvas.height/rect.height};
+  }
+  zoomPanFromDisplayedGround(clientX:number,clientY:number,terrain:TerrainWindow|null|undefined,
+    centerX:number,centerY:number,previousZoom:number,nextZoom:number,panX:number,panZ:number){
+    const last=this.last,p=this.clientPoint(clientX,clientY),view=last?.view;
+    if(!this.preview.enabled||!this.terrainPainter.hasProjectedMesh||!p||!view||
+      last?.terrain!==terrain||view.centerChunkX!==centerX||view.centerChunkY!==centerY||
+      view.width!==this.canvas.width||view.height!==this.canvas.height||
+      Math.abs(view.zoom-previousZoom)>1e-9)return null;
+    // A followed resident can leave a different last camera even at the same zoom.
+    const expected=this.preview.cacheChunks?fieldG02DisplayView({...view,panX,panZ}):{...view,panX,panZ};
+    if(Math.abs((view.panX??0)-(expected.panX??0))>1e-9||Math.abs((view.panZ??0)-(expected.panZ??0))>1e-9)return null;
+    return fieldZoomPanDelta(view,p.x,p.y,nextZoom,panX,panZ);
   }
   groundPointAtClient(clientX:number,clientY:number):{x:number;z:number}|null{
     if(!this.last)return null;
