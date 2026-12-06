@@ -1,0 +1,27 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+globalThis.window=globalThis;
+globalThis.document={currentScript:null};
+const core=fs.readFileSync('runtime/RUNTIME_COMMIT.txt','utf8').trim();
+assert.equal(core,'bd272a4021204c6e47f418e84a9fd26f5c252342');
+const scene=process.env.ROUTE_SCENE;
+assert(['valley','coast'].includes(scene));
+const [seed,cx,cy,minute]=scene==='coast'?['2',16,35,840]:['12345',-35,-31,510];
+const {default:factory}=await import('data:text/javascript;base64,'+fs.readFileSync('runtime/lifelens_core.js').toString('base64'));
+const wasm=await factory({wasmBinary:fs.readFileSync('runtime/lifelens_core.wasm'),locateFile:x=>x});
+const coreWorld=new wasm.LifeLensWebClient();
+assert(coreWorld.newGame(seed,'',4));
+coreWorld.runMinutes(minute-JSON.parse(coreWorld.worldOverviewJson()).minute);
+const raw=JSON.parse(coreWorld.terrainWindowJson(cx,cy,4));
+assert(raw.available&&raw.chunks.length===81);
+const chunks=raw.chunks.map(c=>{
+  assert.equal(c.elevationSamples?.length,289);
+  assert(c.elevationSamples.every(Number.isFinite));
+  return {x:c.x,y:c.y,h:c.elevationSamples,kind:c.waterKind,biome:c.biome,grass:c.grassCoverage01,rock:c.rockCoverage01};
+});
+const body={scene,core,seed,minute,cx,cy,chunks};
+body.digest=createHash('sha256').update(JSON.stringify(body)).digest('hex');
+fs.writeFileSync('results/retained-terrain.json',JSON.stringify(body));
+console.log('G02_RETAINED_TERRAIN_CORE '+JSON.stringify({scene,seed,minute,core,cx,cy,chunks:chunks.length,digest:body.digest}));
+coreWorld.delete();
