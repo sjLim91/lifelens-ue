@@ -58,9 +58,32 @@ export interface FieldSpritePainter {
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
+  private lightPlant(name:FieldSpriteName,index:number,band:number,image:HTMLImageElement,source:CanvasImageSource){
+    const bright=band===-2?.78:band===-1?.89:band===1?1.08:band===2?1.16:1;
+    if(bright===1||typeof document==='undefined'||!['pine','cedar','oak','bush'].includes(name))return;
+    const key=name+':'+index+':'+band,old=this.terrainPlantLight.get(key);
+    if(old){
+      this.terrainPlantLight.delete(key);
+      if(old.source===source){this.terrainPlantLight.set(key,old);return old.tile;}
+      this.terrainPlantLightBytes-=old.bytes;
+    }
+    const bytes=image.naturalWidth*image.naturalHeight*4,limit=4*1024*1024;
+    if(bytes>limit)return;
+    const tile=document.createElement('canvas');tile.width=image.naturalWidth;tile.height=image.naturalHeight;
+    const g=tile.getContext('2d');if(!g||!('filter' in g))return;
+    g.filter='brightness('+bright+')';
+    g.drawImage(source,0,0);
+    while(this.terrainPlantLight.size>=24||this.terrainPlantLightBytes+bytes>limit){
+      const first=this.terrainPlantLight.keys().next().value;if(first===undefined)break;
+      this.terrainPlantLightBytes-=this.terrainPlantLight.get(first)!.bytes;this.terrainPlantLight.delete(first);
+    }
+    this.terrainPlantLight.set(key,{source,tile,bytes});this.terrainPlantLightBytes+=bytes;
+    return tile;
+  }
+
   draw(ctx: CanvasRenderingContext2D, name: FieldSpriteName,
     x: number, y: number, width: number, height: number,
-    variation?: number): boolean;
+    variation?: number, terrainLight?: number): boolean;
 }
 
 /** Small original field artwork; one Image instance per reusable sprite, not per tree. */
@@ -69,6 +92,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   // A tiny bounded set of pre-rasterized plant hue variants. No per-frame
   // Canvas filter compositing in mobile software-rendered observers.
   private readonly plantVariants = new Map<string, HTMLCanvasElement>();
+  private readonly terrainPlantLight = new Map<string,{source:CanvasImageSource;tile:HTMLCanvasElement;bytes:number}>();
+  private terrainPlantLightBytes=0;
   private readonly motionSheets = new Map<string, HTMLImageElement>();
   private readonly wildlifeSheets = new Map<string, HTMLImageElement>();
   private readonly rigSheets=new Map<string,HTMLImageElement>();
@@ -167,7 +192,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
 
   draw(ctx: CanvasRenderingContext2D, name: FieldSpriteName,
     x: number, y: number, width: number, height: number,
-    variation?: number): boolean {
+    variation?: number, terrainLight=0): boolean {
     this.warm();
     const image = this.images.get(name);
     if (!image || !image.complete || image.naturalWidth <= 0) return false;
@@ -180,17 +205,18 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
         return true;
       }
     }
-    const variant=variation===undefined?null:
-      this.plantVariants.get(name+':'+Math.min(2,Math.max(0,
-        Math.floor(variation*3))));
+    const index=variation===undefined?-1:Math.min(2,Math.max(0,Math.floor(variation*3)));
+    const variant=index<0?undefined:this.plantVariants.get(name+':'+index);
+    const direct=variant??image;
+    const source=terrainLight?this.lightPlant(name,index,terrainLight,image,direct)??direct:direct;
     if(image.src.endsWith('.webp')){
       const [sx,sy,sw,sh]=artworkBounds[name];
-      ctx.drawImage(variant??image,sx,sy,sw,sh,x,y,width,height);
+      ctx.drawImage(source,sx,sy,sw,sh,x,y,width,height);
     }else{
       const fit=this.fitFacilityFallback&&image.src.endsWith('.svg')
         ?fieldFacilityFallbackRect(name,image.naturalWidth,image.naturalHeight,x,y,width,height):null;
-      if(fit)ctx.drawImage(variant??image,...fit);
-      else ctx.drawImage(variant??image,x,y,width,height);
+      if(fit)ctx.drawImage(source,...fit);
+      else ctx.drawImage(source,x,y,width,height);
     }
     return true;
   }
@@ -301,6 +327,6 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     this.disposed = true;
     for (const image of this.images.values()) { image.onload = null; image.onerror = null; }
     this.images.clear();
-    this.plantVariants.clear();
+    this.plantVariants.clear();this.terrainPlantLight.clear();this.terrainPlantLightBytes=0;
   }
 }
