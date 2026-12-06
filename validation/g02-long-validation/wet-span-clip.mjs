@@ -309,3 +309,5 @@ assert(!complete.fastRequested||complete.guardedOnExactlyOneDraw,'guarded zoom i
 // Retain the existing panRefresh and field-render timing wrappers.
 
 // This file is now the explicit CI entry point for both camera runs.
+
+// 해안 비교는 buffer와 clip 두 설정을 같은 러너로 측정한다.
