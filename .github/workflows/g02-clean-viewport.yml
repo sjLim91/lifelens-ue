@@ -63,6 +63,14 @@ jobs:
         run: |
           set -euo pipefail
           git -C repo apply "$PWD/validation/validation/g02-radial-draft/browser-probe.patch"
+          python3 - <<'PYQA'
+          from pathlib import Path
+          p=Path('repo/web/src/render/field-terrain-compositor.ts')
+          s=p.read_text()
+          a='this.adaptive?.outsideAffineViewport(chunk,lookup,ctx.canvas.width,ctx.canvas.height,project))return true;'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,a.replace('return true;', '{ const g=globalThis as any; g.__g02CleanCulled=(g.__g02CleanCulled??0)+1; return true; }')))
+          PYQA
           (cd repo/web; npm run build)
           (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8974 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
