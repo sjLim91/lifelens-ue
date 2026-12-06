@@ -109,7 +109,7 @@ jobs:
           python3 validation/validation/g02-palette-window/instrument.py
           python3 validation/validation/g02-long-validation/instrument.py
           python3 validation/validation/g02-long-validation/rock-seam-fade.py
-          python3 validation/validation/g02-long-validation/wet-word-brush.py
+          python3 validation/validation/g02-long-validation/stone-brush.py
           node validation/validation/g02-long-validation/test.mjs
           node --test validation/validation/g02-long-validation/field-soak-gate.test.mjs
           mkdir -p repo/web/public/runtime
