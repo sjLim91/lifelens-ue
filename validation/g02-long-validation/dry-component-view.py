@@ -1,7 +1,7 @@
 """검증 전용. 실제 지형에서 높이 명암과 장식용 안료 성분을 독립해 확인한다."""
 from pathlib import Path
 from runpy import run_path
-run_path(str(Path(__file__).with_name('wet-output-buffer.py')))
+run_path(str(Path(__file__).with_name('core-weather-visual.py')))
 p=Path('repo/web/src/render/field-terrain-compositor.ts')
 s=p.read_text()
 def change(a,b):
