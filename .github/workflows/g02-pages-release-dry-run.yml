@@ -1,0 +1,104 @@
+name: GitHub Pages 배포 직전 빌드 검증 (게시 없음)
+
+on:
+  push:
+    branches: ['validation/g02-rock-605s-20261203']
+    paths: ['validation/g02-long-validation/pages-release-dry-run.txt']
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RELEASE_TAG: web-runtime-latest
+
+concurrency:
+  group: lifelens-web-pages-dry-run
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: 391e18f2079518c70ea2738d0b4cc3adc0c54b32
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package.json
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Fetch current LifeLensCore release assets
+        run: |
+          rm -rf public/runtime
+          mkdir -p public/runtime
+          gh release download "$RELEASE_TAG" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pattern 'lifelens_core.js' \
+            --pattern 'lifelens_core.wasm' \
+            --pattern 'SHA256SUMS.txt' \
+            --pattern 'RUNTIME_COMMIT.txt' \
+            --dir public/runtime \
+            --clobber
+
+          test -s public/runtime/lifelens_core.js
+          test -s public/runtime/lifelens_core.wasm
+          test -s public/runtime/SHA256SUMS.txt
+
+          sed 's#Clients/Web/generated/##g' public/runtime/SHA256SUMS.txt \
+            | (cd public/runtime && sha256sum -c -)
+
+          if ! grep -aq 'dynamicEnvironmentJson' public/runtime/lifelens_core.js \
+            && ! grep -aq 'dynamicEnvironmentJson' public/runtime/lifelens_core.wasm; then
+            echo "dynamicEnvironmentJson binding missing from downloaded runtime"
+            exit 1
+          fi
+
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            test -s public/runtime/RUNTIME_COMMIT.txt
+            expected="${{ github.event.workflow_run.head_sha }}"
+            actual="$(tr -d '\r\n' < public/runtime/RUNTIME_COMMIT.txt)"
+            echo "Expected runtime commit: $expected"
+            echo "Actual runtime commit:   $actual"
+            test "$actual" = "$expected"
+          elif [ -s public/runtime/RUNTIME_COMMIT.txt ]; then
+            echo "Runtime source commit: $(tr -d '\r\n' < public/runtime/RUNTIME_COMMIT.txt)"
+          fi
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify preview launcher is bundled
+        run: |
+          test -s dist/launch.html
+          test -s dist/launch.svg
+          grep -q "라이프렌즈 미리보기" dist/launch.html
+          grep -q "lifelens-bootstrap" dist/index.html
+          test -s dist/runtime/lifelens_core.js
+          test -s dist/runtime/lifelens_core.wasm
+
+      - name: Include verified CC0 assets in the published Pages commit
+        run: |
+          printf '# Generated verified CC0 assets are intentionally published here.\n' > dist/vendor/characters/.gitignore
+
+      - name: 페이지 배포 입력 검증 (게시하지 않음)
+        run: |
+          set -euo pipefail
+          test "$(cat dist/runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          test -d dist/assets
+          test -s dist/vendor/characters/.gitignore
+          printf 'PAGES_DRY_RUN sha=%s runtime=%s assets=%s\n' "$(git rev-parse HEAD)" "$(cat dist/runtime/RUNTIME_COMMIT.txt)" "$(find dist -type f | wc -l)"
