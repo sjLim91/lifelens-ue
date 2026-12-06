@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 const read=name=>readFileSync(new URL('../../src/render/'+name+'.ts',import.meta.url),'utf8');
-const pure=stripTypeScriptTypes(read('field-decoration-culling')).replace('export function','function');
+const pure=stripTypeScriptTypes(read('field-decoration-culling')).replace(/^export /gm,'');
 const outside=new Function(pure+'\nreturn fieldDecorationOutsideView;')();
 const sizes={cedar:[176,283,4.6*.57/.48],pine:[254,258,3.6*.57/.48],oak:[270,266,3.2*.57/.48],cliff:[255,251,(.38+.30)*3.8],rock:[239,200,.38+.30],bush:[204,191,.45+.22],flowers:[210,199,.21]};
 const source=read('field-asset-atlas');
