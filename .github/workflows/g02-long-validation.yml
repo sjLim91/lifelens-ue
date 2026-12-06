@@ -1,8 +1,8 @@
-name: G02 네 가지 화면의 지형 경계와 선택 검증
+name: G02 해안 ㄱ자 색 경계 원인 분리
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
-    paths: ['validation/g02-long-validation/visual.mjs']
+    paths: ['validation/g02-long-validation/seam.mjs']
 permissions:
   contents: read
 jobs:
@@ -12,8 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [valley, coast]
-        size: [small, portrait, landscape, desktop]
+        scene: [coast]
+        size: [small]
+        arm: [candidate, no-underlay, no-array, no-wet-sync]
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
@@ -21,6 +22,7 @@ jobs:
       QA_VIEWPORT: portrait
       QA_COLD_DIRECT: '0'
       QA_VISUAL_VIEWPORT: ${{ matrix.size }}
+      QA_SEAM_ARM: ${{ matrix.arm }}
       ROUTE_HEAT: warm
       SOAK_MODE: integrated
       SOAK_SECONDS: '605'
@@ -123,12 +125,12 @@ jobs:
           (cd repo/web; exec node_modules/.bin/vite preview --host 127.0.0.1 --port 8924 --strictPort)>results/vite.log 2>&1 & PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$SOAK_BASE/gesture-setup.html" >/dev/null
-          QA_GROUND_DIR=results/ground QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605.json node validation/validation/g02-long-validation/visual.mjs | tee results/checkpoints.jsonl
+          QA_GROUND_DIR=results/ground QA_MASK=5 QA_ZOOM_FAST=1 QA_BITMAP_SURFACE=1 QA_RETIRE_MATERIAL=1 QA_WIDE_BUNDLE=0 QA_WIDE_MATERIAL=1 QA_WET_SYNC=1 QA_OFFSCREEN_SKIP=0 QA_WORLD_LIVE=1 QA_LIVE_WORKER=0 SOAK_RESULT=results/soak-605.json node validation/validation/g02-long-validation/seam.mjs | tee results/checkpoints.jsonl
       - name: 검사 결과 보존
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g02-long-validation-${{ matrix.scene }}-${{ strategy.job-index }}
+          name: g02-seam-${{ matrix.arm }}
           path: |
             results/visual.json
             results/checkpoints.jsonl
