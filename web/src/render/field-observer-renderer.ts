@@ -87,12 +87,14 @@ export function paintFieldWorld(
 ): FieldPaintResult {
   const {width,height} = view;
   ctx.clearRect(0,0,width,height);
-  ctx.fillStyle = '#89a885';
-  ctx.fillRect(0,0,width,height);
+  const deferBackdrop=terrainPainter?.diagnosticDirectPose===true;
+  const paintBackdrop=()=>{ctx.fillStyle='#89a885';ctx.fillRect(0,0,width,height);};
+  if(!deferBackdrop)paintBackdrop();
   const result: FieldPaintResult = {chunks:0,sprites:blankCounts(),markers:[],tile:0};
   const terrain = options.terrain;
   if (!terrain?.available || !terrain.chunks.length) {
     terrainPainter?.invalidateProjectedLayer();
+    if(deferBackdrop)paintBackdrop();
     ctx.fillStyle='#e7eed5';ctx.textAlign='center';ctx.font='15px sans-serif';
     ctx.fillText('현장 관찰 정보를 불러오는 중…',width*.5,height*.5);
     return result;
@@ -218,6 +220,13 @@ export function paintFieldWorld(
     return count;
   };
   result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
+  if(deferBackdrop){
+    // Give the same transparent underlay edges space before adding the flat backdrop.
+    ctx.save();
+    ctx.globalCompositeOperation='destination-over';
+    paintBackdrop();
+    ctx.restore();
+  }
   // Narrow connected Core water edges; do not draw map-like blue roads.
   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
     const a=screen(edge.from.x,edge.from.y,
