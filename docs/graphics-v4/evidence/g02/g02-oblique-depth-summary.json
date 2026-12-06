@@ -1,0 +1,362 @@
+[
+  {
+    "scene": "valley",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 94
+      },
+      {
+        "bearing": 22.5,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 98
+      }
+    ]
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 52
+      },
+      {
+        "bearing": 22.5,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 55
+      }
+    ]
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 35,
+        "valid": 35,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 27
+      },
+      {
+        "bearing": 22.5,
+        "n": 29,
+        "valid": 29,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 25
+      }
+    ]
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 186
+      },
+      {
+        "bearing": 22.5,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 177
+      }
+    ]
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 36,
+        "valid": 36,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 83
+      },
+      {
+        "bearing": 22.5,
+        "n": 37,
+        "valid": 37,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 92
+      }
+    ]
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "sameCore": true,
+    "sameTerrainVertices": false,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 29,
+        "valid": 29,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 52
+      },
+      {
+        "bearing": 22.5,
+        "n": 31,
+        "valid": 31,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 48
+      }
+    ]
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 118
+      },
+      {
+        "bearing": 22.5,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 114
+      }
+    ]
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 48
+      },
+      {
+        "bearing": 22.5,
+        "n": 36,
+        "valid": 36,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 59
+      }
+    ]
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 33,
+        "valid": 33,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 28
+      },
+      {
+        "bearing": 22.5,
+        "n": 27,
+        "valid": 27,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 24
+      }
+    ]
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 195
+      },
+      {
+        "bearing": 22.5,
+        "n": 39,
+        "valid": 39,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 199
+      }
+    ]
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "sameCore": true,
+    "sameTerrainVertices": true,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 33,
+        "valid": 33,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 104
+      },
+      {
+        "bearing": 22.5,
+        "n": 35,
+        "valid": 35,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 104
+      }
+    ]
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "sameCore": true,
+    "sameTerrainVertices": false,
+    "angles": [
+      {
+        "bearing": 0,
+        "n": 27,
+        "valid": 27,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 51
+      },
+      {
+        "bearing": 22.5,
+        "n": 28,
+        "valid": 28,
+        "gt1": 0,
+        "maxCells": 0.0,
+        "medCells": 0.0,
+        "treeCount": 48
+      }
+    ]
+  }
+]

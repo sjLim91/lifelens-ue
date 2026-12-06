@@ -1,0 +1,70 @@
+{
+  "valley": {
+    "915-wide": {
+      "wet": 27406,
+      "wet_bare_changed": 0,
+      "visible_wet_changed": 0,
+      "visible_changed8": 236054,
+      "bare_changed8": 1259333,
+      "bare_diff_previous8": 1167921
+    },
+    "915-near": {
+      "wet": 0,
+      "wet_bare_changed": 0,
+      "visible_wet_changed": 0,
+      "visible_changed8": 69236,
+      "bare_changed8": 1281506,
+      "bare_diff_previous8": 1141822
+    },
+    "412-wide": {
+      "wet": 0,
+      "wet_bare_changed": 0,
+      "visible_wet_changed": 0,
+      "visible_changed8": 221334,
+      "bare_changed8": 1406310,
+      "bare_diff_previous8": 1322592
+    },
+    "412-near": {
+      "wet": 0,
+      "wet_bare_changed": 0,
+      "visible_wet_changed": 0,
+      "visible_changed8": 102498,
+      "bare_changed8": 1404406,
+      "bare_diff_previous8": 1324271
+    }
+  },
+  "ridge": {
+    "915-wide": {
+      "wet": 0,
+      "wet_bare_changed": 0,
+      "visible_wet_changed": 0,
+      "visible_changed8": 161102,
+      "bare_changed8": 1287175,
+      "bare_diff_previous8": 1145051
+    },
+    "915-near": {
+      "wet": 0,
+      "wet_bare_changed": 0,
+      "visible_wet_changed": 0,
+      "visible_changed8": 361758,
+      "bare_changed8": 1287063,
+      "bare_diff_previous8": 1162745
+    },
+    "412-wide": {
+      "wet": 0,
+      "wet_bare_changed": 0,
+      "visible_wet_changed": 0,
+      "visible_changed8": 208873,
+      "bare_changed8": 1407161,
+      "bare_diff_previous8": 1262105
+    },
+    "412-near": {
+      "wet": 0,
+      "wet_bare_changed": 0,
+      "visible_wet_changed": 0,
+      "visible_changed8": 375506,
+      "bare_changed8": 1405330,
+      "bare_diff_previous8": 1260074
+    }
+  }
+}

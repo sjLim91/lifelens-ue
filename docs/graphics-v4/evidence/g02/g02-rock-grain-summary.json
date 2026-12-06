@@ -1,0 +1,524 @@
+{
+  "productCommit": "d83359f75721c5a615d2e9fd416f00bcf06ca273",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browser": "HeadlessChrome/158.0.8127.0",
+  "errors": [],
+  "failedResponses": [],
+  "pairs": [
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "zoom": 0.88,
+      "samePixels": true,
+      "sameGround": true,
+      "sceneryCount": 184,
+      "actorCount": 0,
+      "samples": {
+        "dry-bank": {
+          "count": 5902,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "untouched-tile": {
+          "count": 2149,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "dry-other": {
+          "count": 5435,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-rim": {
+          "count": 292,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-core": {
+          "count": 308,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-inbound": {
+          "count": 107,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        }
+      },
+      "baseAtlas": {
+        "count": 65,
+        "medianMs": 8.9,
+        "p95Ms": 17.6
+      },
+      "testAtlas": {
+        "count": 65,
+        "medianMs": 8.3,
+        "p95Ms": 14.6
+      }
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "zoom": 2.3,
+      "samePixels": true,
+      "sameGround": true,
+      "sceneryCount": 35,
+      "actorCount": 0,
+      "samples": {
+        "dry-bank": {
+          "count": 2601,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "dry-other": {
+          "count": 11592,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        }
+      },
+      "baseAtlas": {
+        "count": 65,
+        "medianMs": 8.9,
+        "p95Ms": 17.6
+      },
+      "testAtlas": {
+        "count": 65,
+        "medianMs": 8.3,
+        "p95Ms": 14.6
+      }
+    },
+    {
+      "scene": "ridge",
+      "seed": "2",
+      "zoom": 3.6,
+      "samePixels": false,
+      "sameGround": false,
+      "sceneryCount": 15,
+      "actorCount": 0,
+      "samples": {
+        "dry-other": {
+          "count": 14193,
+          "changed": 13505,
+          "changedOverSix": 11686,
+          "max": 61
+        }
+      },
+      "baseAtlas": {
+        "count": 65,
+        "medianMs": 8.9,
+        "p95Ms": 17.6
+      },
+      "testAtlas": {
+        "count": 76,
+        "medianMs": 8.6,
+        "p95Ms": 19.1
+      }
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "zoom": 0.88,
+      "samePixels": true,
+      "sameGround": true,
+      "sceneryCount": 138,
+      "actorCount": 9,
+      "samples": {
+        "untouched-tile": {
+          "count": 5608,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "dry-other": {
+          "count": 8286,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "dry-bank": {
+          "count": 293,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-rim": {
+          "count": 5,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-core": {
+          "count": 1,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        }
+      },
+      "baseAtlas": {
+        "count": 71,
+        "medianMs": 13.7,
+        "p95Ms": 32.4
+      },
+      "testAtlas": {
+        "count": 71,
+        "medianMs": 13.7,
+        "p95Ms": 34
+      }
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "zoom": 2.3,
+      "samePixels": true,
+      "sameGround": true,
+      "sceneryCount": 37,
+      "actorCount": 0,
+      "samples": {
+        "untouched-tile": {
+          "count": 1452,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "dry-other": {
+          "count": 12741,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        }
+      },
+      "baseAtlas": {
+        "count": 71,
+        "medianMs": 13.7,
+        "p95Ms": 32.4
+      },
+      "testAtlas": {
+        "count": 71,
+        "medianMs": 13.7,
+        "p95Ms": 34
+      }
+    },
+    {
+      "scene": "valley",
+      "seed": "8",
+      "zoom": 3.6,
+      "samePixels": true,
+      "sameGround": true,
+      "sceneryCount": 23,
+      "actorCount": 0,
+      "samples": {
+        "dry-other": {
+          "count": 14193,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        }
+      },
+      "baseAtlas": {
+        "count": 71,
+        "medianMs": 13.7,
+        "p95Ms": 32.4
+      },
+      "testAtlas": {
+        "count": 72,
+        "medianMs": 13.8,
+        "p95Ms": 34
+      }
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "zoom": 0.88,
+      "samePixels": true,
+      "sameGround": true,
+      "sceneryCount": 230,
+      "actorCount": 0,
+      "samples": {
+        "dry-bank": {
+          "count": 4475,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-rim": {
+          "count": 506,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-core": {
+          "count": 285,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-inbound": {
+          "count": 349,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "dry-other": {
+          "count": 7906,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "untouched-tile": {
+          "count": 672,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        }
+      },
+      "baseAtlas": {
+        "count": 85,
+        "medianMs": 8.3,
+        "p95Ms": 16.2
+      },
+      "testAtlas": {
+        "count": 85,
+        "medianMs": 8.9,
+        "p95Ms": 13.4
+      }
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "zoom": 2.3,
+      "samePixels": true,
+      "sameGround": true,
+      "sceneryCount": 56,
+      "actorCount": 0,
+      "samples": {
+        "dry-other": {
+          "count": 2922,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "dry-bank": {
+          "count": 10065,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-rim": {
+          "count": 608,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-inbound": {
+          "count": 211,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-core": {
+          "count": 387,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        }
+      },
+      "baseAtlas": {
+        "count": 85,
+        "medianMs": 8.3,
+        "p95Ms": 16.2
+      },
+      "testAtlas": {
+        "count": 85,
+        "medianMs": 8.9,
+        "p95Ms": 13.4
+      }
+    },
+    {
+      "scene": "water",
+      "seed": "12345",
+      "zoom": 3.6,
+      "samePixels": true,
+      "sameGround": true,
+      "sceneryCount": 28,
+      "actorCount": 0,
+      "samples": {
+        "dry-bank": {
+          "count": 11552,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-rim": {
+          "count": 1388,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-inbound": {
+          "count": 500,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        },
+        "wet-core": {
+          "count": 753,
+          "changed": 0,
+          "changedOverSix": 0,
+          "max": 0
+        }
+      },
+      "baseAtlas": {
+        "count": 85,
+        "medianMs": 8.3,
+        "p95Ms": 16.2
+      },
+      "testAtlas": {
+        "count": 92,
+        "medianMs": 9.1,
+        "p95Ms": 14.9
+      }
+    }
+  ],
+  "motion": [
+    {
+      "run": 1,
+      "scene": "ridge",
+      "mode": "grain",
+      "count": 24,
+      "firstHandlerMs": 216.9,
+      "firstRenderMs": 192,
+      "handlerP95Ms": 96.9,
+      "handlerMaxMs": 216.9,
+      "anchorMaxCells": 0.21547
+    },
+    {
+      "run": 1,
+      "scene": "ridge",
+      "mode": "baseline",
+      "count": 24,
+      "firstHandlerMs": 57.6,
+      "firstRenderMs": 29.3,
+      "handlerP95Ms": 81.1,
+      "handlerMaxMs": 99.3,
+      "anchorMaxCells": 0.21547
+    },
+    {
+      "run": 1,
+      "scene": "valley",
+      "mode": "baseline",
+      "count": 24,
+      "firstHandlerMs": 44.6,
+      "firstRenderMs": 20.9,
+      "handlerP95Ms": 55.4,
+      "handlerMaxMs": 92.3,
+      "anchorMaxCells": 0.0385
+    },
+    {
+      "run": 1,
+      "scene": "valley",
+      "mode": "grain",
+      "count": 24,
+      "firstHandlerMs": 74.9,
+      "firstRenderMs": 51.8,
+      "handlerP95Ms": 66.1,
+      "handlerMaxMs": 74.9,
+      "anchorMaxCells": 0.0385
+    },
+    {
+      "run": 1,
+      "scene": "water",
+      "mode": "baseline",
+      "count": 24,
+      "firstHandlerMs": 62.5,
+      "firstRenderMs": 26.3,
+      "handlerP95Ms": 73.5,
+      "handlerMaxMs": 131.7,
+      "anchorMaxCells": 0.05484
+    },
+    {
+      "run": 1,
+      "scene": "water",
+      "mode": "grain",
+      "count": 24,
+      "firstHandlerMs": 233.8,
+      "firstRenderMs": 200.9,
+      "handlerP95Ms": 229,
+      "handlerMaxMs": 233.8,
+      "anchorMaxCells": 0.05484
+    },
+    {
+      "run": 2,
+      "scene": "ridge",
+      "mode": "grain",
+      "count": 24,
+      "firstHandlerMs": 220.7,
+      "firstRenderMs": 193,
+      "handlerP95Ms": 110.4,
+      "handlerMaxMs": 220.7,
+      "anchorMaxCells": 0.14107
+    },
+    {
+      "run": 2,
+      "scene": "ridge",
+      "mode": "baseline",
+      "count": 24,
+      "firstHandlerMs": 67.2,
+      "firstRenderMs": 32.6,
+      "handlerP95Ms": 68.8,
+      "handlerMaxMs": 73.9,
+      "anchorMaxCells": 0.21547
+    },
+    {
+      "run": 2,
+      "scene": "valley",
+      "mode": "baseline",
+      "count": 24,
+      "firstHandlerMs": 40.8,
+      "firstRenderMs": 18.8,
+      "handlerP95Ms": 51.6,
+      "handlerMaxMs": 53.5,
+      "anchorMaxCells": 0.0385
+    },
+    {
+      "run": 2,
+      "scene": "valley",
+      "mode": "grain",
+      "count": 24,
+      "firstHandlerMs": 75.4,
+      "firstRenderMs": 49.9,
+      "handlerP95Ms": 57.4,
+      "handlerMaxMs": 75.4,
+      "anchorMaxCells": 0.0385
+    },
+    {
+      "run": 2,
+      "scene": "water",
+      "mode": "baseline",
+      "count": 24,
+      "firstHandlerMs": 61.7,
+      "firstRenderMs": 26.8,
+      "handlerP95Ms": 79.7,
+      "handlerMaxMs": 79.8,
+      "anchorMaxCells": 0.05484
+    },
+    {
+      "run": 2,
+      "scene": "water",
+      "mode": "grain",
+      "count": 24,
+      "firstHandlerMs": 235.3,
+      "firstRenderMs": 203.6,
+      "handlerP95Ms": 135.7,
+      "handlerMaxMs": 235.3,
+      "anchorMaxCells": 0.05484
+    }
+  ]
+}

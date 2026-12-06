@@ -1,0 +1,291 @@
+{
+  "assetHeaders": 16,
+  "realResidents": 12,
+  "missingFamilyCases": 96,
+  "defaultStillOriginal": true,
+  "observationUnchanged": true,
+  "assets": {
+    "Male/basic/walk": {
+      "file": "walk-rig-adult-male.png",
+      "width": 1248,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95
+      ],
+      "hash": "e4c4f5a1d4d2a31a8dba5b9e108ab82c50637fb9afb7b7f4a9c5bc311e65f143",
+      "geometryContract": "Male-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Male/basic/gather": {
+      "file": "gather-rig-adult-male.webp",
+      "width": 768,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95
+      ],
+      "hash": "9301e5d745705ee58fa2c22d87d04197a763fd4b1810ad9ea1f1fb1a2b8f6536",
+      "geometryContract": "Male-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Male/basic/action": {
+      "file": "action-rig-adult-male.webp",
+      "width": 3456,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95
+      ],
+      "hash": "ca66c059b8181c2b8e8875edd88bc36cf0559e111643a68858615ef24cf6f974",
+      "geometryContract": "Male-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Male/basic/sleep": {
+      "file": "sleep-rig-adult-male.webp",
+      "width": 96,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95
+      ],
+      "hash": "788c1f4c893a21cdab689dd60cdfbe7d5a027fa475674e0b7cdff5046eaa04eb",
+      "geometryContract": "Male-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Male/woven/walk": {
+      "file": "walk-rig-adult-male-wrap.png",
+      "width": 1248,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95
+      ],
+      "hash": "9d360e1f351e8c40293d829cea3165ff3085c5405bcc728461ac751a907855cb",
+      "geometryContract": "Male-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Male/woven/gather": {
+      "file": "gather-rig-adult-male-wrap.webp",
+      "width": 768,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95
+      ],
+      "hash": "6b8a0fd5aeda383b9a371b92a5cde55a996c5234020552966070cb77d6f0acd7",
+      "geometryContract": "Male-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Male/woven/action": {
+      "file": "action-rig-adult-male-wrap.webp",
+      "width": 3456,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95
+      ],
+      "hash": "a62165f76382bc4e19857f1fd32389dde9ff5455edd3965c75adba24e1593bd0",
+      "geometryContract": "Male-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Male/woven/sleep": {
+      "file": "sleep-rig-adult-male-wrap.webp",
+      "width": 96,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95
+      ],
+      "hash": "8cd453af87640e085a5b9a1a03c96c560a15fe13bd55a673f13b18927add752e",
+      "geometryContract": "Male-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Female/basic/walk": {
+      "file": "walk-rig-adult-female.png",
+      "width": 1248,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95.4
+      ],
+      "hash": "4751bbe50891560a348acab6df034f69f6074e3ac79e6c5f2a9a7cb414de6028",
+      "geometryContract": "Female-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Female/basic/gather": {
+      "file": "gather-rig-adult-female.webp",
+      "width": 768,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95.4
+      ],
+      "hash": "2087c210a95dc0f4c8c85239efcb3e0dabf3ede1f5ba59ab594d7be5ab907ccc",
+      "geometryContract": "Female-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Female/basic/action": {
+      "file": "action-rig-adult-female.webp",
+      "width": 3456,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95.4
+      ],
+      "hash": "efff5b527e88442492681c87b934f6b84acc97a058654ee3ddf2f18172bf804e",
+      "geometryContract": "Female-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Female/basic/sleep": {
+      "file": "sleep-rig-adult-female.webp",
+      "width": 96,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95.4
+      ],
+      "hash": "68a741c571eb2ac9c0e4d726cd44cca5a7de8513cb88ec0fd536db928096f673",
+      "geometryContract": "Female-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Female/woven/walk": {
+      "file": "walk-rig-adult-female-wrap.png",
+      "width": 1248,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95.4
+      ],
+      "hash": "9006c196b3b815b0ae27ba28513c0c6d13c3f65bf3e171dfaf84f642ab8c1845",
+      "geometryContract": "Female-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Female/woven/gather": {
+      "file": "gather-rig-adult-female-wrap.webp",
+      "width": 768,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95.4
+      ],
+      "hash": "cb8b56c843ba84d16735f2b827b167e60dbb252d78930c132d477c08c59f8c8a",
+      "geometryContract": "Female-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Female/woven/action": {
+      "file": "action-rig-adult-female-wrap.webp",
+      "width": 3456,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95.4
+      ],
+      "hash": "aa038f8141a56fb671619364127de86dbd07864a7354b6f000ab5bd7a7bbfbd4",
+      "geometryContract": "Female-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    },
+    "Female/woven/sleep": {
+      "file": "sleep-rig-adult-female-wrap.webp",
+      "width": 96,
+      "height": 896,
+      "directions": 8,
+      "pivot": [
+        48,
+        95.4
+      ],
+      "hash": "7914442351ee0c73f65379a51119d96a5a62e2c560ee847a6c5f41c7be0067b4",
+      "geometryContract": "Female-adult-96x112-8",
+      "reviewState": "existing-product-control"
+    }
+  },
+  "observed": [
+    {
+      "world": "2",
+      "id": "1",
+      "sex": "Male",
+      "visualSlot": 1
+    },
+    {
+      "world": "2",
+      "id": "2",
+      "sex": "Male",
+      "visualSlot": 0
+    },
+    {
+      "world": "2",
+      "id": "3",
+      "sex": "Female",
+      "visualSlot": 1
+    },
+    {
+      "world": "2",
+      "id": "4",
+      "sex": "Female",
+      "visualSlot": 1
+    },
+    {
+      "world": "8",
+      "id": "1",
+      "sex": "Male",
+      "visualSlot": 0
+    },
+    {
+      "world": "8",
+      "id": "2",
+      "sex": "Male",
+      "visualSlot": 0
+    },
+    {
+      "world": "8",
+      "id": "3",
+      "sex": "Female",
+      "visualSlot": 1
+    },
+    {
+      "world": "8",
+      "id": "4",
+      "sex": "Female",
+      "visualSlot": 0
+    },
+    {
+      "world": "12345",
+      "id": "1",
+      "sex": "Male",
+      "visualSlot": 1
+    },
+    {
+      "world": "12345",
+      "id": "2",
+      "sex": "Male",
+      "visualSlot": 1
+    },
+    {
+      "world": "12345",
+      "id": "3",
+      "sex": "Female",
+      "visualSlot": 0
+    },
+    {
+      "world": "12345",
+      "id": "4",
+      "sex": "Female",
+      "visualSlot": 1
+    }
+  ]
+}

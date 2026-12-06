@@ -1,0 +1,84 @@
+--- a/web/src/observer-engine.ts
++++ b/web/src/observer-engine.ts
+@@ -383,15 +383,17 @@
+         panX: localPanX,
+         panZ: localPanZ,
+       }, true);
++      const quick=!!(before && zoomAnchor && fieldRenderer && worldSession)
++        && new URLSearchParams(location.search).get('terrain')==='adaptive-g02';
+       const first=performance.now();
+-      drawWorld();
++      drawWorld(quick);
+       if(sample){sample.firstMs=performance.now()-first;sample.afterFirst=sample.draws;}
+       if (before && zoomAnchor) {
+         const after = groundPointAtClient(zoomAnchor.x, zoomAnchor.y);
+         if (after) {
+           if(sample){sample.anchor=true;sample.dx=before.x-after.x;sample.dz=before.z-after.z;}
+           applyCameraPan({ x: before.x - after.x, z: before.z - after.z });
+-        }
++        }else if(quick)drawWorld();
+       }
+       if(sample){sample.ms=performance.now()-sample.start;sample.panAfter=sample.draws-sample.afterFirst;zoomProfiles.push(sample);}
+       activeZoom=null;
+@@ -445,7 +447,7 @@
+     drawWorld();
+   }
+   
+-  function drawWorld(): void {
++  function drawWorld(groundOnly=false): void {
+     if (worldViewOccluded || document.hidden) return;
+     if (fieldRenderer) {
+       const selected = observerStore.getSnapshot();
+@@ -462,7 +464,8 @@
+           selectedResidentId: selected.selectedResidentId,
+           selectedHumanTraceId: selected.selectedHumanTraceId,
+           selectedSettlementId: selected.selectedSettlementId,
+-        });
++        },groundOnly);
++        if(groundOnly)return;
+       } catch (error) {
+         enterCanvasFailover('현장 관찰 화면을 안전한 2D 화면으로 전환합니다.', error);
+       }
+--- a/web/src/render/field-observer-renderer.ts
++++ b/web/src/render/field-observer-renderer.ts
+@@ -90,6 +90,7 @@
+   nowMs = 0,
+   terrainPainter?:FieldTerrainCompositor,
+   wildlifeMotion?:FieldWildlifeMotion,
++  groundOnly=false,
+ ): FieldPaintResult {
+   const {width,height} = view;
+   ctx.clearRect(0,0,width,height);
+@@ -224,6 +225,7 @@
+     return count;
+   };
+   result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
++  if(groundOnly)return result;
+   // Narrow connected Core water edges; do not draw map-like blue roads.
+   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
+     const a=screen(edge.from.x,edge.from.y,
+@@ -561,7 +563,7 @@
+     this.terrainPainter.warm(onAssetsReady);
+     this.terrainPainter.previewOnReady(()=>{this.terrainPainter.requestPreviewRefresh();onAssetsReady();});
+   }
+-  draw(options:FieldWorldDrawOptions):void {
++  draw(options:FieldWorldDrawOptions,groundOnly=false):void {
+     const started=performance.now();
+     let view:FieldView={
+       width:this.canvas.width,height:this.canvas.height,zoom:options.zoom,
+@@ -580,6 +582,15 @@
+       }
+     }
+     if(this.preview.cacheChunks&&!options.residentCloseup)view=fieldG02DisplayView(view);
++    // This private intermediate frame exists only to rebuild the projected hit
++    // surface for a zoom anchor in the same input handler. The handler always
++    // paints full content after resolving the anchor (or if no anchor is found).
++    if(groundOnly){
++      paintFieldWorld(this.ctx,view,options,this.continuity,this.atlas,
++        this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,true);
++      this.last=options.terrain?.available?{view,terrain:options.terrain,markers:[]}:null;
++      return;
++    }
+     this.motion.prune(options.residents);
+     const minute=options.worldMinute;
+     if(minute!==undefined && this.lastWildlifeMinute!==undefined
