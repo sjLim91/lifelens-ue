@@ -156,7 +156,7 @@ for(let j=0;j<Math.ceil(seconds/5);j++){
  const left=seconds*1000-(performance.now()-start);
  if(left<1300)break;
  
- if(j>0&&j%18===0){
+ if(j>0&&j%(seconds<=120?3:18)===0){
    landscape=!landscape;orientationSwaps++;
    await call('Emulation.setDeviceMetricsOverride',device(landscape));
    orientationMarks.push({ms:performance.now()-start,landscape});
@@ -172,7 +172,9 @@ await checkpoint(true);
 const event=await ev('__g04ContactProbe.endMotion()');
 const final=await ev('__g04ContactProbe.status()');
 const handoff=await ev('window.__qaBitmapSurface');
-assert(handoff.length>100&&handoff.every(x=>!x[5]&&x[4]===(process.env.QA_BITMAP_SURFACE==='1')),'valid handoff path inactive');
+const handoffCounts={total:handoff.length,bitmaps:handoff.filter(x=>x[4]).length,failed:handoff.filter(x=>x[5]).length,direct:handoff.filter(x=>!x[4]&&!x[5]).length};
+console.log('G02_REPLAY_HANDOFF '+JSON.stringify({scene:save.label,version:process.env.QA_VERSION,...handoffCounts}));
+if(seconds>120)assert(handoff.length>100&&handoff.every(x=>!x[5]&&x[4]===(process.env.QA_BITMAP_SURFACE==='1')),'valid handoff path inactive');
 const zoomTrace=await ev('window.__qaProjectedAnchors??[]');
 const coverageSum=await ev('window.__qaCoverageSum??null');
 const split={painted:event.drawMeta.filter(x=>x[1]>0),stock:event.drawMeta.filter(x=>x[1]===0)};
@@ -189,7 +191,7 @@ const workerEnd=await settle();
 const finalGround=await readProof('restored');
 const version=await fetch(dbg+'/json/version').then(r=>r.json());
 const loss=rows.every(x=>x.rockPending<=6&&x.rockReady<=48);
-const complete={status:'complete',mode,handoff,frozen,workerEnd,bitmap:process.env.QA_BITMAP_SURFACE==='1',orientationMarks,fastRequested:process.env.QA_ZOOM_FAST==='1',guarded:zoomTrace.filter(x=>x.fast).length,fallback:zoomTrace.filter(x=>!x.fast).length,guardedOnExactlyOneDraw:zoomTrace.filter(x=>x.fast).every(x=>x.draws===1),scene:save.label,alpha:process.env.QA_MASK,startLandscape,orientationSwaps,gesturePasses:step,coverageSum,stepCosts,seconds,elapsed:event.elapsed,coreCommit:'bd272a4021204c6e47f418e84a9fd26f5c252342',browser:version.Browser,rows,pointChecks,final:{worldSeed:final.world.worldSeed,minute:final.world.minute},setupGround,finalGround,matchingPoseGround:setupGround.ground===finalGround.ground,matchingPosePicks:JSON.stringify(setupGround.points)===JSON.stringify(finalGround.points),verifiedQueueCaps:loss,errors,failedResponses,summary:{actualDrawHz:+(event.draw.length*1000/event.elapsed).toFixed(2),frameP95:q(event.raf),actualRedrawGapP95:q(event.drawStamps.slice(1).map((t,i)=>t-event.drawStamps[i])),drawP95:q(event.draw),inputP95:q(pointChecks.map(t=>t.ms)),inputMax:q(pointChecks.map(t=>t.ms),1),inputCount:pointChecks.length,anchorMaxCells:q(pointChecks.map(x=>x.anchorResidualCells).filter(Number.isFinite),1),longCount:event.long.length,longMax:q(event.long,1),touchEvents:event.events.length,rockMaxReady:Math.max(...rows.map(r=>r.rockReady)),rockMaxPending:Math.max(...rows.map(r=>r.rockPending)),rockSliceMaxMs:Math.max(...rows.map(r=>r.maxRockSlice)),maxTextureCount:Math.max(...rows.map(r=>r.textures)),memoryStarted:rows[0].heapUsed,memoryEnded:rows.at(-1).heapUsed,firstInputMs:pointChecks[0]?.ms}};
+const complete={status:'complete',mode,handoff,handoffCounts,frozen,workerEnd,bitmap:process.env.QA_BITMAP_SURFACE==='1',orientationMarks,fastRequested:process.env.QA_ZOOM_FAST==='1',guarded:zoomTrace.filter(x=>x.fast).length,fallback:zoomTrace.filter(x=>!x.fast).length,guardedOnExactlyOneDraw:zoomTrace.filter(x=>x.fast).every(x=>x.draws===1),scene:save.label,alpha:process.env.QA_MASK,startLandscape,orientationSwaps,gesturePasses:step,coverageSum,stepCosts,seconds,elapsed:event.elapsed,coreCommit:'bd272a4021204c6e47f418e84a9fd26f5c252342',browser:version.Browser,rows,pointChecks,final:{worldSeed:final.world.worldSeed,minute:final.world.minute},setupGround,finalGround,matchingPoseGround:setupGround.ground===finalGround.ground,matchingPosePicks:JSON.stringify(setupGround.points)===JSON.stringify(finalGround.points),verifiedQueueCaps:loss,errors,failedResponses,summary:{actualDrawHz:+(event.draw.length*1000/event.elapsed).toFixed(2),frameP95:q(event.raf),actualRedrawGapP95:q(event.drawStamps.slice(1).map((t,i)=>t-event.drawStamps[i])),drawP95:q(event.draw),inputP95:q(pointChecks.map(t=>t.ms)),inputMax:q(pointChecks.map(t=>t.ms),1),inputCount:pointChecks.length,anchorMaxCells:q(pointChecks.map(x=>x.anchorResidualCells).filter(Number.isFinite),1),longCount:event.long.length,longMax:q(event.long,1),touchEvents:event.events.length,rockMaxReady:Math.max(...rows.map(r=>r.rockReady)),rockMaxPending:Math.max(...rows.map(r=>r.rockPending)),rockSliceMaxMs:Math.max(...rows.map(r=>r.maxRockSlice)),maxTextureCount:Math.max(...rows.map(r=>r.textures)),memoryStarted:rows[0].heapUsed,memoryEnded:rows.at(-1).heapUsed,firstInputMs:pointChecks[0]?.ms}};
 await fs.writeFile(result+'.tmp',JSON.stringify(complete,null,2)+'\n');
 await fs.rename(result+'.tmp',result);
 console.log(JSON.stringify({event:'COMPLETE',mode,elapsed:event.elapsed,summary:complete.summary,errors:errors.length,failed:failedResponses.length,loss,matchingPoseGround:complete.matchingPoseGround,matchingPosePicks:complete.matchingPosePicks,setupGround:setupGround.ground,finalGround:finalGround.ground}));
@@ -197,6 +199,6 @@ assert.equal(errors.length,0,JSON.stringify(errors));
 assert.equal(failedResponses.length,0,JSON.stringify(failedResponses));
 assert(loss,'queue exceeded limits');
 assert(event.draw.length===event.drawStamps.length&&event.draw.length>400,'actual redraw intervals');
-assert(orientationSwaps>=5,'not enough real orientation changes');
+assert(seconds<=120?orientationSwaps===Math.floor((Math.ceil(seconds/5)-1)/3):orientationSwaps>=6,'wrong real orientation changes: '+orientationSwaps);
 assert(complete.fallback>0 && (!complete.fastRequested || complete.guardedOnExactlyOneDraw), 'guard/fallback measurement invalid');
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}

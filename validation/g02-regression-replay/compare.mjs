@@ -8,7 +8,7 @@ assert.equal(past.browser,current.browser);
 assert.equal(past.coreCommit,current.coreCommit);
 assert.equal(past.scene,current.scene);
 const fixed=Object.keys(past.frozen).map(pose=>({pose,diffs:['ground','core','points','wet','screen'].filter(k=>{try{assert.ok(Object.hasOwn(past.frozen[pose],k));assert.deepEqual(past.frozen[pose][k],current.frozen[pose][k]);return false;}catch{return true;}}),pastSettle:past.frozen[pose].worker?.timeout??false,currentSettle:current.frozen[pose].worker?.timeout??false}));
-const pick=x=>({summary:x.summary,world:x.final,rotations:x.orientationSwaps,passes:x.gesturePasses,queueOk:x.verifiedQueueCaps,workerEnd:x.workerEnd,buildAtStart:x.setupGround?.ground});
+const pick=x=>({summary:x.summary,world:x.final,rotations:x.orientationSwaps,passes:x.gesturePasses,queueOk:x.verifiedQueueCaps,handoff:x.handoffCounts,qualifiedBitmapPath:x.handoffCounts.bitmaps>0&&x.handoffCounts.failed===0&&x.handoffCounts.direct===0,bitmapCoverage100:x.handoffCounts.total>100,workerEnd:x.workerEnd,buildAtStart:x.setupGround?.ground});
 const result={scene:past.scene,order:process.env.QA_ORDER,fixed,past:pick(past),current:pick(current)};
 await fs.writeFile('results/regression.json',JSON.stringify(result,null,2));
 console.log('G02_REGRESSION_REPLAY '+JSON.stringify(result));
