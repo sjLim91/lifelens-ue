@@ -1,4 +1,4 @@
-name: G02 지형과 수관이 이어지는 원경 실제 화질 대조
+name: G02 실제 원경 수관 화질 대조
 on:
   push:
     branches: [validation/g02-relief-canopy-light-20261206]
