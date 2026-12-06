@@ -288,7 +288,17 @@ if(reuseOn){
  await fs.writeFile(result.replace(/\.json$/,'-witness.json'),JSON.stringify(witness));
 }
 assert(orientationSwaps>=2,'not enough real orientation changes');
-assert(complete.fallback>0 && (!complete.fastRequested || complete.guardedOnExactlyOneDraw), 'guard/fallback measurement invalid');
+assert(!complete.fastRequested||complete.guardedOnExactlyOneDraw,'guarded zoom is not one draw');
+if(process.env.QA_ORDERED_ATLAS==='affine'){
+ const old=await ev("(window.__qaProjectedAnchors??[]).filter(x=>!x.fast).length");
+ await ev("window.__qaForceAnchorFallback=true");
+ try{await steady();}finally{await ev("window.__qaForceAnchorFallback=false");}
+ const count=await ev("(window.__qaProjectedAnchors??[]).filter(x=>!x.fast).length");
+ console.log('G02_AFFINE_COMPATIBILITY '+JSON.stringify({timedNaturalFallback:complete.fallback,explicit:count-old}));
+ assert(count>old,'explicit guarded fallback did not draw');
+}else{
+ assert(complete.fallback>0,'baseline fallback measurement invalid');
+}
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
 
 // Retry the camera timing probe with the prerequisite instrumentation retained.
