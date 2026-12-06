@@ -1,4 +1,4 @@
-name: G02 현재 원경 후보 605초 실제 앱 조작 검증
+name: G02 계곡 가로 605초 이미지 반출 대조
 on:
   push:
     branches: ['validation/g02-rock-605s-20261203']
@@ -12,13 +12,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [valley, coast]
-        viewport: [portrait, landscape]
+        scene: [valley]
+        viewport: [landscape]
+        coldDirect: ['0', '1']
     env:
       PINCH_FLOW: translate
       BOUNDARY_VARIANT: strips
       ROUTE_SCENE: ${{ matrix.scene }}
       QA_VIEWPORT: ${{ matrix.viewport }}
+      QA_COLD_DIRECT: ${{ matrix.coldDirect }}
       ROUTE_HEAT: warm
       SOAK_MODE: integrated
       SOAK_SECONDS: '605'

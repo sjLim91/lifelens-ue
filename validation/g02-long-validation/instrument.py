@@ -250,3 +250,47 @@ export function rasterizeGround(job:Job){
 }
 """
 path.write_text(s[:first]+reference+'\n'+candidate+'\n'+dispatch+s[last:])
+
+# Comparison only: admit a bitmap on the second exact encounter, and try the
+# existing direct-blit source on cold misses. Neither mode changes world data.
+edit('render/field-g02-preview.ts',[
+ (" private qaDryImageBytes=0;",
+ """ private qaDryImageBytes=0;
+ private readonly qaColdDirect=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qaColdDirect')==='1';
+ private readonly qaProbation=new Map<string,readonly QaDrawPiece[]>();"""),
+ ("private qaCaptureDryPixels(bmp:ImageBitmap,w:number,h:number)",
+  "private qaCaptureDryPixels(bmp:ImageBitmap|OffscreenCanvas,w:number,h:number)"),
+ ("dispose(){for(const k of this.qaDryImages.keys())",
+  "dispose(){this.qaProbation.clear();for(const k of this.qaDryImages.keys())"),
+ ("  if(hit){\n   this.qaDryImages.delete(key);",
+ """  let direct=false;
+  if(this.qaColdDirect&&key&&!hit){
+   const previous=this.qaProbation.get(key);
+   this.qaProbation.delete(key);
+   direct=!previous||!qaSameDryCommands(previous,pieces);
+   if(direct){
+    this.qaProbation.set(key,pieces.slice());
+    if(this.qaProbation.size>16)this.qaProbation.delete(this.qaProbation.keys().next().value!);
+   }
+  }
+  if(hit){
+   this.qaDryImages.delete(key);"""),
+ ("  const ready=!!hit||(gpu?.paint(pieces,l,t,w,h,layer.imageSmoothingEnabled)??false);",
+ """  let ready=!!hit||(gpu?.paint(pieces,l,t,w,h,layer.imageSmoothingEnabled)??false);
+  const directAudit=qaGlobal.__qaColdDirectAudit;
+  if(direct&&ready&&directAudit&&directAudit.compares<12&&gpu?.canvas instanceof OffscreenCanvas){
+   const a=this.qaCaptureDryPixels(gpu.canvas,w,h);
+   const bmp=gpu.canvas.transferToImageBitmap();
+   try {
+    const b=this.qaCaptureDryPixels(bmp,w,h);
+    directAudit.compares++;directAudit.pixels+=w*h;
+    for(let k=0;k<a.length;k++)if(a[k]!==b[k])directAudit.changedChannels++;
+   } finally { bmp.close(); }
+   if(directAudit.changedChannels) throw Error('cold direct image differs: '+JSON.stringify(directAudit));
+   ready=gpu.paint(pieces,l,t,w,h,layer.imageSmoothingEnabled);
+  }"""),
+ ("else if(this.qaBitmapSurface){\n    if(typeof OffscreenCanvas",
+  "else if(this.qaBitmapSurface&&!direct){\n    if(typeof OffscreenCanvas"),
+ ("if(reuseStats){reuseStats.attempts++;if(hit){",
+  "if(reuseStats){reuseStats.attempts++;if(direct)reuseStats.direct++;if(!hit&&snapshot)reuseStats.transfers++;if(hit){"),
+])
