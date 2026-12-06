@@ -19,7 +19,7 @@
 
 **실제 10분 복합 검사:** [현장·지역과 터치/회전](https://github.com/sjLim91/lifelens-ue/actions/runs/47617569276)을 섞은 16회 전환과 안전 재열기 2회에서 되감김 0. 계곡 현장 한 구간은 **29.75회/초** 미달로 인수 보류.
 
-**현재 후보 장기 검증:** [화면 밖 지형 제외 / 605초](https://github.com/sjLim91/lifelens-ue/actions/runs/47644713224)에서 해안 가로 34.7ms·세로 42.2ms, 계곡 가로 48.3ms 통과. 계곡 세로 **54.6ms로 미달**, 네 조건 모두 30회/초 이상·원위치 지형과 선택 일치. [계곡 세로 605초 같은 러너 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47646579640)를 확인 중입니다. [새 렌더러의 실제 화면 전환·저장 복합 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/47647449096)는 전환 16회와 안전 재열기 2회 모두 되감김 없이 완료했습니다. [확대·축소 고정점](https://github.com/sjLim91/lifelens-ue/actions/runs/47648597058)은 보정 수식과 기존 호환 경로를 각각 재검 중입니다. 공개판은 변경하지 않았습니다.
+**현재 후보 장기 검증:** [화면 밖 지형 제외 / 605초](https://github.com/sjLim91/lifelens-ue/actions/runs/47644713224)에서 해안 가로 34.7ms·세로 42.2ms, 계곡 가로 48.3ms 통과. 계곡 세로 **54.6ms로 미달**, 네 조건 모두 30회/초 이상·원위치 지형과 선택 일치. [계곡 세로 605초 같은 러너 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47646579640)는 환경에 따라 41.4~54.6ms여서 안정 통과가 아닙니다. [새 렌더러의 실제 화면 전환·저장 복합 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/47647449096)는 전환 16회와 안전 재열기 2회 모두 되감김 없이 완료했습니다. [확대·축소 고정점](https://github.com/sjLim91/lifelens-ue/actions/runs/47648597058)은 일반·호환 터치 통과, 실제 세계 오차 최대 0.095칸입니다. [동일 개선의 605초 검증](https://github.com/sjLim91/lifelens-ue/actions/runs/47649532201)과 [같은 지형 이웃 조회 재사용](https://github.com/sjLim91/lifelens-ue/actions/runs/47649656848) 검증 중입니다. 공개판은 변경하지 않았습니다.
 
 | 인수 항목 | 최신 확인 | 남은 일 |
 | --- | --- | --- |
