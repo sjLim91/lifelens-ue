@@ -1,3 +1,4 @@
+import {fieldDenseRasterMayStart} from './field-g02-worker-priority';
 import {fieldExactRasterPlacement} from './field-g02-exact-raster';
 import {FieldG02WorkerQueue} from './field-g02-worker-queue';
 import type {TerrainChunk} from '../runtime/core-types';
@@ -80,6 +81,8 @@ export class FieldG02Ground {
  // Review only; both entries still share the original 32 MiB LRU.
  private readonly revisitPose=typeof location!=='undefined'
    &&new URLSearchParams(location.search).get('g02revisit')==='1';
+ private readonly eagerDense=typeof location!=='undefined'
+   &&new URLSearchParams(location.search).get('g02workerearly')==='1';
  private transientHits=0;
  private readonly pipe?:FieldG02WorkerQueue;
  private readonly rendered=new Set<string>();
@@ -337,6 +340,7 @@ export class FieldG02Ground {
   }
   // Keep enough offscreen guard to survive ordinary drag, but do not
   // rasterize a whole far edge of a magnified chunk just to fill the cache.
+  const priorityBounds=this.eagerDense?[x0,y0,x1,y1] as const:undefined;
   const margin=96;
   const coverL=Math.max(fullL,-margin),coverT=Math.max(fullT,-margin);
   const coverR=Math.min(fullR,ctx.canvas.width+margin),coverB=Math.min(fullB,ctx.canvas.height+margin);
@@ -357,6 +361,8 @@ export class FieldG02Ground {
    const requestKey=JSON.stringify([id,this.identify(image),this.identify(mesh.list),pixel.x,pixel.y,...axes,x0,y0,w,h]);
    const ready=this.pipe.take(requestKey);
    if(!ready){
+     const urgent=!!priorityBounds&&fieldDenseRasterMayStart(prepareFull?complete.length:projected.length,
+       w,h,ctx.canvas.width,ctx.canvas.height,...priorityBounds);
      this.pipe.offer(requestKey,w,h,()=>{
       const list=prepareFull?complete:projected, packed=new Float64Array(list.length*12);
       for(let i=0;i<list.length;i++){
@@ -365,7 +371,7 @@ export class FieldG02Ground {
       }
       return {w,h,originX:x0,originY:y0,textureW:texture.width,textureH:texture.height,
        faces:packed,texture:new Uint8ClampedArray(texture.data),bitmap:this.preferBitmap};
-     });
+     },urgent);
      if(!this.stablePendingFaces)return false;
      if(reusePending&&cached){
        const started=performance.now();
