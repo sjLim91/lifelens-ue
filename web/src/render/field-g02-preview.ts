@@ -250,19 +250,35 @@ export class FieldG02Ground {
   }
   return fieldMeshOutsideViewport(bounds,chunk.x,chunk.y,width,height,project);
  }
- private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[],dry=false,qaPattern?:boolean) {
+ private replayPaddedTexture(image:HTMLCanvasElement,p:number){
+  const w=image.width,h=image.height,tile=document.createElement('canvas');
+  tile.width=w+2*p;tile.height=h+2*p;
+  const g=tile.getContext('2d');if(!g)return null;
+  g.imageSmoothingEnabled=false;
+  g.drawImage(image,p,p);
+  for(const [x,s] of [[0,0],[p+w,w-1]]){
+   g.drawImage(image,s,0,1,h,x,p,p,h);
+   for(const [y,v] of [[0,0],[p+h,h-1]])g.drawImage(image,s,v,1,1,x,y,p,p);
+  }
+  g.drawImage(image,0,0,w,1,p,0,w,p);
+  g.drawImage(image,0,h-1,w,1,p,p+h,w,p);
+  return tile;
+ }
+ private paintPendingFaces(ctx:CanvasRenderingContext2D,image:HTMLCanvasElement,projected:readonly PixelFace[],dry=false,qaPattern?:0|1|2|3) {
   if(dry&&qaPattern===undefined){
    const probe=(globalThis as typeof globalThis&{__g02PatternReplay?:(
     original:CanvasRenderingContext2D,texture:HTMLCanvasElement,faces:readonly PixelFace[],
-    draw:(target:CanvasRenderingContext2D,pattern:boolean)=>void)=>void}).__g02PatternReplay;
+    draw:(target:CanvasRenderingContext2D,mode:0|1|2|3)=>void)=>void}).__g02PatternReplay;
    probe?.(ctx,image,projected,(target,pattern)=>this.paintPendingFaces(target,image,projected,true,pattern));
   }
   const t0=performance.now();
   let pattern:CanvasPattern|null|undefined;
-  if(dry&&(qaPattern??this.pendingPattern)&&typeof DOMMatrix!=='undefined'&&image.width>0&&image.height>0){
+  const padding=qaPattern===2||qaPattern===3?2:0;
+  if(dry&&(qaPattern===undefined?this.pendingPattern:qaPattern!==0)&&typeof DOMMatrix!=='undefined'&&image.width>0&&image.height>0){
    pattern=qaPattern===undefined?this.patterns.get(image):undefined;
    if(!pattern){
-    pattern=ctx.createPattern(image,'no-repeat');
+    const source=padding?this.replayPaddedTexture(image,padding):image;
+    if(source)pattern=ctx.createPattern(source,'no-repeat');
     if(pattern&&qaPattern===undefined)this.patterns.set(image,pattern);
    }
   }
@@ -278,12 +294,19 @@ export class FieldG02Ground {
    const x=b.x-a.x,y=b.y-a.y,X=c.x-a.x,Y=c.y-a.y;
    const ax=(x*V-X*v)/det,ay=(y*V-Y*v)/det,bx=(X*u-x*U)/det,by=(Y*u-y*U)/det;
    const tx=a.x-ax*A.u-bx*A.v,ty=a.y-ay*A.u-by*A.v;
-   if(!pattern)ctx.save();
+   if(!pattern||qaPattern===3)ctx.save();
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();
    if(pattern&&matrix){
     matrix.a=ax/image.width;matrix.b=ay/image.width;matrix.c=bx/image.height;matrix.d=by/image.height;
-    matrix.e=tx;matrix.f=ty;
-    pattern.setTransform(matrix);ctx.fill();drawnByPattern++;
+    matrix.e=tx-padding*(matrix.a+matrix.c);matrix.f=ty-padding*(matrix.b+matrix.d);
+    pattern.setTransform(matrix);
+    if(qaPattern===3){
+     ctx.clip();
+     const l=Math.floor(Math.min(a.x,b.x,c.x))-1, t=Math.floor(Math.min(a.y,b.y,c.y))-1;
+     ctx.fillRect(l,t,Math.ceil(Math.max(a.x,b.x,c.x))+1-l,Math.ceil(Math.max(a.y,b.y,c.y))+1-t);
+     ctx.restore();
+    }else ctx.fill();
+    drawnByPattern++;
    }else{
     ctx.clip();ctx.transform(ax,ay,bx,by,tx,ty);
     ctx.drawImage(image,0,0,1,1);ctx.restore();
