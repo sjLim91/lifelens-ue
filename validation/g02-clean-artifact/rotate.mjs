@@ -109,7 +109,9 @@ async function arm(flag){
   assert.equal(String(initial.seed),String(save.worldSeed));
   console.log('G02_CLEAN_LOCATION '+JSON.stringify({scene,fixture:[save.x,save.y],observed:initial}));
   const view=()=>ev(`(()=>{const c=document.getElementById('worldCanvas'),r=c.getBoundingClientRect();return {width:innerWidth,height:innerHeight,client:[r.width,r.height],buffer:[c.width,c.height]};})()`);
-  const marks=[{ms:0,orientation:orient,view:await view()}];
+  await c('Performance.enable');
+  const memory=async()=>{const r=await c('Performance.getMetrics');return Object.fromEntries(r.metrics.filter(m=>['JSHeapUsedSize','JSHeapTotalSize','Nodes','Documents','JSEventListeners'].includes(m.name)).map(m=>[m.name,m.value]));};
+  const marks=[{ms:0,orientation:orient,view:await view(),memory:await memory()}];
   const time=await ev('performance.now()');marks[0].pageMs=time;
   let attempts=0,activeOrient=orient;
   const stressRotation=process.env.ROTATE==='1';
@@ -125,7 +127,7 @@ async function arm(flag){
       await wait(150);
       const rect=await view();
       assert.deepEqual([rect.width,rect.height],viewport[activeOrient]);
-      marks.push({ms:Date.now()-start,pageMs:await ev('performance.now()'),orientation:activeOrient,view:rect});
+      marks.push({ms:Date.now()-start,pageMs:await ev('performance.now()'),orientation:activeOrient,view:rect,memory:await memory()});
       rotateAt++;
     }
     const point=await ev(`(()=>{const r=document.getElementById('worldCanvas').getBoundingClientRect();
@@ -146,7 +148,7 @@ async function arm(flag){
   const intervals=stat.spans.slice(1).map((r,i)=>r[1]-stat.spans[i][1]);
   const priorHits=await ev(`performance.getEntriesByName('g02-exact-prior-zoom').length`);
   const segments=marks.map((m,i)=>{const stop=marks[i+1]?.pageMs??stat.now;const times=stat.spans.filter(r=>r[1]>=m.pageMs&&r[1]<stop).map(r=>r[1]);return {orientation:m.orientation,elapsed:(stop-m.pageMs)/1000,draws:times.length,p95:q(times.slice(1).map((t,j)=>t-times[j])),rate:times.length*1000/(stop-m.pageMs)};});
-  const result={scene,orient,rotate:stressRotation,priorHits,marks,segments,initial,last,attempts,touch:stat.touch,elapsed:(stat.now-time)/1000,intervalP95:q(intervals),frequency:stat.spans.length*1000/(stat.now-time),synchronousPaintP95:q(stat.spans.map(([s,e])=>e-s)),long:stat.long.length,num:stat.spans.length,errors:errors.length};
+  const result={scene,orient,rotate:stressRotation,priorHits,marks,segments,memoryAtEnd:await memory(),initial,last,attempts,touch:stat.touch,elapsed:(stat.now-time)/1000,intervalP95:q(intervals),frequency:stat.spans.length*1000/(stat.now-time),synchronousPaintP95:q(stat.spans.map(([s,e])=>e-s)),long:stat.long.length,num:stat.spans.length,errors:errors.length};
   await fs.writeFile(scene+'-baseline.json',JSON.stringify({result,stat},null,2));
   console.log('G02_CLEAN_BASELINE '+JSON.stringify(result));
   assert(stat.touch>=attempts*6&&stat.spans.length>seconds*5&&!errors.length);
