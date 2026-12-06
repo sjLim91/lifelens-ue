@@ -90,7 +90,7 @@ async function arm(flag){
   })()`;
   const orient=Number(process.env.ORIENTATION??1);
   await c('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
-  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+'&g02revisit=1&g02pendingpattern='+'edge&g02canopy='+(process.env.G02_CANOPY_FIT==='1'?'fit':'0')});
+  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+'&g02revisit=1&g02pendingpattern='+'edge&g02canopy='+(['0','fit','dry-fit'][Number(process.env.G02_CANOPY_FIT??0)])});
   await until(`!!(${inspect})&&document.querySelector('button[title=일시정지]')?.getAttribute('aria-pressed')==='true'&&!!window.__fieldFrames.ground`);
   await size(orient);await wait(500);
   if(process.env.REACH_TARGET==='1'){
@@ -179,7 +179,7 @@ async function arm(flag){
    }
   }
   assert.equal(errors.length,0);
-  const material=await ev(`location.search.includes('g02canopy=fit')?['fit']:[]`);
+  const material=await ev(`['fit','dry-fit'].includes(new URLSearchParams(location.search).get('g02canopy'))?[new URLSearchParams(location.search).get('g02canopy')]:[]`);
   const patternBudget=await ev(`performance.getEntriesByName('g02-pending-pattern').map(r=>r.detail)`);
   const patternHits=patternBudget.length;
   const memory={textures:Math.max(0,...patternBudget.map(r=>r.textures)),bytes:Math.max(0,...patternBudget.map(r=>r.bytes))};
