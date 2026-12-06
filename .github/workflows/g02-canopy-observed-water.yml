@@ -1,0 +1,135 @@
+name: G02 관측 수계의 원경 가림 유지 실제 비교
+on:
+  push:
+    branches: [validation/g02-canopy-observed-water-20261206]
+    paths: ['.github/workflows/g02-canopy-observed-water.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-pending-pattern-padded-product-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47685577729
+          github-token: ${{ github.token }}
+          path: released
+      - name: 같은 Core로 실제 제품 파일 조립 및 해시 생성
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat released/BUILD-SOURCE.txt)" = 6e33dba7a7691ac7cb07eca2c4d0d501bb1555e0
+          (cd released/web/dist; sha256sum -c ../../BUILD-SHA256SUMS.txt)
+          mkdir -p web/public/runtime
+          cp released/web/dist/runtime/* web/public/runtime/
+          (
+            cd web
+            npm install --ignore-scripts --no-audit --no-fund
+            npm run typecheck
+            node tests/presentation/g02-field-ground-noise-cache.mjs
+            node tests/presentation/g02-field-decoration-culling.mjs
+            node tests/presentation/g02-exact-raster-revisit.mjs
+            npm run build
+            test -s dist/launch.html
+            grep -q lifelens-bootstrap dist/index.html
+          )
+          printf '# Generated verified CC0 assets are intentionally published here.\n' > web/dist/vendor/characters/.gitignore
+          cmp released/web/dist/runtime/lifelens_core.js web/dist/runtime/lifelens_core.js
+          cmp released/web/dist/runtime/lifelens_core.wasm web/dist/runtime/lifelens_core.wasm
+          (cd web/dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > BUILD-SHA256SUMS.txt
+          printf '%s\n' "$GITHUB_SHA" > BUILD-SOURCE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            web/dist/
+            BUILD-SHA256SUMS.txt
+            BUILD-SOURCE.txt
+  browser:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {scene: valley, order: '012'}
+          - {scene: coast, order: '210'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          path: packaged
+      - name: 같은 월드·카메라에서 땅과 전체 화면 화질 대조
+        env:
+          ROUTE_SCENE: ${{ matrix.scene }}
+          ORDER: ${{ matrix.order }}
+          ORIENTATION: '1'
+          SOAK_BASE: http://127.0.0.1:8974
+          REACH_TARGET: '1'
+          ROTATE: '1'
+          SECONDS_RUN: '45'
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cd packaged
+          test "$(cat BUILD-SOURCE.txt)" = "$GITHUB_SHA"
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p results
+          ln -s web/dist/runtime runtime
+          node "$QA/fixture.mjs"
+          export FIXTURE_PATH="$PWD/results/core-landscape-saves.json"
+          python3 "$QA/serve.py" > http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          for arm in $(printf '%s' "$ORDER" | grep -o .); do
+            G02_CANOPY_FIT="$arm" node "$QA/fit-canopy-padded-pixels.mjs" 2>&1 | tee "results/revisit-$arm-pixels.log"
+            for f in "$ROUTE_SCENE"-{pixels.json,ground-*.png,world-*.png,move-*.png}; do mv "$f" "results/revisit-$arm-$f"; done
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const report=(i,s)=>JSON.parse(fs.readFileSync('results/revisit-'+i+'-'+process.env.ROUTE_SCENE+'-'+s+'.json'));
+          const a=report(0,'pixels'),b=report(2,'pixels'),fit=report(1,'pixels');
+          assert.equal(a.frames.length,4);
+          assert.equal(b.frames.length,4);
+          assert.equal(fit.frames.length,4);
+          const views=a.frames.map((v,i)=>({poseMatches:JSON.stringify(v.pose)===JSON.stringify(b.frames[i].pose),groundMatches:v.ground===b.frames[i].ground,worldMatches:v.world===b.frames[i].world}));
+          const res={scene:a.scene,views,originalFitDiffers:a.frames.map((v,i)=>v.world!==fit.frames[i].world),material:[a.material.length,b.material.length],bands:[...new Set(b.material)],distances:a.frames.map(v=>v.pose.zoom),
+            alpha:a.frames.map((v,i)=>v.alpha===b.frames[i].alpha),movementExact:a.frames.map((v,i)=>v.movement.length===b.frames[i].movement.length)};
+          fs.writeFileSync('results/revisit-summary.json',JSON.stringify(res,null,2));
+          console.log('G02_DRY_CANOPY_FIT_3WAY '+JSON.stringify(res));
+          assert(views.every(v=>v.poseMatches&&v.groundMatches));
+          assert.equal(a.material.length,0);
+          assert.deepEqual(fit.material,['fit']);
+          assert.deepEqual(b.material,['dry-fit']);
+          if(a.scene==='valley')assert(b.material.length>0);
+
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-canopy-observed-water-${{ matrix.scene }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            packaged/results/revisit-*
+            packaged/verified-files.txt
