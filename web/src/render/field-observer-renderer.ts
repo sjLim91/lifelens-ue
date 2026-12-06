@@ -152,7 +152,7 @@ export function paintFieldWorld(
         south:byChunk.get(chunk.x+':'+(chunk.y+1)),
       };
       const textured=terrainPainter?.paint(ctx,seed,chunk,
-        terrainLookup,screen,coreSample)===true;
+        terrainLookup,screen,coreSample,true)===true;
       if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
         const u=ix/16,v=iy/16,d=step/16;
         const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
