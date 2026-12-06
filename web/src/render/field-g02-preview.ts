@@ -9,7 +9,8 @@ export function fieldG02Flags(search:string) {
  const worker=enabled&&q.get('g02raster')==='worker';
  return {enabled,worker,cacheChunks:enabled&&q.get('g02pan')==='chunks',
    cacheFlora:enabled&&q.get('g02flora')==='cache',
-   fitDistantCanopies:enabled&&q.get('g02canopy')==='fit',
+   fitDistantCanopies:enabled&&['fit','dry-fit'].includes(q.get('g02canopy')??''),
+   guardCanopyWater:enabled&&q.get('g02canopy')==='dry-fit',
    bitmap:worker&&q.get('g02bitmap')==='1',
    stablePendingFaces:worker&&q.get('g02stable')==='1',
    dryEdgePrecision:enabled&&q.get('g02dryedge')==='1',
@@ -31,6 +32,21 @@ export function fieldG02EdgeUnderlay(search:string):boolean{
 export function fieldG02CanopyScale(enabled:boolean,zoom:number):number{
  return enabled&&Number.isFinite(zoom)
   ?Math.max(.64,Math.min(1,.64+.36*(zoom-.88)/.40)):1;
+}
+/** Only open a far canopy where standing water, channels and wetlands
+ * cannot be uncovered around its original root. World-edge gaps are unknown. */
+export function fieldG02DryCanopyWeight(
+ x:number,y:number,lookup:(x:number,y:number)=>TerrainChunk|undefined
+):number{
+ let weight=1;
+ for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+  const c=lookup(x+dx,y+dy);
+  if(!c||!c.waterKind)return 0;
+  if(c.waterKind==='None'&&!((c.waterFootprintRadiusCells??0)>0)&&!((c.wetlandCoverage01??0)>=.35))continue;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<=1)return 0;
+  weight=.5;
+ }
+ return weight;
 }
 export function fieldG02DisplayView(view:FieldView){
  const p=createFieldProjection(view),x=(view.panX??0)/8,z=(view.panZ??0)/8;
