@@ -1,0 +1,64 @@
+name: G02 실제 배포 후보 조립
+on:
+  push:
+    branches: [validation/g02-clean-integration-20261206]
+    paths: ['web/**', '.github/workflows/g02-clean-integration.yml']
+permissions:
+  contents: read
+jobs:
+  pages-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package.json
+      - name: 일반 배포 빌드와 동일한 의존성 설치
+        working-directory: web
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: 변경하지 않은 공개 Core 확인
+        working-directory: web
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p public/runtime
+          gh release download web-runtime-latest --repo "$GITHUB_REPOSITORY" \
+            --pattern 'lifelens_core.js' --pattern 'lifelens_core.wasm' \
+            --pattern 'SHA256SUMS.txt' --pattern 'RUNTIME_COMMIT.txt' --dir public/runtime --clobber
+          test "$(tr -d '\r\n' < public/runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          sed 's#Clients/Web/generated/##g' public/runtime/SHA256SUMS.txt | (cd public/runtime && sha256sum -c -)
+      - name: 실제 변경 포함 빌드와 계산 계약 검사
+        working-directory: web
+        run: |
+          set -euo pipefail
+          npm run typecheck
+          node tests/presentation/g02-affine-viewport.mjs
+          node tests/input/g02-zoom-anchor.mjs
+          npm run build
+          test -s dist/launch.html
+          test -s dist/launch.svg
+          grep -q '라이프렌즈 미리보기' dist/launch.html
+          grep -q 'lifelens-bootstrap' dist/index.html
+          test -s dist/runtime/lifelens_core.js
+          test -s dist/runtime/lifelens_core.wasm
+          printf '# Generated verified CC0 assets are intentionally published here.\n' > dist/vendor/characters/.gitignore
+          git diff --exit-code -- src
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > ../BUILD-SHA256SUMS.txt
+          printf '%s\n' "$GITHUB_SHA" > ../BUILD-SOURCE.txt
+      - name: 배포하지 않고 조립된 파일 보존
+        uses: actions/upload-artifact@v4
+        with:
+          name: g02-clean-candidate-${{ github.sha }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            web/dist/
+            BUILD-SHA256SUMS.txt
+            BUILD-SOURCE.txt
