@@ -115,3 +115,5 @@ if(process.env.QA_ORDERED_ATLAS==='base')assert.equal(material.changedTexels,0);
 console.log('G02_CONTINUOUS_LIGHT '+JSON.stringify({world:save.label,arm:process.env.QA_ORDERED_ATLAS,material,frames:proof.length,groundVersions:new Set(proof.map(p=>p.terrainHash)).size}));
 await fs.writeFile(result,JSON.stringify({world:save.label,saveHash:save.digest,proof,material},null,2));
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
+
+// Recheck with the documented dry valley save and an untouched complete 3x3 wet guard.
