@@ -13,6 +13,7 @@ import { shade } from './terrain-presentation';
 import { observedRiverLinks } from './isometric-natural-presentation';
 import type { IsometricWorldDrawOptions } from './isometric-canvas-world-renderer';
 import { createFieldProjection, fieldZoomPanDelta, type FieldView } from './field-projection';
+import { fieldDecorationOutsideView } from './field-decoration-culling';
 import { fieldArtworkWidth, FieldSpriteAtlas, type FieldSpriteName, type FieldSpritePainter } from './field-asset-atlas';
 import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, type FacilityTrace, type FieldFacilityGroundMark,
   fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
@@ -264,8 +265,25 @@ export function paintFieldWorld(
   }else{
     // Forest decoration follows Core canopy coverage but leaves actual working
     // sites readable. The underlying ecology remains untouched.
+    // The entire root interval and the longest mature sprite are bounded
+    // before generating any decorative noise. World objects use later passes.
+    const canCullDecor=terrainPainter?.hasG02Preview===true;
+    let decorRadius=0;
+    if(canCullDecor){
+      const limit=(name:FieldSpriteName,height:number)=>Math.max(height,fieldArtworkWidth(name,height));
+      decorRadius=Math.max(
+        limit('cedar',fieldTreeVisualHeight('cedar',adultHeight,.38+.19)),
+        limit('pine',fieldTreeVisualHeight('pine',adultHeight,.38+.19)),
+        limit('oak',fieldTreeVisualHeight('oak',adultHeight,.38+.19)),
+        limit('cliff',adultHeight*(.38+.30)*3.8),limit('rock',adultHeight*(.38+.30)),
+        limit('bush',adultHeight*(.45+.22)),limit('flowers',adultHeight*.21),
+      );
+    }
     for(const c of chunks) {
       if(c.waterKind==='Ocean'||c.waterKind==='Lake')continue;
+      if(canCullDecor&&fieldDecorationOutsideView(
+        screen(c.x-.5,c.y,.5).x,screen(c.x+.5,c.y,.5).x,width,decorRadius,
+      ))continue;
       const forest=clamp01(c.forestCoverage01),rock=clamp01(c.rockCoverage01);
       const shrub=clamp01(c.shrubCoverage01),grass=clamp01(c.grassCoverage01);
       const biome=String(c.biome??'');
@@ -304,8 +322,7 @@ export function paintFieldWorld(
       // navigational obstacles exist in Core because of these decorations.
       const canopy=floraCacheFlag?cachedFieldCanopy(seed,c.x,c.y,forest,biome):fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
       for(const tree of canopy) {
-        const matureHeight=tree.name==='cedar'?4.6:tree.name==='pine'?3.6:3.2;
-        addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48);
+        addScenery(tree.name,tree.u,tree.v,fieldTreeVisualHeight(tree.name,adultHeight,tree.sizeFactor));
       }
       if(rock>.2) {
         const count=Math.min(4,Math.floor(rock*3)+1);
@@ -514,6 +531,10 @@ export function paintFieldWorld(
     }
   }
   return result;
+}
+
+function fieldTreeVisualHeight(name: 'cedar' | 'pine' | 'oak', adultHeight: number, size: number): number {
+  return adultHeight * (name === 'cedar' ? 4.6 : name === 'pine' ? 3.6 : 3.2) * size / .48;
 }
 
 const realFieldCanopy=new Map<string,ReturnType<typeof fieldForestDisplayClusters>>();
