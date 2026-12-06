@@ -78,5 +78,5 @@ e(a,''' private readonly qaOrderedAtlas=new URLSearchParams(location.search).get
    }
   }''')
 e('>1150000))this.qaFlushDryBatch();','>1150000))this.qaFlushDryBatch(old.layer===ctx);')
-e(' dispose(){for(const k of this.qaDryImages.keys())',' dispose(){this.qaOrderedHold.length=0;this.qaOrderedTarget?.dispose();this.qaOrderedTarget=undefined;for(const k of this.qaDryImages.keys())')
+e(' dispose(){this.qaProbation.clear();for(const k of this.qaDryImages.keys())',' dispose(){this.qaOrderedHold.length=0;this.qaOrderedTarget?.dispose();this.qaOrderedTarget=undefined;this.qaProbation.clear();for(const k of this.qaDryImages.keys())')
 p.write_text(s)
