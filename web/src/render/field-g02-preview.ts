@@ -1,3 +1,4 @@
+import {fieldProjectionInputs} from './field-g02-projected-vertices';
 import {fieldExactRasterPlacement} from './field-g02-exact-raster';
 import {FieldG02WorkerQueue} from './field-g02-worker-queue';
 import type {TerrainChunk} from '../runtime/core-types';
@@ -80,6 +81,10 @@ export class FieldG02Ground {
  // Review only; both entries still share the original 32 MiB LRU.
  private readonly revisitPose=typeof location!=='undefined'
    &&new URLSearchParams(location.search).get('g02revisit')==='1';
+ private readonly sharedProjection=typeof location!=='undefined'
+   &&new URLSearchParams(location.search).get('g02sharedproj')==='1';
+ private readonly projectionInputs=new WeakMap<readonly FieldPreviewFace[],ReturnType<typeof fieldProjectionInputs>>();
+ private sharedMarks=0;
  private transientHits=0;
  private readonly pipe?:FieldG02WorkerQueue;
  private readonly rendered=new Set<string>();
@@ -289,8 +294,23 @@ export class FieldG02Ground {
   let fullL=Infinity,fullT=Infinity,fullR=-Infinity,fullB=-Infinity;
   const complete:PixelFace[]=[];
   const projected:PixelFace[]=[];
-  for(const world of mesh.list){
-   const [a,b,c]=world.map(v=>project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h)); const area=cross(a,b,c);
+  let shared:ReturnType<typeof fieldProjectionInputs>|undefined,points:Point[]|undefined;
+  if(this.sharedProjection){
+   shared=this.projectionInputs.get(mesh.list);
+   if(!shared){
+    shared=fieldProjectionInputs(mesh.list);
+    this.projectionInputs.set(mesh.list,shared);
+   }
+   points=shared.vertices.map(v=>project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h));
+   if(shared.vertices.length<shared.indices.length&&this.sharedMarks++<64)performance.mark('g02-shared-projection-pass');
+  }
+  for(let faceIndex=0;faceIndex<mesh.list.length;faceIndex++){
+   const world=mesh.list[faceIndex];
+   const i=faceIndex*3;
+   const [a,b,c]=points&&shared
+     ?[points[shared.indices[i]],points[shared.indices[i+1]],points[shared.indices[i+2]]]
+     :world.map(v=>project(chunk.x+v.u-.5,chunk.y+v.v-.5,v.h));
+   const area=cross(a,b,c);
    if(![a.x,a.y,b.x,b.y,c.x,c.y].every(Number.isFinite)||Math.abs(area)<1e-5)continue;
    const lowX=Math.ceil(Math.min(a.x,b.x,c.x)-.5),highX=1+Math.floor(Math.max(a.x,b.x,c.x)-.5);
    const lowY=Math.ceil(Math.min(a.y,b.y,c.y)-.5),highY=1+Math.floor(Math.max(a.y,b.y,c.y)-.5);
