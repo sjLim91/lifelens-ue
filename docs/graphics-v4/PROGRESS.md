@@ -19,7 +19,7 @@
 
 **실제 10분 복합 검사:** [현장·지역과 터치/회전](https://github.com/sjLim91/lifelens-ue/actions/runs/47617569276)을 섞은 16회 전환과 안전 재열기 2회에서 되감김 0. 계곡 현장 한 구간은 **29.75회/초** 미달로 인수 보류.
 
-**최근 비교:** [필요한 지면 영역만 옮긴 비교](https://github.com/sjLim91/lifelens-ue/actions/runs/47637825718)는 같은 지면을 유지했고 계곡 가로 68.5→60.7ms로 개선됐으나 50ms·30회 기준 미달입니다. 해안 입력은 느려졌습니다. [남은 복사 줄이기](https://github.com/sjLim91/lifelens-ue/actions/runs/47638758794)를 비교 중이며 공개판은 변경하지 않았습니다.
+**최근 비교:** [필요한 지면 영역만 옮긴 비교](https://github.com/sjLim91/lifelens-ue/actions/runs/47637825718)는 같은 지면을 유지했고 계곡 가로 68.5→60.7ms로 개선됐으나 50ms·30회 기준 미달입니다. 해안 입력은 느려졌습니다. [남은 복사 줄이기](https://github.com/sjLim91/lifelens-ue/actions/runs/47638758794)와 [네 조건 605초 실제 조작](https://github.com/sjLim91/lifelens-ue/actions/runs/47639021977)을 확인 중입니다. 공개판은 변경하지 않았습니다.
 
 | 인수 항목 | 최신 확인 | 남은 일 |
 | --- | --- | --- |
