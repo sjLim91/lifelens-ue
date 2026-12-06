@@ -1,0 +1,85 @@
+name: G02 지형 워커 대기 시간 제품 대조
+on:
+  push:
+    branches: [validation/g02-worker-queue-control-20261206]
+    paths: ['.github/workflows/g02-worker-queue-control.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {scene: valley, order: '10'}
+          - {scene: coast, order: '01'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-revisit-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47673258024
+          github-token: ${{ github.token }}
+          path: packaged
+      - name: 동일 파일에서 워커 대기 설정만 변경
+        env:
+          ROUTE_SCENE: ${{ matrix.scene }}
+          ORDER: ${{ matrix.order }}
+          ORIENTATION: '1'
+          SECONDS_RUN: '42'
+          SOAK_BASE: http://127.0.0.1:8974
+          REACH_TARGET: '1'
+          ROTATE: '1'
+          G02_REVISIT: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cd packaged
+          test "$(cat BUILD-SOURCE.txt)" = 4b077ba3aee9a85d8f1eecea92ff0dcd4c7b027d
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p results
+          ln -s web/dist/runtime runtime
+          node "$QA/fixture.mjs"
+          export FIXTURE_PATH="$PWD/results/core-landscape-saves.json"
+          python3 "$QA/serve.py" > http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          for arm in $(printf '%s' "$ORDER" | grep -o .); do
+            G02_WORKER_QUIET="$arm" node "$QA/worker-control.mjs" 2>&1 | tee "results/worker-$arm.log"
+            mv "$ROUTE_SCENE-baseline.json" "results/worker-$arm-$ROUTE_SCENE.json"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const select=i=>JSON.parse(fs.readFileSync('results/worker-'+i+'-'+process.env.ROUTE_SCENE+'.json')).result;
+          const a=select(1),b=select(0);
+          const simplify=r=>({p95:r.intervalP95,rate:r.frequency,worker:r.worker,errors:r.errors,touch:r.touch,segments:r.segments.map(({orientation,p95,rate})=>({orientation,p95,rate}))});
+          const result={scene:a.scene,wait100:simplify(a),wait0:simplify(b)};
+          console.log('G02_WORKER_AB '+JSON.stringify(result));
+          fs.writeFileSync('results/worker-summary.json',JSON.stringify(result,null,2));
+          assert.equal(a.initial.seed,b.initial.seed);
+          assert.deepEqual([a.initial.x,a.initial.y],[b.initial.x,b.initial.y]);
+          assert(a.worker.sent>0&&b.worker.sent>0,'워커 호출을 기록하지 못했습니다.');
+          assert.equal(a.worker.error+b.worker.error,0);
+          JS
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-worker-quiet-${{ matrix.scene }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            packaged/results/worker-*
+            packaged/verified-files.txt
+            packaged/http.log
