@@ -62,6 +62,10 @@ await call('Page.navigate',{url:base+prefix+'&g02stable=1&g02shiftraster=1&g02st
 await until('window.__g04ContactProbe?.status().ready&&__g04ContactProbe.status().world.worldSeed==='+JSON.stringify(save.worldSeed));
 await ev(`__g04ContactProbe.reset(${save.x},${save.y});__g04ContactProbe.pose(${startZoom},${(save.u-.5)*8},${(save.v-.5)*8})`);
 await until('__g04ContactProbe.allAtlasReady()');
+await ev('window.__qaOpaqueGroundStats={present:0,opaquePresent:0,rebuild:0,sizes:0}');
+await ev(`__g04ContactProbe.pose(${startZoom},${(save.u-.5)*8},${(save.v-.5)*8})`);
+await until('window.__qaOpaqueGroundStats.present>0');
+assert.equal(await ev('window.__qaOpaqueGroundStats.opaquePresent>0'),process.env.QA_ORDERED_ATLAS==='opaque','requested compositor must be active before testing');
 await delay(400);
 const state0=await ev('__g04ContactProbe.status()');
 assert.equal(state0.world.minute,save.minute);
@@ -219,6 +223,8 @@ const dryReuse=await ev('(()=>{const v=window.__qaDryReuseStats;window.__qaDryRe
 const repeat=await ev('(()=>{const r=window.__qaDryRepeat;window.__qaDryRepeat=undefined;if(!r)return null;const {prior,...stats}=r;return stats})()');
 assert(repeatOn?repeat?.groups>0:repeat===null,'repeat telemetry');
 const opaqueGroundStats=await ev('(()=>{const a=window.__qaOpaqueGroundStats;window.__qaOpaqueGroundStats=null;return a})()');
+assert(opaqueGroundStats.present>400,'actual ground presentations not recorded');
+assert.equal(opaqueGroundStats.opaquePresent,process.env.QA_ORDERED_ATLAS==='opaque'?opaqueGroundStats.present:0,'unexpected ground composition');
 const tape=await ev('(()=>{const x=window.__qaGapTape;window.__qaGapTape=null;return x})()');
 const explanation=gapReport(tape,event);
 await fs.writeFile(result.replace(/\.json$/,'-gaps.json'),JSON.stringify({tape,draw:event.draw,drawStamps:event.drawStamps,explanation},null,2));
