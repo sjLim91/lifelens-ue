@@ -261,6 +261,11 @@ export class FieldTerrainCompositor {
 
   beginFrame(){this.triangles.length=0;this.adaptive?.beginFrame();}
 
+  readonly diagnosticDirectPose=typeof location!=='undefined'
+    &&new URLSearchParams(location.search).get('g02directpose')==='1';
+  private lastDirectPose?:{key:string;width:number;height:number};
+  private directSpare?:HTMLCanvasElement;
+  private directMarks=0;
   private projectedLayer?: {
     canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number; view:FieldView;
   };
@@ -272,6 +277,10 @@ export class FieldTerrainCompositor {
     this.projectedZoom=view.zoom;
     this.adaptive?.setFrame(key,terrain.chunks);
     const previous=this.projectedLayer;
+    const lastPose=this.lastDirectPose;
+    const direct=this.diagnosticDirectPose&&this.useV4Terrain&&!!this.adaptive&&!this.previewDirty
+      &&!!lastPose&&lastPose.key!==key&&lastPose.width===view.width&&lastPose.height===view.height;
+    if(this.diagnosticDirectPose)this.lastDirectPose={key,width:view.width,height:view.height};
     if(!this.previewDirty&&previous?.key===key&&previous.chunks===terrain.chunks){
       ctx.drawImage(previous.canvas,0,0);
       return previous.count;
@@ -280,7 +289,23 @@ export class FieldTerrainCompositor {
     this.beginFrame();
     this.projectedLayer=undefined;
     if(!this.useV4Terrain||typeof document==='undefined'||typeof ctx.drawImage!=='function')return draw(ctx);
-    const canvas=previous?.canvas??document.createElement('canvas');
+    // Preserve one cached surface, but never its old selection triangles, after
+    // painting a changed pose directly into the transparent world surface.
+    if(direct){
+      this.directSpare=previous?.canvas??this.directSpare;
+      const painted=(()=>{ctx.save();try{
+        const count=draw(ctx);
+        if(this.blendMixedEdges&&this.adaptive){
+          const raster=this.adaptive;
+          paintMixedGroundUnderlay(ctx,this.triangles,id=>raster.hasRenderedChunk(id));
+        }
+        return count;
+      }finally{ctx.restore();}})();
+      if(this.directMarks++<2048)performance.mark('g02-direct-pose');
+      return painted;
+    }
+    const canvas=previous?.canvas??this.directSpare??document.createElement('canvas');
+    this.directSpare=undefined;
     canvas.width=view.width;
     canvas.height=view.height;
     const layer=canvas.getContext('2d');
@@ -296,6 +321,8 @@ export class FieldTerrainCompositor {
   }
 
   invalidateProjectedLayer(){
+    this.lastDirectPose=undefined;
+    this.directSpare=undefined;
     this.decorRevision++;
     this.beginFrame();
     this.projectedLayer=undefined;
