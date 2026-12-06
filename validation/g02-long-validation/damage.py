@@ -13,8 +13,7 @@ edit(worker,' take(key:string){',''' qaDamage(){
  }
  take(key:string){''')
 preview='field-g02-preview.ts'
-edit(preview,' beginFrame(){',' qaDamage(){return this.pipe?.qaDamage()??[];}\n beginFrame(preserve=false){')
-edit(preview,'this.rendered.clear();','if(!preserve)this.rendered.clear();')
+edit(preview,' stats={calls:',' qaDamage(){return this.pipe?.qaDamage()??[];}\n qaPreserveBeginFrame(){const prior=[...this.rendered];this.beginFrame();for(const id of prior)this.rendered.add(id);}\n stats={calls:')
 comp='field-terrain-compositor.ts'
 edit(comp,'private readonly triangles:ProjectedTriangle[]=[];', 'private triangles:ProjectedTriangle[]=[];')
 edit(comp,'  private projectedLayer?: {','''  private qaDamageTouched?:{get:(x:number,y:number)=>boolean};
@@ -54,7 +53,7 @@ edit(comp,'  private projectedLayer?: {','''  private qaDamageTouched?:{get:(x:n
       return !r||!(r[2]+4<=left||r[0]-4>=right||r[3]+4<=top||r[1]-4>=bottom);
     }};
     this.triangles=[];
-    this.adaptive?.beginFrame(true);
+    this.adaptive?.qaPreserveBeginFrame();
     const ready=performance.now();
     layer.save();layer.beginPath();layer.rect(left,top,right-left,bottom-top);layer.clip();
     try{
