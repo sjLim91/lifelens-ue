@@ -355,6 +355,7 @@ export function startObserverEngine(): () => void {
     }, true);
     drawWorld();
   }
+  const reviewAffineZoom=new URLSearchParams(window.location.search).get('g02anchor')==='1';
   const cameraInput = new CameraInput(canvas, {
     touchDragMode: requestedRenderMode === 'field-canvas' || requestedRenderMode === 'isometric-canvas' ? 'pan' : 'orbit',
     leftDragMode: requestedRenderMode === 'field-canvas' || requestedRenderMode === 'isometric-canvas' ? 'pan' : 'select',
@@ -363,8 +364,16 @@ export function startObserverEngine(): () => void {
     initialElevation: elevation,
     initialZoom: zoom,
     onChange(next, zoomAnchor) {
+      const closeupWasActive=closeupResident!==null;
       closeupResident=null;
       const before = zoomAnchor ? groundPointAtClient(zoomAnchor.x, zoomAnchor.y) : null;
+      const forecast=reviewAffineZoom&&before&&zoomAnchor&&!closeupWasActive&&worldSession&&!followResidents
+        &&!worldViewOccluded&&!document.hidden
+        ?fieldRenderer?.zoomPanFromDisplayedGround(zoomAnchor.x,zoomAnchor.y,terrain,centerX,centerY,
+          zoom,next.zoom,localPanX,localPanZ)??null:null;
+      const unit=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+      const fast=forecast&&Math.trunc((localPanX+forecast.x)/unit)===0
+        &&Math.trunc((localPanZ+forecast.z)/unit)===0?forecast:null;
       angle = next.angle;
       elevation = next.elevation;
       zoom = next.zoom;
@@ -378,6 +387,16 @@ export function startObserverEngine(): () => void {
         panX: localPanX,
         panZ: localPanZ,
       }, true);
+      if(fast&&before&&zoomAnchor){
+        applyCameraPan(fast);
+        const actual=groundPointAtClient(zoomAnchor.x,zoomAnchor.y);
+        const tolerance=.35*unit/WORLD_GRID_CONTRACT.gridCellsPerChunk;
+        if(actual&&Math.max(Math.abs(before.x-actual.x),Math.abs(before.z-actual.z))<=tolerance)return;
+        // The next rendered surface can pick another face near a visible edge.
+        // Reset the forecast before replaying the original two-draw path.
+        localPanX-=fast.x;
+        localPanZ-=fast.z;
+      }
       drawWorld();
       if (before && zoomAnchor) {
         const after = groundPointAtClient(zoomAnchor.x, zoomAnchor.y);
