@@ -287,3 +287,5 @@ assert(complete.fallback>0 && (!complete.fastRequested || complete.guardedOnExac
 }finally{clearTimeout(fail);ws?.close();chrome.kill();await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
 
 // Retry the camera timing probe with the prerequisite instrumentation retained.
+
+// Retain the existing panRefresh and field-render timing wrappers.
