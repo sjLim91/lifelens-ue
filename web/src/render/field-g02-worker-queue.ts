@@ -1,12 +1,16 @@
+import {fieldRasterMayBypassQuiet} from './field-g02-worker-priority';
 export type FieldRasterRequest={w:number;h:number;originX:number;originY:number;textureW:number;textureH:number;faces:Float64Array;texture:Uint8ClampedArray;bitmap?:boolean};
 type Reply={id:number;ms:number;rgba?:Uint8ClampedArray;bitmap?:ImageBitmap;error?:string};
-type Job={key:string;generation:number;request:FieldRasterRequest;id:number};
-type Ready={w:number;h:number;rgba?:Uint8ClampedArray;bitmap?:ImageBitmap};
+type Job={key:string;generation:number;request:FieldRasterRequest;id:number;early?:boolean};
+type Ready={w:number;h:number;rgba?:Uint8ClampedArray;bitmap?:ImageBitmap;early?:boolean};
 const maxFrameBytes=8*1024*1024,maxQueueBytes=24*1024*1024,maxReadyBytes=24*1024*1024,cap=3;
 export class FieldG02WorkerQueue {
  private worker?:Worker;
  private current?:{pose:string;revision:object};
  private generation=0;
+ private eagerGeneration=-1;
+ private eagerSubmitted=0;
+ private eagerAccepted=0;
  private next=0;
  private busy?:Job;
  private pending:Job[]=[];
@@ -60,14 +64,17 @@ export class FieldG02WorkerQueue {
   // Present the accepted visible batch together at the next draw.
   if(this.busy||this.pending.length)return undefined;
   const r=this.ready.get(key);
-  if(r){this.ready.delete(key);this.readyBytes-=r.w*r.h*4;}
+  if(r){this.ready.delete(key);this.readyBytes-=r.w*r.h*4;
+   if(r.early&&this.eagerAccepted++<64)performance.mark('g02-eager-raster-accepted');
+  }
   return r;
  }
- offer(key:string,w:number,h:number,build:()=>FieldRasterRequest){
+ offer(key:string,w:number,h:number,build:()=>FieldRasterRequest,urgent=false){
   if(!this.current||this.stopped||this.failed||this.ready.has(key)||this.busy?.key===key&&this.busy.generation===this.generation
     ||this.pending.some(p=>p.key===key))return;
   const wait=this.deferredUntil-performance.now();
-  if(wait>0){
+  const early=fieldRasterMayBypassQuiet(urgent,wait,this.generation,this.eagerGeneration,!!this.busy,this.pending.length);
+  if(wait>0&&!early){
    this.totals.deferred++;
    if(this.wake===undefined)this.wake=window.setTimeout(()=>{this.wake=undefined;this.notify();},Math.ceil(wait));
    return;
@@ -76,7 +83,10 @@ export class FieldG02WorkerQueue {
   if(bytes>maxFrameBytes||bytes<4||this.pending.length>=cap||
      bytes+this.pending.reduce((n,p)=>n+p.request.w*p.request.h*4+p.request.texture.byteLength+p.request.faces.byteLength,0)>maxQueueBytes){this.totals.skipped++;return;}
   if(!this.ensure())return;
-  const pending={key,generation:this.generation,id:++this.next,request:build()};
+  const pending={key,generation:this.generation,id:++this.next,request:build(),early};
+  if(early){this.eagerGeneration=this.generation;
+   if(this.eagerSubmitted++<64)performance.mark('g02-eager-raster-submitted');
+  }
   this.pending.push(pending);
   this.totals.maxBytes=Math.max(this.totals.maxBytes,bytes);
   this.pump();
@@ -100,7 +110,7 @@ export class FieldG02WorkerQueue {
     const k=this.ready.keys().next().value;if(k===undefined)break;
     const old=this.ready.get(k)!;this.readyBytes-=old.w*old.h*4;old.bitmap?.close();this.ready.delete(k);
    }
-   this.ready.set(j.key,{w:j.request.w,h:j.request.h,rgba:r.rgba,bitmap:r.bitmap});this.readyBytes+=size;if(r.bitmap)this.totals.bitmaps++;
+   this.ready.set(j.key,{w:j.request.w,h:j.request.h,rgba:r.rgba,bitmap:r.bitmap,early:j.early});this.readyBytes+=size;if(r.bitmap)this.totals.bitmaps++;
    this.totals.applied++;this.totals.jobMs.push(r.ms);if(this.totals.jobMs.length>96)this.totals.jobMs.shift();
   }
   this.pump();
