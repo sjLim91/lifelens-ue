@@ -1,0 +1,73 @@
+name: G02 계곡 시작 끊김의 게임 시간과 사전 그리기 분리
+on:
+  push:
+    branches: [validation/g02-valley-cold-split-20261206]
+    paths: ['.github/workflows/g02-valley-cold-split.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  same-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-pending-pattern-padded-product-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47685577729
+          github-token: ${{ github.token }}
+          path: packaged
+      - name: 같은 제품에서 네 시작 조건을 같은 실행기로 두 번 대조
+        env:
+          SOAK_BASE: http://127.0.0.1:8974
+          ROUTE_SCENE: valley
+          REACH_TARGET: '1'
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cd packaged
+          test "$(cat BUILD-SOURCE.txt)" = 6e33dba7a7691ac7cb07eca2c4d0d501bb1555e0
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p results
+          ln -s web/dist/runtime runtime
+          for at in 510 900; do
+            FIXTURE_MINUTE="$at" node "$QA/valley-cold-fixture.mjs"
+            mv results/core-landscape-saves.json "results/fixture-$at.json"
+          done
+          python3 "$QA/serve.py" > http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          ix=0
+          for case in 510:0:live 510:8:live 900:0:live 510:0:paused 510:0:paused 900:0:live 510:8:live 510:0:live; do
+            IFS=: read -r at warm mode <<< "$case"
+            ix=$((ix+1))
+            FIXTURE_PATH="$PWD/results/fixture-$at.json" PROFILE_MODE="$mode" WARM_GESTURES="$warm" COLD_ORDINAL="$ix" node "$QA/valley-cold-profile.mjs" 2>&1 | tee "results/cold-$ix.log"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const a=fs.readdirSync('results').filter(f=>/^cold-.*\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)).summary);
+          assert.equal(a.length,8);
+          for(const q of a){
+            assert.equal(q.touch,a[0].touch);
+            assert.deepEqual([q.initial.x,q.initial.y,q.initial.seed],[a[0].initial.x,a[0].initial.y,a[0].initial.seed]);
+            assert(Math.abs(q.initial.zoom-a[0].initial.zoom)<1e-8);
+          }
+          console.log('G02_VALLEY_COLD_SPLIT_REVIEW '+JSON.stringify(a.map(q=>({ordinal:q.ordinal,at:q.initial.minute,mode:q.mode,warm:q.warm,p95:q.liveIntervalP95,paint:q.synchronousPaintP95,cpu:q.cpuGroups,long:q.durationsOver50ms}))));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-valley-cold-split
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            packaged/results/cold-*
+            packaged/verified-files.txt
