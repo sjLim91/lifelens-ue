@@ -16,7 +16,7 @@ edit('      worldSession.moveObserver(stepX, stepY);\n      measureCameraStage("
       // field repaint; applyCameraPan still paints the final pose synchronously.
       measureCameraStage("panRefresh",()=>refresh(false,deferField));''')
 edit('  function refresh(requireFreshActivity = false):','  function refresh(requireFreshActivity = false,qaDeferFieldPaint=false):')
-edit('    drawWorld();\n    return snapshot;','    if(!qaDeferFieldPaint)drawWorld();\n    return snapshot;')
+edit('    measureCameraStage("qaRefreshDraw",()=>drawWorld());','    if(!qaDeferFieldPaint)measureCameraStage("qaRefreshDraw",()=>drawWorld());')
 edit('    canvas.width = Math.max(1, Math.round(rect.width * dpr));\n    canvas.height = Math.max(1, Math.round(rect.height * dpr));','''    const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
     const q=(globalThis as any).__qaCameraFinalStats;
     if(q)q.resizeCalls++;
