@@ -19,7 +19,7 @@
 
 **실제 10분 복합 검사:** [현장·지역과 터치/회전](https://github.com/sjLim91/lifelens-ue/actions/runs/47617569276)을 섞은 16회 전환과 안전 재열기 2회에서 되감김 0. 계곡 현장 한 구간은 **29.75회/초** 미달로 인수 보류.
 
-**최근 비교:** [상세 진단 기록을 줄여도](https://github.com/sjLim91/lifelens-ue/actions/runs/47635766882) 계곡 가로는 75.8ms·27.64회/초로 미달입니다. [같은 지형 좌표의 중복 계산 제거](https://github.com/sjLim91/lifelens-ue/actions/runs/47636779459)는 같은 화면·조작으로 비교 중입니다. 공개판 변경은 없습니다.
+**최근 비교:** [지형의 같은 꼭짓점 계산](https://github.com/sjLim91/lifelens-ue/actions/runs/47636779459)은 81% 줄였으나 계곡 가로 실제 갱신 70.2ms·28.38회/초로 미채택입니다. [실제 지면 영역만 옮기는 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/47637825718)는 같은 화면·터치로 진행 중입니다. 공개판 변경은 없습니다.
 
 | 인수 항목 | 최신 확인 | 남은 일 |
 | --- | --- | --- |
