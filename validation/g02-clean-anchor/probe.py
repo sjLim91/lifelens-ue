@@ -14,7 +14,8 @@ change("    onChange(next, zoomAnchor) {","""    onChange(next, zoomAnchor) {
        if(sample){sample.ms=performance.now()-qaZoomStart;(globalThis as any).__g02ZoomSamples.push(sample);}
        (globalThis as any).__g02ActiveZoom=undefined;
       };""")
-change("      if(fast&&before&&zoomAnchor){","""      if(fast&&before&&zoomAnchor){
+change("      if(fast&&before&&zoomAnchor){","""      if(sample)Object.assign(sample,{forecast:!!forecast,within:!!fast,followResidents,closeupWasActive,occluded:worldViewOccluded,hidden:document.hidden,hadPoint:!!before});
+      if(fast&&before&&zoomAnchor){
         if(sample)sample.path='한 번';""")
 change("        if(actual&&Math.max(Math.abs(before.x-actual.x),Math.abs(before.z-actual.z))<=tolerance)return;",
 """        if(actual&&Math.max(Math.abs(before.x-actual.x),Math.abs(before.z-actual.z))<=tolerance){
