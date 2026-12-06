@@ -378,6 +378,9 @@ export class FieldTerrainCompositor {
   private readonly substrateArtwork=typeof location!=='undefined'
     &&new URLSearchParams(location.search).get('g02substrate')==='1';
 
+  private readonly slopeMaterials=typeof location!=='undefined'
+    &&new URLSearchParams(location.search).get('g02slopeMaterials')==='1';
+  private slopeMaterialMarks=0;
   private projectedZoom=0;
   private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation,radial:boolean){
     if(typeof document==='undefined')return null;
@@ -411,7 +414,9 @@ export class FieldTerrainCompositor {
     const artSubstrate=this.hasG02Preview&&revised
       &&chunk.waterKind==='None'&&!chunk.waterFootprintLinear&&!(Number(chunk.waterFootprintRadiusCells)>0)
       &&this.substrateArtwork;
-    const protectedTiles=radial||artSubstrate?offsets.filter(([dx,dy])=>{
+    const artSlope=this.hasG02Preview&&revised&&this.slopeMaterials
+      &&chunk.waterKind==='None'&&!chunk.waterFootprintLinear&&!(Number(chunk.waterFootprintRadiusCells)>0);
+    const protectedTiles=radial||artSubstrate||artSlope?offsets.filter(([dx,dy])=>{
       const c=lookup(chunk.x+dx,chunk.y+dy);
       return !c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0;
     }):[];
@@ -432,6 +437,31 @@ export class FieldTerrainCompositor {
       mineral[k]=smooth((r+.19*surface-.25)/.36);
       duff[k]=smooth((f+.12*surface-.18)/.32)*(1-mineral[k]*.58);
       leaves[k]=smooth((g-.28)/.50)*(1-duff[k]*.74);
+    }
+    // Material is an interpretation of observed surface cover and real
+    // relief, not an addition to geometry or a new resource patch.
+    let surfaceBands:{rock:Float32Array;soil:Float32Array}|undefined;
+    if(artSlope){
+      surfaceBands={rock:new Float32Array(81),soil:new Float32Array(81)};
+      const height=(x:number,y:number)=>{
+        const cx=Math.floor(x+.5),cy=Math.floor(y+.5),c=lookup(cx,cy);
+        if(!c||c.waterKind!=='None'||c.waterFootprintLinear||Number(c.waterFootprintRadiusCells)>0)return;
+        const h=elev(cx,cy,x-cx+.5,y-cy+.5);return Number.isFinite(h)?h:undefined;
+      };
+      const span=.1875;
+      for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){
+        const x=chunk.x+i/8-.5,y=chunk.y+j/8-.5,k=j*9+i;
+        const h=height(x,y),left=height(x-span,y),right=height(x+span,y);
+        const top=height(x,y-span),bottom=height(x,y+span);
+        if(h===undefined||left===undefined||right===undefined||top===undefined||bottom===undefined)continue;
+        const grade=Math.hypot(right-left,bottom-top)/(2*span);
+        const depression=(left+right+top+bottom)*.25-h;
+        const [rock,forest,grass]=coverAt(x,y);
+        const exposure=smooth((rock-.17)/.43)*smooth((grade-.048)/.15);
+        const retention=smooth((depression-.0015)/.012)*smooth((forest+.34*grass-.16)/.47);
+        surfaceBands.rock[k]=exposure;
+        surfaceBands.soil[k]=retention*(1-exposure*.86);
+      }
     }
     const relief=new Float32Array(81);
     if(!isWater(chunk))for(let y=0;y<=8;y++)for(let x=0;x<=8;x++){
@@ -497,6 +527,27 @@ export class FieldTerrainCompositor {
         artG=margin*(stone*(19+24*grain-12*cleft)+litter*(-5+18*flakes)+grass*(12*blade));
         artB=margin*(stone*(15+17*grain-9*cleft)+litter*(-8+11*flakes)+grass*(5*blade));
       }
+      if(surfaceBands){
+        let protectedFade=1;
+        for(const [dx,dy] of protectedTiles){
+          const qx=limit(u-dx)+dx,qy=limit(v-dy)+dy;
+          protectedFade=Math.min(protectedFade,smooth((Math.hypot(u-qx,v-qy)-.16)/.33));
+        }
+        const blend=(f:Float32Array)=>(f[n]*(1-fx)+f[n+1]*fx)*(1-fy)
+          +(f[n+9]*(1-fx)+f[n+10]*fx)*fy;
+        const stone=blend(surfaceBands.rock)*protectedFade,loam=blend(surfaceBands.soil)*protectedFade;
+        if(stone+loam>0){
+          // Globally continuous, warped pigment breaks up the surface
+          // without a hard contour stripe or a repeating per-chunk stamp.
+          const warp=terrainPigment(gx*2.7,gy*2.7,salt^439);
+          const grain=terrainPigment((gx+warp*.22)*32,(gy-warp*.17)*25,salt^4037);
+          const fleck=terrainPigment((gx*.82+gy*.57)*53,(gy*.82-gx*.57)*43,salt^7105);
+          pigment*=1-.38*Math.max(stone,loam);
+          artR+=stone*(19+22*grain+11*fleck)+loam*(15+23*grain);
+          artG+=stone*(8+21*grain+9*fleck)+loam*(-12+13*grain);
+          artB+=stone*(6+26*grain+6*fleck)+loam*(-16+9*grain);
+        }
+      }
       // Recede open-water pigment inside known water and leave a softly
       // colored bank. Cache this with the terrain texture and its neighbors.
       const depth=shore?fieldOceanShoreDepth(u,v,bank,terrainPigment(gx*3,gy*3,salt^791)):1;
@@ -519,6 +570,10 @@ export class FieldTerrainCompositor {
       d[k+3]=255;
     }
     ctx.putImageData(img,0,0);
+    if(surfaceBands&&this.slopeMaterialMarks<96){
+      const strength=Math.max(...surfaceBands.rock,...surfaceBands.soil);
+      if(strength>0){this.slopeMaterialMarks++;performance.mark('g02-observed-substrate',{detail:{strength}});}
+    }
     if(revised)return tex;
     // Authored brushwork stays inside the cached texture, never 80 repeated
     // V-shaped marks floating above the scene. These are purely pigment.
