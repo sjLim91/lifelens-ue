@@ -289,3 +289,5 @@ assert(complete.fallback>0 && (!complete.fastRequested || complete.guardedOnExac
 // Retry the camera timing probe with the prerequisite instrumentation retained.
 
 // Retain the existing panRefresh and field-render timing wrappers.
+
+// This file is now the explicit CI entry point for both camera runs.
