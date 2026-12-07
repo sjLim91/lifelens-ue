@@ -67,7 +67,9 @@ async function run(mode:'local'|'worker',fixture:Fixture){
      await call({op:'step',minutes:2});
      const now=await observe();
      ack.push(performance.now()-started);
-     observed.push(now.view.overview.minute);
+     const minute=now.view.overview.minute;
+     if(minute===undefined)throw Error('현재 월드 분이 누락됐습니다.');
+     observed.push(minute);
      centers.push([now.view.centerX,now.view.centerY]);
      terrainCopied.push(now.copied);
    }
