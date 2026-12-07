@@ -266,32 +266,34 @@ export class FieldTerrainCompositor {
   };
 
   paintProjectedLayer(ctx:CanvasRenderingContext2D,view:FieldView,terrain:TerrainWindow,
-    draw:(target:CanvasRenderingContext2D)=>number):number {
+    draw:(target:CanvasRenderingContext2D)=>number,presentation?:CanvasRenderingContext2D):number {
     const key=JSON.stringify([terrain.worldSeed,view.width,view.height,view.zoom,
       view.centerChunkX,view.centerChunkY,view.panX,view.panZ]);
     this.projectedZoom=view.zoom;
     this.adaptive?.setFrame(key,terrain.chunks);
     const previous=this.projectedLayer;
     if(!this.previewDirty&&previous?.key===key&&previous.chunks===terrain.chunks){
-      ctx.drawImage(previous.canvas,0,0);
+      if(!presentation)ctx.drawImage(previous.canvas,0,0);
       return previous.count;
     }
     this.previewDirty=false;
     this.beginFrame();
     this.projectedLayer=undefined;
     if(!this.useV4Terrain||typeof document==='undefined'||typeof ctx.drawImage!=='function')return draw(ctx);
-    const canvas=previous?.canvas??document.createElement('canvas');
+    const canvas=presentation?.canvas??previous?.canvas??document.createElement('canvas');
     canvas.width=view.width;
     canvas.height=view.height;
-    const layer=canvas.getContext('2d');
+    const layer=presentation??canvas.getContext('2d');
     if(!layer)return draw(ctx);
+    if(presentation){layer.fillStyle='#89a885';layer.fillRect(0,0,view.width,view.height);}
     const count=draw(layer);
     if(this.blendMixedEdges&&this.adaptive){
       const raster=this.adaptive;
       paintMixedGroundUnderlay(layer,this.triangles,id=>raster.hasRenderedChunk(id));
     }
     this.projectedLayer={canvas,key,chunks:terrain.chunks,count,view:{...view}};
-    ctx.drawImage(canvas,0,0);
+    if(presentation)canvas.dataset.fieldGroundReady='yes';
+    else ctx.drawImage(canvas,0,0);
     return count;
   }
 
