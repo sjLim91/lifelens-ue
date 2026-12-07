@@ -1,8 +1,16 @@
 import type { DynamicEnvironment } from '../runtime/core-types';
 
+export interface FieldObservedLight {
+ x:number;
+ y:number;
+ radius:number;
+ heat:number;
+}
+
 export interface FieldAtmosphere {
   environment?: DynamicEnvironment | null;
   worldMinute?: number;
+  observedLights?: readonly FieldObservedLight[];
 }
 const clamp01=(n:unknown,fallback=0):number=>
   typeof n==='number'&&Number.isFinite(n)?Math.max(0,Math.min(1,n)):fallback;
@@ -49,6 +57,26 @@ export function paintFieldAtmosphere(
   if(v.nightOpacity>0){
     ctx.fillStyle=`rgba(8, 18, 34, ${v.nightOpacity.toFixed(3)})`;
     ctx.fillRect(0,0,width,height);
+  }
+  // Contrast comes only from real observed burning facilities. No light is
+  // inferred from completed buildings, from the save age or from time alone.
+  if(v.nightOpacity>.12&&state.observedLights?.length&&typeof ctx.createRadialGradient==='function'){
+    for(const source of state.observedLights.slice(0,12)){
+      const {x,y,radius:r}=source;
+      if(!Number.isFinite(x+y+r)||r<=0||x+r<0||y+r<0||x-r>width||y-r>height)continue;
+      const strength=.28*Math.min(1,v.nightOpacity/.34)*(.65+.35*clamp01(source.heat));
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(1,.57);
+      const lamp=ctx.createRadialGradient(0,0,0,0,0,r);
+      lamp.addColorStop(0,`rgba(255, 186, 85, ${strength.toFixed(3)})`);
+      lamp.addColorStop(.37,`rgba(243, 150, 67, ${(strength*.56).toFixed(3)})`);
+      lamp.addColorStop(.74,`rgba(217, 113, 47, ${(strength*.17).toFixed(3)})`);
+      lamp.addColorStop(1,'rgba(209, 103, 35, 0)');
+      ctx.fillStyle=lamp;
+      ctx.fillRect(-r,-r,r*2,r*2);
+      ctx.restore();
+    }
   }
   if(v.raining&&v.intensity>0){
     const count=Math.min(80,Math.max(8,Math.floor(width*height/11000*v.intensity)));
