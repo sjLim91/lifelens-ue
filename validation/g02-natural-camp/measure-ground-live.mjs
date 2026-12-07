@@ -124,7 +124,9 @@ async function arm(flag){
   const initial=await ev(inspect);
   assert.equal(String(initial.seed),String(save.worldSeed));
   console.log('G02_CLEAN_LOCATION '+JSON.stringify({scene,fixture:[save.x,save.y],observed:initial}));
-  assert.equal(initial.minute,save.minute,'검사 시작 시각과 저장 fixture 불일치');
+  // A default 1× tick may land before the boot-time pause click. Reject
+  // any larger offset, then record and freeze the actual start minute.
+  assert(initial.minute>=save.minute&&initial.minute<=save.minute+1,'초기 정지 전에 월드가 한 분 넘게 진행됨');
   await wait(2600);
   const grounded=await ev("document.querySelector('[data-field-ground-ready=yes]')?.getAttribute('data-field-ground-layer')??null");
   assert.equal(grounded,split?'split':null);
@@ -135,6 +137,7 @@ async function arm(flag){
   assert(await ev(`document.elementFromPoint(${x},${y})?.id==='worldCanvas'`),'제스처 시작점');
   await ev("performance.clearMarks('g02-tree-worksite-opening'); 0");
   const before=await ev(inspect);
+  assert.equal(before.minute,initial.minute,'실제 테스트 전 일시정지 유지 실패');
   
   const point=(dx,dy)=>({x:x+dx,y:y+dy,id:1});
   const pinch=d=>[{x:x-d,y,id:1},{x:x+d,y,id:2}];
@@ -170,7 +173,7 @@ async function arm(flag){
   if(process.env.TREE_SPACING==='worksite')assert(raw.openings>0,'후보가 실제 화면에서 실행되지 않음');
   else assert.equal(raw.openings,0);
   const final=await ev(inspect);
-  assert(final.minute>initial.minute,'실제 Core 시간이 진행되어야 함');
+  assert(final.minute>before.minute,'실제 Core 시간이 진행되어야 함');
   assert.equal(errors.length,0);
   const out={scene,grounded,screenshot:sha(rawShot.data),initial,before,final,gestures,orientation:orient,elapsedMs:raw.elapsed,rafP95:p95(raf),canvasP95:p95(paint),paintCostP95:p95(raw.paints.map(p=>p[1]-p[0])),paintHz:raw.paints.length*1000/raw.elapsed,rafGaps100:raf.filter(v=>v>=100).length,canvasGaps100:paint.filter(v=>v>=100).length,maxRaf:Math.max(...raf),maxCanvas:Math.max(...paint),longTasks:raw.long.length,openings:raw.openings};
   await fs.writeFile(scene+'-result.json',JSON.stringify({out,raw},null,2));
