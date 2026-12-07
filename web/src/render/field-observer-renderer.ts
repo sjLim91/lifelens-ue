@@ -26,7 +26,7 @@ import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldContinuousGroundNoise,fieldGroundDetailMarks } from './field-natural-art';
 import { paintObservedFieldRiver } from './field-river-presentation';
 import { FieldTerrainCompositor, paintFieldShore, sampleFieldMeshElevation } from './field-terrain-compositor';
-import { paintFieldCampGround, paintFieldFacilityGroundMark, paintFieldOperationalFootprints } from './field-settlement-illustration';
+import { paintFieldCampGround, paintFieldFacilityGroundMark, paintFieldOperationalFootprints, fieldUseGroundIsDry } from './field-settlement-illustration';
 
 export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   environment?: DynamicEnvironment | null;
@@ -38,6 +38,7 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   paused?:boolean;
   facilityContact?:boolean;
   facilityGround?:boolean;
+  campSightline?:boolean;
 };
 
 export type FieldMarkerKind = 'resident' | 'trace' | 'settlement' | 'animal';
@@ -244,6 +245,12 @@ export function paintFieldWorld(
   paintFieldCampGround(ctx,campAnchors,tile);
   if(options.facilityGround===true)paintFieldOperationalFootprints(ctx,campAnchors,terrainLookup,sampleGrid,
     (x,y,h)=>projection.gridPoint(x,y,h));
+  // Look through the actual site at wide zoom without hiding a real tree
+  // object or clearing a whole patch of Core forest.
+  const campSight=options.campSightline===true&&!options.residentCloseup
+    ?Math.max(0,Math.min(1,(1.93-view.zoom)/.68)):0;
+  const sightSites=campSight>0?campAnchors.filter(a=>a.active&&visible(a.x,a.y,0)
+    &&(a.kind==='SleepingPlace'||a.kind==='WorkSurface')).slice(0,24):[];
   const canopyScale=fieldG02CanopyScale(options.fitDistantCanopies===true&&!options.residentCloseup,view.zoom);
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
@@ -265,7 +272,7 @@ export function paintFieldWorld(
   const memoPainter=terrainPainter?.hasG02Preview&&terrainPainter.cacheDecor?terrainPainter:undefined;
   const decorationKey=memoPainter?JSON.stringify([width,height,view.zoom,view.centerChunkX,
     view.centerChunkY,view.panX,view.panZ,adultHeight,memoPainter.decorationRevision(),
-    canopyScale,options.guardCanopyWater===true,clearance.map(c=>[c.x,c.y,c.radius])]):'';
+    canopyScale,options.guardCanopyWater===true,campSight,sightSites.map(a=>a.id),clearance.map(c=>[c.x,c.y,c.radius])]):'';
   const reuse=memoPainter?fieldDecorationMemo.get(memoPainter):undefined;
   if(reuse?.terrain===terrain&&reuse.key===decorationKey){
     for(const item of reuse.items)items.push(item);
@@ -323,7 +330,23 @@ export function paintFieldWorld(
         // changes species, hue or silhouette for a decorative plant.
         const variation=fieldVisualUnit(seed,c.x,c.y,
           20000+Math.floor(u*1024)+Math.floor(v*1024)*1031);
-        put(name,p,fieldArtworkWidth(name,h)*drawScale,h*drawScale,undefined,false,undefined,undefined,undefined,variation);
+        let visualScale=drawScale;
+        if(sightSites.length&&(name==='pine'||name==='cedar'||name==='oak')){
+          const width=fieldArtworkWidth(name,h)*drawScale;
+          const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+          const rootX=gx*span,rootY=gy*span;
+          const screensFacility=sightSites.some(a=>{
+            if(Math.abs(a.gridX-rootX)>span*.92||Math.abs(a.gridY-rootY)>span*.92)return false;
+            const behind=p.y-a.y;
+            return Math.abs(a.x-p.x)<width*.37&&behind>h*.12&&behind<h*drawScale*.90;
+          });
+          // Do not open a canopy whose root itself is on a water footprint.
+          if(screensFacility&&fieldUseGroundIsDry(c,rootX,rootY)){
+            visualScale=Math.max(drawScale*.60,drawScale*(1-.40*campSight));
+            performance.mark('g02-camp-sightline');
+          }
+        }
+        put(name,p,fieldArtworkWidth(name,h)*visualScale,h*visualScale,undefined,false,undefined,undefined,undefined,variation);
       };
       // Cohesive observed-forest canopy groups. No extra ecology or
       // navigational obstacles exist in Core because of these decorations.
@@ -584,6 +607,7 @@ export class FieldObserverRenderer {
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
   private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact'||(this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn');
+  private readonly campSightline=this.preview.enabled&&new URLSearchParams(this.search).get('g02campsight')==='1';
   private readonly facilityGround=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn';
   private readonly motion=new FieldResidentMotion(this.preview.enabled
     &&new URLSearchParams(this.search).get('g04walk')==='bridge');
@@ -634,7 +658,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
