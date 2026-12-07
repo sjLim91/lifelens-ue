@@ -44,6 +44,7 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   observedTreeSlots?:boolean;
   observedTreeNode?:string|null;
   observedTreeAudit?:boolean;
+  treeCanopySpacing?:boolean;
 };
 
 export type FieldMarkerKind = 'resident' | 'trace' | 'settlement' | 'animal';
@@ -422,10 +423,21 @@ export function paintFieldWorld(
     const h=sampleGrid(tree.gx,tree.gy);
     if(h===null)continue;
     const p=projection.gridPoint(tree.gx,tree.gy,h);
-    const name:FieldSpriteName='pine';
-    const height=tree.phase==='stump'?adultHeight*.42:tree.phase==='regrowing'
+    const ix=Math.floor(tree.gx/WORLD_GRID_CONTRACT.gridCellsPerChunk),iy=Math.floor(tree.gy/WORLD_GRID_CONTRACT.gridCellsPerChunk);
+    const ecology=options.treeCanopySpacing?terrainLookup(ix,iy):undefined;
+    const kind=fieldVisualUnit(seed,ix,iy,Math.floor(tree.gx*57+tree.gy*31));
+    // Illustration variant only. Core Wood records no individual tree species.
+    const name:FieldSpriteName=ecology&&kind<.33?'cedar':ecology&&kind>.67&&String(ecology.biome).includes('Temperate')?'oak':'pine';
+    let height=tree.phase==='stump'?adultHeight*.42:tree.phase==='regrowing'
       ?fieldTreeVisualHeight(name,adultHeight,.49)*(.21+.29*Math.sqrt(Math.max(0,Math.min(365,tree.ageDays))/365))
       :fieldTreeVisualHeight(name,adultHeight,.49);
+    if(options.treeCanopySpacing&&tree.phase==='standing'&&tree.nearest!==undefined){
+      // Preserve the underlying tree count, roots and lifecycle. In dense
+      // patches, stop painting giant crowns several times across the same gap.
+      const spacingPixels=tile*tree.nearest/WORLD_GRID_CONTRACT.gridCellsPerChunk;
+      const allowedWidth=Math.max(adultHeight*.54,spacingPixels*1.55);
+      height=Math.min(height,allowedWidth/fieldArtworkWidth(name,1));
+    }
     const item=put(name,p,tree.phase==='stump'?adultHeight*.52:fieldArtworkWidth(name,height),height);
     if(item)item.observedTree=tree;
   }
@@ -680,6 +692,7 @@ export class FieldObserverRenderer {
   private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact'||(this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn');
   private readonly observedTreeSlots=this.preview.enabled&&new URLSearchParams(this.search).get('g02observedtrees')==='1';
   private readonly observedTreeNode=new URLSearchParams(this.search).get('g02treenode');
+  private readonly treeCanopySpacing=new URLSearchParams(this.search).get('g02treecanopy')==='spacing';
   private readonly observedTreeAudit=new URLSearchParams(this.search).get('g02treeaudit')==='1';
   private readonly observedFireLight=this.preview.enabled&&new URLSearchParams(this.search).get('g02nightfires')==='1';
   private readonly campSightline=this.preview.enabled&&new URLSearchParams(this.search).get('g02campsight')==='1';
@@ -733,7 +746,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,observedTreeAudit:this.observedTreeAudit,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,observedTreeAudit:this.observedTreeAudit,treeCanopySpacing:this.treeCanopySpacing,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
