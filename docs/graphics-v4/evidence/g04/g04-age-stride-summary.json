@@ -1,0 +1,98 @@
+[
+  {
+    "age": "young",
+    "sex": "female",
+    "n": 18,
+    "feet": [
+      8,
+      10
+    ],
+    "wholeCyclePlanarDisplacement": [
+      0.027785694856528154,
+      1.3732215252705458
+    ],
+    "medianBefore": 0.057454007296756905,
+    "medianAfter": 0.005664719636845917,
+    "medianForward": -0.0572175635529394
+  },
+  {
+    "age": "young",
+    "sex": "male",
+    "n": 16,
+    "feet": [
+      7,
+      9
+    ],
+    "wholeCyclePlanarDisplacement": [
+      0.04197821548565478,
+      1.3738944705880964
+    ],
+    "medianBefore": 0.05742832178352239,
+    "medianAfter": 0.004986991189821174,
+    "medianForward": -0.05724560294117068
+  },
+  {
+    "age": "child",
+    "sex": "female",
+    "n": 20,
+    "feet": [
+      10,
+      10
+    ],
+    "wholeCyclePlanarDisplacement": [
+      0.005615276720101814,
+      1.1136986630397188
+    ],
+    "medianBefore": 0.04652001355806245,
+    "medianAfter": 0.005054232050270752,
+    "medianForward": -0.04640411095998828
+  },
+  {
+    "age": "child",
+    "sex": "male",
+    "n": 20,
+    "feet": [
+      10,
+      10
+    ],
+    "wholeCyclePlanarDisplacement": [
+      -0.0018790255247636556,
+      1.0579036780817996
+    ],
+    "medianBefore": 0.044240641453771386,
+    "medianAfter": 0.004533190110299722,
+    "medianForward": -0.04407931992007499
+  },
+  {
+    "age": "old",
+    "sex": "female",
+    "n": 14,
+    "feet": [
+      7,
+      7
+    ],
+    "wholeCyclePlanarDisplacement": [
+      -0.007549491423864296,
+      1.3570282219503929
+    ],
+    "medianBefore": 0.05677469084084559,
+    "medianAfter": 0.00458506603038082,
+    "medianForward": -0.056542842581266364
+  },
+  {
+    "age": "old",
+    "sex": "male",
+    "n": 18,
+    "feet": [
+      8,
+      10
+    ],
+    "wholeCyclePlanarDisplacement": [
+      0.04143604955319302,
+      1.3077045434047576
+    ],
+    "medianBefore": 0.05492860552241782,
+    "medianAfter": 0.006090231652917813,
+    "medianForward": -0.05448768930853157
+  }
+]

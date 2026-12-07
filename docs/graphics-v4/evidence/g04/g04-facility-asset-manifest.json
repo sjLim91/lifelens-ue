@@ -1,0 +1,401 @@
+{
+  "source": "1cfc4c6146186d324d4bfa18e56684ea4c14fcaa",
+  "assets": {
+    "hut": {
+      "role": "Shelter",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "a0a06a7589112761e565b0811e386d562e2ffc4a48be60985cf97f735aa28c20",
+        "gitBlob": "fccf49cba6574babea32c7350d4819ba27ad5cf5",
+        "bytes": 30448,
+        "size": [
+          492,
+          472
+        ],
+        "crop": [
+          105,
+          231,
+          282,
+          225
+        ],
+        "opaqueBox": [
+          108,
+          234,
+          384,
+          454
+        ],
+        "anyAlphaBox": [
+          104,
+          230,
+          388,
+          457
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 26,
+        "opaqueLowerGap": 2,
+        "lowerBandMedianX": -39.0
+      },
+      "svg": {
+        "sha256": "facc67a550fb951088fcff2fb4d8f22d122ced7d91e15a79ba09d2b54293174c",
+        "gitBlob": "0c02b2477de25cc23fce4c09b078405b28f7e715",
+        "bytes": 6567,
+        "viewBox": "0 0 246 236",
+        "nonFragmentReferences": []
+      }
+    },
+    "workbench": {
+      "role": "WorkSurface",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "a5193f5460a555f5b93c01b1b8b3ea570c885656d3eb8fdd876a3f6e93a3dd21",
+        "gitBlob": "6054c3509541a43eefa49a603589c6696350e4db",
+        "bytes": 25484,
+        "size": [
+          500,
+          394
+        ],
+        "crop": [
+          128,
+          180,
+          245,
+          200
+        ],
+        "opaqueBox": [
+          130,
+          184,
+          371,
+          378
+        ],
+        "anyAlphaBox": [
+          126,
+          179,
+          374,
+          382
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 51,
+        "opaqueLowerGap": 2,
+        "lowerBandMedianX": -57.5
+      },
+      "svg": {
+        "sha256": "6d0018f8e3261443af0cde78eaf2b94b12699e5d10d5546e0be16e78b5892fd5",
+        "gitBlob": "e6a51298794c29bdc567f49141060ad3bfb200d7",
+        "bytes": 6572,
+        "viewBox": "0 0 250 197",
+        "nonFragmentReferences": []
+      }
+    },
+    "store": {
+      "role": "PrimitiveStorage",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "aa025cf95f613adac32d94bb08b2115331c7c17d843e06bd78e9869ee8e73f9e",
+        "gitBlob": "4f4b9679d6573cc8b3c35196d5d9aee216543564",
+        "bytes": 28822,
+        "size": [
+          500,
+          442
+        ],
+        "crop": [
+          119,
+          208,
+          261,
+          219
+        ],
+        "opaqueBox": [
+          122,
+          210,
+          378,
+          425
+        ],
+        "anyAlphaBox": [
+          118,
+          206,
+          381,
+          428
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 31,
+        "opaqueLowerGap": 2,
+        "lowerBandMedianX": -1.5
+      },
+      "svg": {
+        "sha256": "319a2c8764db5f5afcdcdea2b57009677d767ae92d5492212859b0eb61606947",
+        "gitBlob": "63b2aca9511736521e7d54e8ab31c9bef8447dd2",
+        "bytes": 6871,
+        "viewBox": "0 0 250 221",
+        "nonFragmentReferences": []
+      }
+    },
+    "sleeping": {
+      "role": "SleepingPlace",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "c2186cc3408828b235f6b3d3b250c3f2846c0df941fe701653650a4ee3873b6e",
+        "gitBlob": "41a0e2ba4ad022f59a8f0737df365f21f49dc1ca",
+        "bytes": 15990,
+        "size": [
+          484,
+          348
+        ],
+        "crop": [
+          130,
+          173,
+          225,
+          162
+        ],
+        "opaqueBox": [
+          132,
+          175,
+          352,
+          333
+        ],
+        "anyAlphaBox": [
+          128,
+          172,
+          356,
+          337
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 38,
+        "opaqueLowerGap": 2,
+        "lowerBandMedianX": 2.5
+      },
+      "svg": {
+        "sha256": "25ff82b7c8749fe77e972caebb516108449c4fce1d75e39b9b15de7527c24c2f",
+        "gitBlob": "748674e0f6452f544318467ffcdb99312b324fdd",
+        "bytes": 5493,
+        "viewBox": "0 0 242 174",
+        "nonFragmentReferences": []
+      }
+    },
+    "furnace": {
+      "role": "Furnace",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "0ca5dc6635f1d9a4d190c1d07ab0cf71785b1192830bf1453bcdc4cf10aecff3",
+        "gitBlob": "9ac272b1f24f2314a279e56cdd6da9e54adea97f",
+        "bytes": 19762,
+        "size": [
+          470,
+          426
+        ],
+        "crop": [
+          120,
+          211,
+          230,
+          200
+        ],
+        "opaqueBox": [
+          122,
+          213,
+          348,
+          409
+        ],
+        "anyAlphaBox": [
+          118,
+          210,
+          352,
+          413
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 95,
+        "opaqueLowerGap": 2,
+        "lowerBandMedianX": 2.0
+      },
+      "svg": {
+        "sha256": "0c9f1472ba0c0df3250851c27dac4e90480e2e856214f74e9771248f404dae1d",
+        "gitBlob": "83bd8ca8008ba71fbd7eeb1d934dacc70f2e80db",
+        "bytes": 4552,
+        "viewBox": "0 0 235 213",
+        "nonFragmentReferences": []
+      }
+    },
+    "fire": {
+      "role": "FirePit",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "eaef55c3ead875aa4534d2b1e4efc1407b3a2383f43383db2754fc4743040192",
+        "gitBlob": "e4e11874418ff7c359e006f409c920b33d1535fe",
+        "bytes": 16356,
+        "size": [
+          480,
+          392
+        ],
+        "crop": [
+          138,
+          199,
+          204,
+          179
+        ],
+        "opaqueBox": [
+          140,
+          208,
+          340,
+          376
+        ],
+        "anyAlphaBox": [
+          136,
+          200,
+          344,
+          380
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 55,
+        "opaqueLowerGap": 2,
+        "lowerBandMedianX": -7.0
+      },
+      "svg": {
+        "sha256": "6be98d5d612d414c99d00cbe316745301d4062db5d41e1f875b400d0404d303b",
+        "gitBlob": "4de4a94828c902878b46320117e00f41f4dd5c38",
+        "bytes": 4232,
+        "viewBox": "0 0 240 196",
+        "nonFragmentReferences": []
+      }
+    },
+    "farm": {
+      "role": "CultivatedPlot",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "23b36943349f4731e76ec939206d24f4972ad501106450173b9549c3704bc821",
+        "gitBlob": "7d45eeae1c8625c380eff3a1327a971e87de2967",
+        "bytes": 31610,
+        "size": [
+          500,
+          372
+        ],
+        "crop": [
+          120,
+          154,
+          259,
+          205
+        ],
+        "opaqueBox": [
+          124,
+          158,
+          376,
+          356
+        ],
+        "anyAlphaBox": [
+          120,
+          153,
+          380,
+          360
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 9,
+        "opaqueLowerGap": 3,
+        "lowerBandMedianX": 18.5
+      },
+      "svg": {
+        "sha256": "0ef6489379b6a9a87cba4ecfc912bab6894adb425921889d3d764945ea1d5406",
+        "gitBlob": "56c4084380020ccbaafa357203c7d57a986bd5da",
+        "bytes": 8257,
+        "viewBox": "0 0 250 186",
+        "nonFragmentReferences": []
+      }
+    },
+    "site": {
+      "role": "Shelter/UnderConstruction",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "63d26f1d8b28fa8a5258ac8bb9a6c7165bf21950e8e1ecd3f65441b0dd17e4ac",
+        "gitBlob": "3bde0389c880bfe480544be7565b27c834a0122e",
+        "bytes": 37964,
+        "size": [
+          470,
+          404
+        ],
+        "crop": [
+          93,
+          182,
+          283,
+          208
+        ],
+        "opaqueBox": [
+          96,
+          184,
+          374,
+          388
+        ],
+        "anyAlphaBox": [
+          92,
+          181,
+          377,
+          391
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 20,
+        "opaqueLowerGap": 2,
+        "lowerBandMedianX": 66.5
+      },
+      "svg": {
+        "sha256": "0ca98798a49a6392dc911923efc43f887277addedb24a7ada28b54f12d88ee2c",
+        "gitBlob": "2e228e76dba4093f25d232ad9c1902b647cf5bfb",
+        "bytes": 4464,
+        "viewBox": "0 0 235 202",
+        "nonFragmentReferences": []
+      }
+    },
+    "flag": {
+      "role": "ActiveSettlement",
+      "variants": null,
+      "approvedPivot": null,
+      "license": "unverified",
+      "webp": {
+        "sha256": "56ef72bcb2962850f3cc1ce815915638c873f442dd1da80857bf21fde8da0c46",
+        "gitBlob": "c7365a7e0700e9c9209fe440f10ef160faef81da",
+        "bytes": 16644,
+        "size": [
+          448,
+          396
+        ],
+        "crop": [
+          158,
+          128,
+          130,
+          255
+        ],
+        "opaqueBox": [
+          164,
+          130,
+          286,
+          380
+        ],
+        "anyAlphaBox": [
+          158,
+          127,
+          290,
+          384
+        ],
+        "strongOutside": 0,
+        "nonzeroOutside": 21,
+        "opaqueLowerGap": 3,
+        "lowerBandMedianX": -46.0
+      },
+      "svg": {
+        "sha256": "d3190b585bf6f295bb38e2817e802d5eedcd221340a68eabaa0a86d5daa038e0",
+        "gitBlob": "9481764f7e49e6f717221fcb86cbb59a9fed5b74",
+        "bytes": 3131,
+        "viewBox": "0 0 224 198",
+        "nonFragmentReferences": []
+      }
+    }
+  }
+}

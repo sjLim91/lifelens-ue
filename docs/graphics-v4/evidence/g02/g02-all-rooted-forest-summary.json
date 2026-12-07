@@ -1,0 +1,218 @@
+[
+  {
+    "scene": "valley",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "candidate": {
+      "zoom": 0.88,
+      "pine": 28,
+      "oak": 33,
+      "cedar": 33,
+      "maxRootError": 1.1368683772161603e-13
+    },
+    "trees": 94,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": false
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "candidate": {
+      "zoom": 1.48,
+      "pine": 18,
+      "oak": 13,
+      "cedar": 21,
+      "maxRootError": 1.2710574864626038e-13
+    },
+    "trees": 52,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": false
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "candidate": {
+      "zoom": 2.3,
+      "pine": 0,
+      "oak": 0,
+      "cedar": 0,
+      "maxRootError": 0
+    },
+    "trees": 27,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": true
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "candidate": {
+      "zoom": 0.88,
+      "pine": 47,
+      "oak": 80,
+      "cedar": 59,
+      "maxRootError": 2.3437142008433856e-13
+    },
+    "trees": 186,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": false
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "candidate": {
+      "zoom": 1.48,
+      "pine": 26,
+      "oak": 28,
+      "cedar": 29,
+      "maxRootError": 2.2737367544323206e-13
+    },
+    "trees": 83,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": false
+  },
+  {
+    "scene": "valley",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "candidate": {
+      "zoom": 2.3,
+      "pine": 0,
+      "oak": 0,
+      "cedar": 0,
+      "maxRootError": 0
+    },
+    "trees": 52,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": true
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "candidate": {
+      "zoom": 0.88,
+      "pine": 37,
+      "oak": 51,
+      "cedar": 30,
+      "maxRootError": 2.2737367544323206e-13
+    },
+    "trees": 118,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": false
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "candidate": {
+      "zoom": 1.48,
+      "pine": 11,
+      "oak": 25,
+      "cedar": 12,
+      "maxRootError": 2.2737367544323206e-13
+    },
+    "trees": 48,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": false
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "candidate": {
+      "zoom": 2.3,
+      "pine": 0,
+      "oak": 0,
+      "cedar": 0,
+      "maxRootError": 0
+    },
+    "trees": 28,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": true
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "candidate": {
+      "zoom": 0.88,
+      "pine": 54,
+      "oak": 91,
+      "cedar": 50,
+      "maxRootError": 2.2914314707516465e-13
+    },
+    "trees": 195,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": false
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "candidate": {
+      "zoom": 1.48,
+      "pine": 27,
+      "oak": 51,
+      "cedar": 26,
+      "maxRootError": 2.2737367544323206e-13
+    },
+    "trees": 104,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": false
+  },
+  {
+    "scene": "ridge",
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "candidate": {
+      "zoom": 2.3,
+      "pine": 0,
+      "oak": 0,
+      "cedar": 0,
+      "maxRootError": 0
+    },
+    "trees": 51,
+    "sameCoreGroundAndProfile": true,
+    "wholeImageExact": true
+  }
+]

@@ -1,0 +1,531 @@
+{
+  "status": "QA evidence only; not release authorization",
+  "sourceReceiptsSha256": "d771da22f9bfb8ff4404439a0b148ad890ce009aefd0c23c8f77de559439b50e",
+  "sourceReceiptsVerified": 22,
+  "models": [
+    {
+      "filename": "resident-female-far.glb",
+      "sha256": "ccca7fa7c6841bc10e56d59377b28ca4af0ffbf6710be0e5ca6d5a82c298cd53",
+      "bytes": 2224608,
+      "textures": [
+        {
+          "sha256": "31fe2cb067f680617e586d64f00b36baf2f6a912be07d7cc8cb379dbb4b1bbad",
+          "matchesTrackedTexture": "texture-NativeSkin-female.png",
+          "widthHeight": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "sha256": "c74cc6b65f82046ffa99934424ef9409ecd2b379db68df894a4665bb5525dc16",
+          "matchesTrackedTexture": "texture-NativeEyes-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        },
+        {
+          "sha256": "f0ce4dc2d226e6696897dcc186a7b302f093e18fdde610904c71c7caaace9705",
+          "matchesTrackedTexture": "texture-NativeHair-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        }
+      ],
+      "metadata": {
+        "generator": "Khronos glTF Blender I/O v4.0.44",
+        "version": "2.0"
+      },
+      "noExternalTextureURI": true,
+      "matchesGeneratedRetargetRecord": true
+    },
+    {
+      "filename": "resident-female-mid.glb",
+      "sha256": "5c57a84f7e4ebcc6f84098718ca60c3bd892d5f74975ffffe0ad1ebfd64fea72",
+      "bytes": 2576280,
+      "textures": [
+        {
+          "sha256": "31fe2cb067f680617e586d64f00b36baf2f6a912be07d7cc8cb379dbb4b1bbad",
+          "matchesTrackedTexture": "texture-NativeSkin-female.png",
+          "widthHeight": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "sha256": "c74cc6b65f82046ffa99934424ef9409ecd2b379db68df894a4665bb5525dc16",
+          "matchesTrackedTexture": "texture-NativeEyes-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        },
+        {
+          "sha256": "f0ce4dc2d226e6696897dcc186a7b302f093e18fdde610904c71c7caaace9705",
+          "matchesTrackedTexture": "texture-NativeHair-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        }
+      ],
+      "metadata": {
+        "generator": "Khronos glTF Blender I/O v4.0.44",
+        "version": "2.0"
+      },
+      "noExternalTextureURI": true,
+      "matchesGeneratedRetargetRecord": true
+    },
+    {
+      "filename": "resident-female.glb",
+      "sha256": "f1e2ed16f1603c804da63defe4fd6108abc9914fad21483c0c342e8dc9a46973",
+      "bytes": 4245960,
+      "textures": [
+        {
+          "sha256": "31fe2cb067f680617e586d64f00b36baf2f6a912be07d7cc8cb379dbb4b1bbad",
+          "matchesTrackedTexture": "texture-NativeSkin-female.png",
+          "widthHeight": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "sha256": "c74cc6b65f82046ffa99934424ef9409ecd2b379db68df894a4665bb5525dc16",
+          "matchesTrackedTexture": "texture-NativeEyes-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        },
+        {
+          "sha256": "f0ce4dc2d226e6696897dcc186a7b302f093e18fdde610904c71c7caaace9705",
+          "matchesTrackedTexture": "texture-NativeHair-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        }
+      ],
+      "metadata": {
+        "generator": "Khronos glTF Blender I/O v4.3.47",
+        "version": "2.0",
+        "copyright": "Quaternius — CC0 1.0 Universal",
+        "extras": {
+          "source": "MakeHuman CC0; existing Quaternius UAL bind skeleton",
+          "softwareCodeImported": false
+        }
+      },
+      "noExternalTextureURI": true,
+      "matchesGeneratedRetargetRecord": true
+    },
+    {
+      "filename": "resident-male-far.glb",
+      "sha256": "189357813c6997e31206ab3eb011412056f7628a86b3c0d86cc7ed7f21a3286c",
+      "bytes": 1847688,
+      "textures": [
+        {
+          "sha256": "16ffc81333623e15f656bddbff9811fdaa5b33b3dcb784067a87f2245297d543",
+          "matchesTrackedTexture": "texture-NativeSkin-male.png",
+          "widthHeight": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "sha256": "c74cc6b65f82046ffa99934424ef9409ecd2b379db68df894a4665bb5525dc16",
+          "matchesTrackedTexture": "texture-NativeEyes-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        },
+        {
+          "sha256": "bee7c6d6994c404e7aaa1999f835026bd96aef2cd2fd6ad59b8090122248518f",
+          "matchesTrackedTexture": "texture-NativeHair-male.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        }
+      ],
+      "metadata": {
+        "generator": "Khronos glTF Blender I/O v4.0.44",
+        "version": "2.0"
+      },
+      "noExternalTextureURI": true,
+      "matchesGeneratedRetargetRecord": true
+    },
+    {
+      "filename": "resident-male-mid.glb",
+      "sha256": "8fcd45d94c7651eb759e6a2ecea1ef9be36c4f5b81bd772ac37ecef5b208a7da",
+      "bytes": 2158248,
+      "textures": [
+        {
+          "sha256": "16ffc81333623e15f656bddbff9811fdaa5b33b3dcb784067a87f2245297d543",
+          "matchesTrackedTexture": "texture-NativeSkin-male.png",
+          "widthHeight": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "sha256": "c74cc6b65f82046ffa99934424ef9409ecd2b379db68df894a4665bb5525dc16",
+          "matchesTrackedTexture": "texture-NativeEyes-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        },
+        {
+          "sha256": "bee7c6d6994c404e7aaa1999f835026bd96aef2cd2fd6ad59b8090122248518f",
+          "matchesTrackedTexture": "texture-NativeHair-male.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        }
+      ],
+      "metadata": {
+        "generator": "Khronos glTF Blender I/O v4.0.44",
+        "version": "2.0"
+      },
+      "noExternalTextureURI": true,
+      "matchesGeneratedRetargetRecord": true
+    },
+    {
+      "filename": "resident-male.glb",
+      "sha256": "6bc28535ad7b630a88802b444e163687b4c5369b7b8374ce47c4b00fad42a050",
+      "bytes": 3750364,
+      "textures": [
+        {
+          "sha256": "16ffc81333623e15f656bddbff9811fdaa5b33b3dcb784067a87f2245297d543",
+          "matchesTrackedTexture": "texture-NativeSkin-male.png",
+          "widthHeight": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "sha256": "c74cc6b65f82046ffa99934424ef9409ecd2b379db68df894a4665bb5525dc16",
+          "matchesTrackedTexture": "texture-NativeEyes-female.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        },
+        {
+          "sha256": "bee7c6d6994c404e7aaa1999f835026bd96aef2cd2fd6ad59b8090122248518f",
+          "matchesTrackedTexture": "texture-NativeHair-male.png",
+          "widthHeight": [
+            512,
+            512
+          ]
+        }
+      ],
+      "metadata": {
+        "generator": "Khronos glTF Blender I/O v4.3.47",
+        "version": "2.0",
+        "copyright": "Quaternius — CC0 1.0 Universal",
+        "extras": {
+          "source": "MakeHuman CC0; existing Quaternius UAL bind skeleton",
+          "softwareCodeImported": false
+        }
+      },
+      "noExternalTextureURI": true,
+      "matchesGeneratedRetargetRecord": true
+    }
+  ],
+  "clipsPublicCreatorArchives": {
+    "1": {
+      "officialNames": [
+        "A_TPose",
+        "Crouch_Fwd_Loop",
+        "Crouch_Idle_Loop",
+        "Dance_Loop",
+        "Death01",
+        "Driving_Loop",
+        "Fixing_Kneeling",
+        "Hit_Chest",
+        "Hit_Head",
+        "Idle_Loop",
+        "Idle_Talking_Loop",
+        "Idle_Torch_Loop",
+        "Interact",
+        "Jog_Fwd_Loop",
+        "Jump_Land",
+        "Jump_Loop",
+        "Jump_Start",
+        "PickUp_Table",
+        "Pistol_Aim_Down",
+        "Pistol_Aim_Neutral",
+        "Pistol_Aim_Up",
+        "Pistol_Idle_Loop",
+        "Pistol_Reload",
+        "Pistol_Shoot",
+        "Punch_Cross",
+        "Punch_Enter",
+        "Punch_Jab",
+        "Push_Loop",
+        "Roll",
+        "Roll_RM",
+        "Sitting_Enter",
+        "Sitting_Exit",
+        "Sitting_Idle_Loop",
+        "Sitting_Talking_Loop",
+        "Spell_Simple_Enter",
+        "Spell_Simple_Exit",
+        "Spell_Simple_Idle_Loop",
+        "Spell_Simple_Shoot",
+        "Sprint_Loop",
+        "Swim_Fwd_Loop",
+        "Swim_Idle_Loop",
+        "Sword_Attack",
+        "Sword_Attack_RM",
+        "Sword_Idle",
+        "Walk_Formal_Loop",
+        "Walk_Loop"
+      ],
+      "mirrorNames": [
+        "A_TPose",
+        "Crouch_Fwd_Loop",
+        "Crouch_Idle_Loop",
+        "Dance_Loop",
+        "Death01",
+        "Driving_Loop",
+        "Fixing_Kneeling",
+        "Hit_Chest",
+        "Hit_Head",
+        "Idle_Loop",
+        "Idle_Talking_Loop",
+        "Idle_Torch_Loop",
+        "Interact",
+        "Jog_Fwd_Loop",
+        "Jump_Land",
+        "Jump_Loop",
+        "Jump_Start",
+        "PickUp_Table",
+        "Pistol_Aim_Down",
+        "Pistol_Aim_Neutral",
+        "Pistol_Aim_Up",
+        "Pistol_Idle_Loop",
+        "Pistol_Reload",
+        "Pistol_Shoot",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Push_Loop",
+        "Roll",
+        "Sitting_Enter",
+        "Sitting_Exit",
+        "Sitting_Idle_Loop",
+        "Sitting_Talking_Loop",
+        "Spell_Simple_Enter",
+        "Spell_Simple_Exit",
+        "Spell_Simple_Idle_Loop",
+        "Spell_Simple_Shoot",
+        "Sprint_Loop",
+        "Swim_Fwd_Loop",
+        "Swim_Idle_Loop",
+        "Sword_Attack",
+        "Sword_Idle",
+        "Walk_Formal_Loop",
+        "Walk_Loop"
+      ],
+      "tracksExactlyEqualNames": [],
+      "aliases": {
+        "A_TPose": null,
+        "Crouch_Fwd_Loop": null,
+        "Crouch_Idle_Loop": null,
+        "Dance_Loop": null,
+        "Death01": null,
+        "Driving_Loop": null,
+        "Fixing_Kneeling": null,
+        "Hit_Chest": null,
+        "Hit_Head": null,
+        "Idle_Loop": null,
+        "Idle_Talking_Loop": null,
+        "Idle_Torch_Loop": null,
+        "Interact": null,
+        "Jog_Fwd_Loop": null,
+        "Jump_Land": null,
+        "Jump_Loop": null,
+        "Jump_Start": null,
+        "PickUp_Table": null,
+        "Pistol_Aim_Down": null,
+        "Pistol_Aim_Neutral": null,
+        "Pistol_Aim_Up": null,
+        "Pistol_Idle_Loop": null,
+        "Pistol_Reload": null,
+        "Pistol_Shoot": null,
+        "Punch_Cross": null,
+        "Punch_Jab": null,
+        "Push_Loop": null,
+        "Roll": null,
+        "Sitting_Enter": null,
+        "Sitting_Exit": null,
+        "Sitting_Idle_Loop": null,
+        "Sitting_Talking_Loop": null,
+        "Spell_Simple_Enter": null,
+        "Spell_Simple_Exit": null,
+        "Spell_Simple_Idle_Loop": null,
+        "Spell_Simple_Shoot": null,
+        "Sprint_Loop": null,
+        "Swim_Fwd_Loop": null,
+        "Swim_Idle_Loop": null,
+        "Sword_Attack": null,
+        "Sword_Idle": null,
+        "Walk_Formal_Loop": null,
+        "Walk_Loop": null
+      },
+      "matched": 0,
+      "sha256Official": "1b7bf67866360665426bb99e4c71bd619f19b408453c24e30f0c3071601eee5c",
+      "sha256Mirror": "4c748767741a3e495d89667b9a218b690ba9810b9517a12e960780e3ca72c4e9"
+    },
+    "2": {
+      "officialNames": [
+        "A_TPose",
+        "Chest_Open",
+        "ClimbUp_1m_RM",
+        "Consume",
+        "Farm_Harvest",
+        "Farm_PlantSeed",
+        "Farm_Watering",
+        "Hit_Knockback",
+        "Hit_Knockback_RM",
+        "Idle_FoldArms_Loop",
+        "Idle_Lantern_Loop",
+        "Idle_No_Loop",
+        "Idle_Rail_Call",
+        "Idle_Rail_Loop",
+        "Idle_Shield_Break",
+        "Idle_Shield_Loop",
+        "Idle_TalkingPhone_Loop",
+        "LayToIdle",
+        "Melee_Hook",
+        "Melee_Hook_Rec",
+        "NinjaJump_Idle_Loop",
+        "NinjaJump_Land",
+        "NinjaJump_Start",
+        "OverhandThrow",
+        "Shield_Dash_RM",
+        "Shield_OneShot",
+        "Slide_Exit",
+        "Slide_Loop",
+        "Slide_Start",
+        "Sword_Block",
+        "Sword_Dash_RM",
+        "Sword_Regular_A",
+        "Sword_Regular_A_Rec",
+        "Sword_Regular_B",
+        "Sword_Regular_B_Rec",
+        "Sword_Regular_C",
+        "Sword_Regular_Combo",
+        "TreeChopping_Loop",
+        "Walk_Carry_Loop",
+        "Yes",
+        "Zombie_Idle_Loop",
+        "Zombie_Scratch",
+        "Zombie_Walk_Fwd_Loop"
+      ],
+      "mirrorNames": [
+        "A_TPose",
+        "Chest_Open",
+        "ClimbUp_1m_RM",
+        "Consume",
+        "Farm_Harvest",
+        "Farm_PlantSeed",
+        "Farm_Watering",
+        "Hit_Knockback",
+        "Hit_Knockback_RM",
+        "Idle_FoldArms_Loop",
+        "Idle_Lantern_Loop",
+        "Idle_No_Loop",
+        "Idle_Rail_Call",
+        "Idle_Rail_Loop",
+        "Idle_Shield_Break",
+        "Idle_Shield_Loop",
+        "Idle_TalkingPhone_Loop",
+        "LayToIdle",
+        "Melee_Hook",
+        "Melee_Hook_Rec",
+        "NinjaJump_Idle_Loop",
+        "NinjaJump_Land",
+        "NinjaJump_Start",
+        "OverhandThrow",
+        "Shield_Dash_RM",
+        "Shield_OneShot",
+        "Slide_Exit",
+        "Slide_Loop",
+        "Slide_Start",
+        "Sword_Block",
+        "Sword_Dash_RM",
+        "Sword_Regular_A",
+        "Sword_Regular_A_Rec",
+        "Sword_Regular_B",
+        "Sword_Regular_B_Rec",
+        "Sword_Regular_C",
+        "Sword_Regular_Combo",
+        "TreeChopping_Loop",
+        "Walk_Carry_Loop",
+        "Yes",
+        "Zombie_Idle_Loop",
+        "Zombie_Scratch",
+        "Zombie_Walk_Fwd_Loop"
+      ],
+      "tracksExactlyEqualNames": [],
+      "aliases": {
+        "A_TPose": null,
+        "Chest_Open": null,
+        "ClimbUp_1m_RM": null,
+        "Consume": null,
+        "Farm_Harvest": null,
+        "Farm_PlantSeed": null,
+        "Farm_Watering": null,
+        "Hit_Knockback": null,
+        "Hit_Knockback_RM": null,
+        "Idle_FoldArms_Loop": null,
+        "Idle_Lantern_Loop": null,
+        "Idle_No_Loop": null,
+        "Idle_Rail_Call": null,
+        "Idle_Rail_Loop": null,
+        "Idle_Shield_Break": null,
+        "Idle_Shield_Loop": null,
+        "Idle_TalkingPhone_Loop": null,
+        "LayToIdle": null,
+        "Melee_Hook": null,
+        "Melee_Hook_Rec": null,
+        "NinjaJump_Idle_Loop": null,
+        "NinjaJump_Land": null,
+        "NinjaJump_Start": null,
+        "OverhandThrow": null,
+        "Shield_Dash_RM": null,
+        "Shield_OneShot": null,
+        "Slide_Exit": null,
+        "Slide_Loop": null,
+        "Slide_Start": null,
+        "Sword_Block": null,
+        "Sword_Dash_RM": null,
+        "Sword_Regular_A": null,
+        "Sword_Regular_A_Rec": null,
+        "Sword_Regular_B": null,
+        "Sword_Regular_B_Rec": null,
+        "Sword_Regular_C": null,
+        "Sword_Regular_Combo": null,
+        "TreeChopping_Loop": null,
+        "Walk_Carry_Loop": null,
+        "Yes": null,
+        "Zombie_Idle_Loop": null,
+        "Zombie_Scratch": null,
+        "Zombie_Walk_Fwd_Loop": null
+      },
+      "matched": 0,
+      "sha256Official": "0815dd05531cae9bc313fc9c0ba81330bc72f8e19ec45f73738e74ddc5796a43",
+      "sha256Mirror": "9a0ffda4931f934f13fb584002c51673723b03f9655a581167e7e5dae744f086"
+    }
+  },
+  "donorSha256": "d6f3b64cab629f6ddca9ba063811aeffd3663a8a4e49ade47cd9505dc2bbd70f",
+  "notes": [
+    "All six GLBs match repository generation records, and all 18 embedded PNG data slots match the tracked generated textures. Both sex-specific eye PNG filenames contain exactly the same bytes.",
+    "Exact animation track mismatches with mirror copies are not by themselves allegations; author copies are under direct compatibility testing."
+  ]
+}

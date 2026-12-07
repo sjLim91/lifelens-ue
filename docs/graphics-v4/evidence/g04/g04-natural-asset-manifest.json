@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "391e18f2079518c70ea2738d0b4cc3adc0c54b32",
+  "alphaThreshold": 185,
+  "atlasDefinition": "web/src/render/field-asset-atlas.ts",
+  "assets": [
+    {
+      "id": "bush",
+      "path": "web/public/field/bush.webp",
+      "introducingCommit": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+      "licenseStatus": "unverified",
+      "approvedForReplacement": false,
+      "role": "grounded-prop",
+      "imageSize": [
+        480,
+        380
+      ],
+      "strongAlphaBounds": [
+        141,
+        179,
+        339,
+        364
+      ],
+      "atlasCrop": [
+        138,
+        176,
+        204,
+        191
+      ],
+      "approvedPivot": null,
+      "approvedLod": null,
+      "approvedVariants": null,
+      "sha256": "a991f930d0951cb713678371504ed685f56c06ed421a45af589b8e434481180f"
+    },
+    {
+      "id": "cedar",
+      "path": "web/public/field/cedar.webp",
+      "introducingCommit": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+      "licenseStatus": "unverified",
+      "approvedForReplacement": false,
+      "role": "grounded-prop",
+      "imageSize": [
+        480,
+        592
+      ],
+      "strongAlphaBounds": [
+        155,
+        295,
+        324,
+        570
+      ],
+      "atlasCrop": [
+        152,
+        290,
+        176,
+        283
+      ],
+      "approvedPivot": null,
+      "approvedLod": null,
+      "approvedVariants": null,
+      "sha256": "3951cb5d4262fc376ea5f3d0b7dee037f67dda0b82b82e13827f41885558c56f"
+    },
+    {
+      "id": "cliff",
+      "path": "web/public/field/cliff.webp",
+      "introducingCommit": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+      "licenseStatus": "unverified",
+      "approvedForReplacement": false,
+      "role": "prop-only",
+      "imageSize": [
+        520,
+        560
+      ],
+      "strongAlphaBounds": [
+        134,
+        294,
+        384,
+        539
+      ],
+      "atlasCrop": [
+        132,
+        291,
+        255,
+        251
+      ],
+      "approvedPivot": null,
+      "approvedLod": null,
+      "approvedVariants": null,
+      "sha256": "1cc7b25255f9a7a5781fe27d14e309aea3d6223351e5d0d230885d68e3a7c02e"
+    },
+    {
+      "id": "flowers",
+      "path": "web/public/field/flowers.webp",
+      "introducingCommit": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+      "licenseStatus": "unverified",
+      "approvedForReplacement": false,
+      "role": "grounded-prop",
+      "imageSize": [
+        480,
+        380
+      ],
+      "strongAlphaBounds": [
+        140,
+        170,
+        337,
+        364
+      ],
+      "atlasCrop": [
+        135,
+        167,
+        210,
+        199
+      ],
+      "approvedPivot": null,
+      "approvedLod": null,
+      "approvedVariants": null,
+      "sha256": "8dbd79509fcfdf1797c8347f7a040a5b271871684d3010f55c96921e504e8160"
+    },
+    {
+      "id": "meadow-floor",
+      "path": "web/public/field/meadow-floor.webp",
+      "introducingCommit": "4b2039780aa39c6bc0580f6519875751bcc74093",
+      "licenseStatus": "unverified",
+      "approvedForReplacement": false,
+      "role": "ground-texture",
+      "imageSize": [
+        640,
+        640
+      ],
+      "strongAlphaBounds": [
+        0,
+        0,
+        640,
+        640
+      ],
+      "atlasCrop": null,
+      "approvedPivot": null,
+      "approvedLod": null,
+      "approvedVariants": null,
+      "sha256": "512315031777317e7b21e43ffe8718db4c709522107277b5731e22af7bdc3300"
+    },
+    {
+      "id": "oak",
+      "path": "web/public/field/oak.webp",
+      "introducingCommit": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+      "licenseStatus": "unverified",
+      "approvedForReplacement": false,
+      "role": "grounded-prop",
+      "imageSize": [
+        480,
+        568
+      ],
+      "strongAlphaBounds": [
+        108,
+        285,
+        371,
+        547
+      ],
+      "atlasCrop": [
+        104,
+        283,
+        270,
+        266
+      ],
+      "approvedPivot": null,
+      "approvedLod": null,
+      "approvedVariants": null,
+      "sha256": "5d0f08a7c572d2870ec98b87ae7828aba3a78f4adc07613e1ee656819c9140a9"
+    },
+    {
+      "id": "pine",
+      "path": "web/public/field/pine.webp",
+      "introducingCommit": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+      "licenseStatus": "unverified",
+      "approvedForReplacement": false,
+      "role": "grounded-prop",
+      "imageSize": [
+        480,
+        592
+      ],
+      "strongAlphaBounds": [
+        117,
+        320,
+        363,
+        570
+      ],
+      "atlasCrop": [
+        112,
+        315,
+        254,
+        258
+      ],
+      "approvedPivot": null,
+      "approvedLod": null,
+      "approvedVariants": null,
+      "sha256": "2c8cdd450eb3ef6a926735ee9cf3fc087c007eabd2c1b18a3d63a2e712915075"
+    },
+    {
+      "id": "rock",
+      "path": "web/public/field/rock.webp",
+      "introducingCommit": "07dbf8de43128ff2f1a0326b57e637ca451d2171",
+      "licenseStatus": "unverified",
+      "approvedForReplacement": false,
+      "role": "grounded-prop",
+      "imageSize": [
+        520,
+        374
+      ],
+      "strongAlphaBounds": [
+        144,
+        163,
+        376,
+        358
+      ],
+      "atlasCrop": [
+        140,
+        160,
+        239,
+        200
+      ],
+      "approvedPivot": null,
+      "approvedLod": null,
+      "approvedVariants": null,
+      "sha256": "e0c47c39be407eb0210011384af3a5824810df1bd47df591773c81dfb5f50348"
+    }
+  ]
+}

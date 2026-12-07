@@ -1,0 +1,83 @@
+{
+  "browser": "HeadlessChrome/158.0.8127.0",
+  "productCommit": "d83359f75721c5a615d2e9fd416f00bcf06ca273",
+  "coreCommit": "bd272a4021204c6e47f418e84a9fd26f5c252342",
+  "browserErrors": [],
+  "failedNetworkRequests": [],
+  "initialProfiling": [
+    {
+      "scene": "ridge",
+      "variant": "baseline",
+      "samples": 24,
+      "twoPaintCalls": 24,
+      "handlerMedianMs": 46.65,
+      "handlerP95Ms": 62.5,
+      "handlerMaxMs": 92.4,
+      "firstPaintMedianMs": 22.95
+    },
+    {
+      "scene": "valley",
+      "variant": "baseline",
+      "samples": 24,
+      "twoPaintCalls": 24,
+      "handlerMedianMs": 38.35,
+      "handlerP95Ms": 58.9,
+      "handlerMaxMs": 62.8,
+      "firstPaintMedianMs": 19.85
+    }
+  ],
+  "retest": [
+    {
+      "scene": "ridge",
+      "variant": "candidate",
+      "samples": 24,
+      "twoPaintCalls": 24,
+      "handlerMedianMs": 41.85,
+      "handlerP95Ms": 62.7,
+      "handlerMaxMs": 93.2,
+      "firstPaintMedianMs": 18.55
+    },
+    {
+      "scene": "ridge",
+      "variant": "baseline",
+      "samples": 24,
+      "twoPaintCalls": 24,
+      "handlerMedianMs": 44.35,
+      "handlerP95Ms": 64.6,
+      "handlerMaxMs": 83.6,
+      "firstPaintMedianMs": 22.95
+    },
+    {
+      "scene": "valley",
+      "variant": "baseline",
+      "samples": 24,
+      "twoPaintCalls": 24,
+      "handlerMedianMs": 37.65,
+      "handlerP95Ms": 53.1,
+      "handlerMaxMs": 76.9,
+      "firstPaintMedianMs": 18.8
+    },
+    {
+      "scene": "valley",
+      "variant": "candidate",
+      "samples": 24,
+      "twoPaintCalls": 24,
+      "handlerMedianMs": 33.9,
+      "handlerP95Ms": 45.6,
+      "handlerMaxMs": 93,
+      "firstPaintMedianMs": 16.7
+    }
+  ],
+  "anchorPairs": [
+    {
+      "scene": "ridge",
+      "sameAnchorCorrection": 24,
+      "maxAnchorDeltaWorldUnits": 0.0
+    },
+    {
+      "scene": "valley",
+      "sameAnchorCorrection": 16,
+      "maxAnchorDeltaWorldUnits": 0.016146213066832615
+    }
+  ]
+}

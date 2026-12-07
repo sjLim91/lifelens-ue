@@ -1,0 +1,119 @@
+{
+  "upstreamCommit": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+  "baseVertices": 19158,
+  "measurement": "Distance between official skeletal joint anchors in the unmoved local mesh, not in-game proportions",
+  "sources": [
+    {
+      "file": "caucasian-female-baby.target",
+      "bytes": 463014,
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-baby.target",
+      "download": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-baby.target",
+      "gitBlob": "8812b2774f0424d1b9de3fd4269456da779b2fff",
+      "sha256": "2ae0b8f760a3608b8e628b9af80054592d0fd0ac4b7867f81d8fc86b5a75c170",
+      "points": 19150,
+      "landmarkRatios": {
+        "headToTrunk": 0.4739,
+        "legToTrunk": 1.1865,
+        "headShareOfHeadTrunkLeg": 0.1781
+      }
+    },
+    {
+      "file": "caucasian-female-child.target",
+      "bytes": 446405,
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-child.target",
+      "download": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-child.target",
+      "gitBlob": "ff74bbad4e2b3cfb68faff34f25b06d6017202a1",
+      "sha256": "17fc408839c0a407bf4efd96d9af7eebcdf20d74698659f3597b0647ed6b147e",
+      "points": 19150,
+      "landmarkRatios": {
+        "headToTrunk": 0.3058,
+        "legToTrunk": 1.6182,
+        "headShareOfHeadTrunkLeg": 0.1046
+      }
+    },
+    {
+      "file": "caucasian-female-old.target",
+      "bytes": 408930,
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-old.target",
+      "download": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-old.target",
+      "gitBlob": "2359bb525ddc620d43d309ba3dfea12b1fa88671",
+      "sha256": "6560982486c4b1a7a0b1d82b0ad3f09770c16b4f87c8f949537dc9cfc941a0b0",
+      "points": 19156,
+      "landmarkRatios": {
+        "headToTrunk": 0.3174,
+        "legToTrunk": 1.4627,
+        "headShareOfHeadTrunkLeg": 0.1142
+      }
+    },
+    {
+      "file": "caucasian-female-young.target",
+      "bytes": 420559,
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-young.target",
+      "download": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-young.target",
+      "gitBlob": "9d1f0cbeedc9a6a51abe33f1ebb5fa7c5a7edbf1",
+      "sha256": "118379f6e8ba9266247fdb8788a20e1df40a239f97ced0b9905bcbcc74f6e820",
+      "points": 19150,
+      "landmarkRatios": {
+        "headToTrunk": 0.2598,
+        "legToTrunk": 1.4412,
+        "headShareOfHeadTrunkLeg": 0.0962
+      }
+    },
+    {
+      "file": "caucasian-male-baby.target",
+      "bytes": 463026,
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-baby.target",
+      "download": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-baby.target",
+      "gitBlob": "9e60e823ce7137601a20ffbb743905981e60c2ec",
+      "sha256": "f970a2e354b70f8438508a884cd40a9b2ea5cbd24fa6b89a99071a30720c7417",
+      "points": 19150,
+      "landmarkRatios": {
+        "headToTrunk": 0.5043,
+        "legToTrunk": 1.1865,
+        "headShareOfHeadTrunkLeg": 0.1874
+      }
+    },
+    {
+      "file": "caucasian-male-child.target",
+      "bytes": 441028,
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-child.target",
+      "download": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-child.target",
+      "gitBlob": "027c36a1fdb0e47efb33700c29ef012f8c6ccfe3",
+      "sha256": "401b9b0349c88dc7aacb81e71f67daf747fecde0f7fd7f3f6e10fb2ce5586d1e",
+      "points": 19150,
+      "landmarkRatios": {
+        "headToTrunk": 0.2986,
+        "legToTrunk": 1.4886,
+        "headShareOfHeadTrunkLeg": 0.1071
+      }
+    },
+    {
+      "file": "caucasian-male-old.target",
+      "bytes": 400125,
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-old.target",
+      "download": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-old.target",
+      "gitBlob": "07b1f5526a3139dbd528efe07452d0a454106d0d",
+      "sha256": "b0d2b1d58cba0358af59833740e70229265f7da1c20a11240f4123b7192cfd6d",
+      "points": 19158,
+      "landmarkRatios": {
+        "headToTrunk": 0.2921,
+        "legToTrunk": 1.5548,
+        "headShareOfHeadTrunkLeg": 0.1026
+      }
+    },
+    {
+      "file": "caucasian-male-young.target",
+      "bytes": 396479,
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-young.target",
+      "download": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-young.target",
+      "gitBlob": "c3b82f92c5ced85599199cd184b0faf3b3fc6881",
+      "sha256": "70e228ba7164737dae664454394536fc5935fa48d333c1a97d77e2dc6eacc5f5",
+      "points": 19150,
+      "landmarkRatios": {
+        "headToTrunk": 0.272,
+        "legToTrunk": 1.5323,
+        "headShareOfHeadTrunkLeg": 0.097
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+[
+  {
+    "source": "https://polyhaven.com/a/grass_ground",
+    "id": "grass_ground",
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "asset_type": 1,
+    "maps": [
+      {
+        "file": "grass_ground-Diffuse.jpg",
+        "role": "Diffuse",
+        "format": "jpeg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+        "bytes": 876584,
+        "md5": "299047258586c762735b7284d3c662c3",
+        "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b"
+      },
+      {
+        "file": "grass_ground-nor_gl.jpg",
+        "role": "nor_gl",
+        "format": "jpeg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+        "bytes": 1310516,
+        "md5": "d518c5b2af6f2c0297bc807b351f511f",
+        "sha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826"
+      }
+    ]
+  },
+  {
+    "source": "https://polyhaven.com/a/aerial_grass_rock",
+    "id": "aerial_grass_rock",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "asset_type": 1,
+    "maps": [
+      {
+        "file": "aerial_grass_rock-Diffuse.jpg",
+        "role": "Diffuse",
+        "format": "jpeg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg",
+        "bytes": 666655,
+        "md5": "e920ce36afd0abff000b8366d3d768d3",
+        "sha256": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d"
+      },
+      {
+        "file": "aerial_grass_rock-nor_gl.jpg",
+        "role": "nor_gl",
+        "format": "jpeg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.jpg",
+        "bytes": 904956,
+        "md5": "c8aa4c4f09b113cc7edef89ddeaccad9",
+        "sha256": "1aa3e23bff453f152e089b9f83aa36b4901651e019f7e2ca01d5331a9bbbda78"
+      }
+    ]
+  },
+  {
+    "source": "https://polyhaven.com/a/forrest_ground_01",
+    "id": "forrest_ground_01",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "asset_type": 1,
+    "maps": [
+      {
+        "file": "forrest_ground_01-Diffuse.jpg",
+        "role": "Diffuse",
+        "format": "jpeg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg",
+        "bytes": 833711,
+        "md5": "236e7d928f5e357a194fd92de189cbe4",
+        "sha256": "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800"
+      },
+      {
+        "file": "forrest_ground_01-nor_gl.jpg",
+        "role": "nor_gl",
+        "format": "jpeg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_nor_gl_1k.jpg",
+        "bytes": 1428763,
+        "md5": "ba4265df25aea293913d004b69ef9ab0",
+        "sha256": "32528a7cdee962cc0b248ee4023a74d0df175737ea90e1eb425122351e0bdab4"
+      }
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+from pathlib import Path
+p=Path('web/src/observer-engine.ts')
+s=p.read_text()
+k='      previewTiming:()=>'
+assert s.count(k)==1
+p.write_text(s.replace(k,'      tiltQA:()=>{\n        const rr=fieldRenderer as any,last=rr?.last,cache=rr?.terrainPainter;\n        if(!last||!cache)return null;\n        const view=last.view;\n        let visible=0,folds=0,wrong=0;\n        const markers=last.markers,points=[];\n        for(const f of cache.triangles){\n          const [a,b,c]=f.points;\n          const sx=(a.screen.x+b.screen.x+c.screen.x)/3,sy=(a.screen.y+b.screen.y+c.screen.y)/3;\n          if(sx<=1||sx>=view.width-1||sy<=1||sy>=view.height-1)continue;\n          visible++;\n          const signed=(b.screen.x-a.screen.x)*(c.screen.y-a.screen.y)\n            -(b.screen.y-a.screen.y)*(c.screen.x-a.screen.x);\n          if(signed<0)folds++;\n          const result=cache.pick(sx,sy);\n          const x=f.x-.5+(a.u+b.u+c.u)/3,y=f.y-.5+(a.v+b.v+c.v)/3;\n          if(!result||Math.max(Math.abs(result.x-x),Math.abs(result.y-y))>1e-6){wrong++; if(points.length<8)points.push([sx,sy,x,y,result?.x,result?.y]);}\n        }\n        const m=cache.previewStats();\n        return {viewport:[view.width,view.height],view,visible,folds,wrong,points,markers,worker:m.worker};\n      },\n'+k))

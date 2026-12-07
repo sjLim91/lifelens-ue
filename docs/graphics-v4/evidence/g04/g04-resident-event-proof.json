@@ -1,0 +1,114 @@
+[
+  {
+    "readOnlyObserver": true,
+    "freshIsolatedWorld": true,
+    "seed": "2",
+    "frames": 1441,
+    "firstMinute": 480,
+    "lastMinute": 1920,
+    "observed": 5764,
+    "directives": 5764,
+    "potential": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "exact": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "activeWindows": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "examples": {},
+    "rejections": {},
+    "poses": {
+      "idle": 3639,
+      "gather": 139,
+      "craft": 21,
+      "wash": 27,
+      "sleep": 1936,
+      "work": 1,
+      "build": 1
+    },
+    "mismatches": []
+  },
+  {
+    "readOnlyObserver": true,
+    "freshIsolatedWorld": true,
+    "seed": "8",
+    "frames": 1441,
+    "firstMinute": 480,
+    "lastMinute": 1920,
+    "observed": 5764,
+    "directives": 5764,
+    "potential": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "exact": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "activeWindows": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "examples": {},
+    "rejections": {},
+    "poses": {
+      "idle": 3971,
+      "gather": 125,
+      "craft": 19,
+      "talk": 20,
+      "sleep": 1600,
+      "wash": 21,
+      "work": 2,
+      "teach": 6
+    },
+    "mismatches": []
+  },
+  {
+    "readOnlyObserver": true,
+    "freshIsolatedWorld": true,
+    "seed": "12345",
+    "frames": 1441,
+    "firstMinute": 480,
+    "lastMinute": 1920,
+    "observed": 5764,
+    "directives": 5764,
+    "potential": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "exact": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "activeWindows": {
+      "eat": 0,
+      "plant": 0,
+      "harvest": 0
+    },
+    "examples": {},
+    "rejections": {},
+    "poses": {
+      "idle": 3817,
+      "gather": 165,
+      "craft": 23,
+      "wash": 27,
+      "sleep": 1723,
+      "build": 7,
+      "work": 2
+    },
+    "mismatches": []
+  }
+]

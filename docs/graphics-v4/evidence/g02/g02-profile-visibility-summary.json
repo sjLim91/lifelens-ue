@@ -1,0 +1,434 @@
+[
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "removed": 94,
+    "scene": "valley",
+    "profile": {
+      "edge": {
+        "n": 12,
+        "majorityPixels": 5,
+        "any": 6,
+        "coverageMean": 0.435
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 16,
+        "any": 16,
+        "coverageMean": 0.887
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 9,
+        "any": 9,
+        "coverageMean": 1.0
+      }
+    },
+    "coreCenterHeightSpan": 0.214,
+    "sameCenterViewYSpanCss": 49.5,
+    "maxPaintVsCore": 0.000752,
+    "png": [
+      824,
+      1710
+    ]
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "removed": 52,
+    "scene": "valley",
+    "profile": {
+      "edge": {
+        "n": 12,
+        "majorityPixels": 5,
+        "any": 6,
+        "coverageMean": 0.424
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 16,
+        "any": 16,
+        "coverageMean": 0.887
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 9,
+        "any": 9,
+        "coverageMean": 0.953
+      }
+    },
+    "coreCenterHeightSpan": 0.214,
+    "sameCenterViewYSpanCss": 83.3,
+    "maxPaintVsCore": 0.000752,
+    "png": [
+      824,
+      1710
+    ]
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "removed": 27,
+    "scene": "valley",
+    "profile": {
+      "edge": {
+        "n": 8,
+        "majorityPixels": 4,
+        "any": 4,
+        "coverageMean": 0.5
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 14,
+        "any": 14,
+        "coverageMean": 0.778
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 6,
+        "any": 6,
+        "coverageMean": 0.642
+      }
+    },
+    "coreCenterHeightSpan": 0.214,
+    "sameCenterViewYSpanCss": 129.5,
+    "maxPaintVsCore": 0.000752,
+    "png": [
+      824,
+      1710
+    ]
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "removed": 186,
+    "scene": "valley",
+    "profile": {
+      "edge": {
+        "n": 12,
+        "majorityPixels": 5,
+        "any": 6,
+        "coverageMean": 0.42
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 16,
+        "any": 16,
+        "coverageMean": 0.886
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 9,
+        "any": 9,
+        "coverageMean": 0.999
+      }
+    },
+    "coreCenterHeightSpan": 0.214,
+    "sameCenterViewYSpanCss": 30.2,
+    "maxPaintVsCore": 0.000752,
+    "png": [
+      1830,
+      704
+    ]
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "removed": 83,
+    "scene": "valley",
+    "profile": {
+      "edge": {
+        "n": 9,
+        "majorityPixels": 5,
+        "any": 6,
+        "coverageMean": 0.586
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 16,
+        "any": 16,
+        "coverageMean": 0.887
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 9,
+        "any": 9,
+        "coverageMean": 0.999
+      }
+    },
+    "coreCenterHeightSpan": 0.214,
+    "sameCenterViewYSpanCss": 50.8,
+    "maxPaintVsCore": 0.000752,
+    "png": [
+      1830,
+      704
+    ]
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "removed": 52,
+    "scene": "valley",
+    "profile": {
+      "slope": {
+        "n": 15,
+        "majorityPixels": 13,
+        "any": 14,
+        "coverageMean": 0.888
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 6,
+        "any": 7,
+        "coverageMean": 0.696
+      },
+      "edge": {
+        "n": 5,
+        "majorityPixels": 4,
+        "any": 4,
+        "coverageMean": 0.8
+      }
+    },
+    "coreCenterHeightSpan": 0.214,
+    "sameCenterViewYSpanCss": 79.0,
+    "maxPaintVsCore": 0.016027,
+    "png": [
+      1830,
+      704
+    ]
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 0.88,
+    "removed": 118,
+    "scene": "ridge",
+    "profile": {
+      "edge": {
+        "n": 12,
+        "majorityPixels": 5,
+        "any": 5,
+        "coverageMean": 0.417
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 8,
+        "any": 8,
+        "coverageMean": 0.444
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 3,
+        "any": 3,
+        "coverageMean": 0.333
+      }
+    },
+    "coreCenterHeightSpan": 0.2,
+    "sameCenterViewYSpanCss": 46.1,
+    "maxPaintVsCore": 0.00048,
+    "png": [
+      824,
+      1710
+    ]
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 1.48,
+    "removed": 48,
+    "scene": "ridge",
+    "profile": {
+      "edge": {
+        "n": 12,
+        "majorityPixels": 5,
+        "any": 5,
+        "coverageMean": 0.417
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 8,
+        "any": 9,
+        "coverageMean": 0.443
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 3,
+        "any": 3,
+        "coverageMean": 0.333
+      }
+    },
+    "coreCenterHeightSpan": 0.2,
+    "sameCenterViewYSpanCss": 77.5,
+    "maxPaintVsCore": 0.00048,
+    "png": [
+      824,
+      1710
+    ]
+  },
+  {
+    "viewport": [
+      412,
+      915
+    ],
+    "zoom": 2.3,
+    "removed": 28,
+    "scene": "ridge",
+    "profile": {
+      "edge": {
+        "n": 6,
+        "majorityPixels": 0,
+        "any": 0,
+        "coverageMean": 0.0
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 8,
+        "any": 8,
+        "coverageMean": 0.444
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 0,
+        "any": 0,
+        "coverageMean": 0.0
+      }
+    },
+    "coreCenterHeightSpan": 0.2,
+    "sameCenterViewYSpanCss": 120.4,
+    "maxPaintVsCore": 0.00048,
+    "png": [
+      824,
+      1710
+    ]
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 0.88,
+    "removed": 195,
+    "scene": "ridge",
+    "profile": {
+      "edge": {
+        "n": 12,
+        "majorityPixels": 5,
+        "any": 5,
+        "coverageMean": 0.417
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 8,
+        "any": 8,
+        "coverageMean": 0.444
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 3,
+        "any": 3,
+        "coverageMean": 0.333
+      }
+    },
+    "coreCenterHeightSpan": 0.2,
+    "sameCenterViewYSpanCss": 28.1,
+    "maxPaintVsCore": 0.00048,
+    "png": [
+      1830,
+      704
+    ]
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 1.48,
+    "removed": 104,
+    "scene": "ridge",
+    "profile": {
+      "edge": {
+        "n": 6,
+        "majorityPixels": 0,
+        "any": 0,
+        "coverageMean": 0.0
+      },
+      "slope": {
+        "n": 18,
+        "majorityPixels": 8,
+        "any": 8,
+        "coverageMean": 0.444
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 3,
+        "any": 3,
+        "coverageMean": 0.333
+      }
+    },
+    "coreCenterHeightSpan": 0.2,
+    "sameCenterViewYSpanCss": 47.3,
+    "maxPaintVsCore": 0.00048,
+    "png": [
+      1830,
+      704
+    ]
+  },
+  {
+    "viewport": [
+      915,
+      412
+    ],
+    "zoom": 2.3,
+    "removed": 51,
+    "scene": "ridge",
+    "profile": {
+      "edge": {
+        "n": 6,
+        "majorityPixels": 0,
+        "any": 0,
+        "coverageMean": 0.0
+      },
+      "slope": {
+        "n": 12,
+        "majorityPixels": 3,
+        "any": 3,
+        "coverageMean": 0.245
+      },
+      "floor/crest": {
+        "n": 9,
+        "majorityPixels": 0,
+        "any": 0,
+        "coverageMean": 0.0
+      }
+    },
+    "coreCenterHeightSpan": 0.2,
+    "sameCenterViewYSpanCss": 73.5,
+    "maxPaintVsCore": 0.003593,
+    "png": [
+      1830,
+      704
+    ]
+  }
+]
