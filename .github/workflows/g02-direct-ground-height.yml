@@ -1,0 +1,125 @@
+name: G02 직접 지형 높이 읽기 비교
+on:
+  push:
+    branches: ['validation/g02-direct-ground-height-20261207']
+    paths: ['.github/workflows/g02-direct-ground-height.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  same-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4bfd9ccc2b376a96443232a30e94c5c248bdd2fc
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ca525e206404de3d1fed2a9ff2bca839ec79358f
+          path: qa
+          sparse-checkout: validation/g02-clean-artifact
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: released
+      - name: 같은 의존성과 같은 Core로 전후 제품 빌드
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat released/BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd released/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          for p in web original/web; do mkdir -p "$p/public/runtime"; cp released/web/dist/runtime/* "$p/public/runtime/"; done
+          (cd web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+          ln -s "$PWD/web/node_modules" original/web/node_modules
+          (cd original/web; npm run typecheck; npm run build)
+          for p in web original/web; do
+            cmp released/web/dist/runtime/lifelens_core.js "$p/dist/runtime/lifelens_core.js"
+            cmp released/web/dist/runtime/lifelens_core.wasm "$p/dist/runtime/lifelens_core.wasm"
+            echo '<!doctype html><title>G02 fixture preparation</title>' > "$p/dist/gesture-setup.html"
+          done
+      - name: 파일을 합쳐 실제 Core 높이값의 정확성 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$PWD/height-check"
+          mkdir -p "$d" results
+          ln -s "$PWD/released/web/dist/runtime" "$d/runtime"
+          web/node_modules/.bin/esbuild original/web/src/render/field-g02-preview.ts --bundle --platform=node --format=esm --outfile="$d/original-height.mjs"
+          web/node_modules/.bin/esbuild web/src/render/field-g02-preview.ts --bundle --platform=node --format=esm --outfile="$d/revised-height.mjs"
+          cp validation/g02-clean-artifact/direct-height-compare.mjs "$d/"
+          (cd "$d"; node direct-height-compare.mjs) | tee results/height-unit.log
+      - name: 첫 20초 긴 멈춤과 확대 64회씩 전후 대조
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export REACH_TARGET=1
+          QA="$PWD/qa/validation/g02-clean-artifact"
+          mkdir -p results
+          ln -s "$PWD/released/web/dist/runtime" runtime
+          for scene in valley coast; do ROUTE_SCENE="$scene" node "$QA/fixture.mjs"; cp results/core-landscape-saves.json "results/$scene-fixture.json"; done
+          python3 -m http.server 8974 --bind 127.0.0.1 --directory original/web/dist >results/http-original.log 2>&1 & a=$!
+          python3 -m http.server 8975 --bind 127.0.0.1 --directory web/dist >results/http-revised.log 2>&1 & b=$!
+          trap 'kill "$a" "$b" 2>/dev/null || true' EXIT
+          for port in 8974 8975; do curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$port/gesture-setup.html" >/dev/null; done
+          root="$PWD"
+          for i in 1 2 3 4; do
+            port=8974; case "$i" in 2|3) port=8975;; esac
+            ROUTE_SCENE=valley SOAK_BASE="http://127.0.0.1:$port" FIXTURE_PATH="$root/results/valley-fixture.json" FIT_ARM=1 FIT_ORDINAL="$i" node "$QA/dry-fit-fixed.mjs" 2>&1 | tee "results/fixed-$i.log"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const rows=[1,2,3,4].map((i)=>{
+            const {summary:s,stat}=JSON.parse(fs.readFileSync('results/valley-fixed-'+i+'.json'));
+            const stop=stat.now-s.elapsed*1000+20000;
+            const t=stat.spans.filter(v=>v[1]<=stop);
+            const gaps=t.slice(1).map((x,j)=>x[1]-t[j][1]);
+            return {arm:i===1||i===4?'원본':'높이 바로 읽기',first:s.segments[0],total:{p95:s.p95,frequency:s.freq},gaps100:gaps.filter(x=>x>=100).length,maxGap:Math.max(...gaps),errors:s.errors};
+          });
+          fs.writeFileSync('results/timing-summary.json',JSON.stringify(rows,null,2));
+          console.log('G02_DIRECT_HEIGHT_REAL '+JSON.stringify(rows));
+          JS
+          for scene in valley coast; do
+            for pair in original:8974 revised:8975; do
+              port="${pair#*:}"
+              arm="${pair%:*}"
+              mkdir -p "$root/results/$scene-$arm"; cd "$root/results/$scene-$arm"
+              ROUTE_SCENE="$scene" SOAK_BASE="http://127.0.0.1:$port" G02_CANOPY_FIT=2 ORIENTATION=1 ROTATE=1 FIXTURE_PATH="$root/results/$scene-fixture.json" node "$QA/fit-canopy-padded-pixels.mjs" >compare.log 2>&1
+            done
+          done
+          cd "$root"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const result=[];
+          for(const scene of ['valley','coast']){
+            const read=a=>JSON.parse(fs.readFileSync('results/'+scene+'-'+a+'/'+scene+'-pixels.json'));
+            const a=read('original'),b=read('revised');
+            const rows=a.frames.map((f,i)=>({pose:JSON.stringify(f.pose)===JSON.stringify(b.frames[i].pose),ground:f.ground===b.frames[i].ground,alpha:f.alpha===b.frames[i].alpha}));
+            assert.equal(rows.length,4);
+            result.push({scene,rows});
+          }
+          fs.writeFileSync('results/pixel-summary.json',JSON.stringify(result,null,2));
+          console.log('G02_DIRECT_HEIGHT_PIXELS '+JSON.stringify(result));
+          assert(result.every(x=>x.rows.every(r=>r.pose&&r.ground&&r.alpha)));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-direct-ground-height-comparison
+          path: results/
+          if-no-files-found: warn
+          retention-days: 14
