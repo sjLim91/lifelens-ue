@@ -263,10 +263,24 @@ export function paintFieldWorld(
       ||a.kind==='FirePit'||a.kind==='PrimitiveStorage'||a.kind==='Shelter')).slice(0,24):[];
   const worksiteAnchors=options.treeCampClearance&&!options.residentCloseup
     ?campAnchors.filter(a=>a.active&&visible(a.x,a.y,10)).slice(0,26):[];
+  // Index by the unchanged 23-cell test: most trees cannot cover a worksite.
+  const worksiteRange=23,worksiteSpan=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+  const worksiteBuckets=new Map<string,typeof worksiteAnchors>();
+  for(const a of worksiteAnchors){
+    const minX=Math.floor((a.gridX-worksiteRange)/worksiteSpan),maxX=Math.floor((a.gridX+worksiteRange)/worksiteSpan);
+    const minY=Math.floor((a.gridY-worksiteRange)/worksiteSpan),maxY=Math.floor((a.gridY+worksiteRange)/worksiteSpan);
+    for(let iy=minY;iy<=maxY;iy++)for(let ix=minX;ix<=maxX;ix++){
+      const key=ix+':'+iy, row=worksiteBuckets.get(key);
+      if(row)row.push(a);else worksiteBuckets.set(key,[a]);
+    }
+  }
+  let openingsThisPaint=0;
   const localCanopyHeight=(p:{x:number;y:number},h:number,w:number,gx:number,gy:number)=>{
     let height=h;
-    for(const a of worksiteAnchors){
-      if(Math.abs(a.gridX-gx)>23||Math.abs(a.gridY-gy)>23)continue;
+    const row=worksiteBuckets.get(Math.floor(gx/worksiteSpan)+':'+Math.floor(gy/worksiteSpan));
+    if(!row)return h;
+    for(const a of row){
+      if(Math.abs(a.gridX-gx)>worksiteRange||Math.abs(a.gridY-gy)>worksiteRange)continue;
       const behind=p.y-a.y;
       if(behind<=h*.07||behind>=h||Math.abs(p.x-a.x)>=w*.43)continue;
       height=Math.min(height,Math.max(h*.36,behind*.81));
@@ -388,9 +402,10 @@ export function paintFieldWorld(
         if(worksiteAnchors.length&&(name==='pine'||name==='oak'||name==='cedar')){
           const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
           const rootX=gx*span,rootY=gy*span;
-          if(fieldUseGroundIsDry(c,rootX,rootY)){
-            const fitted=localCanopyHeight(p,h*visualScale,fieldArtworkWidth(name,h)*visualScale,rootX,rootY);
-            if(fitted<h*visualScale){visualScale=fitted/h;performance.mark('g02-tree-worksite-opening');}
+          const fitted=localCanopyHeight(p,h*visualScale,fieldArtworkWidth(name,h)*visualScale,rootX,rootY);
+          if(fitted<h*visualScale&&fieldUseGroundIsDry(c,rootX,rootY)){
+            visualScale=fitted/h;
+            openingsThisPaint++;
           }
         }
         put(name,p,fieldArtworkWidth(name,h)*visualScale,h*visualScale,undefined,false,undefined,undefined,undefined,variation);
@@ -471,10 +486,16 @@ export function paintFieldWorld(
     }
     if(worksiteAnchors.length&&tree.phase==='standing'){
       const fitted=localCanopyHeight(p,height,fieldArtworkWidth(name,height),tree.gx,tree.gy);
-      if(fitted<height){height=fitted;performance.mark('g02-tree-worksite-opening');}
+      if(fitted<height){height=fitted;openingsThisPaint++;}
     }
     const item=put(name,p,tree.phase==='stump'?adultHeight*.52:fieldArtworkWidth(name,height),height);
     if(item)item.observedTree=tree;
+  }
+  if(openingsThisPaint>0){
+    // One bounded sample instead of retaining a User Timing entry per tree.
+    const mark='g02-tree-worksite-opening';
+    performance.clearMarks(mark);
+    performance.mark(mark,{detail:openingsThisPaint});
   }
   if(observedTrees&&(options.observedTreeNode||options.observedTreeAudit)){
     // Explicit validation only; park a single mark to bound retained data.
