@@ -59,7 +59,7 @@ export class FieldWildlifeMotion {
 
   reset(): void { this.tracks.clear(); }
 
-  frame(animal: WildlifeAnimalObservation, time: number): FieldWildlifeFrame {
+  frame(animal: WildlifeAnimalObservation, time: number, snapToObservation = false): FieldWildlifeFrame {
     const { id, species, gridX, gridY } = animal;
     let track = this.tracks.get(id);
     if (!track || track.species !== species) {
@@ -87,6 +87,14 @@ export class FieldWildlifeMotion {
         // Atlas rotations are clockwise as viewed from above.
         track.direction = (Math.round(Math.atan2(-dx, dy) * 4 / Math.PI) + 8) % 8;
       }
+    }
+    if (snapToObservation) {
+      // A paused observer must not keep a half-finished trip that disagrees
+      // with the Core checkpoint, or jump backwards when resuming.
+      track.fromX = track.targetX = gridX;
+      track.fromY = track.targetY = gridY;
+      track.started = time;
+      track.duration = 0;
     }
     const { gridX: x, gridY: y, moving } = fieldWildlifePosition(track, time);
     const clip = wildlifeRigClip(species, animal.behavior, moving ? 1 : 0, 1);

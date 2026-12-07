@@ -816,6 +816,63 @@ inline WildlifeBehavior wildlifeBehavior(
     return WildlifeBehavior::Rest;
 }
 
+// Nothing is serialized. A bounded transient index tracks exact Core cells
+// and is skipped entirely for dry habitats. Stable population order breaks
+// ties without changing identifiers or consuming RNG.
+inline int wildlifeRelieveFishCrowding(WildlifePopulation& population,
+    const GroundWaterAdmission& admission)
+{
+    if(!population.habitat.freshwaterAvailable||admission.ocean) return 0;
+    const auto origin=chunkOriginGrid(population.habitat.coord);
+    const auto wetIndex=[&](GridPos pos) {
+        const auto x=static_cast<std::int64_t>(pos.x)-origin.x;
+        const auto y=static_cast<std::int64_t>(pos.y)-origin.y;
+        return (x>=0&&y>=0&&x<WildlifeCellsPerChunk&&y<WildlifeCellsPerChunk)
+            ? static_cast<int>(y*WildlifeCellsPerChunk+x) : -1;
+    };
+    std::array<int,WildlifeCellsPerChunk*WildlifeCellsPerChunk> occupants{};
+    bool fishCrowded=false;
+    for(const auto& a:population.animals){
+        if(!a.alive||a.species!=WildlifeSpecies::FreshwaterFish)continue;
+        const int index=wetIndex(a.position);
+        if(index>=0){
+            ++occupants[index];
+            fishCrowded=fishCrowded||occupants[index]>1;
+        }
+    }
+    if(!fishCrowded) return 0;
+    // Reuse the exact hydrology already queried for this chunk at this tick.
+    const auto& water=admission.hydrology;
+    int moved=0;
+    for(auto& a:population.animals){
+        if(!a.alive||a.species!=WildlifeSpecies::FreshwaterFish)continue;
+        const auto before=a.position;
+        const int from=wetIndex(before);
+        if(from<0||occupants[from]<=1
+           ||!surfaceWaterGroundContainsGrid(water,before))continue;
+        int least=occupants[from]-1;
+        int target=-1;
+        GridPos next=before;
+        // An owned cardinal wet step from a checkpoint-valid fish stays in
+        // the same connected water body. A one-cell source stays unchanged.
+        for(const auto d:WildlifeFishDirections){
+            const GridPos candidate{before.x+d.x,before.y+d.y};
+            const int index=wetIndex(candidate);
+            if(index<0||occupants[index]>=least
+               ||!surfaceWaterGroundContainsGrid(water,candidate))continue;
+            target=index;
+            least=occupants[index];
+            next=candidate;
+        }
+        if(target<0)continue;
+        --occupants[from];
+        ++occupants[target];
+        a.position=next;
+        ++moved;
+    }
+    return moved;
+}
+
 // One authoritative spatial step per simulation hour. Age, hunger, births,
 // hunting kills and capacity remain day-owned; no new snapshot fields or
 // camera-driven ecology. Call only on the absolute Core hour boundary.
@@ -826,7 +883,7 @@ inline int stepWildlifeHour(
 {
     if(!population.habitat.available || hourIndex<=0) return 0;
     const auto land=wildlifeLandAdmission(population);
-    int moved=0;
+    int moved=wildlifeRelieveFishCrowding(population,land);
     for(auto& animal:population.animals){
         if(!animal.alive || animal.species==WildlifeSpecies::FreshwaterFish)
             continue;

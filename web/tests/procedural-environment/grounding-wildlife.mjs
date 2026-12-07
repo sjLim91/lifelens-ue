@@ -5,6 +5,33 @@ const { ResidentGroundSurface } = await source('render/resident-grounding.ts');
 const { ObserverFoliageClarity, injectFoliageClarity } =
   await source('render/observer-foliage-clarity.ts');
 const { PlantWeatherMaterial } = await source('render/procedural-tree-layer.ts');
+const { fieldInlandWaterClearance } = await source('render/field-terrain-compositor.ts');
+
+// Use procedural observations tested in Core. Positive values are inside the
+// same-owned physical footprint, independent of texture borders.
+const stream = {x:-18,y:-33,waterFootprintRadiusCells:1.038288,waterFootprintLinear:true,
+  hasDownstream:true,downstreamChunkX:-19,downstreamChunkY:-33};
+const lake = {x:16,y:35,waterFootprintRadiusCells:6.275961,waterFootprintLinear:false};
+assert(fieldInlandWaterClearance(stream,.25,.5)>1);
+assert(fieldInlandWaterClearance(stream,.25,.5+1/32)>0);
+assert(fieldInlandWaterClearance(stream,.25,.5+2/32)<0);
+assert(fieldInlandWaterClearance(stream,.5+2/32,.5)<0,'do not invent an upstream extension');
+assert.equal(fieldInlandWaterClearance(stream,-.001,.5),-Infinity,'left neighbor is a different owner');
+assert.equal(fieldInlandWaterClearance(stream,.25,1),-Infinity,'bottom edge belongs to the next owner');
+assert(fieldInlandWaterClearance(lake,.5+6/32,.5)>0);
+assert(fieldInlandWaterClearance(lake,.5+7/32,.5)<0);
+assert.equal(fieldInlandWaterClearance({...lake,waterFootprintRadiusCells:0},.5,.5),-Infinity);
+console.log('PASS exact Field freshwater footprint preserves downstream, dry and owner boundaries');
+const {FieldWildlifeMotion} = await source('render/field-wildlife-motion.ts');
+const swim = new FieldWildlifeMotion();
+const atCenter={id:'true-fish',species:'FreshwaterFish',behavior:'Swim',gridX:-560,gridY:-1040};
+const next={...atCenter,gridX:-561};
+assert.equal(swim.frame(atCenter,100).gridX,-560);
+assert.equal(swim.frame(next,105).gridX,-560,'live observation interpolates the real step');
+assert.equal(swim.frame(next,105,true).gridX,-561,'pause shows the actual current checkpoint');
+assert.equal(swim.frame(next,125).gridX,-561,'resume does not rewind to the former cell');
+console.log('PASS paused fish observations match the Core checkpoint and resume in place');
+
 
 {
   const clarity=new ObserverFoliageClarity();
