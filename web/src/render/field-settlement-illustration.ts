@@ -1,3 +1,5 @@
+import type { TerrainChunk } from '../runtime/core-types';
+import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import type { FacilityTrace, FieldFacilityGroundMark } from './field-scene-clarity';
 
 /**
@@ -114,4 +116,61 @@ export function paintFieldFacilityGroundMark(
     stroke(part.paths, '#493828', .072);
     stroke(part.paths, part.color, .044);
   }
+}
+
+/** Appearance only: a worn patch must fit confirmed land around a real,
+ * completed facility. Nothing here places objects or creates a path. */
+export function fieldUseGroundIsDry(chunk:TerrainChunk|undefined,gx:number,gy:number):boolean {
+ if(!chunk||!chunk.waterKind||chunk.waterKind==='Ocean'||chunk.waterKind==='Coast')return false;
+ const radius=chunk.waterFootprintRadiusCells??0;
+ if(!Number.isFinite(radius)||radius<0)return false;
+ if(radius===0)return chunk.waterKind==='None'&&!chunk.waterFootprintLinear;
+ const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+ const x=gx-(chunk.x+.5)*span,y=gy-(chunk.y+.5)*span;
+ if(!chunk.waterFootprintLinear)return Math.hypot(x,y)>radius+1.15;
+ if(!chunk.hasDownstream)return Math.hypot(x,y)>radius+1.15;
+ const dx=((chunk.downstreamChunkX??chunk.x)-chunk.x)*span;
+ const dy=((chunk.downstreamChunkY??chunk.y)-chunk.y)*span;
+ const len=dx*dx+dy*dy;
+ if(!Number.isFinite(len)||!len)return false;
+ const t=Math.max(0,Math.min(1,(x*dx+y*dy)/len));
+ return Math.hypot(x-t*dx,y-t*dy)>radius+1.15;
+}
+type WorldCampAnchor=FieldCampAnchor&{gridX:number;gridY:number;active:boolean;};
+const siteOutline=[[1,0],[.78,.59],[.34,.94],[-.31,.87],[-.79,.58],[-1,0],[-.82,-.52],[-.33,-.85],[.39,-.92],[.85,-.57]] as const;
+export function paintFieldOperationalFootprints(
+ ctx:CanvasRenderingContext2D,anchors:readonly WorldCampAnchor[],
+ lookup:(x:number,y:number)=>TerrainChunk|undefined,
+ height:(x:number,y:number)=>number|null,
+ project:(x:number,y:number,elevation:number)=>{x:number;y:number},
+):void{
+ const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+ const knownDry=(x:number,y:number)=>fieldUseGroundIsDry(lookup(Math.floor(x/span),Math.floor(y/span)),x,y);
+ for(const a of anchors.slice(0,36)){
+  if(!a.active||!['SleepingPlace','WorkSurface'].includes(a.kind))continue;
+  const h0=height(a.gridX,a.gridY);
+  if(h0===null||!knownDry(a.gridX,a.gridY))continue;
+  if(a.x< -80||a.y< -80||a.x>ctx.canvas.width+80||a.y>ctx.canvas.height+80)continue;
+  const radius=a.kind==='WorkSurface'?3.65:3.25;
+  const layers=[] as Array<{x:number;y:number}[]>;
+  for(const ring of [1,.76,.51]){
+   const polygon=[] as Array<{x:number;y:number}>;
+   for(const [u,v] of siteOutline){
+    const gx=a.gridX+u*radius*ring,gy=a.gridY+v*radius*.77*ring;
+    const h=height(gx,gy);
+    if(h===null||Math.abs(h-h0)>.065||!knownDry(gx,gy))break;
+    polygon.push(project(gx,gy,h));
+   }
+   if(polygon.length!==siteOutline.length)break;
+   layers.push(polygon);
+  }
+  if(layers.length!==3)continue;
+  const pigments=['rgba(158, 128, 88, .10)','rgba(160, 127, 86, .14)','rgba(172, 140, 99, .18)'];
+  for(const [i,polygon] of layers.entries()){
+   ctx.fillStyle=pigments[i];
+   ctx.beginPath();ctx.moveTo(polygon[0].x,polygon[0].y);
+   for(const v of polygon.slice(1))ctx.lineTo(v.x,v.y);
+   ctx.closePath();ctx.fill();
+  }
+ }
 }
