@@ -1,0 +1,64 @@
+name: G02 분리 실행의 순서·월드 전환 검사
+on:
+  push:
+    branches: ['validation/g02-core-execution-lane-20261207']
+    paths: ['.github/workflows/g02-execution-ordered-port.yml', 'validation/g02-execution-lane/ordered-port*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ordered-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: released
+      - name: 늦은 응답·순서·실패 동작을 확인하고 같은 실제 Core로 재현
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          test "$(cat released/BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd released/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verify-artifact.txt
+          cd validation/g02-execution-lane
+          ln -s "$GITHUB_WORKSPACE/released/web/dist/runtime" runtime
+          node --test ordered-port.test.mjs | tee ordered-unit.log
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('test.mjs')
+          t=p.read_text()
+          a=t.index('async function openWorker(){')
+          b=t.index('const steps=',a)
+          t=t[:a]+"""async function openWorker(){
+           return openOrderedExecutionPort(new Worker('./worker.mjs',{type:'module'}));
+          }
+          """+t[b:]
+          t="import {openOrderedExecutionPort} from './ordered-port.mjs';\n"+t
+          p.write_text(t)
+          Path('worker.mjs').write_text("import {openEngine} from './engine.mjs';\nimport {attachOrderedExecutionWorker} from './ordered-port.mjs';\nattachOrderedExecutionWorker(self,openEngine());\n")
+          PY
+          python3 -m http.server 8991 --bind 127.0.0.1 > server.log 2>&1 & p=$!
+          trap 'kill "$p" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:8991/test.html >/dev/null
+          node browser-run.mjs 2>&1 | tee browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-execution-ordered-port-proof
+          path: |
+            validation/g02-execution-lane/*log
+            validation/g02-execution-lane/worker-results.json
+            verify-artifact.txt
+          if-no-files-found: warn
+          retention-days: 14
