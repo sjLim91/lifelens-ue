@@ -6,6 +6,7 @@
 #include "lifelens/ResidentGatherGoalSnapshotCodec.h"
 #include "lifelens/ResidentCognitiveActionLinkSnapshotCodec.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/CivilizationSnapshotCodec.h"
 #include "lifelens/WorldGenerationSnapshotCodec.h"
 
@@ -127,6 +128,22 @@ bool validateSnapshot(const SimulationStateSnapshot& snapshot,std::string* error
             // The partner may have died after departure but before the
             // traveler's next tick. That is still valid persisted truth:
             // resumeTradeJourney() converts the outbound leg into a return.
+        }
+
+        if(!validResidentGatherProspectBinding(item.first,item.second,snapshot.world.minute,
+               snapshot.world.externalPhysicalExecution))
+            return fail("runtime gather prospect has no valid native route");
+        if(item.second.gatherProspect.active()){
+            const auto resident=std::find_if(snapshot.world.characters.begin(),snapshot.world.characters.end(),
+                [&](const Character& c){return c.id==item.first;});
+            if(resident==snapshot.world.characters.end()||!resident->alive) return fail("runtime gather prospect actor is not living");
+            const auto isGround=[&](GridPos point){
+                return snapshot.world.findGeneratedNaturalChunk(chunkCoordForGrid(point))
+                    && coreGroundTraversable(snapshot.world,point);
+            };
+            if(!isGround(item.second.gatherProspect.origin)
+               ||!std::all_of(item.second.navigationRoute.begin(),item.second.navigationRoute.end(),isGround))
+                return fail("runtime gather prospect crosses unavailable terrain");
         }
 
         const PendingContextAction& pending=item.second.pendingContext;
@@ -313,6 +330,7 @@ SimulationStateSnapshot Simulation::captureSnapshot() const
         target.socialTarget=source.socialTarget;
         target.pendingContext=source.pendingContext;
         target.suspendedGather=source.suspendedGather;
+        target.gatherProspect=source.gatherProspect;
         target.productionPlan=source.productionPlan;
         target.tradeJourney=source.tradeJourney;
         target.dependentEscort=source.dependentEscort;
@@ -360,6 +378,7 @@ bool Simulation::restoreSnapshot(const SimulationStateSnapshot& snapshot,std::st
         target.socialTarget=source.socialTarget;
         target.pendingContext=source.pendingContext;
         target.suspendedGather=source.suspendedGather;
+        target.gatherProspect=source.gatherProspect;
         target.productionPlan=source.productionPlan;
         target.tradeJourney=source.tradeJourney;
         target.dependentEscort=source.dependentEscort;

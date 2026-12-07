@@ -442,7 +442,8 @@ bool Simulation::completeContextAction(
                         +" cause="+residentGatherFailureCauseName(cause));
                 pending.clear();
                 clearNavigation(runtime);
-                recoverGatherGoal(actor,runtime,issued,true);
+                recoverGatherGoal(actor,runtime,issued,true,false,1,
+                    cause==ResidentGatherFailureCause::SourceExhausted);
                 return false;
             }
             rememberCivilizationAttemptOutcome(

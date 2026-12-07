@@ -361,4 +361,10 @@ lifelens_add_test(test_natural_ecology_lifecycle)
 add_executable(ll_ecology_fixture harness/ecology_fixture.cpp)
 target_link_libraries(ll_ecology_fixture PRIVATE lifelens_core)
 
+
+lifelens_add_test(test_gather_prospect_codec)
+
+lifelens_add_test(test_gather_prospect_geometry)
+lifelens_add_test(test_native_gather_prospect_full_goal)
+
 lifelens_add_test(test_resource_replan)

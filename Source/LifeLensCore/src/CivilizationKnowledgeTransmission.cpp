@@ -98,7 +98,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
     // A design demonstration owns the same travel/time/survival action slot.
     for(auto& teacher:world_.characters){
         auto tr=runtime_.find(teacher.id);
-        if(tr==runtime_.end() ||tr->second.pendingContext.active() ||!tr->second.plan.empty()
+        if(tr==runtime_.end() ||tr->second.pendingContext.active() ||tr->second.gatherProspect.active() ||!tr->second.plan.empty()
            ||!artifactSafeToWork(teacher))continue;
         bool scheduled=false;
         for(const auto& a:teacher.civilization.inventory.artifacts){
@@ -106,7 +106,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
             for(auto& learner:world_.characters){
                 auto lr=runtime_.find(learner.id);
                 if(teacher.id==learner.id ||lr==runtime_.end() ||!artifactSafeToLearn(learner)
-                   ||lr->second.pendingContext.active() ||!lr->second.plan.empty()
+                   ||lr->second.pendingContext.active() ||lr->second.gatherProspect.active() ||!lr->second.plan.empty()
                    ||manhattan(tr->second.pos,lr->second.pos)>2)continue;
                 auto* known=learner.civilization.invention.find(artifactDesignId(a.design));
                 if(known &&(known->reproducible() ||world_.minute<known->learnedMinute+60))continue;
@@ -144,6 +144,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
         const auto teacherRuntime=runtime_.find(teacher.id);
         if(teacherRuntime==runtime_.end()
            || teacherRuntime->second.pendingContext.active()
+           || teacherRuntime->second.gatherProspect.active()
            || !teacherRuntime->second.plan.empty()){
             continue;
         }
@@ -156,6 +157,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
                 const auto learnerRuntime=runtime_.find(learner.id);
                 if(learnerRuntime==runtime_.end()
                    || learnerRuntime->second.pendingContext.active()
+                   || learnerRuntime->second.gatherProspect.active()
                    || !learnerRuntime->second.plan.empty()){
                     continue;
                 }
@@ -287,7 +289,9 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
     const auto learnerRuntime=runtime_.find(best.learner);
     if(teacherRuntime==runtime_.end() || learnerRuntime==runtime_.end()
        || teacherRuntime->second.pendingContext.active()
-       || learnerRuntime->second.pendingContext.active()) return;
+       || teacherRuntime->second.gatherProspect.active()
+       || learnerRuntime->second.pendingContext.active()
+       || learnerRuntime->second.gatherProspect.active()) return;
 
     PendingContextAction pending;
     pending.token=issueContextActionToken();

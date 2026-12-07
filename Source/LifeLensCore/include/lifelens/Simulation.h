@@ -73,7 +73,10 @@ public:
     SleepRuntimeDiagnostic observeSleepRuntimeDiagnostic(CharacterId id) const;
 
     const SimulationRuleset& ruleset() const{return ruleset_;}
-    void setExternalPhysicalExecution(bool enabled){ world_.externalPhysicalExecution=enabled; }
+    void setExternalPhysicalExecution(bool enabled);
+    // Read-only observers never toggle this. Native fixtures may disable
+    // prospecting for a paired counterfactual without editing save bytes.
+    void setGatherProspectingForValidation(bool enabled){ gatherProspectingEnabled_=enabled; }
     bool externalPhysicalExecutionEnabled() const{return world_.externalPhysicalExecution;}
     bool runtimePosition(CharacterId id,GridPos& outPosition) const {
         const auto it=runtime_.find(id);
@@ -363,6 +366,7 @@ private:
         CharacterId socialTarget=0;
         PendingContextAction pendingContext{};
         ResidentSuspendedGatherGoal suspendedGather{};
+        ResidentGatherProspect gatherProspect{};
         ResidentProductionPlan productionPlan{};
         TradeJourneyState tradeJourney{};
         DependentEscortState dependentEscort{};
@@ -501,7 +505,11 @@ private:
         const AcceptedCognitiveDecision* cognitiveOrigin=nullptr);
     bool recoverGatherGoal(Character& actor,Runtime& runtime,
         const PendingContextAction& previous,bool actualFailure,bool predictive=false,
-        int minimumAlternativeQuantity=1);
+        int minimumAlternativeQuantity=1,bool exhaustedForProspect=false);
+    bool beginGatherProspect(Character& actor,Runtime& runtime,const PendingContextAction& failed);
+    bool advanceGatherProspect(Character& actor,Runtime& runtime);
+    void endGatherProspect(Character& actor,Runtime& runtime,const char* reason);
+    bool gatherProspectingEnabled_=true;
     bool resumeSuspendedGatherGoal(Character& actor,Runtime& runtime);
     bool reassessGatherGoal(Character& actor,Runtime& runtime);
     void reportGatherGoalResult(Character& actor,const PendingContextAction& pending,

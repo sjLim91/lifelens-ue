@@ -20,6 +20,7 @@
 #include "lifelens/CultivationProgression.h"
 #include "lifelens/FamilyProgression.h"
 #include "lifelens/InitialPopulation.h"
+#include "lifelens/ResidentGatherProspectGeometry.h"
 #include "lifelens/InitialPopulationPlacement.h"
 #include "lifelens/EmotionRuntime.h"
 #include "lifelens/PrimitiveFireProgression.h"
@@ -1553,6 +1554,7 @@ void Simulation::cancelRuntimeActivityForCriticalReplan(
     Character& character,
     Runtime& r)
 {
+    endGatherProspect(character,r,"prospect-critical-survival");
     if(r.pendingContext.gatherGoal.active()){
         const auto& old=r.pendingContext;
         const auto& goal=old.gatherGoal;
@@ -1916,7 +1918,19 @@ bool Simulation::preemptForCriticalSurvival(
     cancelRuntimeActivityForCriticalReplan(character,r);
     return true;
 }
+void Simulation::setExternalPhysicalExecution(bool enabled)
+{
+    if(enabled){
+        for(auto& c:world_.characters){
+            auto r=runtime_.find(c.id);
+            if(r!=runtime_.end())endGatherProspect(c,r->second,"prospect-external-mode");
+        }
+    }
+    world_.externalPhysicalExecution=enabled;
+}
+
 void Simulation::clearRuntimeActivity(Runtime& r){
+    r.gatherProspect={};
     clearNavigation(r);
     r.goal=Goal::Idle;
     r.plan.clear();
@@ -1983,6 +1997,7 @@ void Simulation::advanceHouseholdMigration()
         });
         if(urgentNeed>=ruleset_.utilityAI.urgentThreshold
            || runtime.pendingContext.active()
+           || runtime.gatherProspect.active()
            || runtime.tradeJourney.active
            || runtime.dependentEscort.active()
            || (!runtime.plan.empty() && runtime.goal!=Goal::Idle)){
@@ -2437,7 +2452,7 @@ void Simulation::reportGatherGoalResult(
 bool Simulation::recoverGatherGoal(
     Character& actor,Runtime& runtime,
     const PendingContextAction& previous,bool actualFailure,bool predictive,
-    int minimumAlternativeQuantity)
+    int minimumAlternativeQuantity,bool exhaustedForProspect)
 {
     if(previous.kind!=ContextActionKind::Civilization
        ||previous.civilization.intent!=CivilizationIntent::Gather) return false;
@@ -2563,11 +2578,164 @@ bool Simulation::recoverGatherGoal(
         }
         disposition="no-safe-alternative";
     }else if(!withinBudget) disposition="abandoned-budget";
+    if(exhaustedForProspect&&actualFailure&&!predictive
+       &&disposition==std::string_view("no-safe-alternative")
+       &&beginGatherProspect(actor,runtime,previous))return true;
     if(goal.active()) emit(actor.name+" AL1_CORE_GOAL_UNMET actor="
         +std::to_string(actor.id)+" goal_id="+std::to_string(goal.goalId)
         +" pending_token="+std::to_string(previous.token)
         +" disposition="+disposition);
     return false;
+}
+
+bool Simulation::beginGatherProspect(
+    Character& actor,Runtime& runtime,const PendingContextAction& failed)
+{
+    const auto& goal=failed.gatherGoal;
+    if(!gatherProspectingEnabled_||world_.externalPhysicalExecution
+       ||!validResidentGatherGoal(goal)||goal.actor!=actor.id
+       ||goal.attempt!=1||!failed.hasSpatialTarget
+       ||failed.cognitiveGoal.active()||runtime.productionPlan.open()
+       ||runtime.gatherProspect.active()||runtime.suspendedGather.active()
+       ||runtime.pendingContext.active()||!runtime.plan.empty()||runtime.socialActive
+       ||runtime.tradeJourney.active||runtime.dependentEscort.active())return false;
+    const auto material=goal.material;
+    if(actor.civilization.inventory.count(ItemKind::RawMaterial,material)>=goal.targetQuantity)return false;
+
+    const auto origin=runtime.pos;
+    const auto terrainPresent=[&](GridPos pos){
+        return world_.findGeneratedNaturalChunk(chunkCoordForGrid(pos))!=nullptr;
+    };
+    auto selected=chooseProspectGeometry(origin,failed.targetPos,world_.minute,goal.expiresMinute,
+        [&](GridPos from,GridPos to,int budget)->std::optional<ProspectGeometryPath>{
+            // Even at the fastest possible existing rate of one cell per tick,
+            // a longer lower-bound route cannot fit this exploration budget.
+            if(residentProspectDistance(from,to)>budget)return std::nullopt;
+            std::vector<GridPos> path;
+            if(!buildCoreGroundRoute(world_,from,to,0,path)||path.empty()||
+               path.size()>ResidentProspectMaxWalkSteps)return std::nullopt;
+            for(const auto p:path){
+                if(residentProspectDistance(origin,p)>ResidentProspectMaxRadius||!terrainPresent(p))
+                    return std::nullopt;
+            }
+            const auto time=residentGatherTravelMinutes(world_,actor,from,path);
+            if(time<=0||time>budget||!residentGatherSurvivalAllows(actor,material,time,ruleset_))
+                return std::nullopt;
+            return ProspectGeometryPath{std::move(path),time};
+        },terrainPresent);
+    if(!selected)return false;
+    const auto waypoint=&selected->waypoint;
+    auto selectedRoute=std::move(selected->path.route);
+    clearNavigation(runtime);
+    runtime.navigationTarget=*waypoint;
+    runtime.navigationHasTarget=true;
+    runtime.navigationRoute=std::move(selectedRoute);
+    runtime.gatherProspect={goal,failed.civilization.resourceNode,
+        failed.civilization.quantity,world_.minute,origin,*waypoint};
+    emit(actor.name+" AL1_CORE_PROSPECT_STARTED actor="+std::to_string(actor.id)
+        +" goal_id="+std::to_string(goal.goalId)+" failed_pending_token="+std::to_string(goal.token)
+        +" x="+std::to_string(waypoint->x)+" y="+std::to_string(waypoint->y)
+        +" expires_minute="+std::to_string(goal.expiresMinute));
+    return true;
+}
+
+void Simulation::endGatherProspect(Character& actor,Runtime& r,const char* reason)
+{
+    if(!r.gatherProspect.active())return;
+    const auto& goal=r.gatherProspect.goal;
+    emit(actor.name+" AL1_CORE_GOAL_UNMET actor="+std::to_string(actor.id)
+        +" goal_id="+std::to_string(goal.goalId)+" pending_token="+std::to_string(goal.token)
+        +" disposition="+reason);
+    r.gatherProspect={};
+    clearNavigation(r);
+}
+
+bool Simulation::advanceGatherProspect(Character& actor,Runtime& r)
+{
+    if(!r.gatherProspect.active())return false;
+    const auto current=r.gatherProspect;
+    const auto& goal=current.goal;
+    const auto urgent=std::max({actor.needs.hunger,actor.needs.thirst,
+        actor.needs.sleep,actor.needs.bladder,actor.needs.hygiene});
+    if(world_.externalPhysicalExecution||urgent>=ruleset_.utilityAI.urgentThreshold){
+        endGatherProspect(actor,r,"prospect-interrupted");
+        return false;
+    }
+    if(world_.minute>=goal.expiresMinute||world_.minute-current.startedMinute>=ResidentProspectMaxMinutes){
+        endGatherProspect(actor,r,"prospect-expired");
+        return false;
+    }
+    const auto before=r.pos;
+    if(r.navigationRouteIndex<r.navigationRoute.size()){
+        const auto next=r.navigationRoute[r.navigationRouteIndex];
+        if(!world_.findGeneratedNaturalChunk(chunkCoordForGrid(next))
+           ||!coreGroundTraversable(world_,next)){
+            endGatherProspect(actor,r,"prospect-route-blocked");
+            return true;
+        }
+    }
+    const bool arrived=advanceNavigation(actor.id,r,current.waypoint,0);
+    if(r.navigationRouteFailed){
+        endGatherProspect(actor,r,"prospect-route-blocked");
+        return true;
+    }
+    if(sameGridPos(before,r.pos)){
+        if(arrived)endGatherProspect(actor,r,"prospect-no-observation");
+        return true;
+    }
+    // After a real native step, use the same 6/4 firsthand learning.
+    const auto seen=observeLocalResourceProximity(world_,actor.id,r.pos,6,4);
+    rememberResidentKnownLocalResources(world_,actor,r.pos);
+    const int held=actor.civilization.inventory.count(ItemKind::RawMaterial,goal.material);
+    if(held>=goal.targetQuantity){
+        endGatherProspect(actor,r,"prospect-no-longer-needed");
+        return true;
+    }
+    CivilizationUtilityDecision original;
+    original.intent=CivilizationIntent::Gather;
+    original.resourceNode=current.failedSource;
+    original.material=goal.material;
+    original.quantity=current.requestedQuantity;
+    const auto known=assessResidentGatherAlternatives(world_,actor,r.pos,original,
+        goal.expiresMinute,goal.targetQuantity-held,ruleset_);
+    const ResidentGatherAlternative* selected=nullptr;
+    for(const auto& candidate:known){
+        const bool physicallySeen=std::any_of(seen.nearbyResources.begin(),seen.nearbyResources.end(),
+            [&](const auto& o){return o.nodeId==candidate.source&&o.material==goal.material;});
+        if(physicallySeen&&candidate.feasible&&
+           (!selected||candidate.score>selected->score+1e-12))selected=&candidate;
+    }
+    if(selected){
+        UnifiedUtilityDecision decision;
+        decision.kind=UnifiedDecisionKind::Civilization;
+        decision.civilization=original;
+        decision.civilization.resourceNode=selected->source;
+        decision.civilization.quantity=std::min({current.requestedQuantity,
+            selected->quantity,goal.targetQuantity-held});
+        r.gatherProspect={};
+        clearNavigation(r);
+        if(tryCivilizationDecision(actor,r,&decision,nullptr,&goal,&selected->position)){
+            if(sameGridPos(r.pendingContext.targetPos,selected->position)){
+                r.navigationTarget=selected->position;
+                r.navigationHasTarget=true;
+                r.navigationArrivalRadius=1;
+                r.navigationRoute=selected->route;
+                r.navigationRouteIndex=0;
+            }
+            // No attempt is recorded until the regular Gather execution.
+            emit(actor.name+" AL1_CORE_PROSPECT_FOUND actor="+std::to_string(actor.id)
+                +" goal_id="+std::to_string(goal.goalId)
+                +" failed_pending_token="+std::to_string(goal.token)
+                +" pending_token="+std::to_string(r.pendingContext.token)
+                +" source="+std::to_string(selected->source));
+            return true;
+        }
+        r.gatherProspect=current;
+        endGatherProspect(actor,r,"prospect-gather-not-issued");
+        return true;
+    }
+    if(arrived)endGatherProspect(actor,r,"prospect-no-observation");
+    return true;
 }
 
 bool Simulation::resumeSuspendedGatherGoal(Character& actor,Runtime& runtime)
@@ -3849,6 +4017,7 @@ void Simulation::advanceDependentCare()
                 if(runtime.dependentEscort.active())return false;
                 const bool busy=
                     runtime.pendingContext.active()
+                    || runtime.gatherProspect.active()
                     || !runtime.plan.empty();
                 if(!busy) return true;
                 if(!criticalDirectCare) return false;
@@ -4100,6 +4269,10 @@ void Simulation::advanceDependentCare()
                 decision.resourceNode=resource;
             }
 
+            if(runtime.gatherProspect.active()){
+                if(!criticalDirectCare)continue;
+                endGatherProspect(*provisionCaregiver,runtime,"prospect-dependent-care");
+            }
             if(runtime.pendingContext.active() || !runtime.plan.empty()){
                 cancelRuntimeActivityForCriticalReplan(
                     *provisionCaregiver,runtime);
@@ -4132,6 +4305,10 @@ void Simulation::advanceDependentCare()
         if(caregiverRuntime==runtime_.end()) continue;
 
         Runtime& runtime=caregiverRuntime->second;
+        if(runtime.gatherProspect.active()){
+            if(!criticalDirectCare)continue;
+            endGatherProspect(*chosenCaregiver,runtime,"prospect-dependent-care");
+        }
         if(runtime.pendingContext.active() || !runtime.plan.empty()){
             if(!criticalDirectCare) continue;
             cancelRuntimeActivityForCriticalReplan(
@@ -4772,6 +4949,7 @@ void Simulation::step(){
             }
             GridPos escapeStep{};
             if(chooseResidentPredatorEscapeStep(world_,r.pos,escapeStep)){
+                endGatherProspect(c,r,"prospect-predator");
                 if(r.pendingContext.active() ||!r.plan.empty()
                    ||r.socialActive){
                     // A real threat supersedes lower-priority tasks; do not
@@ -4786,6 +4964,7 @@ void Simulation::step(){
             }
         }
 
+        if(r.gatherProspect.active()&&advanceGatherProspect(c,r))continue;
         const bool criticalPreempted=
             preemptForCriticalSurvival(c,r);
         if(criticalPreempted){
