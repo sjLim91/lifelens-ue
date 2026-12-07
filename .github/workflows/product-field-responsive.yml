@@ -16,31 +16,27 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 391e18f2079518c70ea2738d0b4cc3adc0c54b32
+          ref: 745f9a0e4eaa8dc8b93a1e3b03d8a5fb6815d3e1
           path: baseline
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v4
-        with:
-          name: g02-canopy-observed-water-package
-          repository: sjLim91/lifelens-ue
-          run-id: 47697158332
-          github-token: ${{ github.token }}
-          path: released
-      - name: 공개 소스와 후보의 Core 그대로 동일 빌드
+      - name: 현재 공개된 번들과 같은 Core로 개선판 빌드
         shell: bash
         run: |
           set -euo pipefail
-          test "$(cat released/BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
-          (cd released/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
-          for dir in baseline/web web; do
-            cp -ar released/web/dist/runtime "$dir/public/"
-            (cd "$dir"; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
-            cmp released/web/dist/runtime/lifelens_core.wasm "$dir/dist/runtime/lifelens_core.wasm"
-            cmp released/web/dist/runtime/lifelens_core.js "$dir/dist/runtime/lifelens_core.js"
-            echo '<!doctype html><title>관찰 준비</title>' > "$dir/dist/gesture-setup.html"
+          grep -q 'assets/index-C1Da1osw.js' baseline/index.html
+          test -s baseline/assets/index-C1Da1osw.js
+          test "$(cat baseline/runtime/RUNTIME_COMMIT.txt)" = bd272a4021204c6e47f418e84a9fd26f5c252342
+          (cd baseline/runtime && sha256sum -c SHA256SUMS.txt) > verified-files.txt
+          rm -rf web/public/runtime
+          cp -ar baseline/runtime web/public/
+          (cd web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+          cmp baseline/runtime/lifelens_core.wasm web/dist/runtime/lifelens_core.wasm
+          cmp baseline/runtime/lifelens_core.js web/dist/runtime/lifelens_core.js
+          for dir in baseline web/dist; do
+            echo '<!doctype html><title>관찰 준비</title>' > "$dir/gesture-setup.html"
           done
           mkdir -p stage evidence
           cp validation/product-field-responsive/nearby-scenes.mjs stage/
@@ -55,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
-          python3 -m http.server 8973 --bind 127.0.0.1 --directory baseline/web/dist > evidence/http-baseline.log 2>&1 & a=$!
+          python3 -m http.server 8973 --bind 127.0.0.1 --directory baseline > evidence/http-baseline.log 2>&1 & a=$!
           python3 -m http.server 8974 --bind 127.0.0.1 --directory web/dist > evidence/http-candidate.log 2>&1 & b=$!
           trap 'kill "$a" "$b" 2>/dev/null || true' EXIT
           for p in 8973 8974; do curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$p/gesture-setup.html" >/dev/null; done
