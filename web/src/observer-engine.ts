@@ -432,11 +432,14 @@ export function startObserverEngine(): () => void {
     drawWorld();
   }
   
+  let lastFieldPaintAt=-Infinity;
+  let lastFieldPaintCost=0;
   function drawWorld(): void {
     if (worldViewOccluded || document.hidden) return;
     if (fieldRenderer) {
       const selected = observerStore.getSnapshot();
       try {
+        const started=performance.now();
         fieldRenderer.draw({
           terrain, residents: residentSnapshot,
           civilization: selected.civilization,
@@ -449,6 +452,8 @@ export function startObserverEngine(): () => void {
           selectedHumanTraceId: selected.selectedHumanTraceId,
           selectedSettlementId: selected.selectedSettlementId,
         });
+        lastFieldPaintCost=performance.now()-started;
+        lastFieldPaintAt=started;
       } catch (error) {
         enterCanvasFailover('현장 관찰 화면을 안전한 2D 화면으로 전환합니다.', error);
       }
@@ -944,9 +949,12 @@ export function startObserverEngine(): () => void {
 
   // Interpolate presentation between authoritative half-second Core reads.
   const fieldMotionTimer=window.setInterval(()=>{
+    // Camera, Core refresh and asset-ready draws are already immediate.
+    // Fill only the gap between them, instead of drawing the same frame twice.
     if(fieldRenderer && worldSession && !fastForwardRunning
-      && observerStore.getSnapshot().simulationSpeed>0)drawWorld();
-  },100);
+      && observerStore.getSnapshot().simulationSpeed>0
+      && performance.now()-lastFieldPaintAt>=Math.max(45,lastFieldPaintCost*1.4))drawWorld();
+  },55);
   void boot();
   return () => {
     window.clearInterval(fieldMotionTimer);
