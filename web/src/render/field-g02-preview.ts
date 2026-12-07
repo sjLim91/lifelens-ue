@@ -83,6 +83,11 @@ const stride=4,side=16;
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
 const clamp=(x:number,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const cross=(a:Point,b:Point,c:Point)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+function sampleFieldFace(point:Point,[a,b,c]:FieldPreviewFace):number|null{
+ const pa={x:a.u,y:a.v},pb={x:b.u,y:b.v},pc={x:c.u,y:c.v};
+ const area=cross(pa,pb,pc),u=cross(point,pb,pc)/area,v=cross(pa,point,pc)/area,w=1-u-v;
+ return Math.min(u,v,w)>=-1e-9?u*a.h+v*b.h+w*c.h:null;
+}
 const key=(a:number,b:number,c:number,d:number)=>[a+':'+b,c+':'+d].sort().join('|');
 const sides=(x:number,y:number)=>[[x,y,x+4,y],[x+4,y,x+4,y+4],[x+4,y+4,x,y+4],[x,y+4,x,y]];
 function valid(c:TerrainChunk|undefined):c is TerrainChunk&{elevationSamples:number[]}{
@@ -259,11 +264,6 @@ export class FieldG02Ground {
   const x=clamp(u),y=clamp(v),i=Math.min(3,Math.floor(x*4)),j=Math.min(3,Math.floor(y*4));
   const faces=m.blocks[j*4+i];
   const point={x,y};
-  const sampleFace=([a,b,c]:FieldPreviewFace):number|null=>{
-   const pa={x:a.u,y:a.v},pb={x:b.u,y:b.v},pc={x:c.u,y:c.v};
-   const area=cross(pa,pb,pc),u=cross(point,pb,pc)/area,v=cross(pa,point,pc)/area,w=1-u-v;
-   return Math.min(u,v,w)>=-1e-9?u*a.h+v*b.h+w*c.h:null;
-  };
   // Only a fully refined quarter has sixteen cells emitted row first,
   // each with its two triangles in square() order. Keep the original scan
   // in the edge/diagonal tolerance band and for every mixed or coarse mesh.
@@ -272,12 +272,12 @@ export class FieldG02Ground {
    const col=Math.floor(fx),row=Math.floor(fy),s=fx-col,t=fy-row;
    const safe=1e-6;
    if(col>=0&&col<4&&row>=0&&row<4&&s>safe&&t>safe&&s<1-safe&&t<1-safe&&Math.abs(s-t)>safe){
-    const h=sampleFace(faces[(row*4+col)*2+(s>t?0:1)]);
+    const h=sampleFieldFace(point,faces[(row*4+col)*2+(s>t?0:1)]);
     if(h!==null)return h;
    }
   }
   for(const face of faces){
-   const h=sampleFace(face);
+   const h=sampleFieldFace(point,face);
    if(h!==null)return h;
   }
   return null;
