@@ -64,3 +64,25 @@ slots:ReadonlyMap<string,readonly ObservedTreeSlot[]>,gx:number,gy:number):boole
  }
  return false;
 }
+
+interface ObservedTreeView {
+ slots:Map<string,ObservedTreeSlot[]>;
+ layoutSignature:string;
+}
+const placementCache=new WeakMap<readonly TerrainChunk[],WeakMap<readonly CivilizationWorldResource[],Map<string,ObservedTreeView>>>();
+/** Rebuild on a real snapshot or terrain window change, not an animation frame. */
+export function cachedObservedTreeView(
+ seed:string,chunks:readonly TerrainChunk[],resources:readonly CivilizationWorldResource[],
+ lookup:Lookup,pinnedNode?:string|null,
+):ObservedTreeView{
+ let byResource=placementCache.get(chunks);
+ if(!byResource){byResource=new WeakMap();placementCache.set(chunks,byResource);}
+ let bySeed=byResource.get(resources);
+ if(!bySeed){bySeed=new Map();byResource.set(resources,bySeed);}
+ const k=seed+'|'+(pinnedNode??'');
+ const old=bySeed.get(k);
+ if(old)return old;
+ const slots=fieldObservedTreeSlots(seed,pinnedNode?resources.filter(r=>r.id===pinnedNode):resources,lookup);
+ const layoutSignature=JSON.stringify([...slots.values()].flat().map(t=>[t.id,t.gx,t.gy]));
+ const view={slots,layoutSignature};bySeed.set(k,view);return view;
+}
