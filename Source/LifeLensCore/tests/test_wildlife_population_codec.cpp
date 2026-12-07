@@ -59,8 +59,61 @@ static void invalidEncode(WildlifePopulation state)
     assert((output==std::vector<std::uint8_t>{1,2,3}));
 }
 
+static void checkCompatibleWaterReader(WorldSeed seed,ChunkCoord coord)
+{
+    const auto identity=makeWorldGenesisIdentity(seed,0,4);
+    const auto hydrology=deriveHydrologyFacts(identity,coord);
+    const auto center=surfaceWaterCenterGrid(hydrology);
+    const auto connected=wildlifeConnectedWetCells(hydrology);
+    assert(connected.size()>1);
+    auto state=startWildlifePopulation(identity,deriveWildlifeHabitat(identity,coord));
+    auto checkLegacyCenter=[&](){
+        int count=0;
+        for(const auto& animal:state.animals){
+            if(animal.species!=WildlifeSpecies::FreshwaterFish)continue;
+            assert(animal.position.x==center.x &&animal.position.y==center.y);
+            ++count;
+        }
+        assert(count>=2);
+    };
+    checkLegacyCenter();
+    std::vector<std::uint8_t> bytes,reencoded;
+    WildlifePopulation reading{};
+    assert(encodeWildlifePopulation(state,bytes));
+    assert(decodeWildlifePopulation(bytes,reading));
+    assert(encodeWildlifePopulation(reading,reencoded) &&reencoded==bytes);
+    stepWildlifeHour(state,1);
+    checkLegacyCenter(); // reader-only rollout may not enable new saved positions
+    auto it=std::find_if(state.animals.begin(),state.animals.end(),[](const auto& animal){
+        return animal.species==WildlifeSpecies::FreshwaterFish;
+    });
+    assert(it!=state.animals.end());
+    const auto offset=connected[1];
+    const auto index=static_cast<std::size_t>(it-state.animals.begin());
+    it->position=offset;
+    assert(encodeWildlifePopulation(state,bytes));
+    assert(decodeWildlifePopulation(bytes,reading));
+    equalState(state,reading);
+    assert(encodeWildlifePopulation(reading,reencoded) &&reencoded==bytes);
+    stepWildlifeHour(reading,2);
+    assert(reading.animals[index].position.x==offset.x &&reading.animals[index].position.y==offset.y);
+    const auto origin=chunkOriginGrid(coord);
+    bool foundDry=false;
+    for(int y=0;y<WildlifeCellsPerChunk &&!foundDry;++y)
+        for(int x=0;x<WildlifeCellsPerChunk &&!foundDry;++x){
+            const GridPos cell{origin.x+x,origin.y+y};
+            if(surfaceWaterGroundContainsGrid(hydrology,cell))continue;
+            foundDry=true;
+            it->position=cell;
+        }
+    assert(foundDry);
+    invalidEncode(state);
+}
+
 int main()
 {
+    checkCompatibleWaterReader(42,{-18,-33});
+    checkCompatibleWaterReader(874213955,{-23,-5});
     auto original=create();
     assert(validWildlifePopulation(original));
     std::vector<std::uint8_t> bytes,otherBytes;

@@ -388,6 +388,42 @@ inline double wildlifeBirthProbability(WildlifeSpecies s)
     return 0.0;
 }
 
+// Freshwater occupancy is restricted to the center's cardinally connected
+// Hydrology footprint in the owned chunk. Adjacent chunk habitat remains
+// independent. A single-cell source can legitimately hold multiple fish.
+inline constexpr std::array<GridPos,4> WildlifeFishDirections{{
+    {1,0},{0,1},{-1,0},{0,-1}
+}};
+
+inline HydrologyFacts wildlifeHydrology(const WildlifePopulation& state)
+{
+    return deriveHydrologyFacts(makeWorldGenesisIdentity(state.worldSeed,0,
+        state.generationVersion),state.habitat.coord);
+}
+
+inline std::vector<GridPos> wildlifeConnectedWetCells(
+    const HydrologyFacts& hydrology)
+{
+    const auto center=surfaceWaterCenterGrid(hydrology);
+    if(!surfaceWaterGroundContainsGrid(hydrology,center)) return {};
+    const auto origin=chunkOriginGrid(hydrology.coord);
+    std::array<bool,WildlifeCellsPerChunk*WildlifeCellsPerChunk> visited{};
+    std::vector<GridPos> cells;
+    const auto add=[&](GridPos cell) {
+        if(!(chunkCoordForGrid(cell)==hydrology.coord)) return;
+        const int index=(cell.y-origin.y)*WildlifeCellsPerChunk+cell.x-origin.x;
+        if(visited[index]) return;
+        visited[index]=true;
+        if(surfaceWaterGroundContainsGrid(hydrology,cell)) cells.push_back(cell);
+    };
+    add(center);
+    for(std::size_t i=0;i<cells.size();++i){
+        const auto cell=cells[i];
+        for(const auto d:WildlifeFishDirections) add({cell.x+d.x,cell.y+d.y});
+    }
+    return cells;
+}
+
 inline WildlifeAnimal wildlifeCreateAnimal(
     WildlifePopulation& state,WildlifeSpecies s,bool adult,
     const GroundWaterAdmission& land)
