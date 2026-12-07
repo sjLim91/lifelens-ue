@@ -2,7 +2,7 @@ name: 시간을 진행하며 지형 화면 합성과 관찰 끊김 비교
 on:
   push:
     branches: ['validation/field-observed-harvest-trees-20261207']
-    paths: ['.github/workflows/field-observed-ground-live.yml']
+    paths: ['.github/workflows/field-observed-ground-live.yml', 'validation/g02-natural-camp/measure-ground-live.mjs']
 permissions:
   contents: read
   actions: read
