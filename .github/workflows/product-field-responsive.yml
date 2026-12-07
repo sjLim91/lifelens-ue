@@ -1,0 +1,92 @@
+name: 공개판 대비 모바일 현장 조작과 저장 복원
+on:
+  push:
+    branches: ['release/field-observer-responsive-20261207']
+    paths: ['.github/workflows/product-field-responsive.yml', 'validation/product-field-responsive/**','web/src/observer-engine.ts']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare-products:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 391e18f2079518c70ea2738d0b4cc3adc0c54b32
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: released
+      - name: 공개 소스와 후보의 Core 그대로 동일 빌드
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat released/BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd released/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          for dir in baseline/web web; do
+            cp -ar released/web/dist/runtime "$dir/public/"
+            (cd "$dir"; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+            cmp released/web/dist/runtime/lifelens_core.wasm "$dir/dist/runtime/lifelens_core.wasm"
+            cmp released/web/dist/runtime/lifelens_core.js "$dir/dist/runtime/lifelens_core.js"
+            echo '<!doctype html><title>관찰 준비</title>' > "$dir/dist/gesture-setup.html"
+          done
+          mkdir -p stage evidence
+          cp validation/product-field-responsive/nearby-scenes.mjs stage/
+          (cd stage; RUNTIME_BASE="file://$PWD/../web/dist/runtime/" MILESTONES=15000 MAX_MINUTE=15000 node nearby-scenes.mjs 12345) > evidence/fixture.log
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const s=JSON.parse(fs.readFileSync('stage/natural-12345-15000.json'));
+          fs.writeFileSync('evidence/fixture.json',JSON.stringify([{worldSeed:'12345',minute:15000,key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:s.snapshotBase64,x:-25,y:-18}]));
+          JS
+      - name: 실제 운영 UI 조작과 저장 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          python3 -m http.server 8973 --bind 127.0.0.1 --directory baseline/web/dist > evidence/http-baseline.log 2>&1 & a=$!
+          python3 -m http.server 8974 --bind 127.0.0.1 --directory web/dist > evidence/http-candidate.log 2>&1 & b=$!
+          trap 'kill "$a" "$b" 2>/dev/null || true' EXIT
+          for p in 8973 8974; do curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$p/gesture-setup.html" >/dev/null; done
+          cd evidence
+          for o in 1 0; do
+            if [ "$o" = 1 ]; then order='baseline candidate'; else order='candidate baseline'; fi
+            for mode in $order; do
+              if [ "$mode" = baseline ]; then port=8973; else port=8974; fi
+              SCENE="$o-$mode"
+              SOAK_BASE="http://127.0.0.1:$port" ROUTE_SCENE="$SCENE" ORIENTATION="$o" FIXTURE_PATH="$PWD/fixture.json" node ../validation/product-field-responsive/measure.mjs 2>&1 | tee "$SCENE.log"
+            done
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const get=(o,m)=>JSON.parse(fs.readFileSync(o+'-'+m+'-result.json')).out;
+          const metrics=[1,0].map(orientation=>{
+           const a=get(orientation,'baseline'),b=get(orientation,'candidate');
+           for(const key of ['x','y','zoom','seed'])assert.equal(a.initial[key],b.initial[key],'동일한 시작 화면 필요');
+           return {orientation,baseline:[a.paintHz,a.canvasP95,a.rafGaps100,a.maxRaf],candidate:[b.paintHz,b.canvasP95,b.rafGaps100,b.maxRaf],saveRoundTrip:[a.saveRoundTrip,b.saveRoundTrip],start:[a.initial.minute,b.initial.minute],endZoom:[a.final.zoom,b.final.zoom]};
+          });
+          console.log('PRODUCT_FIELD_DELTA '+JSON.stringify(metrics));fs.writeFileSync('compared.json',JSON.stringify(metrics,null,2));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-field-responsive
+          path: |
+            evidence/*.log
+            evidence/*-result.json
+            evidence/compared.json
+            evidence/*.png
+            verified-files.txt
+          if-no-files-found: warn
+          retention-days: 14
