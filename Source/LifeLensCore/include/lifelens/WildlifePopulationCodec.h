@@ -63,6 +63,8 @@ inline bool validWildlifePopulation(
     const std::uint64_t prefix=wildlifeHash(
         state.worldSeed,habitat.coord,0,0,0x4944454e54495459ULL)
         &0xffffffff00000000ULL;
+    std::vector<GridPos> connectedWetCells;
+    bool wetCellsLoaded=false;
     for(const auto& animal:state.animals){
         const std::size_t species=static_cast<std::size_t>(animal.species);
         if(species>=WildlifeSpeciesCount
@@ -85,11 +87,21 @@ inline bool validWildlifePopulation(
            ||animal.position.y<start.y
            ||animal.position.y-start.y>=WildlifeCellsPerChunk)
             return fail("animal outside owned chunk");
-        if(animal.species==WildlifeSpecies::FreshwaterFish
-           &&(!habitat.freshwaterAvailable
-              ||animal.position.x!=start.x+WildlifeCellsPerChunk/2
-              ||animal.position.y!=start.y+WildlifeCellsPerChunk/2))
-            return fail("fish outside freshwater center");
+        if(animal.species==WildlifeSpecies::FreshwaterFish){
+            if(!habitat.freshwaterAvailable) return fail("fish without freshwater");
+            // All legacy fish were saved at the center, including colocated
+            // fish and historically accepted externally constructed habitats.
+            if(animal.position.x==start.x+WildlifeCellsPerChunk/2
+              &&animal.position.y==start.y+WildlifeCellsPerChunk/2) continue;
+            if(!wetCellsLoaded){
+                connectedWetCells=wildlifeConnectedWetCells(wildlifeHydrology(state));
+                wetCellsLoaded=true;
+            }
+            if(std::none_of(connectedWetCells.begin(),connectedWetCells.end(),
+                [&animal](GridPos cell){
+                    return cell.x==animal.position.x &&cell.y==animal.position.y;
+                })) return fail("fish outside connected freshwater");
+        }
     }
     return true;
 }
