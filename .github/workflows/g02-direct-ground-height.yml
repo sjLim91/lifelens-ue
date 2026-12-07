@@ -2,7 +2,7 @@ name: G02 직접 지형 높이 읽기 비교
 on:
   push:
     branches: ['validation/g02-direct-ground-height-20261207']
-    paths: ['.github/workflows/g02-direct-ground-height.yml']
+    paths: ['.github/workflows/g02-direct-ground-height.yml', 'validation/g02-clean-artifact/direct-height-compare.mjs']
 permissions:
   contents: read
   actions: read
