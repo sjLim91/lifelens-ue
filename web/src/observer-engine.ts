@@ -332,7 +332,8 @@ export function startObserverEngine(): () => void {
       localPanX -= stepX * chunkWorldSize;
       localPanZ -= stepY * chunkWorldSize;
       worldSession.moveObserver(stepX, stepY);
-      refresh();
+      // In the field, present the new camera once after both updates.
+      refresh(false,!fieldRenderer);
     }
 
     observerStore.updateCamera({
@@ -362,8 +363,13 @@ export function startObserverEngine(): () => void {
     initialElevation: elevation,
     initialZoom: zoom,
     onChange(next, zoomAnchor) {
+      const closeupWasActive=closeupResident!==null;
       closeupResident=null;
       const before = zoomAnchor ? groundPointAtClient(zoomAnchor.x, zoomAnchor.y) : null;
+      const unit=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+      const estimate=before&&zoomAnchor&&!closeupWasActive&&worldSession&&!followResidents&&!worldViewOccluded&&!document.hidden
+        ?fieldRenderer?.zoomPanFromDisplayedGround(zoomAnchor.x,zoomAnchor.y,terrain,centerX,centerY,zoom,next.zoom,localPanX,localPanZ):null;
+      const fast=estimate&&Math.trunc((localPanX+estimate.x)/unit)===0&&Math.trunc((localPanZ+estimate.z)/unit)===0?estimate:null;
       angle = next.angle;
       elevation = next.elevation;
       zoom = next.zoom;
@@ -377,6 +383,14 @@ export function startObserverEngine(): () => void {
         panX: localPanX,
         panZ: localPanZ,
       }, true);
+      if(fast&&before&&zoomAnchor){
+        const oldX=localPanX,oldZ=localPanZ;
+        applyCameraPan(fast);
+        const actual=groundPointAtClient(zoomAnchor.x,zoomAnchor.y);
+        const limit=.15*unit/WORLD_GRID_CONTRACT.gridCellsPerChunk;
+        if(actual&&Math.max(Math.abs(before.x-actual.x),Math.abs(before.z-actual.z))<=limit)return;
+        localPanX=oldX;localPanZ=oldZ;
+      }
       drawWorld();
       if (before && zoomAnchor) {
         const after = groundPointAtClient(zoomAnchor.x, zoomAnchor.y);
@@ -432,14 +446,11 @@ export function startObserverEngine(): () => void {
     drawWorld();
   }
   
-  let lastFieldPaintAt=-Infinity;
-  let lastFieldPaintCost=0;
   function drawWorld(): void {
     if (worldViewOccluded || document.hidden) return;
     if (fieldRenderer) {
       const selected = observerStore.getSnapshot();
       try {
-        const started=performance.now();
         fieldRenderer.draw({
           terrain, residents: residentSnapshot,
           civilization: selected.civilization,
@@ -452,8 +463,6 @@ export function startObserverEngine(): () => void {
           selectedHumanTraceId: selected.selectedHumanTraceId,
           selectedSettlementId: selected.selectedSettlementId,
         });
-        lastFieldPaintCost=performance.now()-started;
-        lastFieldPaintAt=started;
       } catch (error) {
         enterCanvasFailover('현장 관찰 화면을 안전한 2D 화면으로 전환합니다.', error);
       }
@@ -485,7 +494,7 @@ export function startObserverEngine(): () => void {
     });
   }
   
-  function refresh(requireFreshActivity = false): WorldSessionSnapshot | null {
+  function refresh(requireFreshActivity = false,present=true): WorldSessionSnapshot | null {
     if (!worldSession) return null;
   
     const queryStartedAt = performance.now();
@@ -563,7 +572,7 @@ export function startObserverEngine(): () => void {
     } catch (error) {
       enterCanvasFailover('3D 세계 갱신에 실패했습니다.', error);
     }
-    drawWorld();
+    if(present)drawWorld();
     return snapshot;
   }
   
@@ -949,12 +958,9 @@ export function startObserverEngine(): () => void {
 
   // Interpolate presentation between authoritative half-second Core reads.
   const fieldMotionTimer=window.setInterval(()=>{
-    // Camera, Core refresh and asset-ready draws are already immediate.
-    // Fill only the gap between them, instead of drawing the same frame twice.
     if(fieldRenderer && worldSession && !fastForwardRunning
-      && observerStore.getSnapshot().simulationSpeed>0
-      && performance.now()-lastFieldPaintAt>=Math.max(45,lastFieldPaintCost*1.4))drawWorld();
-  },55);
+      && observerStore.getSnapshot().simulationSpeed>0)drawWorld();
+  },100);
   void boot();
   return () => {
     window.clearInterval(fieldMotionTimer);
