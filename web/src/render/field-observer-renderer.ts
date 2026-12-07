@@ -36,6 +36,7 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   fitDistantCanopies?:boolean;
   guardCanopyWater?:boolean;
   paused?:boolean;
+  facilityContact?:boolean;
 };
 
 export type FieldMarkerKind = 'resident' | 'trace' | 'settlement' | 'animal';
@@ -474,6 +475,23 @@ export function paintFieldWorld(
     if(opacity<1)ctx.globalAlpha=opacity;
     if(item.construction){
       paintFieldFacilityGroundMark(ctx,item.x,item.y,item.w,item.construction.state,item.construction.trace);
+    }else if(options.facilityContact===true&&item.marker?.kind==='trace'
+      &&(item.name==='sleeping'||item.name==='workbench')){
+      // Only the graphic's contact shadow is changed: the observed facility
+      // and the terrain/sorting/selection coordinates stay in their old places.
+      const w=item.w,x=item.x,y=item.y;
+      ctx.fillStyle='rgba(27, 32, 21, .12)';
+      ctx.beginPath();ctx.ellipse(x,y-w*.018,w*.37,Math.max(.8,w*.042),0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(21, 26, 17, .24)';
+      ctx.beginPath();
+      if(item.name==='sleeping'){
+        ctx.ellipse(x,y-w*.043,w*.26,Math.max(.55,w*.028),0,0,Math.PI*2);
+      }else{
+        ctx.ellipse(x-w*.20,y-w*.037,w*.11,Math.max(.55,w*.026),0,0,Math.PI*2);
+        ctx.moveTo(x+w*.31,y-w*.037);
+        ctx.ellipse(x+w*.20,y-w*.037,w*.11,Math.max(.55,w*.026),0,0,Math.PI*2);
+      }
+      ctx.fill();
     }else if(item.name!=='flowers'&&item.name!=='flag'){
       // Ground-contact ellipse anchors illustrated sprites to Core ground.
       // Its footprint is only a visual shadow, never a Core occupancy cell.
@@ -562,6 +580,7 @@ export class FieldObserverRenderer {
   private readonly atlas:FieldSpriteAtlas;
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
+  private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact';
   private readonly motion=new FieldResidentMotion(this.preview.enabled
     &&new URLSearchParams(this.search).get('g04walk')==='bridge');
   private readonly sceneryContact=fieldSceneryContactEnabled(this.preview.enabled,this.search)
@@ -611,7 +630,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
