@@ -142,9 +142,20 @@ async function arm(flag){
   const point=(dx,dy)=>({x:x+dx,y:y+dy,id:1});
   const pinch=d=>[{x:x-d,y,id:1},{x:x+d,y,id:2}];
   const liveSelector='button[title="관찰"]:not(:disabled)';
-  assert(await ev(`Array.from(document.querySelectorAll('${liveSelector}')).some(p=>typeof p.click==='function')`),'관찰 속도 버튼 없음');
+  // Mobile mounts playback controls only inside 메뉴 → 월드 설정.
+  const mobile=!(await ev(`!!document.querySelector('${liveSelector}')`));
+  if(mobile){
+    await ev("Array.from(document.querySelectorAll('.mobile-navigation button')).find(b=>b.textContent.trim()==='메뉴').click();0");
+    await until("!!document.querySelector('.mobile-menu-grid')");
+    await ev("Array.from(document.querySelectorAll('.mobile-menu-grid button')).find(b=>b.querySelector('strong')?.textContent.trim()==='월드 설정').click();0");
+  }
+  await until(`!!document.querySelector('${liveSelector}')`);
   await ev(`document.querySelector('${liveSelector}').click(); 0`);
-  await until(`document.querySelector('${liveSelector}').getAttribute('aria-pressed')==='true'`);
+  await until(`document.querySelector('${liveSelector}')?.getAttribute('aria-pressed')==='true'`);
+  if(mobile){
+    await ev("document.querySelector('.mobile-modal-close').click();0");
+    await until("!document.querySelector('.mobile-modal-backdrop')");
+  }
   await c('Profiler.enable');
   await c('Profiler.setSamplingInterval',{interval:1000});
   await c('Profiler.start');
