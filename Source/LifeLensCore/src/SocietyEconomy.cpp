@@ -265,6 +265,7 @@ void Simulation::advanceSocietyExchange()
         if(runtimeIt==runtime_.end()) continue;
         const Runtime& runtime=runtimeIt->second;
         if(runtime.pendingContext.active()
+           || runtime.gatherProspect.active()
            || runtime.tradeJourney.active
            || runtime.socialActive
            || !runtime.plan.empty()){

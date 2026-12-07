@@ -17,6 +17,7 @@ inline constexpr char ResidentGatherGoalExtensionMagic[]=
 // v2 adds suspended goals after the unchanged v1 active rows. The reader
 // continues accepting v1 saves; the outer binary format remains v8.
 inline constexpr std::uint32_t ResidentGatherGoalExtensionVersion=2;
+inline constexpr std::uint32_t ResidentGatherProspectExtensionVersion=3;
 
 inline void hashGatherGoalInteger(std::uint64_t& hash,std::uint64_t value)
 {
@@ -93,14 +94,18 @@ void writeResidentGatherGoalExtension(
     W& w,const SimulationStateSnapshot& snapshot)
 {
     w.raw(ResidentGatherGoalExtensionMagic,sizeof(ResidentGatherGoalExtensionMagic));
-    w.u32(ResidentGatherGoalExtensionVersion);
-    std::vector<CharacterId> actors,suspendedActors;
+    std::vector<CharacterId> actors,suspendedActors,prospectActors;
     for(const auto& entry:snapshot.runtime){
         if(entry.second.pendingContext.gatherGoal.active())
             actors.push_back(entry.first);
         if(entry.second.suspendedGather.active())
             suspendedActors.push_back(entry.first);
+        if(entry.second.gatherProspect.active())
+            prospectActors.push_back(entry.first);
     }
+    w.u32(prospectActors.empty() ? ResidentGatherGoalExtensionVersion
+                               : ResidentGatherProspectExtensionVersion);
+    std::sort(prospectActors.begin(),prospectActors.end());
     std::sort(actors.begin(),actors.end());
     std::sort(suspendedActors.begin(),suspendedActors.end());
     w.u32(static_cast<std::uint32_t>(actors.size()));
@@ -122,6 +127,22 @@ void writeResidentGatherGoalExtension(
         hashGatherGoalInteger(checksum,suspended.source);
         hashGatherGoalInteger(checksum,static_cast<std::uint64_t>(suspended.requestedQuantity));
     }
+    if(!prospectActors.empty()){
+        w.u32(static_cast<std::uint32_t>(prospectActors.size()));
+        hashGatherGoalInteger(checksum,prospectActors.size());
+        for(CharacterId actor:prospectActors){
+            const auto& s=snapshot.runtime.at(actor).gatherProspect;
+            writeResidentGatherGoalRecord(w,s.goal);
+            w.u64(s.failedSource);
+            for(const auto value:{s.requestedQuantity,s.startedMinute,s.origin.x,s.origin.y,
+                                   s.waypoint.x,s.waypoint.y}) w.i32(value);
+            hashGatherGoal(checksum,s.goal);
+            hashGatherGoalInteger(checksum,s.failedSource);
+            for(const auto value:{s.requestedQuantity,s.startedMinute,s.origin.x,s.origin.y,
+                                   s.waypoint.x,s.waypoint.y})
+                hashGatherGoalInteger(checksum,static_cast<std::uint64_t>(value));
+        }
+    }
     w.u64(checksum);
 }
 
@@ -132,7 +153,8 @@ bool readResidentGatherGoalExtension(R& r,SimulationStateSnapshot& snapshot)
     std::uint32_t version=0,count=0;
     if(!r.raw(magic,sizeof(magic))
        ||!std::equal(magic,magic+sizeof(magic),ResidentGatherGoalExtensionMagic)
-       ||!r.u32(version) ||(version!=1 &&version!=ResidentGatherGoalExtensionVersion)
+       ||!r.u32(version) ||(version!=1 &&version!=ResidentGatherGoalExtensionVersion
+                          &&version!=ResidentGatherProspectExtensionVersion)
        ||!r.count(count) ||count>snapshot.runtime.size()) return false;
 
     std::unordered_set<CharacterId> seen;
@@ -189,6 +211,35 @@ bool readResidentGatherGoalExtension(R& r,SimulationStateSnapshot& snapshot)
                 static_cast<std::uint64_t>(suspended.requestedQuantity));
         }
     }
+    std::vector<std::pair<CharacterId,ResidentGatherProspect>> prospectStaged;
+    if(version==ResidentGatherProspectExtensionVersion){
+        std::uint32_t prospectCount=0;
+        if(!r.count(prospectCount)||prospectCount==0||prospectCount>snapshot.runtime.size())return false;
+        hashGatherGoalInteger(checksum,prospectCount);
+        std::unordered_set<CharacterId> prospectSeen;
+        for(std::uint32_t i=0;i<prospectCount;++i){
+            ResidentGatherProspect s;
+            if(!readResidentGatherGoalRecord(r,s.goal)||!r.u64(s.failedSource)||
+               !r.i32(s.requestedQuantity)||!r.i32(s.startedMinute)||
+               !r.i32(s.origin.x)||!r.i32(s.origin.y)||
+               !r.i32(s.waypoint.x)||!r.i32(s.waypoint.y)||
+               !s.active()||!prospectSeen.insert(s.goal.actor).second||seen.count(s.goal.actor)||
+               std::any_of(suspendedStaged.begin(),suspendedStaged.end(),
+                   [&](const auto& entry){return entry.first==s.goal.actor;}))return false;
+            const auto found=snapshot.runtime.find(s.goal.actor);
+            if(found==snapshot.runtime.end()||found->second.gatherProspect.active())return false;
+            auto bound=found->second;
+            bound.gatherProspect=s;
+            if(!validResidentGatherProspectBinding(s.goal.actor,bound,snapshot.world.minute,
+                   snapshot.world.externalPhysicalExecution))return false;
+            prospectStaged.emplace_back(s.goal.actor,s);
+            hashGatherGoal(checksum,s.goal);
+            hashGatherGoalInteger(checksum,s.failedSource);
+            for(const auto value:{s.requestedQuantity,s.startedMinute,s.origin.x,s.origin.y,
+                                   s.waypoint.x,s.waypoint.y})
+                hashGatherGoalInteger(checksum,static_cast<std::uint64_t>(value));
+        }
+    }
     std::uint64_t expected=0;
     if(!r.u64(expected) ||expected!=checksum) return false;
     // A malformed later entry must never attach any earlier active/suspended
@@ -197,6 +248,8 @@ bool readResidentGatherGoalExtension(R& r,SimulationStateSnapshot& snapshot)
         snapshot.runtime.at(actor).pendingContext.gatherGoal=goal;
     for(const auto& [actor,suspended]:suspendedStaged)
         snapshot.runtime.at(actor).suspendedGather=suspended;
+    for(const auto& [actor,scout]:prospectStaged)
+        snapshot.runtime.at(actor).gatherProspect=scout;
     return true;
 }
 

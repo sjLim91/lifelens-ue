@@ -10,6 +10,7 @@
 #include "CognitiveDecisionJournal.h"
 #include "CognitiveCausalJournal.h"
 #include "ResidentProductionPlan.h"
+#include "ResidentGatherProspect.h"
 #include "ContextAction.h"
 #include "DecisionExecution.h"
 #include "ObserverReadModelV2.h"
@@ -39,6 +40,7 @@ struct SimulationRuntimeSnapshot {
     CharacterId socialTarget=0;
     PendingContextAction pendingContext{};
     ResidentSuspendedGatherGoal suspendedGather{};
+    ResidentGatherProspect gatherProspect{};
     ResidentProductionPlan productionPlan{};
     TradeJourneyState tradeJourney{};
         DependentEscortState dependentEscort{};

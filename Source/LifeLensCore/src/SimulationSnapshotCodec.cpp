@@ -249,6 +249,11 @@ bool encodeSimulationSnapshot(
 
     if(!validNaturalEcology(snapshot.world)){ setError(error,"invalid natural ecology state"); return false; }
     for(const auto& runtime:snapshot.runtime){
+        if(!validResidentGatherProspectBinding(runtime.first,runtime.second,snapshot.world.minute,
+               snapshot.world.externalPhysicalExecution)){
+            setError(error,"invalid resident gather prospect route");
+            return false;
+        }
         if(!validAttachedAutonomousGoalLink(
                runtime.first,runtime.second.pendingContext,snapshot.world.minute)){
             setError(error,"invalid autonomous goal action attribution");
@@ -323,7 +328,8 @@ bool encodeSimulationSnapshot(
     bool hasGatherGoal=false;
     for(const auto& entry:snapshot.runtime)
         hasGatherGoal|=entry.second.pendingContext.gatherGoal.active()
-            ||entry.second.suspendedGather.active();
+            ||entry.second.suspendedGather.active()
+            ||entry.second.gatherProspect.active();
     if(hasGatherGoal){
         Writer gatherExtension;
         writeResidentGatherGoalExtension(gatherExtension,snapshot);
