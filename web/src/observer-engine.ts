@@ -365,7 +365,13 @@ export function startObserverEngine(): () => void {
     onChange(next, zoomAnchor) {
       const closeupWasActive=closeupResident!==null;
       closeupResident=null;
-      const before = zoomAnchor ? groundPointAtClient(zoomAnchor.x, zoomAnchor.y) : null;
+      const regionZoom = zoomAnchor && effectiveRenderMode === 'isometric-canvas'
+        && !closeupWasActive && worldSession && !followResidents && !worldViewOccluded
+        && !document.hidden && next.angle === angle && next.elevation === elevation
+        ? isometricRenderer?.zoomPanFromDisplayedMap(
+          zoomAnchor.x, zoomAnchor.y, centerX, centerY, zoom, next.zoom, localPanX, localPanZ,
+        ) : null;
+      const before = zoomAnchor && !regionZoom ? groundPointAtClient(zoomAnchor.x, zoomAnchor.y) : null;
       const unit=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
       const estimate=before&&zoomAnchor&&!closeupWasActive&&worldSession&&!followResidents&&!worldViewOccluded&&!document.hidden
         ?fieldRenderer?.zoomPanFromDisplayedGround(zoomAnchor.x,zoomAnchor.y,terrain,centerX,centerY,zoom,next.zoom,localPanX,localPanZ):null;
@@ -383,6 +389,10 @@ export function startObserverEngine(): () => void {
         panX: localPanX,
         panZ: localPanZ,
       }, true);
+      if (regionZoom) {
+        applyCameraPan(regionZoom);
+        return;
+      }
       if(fast&&before&&zoomAnchor){
         const oldX=localPanX,oldZ=localPanZ;
         applyCameraPan(fast);
