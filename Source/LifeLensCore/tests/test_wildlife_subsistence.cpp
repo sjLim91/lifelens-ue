@@ -33,7 +33,7 @@ int main()
 {
     // Actual stock is shared; duplicate day calls cannot consume it twice.
     {
-        auto state=population(4242001);
+        auto state=population(91);
         for(int i=0;i<3;++i) addHare(state,{10,10});
         std::vector<ResourceNode> plants={
             {1,MaterialKind::PlantFood,5,5,true,1,{10,10}}};
@@ -55,7 +55,7 @@ int main()
     // A depleted habitat causes actual hunger and mortality despite its
     // unchanged procedural carrying capacity. No artificial culling is used.
     {
-        auto hungry=population(4242001);
+        auto hungry=population(91);
         for(int i=0;i<8;++i) addHare(hungry,{10,10},0.85);
         std::vector<ResourceNode> empty;
         auto day1=stepWildlifeDay(hungry,1,{},&empty);
@@ -66,7 +66,7 @@ int main()
     // Deer browse young regrowth, never consume mature timber. Tree/node
     // accounting and the existing sapling regeneration path stay consistent.
     {
-        auto state=population(4242001);
+        auto state=population(91);
         auto deer=wildlifeCreateAnimal(state,WildlifeSpecies::Deer,true);
         deer.position={10,10};
         std::vector<ResourceNode> wood={

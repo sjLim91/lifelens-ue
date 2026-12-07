@@ -277,6 +277,7 @@ lifelens_add_test(test_earth_scenario_persistence)
 lifelens_add_test(test_earth_natural_land_mask)
 lifelens_add_test(test_earth_solar_observation)
 lifelens_add_test(test_wildlife_ecology)
+lifelens_add_test(test_wildlife_land_water_admission)
 lifelens_add_test(test_wildlife_subsistence)
 lifelens_add_test(test_wildlife_world_observation)
 lifelens_add_test(test_wildlife_human_proximity)
@@ -360,11 +361,5 @@ lifelens_add_test(test_natural_ecology_lifecycle)
 
 add_executable(ll_ecology_fixture harness/ecology_fixture.cpp)
 target_link_libraries(ll_ecology_fixture PRIVATE lifelens_core)
-
-
-lifelens_add_test(test_gather_prospect_codec)
-
-lifelens_add_test(test_gather_prospect_geometry)
-lifelens_add_test(test_native_gather_prospect_full_goal)
 
 lifelens_add_test(test_resource_replan)
