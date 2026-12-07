@@ -1,0 +1,79 @@
+name: 실제 터치로 월드 계산 위치 분리 대조
+on:
+  push:
+    branches: ['validation/field-observed-harvest-trees-20261207']
+    paths: ['.github/workflows/field-observer-touch-lane.yml', 'validation/field-observer-touch/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  same-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: released
+      - name: 동일한 월드 저장과 관찰 검증판 빌드
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat released/BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd released/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          cp -ar released/web/dist/runtime web/public/
+          node --test validation/field-observer-lane/observer-surface.test.mjs
+          mkdir -p web/observer-lane fixture-build evidence
+          cp validation/g02-natural-camp/nearby-scenes.mjs fixture-build/
+          (cd fixture-build; RUNTIME_BASE="file://$PWD/../web/public/runtime/" MILESTONES=15000 MAX_MINUTE=15000 node nearby-scenes.mjs 12345) > evidence/generated.log
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const d=JSON.parse(fs.readFileSync('fixture-build/natural-12345-15000.json'));
+          fs.writeFileSync('web/public/fixture.json',JSON.stringify({worldSeed:'12345',minute:15000,snapshotBase64:d.snapshotBase64,x:-25,y:-18}));
+          JS
+          for f in validation/field-observer-lane/*.ts; do
+            sed 's#../../web/src/#../src/#g' "$f" > "web/observer-lane/$(basename "$f")"
+          done
+          cp validation/field-observer-lane/ordered-port.mjs web/observer-lane/
+          sed 's#../../web/src/#../src/#g' validation/field-observer-touch/observer-browser.ts > web/observer-lane/observer-browser.ts
+          cat > web/index.html <<'HTML'
+          <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>월드 실행 위치 비교</title><style>html,body,canvas{width:100%;height:100%;margin:0;display:block;overflow:hidden;background:#89a885}</style><script type="module" src="/observer-lane/observer-browser.ts"></script></html>
+          HTML
+          cat > web/tsconfig.observer-lane.json <<'JSON'
+          {"extends":"./tsconfig.json","compilerOptions":{"allowJs":true},"include":["src","observer-lane/*.ts"]}
+          JSON
+          (cd web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; ./node_modules/.bin/tsc -p tsconfig.observer-lane.json; npm run build)
+          cmp released/web/dist/runtime/lifelens_core.wasm web/dist/runtime/lifelens_core.wasm
+          cmp released/web/dist/runtime/lifelens_core.js web/dist/runtime/lifelens_core.js
+      - name: 실제 현장 렌더러는 유지하고 실행 위치만 변경
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          python3 -m http.server 8991 --bind 127.0.0.1 --directory web/dist > evidence/http.log 2>&1 & pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          base='http://127.0.0.1:8991/index.html?view=field&terrain=adaptive-g02&g02pan=chunks&g02raster=worker&g02bitmap=1&g02motion=fast&g02decor=cache&g02observedtrees=1&g02treecanopy=worksite'
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "${base%%\?*}" >/dev/null
+          cd evidence
+          BENCH_VIEWPORT=landscape BENCH_URL="$base&order=local" node ../validation/field-observer-touch/touch-cdp.mjs 2>&1 | tee landscape.log
+          BENCH_VIEWPORT=portrait BENCH_URL="$base&order=worker" node ../validation/field-observer-touch/touch-cdp.mjs 2>&1 | tee portrait.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: field-observer-touch-lane
+          path: |
+            evidence/*.log
+            evidence/*.png
+            evidence/*.json
+            verified-files.txt
+          if-no-files-found: warn
+          retention-days: 14
