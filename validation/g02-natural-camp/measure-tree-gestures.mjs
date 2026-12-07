@@ -127,7 +127,7 @@ async function arm(flag){
   const viewportBox=await ev(`(()=>{const r=document.getElementById('worldCanvas').getBoundingClientRect();return {x:Math.round(r.left+r.width*.51),y:Math.round(r.top+r.height*.5),w:r.width}})()`);
   const {x,y,w}=viewportBox;
   assert(await ev(`document.elementFromPoint(${x},${y})?.id==='worldCanvas'`),'제스처 시작점');
-  const openings=await ev("performance.getEntriesByName('g02-tree-worksite-opening').length");
+  await ev("performance.clearMarks('g02-tree-worksite-opening'); 0");
   const before=await ev(inspect);
   await ev("__gesture={raf:[],t:performance.now()};requestAnimationFrame(function cb(t){if(window.__gesture){__gesture.raf.push(t);requestAnimationFrame(cb)}}); 0");
   const point=(dx,dy)=>({x:x+dx,y:y+dy,id:1});
@@ -146,17 +146,17 @@ async function arm(flag){
   }
   const raw=await ev(`(()=>{const g=__gesture;window.__gesture=null;const s=__fieldFrames;
      return {elapsed:performance.now()-g.t,raf:g.raf,paints:s.spans.filter(p=>p[0]>=g.t),
-       long:s.long.filter(p=>p[0]>=g.t),touch:s.touch,openings:performance.getEntriesByName('g02-tree-worksite-opening').length};})()`);
+       long:s.long.filter(p=>p[0]>=g.t),touch:s.touch,openings:performance.getEntriesByName('g02-tree-worksite-opening').at(-1)?.detail??0};})()`);
   const delta=v=>v.slice(1).map((n,i)=>n-v[i]).filter(v=>v>0);
   const p95=v=>[...v].sort((a,b)=>a-b)[Math.ceil(v.length*.95)-1];
   const raf=delta(raw.raf),paint=delta(raw.paints.map(p=>p[0]));
   assert(raf.length>17&&paint.length>20&&raw.touch>40&&gestures===12,'제스처와 캔버스 표본 필요');
-  if(process.env.TREE_SPACING==='worksite')assert(raw.openings>openings,'후보가 실제 화면에서 실행되지 않음');
+  if(process.env.TREE_SPACING==='worksite')assert(raw.openings>0,'후보가 실제 화면에서 실행되지 않음');
   else assert.equal(raw.openings,0);
   const final=await ev(inspect);
   assert.equal(initial.minute,final.minute);
   assert.equal(errors.length,0);
-  const out={scene,initial,before,final,gestures,orientation:orient,elapsedMs:raw.elapsed,rafP95:p95(raf),canvasP95:p95(paint),paintCostP95:p95(raw.paints.map(p=>p[1]-p[0])),paintHz:raw.paints.length*1000/raw.elapsed,rafGaps100:raf.filter(v=>v>=100).length,canvasGaps100:paint.filter(v=>v>=100).length,maxRaf:Math.max(...raf),maxCanvas:Math.max(...paint),longTasks:raw.long.length,openings:raw.openings-openings};
+  const out={scene,initial,before,final,gestures,orientation:orient,elapsedMs:raw.elapsed,rafP95:p95(raf),canvasP95:p95(paint),paintCostP95:p95(raw.paints.map(p=>p[1]-p[0])),paintHz:raw.paints.length*1000/raw.elapsed,rafGaps100:raf.filter(v=>v>=100).length,canvasGaps100:paint.filter(v=>v>=100).length,maxRaf:Math.max(...raf),maxCanvas:Math.max(...paint),longTasks:raw.long.length,openings:raw.openings};
   await fs.writeFile(scene+'-result.json',JSON.stringify({out,raw},null,2));
   console.log('FIELD_TREE_GESTURES '+JSON.stringify(out));
   }finally{ws?.close();chrome.kill();await Promise.race([once(chrome,'exit'),wait(1500)]).catch(()=>{});await fs.rm(profile,{recursive:true,force:true}).catch(()=>{});}
