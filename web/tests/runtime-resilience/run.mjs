@@ -31,6 +31,46 @@ try {
   const responses = compile('core-response', readFileSync(join(root, 'src/runtime/core-response.ts'), 'utf8'));
   const valid = { js: 'export default () => {};', wasmBuffer: Uint8Array.from([0,97,115,109,1,0,0,0]).buffer };
   const text = value => JSON.stringify(value);
+  const durableRestore = compile('durable-runtime-restore',
+    readFileSync(join(root,'src/runtime/durable-runtime-restore.ts'),'utf8'));
+  await test('reject incompatible initialized runtime without changing authority; next opens exact save', async()=>{
+    const record = Object.freeze({snapshotBase64:'fixture-exact', worldSeed:'7', minute:720, earthOrigin:null});
+    const discarded=[], attempts=[];
+    const getCandidate=(tag,decode,worldSeed='7',minute=720,earth={available:false})=>({
+      restoreSnapshotBase64(bytes){assert.equal(bytes,record.snapshotBase64);attempts.push(tag);return decode;},
+      createEarthWorld(){throw Error('unbound save cannot bind Earth');},
+      worldOverview:()=>({worldSeed,minute}),earthScenario:()=>earth,
+      dispose(){discarded.push(tag);},
+    });
+    const clients=[getCandidate('old',false),getCandidate('wrong-world',true,'8'),
+      getCandidate('wrong-minute',true,'7',721),getCandidate('wrong-earth',true,'7',720,{available:true}),
+      getCandidate('current',true)];
+    const accept=client=>durableRestore.restoreDurableRuntime(client,record);
+    const selected=await loading.connectRuntimeSources(clients.map((c,index)=>({
+      name:'source-'+index,load:async()=>valid,
+    })),async()=>loading.verifyRuntimeCandidate(clients[attempts.length],accept));
+    assert.equal(selected,clients.at(-1));
+    assert.deepEqual(attempts,['old','wrong-world','wrong-minute','wrong-earth','current']);
+    assert.deepEqual(discarded,attempts.slice(0,4));
+    const old=getCandidate('unreadable',false);
+    await assert.rejects(loading.connectRuntimeSources([{name:'fallback',load:async()=>valid}],async ()=>
+      loading.verifyRuntimeCandidate(old,accept)), /월드를 열 수 없습니다/);
+    assert.equal(discarded.at(-1),'unreadable');
+  });
+  await test('durable Earth identity permits only rounding, not a moved origin', ()=>{
+    const saved={worldSeed:'42',minute:600,earthOrigin:{latitudeDeg:35.1,longitudeDeg:127.03},snapshotBase64:'contents'};
+    let bind, delta=1e-12;
+    const mock={createEarthWorld(...args){bind=args;return true;},
+      restoreSnapshotBase64(bytes){assert.equal(bytes,'contents');return true;},
+      worldOverview:()=>({worldSeed:'42',minute:600}),
+      earthScenario:()=>({available:true,latitudeDeg:35.1+delta,longitudeDeg:127.03})};
+    durableRestore.restoreDurableRuntime(mock,saved);
+    assert.deepEqual(bind,['42',35.1,127.03]);
+    delta=.0001;
+    assert.throws(()=>durableRestore.restoreDurableRuntime(mock,saved),/시작 위치/);
+    delta=NaN;
+    assert.throws(()=>durableRestore.restoreDurableRuntime(mock,saved),/시작 위치/);
+  });
   await test('a successful response is read completely', async () => {
     assert.equal(await loading.readRuntimeResponse('/runtime', r => r.text(), 100, async () => new Response('ready')), 'ready');
   });

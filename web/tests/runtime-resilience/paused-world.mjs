@@ -13,8 +13,12 @@ const end = engine.indexOf('let angle ', start);
 assert(start >= 0 && end > start, 'production page lifecycle handlers must exist');
 assert(!engine.includes('resumeOfflineWorld('));
 assert(!engine.includes('elapsedOfflineMinutes('));
-assert(/worldSession(?:\?|)\.restoreWorld\(saved\.snapshotBase64\)/.test(engine),
+assert(engine.includes('restoreDurableRuntime(candidate, durable)'),
   'a saved Core snapshot must still restore exactly');
+const boot = engine.slice(engine.indexOf('async function boot()'), engine.indexOf('void boot()'));
+assert(boot.indexOf('await acquireWorldWriterLease()') < boot.indexOf('await readPersistedWorld()'));
+assert(boot.indexOf('await readPersistedWorld()') < boot.indexOf('await LifeLensCoreBridge.connect('));
+assert(boot.indexOf('restoreDurableRuntime(candidate, durable)') < boot.indexOf('shadowObserver.attach(core)'));
 const code = engine.slice(start, end);
 const documentStub = { visibilityState: 'visible' };
 let now = 1790000000000;

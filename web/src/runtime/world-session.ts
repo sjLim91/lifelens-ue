@@ -62,7 +62,10 @@ export class WorldSession {
   constructor(
     private readonly core: LifeLensCoreBridge,
     private readonly continuity: ResidentContinuity,
-  ) {}
+    restored = false,
+  ) {
+    if (restored) this.resetObservation();
+  }
 
   createWorld(seed: string): void {
     this.core.createWorld(seed, '', 4);

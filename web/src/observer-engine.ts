@@ -1,3 +1,4 @@
+import { restoreDurableRuntime } from './runtime/durable-runtime-restore';
 import { shadowObserver } from './cognition/shadow-observer';
 import { residentAI } from './cognition/live-resident-ai';
 import type { CharacterLayer } from './character-layer';
@@ -914,61 +915,36 @@ export function startObserverEngine(): () => void {
       worldWriterLease = lease;
       await initializePresentation();
       if (stopped) return;
-      const core = await LifeLensCoreBridge.connect();
-      if (stopped) { core.dispose(); return; }
-      ownedCore = core;
-      shadowObserver.attach(core);
-      residentAI.attach(core);
-      // A boot completed in a background tab must not start GPU inference.
-      // Also clear a suspension left by a previous BFCache/page lifecycle.
-      residentAI.suspend(document.visibilityState !== 'visible', 'stopped');
-      // Every world has resident agency from boot. Discover a local language
-      // inference engine automatically; no user-toggle or network cloud key.
-      residentAI.startAutomatically();
-      worldSession = new WorldSession(core, residentContinuity);
-      // Never overwrite a corrupted or newer Core save with a fresh world.
+      // Availability alone is not restore compatibility. Read after taking
+      // the writer lease, and test each client before attaching any observers.
       const durable = await readPersistedWorld();
       if (stopped) return;
-      const restore = (saved:PersistedWorld): void => {
-        if (saved.earthOrigin && !core.createEarthWorld(
-          saved.worldSeed, saved.earthOrigin.latitudeDeg, saved.earthOrigin.longitudeDeg,
-        )) throw Error('저장된 지구 월드의 지리 정보를 복원할 수 없습니다.');
-        if (!worldSession?.restoreWorld(saved.snapshotBase64)) {
-          throw Error('저장된 월드의 Core 스냅샷이 손상되었습니다. 저장본을 덮어쓰지 않습니다.');
-        }
-        const overview = core.worldOverview();
-        if (overview.worldSeed !== saved.worldSeed || Number(overview.minute) !== saved.minute) {
-          throw Error('복원된 세계의 식별자나 시간이 저장된 기록과 다릅니다.');
-        }
-      };
+      const core = await LifeLensCoreBridge.connect(undefined, candidate => {
+        if (stopped || !worldWriterLease?.active) throw Error('월드 실행이 중단되었습니다.');
+        if (durable) restoreDurableRuntime(candidate, durable);
+      });
+      if (stopped) { core.dispose(); return; }
+      ownedCore = core;
       let saved = durable;
-      // A valid optional handoff cannot silently replace an unreadable
-      // durable save. Core, not valid Base64 alone, checks the predecessor.
-      if (durable) restore(durable);
+      // An optional handoff cannot replace a durable checkpoint that no
+      // available runtime could restore. The original remains untouched.
       const handoff = readTabExitCheckpoint(durable);
       if (durable && handoff) {
         try {
-          restore(handoff);
-          const earth = core.earthScenario(core.worldOverview());
-          const origin = handoff.earthOrigin;
-          // Core JSON reports up to 15 significant digits. Allow only
-          // that numerical rounding, not a bind/unbind or a moved origin.
-          if (origin ? (!earth.available
-            || typeof earth.latitudeDeg !== 'number' || typeof earth.longitudeDeg !== 'number'
-            || Math.abs(earth.latitudeDeg - origin.latitudeDeg) > 1e-10
-            || Math.abs(earth.longitudeDeg - origin.longitudeDeg) > 1e-10) : earth.available) {
-            throw Error('복구 월드의 지구 시작 위치가 기존 저장본과 다릅니다.');
-          }
+          restoreDurableRuntime(core, handoff);
           await writePersistedWorld(handoff,durable);
           saved = handoff;
         } catch {
-          // Candidate restore could have mutated the in-memory Core. Restore
-          // the known durable state before enabling writes or world time.
-          restore(durable);
+          restoreDurableRuntime(core, durable);
         }
       }
       clearTabExitCheckpoint();
       if (stopped) return;
+      worldSession = new WorldSession(core, residentContinuity, Boolean(saved));
+      shadowObserver.attach(core);
+      residentAI.attach(core);
+      residentAI.suspend(document.visibilityState !== 'visible', 'stopped');
+      residentAI.startAutomatically();
       authoritativeWorldReady = true;
       if (saved) {
         lastDurableCheckpoint = saved;
