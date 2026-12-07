@@ -59,7 +59,7 @@ jobs:
           s=p.read_text()
           a="(fit?'dry-fit':'0')});"
           b="p.drawImage=function(){"
-          c="stat.up.filter(v=>v>t),touch:s.touch"
+          c="s.up.filter(v=>v>t),touch:s.touch"
           assert all(s.count(k)==1 for k in (a,b,c))
           out=s.replace(a,"(fit?'dry-fit':'0')+(process.env.FROZEN_GROUND==='1'?'&g02fullground=bitmap':'')});").replace(b,b+"if(active&&this.canvas.id==='worldCanvas'&&!painted&&arguments[0] instanceof ImageBitmap)stats.bitmapFrames=(stats.bitmapFrames??0)+1;").replace(c,c+",bitmapFrames:s.bitmapFrames??0")
           p.write_text(out)
