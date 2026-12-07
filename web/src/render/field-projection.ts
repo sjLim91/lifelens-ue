@@ -48,3 +48,19 @@ export function createFieldProjection(view: FieldView) {
   };
   return { tile, depth, heightScale, gridPoint, project, inverse };
 }
+
+/** Under the affine field camera, the height displacement shares the same
+ * zoom multiplier as horizontal motion. It therefore cancels when
+ * comparing inverse positions of the same screen point. */
+export function fieldZoomPanDelta(
+  displayed:FieldView,px:number,py:number,nextZoom:number,panX:number,panZ:number,
+):{x:number;z:number}|null{
+  if(![displayed.width,displayed.height,displayed.zoom,displayed.panX??0,displayed.panZ??0,
+    px,py,nextZoom,panX,panZ].every(Number.isFinite)||displayed.width<=0||displayed.height<=0)return null;
+  if(px<24||py<24||px>displayed.width-24||py>displayed.height-24)return null;
+  const a=createFieldProjection(displayed);
+  const b=createFieldProjection({...displayed,zoom:nextZoom,panX,panZ});
+  if(a.tile===b.tile)return null;
+  const p=a.inverse(px,py,.5),q=b.inverse(px,py,.5);
+  return {x:p.x-q.x,z:p.z-q.z};
+}
