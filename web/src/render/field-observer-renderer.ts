@@ -20,7 +20,7 @@ import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldObservedRockFace,fieldVisualSpriteTile,
   fieldContinuousGroundNoise,fieldGroundDetailMarks } from './field-natural-art';
 import { paintObservedFieldRiver } from './field-river-presentation';
-import { FieldTerrainCompositor, paintFieldShore, sampleFieldMeshElevation } from './field-terrain-compositor';
+import { FieldTerrainCompositor, fieldInlandWaterClearance, paintFieldShore, sampleFieldMeshElevation } from './field-terrain-compositor';
 import { paintFieldCampGround, paintFieldFacilityGroundMark, type FieldCampAnchor } from './field-settlement-illustration';
 
 export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
@@ -352,6 +352,14 @@ export function paintFieldWorld(
       selected,label,
       resident,frame);
   }
+  const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+  const wetAt=(x:number,y:number)=>{
+    const cx=Math.floor(x/span),cy=Math.floor(y/span);
+    const chunk=byChunk.get(cx+':'+cy);
+    if(!chunk||!(chunk.waterKind==='River'||chunk.waterKind==='Lake'
+      ||chunk.waterKind==='Stream'||chunk.waterKind==='Wetland'))return false;
+    return fieldInlandWaterClearance(chunk,x/span-cx,y/span-cy)>=-1e-9;
+  };
   const animals=terrain.wildlife?.available?terrain.wildlife.animals:[];
   wildlifeMotion?.retain(animals);
   const seenAnimals=new Set<string>();
@@ -360,17 +368,21 @@ export function paintFieldWorld(
       || !Number.isFinite(animal.gridX+animal.gridY))continue;
     seenAnimals.add(animal.id);
     const fish=animal.species==='FreshwaterFish';
-    const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
-    const water=byChunk.get(Math.floor(animal.gridX/span)+':'+Math.floor(animal.gridY/span))?.waterKind;
-    if(fish && water!=='River' && water!=='Lake')continue;
+    // Render only actual owned freshwater positions. An animation sample may
+    // not cut through a bank; fall back to the real endpoint in that case.
+    if(fish&&!wetAt(animal.gridX,animal.gridY))continue;
     const frame=wildlifeMotion?.frame(animal,nowMs);
-    const x=frame?.gridX??animal.gridX,y=frame?.gridY??animal.gridY;
+    const targetX=frame?.gridX??animal.gridX,targetY=frame?.gridY??animal.gridY;
+    const wetFrame=!fish||wetAt(targetX,targetY);
+    const x=wetFrame?targetX:animal.gridX,y=wetFrame?targetY:animal.gridY;
     const elevation=sampleGrid(x,y);
     if(elevation===null)continue;
     const p=projection.gridPoint(x,y,elevation);
     const name=animal.species==='Deer'?'deer':animal.species==='Hare'?'hare':null;
     if(frame && art.drawWildlife){
-      const size=adultHeight*fieldWildlifeSize(animal);
+      const ordinarySize=adultHeight*fieldWildlifeSize(animal);
+      const neighbor=fish?projection.gridPoint(x+1,y,elevation):null;
+      const size=neighbor?Math.min(ordinarySize,1.6*Math.hypot(neighbor.x-p.x,neighbor.y-p.y)):ordinarySize;
       if(!Number.isFinite(size))continue;
       const item=put(name,p,size,size,{kind:'animal',id:animal.id,x:p.x,y:p.y,
         radius:Math.max(8,size*.32),bodyHeight:size*.65});
@@ -387,6 +399,21 @@ export function paintFieldWorld(
   // and buildings that would actually mask a real resident are softened.
   // The highlighted resident has a final screen-space outline on top.
   items.sort((a,b)=>a.depth-b.depth||a.x-b.x);
+  // Only a close, real fish anchor can soften vegetation in front of it.
+  // Do not fade residents, land animals, facilities, or distant scenery.
+  const aquaticStrength=Math.min(1,Math.max(0,(view.zoom-1.30)/.35));
+  const aquaticAnchors=aquaticStrength>0
+    ? items.filter(it=>it.wildlife?.animal.species==='FreshwaterFish') : [];
+  const plantOpacity=(item:DrawItem)=>{
+    if(!aquaticAnchors.length||!(item.name==='pine'||item.name==='cedar'
+      ||item.name==='oak'||item.name==='bush'))return 1;
+    for(const target of aquaticAnchors){
+      if(item.depth<=target.depth || Math.abs(item.x-target.x)>item.w*.46+target.w*.22)continue;
+      if(target.y-target.h*.36>item.y+2 || target.y+target.h*.28<item.y-item.h)continue;
+      return 1-.68*aquaticStrength;
+    }
+    return 1;
+  };
   for(const item of items) {
     if(item.wildlife){
       const {animal,frame}=item.wildlife;
@@ -401,7 +428,7 @@ export function paintFieldWorld(
     if(!item.name)continue;
     const left=item.x-item.w*.5,top=item.y-item.h;
     const previousAlpha=ctx.globalAlpha;
-    const opacity=fieldSpriteVisualOcclusion(item,people);
+    const opacity=Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item));
     if(opacity<1)ctx.globalAlpha=opacity;
     if(item.construction){
       paintFieldFacilityGroundMark(ctx,item.x,item.y,item.w,item.construction.state,item.construction.trace);

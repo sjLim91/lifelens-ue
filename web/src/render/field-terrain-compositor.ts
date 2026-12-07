@@ -53,6 +53,7 @@ export function fieldWorldGroundColor(
   seed:string,chunkX:number,chunkY:number,u:number,v:number,
   lookup:FieldTerrainLookup,
   palette?:(chunk:TerrainChunk)=>[number,number,number],
+  vectorChannels=false,
 ):[number,number,number] {
   const chunk=lookup(chunkX,chunkY);
   if(!chunk)return [102,145,97];
@@ -127,7 +128,7 @@ export function fieldWorldGroundColor(
     limit(rgb[1]+variance*.88-darkening*.58,0,255)*(1-shallow*.40)+target[1]*shallow*.40,
     limit(rgb[2]+variance*.49-darkening*.58,0,255)*(1-shallow*.40)+target[2]*shallow*.40,
   ];
-  const depth=fieldInlandWaterDepth(chunk,u,v);
+  const depth=vectorChannels&&(chunk.waterKind==='River'||chunk.waterKind==='Stream')?0:fieldInlandWaterDepth(chunk,u,v);
   return depth>0?mix(ground,[93+variance*.35,151+variance*.35,161+variance*.4],depth):ground;
 }
 
@@ -150,6 +151,19 @@ export function fieldInlandWaterDepth(chunk:TerrainChunk,u:number,v:number):numb
   const edge=Math.min(u,v,1-u,1-v)*span;
   const end=smooth(edge/Math.max(3,radius*2.5));
   return smooth((radius*(.28+.72*end)-distance)/.85)*end;
+}
+
+export function fieldInlandWaterClearance(chunk:TerrainChunk,u:number,v:number):number {
+  const radius=chunk.waterFootprintRadiusCells;
+  if(radius===undefined||!Number.isFinite(radius)||radius<=0||u<0||u>=1||v<0||v>=1)return -Infinity;
+  const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+  const x=(u-.5)*span,y=(v-.5)*span;
+  const dx=(chunk.downstreamChunkX??chunk.x)-chunk.x;
+  const dy=(chunk.downstreamChunkY??chunk.y)-chunk.y;
+  const q=dx*dx+dy*dy;
+  const t=chunk.waterFootprintLinear&&chunk.hasDownstream&&q>0
+    ? limit((x*dx+y*dy)/(span*q)) : 0;
+  return radius-Math.hypot(x-span*t*dx,y-span*t*dy);
 }
 
 export function fieldOceanShoreDepth(u:number,v:number,bank:readonly boolean[],variation:number):number {
@@ -223,6 +237,46 @@ export function sampleFieldMeshElevation(
 type ProjectedVertex={screen:GroundScreenPoint;u:number;v:number};
 type ProjectedTriangle={x:number;y:number;points:readonly [ProjectedVertex,ProjectedVertex,ProjectedVertex]};
 
+type Uv={u:number;v:number};
+const edgeSign=(a:Uv,b:Uv,p:Uv)=>(b.u-a.u)*(p.v-a.v)-(b.v-a.v)*(p.u-a.u);
+
+/** A convex polygon INSCRIBED in the exact Core circle/capsule.
+ * Chords never paint beyond the true footprint. */
+function waterOutline(cx:number,cy:number,ex:number,ey:number,r:number):Uv[]{
+  const points:Uv[]=[];
+  const step=Math.PI/16;
+  const d=Math.atan2(ey-cy,ex-cx)-Math.PI/2;
+  const at=(u:number,v:number,angle:number)=>points.push({u:u+Math.cos(angle)*r,v:v+Math.sin(angle)*r});
+  if(ex===cx&&ey===cy){
+    for(let i=0;i<32;i++)at(cx,cy,i*step);
+  }else{
+    for(let i=0;i<=16;i++)at(ex,ey,d+i*step);
+    for(let i=16;i<=32;i++)at(cx,cy,d+i*step);
+  }
+  return points;
+}
+
+/** Clip once numerically (in terrain UV), not once at each Canvas edge. */
+function clipToTriangle(wet:Uv[], triangle:readonly Uv[]):Uv[]{
+  let polygon=wet;
+  for(let j=0;j<3&&polygon.length;j++){
+    const a=triangle[j],b=triangle[(j+1)%3];
+    const out:Uv[]=[];
+    let p=polygon[polygon.length-1],fp=edgeSign(a,b,p);
+    for(const q of polygon){
+      const fq=edgeSign(a,b,q);
+      if((fp<0)!==(fq<0)){
+        const t=fp/(fp-fq);
+        out.push({u:p.u+(q.u-p.u)*t,v:p.v+(q.v-p.v)*t});
+      }
+      if(fq>=0)out.push(q);
+      p=q;fp=fq;
+    }
+    polygon=out;
+  }
+  return polygon;
+}
+
 /** Offscreen textures are created once per changed Core snapshot and reused
  * during zoom, pan and animation. Capped for mobile RAM and Canvas2D budget. */
 export class FieldTerrainCompositor {
@@ -291,6 +345,17 @@ export class FieldTerrainCompositor {
       const u=col/meshResolution,v=row/meshResolution;
       vertices.push({u,v,screen:project(chunk.x+u-.5,chunk.y+v-.5,elev(chunk.x,chunk.y,u,v))});
     }
+    const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+    const width=chunk.waterFootprintRadiusCells??0;
+    const isChannel=chunk.waterKind==='River'||chunk.waterKind==='Stream';
+    const dx=(chunk.downstreamChunkX??chunk.x)-chunk.x,dy=(chunk.downstreamChunkY??chunk.y)-chunk.y;
+    const isLinear=chunk.waterFootprintLinear&&chunk.hasDownstream&&(dx!==0||dy!==0);
+    const r=width/span,cx=.5,cy=.5,ex=isLinear?cx+dx:cx,ey=isLinear?cy+dy:cy;
+    const lowU=Math.min(cx,ex)-r,highU=Math.max(cx,ex)+r,lowV=Math.min(cy,ey)-r,highV=Math.max(cy,ey)+r;
+    const hasShape=isChannel&&width>0&&Number.isFinite(width)&&typeof Path2D==='function';
+    const polygon=hasShape?waterOutline(cx,cy,ex,ey,r):null;
+    const joined=polygon?new Path2D():null;
+    let joinedCount=0;
     const paintTriangle=(points:ProjectedTriangle['points'])=>{
       const [a,b,c]=points;
       const sx=b.screen.x-a.screen.x,sy=b.screen.y-a.screen.y;
@@ -319,6 +384,20 @@ export class FieldTerrainCompositor {
       // Bleed the cached raster slightly beyond its outer UV edges.
       ctx.drawImage(image,-.004,-.004,1.008,1.008);
       ctx.restore();
+      if(joined&&polygon&&!points.every(p=>p.u<lowU)&&!points.every(p=>p.u>highU)
+        &&!points.every(p=>p.v<lowV)&&!points.every(p=>p.v>highV)){
+        const clipped=clipToTriangle(polygon,points);
+        // Positive winding removes internal sub-pixel antialias cracks.
+        if(clipped.length>=3){
+          if(xx*yy-xy*yx<0)clipped.reverse();
+          for(const [i,p] of clipped.entries()){
+            const x=a.screen.x+xx*(p.u-a.u)+yx*(p.v-a.v);
+            const y=a.screen.y+xy*(p.u-a.u)+yy*(p.v-a.v);
+            if(i===0)joined.moveTo(x,y);else joined.lineTo(x,y);
+          }
+          joined.closePath();joinedCount++;
+        }
+      }
       this.triangles.push({x:chunk.x,y:chunk.y,points});
     };
     for(let row=0;row<meshResolution;row++)for(let col=0;col<meshResolution;col++){
@@ -326,6 +405,23 @@ export class FieldTerrainCompositor {
       const a=vertices[i],b=vertices[i+1],d=vertices[i+meshResolution+1],c=vertices[i+meshResolution+2];
       paintTriangle([a,b,c]);
       paintTriangle([a,c,d]);
+    }
+    if(joined&&joinedCount>0){
+      // Break a flat stripe with a quiet reach-scale, world-anchored
+      // pigment variation. Original ground grain remains underneath.
+      const midpoint=vertices[2*(meshResolution+1)+2].screen;
+      const reach=Math.max(1,Math.hypot(vertices[0].screen.x-vertices[vertices.length-1].screen.x,
+        vertices[0].screen.y-vertices[vertices.length-1].screen.y)*.46);
+      const angle=Math.atan2(midpoint.y-vertices[0].screen.y,midpoint.x-vertices[0].screen.x)-.19;
+      const x=Math.cos(angle)*reach,y=Math.sin(angle)*reach;
+      const tint=ctx.createLinearGradient(midpoint.x-x,midpoint.y-y,midpoint.x+x,midpoint.y+y);
+      tint.addColorStop(0,'rgba(72,123,138,.53)');
+      tint.addColorStop(.36,'rgba(82,147,154,.62)');
+      tint.addColorStop(.58,'rgba(91,158,165,.66)');
+      tint.addColorStop(.80,'rgba(79,140,151,.59)');
+      tint.addColorStop(1,'rgba(72,125,141,.54)');
+      ctx.fillStyle=tint;
+      ctx.fill(joined);
     }
   }
 
@@ -380,7 +476,8 @@ export class FieldTerrainCompositor {
     }
     for(let j=0;j<this.size;j++)for(let i=0;i<this.size;i++){
       const u=(i+.5)/this.size,v=(j+.5)/this.size;
-      const [r,g,b]=fieldWorldGroundColor(seed,chunk.x,chunk.y,u,v,lookup,readPalette);
+      const [r,g,b]=fieldWorldGroundColor(seed,chunk.x,chunk.y,u,v,lookup,readPalette,
+        this.useV4Terrain&&typeof Path2D==='function');
       const k=(j*this.size+i)*4;
       const x=Math.floor(u*8),y=Math.floor(v*8),fx=u*8-x,fy=v*8-y;
       const n=y*9+x;
