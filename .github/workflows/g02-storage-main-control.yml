@@ -1,0 +1,108 @@
+name: 라이프렌즈 현재 기준판과 G02 후보의 주소 직접 복귀 확인
+on:
+  push:
+    branches: [validation/g02-canopy-observed-water-20261206]
+    paths: ['.github/workflows/g02-storage-main-control.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [coast, valley]
+        build: [main, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: packaged
+      - name: 브라우저 후보의 정확한 소스와 모든 파일 해시 대조
+        run: |
+          set -euo pipefail
+          cd packaged
+          test "$(cat BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          ln -s web/dist/runtime runtime
+          mkdir -p results
+      - uses: actions/checkout@v4
+        if: matrix.build == 'main'
+        with:
+          ref: main
+          path: current-main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: matrix.build == 'main'
+        with: {node-version: '22'}
+      - name: 현재 기준판의 고정 소스에 정확히 같은 Core를 사용
+        if: matrix.build == 'main'
+        run: |
+          set -euo pipefail
+          git -C current-main rev-parse HEAD
+          test "$(git -C current-main rev-parse HEAD)" = 391e18f2079518c70ea2738d0b4cc3adc0c54b32
+          mv packaged candidate
+          mkdir -p current-main/web/public/runtime packaged/web/dist
+          cp candidate/web/dist/runtime/* current-main/web/public/runtime/
+          (
+            cd current-main/web
+            npm install --ignore-scripts --no-audit --no-fund
+            npm run typecheck
+            npm run build
+          )
+          cp -a current-main/web/dist/. packaged/web/dist/
+          cmp candidate/web/dist/runtime/lifelens_core.js packaged/web/dist/runtime/lifelens_core.js
+          cmp candidate/web/dist/runtime/lifelens_core.wasm packaged/web/dist/runtime/lifelens_core.wasm
+          printf '%s\n' 391e18f2079518c70ea2738d0b4cc3adc0c54b32 > packaged/BUILD-SOURCE.txt
+          (cd packaged/web/dist; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > packaged/BUILD-SHA256SUMS.txt
+          (cd packaged/web/dist; sha256sum -c ../../BUILD-SHA256SUMS.txt) > packaged/verified-files.txt
+          mkdir -p packaged/results
+          ln -s web/dist/runtime packaged/runtime
+      - uses: actions/setup-node@v4
+        if: matrix.build == 'main'
+        with: {node-version: '24'}
+      - name: 변경하지 않은 브라우저 파일 실행
+        env:
+          ROUTE_SCENE: ${{ matrix.scene }}
+          RESTORE_BUILD: ${{ matrix.build }}
+          ORIENTATION: '1'
+          SCRIPT: durable-control-restore
+          REACH_TARGET: '1'
+          SOAK_BASE: http://127.0.0.1:8974
+        run: |
+          set -euo pipefail
+          QA="$GITHUB_WORKSPACE/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          cd packaged
+          node "$QA/fixture.mjs"
+          export FIXTURE_PATH="$PWD/results/core-landscape-saves.json"
+          mv "results/core-landscape-saves.json" "results/${ROUTE_SCENE}-fixture.json"
+          export FIXTURE_PATH="$PWD/results/${ROUTE_SCENE}-fixture.json"
+          python3 "$QA/serve.py" > http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          node "$QA/$SCRIPT.mjs" 2>&1 | tee browser.log
+          (cd web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) >/dev/null
+      - name: 실패를 포함한 원자료 보존
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g02-durable-control-${{ matrix.scene }}-${{ matrix.build }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            packaged/*-restore.json
+            packaged/browser.log
+            packaged/http.log
+            packaged/verified-files.txt
+            packaged/BUILD-SOURCE.txt
