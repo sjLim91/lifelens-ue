@@ -95,7 +95,23 @@ export interface RuntimeSource {
   load: () => Promise<RuntimeBytes>;
 }
 
-/** A source succeeds only after its own JS/WASM pair has initialized successfully. */
+/** Rejecting a valid but incompatible binary must not retain its live client
+ * or keep the next approved source from trying the same durable checkpoint. */
+export function verifyRuntimeCandidate<T extends { dispose(): void }>(
+  client: T, accept?: (client: T) => void,
+): T {
+  try {
+    accept?.(client);
+    return client;
+  } catch (failure) {
+    // Preserve the compatibility failure if an already-stopped module also
+    // fails to tear down; there is still no authority to publish this client.
+    try { client.dispose(); } catch { /* best effort */ }
+    throw failure;
+  }
+}
+
+/** A source succeeds only after initialization and caller acceptance. */
 export async function connectRuntimeSources<T>(
   sources: readonly RuntimeSource[],
   initialize: (payload: RuntimeBytes) => Promise<T>,

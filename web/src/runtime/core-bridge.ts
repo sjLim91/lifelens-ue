@@ -28,6 +28,7 @@ import {
   DEFAULT_RUNTIME_LOAD_POLICY,
   emscriptenRuntimeOptions,
   readRuntimeResponse,
+  verifyRuntimeCandidate,
   withRuntimeDeadline,
   type RuntimeBytes,
   type RuntimeLoadPolicy,
@@ -91,12 +92,15 @@ async function loadBackendRuntime(policy: RuntimeLoadPolicy): Promise<RuntimeByt
 export class LifeLensCoreBridge {
   private constructor(private readonly client: RuntimeClient) {}
 
-  static async connect(policy: RuntimeLoadPolicy = DEFAULT_RUNTIME_LOAD_POLICY): Promise<LifeLensCoreBridge> {
+  static async connect(
+    policy: RuntimeLoadPolicy = DEFAULT_RUNTIME_LOAD_POLICY,
+    accept?: (core: LifeLensCoreBridge) => void,
+  ): Promise<LifeLensCoreBridge> {
     return connectRuntimeSources([
       { name: 'same-origin', load: () => loadRuntimeFromBase(import.meta.env.BASE_URL || './', policy) },
       { name: 'github-raw', load: () => loadRuntimeFromBase(RAW_GITHUB_RUNTIME_BASE, policy) },
       { name: 'backend', load: () => loadBackendRuntime(policy) },
-    ], payload => this.initialize(payload, policy));
+    ], async payload => verifyRuntimeCandidate(await this.initialize(payload, policy), accept));
   }
 
   private static async initialize(payload: RuntimeBytes, policy: RuntimeLoadPolicy): Promise<LifeLensCoreBridge> {
