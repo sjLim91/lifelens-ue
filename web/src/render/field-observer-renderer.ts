@@ -14,7 +14,7 @@ import { observedRiverLinks } from './isometric-natural-presentation';
 import type { IsometricWorldDrawOptions } from './isometric-canvas-world-renderer';
 import { createFieldProjection, fieldZoomPanDelta, type FieldView } from './field-projection';
 import { fieldDecorationOutsideView } from './field-decoration-culling';
-import { fieldObservedTreeSlots, observedTreeOverlapsDecoration, type ObservedTreeSlot } from './field-observed-tree-slots';
+import { cachedObservedTreeView, observedTreeOverlapsDecoration, type ObservedTreeSlot } from './field-observed-tree-slots';
 import { fieldArtworkWidth, FieldSpriteAtlas, type FieldSpriteName, type FieldSpritePainter } from './field-asset-atlas';
 import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, type FacilityTrace, type FieldFacilityGroundMark,
   fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
@@ -276,15 +276,17 @@ export function paintFieldWorld(
   // sightline*, not simulation space. Decorative forest cover must not make
   // a real person's life impossible to watch.
   const floraCacheFlag=terrainPainter?.cacheFlora===true;
-  const observedTrees=options.observedTreeSlots&&options.civilization.available===true
-    ?fieldObservedTreeSlots(seed,(options.civilization.resources??[]).filter(r=>!options.observedTreeNode||r.id===options.observedTreeNode),terrainLookup):null;
+  const resourceList=options.civilization.resources;
+  const observedView=options.observedTreeSlots&&options.civilization.available===true&&resourceList?.length
+    ?cachedObservedTreeView(seed,terrain.chunks,resourceList,terrainLookup,options.observedTreeNode):null;
+  const observedTrees=observedView?.slots;
   const clearance=fieldCoreClearances(terrain,options.residents,
     options.civilization,continuity);
   // Exact locations and projection affect placement, not the draw order or opacity.
   const memoPainter=terrainPainter?.hasG02Preview&&terrainPainter.cacheDecor?terrainPainter:undefined;
   const decorationKey=memoPainter?JSON.stringify([width,height,view.zoom,view.centerChunkX,
     view.centerChunkY,view.panX,view.panZ,adultHeight,memoPainter.decorationRevision(),
-    canopyScale,options.guardCanopyWater===true,campSight,sightSites.map(a=>a.id),observedTrees?[...observedTrees.values()].flat().map(t=>[t.id,t.gx,t.gy]):null,clearance.map(c=>[c.x,c.y,c.radius])]):'';
+    canopyScale,options.guardCanopyWater===true,campSight,sightSites.map(a=>a.id),observedView?.layoutSignature??null,clearance.map(c=>[c.x,c.y,c.radius])]):'';
   const reuse=memoPainter?fieldDecorationMemo.get(memoPainter):undefined;
   if(reuse?.terrain===terrain&&reuse.key===decorationKey){
     for(const item of reuse.items)items.push(item);
@@ -315,7 +317,7 @@ export function paintFieldWorld(
       const biome=String(c.biome??'');
       const addScenery=(name:FieldSpriteName,u:number,v:number,h:number,drawScale=1)=>{
         const gx=c.x+u,gy=c.y+v;
-        if(observedTrees&&(name==='pine'||name==='cedar'||name==='oak')
+        if(observedTrees?.size&&(name==='pine'||name==='cedar'||name==='oak')
           &&observedTreeOverlapsDecoration(observedTrees,gx*WORLD_GRID_CONTRACT.gridCellsPerChunk,gy*WORLD_GRID_CONTRACT.gridCellsPerChunk))return;
         const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
           :name==='bush'?.055:.105);
