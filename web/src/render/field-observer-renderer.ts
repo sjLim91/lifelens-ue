@@ -43,6 +43,7 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   observedFireLight?:boolean;
   observedTreeSlots?:boolean;
   observedTreeNode?:string|null;
+  observedTreeAudit?:boolean;
 };
 
 export type FieldMarkerKind = 'resident' | 'trace' | 'settlement' | 'animal';
@@ -428,8 +429,8 @@ export function paintFieldWorld(
     const item=put(name,p,tree.phase==='stump'?adultHeight*.52:fieldArtworkWidth(name,height),height);
     if(item)item.observedTree=tree;
   }
-  if(observedTrees&&options.observedTreeNode){
-    // Bounded validation description of the one pinned patch only.
+  if(observedTrees&&(options.observedTreeNode||options.observedTreeAudit)){
+    // Explicit validation only; park a single mark to bound retained data.
     performance.clearMarks('g02-observed-tree-slots');
     const visibleTrees=new Map(items.flatMap(i=>i.observedTree?[[i.observedTree.id,[i.x,i.y] as const] as const]:[]));
     performance.mark('g02-observed-tree-slots',{detail:[...observedTrees.values()].flat()
@@ -679,6 +680,7 @@ export class FieldObserverRenderer {
   private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact'||(this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn');
   private readonly observedTreeSlots=this.preview.enabled&&new URLSearchParams(this.search).get('g02observedtrees')==='1';
   private readonly observedTreeNode=new URLSearchParams(this.search).get('g02treenode');
+  private readonly observedTreeAudit=new URLSearchParams(this.search).get('g02treeaudit')==='1';
   private readonly observedFireLight=this.preview.enabled&&new URLSearchParams(this.search).get('g02nightfires')==='1';
   private readonly campSightline=this.preview.enabled&&new URLSearchParams(this.search).get('g02campsight')==='1';
   private readonly facilityGround=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn';
@@ -731,7 +733,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,observedTreeAudit:this.observedTreeAudit,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
