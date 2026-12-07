@@ -74,11 +74,11 @@ export function fieldObservedTreeSlots(seed:string,resources:readonly Civilizati
  return map;
 }
 export function observedTreeOverlapsDecoration(
-slots:ReadonlyMap<string,readonly ObservedTreeSlot[]>,gx:number,gy:number):boolean{
+slots:ReadonlyMap<string,readonly ObservedTreeSlot[]>,gx:number,gy:number,shown?:(slot:ObservedTreeSlot)=>boolean):boolean{
  const cx=Math.floor(gx/span),cy=Math.floor(gy/span);
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   const row=slots.get(key(cx+dx,cy+dy));
-  if(row?.some(t=>(t.gx-gx)**2+(t.gy-gy)**2<3.75**2))return true;
+  if(row?.some(t=>(!shown||shown(t))&&(t.gx-gx)**2+(t.gy-gy)**2<3.75**2))return true;
  }
  return false;
 }
