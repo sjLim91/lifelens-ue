@@ -58,7 +58,10 @@ jobs:
           assert a in s and b in s
           s=s.replace(a,"(process.env.CONTACT_MODE==='3'?'&g02campsight=1':'')+(process.env.OBSERVED_NIGHT==='1'?'&g02nightfires=1':'')});")
           s=s.replace(b,"groundSeries:samples,sightline,unlit:await ev(\"performance.getEntriesByName('g02-observed-unlit-fire').length\")});")
-          p.write_text(s)
+          # Exact light-layer isolation only; this is not the release renderer
+          # performance run. Test both arms on the same synchronous raster.
+          assert s.count('g02raster=worker')==1
+          p.write_text(s.replace('g02raster=worker','g02raster=0'))
           PY
           MILESTONES=15000,15570 MAX_MINUTE=15570 node nearby-scenes.mjs 12345 > generated.log
           node --input-type=module <<'JS'
