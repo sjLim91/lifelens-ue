@@ -48,6 +48,42 @@ async function measure(call,start,seed){
    longest:Math.max(...gaps),gaps100:gaps.filter(x=>x>=100).length,longTasks:long.filter(x=>x.start>=from&&x.start<until).length};
  }finally{active=false;collect.disconnect();}
 }
+async function observerParity(main,worker,start,seed,minute){
+ const [x,y]=seed==='12345'?[-35,-31]:[16,35],radius=15;
+ const startCamera={x,y,radius},endCamera={x:x+1,y,radius};
+ const ordered=[
+  {op:'observe',camera:startCamera},{op:'terrain',camera:startCamera},
+  {op:'step',minutes:3},{op:'observe',camera:startCamera},
+  {op:'step',minutes:4},{op:'observe',camera:endCamera},
+  {op:'terrain',camera:endCamera},{op:'snapshot'},
+ ];
+ const summaries=[];
+ const dig=[];
+ for(const [lane,call] of [['main',main],['worker',worker]]){
+  await call({op:'reset',seed,snapshot:start.snapshot});
+  const issued=performance.now();
+  const results=await Promise.all(ordered.map(cmd=>call(cmd)));
+  const elapsed=performance.now()-issued;
+  const [view0,terrain0,step3,view3,step7,view7,terrain7,save]=results;
+  const observed=[view0,view3,view7].map(v=>+JSON.parse(v.overview).minute);
+  same(JSON.stringify(observed),JSON.stringify([minute,minute+3,minute+7]),lane+' read crossed step boundary');
+  same(step3,minute+3,'first step minute');same(step7,minute+7,'second step minute');
+  same(terrain0.minute,observed[0],'first terrain minute');same(terrain7.minute,observed[2],'second terrain minute');
+  same(terrain0.camera.x,x,'first camera');same(terrain7.camera.x,x+1,'moved camera');
+  for(const c of [terrain0,terrain7]){
+    const area=JSON.parse(c.terrain);
+    same(area.available,true,'actual terrain unavailable');
+    same(area.chunks.length,(2*radius+1)**2,'unexpected full camera area');
+    if(!area.chunks.some(t=>t.x===c.camera.x&&t.y===c.camera.y))throw Error('camera center absent');
+  }
+  same(+JSON.parse(save.overview).minute,minute+7,'ordered snapshot minute');
+  const raw=results.map(value=>JSON.stringify(value));
+  dig.push(await Promise.all(raw.map(digest)));
+  summaries.push({lane,elapsed,lightRequests:3,terrainRequests:2,observed,bytes:raw.map(v=>new TextEncoder().encode(v).byteLength),saveDigest:await digest(save.snapshot)});
+ }
+ same(JSON.stringify(dig[0]),JSON.stringify(dig[1]),'observer result byte difference');
+ return {seed,requests:ordered.length,summaries,digests:dig[0]};
+}
 async function test(){
  const execute=await openEngine(),call=async cmd=>execute(cmd);
  const report=[];
@@ -62,6 +98,7 @@ async function test(){
     const f=lane==='main'?call:worker.call;
     res.rows.push({lane,...await measure(f,start,seed)});
    }
+   res.observer=await observerParity(call,worker.call,start,seed,minute);
   }finally{worker.close();}
   const [a,b]=res.rows;
   same(JSON.stringify(a.out),JSON.stringify(b.out),'명령 순서별 월드 시간이 달라짐');
