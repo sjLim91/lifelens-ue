@@ -82,21 +82,17 @@ static void checkCompatibleWaterReader(WorldSeed seed,ChunkCoord coord)
     assert(encodeWildlifePopulation(state,bytes));
     assert(decodeWildlifePopulation(bytes,reading));
     assert(encodeWildlifePopulation(reading,reencoded) &&reencoded==bytes);
-    stepWildlifeHour(state,1);
-    checkLegacyCenter(); // reader-only rollout may not enable new saved positions
+    equalState(state,reading); // Loading historical stacked fish never moves them.
     auto it=std::find_if(state.animals.begin(),state.animals.end(),[](const auto& animal){
         return animal.species==WildlifeSpecies::FreshwaterFish;
     });
     assert(it!=state.animals.end());
     const auto offset=connected[1];
-    const auto index=static_cast<std::size_t>(it-state.animals.begin());
     it->position=offset;
     assert(encodeWildlifePopulation(state,bytes));
     assert(decodeWildlifePopulation(bytes,reading));
     equalState(state,reading);
     assert(encodeWildlifePopulation(reading,reencoded) &&reencoded==bytes);
-    stepWildlifeHour(reading,2);
-    assert(reading.animals[index].position.x==offset.x &&reading.animals[index].position.y==offset.y);
     const auto origin=chunkOriginGrid(coord);
     bool foundDry=false;
     for(int y=0;y<WildlifeCellsPerChunk &&!foundDry;++y)
@@ -110,10 +106,62 @@ static void checkCompatibleWaterReader(WorldSeed seed,ChunkCoord coord)
     invalidEncode(state);
 }
 
+static void checkWaterWriter(
+    WorldSeed seed,WorldGenerationVersion generation,ChunkCoord coord,
+    SurfaceWaterKind kind,bool singleton=false)
+{
+    const auto identity=makeWorldGenesisIdentity(seed,0,generation);
+    const auto h=deriveHydrologyFacts(identity,coord);
+    assert(h.surfaceKind==kind);
+    const auto component=wildlifeConnectedWetCells(h);
+    assert(singleton ? component.size()==1 : component.size()>1);
+    const auto legacy=startWildlifePopulation(identity,deriveWildlifeHabitat(identity,coord));
+    const auto fishCount=wildlifeAliveCount(legacy,WildlifeSpecies::FreshwaterFish);
+    assert(fishCount>=2);
+    const auto center=surfaceWaterCenterGrid(h);
+    std::vector<std::uint8_t> legacyBytes,currentBytes,reencoded;
+    assert(encodeWildlifePopulation(legacy,legacyBytes));
+    WildlifePopulation a,b;
+    assert(decodeWildlifePopulation(legacyBytes,a));
+    assert(decodeWildlifePopulation(legacyBytes,b));
+    equalState(a,legacy);equalState(b,legacy);
+    assert(stepWildlifeHour(a,1)==stepWildlifeHour(b,1));
+    equalState(a,b);
+    assert(wildlifeAliveCount(a,WildlifeSpecies::FreshwaterFish)==fishCount);
+    bool moved=false;
+    for(std::size_t i=0;i<a.animals.size();++i){
+        const auto& fish=a.animals[i];
+        if(fish.species!=WildlifeSpecies::FreshwaterFish)continue;
+        const auto& before=legacy.animals[i];
+        assert(fish.id==before.id &&fish.alive==before.alive
+            &&fish.sex==before.sex &&fish.ageDays==before.ageDays
+            &&fish.hunger01==before.hunger01);
+        const auto distance=std::abs(fish.position.x-center.x)+std::abs(fish.position.y-center.y);
+        assert(distance<=1);
+        moved=moved||distance==1;
+        assert(chunkCoordForGrid(fish.position)==coord);
+        assert(std::any_of(component.begin(),component.end(),[&](GridPos cell){
+            return cell.x==fish.position.x &&cell.y==fish.position.y;
+        }));
+    }
+    assert(moved!=singleton);
+    assert(encodeWildlifePopulation(a,currentBytes));
+    assert(decodeWildlifePopulation(currentBytes,b));
+    equalState(a,b);
+    assert(encodeWildlifePopulation(b,reencoded) &&reencoded==currentBytes);
+    stepWildlifeHour(a,2);stepWildlifeHour(b,2);
+    equalState(a,b);
+}
+
 int main()
 {
     checkCompatibleWaterReader(42,{-18,-33});
     checkCompatibleWaterReader(874213955,{-23,-5});
+    checkWaterWriter(874213955,4,{-23,-5},SurfaceWaterKind::River);
+    checkWaterWriter(42,4,{-18,-33},SurfaceWaterKind::Stream);
+    checkWaterWriter(2,4,{16,35},SurfaceWaterKind::Lake);
+    checkWaterWriter(17,4,{-12,35},SurfaceWaterKind::Wetland);
+    checkWaterWriter(8,3,{69,-88},SurfaceWaterKind::Spring,true);
     auto original=create();
     assert(validWildlifePopulation(original));
     std::vector<std::uint8_t> bytes,otherBytes;
