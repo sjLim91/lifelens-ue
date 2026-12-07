@@ -1,4 +1,4 @@
-name: G02 실제 호숫가 생활시설의 마른 땅 비교
+name: G02 실제 호숫가 생활시설이 숲 사이로 읽히는지 비교
 on:
   push:
     branches: ['validation/g02-natural-camp-contact-20261207']
@@ -51,23 +51,23 @@ jobs:
           assert(raw.mini.some(x=>x.kind==='WorkSurface'&&x.state==='Operational'));
           fs.writeFileSync('fixture.json',JSON.stringify([{worldSeed:'2',minute:raw.target,key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:raw.snapshotBase64,x:16,y:35}]));
           JS
-          for i in 1 2; do
+          for i in 1 3; do
             ROUTE_SCENE="contact-$i" FIXTURE_PATH="$PWD/fixture.json" CONTACT_MODE="$i" node "$root/validation/g02-natural-camp/capture-scene.mjs" 2>&1 | tee "contact-$i.log"
           done
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
           const get=i=>JSON.parse(fs.readFileSync('contact-'+i+'-result.json')).frames;
-          const a=get(1),b=get(2);
-          const result=a.map((t,i)=>({pick:t.pick,pose:JSON.stringify(t.pose)===JSON.stringify(b[i]?.pose),ground:t.ground===b[i]?.ground,visualChanged:t.hash!==b[i]?.hash}));
-          console.log('G02_NATURAL_CAMP_WORN '+JSON.stringify(result));
+          const a=get(1),b=get(3);
+          const result=a.map((t,i)=>({pick:t.pick,pose:JSON.stringify(t.pose)===JSON.stringify(b[i]?.pose),ground:t.ground===b[i]?.ground,visualChanged:t.hash!==b[i]?.hash,controlSightline:t.sightline,candidateSightline:b[i]?.sightline}));
+          console.log('G02_NATURAL_CAMP_SIGHTLINE '+JSON.stringify(result));
           fs.writeFileSync('compare.json',JSON.stringify(result,null,2));
-          assert(result.length===2&&result.every(x=>x.pose&&x.ground)&&result.some(x=>x.visualChanged));
+          assert(result.length===2&&result.every(x=>x.pose&&x.ground)&&result[0].visualChanged&&result[0].controlSightline===0&&result[0].candidateSightline>0);
           JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: g02-natural-camp-worn
+          name: g02-natural-camp-sightline
           path: |
             visual-evidence/*.png
             visual-evidence/*result.json
