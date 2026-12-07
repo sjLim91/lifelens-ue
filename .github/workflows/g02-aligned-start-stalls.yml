@@ -1,0 +1,54 @@
+name: G02 첫 끊김 원인 실시간·일시정지 대조
+on:
+  push:
+    branches: ['validation/g02-direct-ground-height-20261207']
+    paths: ['.github/workflows/g02-aligned-start-stalls.yml', 'validation/g02-clean-artifact/aligned-startup-stalls.mjs']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  same-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: actual
+      - name: 첫 20초 정체의 CPU 호출과 실제 화면 끊김 대조
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA="$PWD/validation/g02-clean-artifact"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export REACH_TARGET=1 FIT_ARM=1 ROUTE_SCENE=valley SOAK_BASE=http://127.0.0.1:8974
+          cd actual
+          test "$(cat BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd web/dist; sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p results
+          ln -s web/dist/runtime runtime
+          node "$QA/fixture.mjs"
+          export FIXTURE_PATH="$PWD/results/core-landscape-saves.json"
+          python3 "$QA/serve.py" > results/http.log 2>&1 & pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          for i in 1 2 3 4; do
+            clock=live; case "$i" in 2|3) clock=paused;; esac
+            WORLD_CLOCK="$clock" FIT_ORDINAL="$i" node "$QA/aligned-startup-stalls.mjs" 2>&1 | tee "results/stalls-$i.log"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-aligned-start-stalls
+          path: actual/results/
+          if-no-files-found: warn
+          retention-days: 14
