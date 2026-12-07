@@ -26,7 +26,7 @@ import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldContinuousGroundNoise,fieldGroundDetailMarks } from './field-natural-art';
 import { paintObservedFieldRiver } from './field-river-presentation';
 import { FieldTerrainCompositor, paintFieldShore, sampleFieldMeshElevation } from './field-terrain-compositor';
-import { paintFieldCampGround, paintFieldFacilityGroundMark, type FieldCampAnchor } from './field-settlement-illustration';
+import { paintFieldCampGround, paintFieldFacilityGroundMark, paintFieldOperationalFootprints } from './field-settlement-illustration';
 
 export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   environment?: DynamicEnvironment | null;
@@ -37,6 +37,7 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   guardCanopyWater?:boolean;
   paused?:boolean;
   facilityContact?:boolean;
+  facilityGround?:boolean;
 };
 
 export type FieldMarkerKind = 'resident' | 'trace' | 'settlement' | 'animal';
@@ -232,15 +233,17 @@ export function paintFieldWorld(
   }
   // Render faint inhabited ground only at actual observed facilities, before
   // objects/actors. These washes are environmental paint, not new roads.
-  const campAnchors:FieldCampAnchor[]=visibleHumanTraces(terrain)
+  const campAnchors=visibleHumanTraces(terrain)
     .filter(t=>t.kind==='Facility'&&Number.isFinite(t.gridX+t.gridY))
     .flatMap(t=>{
       const h=sampleGrid(t.gridX,t.gridY);
       if(h===null)return [];
       const p=projection.gridPoint(t.gridX,t.gridY,h);
-      return [{id:t.id,x:p.x,y:p.y,kind:t.kind==='Facility'?t.facilityKind??'Unknown':'Unknown'}];
+      return [{id:t.id,x:p.x,y:p.y,gridX:t.gridX,gridY:t.gridY,active:t.kind==='Facility'&&t.state==='Operational',kind:t.kind==='Facility'?t.facilityKind??'Unknown':'Unknown'}];
     });
   paintFieldCampGround(ctx,campAnchors,tile);
+  if(options.facilityGround===true)paintFieldOperationalFootprints(ctx,campAnchors,terrainLookup,sampleGrid,
+    (x,y,h)=>projection.gridPoint(x,y,h));
   const canopyScale=fieldG02CanopyScale(options.fitDistantCanopies===true&&!options.residentCloseup,view.zoom);
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
@@ -580,7 +583,8 @@ export class FieldObserverRenderer {
   private readonly atlas:FieldSpriteAtlas;
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
-  private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact';
+  private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact'||(this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn');
+  private readonly facilityGround=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn';
   private readonly motion=new FieldResidentMotion(this.preview.enabled
     &&new URLSearchParams(this.search).get('g04walk')==='bridge');
   private readonly sceneryContact=fieldSceneryContactEnabled(this.preview.enabled,this.search)
@@ -630,7 +634,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
