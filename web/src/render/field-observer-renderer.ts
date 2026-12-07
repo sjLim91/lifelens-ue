@@ -14,6 +14,7 @@ import { observedRiverLinks } from './isometric-natural-presentation';
 import type { IsometricWorldDrawOptions } from './isometric-canvas-world-renderer';
 import { createFieldProjection, fieldZoomPanDelta, type FieldView } from './field-projection';
 import { fieldDecorationOutsideView } from './field-decoration-culling';
+import { fieldObservedTreeSlots, observedTreeOverlapsDecoration, type ObservedTreeSlot } from './field-observed-tree-slots';
 import { fieldArtworkWidth, FieldSpriteAtlas, type FieldSpriteName, type FieldSpritePainter } from './field-asset-atlas';
 import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, type FacilityTrace, type FieldFacilityGroundMark,
   fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
@@ -40,6 +41,8 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   facilityGround?:boolean;
   campSightline?:boolean;
   observedFireLight?:boolean;
+  observedTreeSlots?:boolean;
+  observedTreeNode?:string|null;
 };
 
 export type FieldMarkerKind = 'resident' | 'trace' | 'settlement' | 'animal';
@@ -71,6 +74,7 @@ const facilityHeight:Partial<Record<FieldSpriteName,number>>={
 };
 
 type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number;h:number;
+  observedTree?:ObservedTreeSlot;
     marker?:FieldMarker;selected?:boolean;label?:string;
     wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
     resident?:Resident;frame?:FieldResidentFrame;variation?:number;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
@@ -272,13 +276,15 @@ export function paintFieldWorld(
   // sightline*, not simulation space. Decorative forest cover must not make
   // a real person's life impossible to watch.
   const floraCacheFlag=terrainPainter?.cacheFlora===true;
+  const observedTrees=options.observedTreeSlots&&options.civilization.available===true
+    ?fieldObservedTreeSlots(seed,(options.civilization.resources??[]).filter(r=>!options.observedTreeNode||r.id===options.observedTreeNode),terrainLookup):null;
   const clearance=fieldCoreClearances(terrain,options.residents,
     options.civilization,continuity);
   // Exact locations and projection affect placement, not the draw order or opacity.
   const memoPainter=terrainPainter?.hasG02Preview&&terrainPainter.cacheDecor?terrainPainter:undefined;
   const decorationKey=memoPainter?JSON.stringify([width,height,view.zoom,view.centerChunkX,
     view.centerChunkY,view.panX,view.panZ,adultHeight,memoPainter.decorationRevision(),
-    canopyScale,options.guardCanopyWater===true,campSight,sightSites.map(a=>a.id),clearance.map(c=>[c.x,c.y,c.radius])]):'';
+    canopyScale,options.guardCanopyWater===true,campSight,sightSites.map(a=>a.id),observedTrees?[...observedTrees.values()].flat().map(t=>[t.id,t.gx,t.gy]):null,clearance.map(c=>[c.x,c.y,c.radius])]):'';
   const reuse=memoPainter?fieldDecorationMemo.get(memoPainter):undefined;
   if(reuse?.terrain===terrain&&reuse.key===decorationKey){
     for(const item of reuse.items)items.push(item);
@@ -309,6 +315,8 @@ export function paintFieldWorld(
       const biome=String(c.biome??'');
       const addScenery=(name:FieldSpriteName,u:number,v:number,h:number,drawScale=1)=>{
         const gx=c.x+u,gy=c.y+v;
+        if(observedTrees&&(name==='pine'||name==='cedar'||name==='oak')
+          &&observedTreeOverlapsDecoration(observedTrees,gx*WORLD_GRID_CONTRACT.gridCellsPerChunk,gy*WORLD_GRID_CONTRACT.gridCellsPerChunk))return;
         const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
           :name==='bush'?.055:.105);
         if(floraCacheFlag){
@@ -406,6 +414,24 @@ export function paintFieldWorld(
       }
     }
     if(memoPainter)fieldDecorationMemo.set(memoPainter,{terrain,key:decorationKey,items:items.slice()});
+  }
+  if(observedTrees)for(const trees of observedTrees.values())for(const tree of trees){
+    const h=sampleGrid(tree.gx,tree.gy);
+    if(h===null)continue;
+    const p=projection.gridPoint(tree.gx,tree.gy,h);
+    const name:FieldSpriteName='pine';
+    const height=tree.phase==='stump'?adultHeight*.42:tree.phase==='regrowing'
+      ?fieldTreeVisualHeight(name,adultHeight,.49)*(.21+.29*Math.sqrt(Math.max(0,Math.min(365,tree.ageDays))/365))
+      :fieldTreeVisualHeight(name,adultHeight,.49);
+    const item=put(name,p,tree.phase==='stump'?adultHeight*.52:fieldArtworkWidth(name,height),height);
+    if(item)item.observedTree=tree;
+  }
+  if(observedTrees&&options.observedTreeNode){
+    // Bounded validation description of the one pinned patch only.
+    performance.clearMarks('g02-observed-tree-slots');
+    const visibleTrees=new Map(items.flatMap(i=>i.observedTree?[[i.observedTree.id,[i.x,i.y] as const] as const]:[]));
+    performance.mark('g02-observed-tree-slots',{detail:[...observedTrees.values()].flat()
+      .map(t=>({...t,screen:visibleTrees.get(t.id)??null}))});
   }
   for(const trace of visibleHumanTraces(terrain)){
     if(trace.kind!=='Facility' || !Number.isFinite(trace.gridX+trace.gridY))continue;
@@ -546,6 +572,17 @@ export function paintFieldWorld(
     if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
     let drawn=vectorResident||Boolean(item.construction);
+    if(!drawn&&item.observedTree?.phase==='stump'){
+      const w=item.w,h=item.h,x=item.x,y=item.y;
+      ctx.fillStyle='#604636';ctx.beginPath();
+      ctx.moveTo(x-w*.42,y-h*.08);ctx.lineTo(x-w*.32,y-h*.52);
+      ctx.lineTo(x+w*.30,y-h*.54);ctx.lineTo(x+w*.42,y-h*.08);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle='#b28b67';ctx.beginPath();ctx.ellipse(x,y-h*.52,w*.32,h*.18,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#86634d';ctx.lineWidth=Math.max(.8,w*.035);ctx.beginPath();
+      ctx.ellipse(x,y-h*.52,w*.20,h*.10,0,0,Math.PI*2);ctx.stroke();
+      drawn=true;
+    }
     if(!drawn&&item.name==='fire'&&item.marker?.kind==='trace'&&unlitFireIds.has(item.marker.id)){
       // Bare stones and ash, not the stock illustrated flame, for a known
       // extinguished fire pit. The observed structure and its selection stay.
@@ -638,6 +675,8 @@ export class FieldObserverRenderer {
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
   private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact'||(this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn');
+  private readonly observedTreeSlots=this.preview.enabled&&new URLSearchParams(this.search).get('g02observedtrees')==='1';
+  private readonly observedTreeNode=new URLSearchParams(this.search).get('g02treenode');
   private readonly observedFireLight=this.preview.enabled&&new URLSearchParams(this.search).get('g02nightfires')==='1';
   private readonly campSightline=this.preview.enabled&&new URLSearchParams(this.search).get('g02campsight')==='1';
   private readonly facilityGround=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn';
@@ -690,7 +729,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
