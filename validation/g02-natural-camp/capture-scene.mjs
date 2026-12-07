@@ -134,17 +134,28 @@ async function arm(flag){
     await touch('touchMove',f(68));await wait(90);
     await touch('touchEnd',[]);
    }
-   await wait(750);
+   // Static camera and paused clock still allow the terrain worker to finish an
+   // exact raster. Do not compare a provisional layer to a final layer.
+   await wait(1250);
+   const samples=[];
+   let ground,stable=0,previous=null;
+   for(let i=0;i<28&&stable<5;i++){
+    await wait(260);
+    const g=await ev('__fieldFrames.ground?.toDataURL()');
+    if(!g||g.length<=10000){stable=0;previous=null;continue;}
+    const h=sha(g);samples.push(h);
+    stable=h===previous?stable+1:1;previous=h;ground=g;
+   }
+   assert(stable===5&&ground,'settled terrain layer required before comparing');
    const pose=await ev(inspect);
    assert.equal(pose.minute,save.minute);
    const screenshot=await ev("document.getElementById('worldCanvas').toDataURL()");
    assert(screenshot.length>10000);
    const filename=scene+'-'+pick+'.png';
    await fs.writeFile(filename,Buffer.from(screenshot.split(',')[1],'base64'));
-   const ground=await ev('__fieldFrames.ground?.toDataURL()');
-   assert(ground?.length>10000);
+   await fs.writeFile(scene+'-'+pick+'-ground.png',Buffer.from(ground.split(',')[1],'base64'));
    const sightline=await ev("performance.getEntriesByName('g02-camp-sightline').length");
-   frames.push({pick,filename,pose,hash:sha(screenshot),ground:sha(ground),sightline});
+   frames.push({pick,filename,pose,hash:sha(screenshot),ground:sha(ground),groundSeries:samples,sightline});
   }
   assert(frames[1].pose.zoom>1.5);
   assert.equal(errors.length,0);
