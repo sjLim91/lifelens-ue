@@ -190,7 +190,6 @@ export class FieldG02Ground {
    if(y===0||y===side){if(dryEdges&(y===0?4:8))return at(x,y);const k=Math.min(12,Math.floor(x/stride)*stride);return lerp(at(k,y),at(k+4,y),(x-k)/4);}
    return at(x,y);
   };
-  const vertex=(x:number,y:number):Vertex=>({u:x/side,v:y/side,h:h(x,y)});
   const tasks:{x:number;y:number;refine:boolean}[]=[], edges=new Set<string>();
   for(let y=0;y<side;y+=4)for(let x=0;x<side;x+=4){
    const [a,b,c,d]=[h(x,y),h(x+4,y),h(x+4,y+4),h(x,y+4)];
@@ -224,7 +223,13 @@ export class FieldG02Ground {
    }
    return h(x,y);
   };
-  const point=(x:number,y:number):Vertex=>({...vertex(x,y),h:stripHeight(x,y)});
+  // Shared read-only lattice points: adjacent faces used to reconstruct the
+  // same protected elevation independently up to six times on a cold mesh.
+  const points: (Vertex|undefined)[]=new Array((side+1)*(side+1));
+  const point=(x:number,y:number):Vertex=>{
+   const index=y*(side+1)+x;
+   return points[index]??={u:x/side,v:y/side,h:stripHeight(x,y)};
+  };
   const list:FieldPreviewFace[]=[],blocks:FieldPreviewFace[][]=[];
   for(const {x,y,refine} of tasks){
    const faces:FieldPreviewFace[]=[];
