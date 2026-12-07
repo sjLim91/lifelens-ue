@@ -98,13 +98,16 @@ export function paintFieldWorld(
   terrainPainter?:FieldTerrainCompositor,
   wildlifeMotion?:FieldWildlifeMotion,
   sceneryContact?:FieldSceneryContact,
+  groundPresentation?:CanvasRenderingContext2D,
 ): FieldPaintResult {
   const {width,height} = view;
   ctx.clearRect(0,0,width,height);
-  ctx.fillStyle = '#89a885';
-  ctx.fillRect(0,0,width,height);
   const result: FieldPaintResult = {chunks:0,sprites:blankCounts(),markers:[],tile:0};
   const terrain = options.terrain;
+  if(!groundPresentation||!terrain?.available||!terrain.chunks.length){
+    ctx.fillStyle='#89a885';ctx.fillRect(0,0,width,height);
+    if(groundPresentation)delete groundPresentation.canvas.dataset.fieldGroundReady;
+  }
   if (!terrain?.available || !terrain.chunks.length) {
     terrainPainter?.invalidateProjectedLayer();
     ctx.fillStyle='#e7eed5';ctx.textAlign='center';ctx.font='15px sans-serif';
@@ -231,7 +234,7 @@ export function paintFieldWorld(
     }
     return count;
   };
-  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
+  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround,groundPresentation):drawGround(ctx);
   // Narrow connected Core water edges; do not draw map-like blue roads.
   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
     const a=screen(edge.from.x,edge.from.y,
@@ -742,6 +745,7 @@ function cachedFieldCanopy(seed:string,x:number,y:number,coverage:number,biome:s
 /** Field/region mapping share the exact same authoritative WorldSession. */
 export class FieldObserverRenderer {
   private readonly ctx:CanvasRenderingContext2D;
+  private readonly groundPresentation?:CanvasRenderingContext2D;
   private readonly atlas:FieldSpriteAtlas;
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
@@ -777,6 +781,18 @@ export class FieldObserverRenderer {
     this.atlas.warm();
     this.terrainPainter.warm(onAssetsReady);
     this.terrainPainter.previewOnReady(()=>{this.terrainPainter.requestPreviewRefresh();onAssetsReady();});
+    // Validation only. Browser composition can retain exact ground pixels
+    // without a full-buffer Canvas drawImage on each observer frame.
+    if(this.preview.enabled&&this.terrainPainter.useV4Terrain&&new URLSearchParams(this.search).get('g02groundlayer')==='split'){
+      const ground=canvas.ownerDocument.createElement('canvas');
+      const groundCtx=ground.getContext('2d');
+      if(groundCtx&&canvas.parentNode){
+        ground.setAttribute('aria-hidden','true');
+        ground.dataset.fieldGroundLayer='split';
+        ground.style.cssText='position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;pointer-events:none';
+        canvas.before(ground);this.groundPresentation=groundCtx;
+      }
+    }
   }
   draw(options:FieldWorldDrawOptions):void {
     const started=performance.now();
@@ -806,7 +822,7 @@ export class FieldObserverRenderer {
     this.lastDrawTime=started;
     const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,observedTreeAudit:this.observedTreeAudit,treeCanopySpacing:this.treeCanopySpacing,treeCanopyGroups:this.treeCanopyGroups,treeCampClearance:this.treeCampClearance,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
-      options.residentCloseup?undefined:this.sceneryContact);
+      options.residentCloseup?undefined:this.sceneryContact,this.groundPresentation);
     this.last=options.terrain?.available
       ?{view,terrain:options.terrain,markers:stats.markers}:null;
     runtimeDiagnostics.recordRender(performance.now()-started);
@@ -867,5 +883,5 @@ export class FieldObserverRenderer {
   resetMotion():void {this.motion.reset();}
   resetWildlife(){this.wildlifeMotion.reset();this.lastWildlifeMinute=undefined;}
   dispose(){this.motion.reset();this.resetWildlife();this.terrainPainter.clear();
-    this.atlas.dispose();this.last=null;}
+    this.groundPresentation?.canvas.remove();this.atlas.dispose();this.last=null;}
 }
