@@ -250,7 +250,8 @@ export function paintFieldWorld(
   const campSight=options.campSightline===true&&!options.residentCloseup
     ?Math.max(0,Math.min(1,(1.93-view.zoom)/.68)):0;
   const sightSites=campSight>0?campAnchors.filter(a=>a.active&&visible(a.x,a.y,0)
-    &&(a.kind==='SleepingPlace'||a.kind==='WorkSurface')).slice(0,24):[];
+    &&(a.kind==='SleepingPlace'||a.kind==='WorkSurface'||a.kind==='CultivatedPlot'||a.kind==='Furnace'
+      ||a.kind==='FirePit'||a.kind==='PrimitiveStorage'||a.kind==='Shelter')).slice(0,24):[];
   const canopyScale=fieldG02CanopyScale(options.fitDistantCanopies===true&&!options.residentCloseup,view.zoom);
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
