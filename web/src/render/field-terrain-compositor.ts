@@ -261,8 +261,13 @@ export class FieldTerrainCompositor {
 
   beginFrame(){this.triangles.length=0;this.adaptive?.beginFrame();}
 
+  private readonly reviewFrozenGround=typeof location!=='undefined'
+    &&new URLSearchParams(location.search).get('g02fullground')==='bitmap';
+  private frozenScratch?:OffscreenCanvas;
+  private frozenGroundFailed=false;
   private projectedLayer?: {
-    canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number; view:FieldView;
+    canvas:HTMLCanvasElement|OffscreenCanvas|ImageBitmap;
+    bitmap?:ImageBitmap; key:string; chunks:TerrainWindow['chunks']; count:number; view:FieldView;
   };
 
   paintProjectedLayer(ctx:CanvasRenderingContext2D,view:FieldView,terrain:TerrainWindow,
@@ -279,26 +284,39 @@ export class FieldTerrainCompositor {
     this.previewDirty=false;
     this.beginFrame();
     this.projectedLayer=undefined;
+    previous?.bitmap?.close();
     if(!this.useV4Terrain||typeof document==='undefined'||typeof ctx.drawImage!=='function')return draw(ctx);
-    const canvas=previous?.canvas??document.createElement('canvas');
+    const frozen=!!(this.adaptive&&this.reviewFrozenGround&&!this.frozenGroundFailed
+      &&typeof OffscreenCanvas==='function'&&typeof OffscreenCanvas.prototype.transferToImageBitmap==='function');
+    const canvas=frozen?(this.frozenScratch??=new OffscreenCanvas(view.width,view.height))
+      :previous?.canvas instanceof HTMLCanvasElement?previous.canvas:document.createElement('canvas');
     canvas.width=view.width;
     canvas.height=view.height;
-    const layer=canvas.getContext('2d');
+    // This staging callback uses the shared 2D drawing surface only.
+    const layer=canvas.getContext('2d') as CanvasRenderingContext2D|null;
     if(!layer)return draw(ctx);
     const count=draw(layer);
     if(this.blendMixedEdges&&this.adaptive){
       const raster=this.adaptive;
       paintMixedGroundUnderlay(layer,this.triangles,id=>raster.hasRenderedChunk(id));
     }
-    this.projectedLayer={canvas,key,chunks:terrain.chunks,count,view:{...view}};
-    ctx.drawImage(canvas,0,0);
+    let bitmap:ImageBitmap|undefined;
+    if(frozen&&canvas instanceof OffscreenCanvas){
+      try{bitmap=canvas.transferToImageBitmap();}
+      catch{this.frozenGroundFailed=true;}
+    }
+    const presented=bitmap??canvas;
+    this.projectedLayer={canvas:presented,bitmap,key,chunks:terrain.chunks,count,view:{...view}};
+    ctx.drawImage(presented,0,0);
     return count;
   }
 
   invalidateProjectedLayer(){
     this.decorRevision++;
     this.beginFrame();
+    this.projectedLayer?.bitmap?.close();
     this.projectedLayer=undefined;
+    this.frozenScratch=undefined;
     this.previewDirty=false;
   }
 
