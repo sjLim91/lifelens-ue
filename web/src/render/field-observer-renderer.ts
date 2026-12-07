@@ -39,6 +39,7 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   facilityContact?:boolean;
   facilityGround?:boolean;
   campSightline?:boolean;
+  observedFireLight?:boolean;
 };
 
 export type FieldMarkerKind = 'resident' | 'trace' | 'settlement' | 'animal';
@@ -254,6 +255,10 @@ export function paintFieldWorld(
       ||a.kind==='FirePit'||a.kind==='PrimitiveStorage'||a.kind==='Shelter')).slice(0,24):[];
   const canopyScale=fieldG02CanopyScale(options.fitDistantCanopies===true&&!options.residentCloseup,view.zoom);
   const items:DrawItem[]=[];
+  const unlitFireIds=new Set<string>();
+  const confirmedFire=options.observedFireLight===true&&options.civilization.available===true
+   ?(options.civilization.facilities??[]).filter(f=>f.active===true&&f.state==='Operational'
+    &&(f.kind==='FirePit'||f.kind==='Furnace')&&typeof f.lit==='boolean'):[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
     marker?:FieldMarker,selected=false,label?:string,
     resident?:Resident,frame?:FieldResidentFrame,variation?:number):DrawItem|undefined=>{
@@ -414,6 +419,8 @@ export function paintFieldWorld(
     const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
     if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
+    if(item&&trace.facilityKind==='FirePit'&&confirmedFire.some(f=>f.kind==='FirePit'
+      &&f.gridX===trace.gridX&&f.gridY===trace.gridY&&f.lit===false))unlitFireIds.add(trace.id);
   }
   for(const settlement of options.civilization.available
     ? options.civilization.settlements??[]:[]){
@@ -539,6 +546,22 @@ export function paintFieldWorld(
     if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
     let drawn=vectorResident||Boolean(item.construction);
+    if(!drawn&&item.name==='fire'&&item.marker?.kind==='trace'&&unlitFireIds.has(item.marker.id)){
+      // Bare stones and ash, not the stock illustrated flame, for a known
+      // extinguished fire pit. The observed structure and its selection stay.
+      const w=item.w,x=item.x,y=item.y-w*.075;
+      ctx.fillStyle='rgba(64, 55, 42, .72)';ctx.beginPath();
+      ctx.ellipse(x,y,w*.34,w*.14,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#716c5d';ctx.beginPath();
+      for(let i=0;i<7;i++){
+        const t=i*Math.PI*2/7,xx=x+Math.cos(t)*w*.28,yy=y+Math.sin(t)*w*.105;
+        ctx.moveTo(xx+w*.058,yy);
+        ctx.ellipse(xx,yy,w*.058,w*.034,t,0,Math.PI*2);
+      }
+      ctx.fill();
+      performance.mark('g02-observed-unlit-fire');
+      drawn=true;
+    }
     const varyPlant=item.variation!==undefined
       &&['pine','cedar','oak','bush'].includes(item.name)
       &&typeof ctx.save==='function'&&typeof ctx.restore==='function'
@@ -566,6 +589,13 @@ export function paintFieldWorld(
   // Weather/light is drawn over the world, not over the UI controls.
   paintFieldAtmosphere(ctx,width,height,{
     environment:options.environment,worldMinute:options.worldMinute,
+    observedLights:confirmedFire.filter(f=>f.lit&&Number.isFinite(f.burnMinutesRemaining)&&f.burnMinutesRemaining>0)
+      .flatMap(f=>{
+        const h=sampleGrid(f.gridX,f.gridY);
+        if(h===null)return [];
+        const p=projection.gridPoint(f.gridX,f.gridY,h);
+        return [{x:p.x,y:p.y,radius:Math.max(18,Math.min(95,tile*.25)),heat:f.heatLevel}];
+      }),
   },nowMs);
   for(const item of items){
     if(!item.selected||!item.marker)continue;
@@ -608,6 +638,7 @@ export class FieldObserverRenderer {
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
   private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact'||(this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn');
+  private readonly observedFireLight=this.preview.enabled&&new URLSearchParams(this.search).get('g02nightfires')==='1';
   private readonly campSightline=this.preview.enabled&&new URLSearchParams(this.search).get('g02campsight')==='1';
   private readonly facilityGround=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn';
   private readonly motion=new FieldResidentMotion(this.preview.enabled
@@ -659,7 +690,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
