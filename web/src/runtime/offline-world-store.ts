@@ -150,7 +150,7 @@ export function assertCheckpointProgress(
   }
 }
 
-export async function writePersistedWorld(record: PersistedWorld): Promise<void> {
+export async function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
   if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
   try {
@@ -167,10 +167,15 @@ export async function writePersistedWorld(record: PersistedWorld): Promise<void>
       };
       get.onsuccess = () => {
         try {
-          assertCheckpointProgress(
-            get.result === undefined ? null : get.result as PersistedWorld,
-            record,
-          );
+          const current = get.result === undefined ? null : get.result as PersistedWorld;
+          // Recovery is an update of the exact verified durable predecessor,
+          // not an implicit new-world replacement. Verify inside get/put.
+          if (expectedBase && (record.worldSeed !== expectedBase.worldSeed || !valid(current)
+            || !matchesExitIdentity(exitIdentity(expectedBase),current)
+            || current.snapshotBase64 !== expectedBase.snapshotBase64)) {
+            throw Error('복구하는 동안 원래 월드 저장본이 달라져 교체하지 않았습니다.');
+          }
+          assertCheckpointProgress(current,record);
           store.put(record);
         } catch (error) {
           reject(error);
@@ -181,6 +186,60 @@ export async function writePersistedWorld(record: PersistedWorld): Promise<void>
   } finally {
     db.close();
   }
+}
+
+// The single writer may leave a bounded same-tab recovery record while
+// IndexedDB's durable transaction is pending. It is never the only store,
+// never shared through localStorage, and never trusts an unverified origin.
+const EXIT_RECOVERY_KEY = 'lifelens-exit-checkpoint-v1';
+const MAX_EXIT_BASE64 = 1024 * 1024;
+type ExitIdentity = Pick<PersistedWorld, 'worldSeed' | 'minute' | 'savedAtWallMs' | 'earthOrigin'>;
+
+function exitIdentity(record: PersistedWorld): ExitIdentity {
+  const {worldSeed, minute, savedAtWallMs, earthOrigin} = record;
+  return {worldSeed, minute, savedAtWallMs, earthOrigin};
+}
+
+function matchesExitIdentity(value:unknown, previous:PersistedWorld): boolean {
+  if(!value || typeof value !== 'object') return false;
+  const p = value as Partial<ExitIdentity>;
+  return p.worldSeed === previous.worldSeed && p.minute === previous.minute
+    && p.savedAtWallMs === previous.savedAtWallMs
+    && (p.earthOrigin === null) === (previous.earthOrigin === null)
+    && p.earthOrigin?.latitudeDeg === previous.earthOrigin?.latitudeDeg
+    && p.earthOrigin?.longitudeDeg === previous.earthOrigin?.longitudeDeg;
+}
+
+export function stageTabExitCheckpoint(record:PersistedWorld, base:PersistedWorld|null): boolean {
+  // No lineage without a real durable base. A same-minute view/AI update
+  // does not require a time recovery and may not replace a durable save.
+  if (!base || record.worldSeed !== base.worldSeed || record.minute <= base.minute
+      || record.savedAtWallMs <= base.savedAtWallMs || record.snapshotBase64.length > MAX_EXIT_BASE64)
+    return false;
+  try {
+    assertCheckpointProgress(base,record);
+    sessionStorage.setItem(EXIT_RECOVERY_KEY,JSON.stringify({base:exitIdentity(base),record}));
+    return true;
+  } catch { return false; } // blocked/quota/unavailable: keep normal IndexedDB
+}
+
+export function readTabExitCheckpoint(base:PersistedWorld|null): PersistedWorld|null {
+  if(!base) return null;
+  try {
+    const raw = sessionStorage.getItem(EXIT_RECOVERY_KEY);
+    if(!raw || raw.length > MAX_EXIT_BASE64+1024) return null;
+    const value = JSON.parse(raw) as {base?:unknown;record?:unknown}|null;
+    if(!matchesExitIdentity(value?.base,base)||!valid(value?.record)
+      || value.record.snapshotBase64.length>MAX_EXIT_BASE64
+      || value.record.worldSeed!==base.worldSeed || value.record.minute<=base.minute
+      || value.record.savedAtWallMs<=base.savedAtWallMs) return null;
+    assertCheckpointProgress(base,value.record);
+    return value.record;
+  } catch { return null; }
+}
+
+export function clearTabExitCheckpoint(): void {
+  try { sessionStorage.removeItem(EXIT_RECOVERY_KEY); } catch { /* optional same-tab fallback */ }
 }
 
 // Native LifeLensCore World::minute is a signed 32-bit integer. Validate
