@@ -371,7 +371,7 @@ export function paintFieldWorld(
     // Render only actual owned freshwater positions. An animation sample may
     // not cut through a bank; fall back to the real endpoint in that case.
     if(fish&&!wetAt(animal.gridX,animal.gridY))continue;
-    const frame=wildlifeMotion?.frame(animal,nowMs);
+    const frame=wildlifeMotion?.frame(animal,nowMs,fish&&options.paused);
     const targetX=frame?.gridX??animal.gridX,targetY=frame?.gridY??animal.gridY;
     const wetFrame=!fish||wetAt(targetX,targetY);
     const x=wetFrame?targetX:animal.gridX,y=wetFrame?targetY:animal.gridY;

@@ -22,6 +22,16 @@ assert(fieldInlandWaterClearance(lake,.5+6/32,.5)>0);
 assert(fieldInlandWaterClearance(lake,.5+7/32,.5)<0);
 assert.equal(fieldInlandWaterClearance({...lake,waterFootprintRadiusCells:0},.5,.5),-Infinity);
 console.log('PASS exact Field freshwater footprint preserves downstream, dry and owner boundaries');
+const {FieldWildlifeMotion} = await source('render/field-wildlife-motion.ts');
+const swim = new FieldWildlifeMotion();
+const atCenter={id:'true-fish',species:'FreshwaterFish',behavior:'Swim',gridX:-560,gridY:-1040};
+const next={...atCenter,gridX:-561};
+assert.equal(swim.frame(atCenter,100).gridX,-560);
+assert.equal(swim.frame(next,105).gridX,-560,'live observation interpolates the real step');
+assert.equal(swim.frame(next,105,true).gridX,-561,'pause shows the actual current checkpoint');
+assert.equal(swim.frame(next,125).gridX,-561,'resume does not rewind to the former cell');
+console.log('PASS paused fish observations match the Core checkpoint and resume in place');
+
 
 {
   const clarity=new ObserverFoliageClarity();
