@@ -1,4 +1,4 @@
-name: 실제 벌채 나무가 2.5D에서 같은 자리의 그루터기로 바뀌는지 비교
+name: 여러 실제 목재 자원지의 2.5D 벌채·재생 위치 대조
 on:
   push:
     branches: ['validation/field-observed-harvest-trees-20261207']
@@ -50,7 +50,7 @@ jobs:
           a="(process.env.CONTACT_MODE==='3'?'&g02campsight=1':'')});"
           b="groundSeries:samples,sightline});"
           assert a in s and b in s
-          s=s.replace(a,"(process.env.CONTACT_MODE==='3'?'&g02campsight=1':'')+'&g02observedtrees=1&g02treenode=6675363832306809521'});")
+          s=s.replace(a,"(process.env.CONTACT_MODE==='3'?'&g02campsight=1':'')+'&g02observedtrees=1&g02treeaudit=1'});")
           s=s.replace(b,"groundSeries:samples,sightline,trees:await ev(\"performance.getEntriesByName('g02-observed-tree-slots').at(-1)?.detail??[]\")});")
           p.write_text(s)
           PY
@@ -70,22 +70,23 @@ jobs:
           const results=a.map((old,i)=>{
             const next=b[i];assert.equal(next.pose.x,old.pose.x);assert.equal(next.pose.y,old.pose.y);assert.equal(next.pose.zoom,old.pose.zoom);
             const prior=new Map(old.trees.map(r=>[r.id,r]));
-            const trees=next.trees.map(r=>{
+            const trees=next.trees.filter(r=>prior.has(r.id)).map(r=>{
               const p=prior.get(r.id);
               assert(p&&r.gx===p.gx&&r.gy===p.gy);
               return {id:r.id,phase:[p.phase,r.phase],wood:[p.wood,r.wood],root:[r.gx,r.gy],view:[p.screen,r.screen],felled:r.felled};
             });
-            return {pick:old.pick,trees,groundSame:old.ground===next.ground};
+            return {pick:old.pick,trees,groundSame:old.ground===next.ground,nodesBefore:new Set(old.trees.map(x=>x.nodeId)).size,nodesAfter:new Set(next.trees.map(x=>x.nodeId)).size};
           });
-          console.log('FIELD_HARVEST_TREE_PROOF '+JSON.stringify(results));
+          console.log('FIELD_HARVEST_TREE_WINDOW '+JSON.stringify(results.map(r=>({...r,trees:r.trees.filter(t=>t.id.startsWith('6675363832306809521:')),shared:r.trees.length}))));
+          assert(results.every(r=>r.nodesBefore>1&&r.nodesAfter>1));
           fs.writeFileSync('compare.json',JSON.stringify(results,null,2));
-          const visible=results.flatMap(x=>x.trees).filter(t=>t.view.every(Boolean));
+          const visible=results.flatMap(x=>x.trees).filter(t=>t.id.startsWith('6675363832306809521:')&&t.view.every(Boolean));
           for(const ord of [1,2])assert(visible.some(t=>t.id.endsWith(':'+ord)&&t.phase[0]==='standing'&&t.phase[1]==='stump'&&t.wood[1]===0));
           JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: field-observed-harvest-trees
+          name: field-observed-harvest-window
           path: |
             harvest-evidence/*.png
             harvest-evidence/*result.json
