@@ -86,6 +86,12 @@ jobs:
             echo "Runtime source commit: $(tr -d '\r\n' < public/runtime/RUNTIME_COMMIT.txt)"
           fi
 
+      - name: 고정 저장 복원 실행 파일 검증
+        shell: bash
+        run: |
+          bash "$GITHUB_WORKSPACE/Tools/stage_web_runtime_compat.sh" \
+            "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/web/public" "$GITHUB_REPOSITORY" "$RELEASE_TAG"
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -100,6 +106,12 @@ jobs:
           grep -q "lifelens-bootstrap" dist/index.html
           test -s dist/runtime/lifelens_core.js
           test -s dist/runtime/lifelens_core.wasm
+          test -n "$VITE_LIFELENS_RUNTIME_FLOOR"
+          (
+            cd "dist/runtime-compat/$VITE_LIFELENS_RUNTIME_FLOOR"
+            test "$(cat RUNTIME_COMMIT.txt)" = "$VITE_LIFELENS_RUNTIME_FLOOR"
+            sha256sum --strict -c SHA256SUMS.txt
+          )
 
       - name: Include verified CC0 assets in the published Pages commit
         run: |

@@ -12,6 +12,7 @@ import './offline-world.mjs';
 import './paused-world.mjs';
 import './world-writer-lease.mjs';
 import './render-failover.mjs';
+import './pinned-reader-package.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const temporary = mkdtempSync(join(tmpdir(), 'lifelens-runtime-'));

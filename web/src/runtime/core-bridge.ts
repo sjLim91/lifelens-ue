@@ -61,15 +61,22 @@ function decodeBase64(value: string): Uint8Array {
   return bytes;
 }
 
+declare const __LIFELENS_RUNTIME_READER_FLOOR__: string | undefined;
+
 const RAW_GITHUB_RUNTIME_BASE =
   'https://raw.githubusercontent.com/sjLim91/lifelens-ue/gh-pages/';
 
-async function loadRuntimeFromBase(base: string, policy: RuntimeLoadPolicy): Promise<RuntimeBytes> {
+function runtimeCompatibilityBase(base: string, commit: unknown): string | null {
+  return typeof commit === 'string' && /^[0-9a-f]{40}$/.test(commit)
+    ? `${base}runtime-compat/${commit}/` : null;
+}
+
+async function loadRuntimeFromDirectory(directory: string, policy: RuntimeLoadPolicy): Promise<RuntimeBytes> {
   const [js, wasmBuffer] = await Promise.all([
-    readRuntimeResponse(`${base}runtime/lifelens_core.js`, response => response.text(), policy.requestTimeoutMs),
-    readRuntimeResponse(`${base}runtime/lifelens_core.wasm`, response => response.arrayBuffer(), policy.requestTimeoutMs),
+    readRuntimeResponse(`${directory}lifelens_core.js`, response => response.text(), policy.requestTimeoutMs),
+    readRuntimeResponse(`${directory}lifelens_core.wasm`, response => response.arrayBuffer(), policy.requestTimeoutMs),
   ]);
-  return { js, wasmBuffer, moduleUrl: `${base}runtime/lifelens_core.js` };
+  return { js, wasmBuffer, moduleUrl: `${directory}lifelens_core.js` };
 }
 
 async function loadBackendRuntime(policy: RuntimeLoadPolicy): Promise<RuntimeBytes> {
@@ -96,9 +103,15 @@ export class LifeLensCoreBridge {
     policy: RuntimeLoadPolicy = DEFAULT_RUNTIME_LOAD_POLICY,
     accept?: (core: LifeLensCoreBridge) => void,
   ): Promise<LifeLensCoreBridge> {
+    const base = import.meta.env.BASE_URL || './';
+    const floor = runtimeCompatibilityBase(base, typeof __LIFELENS_RUNTIME_READER_FLOOR__ === 'string'
+      ? __LIFELENS_RUNTIME_READER_FLOOR__ : undefined);
     return connectRuntimeSources([
-      { name: 'same-origin', load: () => loadRuntimeFromBase(import.meta.env.BASE_URL || './', policy) },
-      { name: 'github-raw', load: () => loadRuntimeFromBase(RAW_GITHUB_RUNTIME_BASE, policy) },
+      { name: 'same-origin', load: () => loadRuntimeFromDirectory(`${base}runtime/`, policy) },
+      // A release-built, immutable reader on the canonical Pages origin.
+      // Keep it lazy: a healthy primary makes no extra network requests.
+      ...(floor ? [{ name: 'compatible-reader', load: () => loadRuntimeFromDirectory(floor, policy) }] : []),
+      { name: 'github-raw', load: () => loadRuntimeFromDirectory(`${RAW_GITHUB_RUNTIME_BASE}runtime/`, policy) },
       { name: 'backend', load: () => loadBackendRuntime(policy) },
     ], async payload => verifyRuntimeCandidate(await this.initialize(payload, policy), accept));
   }
