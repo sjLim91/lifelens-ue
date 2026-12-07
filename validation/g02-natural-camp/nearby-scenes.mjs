@@ -7,7 +7,9 @@ const c=new runtime.LifeLensWebClient();
 if(!c.newGame(seed,'',4))throw Error('cannot create neutral world');
 const overview=()=>JSON.parse(c.worldOverviewJson());
 const lim=Number(process.env.MAX_MINUTE??5760);
-for(const target of [2040,3480,4260].filter(m=>m<=lim)){
+const targets=process.env.MILESTONES?.split(',').map(Number)??[2040,3480,4260];
+if(!targets.every((m,i)=>Number.isSafeInteger(m)&&m>0&&(i===0||m>targets[i-1])))throw Error('ordered minute milestones required');
+for(const target of targets.filter(m=>m<=lim)){
  c.runMinutes(target-overview().minute);
  const residents=JSON.parse(c.residentsJson()).residents;
  const pos=residents.filter(r=>r.alive!==false&&r.hasPosition).map(r=>[r.gridX,r.gridY]);
