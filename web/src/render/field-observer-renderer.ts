@@ -45,6 +45,7 @@ export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   observedTreeNode?:string|null;
   observedTreeAudit?:boolean;
   treeCanopySpacing?:boolean;
+  treeCanopyGroups?:boolean;
 };
 
 export type FieldMarkerKind = 'resident' | 'trace' | 'settlement' | 'animal';
@@ -282,13 +283,20 @@ export function paintFieldWorld(
   const observedView=options.observedTreeSlots&&options.civilization.available===true&&resourceList?.length
     ?cachedObservedTreeView(seed,terrain.chunks,resourceList,terrainLookup,options.observedTreeNode):null;
   const observedTrees=observedView?.slots;
+  // Far and ordinary near views show a stable subset of living crowns per
+  // resource patch. Every known stump and young tree remains representable.
+  // The complete underlying observed slot set is never deleted or rerolled.
+  const shownTree=options.treeCanopyGroups
+    ?(t:ObservedTreeSlot)=>t.phase!=='standing'||t.ordinal<3:undefined;
   const clearance=fieldCoreClearances(terrain,options.residents,
     options.civilization,continuity);
   // Exact locations and projection affect placement, not the draw order or opacity.
   const memoPainter=terrainPainter?.hasG02Preview&&terrainPainter.cacheDecor?terrainPainter:undefined;
   const decorationKey=memoPainter?JSON.stringify([width,height,view.zoom,view.centerChunkX,
     view.centerChunkY,view.panX,view.panZ,adultHeight,memoPainter.decorationRevision(),
-    canopyScale,options.guardCanopyWater===true,campSight,sightSites.map(a=>a.id),observedView?.layoutSignature??null,clearance.map(c=>[c.x,c.y,c.radius])]):'';
+    canopyScale,options.guardCanopyWater===true,campSight,sightSites.map(a=>a.id),observedView?.layoutSignature??null,options.treeCanopyGroups===true,
+    shownTree&&observedTrees?[...observedTrees.values()].flat().filter(shownTree).map(t=>t.id):null,
+    clearance.map(c=>[c.x,c.y,c.radius])]):'';
   const reuse=memoPainter?fieldDecorationMemo.get(memoPainter):undefined;
   if(reuse?.terrain===terrain&&reuse.key===decorationKey){
     for(const item of reuse.items)items.push(item);
@@ -320,7 +328,7 @@ export function paintFieldWorld(
       const addScenery=(name:FieldSpriteName,u:number,v:number,h:number,drawScale=1)=>{
         const gx=c.x+u,gy=c.y+v;
         if(observedTrees?.size&&(name==='pine'||name==='cedar'||name==='oak')
-          &&observedTreeOverlapsDecoration(observedTrees,gx*WORLD_GRID_CONTRACT.gridCellsPerChunk,gy*WORLD_GRID_CONTRACT.gridCellsPerChunk))return;
+          &&observedTreeOverlapsDecoration(observedTrees,gx*WORLD_GRID_CONTRACT.gridCellsPerChunk,gy*WORLD_GRID_CONTRACT.gridCellsPerChunk,shownTree))return;
         const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
           :name==='bush'?.055:.105);
         if(floraCacheFlag){
@@ -420,6 +428,7 @@ export function paintFieldWorld(
     if(memoPainter)fieldDecorationMemo.set(memoPainter,{terrain,key:decorationKey,items:items.slice()});
   }
   if(observedTrees)for(const trees of observedTrees.values())for(const tree of trees){
+    if(shownTree&&!shownTree(tree))continue;
     const h=sampleGrid(tree.gx,tree.gy);
     if(h===null)continue;
     const p=projection.gridPoint(tree.gx,tree.gy,h);
@@ -436,7 +445,8 @@ export function paintFieldWorld(
       // patches, stop painting giant crowns several times across the same gap.
       const spacingPixels=tile*tree.nearest/WORLD_GRID_CONTRACT.gridCellsPerChunk;
       const allowedWidth=Math.max(adultHeight*.54,spacingPixels*1.55);
-      height=Math.min(height,allowedWidth/fieldArtworkWidth(name,1));
+      const cap=allowedWidth/fieldArtworkWidth(name,1);
+      height=Math.min(height,options.treeCanopyGroups?Math.max(height*.66,cap):cap);
     }
     const item=put(name,p,tree.phase==='stump'?adultHeight*.52:fieldArtworkWidth(name,height),height);
     if(item)item.observedTree=tree;
@@ -692,7 +702,8 @@ export class FieldObserverRenderer {
   private readonly facilityContact=this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='contact'||(this.preview.enabled&&new URLSearchParams(this.search).get('g02facilityground')==='worn');
   private readonly observedTreeSlots=this.preview.enabled&&new URLSearchParams(this.search).get('g02observedtrees')==='1';
   private readonly observedTreeNode=new URLSearchParams(this.search).get('g02treenode');
-  private readonly treeCanopySpacing=new URLSearchParams(this.search).get('g02treecanopy')==='spacing';
+  private readonly treeCanopyGroups=new URLSearchParams(this.search).get('g02treecanopy')==='groups';
+  private readonly treeCanopySpacing=this.treeCanopyGroups||new URLSearchParams(this.search).get('g02treecanopy')==='spacing';
   private readonly observedTreeAudit=new URLSearchParams(this.search).get('g02treeaudit')==='1';
   private readonly observedFireLight=this.preview.enabled&&new URLSearchParams(this.search).get('g02nightfires')==='1';
   private readonly campSightline=this.preview.enabled&&new URLSearchParams(this.search).get('g02campsight')==='1';
@@ -746,7 +757,7 @@ export class FieldObserverRenderer {
     this.lastWildlifeMinute=minute;
     if(!options.paused)this.motionTime+=Math.min(500,started-this.lastDrawTime);
     this.lastDrawTime=started;
-    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,observedTreeAudit:this.observedTreeAudit,treeCanopySpacing:this.treeCanopySpacing,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
+    const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,observedTreeAudit:this.observedTreeAudit,treeCanopySpacing:this.treeCanopySpacing,treeCanopyGroups:this.treeCanopyGroups,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
       options.residentCloseup?undefined:this.sceneryContact);
     this.last=options.terrain?.available
