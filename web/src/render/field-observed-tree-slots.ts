@@ -5,7 +5,7 @@ import { fieldUseGroundIsDry } from './field-settlement-illustration';
 type Lookup=(cx:number,cy:number)=>TerrainChunk|undefined;
 export type ObservedTreePhase='standing'|'stump'|'regrowing';
 export interface ObservedTreeSlot {
- id:string;nodeId:string;gx:number;gy:number;phase:ObservedTreePhase;
+ id:string;nodeId:string;ordinal:number;gx:number;gy:number;phase:ObservedTreePhase;
  felled:number;ageDays:number;wood:number;nearest?:number;
 }
 const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
@@ -47,7 +47,7 @@ export function fieldObservedTreeSlots(seed:string,resources:readonly Civilizati
     if(Math.floor(x/span)!==cx||Math.floor(y/span)!==cy||!fieldUseGroundIsDry(chunk,x,y))continue;
     if(node.hasAccessGrid&&Number.isFinite(node.accessGridX!+node.accessGridY!)
      &&Math.hypot(x-node.accessGridX!,y-node.accessGridY!)<2)continue;
-    row.push({id:tree.id,nodeId:node.id,gx:x,gy:y,phase:state,felled:tree.felledMinute,ageDays:tree.ageDays,wood:tree.remainingWood});
+    row.push({id:tree.id,nodeId:node.id,ordinal:tree.ordinal,gx:x,gy:y,phase:state,felled:tree.felledMinute,ageDays:tree.ageDays,wood:tree.remainingWood});
     break;
    }
   }
