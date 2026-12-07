@@ -1,0 +1,113 @@
+name: G02 같은 지면의 복사 경로만 비교
+on:
+  push:
+    branches: ['validation/g02-frozen-ground-presentation-20261207']
+    paths: ['.github/workflows/g02-frozen-ground-presentation.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  same-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ca525e206404de3d1fed2a9ff2bca839ec79358f
+          path: qa
+          sparse-checkout: validation/g02-clean-artifact
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: released
+      - name: 실제 제품 빌드와 동일 Core 확인
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat released/BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd released/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          mkdir -p web/public/runtime
+          cp released/web/dist/runtime/* web/public/runtime/
+          (cd web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+          cmp released/web/dist/runtime/lifelens_core.wasm web/dist/runtime/lifelens_core.wasm
+          cmp released/web/dist/runtime/lifelens_core.js web/dist/runtime/lifelens_core.js
+      - name: 실제 확대 입력과 계곡·해안 지면 픽셀 대조
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export REACH_TARGET=1 FIT_ARM=1 SOAK_BASE=http://127.0.0.1:8974
+          root="$PWD"
+          QA="$root/validation/g02-clean-artifact"
+          mkdir -p results
+          ln -s "$root/web/dist/runtime" runtime
+          for scene in valley coast; do ROUTE_SCENE="$scene" node "$QA/fixture.mjs"; cp results/core-landscape-saves.json "results/$scene-fixture.json"; done
+          cp qa/validation/g02-clean-artifact/dry-fit-fixed.mjs frozen-timing.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('frozen-timing.mjs')
+          s=p.read_text()
+          a="(fit?'dry-fit':'0')});"
+          b="p.drawImage=function(){"
+          c="stat.up.filter(v=>v>t),touch:s.touch"
+          assert all(s.count(k)==1 for k in (a,b,c))
+          out=s.replace(a,"(fit?'dry-fit':'0')+(process.env.FROZEN_GROUND==='1'?'&g02fullground=bitmap':'')});").replace(b,b+"if(active&&this.canvas.id==='worldCanvas'&&!painted&&arguments[0] instanceof ImageBitmap)stats.bitmapFrames=(stats.bitmapFrames??0)+1;").replace(c,c+",bitmapFrames:s.bitmapFrames??0")
+          p.write_text(out)
+          PY
+          printf '%s\n' '<!doctype html><title>G02 준비</title>' >web/dist/gesture-setup.html
+          python3 -m http.server 8974 --bind 127.0.0.1 --directory web/dist > results/http.log 2>&1 & pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          for i in 1 2 3 4; do
+            mode=0; case "$i" in 2|3) mode=1;; esac
+            ROUTE_SCENE=valley FIXTURE_PATH="$root/results/valley-fixture.json" FROZEN_GROUND="$mode" FIT_ORDINAL="$i" node frozen-timing.mjs 2>&1 | tee "results/timing-$i.log"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const rows=[1,2,3,4].map(i=>{
+            const {summary:s,stat}=JSON.parse(fs.readFileSync('results/valley-fixed-'+i+'.json'));
+            const trial=i===2||i===3;
+            assert(trial?stat.bitmapFrames>100:stat.bitmapFrames===0);
+            const cut=stat.now-s.elapsed*1000+20000;
+            const f=stat.spans.filter(x=>x[1]<=cut);
+            const gaps=f.slice(1).map((x,j)=>x[1]-f[j][1]);
+            return {trial,first:s.segments[0],p95:s.p95,hz:s.freq,max:Math.max(...gaps),gaps100:gaps.filter(x=>x>=100).length,bitmaps:stat.bitmapFrames};
+          });
+          fs.writeFileSync('results/frozen-timing.json',JSON.stringify(rows,null,2));
+          console.log('G02_FROZEN_GROUND '+JSON.stringify(rows));
+          JS
+          for scene in valley coast; do
+            for mode in 0 1; do
+              mkdir -p "$root/results/$scene-$mode"; cd "$root/results/$scene-$mode"
+              ROUTE_SCENE="$scene" FROZEN_GROUND="$mode" G02_CANOPY_FIT=2 ORIENTATION=1 ROTATE=1 FIXTURE_PATH="$root/results/$scene-fixture.json" node "$QA/fit-canopy-padded-pixels.mjs" >compare.log 2>&1
+            done
+          done
+          cd "$root"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const result=['valley','coast'].map(scene=>{
+            const get=n=>JSON.parse(fs.readFileSync('results/'+scene+'-'+n+'/'+scene+'-pixels.json')).frames;
+            const a=get(0),b=get(1);assert.equal(a.length,4);assert.equal(b.length,4);
+            return {scene,checks:a.map((f,i)=>({pose:JSON.stringify(f.pose)===JSON.stringify(b[i].pose),alpha:f.alpha===b[i].alpha,ground:f.ground===b[i].ground}))};
+          });
+          fs.writeFileSync('results/frozen-pixels.json',JSON.stringify(result,null,2));
+          console.log('G02_FROZEN_PIXELS '+JSON.stringify(result));
+          assert(result.every(x=>x.checks.every(y=>y.pose&&y.alpha&&y.ground)));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-frozen-ground-presentation
+          path: results/
+          if-no-files-found: warn
+          retention-days: 14
