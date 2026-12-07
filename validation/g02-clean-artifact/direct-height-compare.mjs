@@ -25,9 +25,13 @@ for(const [seed,cx,cy,minute] of [['12345',-35,-31,510],['2',16,35,840]]){
  for(let i=0;i<200;i++)points.push([rand(),rand()]);
  let checked=0,detailed=0;
  for(const c of chunks)for(const [u,v] of points){
-  const aa=a.sample(c,lookup,u,v,false),bb=b.sample(c,lookup,u,v,false);
+  const probe=(p)=>{
+   try{return p.sample(c,lookup,u,v,false);}
+   catch(error){if(Number.isNaN(u)&&error instanceof TypeError)return 'NaN-input-error';throw error;}
+  };
+  const aa=probe(a),bb=probe(b);
   assert(Object.is(aa,bb),JSON.stringify({seed,x:c.x,y:c.y,u,v,aa,bb}));
-  checked++;if(aa!==null)detailed++;
+  checked++;if(typeof aa==='number')detailed++;
  }
  assert(detailed>10000);
  const rows=[[],[]];
