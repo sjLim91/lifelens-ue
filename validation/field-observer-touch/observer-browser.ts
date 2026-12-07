@@ -130,4 +130,4 @@ async function test(){
    return [seq,other];
  })();
 }
-Object.assign(window,{experiment:test().then(result=>({ok:true,result}),error=>({ok:false,error:String(error?.stack??error)}))});
+Object.assign(window,{experiment:test().then(result=>({ok:true,result}),error=>({ok:false,error:String(error?.stack??error)})).finally(()=>Object.assign(window,{experimentFinished:true}))});
