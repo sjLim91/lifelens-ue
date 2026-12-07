@@ -87,6 +87,27 @@ type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number
 const fieldDecorationMemo=new WeakMap<FieldTerrainCompositor,{
   terrain:TerrainWindow;key:string;items:readonly DrawItem[];
 }>();
+// Optional shared raster for the repetitive plant-ground ellipse. Keep geometry,
+ // alpha, existing depth order and all non-plant contacts unmodified.
+const plantContactStamp=new WeakMap<Document,HTMLCanvasElement>();
+function paintCachedPlantContact(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,w:number):boolean {
+  if(name!=='pine'&&name!=='cedar'&&name!=='oak'&&name!=='bush')return false;
+  const doc=ctx.canvas?.ownerDocument;
+  if(!doc)return false;
+  let stamp=plantContactStamp.get(doc);
+  if(!stamp){
+    const tile=doc.createElement('canvas');tile.width=128;tile.height=64;
+    const tc=tile.getContext('2d');if(!tc)return false;
+    tc.fillStyle='rgba(15, 31, 25, .20)';
+    tc.beginPath();tc.ellipse(64,32,60,28,0,0,Math.PI*2);tc.fill();
+    stamp=tile;plantContactStamp.set(doc,tile);
+    ctx.canvas.dataset.fieldPlantContact='cached';
+  }
+  const rx=w*.32,ry=Math.max(2,w*.075);
+  const dx=rx*64/60,dy=ry*32/28;
+  ctx.drawImage(stamp,x+w*.07-dx,y+w*.025-dy,dx*2,dy*2);
+  return true;
+}
 export function paintFieldWorld(
   ctx: CanvasRenderingContext2D,
   view: FieldView,
@@ -99,6 +120,7 @@ export function paintFieldWorld(
   wildlifeMotion?:FieldWildlifeMotion,
   sceneryContact?:FieldSceneryContact,
   groundPresentation?:CanvasRenderingContext2D,
+  cachedPlantContact=false,
 ): FieldPaintResult {
   const {width,height} = view;
   ctx.clearRect(0,0,width,height);
@@ -629,7 +651,8 @@ export function paintFieldWorld(
     }else if(item.name!=='flowers'&&item.name!=='flag'){
       // Ground-contact ellipse anchors illustrated sprites to Core ground.
       // Its footprint is only a visual shadow, never a Core occupancy cell.
-      if(!sceneryContact?.draw(ctx,item.name,item.x,item.y,item.w,item.variation)){
+      if(!sceneryContact?.draw(ctx,item.name,item.x,item.y,item.w,item.variation)
+        &&!(cachedPlantContact&&paintCachedPlantContact(ctx,item.name,item.x,item.y,item.w))){
         ctx.fillStyle='rgba(15, 31, 25, .20)';
         ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
           item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
@@ -746,6 +769,7 @@ function cachedFieldCanopy(seed:string,x:number,y:number,coverage:number,biome:s
 export class FieldObserverRenderer {
   private readonly ctx:CanvasRenderingContext2D;
   private readonly groundPresentation?:CanvasRenderingContext2D;
+  private readonly cachedPlantContact=new URLSearchParams(globalThis.location?.search??'').get('g02plantcontact')==='cached';
   private readonly atlas:FieldSpriteAtlas;
   private readonly search=globalThis.location?.search??'';
   private readonly preview=fieldG02Flags(this.search);
@@ -822,7 +846,7 @@ export class FieldObserverRenderer {
     this.lastDrawTime=started;
     const stats=paintFieldWorld(this.ctx,view,{...options,fitDistantCanopies:this.preview.fitDistantCanopies,guardCanopyWater:this.preview.guardCanopyWater,facilityContact:this.facilityContact,facilityGround:this.facilityGround,campSightline:this.campSightline,observedFireLight:this.observedFireLight,observedTreeSlots:this.observedTreeSlots,observedTreeNode:this.observedTreeNode,observedTreeAudit:this.observedTreeAudit,treeCanopySpacing:this.treeCanopySpacing,treeCanopyGroups:this.treeCanopyGroups,treeCampClearance:this.treeCampClearance,pixelRatio:this.canvas.width/(this.canvas.clientWidth||this.canvas.width)},this.continuity,this.atlas,
       this.motion,this.motionTime,this.terrainPainter,this.wildlifeMotion,
-      options.residentCloseup?undefined:this.sceneryContact,this.groundPresentation);
+      options.residentCloseup?undefined:this.sceneryContact,this.groundPresentation,this.preview.enabled&&this.cachedPlantContact);
     this.last=options.terrain?.available
       ?{view,terrain:options.terrain,markers:stats.markers}:null;
     runtimeDiagnostics.recordRender(performance.now()-started);
