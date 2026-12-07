@@ -6,7 +6,7 @@ type Lookup=(cx:number,cy:number)=>TerrainChunk|undefined;
 export type ObservedTreePhase='standing'|'stump'|'regrowing';
 export interface ObservedTreeSlot {
  id:string;nodeId:string;gx:number;gy:number;phase:ObservedTreePhase;
- felled:number;ageDays:number;wood:number;
+ felled:number;ageDays:number;wood:number;nearest?:number;
 }
 const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
 const key=(x:number,y:number)=>x+':'+y;
@@ -52,6 +52,24 @@ export function fieldObservedTreeSlots(seed:string,resources:readonly Civilizati
    }
   }
   if(row.length)map.set(k,row);
+ }
+ // Root crowding is an observable layout fact, not a render-frame random
+ // input. A nearby new node may affect canopy fit, never the stored root.
+ for(const [cell,trees] of map){
+  const [cx,cy]=cell.split(':').map(Number);
+  const surrounding=[] as ObservedTreeSlot[];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const row=map.get(key(cx+dx,cy+dy));
+   if(row)surrounding.push(...row);
+  }
+  for(const tree of trees){
+   let nearest=Infinity;
+   for(const neighbor of surrounding){
+    if(neighbor.id===tree.id)continue;
+    nearest=Math.min(nearest,Math.hypot(neighbor.gx-tree.gx,neighbor.gy-tree.gy));
+   }
+   tree.nearest=Number.isFinite(nearest)?nearest:span;
+  }
  }
  return map;
 }
