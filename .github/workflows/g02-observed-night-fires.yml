@@ -1,0 +1,95 @@
+name: G02 실제로 꺼진 불자리 밤 화면 비교
+on:
+  push:
+    branches: ['validation/g02-natural-camp-contact-20261207']
+    paths: ['.github/workflows/g02-observed-night-fires.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  same-night:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: released
+      - name: 동일 Core 자연 진행에서 불이 꺼진 밤을 실제 화면과 대조
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export SOAK_BASE=http://127.0.0.1:8974 REACH_TARGET=1 G02_CANOPY_FIT=0 CONTACT_MODE=1
+          test "$(cat released/BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd released/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          cp -ar released/web/dist/runtime web/public/
+          (cd web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+          cmp released/web/dist/runtime/lifelens_core.wasm web/dist/runtime/lifelens_core.wasm
+          cmp released/web/dist/runtime/lifelens_core.js web/dist/runtime/lifelens_core.js
+          echo '<!doctype html><title>밤 화면 준비</title>' > web/dist/gesture-setup.html
+          python3 -m http.server 8974 --bind 127.0.0.1 --directory web/dist > http.log 2>&1 & pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          root="$PWD"; mkdir -p night-evidence; cd night-evidence
+          export RUNTIME_BASE="file://$root/web/dist/runtime/"
+          cp "$root"/validation/g02-natural-camp/{nearby-scenes,capture-scene}.mjs .
+          python3 - <<'PY'
+          from pathlib import Path
+          g=Path('nearby-scenes.mjs')
+          s=g.read_text()
+          a="status:f.status,x:f.gridX,y:f.gridY"
+          b="snapshotBase64:c.saveSnapshotBase64(),overview:overview(),mini"
+          assert a in s and b in s
+          g.write_text(s.replace(a,"status:f.status,x:f.gridX,y:f.gridY,lit:f.lit,burn:f.burnMinutesRemaining").replace(b,"snapshotBase64:c.saveSnapshotBase64(),overview:overview(),daylight:JSON.parse(c.dynamicEnvironmentJson(-25,-18)).calendar.daylight01,mini"))
+          p=Path('capture-scene.mjs')
+          s=p.read_text()
+          a="(process.env.CONTACT_MODE==='3'?'&g02campsight=1':'')});"
+          b="groundSeries:samples,sightline});"
+          assert a in s and b in s
+          s=s.replace(a,"(process.env.CONTACT_MODE==='3'?'&g02campsight=1':'')+(process.env.OBSERVED_NIGHT==='1'?'&g02nightfires=1':'')});")
+          s=s.replace(b,"groundSeries:samples,sightline,unlit:await ev(\"performance.getEntriesByName('g02-observed-unlit-fire').length\")});")
+          p.write_text(s)
+          PY
+          MILESTONES=15000,15570 MAX_MINUTE=15570 node nearby-scenes.mjs 12345 > generated.log
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const raw=JSON.parse(fs.readFileSync('natural-12345-15570.json'));
+          const fire=raw.mini.find(x=>x.kind==='FirePit'&&x.state==='Operational');
+          assert(fire&&fire.lit===false&&fire.burn===0&&raw.daylight===0);
+          console.log('G02_NIGHT_CORE '+JSON.stringify({minute:15570,fire,daylight:raw.daylight}));
+          fs.writeFileSync('fixture.json',JSON.stringify([{worldSeed:'12345',minute:raw.target,key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:raw.snapshotBase64,x:-25,y:-18}]));
+          JS
+          for mode in 0 1; do
+            ROUTE_SCENE="night-$mode" FIXTURE_PATH="$PWD/fixture.json" OBSERVED_NIGHT="$mode" node capture-scene.mjs 2>&1 | tee "night-$mode.log"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const get=i=>JSON.parse(fs.readFileSync('night-'+i+'-result.json')).frames;
+          const a=get(0),b=get(1);
+          const rows=a.map((t,i)=>({pick:t.pick,pose:JSON.stringify(t.pose)===JSON.stringify(b[i]?.pose),ground:t.ground===b[i]?.ground,oldShowsUnlit:t.unlit,replacedUnlit:b[i]?.unlit,visualChanged:t.hash!==b[i]?.hash}));
+          console.log('G02_NIGHT_UNLIT '+JSON.stringify(rows));
+          fs.writeFileSync('compare.json',JSON.stringify(rows,null,2));
+          assert(rows.length===2&&rows.every(x=>x.pose&&x.ground&&x.oldShowsUnlit===0)&&rows.some(x=>x.replacedUnlit>0&&x.visualChanged));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-observed-night-fires
+          path: |
+            night-evidence/*.png
+            night-evidence/*result.json
+            night-evidence/compare.json
+            night-evidence/*.log
+            http.log
+          if-no-files-found: warn
+          retention-days: 14
