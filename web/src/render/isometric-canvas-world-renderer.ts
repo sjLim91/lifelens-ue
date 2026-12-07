@@ -442,6 +442,26 @@ export class IsometricCanvasWorldRenderer {
     };
   }
 
+  zoomPanFromDisplayedMap(
+    clientX: number, clientY: number,
+    centerX: number, centerY: number, zoom: number, nextZoom: number,
+    panX: number, panZ: number,
+  ): { x: number; z: number } | null {
+    const view = this.last?.view;
+    const point = this.canvasPoint(clientX, clientY);
+    if (!view || !point || view.width !== this.canvas.width || view.height !== this.canvas.height
+      || view.centerChunkX !== centerX || view.centerChunkY !== centerY || view.zoom !== zoom
+      || view.panX !== panX || view.panZ !== panZ
+      || !Number.isFinite(nextZoom) || !Number.isFinite(point.x) || !Number.isFinite(point.y)
+      || point.x < 0 || point.y < 0 || point.x >= view.width || point.y >= view.height) return null;
+    // Relief and the ground projection scale with the same tile. The height
+    // term cancels in this difference, even over a folded or crossing face.
+    // Marker picking and terrain-height sampling are not part of zoom.
+    const a = createIsometricProjection(view).inverse(point.x, point.y);
+    const b = createIsometricProjection({ ...view, zoom: nextZoom }).inverse(point.x, point.y);
+    return { x: a.x - b.x, z: a.z - b.z };
+  }
+
   groundPointAtClient(clientX: number, clientY: number): { x: number; z: number } | null {
     const point = this.canvasPoint(clientX, clientY);
     if (!point || !this.last) return null;
