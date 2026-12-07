@@ -55,11 +55,18 @@ async function arm(flag){
       }
       return r;
     };
+    stats.readGround=()=>{
+      const src=stats.ground;
+      if(src instanceof HTMLCanvasElement)return src;
+      if(!(src instanceof ImageBitmap)||!src.width||!src.height)return null;
+      const copy=document.createElement('canvas');copy.width=src.width;copy.height=src.height;
+      copy.getContext('2d').drawImage(src,0,0);return copy;
+    };
     p.drawImage=function(src){
      const r=Reflect.apply(draw,this,arguments);
      if(active&&this.canvas.id==='worldCanvas'){
       if(!painted)stats.src=[src?.constructor?.name,src?.width,src?.height,this.canvas.width,this.canvas.height];
-      if(src instanceof HTMLCanvasElement&&src.width===this.canvas.width&&src.height===this.canvas.height)stats.ground=src;
+      if((src instanceof HTMLCanvasElement||src instanceof ImageBitmap)&&src.width===this.canvas.width&&src.height===this.canvas.height)stats.ground=src;
       painted=true;
      }
      return r;
@@ -90,7 +97,7 @@ async function arm(flag){
   })()`;
   const orient=Number(process.env.ORIENTATION??1);
   await c('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
-  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+'&g02revisit=1&g02pendingpattern='+'edge&g02canopy='+(['0','fit','dry-fit'][Number(process.env.G02_CANOPY_FIT??0)])});
+  await c('Page.navigate',{url:base+'/?view=field&terrain=adaptive-g02&g02pan=chunks&g02bitmap=1&g02raster=worker&g02stable=1&g02shiftraster=1&g02debounce=1&g02strips=1&g02dryedge=1&g02seam=underlay&g02pigment=radial&g02roots=1&g02motion=fast&g02decor=cache'+'&g02revisit=1&g02pendingpattern='+'edge&g02canopy='+(['0','fit','dry-fit'][Number(process.env.G02_CANOPY_FIT??0)])+(process.env.FROZEN_GROUND==='1'?'&g02fullground=bitmap':'')});
   await until(`!!(${inspect})&&document.querySelector('button[title=일시정지]')?.getAttribute('aria-pressed')==='true'&&!!window.__fieldFrames.ground`);
   await size(orient);await wait(500);
   if(process.env.REACH_TARGET==='1'){
@@ -147,7 +154,7 @@ async function arm(flag){
        if(Math.abs(pose.zoom-goal)<1e-8)break;
        await wait(32);
      }
-     const shot=await ev('__fieldFrames.ground?.toDataURL()');
+     const shot=await ev('__fieldFrames.readGround()?.toDataURL()');
      assert(shot&&shot.length>1000);
      await fs.writeFile(scene+'-move-'+frames.length+'-'+d+'.png',Buffer.from(shot.split(',')[1],'base64'));
      movement.push({radius:d,zoom:pose.zoom,goal,x:pose.x,y:pose.y,minute:pose.minute,sha:sha(shot),count,
@@ -157,7 +164,7 @@ async function arm(flag){
     let previous=null,stable=0,ground=null,world=null;
     for(let i=0;i<25&&stable<3;i++){
      await wait(250);
-     ground=await ev('__fieldFrames.ground?.toDataURL()');
+     ground=await ev('__fieldFrames.readGround()?.toDataURL()');
      world=await ev("document.getElementById('worldCanvas')?.toDataURL()");
      const digest=ground&&world?sha(ground)+':'+sha(world):null;
      stable=digest!==null&&digest===previous?stable+1:0;previous=digest;
@@ -170,7 +177,7 @@ async function arm(flag){
     await fs.writeFile(file,Buffer.from(ground.split(',')[1],'base64'));
     await fs.writeFile(scene+'-world-'+frames.length+'.png',Buffer.from(world.split(',')[1],'base64'));
     const alpha=await ev(`(async()=>{
-      const g=__fieldFrames.ground,rgba=g.getContext('2d').getImageData(0,0,g.width,g.height).data;
+      const g=__fieldFrames.readGround(),rgba=g.getContext('2d').getImageData(0,0,g.width,g.height).data;
       const out=new Uint8Array(g.width*g.height);
       for(let i=0;i<out.length;i++)out[i]=rgba[i*4+3];
       return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',out))).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -179,6 +186,8 @@ async function arm(flag){
    }
   }
   assert.equal(errors.length,0);
+  const source=await ev('__fieldFrames.ground?.constructor.name');
+  assert.equal(source,process.env.FROZEN_GROUND==='1'?'ImageBitmap':'HTMLCanvasElement');
   const material=await ev(`['fit','dry-fit'].includes(new URLSearchParams(location.search).get('g02canopy'))?[new URLSearchParams(location.search).get('g02canopy')]:[]`);
   const patternBudget=await ev(`performance.getEntriesByName('g02-pending-pattern').map(r=>r.detail)`);
   const patternHits=patternBudget.length;
