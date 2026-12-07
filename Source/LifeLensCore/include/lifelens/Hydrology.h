@@ -912,6 +912,26 @@ inline InitialStartRegionSelection selectInitialFreshwaterAdjacentRegion(
         : selectInitialStartRegion(identity, radius);
 }
 
+// Shared resident/wildlife admission for a known Core chunk. The footprint
+// (not the chunk's display water kind) decides whether a terrestrial cell is wet.
+struct GroundWaterAdmission {
+    ChunkCoord coord;
+    bool ocean;
+    HydrologyFacts hydrology;
+
+    GroundWaterAdmission(const WorldGenesisIdentity& identity,ChunkCoord chunk)
+        : coord(chunk),
+          ocean(deriveMacroSurfaceFacts(identity,chunk).surfaceClass
+                ==MacroSurfaceClass::Ocean),
+          hydrology(ocean?HydrologyFacts{}:deriveHydrologyFacts(identity,chunk))
+    {}
+
+    bool allows(GridPos position) const {
+        return chunkCoordForGrid(position)==coord
+            &&!ocean &&!surfaceWaterGroundContainsGrid(hydrology,position);
+    }
+};
+
 inline bool validHydrologyFacts(const HydrologyFacts& facts)
 {
     const auto inRange=[](double value){

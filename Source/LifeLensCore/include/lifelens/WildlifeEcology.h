@@ -178,13 +178,86 @@ inline bool wildlifeResidentClose(
         &&wildlifeNearestResidentDistance(animal.position,residents)<=radius;
 }
 
+inline GroundWaterAdmission wildlifeLandAdmission(const WildlifePopulation& population)
+{
+    return GroundWaterAdmission(makeWorldGenesisIdentity(population.worldSeed,0,
+        population.generationVersion),population.habitat.coord);
+}
+
+inline constexpr std::array<GridPos,4> WildlifeCardinalSteps={{
+    {1,0},{0,1},{-1,0},{0,-1}
+}};
+
+inline bool wildlifeLandStepAllowed(
+    const GroundWaterAdmission& land,GridPos from,GridPos next)
+{
+    const int dx=next.x-from.x,dy=next.y-from.y;
+    if((dx==0 &&dy==0) ||std::abs(dx)>1 ||std::abs(dy)>1
+       ||!land.allows(from) ||!land.allows(next))return false;
+    // A diagonal cannot skip a blocked corner. Bounded flee bursts call
+    // this for each individual step as well as the final destination.
+    return dx==0 ||dy==0
+        ||(land.allows({next.x,from.y}) &&land.allows({from.x,next.y}));
+}
+
+inline int wildlifeLandAdvance(const GroundWaterAdmission& land,
+    WildlifeAnimal& animal,int dx,int dy,int steps)
+{
+    const GridPos origin=chunkOriginGrid(land.coord);
+    int moved=0;
+    for(int i=0;i<steps;++i){
+        const auto from=animal.position;
+        const GridPos next{std::clamp(from.x+dx,origin.x,origin.x+WildlifeCellsPerChunk-1),
+            std::clamp(from.y+dy,origin.y,origin.y+WildlifeCellsPerChunk-1)};
+        if(!wildlifeLandStepAllowed(land,from,next))break;
+        animal.position=next;
+        ++moved;
+    }
+    return moved;
+}
+
+inline bool wildlifeNearestDryCell(
+    const GroundWaterAdmission& land,GridPos start,GridPos& selected)
+{
+    if(land.ocean ||!(chunkCoordForGrid(start)==land.coord))return false;
+    // Visit increasing Manhattan distance inside the existing chunk. Equal
+    // distances resolve in a fixed order, independent of animal order or RNG.
+    for(int distance=0;distance<=2*(WildlifeCellsPerChunk-1);++distance){
+        for(int dy=-distance;dy<=distance;++dy){
+            const int dx=distance-std::abs(dy);
+            const GridPos left{start.x-dx,start.y+dy};
+            const GridPos right{start.x+dx,start.y+dy};
+            if(land.allows(left)){selected=left;return true;}
+            if(dx!=0 &&land.allows(right)){selected=right;return true;}
+        }
+    }
+    return false;
+}
+
+// For legacy wet saves only, advance ONE cardinal cell toward the nearest
+// dry cell on an actual hourly tick. Manhattan distance to dry strictly
+// decreases. Do not relocate animals during restore or restart ordinary
+// movement until they really exit the old footprint.
+inline bool wildlifeLeaveLegacyWater(const GroundWaterAdmission& land,WildlifeAnimal& animal)
+{
+    GridPos dry{};
+    if(land.allows(animal.position) ||!wildlifeNearestDryCell(land,animal.position,dry))
+        return false;
+    if(animal.position.x!=dry.x)
+        animal.position.x+=(dry.x>animal.position.x?1:-1);
+    else
+        animal.position.y+=(dry.y>animal.position.y?1:-1);
+    return true;
+}
+
 // An already close animal moves away in bounded *single-grid* steps, never
 // teleports, never enters a neighbouring unmaterialized chunk, never invents
 // an attack or changes the human's position/health. Returns "danger detected"
 // even if a border prevents escape, so roaming/hunting cannot walk into humans.
 inline bool wildlifeRetreatFromResidents(
     const WildlifePopulation& population,WildlifeAnimal& animal,
-    const std::vector<GridPos>& residents,int steps)
+    const std::vector<GridPos>& residents,int steps,
+    const GroundWaterAdmission& land)
 {
     if(!wildlifeResidentClose(animal,residents)) return false;
     const GridPos origin=chunkOriginGrid(population.habitat.coord);
@@ -201,6 +274,7 @@ inline bool wildlifeRetreatFromResidents(
                     std::clamp(current.y+dy,origin.y,
                                origin.y+WildlifeCellsPerChunk-1)
                 };
+                if(!wildlifeLandStepAllowed(land,current,candidate))continue;
                 const auto distance=wildlifeNearestResidentDistance(
                     candidate,residents);
                 if(distance>bestDistance){
@@ -214,6 +288,14 @@ inline bool wildlifeRetreatFromResidents(
         if(!wildlifeResidentClose(animal,residents)) break;
     }
     return true;
+}
+
+inline bool wildlifeRetreatFromResidents(
+    const WildlifePopulation& population,WildlifeAnimal& animal,
+    const std::vector<GridPos>& residents,int steps)
+{
+    return wildlifeRetreatFromResidents(population,animal,residents,steps,
+        wildlifeLandAdmission(population));
 }
 
 // A desperate animal can sometimes take the risk of approaching humans
@@ -245,30 +327,19 @@ inline bool wildlifeHungryHumanPursuitReady(
 // cross-chunk chase, water crossing, resident damage or RNG consumption.
 inline bool wildlifeApproachHungryResident(
     const WildlifePopulation& population,WildlifeAnimal& animal,
-    const std::vector<GridPos>& residents)
+    const std::vector<GridPos>& residents,const GroundWaterAdmission& land)
 {
     if(!wildlifeHungryHumanPursuitReady(
            population,animal,residents)) return false;
     const GridPos before=animal.position;
-    const GridPos origin=chunkOriginGrid(population.habitat.coord);
-    const auto hydrology=deriveHydrologyFacts(
-        makeWorldGenesisIdentity(population.worldSeed,0,
-            population.generationVersion),population.habitat.coord);
-    constexpr std::array<GridPos,4> directions={{
-        {1,0},{0,1},{-1,0},{0,-1}
-    }};
     const auto previous=wildlifeNearestResidentDistance(before,residents);
     std::int64_t closest=previous;
     GridPos best=before;
-    for(const GridPos direction:directions){
+    for(const GridPos direction:WildlifeCardinalSteps){
         const GridPos candidate{
             before.x+direction.x,before.y+direction.y
         };
-        if(candidate.x<origin.x ||candidate.y<origin.y
-           ||candidate.x>=origin.x+WildlifeCellsPerChunk
-           ||candidate.y>=origin.y+WildlifeCellsPerChunk
-           ||surfaceWaterGroundContainsGrid(hydrology,candidate))
-            continue;
+        if(!wildlifeLandStepAllowed(land,before,candidate))continue;
         const auto distance=wildlifeNearestResidentDistance(
             candidate,residents);
         if(distance<closest){
@@ -318,7 +389,8 @@ inline double wildlifeBirthProbability(WildlifeSpecies s)
 }
 
 inline WildlifeAnimal wildlifeCreateAnimal(
-    WildlifePopulation& state,WildlifeSpecies s,bool adult)
+    WildlifePopulation& state,WildlifeSpecies s,bool adult,
+    const GroundWaterAdmission& land)
 {
     WildlifeAnimal animal;
     // Unique within a population, even after dead animals are compacted.
@@ -341,12 +413,21 @@ inline WildlifeAnimal wildlifeCreateAnimal(
     if(s==WildlifeSpecies::FreshwaterFish){
         animal.position={origin.x+WildlifeCellsPerChunk/2,
                          origin.y+WildlifeCellsPerChunk/2};
+    }else if(!land.allows(animal.position)
+             &&!wildlifeNearestDryCell(land,animal.position,animal.position)){
+        animal.alive=false; // No dry spawn exists; never publish this candidate.
     }
     animal.ageDays=adult
         ? wildlifeMaturityDays(s)+static_cast<int>((offset>>32U)%37U)
         : 0;
     animal.hunger01=adult?0.2:0.1;
     return animal;
+}
+
+inline WildlifeAnimal wildlifeCreateAnimal(
+    WildlifePopulation& state,WildlifeSpecies species,bool adult)
+{
+    return wildlifeCreateAnimal(state,species,adult,wildlifeLandAdmission(state));
 }
 
 // Apex predators do not occupy every vegetation-rich 32-cell chunk. A
@@ -395,6 +476,7 @@ inline WildlifePopulation startWildlifePopulation(
     state.habitat=habitat;
     state.dayIndex=std::max<std::int64_t>(0,startDay);
     if(!habitat.available) return state;
+    const auto land=wildlifeLandAdmission(state);
     for(std::size_t s=0;s<WildlifeSpeciesCount;++s){
         const auto species=static_cast<WildlifeSpecies>(s);
         if(state.generationVersion>=4
@@ -404,7 +486,8 @@ inline WildlifePopulation startWildlifePopulation(
         const int cap=std::max(0,habitat.carryingCapacity[s]);
         const int count=cap<2?0:std::min(cap,std::max(2,cap/3));
         for(int i=0;i<count;++i){
-            auto animal=wildlifeCreateAnimal(state,static_cast<WildlifeSpecies>(s),true);
+            auto animal=wildlifeCreateAnimal(state,species,true,land);
+            if(!animal.alive)break;
             // Guarantee a founding mating pair; subsequent offspring sex is
             // derived from a stable independent random domain.
             if(i==0) animal.sex=WildlifeSex::Female;
@@ -490,7 +573,7 @@ inline int wildlifeConsumePlants(
 inline bool wildlifeApproachPlants(
     WildlifePopulation& population,WildlifeAnimal& animal,
     const std::vector<ResourceNode>& resources,int minute,
-    const std::vector<GridPos>& residents)
+    const std::vector<GridPos>& residents,const GroundWaterAdmission& land)
 {
     if(animal.hunger01<0.12) return false;
     const ResourceNode* source=wildlifeNearestPlant(
@@ -500,16 +583,11 @@ inline bool wildlifeApproachPlants(
         return std::abs(source->pos.x-p.x)+std::abs(source->pos.y-p.y);
     };
     if(distance(animal.position)<=2) return true;
-    const auto hydro=deriveHydrologyFacts(
-        makeWorldGenesisIdentity(population.worldSeed,0,population.generationVersion),
-        population.habitat.coord);
     GridPos best=animal.position;
     int nearest=distance(best);
-    constexpr std::array<GridPos,4> directions={{{1,0},{0,1},{-1,0},{0,-1}}};
-    for(const GridPos d:directions){
+    for(const GridPos d:WildlifeCardinalSteps){
         const GridPos candidate{animal.position.x+d.x,animal.position.y+d.y};
-        if(!(chunkCoordForGrid(candidate)==population.habitat.coord)
-           ||surfaceWaterGroundContainsGrid(hydro,candidate)
+        if(!wildlifeLandStepAllowed(land,animal.position,candidate)
            ||(!residents.empty() &&wildlifeNearestResidentDistance(candidate,residents)
                 <=wildlifeHumanAvoidanceRadius(animal.species))) continue;
         if(distance(candidate)<nearest){best=candidate;nearest=distance(candidate);}
@@ -533,6 +611,7 @@ inline WildlifeStepResult stepWildlifeDay(
        ||state.nextSerial==0) return report;
     state.dayIndex=targetDay;
     report.advanced=true;
+    const auto land=wildlifeLandAdmission(state);
 
     for(auto& animal:state.animals){
         if(!animal.alive) continue;
@@ -550,13 +629,15 @@ inline WildlifeStepResult stepWildlifeDay(
         bool ate=false;
         bool pursuedPrey=false;
         const bool humanNear=wildlifeResidentClose(animal,residentPositions);
-        if(predator && !humanNear){
+        const bool dry=fish ||land.allows(animal.position);
+        if(predator && !humanNear &&dry){
             WildlifeAnimal* prey=nullptr;
             int nearestDistance=std::numeric_limits<int>::max();
             for(auto& candidate:state.animals){
                 if(!candidate.alive
                    ||(candidate.species!=WildlifeSpecies::Hare
-                      &&candidate.species!=WildlifeSpecies::Deer)) continue;
+                      &&candidate.species!=WildlifeSpecies::Deer)
+                   ||!land.allows(candidate.position))continue;
                 const int distance=std::abs(candidate.position.x-animal.position.x)
                     +std::abs(candidate.position.y-animal.position.y);
                 if(distance<nearestDistance
@@ -575,9 +656,7 @@ inline WildlifeStepResult stepWildlifeDay(
                     -(prey->position.x<animal.position.x);
                 const int dy=(prey->position.y>animal.position.y)
                     -(prey->position.y<animal.position.y);
-                animal.position.x+=dx;
-                animal.position.y+=dy;
-                if(dx!=0 || dy!=0) ++report.moved;
+                if(wildlifeLandAdvance(land,animal,dx,dy,1)>0)++report.moved;
                 const int afterDistance=
                     std::abs(prey->position.x-animal.position.x)
                     +std::abs(prey->position.y-animal.position.y);
@@ -613,10 +692,10 @@ inline WildlifeStepResult stepWildlifeDay(
             ++report.naturalDeaths;
             continue;
         }
-        if(fish || pursuedPrey) continue;
+        if(fish || pursuedPrey ||!dry) continue;
         if(humanNear){
             const GridPos before=animal.position;
-            wildlifeRetreatFromResidents(state,animal,residentPositions,3);
+            wildlifeRetreatFromResidents(state,animal,residentPositions,3,land);
             if(before.x!=animal.position.x ||before.y!=animal.position.y)
                 ++report.moved;
             continue;
@@ -624,16 +703,11 @@ inline WildlifeStepResult stepWildlifeDay(
         const std::uint64_t choice=wildlifeHash(
             state.worldSeed,state.habitat.coord,
             animal.id,static_cast<std::uint64_t>(targetDay),0x4d4f5645ULL);
-        const GridPos origin=chunkOriginGrid(state.habitat.coord);
         // Movement is intentionally confined to a known procedural chunk.
         // Not a pathfinder or geography-aware migration yet.
         const int dx=static_cast<int>(choice%3)-1;
         const int dy=static_cast<int>((choice>>8U)%3)-1;
-        const int x=animal.position.x;
-        const int y=animal.position.y;
-        animal.position.x=std::clamp(x+dx,origin.x,origin.x+WildlifeCellsPerChunk-1);
-        animal.position.y=std::clamp(y+dy,origin.y,origin.y+WildlifeCellsPerChunk-1);
-        if(x!=animal.position.x || y!=animal.position.y) ++report.moved;
+        if(wildlifeLandAdvance(land,animal,dx,dy,1)>0)++report.moved;
     }
 
     // Old deaths leave no immortal cached corpses in the active array. The
@@ -658,7 +732,9 @@ inline WildlifeStepResult stepWildlifeDay(
         if(wildlifeRoll(state,parent.id,targetDay,0x4249525448ULL)
             >=wildlifeBirthProbability(s)) continue;
         if(state.nextSerial==std::numeric_limits<std::uint32_t>::max()) continue;
-        state.animals.push_back(wildlifeCreateAnimal(state,s,false));
+        const auto newborn=wildlifeCreateAnimal(state,s,false,land);
+        if(!newborn.alive)continue;
+        state.animals.push_back(newborn);
         ++report.births;
     }
     return report;
@@ -713,19 +789,23 @@ inline int stepWildlifeHour(
     const std::vector<ResourceNode>* resources=nullptr)
 {
     if(!population.habitat.available || hourIndex<=0) return 0;
-    const GridPos origin=chunkOriginGrid(population.habitat.coord);
+    const auto land=wildlifeLandAdmission(population);
     int moved=0;
     for(auto& animal:population.animals){
         if(!animal.alive || animal.species==WildlifeSpecies::FreshwaterFish)
             continue;
         const GridPos before=animal.position;
+        if(!land.allows(before)){
+            if(wildlifeLeaveLegacyWater(land,animal))++moved;
+            continue;
+        }
         if(wildlifeApproachHungryResident(
-               population,animal,residentPositions)){
+               population,animal,residentPositions,land)){
             ++moved;
             continue;
         }
         if(wildlifeRetreatFromResidents(
-               population,animal,residentPositions,3)){
+               population,animal,residentPositions,3,land)){
             if(before.x!=animal.position.x ||before.y!=animal.position.y)
                 ++moved;
             continue;
@@ -734,7 +814,7 @@ inline int stepWildlifeHour(
         if(resources!=nullptr &&behavior!=WildlifeBehavior::Flee
            &&wildlifeApproachPlants(population,animal,*resources,
                 static_cast<int>(std::min<std::int64_t>(
-                    hourIndex,std::numeric_limits<int>::max()/60)*60),residentPositions)){
+                    hourIndex,std::numeric_limits<int>::max()/60)*60),residentPositions,land)){
             if(before.x!=animal.position.x ||before.y!=animal.position.y) ++moved;
             continue;
         }
@@ -769,12 +849,7 @@ inline int stepWildlifeHour(
             }
         }
         const int range=behavior==WildlifeBehavior::Flee?2:1;
-        const int oldX=animal.position.x,oldY=animal.position.y;
-        animal.position.x=std::clamp(oldX+dx*range,
-            origin.x,origin.x+WildlifeCellsPerChunk-1);
-        animal.position.y=std::clamp(oldY+dy*range,
-            origin.y,origin.y+WildlifeCellsPerChunk-1);
-        if(oldX!=animal.position.x || oldY!=animal.position.y) ++moved;
+        if(wildlifeLandAdvance(land,animal,dx,dy,range)>0)++moved;
     }
     return moved;
 }

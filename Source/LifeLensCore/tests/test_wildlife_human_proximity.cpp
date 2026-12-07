@@ -8,7 +8,7 @@ using namespace lifelens;
 
 static WildlifePopulation testHabitat()
 {
-    const auto identity=makeWorldGenesisIdentity(4242001,0,4);
+    const auto identity=makeWorldGenesisIdentity(91,0,4);
     WildlifeHabitat h;
     h.available=true;
     h.coord={0,0};
