@@ -152,6 +152,13 @@ export function paintFieldOperationalFootprints(
   if(h0===null||!knownDry(a.gridX,a.gridY))continue;
   if(a.x< -80||a.y< -80||a.x>ctx.canvas.width+80||a.y>ctx.canvas.height+80)continue;
   const radius=a.kind==='WorkSurface'?3.65:3.25;
+  // Check the whole bounded footprint, not only its perimeter: a narrow
+  // channel could otherwise run between an apparently dry center and rim.
+  let dry=true;
+  for(let gy=-radius*.77;gy<=radius*.77+.75&&dry;gy+=.75)
+   for(let gx=-radius;gx<=radius+.75;gx+=.75)
+    if(!knownDry(a.gridX+gx,a.gridY+gy)){dry=false;break;}
+  if(!dry)continue;
   const layers=[] as Array<{x:number;y:number}[]>;
   for(const ring of [1,.76,.51]){
    const polygon=[] as Array<{x:number;y:number}>;
