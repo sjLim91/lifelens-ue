@@ -2,7 +2,8 @@ import {openEngine} from './engine.mjs';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(x,y,m)=>{if(x!==y)throw Error(m);};
 const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),u=>u.toString(16).padStart(2,'0')).join('');
-const ctx=document.querySelector('canvas').getContext('2d');
+const actual=window.actualField;
+const ctx=actual?null:document.querySelector('canvas').getContext('2d');
 async function openWorker(){
  const worker=new Worker('./worker.mjs',{type:'module'});
  let next=0;const waiting=new Map();
@@ -19,15 +20,26 @@ async function measure(call,start,seed){
  const restored=await call({op:'reset',seed,snapshot:start.snapshot});
  same(restored,start.overview,'시작 상태 불일치');
  const out=[],animate=[],long=[];
+ const [x,y]=seed==='12345'?[-35,-31]:[16,35],camera={x,y,radius:15};
+ if(actual){
+  const light=await call({op:'observe',camera});
+  const terrain=await call({op:'terrain',camera});
+  actual.load(light,terrain);
+ }
+ let renderError;
  let active=true;
  const collect=new PerformanceObserver(l=>{for(const e of l.getEntries())long.push({start:e.startTime,duration:e.duration});});
  collect.observe({type:'longtask'});
  const from=performance.now();
  function frame(t){
    if(!active)return;
-   animate.push(t);
-   ctx.fillStyle='#224225';ctx.fillRect(0,0,480,180);
-   ctx.fillStyle='#e0c68d';ctx.fillRect((t/2)%450,81,30,18);
+   if(actual){
+    try{if(actual.render(t))animate.push(t);}catch(e){renderError=e;return;}
+   }else{
+    animate.push(t);
+    ctx.fillStyle='#224225';ctx.fillRect(0,0,480,180);
+    ctx.fillStyle='#e0c68d';ctx.fillRect((t/2)%450,81,30,18);
+   }
    requestAnimationFrame(frame);
  }
  requestAnimationFrame(frame);
@@ -36,15 +48,26 @@ async function measure(call,start,seed){
   const origin=performance.now();
   const replies=steps.map(async(minutes,n)=>{
    await pause(Math.max(0,origin+n*125-performance.now()));
-   return call({op:'step',minutes});
+   const step=call({op:'step',minutes});
+   if(actual&&(n+1)%6===0){
+    const observed=call({op:'observe',camera});
+    const completed=await step;
+    const raw=await observed;
+    same(+JSON.parse(raw.overview).minute,completed,'관찰 장면과 승인 진행 분 불일치');
+    actual.update(raw);
+    return completed;
+   }
+   return step;
   });
   out.push(...await Promise.all(replies));
   await pause(200);
   const until=performance.now();
+  if(renderError)throw renderError;
+  if(actual&&animate.length<10)throw Error('실제 렌더러 표본 부족');
   const gaps=animate.filter(t=>t>=from&&t<=until).slice(1).map((t,i)=>t-animate[i]);
   const snapshot=await call({op:'snapshot'});
   return {out,overview:snapshot.overview,snapshotDigest:await digest(snapshot.snapshot),
-   frames:animate.length,p95:[...gaps].sort((a,b)=>a-b)[Math.ceil(gaps.length*.95)-1],
+   field:actual?actual.stats():null,frames:animate.length,p95:[...gaps].sort((a,b)=>a-b)[Math.ceil(gaps.length*.95)-1],
    longest:Math.max(...gaps),gaps100:gaps.filter(x=>x>=100).length,longTasks:long.filter(x=>x.start>=from&&x.start<until).length};
  }finally{active=false;collect.disconnect();}
 }
