@@ -1,0 +1,79 @@
+name: G02 실제 호숫가 생활시설의 지면 접촉 비교
+on:
+  push:
+    branches: ['validation/g02-natural-camp-contact-20261207']
+    paths: ['.github/workflows/g02-natural-camp-contact.yml','validation/g02-natural-camp/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  same-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g02-canopy-observed-water-package
+          repository: sjLim91/lifelens-ue
+          run-id: 47697158332
+          github-token: ${{ github.token }}
+          path: released
+      - name: 같은 Core와 장면으로 현장 브라우저 비교
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export SOAK_BASE=http://127.0.0.1:8974 REACH_TARGET=1 G02_CANOPY_FIT=0
+          test "$(cat released/BUILD-SOURCE.txt)" = f1bf3aace3a67d0965e9a4a17e37b86e76d485ee
+          (cd released/web/dist && sha256sum -c ../../BUILD-SHA256SUMS.txt) > verified-files.txt
+          cp -ar released/web/dist/runtime web/public/
+          (cd web; npm install --ignore-scripts --no-audit --no-fund; npm run typecheck; npm run build)
+          cmp released/web/dist/runtime/lifelens_core.wasm web/dist/runtime/lifelens_core.wasm
+          cmp released/web/dist/runtime/lifelens_core.js web/dist/runtime/lifelens_core.js
+          echo '<!doctype html><title>검증 준비</title>' > web/dist/gesture-setup.html
+          python3 -m http.server 8974 --bind 127.0.0.1 --directory web/dist > http.log 2>&1 & pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$SOAK_BASE/gesture-setup.html" >/dev/null
+          root="$PWD"; mkdir -p visual-evidence; cd visual-evidence
+          export RUNTIME_BASE="file://$root/web/dist/runtime/"
+          MAX_MINUTE=3480 node "$root/validation/g02-natural-camp/nearby-scenes.mjs" 2 > generated.log
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const raw=JSON.parse(fs.readFileSync('natural-2-3480.json'));
+          assert(raw.mini.some(x=>x.kind==='SleepingPlace'&&x.state==='Operational'));
+          assert(raw.mini.some(x=>x.kind==='WorkSurface'&&x.state==='Operational'));
+          fs.writeFileSync('fixture.json',JSON.stringify([{worldSeed:'2',minute:raw.target,key:'active-world',schemaVersion:1,savedAtWallMs:1,earthOrigin:null,snapshotBase64:raw.snapshotBase64,x:16,y:35}]));
+          JS
+          for i in 0 1; do
+            ROUTE_SCENE="contact-$i" FIXTURE_PATH="$PWD/fixture.json" CONTACT_MODE="$i" node "$root/validation/g02-natural-camp/capture-scene.mjs" 2>&1 | tee "contact-$i.log"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const get=i=>JSON.parse(fs.readFileSync('contact-'+i+'-result.json')).frames;
+          const a=get(0),b=get(1);
+          const result=a.map((t,i)=>({pick:t.pick,pose:JSON.stringify(t.pose)===JSON.stringify(b[i]?.pose),ground:t.ground===b[i]?.ground,visualChanged:t.hash!==b[i]?.hash}));
+          console.log('G02_NATURAL_CAMP_CONTACT '+JSON.stringify(result));
+          fs.writeFileSync('compare.json',JSON.stringify(result,null,2));
+          assert(result.length===2&&result.every(x=>x.pose&&x.ground)&&result.some(x=>x.visualChanged));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-natural-camp-contact
+          path: |
+            visual-evidence/*.png
+            visual-evidence/*result.json
+            visual-evidence/compare.json
+            visual-evidence/*.log
+            http.log
+            verified-files.txt
+          if-no-files-found: warn
+          retention-days: 14
