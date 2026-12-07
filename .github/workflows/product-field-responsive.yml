@@ -2,7 +2,7 @@ name: 공개판 대비 모바일 현장 조작과 저장 복원
 on:
   push:
     branches: ['release/field-observer-responsive-20261207']
-    paths: ['.github/workflows/product-field-responsive.yml', 'validation/product-field-responsive/**','web/src/observer-engine.ts']
+    paths: ['.github/workflows/product-field-responsive.yml', 'validation/product-field-responsive/**','web/src/observer-engine.ts','web/src/render/field-observer-renderer.ts','web/src/render/field-projection.ts']
 permissions:
   contents: read
   actions: read
