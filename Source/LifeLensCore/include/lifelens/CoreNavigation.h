@@ -59,15 +59,8 @@ inline GridPos gridRoutePos(std::uint64_t key)
 
 inline bool coreGroundTraversable(const World& world, GridPos position)
 {
-    const WorldGenesisIdentity identity = world.genesisIdentity();
-    const ChunkCoord chunk = chunkCoordForGrid(position);
-    const MacroSurfaceFacts surface = deriveMacroSurfaceFacts(identity, chunk);
-    if(surface.surfaceClass == MacroSurfaceClass::Ocean) return false;
-
-    const HydrologyFacts hydrology = deriveHydrologyFacts(identity, chunk);
-    if(surfaceWaterGroundContainsGrid(hydrology, position)) return false;
-
-    return true;
+    return GroundWaterAdmission(world.genesisIdentity(),
+        chunkCoordForGrid(position)).allows(position);
 }
 
 inline double coreGroundTraversalCost(

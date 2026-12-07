@@ -26,9 +26,9 @@ static void samePopulation(
 
 int main()
 {
-    const auto identity=makeWorldGenesisIdentity(4242001,0,3);
+    const auto identity=makeWorldGenesisIdentity(1,0,3);
     const auto alternativePopulationSeed=makeWorldGenesisIdentity(
-        4242001,999999,3);
+        1,999999,3);
     const auto habitat=deriveWildlifeHabitat(identity,{0,0});
     const auto again=deriveWildlifeHabitat(identity,{0,0});
     assert(habitat.available && again.available);
@@ -70,6 +70,7 @@ int main()
 
     // v4+ uses sparse Core-founded predator territories instead of a
     // guaranteed tiger breeding pair in every favorable materialized chunk.
+    // Even artificial positive capacities cannot place land founders in ocean.
     // This applies symmetrically across negative world coordinates and never
     // depends on founder/camera position or the independent population seed.
     {
@@ -79,7 +80,7 @@ int main()
             const int width=species==WildlifeSpecies::Tiger?4:2;
             for(int tileX=-2;tileX<=1;++tileX)
                 for(int tileY=-2;tileY<=1;++tileY){
-                    int occupied=0;
+                    int occupied=0,expected=0;
                     for(int localX=0;localX<width;++localX)
                         for(int localY=0;localY<width;++localY){
                             auto patch=eco;
@@ -91,11 +92,16 @@ int main()
                                 v4Alternate,patch);
                             samePopulation(observed,repeated);
                             samePopulation(observed,otherPopulation);
+                            const bool ocean=deriveMacroSurfaceFacts(v4,patch.coord)
+                                .surfaceClass==MacroSurfaceClass::Ocean;
+                            if(!ocean &&wildlifePredatorFoundingTerritory(
+                                   v4.worldSeed,patch.coord,species))++expected;
                             const int count=wildlifeAliveCount(observed,species);
+                            assert(!ocean ||count==0);
                             assert(count==0 || count==2);
                             if(count>0) ++occupied;
                         }
-                    assert(occupied==1);
+                    assert(expected<=1 &&occupied==expected);
                 }
         }
         assert(wildlifePredatorFoundingTerritory(
