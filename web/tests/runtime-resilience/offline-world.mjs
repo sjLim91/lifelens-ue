@@ -211,6 +211,61 @@ try {
   await assert.rejects(readPersistedWorld(), /손상/);
   assert.equal(persistent.get('active-world').minute, 1778,
     'corrupt checkpoint cannot be silently overwritten by reading');
+  persistent.set('active-world',record);
+  const recoveryNext={...record,minute:record.minute+10,savedAtWallMs:t0+1000};
+  const sameMetadataDifferentBytes={...record,snapshotBase64:'AAAAAAAAAAAAAAAA'};
+  persistent.set('active-world',sameMetadataDifferentBytes);
+  await assert.rejects(writePersistedWorld(recoveryNext,record),/원래 월드 저장본이 달라져/,
+    'exact-base check reads bytes within the promotion transaction');
+  assert.deepEqual(await readPersistedWorld(),sameMetadataDifferentBytes);
+  persistent.set('active-world',record);
+  await assert.rejects(writePersistedWorld({...recoveryNext,worldSeed:'42'},record),/원래 월드 저장본이 달라져/,
+    'recovery is never new-world replacement');
+  await writePersistedWorld(recoveryNext,record);
+  assert.deepEqual(await readPersistedWorld(),recoveryNext);
+  const { stageTabExitCheckpoint, readTabExitCheckpoint, clearTabExitCheckpoint } = exports;
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  const temporary=new Map();
+  let blocked=false;
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
+    getItem:key=>temporary.get(key)??null,
+    setItem(key,value){ if(blocked)throw Error('quota'); temporary.set(key,value); },
+    removeItem:key=>temporary.delete(key),
+  }});
+  try {
+    const forward={...record,minute:record.minute+18,savedAtWallMs:t0+8000};
+    assert.equal(stageTabExitCheckpoint(forward,null),false,'no authority without a durable baseline');
+    assert.equal(stageTabExitCheckpoint({...forward,worldSeed:'42'},record),false,'different world');
+    assert.equal(stageTabExitCheckpoint({...forward,minute:record.minute},record),false,'do not stage same minute');
+    assert.equal(stageTabExitCheckpoint({...forward,savedAtWallMs:t0},record),false,'uncertain ordering');
+    assert.equal(stageTabExitCheckpoint({...forward,earthOrigin:{latitudeDeg:10,longitudeDeg:20}},record),false,'different origin');
+    assert.equal(stageTabExitCheckpoint({...forward,snapshotBase64:'A'.repeat(1024*1024+4)},record),false,'bounded exit work');
+    blocked=true;
+    assert.equal(stageTabExitCheckpoint(forward,record),false,'blocked storage preserves conventional save fallback');
+    blocked=false;
+    assert.equal(stageTabExitCheckpoint(forward,record),true);
+    assert.deepEqual(readTabExitCheckpoint(record),forward);
+    assert.equal(readTabExitCheckpoint({...record,minute:record.minute+1}),null,'later durable base wins');
+    assert.equal(readTabExitCheckpoint({...record,savedAtWallMs:t0+2}),null,'stale handoff cannot replace a newer writer');
+    assert.equal(readTabExitCheckpoint({...record,worldSeed:'42'}),null,'explicit new world wins');
+    const [key]=temporary.keys();
+    const pristine=temporary.get(key);
+    let tampered=JSON.parse(pristine);
+    tampered.record.snapshotBase64='garbage';
+    temporary.set(key,JSON.stringify(tampered));
+    assert.equal(readTabExitCheckpoint(record),null,'malformed optional recovery is ignored');
+    tampered=JSON.parse(pristine);
+    tampered.record.earthOrigin={latitudeDeg:12,longitudeDeg:34};
+    temporary.set(key,JSON.stringify(tampered));
+    assert.equal(readTabExitCheckpoint(record),null,'valid syntax cannot change world geography');
+    temporary.set(key,pristine);
+    clearTabExitCheckpoint();
+    assert.equal(readTabExitCheckpoint(record),null,'recovery slot consumed once');
+    console.log('PASS bounded same-tab recovery rejects stale, wrong-world, corrupt, quota and replay cases');
+  } finally {
+    if(originalStorage)Object.defineProperty(globalThis,'sessionStorage',originalStorage);
+    else delete globalThis.sessionStorage;
+  }
   console.log('PASS paused-world persistence and corruption rejection');
 } finally {
   if (oldDB === undefined) delete globalThis.indexedDB;

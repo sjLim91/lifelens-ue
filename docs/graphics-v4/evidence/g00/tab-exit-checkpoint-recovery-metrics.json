@@ -1,0 +1,288 @@
+{
+  "baseline": {
+    "transitions": [
+      {
+        "label": "direct-safe",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-reload",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-back",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "in-app-button",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 519,
+        "lastCommitFromDepartedDoc": 519,
+        "firstLiveAfter": 519,
+        "durableAfter": 519,
+        "firstLiveDelta": 3,
+        "bfCacheRestored": false
+      }
+    ],
+    "secondTab": null
+  },
+  "product-final": {
+    "transitions": [
+      {
+        "label": "direct-safe",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 516,
+        "durableAfter": 516,
+        "firstLiveDelta": 0,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-reload",
+        "liveBefore": 534,
+        "storedBefore": 516,
+        "firstCoreStoreRead": 516,
+        "lastCommitFromDepartedDoc": 516,
+        "firstLiveAfter": 537,
+        "durableAfter": 537,
+        "firstLiveDelta": 3,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-back",
+        "liveBefore": 555,
+        "storedBefore": 537,
+        "firstCoreStoreRead": 537,
+        "lastCommitFromDepartedDoc": 537,
+        "firstLiveAfter": 561,
+        "durableAfter": 555,
+        "firstLiveDelta": 6,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "in-app-button",
+        "liveBefore": 573,
+        "storedBefore": 555,
+        "firstCoreStoreRead": 574,
+        "lastCommitFromDepartedDoc": 574,
+        "firstLiveAfter": 574,
+        "durableAfter": 574,
+        "firstLiveDelta": 1,
+        "bfCacheRestored": false
+      }
+    ],
+    "secondTab": null
+  },
+  "verified-isolation": {
+    "transitions": [
+      {
+        "label": "direct-safe",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 519,
+        "durableAfter": 519,
+        "firstLiveDelta": 3,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-reload",
+        "liveBefore": 537,
+        "storedBefore": 519,
+        "firstCoreStoreRead": 519,
+        "lastCommitFromDepartedDoc": 519,
+        "firstLiveAfter": 540,
+        "durableAfter": 540,
+        "firstLiveDelta": 3,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-back",
+        "liveBefore": 564,
+        "storedBefore": 540,
+        "firstCoreStoreRead": 540,
+        "lastCommitFromDepartedDoc": 540,
+        "firstLiveAfter": 564,
+        "durableAfter": 564,
+        "firstLiveDelta": 0,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "in-app-button",
+        "liveBefore": 582,
+        "storedBefore": 564,
+        "firstCoreStoreRead": 583,
+        "lastCommitFromDepartedDoc": 583,
+        "firstLiveAfter": 583,
+        "durableAfter": 583,
+        "firstLiveDelta": 1,
+        "bfCacheRestored": false
+      }
+    ],
+    "secondTab": {
+      "lockDenied": true,
+      "coreReady": false,
+      "runtime": {
+        "status": "error",
+        "errorMessage": "다른 탭에서 LifeLens 월드를 실행 중입니다. 기존 탭을 닫고 다시 여세요."
+      },
+      "isolated": true,
+      "writers": 1
+    }
+  },
+  "verified-quota": {
+    "transitions": [
+      {
+        "label": "direct-safe",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-reload",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-back",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "in-app-button",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 519,
+        "lastCommitFromDepartedDoc": 519,
+        "firstLiveAfter": 519,
+        "durableAfter": 519,
+        "firstLiveDelta": 3,
+        "bfCacheRestored": false
+      }
+    ],
+    "secondTab": null
+  },
+  "verified-corrupt": {
+    "transitions": [
+      {
+        "label": "direct-safe",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-reload",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "browser-back",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 498,
+        "lastCommitFromDepartedDoc": null,
+        "firstLiveAfter": 498,
+        "durableAfter": 498,
+        "firstLiveDelta": -18,
+        "bfCacheRestored": false
+      },
+      {
+        "label": "in-app-button",
+        "liveBefore": 516,
+        "storedBefore": 498,
+        "firstCoreStoreRead": 519,
+        "lastCommitFromDepartedDoc": 519,
+        "firstLiveAfter": 519,
+        "durableAfter": 519,
+        "firstLiveDelta": 3,
+        "bfCacheRestored": false
+      }
+    ],
+    "secondTab": null
+  },
+  "bootGuards": [
+    {
+      "caseName": "corruptDurable",
+      "expected": "durable-error",
+      "runtime": "error",
+      "error": "저장된 월드의 Core 스냅샷이 손상되었습니다. 저장본을 덮어쓰지 않습니다.",
+      "originalMinute": 498,
+      "durableMinute": 498,
+      "earth": null
+    },
+    {
+      "caseName": "forgedEarth",
+      "expected": "durable-only",
+      "runtime": "ready",
+      "error": null,
+      "originalMinute": 498,
+      "durableMinute": 498,
+      "earth": null
+    },
+    {
+      "caseName": "realEarth",
+      "expected": "recovers",
+      "runtime": "ready",
+      "error": null,
+      "originalMinute": 498,
+      "durableMinute": 516,
+      "earth": {
+        "latitudeDeg": 37,
+        "longitudeDeg": 127
+      }
+    }
+  ]
+}

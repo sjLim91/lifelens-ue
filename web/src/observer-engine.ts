@@ -6,7 +6,7 @@ import { runtimeDiagnostics } from './runtime/runtime-diagnostics';
 import { SimulationClock } from './runtime/simulation-clock';
 import { acquireWorldWriterLease, type WorldWriterLease } from './runtime/world-writer-lease';
 import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld,
-  type PersistedWorld } from './runtime/offline-world-store';
+  clearTabExitCheckpoint, readTabExitCheckpoint, stageTabExitCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
 import {
   OBSERVER_CAMERA_CONTRACT,
   OBSERVER_RUNTIME_CONTRACT,
@@ -194,6 +194,8 @@ export function startObserverEngine(): () => void {
   let viewNavigationPending = false;
   let activeEarthOrigin: PersistedWorld['earthOrigin'] = null;
   let pendingSaves: Promise<void> = Promise.resolve();
+  let lastDurableCheckpoint: PersistedWorld | null = null;
+  let authoritativeWorldReady = false;
   let storageBanner: HTMLDivElement | null = null;
   let worldWriterLease: WorldWriterLease | null = null;
 
@@ -209,8 +211,8 @@ export function startObserverEngine(): () => void {
     storageBanner.textContent = message;
   }
 
-  function saveCheckpoint(savedAtWallMs: number): Promise<boolean> {
-    if (!worldSession || stopped || !ownedCore || !worldWriterLease?.active) return Promise.resolve(false);
+  function saveCheckpoint(savedAtWallMs: number, leavingDocument = false): Promise<boolean> {
+    if (!authoritativeWorldReady || !worldSession || stopped || !ownedCore || !worldWriterLease?.active) return Promise.resolve(false);
     let checkpoint: PersistedWorld;
     try {
       const overview = ownedCore.worldOverview();
@@ -230,11 +232,15 @@ export function startObserverEngine(): () => void {
       storageStatus('자동 저장 실패: ' + String(error));
       return Promise.resolve(false);
     }
+    // pagehide cannot wait for IndexedDB's asynchronous open/read/write.
+    // Capture once, then keep a brief same-tab handoff for the next writer.
+    if (leavingDocument) stageTabExitCheckpoint(checkpoint,lastDurableCheckpoint);
     // Commit strictly in observation order even if one IndexedDB transaction
     // is still pending when the next authoritative Core state is captured.
-    pendingSaves = pendingSaves.catch(() => {}).then(
-      () => writePersistedWorld(checkpoint),
-    );
+    pendingSaves = pendingSaves.catch(() => {}).then(async () => {
+      await writePersistedWorld(checkpoint);
+      lastDurableCheckpoint = checkpoint;
+    });
     return pendingSaves.then(() => true, error => {
       storageStatus('월드 저장 실패: ' + String(error));
       return false;
@@ -268,7 +274,7 @@ export function startObserverEngine(): () => void {
 
   // Page exit/hide freezes the Core: reopening does not replay elapsed time.
   function onWorldVisibility(): void {
-    if (!worldSession || stopped || fastForwardRunning || viewNavigationPending) return;
+    if (!authoritativeWorldReady || !worldSession || stopped || fastForwardRunning || viewNavigationPending) return;
     if (document.visibilityState !== 'visible') {
       // A hidden tab is not offline simulation time. Cancel any pending Qwen
       // proposal as well as stopping Core ticks, so it cannot mutate a frozen
@@ -284,10 +290,10 @@ export function startObserverEngine(): () => void {
   }
 
   function onWorldPageHide(): void {
-    if (!worldSession || stopped || viewNavigationPending) return;
+    if (!authoritativeWorldReady || !worldSession || stopped || viewNavigationPending) return;
     residentAI.suspend(true, 'stopped');
     simulationClock?.stop();
-    void saveCheckpoint(Date.now());
+    void saveCheckpoint(Date.now(), true);
   }
 
   // BFCache restoration may fire pageshow without a visibilitychange.
@@ -921,22 +927,51 @@ export function startObserverEngine(): () => void {
       residentAI.startAutomatically();
       worldSession = new WorldSession(core, residentContinuity);
       // Never overwrite a corrupted or newer Core save with a fresh world.
-      const saved = await readPersistedWorld();
+      const durable = await readPersistedWorld();
       if (stopped) return;
-      if (saved) {
+      const restore = (saved:PersistedWorld): void => {
         if (saved.earthOrigin && !core.createEarthWorld(
-          saved.worldSeed,
-          saved.earthOrigin.latitudeDeg,
-          saved.earthOrigin.longitudeDeg,
+          saved.worldSeed, saved.earthOrigin.latitudeDeg, saved.earthOrigin.longitudeDeg,
         )) throw Error('저장된 지구 월드의 지리 정보를 복원할 수 없습니다.');
-        if (!worldSession.restoreWorld(saved.snapshotBase64)) {
+        if (!worldSession?.restoreWorld(saved.snapshotBase64)) {
           throw Error('저장된 월드의 Core 스냅샷이 손상되었습니다. 저장본을 덮어쓰지 않습니다.');
         }
         const overview = core.worldOverview();
-        if (overview.worldSeed !== saved.worldSeed
-          || Number(overview.minute) !== saved.minute) {
+        if (overview.worldSeed !== saved.worldSeed || Number(overview.minute) !== saved.minute) {
           throw Error('복원된 세계의 식별자나 시간이 저장된 기록과 다릅니다.');
         }
+      };
+      let saved = durable;
+      // A valid optional handoff cannot silently replace an unreadable
+      // durable save. Core, not valid Base64 alone, checks the predecessor.
+      if (durable) restore(durable);
+      const handoff = readTabExitCheckpoint(durable);
+      if (durable && handoff) {
+        try {
+          restore(handoff);
+          const earth = core.earthScenario(core.worldOverview());
+          const origin = handoff.earthOrigin;
+          // Core JSON reports up to 15 significant digits. Allow only
+          // that numerical rounding, not a bind/unbind or a moved origin.
+          if (origin ? (!earth.available
+            || typeof earth.latitudeDeg !== 'number' || typeof earth.longitudeDeg !== 'number'
+            || Math.abs(earth.latitudeDeg - origin.latitudeDeg) > 1e-10
+            || Math.abs(earth.longitudeDeg - origin.longitudeDeg) > 1e-10) : earth.available) {
+            throw Error('복구 월드의 지구 시작 위치가 기존 저장본과 다릅니다.');
+          }
+          await writePersistedWorld(handoff,durable);
+          saved = handoff;
+        } catch {
+          // Candidate restore could have mutated the in-memory Core. Restore
+          // the known durable state before enabling writes or world time.
+          restore(durable);
+        }
+      }
+      clearTabExitCheckpoint();
+      if (stopped) return;
+      authoritativeWorldReady = true;
+      if (saved) {
+        lastDurableCheckpoint = saved;
         // Old wall timestamps only order saves; never imply skipped Core minutes.
         activeEarthOrigin = saved.earthOrigin;
         resetAfterWorldCreated(false);
@@ -946,6 +981,7 @@ export function startObserverEngine(): () => void {
       observerStore.setRuntime('ready');
       startSimulationClock();
     } catch (error) {
+      authoritativeWorldReady = false;
       worldWriterLease?.release();
       worldWriterLease = null;
       if (stopped) return;

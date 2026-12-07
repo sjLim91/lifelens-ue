@@ -13,12 +13,12 @@ const end = engine.indexOf('let angle ', start);
 assert(start >= 0 && end > start, 'production page lifecycle handlers must exist');
 assert(!engine.includes('resumeOfflineWorld('));
 assert(!engine.includes('elapsedOfflineMinutes('));
-assert(engine.includes('worldSession.restoreWorld(saved.snapshotBase64)'),
+assert(/worldSession(?:\?|)\.restoreWorld\(saved\.snapshotBase64\)/.test(engine),
   'a saved Core snapshot must still restore exactly');
 const code = engine.slice(start, end);
 const documentStub = { visibilityState: 'visible' };
 let now = 1790000000000;
-const calls = [], checkpointTimes = [], aiCalls = [];
+const calls = [], checkpointTimes = [], exitCaptures = [], aiCalls = [];
 const aiStub = {
   suspend(suspended, reason) { aiCalls.push({ suspended, reason }); },
 };
@@ -32,12 +32,12 @@ const clockStub = {
 };
 const factory = new Function(
   'document', 'Date', 'worldSession', 'simulationClock', 'saveCheckpoint', 'residentAI',
-  `let stopped = false, fastForwardRunning = false, viewNavigationPending = false;
+  `let stopped = false, fastForwardRunning = false, viewNavigationPending = false, authoritativeWorldReady = true;
   ${code}
   return { onWorldVisibility, onWorldPageHide, onWorldPageShow };`,
 );
 const lifecycle = factory(documentStub, { now: () => now }, world, clockStub,
-  time => { checkpointTimes.push(time); return Promise.resolve(); }, aiStub);
+  (time,leaving) => { checkpointTimes.push(time);exitCaptures.push(leaving===true);return Promise.resolve(); }, aiStub);
 documentStub.visibilityState = 'hidden';
 lifecycle.onWorldVisibility();
 assert.deepEqual(calls, ['stop']);
@@ -58,6 +58,7 @@ assert.equal(calls.at(-1), 'stop');
 assert.deepEqual(aiCalls.at(-1), { suspended: true, reason: 'stopped' },
   'pagehide must cancel in-flight AI proposals before saving Core');
 assert.equal(checkpointTimes.at(-1), now);
+assert.deepEqual(exitCaptures,[false,true],'only real page exit stages a tab handoff');
 lifecycle.onWorldPageShow({ persisted: true });
 assert.deepEqual(aiCalls.at(-1), { suspended: false, reason: undefined },
   'BFCache return must allow new resident inference');
