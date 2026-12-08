@@ -2,6 +2,7 @@ import type { Resident, ResidentLifeEvent } from '../runtime/core-types';
 import { WORLD_PRESENTATION } from './world-presentation-config';
 const C = WORLD_PRESENTATION.residentLife;
 export type LifeVisualStage = 'Baby' | 'Toddler' | 'Child' | 'Teen' | 'Adult' | 'Elderly';
+type ObservedLifeStage = LifeVisualStage | 'YoungAdult' | 'MiddleAge';
 const semanticStages: Record<string, LifeVisualStage> = {
   Baby: 'Baby', Toddler: 'Toddler', Child: 'Child', Teen: 'Teen',
   YoungAdult: 'Adult', Adult: 'Adult', MiddleAge: 'Adult', Elderly: 'Elderly',
@@ -11,18 +12,19 @@ export const PARENTING_ACTIONS = ['Feed', 'PutToSleep', 'Bathe', 'ToiletAssist',
 function observedAgeYears(rawAge: unknown): number | null {
   return typeof rawAge === 'number' && Number.isFinite(rawAge) && rawAge >= 0 ? rawAge : null;
 }
-/** Match Core lifeStageForAge for an omitted stage, never an invalid age. */
-export function residentLifeVisualStageForAge(rawAge: unknown): LifeVisualStage {
+/** Match Core lifeStageForAgeYears while keeping an invalid age neutral. */
+export function residentLifeStageForAge(rawAge: unknown): ObservedLifeStage {
   const age = observedAgeYears(rawAge);
   return age === null ? 'Adult' : age < 2 ? 'Baby' : age < 5 ? 'Toddler'
-    : age < 13 ? 'Child' : age < 18 ? 'Teen' : age >= 65 ? 'Elderly' : 'Adult';
+    : age < 13 ? 'Child' : age < 18 ? 'Teen' : age < 25 ? 'YoungAdult'
+    : age < 45 ? 'Adult' : age < 65 ? 'MiddleAge' : 'Elderly';
 }
 export function deriveResidentLifeVisualState(resident: Resident) {
   const age = observedAgeYears(resident.ageYears);
   const reported = resident.lifeStage;
   // The visual Adult group includes YoungAdult and MiddleAge. A supplied
   // unsupported stage stays neutral rather than being inferred from age.
-  const stage = reported === undefined ? residentLifeVisualStageForAge(age)
+  const stage = reported === undefined ? semanticStages[residentLifeStageForAge(age)]
     : typeof reported === 'string' && Object.prototype.hasOwnProperty.call(semanticStages, reported)
       ? semanticStages[reported] : 'Adult';
   const p = resident.pregnancy;

@@ -118,6 +118,9 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     for(const [stage,scale] of Object.entries(stageValues))
       assert.equal(fieldLifeStageScale(r(null,{lifeStage:stage})),scale,stage);
     assert.equal(fieldLifeStageScale(r(null,{ageYears:5})),.79);
+    assert.equal(fieldLifeStageScale(r(null,{ageYears:44})),1);
+    assert.equal(fieldLifeStageScale(r(null,{ageYears:45})),.98);
+    assert.equal(fieldLifeStageScale(r(null,{ageYears:64})),.98);
     assert.equal(fieldLifeStageScale(r(null,{ageYears:65})),.94);
     assert.equal(fieldLifeStageScale(r(null,{ageYears:73})),.94);
     assert.equal(fieldLifeStageScale(r(null,{ageYears:11,lifeStage:'Adult'})),1);
@@ -242,10 +245,13 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       return {body:painted[0],marker,
         tool:calls.some(call=>call.method==='translate'&&call.args[0]===26&&call.args[1]===-56)};
     };
-    for(const [ageYears,lifeStage] of [[5,'Child'],[65,'Elderly']]){
+    const boundaries=[[1,'Baby'],[2,'Toddler'],[4,'Toddler'],[5,'Child'],
+      [12,'Child'],[13,'Teen'],[17,'Teen'],[18,'YoungAdult'],[24,'YoungAdult'],
+      [25,'Adult'],[44,'Adult'],[45,'MiddleAge'],[64,'MiddleAge'],[65,'Elderly']];
+    for(const [ageYears,lifeStage] of boundaries){
       const ageOnly=paint(r(sleep,{ageYears}));
       const explicit=paint(r(sleep,{ageYears,lifeStage}));
-      assert.equal(ageOnly.body.stage,lifeStage);
+      assert.equal(ageOnly.body.stage,['YoungAdult','MiddleAge'].includes(lifeStage)?'Adult':lifeStage);
       assert.deepEqual(ageOnly,explicit,`age ${ageYears}: atlas/body/marker parity`);
     }
     const adult=paint(r(sleep,{ageYears:5,lifeStage:'Adult'}));

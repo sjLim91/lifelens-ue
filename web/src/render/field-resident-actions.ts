@@ -1,7 +1,7 @@
 import { resolveResidentSemanticMotion } from './resident-semantic-motion';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { residentPortableRepair } from './resident-portable-repair';
-import { residentLifeVisualStageForAge } from './resident-life-presentation';
+import { residentLifeStageForAge } from './resident-life-presentation';
 import { residentHuntPrey } from './resident-hunt-presentation';
 import type { PhysicalArtifact, Resident, ResidentPresentationDirective, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 
@@ -20,7 +20,7 @@ const fieldLifeStageScales: Readonly<Record<string, number>> = {
 };
 export function fieldLifeStageScale(resident: Resident): number {
   const reported = resident.lifeStage;
-  const stage = reported === undefined ? residentLifeVisualStageForAge(resident.ageYears) : reported;
+  const stage = reported === undefined ? residentLifeStageForAge(resident.ageYears) : reported;
   return typeof stage === 'string' && Object.prototype.hasOwnProperty.call(fieldLifeStageScales, stage)
     ? fieldLifeStageScales[stage] : 1;
 }
