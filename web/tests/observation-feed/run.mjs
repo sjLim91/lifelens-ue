@@ -1393,4 +1393,21 @@ testCase('a planned facility is shown as a plan, not construction', () => {
   assert.equal(cue?.minute, 54);
   assert.equal(cue?.residentId, 'a');
 });
+testCase('visible facility transitions describe the exact state in natural Korean', () => {
+  const planned = {
+    id: 'rest', kind: 'SleepingPlace', state: 'Planned',
+    initiatedBy: 'a', gridX: 8, gridY: 9, startedMinute: 54,
+  };
+  const payload = (minute, state) => ({
+    available: true, minute, recentDiscoveries: [], facilities: [{...planned, state}],
+  });
+  const change = (minute, before, after) => firstLookCue(deriveObservationEvents(
+    world(minute - 1), [resident()], world(minute), [resident()],
+    undefined, undefined, payload(minute - 1, before), payload(minute, after),
+  ), minute);
+  const constructing = change(55, 'Planned', 'UnderConstruction');
+  assert.equal(constructing?.id, 'facility:state:rest:UnderConstruction:55');
+  assert.equal(constructing?.summary, '잠자리 건설이 진행 중임');
+  assert.equal(change(56, 'UnderConstruction', 'Operational')?.summary, '잠자리가 완성되어 가동을 시작함');
+});
 console.log(passed + ' observation-feed regression checks passed');

@@ -774,6 +774,8 @@ function exactCivilizationEvents(
     }
     if (before.state !== facility.state) {
       const workerId = facility.lastWorkedBy || facility.initiatedBy;
+      const facilityName = formatFacilityKind(facility.kind);
+      const facilitySubject = koreanParticle(facilityName, '이', '가');
       const operational = facility.state === 'Operational';
       const ruined = facility.state === 'Ruined';
       const restored = before.state === 'Ruined' && operational;
@@ -786,12 +788,14 @@ function exactCivilizationEvents(
         focusGridX: facility.gridX,
         focusGridY: facility.gridY,
         summary: restored
-          ? `${formatFacilityKind(facility.kind)}이 복구되어 다시 사용 가능해짐`
+          ? `${facilitySubject} 복구되어 다시 사용 가능해짐`
           : operational
-            ? `${formatFacilityKind(facility.kind)}이 완성되어 가동을 시작함`
+            ? `${facilitySubject} 완성되어 가동을 시작함`
             : ruined
-              ? `${formatFacilityKind(facility.kind)}이 파손됨`
-              : `${formatFacilityKind(facility.kind)} 상태가 ${formatFacilityState(facility.state)}(으)로 바뀜`,
+              ? `${facilitySubject} 파손됨`
+              : facility.state === 'UnderConstruction'
+                ? `${facilityName} 건설이 진행 중임`
+                : `${facilityName} 상태: ${formatFacilityState(facility.state)}`,
         detail: restored
           ? `내구도 ${percent(before.durability)} → ${percent(facility.durability)}`
           : undefined,
