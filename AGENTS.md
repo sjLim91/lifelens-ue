@@ -2,21 +2,23 @@
 
 이 저장소에서 작업하는 모든 AI 에이전트는 **이 파일을 먼저 읽는다.**
 
-## 0. Source of truth
+## 0. 정식 참조 체계와 우선순위
 
-우선순위:
+모든 작업은 다음 다섯 진입점에서 시작한다. 상세 계약은 해당 진입점이 연결한 원본에 있으며, 원본을 읽지 않고 요약만으로 구현하지 않는다.
 
-`actual GitHub main / PR / Actions > canonical repository docs > 이전 채팅 / 기억 / 로컬 추정`
+1. [AGENTS.md](AGENTS.md) — 운영 원칙·충돌 처리
+2. [MASTER_SPEC.md](docs/MASTER_SPEC.md) — 제품 설계
+3. [ARCHITECTURE.md](ARCHITECTURE.md) — 실행 구조·데이터 권위
+4. [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) — 현재 실행·작업 관리
+5. [VALIDATION.md](docs/VALIDATION.md) — 완료 기준·검증 증거
 
-작업 시작/재개 시:
-1. `AGENTS.md`
-2. `docs/RUNTIME_ARCHITECTURE_WEB_CORE_v1.md`
-3. `docs/LIFELENS_SPEC_v1.1.md`
-4. `docs/DEVELOPMENT_MILESTONES.md`
-5. `docs/WEB_CLIENT_ARCHITECTURE_v1.md`
-6. actual `main` / target PR / Actions
-7. `tasks/WORK_STATE.md`
-8. 필요 시 audit/team/handoff 문서
+작업 시작/재개 시 actual main, target PR/Actions, WORK_STATE, 최신 승인 지침(#1179)을 확인하고 관련 상세 설계 및 인수 계약을 읽는다. 기존 필수 원본은 위 진입점에 연결되어 있으며 필요한 조항이나 검증을 생략하지 않는다.
+
+**의도와 사실을 분리한다.** 최신 명시적 사용자 승인 및 해당 설계 원본은 요구사항의 기준이다. actual GitHub main/PR/Actions는 구현·검증 사실의 기준이다. 코드가 설계와 다르다고 설계를 자동 폐기하지 않으며, 오래된 문서나 이전 채팅/기억으로 구현 완료를 추정하지 않는다.
+
+동일 항목의 현재 원본은 개발 계획/설계 진입점에 명시한 위치 하나를 사용한다. 역사 기록은 날짜 당시의 사실만 증명한다. 최신 승인·현재 작업 순서와 충돌하는 과거 지침은 적용하지 않되, 기존 설계 불변식·인수 조건은 유지한다. 해결되지 않은 설계 충돌은 구체적으로 기록하고 승인된 범위를 넘기지 않는다.
+
+기존 파일은 삭제·이동하지 않는다. 문서 변경 자체로 기능 완료 상태를 변경하지 않는다. 새 문서는 독립 상세 계약 또는 검증 기록에 필요한 경우만 생성하며, 같은 우선순위·상태표를 여러 파일에 복사하지 않는다.
 
 ## 1. Active architecture
 
@@ -99,14 +101,9 @@ Unreal UHT/UBT, Android Unreal APK, UE asset authoring은 현재 제품 gate가 
 
 시각 QA collaborator가 있더라도 파일 충돌을 피하려고 잘못된 중복 구조를 만들지 않는다.
 
-## 6. State documents
+## 6. 상태 및 기록
 
-- `docs/RUNTIME_ARCHITECTURE_WEB_CORE_v1.md` — 현재 runtime architecture
-- `docs/LIFELENS_SPEC_v1.1.md` — 제품/domain 최상위 요구사항
-- `docs/WEB_CLIENT_ARCHITECTURE_v1.md` — Web/Core 계약
-- `docs/DEVELOPMENT_MILESTONES.md` — roadmap
-- `docs/DECISION_LOG.md` — 지속적 설계 판단
-- `tasks/WORK_STATE.md` — 현재 실행 상태
+현재 실행 상태·86개 단위·그래픽·연구 지침은 [개발 계획](docs/DEVELOPMENT_PLAN.md)의 정식 원본만 갱신한다. 결정은 [DECISION_LOG](docs/DECISION_LOG.md), 증거는 [검증 기준](docs/VALIDATION.md)에 지정된 실제 PR/Actions/원본 기록과 연결한다. 과거 상태·인수 자료는 보존한다.
 
 ## 7. Interruption / recovery
 

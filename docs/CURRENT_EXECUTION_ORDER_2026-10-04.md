@@ -1,5 +1,7 @@
 # LifeLens Current Execution Order — 2026-10-04
 
+> **역사 기록:** 아래의 2026-10-04 및 2026-10-26 실행 순서는 해당 시점의 기록입니다. 현재 우선순위는 [개발 계획](DEVELOPMENT_PLAN.md)과 [WORK_STATE](../tasks/WORK_STATE.md), [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179)를 따릅니다. 기존 AL 단계와 인수 계약 자체는 유지합니다.
+
 ## 2026-10-26 CURRENT — 실행순서 대체
 
 이 파일의 아래 2026-10-04 상태·수치·STEP 1~8은 당시 기록이다. 현재 실행순서는 [자율 인공생명 마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md)의 **2026-10-26 개정**으로 대체한다.

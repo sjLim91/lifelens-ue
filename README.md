@@ -35,6 +35,8 @@ Emscripten / WASM 연결 계층
 
 ## 개발 및 검증
 
+개발 문서 진입점: [운영 지침](AGENTS.md) · [제품 설계](docs/MASTER_SPEC.md) · [실행 구조](ARCHITECTURE.md) · [개발 계획](docs/DEVELOPMENT_PLAN.md) · [검증 기준](docs/VALIDATION.md). 세부 설계와 이력은 각 원본 링크에서 확인합니다.
+
 GitHub의 `main`이 소스 기준입니다. Core 변경은 네이티브 검사와 동일 입력에서 결과 재현 여부를 확인하는 검사를 통과해야 합니다. 브라우저에 영향을 주는 변경은 WASM, TypeScript·빌드, 웹 구조 검사를 통과해야 합니다.
 
 검증용 공식 웹 배포는 GitHub Pages입니다. LifeLens 웹에서는 AppDeploy를 사용하지 않으며, 기본 제품에 유료 실행 API나 클라우드 의존성이 필요하지 않습니다. 새 이슈·변경 검토 요청과 사용자용 문서는 제목과 설명을 한국어로 작성하되, 코드 이름·파일 경로·명령어는 원문을 유지합니다.
