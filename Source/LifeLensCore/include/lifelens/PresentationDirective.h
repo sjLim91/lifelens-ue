@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "ContextAction.h"
 #include "Planner.h"
@@ -34,6 +35,8 @@ struct ResidentPresentationObservation {
     Goal physicalGoal=Goal::Idle;
     SocialIntent socialIntent=SocialIntent::None;
     CivilizationIntent civilizationIntent=CivilizationIntent::None;
+    // Present only for the live, authoritative pending experiment token.
+    std::optional<ExperimentKind> civilizationExperiment;
     MaterialKind civilizationMaterial=MaterialKind::Unknown;
     ItemKind civilizationItem=ItemKind::RawMaterial;
     TechniqueId civilizationTechnique=TechniqueId::None;
