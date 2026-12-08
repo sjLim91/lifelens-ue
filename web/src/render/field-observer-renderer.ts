@@ -1,3 +1,4 @@
+import { fieldStaticTerrain } from './field-static-terrain';
 import {fieldSceneryMayReach} from './field-scenery-visibility';
 import { formatResidentName } from '../localization/korean';
 import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
@@ -93,15 +94,11 @@ export function paintFieldWorld(
     ? Math.min(width*.33,146*ratio)
     : Math.min(86*ratio,spriteTile*.31);
   result.tile=tile;
-  const coreSample=createTerrainElevationSampler(terrain);
+  const {coreSample,chunks,byChunk,byId}=fieldStaticTerrain(terrain);
   const mesh=terrainPainter?.useV4Terrain===true;
   const sample=mesh
     ?(x:number,y:number,u:number,v:number)=>sampleFieldMeshElevation(coreSample,x,y,u,v)
     :coreSample;
-  const chunks=[...terrain.chunks].filter(c=>Number.isFinite(c.x+c.y+c.elevation01))
-    .sort((a,b)=>a.y-b.y || a.x-b.x);
-  const byChunk=new Map(chunks.map(c=>[c.x+':'+c.y,c] as const));
-  const byId=new Set(byChunk.keys());
   const screen=(x:number,y:number,h:number)=>projection.project(
     x-options.centerX,y-options.centerY,h);
   const visible=(x:number,y:number,r=tile)=>x+r>=0&&x-r<=width&&y+r>=0&&y-r<=height;
