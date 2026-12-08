@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <iostream>
 
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/SettlementMigration.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
@@ -117,6 +118,50 @@ int main()
     CHECK(plan.consensusPressure01>=HouseholdMigrationConsensusThreshold);
     CHECK(manhattan(plan.target,origin)>SettlementServiceRadiusGrid);
     CHECK(planningWorld.findGeneratedNaturalChunk(plan.targetChunk)==nullptr);
+
+    // Core route authority used by the actual movement loop.
+    // Controlled coast fixture: both members still meet shared pressure,
+    // but the second member's authoritative position has no ground route.
+    // A dry frontier chosen by the leader must not start half a household.
+    {
+        World blocked=planningWorld;
+        GridPos dry{};
+        GridPos wet{};
+        bool foundBoundary=false;
+        for(int y=-128; y<=128 && !foundBoundary; y+=2){
+            for(int x=-128; x<=128 && !foundBoundary; x+=2){
+                const GridPos candidate{x,y};
+                if(!coreGroundTraversable(blocked,candidate)) continue;
+                for(const GridPos adjacent:{
+                    GridPos{x-1,y},GridPos{x+1,y},
+                    GridPos{x,y-1},GridPos{x,y+1}}){
+                    if(coreGroundTraversable(blocked,adjacent)) continue;
+                    dry=candidate;
+                    wet=adjacent;
+                    foundBoundary=true;
+                    break;
+                }
+            }
+        }
+        CHECK(foundBoundary);
+        makeLocalRegionScarce(blocked,dry);
+        SettlementPopulation blockedPositions{{1,dry},{2,wet}};
+        const auto dryPressure=observeMigrationPressure(
+            blocked,blocked.characters[0],dry,&blockedPositions);
+        const auto wetPressure=observeMigrationPressure(
+            blocked,blocked.characters[1],wet,&blockedPositions);
+        CHECK(dryPressure.candidate && dryPressure.hasFrontierTarget);
+        CHECK(wetPressure.candidate && wetPressure.hasFrontierTarget);
+        CHECK((dryPressure.pressure01+wetPressure.pressure01)/2.0
+            >=HouseholdMigrationConsensusThreshold);
+        std::vector<GridPos> cannotRoute;
+        CHECK(!buildCoreGroundRoute(blocked,wet,
+            dryPressure.frontierTarget,1,cannotRoute));
+        CHECK(!buildCoreGroundRoute(blocked,wet,
+            wetPressure.frontierTarget,1,cannotRoute));
+        CHECK(!chooseHouseholdMigrationPlan(
+            blocked,households,blockedPositions).available);
+    }
 
     // Two equally pressured households remain physically eligible without a
     // model. A current accepted goal can choose among them, not manufacture
