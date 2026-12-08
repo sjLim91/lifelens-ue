@@ -1,0 +1,51 @@
+name: B03 actual freshwater before and after
+on:
+  push:
+    branches: [codex/b03-freshwater-baseline-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5584ea5960c7bd5ee591c902d0b41224768eee1a
+          fetch-depth: 0
+      - name: Exact pinned native before and after
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/b03"
+          mkdir -p "$root"
+          git worktree add --detach "$root/baseline" ce37c58e908013471f7edf5c068d8da6e72a705c
+          p=Source/LifeLensCore/tests/test_wildlife_population_codec.cpp
+          cp "$p" "$root/baseline/$p"
+          build() {
+            local source="$1" out="$2"
+            if ! c++ -O2 -std=c++17 -UNDEBUG -ffp-contract=off -I"$source/Source/LifeLensCore/include" "$source/$p" -o "$out"; then
+              cmake -S "$source/Source/LifeLensCore" -B "$out-build" -DCMAKE_BUILD_TYPE=Release
+              cmake --build "$out-build" --target test_wildlife_population_codec -j2
+              cp "$out-build/test_wildlife_population_codec" "$out"
+            fi
+          }
+          ulimit -c 0
+          build "$root/baseline" "$root/test-before"
+          build "$GITHUB_WORKSPACE" "$root/test-after"
+          set +e
+          "$root/test-before" > "$root/before.log" 2>&1
+          code="$?"
+          set -e
+          cat "$root/before.log"
+          test "$code" -ne 0
+          grep -F 'seed2 Lake plateau: expected two cardinal steps, got 0' "$root/before.log"
+          "$root/test-after" | tee "$root/after.log"
+          grep -F 'seed2 lake relay moved 2 fish one cell each without overlap' "$root/after.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-b03-native-before-after
+          path: |
+            ${{ runner.temp }}/b03/before.log
+            ${{ runner.temp }}/b03/after.log
