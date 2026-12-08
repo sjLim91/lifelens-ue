@@ -169,7 +169,8 @@ export function fieldWorldGroundColor(
     limit(rgb[1]+variance*.88-darkening*.58,0,255)*(1-shallow*.40)+target[1]*shallow*.40,
     limit(rgb[2]+variance*.49-darkening*.58,0,255)*(1-shallow*.40)+target[2]*shallow*.40,
   ];
-  const depth=vectorChannels&&isVectorFlow(chunk)?0:fieldInlandWaterDepth(chunk,u,v);
+  // Keep the faint Spring raster so adding its sharp owned path never recolors nearby ground.
+  const depth=vectorChannels&&(chunk.waterKind==='Stream'||chunk.waterKind==='River')?0:fieldInlandWaterDepth(chunk,u,v);
   return depth>0?mix(ground,[93+variance*.35,151+variance*.35,161+variance*.4],depth):ground;
 }
 
