@@ -73,7 +73,11 @@ with sync_playwright() as p:
         try:
           t.goto(url+'g09-fixture-init'); t.evaluate(dbinit,record)
           t.goto(url+query,wait_until='domcontentloaded')
-          t.wait_for_function("document.querySelector('.world-recenter')&&!document.querySelector('.world-recenter').disabled",timeout=45000)
+          # Safe mode has no enabled field camera control; wait for the exact old
+          # save's restored clock rather than the field-only recenter button.
+          t.wait_for_function("document.querySelector('#timeLabel')?.textContent.includes('22:00')",timeout=45000)
+          if key.startswith('field'):
+            t.wait_for_function("document.querySelector('.world-recenter')&&!document.querySelector('.world-recenter').disabled",timeout=45000)
           assert t.locator('#timeLabel').first.text_content().find('22:00')>=0
           if key.startswith('field'):
             t.wait_for_function('weatherTrace.fieldImages>0&&weatherTrace.frames.some(f=>f.rain.length>=8)',timeout=30000)
@@ -100,6 +104,11 @@ with sync_playwright() as p:
           assert not errors and case['wasm'] and len(case['wasm'])==1
           if key=='safe-2':assert not rain and not trace['fieldImages']
           if key.startswith('field'):assert rain and counts and trace['fieldImages']>0
+        except Exception as exc:
+          (out/(s+'-failure.json')).write_text(json.dumps(dict(error=str(exc),url=t.url,
+            console=errors,body=t.locator('body').inner_text(timeout=4000)[:4000])))
+          t.screenshot(path=str(out/(s+'-failure.png')),timeout=5000)
+          raise
         finally:
           (out/'report.json').write_text(json.dumps(report,indent=2))
           c.close()
