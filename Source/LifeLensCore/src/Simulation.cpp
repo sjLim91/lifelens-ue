@@ -4159,7 +4159,8 @@ void Simulation::advanceDependentCare()
                 ParentingDecision decision=chooseParentingAction(
                     *caregiver,child,caregiverToChild,context,
                     dailyDevelopmentWindow,
-                    urgentDistress ||dailyDevelopmentWindow);
+                    urgentDistress ||dailyDevelopmentWindow,
+                    ruleset_.utilityAI.urgentThreshold);
                 if(!decision.valid) return;
                 if(!dailyDevelopmentWindow
                    && isRoutineDevelopmentalCare(decision.action)){
@@ -4270,6 +4271,25 @@ void Simulation::advanceDependentCare()
                 }
                 decision.intent=CivilizationIntent::Gather;
                 decision.resourceNode=resource;
+            }
+
+            // The newly evaluated emergency resolved to exactly the same
+            // physically available provision. Keep its original token,
+            // route and timeout instead of restarting it every five minutes.
+            // A different source/target, failed route or expiry can replan.
+            const auto& inFlight=runtime.pendingContext;
+            if(inFlight.active()
+               &&inFlight.kind==ContextActionKind::Civilization
+               &&inFlight.hasSpatialTarget &&sameGridPos(inFlight.targetPos,target)
+               &&!runtime.navigationRouteFailed
+               &&!contextActionExpired(inFlight,world_.minute)
+               &&inFlight.civilization.intent==decision.intent
+               &&inFlight.civilization.material==decision.material
+               &&inFlight.civilization.item==decision.item
+               &&inFlight.civilization.quantity==decision.quantity
+               &&inFlight.civilization.resourceNode==decision.resourceNode
+               &&inFlight.civilization.storage==decision.storage){
+                continue;
             }
 
             if(runtime.gatherProspect.active()){
