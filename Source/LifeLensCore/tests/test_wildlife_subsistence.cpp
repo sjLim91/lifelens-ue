@@ -2,7 +2,9 @@
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/WildlifePopulationCodec.h"
 #include <cassert>
+#include <cstdlib>
 #include <iostream>
+#include <map>
 #include <vector>
 
 using namespace lifelens;
@@ -209,6 +211,192 @@ int main()
         world.wildlifePopulations[0].animals.push_back(threat);
         assert(!subsistenceHuntSafe(world,position));
         world.wildlifePopulations[0].animals.clear();
+    }
+
+    // Controlled hunter/prey positions across actual seed-77 terrain. This is
+    // a contact fixture, not evidence that either resident selected the site.
+    {
+        World coastWorld(77,0,4);
+        coastWorld.wildlifeEnabled=true;
+        const auto identity=coastWorld.genesisIdentity();
+        GridPos blockedFrom{},blockedTo{},dryFrom{},dryTo{};
+        bool blocked=false,clear=false;
+        for(int cy=-3;cy<=0 &&!(blocked&&clear);++cy){
+            for(int cx=0;cx<=2 &&!(blocked&&clear);++cx){
+                const ChunkCoord chunk{cx,cy};
+                const GroundWaterAdmission land(identity,chunk);
+                const auto origin=chunkOriginGrid(chunk);
+                for(int y=0;y<WildlifeCellsPerChunk-1 &&!(blocked&&clear);++y){
+                    for(int x=0;x<WildlifeCellsPerChunk-1 &&!(blocked&&clear);++x){
+                        for(int k=0;k<2;++k){
+                            const GridPos from{origin.x+x+k,origin.y+y};
+                            const GridPos to{origin.x+x+1-k,origin.y+y+1};
+                            if(!land.allows(from)||!land.allows(to)) continue;
+                            const bool corners=land.allows({from.x,to.y})
+                                &&land.allows({to.x,from.y});
+                            if(corners&&!clear){dryFrom=from;dryTo=to;clear=true;}
+                            if(!corners&&!blocked){blockedFrom=from;blockedTo=to;blocked=true;}
+                        }
+                    }
+                }
+            }
+        }
+        assert(blocked&&clear);
+        const auto setup=[&](GridPos target){
+            auto herd=population(coastWorld.seed,chunkCoordForGrid(target));
+            addHare(herd,target);
+            coastWorld.wildlifePopulations={herd};
+            return herd.animals[0].id;
+        };
+        auto hunter=actor;
+        hunter.needs.hunger=0.90;
+        const auto blockedId=setup(blockedTo);
+        const double hunger=hunter.needs.hunger;
+        const auto rng=coastWorld.rng;
+        const auto toolBefore=inspectGatherTool(hunter.civilization.inventory,MaterialKind::Hide);
+        const auto stacksBefore=hunter.civilization.inventory.stacks().size();
+        assert(toolBefore.available);
+        for(int i=0;i<16;++i){
+            coastWorld.minute=500+i*20;
+            const auto denied=completeSubsistenceHunt(coastWorld,hunter,blockedId,blockedFrom);
+            if(denied.attempted){
+                std::cerr << "wet corner attempted: from=(" << blockedFrom.x << ',' << blockedFrom.y
+                    << ") to=(" << blockedTo.x << ',' << blockedTo.y << ")\n";
+                std::abort();
+            }
+            assert(!denied.caught && denied.hungerRelief==0.0);
+            assert(coastWorld.wildlifePopulations[0].animals.size()==1);
+            assert(hunter.needs.hunger==hunger && coastWorld.rng==rng);
+            const auto toolAfter=inspectGatherTool(hunter.civilization.inventory,MaterialKind::Hide);
+            assert(toolAfter.available && toolAfter.durabilityBefore==toolBefore.durabilityBefore);
+            assert(hunter.civilization.inventory.stacks().size()==stacksBefore);
+        }
+        const auto clearId=setup(dryTo);
+        bool caughtDry=false;
+        for(int i=0;i<64&&!caughtDry;++i){
+            coastWorld.minute=500+i*20;
+            const auto result=completeSubsistenceHunt(coastWorld,hunter,clearId,dryFrom);
+            assert(result.attempted);
+            caughtDry=result.caught;
+        }
+        assert(caughtDry && coastWorld.wildlifePopulations[0].animals.empty());
+        assert(hunter.needs.hunger<hunger);
+        assert(hunter.civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+        const auto retry=completeSubsistenceHunt(coastWorld,hunter,clearId,dryFrom);
+        assert(!retry.attempted&&!retry.caught);
+        std::cout << "seed77 wet corner rejected: (" << blockedFrom.x << ',' << blockedFrom.y
+            << ")→(" << blockedTo.x << ',' << blockedTo.y << "); dry diagonal caught: ("
+            << dryFrom.x << ',' << dryFrom.y << ")→(" << dryTo.x << ',' << dryTo.y << ")\n";
+    }
+
+    // Real seed-77 water facts on chunk seams; actor and prey placement is
+    // controlled. Test the public execution result, not only the helper.
+    {
+        World geography(77,0,4);
+        const auto identity=geography.genesisIdentity();
+        std::map<ChunkCoord,GroundWaterAdmission> cache;
+        const auto dry=[&](GridPos p){
+            const auto coord=chunkCoordForGrid(p);
+            auto it=cache.find(coord);
+            if(it==cache.end()) it=cache.try_emplace(coord,identity,coord).first;
+            return it->second.allows(p);
+        };
+        struct SeamPair { GridPos from{},to{};bool found=false; };
+        SeamPair wetCorner,dryDiagonal,dryCardinal;
+        const auto record=[&](GridPos from,GridPos to){
+            if(chunkCoordForGrid(from)==chunkCoordForGrid(to)||!dry(from)||!dry(to)) return;
+            const bool diagonal=from.x!=to.x&&from.y!=to.y;
+            const bool clear=!diagonal||(dry({from.x,to.y})&&dry({to.x,from.y}));
+            auto& pair=!diagonal?dryCardinal:(clear?dryDiagonal:wetCorner);
+            if(!pair.found) pair={from,to,true};
+        };
+        const auto ready=[&]{return wetCorner.found&&dryDiagonal.found&&dryCardinal.found;};
+        for(int cy=-8;cy<=8&&!ready();++cy)for(int cx=-8;cx<=8&&!ready();++cx){
+            const auto start=chunkOriginGrid({cx,cy});
+            for(int i=0;i<WildlifeCellsPerChunk&&!ready();++i){
+                const GridPos east{start.x+WildlifeCellsPerChunk-1,start.y+i};
+                const GridPos south{start.x+i,start.y+WildlifeCellsPerChunk-1};
+                for(int shift=-1;shift<=1;++shift){
+                    record(east,{east.x+1,east.y+shift});
+                    record(south,{south.x+shift,south.y+1});
+                }
+            }
+        }
+        if(!ready()){
+            std::cerr << "seed77 seam search wet=" << wetCorner.found
+                << " diagonal=" << dryDiagonal.found << " cardinal=" << dryCardinal.found << '\n';
+            std::abort();
+        }
+        const auto run=[&](SeamPair pair,bool loaded,bool expectAttempt){
+            World targetWorld(77,0,4);
+            const auto fromChunk=chunkCoordForGrid(pair.from),toChunk=chunkCoordForGrid(pair.to);
+            if(loaded){
+                // No seeded herds added: enable wildlife after materialization,
+                // then add only the same controlled hare as in the unobserved case.
+                targetWorld.materializeNaturalChunk(fromChunk);
+                targetWorld.materializeNaturalChunk(toChunk);
+                assert(targetWorld.findGeneratedNaturalChunk(fromChunk));
+                assert(targetWorld.findGeneratedNaturalChunk(toChunk));
+            }else{
+                assert(!targetWorld.findGeneratedNaturalChunk(fromChunk));
+                assert(!targetWorld.findGeneratedNaturalChunk(toChunk));
+            }
+            targetWorld.wildlifeEnabled=true;
+            auto herd=population(targetWorld.seed,toChunk);
+            addHare(herd,pair.to);
+            const auto hareId=herd.animals.front().id;
+            targetWorld.wildlifePopulations={herd};
+            auto hunter=actor;
+            hunter.needs.hunger=.9;
+            // Exactly one valuable cutting edge so an incorrectly admitted
+            // hunt would pay wear even if the deterministic hunt roll missed.
+            hunter.civilization.inventory=Inventory{};
+            hunter.civilization.inventory.add({ItemKind::SharpFlake,MaterialKind::Flint,1,.8,1.0});
+            CivilizationUtilityDecision hunt;
+            hunt.intent=CivilizationIntent::Hunt;
+            hunt.resourceNode=hareId;
+            const auto rng=targetWorld.rng;
+            for(int i=0;i<12;++i){
+                targetWorld.minute=500+i*20;
+                const auto result=executeCivilizationDecisionAtPosition(
+                    targetWorld,hunter,hunt,pair.from);
+                assert(targetWorld.rng==rng);
+                if(!expectAttempt){
+                    assert(!result.executed&&!result.success&&result.event.quantity==0);
+                    assert(targetWorld.wildlifePopulations[0].animals.size()==1);
+                    assert(targetWorld.wildlifePopulations[0].animals.front().id==hareId);
+                    assert(hunter.needs.hunger==.9);
+                    const auto& stacks=hunter.civilization.inventory.stacks();
+                    assert(stacks.size()==1 && stacks.front().kind==ItemKind::SharpFlake);
+                    assert(stacks.front().material==MaterialKind::Flint && stacks.front().quantity==1);
+                    assert(stacks.front().quality==.8 && stacks.front().durability==1.0);
+                    continue;
+                }
+                assert(result.executed);
+                assert(result.event.type==(result.success?CivilizationEventType::Hunted
+                    :CivilizationEventType::HuntFailed));
+                assert(result.event.quantity==(result.success?1:0));
+                assert(hunter.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Unknown,true)==0);
+                if(result.success){
+                    assert(hunter.needs.hunger<.9);
+                    assert(targetWorld.wildlifePopulations[0].animals.empty());
+                    return i;
+                }
+            }
+            assert(!expectAttempt);
+            return -1;
+        };
+        for(const auto pair:{wetCorner,dryDiagonal,dryCardinal}){
+            const bool expect=pair.from.x!=wetCorner.from.x||pair.from.y!=wetCorner.from.y
+                ||pair.to.x!=wetCorner.to.x||pair.to.y!=wetCorner.to.y;
+            const int unloaded=run(pair,false,expect);
+            const int loaded=run(pair,true,expect);
+            assert(loaded==unloaded);
+            std::cout << "seed77 seam " << (expect?"admitted ":"blocked ")
+                << "(" << pair.from.x << ',' << pair.from.y << ") to ("
+                << pair.to.x << ',' << pair.to.y << "), result=" << loaded << '\n';
+        }
     }
 
     // Production handoff uses real resources too, not only standalone tests.
