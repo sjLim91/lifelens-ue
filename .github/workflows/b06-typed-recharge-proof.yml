@@ -1,0 +1,54 @@
+name: B06 snow and rain exact native contrast
+on:
+  push:
+    branches: [codex/b06-typed-recharge-native-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [baseline, candidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 28f3b185b3cb4ac7582f6a588029097d0975d9a5
+          fetch-depth: 0
+      - name: Exact pinned behavior
+        shell: bash
+        env:
+          ROLE: ${{ matrix.role }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/b06"
+          mkdir -p "$root"
+          src="$GITHUB_WORKSPACE"
+          if [ "$ROLE" = baseline ]; then
+            git worktree add --detach "$root/baseline" e99b5b44ab4e460a71687c349f941e01132f4c63
+            p=Source/LifeLensCore/tests/test_environmental_consequences.cpp
+            cp "$p" "$root/baseline/$p"
+            src="$root/baseline"
+          fi
+          cmake -S "$src/Source/LifeLensCore" -B "$root/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$root/build" --target test_environmental_consequences -j2
+          ulimit -c 0
+          set +e
+          "$root/build/test_environmental_consequences" > "$root/test.log" 2>&1
+          code="$?"
+          set -e
+          cat "$root/test.log"
+          if [ "$ROLE" = baseline ]; then
+            test "$code" -ne 0
+            grep -F 'frozen precipitation wrongly received direct liquid credit' "$root/test.log"
+          else
+            test "$code" -eq 0
+            test "$(grep -c '^typed freshwater seed=' "$root/test.log")" -eq 6
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-b06-${{ matrix.role }}
+          path: ${{ runner.temp }}/b06/test.log
