@@ -1,0 +1,86 @@
+name: A08 matched natural newborn hydration witness
+on:
+  push:
+    branches: [audit/a08-hydration-natural-checkpoint-20261208]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: origin
+            exact: ba25f41b3137ddf6a1bfe4be21d07f2d3dc7ded3
+          - arm: baseline
+            exact: f9f00267a67b4016c32a563579d44af2c3f29827
+          - arm: candidate
+            exact: c5c8c0efb0dad1409eb4ed54ae4bbaef775d463a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build pinned Core without altering simulation
+        env:
+          ARM: ${{ matrix.arm }}
+          EXACT: ${{ matrix.exact }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$EXACT"
+          git worktree add --detach "$RUNNER_TEMP/exact" "$EXACT"
+          cmake -S "$RUNNER_TEMP/exact/Source/LifeLensCore" -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target lifelens_core --parallel 2
+          mkdir output
+          git -C "$RUNNER_TEMP/exact" rev-parse HEAD > output/COMMIT
+          if [ "$ARM" = origin ]; then
+            c++ -std=c++20 -O2 -ffp-contract=off -I "$RUNNER_TEMP/exact/Source/LifeLensCore/include" Tools/audit_a08_newborn_origin_1239.cpp build/liblifelens_core.a -pthread -o origin
+            ./origin output/natural-v8.bin
+            (cd output && sha256sum natural-v8.bin > SHA256SUMS)
+          else
+            c++ -std=c++20 -O2 -ffp-contract=off -I "$RUNNER_TEMP/exact/Source/LifeLensCore/include" Tools/audit_a08_newborn_replay_1239.cpp build/liblifelens_core.a -pthread -o output/track
+            (cd output && sha256sum track > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natural-build-${{ matrix.arm }}
+          path: output/
+          retention-days: 14
+          if-no-files-found: error
+  replay:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [baseline, candidate]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: natural-build-origin
+          path: seed
+      - uses: actions/download-artifact@v4
+        with:
+          name: natural-build-${{ matrix.arm }}
+          path: compiled
+      - name: Observe same actual newborn for 35 game days
+        run: |
+          (cd seed && sha256sum -c SHA256SUMS)
+          (cd compiled && sha256sum -c SHA256SUMS)
+          chmod +x compiled/track
+          mkdir evidence
+          cp seed/COMMIT evidence/ORIGIN_COMMIT
+          cp compiled/COMMIT evidence/COMMIT
+          cp seed/SHA256SUMS evidence/CHECKPOINT_SHA256
+          stdbuf -oL compiled/track 874213954 1500 35 seed/natural-v8.bin > evidence/natural.csv
+          grep -E '^(start|birth|death|summary|stop),' evidence/natural.csv
+          grep -q '^birth,805680,5,' evidence/natural.csv
+          grep -q '^stop,856080,805680,' evidence/natural.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: natural-observation-${{ matrix.arm }}
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
