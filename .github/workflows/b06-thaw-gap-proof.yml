@@ -1,0 +1,107 @@
+name: B06 actual snow thaw recharge contract gap
+on:
+  push:
+    branches: [codex/b06-thaw-gap-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d866e9064ce190b723808683dfe2c4faa3f3b1f7
+      - name: Exact production native paired midnight witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/b06-witness"
+          mkdir -p "$root"
+          cmake -S Source/LifeLensCore -B "$root/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$root/build" --target lifelens_core -j2
+          cat > "$root/witness.cpp" <<'CPP'
+          #include "lifelens/Simulation.h"
+          #include "lifelens/NaturalEcologyLifecycle.h"
+          #include <algorithm>
+          #include <array>
+          #include <cassert>
+          #include <iomanip>
+          #include <iostream>
+          
+          using namespace lifelens;
+          
+          struct Outcome { int stock,rate; double depth; };
+          int main() {
+              constexpr WorldSeed seed=42;
+              constexpr ChunkCoord c{-18,-33};
+              constexpr double startingDepth=.025; // controlled depth, not a water-volume assertion
+              World base(seed,0,4);
+              base.resourceNodes.clear();
+              base.materializeNaturalChunk(c);
+              const auto hydrology=deriveHydrologyFacts(base.genesisIdentity(),c);
+              assert(hydrology.surfaceKind==SurfaceWaterKind::Stream&&isFreshSurfaceWater(hydrology));
+              const auto it=std::find_if(base.resourceNodes.begin(),base.resourceNodes.end(),
+                  [](const ResourceNode& n){return n.material==MaterialKind::Water&&n.renewable;});
+              assert(it!=base.resourceNodes.end());
+              const ResourceNodeId id=it->id;
+              const auto cap=it->maxQuantity;
+              assert(cap>1 &&generatedBaselineRegenerationPerDay(base,id)==28);
+              std::array<DynamicEnvironmentObservation,4> weather{};
+              for(int day=1;day<=SimulationDaysPerYear;++day){
+                  const auto w=deriveDynamicEnvironment(base.genesisIdentity(),c,day*SimulationMinutesPerDay);
+                  int group=-1;
+                  if(w.precipitationType==PrecipitationType::None&&w.precipitationIntensity01==0)
+                      group=w.airTemperatureC>0.0?0:1;
+                  if(w.precipitationType==PrecipitationType::Snow &&w.airTemperatureC<=0.0)group=2;
+                  if(w.precipitationType==PrecipitationType::Rain)group=3;
+                  if(group>=0&&weather[group].simulationMinute==0)weather[group]=w;
+              }
+              for(const auto& w:weather)assert(w.simulationMinute>0);
+              const auto run=[&](const DynamicEnvironmentObservation& w,bool packed,bool nearlyFull){
+                  Simulation sim(seed,0,4);
+                  sim.world()=base;
+                  auto& world=sim.world();
+                  world.minute=static_cast<int>(w.simulationMinute)-1;
+                  const auto node=[&]()->ResourceNode&{
+                      const auto e=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+                          [&](const ResourceNode& n){return n.id==id;});
+                      assert(e!=world.resourceNodes.end());return *e;
+                  };
+                  node().quantity=nearlyFull?cap-1:0;
+                  world.snowpacks={{c,packed?startingDepth:0.0,world.minute-4}};
+                  sim.step(); // actual ecology, fire/weather preparation, midnight stock commit
+                  assert(world.minute==w.simulationMinute);
+                  assert(node().maxQuantity==cap&&node().quantity<=cap);
+                  return Outcome{node().quantity,node().regenerationPerDay,snowDepthAt(world,c)};
+              };
+              std::cout<<std::setprecision(12)<<"world="<<seed<<" waterNode="<<id
+                  <<" segment="<<hydrology.surfaceWaterId<<" drainage="<<hydrology.drainageSystemId
+                  <<" capacity="<<cap<<" nominal=28\n";
+              const std::array<const char*,4> labels={"dry-thaw","dry-no-thaw","snow","rain"};
+              for(std::size_t i=0;i<weather.size();++i){
+                  const auto& w=weather[i];
+                  const auto empty=run(w,false,false);
+                  const auto packed=run(w,true,false);
+                  const auto emptyNear=run(w,false,true);
+                  const auto packedNear=run(w,true,true);
+                  assert(packed.stock==empty.stock&&packed.rate==empty.rate);
+                  assert(emptyNear.stock==cap&&packedNear.stock==cap);
+                  if(i==0)assert(packed.depth<startingDepth &&empty.depth==0.0);
+                  if(i==1)assert(packed.depth==startingDepth &&empty.depth==0.0);
+                  if(i==2)assert(packed.depth>startingDepth &&empty.depth>0.0);
+                  if(i==3)assert(packed.depth<startingDepth &&empty.depth==0.0);
+                  std::cout<<labels[i]<<" minute="<<w.simulationMinute<<" temp="<<w.airTemperatureC
+                      <<" wetness="<<w.surfaceWetness01<<" depth[present,absent]="<<packed.depth<<','<<empty.depth
+                      <<" stock[present,absent]="<<packed.stock<<','<<empty.stock
+                      <<" cap[present,absent]="<<packedNear.stock<<','<<emptyNear.stock<<'\n';
+              }
+          }
+          CPP
+          c++ -O2 -std=c++17 -UNDEBUG -ffp-contract=off -ISource/LifeLensCore/include "$root/witness.cpp" "$root/build/liblifelens_core.a" -o "$root/witness"
+          "$root/witness" | tee "$root/receipt.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b06-production-snowpack-contract-gap
+          path: ${{ runner.temp }}/b06-witness/receipt.log
