@@ -63,7 +63,45 @@ jobs:
           '''
           assert s.count(a)==1
           s=s.replace(a,b+a)
-          p.write_text('#include <iostream>\n'+s)
+          before='    Simulation natural(seed);natural.setupNewGame();'
+          assert s.count(before)==1
+          s=s.replace(before,'')
+          s=s.replace('int main()','int main(int argc,char** argv)')
+          before='    natural.onEvent([&](const std::string& event){'
+          reader=r'''
+              if(argc==3){
+                  std::ifstream in(argv[1],std::ios::binary);
+                  std::vector<std::uint8_t> bytes(
+                      (std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+                  SimulationStateSnapshot decoded;
+                  std::string error;
+                  assert(decodeSimulationSnapshot(bytes,decoded,&error));
+                  actor=std::stoull(argv[2]);
+                  original=decoded.runtime.at(actor).pendingContext;
+                  boundary=std::move(decoded);
+                  std::cerr<<"REPLAY_INPUT minute="<<boundary->world.minute
+                      <<" actor="<<actor<<" token="<<original.token<<'\n';
+              }else{
+                  Simulation natural(seed);natural.setupNewGame();
+          '''
+          assert s.count(before)==1
+          s=s.replace(before,reader+before)
+          before='    assert(boundary &&"Natural failure with a feasible known alternative must be observed");'
+          assert s.count(before)==1
+          s=s.replace(before,'    }\n'+before)
+          before='    assert(originalBytes==restoredBytes);'
+          writer=r'''
+              if(const char* output=std::getenv("A06_BOUNDARY_PATH")){
+                  std::ofstream out(output,std::ios::binary);
+                  out.write(reinterpret_cast<const char*>(originalBytes.data()),
+                      static_cast<std::streamsize>(originalBytes.size()));
+                  std::ofstream actors(std::string(output)+".actor");
+                  actors<<actor<<'\n';
+              }
+          '''
+          assert s.count(before)==1
+          s=s.replace(before,before+'\n'+writer)
+          p.write_text('#include <iostream>\n#include <fstream>\n#include <iterator>\n#include <cstdlib>\n'+s)
           PY
           git diff -- "$TEST" > evidence/trace-only-test.patch
           cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
@@ -71,18 +109,32 @@ jobs:
           ulimit -c 0
           cmake --build build --target "$TARGET" -j 2
           set +e
-          ctest --test-dir build -V -R "^$TARGET$" | tee evidence/base.txt
+          cp "build/$TARGET" /tmp/a06-natural-base
+          A06_BOUNDARY_PATH="${PWD}/evidence/base-state.bin" "/tmp/a06-natural-base" 2>&1 | tee evidence/base.txt
           a=${PIPESTATUS[0]}
           set -e
           git restore --source "$CANDIDATE" -- Source/LifeLensCore/include/lifelens/AutonomousGoalComposer.h
           cmake --build build --target "$TARGET" -j 2
           set +e
-          ctest --test-dir build -V -R "^$TARGET$" | tee evidence/candidate.txt
+          cp "build/$TARGET" /tmp/a06-natural-candidate
+          A06_BOUNDARY_PATH="${PWD}/evidence/candidate-state.bin" "/tmp/a06-natural-candidate" 2>&1 | tee evidence/candidate.txt
           b=${PIPESTATUS[0]}
           set -e
           printf 'base=%s\ncandidate=%s\n' "$a" "$b" | tee evidence/exits.txt
           grep 'NATURAL_BOUNDARY minute=' evidence/base.txt
           grep 'NATURAL_BOUNDARY minute=' evidence/candidate.txt
+          sha256sum evidence/*-state.bin | tee evidence/state-hashes.txt
+          for boundary in base candidate; do
+            for implementation in base candidate; do
+              set +e
+              "/tmp/a06-natural-$implementation" "evidence/$boundary-state.bin" "$(cat "evidence/$boundary-state.bin.actor")" 2>&1 | tee "evidence/replay-$implementation-on-$boundary.txt"
+              status=${PIPESTATUS[0]}
+              set -e
+              printf '%s on %s exit %s\n' "$implementation" "$boundary" "$status" | tee -a evidence/replay-matrix.txt
+            done
+          done
+          grep -F 'base on base exit 0' evidence/replay-matrix.txt
+          grep -F 'candidate on base exit 0' evidence/replay-matrix.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
