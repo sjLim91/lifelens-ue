@@ -24,9 +24,10 @@ jobs:
           git diff --name-only "$RED" "$GREEN" > evidence/changed-between.txt
           test "$(cat evidence/changed-between.txt)" = Source/LifeLensCore/include/lifelens/AutonomousGoalComposer.h
           git checkout --detach "$RED"
-          TEST=Source/LifeLensCore/tests/test_resident_sensed_predator_curiosity.cpp
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
           native() {
-            c++ -std=c++17 -O2 -UNDEBUG -ffp-contract=off -I Source/LifeLensCore/include "$TEST" -o "/tmp/a06-$1"
+            cmake --build build --target test_resident_sensed_predator_curiosity -j 2
+            cp build/test_resident_sensed_predator_curiosity "/tmp/a06-$1"
           }
           ulimit -c 0
           native red
