@@ -58,6 +58,56 @@ int main()
         assert(expected>.07 &&std::abs(expected-expected*84.0/91.0)>.005);
         assert(std::abs(plant->flower01-expected)<1e-12 && plant->fruit01==0);
         assert(encode(continuous)==encode(resumed));
+
+        // Controlled wildlife graze on a copy; source plant and weather are
+        // real, but positioning a deer on the patch is not a natural outcome.
+        {
+            WildlifePopulation grazers;
+            grazers.worldSeed=77;
+            grazers.generationVersion=4;
+            grazers.habitat.coord=region;
+            auto land=wildlifeLandAdmission(grazers);
+            WildlifeAnimal deer;
+            deer.species=WildlifeSpecies::Deer;
+            auto copy=*plant;
+            const auto origin=chunkOriginGrid(region);
+            GridPos dry{};
+            bool foundDry=false;
+            for(int y=0;y<WildlifeCellsPerChunk&&!foundDry;++y)
+                for(int x=0;x<WildlifeCellsPerChunk&&!foundDry;++x){
+                    const GridPos cell{origin.x+x,origin.y+y};
+                    if(land.allows(cell)){dry=cell;foundDry=true;}
+                }
+            assert(foundDry);
+            deer.position=copy.pos=dry;
+            std::vector<ResourceNode> browsed{copy};
+            assert(wildlifeConsumePlants(grazers,deer,browsed,midnight,land)==3);
+            assert(browsed[0].quantity==88 && plant->quantity==91);
+            assert(std::abs(browsed[0].flower01-expected*(88.0/91.0))<1e-12);
+        }
+
+        // Harvest at this same simulation minute, preserving the effective
+        // climate factor. No clock advance or regeneration is permitted.
+        const auto observeHarvest=[&](Simulation& sim){
+            auto* patch=findPlant(sim.world());
+            Inventory gathered;
+            assert(patch->harvest(11,gathered)==11 && patch->quantity==80);
+            assert(std::abs(patch->flower01-expected*(80.0/91.0))<1e-12);
+            assert(patch->harvest(20,gathered)==20 && patch->quantity==60);
+            assert(std::abs(patch->flower01-expected*(60.0/91.0))<1e-12);
+            assert(patch->harvest(1000,gathered)==60 && patch->quantity==0);
+            assert(patch->harvest(1,gathered)==0);
+            assert(patch->flower01==0.0 && patch->fruit01==0.0);
+            assert(gathered.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==91);
+            assert(sim.world().minute==midnight && patch->regenerationPerDay==7);
+        };
+        observeHarvest(continuous);
+        observeHarvest(resumed);
+        const auto depleted=encode(continuous);
+        assert(depleted==encode(resumed));
+        assert(decodeSimulationSnapshot(depleted,decoded,&error));
+        assert(findPlant(decoded.world)->flower01==0.0);
+        assert(findPlant(decoded.world)->quantity==0);
     }
     World rewound{77}; rewound.materializeNaturalChunk({0,0}); rewound.minute=5;
     advanceNaturalEcology(rewound); assert(validNaturalEcology(rewound));
