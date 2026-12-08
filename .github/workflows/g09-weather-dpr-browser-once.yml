@@ -1,0 +1,69 @@
+name: G09 actual mobile atmosphere comparison
+on:
+  push:
+    branches: [audit/g09-weather-dpr-browser-20261208]
+permissions:
+  contents: read
+env:
+  BASE_COMMIT: 9e486f2e01b22488646d15323c0dfe12ae7d6823
+  CANDIDATE_COMMIT: 63169d464ae17f278a168233b9f42cd66287957d
+  WASM_ARCHIVE: 324670e4b442292328e9e1e9177ecc51dd88cf34
+  WASM_SHA: 99cd4c111a331423c5d5cc8dbe20dd37bc8caebae4744bd7fe77fd1d5d662c9a
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build both exact products with same verified Core and assets
+        shell: bash
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_COMMIT" "$CANDIDATE_COMMIT"
+          git worktree add --detach "$RUNNER_TEMP/g09-base" "$BASE_COMMIT"
+          git worktree add --detach "$RUNNER_TEMP/g09-head" "$CANDIDATE_COMMIT"
+          before="$RUNNER_TEMP/g09-base/web"
+          after="$RUNNER_TEMP/g09-head/web"
+          cmp "$before/package.json" "$after/package.json"
+          npm --prefix "$after" install --ignore-scripts --no-audit --no-fund
+          ln -s "$after/node_modules" "$before/node_modules"
+          mkdir -p "$after/public/runtime" "$before/public/runtime" evidence
+          for f in lifelens_core.js lifelens_core.wasm; do
+            curl --retry 3 -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$WASM_ARCHIVE/runtime/$f" -o "$after/public/runtime/$f"
+            cp "$after/public/runtime/$f" "$before/public/runtime/$f"
+          done
+          printf '%s  %s\n' "$WASM_SHA" "$after/public/runtime/lifelens_core.wasm" | sha256sum -c
+          npm --prefix "$after" run build
+          mkdir -p "$before/public/vendor/characters"
+          cp -a "$after/public/vendor/characters/." "$before/public/vendor/characters/"
+          npm --prefix "$before" run generate:core-contract
+          npm --prefix "$before" --ignore-scripts run build
+          printf 'base=%s\ncandidate=%s\ncore=%s\n' "$BASE_COMMIT" "$CANDIDATE_COMMIT" "$WASM_SHA" > evidence/provenance.txt
+          nohup npm --prefix "$before" run preview -- --host 127.0.0.1 --port 4173 >evidence/base-server.log 2>&1 &
+          nohup npm --prefix "$after" run preview -- --host 127.0.0.1 --port 4174 >evidence/candidate-server.log 2>&1 &
+          for port in 4173 4174; do
+            for i in $(seq 1 20); do curl -fsS "http://127.0.0.1:$port/" >/dev/null && break || sleep 1; done
+            curl -fsS "http://127.0.0.1:$port/" >/dev/null
+          done
+      - name: Observe actual old rain save on paired mobile viewports
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          python -m venv "$RUNNER_TEMP/g09-python"
+          "$RUNNER_TEMP/g09-python/bin/pip" install playwright
+          base64 -d Tools/g09-weather-audit/older-world-v8.gz.b64 | gzip -dc >"$RUNNER_TEMP/natural-v8.bin"
+          game="$RUNNER_TEMP/g09-python/bin/python"
+          "$game" Tools/g09-weather-audit/browser.py http://127.0.0.1:4173 http://127.0.0.1:4174 "$RUNNER_TEMP/natural-v8.bin" evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g09-actual-paired-weather
+          path: evidence/
+          retention-days: 21
+          if-no-files-found: warn
