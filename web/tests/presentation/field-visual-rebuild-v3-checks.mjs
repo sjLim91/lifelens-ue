@@ -31,6 +31,23 @@ export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
     assert.deepEqual(fieldWorldGroundColor('same-world',0,0,.25,.25,lookup),
       fieldWorldGroundColor('same-world',0,0,.25,.25,lookup));
   });
+  test('Modern dry ground grain is continuous and never changes the protected wet edge',()=>{
+    const land=chunk(0,0,'None',.5),second=chunk(0,1,'None',.51);
+    const wet=chunk(1,0,'Wetland',.51,{waterFootprintRadiusCells:4});
+    const upstream=chunk(-1,0,'None',.52);
+    const diagonalDry=chunk(1,1,'None',.52);
+    const lookup=(x,y)=>[land,second,wet,upstream,diagonalDry].find(c=>c.x===x&&c.y===y);
+    const color=(x,y,u,v,modern=true)=>fieldWorldGroundColor('grain',x,y,u,v,lookup,undefined,modern);
+    const baseline=(x,y,u,v)=>color(x,y,u,v,false);
+    for(const t of [.02,.08,.2,.5,.8,.92,.98]){
+      assert.deepEqual(color(0,0,1,t),baseline(0,0,1,t));
+      assert.deepEqual(color(0,0,.35,0),baseline(0,0,.35,0),'not-yet-observed edge');
+      assert.deepEqual(color(1,0,t,.44),baseline(1,0,t,.44),'native wetland remained untouched');
+      assert.ok(color(0,0,t,1).every((v,k)=>Math.abs(v-color(0,1,t,0)[k])<1e-8),
+        'shared dry edge has no texture step');
+    }
+    assert.notDeepEqual(color(0,0,.44,.51),baseline(0,0,.44,.51));
+  });
   test('V3 water is observed, not artificially smeared onto authoritative land',()=>{
     const land=chunk(0,0,'None',.5,{forestCoverage01:.9});
     const water=chunk(1,0,'Ocean',.5);
