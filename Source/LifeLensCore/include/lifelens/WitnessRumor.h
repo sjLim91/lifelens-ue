@@ -338,6 +338,16 @@ public:
             return outcome;
         }
 
+        // Preserve the speaker's actual witness chain. Retell confidence and
+        // stance remain uncertain; provenance is not inferred from the claim.
+        const KnowledgeReceipt* speakerReceipt = findReceipt(statement.speaker, statement.factId);
+        if (speakerReceipt == nullptr ||
+            speakerReceipt->originWitness != statement.originWitness ||
+            speakerReceipt->transmissionPath != statement.transmissionPath) {
+            outcome.result = StatementReceptionResult::Invalid;
+            return outcome;
+        }
+
         if (hasReceipt(receiver, statement.factId)) {
             outcome.result = StatementReceptionResult::Duplicate;
             return outcome;
