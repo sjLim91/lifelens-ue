@@ -199,11 +199,21 @@ export function startObserverEngine(): () => void {
   let firstRestoredPredecessor: PersistedWorld | null = null;
   let authoritativeWorldReady = false;
   let storageBanner: HTMLDivElement | null = null;
+  let storageNoticeOrder = 0;
+  let storageWorld = 0;
+  type FailedSaveWorld = { seed: string; generation: number };
+  let storageNotice: { order: number; failedSave?: FailedSaveWorld } | null = null;
   let worldWriterLease: WorldWriterLease | null = null;
 
-  function storageStatus(message: string | null): void {
-    if (stopped) return;
-    if (message === null) { storageBanner?.remove(); storageBanner = null; return; }
+  function storageStatus(message: string | null, order = ++storageNoticeOrder, failedSave?: FailedSaveWorld): void {
+    if (stopped || (storageNotice && order < storageNotice.order)) return;
+    if (message === null) {
+      storageBanner?.remove();
+      storageBanner = null;
+      storageNotice = null;
+      return;
+    }
+    storageNotice = { order, failedSave };
     if (!storageBanner) {
       storageBanner = document.createElement('div');
       storageBanner.className = 'offline-world-banner';
@@ -216,6 +226,9 @@ export function startObserverEngine(): () => void {
   function saveCheckpoint(savedAtWallMs: number, leavingDocument = false): Promise<boolean> {
     const lease = worldWriterLease;
     if (!authoritativeWorldReady || !worldSession || stopped || !ownedCore || !lease?.active) return Promise.resolve(false);
+    // Assign order at capture, not when IndexedDB later settles.
+    const saveOrder = ++storageNoticeOrder;
+    const saveGeneration = storageWorld;
     let checkpoint: PersistedWorld;
     try {
       const overview = ownedCore.worldOverview();
@@ -232,7 +245,7 @@ export function startObserverEngine(): () => void {
         earthOrigin: activeEarthOrigin,
       };
     } catch (error) {
-      storageStatus('자동 저장 실패: ' + String(error));
+      storageStatus('자동 저장 실패: ' + String(error), saveOrder);
       return Promise.resolve(false);
     }
     // pagehide cannot wait for IndexedDB's asynchronous open/read/write.
@@ -251,8 +264,18 @@ export function startObserverEngine(): () => void {
       firstRestoredPredecessor = null;
       lastDurableCheckpoint = checkpoint;
     });
-    return pendingSaves.then(() => true, error => {
-      storageStatus('월드 저장 실패: ' + String(error));
+    return pendingSaves.then(() => {
+      // Only the superseded durable failure for this world is resolved.
+      const failure = storageNotice?.failedSave;
+      if (saveGeneration === storageWorld
+          && failure?.generation === saveGeneration && failure.seed === checkpoint.worldSeed) {
+        storageStatus(null, saveOrder);
+      }
+      return true;
+    }, error => {
+      storageStatus('월드 저장 실패: ' + String(error), saveOrder, {
+        seed: checkpoint.worldSeed, generation: saveGeneration,
+      });
       return false;
     });
   }
@@ -625,6 +648,7 @@ export function startObserverEngine(): () => void {
   }
 
   function resetAfterWorldCreated(persist = true): void {
+    storageWorld += 1;
     fieldRenderer?.resetWildlife();
     closeupResident=null;
     shadowObserver.resetWorld();

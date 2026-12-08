@@ -392,3 +392,86 @@ try {
   if (oldDB === undefined) delete globalThis.indexedDB;
   else globalThis.indexedDB = oldDB;
 }
+
+// Run the actual observer save driver against controlled write ordering.
+{
+  const observer = readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8');
+  const begin = observer.indexOf('  let storageBanner:');
+  const end = observer.indexOf('  async function navigateAfterViewCheckpoint',begin);
+  assert(begin>=0 && end>begin);
+  const scope = [
+    'const {canvas,document,ownedCore,worldSession,writePersistedWorld} = fx;',
+    'const stopped=false, authoritativeWorldReady=true, activeEarthOrigin=null;',
+    'let firstRestoredPredecessor=null, lastDurableCheckpoint=null, pendingSaves=Promise.resolve();',
+    'const stageTabExitCheckpoint=()=>assertNever(), writeRestoredCheckpointAfterClockRollback=()=>assertNever();',
+    "function assertNever(){throw Error('unexpected save route');}",
+    observer.slice(begin,end),
+    'worldWriterLease={active:true,release(){}}; return {saveCheckpoint,storageStatus,reset:()=>{storageWorld+=1;}};',
+  ].join('\n');
+  const loadStatus = new Function('fx', ts.transpileModule(scope,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText);
+  function fixture() {
+    const writes=[];
+    let node=null, seed='123', captureFails=false;
+    const api=loadStatus({
+      document:{createElement:()=>({textContent:'',setAttribute(){},remove(){node=null;}})},
+      canvas:{parentElement:{appendChild(element){node=element;}}},
+      ownedCore:{worldOverview:()=>({worldSeed:seed,minute:20})},
+      worldSession:{saveWorld(){if(captureFails)throw Error('capture fault');return 'snapshot';}},
+      writePersistedWorld:()=>new Promise((resolve,reject)=>writes.push({resolve,reject})),
+    });
+    return {
+      api, banner:()=>node?.textContent??null, setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;},
+      async next() {
+        const result=api.saveCheckpoint(5000);
+        for(let i=0;i<4&&!writes.length;i++) await Promise.resolve();
+        const pending=writes.shift();
+        assert(pending,'transaction must be pending');
+        return {result,...pending};
+      },
+    };
+  }
+  const same=fixture();
+  const failed=await same.next(); failed.reject(Error('actual write failure'));
+  assert.equal(await failed.result,false);
+  const retry=await same.next();
+  assert.match(same.banner(),/actual write failure/,'enqueueing a retry is not durability');
+  retry.resolve();
+  assert.equal(await retry.result,true);
+  assert.equal(same.banner(),null,'only the matching durable commit clears the error');
+
+  const different=fixture();
+  const oldWorld=await different.next(); oldWorld.reject(Error('earlier world'));
+  await oldWorld.result;
+  different.setSeed('456');
+  const another=await different.next(); another.resolve();
+  await another.result;
+  assert.match(different.banner(),/earlier world/,'different world does not clear the error');
+
+  for(const oldFailure of [true,false]) {
+    const race=fixture();
+    const old=await race.next();
+    race.failCapture();
+    assert.equal(await race.api.saveCheckpoint(5000),false);
+    if(oldFailure) old.reject(Error('older asynchronous error'));
+    else old.resolve();
+    assert.equal(await old.result,!oldFailure);
+    assert.match(race.banner(),/capture fault/,'old write cannot displace a newer warning');
+  }
+  const reusedSeed=fixture();
+  const prior=await reusedSeed.next(); prior.reject(Error('previous instance'));
+  await prior.result;
+  reusedSeed.api.reset(); // The same seed can be explicitly used for a new world.
+  const otherInstance=await reusedSeed.next(); otherInstance.resolve();
+  await otherInstance.result;
+  assert.match(reusedSeed.banner(),/previous instance/,'reused seed does not make a new world the old one');
+  const navigation=fixture();
+  const declined=await navigation.next(); declined.reject(Error('pending save'));
+  await declined.result;
+  const recovering=await navigation.next();
+  navigation.api.storageStatus('화면 전환 실패: 독립 경고');
+  recovering.resolve();
+  await recovering.result;
+  assert.match(navigation.banner(),/독립 경고/,'view warnings are independent of durable writes');
+  console.log('PASS observer clears only the superseded same-world durable-save notice');
+}
+
