@@ -29,6 +29,7 @@ export interface FieldWildlifeFrame {
 
 interface Track {
   species: WildlifeSpecies;
+  behavior: WildlifeAnimalObservation['behavior'];
   fromX: number;
   fromY: number;
   targetX: number;
@@ -62,11 +63,14 @@ export class FieldWildlifeMotion {
   frame(animal: WildlifeAnimalObservation, time: number, snapToObservation = false): FieldWildlifeFrame {
     const { id, species, gridX, gridY } = animal;
     let track = this.tracks.get(id);
+    const restingAtLastObservation = track?.species === species
+      && track.behavior !== 'Rest' && animal.behavior === 'Rest'
+      && track.targetX === gridX && track.targetY === gridY;
     if (!track || track.species !== species) {
       let hash = 0;
       for (const char of id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
       track = {
-        species, fromX: gridX, fromY: gridY, targetX: gridX, targetY: gridY,
+        species, behavior: animal.behavior, fromX: gridX, fromY: gridY, targetX: gridX, targetY: gridY,
         started: time, duration: 0, direction: hash % 8, phaseOffset: (hash % 97) / 97,
       };
       this.tracks.set(id, track);
@@ -89,9 +93,10 @@ export class FieldWildlifeMotion {
         track.direction = (Math.round(Math.atan2(-dx, dy) * 4 / Math.PI) + 8) % 8;
       }
     }
-    if (snapToObservation) {
-      // A paused observer must not keep a half-finished trip that disagrees
-      // with the Core checkpoint, or jump backwards when resuming.
+    track.behavior = animal.behavior;
+    if (snapToObservation || restingAtLastObservation) {
+      // Pause or a newly observed rest at the same Core destination ends the
+      // display-only travel tail. A new position during Rest is still real.
       track.fromX = track.targetX = gridX;
       track.fromY = track.targetY = gridY;
       track.started = time;
