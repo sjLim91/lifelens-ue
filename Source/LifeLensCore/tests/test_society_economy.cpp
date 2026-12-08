@@ -87,6 +87,42 @@ int main()
     assert(plan.firstGives==MaterialKind::PlantFood);
     assert(plan.secondGives==MaterialKind::Wood);
 
+    // A trip may outlast the assumptions used to choose its barter. Here
+    // rising hunger reserves the last three units before the saved plan runs.
+    Character traveler=crafter;
+    Character tradePartner=hungry;
+    auto& travelerStock=traveler.civilization.inventory;
+    auto& partnerStock=tradePartner.civilization.inventory;
+    traveler.needs.hunger=0.1;
+    assert(travelerStock.remove(ItemKind::RawMaterial,MaterialKind::PlantFood,3));
+    const auto savedPlan=bestMutualExchangePlan(traveler,tradePartner,relationships);
+    assert(savedPlan.valid());
+    assert(savedPlan.firstGives==MaterialKind::PlantFood);
+    assert(savedPlan.secondGives==MaterialKind::Wood);
+    assert(savedPlan.quantityEach==1);
+    assert(residentExchangeReserve(traveler,MaterialKind::PlantFood)==2);
+
+    traveler.needs.hunger=0.8;
+    assert(residentExchangeReserve(traveler,MaterialKind::PlantFood)==3);
+    assert(!executeMutualExchange(traveler,tradePartner,savedPlan));
+    const SocietyExchangePlan reversedSavedPlan{
+        savedPlan.second,savedPlan.first,savedPlan.secondGives,savedPlan.firstGives,
+        savedPlan.quantityEach,savedPlan.score};
+    assert(!executeMutualExchange(tradePartner,traveler,reversedSavedPlan));
+    assert(travelerStock.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+    assert(travelerStock.count(ItemKind::RawMaterial,MaterialKind::Wood)==0);
+    assert(partnerStock.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+    assert(partnerStock.count(ItemKind::RawMaterial,MaterialKind::Wood)==6);
+
+    // If stock again covers the personal reserve, the same agreement can
+    // execute normally, without inventing units or changing the given terms.
+    travelerStock.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1,0.8,1.0});
+    assert(executeMutualExchange(traveler,tradePartner,savedPlan));
+    assert(travelerStock.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+    assert(travelerStock.count(ItemKind::RawMaterial,MaterialKind::Wood)==1);
+    assert(partnerStock.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==1);
+    assert(partnerStock.count(ItemKind::RawMaterial,MaterialKind::Wood)==5);
+
     const int crafterFoodBefore=crafter.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood);
     const int crafterWoodBefore=crafter.civilization.inventory.count(
