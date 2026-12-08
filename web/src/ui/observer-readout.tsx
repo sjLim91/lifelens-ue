@@ -302,7 +302,7 @@ export function SelectedResidentReadout({
       {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
       {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
       <ResidentNeeds needs={resident.needs} />
-      <ResidentLifeHistory key={resident.id} resident={resident} residents={residents} />
+      <ResidentLifeHistory key={`life-history-${resident.id}`} resident={resident} residents={residents} />
       <ResidentMindPanel key={resident.id} resident={resident} residents={residents} />
       <ResidentCausalTimeline resident={resident} residents={residents} />
       <ResidentProductionPanel resident={resident} />
