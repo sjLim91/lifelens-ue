@@ -904,7 +904,58 @@ inline int wildlifeRelieveFishCrowding(WildlifePopulation& population,
         a.position=next;
         ++moved;
     }
-    return moved;
+    if(moved>0)return moved; // Preserve the direct one-step pass exactly.
+
+    // A stack of two can stall behind singly occupied neighbors even when a
+    // vacancy is connected through those neighbors. At most one bounded relay
+    // per hour propagates a real vacancy backward, moving each fish one step.
+    // Accept no partial relay: occupied-cell count must strictly increase.
+    constexpr int maxDistance=4;
+    constexpr int searchCells=1+2*maxDistance*(maxDistance+1);
+    std::array<std::size_t,WildlifeCellsPerChunk*WildlifeCellsPerChunk> fishAt{};
+    for(std::size_t i=population.animals.size();i>0;--i){
+        const auto& fish=population.animals[i-1];
+        if(!fish.alive||fish.species!=WildlifeSpecies::FreshwaterFish)continue;
+        const int cell=wetIndex(fish.position);
+        if(cell>=0)fishAt[cell]=i;
+    }
+    struct RelayCell {GridPos pos;int previous,depth;std::size_t fish;};
+    std::array<RelayCell,searchCells> queue{};
+    for(std::size_t i=0;i<population.animals.size();++i){
+        const auto start=population.animals[i].position;
+        const int from=wetIndex(start);
+        if(from<0||occupants[from]<=1||fishAt[from]!=i+1
+           ||!surfaceWaterGroundContainsGrid(water,start))continue;
+        queue[0]={start,-1,0,i};
+        int size=1;
+        for(int read=0;read<size;++read){
+            const auto cell=queue[read];
+            if(cell.depth>=maxDistance)continue;
+            for(const auto d:WildlifeFishDirections){
+                const GridPos next{cell.pos.x+d.x,cell.pos.y+d.y};
+                const int index=wetIndex(next);
+                if(index<0||occupants[index]>1
+                   ||!surfaceWaterGroundContainsGrid(water,next))continue;
+                if(occupants[index]==0){
+                    GridPos vacancy=next;
+                    int shifted=0;
+                    for(int cursor=read;cursor>=0;cursor=queue[cursor].previous){
+                        const auto& member=queue[cursor];
+                        population.animals[member.fish].position=vacancy;
+                        vacancy=member.pos;
+                        ++shifted;
+                    }
+                    return shifted;
+                }
+                if(fishAt[index]==0||cell.depth+1>=maxDistance||size>=searchCells
+                   ||std::any_of(queue.begin(),queue.begin()+size,[next](const RelayCell& entry){
+                        return entry.pos.x==next.x&&entry.pos.y==next.y;
+                   }))continue;
+                queue[size++]={next,read,cell.depth+1,fishAt[index]-1};
+            }
+        }
+    }
+    return 0;
 }
 
 // One authoritative spatial step per simulation hour. Age, hunger, births,
