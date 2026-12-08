@@ -106,6 +106,23 @@ int main()
     CHECK(baby.needs.hunger==foodNeedBefore);
     CHECK(baby.needs.thirst<waterNeedBefore);
 
+    // Bath is a physical use, not a permission inherited from nursing or
+    // Feed's reported availability. At choice time, only carried water qualifies.
+    {
+        Character carer=makeParent(10);
+        Character dependent=makeChild(11,carer.id,LifeStage::Toddler);
+        dependent.needs.hygiene=0.94;
+        Relationship toChild=bond(carer.id,dependent.id);
+        CHECK(parentingUtility(ParentingAction::Bathe,
+            carer,dependent,toChild,context)<0.0);
+        carer.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1});
+        CHECK(parentingUtility(ParentingAction::Bathe,
+            carer,dependent,toChild,context)<0.0);
+        carer.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1});
+        CHECK(parentingUtility(ParentingAction::Bathe,
+            carer,dependent,toChild,context)>0.0);
+    }
+
     // Dependent bladder pressure has a real care action instead of using adult toilet AI.
     baby.needs.bladder=0.92;
     CHECK(requiresDirectCare(LifeStage::Baby));
