@@ -130,8 +130,12 @@ inline double parentingUtility(
     switch(action){
         case ParentingAction::Feed: {
             if(!hasEffectiveParentingProvision(child,context)) return -1.0;
-            const double foodWeight=context.foodAvailable ? 0.65 : 0.0;
-            const double waterWeight=context.waterAvailable ? 0.35 : 0.0;
+            // Only provisions that can relieve the child's current needs
+            // contribute to the Feed score, just as at physical completion.
+            const double foodWeight=context.foodAvailable
+                && child.needs.hunger>ParentingFeedNeedThreshold ? 0.65 : 0.0;
+            const double waterWeight=context.waterAvailable
+                && child.needs.thirst>ParentingFeedNeedThreshold ? 0.35 : 0.0;
             const double totalWeight=foodWeight+waterWeight;
             urgency=totalWeight>0.0
                 ? (foodWeight*child.needs.hunger+waterWeight*child.needs.thirst)/totalWeight
