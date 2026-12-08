@@ -1,0 +1,49 @@
+name: LifeLens A-14 measured artifact heat effect
+on:
+  push:
+    branches: [codex/a14-heating-effect-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run fixed red-green and existing artifact replay
+        shell: bash
+        env:
+          RED: d6665a2c569b1fd1ca5e6349f3539bf0679d24f1
+          GREEN: a639741ef5f4c40b15f8ce2090b1c594fb8614da
+        run: |
+          mkdir -p evidence
+          git diff --name-only "$RED" "$GREEN" | tee evidence/production-difference.txt
+          test "$(cat evidence/production-difference.txt)" = Source/LifeLensCore/include/lifelens/ArtifactInvention.h
+          git checkout --detach "$RED"
+          git log -1 --format=%H "$RED" > evidence/red-input.txt
+          git log -1 --format=%H "$GREEN" > evidence/green-input.txt
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          ulimit -c 0
+          cmake --build build --target test_emergent_artifacts -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^test_emergent_artifacts$' | tee evidence/red.txt
+          red=${PIPESTATUS[0]}
+          set -e
+          git restore --source "$GREEN" -- Source/LifeLensCore/include/lifelens/ArtifactInvention.h
+          cmake --build build --target test_emergent_artifacts test_artifact_production_replay -j 2
+          set +e
+          ctest --test-dir build -V -R '^(test_emergent_artifacts|test_artifact_production_replay)$' | tee evidence/green.txt
+          green=${PIPESTATUS[0]}
+          set -e
+          printf 'red=%s\ngreen=%s\n' "$red" "$green" > evidence/exits.txt
+          test "$red" -ne 0
+          grep -F 'applied.effect-(water->quality-initialQuality)' evidence/red.txt
+          test "$green" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a14-artifact-heat-precision
+          path: evidence
+          if-no-files-found: error
