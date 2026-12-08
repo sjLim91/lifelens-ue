@@ -1,0 +1,3 @@
+seed,chunk_x,chunk_y,water_id,hydrology_id,drainage_id,surface_availability,capacity,steps,geometric_cost,dry_minute,wet_minute,dry_precip,wet_precip,dry_temperature,wet_temperature,dry_friction,wet_friction,dry_cadence_minutes,wet_cadence_minutes,dry_added,wet_added,cap_dry,cap_wet
+77,29,33,4617475588901332086,2755501374684132506,3228475088434407412,0.863116,257,8,10.6265,336960,48960,0,0.566746,6.67427,6.06098,0.16076,0.605125,15,15,18,43,1,1
+874213955,-26,-4,4646190471690908861,2917554460918062173,2818185169554442696,0.698205,259,8,11.6156,306720,129600,0,0.527556,17.2397,20.2429,0.167369,0.55732,15,15,18,41,1,1
