@@ -136,3 +136,163 @@ try {
   else globalThis.window = oldWindow;
 }
 console.log('PASS paused world: no implicit replay after page exit or hidden tab');
+
+// A v9 in-flight family-planning checkpoint cannot be consumed by a v8
+// compatibility reader. Run the real boot/loader/storage extraction against
+// deterministic adapters so writer authority and promotion order are observable.
+const transpile = name => ts.transpileModule(readFileSync(resolve(root, name), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+function moduleExports(name) {
+  const exports = {};
+  new Function('exports', transpile(name))(exports);
+  return exports;
+}
+const offline = moduleExports('runtime/offline-world-store.ts');
+const restore = moduleExports('runtime/durable-runtime-restore.ts');
+const loading = moduleExports('runtime/runtime-loading.ts');
+const binary = (version, salt) => Buffer.concat([
+  Buffer.from('LLSNAP01'), Buffer.from([version, 0, 0, 0, salt]),
+]).toString('base64');
+const base = { key: 'active-world', schemaVersion: 1, worldSeed: '77', minute: 480,
+  savedAtWallMs: 1790000000000, snapshotBase64: binary(8, 1), earthOrigin: null };
+const guarded = { ...base, minute: 483, savedAtWallMs: base.savedAtWallMs + 1000,
+  snapshotBase64: binary(9, 2) };
+const corruptOrdinary = { ...guarded, snapshotBase64: binary(8, 3) };
+assert.equal(offline.checkpointRequiresFamilyPlanningReader(base), false);
+assert.equal(offline.checkpointRequiresFamilyPlanningReader(guarded), true);
+
+const bootFactory = new Function('x', `
+  const { acquireWorldWriterLease, initializePresentation, readPersistedWorld, LifeLensCoreBridge,
+    restoreDurableRuntime, checkpointRequiresFamilyPlanningReader, readTabExitCheckpoint,
+    clearTabExitCheckpoint, writePersistedWorld, WorldSession, residentContinuity, shadowObserver,
+    residentAI, observerStore, document, resetAfterWorldCreated, createWorld, startSimulationClock,
+    drawWorld, console } = x;
+  let stopped = false, authoritativeWorldReady = false, worldWriterLease, ownedCore,
+    worldSession, lastDurableCheckpoint, activeEarthOrigin;
+  ${boot.slice(0, boot.indexOf("document.addEventListener"))}
+  return async () => { await boot(); return { authoritativeWorldReady, lastDurableCheckpoint }; };
+`);
+const snapshotMap = new Map();
+const oldStorage = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+const restoreStorage = () => oldStorage
+  ? Object.defineProperty(globalThis, 'sessionStorage', oldStorage)
+  : delete globalThis.sessionStorage;
+const backing = new Map();
+const fakeStore = {
+  getItem: key => backing.get(key) ?? null,
+  setItem(key, value) { backing.set(key, value); },
+  removeItem(key) { backing.delete(key); },
+};
+function setStorage(value) {
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value });
+}
+async function bootWith(order, held = base, failCAS = false) {
+  const events = [], writes = [], clients = [];
+  const wasmHeader = Uint8Array.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]).buffer;
+  const lease = { active: true, release() { this.active = false; events.push('release'); } };
+  const createClient = name => {
+    let current = null;
+    const c = {
+      worldOverview: () => ({ worldSeed: current?.worldSeed, minute: current?.minute }),
+      earthScenario: () => ({ available: false }),
+      dispose: () => events.push('dispose:' + name),
+      restoreSnapshotBase64(bytes) {
+        const wanted = snapshotMap.get(bytes);
+        events.push('restore:' + name + ':' + (wanted?.minute ?? 'invalid'));
+        if (!wanted || wanted === corruptOrdinary
+          || (offline.checkpointRequiresFamilyPlanningReader(wanted) && name === 'old')) return false;
+        current = wanted;
+        return true;
+      },
+    };
+    clients.push(c);
+    return c;
+  };
+  const bootState = await bootFactory({
+    acquireWorldWriterLease: async () => { events.push('lease'); return lease; },
+    initializePresentation: async () => {},
+    readPersistedWorld: async () => held,
+    LifeLensCoreBridge: { connect(_policy, accept) {
+      return loading.connectRuntimeSources(order.map(name => ({ name, load: async () => ({
+        js: name, wasmBuffer: wasmHeader,
+      }) })), async payload => loading.verifyRuntimeCandidate(createClient(payload.js), accept));
+    } },
+    restoreDurableRuntime: restore.restoreDurableRuntime,
+    checkpointRequiresFamilyPlanningReader: offline.checkpointRequiresFamilyPlanningReader,
+    readTabExitCheckpoint: offline.readTabExitCheckpoint,
+    clearTabExitCheckpoint: () => { events.push('clear'); offline.clearTabExitCheckpoint(); },
+    writePersistedWorld: async (record, expected) => {
+      assert.equal(expected, held, 'selected writer must pass exact durable CAS base');
+      if (failCAS) throw Error('test CAS rejection');
+      writes.push(record);
+    },
+    WorldSession: class { constructor(core) { events.push('session:' + core.worldOverview().minute); } },
+    residentContinuity: {},
+    shadowObserver: { attach() { events.push('attach'); } },
+    residentAI: { attach() {}, suspend() {}, startAutomatically() {} },
+    observerStore: { setRuntime(mode) { events.push('status:' + mode); } },
+    document: { visibilityState: 'visible' },
+    resetAfterWorldCreated() {},
+    createWorld() { throw Error('a saved world may never create a replacement'); },
+    startSimulationClock: () => events.push('ticks'),
+    drawWorld() {},
+    console: { error() {} },
+  })();
+  return { bootState, events, writes, clients };
+}
+try {
+  setStorage(fakeStore);
+  snapshotMap.set(base.snapshotBase64, base);
+  snapshotMap.set(guarded.snapshotBase64, guarded);
+  snapshotMap.set(corruptOrdinary.snapshotBase64, corruptOrdinary);
+  assert(offline.stageTabExitCheckpoint(guarded, base));
+  const changedBase = { ...base, snapshotBase64: binary(8, 4) };
+  assert.equal(offline.readTabExitCheckpoint(changedBase), null,
+    'matching timestamps must not resurrect a guarded checkpoint from different bytes');
+  snapshotMap.set(changedBase.snapshotBase64, changedBase);
+  const unrelated = await bootWith(['old'], changedBase);
+  assert(unrelated.events.includes('ticks') && unrelated.writes.length === 0,
+    'stale guarded metadata must not block valid unrelated durable history');
+
+  assert(offline.stageTabExitCheckpoint(guarded, base));
+  const mixed = await bootWith(['old', 'new']);
+  assert.deepEqual(mixed.events.filter(x => x.startsWith('restore:')), [
+    'restore:old:480', 'restore:old:483', 'restore:new:480', 'restore:new:483',
+  ]);
+  assert(mixed.events.includes('dispose:old') && mixed.events.includes('session:483'));
+  assert(mixed.events.includes('clear') && mixed.events.includes('ticks'));
+  assert.deepEqual(mixed.writes, [guarded]);
+  assert.equal(offline.readTabExitCheckpoint(base), null);
+
+  assert(offline.stageTabExitCheckpoint(guarded, base));
+  const unsupported = await bootWith(['old']);
+  assert.deepEqual(unsupported.writes, []);
+  assert(unsupported.events.includes('status:error') && unsupported.events.includes('release'));
+  assert(!unsupported.events.includes('ticks') && !unsupported.events.includes('clear'));
+  assert.deepEqual(offline.readTabExitCheckpoint(base), guarded);
+
+  const conflicted = await bootWith(['new'], base, true);
+  assert.deepEqual(conflicted.writes, []);
+  assert(conflicted.events.includes('dispose:new') && conflicted.events.includes('release'));
+  assert(!conflicted.events.includes('ticks') && !conflicted.events.includes('clear'));
+  assert.deepEqual(offline.readTabExitCheckpoint(base), guarded);
+
+  assert(offline.stageTabExitCheckpoint(corruptOrdinary, base));
+  const ordinary = await bootWith(['old', 'new']);
+  assert.deepEqual(ordinary.writes, []);
+  assert(ordinary.events.includes('session:480') && ordinary.events.includes('clear') && ordinary.events.includes('ticks'));
+  assert(!ordinary.events.some(x => x.startsWith('restore:new')));
+
+  const firstChoice = await bootWith(['old', 'new'], guarded);
+  assert(firstChoice.events.includes('dispose:old') && firstChoice.events.includes('session:483'));
+  assert(firstChoice.events.includes('ticks'));
+  assert.deepEqual(firstChoice.writes, []);
+
+  setStorage({ getItem() { throw Error('disabled'); }, setItem() { throw Error('quota'); } });
+  assert.equal(offline.stageTabExitCheckpoint(guarded, base), false);
+  assert.equal(offline.readTabExitCheckpoint(base), null);
+  const withoutStorage = await bootWith(['old']);
+  assert(withoutStorage.events.includes('session:480') && withoutStorage.events.includes('ticks'));
+} finally { restoreStorage(); }
+console.log('PASS guarded v9 handoff: exact lineage, candidate order, compare-and-swap, pause, and ordinary fallback');

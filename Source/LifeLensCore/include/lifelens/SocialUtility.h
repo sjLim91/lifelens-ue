@@ -18,7 +18,9 @@ enum class SocialIntent {
     Approach,
     Avoid,
     Repair,
-    Comfort
+    Comfort,
+    // Appended: a local decision interaction, not a generic relationship effect.
+    FamilyPlanning
 };
 
 inline const char* socialIntentName(SocialIntent intent) {
@@ -27,6 +29,7 @@ inline const char* socialIntentName(SocialIntent intent) {
         case SocialIntent::Avoid: return "Avoid";
         case SocialIntent::Repair: return "Repair";
         case SocialIntent::Comfort: return "Comfort";
+        case SocialIntent::FamilyPlanning: return "FamilyPlanning";
         default: return "None";
     }
 }

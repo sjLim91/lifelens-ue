@@ -275,6 +275,18 @@ bool Simulation::completeContextAction(
                 return false;
             }
 
+            if(pending.social.intent==SocialIntent::FamilyPlanning){
+                // Only native routing can put this action at the recipient.
+                // The external adapter cannot grant a synthetic local ACK.
+                if(world_.externalPhysicalExecution ||!sameGridPos(runtime.pos,resolvedPosition)
+                   || world_.minute-pending.issuedMinute<contextActionDurationTicks(pending))
+                    return false;
+                resolveFamilyPlanningInteraction(actor,*target,pending);
+                runtime.socialCooldownUntilMinute=world_.minute+20;
+                completed=true;
+                break;
+            }
+
             auto cognitiveLearning=observeCognitiveLearning(actor,pending.social.target,socialMoodExperienceProposition(pending.social.intent));
             const double selfMoodBefore=actor.emotion.valence;
             // A relationship goal is the actor's OWN directional trust, not

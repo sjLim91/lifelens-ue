@@ -198,6 +198,8 @@ lifelens_add_test(test_simulation_family_state)
 lifelens_add_test(test_production_new_game)
 
 lifelens_add_test(test_autonomous_family_progression)
+lifelens_add_test(test_family_planning_choice)
+lifelens_add_test(test_postpartum_recovery)
 
 lifelens_add_test(test_lifecycle_runtime_correctness)
 

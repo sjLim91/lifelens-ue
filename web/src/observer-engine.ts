@@ -7,7 +7,7 @@ import { runtimeDiagnostics } from './runtime/runtime-diagnostics';
 import { SimulationClock } from './runtime/simulation-clock';
 import { acquireWorldWriterLease, type WorldWriterLease } from './runtime/world-writer-lease';
 import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld,
-  clearTabExitCheckpoint, readTabExitCheckpoint, stageTabExitCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
+  checkpointRequiresFamilyPlanningReader, clearTabExitCheckpoint, readTabExitCheckpoint, stageTabExitCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
 import {
   OBSERVER_CAMERA_CONTRACT,
   OBSERVER_RUNTIME_CONTRACT,
@@ -920,17 +920,33 @@ export function startObserverEngine(): () => void {
       // the writer lease, and test each client before attaching any observers.
       const durable = await readPersistedWorld();
       if (stopped) return;
+      // The exact-lineage handoff may require a newer Core than the
+      // durable base. Test it before any fallback can acquire write authority.
+      const handoff = readTabExitCheckpoint(durable);
+      const guardedHandoff = handoff && checkpointRequiresFamilyPlanningReader(handoff)
+        ? handoff : null;
       const core = await LifeLensCoreBridge.connect(undefined, candidate => {
         if (stopped || !worldWriterLease?.active) throw Error('월드 실행이 중단되었습니다.');
         if (durable) restoreDurableRuntime(candidate, durable);
+        if (guardedHandoff) restoreDurableRuntime(candidate, guardedHandoff);
       });
       if (stopped) { core.dispose(); return; }
       ownedCore = core;
       let saved = durable;
-      // An optional handoff cannot replace a durable checkpoint that no
-      // available runtime could restore. The original remains untouched.
-      const handoff = readTabExitCheckpoint(durable);
-      if (durable && handoff) {
+      if (durable && guardedHandoff) {
+        // Candidate verification left this exact snapshot loaded. A failed
+        // CAS must neither discard it nor advance the older durable world.
+        try {
+          await writePersistedWorld(guardedHandoff, durable);
+          saved = guardedHandoff;
+        } catch (error) {
+          core.dispose();
+          ownedCore = null;
+          throw error;
+        }
+      } else if (durable && handoff) {
+        // Ordinary optional handoffs still fall back to the durable record
+        // on corruption or an unsuccessful promotion.
         try {
           restoreDurableRuntime(core, handoff);
           await writePersistedWorld(handoff,durable);

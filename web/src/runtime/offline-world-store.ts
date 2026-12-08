@@ -195,6 +195,18 @@ const EXIT_RECOVERY_KEY = 'lifelens-exit-checkpoint-v1';
 const MAX_EXIT_BASE64 = 1024 * 1024;
 type ExitIdentity = Pick<PersistedWorld, 'worldSeed' | 'minute' | 'savedAtWallMs' | 'earthOrigin'>;
 
+/** A live family-planning token needs Core snapshot reader v9.
+ * This tests the header only; the runtime must still validate the body. */
+export function checkpointRequiresFamilyPlanningReader(saved: PersistedWorld): boolean {
+  try {
+    const header = atob(saved.snapshotBase64.slice(0, 16));
+    return header.length === 12 && header.slice(0, 8) === 'LLSNAP01'
+      && header.charCodeAt(8) === 9 && header.charCodeAt(9) === 0
+      && header.charCodeAt(10) === 0 && header.charCodeAt(11) === 0;
+  } catch { return false; }
+}
+
+
 function exitIdentity(record: PersistedWorld): ExitIdentity {
   const {worldSeed, minute, savedAtWallMs, earthOrigin} = record;
   return {worldSeed, minute, savedAtWallMs, earthOrigin};
@@ -218,7 +230,14 @@ export function stageTabExitCheckpoint(record:PersistedWorld, base:PersistedWorl
     return false;
   try {
     assertCheckpointProgress(base,record);
-    sessionStorage.setItem(EXIT_RECOVERY_KEY,JSON.stringify({base:exitIdentity(base),record}));
+    const guarded = checkpointRequiresFamilyPlanningReader(record);
+    // Mandatory recovery may pause every fallback reader, so compare the
+    // actual durable bytes, not only its timestamp/seed metadata.
+    if (guarded && base.snapshotBase64.length > MAX_EXIT_BASE64) return false;
+    const envelope = guarded
+      ? {base:exitIdentity(base),record,baseSnapshotBase64:base.snapshotBase64}
+      : {base:exitIdentity(base),record};
+    sessionStorage.setItem(EXIT_RECOVERY_KEY,JSON.stringify(envelope));
     return true;
   } catch { return false; } // blocked/quota/unavailable: keep normal IndexedDB
 }
@@ -227,12 +246,16 @@ export function readTabExitCheckpoint(base:PersistedWorld|null): PersistedWorld|
   if(!base) return null;
   try {
     const raw = sessionStorage.getItem(EXIT_RECOVERY_KEY);
-    if(!raw || raw.length > MAX_EXIT_BASE64+1024) return null;
-    const value = JSON.parse(raw) as {base?:unknown;record?:unknown}|null;
+    if(!raw || raw.length > 2*MAX_EXIT_BASE64+1024) return null;
+    const value = JSON.parse(raw) as {base?:unknown;record?:unknown;baseSnapshotBase64?:unknown}|null;
     if(!matchesExitIdentity(value?.base,base)||!valid(value?.record)
       || value.record.snapshotBase64.length>MAX_EXIT_BASE64
       || value.record.worldSeed!==base.worldSeed || value.record.minute<=base.minute
       || value.record.savedAtWallMs<=base.savedAtWallMs) return null;
+    const guarded = checkpointRequiresFamilyPlanningReader(value.record);
+    if (guarded ? (base.snapshotBase64.length > MAX_EXIT_BASE64
+                    || value.baseSnapshotBase64 !== base.snapshotBase64)
+                : raw.length > MAX_EXIT_BASE64+1024) return null;
     assertCheckpointProgress(base,value.record);
     return value.record;
   } catch { return null; }

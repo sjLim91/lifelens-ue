@@ -16,7 +16,7 @@ constexpr int FamilyDatingToCohabitationMinutes=30*FamilyProgressionDayMinutes;
 constexpr int FamilyDatingToEngagementMinutes=90*FamilyProgressionDayMinutes;
 constexpr int FamilyCohabitationToEngagementMinutes=30*FamilyProgressionDayMinutes;
 constexpr int FamilyEngagementToMarriageMinutes=60*FamilyProgressionDayMinutes;
-constexpr int FamilyMarriageToPregnancyMinutes=30*FamilyProgressionDayMinutes;
+constexpr int FamilyRelationshipToPregnancyMinutes=30*FamilyProgressionDayMinutes;
 constexpr int FamilyPregnancyAttemptIntervalDays=7;
 constexpr int FamilyMarriageBreakdownGraceMinutes=30*FamilyProgressionDayMinutes;
 constexpr int FamilySeparationToDivorceMinutes=30*FamilyProgressionDayMinutes;
@@ -150,6 +150,54 @@ inline MarriageContext autonomousMarriageContext(
     return context;
 }
 
+// One person's modeled decision about the specific planning interaction.
+// The proposal invokes this for its actor; the receiver evaluates their
+// own state only once physically reached. No romantic status supplies assent.
+enum class FamilyPlanningChoice { Accept, Defer, Refuse };
+
+inline const char* familyPlanningChoiceName(FamilyPlanningChoice choice)
+{
+    switch(choice){
+        case FamilyPlanningChoice::Accept: return "accepted";
+        case FamilyPlanningChoice::Refuse: return "refused";
+        default: return "deferred";
+    }
+}
+
+inline double autonomousPregnancyIntent(const Character& actor)
+{
+    return clampFamilyProgression(0.45+0.45*actor.lifeCondition.lifeGoalFamilyFocus
+        +0.10*actor.personality.conscientiousness);
+}
+
+inline FamilyPlanningChoice evaluateFamilyPlanningChoice(
+    const Character& actor,const Relationship& towardPartner,
+    bool available,double urgentNeedThreshold)
+{
+    if(!actor.alive ||actor.lifeStage<LifeStage::YoungAdult
+       || autonomousPregnancyIntent(actor)<0.62 ||towardPartner.fear>=0.50)
+        return FamilyPlanningChoice::Refuse;
+    if(!available ||actor.lifeCondition.physicalHealth<=0.05
+       ||towardPartner.trust<0.45 ||towardPartner.conflict>=0.50
+       || std::max({actor.needs.hunger,actor.needs.thirst,actor.needs.sleep,
+                    actor.needs.bladder,actor.needs.hygiene})>=urgentNeedThreshold)
+        return FamilyPlanningChoice::Defer;
+    return FamilyPlanningChoice::Accept;
+}
+
+inline bool familyPregnancySlot(const RomancePair& pair,int minute)
+{
+    if(pair.stage!=RomanceStage::Dating &&pair.stage!=RomanceStage::Engaged
+       &&pair.stage!=RomanceStage::Married) return false;
+    if(pair.startedMinute<0 ||pair.startedMinute>minute
+       ||minute%FamilyProgressionDayMinutes!=FamilyProgressionDecisionMinuteOfDay)
+        return false;
+    const int elapsedDays=(minute-pair.startedMinute)/FamilyProgressionDayMinutes;
+    constexpr int firstDay=FamilyRelationshipToPregnancyMinutes/FamilyProgressionDayMinutes;
+    return elapsedDays>=firstDay
+        && (elapsedDays-firstDay)%FamilyPregnancyAttemptIntervalDays==0;
+}
+
 inline PregnancyContext autonomousPregnancyContext(
     const Character& gestationalParent,
     const Character& partner,
@@ -159,10 +207,8 @@ inline PregnancyContext autonomousPregnancyContext(
     PregnancyContext context;
     const double mutualConflict=0.5*(gestationalToPartner.conflict+partnerToGestational.conflict);
     const double mutualTrust=0.5*(gestationalToPartner.trust+partnerToGestational.trust);
-    context.gestationalIntent=clampFamilyProgression(
-        0.45+0.45*gestationalParent.lifeCondition.lifeGoalFamilyFocus+0.10*gestationalParent.personality.conscientiousness);
-    context.partnerIntent=clampFamilyProgression(
-        0.45+0.45*partner.lifeCondition.lifeGoalFamilyFocus+0.10*partner.personality.conscientiousness);
+    context.gestationalIntent=autonomousPregnancyIntent(gestationalParent);
+    context.partnerIntent=autonomousPregnancyIntent(partner);
     context.lifeSituation=clampFamilyProgression(
         0.45+0.30*gestationalParent.lifeCondition.physicalHealth+0.25*partner.lifeCondition.physicalHealth);
     context.householdCondition=clampFamilyProgression(0.55+0.35*mutualTrust-0.25*mutualConflict);
