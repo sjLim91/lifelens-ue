@@ -1,5 +1,9 @@
 #include "lifelens/CoreNavigation.h"
+#include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 #include <cassert>
+#include <cstdlib>
+#include <iostream>
 
 using namespace lifelens;
 
@@ -128,4 +132,79 @@ int main()
     };
     const auto exited=checkExit();
     assert(same(exited,checkExit()));
+
+    // Controlled plant stock on the actual v4 seed-77 stream footprint.
+    // Find a real two-cell split with both shores dry and the middle wet.
+    GridPos grazer{}, submerged{}, opposite{};
+    bool splitFound=false;
+    for(int y=0;y<WildlifeCellsPerChunk &&!splitFound;++y)
+        for(int x=0;x<WildlifeCellsPerChunk &&!splitFound;++x){
+            const GridPos p{origin.x+x,origin.y+y};
+            if(!land.allows(p))continue;
+            for(const auto d:WildlifeCardinalSteps){
+                const GridPos mid{p.x+d.x,p.y+d.y}, far{p.x+2*d.x,p.y+2*d.y};
+                if(chunkCoordForGrid(mid)==chunk && !land.allows(mid) && land.allows(far)){
+                    grazer=p; submerged=mid; opposite=far; splitFound=true; break;
+                }
+            }
+        }
+    assert(splitFound);
+    auto feeding=population;
+    auto fed=dryDeer; fed.position=grazer;
+    feeding.animals={fed};
+    ResourceNode across=plant, under=plant, local=plant;
+    across.pos=opposite; under.pos=submerged; local.pos=grazer;
+    under.id=43; local.id=44;
+    std::vector<ResourceNode> blocked{across,under};
+    assert(wildlifeConsumePlants(feeding,fed,blocked,1440)==0);
+    assert(blocked[0].quantity==6 && blocked[1].quantity==6);
+    assert(!wildlifeApproachPlants(feeding,fed,blocked,1440,{},land));
+    blocked.push_back(local);
+    assert(wildlifeConsumePlants(feeding,fed,blocked,1440)==3);
+    assert(blocked[0].quantity==6 && blocked[1].quantity==6 && blocked[2].quantity==3);
+
+    const auto bytes=[](const Simulation& sim){
+        std::vector<std::uint8_t> encoded; std::string error;
+        if(!encodeSimulationSnapshot(sim.captureSnapshot(),encoded,&error)){
+            std::cerr << "game snapshot encode: " << error << '\n';
+            std::abort();
+        }
+        return encoded;
+    };
+    const auto run=[&](ResourceNode source,int expected,bool fedExpected){
+        // No residents or competing stock at the grazing boundary. Keep
+        // canonical generated nodes in the save, but start them depleted.
+        // The extra legacy test node holds 2/6 with one unit of regeneration.
+        Simulation continuous(77,0,4);
+        auto& world=continuous.world();
+        world.wildlifeEnabled=true;
+        world.materializeNaturalChunk(chunk);
+        world.wildlifePopulations={feeding};
+        world.minute=1439;
+        source.quantity=2;
+        source.renewable=true;
+        source.regenerationPerDay=1;
+        for(auto& node:world.resourceNodes){
+            node.quantity=0;
+            for(auto& tree:node.trees)tree.remainingWood=0;
+        }
+        world.resourceNodes.push_back(source);
+        const auto nodeCount=world.resourceNodes.size();
+        const auto saved=bytes(continuous);
+        SimulationStateSnapshot decoded; std::string error;
+        assert(decodeSimulationSnapshot(saved,decoded,&error));
+        Simulation resumed(77,0,4);
+        assert(resumed.restoreSnapshot(decoded,&error));
+        assert(bytes(resumed)==saved);
+        continuous.step(); resumed.step();
+        assert(continuous.world().minute==1440 && continuous.world().resourceNodes.size()==nodeCount);
+        assert(continuous.world().resourceNodes.back().id==source.id);
+        assert(continuous.world().resourceNodes.back().quantity==expected);
+        const double hunger=continuous.world().wildlifePopulations[0].animals[0].hunger01;
+        assert(fedExpected ? hunger<fed.hunger01 : hunger>fed.hunger01);
+        assert(bytes(continuous)==bytes(resumed));
+    };
+    run(across,3,false); // 2 - 0 + 1
+    run(under,3,false);  // 2 - 0 + 1
+    run(local,1,true);   // 2 - 2 + 1
 }
