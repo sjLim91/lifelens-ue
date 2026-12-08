@@ -28,6 +28,33 @@ export function fieldQuarterViewF2cChecks({test,source,chunk,windowOf}){
     }
   });
 
+  test('G02 offscreen decorative chunks keep every potentially visible silhouette',()=>{
+    const {fieldSceneryMayReach}=source('render/field-scenery-visibility.ts');
+    const {fieldArtworkWidth}=source('render/field-asset-atlas.ts');
+    for(const [name,mature] of [['cedar',4.6],['pine',3.6],['oak',3.2]]){
+      const h=mature*.57/.48;
+      assert.ok(Math.max(h,fieldArtworkWidth(name,h))<6);
+    }
+    const shape=Array(289).fill(.4);
+    shape[17]=1.12;shape[120]=-.15;
+    const bad=[...shape];bad[3]=Number.NaN;
+    for(const zoom of [.6,1.05,2.35,3.6]){
+      const view={width:555,height:696,zoom,centerChunkX:0,centerChunkY:0,panX:3.26,panZ:-2.2};
+      const {project}=createFieldProjection(view),r=150;
+      assert.ok(fieldSceneryMayReach(0,0,shape,view.width,view.height,r,project));
+      assert.equal(fieldSceneryMayReach(30,25,shape,view.width,view.height,r,project),false);
+      assert.ok(fieldSceneryMayReach(30,25,undefined,view.width,view.height,r,project));
+      assert.ok(fieldSceneryMayReach(30,25,bad,view.width,view.height,r,project));
+      for(let cy=-6;cy<=6;cy++)for(let cx=-6;cx<=6;cx++){
+        if(fieldSceneryMayReach(cx,cy,shape,view.width,view.height,r,project))continue;
+        for(const dx of [-.5,0,.5])for(const dy of [-.5,0,.5])for(const h of [-.15,.4,1.12]){
+          const q=project(cx+dx,cy+dy,h);
+          assert.equal(q.x+r>=0&&q.x-r<=view.width&&q.y+r>=0&&q.y-r<=view.height,false);
+        }
+      }
+    }
+  });
+
   test('F2c actual rain/night Core signals produce visual cues, day and unknown weather do not',()=>{
     const ctx={ops:[]};
     for(const name of ['fillRect','beginPath','moveTo','lineTo','stroke','fill','ellipse']){
