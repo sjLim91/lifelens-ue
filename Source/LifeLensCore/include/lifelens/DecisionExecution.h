@@ -53,6 +53,8 @@ inline bool socialEventForIntent(
             intensity = 0.88;
             return true;
         case SocialIntent::Avoid:
+        // Dedicated family planning must not generate a generic social effect.
+        case SocialIntent::FamilyPlanning:
         case SocialIntent::None:
             return false;
     }

@@ -19,6 +19,7 @@
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/CultivationProgression.h"
 #include "lifelens/FamilyProgression.h"
+#include "lifelens/PostpartumRecovery.h"
 #include "lifelens/InitialPopulation.h"
 #include "lifelens/ResidentGatherProspectGeometry.h"
 #include "lifelens/InitialPopulationPlacement.h"
@@ -506,7 +507,8 @@ ResidentObservation Simulation::observeResident(CharacterId id) const{
         const Runtime& r=it->second;
         const bool pendingSocial=character->alive
             && r.pendingContext.active()
-            && r.pendingContext.kind==ContextActionKind::Social;
+            && r.pendingContext.kind==ContextActionKind::Social
+            && r.pendingContext.social.intent!=SocialIntent::FamilyPlanning;
         hasPhysicalAction=character->alive
             && !r.pendingContext.active()
             && !r.plan.empty()
@@ -537,6 +539,9 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
 
     if(r.pendingContext.active()){
         const PendingContextAction& pending=r.pendingContext;
+        // No special motion or dialogue has been authored for this choice.
+        if(pending.kind==ContextActionKind::Social
+           &&pending.social.intent==SocialIntent::FamilyPlanning) return dto;
         dto.active=true;
         dto.contextActionToken=pending.token;
         dto.issuedMinute=pending.issuedMinute;
@@ -1240,7 +1245,9 @@ bool Simulation::advancePendingContext(
                     requiresMovement=true;
                 }
             }else{
-                if(!pending.hasSpatialTarget){
+                if(!pending.hasSpatialTarget
+                   ||(pending.social.intent==SocialIntent::FamilyPlanning
+                      && !sameGridPos(pending.targetPos,targetRuntime->second.pos))){
                     pending.hasSpatialTarget=true;
                     pending.targetPos=targetRuntime->second.pos;
                 }
@@ -4838,40 +4845,120 @@ void Simulation::evaluateDailyFamilyTransitions()
         }
     }
 
-    const std::vector<RomancePair> pregnancyPairs=romances_.all();
-    for(const RomancePair& pair:pregnancyPairs){
-        if(pair.stage!=RomanceStage::Married || pair.marriedMinute<0) continue;
-        if(isRomanceProhibitedKinship(genealogy_.relationBetween(pair.first,pair.second))) continue;
-        const int daysSinceMarriage=(world_.minute-pair.marriedMinute)/FamilyProgressionDayMinutes;
-        if(daysSinceMarriage<30 || ((daysSinceMarriage-30)%FamilyPregnancyAttemptIntervalDays)!=0) continue;
-
+    for(const RomancePair& pair:romances_.all()){
+        if(world_.externalPhysicalExecution ||!familyPregnancySlot(pair,world_.minute)
+           ||isRomanceProhibitedKinship(genealogy_.relationBetween(pair.first,pair.second))) continue;
         Character* first=findFamilyCharacter(world_,pair.first);
         Character* second=findFamilyCharacter(world_,pair.second);
-        if(first==nullptr || second==nullptr || !first->alive || !second->alive) continue;
-        if(first->sex==second->sex) continue;
-
-        Character* gestationalParent=first->sex==Sex::Female ? first : second;
-        Character* partner=gestationalParent==first ? second : first;
-        if(pregnancies_.activeFor(gestationalParent->id)!=nullptr) continue;
-
-        Relationship& gestationalToPartner=relationships_.getOrCreate(gestationalParent->id,partner->id);
-        Relationship& partnerToGestational=relationships_.getOrCreate(partner->id,gestationalParent->id);
-        const ReproductiveProfile gestationalProfile=autonomousReproductiveProfile(*gestationalParent,world_.minute);
-        const ReproductiveProfile partnerProfile=autonomousReproductiveProfile(*partner,world_.minute);
-        const PregnancyContext context=autonomousPregnancyContext(
-            *gestationalParent,*partner,gestationalToPartner,partnerToGestational);
-        const std::uint64_t epoch=static_cast<std::uint64_t>(daysSinceMarriage/FamilyPregnancyAttemptIntervalDays);
-        const double roll=deterministicFamilyRoll(
-            world_.seed,gestationalParent->id,partner->id,epoch);
-        const PregnancyAttemptOutcome outcome=applyPregnancyAttempt(
-            *gestationalParent,*partner,gestationalProfile,partnerProfile,
-            gestationalToPartner,partnerToGestational,context,
-            pregnancies_,world_.minute,roll);
-        if(outcome.result==PregnancyAttemptResult::Conceived){
-            recordLifeEvent(gestationalParent->lifeHistory,LifeEventType::PregnancyStarted,world_.minute,{partner->id});
-            recordLifeEvent(partner->lifeHistory,LifeEventType::PregnancyStarted,world_.minute,{gestationalParent->id});
-            emit(gestationalParent->name+" and "+partner->name+" are expecting a child");
+        if(first==nullptr ||second==nullptr ||!first->alive ||!second->alive
+           ||first->lifeStage<LifeStage::YoungAdult ||second->lifeStage<LifeStage::YoungAdult
+           ||first->sex==second->sex) continue;
+        Character& initiator=first->sex==Sex::Female ? *first : *second;
+        Character& recipient=&initiator==first ? *second : *first;
+        if(pregnancies_.activeFor(initiator.id)!=nullptr) continue;
+        const auto recovery=observePostpartumRecovery(births_,initiator,world_.minute,
+            PostpartumRecoveryRules{ruleset_.utilityAI.urgentThreshold});
+        if(recovery.blocksConception()){
+            emit("CORE_FAMILY_PLANNING_POSTPARTUM actor="+std::to_string(initiator.id)
+                +" target="+std::to_string(recipient.id)
+                +" child="+std::to_string(recovery.sourceChildId)
+                +" birth="+std::to_string(recovery.birthMinute)
+                +" phase=before-issue");
+            continue;
         }
+        auto actorRuntime=runtime_.find(initiator.id);
+        auto receiverRuntime=runtime_.find(recipient.id);
+        if(actorRuntime==runtime_.end() ||receiverRuntime==runtime_.end()) continue;
+        auto& r=actorRuntime->second;
+        if(r.pendingContext.active() ||!r.plan.empty() ||r.gatherProspect.active()
+           ||r.tradeJourney.active ||r.dependentEscort.active() ||r.productionPlan.open()
+           ||r.socialActive ||world_.minute<r.penaltyUntilMinute
+           ||!contextActionNearTarget(r.pos,receiverRuntime->second.pos,6)) continue;
+        const Relationship* directed=relationships_.find(initiator.id,recipient.id);
+        if(directed==nullptr) continue;
+        const auto choice=evaluateFamilyPlanningChoice(
+            initiator,*directed,true,ruleset_.utilityAI.urgentThreshold);
+        if(choice!=FamilyPlanningChoice::Accept){
+            emit("CORE_FAMILY_PLANNING_INITIATOR actor="+std::to_string(initiator.id)
+                +" target="+std::to_string(recipient.id)
+                +" decision="+familyPlanningChoiceName(choice));
+            continue;
+        }
+        UnifiedUtilityDecision decision;
+        decision.kind=UnifiedDecisionKind::Social;
+        decision.social={SocialIntent::FamilyPlanning,recipient.id,autonomousPregnancyIntent(initiator)};
+        if(trySocialDecision(initiator,r,&decision))
+            emit("CORE_FAMILY_PLANNING_ISSUED actor="+std::to_string(initiator.id)
+                +" target="+std::to_string(recipient.id)+" token="+std::to_string(r.pendingContext.token)
+                +" slot="+std::to_string(world_.minute));
+    }
+}
+
+void Simulation::resolveFamilyPlanningInteraction(
+    Character& proposer,Character& recipient,const PendingContextAction& pending)
+{
+    const auto trace=[&](const char* event,const char* result){
+        emit(std::string(event)+" actor="+std::to_string(proposer.id)
+            +" target="+std::to_string(recipient.id)
+            +" token="+std::to_string(pending.token)
+            +" slot="+std::to_string(pending.issuedMinute)+" result="+result);
+    };
+    const auto* pair=romances_.findActivePair(proposer.id,recipient.id);
+    if(!pair ||!familyPregnancySlot(*pair,pending.issuedMinute)
+       ||!proposer.alive ||!recipient.alive
+       ||proposer.lifeStage<LifeStage::YoungAdult ||recipient.lifeStage<LifeStage::YoungAdult
+       ||proposer.sex!=Sex::Female ||recipient.sex!=Sex::Male
+       ||isRomanceProhibitedKinship(genealogy_.relationBetween(proposer.id,recipient.id))
+       ||pregnancies_.activeFor(proposer.id)!=nullptr){
+        trace("CORE_FAMILY_PLANNING_RESULT","ineligible");
+        return;
+    }
+    if(observePostpartumRecovery(births_,proposer,world_.minute,
+           PostpartumRecoveryRules{ruleset_.utilityAI.urgentThreshold}).blocksConception()){
+        trace("CORE_FAMILY_PLANNING_RESULT","postpartum-recovery");
+        return;
+    }
+    const auto receiverRuntime=runtime_.find(recipient.id);
+    const auto* proposerView=relationships_.find(proposer.id,recipient.id);
+    const auto* receiverView=relationships_.find(recipient.id,proposer.id);
+    if(receiverRuntime==runtime_.end() ||!proposerView ||!receiverView){
+        trace("CORE_FAMILY_PLANNING_RESULT","unavailable");
+        return;
+    }
+    const auto& r=receiverRuntime->second;
+    const bool receiverAvailable=!r.pendingContext.active()
+        && (r.plan.empty() ||r.goal==Goal::Idle) &&!r.gatherProspect.active()
+        && !r.tradeJourney.active &&!r.dependentEscort.active() &&!r.socialActive;
+    const auto response=evaluateFamilyPlanningChoice(
+        recipient,*receiverView,receiverAvailable,ruleset_.utilityAI.urgentThreshold);
+    trace("CORE_FAMILY_PLANNING_RECEIVER",familyPlanningChoiceName(response));
+    if(response!=FamilyPlanningChoice::Accept) return;
+
+    // The request is not irrevocable while traveling. Reassess its owner
+    // from the current state after the other resident has made a choice.
+    const auto renewed=evaluateFamilyPlanningChoice(
+        proposer,*proposerView,true,ruleset_.utilityAI.urgentThreshold);
+    trace("CORE_FAMILY_PLANNING_RECHECK",familyPlanningChoiceName(renewed));
+    if(renewed!=FamilyPlanningChoice::Accept) return;
+
+    const auto gestationalProfile=autonomousReproductiveProfile(proposer,world_.minute);
+    const auto partnerProfile=autonomousReproductiveProfile(recipient,world_.minute);
+    const auto context=autonomousPregnancyContext(proposer,recipient,*proposerView,*receiverView);
+    const auto epoch=static_cast<std::uint64_t>((pending.issuedMinute-pair->startedMinute)
+        /FamilyProgressionDayMinutes/FamilyPregnancyAttemptIntervalDays);
+    const double roll=deterministicFamilyRoll(world_.seed,proposer.id,recipient.id,epoch);
+    const auto outcome=applyPregnancyAttempt(proposer,recipient,gestationalProfile,partnerProfile,
+        *proposerView,*receiverView,context,pregnancies_,world_.minute,roll);
+    switch(outcome.result){
+        case PregnancyAttemptResult::Conceived:
+            trace("CORE_FAMILY_PLANNING_RESULT","conceived");
+            recordLifeEvent(proposer.lifeHistory,LifeEventType::PregnancyStarted,world_.minute,{recipient.id});
+            recordLifeEvent(recipient.lifeHistory,LifeEventType::PregnancyStarted,world_.minute,{proposer.id});
+            emit(proposer.name+" and "+recipient.name+" are expecting a child");
+            break;
+        case PregnancyAttemptResult::NotReady: trace("CORE_FAMILY_PLANNING_RESULT","not-ready"); break;
+        case PregnancyAttemptResult::NoConception: trace("CORE_FAMILY_PLANNING_RESULT","no-conception"); break;
+        default: trace("CORE_FAMILY_PLANNING_RESULT","ineligible"); break;
     }
 }
 

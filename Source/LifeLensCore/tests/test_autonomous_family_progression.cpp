@@ -173,13 +173,36 @@ static bool runFamilyScenario(std::uint64_t seed,ScenarioResult& result)
     advanceToDailyDecision(sim,engagedMinute+FamilyEngagementToMarriageMinutes);
     pair=sim.romances().findActivePair(maleId,femaleId);
     if(pair==nullptr || pair->stage!=RomanceStage::Married) return false;
-    const int marriedMinute=pair->marriedMinute;
-
-    PregnancyState* pregnancy=nullptr;
-    for(int attempt=0;attempt<80 && pregnancy==nullptr;++attempt){
-        const int attemptMinute=marriedMinute+
-            (30+attempt*FamilyPregnancyAttemptIntervalDays)*FamilyProgressionDayMinutes;
+    // Keep the existing marriage, genetics, child identity and household
+    // assertions. Marriage no longer starts the pregnancy clock or causes
+    // an instant attempt: the independently authorized local action uses
+    // the beginning of this pair's still-active relationship.
+    const HouseholdId familyHomeId=maleHome->id;
+    const int daysSinceDating=(sim.world().minute-datingMinute)/FamilyProgressionDayMinutes;
+    const int firstRelationshipDay=FamilyRelationshipToPregnancyMinutes/FamilyProgressionDayMinutes;
+    PregnancyState* pregnancy=sim.pregnancies().activeFor(femaleId);
+    for(int attemptDay=firstRelationshipDay;attemptDay<daysSinceDating+80*FamilyPregnancyAttemptIntervalDays
+        &&pregnancy==nullptr;attemptDay+=FamilyPregnancyAttemptIntervalDays){
+        if(attemptDay<=daysSinceDating) continue;
+        const int attemptMinute=datingMinute+attemptDay*FamilyProgressionDayMinutes;
+        // This life-cycle harness skips days rather than simulating their
+        // behavior. Prepare both adults at an existing home position for this
+        // slot without issuing a choice or manufacturing a pregnancy.
+        auto prepared=sim.captureSnapshot();
+        const auto homePosition=prepared.runtime.at(maleId).pos;
+        for(const auto id:{maleId,femaleId}){
+            auto& state=prepared.runtime.at(id);
+            state=SimulationRuntimeSnapshot{};
+            state.pos=homePosition;
+        }
+        for(auto& resident:prepared.world.characters)
+            if(resident.id==maleId||resident.id==femaleId)
+                resident.needs={0.02,0.02,0.02,0.02,0.02};
+        std::string error;
+        if(!sim.restoreSnapshot(prepared,&error)) return false;
         advanceToDailyDecision(sim,attemptMinute);
+        // The due slot issues a native interaction, not an instant outcome.
+        sim.runMinutes(contextActionTimeoutMinutes(ContextActionKind::Social));
         pregnancy=sim.pregnancies().activeFor(femaleId);
     }
     if(pregnancy==nullptr) return false;
@@ -197,7 +220,7 @@ static bool runFamilyScenario(std::uint64_t seed,ScenarioResult& result)
     if(!sim.genealogy().isDirectParent(maleId,child->id) ||
        !sim.genealogy().isDirectParent(femaleId,child->id)) return false;
     const Household* childHome=sim.households().householdOf(child->id);
-    if(childHome==nullptr || childHome->id!=maleHome->id) return false;
+    if(childHome==nullptr || childHome->id!=familyHomeId) return false;
     const ResidentObservation childObservation=sim.observeResident(child->id);
     if(childObservation.id!=child->id || childObservation.name!=child->name) return false;
 

@@ -531,6 +531,8 @@ private:
     void advanceDailyPopulationHealth();
     void evaluateDailyMortality();
     void evaluateDailyFamilyTransitions();
+    void resolveFamilyPlanningInteraction(Character& proposer,Character& recipient,
+        const PendingContextAction& pending);
     CharacterId nextCharacterId() const;
     HouseholdId nextHouseholdId() const;
     std::string makeChildName(Sex sex,CharacterId childId) const;

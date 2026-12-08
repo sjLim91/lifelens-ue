@@ -42,6 +42,21 @@ std::uint32_t readBinaryFormatVersion(const std::vector<std::uint8_t>& bytes)
         | (static_cast<std::uint32_t>(bytes[11])<<24);
 }
 
+void writeBinaryFormatVersion(std::vector<std::uint8_t>& bytes,std::uint32_t version)
+{
+    for(unsigned offset=0;offset<4;++offset)
+        bytes[8+offset]=static_cast<std::uint8_t>(version>>(8*offset));
+}
+
+bool hasPendingFamilyPlanning(const SimulationStateSnapshot& snapshot)
+{
+    return std::any_of(snapshot.runtime.begin(),snapshot.runtime.end(),[](const auto& entry){
+        const PendingContextAction& action=entry.second.pendingContext;
+        return action.active()&&action.kind==ContextActionKind::Social
+            &&action.social.intent==SocialIntent::FamilyPlanning;
+    });
+}
+
 bool validateCivilizationWorldForCodec(const World& world,std::string* error)
 {
     std::unordered_set<CharacterId> characterIds;
@@ -365,6 +380,8 @@ bool encodeSimulationSnapshot(
         footer.raw(ProductionTailMagic,sizeof(ProductionTailMagic));
         body.insert(body.end(),footer.bytes.begin(),footer.bytes.end());
     }
+    if(hasPendingFamilyPlanning(snapshot))
+        writeBinaryFormatVersion(body,SimulationSnapshotFamilyPlanningFormatVersion);
     outBytes=std::move(body);
     if(error) error->clear();
     return true;
@@ -416,7 +433,9 @@ bool decodeSimulationSnapshot(
         }
         outSnapshot=std::move(staged);if(error)error->clear();return true;
     }
-    if(readBinaryFormatVersion(bytes)!=SimulationSnapshotBinaryFormatVersion){
+    const auto version=readBinaryFormatVersion(bytes);
+    const bool familyPlanningReaderRequired=version==SimulationSnapshotFamilyPlanningFormatVersion;
+    if(version!=SimulationSnapshotBinaryFormatVersion&&!familyPlanningReaderRequired){
         setError(error,"unsupported snapshot binary format");
         return false;
     }
@@ -580,6 +599,10 @@ bool decodeSimulationSnapshot(
     }
 
     SimulationStateSnapshot decoded;
+    // Same payload and optional tails; only the outer reader capability is
+    // different. The old shared parser never sees a new body layout.
+    if(familyPlanningReaderRequired)
+        writeBinaryFormatVersion(baseBody,SimulationSnapshotBinaryFormatVersion);
     if(!decodeSimulationSnapshotBaseBody(baseBody,decoded,error)) return false;
 
     Reader civilizationReader(civilizationBytes);
@@ -705,6 +728,10 @@ bool decodeSimulationSnapshot(
             setError(error,"invalid resident cognition action link extension");
             return false;
         }
+    }
+    if(familyPlanningReaderRequired!=hasPendingFamilyPlanning(decoded)){
+        setError(error,"family-planning snapshot reader requirement does not match its pending actions");
+        return false;
     }
     outSnapshot=std::move(decoded);
     if(error) error->clear();
