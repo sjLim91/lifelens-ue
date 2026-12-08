@@ -242,6 +242,107 @@ void partialGatherContinuesOriginalGoal(bool recoveredNative=false)
         <<" physical_goal_achieved=1 natural_acceptance=NOT_PROVEN\n";
 }
 
+// Controlled recovered token; all physical collection, follow-up issuance
+// and stock changes still come from Core at real water access.
+void partialWaterGatherChecksRemainingCapacity(bool hasSpare,bool loseSpare)
+{
+    Simulation sim(874213954ULL);
+    sim.setupNewGame();
+    auto fixture=sim.captureSnapshot();
+    fixture.world.minute=500;
+    fixture.world.externalPhysicalExecution=true;
+    ResourceNodeId source=0;
+    GridPos access{};
+    int stock=0;
+    for(const auto& node:fixture.world.resourceNodes){
+        if(node.material!=MaterialKind::Water ||node.quantity<8
+           ||!resolveCivilizationResourceAccessGridPosition(
+               fixture.world,node.id,access)) continue;
+        source=node.id;
+        stock=node.quantity;
+        break;
+    }
+    assert(source!=0);
+    const CharacterId actor=fixture.world.characters.front().id;
+    for(auto& character:fixture.world.characters){
+        character.needs={0.05,0.05,0.05,0.05,0.05};
+        character.civilization.inventory={};
+        auto& state=fixture.runtime.at(character.id);
+        state={};
+        state.pos=character.id==actor
+            ? access : GridPos{access.x+30,access.y+30};
+    }
+    auto& civ=fixture.world.characters.front().civilization;
+    civ.gatheringSkill=0.5;
+    civ.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,
+        hasSpare ? 4 : 3,0.5,1.0});
+
+    PendingContextAction first;
+    first.token=101;
+    first.kind=ContextActionKind::Civilization;
+    first.issuedMinute=499;
+    first.hasSpatialTarget=true;
+    first.targetPos=access;
+    first.civilization.intent=CivilizationIntent::Gather;
+    first.civilization.resourceNode=source;
+    first.civilization.material=MaterialKind::Water;
+    first.civilization.quantity=2;
+    first.civilization.utility=0.6;
+    auto& goal=first.gatherGoal;
+    goal.token=101;
+    goal.goalId=goal.previousToken=100;
+    goal.actor=actor;
+    goal.material=MaterialKind::Water;
+    goal.createdMinute=goal.issuedMinute=499;
+    goal.expiresMinute=619;
+    goal.inventoryAtIssue=0;
+    goal.targetQuantity=4;
+    goal.attempt=2;
+    fixture.runtime.at(actor).pendingContext=first;
+    fixture.nextContextActionToken=102;
+    std::string error;
+    assert(sim.restoreSnapshot(fixture,&error));
+    assert(sim.completeExternalContextAction(actor,first.token,access));
+    const auto& carried=al1_test::resident(sim,actor).civilization.inventory;
+    const auto firstActivity=sim.observeResidentCivilizationActivity(actor);
+    assert(firstActivity.active &&firstActivity.success
+           &&firstActivity.kind==CivilizationActivityKind::Gather
+           &&firstActivity.resourceNode==source &&firstActivity.quantity==3);
+    assert(portableWaterCount(carried)==3);
+    assert(emptySimpleContainerCount(carried)==(hasSpare ? 1 : 0));
+    assert(al1_test::resource(sim,source).quantity==stock-3);
+
+    const auto next=sim.observePendingContextAction(actor);
+    if(!hasSpare){
+        assert(!next.active &&"full containers cannot authorize another trip");
+        assert(sim.captureSnapshot().nextContextActionToken==102);
+        return;
+    }
+    assert(next.active &&next.token==102 &&next.resourceNode==source
+           &&next.gatherGoal.goalId==100 &&next.gatherGoal.previousToken==101
+           &&next.gatherGoal.expiresMinute==619);
+
+    // A genuine change after issuance still fails in physical execution.
+    if(loseSpare){
+        auto changed=sim.captureSnapshot();
+        auto& inventory=changed.world.characters.front().civilization.inventory;
+        assert(inventory.remove(ItemKind::SimpleContainer,MaterialKind::Clay,1));
+        assert(sim.restoreSnapshot(changed,&error));
+    }
+    assert(sim.completeExternalContextAction(actor,next.token,access)==!loseSpare);
+    const auto& finalInventory=al1_test::resident(sim,actor).civilization.inventory;
+    assert(portableWaterCount(finalInventory)==(loseSpare ? 3 : 4));
+    assert(al1_test::resource(sim,source).quantity==stock-(loseSpare ? 3 : 4));
+    bool recordedFailure=false;
+    for(const auto& log:sim.logs()){
+        if(log.find("AL1_CORE_GATHER_FAILURE")!=std::string::npos
+           &&al1_test::number(log,"pending_token")==next.token
+           &&al1_test::field(log,"cause")=="container-missing")
+            recordedFailure=true;
+    }
+    assert(recordedFailure==loseSpare);
+}
+
 // Controlled entry point, but *real* survival preemption, physical eating,
 // resumed ContextAction issuance and actual Core gathering. Snapshot replay
 // must remain byte-identical; the fixture does not claim natural goal selection.
@@ -453,6 +554,9 @@ int main()
     survivalInterruptResumesSameGoal();
     partialGatherContinuesOriginalGoal();
     partialGatherContinuesOriginalGoal(true);
+    partialWaterGatherChecksRemainingCapacity(false,false);
+    partialWaterGatherChecksRemainingCapacity(true,false);
+    partialWaterGatherChecksRemainingCapacity(true,true);
     competitionReplan(true,false);
     competitionReplan(false,false);
     competitionReplan(false,true);
