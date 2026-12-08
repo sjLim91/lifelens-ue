@@ -4250,11 +4250,13 @@ void Simulation::advanceDependentCare()
         // If the dominant emergency is food/water and no caregiver currently
         // carries it, fetch the real provision first. Water gathering requires
         // a real empty SimpleContainer; no invisible "cup of water" is created.
-        if(provisionCaregiver!=nullptr
-           && (
-               chosenCaregiver==nullptr
-               || chosenDecision.action!=ParentingAction::Feed
-           )){
+        // Feed can consume just food or just water; only relief of the
+        // dominant need can supersede an available matching acquisition.
+        const bool feedAddressesDominantProvision=
+            chosenCaregiver!=nullptr && chosenDecision.action==ParentingAction::Feed
+            && ((provisionMaterial==MaterialKind::Water && chosenContext.waterAvailable)
+                || (provisionMaterial==MaterialKind::PlantFood && chosenContext.foodAvailable));
+        if(provisionCaregiver!=nullptr && !feedAddressesDominantProvision){
             auto caregiverRuntime=runtime_.find(provisionCaregiver->id);
             if(caregiverRuntime==runtime_.end()) continue;
             Runtime& runtime=caregiverRuntime->second;
