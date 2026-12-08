@@ -11,6 +11,7 @@ on:
       - 'Tools/tests/test_ci_*.py'
       - 'Tools/prepare_web_character_assets.py'
       - 'Tools/validate_web_*.py'
+      - 'Tools/validate_web_source_health_advisory.mjs'
       - '.github/workflows/**'
   push:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - 'Tools/tests/test_ci_*.py'
       - 'Tools/prepare_web_character_assets.py'
       - 'Tools/validate_web_*.py'
+      - 'Tools/validate_web_source_health_advisory.mjs'
       - '.github/workflows/**'
   workflow_dispatch:
 
@@ -71,3 +73,7 @@ jobs:
       - name: Build once
         run: npm run build
         working-directory: web
+      - name: Report Web source reachability (advisory)
+        continue-on-error: true
+        shell: bash
+        run: node Tools/validate_web_source_health_advisory.mjs | sed 's/^/Web source health | /'
