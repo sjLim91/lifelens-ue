@@ -6,6 +6,7 @@
 #include <limits>
 #include <vector>
 
+#include "CoreNavigation.h"
 #include "Facility.h"
 #include "ResidentCognitivePreference.h"
 #include "Household.h"
@@ -179,6 +180,27 @@ inline HouseholdMigrationPlan chooseHouseholdMigrationPlan(
            && household.id>best.householdId){
             continue;
         }
+
+        // A dry frontier is not a route. Before issuing any household
+        // action, use the same arrival radius and ground authority as Core
+        // navigation for every member's own position.
+        bool allCanReach=true;
+        std::vector<GridPos> checkedOrigins;
+        std::vector<GridPos> route;
+        for(const CharacterId member:members){
+            const GridPos memberOrigin=population.at(member);
+            if(std::any_of(checkedOrigins.begin(),checkedOrigins.end(),
+                [&](GridPos checked){ return sameGridPos(checked,memberOrigin); })){
+                continue;
+            }
+            if(!buildCoreGroundRoute(world,memberOrigin,
+                    leaderPressure.frontierTarget,1,route)){
+                allCanReach=false;
+                break;
+            }
+            checkedOrigins.push_back(memberOrigin);
+        }
+        if(!allCanReach) continue;
 
         best.available=true;
         best.householdId=household.id;
