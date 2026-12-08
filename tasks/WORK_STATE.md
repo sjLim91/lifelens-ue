@@ -20,6 +20,16 @@
 
 - **연구 세부 명세 추가:** [R1~R6 원문·기존 코드·인수 기준 대조](../docs/research/LIFELENS_R1_R6_EXECUTION.md)를 현재 목록의 하위 실행 기준으로 적용합니다. R1/R3/R5 먼저, R2 병렬, R4는 격리 검증, R6은 생태·유전 기준 후입니다. 기존 비중과 설계·인수는 유지합니다.
 
+### 21:30 KST 실행 재개 — 통합 인과 보강 승인 범위
+
+기준 `c38f92ad` 및 [확인된 #1179 문서 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7516838863). 현재 상태/의존성 원본은 단일 장부이며 아래는 다음 제품 행동 및 장애 링크뿐이다. 이미 실행 중인 독립 작업과 정확한 증거를 이어간다.
+
+- **A:** A-07/A-08의 실제 섭취·순 회복과 역할 인계를 P0 인과로 잇는다. [#1248](https://github.com/sjLim91/lifelens-ue/pull/1248) 귀환 대조는 재사용하되 장기 생존은 별도다. A-02 실제 획득/제작 후보 [#1253](https://github.com/sjLim91/lifelens-ue/pull/1253)와 A-06 [#1258](https://github.com/sjLim91/lifelens-ue/pull/1258)의 동일 입력 및 자연 기회 증거를 구분한다. A-06 변경을 위해 기존 자연 인수를 우회하지 않는다.
+- **B:** B-12의 실제 자원·시간 장부를 기존 B-03/04 경계 증거에 연결한다. [B-06 #1256](https://github.com/sjLim91/lifelens-ue/pull/1256)의 강설/미분류 강수별 결과와 융설 단위·수원 귀속은 서로 다른 장애다. 승인 밖 물량 계수/저장 변경 없이 각 정확한 후보 회귀를 확인한다.
+- **C:** C-07은 공개 판과 의도한 번들/WASM 일치의 기존 병목을 해결한다. C-03/C-01의 [#1263](https://github.com/sjLim91/lifelens-ue/pull/1263)·[#1259](https://github.com/sjLim91/lifelens-ue/pull/1259) 골든 증거를 고정하고 한 번에 하나의 제품 배포만 검증한다.
+- **D:** [#1266](https://github.com/sjLim91/lifelens-ue/pull/1266)의 실제 시설 접점과 [보행 대조](https://github.com/sjLim91/lifelens-ue/actions/runs/48058391252)를 분리한다. D-10 현행 Fiber 실물/미착용 대조와 계획·[화풍 QA](../docs/graphics-v4/QA_MATRIX.md)는 독립 진행한다. 관측용 Core 실험/신규 영속 복식 계약은 이번 문서 승인 범위가 아니다.
+
+
 ### 15:17 KST 작업 재개 체크포인트
 
 - 문서 참조는 [AGENTS](../AGENTS.md) → [제품 설계](../docs/MASTER_SPEC.md)·[실행 구조](../ARCHITECTURE.md)·[개발 계획](../docs/DEVELOPMENT_PLAN.md)·[검증 기준](../docs/VALIDATION.md)을 따른다. 구현 사실은 실제 main·PR·Actions, 상세 인수는 이 진입점들이 가리키는 원본으로 확인한다. 현재 작업 상태는 이 장부에서 이어가며 문서 정리로 완료 상태를 바꾸지 않는다.
