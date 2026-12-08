@@ -25,8 +25,8 @@ const original:any=ctx.drawImage.bind(ctx);
   original(image,...args);
   if(args.length===8 && /\/wildlife-hare\.webp(?:[?#]|$)/.test(image.src||'')){
     const [sx,sy,sw,sh,x,y,w,h]=args;
-    draws.push({clip:['idle','walk','run','hunt','forage','drink','rest'][sx/sw],
-      row:sy/sh,x:x+w/2,y:y+h*.74,asset:new URL(image.src).pathname,width:w,height:h});
+    draws.push({clip:['idle','walk','run','hunt','forage','drink','rest'][Math.floor(sy/sh/4)],
+      row:sy/sh,direction:sx/sw,x:x+w/2,y:y+h*.74,asset:new URL(image.src).pathname,width:w,height:h});
   }
 };
 const pause=(ms:number)=>new Promise(ok=>setTimeout(ok,ms));
