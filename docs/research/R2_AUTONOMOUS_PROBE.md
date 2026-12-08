@@ -23,7 +23,7 @@ c++ -std=c++17 -O2 -DNDEBUG -ffp-contract=off -I Source/LifeLensCore/include "$H
 | 874213956 | 부싯돌 채집 (`Gather`) | 56칸 | 12 |
 | 874213957 | 재고 더미 구성 실험 | 24칸 | 0 |
 
-갈증 0.37과 물 감지는 용기 제작을 강제하지 않는다. 초기 `urgentSurvivalProvisionDecisionAtPosition`은 모두 None이고, `Drink` 목표는 0틱이었다. 따라서 관측된 선택 차단을 갈증에 의한 긴급 생존 선점으로 돌릴 근거는 없다. 이 실행에서는 양쪽이 동일한 경쟁 작업을 선택했다. 점토 감소는 용기 비용으로 계상하지 않는다. 자연 시드 발생률, 다른 물 부족 정도, 재료 교체, 맥락 전이, 사용 마모 또는 일반적인 자율 제작 불가능은 이 결과가 입증하지 않는다.
+갈증 0.37과 물 감지는 용기 제작을 강제하지 않는다. 이 실험은 주민 위치에 접근 가능한 물을 두었으므로, 기존 Core가 용기 없이 직접 마실 수 있다. 따라서 이 설정은 운반이 필요한 물 부족을 재현하지 않으며, 별도 운반 실험은 개인이 알고 있는 유한 수원이 직접 마실 수 없는 거리일 때 검증한다. 초기 `urgentSurvivalProvisionDecisionAtPosition`은 모두 None이고, `Drink` 목표는 0틱이었다. 따라서 관측된 선택 차단을 갈증에 의한 긴급 생존 선점으로 돌릴 근거는 없다. 이 실행에서는 양쪽이 동일한 경쟁 작업을 선택했다. 점토 감소는 용기 비용으로 계상하지 않는다. 자연 시드 발생률, 다른 물 부족 정도, 재료 교체, 맥락 전이, 사용 마모 또는 일반적인 자율 제작 불가능은 이 결과가 입증하지 않는다.
 
 ## 두 경로와 다음 변경의 경계
 
@@ -31,4 +31,4 @@ c++ -std=c++17 -O2 -DNDEBUG -ffp-contract=off -I Source/LifeLensCore/include "$H
 2. `ResidentProductionPlan.cpp::recordProductionStep/nextProductionStep`: 기존 #1032 생산 목표는 레시피가 있는 `TechniqueId`만 정식 목표로 받는다. `ResidentProductionPlan.h`의 목표 재고와 `ResidentProductionPlanCodec.h`의 검증도 그러하다. 따라서 우연히 통합 슬롯에서 구조 설계 실험이 선택되는 것과 지속되는 설계 기반 생산 목표는 다른 사실이다.
 3. 가장 작은 제품 후보는 새 계획기를 추가하는 것이 아니라, 검증된 개인 설계가 현재 관찰한 부족(예: 물 운반)을 실제로 해결할 때만 기존 생산 목표에 **종류가 명시된 설계 ID**를 연결하는 것이다. 목표 재고는 해당 설계의 실제 사용 가능한 물체수를 세고, 작업은 기존 `ComposeMaterials`의 비용·시간·실패/생존 경로를 재사용한다. 동일 설계만 실행하려면 현재 `executeArtifactTrial`의 최우선 재제안 검증과 어떤 관계인지 명시해야 한다. 목표 ID는 저장 호환성·완료 영수증·관찰 API 의미에 영향이 있으므로 리팩터를 먼저 덮어쓰지 않는다. 기존 레시피 저장 복원, 새 목표 저장/중단/재개, 충분/부족 재료, 해결되지 않은 물 수요, 안전 선점 대조를 먼저 정의한다.
 
-원시 실행 자료: `r2_autonomous_probe.log`.
+[원시 실행 자료](evidence/r2-autonomous-probe.log).
