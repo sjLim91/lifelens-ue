@@ -1,6 +1,7 @@
 """M0-05: guard masterplan completion evidence against optimistic bookkeeping."""
 import unittest
-from Tools.validate_masterplan_tracking import verify_masterplan_ledger
+from pathlib import Path
+from Tools.validate_masterplan_tracking import verify_masterplan_ledger, verify_unified_ledger
 
 PLAN = """| 단위 | 개발 산출물 | 완료 판정 |
 | M0-01 | Real trade | Live results |
@@ -48,6 +49,28 @@ class TestMasterplanTracking(unittest.TestCase):
             verify_masterplan_ledger("", GOOD)
         with self.assertRaisesRegex(ValueError, "empty or duplicated"):
             verify_masterplan_ledger(PLAN + "| M0-01 | Duplicate | No |\n", GOOD)
+
+ 
+class TestUnifiedLedger(unittest.TestCase):
+    def setUp(self):
+        root = Path(__file__).resolve().parents[2]
+        self.doc = (root / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md").read_text(encoding="utf-8")
+
+    def test_unified_current_register(self):
+        result = verify_unified_ledger(self.doc)
+        self.assertEqual(result["research_graphics"], 19)
+        self.assertGreaterEqual(result["checkpoints"], 14)
+
+    def test_duplicate_and_missing_research_row_rejected(self):
+        row = next(line for line in self.doc.splitlines() if line.startswith("| **R1** |"))
+        with self.assertRaisesRegex(ValueError, "duplicate unified"):
+            verify_unified_ledger(self.doc.replace(row, row + "\n" + row, 1))
+        with self.assertRaisesRegex(ValueError, "unified units missing"):
+            verify_unified_ledger(self.doc.replace(row, "", 1))
+
+    def test_wrong_distribution_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unified effort distribution"):
+            verify_unified_ledger(self.doc.replace("(40%)", "(30%)", 1))
 
 
 if __name__ == "__main__":
