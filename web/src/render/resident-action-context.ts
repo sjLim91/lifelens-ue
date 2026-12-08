@@ -173,6 +173,10 @@ export function residentActionCue(
 ): ResidentActionCue | null {
   const directive = resident.presentation;
   if (!directive?.active) return null;
+  // A completed Gather may retain an Interacting-shaped result for observers.
+  // That record does not authorize a live action cue.
+  if (directive.kind === 'Civilization' && directive.civilizationIntent === 'Gather'
+    && directive.contextActionToken === '0') return null;
 
   const corePhase = directive.phase ?? 'Idle';
   // Core may reach the authoritative target between observer snapshots while
