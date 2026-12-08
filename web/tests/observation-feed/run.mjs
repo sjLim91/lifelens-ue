@@ -1302,4 +1302,50 @@ testCase('first heavy authority payload does not replay old world activity', () 
   )).length, 0);
 });
 
+testCase('record names and particles use Korean while Core identity and history stay exact', () => {
+  const residents = [
+    resident({id: '1', name: 'Doyun'}),
+    resident({id: '2', name: 'Siwoo'}),
+    resident({id: '3', name: 'Yerin'}),
+    resident({id: '4', name: 'Jia2'}),
+  ];
+  const socialEvent = {
+    sequence: '6', actorId: '1', targetId: '2', type: 'PositiveInteraction',
+    minute: 501, intensity: 0.3, importance: 0.2, presentationLevel: 'Everyday', successful: true,
+  };
+  const discovery = {
+    factId: 'recorded-vessel', discovererId: '3', discovererName: 'Yerin',
+    minute: 501, technique: 'SimpleContainer', livingKnowerCount: 2,
+  };
+  const previousSocial = { available: true, events: [] };
+  const social = { available: true, events: [socialEvent] };
+  const previousWorld = { available: true, minute: 500, recentDiscoveries: [], facilities: [], resources: [] };
+  const nextWorld = { ...previousWorld, minute: 501, recentDiscoveries: [discovery] };
+  const originals = JSON.stringify([residents, social, nextWorld]);
+  const events = deriveObservationEvents(world(500), residents, world(501), residents,
+    previousSocial, social, previousWorld, nextWorld);
+  const contact = events.find(event => event.id === 'social:sequence:6');
+  const technology = events.find(event => event.id === 'civilization:discovery:recorded-vessel');
+  assert.equal(contact.summary, '도윤과 시우가 좋은 상호작용을 나눔');
+  assert.equal(contact.residentName, '도윤');
+  assert.equal(contact.residentId, '1');
+  assert.equal(contact.targetResidentId, '2');
+  assert.equal(technology.summary, '예린이 단순 용기 만들기 지식을 발견함');
+  assert.equal(technology.residentId, '3');
+  assert.equal(technology.minute, 501);
+  assert.equal(JSON.stringify([residents, social, nextWorld]), originals);
+  assert.deepEqual(deriveObservationEvents(world(501), residents, world(502), residents,
+    social, social, nextWorld, nextWorld), []);
+});
+
+testCase('ordinary record actions share the localized display name, not the stable ID', () => {
+  const a=resident({ id: '1', name: 'Doyun2' });
+  const b=resident({ id: '2', name: 'Jia' });
+  const changed={ ...a, activityKind:'Social', activityLabel:'대화 중', activityTargetId:'2', activityTargetName:'Jia' };
+  const events=deriveObservationEvents(world(500), [a,b], world(501), [changed,b]);
+  assert.ok(events.some(e => e.residentName==='도윤2' && e.residentId==='1' &&
+    e.summary.includes('지아') && !e.summary.includes('Jia')));
+  assert.equal(a.name, 'Doyun2');
+});
+
 console.log(passed + ' observation-feed regression checks passed');
