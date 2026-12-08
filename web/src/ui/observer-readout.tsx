@@ -27,6 +27,7 @@ import { residentGatherReason, residentStatusText } from './resident-status';
 import { summarizeResidentMemories } from './resident-memory';
 import { deriveResidentExperienceHighlights, recentResidentGatherAndMealOutcome } from './resident-experiences';
 import { ResidentNeeds } from './resident-needs';
+import { ResidentLifeHistory } from './resident-life-history';
 import { ResidentCausalTimeline } from './resident-causal-timeline';
 import { ResidentMindPanel } from './resident-mind-panel';
 import { ResidentInventionPanel } from './resident-invention';
@@ -301,6 +302,7 @@ export function SelectedResidentReadout({
       {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
       {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
       <ResidentNeeds needs={resident.needs} />
+      <ResidentLifeHistory key={resident.id} resident={resident} residents={residents} />
       <ResidentMindPanel key={resident.id} resident={resident} residents={residents} />
       <ResidentCausalTimeline resident={resident} residents={residents} />
       <ResidentProductionPanel resident={resident} />
