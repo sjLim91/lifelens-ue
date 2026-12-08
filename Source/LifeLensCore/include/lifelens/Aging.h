@@ -96,8 +96,22 @@ inline AgingSnapshot observeAging(const Character& character,int currentMinute)
 
 inline AgingSnapshot advanceAging(Character& character,int currentMinute)
 {
+    const LifeStage previousStage=character.lifeStage;
     if(character.hasBirthMinute) advanceCharacterGrowth(character,currentMinute);
     AgingSnapshot snapshot=observeAging(character,currentMinute);
+
+    // Zero is the normal pre-adult ceiling for these two capacities, not
+    // evidence of adult disability. Only the actual saved Teen -> YoungAdult
+    // transition distinguishes that sentinel from an existing adult loss.
+    const bool reachedAdultMaturity=character.hasBirthMinute
+        &&previousStage==LifeStage::Teen &&character.lifeStage==LifeStage::YoungAdult
+        &&snapshot.ageYears==18;
+    if(reachedAdultMaturity){
+        if(character.lifeCondition.reproductivePotential==0.0)
+            character.lifeCondition.reproductivePotential=snapshot.target.reproductivePotential;
+        if(character.lifeCondition.workCapacity==0.0)
+            character.lifeCondition.workCapacity=snapshot.target.workCapacity;
+    }
 
     // Aging never heals unrelated damage. Capacity ceilings may fall as age advances,
     // while role/life-goal salience can grow with lived experience and family position.
