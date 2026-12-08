@@ -1,8 +1,9 @@
 import { resolveResidentSemanticMotion } from './resident-semantic-motion';
-import type { PhysicalArtifact, Resident, ResidentPresentationDirective } from '../runtime/core-types';
+import { residentHuntPrey } from './resident-hunt-presentation';
+import type { PhysicalArtifact, Resident, ResidentPresentationDirective, WildlifeAnimalObservation } from '../runtime/core-types';
 
 export type FieldInteractionPose =
-  'idle'|'work'|'sleep'|'gather'|'build'|'craft'|'eat'|'drink'|'wash'|'tend'|'talk'|'teach'|'care';
+  'idle'|'work'|'sleep'|'gather'|'build'|'craft'|'eat'|'drink'|'wash'|'tend'|'talk'|'teach'|'care'|'huntWatch';
 export interface FieldResidentAction {
   pose:FieldInteractionPose;
   /** Only explicitly selected working artifacts. Inventory ownership alone is not equip evidence. */
@@ -51,7 +52,7 @@ function selectedTool(p:ResidentPresentationDirective):PhysicalArtifact|null {
 
 const none:FieldResidentAction={pose:'idle',tool:null};
 /** Core event/phase only: no simulated items, no promised outcomes. */
-export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number}):FieldResidentAction {
+export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},prey?:WildlifeAnimalObservation):FieldResidentAction {
   const p=resident.presentation;
   if(resident.alive===false||!p?.active||p.phase!=='Interacting')return none;
   if(p.kind==='Physical') {
@@ -71,6 +72,8 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
       return {pose:'talk',tool:null};
     return none;
   }
+  if (p.civilizationIntent==='Hunt')
+    return residentHuntPrey(resident,prey,x,y) ? {pose:'huntWatch',tool:null} : none;
   const proximate=nearReportedSite(p,x,y);
   if(p.civilizationIntent==='Gather') {
     if(!proximate||!p.civilizationResourceNode

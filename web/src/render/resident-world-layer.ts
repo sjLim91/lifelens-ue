@@ -29,6 +29,7 @@ import { syncResidentAnatomicalBody } from './resident-anatomical-body';
 import { loadNativeResidentTemplates, nativeResidentTemplatesReady, setNativeResidentLOD } from './resident-native-body';
 import { ResidentInventoryProps, ResidentPropResources } from './resident-props';
 import { ResidentProductionTargets, residentLocalCraft } from './resident-production-context';
+import { residentHuntId, residentHuntPrey } from './resident-hunt-presentation';
 import { residentActionCue } from './resident-action-context';
 import {
   residentSleepPostureActive,
@@ -1194,6 +1195,16 @@ export class ResidentWorldLayer {
     actor.actionCue.sprite.visible = true;
   }
 
+  private huntPrey(actor: ResidentActor) {
+    const id = residentHuntId(actor.motionFacts);
+    const wildlife = this.pendingTerrain?.wildlife;
+    if (!id || !wildlife?.available) return;
+    const { gridCellsPerChunk: cells, worldUnitsPerChunk: size } = WORLD_GRID_CONTRACT;
+    return residentHuntPrey(actor.motionFacts, wildlife.animals.find(animal => animal.id === id),
+      (actor.current.x / size + this.pendingCenterX + .5) * cells,
+      (actor.current.z / size + this.pendingCenterY + .5) * cells);
+  }
+
   private interactionTargetYaw(actor: ResidentActor): number | null {
     const presentation = actor.presentation;
     if (
@@ -1203,7 +1214,10 @@ export class ResidentWorldLayer {
       return null;
     }
 
-    if (presentation.kind === 'Civilization'
+    const hunting = presentation.kind === 'Civilization' && presentation.civilizationIntent === 'Hunt';
+    const prey = hunting ? this.huntPrey(actor) : undefined;
+    if (hunting && !prey) return null;
+    if (!hunting && presentation.kind === 'Civilization'
       && !this.productionTargets.interacting(presentation, actor.current.x, actor.current.z, this.pendingCenterX, this.pendingCenterY)) return null;
 
     let targetX: number | null = null;
@@ -1228,8 +1242,8 @@ export class ResidentWorldLayer {
         ?? this.interactionSites.get(`facility:${presentation.facilityId}`)
         ?? this.interactionSites.get(`storage:${presentation.civilizationStorage}`)
       ) : undefined;
-      const facingX = site?.gridX ?? presentation.targetGridX;
-      const facingY = site?.gridY ?? presentation.targetGridY;
+      const facingX = prey?.gridX ?? site?.gridX ?? presentation.targetGridX;
+      const facingY = prey?.gridY ?? site?.gridY ?? presentation.targetGridY;
       const gridCellsPerChunk = WORLD_GRID_CONTRACT.gridCellsPerChunk;
       const chunkWorldSize = WORLD_GRID_CONTRACT.worldUnitsPerChunk;
       const chunkX = Math.floor(
@@ -1438,7 +1452,8 @@ export class ResidentWorldLayer {
       && actor.current.distanceTo(targetActor.current) <= 3,
     );
 
-    if (presentation?.kind === 'Civilization' && !residentLocalCraft(presentation)
+    const hunting = presentation?.kind === 'Civilization' && presentation.civilizationIntent === 'Hunt';
+    if (!hunting && presentation?.kind === 'Civilization' && !residentLocalCraft(presentation)
       && !this.productionTargets.interacting(presentation, actor.current.x, actor.current.z, this.pendingCenterX, this.pendingCenterY)) return 'idle';
 
     if (presentation?.kind === 'Physical' && !this.physicalTargets.allows(actor.motionFacts, presentation, actor.current.x, actor.current.z, this.pendingCenterX, this.pendingCenterY)) return 'idle';
@@ -1448,6 +1463,7 @@ export class ResidentWorldLayer {
       {
         moving: false,
         nearbyResident,
+        nearbyHuntPrey: hunting && this.huntPrey(actor) !== undefined,
         hasWaterContainer: actor.inventoryProps.hasWaterContainer,
       },
     );
