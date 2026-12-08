@@ -43,7 +43,10 @@ for token in (
     assert token in types, f"Web presentation type missing {token}"
 
 assert "GridPos pos{};" in civilization
-assert "observed.pos=node.pos;" in civilization
+# Resource observation republishes the authoritative display coordinate,
+# recovered from the generated patch when a supported legacy save omits it.
+assert "position=generatedResourceCompatibilityPosition(node,compatibilityPositions);" in civilization
+assert "observed.pos=position;" in civilization
 assert "dto.pos=storage.pos;" in civilization
 for token in (
     '\\\"gridX\\\"',

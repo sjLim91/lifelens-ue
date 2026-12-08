@@ -2,7 +2,6 @@
 #include "CivilizationSpatial.h"
 #include "World.h"
 #include "SimulationClimate.h"
-#include <unordered_map>
 
 namespace lifelens {
 inline void advanceSnowpack(SnowpackState& pack, const DynamicEnvironmentObservation& weather)
@@ -23,32 +22,13 @@ inline bool naturalPlantPhenologyTracked(const ResourceNode& node)
 }
 inline bool naturalPlantPhenologyNeedsPositionLookup(const ResourceNode& node)
 {
-    // V1 civilization saves omitted positions. Genuine non-generated plants
-    // at the origin still use origin weather if no generated identity matches.
-    return node.id!=0 && node.pos.x==0 && node.pos.y==0;
+    return needsGeneratedResourceCompatibilityPosition(node);
 }
-using NaturalPlantCompatibilityPositions=std::unordered_map<ResourceNodeId,const NaturalResourcePatch*>;
+using NaturalPlantCompatibilityPositions=GeneratedResourceCompatibilityPositions;
 inline void findNaturalPlantCompatibilityPositions(
     const World& world,NaturalPlantCompatibilityPositions& positions)
 {
-    for(const auto& node:world.resourceNodes){
-        if(naturalPlantPhenologyTracked(node) && naturalPlantPhenologyNeedsPositionLookup(node))
-            positions.try_emplace(node.id,nullptr);
-    }
-    const auto rememberFirst=[&](const NaturalResourcePatch& patch){
-        const auto it=positions.find(patch.nodeId);
-        if(it!=positions.end() && it->second==nullptr) it->second=&patch;
-    };
-    // Match findGeneratedNaturalResourcePatch: a coordinate-matched identity
-    // in the origin owner wins, else use the first ID in world/patch order.
-    if(const auto* origin=world.findGeneratedNaturalChunk({0,0})){
-        for(const auto& patch:origin->resourcePatches){
-            if(patch.pos.x==0 && patch.pos.y==0) rememberFirst(patch);
-        }
-    }
-    for(const auto& chunk:world.generatedNaturalChunks){
-        for(const auto& patch:chunk.resourcePatches) rememberFirst(patch);
-    }
+    findGeneratedResourceCompatibilityPositions(world,positions,naturalPlantPhenologyTracked);
 }
 // Keeps the observer aligned with committed stock and current local weather.
 inline void refreshNaturalPlantPhenologyAt(const World& world,ResourceNode& node,
@@ -70,9 +50,7 @@ inline void refreshNaturalPlantPhenology(const World& world,ResourceNode& node,
     if(naturalPlantPhenologyNeedsPositionLookup(node)){
         if(compatibilityPositions.empty())
             findNaturalPlantCompatibilityPositions(world,compatibilityPositions);
-        const auto it=compatibilityPositions.find(node.id);
-        if(it!=compatibilityPositions.end() && it->second!=nullptr)
-            position=it->second->pos;
+        position=generatedResourceCompatibilityPosition(node,compatibilityPositions);
     }
     refreshNaturalPlantPhenologyAt(world,node,position,annualPhase);
 }
