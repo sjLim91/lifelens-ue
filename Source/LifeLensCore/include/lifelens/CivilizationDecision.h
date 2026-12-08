@@ -13,6 +13,7 @@
 #include "CultivationProgression.h"
 #include "Facility.h"
 #include "PrimitiveFireProgression.h"
+#include "NaturalEcologyLifecycle.h"
 #include "PrimitiveSanitation.h"
 #include "PrimitiveSmeltingProgression.h"
 #include "PrimitiveStorageProgression.h"
@@ -4007,7 +4008,13 @@ inline CivilizationExecutionResult executeCivilizationDecision(
 
 inline void regenerateCivilizationEnvironment(World& world)
 {
-    for(auto& node:world.resourceNodes) node.regenerateDay();
+    const double phase=deriveSimulationCalendar(world.minute).annualPhase;
+    for(auto& node:world.resourceNodes){
+        const int before=node.quantity;
+        node.regenerateDay();
+        // The ordinary ecology sample runs before the midnight stock credit.
+        if(node.quantity!=before) refreshNaturalPlantPhenology(world,node,phase);
+    }
 }
 
 } // namespace lifelens
