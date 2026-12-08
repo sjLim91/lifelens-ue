@@ -1,4 +1,7 @@
 #include "lifelens/ContinuousEcology.h"
+#include "lifelens/CultivationProgression.h"
+#include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 #include <algorithm>
 #include <cassert>
@@ -59,19 +62,88 @@ static void checkDrySoilSeam(const WorldGenesisIdentity& identity)
     assert(found);
 }
 
+static void checkCultivationInputAcrossRestore(WorldGenerationVersion generation)
+{
+    constexpr WorldSeed seed=26092841;
+    Simulation sim(seed,0,generation);
+    sim.setupNewGame();
+    World& world=sim.world();
+    auto& actor=world.characters.front();
+    actor.civilization.knowledge.learn(
+        TechniqueId::DiggingStick,KnowledgeLevel::Reproducible,.95);
+    actor.civilization.knowledge.learn(
+        TechniqueId::Cultivation,KnowledgeLevel::Reproducible,.92);
+    actor.civilization.inventory.add({ItemKind::DiggingStick,MaterialKind::Wood,1,.8,1.0});
+    actor.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,2,.7,1.0});
+    const auto site=chooseCultivatedPlotSite(world,actor.id,world.initialStartRegionCenterGrid());
+    assert(site.available &&cultivationTerrainSuitable(world,site.pos));
+    auto* plot=establishCultivatedPlotProject(world,actor.id,site.pos);
+    assert(plot!=nullptr);
+    const auto plotId=plot->id;
+    for(const auto& need:plot->requirements){
+        const int missing=facilityMissingMaterial(*plot,need.material);
+        actor.civilization.inventory.add({ItemKind::RawMaterial,need.material,missing,.6,1.0});
+        assert(deliverFacilityMaterial(*plot,actor.civilization.inventory,need.material,missing)==missing);
+    }
+    for(int i=0;i<16&&plot->state!=FacilityState::Operational;++i){
+        assert(workOnCultivatedPlot(world,actor,plotId,2.0).worked);
+        plot=&world.facilities.front();
+    }
+    assert(plot->state==FacilityState::Operational);
+    const auto sample=deriveContinuousEcologySample(world.genesisIdentity(),site.pos);
+    const auto climate=deriveDynamicEnvironment(world.genesisIdentity(),chunkCoordForGrid(site.pos),world.minute);
+    const double priorInfluence=previousInfluence(world.genesisIdentity(),site.pos);
+    const double currentMoisture=cultivationClamp01(0.42*sample.moisture01
+        +0.28*sample.waterInfluence01+0.20*climate.surfaceWetness01+0.10*climate.humidity01);
+    const double priorMoisture=cultivationClamp01(0.42*sample.moisture01
+        +0.28*priorInfluence+0.20*climate.surfaceWetness01+0.10*climate.humidity01);
+    if(generation==3){
+        assert(sample.waterInfluence01==priorInfluence);
+        assert(currentMoisture==priorMoisture);
+    }else{
+        // This genuine chosen site lies off the fixed chunk-center anchors.
+        assert(std::abs(currentMoisture-priorMoisture)>1e-6);
+    }
+    assert(observeCultivationEnvironment(world,site.pos,world.minute).naturalMoisture01==currentMoisture);
+    const auto encode=[](const Simulation& simulation){
+        std::vector<std::uint8_t> bytes;std::string error;
+        assert(encodeSimulationSnapshot(simulation.captureSnapshot(),bytes,&error));
+        return bytes;
+    };
+    const auto before=encode(sim);
+    SimulationStateSnapshot decoded;std::string error;
+    assert(decodeSimulationSnapshot(before,decoded,&error));
+    Simulation restored(seed,0,generation);
+    assert(restored.restoreSnapshot(decoded,&error));
+    assert(encode(restored)==before);
+    assert(plantCultivatedPlot(world,actor,*plot));
+    auto& restoredWorld=restored.world();
+    assert(plantCultivatedPlot(restoredWorld,restoredWorld.characters.front(),restoredWorld.facilities.front()));
+    assert(plot->cropMoisture01==cultivationClamp01(0.12+0.42*currentMoisture));
+    advanceCultivatedPlotOneDay(world,*plot);
+    advanceCultivatedPlotOneDay(restoredWorld,restoredWorld.facilities.front());
+    assert(encode(restored)==encode(sim));
+    std::cout << "cultivation ecology generation=" << generation << " site=" << site.pos.x << ',' << site.pos.y
+        << " inherited-moisture=" << priorMoisture << " observed-moisture=" << currentMoisture << std::endl;
+}
+
 int main()
 {
+    checkCultivationInputAcrossRestore(3);
+    checkCultivationInputAcrossRestore(ContinuousEcologyWaterInfluenceGenerationVersion);
     const WorldSeed seed = 0x32541abcULL;
     const WorldGenesisIdentity a =
-        makeWorldGenesisIdentity(seed, 111, ContinuousTerrainGenerationVersion);
+        makeWorldGenesisIdentity(seed, 111, ContinuousEcologyWaterInfluenceGenerationVersion);
     const WorldGenesisIdentity b =
-        makeWorldGenesisIdentity(seed, 999, ContinuousTerrainGenerationVersion);
+        makeWorldGenesisIdentity(seed, 999, ContinuousEcologyWaterInfluenceGenerationVersion);
 
     checkDrySoilSeam(a);
-    checkDrySoilSeam(makeWorldGenesisIdentity(77,0,ContinuousTerrainGenerationVersion));
-    const auto legacy=makeWorldGenesisIdentity(seed,111,ContinuousTerrainGenerationVersion-1);
-    for(const GridPos p: {GridPos{-47,-32},GridPos{3,15},GridPos{49,65}})
-        assert(continuousWaterInfluenceAtGrid(legacy,p)==previousInfluence(legacy,p));
+    checkDrySoilSeam(makeWorldGenesisIdentity(77,0,ContinuousEcologyWaterInfluenceGenerationVersion));
+    for(const WorldGenerationVersion generation:{2,3}){
+        const auto legacy=makeWorldGenesisIdentity(seed,111,generation);
+        for(const GridPos p: {GridPos{-47,-32},GridPos{3,15},GridPos{49,65}})
+            assert(continuousWaterInfluenceAtGrid(legacy,p)==previousInfluence(legacy,p));
+    }
 
     std::map<ContinuousEcologyBiome,int> biomeCounts;
     double minForest = 1.0;
@@ -170,7 +242,7 @@ int main()
 
     // Different worlds must differ in ecology somewhere.
     const WorldGenesisIdentity other =
-        makeWorldGenesisIdentity(seed + 1,111,ContinuousTerrainGenerationVersion);
+        makeWorldGenesisIdentity(seed + 1,111,ContinuousEcologyWaterInfluenceGenerationVersion);
     bool differs = false;
     for (int y = -6; y <= 6 && !differs; ++y) {
         for (int x = -6; x <= 6 && !differs; ++x) {
