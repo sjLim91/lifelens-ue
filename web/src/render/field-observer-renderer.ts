@@ -1,7 +1,7 @@
 import { fieldStaticTerrain } from './field-static-terrain';
 import {fieldSceneryMayReach} from './field-scenery-visibility';
 import { formatResidentName } from '../localization/korean';
-import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
+import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { ResidentContinuity } from '../runtime/resident-continuity';
 import { runtimeDiagnostics } from '../runtime/runtime-diagnostics';
@@ -27,6 +27,7 @@ import { paintFieldCampGround, paintFieldFacilityGroundMark, type FieldCampAncho
 
 export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   environment?: DynamicEnvironment | null;
+  worldObjects?:WorldObjectsPayload;
   worldMinute?: number;
   residentCloseup?:boolean;
   pixelRatio?:number;
@@ -350,7 +351,7 @@ export function paintFieldWorld(
     const label=selected?formatResidentName(resident.name):undefined;
     const targetId=resident.presentation?.targetResidentId;
     const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
-    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals);
+    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals,options.worldObjects);
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
       selected,label,
       resident,frame);

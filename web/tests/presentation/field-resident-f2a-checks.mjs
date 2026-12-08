@@ -132,6 +132,57 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       && c.args[4]===0 && c.args[5]===0),'Hunt stance must lower the same grounded body');
   });
 
+  test('G06 private field rest is limited to a confirmed actual sanitation contact',()=>{
+    const presentation={active:true,kind:'Physical',phase:'Interacting',
+      physicalGoal:'UseToilet',hasTargetGrid:true,targetGridX:16,targetGridY:16,durationTicks:1};
+    const emergency={...presentation,emergencyFallback:true};
+    const designated={...presentation,designatedSanitationSite:true,sanitationSiteId:'17'};
+    const facility={...presentation,hasObjectTarget:true,objectId:'9',objectKind:'Toilet'};
+    const site={id:'17',active:true,kind:'DesignatedArea',gridX:16,gridY:16};
+    const toilet={id:'9',kind:'Toilet',gridX:16,gridY:16,reservedById:'adult'};
+    const snapshot={available:true,sanitationSites:[site],smartObjects:[toilet]};
+    const frame=(p,snap=undefined,x=16,at={})=>new FieldResidentMotion()
+      .frame(r('adult',{presentation:p,...at}),x,16,2000,undefined,undefined,snap);
+    const rest={facing:'S',pose:'restLow',step:0,tool:null};
+    assert.deepEqual(frame(emergency),rest);
+    assert.deepEqual(frame(designated,snapshot),rest);
+    assert.deepEqual(frame(designated,{available:true,sanitationSites:[{...site,kind:'DugPit'}]}),rest);
+    assert.deepEqual(frame(facility,snapshot),rest);
+    for(const bad of [
+      frame(presentation), frame({...emergency,active:false}),frame({...emergency,phase:'Moving'}),
+      frame({...emergency,durationTicks:0}),frame({...emergency,durationTicks:NaN}),
+      frame({...emergency,hasTargetGrid:false}),frame({...emergency,targetGridX:NaN}),
+      frame({...emergency,targetGridX:17}),frame(emergency,undefined,19),
+      frame(emergency,undefined,16,{gridX:17}),frame(emergency,undefined,16,{alive:false}),
+      frame(designated),frame(designated,{...snapshot,available:false}),
+      frame(designated,{available:true,sanitationSites:[{...site,active:false}]}),
+      frame(designated,{available:true,sanitationSites:[{...site,id:'22'}]}),
+      frame(designated,{available:true,sanitationSites:[{...site,gridX:17}]}),
+      frame(facility),frame({...facility,objectKind:'Sink'},snapshot),
+      frame(facility,{available:true,smartObjects:[{...toilet,reservedById:'other'}]}),
+      frame(facility,{available:true,smartObjects:[{...toilet,id:'8'}]}),
+      frame(facility,{available:true,smartObjects:[{...toilet,gridX:20}]}),
+    ]) assert.equal(bad.pose,'idle');
+    const motion=new FieldResidentMotion(), live=r('adult',{presentation:emergency});
+    assert.deepEqual(motion.frame(live,16,16,3000),rest);
+    assert.deepEqual(motion.frame(live,16,16,80000),rest,'no wall-clock action or repetitive gesture');
+    assert.equal(motion.frame({...live,presentation:{...emergency,durationTicks:0}},16,16,3000).pose,'idle',
+      'fresh authoritative state can exit the posture even in a frozen frame');
+  });
+
+  test('G06 private posture stays on the same footpoint and never falls back to unrelated artwork',()=>{
+    const resident=r('adult');
+    const {ctx,calls}=visualContext(), draws=[];
+    drawFieldResident(ctx,resident,100,200,46,62,{facing:'S',pose:'restLow',step:0},
+      {rigResidentsEnabled:true,drawRigResident:(_ctx,_female,_wrap,facing,pose)=>{
+        draws.push([facing,pose]);return false;
+      },drawResidentFrame:()=>{throw Error('wrong fallback artwork');}});
+    assert.deepEqual(draws,[['S','idle']]);
+    assert.ok(calls.some(c=>c.name==='scale' && c.args[0]===1 && c.args[1]===.76));
+    assert.deepEqual(calls.filter(c=>c.name==='translate').map(c=>c.args),[[100,200]]);
+    assert.equal(calls.at(-1).name,'restore');
+  });
+
   function visualContext(){
     const calls=[];
     const ctx={globalAlpha:1};

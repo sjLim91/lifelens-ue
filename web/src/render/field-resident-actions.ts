@@ -1,9 +1,10 @@
 import { resolveResidentSemanticMotion } from './resident-semantic-motion';
+import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { residentHuntPrey } from './resident-hunt-presentation';
-import type { PhysicalArtifact, Resident, ResidentPresentationDirective, WildlifeAnimalObservation } from '../runtime/core-types';
+import type { PhysicalArtifact, Resident, ResidentPresentationDirective, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 
 export type FieldInteractionPose =
-  'idle'|'work'|'sleep'|'gather'|'build'|'craft'|'eat'|'drink'|'wash'|'tend'|'talk'|'teach'|'care'|'huntWatch';
+  'idle'|'work'|'sleep'|'gather'|'build'|'craft'|'eat'|'drink'|'wash'|'tend'|'talk'|'teach'|'care'|'huntWatch'|'restLow';
 export interface FieldResidentAction {
   pose:FieldInteractionPose;
   /** Only explicitly selected working artifacts. Inventory ownership alone is not equip evidence. */
@@ -51,9 +52,38 @@ function selectedTool(p:ResidentPresentationDirective):PhysicalArtifact|null {
   return a;
 }
 
+/** Verify the actual Core contact cell and target before depicting a
+ * restrained posture. Never expose a bodily output or add a privacy prop. */
+function allowsFieldSanitationPose(resident:Resident,p:ResidentPresentationDirective,
+  x:number,y:number,objects?:WorldObjectsPayload):boolean {
+  const tx=p.targetGridX,ty=p.targetGridY;
+  if(resident.hasPosition!==true||p.hasTargetGrid!==true
+    ||typeof tx!=='number'||typeof ty!=='number'||!Number.isFinite(tx)||!Number.isFinite(ty)
+    ||typeof p.durationTicks!=='number'||!Number.isFinite(p.durationTicks)||p.durationTicks<=0)return false;
+  const cellSize=WORLD_GRID_CONTRACT.worldUnitsPerChunk/WORLD_GRID_CONTRACT.gridCellsPerChunk;
+  const atContact=(gx:number|undefined,gy:number|undefined)=>gx!==undefined&&gy!==undefined
+    &&Math.hypot(gx-tx,gy-ty)*cellSize<=.65;
+  if(resident.gridX!==tx||resident.gridY!==ty||!atContact(x,y))return false;
+  if(p.hasObjectTarget===true) {
+    if(p.objectKind!=='Toilet'||!p.objectId||p.objectId==='0'||objects?.available!==true)return false;
+    const object=objects.smartObjects?.find(o=>o.id===p.objectId);
+    return !!object&&object.kind==='Toilet'
+      &&Math.hypot(object.gridX-tx,object.gridY-ty)<=1.5
+      &&(!object.reservedById||object.reservedById==='0'||object.reservedById===resident.id);
+  }
+  if(p.designatedSanitationSite===true) {
+    if(!p.sanitationSiteId||p.sanitationSiteId==='0'||objects?.available!==true)return false;
+    const site=objects.sanitationSites?.find(s=>s.id===p.sanitationSiteId);
+    return !!site&&site.active===true&&(site.kind==='DesignatedArea'||site.kind==='DugPit')
+      &&site.gridX===tx&&site.gridY===ty;
+  }
+  // Emergency clearance is a Core-selected contact cell, never a built site.
+  return p.emergencyFallback===true && (!p.sanitationSiteId||p.sanitationSiteId==='0');
+}
+
 const none:FieldResidentAction={pose:'idle',tool:null};
 /** Core event/phase only: no simulated items, no promised outcomes. */
-export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[]):FieldResidentAction {
+export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload):FieldResidentAction {
   const p=resident.presentation;
   if(resident.alive===false||!p?.active||p.phase!=='Interacting')return none;
   if(p.kind==='Physical') {
@@ -62,6 +92,7 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
       case 'Eat':return {pose:'eat',tool:null};
       case 'Drink':return {pose:'drink',tool:null};
       case 'Wash':return {pose:'wash',tool:null};
+      case 'UseToilet':return allowsFieldSanitationPose(resident,p,x,y,objects) ? {pose:'restLow',tool:null} : none;
       default:return none;
     }
   }
