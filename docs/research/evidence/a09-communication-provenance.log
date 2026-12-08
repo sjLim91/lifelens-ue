@@ -1,0 +1,3 @@
+physical_discovery seed=90901 actor=1 minute=480 paid_flint=2 fact=5594792456843473736
+meeting sender=1 receiver=2 outside=3 token=2 minute=720 outcome=teaching-advanced receipt=1 confidence=0.853080 belief_confidence=0.442747 learner_level=2 distance_rejected=1 outside_uninformed=1 craft_unlock=0 replay_bytes=22000
+meeting sender=1 receiver=2 outside=3 token=2 minute=720 outcome=clarity-or-trust-failed receipt=0 confidence=0.000000 belief_confidence=0.000000 learner_level=0 distance_rejected=1 outside_uninformed=1 craft_unlock=0 replay_bytes=21630
