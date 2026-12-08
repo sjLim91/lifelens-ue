@@ -1,0 +1,54 @@
+name: LifeLens A-06 focused curiosity red-green
+on:
+  push:
+    branches: [codex/a06-curiosity-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run pinned baseline and candidate
+        shell: bash
+        env:
+          RED: bf8def313ff7155f7021539f3e93adad95b08a07
+          GREEN: 296c23f754a365cebefd1a99ea5303b7511127b5
+        run: |
+          mkdir -p evidence
+          git log -1 --format=%H "$RED" > evidence/red-input.txt
+          git log -1 --format=%H "$GREEN" > evidence/green-input.txt
+          git diff --name-only "$RED" "$GREEN" > evidence/changed-between.txt
+          test "$(cat evidence/changed-between.txt)" = Source/LifeLensCore/include/lifelens/AutonomousGoalComposer.h
+          git checkout --detach "$RED"
+          TEST=Source/LifeLensCore/tests/test_resident_sensed_predator_curiosity.cpp
+          native() {
+            c++ -std=c++17 -O2 -UNDEBUG -ffp-contract=off -I Source/LifeLensCore/include "$TEST" -o "/tmp/a06-$1"
+          }
+          ulimit -c 0
+          native red
+          set +e
+          /tmp/a06-red 2>&1 | tee evidence/red.txt
+          red=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$red" > evidence/red-exit.txt
+          git restore --source "$GREEN" -- Source/LifeLensCore/include/lifelens/AutonomousGoalComposer.h
+          native green
+          set +e
+          /tmp/a06-green 2>&1 | tee evidence/green.txt
+          green=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$green" > evidence/green-exit.txt
+          test "$red" -ne 0
+          grep -F "fourth.personalGoal" evidence/red.txt
+          test "$green" -eq 0
+          echo "A06 focused native assertions passed" | tee -a evidence/green.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a06-pinned-native-red-green
+          path: evidence
+          if-no-files-found: error
