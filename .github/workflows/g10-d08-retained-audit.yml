@@ -53,6 +53,10 @@ jobs:
           } > paired-artifacts/provenance.txt
       - name: Prepare existing browser harness dependencies
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-match ':lang=ko' | tee paired-artifacts/korean-font.txt
+          grep -qi 'Noto Sans CJK' paired-artifacts/korean-font.txt
           python -m venv "$RUNNER_TEMP/g10-py"
           "$RUNNER_TEMP/g10-py/bin/pip" install playwright pillow
           mkdir -p "$RUNNER_TEMP/g10-perf"
