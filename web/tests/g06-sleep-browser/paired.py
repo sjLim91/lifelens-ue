@@ -19,7 +19,7 @@ DB="""async record=>{
 }"""
 PROBE=r"""(()=>{
  let frame;
- const t=window.g06={frames:[],captures:{},phase:'before',target:null,touches:0};
+ const t=window.g06={frames:[],captures:{},phase:'before',capturePoses:[],touches:0};
  window.g06Wall=Number(sessionStorage.getItem('g06-wall'))||1765000000000;
  Date.now=()=>window.g06Wall;
  addEventListener('touchstart',e=>{if(e.isTrusted)t.touches++},{capture:true,passive:true});
@@ -33,7 +33,7 @@ PROBE=r"""(()=>{
     frame.selected=selected[0];
     const key=frame.phase+'-'+frame.selected.pose;
     // Capture only the first actual completed frame for requested poses.
-    if(frame.phase!=='before'&&!t.captures[key]) t.captures[key]=ctx.canvas.toDataURL();
+    if(frame.phase==='step'&&t.capturePoses.includes(frame.selected.pose)&&!t.captures[key]) t.captures[key]=ctx.canvas.toDataURL();
    }
   }
   if(t.frames.length>=500)t.frames.shift();
@@ -151,8 +151,9 @@ with sync_playwright() as p:
       assert all(f['pose']!='walk' for f in q['beforeFrames'])
       confirm_coords(page,[truth['cases'][str(before)]['x'],truth['cases'][str(before)]['y']])
     q['beforeScreenshot']=take(page,label+'-before')
-    page.evaluate("""()=>{window.g06.phase='step';window.g06Wall+=84;
-                      sessionStorage.setItem('g06-wall',String(window.g06Wall))}""")
+    page.evaluate("""poses=>{window.g06.capturePoses=poses;window.g06.phase='step';window.g06Wall+=84;
+                      sessionStorage.setItem('g06-wall',String(window.g06Wall))}""",
+                  ['walk','sleep'] if arm=='arrival' else ['idle'] if arm=='wake' else [])
     ready(page,before+1)
     if arm=='arrival':
       if lane=='base': wait_pose(page,'step','walk')
