@@ -1,0 +1,48 @@
+name: LifeLens A-01 urgent food detour gate
+on:
+  push:
+    branches: [codex/a01-urgent-food-detour-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Exact before after and native AL-1 gates
+        shell: bash
+        env:
+          RED: 4174777e25dc94f6d7a197f4cf6f9eda15f86d76
+          GREEN: f339ff7ba378693a2dad820246099d5de310944d
+        run: |
+          mkdir -p evidence
+          git diff --name-only "$RED" "$GREEN" | tee evidence/production-difference.txt
+          test "$(cat evidence/production-difference.txt)" = Source/LifeLensCore/include/lifelens/SocialUtility.h
+          git checkout --detach "$RED"
+          printf 'baseline=%s\ncandidate=%s\n' "$RED" "$GREEN" > evidence/inputs.txt
+          ulimit -c 0
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_social_utility -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^test_social_utility$' | tee evidence/red.txt
+          red=${PIPESTATUS[0]}
+          set -e
+          git restore --source "$GREEN" -- Source/LifeLensCore/include/lifelens/SocialUtility.h
+          cmake --build build --target test_social_utility test_resource_replan test_al1_natural_success_memory_ablation test_al1_natural_failure_memory_ablation -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^(test_social_utility|test_resource_replan|test_al1_natural_success_memory_ablation|test_al1_natural_failure_memory_ablation)$' | tee evidence/green.txt
+          green=${PIPESTATUS[0]}
+          set -e
+          printf 'red=%s\ngreen=%s\n' "$red" "$green" > evidence/exits.txt
+          test "$red" -ne 0
+          grep -F 'choice.resourceNode==901' evidence/red.txt
+          test "$green" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a01-urgent-food-detour-red-green
+          path: evidence
+          if-no-files-found: error
