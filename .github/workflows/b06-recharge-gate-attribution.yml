@@ -1,0 +1,46 @@
+name: B06 targeted 365-day sleep gate attribution
+on:
+  push:
+    branches: [codex/b06-recharge-regression-attribution]
+permissions:
+  contents: read
+jobs:
+  attribution:
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        mode: [original-base, latest-base, latest-exact-overlay]
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d866e9064ce190b723808683dfe2c4faa3f3b1f7
+          fetch-depth: 0
+      - name: Same-seed same-fixture source-isolated run
+        shell: bash
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/b06"
+          if [ "$MODE" = original-base ]; then
+            git checkout --detach e99b5b44ab4e460a71687c349f941e01132f4c63
+          fi
+          echo "$MODE production=$(git rev-parse HEAD)"
+          if [ "$MODE" = latest-exact-overlay ]; then
+            path=Source/LifeLensCore/include/lifelens/EnvironmentalConsequences.h
+            git show 28f3b185b3cb4ac7582f6a588029097d0975d9a5:"$path" > "$path"
+            test "$(git diff --name-only)" = "$path"
+            git diff --stat
+          fi
+          cmake -S Source/LifeLensCore -B "$RUNNER_TEMP/b06/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/b06/build" --target ll_balance_audit -j2
+          "$RUNNER_TEMP/b06/build/ll_balance_audit" --days 365 --seed 874213955 --checkpoints 100,365 --sleep-diagnostics > "$RUNNER_TEMP/b06/seed874213955.log"
+          grep 'longestSleepSaturationMinutes' "$RUNNER_TEMP/b06/seed874213955.log" | tail -6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b06-seed874213955-${{ matrix.mode }}
+          path: ${{ runner.temp }}/b06/seed874213955.log
