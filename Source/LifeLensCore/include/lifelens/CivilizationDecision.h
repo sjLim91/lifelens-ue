@@ -4009,11 +4009,13 @@ inline CivilizationExecutionResult executeCivilizationDecision(
 inline void regenerateCivilizationEnvironment(World& world)
 {
     const double phase=deriveSimulationCalendar(world.minute).annualPhase;
+    NaturalPlantCompatibilityPositions compatibilityPositions;
     for(auto& node:world.resourceNodes){
         const int before=node.quantity;
         node.regenerateDay();
         // The ordinary ecology sample runs before the midnight stock credit.
-        if(node.quantity!=before) refreshNaturalPlantPhenology(world,node,phase);
+        if(node.quantity!=before)
+            refreshNaturalPlantPhenology(world,node,phase,compatibilityPositions);
     }
 }
 
