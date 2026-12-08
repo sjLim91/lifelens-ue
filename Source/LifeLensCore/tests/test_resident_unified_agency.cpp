@@ -85,6 +85,80 @@ int main()
     assert(socialDecision.decision.social.target==10);
     assert(socialDecision.decision.social.intent==SocialIntent::Approach);
 
+    // Controlled route authority: the same accepted local preference
+    // cannot take the single slot away from an executable fallback if its
+    // real interaction radius has no route. A reachable target still can.
+    {
+        World coast(606301);
+        coast.minute=480;
+        coast.resourceNodes.clear();
+        coast.facilities.clear();
+        coast.storageSites.clear();
+        coast.generatedNaturalChunks.clear();
+        coast.characters=world.characters;
+        GridPos start{}, blocked{}, reachable{};
+        bool found=false;
+        for(int y=-128;y<=128 &&!found;y+=2) for(int x=-128;x<=128 &&!found;x+=2){
+            const GridPos from{x,y};
+            if(!coreGroundTraversable(coast,from)) continue;
+            for(const GridPos offset:{GridPos{6,0},GridPos{0,6},GridPos{-6,0},GridPos{0,-6},
+                GridPos{12,0},GridPos{0,12},GridPos{-12,0},GridPos{0,-12}}){
+                const GridPos unavailable{x+offset.x,y+offset.y};
+                bool radiusDry=false;
+                for(int oy=-1;oy<=1;++oy) for(int ox=-1;ox<=1;++ox)
+                    radiusDry|=coreGroundTraversable(coast,
+                        {unavailable.x+ox,unavailable.y+oy});
+                if(radiusDry) continue;
+                for(const GridPos available:{GridPos{x+3,y},GridPos{x,y+3},
+                    GridPos{x-3,y},GridPos{x,y-3}}){
+                    if(!coreGroundTraversable(coast,available)) continue;
+                    std::vector<GridPos> reachableRoute;
+                    if(!buildCoreGroundRoute(coast,from,available,1,reachableRoute)
+                       ||reachableRoute.empty()) continue;
+                    start=from;blocked=unavailable;reachable=available;found=true;
+                    break;
+                }
+                if(found) break;
+            }
+        }
+        assert(found);
+        assert(manhattan(start,blocked)<=SettlementServiceRadiusGrid);
+        std::vector<GridPos> route;
+        assert(!buildCoreGroundRoute(coast,start,blocked,1,route));
+
+        coast.resourceNodes={{501,MaterialKind::PlantFood,12,12,false,0,start}};
+        auto& localActor=coast.characters.front();
+        localActor.needs.hunger=0.65;
+        UnifiedUtilityDecision provision;
+        provision.kind=UnifiedDecisionKind::Civilization;
+        provision.civilization.intent=CivilizationIntent::Gather;
+        provision.civilization.resourceNode=501;
+        provision.civilization.material=MaterialKind::PlantFood;
+        provision.civilization.item=ItemKind::RawMaterial;
+        provision.civilization.quantity=3;
+        provision.civilization.utility=0.70;
+        provision.utility=0.70;
+        const auto reachableChoice=chooseSingleResidentAgencyDecision(
+            coast,localActor,start,relations,provision,&thought,nullptr,reachable,false);
+        assert(reachableChoice.authority==ResidentAgencyAuthority::ResidentCognition);
+        assert(reachableChoice.decision.social.target==10);
+
+        const auto blockedChoice=chooseSingleResidentAgencyDecision(
+            coast,localActor,start,relations,provision,&thought,nullptr,blocked,false);
+        assert(blockedChoice.authority==ResidentAgencyAuthority::EmbodiedFallback);
+        assert(blockedChoice.decision.kind==UnifiedDecisionKind::Civilization);
+        assert(blockedChoice.decision.civilization.resourceNode==501);
+        assert(blockedChoice.decision.civilization.quantity==3);
+        assert(blockedChoice.decision.utility==provision.utility);
+        const int worldStock=coast.resourceNodes.front().quantity;
+        const auto move=executeCivilizationDecisionAtPosition(
+            coast,localActor,blockedChoice.decision.civilization,start);
+        assert(move.executed &&move.success &&move.event.quantity>0);
+        assert(coast.resourceNodes.front().quantity==worldStock-move.event.quantity);
+        assert(localActor.civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::PlantFood)==move.event.quantity);
+    }
+
     // Personal Core-completed self-mood is a REAL planning influence, not
     // merely an informational shadow proposal. Learn it in the SAME mind,
     // partner and actual approach lane, preserving Core physical authority.

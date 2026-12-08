@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -76,6 +77,53 @@ int main()
     CHECK(plot->cropPlanted);
     CHECK(actor.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood)==seedBefore-1);
+
+    // Three real decisions observe the same dry plot before execution; a
+    // later arrival must revalidate irrigation after earlier work filled it.
+    {
+        World race=world;
+        auto& target=race.facilities.front();
+        CHECK(target.cropPlanted &&target.cropMoisture01<.46);
+        std::array<CivilizationUtilityDecision,3> queued;
+        for(std::size_t i=0;i<queued.size();++i){
+            auto& irrigator=race.characters[i];
+            irrigator.civilization.inventory=Inventory{};
+            irrigator.civilization.knowledge.learn(
+                TechniqueId::Cultivation,KnowledgeLevel::Reproducible,.95);
+            irrigator.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,.7,1.0});
+            irrigator.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.8,1.0});
+            CHECK(portableWaterCount(irrigator.civilization.inventory)==1);
+            queued[i]=bestCultivationDecision(race,irrigator,target.pos);
+            CHECK(queued[i].facilityAction==FacilityBuildAction::Water &&queued[i].facility==target.id);
+        }
+        for(std::size_t i=0;i<2;++i){
+            const double before=target.cropMoisture01;
+            auto& irrigator=race.characters[i];
+            const auto result=executeCivilizationDecisionAtPosition(race,irrigator,queued[i],target.pos);
+            CHECK(result.executed&&result.success&&result.event.quantity==1);
+            CHECK(portableWaterCount(irrigator.civilization.inventory)==0);
+            CHECK(target.cropMoisture01>before);
+        }
+        CHECK(target.cropMoisture01==1.0);
+        const auto last=target.lastWorkedBy;
+        const auto minute=target.lastCultivationMinute;
+        const auto growth=target.cropGrowth01;
+        const auto stock=target.cropHarvestUnits;
+        ++race.minute; // stale queued action executes later, without a crop tick
+        auto& stale=race.characters[2];
+        const auto late=executeCivilizationDecisionAtPosition(race,stale,queued[2],target.pos);
+        const int retained=portableWaterCount(stale.civilization.inventory);
+        std::cout << "seed26092841 saturated-irrigation moisture=" << target.cropMoisture01
+            << " staleExecuted=" << late.executed << " waterRetained=" << retained << '\n';
+        if(late.executed||retained!=1){
+            std::cerr << "saturated irrigation debits a finite portable unit without effect" << '\n';
+            return 1;
+        }
+        CHECK(!late.success &&late.event.quantity==0);
+        CHECK(target.cropMoisture01==1.0 &&target.cropGrowth01==growth &&target.cropHarvestUnits==stock);
+        CHECK(target.lastWorkedBy==last &&target.lastCultivationMinute==minute);
+        CHECK(emptySimpleContainerCount(stale.civilization.inventory)==0);
+    }
 
     // Cultivation state is authoritative and survives the binary snapshot.
     actor.civilization.inventory.add({

@@ -1,6 +1,8 @@
 import type { FieldSpritePainter } from './field-asset-atlas';
 import { drawFieldWoodCargo, fieldWoodStoreToken } from './field-wood-cargo';
 import type { CivilizationWorldPayload, PhysicalArtifact, Resident, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
+import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+import { WORLD_PRESENTATION } from './world-presentation-config';
 import { fieldVisualUnit } from './field-scene-clarity';
 import { deriveResidentLifeVisualState } from './resident-life-presentation';
 import { validWornPrimitiveWrap } from './resident-worn-garment';
@@ -39,6 +41,30 @@ export function fieldHeading(dx:number,dy:number):FieldFacing|null {
   if(!finite(dx)||!finite(dy)||Math.hypot(dx,dy)<.0001)return null;
   const sector=(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8;
   return dirs[sector];
+}
+
+/** Face the real construction contact, not an old travel direction or the
+ * default south pose on first sight. No facility match means no correction. */
+function fieldConstructionHeading(
+  resident:Resident,x:number,y:number,world?:CivilizationWorldPayload,
+):FieldFacing|null {
+  const p=resident.presentation,token=p?.contextActionToken;
+  if(resident.hasPosition!==true||!finite(resident.gridX)||!finite(resident.gridY)
+    ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
+    ||p.civilizationIntent!=='Craft'||p.facilityAction!=='Work'
+    ||typeof token!=='string'||!/^[1-9]\d{0,19}$/.test(token)
+    ||!finite(p.durationTicks)||p.durationTicks<=0
+    ||!p.facilityId||p.facilityId==='0'||!p.facilityKind||p.hasTargetGrid!==true
+    ||!finite(p.targetGridX)||!finite(p.targetGridY)||world?.available!==true)return null;
+  const facility=world.facilities?.find(f=>f.id===p.facilityId);
+  if(!facility||facility.kind!==p.facilityKind
+    ||(facility.state!=='UnderConstruction'&&facility.state!=='Planned')
+    ||facility.gridX!==p.targetGridX||facility.gridY!==p.targetGridY)return null;
+  const cell=WORLD_GRID_CONTRACT.worldUnitsPerChunk/WORLD_GRID_CONTRACT.gridCellsPerChunk;
+  const reach=WORLD_PRESENTATION.production.interactionDistance/cell;
+  if(!finite(x)||!finite(y)||Math.hypot(x-facility.gridX,y-facility.gridY)>reach
+    ||Math.hypot(resident.gridX-facility.gridX,resident.gridY-facility.gridY)>reach)return null;
+  return fieldHeading(facility.gridX-x,facility.gridY-y);
 }
 
 /**
@@ -132,6 +158,7 @@ export class FieldResidentMotion {
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
     };
     const action=sleepAction??fieldResidentAction(r,x,y,target,animals,objects);
+    if(action.pose==='build')facing=fieldConstructionHeading(r,x,y,world)??facing;
     const prey=action.prey;
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))

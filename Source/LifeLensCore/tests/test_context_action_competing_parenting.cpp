@@ -48,6 +48,71 @@ int main(){
     CHECK(!sim.completeExternalContextAction(second.actor,second.token,childPos));
     CHECK(sim.world().environmentalResidues.all().size()==residueBefore+1);
 
+    // Run the real context completion after a checkpoint already issued the
+    // same Bath token. The gestational first parent could nurse, but nursing
+    // is not a bath supply. Raw unpaired water is also not a physical supply.
+    for(int supply=0;supply<3;++supply){
+        auto bath=snapshot;
+        const GridPos contact=bath.runtime[parentB].pos;
+        bath.runtime[parentA].pos=contact;
+        auto& pending=bath.runtime[parentA].pendingContext;
+        const auto token=bath.nextContextActionToken++;
+        pending.token=token;
+        pending.kind=ContextActionKind::Parenting;
+        pending.issuedMinute=bath.world.minute;
+        pending.parentingTarget=child.id;
+        pending.parentingAction=ParentingAction::Bathe;
+        pending.parentingContext.waterAvailable=true;
+        for(auto& resident:bath.world.characters){
+            if(resident.id==child.id) resident.needs.hygiene=0.90;
+            if(resident.id!=parentA) continue;
+            resident.civilization.inventory=Inventory{};
+            if(supply>=1) resident.civilization.inventory.add(
+                {ItemKind::RawMaterial,MaterialKind::Water,1});
+            if(supply==2) resident.civilization.inventory.add(
+                {ItemKind::SimpleContainer,MaterialKind::Unknown,1});
+        }
+        Simulation bathing(20202);
+        CHECK(bathing.restoreSnapshot(bath,&error));
+        bathing.setExternalPhysicalExecution(true);
+        Character* const carer=findCharacter(bathing,parentA);
+        Character* const dependent=findCharacter(bathing,child.id);
+        CHECK(carer &&dependent &&nursingCareAvailable(*carer,*dependent));
+        const auto hygiene=dependent->needs.hygiene;
+        const auto attachment=dependent->development.attachment;
+        const auto fatigue=carer->needs.sleep;
+        const auto* const parentBond=bathing.relationships().find(parentA,child.id);
+        const auto* const childBond=bathing.relationships().find(child.id,parentA);
+        CHECK(parentBond &&childBond);
+        const auto adultTrust=parentBond->trust;
+        const auto childTrust=childBond->trust;
+        const bool performed=bathing.completeExternalContextAction(parentA,token,contact);
+        std::cout<<"Bathe supply="<<supply<<" performed="<<performed
+                 <<" hygiene="<<hygiene<<"->"<<dependent->needs.hygiene
+                 <<" water="<<rawWaterUnitCount(carer->civilization.inventory)
+                 <<" containers="<<simpleContainerCount(carer->civilization.inventory)<<'\n';
+        CHECK(performed==(supply==2));
+        if(supply==2){
+            CHECK(dependent->needs.hygiene<hygiene);
+            CHECK(dependent->development.attachment>attachment);
+            CHECK(carer->needs.sleep>fatigue);
+        }else{
+            CHECK(dependent->needs.hygiene==hygiene);
+            CHECK(dependent->development.attachment==attachment);
+            CHECK(carer->needs.sleep==fatigue);
+            CHECK(bathing.relationships().find(parentA,child.id)->trust==adultTrust);
+            CHECK(bathing.relationships().find(child.id,parentA)->trust==childTrust);
+        }
+        CHECK(rawWaterUnitCount(carer->civilization.inventory)==(supply==1 ? 1 : 0));
+        CHECK(simpleContainerCount(carer->civilization.inventory)==(supply==2 ? 1 : 0));
+        const auto after=dependent->needs.hygiene;
+        CHECK(!bathing.completeExternalContextAction(parentA,token,contact));
+        CHECK(dependent->needs.hygiene==after);
+        CHECK(parentingUtility(ParentingAction::Bathe,
+            *carer,*dependent,*bathing.relationships().find(parentA,child.id),
+            pending.parentingContext)<0.0);
+    }
+
     // With real sanitation infrastructure, autonomous ToiletAssist is a
     // two-stage physical action: reach the child, then escort the dependent
     // through Core navigation to the site. The child must move continuously

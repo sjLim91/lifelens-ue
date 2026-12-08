@@ -118,6 +118,42 @@ int main() {
     assert(rawWaterUnitCount(carrier.civilization.inventory)==1);
     assert(carrier.civilization.inventory.artifacts.back().uses==1);
     assert(carrier.civilization.invention.ledger.back().rawUnits==1);
+    // The tool-use record must describe the gain that actually fit within
+    // the quality cap. Inputs and wear remain those of a real use.
+    for(const double initialQuality:{0.20,0.90}){
+        auto sample=worker(41);
+        auto& supplies=sample.civilization.inventory;
+        supplies.artifacts.push_back(artifact(bowl,sample.id,500));
+        supplies.artifacts.push_back(artifact(plate,sample.id,501));
+        supplies.add({ItemKind::RawMaterial,MaterialKind::Water,1,initialQuality,1.0});
+        raw(sample,MaterialKind::Wood,1);
+        sample.civilization.knowledge.learn(
+            TechniqueId::FireMaking,KnowledgeLevel::Reproducible,1);
+        const double durabilityBefore=supplies.artifacts.back().durability;
+        const double nominalGain=0.5*measureArtifact(plate).heating;
+        assert(heatWaterWithArtifact(sample,501,500));
+        assert(rawWaterUnitCount(supplies)==1 &&portableWaterCount(supplies)==1);
+        assert(supplies.count(ItemKind::RawMaterial,MaterialKind::Wood)==0);
+        assert(supplies.artifacts.back().uses==1);
+        assert(std::abs(supplies.artifacts.back().durability-(durabilityBefore-0.025))<1e-12);
+        const auto water=std::find_if(supplies.stacks().begin(),supplies.stacks().end(),
+            [](const ItemStack& item){return item.material==MaterialKind::Water;});
+        assert(water!=supplies.stacks().end());
+        assert(std::abs(water->quality-std::min(1.0,initialQuality+nominalGain))<1e-12);
+        const auto& applied=sample.civilization.invention.ledger.back();
+        assert(applied.kind==ArtifactEventKind::Used &&applied.artifact==501);
+        assert(applied.rawUnits==1 &&applied.work==7);
+        assert(std::isfinite(applied.effect) &&applied.effect>0.0);
+        assert(std::abs(applied.effect-(water->quality-initialQuality))<1e-12);
+        if(initialQuality==0.90){
+            assert(water->quality==1.0 &&applied.effect<nominalGain);
+            raw(sample,MaterialKind::Wood,1);
+            assert(!heatWaterWithArtifact(sample,501,501));
+            assert(supplies.count(ItemKind::RawMaterial,MaterialKind::Wood)==1);
+            assert(supplies.artifacts.back().uses==1);
+            assert(sample.civilization.invention.ledger.size()==1);
+        }
+    }
     std::cout<<"PASS M8-05: physical gather boost/wear/break/repair and fuel-bounded heating, vessel reuse\n";
 
     auto teacher=worker(5),learner=worker(6),rejecter=worker(7);

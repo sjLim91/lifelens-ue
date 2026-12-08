@@ -8,18 +8,23 @@ const semanticStages: Record<string, LifeVisualStage> = {
 };
 export const PARENTING_ACTIONS = ['Feed', 'PutToSleep', 'Bathe', 'ToiletAssist', 'Hold',
   'Play', 'Educate', 'Discipline', 'Comfort', 'HealthCare'] as const;
-export function deriveResidentLifeVisualState(resident: Resident) {
-  const rawAge = resident.ageYears;
-  const age = typeof rawAge === 'number' && Number.isFinite(rawAge) && rawAge >= 0 ? rawAge : null;
-  // Mirror Core lifeStageForAge when only a real, finite age is supplied.
-  // The visual Adult category includes YoungAdult and MiddleAge.
-  const fallback: LifeVisualStage = age === null ? 'Adult' : age < 2 ? 'Baby' : age < 5 ? 'Toddler'
+function observedAgeYears(rawAge: unknown): number | null {
+  return typeof rawAge === 'number' && Number.isFinite(rawAge) && rawAge >= 0 ? rawAge : null;
+}
+/** Match Core lifeStageForAge for an omitted stage, never an invalid age. */
+export function residentLifeVisualStageForAge(rawAge: unknown): LifeVisualStage {
+  const age = observedAgeYears(rawAge);
+  return age === null ? 'Adult' : age < 2 ? 'Baby' : age < 5 ? 'Toddler'
     : age < 13 ? 'Child' : age < 18 ? 'Teen' : age >= 65 ? 'Elderly' : 'Adult';
-  // Known Core stage takes precedence. An unknown supplied stage stays neutral.
-  const stage = resident.lifeStage
-    ? Object.prototype.hasOwnProperty.call(semanticStages, resident.lifeStage)
-      ? semanticStages[resident.lifeStage] : 'Adult'
-    : fallback;
+}
+export function deriveResidentLifeVisualState(resident: Resident) {
+  const age = observedAgeYears(resident.ageYears);
+  const reported = resident.lifeStage;
+  // The visual Adult group includes YoungAdult and MiddleAge. A supplied
+  // unsupported stage stays neutral rather than being inferred from age.
+  const stage = reported === undefined ? residentLifeVisualStageForAge(age)
+    : typeof reported === 'string' && Object.prototype.hasOwnProperty.call(semanticStages, reported)
+      ? semanticStages[reported] : 'Adult';
   const p = resident.pregnancy;
   const pregnancyStage = resident.alive !== false && p?.role === 'GestationalParent'
     && Object.prototype.hasOwnProperty.call(C.belly, p.stage ?? '') ? p.stage as keyof typeof C.belly : null;

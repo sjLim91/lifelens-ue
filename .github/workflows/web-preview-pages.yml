@@ -42,12 +42,10 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: web/package.json
+          node-version: '24.22.3'
 
-      - name: Install dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Install and verify Web dependencies
+        run: bash scripts/install-ci-dependencies.sh
 
       - name: Fetch current LifeLensCore release assets
         run: |

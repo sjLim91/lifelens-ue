@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <utility>
 
+#include "CivilizationSpatial.h"
 #include "EnvironmentalConsequences.h"
 #include "Facility.h"
 #include "PrimitiveSanitation.h"
@@ -335,14 +336,14 @@ inline void prepareEnvironmentalResourceRegeneration(World& world)
     if(world.minute%(24*60)!=0) return;
     for(auto& node:world.resourceNodes){
         if(!node.renewable) continue;
-        const int baseline=generatedBaselineRegenerationPerDay(world,node.id);
-        // Compatibility/demo nodes do not have an immutable natural-patch
-        // baseline. Leave those legacy fixtures unchanged to prevent multiplier
-        // compounding across days and snapshots.
-        if(baseline<0) continue;
-        const EnvironmentalConsequenceProfile consequence=environmentalConsequencesAt(world,node.pos);
+        const auto* patch=findGeneratedNaturalResourcePatch(world,node);
+        // Preserve the legacy non-generated rate. For generated resources, use
+        // the same canonical owner for weather and for the immutable baseline;
+        // v1 civilization saves did not carry a runtime node position.
+        if(patch==nullptr) continue;
+        const auto consequence=environmentalConsequencesAt(world,patch->pos);
         node.regenerationPerDay=environmentalRegenerationUnits(
-            node.material,baseline,consequence);
+            node.material,patch->regenerationPerDay,consequence);
     }
 }
 

@@ -619,13 +619,7 @@ inline int wildlifeConsumePlants(
             if(left==0) break;
         }
     }
-    node.quantity-=taken;
-    // Refresh reproductive visuals from current stock; growth remains owned
-    // by the existing natural ecology/regeneration cadence.
-    const double stock=node.maxQuantity>0
-        ?std::clamp(static_cast<double>(node.quantity)/node.maxQuantity,0.0,1.0):0.0;
-    node.flower01=std::min(node.flower01,stock);
-    node.fruit01=std::min(node.fruit01,stock);
+    node.debitPlantAwareStock(taken);
     return taken;
 }
 

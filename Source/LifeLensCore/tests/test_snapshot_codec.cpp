@@ -289,19 +289,44 @@ int main()
     CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),futureB,&error));
     CHECK(futureA==futureB);
 
-    // Corruption/format mismatches are rejected cleanly.
-    std::vector<std::uint8_t> corrupted=bytes;
-    corrupted[0]^=0xff;
+    // Keep a distinct, populated checkpoint as the destination for every failure.
     SimulationStateSnapshot rejected;
-    CHECK(!decodeSimulationSnapshot(corrupted,rejected,&error));
-    CHECK(!error.empty());
+    CHECK(decodeSimulationSnapshot(futureA,rejected,&error));
+    const auto rejectsWithoutApplying=[&](const std::vector<std::uint8_t>& input,
+                                          const char* expectedError=nullptr){
+        if(decodeSimulationSnapshot(input,rejected,&error) || error.empty()) return false;
+        if(expectedError && error!=expectedError) return false;
+        std::vector<std::uint8_t> after;
+        return encodeSimulationSnapshot(rejected,after,&error) && after==futureA;
+    };
 
+    auto corrupted=bytes;
+    corrupted[0]^=0xff;
+    CHECK(rejectsWithoutApplying(corrupted,"invalid snapshot magic"));
+    auto unsupported=bytes;
+    unsupported[8]=0xff;
+    CHECK(rejectsWithoutApplying(unsupported,"unsupported snapshot binary format"));
     std::vector<std::uint8_t> truncated(bytes.begin(),bytes.begin()+bytes.size()/2);
-    CHECK(!decodeSimulationSnapshot(truncated,rejected,&error));
-
-    std::vector<std::uint8_t> trailing=bytes;
+    CHECK(rejectsWithoutApplying(truncated));
+    auto trailing=bytes;
     trailing.push_back(0x42);
-    CHECK(!decodeSimulationSnapshot(trailing,rejected,&error));
+    CHECK(rejectsWithoutApplying(trailing));
+
+    // The zero ID parses, then fails during household reconstruction.
+    auto invalidHousehold=snapshot;
+    auto* household=invalidHousehold.households.find(901);
+    CHECK(household!=nullptr);
+    household->id=0;
+    std::vector<std::uint8_t> invalidBytes;
+    CHECK(encodeSimulationSnapshot(invalidHousehold,invalidBytes,&error));
+    CHECK(rejectsWithoutApplying(invalidBytes,"invalid household payload"));
+
+    // The body and extensions decode before the final reader requirement check.
+    CHECK(bytes[8]==SimulationSnapshotBinaryFormatVersion);
+    auto wrongReader=bytes;
+    wrongReader[8]=SimulationSnapshotFamilyPlanningFormatVersion;
+    CHECK(rejectsWithoutApplying(wrongReader,
+        "family-planning snapshot reader requirement does not match its pending actions"));
 
     std::cout << "snapshot binary codec roundtrip + ruleset continuation passed\n";
     return 0;

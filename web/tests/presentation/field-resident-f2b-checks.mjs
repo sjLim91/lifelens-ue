@@ -117,7 +117,8 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       YoungAdult:1,Adult:1,MiddleAge:.98,Elderly:.94};
     for(const [stage,scale] of Object.entries(stageValues))
       assert.equal(fieldLifeStageScale(r(null,{lifeStage:stage})),scale,stage);
-    assert.equal(fieldLifeStageScale(r(null,{ageYears:5})),.61);
+    assert.equal(fieldLifeStageScale(r(null,{ageYears:5})),.79);
+    assert.equal(fieldLifeStageScale(r(null,{ageYears:65})),.94);
     assert.equal(fieldLifeStageScale(r(null,{ageYears:73})),.94);
     assert.equal(fieldLifeStageScale(r(null,{ageYears:11,lifeStage:'Adult'})),1);
     assert.equal(fieldLifeStageScale(r(null,{ageYears:NaN})),1);
@@ -212,6 +213,54 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     assert.equal(render(5,'constructor').stage,'Adult');
     for(const invalid of [undefined,null,NaN,Infinity,-1,'5'])
       assert.equal(render(invalid,undefined).stage,'Adult');
+  });
+
+  test('D05 active field painter matches age-only and explicit body and hit size without changing Gather',()=>{
+    const terrain=windowOf([chunk(0,0,'None',.5,{forestCoverage01:0})],0,0,'stage-painter');
+    const view={width:700,height:450,centerChunkX:0,centerChunkY:0,zoom:1};
+    const sleep={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Sleep'};
+    const paint=(person)=>{
+      const {ctx,calls}=canvas();
+      let xScale=1,yScale=1;
+      const stack=[],painted=[];
+      ctx.save=()=>stack.push([xScale,yScale]);
+      ctx.restore=()=>{[xScale,yScale]=stack.pop() ?? [1,1];};
+      ctx.scale=(x,y)=>{xScale*=x; yScale*=y;};
+      const art={draw:()=>true,rigResidentsEnabled:true,
+        drawRigResident:(_ctx,female,wrapped,facing,action,step,width,height,stage)=>{
+          painted.push({female,wrapped,facing,action,step,stage,
+            width:Math.abs(xScale)*width,height:Math.abs(yScale)*height});
+          return true;
+        },
+      };
+      const result=paintFieldWorld(ctx,view,{terrain,residents:[person],
+        civilization:{available:false},centerX:0,centerY:0,zoom:1,selectedResidentId:person.id,
+      },new ResidentContinuity(),art,new FieldResidentMotion(),200);
+      const marker=result.markers.find(m=>m.kind==='resident'&&m.id===person.id);
+      assert.ok(marker);
+      assert.equal(painted.length,1);
+      return {body:painted[0],marker,
+        tool:calls.some(call=>call.method==='translate'&&call.args[0]===26&&call.args[1]===-56)};
+    };
+    for(const [ageYears,lifeStage] of [[5,'Child'],[65,'Elderly']]){
+      const ageOnly=paint(r(sleep,{ageYears}));
+      const explicit=paint(r(sleep,{ageYears,lifeStage}));
+      assert.equal(ageOnly.body.stage,lifeStage);
+      assert.deepEqual(ageOnly,explicit,`age ${ageYears}: atlas/body/marker parity`);
+    }
+    const adult=paint(r(sleep,{ageYears:5,lifeStage:'Adult'}));
+    for(const lifeStage of ['FutureStage','constructor','',null]){
+      assert.deepEqual(paint(r(sleep,{ageYears:5,lifeStage})),adult);
+    }
+    const gather=paint(r(p({contextActionToken:'284',artifactTool:tool()}),{lifeStage:'Adult'}));
+    assert.equal(gather.body.action,'gather');
+    assert.equal(gather.tool,true);
+    const completed=paint(r(p({contextActionToken:'0',artifactTool:tool()}),{lifeStage:'Adult'}));
+    assert.equal(completed.body.action,'idle');
+    assert.equal(completed.tool,false);
+    const legacy=paint(r(p({contextActionToken:undefined}),{lifeStage:'Adult'}));
+    assert.equal(legacy.body.action,'gather');
+    assert.equal(legacy.tool,false);
   });
 
   test('F2b motion state maps active Core actions and retains real movement priority',()=>{

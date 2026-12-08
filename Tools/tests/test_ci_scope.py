@@ -144,7 +144,23 @@ class RunnerTests(unittest.TestCase):
         common = (ROOT / ".github/workflows/web-checks.yml").read_text()
         self.assertEqual(common.count("run: npm run typecheck"), 1)
         self.assertEqual(common.count("run: npm run build"), 1)
-        self.assertEqual(common.count("run: npm install --ignore-scripts --no-audit --no-fund"), 1)
+
+    def test_official_web_workflows_share_one_verified_install(self):
+        web_checks = (ROOT / ".github/workflows/web-checks.yml").read_text()
+        pages_preview = (ROOT / ".github/workflows/web-preview-pages.yml").read_text()
+        helper = (ROOT / "web/scripts/install-ci-dependencies.sh").read_text()
+        install = "run: bash scripts/install-ci-dependencies.sh"
+        for workflow in (web_checks, pages_preview):
+            self.assertEqual(workflow.count(install), 1)
+            self.assertNotIn("run: npm install", workflow)
+        self.assertTrue((ROOT / "web/package-lock.json").is_file())
+        self.assertEqual(helper.count("npm ci "), 1)
+        self.assertNotIn("npm install ", helper)
+        self.assertIn("npm ci --ignore-scripts --no-audit --no-fund --include=optional", helper)
+        self.assertIn("set -euo pipefail", helper)
+        self.assertIn("rollup.optionalDependencies[platform]", helper)
+        self.assertIn("assert.equal(platformRequire(platform + '/package.json').version, expected,", helper)
+        self.assertIn("platformRequire(platform);", helper)
 
 
 if __name__ == "__main__":
