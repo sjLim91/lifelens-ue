@@ -165,8 +165,53 @@ static void verifyLegacyPlantClimateAfterHarvest()
     assert(allClimateChecksPassed && "restored vegetation must use the generated patch climate");
 }
 
+static void verifyCompatibilityPlantIdentityPrecedence()
+{
+    // Synthetic duplicate IDs exercise exact selection precedence, not a
+    // valid generated save. Check against the original single-node lookup.
+    World world{77};
+    GeneratedNaturalChunk first,origin,last;
+    first.coord={-1,0};origin.coord={0,0};last.coord={1,0};
+    const auto patch=[](ResourceNodeId id,GridPos position,MaterialKind material){
+        NaturalResourcePatch value;
+        value.nodeId=id;value.pos=position;value.material=material;
+        return value;
+    };
+    first.resourcePatches={patch(11,{-2,0},MaterialKind::Wood),
+                           patch(22,{-1,0},MaterialKind::Wood),
+                           patch(22,{-1,1},MaterialKind::Fiber)};
+    origin.resourcePatches={patch(11,{0,1},MaterialKind::PlantFood),
+                            patch(11,{0,0},MaterialKind::Fiber),
+                            patch(22,{0,2},MaterialKind::PlantFood),
+                            patch(0,{0,0},MaterialKind::PlantFood)};
+    last.resourcePatches={patch(22,{32,0},MaterialKind::PlantFood),
+                          patch(33,{33,1},MaterialKind::PlantFood)};
+    world.generatedNaturalChunks={first,origin,last};
+    world.resourceNodes={{11,MaterialKind::PlantFood,1,2,true,1,{0,0}},
+                         {22,MaterialKind::Fiber,1,2,true,1,{0,0}},
+                         {44,MaterialKind::Fiber,1,2,true,1,{0,0}},
+                         {33,MaterialKind::PlantFood,1,2,true,1,{33,1}},
+                         {55,MaterialKind::Water,1,2,true,1,{0,0}},
+                         {0,MaterialKind::PlantFood,1,2,true,1,{0,0}}};
+    NaturalPlantCompatibilityPositions positions;
+    findNaturalPlantCompatibilityPositions(world,positions);
+    assert(positions.size()==3);
+    for(const auto& n:world.resourceNodes){
+        if(n.id==11 || n.id==22 || n.id==44){
+            assert(positions.at(n.id)==findGeneratedNaturalResourcePatch(world,n));
+        }else{
+            assert(positions.find(n.id)==positions.end());
+        }
+    }
+    assert(sameGridPos(positions.at(11)->pos,{0,0}));
+    assert(sameGridPos(positions.at(22)->pos,{-1,0}));
+    assert(positions.at(22)->material==MaterialKind::Wood);
+    assert(positions.at(44)==nullptr);
+}
+
 int main()
 {
+    verifyCompatibilityPlantIdentityPrecedence();
     verifyLegacyPlantClimateAfterHarvest();
     // Real generated patch seen in the seed-77 day-72 public WASM run.
     // Match the stock pressure on a bounded native midnight fixture.
