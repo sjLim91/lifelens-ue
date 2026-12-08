@@ -88,6 +88,11 @@ export class FieldResidentMotion {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
     const p=r.presentation;
+    // Resolve this contact before the locomotion pulse. A final grid step can
+    // reach the sleep target in the same Core sample that starts sleeping.
+    const sleepAction=p?.kind==='Physical'&&p.physicalGoal==='Sleep'
+      ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
+    const sleepAtContact=sleepAction?.pose==='sleep'&&validPosition&&r.hasPosition!==false;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
@@ -111,6 +116,12 @@ export class FieldResidentMotion {
           facing=goal??facing;
         } else if(goal && nowMs-movementAt>360) facing=goal;
       }
+      if(sleepAtContact){
+        // Preserve the observed footpoint and final heading, but a stale
+        // walking phase cannot outlive confirmed sleep or leak after waking.
+        movementAt=Number.NEGATIVE_INFINITY;
+        woodMotionToken=undefined;
+      }
       this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken});
     }
     const recentMove=validPosition&&r.hasPosition!==false
@@ -120,7 +131,7 @@ export class FieldResidentMotion {
       step:((nowMs-walkStarted)%560)/560,
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
     };
-    const action=fieldResidentAction(r,x,y,target,animals,objects);
+    const action=sleepAction??fieldResidentAction(r,x,y,target,animals,objects);
     const prey=action.prey;
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))
