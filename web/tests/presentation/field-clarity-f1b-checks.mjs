@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
   const {fieldFacilityArt,fieldCoreClearances,fieldDecorativePositionClear,
-    fieldSpriteVisualOcclusion,fieldVisualUnit}=source('render/field-scene-clarity.ts');
+    fieldCanopyCoversResident,fieldStackedCanopyOpacity,fieldSpriteVisualOcclusion,fieldVisualUnit}=source('render/field-scene-clarity.ts');
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
   const {FIELD_SPRITES}=source('render/field-asset-atlas.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
@@ -144,9 +144,17 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.equal(fieldSpriteVisualOcclusion({...sprite,x:350},resident),1);
     assert.equal(fieldSpriteVisualOcclusion({...sprite,name:'flowers'},resident),1);
     const scene=makeScene(terrain([facility('Shelter','s',17,15)],.82),'real-person');
-    const all=scene.sprites.filter(s=>['oak','pine','cedar','hut'].includes(s.name));
-    assert.ok(all.length>0);
-    assert.ok(all.every(s=>s.opacity<=1&&s.opacity>=.23));
+    const project=({x,y,w,h,...rest})=>({x:x+w*.5,y:y+h,w,h,depth:y+h,...rest});
+    const person=project(scene.sprites.find(s=>s.name==='citizen_f'));
+    const all=scene.sprites.map(project);
+    const blocking=all.filter(s=>fieldCanopyCoversResident(s,person));
+    assert.ok(blocking.length>=2,'test scene must contain stacked foreground foliage');
+    for(const sprite of all.filter(s=>['oak','pine','cedar','bush','hut'].includes(s.name))){
+      const ordinary=fieldSpriteVisualOcclusion(sprite,[{...person,selected:true}]);
+      const expected=blocking.includes(sprite)
+        ? Math.min(ordinary,fieldStackedCanopyOpacity(blocking.length)) : ordinary;
+      assert.equal(sprite.opacity,expected,`wrong depth fade for ${sprite.name} at ${sprite.x},${sprite.y}`);
+    }
     const lastSprite=scene.ops.map(op=>op.name).lastIndexOf('sprite');
     assert.ok(scene.ops.slice(lastSprite+1).some(op=>op.name==='stroke'),
       'selected resident outline must render over any foreground scenery');
@@ -160,6 +168,26 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.equal(fieldSpriteVisualOcclusion(tree,[focused,normal]),.23);
     assert.equal(fieldSpriteVisualOcclusion(tree,[normal,{...focused,x:500}]),.52,
       'unrelated selection must not fade a tree more strongly');
+  });
+
+  test('selected body fades only overlapping foreground foliage',()=>{
+    const body={x:100,y:100,w:32,h:55,depth:100};
+    const tree={name:'oak',x:125,y:141,w:53,h:78,depth:141};
+    assert.equal(fieldCanopyCoversResident(tree,body),true);
+    assert.equal(fieldCanopyCoversResident({...tree,depth:99},body),false);
+    assert.equal(fieldCanopyCoversResident({...tree,name:'hut'},body),false);
+    assert.equal(fieldCanopyCoversResident({...tree,x:180},body),false);
+    assert.equal(fieldCanopyCoversResident({...tree,y:210},body),false);
+  });
+
+  test('several selected foliage layers share fade without changing isolated trees',()=>{
+    assert.equal(fieldStackedCanopyOpacity(0),1);
+    assert.equal(fieldStackedCanopyOpacity(1),1);
+    for(const n of [2,3,5,12]){
+      const alpha=fieldStackedCanopyOpacity(n);
+      assert.ok(alpha>0&&alpha<.23);
+      assert.ok(Math.abs(Math.pow(1-alpha,n)-.76)<1e-12);
+    }
   });
 
   test('mobile field keeps playback in the menu and observations in the journal',()=>{

@@ -120,3 +120,24 @@ export function fieldSpriteVisualOcclusion(
   }
   return opacity;
 }
+
+
+type ProjectedFieldSprite = { x: number; y: number; w: number; h: number; depth: number };
+
+/** Only foreground foliage that could cover the selected body can share the fade. */
+export function fieldCanopyCoversResident(
+  sprite: ProjectedFieldSprite & { name: FieldSpriteName | null },
+  person: ProjectedFieldSprite,
+): boolean {
+  if (sprite.name !== 'pine' && sprite.name !== 'cedar'
+    && sprite.name !== 'oak' && sprite.name !== 'bush') return false;
+  if (sprite.depth <= person.depth) return false;
+  if (Math.abs(sprite.x - person.x) > sprite.w * .42 + person.w * .28) return false;
+  const bodyTop = person.y - person.h * .84;
+  return sprite.y - sprite.h * .94 < person.y && sprite.y > bodyTop;
+}
+
+/** Keep the existing single-sprite fade; stacked layers share a 24% opacity budget. */
+export function fieldStackedCanopyOpacity(layers: number): number {
+  return layers >= 2 ? 1 - Math.pow(.76, 1 / layers) : 1;
+}
