@@ -2,6 +2,7 @@
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/WildlifePopulationCodec.h"
 #include <cassert>
+#include <cstdlib>
 #include <iostream>
 #include <vector>
 
@@ -209,6 +210,76 @@ int main()
         world.wildlifePopulations[0].animals.push_back(threat);
         assert(!subsistenceHuntSafe(world,position));
         world.wildlifePopulations[0].animals.clear();
+    }
+
+    // Controlled hunter/prey positions across actual seed-77 terrain. This is
+    // a contact fixture, not evidence that either resident selected the site.
+    {
+        World coastWorld(77,0,4);
+        coastWorld.wildlifeEnabled=true;
+        const auto identity=coastWorld.genesisIdentity();
+        GridPos blockedFrom{},blockedTo{},dryFrom{},dryTo{};
+        bool blocked=false,clear=false;
+        for(int cy=-3;cy<=0 &&!(blocked&&clear);++cy){
+            for(int cx=0;cx<=2 &&!(blocked&&clear);++cx){
+                const ChunkCoord chunk{cx,cy};
+                const GroundWaterAdmission land(identity,chunk);
+                const auto origin=chunkOriginGrid(chunk);
+                for(int y=0;y<WildlifeCellsPerChunk-1 &&!(blocked&&clear);++y){
+                    for(int x=0;x<WildlifeCellsPerChunk-1 &&!(blocked&&clear);++x){
+                        for(int k=0;k<2;++k){
+                            const GridPos from{origin.x+x+k,origin.y+y};
+                            const GridPos to{origin.x+x+1-k,origin.y+y+1};
+                            if(!land.allows(from)||!land.allows(to)) continue;
+                            const bool corners=land.allows({from.x,to.y})
+                                &&land.allows({to.x,from.y});
+                            if(corners&&!clear){dryFrom=from;dryTo=to;clear=true;}
+                            if(!corners&&!blocked){blockedFrom=from;blockedTo=to;blocked=true;}
+                        }
+                    }
+                }
+            }
+        }
+        assert(blocked&&clear);
+        const auto setup=[&](GridPos target){
+            auto herd=population(coastWorld.seed,chunkCoordForGrid(target));
+            addHare(herd,target);
+            coastWorld.wildlifePopulations={herd};
+            return herd.animals[0].id;
+        };
+        auto hunter=actor;
+        hunter.needs.hunger=0.90;
+        const auto blockedId=setup(blockedTo);
+        const double hunger=hunter.needs.hunger;
+        for(int i=0;i<16;++i){
+            coastWorld.minute=500+i*20;
+            const auto denied=completeSubsistenceHunt(coastWorld,hunter,blockedId,blockedFrom);
+            if(denied.attempted){
+                std::cerr << "wet corner attempted: from=(" << blockedFrom.x << ',' << blockedFrom.y
+                    << ") to=(" << blockedTo.x << ',' << blockedTo.y << ")\n";
+                std::abort();
+            }
+            assert(!denied.caught && denied.hungerRelief==0.0);
+            assert(coastWorld.wildlifePopulations[0].animals.size()==1);
+            assert(hunter.needs.hunger==hunger);
+        }
+        const auto clearId=setup(dryTo);
+        bool caughtDry=false;
+        for(int i=0;i<64&&!caughtDry;++i){
+            coastWorld.minute=500+i*20;
+            const auto result=completeSubsistenceHunt(coastWorld,hunter,clearId,dryFrom);
+            assert(result.attempted);
+            caughtDry=result.caught;
+        }
+        assert(caughtDry && coastWorld.wildlifePopulations[0].animals.empty());
+        assert(hunter.needs.hunger<hunger);
+        assert(hunter.civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+        const auto retry=completeSubsistenceHunt(coastWorld,hunter,clearId,dryFrom);
+        assert(!retry.attempted&&!retry.caught);
+        std::cout << "seed77 wet corner rejected: (" << blockedFrom.x << ',' << blockedFrom.y
+            << ")→(" << blockedTo.x << ',' << blockedTo.y << "); dry diagonal caught: ("
+            << dryFrom.x << ',' << dryFrom.y << ")→(" << dryTo.x << ',' << dryTo.y << ")\n";
     }
 
     // Production handoff uses real resources too, not only standalone tests.
