@@ -1,0 +1,81 @@
+name: G10 D08 retained paired mobile audit
+on:
+  push:
+    branches: [audit/g10-d08-codex-retained-20261208]
+permissions:
+  contents: read
+jobs:
+  paired-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      BASE_COMMIT: 12a28defe27bbaee1467dbb4171f3fcbf43a1f50
+      CANDIDATE_COMMIT: 02512eb56c95e6709a69186064cdd65815583269
+      RUNTIME_ARCHIVE: 370f4a2260d79b1e0e00383696b725bb066b6834
+      RUNTIME_WASM_SHA: a614b18a70e862807653f176200b241d07884c10d8cf4a3ec28dff325696d357
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Materialize exact builds and pinned assets
+        shell: bash
+        run: |
+          mkdir -p paired-artifacts
+          git fetch --no-tags --depth=1 origin "$BASE_COMMIT" "$CANDIDATE_COMMIT"
+          git worktree add --detach "$RUNNER_TEMP/g10-before" "$BASE_COMMIT"
+          git worktree add --detach "$RUNNER_TEMP/g10-after" "$CANDIDATE_COMMIT"
+          before="$RUNNER_TEMP/g10-before/web"
+          after="$RUNNER_TEMP/g10-after/web"
+          cmp "$before/package.json" "$after/package.json"
+          npm --prefix "$after" install --ignore-scripts --no-audit --no-fund
+          ln -s "$after/node_modules" "$before/node_modules"
+          mkdir -p "$after/public/runtime" "$before/public/runtime"
+          for f in lifelens_core.js lifelens_core.wasm; do
+            curl --retry 3 --fail --show-error --silent --location "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$RUNTIME_ARCHIVE/runtime/$f" -o "$after/public/runtime/$f"
+            cp "$after/public/runtime/$f" "$before/public/runtime/$f"
+          done
+          printf '%s  %s\n' "$RUNTIME_WASM_SHA" "$after/public/runtime/lifelens_core.wasm" | sha256sum -c
+          npm --prefix "$after" run build
+          cp -a "$after/public/vendor/characters/." "$before/public/vendor/characters/"
+          npm --prefix "$before" run generate:core-contract
+          npm --prefix "$before" --ignore-scripts run build
+          (cd "$before" && git rev-parse HEAD)
+          (cd "$after" && git rev-parse HEAD)
+          {
+            printf 'baseline %s\ncandidate %s\narchive %s\n' "$BASE_COMMIT" "$CANDIDATE_COMMIT" "$RUNTIME_ARCHIVE"
+            sha256sum "$after/public/runtime/"lifelens_core.{js,wasm}
+            node --version
+            command -v google-chrome
+            google-chrome --version
+          } > paired-artifacts/provenance.txt
+      - name: Prepare existing browser harness dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/g10-py"
+          "$RUNNER_TEMP/g10-py/bin/pip" install playwright pillow
+          mkdir -p "$RUNNER_TEMP/g10-perf"
+          printf '{}\n' > "$RUNNER_TEMP/g10-perf/package.json"
+          npm --prefix "$RUNNER_TEMP/g10-perf" install --no-save --no-audit --no-fund playwright@1.55.0
+      - name: Run same environment browser, exact save and paired measurement
+        shell: bash
+        run: |
+          before="$RUNNER_TEMP/g10-before/web"
+          after="$RUNNER_TEMP/g10-after/web"
+          nohup npm --prefix "$before" run preview -- --host 127.0.0.1 --port 4173 >paired-artifacts/base-server.log 2>&1 &
+          nohup npm --prefix "$after" run preview -- --host 127.0.0.1 --port 4174 >paired-artifacts/candidate-server.log 2>&1 &
+          for port in 4173 4174; do
+            for i in $(seq 1 20); do curl -fsS "http://127.0.0.1:$port/" >/dev/null && break || sleep 1; done
+            curl -fsS "http://127.0.0.1:$port/" >/dev/null
+          done
+          base64 -d Tools/g10-paired-audit/older-fixture.gz.b64 | gzip -dc > "$RUNNER_TEMP/g10-older-snapshot.bin"
+          printf '%s  %s\n' 4d08a28fb450455256e019baad87791a85f88b5f991d50434c0108ce95376e89 "$RUNNER_TEMP/g10-older-snapshot.bin" | sha256sum -c
+          bash Tools/g10-paired-audit/run.sh http://127.0.0.1:4173 http://127.0.0.1:4174 "$(command -v google-chrome)" "$RUNNER_TEMP/g10-older-snapshot.bin" paired-artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g10-d08-paired-mobile
+          path: paired-artifacts/
+          retention-days: 14
+          if-no-files-found: warn
