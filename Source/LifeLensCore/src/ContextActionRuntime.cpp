@@ -1152,6 +1152,13 @@ bool Simulation::completeContextAction(
                 }
                 return true;
             }
+            // A successful partial refill may fill the resident's last
+            // empty vessel. Keep the real progress receipt, but do not issue
+            // a known-impossible follow-up extraction as a new attempt.
+            if(previous.civilization.material==MaterialKind::Water
+               &&emptySimpleContainerCount(actor.civilization.inventory)<=0)
+                return true;
+
             UnifiedUtilityDecision followup;
             followup.kind=UnifiedDecisionKind::Civilization;
             followup.civilization=previous.civilization;
