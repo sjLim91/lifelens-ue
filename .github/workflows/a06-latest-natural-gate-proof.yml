@@ -1,0 +1,111 @@
+name: LifeLens A-06 latest-main natural gate comparison
+on:
+  push:
+    branches: [codex/a06-latest-natural-gate-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare current main with only the existing draft composer change
+        shell: bash
+        env:
+          BASE: 637a33a3fd8d4a766c4d0b37621498ea350d30fd
+          DRAFT: 296c23f754a365cebefd1a99ea5303b7511127b5
+        run: |
+          mkdir -p evidence
+          git checkout --detach "$BASE"
+          printf 'base=%s\ndraft=%s\n' "$BASE" "$DRAFT" > evidence/inputs.txt
+          TARGET=test_al1_natural_failure_memory_ablation
+          SOURCE=Source/LifeLensCore/include/lifelens/AutonomousGoalComposer.h
+          TEST="Source/LifeLensCore/tests/$TARGET.cpp"
+          test "$(git hash-object "$SOURCE")" = ee4ff47eaf74904daf0a3f9557eb0b6a576a6aa9
+          git diff "$BASE" "$DRAFT" -- "$SOURCE" > evidence/exact-composer.diff
+          git hash-object "$TEST" >> evidence/inputs.txt
+          python3 - "$TEST" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          def replace(a,b):
+              global s
+              assert s.count(a)==1
+              s=s.replace(a,b)
+          replace('    CharacterId actor=0;',
+              '    const bool census=std::getenv("A06_ELIGIBLE_CENSUS")!=nullptr;\n    int allFailures=0, exhausted=0, budget=0, partial=0;\n    CharacterId actor=0;')
+          replace('        const auto id=number(event,"actor");',r'''
+                  ++allFailures;
+                  const bool genuine=event.find(" cause=source-exhausted")!=std::string::npos;
+                  if(genuine) ++exhausted;
+                  if(census &&!genuine) return;
+                  const auto id=number(event,"actor");
+          ''')
+          replace('        if(!pending.gatherGoal.active() ||held==0) return;',r'''
+                  const bool budgetOpen=pending.gatherGoal.active()
+                      &&pending.gatherGoal.attempt<ResidentGatherGoalMaxAttempts
+                      &&snapshot.world.minute<pending.gatherGoal.expiresMinute;
+                  if(genuine &&budgetOpen) ++budget;
+                  if(genuine &&budgetOpen &&held>0 &&held<pending.gatherGoal.targetQuantity) ++partial;
+                  if(!pending.gatherGoal.active() ||held==0) return;
+                  if(census &&(!budgetOpen ||held>=pending.gatherGoal.targetQuantity)) return;
+          ''')
+          replace('        boundary=std::move(snapshot);actor=id;original=pending;',r'''
+                  std::cerr<<"NATURAL_BOUNDARY minute="<<snapshot.world.minute<<" cause="<<event
+                      <<" actor="<<id<<" token="<<pending.token<<" attempt="<<pending.gatherGoal.attempt
+                      <<" held="<<held<<" target="<<pending.gatherGoal.targetQuantity<<'\n';
+                  boundary=std::move(snapshot);actor=id;original=pending;
+          ''')
+          a='    assert(boundary &&"Natural failure with a feasible known alternative must be observed");'
+          replace(a,r'''
+              if(census){
+                  std::cerr<<"NATURAL_CENSUS seed="<<seed<<" minute="<<natural.world().minute
+                      <<" any_failure="<<allFailures<<" source_exhausted="<<exhausted
+                      <<" budget_open="<<budget<<" partial_held="<<partial
+                      <<" qualified="<<bool(boundary)<<'\n';
+                  if(!boundary) return 0;
+              }
+          '''+a)
+          replace('    assert(alternative.active &&alternative.gatherGoal.previousToken==original.token);',r'''
+              const auto immediate=control.observePendingContextAction(actor);
+              std::cerr<<"REPLAN active="<<alternative.active<<" prior_token="<<alternative.gatherGoal.previousToken
+                  <<" expected="<<original.token<<" source="<<alternative.resourceNode
+                  <<" ablated_source="<<immediate.resourceNode<<'\n';
+              assert(alternative.active &&alternative.gatherGoal.previousToken==original.token);
+          ''')
+          a='    assert(firstRecoveryExecuted &&completed);'
+          replace(a,r'''
+              std::cerr<<"RECOVERY executed="<<firstRecoveryExecuted<<" complete="<<completed
+                  <<" physical_quantity="
+                  <<resident(learned,actor).civilization.inventory.count(ItemKind::RawMaterial,alternative.material)-before<<'\n';
+          '''+a)
+          p.write_text('#include <iostream>\n#include <cstdlib>\n'+s)
+          PY
+          git diff -- "$TEST" > evidence/isolated-observation.patch
+          grep -F 'if(!boundary) return 0' evidence/isolated-observation.patch
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          ulimit -c 0
+          for mode in main draft-applied; do
+            if [[ "$mode" == "draft-applied" ]]; then
+              git restore --source "$DRAFT" -- "$SOURCE"
+            fi
+            cmake --build build --target "$TARGET" -j 2
+            set +e
+            ctest --test-dir build -V -R "^$TARGET$" | tee "evidence/$mode-original-gate.txt"
+            rc=${PIPESTATUS[0]}
+            A06_ELIGIBLE_CENSUS=1 "./build/$TARGET" 2>&1 | tee "evidence/$mode-census.txt"
+            census=${PIPESTATUS[0]}
+            set -e
+            printf '%s gate=%s census=%s\n' "$mode" "$rc" "$census" | tee -a evidence/comparison.txt
+            grep NATURAL_CENSUS "evidence/$mode-census.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a06-current-main-held-draft-native
+          path: evidence
+          if-no-files-found: error
