@@ -2,11 +2,63 @@
 #include "lifelens/NaturalEcologyLifecycle.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
+#include <algorithm>
 #include <cassert>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
 #include <numeric>
 using namespace lifelens;
 int main()
 {
+    // Real generated patch seen in the seed-77 day-72 public WASM run.
+    // Match the stock pressure on a bounded native midnight fixture.
+    {
+        constexpr ChunkCoord region{26,27};
+        constexpr ResourceNodeId plantId=8830580813408763938ULL;
+        constexpr int midnight=72*SimulationMinutesPerDay;
+        Simulation continuous{77,0,4};
+        auto& world=continuous.world();
+        world.minute=midnight-1;
+        world.materializeNaturalChunk(region);
+        const auto findPlant=[](World& target){
+            const auto it=std::find_if(target.resourceNodes.begin(),target.resourceNodes.end(),
+                [](const ResourceNode& n){return n.id==plantId;});
+            assert(it!=target.resourceNodes.end());
+            return &*it;
+        };
+        auto* plant=findPlant(world);
+        assert(plant->material==MaterialKind::PlantFood && plant->maxQuantity==91);
+        assert(plant->pos.x==846 && plant->pos.y==870);
+        plant->quantity=84;
+        const auto count=world.resourceNodes.size();
+
+        const auto encode=[](const Simulation& sim){
+            std::vector<std::uint8_t> out;std::string error;
+            if(!encodeSimulationSnapshot(sim.captureSnapshot(),out,&error)){
+                std::cerr << "plant ecology save: " << error << '\n';
+                std::abort();
+            }
+            return out;
+        };
+        const auto before=encode(continuous);
+        SimulationStateSnapshot decoded;std::string error;
+        assert(decodeSimulationSnapshot(before,decoded,&error));
+        Simulation resumed{77,0,4};
+        assert(resumed.restoreSnapshot(decoded,&error));
+        assert(encode(resumed)==before);
+        continuous.step();resumed.step();
+        assert(world.minute==midnight && world.resourceNodes.size()==count);
+        plant=findPlant(world);
+        assert(plant->regenerationPerDay==7 && plant->quantity==91);
+        const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),region,midnight);
+        const double phase=deriveSimulationCalendar(midnight).annualPhase;
+        const double expected=climateClamp01((weather.airTemperatureC-3.0)/12.0)
+            *climateClamp01(1.0-std::abs(phase-0.30)*9.0);
+        assert(expected>.07 &&std::abs(expected-expected*84.0/91.0)>.005);
+        assert(std::abs(plant->flower01-expected)<1e-12 && plant->fruit01==0);
+        assert(encode(continuous)==encode(resumed));
+    }
     World rewound{77}; rewound.materializeNaturalChunk({0,0}); rewound.minute=5;
     advanceNaturalEcology(rewound); assert(validNaturalEcology(rewound));
     World w{77}; w.minute=10000;

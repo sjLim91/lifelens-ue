@@ -15,6 +15,19 @@ inline void advanceSnowpack(SnowpackState& pack, const DynamicEnvironmentObserva
     pack.depthMeters=std::clamp(pack.depthMeters+(snow-melt)*minutes,0.0,2.0);
     pack.minute=static_cast<int>(weather.simulationMinute);
 }
+// Keeps the observer aligned with committed stock and current local weather.
+inline void refreshNaturalPlantPhenology(const World& world, ResourceNode& node,
+    double annualPhase)
+{
+    if(node.material!=MaterialKind::PlantFood && node.material!=MaterialKind::Fiber) return;
+    const auto coord=chunkCoordForGrid(node.pos);
+    const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),coord,world.minute);
+    const double stock=node.maxQuantity>0 ? static_cast<double>(node.quantity)/node.maxQuantity : 0.0;
+    const double comfort=climateClamp01((weather.airTemperatureC-3.0)/12.0);
+    node.flower01=stock*comfort*climateClamp01(1.0-std::abs(annualPhase-0.30)*9.0);
+    node.fruit01=node.material==MaterialKind::PlantFood
+        ? stock*comfort*climateClamp01(1.0-std::abs(annualPhase-0.60)*7.0) : 0.0;
+}
 inline void advanceNaturalEcology(World& world)
 {
     for(auto& node:world.resourceNodes){node.ecologyMinute=world.minute; node.ensureTrees();}
@@ -32,15 +45,7 @@ inline void advanceNaturalEcology(World& world)
     for(auto& node:world.resourceNodes){
         node.ecologyMinute=world.minute;
         node.ensureTrees();
-        if(node.material!=MaterialKind::PlantFood && node.material!=MaterialKind::Fiber) continue;
-        const auto coord=chunkCoordForGrid(node.pos);
-        const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),coord,world.minute);
-        const double stock=node.maxQuantity>0 ? static_cast<double>(node.quantity)/node.maxQuantity : 0.0;
-        const double comfort=climateClamp01((weather.airTemperatureC-3.0)/12.0);
-        const double phase=calendar.annualPhase;
-        node.flower01=stock*comfort*climateClamp01(1.0-std::abs(phase-0.30)*9.0);
-        node.fruit01=node.material==MaterialKind::PlantFood
-            ? stock*comfort*climateClamp01(1.0-std::abs(phase-0.60)*7.0) : 0.0;
+        refreshNaturalPlantPhenology(world,node,calendar.annualPhase);
     }
 }
 inline double snowDepthAt(const World& world,ChunkCoord coord)
