@@ -14,14 +14,27 @@ export function fieldNaturalFloorColor(chunk:TerrainChunk):string {
   const initial=terrainColor(chunk);
   const grass=clamp(chunk.grassCoverage01),rock=clamp(chunk.rockCoverage01);
   const wet=clamp(chunk.wetlandCoverage01),wood=clamp(chunk.forestCoverage01);
-  const target=wet>.54?'#699a80':rock>.65?'#969680'
-    :wood>.6?'#648b5b':'#83ad70';
+  // These are overlapping coverages, not categorical boundaries. Preserve the
+  // prior pigment priority away from the cutoffs, with smooth transitions
+  // inside a narrow band so near-identical neighbors do not jump in tone.
+  const transition=(value:number,center:number)=>{
+    if(water!=='None')return value>center?1:0;
+    const t=clamp((value-center+.05)/.1);
+    return t*t*(3-2*t);
+  };
+  const woodland=transition(wood,.60),stone=transition(rock,.65),
+    marsh=transition(wet,.54);
+  const hue=(meadow:number,forest:number,ridge:number,fen:number)=>{
+    const green=meadow+(forest-meadow)*woodland;
+    const mineral=green+(ridge-green)*stone;
+    return mineral+(fen-mineral)*marsh;
+  };
   const strength=.18+grass*.32+wet*.14;
   const from=Number.parseInt(initial.slice(1),16);
-  const to=Number.parseInt(target.slice(1),16);
-  const color=(shift:number)=>Math.round(((from>>shift)&255)*(1-strength)
-    +((to>>shift)&255)*strength).toString(16).padStart(2,'0');
-  return '#'+color(16)+color(8)+color(0);
+  const color=(shift:number,target:number)=>Math.round(((from>>shift)&255)*(1-strength)
+    +target*strength).toString(16).padStart(2,'0');
+  return '#'+color(16,hue(131,100,150,105))
+    +color(8,hue(173,139,150,154))+color(0,hue(112,91,128,128));
 }
 
 export interface FieldSurfaceNeighbors {
