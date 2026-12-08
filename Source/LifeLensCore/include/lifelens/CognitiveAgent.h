@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "Character.h"
+#include "CivilizationOutcomeEvidence.h"
 #include "Parenting.h"
 #include "Relationship.h"
 #include "ResidentLocalPerception.h"
@@ -470,6 +471,53 @@ inline CognitiveRequest buildCognitiveRequest(
         std::vector<std::size_t> indices;
         indices.reserve(selected);
         for(std::size_t i=0;i<selected;++i) indices.push_back(i);
+        // The trigger alone is not evidence. Two exact Core-written,
+        // firsthand Gather failures may cue earlier receipts for the same
+        // material. Social/other outcomes retain their normal ordering.
+        // A single exact-tag relevance term does not change confidence,
+        // permissions, or the original latest/pair reservations.
+        const auto verifiedGatherEvidence=[&](const CognitiveMemoryCandidate& m,
+                                             std::string_view key){
+            return m.who==actor.id &&m.sourceCharacter==actor.id
+                &&m.source==MemorySource::DirectWitness &&m.witnessed
+                &&m.tags->size()==3 &&(*m.tags)[0]=="action_experience"
+                &&(*m.tags)[1]==key
+                &&((*m.tags)[2]=="success" ||(*m.tags)[2]=="failure")
+                &&matchesCoreCivilizationOutcomeText(m.what,key,(*m.tags)[2]=="success");
+        };
+        std::string_view contextualAction;
+        if(trigger==CognitiveTriggerKind::RepeatedFailure
+           &&actor.id!=0 &&firstFailure!=missing){
+            const std::string_view key=(*memories[firstFailure].tags)[1];
+            if(key.rfind("Civilization:Gather:",0)==0
+               &&verifiedGatherEvidence(memories[firstFailure],key)
+               &&verifiedGatherEvidence(memories[secondFailure],key))
+                contextualAction=key;
+        }
+        const bool contextualRecovery=!contextualAction.empty();
+        const auto contextualOrder=[&](std::size_t a,std::size_t b){
+            if(memories[a].recallScore!=memories[b].recallScore)
+                return memories[a].recallScore>memories[b].recallScore;
+            if(memories[a].minute!=memories[b].minute)
+                return memories[a].minute>memories[b].minute;
+            if(memories[a].who!=memories[b].who) return memories[a].who<memories[b].who;
+            if(memories[a].what!=memories[b].what) return memories[a].what<memories[b].what;
+            return a<b; // Retain base order for exact ties.
+        };
+        if(contextualRecovery){
+            for(auto& memory:memories)
+                if(verifiedGatherEvidence(memory,contextualAction))
+                    memory.recallScore=std::min(1.0,memory.recallScore+0.10);
+            // Maintain only the existing bounded shortlist. No second sort of
+            // (or allocation proportional to) the actor's full history.
+            std::sort(indices.begin(),indices.end(),contextualOrder);
+            for(std::size_t i=selected;i<memories.size();++i){
+                if(!contextualOrder(i,indices.back())) continue;
+                const auto slot=std::lower_bound(indices.begin(),indices.end(),i,contextualOrder);
+                std::move_backward(slot,indices.end()-1,indices.end());
+                *slot=i;
+            }
+        }
         for(const std::size_t include:required){
             if(std::find(indices.begin(),indices.end(),include)
                !=indices.end()) continue;
@@ -483,7 +531,8 @@ inline CognitiveRequest buildCognitiveRequest(
         }
         // The input order remains ranked by deterministic recall score,
         // and the same 8-memory budget is preserved without fake events.
-        std::sort(indices.begin(),indices.end());
+        if(contextualRecovery) std::sort(indices.begin(),indices.end(),contextualOrder);
+        else std::sort(indices.begin(),indices.end());
         std::vector<CognitiveMemoryCandidate> chosen;
         chosen.reserve(indices.size());
         for(const auto i:indices)
@@ -491,8 +540,9 @@ inline CognitiveRequest buildCognitiveRequest(
         memories=std::move(chosen);
     }
     if(memories.size()>memoryLimit) memories.resize(memoryLimit);
-    // Copy text/tags only for the selected bounded context. All original
-    // memories, ranking, latest-outcome and repeated-failure rules stay intact.
+    // Copy text/tags only for the selected bounded context. Original memories
+    // are untouched; existing latest-outcome and repeated-failure reservations
+    // are independent of the contextual shortlist ranking.
     request.memories.reserve(memories.size());
     for(const auto& selected:memories){
         CognitiveMemoryEvidence evidence;
