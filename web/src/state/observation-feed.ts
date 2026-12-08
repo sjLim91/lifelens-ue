@@ -19,6 +19,7 @@ import {
   formatMaterial,
   formatMemoryText,
   formatParentingAction,
+  formatResidentName,
   formatSocialIntent,
   formatTechnique,
 } from '../localization/korean';
@@ -58,17 +59,24 @@ function clamp01(value: unknown): number {
 function percent(value: unknown): string {
   return `${Math.round(clamp01(value) * 100)}%`;
 }
-function koreanObjectParticle(text: string): string {
-  if (!text) return '';
-  const lastCode = text.charCodeAt(text.length - 1);
-  const hasFinalConsonant = (
-    lastCode >= 0xac00
-    && lastCode <= 0xd7a3
-    && (lastCode - 0xac00) % 28 !== 0
-  );
-  return `${text}${hasFinalConsonant ? '을' : '를'}`;
+function residentDisplayName(value: string | undefined): string {
+  const label = formatResidentName(value);
+  return label.startsWith('미등록 이름(') ? '이름 미확인' : label;
 }
 
+function koreanParticle(text: string, final: string, open: string): string {
+  if (!text) return '';
+  const last = text[text.length - 1];
+  const code = last.charCodeAt(0);
+  const hasFinal = code >= 0xac00 && code <= 0xd7a3
+    ? (code - 0xac00) % 28 !== 0
+    : '013678'.includes(last);
+  return text + (hasFinal ? final : open);
+}
+
+function koreanObjectParticle(text: string): string {
+  return koreanParticle(text, '을', '를');
+}
 
 function memoryKey(memory: ResidentMemory): string {
   return [
@@ -117,7 +125,7 @@ function sameWorld(
 
 function residentNames(residents: Resident[]): Map<string, string> {
   return new Map(
-    residents.map((resident) => [resident.id, resident.name]),
+    residents.map((resident) => [resident.id, residentDisplayName(resident.name)]),
   );
 }
 
@@ -201,8 +209,7 @@ function relationshipChange(
 
   if (!strongest) return null;
   const direction = strongest.delta > 0 ? '높아짐' : '낮아짐';
-  const targetName = strongest.target.targetName
-    || strongest.target.targetId;
+  const targetName = residentDisplayName(strongest.target.targetName);
 
   return {
     id: [
@@ -216,10 +223,10 @@ function relationshipChange(
     kind: 'relationship',
     minute,
     residentId: resident.id,
-    residentName: resident.name,
+    residentName: residentDisplayName(resident.name),
     targetResidentId: strongest.target.targetId,
     ...residentFocus(resident),
-    summary: `${resident.name} ↔ ${targetName}: ${strongest.label}가 ${direction}`,
+    summary: `${residentDisplayName(resident.name)} ↔ ${targetName}: ${koreanParticle(strongest.label, '이', '가')} ${direction}`,
     detail: `${percent(strongest.before)} → ${percent(strongest.after)}`,
     importance: strongest.label === '갈등'
       || strongest.label === '연애 감정'
@@ -257,9 +264,9 @@ function newMemoryEvent(
     kind: 'memory',
     minute: Number(candidate.minute) || minute,
     residentId: resident.id,
-    residentName: resident.name,
+    residentName: residentDisplayName(resident.name),
     ...residentFocus(resident),
-    summary: `${resident.name}에게 중요한 기억이 남음`,
+    summary: `${residentDisplayName(resident.name)}에게 중요한 기억이 남음`,
     detail: [
       formatMemoryText(candidate.what),
       formatLocationText(candidate.where),
@@ -291,10 +298,10 @@ function familyEvents(
       kind: 'family',
       minute,
       residentId: resident.id,
-      residentName: resident.name,
+      residentName: residentDisplayName(resident.name),
       targetResidentId: after.partnerId,
       ...residentFocus(resident),
-      summary: `${resident.name}의 관계가 새로운 단계로 들어감`,
+      summary: `${residentDisplayName(resident.name)}의 관계가 새로운 단계로 들어감`,
       detail: after.partnerName
         ? `파트너: ${after.partnerName}`
         : '새 파트너 관계',
@@ -308,9 +315,9 @@ function familyEvents(
       kind: 'family',
       minute,
       residentId: resident.id,
-      residentName: resident.name,
+      residentName: residentDisplayName(resident.name),
       ...residentFocus(resident),
-      summary: `${resident.name}의 가족에 임신 변화가 생김`,
+      summary: `${residentDisplayName(resident.name)}의 가족에 임신 변화가 생김`,
       detail: after.pregnancyPartnerName
         ? `함께하는 사람: ${after.pregnancyPartnerName}`
         : undefined,
@@ -326,9 +333,9 @@ function familyEvents(
       kind: 'family',
       minute,
       residentId: resident.id,
-      residentName: resident.name,
+      residentName: residentDisplayName(resident.name),
       ...residentFocus(resident),
-      summary: `${resident.name}의 가족에 새 아이가 생김`,
+      summary: `${residentDisplayName(resident.name)}의 가족에 새 아이가 생김`,
       detail: `자녀 ${beforeChildren} → ${afterChildren}`,
       importance: 'high',
     });
@@ -374,17 +381,17 @@ function socialSummary(
   targetName: string,
 ): string {
   switch (event.type) {
-    case 'Help': return `${actorName}가 ${targetName}을 도움`;
-    case 'Comfort': return `${actorName}가 ${targetName}을 위로함`;
-    case 'Conflict': return `${actorName}와 ${targetName} 사이에 갈등이 생김`;
-    case 'Betrayal': return `${actorName}가 ${targetName}을 배신함`;
-    case 'Rejection': return `${targetName}이(가) ${actorName}의 접근을 거절함`;
-    case 'Apology': return `${actorName}가 ${targetName}에게 사과함`;
-    case 'Intimacy': return `${actorName}와 ${targetName}의 관계가 가까워짐`;
-    case 'Commitment': return `${actorName}와 ${targetName}가 관계를 약속함`;
+    case 'Help': return `${koreanParticle(actorName, '이', '가')} ${koreanObjectParticle(targetName)} 도움`;
+    case 'Comfort': return `${koreanParticle(actorName, '이', '가')} ${koreanObjectParticle(targetName)} 위로함`;
+    case 'Conflict': return `${koreanParticle(actorName, '과', '와')} ${targetName} 사이에 갈등이 생김`;
+    case 'Betrayal': return `${koreanParticle(actorName, '이', '가')} ${koreanObjectParticle(targetName)} 배신함`;
+    case 'Rejection': return `${koreanParticle(targetName, '이', '가')} ${actorName}의 접근을 거절함`;
+    case 'Apology': return `${koreanParticle(actorName, '이', '가')} ${targetName}에게 사과함`;
+    case 'Intimacy': return `${koreanParticle(actorName, '과', '와')} ${targetName}의 관계가 가까워짐`;
+    case 'Commitment': return `${koreanParticle(actorName, '과', '와')} ${koreanParticle(targetName, '이', '가')} 관계를 약속함`;
     case 'PositiveInteraction':
     default:
-      return `${actorName}와 ${targetName}가 좋은 상호작용을 나눔`;
+      return `${koreanParticle(actorName, '과', '와')} ${koreanParticle(targetName, '이', '가')} 좋은 상호작용을 나눔`;
   }
 }
 
@@ -444,10 +451,10 @@ function directionalRelationshipResult(
 
   if (changes.length === 0) return null;
 
-  const recipientName = nextRecipient.name || event.targetId;
-  const actorName = nextResidents.find(
+  const recipientName = residentDisplayName(nextRecipient.name);
+  const actorName = residentDisplayName(nextResidents.find(
     (resident) => resident.id === event.actorId,
-  )?.name || event.actorId;
+  )?.name);
 
   return [
     `${recipientName}→${actorName}`,
@@ -495,8 +502,8 @@ function exactSocialEvents(
   const result: ObservationEvent[] = [];
   for (const event of newEvents) {
     const key = socialEventKey(event);
-    const actorName = names.get(event.actorId) || event.actorId;
-    const targetName = names.get(event.targetId) || event.targetId;
+    const actorName = names.get(event.actorId) ?? '이름 미확인';
+    const targetName = names.get(event.targetId) ?? '이름 미확인';
     const actorResident = nextResidents.find(
       (resident) => resident.id === event.actorId,
     );
@@ -584,22 +591,22 @@ function lifeSummary(
   event: ResidentLifeEvent,
 ): string {
   switch (event.type) {
-    case 'Birth': return `${resident.name}가 태어남`;
-    case 'LifeStageChanged': return `${resident.name}가 새로운 생애단계에 들어감`;
-    case 'DatingStarted': return `${resident.name}의 연애가 시작됨`;
-    case 'Engaged': return `${resident.name}가 약혼함`;
-    case 'Married': return `${resident.name}가 결혼함`;
-    case 'CohabitationStarted': return `${resident.name}가 동거를 시작함`;
-    case 'PregnancyStarted': return `${resident.name}의 가족에 임신이 시작됨`;
-    case 'ChildBorn': return `${resident.name}의 가족에 아이가 태어남`;
-    case 'ParentingMilestone': return `${resident.name}의 육아에 새로운 변화가 생김`;
-    case 'Separated': return `${resident.name}의 관계가 별거 단계로 바뀜`;
-    case 'Divorced': return `${resident.name}가 이혼함`;
-    case 'PartnerWidowed': return `${resident.name}가 배우자를 잃음`;
-    case 'HouseholdChanged': return `${resident.name}의 가구 구성이 바뀜`;
-    case 'Death': return `${resident.name}가 사망함`;
-    case 'Bereavement': return `${resident.name}가 가까운 사람의 죽음을 겪음`;
-    default: return `${resident.name}에게 생애 변화가 생김`;
+    case 'Birth': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 태어남`;
+    case 'LifeStageChanged': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 새로운 생애단계에 들어감`;
+    case 'DatingStarted': return `${residentDisplayName(resident.name)}의 연애가 시작됨`;
+    case 'Engaged': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 약혼함`;
+    case 'Married': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 결혼함`;
+    case 'CohabitationStarted': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 동거를 시작함`;
+    case 'PregnancyStarted': return `${residentDisplayName(resident.name)}의 가족에 임신이 시작됨`;
+    case 'ChildBorn': return `${residentDisplayName(resident.name)}의 가족에 아이가 태어남`;
+    case 'ParentingMilestone': return `${residentDisplayName(resident.name)}의 육아에 새로운 변화가 생김`;
+    case 'Separated': return `${residentDisplayName(resident.name)}의 관계가 별거 단계로 바뀜`;
+    case 'Divorced': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 이혼함`;
+    case 'PartnerWidowed': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 배우자를 잃음`;
+    case 'HouseholdChanged': return `${residentDisplayName(resident.name)}의 가구 구성이 바뀜`;
+    case 'Death': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 사망함`;
+    case 'Bereavement': return `${koreanParticle(residentDisplayName(resident.name), '이', '가')} 가까운 사람의 죽음을 겪음`;
+    default: return `${residentDisplayName(resident.name)}에게 생애 변화가 생김`;
   }
 }
 
@@ -640,7 +647,7 @@ function exactLifeEvents(
         kind: 'life',
         minute: Number(event.minute) || 0,
         residentId: resident.id,
-        residentName: resident.name,
+        residentName: residentDisplayName(resident.name),
         targetResidentId: event.relatedCharacterIds?.[0],
         ...residentFocus(resident),
         summary: lifeSummary(resident, event),
@@ -679,7 +686,7 @@ export function observedSettlementEvents(
         id: `settlement:formation:${entry.id}:${minute}`, kind: 'civilization', minute,
         settlementId: entry.id, focusGridX: entry.gridX, focusGridY: entry.gridY,
         summary: old ? `${settlementLabel(entry.id)}의 정착 기반이 형성되었습니다.`
-          : `새로운 생활권 ${settlementLabel(entry.id)}이 관측되었습니다.`,
+          : `새로운 생활권 ${koreanParticle(settlementLabel(entry.id), '이', '가')} 관측되었습니다.`,
         detail: `주민 ${entry.residentCount}명 · 시설 ${entry.facilityCount}곳 · 저장소 ${entry.storageSiteCount}곳`,
         importance: 'high',
       });
@@ -721,9 +728,8 @@ function exactCivilizationEvents(
     const key = discoveryKey(discovery);
     if (previousDiscoveries.has(key)) continue;
     const discovererName = discovery.discovererName
-      || names.get(discovery.discovererId)
-      || discovery.discovererId
-      || '누군가';
+      ? residentDisplayName(discovery.discovererName)
+      : names.get(discovery.discovererId) ?? '이름 미확인';
     const discoverer = residents.find(
       (resident) => resident.id === discovery.discovererId,
     );
@@ -734,7 +740,7 @@ function exactCivilizationEvents(
       residentId: discovery.discovererId || undefined,
       residentName: discovererName,
       ...residentFocus(discoverer),
-      summary: `${discovererName}가 ${formatTechnique(discovery.technique)} 지식을 발견함`,
+      summary: `${koreanParticle(discovererName, '이', '가')} ${formatTechnique(discovery.technique)} 지식을 발견함`,
       detail: discovery.livingKnowerCount > 1
         ? `현재 ${discovery.livingKnowerCount}명이 알고 있음`
         : '아직 개인 지식에 가까움',
@@ -934,14 +940,14 @@ function explorationEvent(
     kind: 'civilization',
     minute: Number(next.issuedMinute) || minute,
     residentId: resident.id,
-    residentName: resident.name,
+    residentName: residentDisplayName(resident.name),
     ...(next.hasTargetGrid
       ? {
           focusGridX: next.targetGridX,
           focusGridY: next.targetGridY,
         }
       : residentFocus(resident)),
-    summary: `${resident.name}: ${formatMaterial(material)} 자원 탐색 시작`,
+    summary: `${residentDisplayName(resident.name)}: ${formatMaterial(material)} 자원 탐색 시작`,
     detail,
     importance: 'medium',
   };
@@ -1027,38 +1033,38 @@ function civilizationLogisticsMilestoneEvent(
 
   if (intent === 'Retrieve' && materialLabel) {
     summary = moving
-      ? `${resident.name}: 공동 저장소에서 ${koreanObjectParticle(materialLabel)} 가져오러 이동 중`
-      : `${resident.name}: 공동 저장소에서 ${koreanObjectParticle(materialLabel)} 꺼내는 중`;
+      ? `${residentDisplayName(resident.name)}: 공동 저장소에서 ${koreanObjectParticle(materialLabel)} 가져오러 이동 중`
+      : `${residentDisplayName(resident.name)}: 공동 저장소에서 ${koreanObjectParticle(materialLabel)} 꺼내는 중`;
     importance = 'medium';
   } else if (intent === 'Store' && materialLabel) {
     summary = moving
-      ? `${resident.name}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관하러 이동 중`
-      : `${resident.name}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관하는 중`;
+      ? `${residentDisplayName(resident.name)}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관하러 이동 중`
+      : `${residentDisplayName(resident.name)}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관하는 중`;
   } else if (intent === 'Craft') {
     switch (presentation.facilityAction) {
       case 'Plan':
         summary = moving
-          ? `${resident.name}: ${facilityLabel} 부지를 정하러 이동 중`
-          : `${resident.name}: ${facilityLabel} 건설을 계획하는 중`;
+          ? `${residentDisplayName(resident.name)}: ${facilityLabel} 부지를 정하러 이동 중`
+          : `${residentDisplayName(resident.name)}: ${facilityLabel} 건설을 계획하는 중`;
         importance = 'medium';
         break;
       case 'DeliverMaterial':
         if (!materialLabel) return null;
         summary = moving
-          ? `${resident.name}: ${materialLabel} 자재를 ${facilityLabel} 작업지로 운반 중`
-          : `${resident.name}: ${facilityLabel}에 ${materialLabel} 자재를 전달하는 중`;
+          ? `${residentDisplayName(resident.name)}: ${materialLabel} 자재를 ${facilityLabel} 작업지로 운반 중`
+          : `${residentDisplayName(resident.name)}: ${facilityLabel}에 ${materialLabel} 자재를 전달하는 중`;
         importance = 'medium';
         break;
       case 'Work':
         summary = moving
-          ? `${resident.name}: ${facilityLabel} 작업지로 이동 중`
-          : `${resident.name}: ${facilityLabel} 건설 작업 중`;
+          ? `${residentDisplayName(resident.name)}: ${facilityLabel} 작업지로 이동 중`
+          : `${residentDisplayName(resident.name)}: ${facilityLabel} 건설 작업 중`;
         importance = 'medium';
         break;
       case 'Repair':
         summary = moving
-          ? `${resident.name}: ${koreanObjectParticle(facilityLabel)} 수리·복구하러 이동 중`
-          : `${resident.name}: ${facilityLabel} 수리·복구 작업 중`;
+          ? `${residentDisplayName(resident.name)}: ${koreanObjectParticle(facilityLabel)} 수리·복구하러 이동 중`
+          : `${residentDisplayName(resident.name)}: ${facilityLabel} 수리·복구 작업 중`;
         importance = 'medium';
         break;
       default:
@@ -1081,7 +1087,7 @@ function civilizationLogisticsMilestoneEvent(
     kind: 'civilization',
     minute,
     residentId: resident.id,
-    residentName: resident.name,
+    residentName: residentDisplayName(resident.name),
     ...presentationFocus(resident),
     summary,
     detail: detailParts.length > 0
@@ -1148,44 +1154,44 @@ function physicalMilestoneSummary(
   switch (goal) {
     case 'Eat':
       return moving
-        ? `${resident.name}: 음식을 먹으러 이동 중`
-        : `${resident.name}: 식사를 시작함`;
+        ? `${residentDisplayName(resident.name)}: 음식을 먹으러 이동 중`
+        : `${residentDisplayName(resident.name)}: 식사를 시작함`;
     case 'Drink':
       if (presentation?.directNaturalWaterSource) {
         return moving
-          ? `${resident.name}: 갈증을 해결하려 물가로 이동 중`
-          : `${resident.name}: 물가에 도착해 물을 마시기 시작함`;
+          ? `${residentDisplayName(resident.name)}: 갈증을 해결하려 물가로 이동 중`
+          : `${residentDisplayName(resident.name)}: 물가에 도착해 물을 마시기 시작함`;
       }
       return moving
-        ? `${resident.name}: 물을 마실 장소로 이동 중`
-        : `${resident.name}: 소지한 물을 마시기 시작함`;
+        ? `${residentDisplayName(resident.name)}: 물을 마실 장소로 이동 중`
+        : `${residentDisplayName(resident.name)}: 소지한 물을 마시기 시작함`;
     case 'Sleep':
       if (moving) {
-        return `${resident.name}: 피로를 풀기 위해 잠자리로 이동 중`;
+        return `${residentDisplayName(resident.name)}: 피로를 풀기 위해 잠자리로 이동 중`;
       }
       return presentation?.hasTargetGrid
-        ? `${resident.name}: 잠자리에 도착해 수면을 시작함`
-        : `${resident.name}: 피로를 풀기 위해 야외 수면을 시작함`;
+        ? `${residentDisplayName(resident.name)}: 잠자리에 도착해 수면을 시작함`
+        : `${residentDisplayName(resident.name)}: 피로를 풀기 위해 야외 수면을 시작함`;
     case 'UseToilet':
       if (presentation?.designatedSanitationSite) {
         return moving
-          ? `${resident.name}: 위생 장소로 이동 중`
-          : `${resident.name}: 위생 장소 이용을 시작함`;
+          ? `${residentDisplayName(resident.name)}: 위생 장소로 이동 중`
+          : `${residentDisplayName(resident.name)}: 위생 장소 이용을 시작함`;
       }
       return moving
-        ? `${resident.name}: 야외 용변 장소로 이동 중`
-        : `${resident.name}: 야외에서 용변을 시작함`;
+        ? `${residentDisplayName(resident.name)}: 야외 용변 장소로 이동 중`
+        : `${residentDisplayName(resident.name)}: 야외에서 용변을 시작함`;
     case 'Wash':
       if (presentation?.directNaturalWaterSource) {
         return moving
-          ? `${resident.name}: 씻기 위해 물가로 이동 중`
-          : `${resident.name}: 물가에 도착해 씻기 시작함`;
+          ? `${residentDisplayName(resident.name)}: 씻기 위해 물가로 이동 중`
+          : `${residentDisplayName(resident.name)}: 물가에 도착해 씻기 시작함`;
       }
       return moving
-        ? `${resident.name}: 씻을 장소로 이동 중`
-        : `${resident.name}: 소지한 물로 씻기 시작함`;
+        ? `${residentDisplayName(resident.name)}: 씻을 장소로 이동 중`
+        : `${residentDisplayName(resident.name)}: 소지한 물로 씻기 시작함`;
     default:
-      return `${resident.name}: 생활 행동 ${moving ? '이동' : '진행'} 중`;
+      return `${residentDisplayName(resident.name)}: 생활 행동 ${moving ? '이동' : '진행'} 중`;
   }
 }
 
@@ -1258,7 +1264,7 @@ function physicalNeedMilestoneEvent(
     kind: 'activity',
     minute,
     residentId: resident.id,
-    residentName: resident.name,
+    residentName: residentDisplayName(resident.name),
     ...presentationFocus(resident),
     summary: physicalMilestoneSummary(
       resident,
@@ -1310,20 +1316,20 @@ function socialMilestoneSummary(
     switch (presentation.socialIntent) {
       case 'Comfort':
         return moving
-          ? `${resident.name}: ${targetName}을 위로하러 이동 중`
-          : `${resident.name}: ${targetName}을 위로하는 중`;
+          ? `${residentDisplayName(resident.name)}: ${koreanObjectParticle(targetName)} 위로하러 이동 중`
+          : `${residentDisplayName(resident.name)}: ${koreanObjectParticle(targetName)} 위로하는 중`;
       case 'Repair':
         return moving
-          ? `${resident.name}: ${targetName}와 관계를 회복하려 이동 중`
-          : `${resident.name}: ${targetName}와 관계 회복을 시도하는 중`;
+          ? `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 관계를 회복하려 이동 중`
+          : `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 관계 회복을 시도하는 중`;
       case 'Avoid':
-        return `${resident.name}: ${targetName}와 거리를 두는 중`;
+        return `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 거리를 두는 중`;
       case 'Approach':
         return moving
-          ? `${resident.name}: ${targetName}에게 다가가는 중`
-          : `${resident.name}: ${targetName}와 교류를 시작함`;
+          ? `${residentDisplayName(resident.name)}: ${targetName}에게 다가가는 중`
+          : `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 교류를 시작함`;
       default:
-        return `${resident.name}: ${targetName}와 ${formatSocialIntent(
+        return `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} ${formatSocialIntent(
           presentation.socialIntent,
         )} ${moving ? '위치로 이동 중' : '진행 중'}`;
     }
@@ -1335,16 +1341,16 @@ function socialMilestoneSummary(
       ? formatTechnique(technique)
       : '알고 있는 지식';
     return moving
-      ? `${resident.name}: ${targetName}에게 ${techniqueLabel}을 가르치러 이동 중`
-      : `${resident.name}: ${targetName}에게 ${techniqueLabel}을 가르치는 중`;
+      ? `${residentDisplayName(resident.name)}: ${targetName}에게 ${koreanObjectParticle(techniqueLabel)} 가르치러 이동 중`
+      : `${residentDisplayName(resident.name)}: ${targetName}에게 ${koreanObjectParticle(techniqueLabel)} 가르치는 중`;
   }
 
   const parenting = formatParentingAction(
     presentation.parentingAction,
   );
   return moving
-    ? `${resident.name}: ${targetName}를 돌보러 이동 중 · ${parenting}`
-    : `${resident.name}: ${targetName}에게 ${parenting} 진행 중`;
+    ? `${residentDisplayName(resident.name)}: ${koreanObjectParticle(targetName)} 돌보러 이동 중 · ${parenting}`
+    : `${residentDisplayName(resident.name)}: ${targetName}에게 ${parenting} 진행 중`;
 }
 
 function socialInteractionMilestoneEvent(
@@ -1404,10 +1410,10 @@ function socialInteractionMilestoneEvent(
     kind: 'activity',
     minute,
     residentId: resident.id,
-    residentName: resident.name,
+    residentName: residentDisplayName(resident.name),
     targetResidentId: targetId,
     ...focus,
-    summary: socialMilestoneSummary(resident, target.name),
+    summary: socialMilestoneSummary(resident, residentDisplayName(target.name)),
     importance:
       presentation.kind === 'Social'
       && presentation.socialIntent === 'Approach'
@@ -1444,7 +1450,9 @@ function activityEvent(
   if (!label) return null;
   const localizedLabel = sleepContextActionText(resident.presentation) ?? formatActivity(label);
 
-  const target = resident.activityTargetName?.trim();
+  const target = resident.activityTargetName?.trim()
+    ? residentDisplayName(resident.activityTargetName)
+    : undefined;
   return {
     id: [
       'activity',
@@ -1457,12 +1465,12 @@ function activityEvent(
     kind: 'activity',
     minute,
     residentId: resident.id,
-    residentName: resident.name,
+    residentName: residentDisplayName(resident.name),
     targetResidentId: resident.activityTargetId || undefined,
     ...residentFocus(resident),
     summary: target
-      ? `${resident.name}: ${localizedLabel} → ${target}`
-      : `${resident.name}: ${localizedLabel}`,
+      ? `${residentDisplayName(resident.name)}: ${localizedLabel} → ${target}`
+      : `${residentDisplayName(resident.name)}: ${localizedLabel}`,
     importance: resident.activityKind === 'Social'
       ? 'medium'
       : 'low',
