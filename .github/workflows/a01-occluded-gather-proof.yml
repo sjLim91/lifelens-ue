@@ -1,0 +1,49 @@
+name: LifeLens A-01 occluded resource memory
+on:
+  push:
+    branches: [codex/a01-occluded-gather-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Exact baseline and scoped planner regressions
+        shell: bash
+        env:
+          RED: 14df361a2b90b34fab0fba5948946a92414f018c
+          GREEN: a1e3cc111ac7a157a3329f8f3248fe3e1fbeaf4b
+        run: |
+          mkdir -p evidence
+          git log -1 --format=%H "$RED" > evidence/red-input.txt
+          git log -1 --format=%H "$GREEN" > evidence/green-input.txt
+          git diff --name-only "$RED" "$GREEN" | tee evidence/production-difference.txt
+          test "$(cat evidence/production-difference.txt)" = Source/LifeLensCore/include/lifelens/ResidentGatherAssessment.h
+          git checkout --detach "$RED"
+          ulimit -c 0
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_resident_gather_assessment -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^test_resident_gather_assessment$' | tee evidence/red.txt
+          a=${PIPESTATUS[0]}
+          set -e
+          git restore --source "$GREEN" -- Source/LifeLensCore/include/lifelens/ResidentGatherAssessment.h
+          cmake --build build --target test_resident_gather_assessment test_resident_gather_goal_failure test_resource_replan test_al1_natural_failure_memory_ablation -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^(test_resident_gather_assessment|test_resident_gather_goal_failure|test_resource_replan|test_al1_natural_failure_memory_ablation)$' | tee evidence/green.txt
+          b=${PIPESTATUS[0]}
+          set -e
+          printf 'red=%s\ngreen=%s\n' "$a" "$b" > evidence/exits.txt
+          test "$a" -ne 0
+          grep -F 'unchanged.remembered &&unchanged.observedMinute==lastSeen' evidence/red.txt
+          test "$b" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a01-occluded-gather-red-green
+          path: evidence
+          if-no-files-found: error
