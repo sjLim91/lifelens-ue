@@ -1,0 +1,75 @@
+name: B06 Snow versus None diagnostic split
+on:
+  push:
+    branches: [codex/b06-snow-none-factorial-proof]
+permissions:
+  contents: read
+jobs:
+  attribution:
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        removed: [Snow, None]
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d866e9064ce190b723808683dfe2c4faa3f3b1f7
+          fetch-depth: 0
+      - name: Single-expression pinned diagnostic, exact 365-day gate fixture
+        shell: bash
+        env:
+          REMOVED: ${{ matrix.removed }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/b06-split"
+          mkdir -p "$root"
+          ulimit -c 0
+          path=Source/LifeLensCore/include/lifelens/EnvironmentalConsequences.h
+          python3 - "$path" "$REMOVED" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          original = path.read_text()
+          anchor = '1.15*environment.precipitationIntensity01'
+          assert original.count(anchor) == 1
+          assert sys.argv[2] in ('Snow', 'None')
+          path.write_text(original.replace(anchor, '1.15*(environment.precipitationType==PrecipitationType::'+sys.argv[2]+'?0.0:environment.precipitationIntensity01)'))
+          PY
+          git diff -- "$path"
+          test "$path" = "$(git diff --name-only)"
+          testpath=Source/LifeLensCore/tests/test_environmental_consequences.cpp
+          git show 28f3b185b3cb4ac7582f6a588029097d0975d9a5:"$testpath" > "$testpath"
+          cmake -S Source/LifeLensCore -B "$root/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$root/build" --target test_environmental_consequences ll_balance_audit -j2
+          set +e
+          "$root/build/test_environmental_consequences" > "$root/target.log" 2>&1
+          status="$?"
+          set -e
+          cat "$root/target.log"
+          if [ "$REMOVED" = Snow ]; then
+            test "$status" -eq 0
+            test "$(grep -c '^typed freshwater seed=' "$root/target.log")" -eq 6
+          else
+            test "$status" -ne 0
+            grep -F 'frozen precipitation wrongly received direct liquid credit' "$root/target.log"
+          fi
+          "$root/build/ll_balance_audit" --days 365 --seed 874213955 --checkpoints 100,365 --sleep-diagnostics > "$root/longrun.log"
+          python3 - "$root/longrun.log" "$REMOVED" <<'PY'
+          from pathlib import Path
+          import re,sys
+          data=Path(sys.argv[1]).read_text()
+          assert 'AUDIT_COMPLETE seed=874213955 days=365 checkpoints=2' in data
+          maxima=[int(n) for n in re.findall(r'maximumContinuousSleepSaturationMinutes=(\d+)', data)]
+          assert len(maxima)==4, maxima
+          print(f'B06_FACTORIAL removed={sys.argv[2]} perResident={maxima} longest={max(maxima)} existingLimit=593 wouldPass={max(maxima)<=593}')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b06-typed-split-suppressed-${{ matrix.removed }}
+          path: |
+            ${{ runner.temp }}/b06-split/target.log
+            ${{ runner.temp }}/b06-split/longrun.log
