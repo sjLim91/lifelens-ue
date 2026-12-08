@@ -1,3 +1,5 @@
+#include "lifelens/CivilizationSnapshotCodec.h"
+#include "lifelens/SocialKnowledgeSnapshotCodec.h"
 #include "lifelens/NaturalEcologyValidation.h"
 #include "lifelens/NaturalEcologyLifecycle.h"
 #include "lifelens/Simulation.h"
@@ -9,8 +11,163 @@
 #include <iostream>
 #include <numeric>
 using namespace lifelens;
+static void verifyLegacyPlantClimateAfterHarvest()
+{
+    constexpr WorldSeed seed=77;
+    constexpr ChunkCoord region{26,27};
+    constexpr ResourceNodeId sourceId=8830580813408763938ULL;
+    constexpr ResourceNodeId originControlId=617;
+    constexpr GridPos canonical{846,870};
+    constexpr int capacity=91;
+    const auto find=[](World& world,ResourceNodeId id)->ResourceNode& {
+        auto node=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+            [&](const ResourceNode& candidate){return candidate.id==id;});
+        assert(node!=world.resourceNodes.end());
+        return *node;
+    };
+    const auto encode=[](const Simulation& sim){
+        std::vector<std::uint8_t> bytes;std::string error;
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+        return bytes;
+    };
+    const auto legacy=[](const std::vector<std::uint8_t>& intact,const World& world){
+        const auto civil=std::search(intact.begin()+12,intact.end(),
+            std::begin(CivilizationSnapshotExtensionMagic),std::end(CivilizationSnapshotExtensionMagic));
+        assert(civil!=intact.end());
+        const auto end=std::search(civil+8,intact.end(),
+            std::begin(SocialKnowledgeSnapshotExtensionMagic),std::end(SocialKnowledgeSnapshotExtensionMagic));
+        assert(end!=intact.end());
+        // Exact v1 civilization-extension field layout. Only this extension
+        // predates positions; keep the generated chunk and ecology records.
+        std::vector<std::uint8_t> bytes(intact.begin(),civil+8);
+        const auto word=[&](std::uint64_t value,int size){
+            for(int i=0;i<size;++i)bytes.push_back(static_cast<std::uint8_t>(value>>(8*i)));
+        };
+        word(CivilizationSnapshotExtensionLegacyVersion,4);
+        word(0,4); // No individual civilization entries.
+        word(world.resourceNodes.size(),4);
+        for(const auto& n:world.resourceNodes){
+            word(n.id,8);word(static_cast<unsigned>(n.material),4);
+            word(n.quantity,4);word(n.maxQuantity,4);word(n.renewable,1);word(n.regenerationPerDay,4);
+        }
+        word(0,4); // No storage, and v1 has no facility count.
+        bytes.insert(bytes.end(),end,intact.end());
+        return bytes;
+    };
+    const auto restore=[](Simulation& sim,const std::vector<std::uint8_t>& bytes){
+        SimulationStateSnapshot decoded;std::string error;
+        assert(decodeSimulationSnapshot(bytes,decoded,&error));
+        assert(sim.restoreSnapshot(decoded,&error));
+    };
+    bool allClimateChecksPassed=true;
+    for(const bool flowering:{true,false}){
+        Simulation setup{seed,0,4};
+        auto& initial=setup.world();
+        initial.resourceNodes.clear();initial.storageSites.clear();initial.facilities.clear();
+        assert(initial.characters.empty() && !initial.wildlifeEnabled);
+        const auto factor=[&](ChunkCoord coord,int minute){
+            const auto weather=deriveDynamicEnvironment(initial.genesisIdentity(),coord,minute);
+            const double phase=deriveSimulationCalendar(minute).annualPhase;
+            return climateClamp01((weather.airTemperatureC-3.0)/12.0)
+                *climateClamp01(1.0-std::abs(phase-(flowering?0.30:0.60))*(flowering?9.0:7.0));
+        };
+        const auto signal=[&](const ResourceNode& n){return flowering?n.flower01:n.fruit01;};
+        int midnight=0;
+        for(int day=1;day<=SimulationDaysPerYear;++day){
+            const int minute=day*SimulationMinutesPerDay;
+            if(factor(region,minute)>0.15
+               && std::abs(factor(region,minute)-factor({0,0},minute))>0.1){
+                midnight=minute;
+                break;
+            }
+        }
+        assert(midnight>0);
+
+        initial.minute=midnight-1;
+        initial.materializeNaturalChunk(region);
+        auto& plant=find(initial,sourceId);
+        assert(plant.material==MaterialKind::PlantFood && plant.renewable
+            && plant.maxQuantity==capacity && sameGridPos(plant.pos,canonical));
+        assert(plant.quantity>0);
+        const auto before=plant.quantity;
+        assert(initial.storageSites.empty() && initial.facilities.empty());
+        // A genuine local (0,0) non-generated fixture is not relocated and
+        // should have its own weather but no unearned daily stock credit.
+        initial.resourceNodes.push_back(
+            {originControlId,MaterialKind::PlantFood,3,20,false,0,{0,0}});
+        const auto intact=encode(setup);
+        Simulation modern{seed,0,4},compatible{seed,0,4},replayed{seed,0,4};
+        restore(modern,intact);
+        restore(compatible,legacy(intact,initial));
+        assert(sameGridPos(find(modern.world(),sourceId).pos,canonical));
+        assert(sameGridPos(find(compatible.world(),sourceId).pos,{0,0}));
+        GridPos access{};
+        assert(resolveCivilizationResourceAccessGridPosition(modern.world(),sourceId,access));
+        const auto deplete=[&](Simulation& sim){
+            auto& world=sim.world();
+            GridPos target{};
+            assert(resolveCivilizationResourceAccessGridPosition(world,sourceId,target));
+            assert(sameGridPos(target,access));
+            Character actor;
+            actor.id=1;
+            actor.civilization.character=actor.id;
+            CivilizationUtilityDecision decision;
+            decision.intent=CivilizationIntent::Gather;
+            decision.material=MaterialKind::PlantFood;
+            decision.resourceNode=sourceId;
+            decision.quantity=capacity;
+            const auto far=executeCivilizationDecisionAtPosition(
+                world,actor,decision,{target.x+3,target.y});
+            assert(!far.executed && find(world,sourceId).quantity==before);
+            const auto outcome=executeCivilizationDecisionAtPosition(world,actor,decision,target);
+            assert(outcome.success && outcome.event.quantity==before);
+            assert(actor.civilization.inventory.count(ItemKind::RawMaterial, MaterialKind::PlantFood)==before);
+            const auto& patch=find(world,sourceId);
+            assert(patch.quantity==0 && patch.flower01==0.0 && patch.fruit01==0.0);
+            assert(!executeCivilizationDecisionAtPosition(world,actor,decision,target).executed);
+            assert(world.minute==midnight-1);
+        };
+        deplete(modern);
+        deplete(compatible);
+        const auto empty=encode(compatible);
+        restore(replayed,empty);
+        assert(encode(replayed)==empty);
+        modern.step();compatible.step();replayed.step();
+        const auto& current=find(modern.world(),sourceId);
+        const auto& restored=find(compatible.world(),sourceId);
+        assert(current.quantity>0 && current.quantity==restored.quantity);
+        assert(current.quantity==current.regenerationPerDay && current.maxQuantity==capacity);
+        const double expected=factor(region,midnight)*current.quantity/capacity;
+        const double atOrigin=factor({0,0},midnight)*current.quantity/capacity;
+        std::cout << "legacy-plant " << (flowering?"flower":"fruit")
+            << " seed=" << seed << " node=" << sourceId << " minute=" << midnight
+            << " harvest=" << before << " growth=" << current.quantity
+            << " modern=" << signal(current) << " legacy=" << signal(restored)
+            << " wrong-origin=" << atOrigin << " local=" << expected << std::endl;
+        assert(std::abs(signal(current)-expected)<1e-12);
+        assert(std::abs(atOrigin-expected)>0.001);
+        allClimateChecksPassed &= std::abs(signal(restored)-expected)<1e-12;
+        for(auto* sim:{&modern,&compatible,&replayed}){
+            const auto& control=find(sim->world(),originControlId);
+            assert(control.quantity==3);
+            assert(std::abs(signal(control)-factor({0,0},midnight)*3.0/20.0)<1e-12);
+        }
+        assert(encode(compatible)==encode(replayed));
+        // Check normal five-minute ecology recomputation too, not just the
+        // post-credit midnight refresh.
+        const int growth=current.quantity;
+        modern.runMinutes(5);compatible.runMinutes(5);replayed.runMinutes(5);
+        const auto after=signal(find(compatible.world(),sourceId));
+        allClimateChecksPassed &= std::abs(after-factor(region,midnight+5)*growth/capacity)<1e-12;
+        allClimateChecksPassed &= std::abs(after-signal(find(modern.world(),sourceId)))<1e-12;
+        assert(encode(compatible)==encode(replayed));
+    }
+    assert(allClimateChecksPassed && "restored vegetation must use the generated patch climate");
+}
+
 int main()
 {
+    verifyLegacyPlantClimateAfterHarvest();
     // Real generated patch seen in the seed-77 day-72 public WASM run.
     // Match the stock pressure on a bounded native midnight fixture.
     {

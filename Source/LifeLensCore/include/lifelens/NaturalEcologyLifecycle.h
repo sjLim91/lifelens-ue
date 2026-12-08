@@ -1,4 +1,5 @@
 #pragma once
+#include "CivilizationSpatial.h"
 #include "World.h"
 #include "SimulationClimate.h"
 
@@ -20,7 +21,15 @@ inline void refreshNaturalPlantPhenology(const World& world, ResourceNode& node,
     double annualPhase)
 {
     if(node.material!=MaterialKind::PlantFood && node.material!=MaterialKind::Fiber) return;
-    const auto coord=chunkCoordForGrid(node.pos);
+    GridPos position=node.pos;
+    // V1 civilization saves omitted positions. For a default coordinate,
+    // reuse the generated patch authority, as harvest and recharge already do.
+    // Non-generated plants at the origin keep their own local climate.
+    if(position.x==0 && position.y==0){
+        if(const auto* patch=findGeneratedNaturalResourcePatch(world,node))
+            position=patch->pos;
+    }
+    const auto coord=chunkCoordForGrid(position);
     const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),coord,world.minute);
     const double stock=node.maxQuantity>0 ? static_cast<double>(node.quantity)/node.maxQuantity : 0.0;
     const double comfort=climateClamp01((weather.airTemperatureC-3.0)/12.0);
