@@ -9,6 +9,7 @@
 #include "CoreNavigation.h"
 #include "ResidentPredatorResponse.h"
 #include "ResidentGatherHypothesis.h"
+#include "ResidentResourceClaim.h"
 
 namespace lifelens {
 
@@ -311,6 +312,71 @@ inline ResidentSensedResourceGoalChoice chooseResidentSensedResourceGoal(
                 answer.personalGoal=goal;
             }
             break;
+        }
+    }
+    // A still-credible received report can only break a close ranking among
+    // already available, personally sensed same-material routes. It loses to
+    // firsthand failures, and cannot own a goal, trigger urgent action, or
+    // provide knowledge of an absent/distant resource. Apply it after native
+    // goal arbitration, preserving any same-material personal goal and
+    // its fingerprint; never replace a different or node-bound intent.
+    const auto& authorized=answer.agency.decision;
+    const auto ownsSameMaterialGoal=[&]{
+        if(!answer.personalGoal) return true;
+        const auto& desired=answer.personalGoal->desiredState;
+        return desired.size()==1 &&desired.front().metric==AutonomousGoalMetric::ActorRawMaterialCount
+            &&desired.front().comparison==AutonomousGoalCompare::AtLeast
+            &&desired.front().material==authorized.civilization.material;
+    };
+    if(socialKnowledge &&hasResidentResourceClaims(actor)
+       &&resource_claim_detail::capacity(*socialKnowledge)
+       &&baseline.kind==UnifiedDecisionKind::Civilization
+       &&baseline.civilization.intent==CivilizationIntent::Gather
+       &&authorized.kind==UnifiedDecisionKind::Civilization
+       &&authorized.civilization.intent==CivilizationIntent::Gather
+       &&authorized.civilization.material==baseline.civilization.material
+       &&ownsSameMaterialGoal()
+       &&authorized.civilization.resourceNode!=0
+       &&std::any_of(sensed.nearbyResources.begin(),sensed.nearbyResources.end(),
+           [&](const auto& source){return source.nodeId==authorized.civilization.resourceNode;})){
+        const auto material=authorized.civilization.material;
+        const auto action=std::string("Civilization:Gather:")+materialName(material);
+        auto best=authorized.civilization;
+        double rank=best.utility+resource_claim_detail::bonusWhileCapacityAvailable(*socialKnowledge,actor,
+            best.resourceNode,material,world.minute);
+        for(const auto& source:sensed.nearbyResources){
+            if(source.material!=material||source.nodeId==authorized.civilization.resourceNode) continue;
+            const auto past=sourceOutcomes.find(source.nodeId,action);
+            if(past.hasEvidence&&!past.succeeded){
+                // A new locally sensed stock reading can refute private
+                // depletion, but it cannot erase the historical contradiction
+                // of the old report. Access failures remain authoritative.
+                const auto hypothesis=describeResidentGatherHypothesis(
+                    sourceOutcomes,actor.id,world.minute,source.nodeId,action);
+                if(past.reason!=ResidentResourceOutcomeReason::SourceUnavailable
+                   ||reviewResidentGatherHypothesisFromCore(world,actor,actualPosition,hypothesis)
+                       !=ResidentGatherHypothesisRecheck::FreshCoreStockContradictsDepletion)
+                    continue;
+            }
+            const double hint=resource_claim_detail::bonusWhileCapacityAvailable(
+                *socialKnowledge,actor,source.nodeId,material,world.minute);
+            if(hint<=0.0) continue;
+            const std::vector<ResourceNodeId> only{source.nodeId};
+            const auto candidate=nativeBias(bestGatherDecisionAtPosition(
+                world,actor,actualPosition,population,material,nullptr,nullptr,&only));
+            GridPos access{};
+            std::vector<GridPos> route;
+            if(candidate.intent!=CivilizationIntent::Gather||candidate.resourceNode!=source.nodeId
+               ||candidate.utility<0.14||candidate.utility+hint<=rank
+               ||!resolveCivilizationResourceAccessGridPosition(world,source.nodeId,access)
+               ||!buildCoreGroundRoute(world,actualPosition,access,1,route))
+                continue;
+            best=candidate;
+            rank=candidate.utility+hint;
+        }
+        if(best.resourceNode!=authorized.civilization.resourceNode){
+            answer.agency.decision.civilization=best;
+            answer.agency.decision.utility=best.utility;
         }
     }
     return answer;
