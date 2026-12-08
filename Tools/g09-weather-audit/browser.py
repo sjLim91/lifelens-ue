@@ -31,7 +31,7 @@ probe=r"""(()=>{
     }
     if(n==='drawImage'&&String(a[0]?.src||'').includes('/field/'))T.fieldImages++;
     if(frame&&n==='fillRect'&&a[2]===this.canvas.width&&a[3]===this.canvas.height)
-      if(this.fillStyle.startsWith('rgba(')&&/^(?:rgba\(63, 77, 88,|rgba\(8, 18, 34,)/.test(this.fillStyle))frame.tints.push(this.fillStyle);
+      if(typeof this.fillStyle==='string'&&this.fillStyle.startsWith('rgba(')&&/^(?:rgba\(63, 77, 88,|rgba\(8, 18, 34,)/.test(this.fillStyle))frame.tints.push(this.fillStyle);
     if(frame&&mark(this)){
       if(n==='moveTo')frame.from=a;
       if(n==='lineTo')frame.to=a;
