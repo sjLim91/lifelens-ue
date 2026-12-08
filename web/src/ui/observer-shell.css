@@ -382,3 +382,21 @@ button:disabled { opacity: .45; }
 }
 .mobile-observation-controls .first-look-cue span { flex: none; color: #c9dec9; }
 .mobile-observation-controls .first-look-cue strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.resident-life-history ol {
+  display: grid;
+  gap: .5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.resident-life-history li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: .75rem;
+  align-items: baseline;
+}
+.resident-life-history li span { font-variant-numeric: tabular-nums; }
+.resident-life-history li small { width: 100%; overflow-wrap: anywhere; }
+.resident-life-history summary { cursor: pointer; padding-block: .75rem; }
