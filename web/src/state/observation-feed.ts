@@ -755,6 +755,7 @@ function exactCivilizationEvents(
     const before = previousFacilities.get(facility.id);
     if (!before) {
       const workerId = facility.initiatedBy || facility.lastWorkedBy;
+      const facilityName = formatFacilityKind(facility.kind);
       events.push({
         id: `facility:new:${facility.id}:${facility.startedMinute}`,
         kind: 'facility',
@@ -763,7 +764,9 @@ function exactCivilizationEvents(
         residentName: workerId ? names.get(workerId) : undefined,
         focusGridX: facility.gridX,
         focusGridY: facility.gridY,
-        summary: `${formatFacilityKind(facility.kind)} 작업이 시작됨`,
+        summary: facility.state === 'Planned'
+          ? `${facilityName} 건설 계획이 생김`
+          : `${facilityName} 작업이 시작됨`,
         detail: formatFacilityState(facility.state),
         importance: facility.state === 'Operational' ? 'high' : 'medium',
       });

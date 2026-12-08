@@ -1,3 +1,5 @@
+import type { ObservationEvent } from '../state/observation-feed';
+import { firstLookCue } from './first-look-cue';
 import { observerActions } from '../state/observer-actions';
 import { useObserverSnapshot } from '../state/use-observer-snapshot';
 
@@ -20,8 +22,10 @@ export function ObserverIcon({ name }: { name: IconName }) {
   return <svg className="observer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON_PATHS[name]} /></svg>;
 }
 
-export function MobileObservationControls({ view, onView }: {
+export function MobileObservationControls({ view, onView, onOpenRecord, firstLookEnabled = false }: {
   view: ObserverModalView;
+  firstLookEnabled?: boolean;
+  onOpenRecord: (event: ObservationEvent) => void;
   onView: (view: ObserverModalView) => void;
 }) {
   const snapshot = useObserverSnapshot();
@@ -32,7 +36,12 @@ export function MobileObservationControls({ view, onView }: {
     { view: 'events', label: '기록', icon: 'journal', active: view === 'events' },
     { view: 'menu', label: '메뉴', icon: 'menu', active: view !== null && !['residents', 'resident', 'events'].includes(view) },
   ] as const;
+  const cue = firstLookEnabled && !disabled && view === null && !snapshot.selectedResidentId && !snapshot.focusedObservationId
+    ? firstLookCue(snapshot.observations, snapshot.world.minute) : null;
   return <div className="mobile-observation-controls">
+    {cue && <button type="button" className="first-look-cue" onClick={() => onOpenRecord(cue)} aria-label={`최근 기록: ${cue.summary}`}>
+      <span>최근 기록</span><strong>{cue.summary}</strong><span aria-hidden="true">›</span>
+    </button>}
     <div className="world-playback-row">
       <button className="world-recenter" type="button" aria-label="주민 위치로 돌아가기" title="주민 위치로 돌아가기"
         disabled={disabled} onClick={() => observerActions.recenterObserver()}><ObserverIcon name="locate" /></button>

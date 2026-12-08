@@ -1348,4 +1348,49 @@ testCase('ordinary record actions share the localized display name, not the stab
   assert.equal(a.name, 'Doyun2');
 });
 
+const { firstLookCue, journalRows } = load(resolve(
+  import.meta.dirname,
+  '../../src/ui/first-look-cue.ts',
+));
+const recorded = (id, minute, summary = '실제 사건') => Object.freeze({id, minute, summary});
+testCase('field preview uses only recent real observation IDs and deterministic time ordering', () => {
+  const chosen = recorded('facility:state:a', 99);
+  const inputs = Object.freeze([
+    recorded('social:sequence:future', 101),
+    recorded('family:construction', 100),
+    recorded('facility:new:stale', -90),
+    recorded('civilization:discovery:empty', 100, ''),
+    recorded('social:sequence:b', 99),
+    chosen,
+  ]);
+  assert.equal(firstLookCue(inputs, undefined), null);
+  assert.equal(firstLookCue(inputs, 100), chosen);
+  assert.equal(firstLookCue(inputs, 600), null);
+});
+testCase('tapped observation leads journal without duplication, stays after eviction, and does not reorder ordinary records', () => {
+  const entries = Object.freeze(Array.from({length: 10}, (_, i) => recorded(String(i), i)));
+  const selected = entries[9];
+  assert.deepEqual(journalRows(entries), entries.slice(0, 8));
+  assert.deepEqual(journalRows(entries, selected), [selected, ...entries.slice(0, 7)]);
+  assert.deepEqual(journalRows(entries.slice(0, 9), selected), [selected, ...entries.slice(0, 7)]);
+  assert.deepEqual(journalRows(entries, entries[2]), [
+    entries[2], ...entries.slice(0, 8).filter((event) => event.id !== entries[2].id),
+  ]);
+});
+testCase('a planned facility is shown as a plan, not construction', () => {
+  const base = {available: true, minute: 50, recentDiscoveries: [], facilities: []};
+  const events = deriveObservationEvents(
+    world(50), [resident()], world(55), [resident()],
+    undefined, undefined, base,
+    {...base, minute: 55, facilities: [{
+      id: 'storage', kind: 'PrimitiveStorage', state: 'Planned',
+      initiatedBy: 'a', gridX: 8, gridY: 9, startedMinute: 54,
+    }]},
+  );
+  const cue = firstLookCue(events, 55);
+  assert.equal(cue?.id, 'facility:new:storage:54');
+  assert.equal(cue?.summary, '원시 저장소 건설 계획이 생김');
+  assert.equal(cue?.minute, 54);
+  assert.equal(cue?.residentId, 'a');
+});
 console.log(passed + ' observation-feed regression checks passed');
