@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "CognitiveDecisionJournal.h"
+#include "CivilizationOutcomeEvidence.h"
 #include "ResidentCognitivePreference.h"
 #include "CivilizationDecision.h"
 #include "ResidentCivilizationOutcomeLearning.h"
@@ -29,16 +30,10 @@ inline std::optional<bool> residentAIVerifiedGatherOutcome(
        ||memory.minute>minute ||memory.tags.size()!=3
        ||memory.tags[0]!="action_experience"
        ||memory.tags[1]!=key) return std::nullopt;
-    const std::string prefix="실제 문명 행동 "+key;
     if(memory.tags[2]=="success"
-       &&memory.what==prefix+" 수행에 성공했다") return true;
-    if(memory.tags[2]!="failure") return std::nullopt;
-    const std::string failure=prefix+" 수행을 시도했지만 실패했다";
-    if(memory.what==failure) return false;
-    const std::string diagnosed=failure+" (직접 확인한 원인: ";
-    for(const char* cause:{"source-removed","source-exhausted",
-                           "container-missing","access-unavailable"})
-        if(memory.what==diagnosed+cause+")") return false;
+       &&matchesCoreCivilizationOutcomeText(memory.what,key,true)) return true;
+    if(memory.tags[2]=="failure"
+       &&matchesCoreCivilizationOutcomeText(memory.what,key,false)) return false;
     return std::nullopt;
 }
 
