@@ -86,10 +86,10 @@ UNIFIED_M_TRACK = {
 REQUIRED_UNIFIED = {
     **{f"R{i}": "A" for i in range(1, 5)}, "R5": "B", "R6": "B",
     **{f"G{i:02}": "D" for i in range(13)},
-    **{f"A-{i:02}": "A" for i in range(1, 5)},
-    **{f"B-{i:02}": "B" for i in range(1, 5)},
-    **{f"C-{i:02}": "C" for i in range(1, 3)},
-    **{f"D-{i:02}": "D" for i in range(1, 5)},
+    **{f"A-{i:02}": "A" for i in range(1, 17)},
+    **{f"B-{i:02}": "B" for i in range(1, 13)},
+    **{f"C-{i:02}": "C" for i in range(1, 8)},
+    **{f"D-{i:02}": "D" for i in range(1, 10)},
 }
 
 
@@ -138,6 +138,65 @@ def verify_unified_ledger(progress: str):
     return {"legacy": len(legacy), "research_graphics": 19, "checkpoints": len(rows) - 19}
 
 
+
+SYSTEM_ROW = re.compile(r"^\|\s*([ABCD]S\d+)\s*\|")
+PRECISE_MIN = {"A": 5, "B": 5, "C": 3, "D": 5}
+
+
+def verify_system_coverage(progress: str):
+    """One primary system per active unit; exact references for precision rows."""
+    active = progress.split("## 네 분야 통합 목록\n", 1)[1].split("## 기존 개발 이력 (보존)\n", 1)[0]
+    owners, indexed, systems, dependencies = {}, {}, set(), {}
+    current = None
+    for line in active.splitlines():
+        if match := UNIFIED_TRACK.match(line):
+            current = match.group(1)
+        elif match := SYSTEM_ROW.match(line):
+            system = match.group(1)
+            cols = [col.strip() for col in line.strip().strip("|").split("|")]
+            if system in systems or system[0] != current or len(cols) != 3 or not all(cols):
+                raise ValueError(f"invalid or duplicate system: {system}")
+            systems.add(system)
+            for unit in cols[2].split(", "):
+                if unit in indexed:
+                    raise ValueError(f"duplicate system ownership: {unit}")
+                indexed[unit] = current
+        elif match := TRACK_ROW.match(line):
+            owners[match.group(2)] = current
+        elif match := UNIFIED_ROW.match(line):
+            unit = match.group(1)
+            owners[unit] = current
+            if re.fullmatch(r"[ABCD]-\d{2}", unit) and int(unit[2:]) >= PRECISE_MIN[unit[0]]:
+                cols = [col.strip() for col in line.strip().strip("|").split("|")]
+                if len(cols) != 6:
+                    raise ValueError(f"invalid precision row: {unit}")
+                dependencies[unit] = cols[5].split(", ")
+                if not all(re.fullmatch(r"(?:M\d+-\d+|R[1-6]|G\d{2}|[ABCD]-\d{2})", d) for d in dependencies[unit]):
+                    raise ValueError(f"invalid precision dependency: {unit}")
+    if owners != indexed:
+        raise ValueError(f"system coverage mismatch: missing={sorted(set(owners)-set(indexed))} extra={sorted(set(indexed)-set(owners))}")
+    for unit, deps in dependencies.items():
+        if any(dep not in owners for dep in deps) or unit in deps or len(deps) != len(set(deps)):
+            raise ValueError(f"missing, self or duplicate precision dependency: {unit}")
+    visiting, visited = set(), set()
+
+    def visit(unit):
+        if unit in visiting:
+            raise ValueError(f"precision dependency cycle: {unit}")
+        if unit in visited:
+            return
+        visiting.add(unit)
+        for dep in dependencies.get(unit, ()):
+            if dep in dependencies:
+                visit(dep)
+        visiting.remove(unit)
+        visited.add(unit)
+
+    for unit in dependencies:
+        visit(unit)
+    return {"systems": len(systems), "classified_units": len(owners), "precision_units": len(dependencies)}
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     plan = (root / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md").read_text(encoding="utf-8")
@@ -146,6 +205,7 @@ def main():
     print(f"LifeLens roadmap tracking PASS: {counts}")
     unified = verify_unified_ledger(progress)
     print(f"LifeLens unified register PASS: {unified}")
+    print(f"LifeLens system coverage PASS: {verify_system_coverage(progress)}")
 
 
 if __name__ == "__main__":
