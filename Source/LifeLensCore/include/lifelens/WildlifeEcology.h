@@ -704,7 +704,9 @@ inline WildlifeStepResult stepWildlifeDay(
                     ate=true;
                 }
             }
-        }else if(!humanNear && !predator){
+        }else if(!humanNear && !predator &&dry){
+            // Legacy saves may leave a land animal in water until its
+            // hourly exit steps reach a bank. Never debit plants from there.
             if(!fish &&resources!=nullptr){
                 const int minute=static_cast<int>(std::min<std::int64_t>(
                     targetDay,std::numeric_limits<int>::max()/1440)*1440);

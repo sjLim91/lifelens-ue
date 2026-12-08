@@ -82,6 +82,35 @@ int main()
 
     WildlifeAnimal stranded;stranded.species=WildlifeSpecies::Deer;
     stranded.position=formerWet;
+    // A restored land animal may temporarily be stranded on a real water
+    // cell. The daily food ledger must not debit the bank until it exits.
+    GridPos bank{};
+    assert(wildlifeNearestDryCell(land,formerWet,bank));
+    assert(distance(formerWet,bank)<=2 &&land.allows(bank));
+    stranded.id=wildlifeCreateAnimal(population,WildlifeSpecies::Deer,true).id;
+    stranded.hunger01=0.5;
+    ResourceNode plant{};
+    plant.id=42;
+    plant.material=MaterialKind::PlantFood;
+    plant.quantity=plant.maxQuantity=6;
+    plant.pos=bank;
+    auto wetCase=population;
+    wetCase.animals={stranded};
+    std::vector<ResourceNode> wetStock{plant};
+    const auto wetDay=stepWildlifeDay(wetCase,wetCase.dayIndex+1,{},&wetStock);
+    assert(wetDay.advanced &&wetDay.foraged==0);
+    assert(wetStock.front().quantity==6);
+    assert(wetCase.animals.size()==1 &&same(wetCase.animals.front().position,formerWet));
+    assert(wetCase.animals.front().hunger01>stranded.hunger01);
+    auto dryCase=population;
+    auto dryDeer=stranded; dryDeer.position=bank;
+    dryCase.animals={dryDeer};
+    std::vector<ResourceNode> dryStock{plant};
+    const auto dryDay=stepWildlifeDay(dryCase,dryCase.dayIndex+1,{},&dryStock);
+    assert(dryDay.advanced &&dryDay.foraged==1);
+    assert(dryStock.front().quantity==3);
+    assert(dryCase.animals.front().hunger01<dryDeer.hunger01);
+
     const auto checkExit=[&](){
         GridPos shore{};
         assert(wildlifeNearestDryCell(land,stranded.position,shore));
