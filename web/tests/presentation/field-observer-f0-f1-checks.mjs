@@ -52,6 +52,7 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     for(const op of ['clearRect','fillRect','fillText','strokeText','beginPath',
       'moveTo','lineTo','closePath','fill','stroke','arc','ellipse','strokeRect',
       'quadraticCurveTo','drawImage'])ctx[op]=(...args)=>ops.push([op,...args]);
+    ctx.strokeText=(...args)=>ops.push(['strokeText',...args,ctx.font,ctx.lineWidth]);
     return {ctx,ops};
   };
   const paint=(terrain,overrides={})=>{
@@ -148,6 +149,19 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
     assert.equal(named.name,'Jiho');
     assert.equal(suffix.name,'Jiho2');
+  });
+
+  test('selected resident label keeps its visible size at high pixel ratios',()=>{
+    for(const ratio of [1,1.5,2]){
+      const {ops,drawn}=paint(env(),{pixelRatio:ratio,worldMinute:1320});
+      const label=ops.find(op=>op[0]==='strokeText'&&op[1]===resident.name);
+      const fill=ops.find(op=>op[0]==='fillText'&&op[1]===resident.name);
+      const body=drawn.find(draw=>draw.name==='citizen_f');
+      assert.ok(label&&fill&&body);
+      assert.equal(label[2],body.x+body.w*.5);
+      assert.deepEqual(label.slice(1,4),fill.slice(1,4));
+      assert.deepEqual([Number.parseFloat(label[4].slice(5))/ratio,label[5]/ratio,(body.y-label[3])/ratio],[12,3,7]);
+    }
   });
 
   test('F1 wildlife is shown only for actual observed Core animals, never generated monsters',()=>{
