@@ -16,6 +16,13 @@
 
 - **연구 세부 명세 추가:** [R1~R6 원문·기존 코드·인수 기준 대조](../docs/research/LIFELENS_R1_R6_EXECUTION.md)를 현재 목록의 하위 실행 기준으로 적용합니다. R1/R3/R5 먼저, R2 병렬, R4는 격리 검증, R6은 생태·유전 기준 후입니다. 기존 비중과 설계·인수는 유지합니다.
 
+### 15:17 KST 작업 재개 체크포인트
+
+- 문서 참조는 [AGENTS](../AGENTS.md) → [제품 설계](../docs/MASTER_SPEC.md)·[실행 구조](../ARCHITECTURE.md)·[개발 계획](../docs/DEVELOPMENT_PLAN.md)·[검증 기준](../docs/VALIDATION.md)을 따른다. 구현 사실은 실제 main·PR·Actions, 상세 인수는 이 진입점들이 가리키는 원본으로 확인한다. 현재 작업 상태는 이 장부에서 이어가며 문서 정리로 완료 상태를 바꾸지 않는다.
+- 주민 AI: [#1188](https://github.com/sjLim91/lifelens-ue/pull/1188) 회귀와 [#1192](https://github.com/sjLim91/lifelens-ue/pull/1192) 채집 회복 기억을 이어서 검증한다. 같은 저장의 실제 채집 결과를 이용한 브리지 검사 포함 로컬 8건은 통과했으며, 공식 게이트 전 제품 인수로 세지 않는다. [R2 대조](../docs/research/R2_PREREQUISITE.md)는 개인 설계 보유자의 실제 제작 비용 검증이며 자율 계획·다른 상황의 재사용은 후속이다.
+- 자연생태계: [#1181](https://github.com/sjLim91/lifelens-ue/pull/1181) 식생 소비 경계 수정은 [공식 Pages](https://sjlim91.github.io/lifelens-ue/) 게시 및 [외부 실행](https://github.com/sjLim91/lifelens-ue/actions/runs/48000499185), 기존 저장 2개 복원을 확인했다. [접근 대조](../docs/ecology/WILDLIFE_PROXIMITY_AUDIT.md)를 동일 Core에서 100일까지 확대했다(자연 시드 두 개, 시간 경계 2,400개 중 차이 480·508개). 매 경계를 새로 비교한 결과라 누적 개체수 효과나 #1156 원 제보 확인이 아니다. 다음은 생태 장부와 더 긴 대비 시험이다.
+- 40/30/20/10, Core 단일 권위, 현행 설계·이력·[R1~R6](../docs/research/LIFELENS_R1_R6_EXECUTION.md) 및 기존 배포 경로를 유지한다. 열린 공식 검사는 그대로 진행하고 공통 Core 경로의 병합·배포는 순서대로 검증한다.
+
 ## 2026-11-19 — Field visual reference decision FIXED / F2-d implementation
 
 - 사용자 제공 게임 화면은 **화풍·지면·실제 높낮이·자연 수계·식생 군집·공간감·시인성의 시각적 레퍼런스**다. 몬스터/거미 구역/던전/퀘스트나 참고 작품의 장소를 LifeLens에 추가하지 않는다. **고정 기준:** [FIELD_VISUAL_REFERENCE_CONTRACT_2026-11-19](../docs/FIELD_VISUAL_REFERENCE_CONTRACT_2026-11-19.md), `AGENTS.md §4.1`.
