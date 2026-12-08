@@ -5,6 +5,8 @@
 #include <vector>
 
 #include "World.h"
+
+#include <unordered_map>
 #include "Hydrology.h"
 #include "NaturalPhysicalObstacle.h"
 
@@ -50,6 +52,43 @@ inline const NaturalResourcePatch* findGeneratedNaturalResourcePatch(
         }
     }
     return nullptr;
+}
+
+inline bool needsGeneratedResourceCompatibilityPosition(const ResourceNode& node)
+{
+    // V1 civilization saves omitted positions. An unmatched true origin
+    // still retains the observed position rather than acquiring a new one.
+    return node.id!=0 && node.pos.x==0 && node.pos.y==0;
+}
+using GeneratedResourceCompatibilityPositions=std::unordered_map<ResourceNodeId,const NaturalResourcePatch*>;
+template <class IsEligible>
+inline void findGeneratedResourceCompatibilityPositions(
+    const World& world,GeneratedResourceCompatibilityPositions& positions,IsEligible isEligible)
+{
+    for(const auto& node:world.resourceNodes){
+        if(needsGeneratedResourceCompatibilityPosition(node) && isEligible(node))
+            positions.try_emplace(node.id,nullptr);
+    }
+    const auto rememberFirst=[&](const NaturalResourcePatch& patch){
+        const auto it=positions.find(patch.nodeId);
+        if(it!=positions.end() && it->second==nullptr) it->second=&patch;
+    };
+    // Match findGeneratedNaturalResourcePatch: a coordinate-matched identity
+    // in the origin owner wins, else use the first ID in world/patch order.
+    if(const auto* origin=world.findGeneratedNaturalChunk({0,0})){
+        for(const auto& patch:origin->resourcePatches){
+            if(patch.pos.x==0 && patch.pos.y==0) rememberFirst(patch);
+        }
+    }
+    for(const auto& chunk:world.generatedNaturalChunks){
+        for(const auto& patch:chunk.resourcePatches) rememberFirst(patch);
+    }
+}
+inline GridPos generatedResourceCompatibilityPosition(
+    const ResourceNode& node,const GeneratedResourceCompatibilityPositions& positions)
+{
+    const auto found=positions.find(node.id);
+    return found!=positions.end() && found->second!=nullptr ? found->second->pos : node.pos;
 }
 
 inline const StorageSite* findCivilizationStorageSpatial(

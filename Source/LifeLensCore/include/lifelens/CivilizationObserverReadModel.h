@@ -438,6 +438,7 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
     CivilizationWorldObservation dto;
     dto.minute=world.minute;
 
+    GeneratedResourceCompatibilityPositions compatibilityPositions;
     for(const ResourceNode& node:world.resourceNodes){
         // Aggregates always describe the whole authoritative world.
         ++dto.resourceNodeCount;
@@ -447,15 +448,28 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
         // Coordinate-heavy resource DTOs are optional/windowed. This keeps Web
         // observation cost proportional to the visible area instead of the
         // entire materialized world while preserving global aggregate truth.
-        if(resourceWindow!=nullptr && !resourceWindow->contains(node.pos)){
+        GridPos position=node.pos;
+        const bool compatibility=needsGeneratedResourceCompatibilityPosition(node);
+        if(compatibility){
+            if(compatibilityPositions.empty())
+                findGeneratedResourceCompatibilityPositions(world,compatibilityPositions,
+                    [](const ResourceNode&){return true;});
+            position=generatedResourceCompatibilityPosition(node,compatibilityPositions);
+        }
+        if(resourceWindow!=nullptr && !resourceWindow->contains(position)){
             continue;
         }
 
         CivilizationResourceObservation observed;
         observed.id=node.id;
-        observed.pos=node.pos;
-        observed.hasAccessPos=resolveCivilizationResourceAccessGridPosition(
-            world,node.id,observed.accessPos);
+        observed.pos=position;
+        // Physical access can differ from the generated patch (e.g. a bank).
+        // Reuse the recovered patch center without repeating the fallback scan.
+        observed.hasAccessPos=compatibility
+            ? resolveCivilizationResourceAccessAtKnownPosition(
+                world,node.id,node.material,position,observed.accessPos)
+            : resolveCivilizationResourceAccessGridPosition(
+                world,node.id,observed.accessPos);
         observed.material=node.material;
         observed.trees=node.trees;
         observed.ecologyMinute=node.ecologyMinute;
@@ -624,5 +638,3 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
 }
 
 } // namespace lifelens
-
-
