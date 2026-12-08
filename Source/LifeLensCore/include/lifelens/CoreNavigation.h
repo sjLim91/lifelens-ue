@@ -347,12 +347,18 @@ inline bool buildCoreGroundRoute(
         CoreGroundRouteNode,
         std::vector<CoreGroundRouteNode>,
         CoreGroundRouteNodeGreater> open;
-    std::unordered_map<std::uint64_t, double> best;
-    std::unordered_map<std::uint64_t, std::uint64_t> parent;
+    // A node's score and predecessor change together on a successful
+    // relaxation. One entry avoids independently hashing and allocating
+    // the same visited key twice; queue and neighbor tie order stay intact.
+    struct RouteVisit {
+        double score;
+        std::uint64_t parent;
+    };
+    std::unordered_map<std::uint64_t, RouteVisit> best;
 
     std::uint64_t sequence = 0;
     const std::uint64_t startKey = gridRouteKey(start);
-    best[startKey] = 0.0;
+    best.emplace(startKey,RouteVisit{0.0,startKey});
     open.push({
         start,
         0.0,
@@ -377,7 +383,7 @@ inline bool buildCoreGroundRoute(
 
         const std::uint64_t currentKey = gridRouteKey(current.pos);
         const auto bestIt = best.find(currentKey);
-        if(bestIt == best.end() || current.g > bestIt->second + CoreNavigationContract::CostComparisonEpsilon){
+        if(bestIt == best.end() || current.g > bestIt->second.score + CoreNavigationContract::CostComparisonEpsilon){
             continue;
         }
 
@@ -404,14 +410,13 @@ inline bool buildCoreGroundRoute(
             const double tentative =
                 current.g + traversalCost(current.pos,next);
             const std::uint64_t nextKey = gridRouteKey(next);
-            const auto existing = best.find(nextKey);
-            if(existing != best.end()
-               && tentative >= existing->second - CoreNavigationContract::CostComparisonEpsilon){
-                continue;
+            const auto [visit,inserted]=best.try_emplace(
+                nextKey,RouteVisit{tentative,currentKey});
+            if(!inserted){
+                if(tentative >= visit->second.score - CoreNavigationContract::CostComparisonEpsilon)
+                    continue;
+                visit->second={tentative,currentKey};
             }
-
-            best[nextKey] = tentative;
-            parent[nextKey] = currentKey;
 
             const int dx = std::max(0, std::abs(next.x - target.x) - radius);
             const int dy = std::max(0, std::abs(next.y - target.y) - radius);
@@ -432,12 +437,12 @@ inline bool buildCoreGroundRoute(
     std::uint64_t cursor = foundKey;
     while(cursor != startKey){
         reversed.push_back(gridRoutePos(cursor));
-        const auto it = parent.find(cursor);
-        if(it == parent.end()){
+        const auto it = best.find(cursor);
+        if(it == best.end()){
             outRoute.clear();
             return false;
         }
-        cursor = it->second;
+        cursor = it->second.parent;
     }
 
     outRoute.assign(reversed.rbegin(), reversed.rend());
