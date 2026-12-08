@@ -19,6 +19,9 @@ const mix=(a:readonly number[],b:readonly number[],f:number):[number,number,numb
   const t=limit(f);return [a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t,a[2]*(1-t)+b[2]*t];
 };
 const isWater=(c:TerrainChunk)=>c.waterKind==='Ocean';
+// Core-confirmed narrow springs need the same inscribed water path as rivers.
+const isVectorFlow=(c:TerrainChunk)=>
+  c.waterKind==='Spring'||c.waterKind==='Stream'||c.waterKind==='River';
 const code=(seed:string)=>{
   let h=2166136261>>>0;
   for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619)>>>0;
@@ -166,7 +169,8 @@ export function fieldWorldGroundColor(
     limit(rgb[1]+variance*.88-darkening*.58,0,255)*(1-shallow*.40)+target[1]*shallow*.40,
     limit(rgb[2]+variance*.49-darkening*.58,0,255)*(1-shallow*.40)+target[2]*shallow*.40,
   ];
-  const depth=vectorChannels&&(chunk.waterKind==='River'||chunk.waterKind==='Stream')?0:fieldInlandWaterDepth(chunk,u,v);
+  // Keep the faint Spring raster so adding its sharp owned path never recolors nearby ground.
+  const depth=vectorChannels&&(chunk.waterKind==='Stream'||chunk.waterKind==='River')?0:fieldInlandWaterDepth(chunk,u,v);
   return depth>0?mix(ground,[93+variance*.35,151+variance*.35,161+variance*.4],depth):ground;
 }
 
@@ -385,12 +389,11 @@ export class FieldTerrainCompositor {
     }
     const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
     const width=chunk.waterFootprintRadiusCells??0;
-    const isChannel=chunk.waterKind==='River'||chunk.waterKind==='Stream';
     const dx=(chunk.downstreamChunkX??chunk.x)-chunk.x,dy=(chunk.downstreamChunkY??chunk.y)-chunk.y;
     const isLinear=chunk.waterFootprintLinear&&chunk.hasDownstream&&(dx!==0||dy!==0);
     const r=width/span,cx=.5,cy=.5,ex=isLinear?cx+dx:cx,ey=isLinear?cy+dy:cy;
     const lowU=Math.min(cx,ex)-r,highU=Math.max(cx,ex)+r,lowV=Math.min(cy,ey)-r,highV=Math.max(cy,ey)+r;
-    const hasShape=isChannel&&width>0&&Number.isFinite(width)&&typeof Path2D==='function';
+    const hasShape=isVectorFlow(chunk)&&width>0&&Number.isFinite(width)&&typeof Path2D==='function';
     const polygon=hasShape?waterOutline(cx,cy,ex,ey,r):null;
     const joined=polygon?new Path2D():null;
     let joinedCount=0;
