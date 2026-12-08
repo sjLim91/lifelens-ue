@@ -37,7 +37,7 @@ const emit=x=>fs.appendFileSync(out,JSON.stringify(x)+'\n');
 fs.writeFileSync(out,'');
 emit({kind:'manifest',baseSha:process.env.BASE_SHA??null,headSha:process.env.HEAD_SHA??null,versions:{chromium:browser.version(),node:process.version},cfg,assets,
       seed:f.worldSeed,fixtureMinute:f.minute,fixtureBytesSha:sha(Buffer.from(f.snapshotBase64,'base64')),actor:truth.chosen,eventCount,clockFrozenAtFixtureWallMs:true,
-      mode,label:'headless emulation; no claim of physical-device FPS, heavy history, touch quality or long soak'});
+      mode, testProtocol:mode==='field'?'8 reversed-start paired 12s windows and 3s warm-up':'4 alternating 6.5s windows',label:'headless emulation; no claim of physical-device FPS, heavy history, touch quality or long soak'});
 async function capture(page,cdp,ms){
   const read=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
   const prior=await read();
@@ -68,10 +68,11 @@ async function capture(page,cdp,ms){
   return metrics;
 }
 try{
-  const pairs=Number(process.env.REPS??4), sample=Number(process.env.SAMPLE_MS??6500);
+  const pairs=mode==='field'?8:Number(process.env.REPS??4);
+  const sample=mode==='field'?12000:Number(process.env.SAMPLE_MS??6500);
   for(let pair=0;pair<pairs;pair++){
     let pairedName;
-    for(const v of pair%2===0?['base','head']:['head','base']){
+    for(const v of (pair+(mode==='field'?1:0))%2===0?['base','head']:['head','base']){
       const ctx=await browser.newContext(cfg);
       const page=await ctx.newPage();
       const errors=[];
@@ -102,7 +103,7 @@ try{
         const name=await page.locator('dialog[open] #mobile-modal-title').innerText();
         if(pairedName===undefined)pairedName=name;else assert.equal(name,pairedName,'different selected resident');
         assert.equal(await page.locator('.resident-life-history').count(),v==='head'?1:0,'unexpected mount count');
-        await page.waitForTimeout(1500);
+        await page.waitForTimeout(mode==='field'?3000:1500);
         const stage=async()=>({
           clock:await page.locator('#timeLabel').first().innerText(),
           dimensions:await page.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio,document.visibilityState])});
