@@ -1,10 +1,11 @@
 """Stage only the pinned source derivatives; preserve the established tiger."""
 import hashlib
-import html
 import json
 from pathlib import Path
 import shutil
 import struct
+
+from render_wildlife_credits import write_page
 
 ROOT = Path(__file__).resolve().parents[2]
 REVIEW = ROOT / 'docs/asset-reviews/native-wildlife'
@@ -62,8 +63,7 @@ def main():
     base = (DEST / 'CREDITS.md').read_text().split(MARKER)[0]
     text = base + MARKER + '\n'.join(credits) + '\n'
     (DEST / 'CREDITS.md').write_text(text)
-    page = '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>LifeLens 동물 자산 출처</title><style>body{max-width:56rem;margin:2rem auto;padding:1rem;font:16px/1.6 system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>동물 3D 자산 출처</h1><p><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></p><pre>' + html.escape(text) + '</pre></html>\n'
-    (DEST / 'CREDITS.html').write_text(page)
+    write_page(DEST)
     (DEST / 'native-wildlife-receipt.json').write_text(json.dumps({'status': 'SOURCE_DERIVED_RUNTIME_CANDIDATES', 'sourcePins': pins, 'files': staged, 'android': 'NOT_MEASURED'}, indent=2) + '\n')
     (REVIEW / 'derived/CREDITS.md').write_text('\n'.join(credits) + '\n')
     print('STAGED_NATIVE_WILDLIFE', len(staged), 'files; tiger GLBs unchanged')
