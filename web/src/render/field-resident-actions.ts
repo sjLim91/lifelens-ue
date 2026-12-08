@@ -8,6 +8,7 @@ export interface FieldResidentAction {
   pose:FieldInteractionPose;
   /** Only explicitly selected working artifacts. Inventory ownership alone is not equip evidence. */
   tool:PhysicalArtifact|null;
+  prey?:WildlifeAnimalObservation;
 }
 
 export function fieldLifeStageScale(resident:Resident):number {
@@ -52,7 +53,7 @@ function selectedTool(p:ResidentPresentationDirective):PhysicalArtifact|null {
 
 const none:FieldResidentAction={pose:'idle',tool:null};
 /** Core event/phase only: no simulated items, no promised outcomes. */
-export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},prey?:WildlifeAnimalObservation):FieldResidentAction {
+export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[]):FieldResidentAction {
   const p=resident.presentation;
   if(resident.alive===false||!p?.active||p.phase!=='Interacting')return none;
   if(p.kind==='Physical') {
@@ -72,8 +73,10 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
       return {pose:'talk',tool:null};
     return none;
   }
-  if (p.civilizationIntent==='Hunt')
-    return residentHuntPrey(resident,prey,x,y) ? {pose:'huntWatch',tool:null} : none;
+  if (p.civilizationIntent==='Hunt') {
+    const prey=residentHuntPrey(resident,animals,x,y);
+    return prey ? {pose:'huntWatch',tool:null,prey} : none;
+  }
   const proximate=nearReportedSite(p,x,y);
   if(p.civilizationIntent==='Gather') {
     if(!proximate||!p.civilizationResourceNode

@@ -81,7 +81,7 @@ interface MotionMemory {
  */
 export class FieldResidentMotion {
   private readonly positions=new Map<string,MotionMemory>();
-  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},prey?:WildlifeAnimalObservation):FieldResidentFrame {
+  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[]):FieldResidentFrame {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
     const p=r.presentation;
@@ -112,7 +112,8 @@ export class FieldResidentMotion {
       facing,pose:'walk',
       step:((nowMs-walkStarted)%560)/560,
     };
-    const action=fieldResidentAction(r,x,y,target,prey);
+    const action=fieldResidentAction(r,x,y,target,animals);
+    const prey=action.prey;
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))
       facing=fieldHeading(target.x-x,target.y-y)??facing;

@@ -29,7 +29,7 @@ import { syncResidentAnatomicalBody } from './resident-anatomical-body';
 import { loadNativeResidentTemplates, nativeResidentTemplatesReady, setNativeResidentLOD } from './resident-native-body';
 import { ResidentInventoryProps, ResidentPropResources } from './resident-props';
 import { ResidentProductionTargets, residentLocalCraft } from './resident-production-context';
-import { residentHuntId, residentHuntPrey } from './resident-hunt-presentation';
+import { residentHuntPrey } from './resident-hunt-presentation';
 import { residentActionCue } from './resident-action-context';
 import {
   residentSleepPostureActive,
@@ -1196,11 +1196,10 @@ export class ResidentWorldLayer {
   }
 
   private huntPrey(actor: ResidentActor) {
-    const id = residentHuntId(actor.motionFacts);
     const wildlife = this.pendingTerrain?.wildlife;
-    if (!id || !wildlife?.available) return;
+    if (!wildlife?.available) return;
     const { gridCellsPerChunk: cells, worldUnitsPerChunk: size } = WORLD_GRID_CONTRACT;
-    return residentHuntPrey(actor.motionFacts, wildlife.animals.find(animal => animal.id === id),
+    return residentHuntPrey(actor.motionFacts, wildlife.animals,
       (actor.current.x / size + this.pendingCenterX + .5) * cells,
       (actor.current.z / size + this.pendingCenterY + .5) * cells);
   }

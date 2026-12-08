@@ -15,7 +15,6 @@ import { fieldArtworkWidth, FieldSpriteAtlas, type FieldSpriteName, type FieldSp
 import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, type FacilityTrace, type FieldFacilityGroundMark,
   fieldCanopyCoversResident, fieldStackedCanopyOpacity, fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
 import { drawFieldResident, FieldResidentMotion, type FieldResidentFrame } from './field-resident-presentation';
-import { residentHuntId } from './resident-hunt-presentation';
 import { FieldWildlifeMotion, fieldWildlifeSize, type FieldWildlifeFrame } from './field-wildlife-motion';
 import { fieldLifeStageScale } from './field-resident-actions';
 import { paintFieldAtmosphere } from './field-weather-presentation';
@@ -351,9 +350,7 @@ export function paintFieldWorld(
     const label=selected?formatResidentName(resident.name):undefined;
     const targetId=resident.presentation?.targetResidentId;
     const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
-    const huntId=residentHuntId(resident);
-    const prey=huntId ? animals.find(animal=>animal.id===huntId) : undefined;
-    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,prey);
+    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals);
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
       selected,label,
       resident,frame);

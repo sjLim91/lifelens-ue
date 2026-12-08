@@ -98,27 +98,29 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       civilizationIntent:'Hunt',civilizationResourceNode:'18446744073709551615',
       contextActionToken:'5',hasTargetGrid:true,targetGridX:17,targetGridY:16};
     const resident=r('hunter',{presentation});
-    const prey={id:presentation.civilizationResourceNode,species:'Hare',gridX:17,gridY:16};
+    const prey={id:'0:0:'+presentation.civilizationResourceNode,species:'Hare',gridX:17,gridY:16};
     const motion=new FieldResidentMotion();
-    assert.equal(residentHuntPrey(resident,prey),prey);
-    assert.deepEqual(motion.frame(resident,16,16,0,undefined,prey),
+    assert.equal(residentHuntPrey(resident,[prey]),prey);
+    assert.deepEqual(motion.frame(resident,16,16,0,undefined,[prey]),
       {facing:'E',pose:'huntWatch',step:0,tool:null});
     const resolve=(p,nearbyHuntPrey,moving=false)=>
       resolveResidentSemanticMotion(p,{moving,nearbyResident:false,nearbyHuntPrey});
     assert.equal(resolve(presentation,true),'huntWatch');
     assert.equal(resolve(presentation,false),'idle');
     assert.equal(resolve(presentation,true,true),'walk');
-    for(const specimen of [undefined,{...prey,id:'4'},{...prey,species:'Tiger'},
+    for(const specimen of [undefined,{...prey,id:'0:0:4'},{...prey,id:'-0:0:'+presentation.civilizationResourceNode},{...prey,id:'0:00:'+presentation.civilizationResourceNode},{...prey,species:'Tiger'},
       {...prey,gridY:18},{...prey,gridX:Infinity}])
-      assert.equal(motion.frame(resident,16,16,1400,undefined,specimen).pose,'idle');
+      assert.equal(motion.frame(resident,16,16,1400,undefined,[specimen].filter(Boolean)).pose,'idle');
+    assert.equal(residentHuntPrey(resident,[prey,{...prey,id:'-1:1:'+presentation.civilizationResourceNode}]),undefined);
+    assert.equal(residentHuntPrey(resident,[{...prey,id:presentation.civilizationResourceNode}]),undefined);
     for(const change of [{active:false},{phase:'Moving'},{civilizationIntent:'Explore'},
       {contextActionToken:'0'}, {contextActionToken:'18446744073709551616'},
       {hasTargetGrid:false},{targetGridX:20}])
       assert.equal(motion.frame({...resident,presentation:{...presentation,...change}},
-        16,16,1400,undefined,prey).pose,'idle');
+        16,16,1400,undefined,[prey]).pose,'idle');
     assert.equal(resolve({...presentation,civilizationIntent:'Explore'},true),'idle');
-    assert.equal(motion.frame(resident,15,16,1500,undefined,prey).pose,'walk');
-    assert.equal(motion.frame(resident,15,16,2200,undefined,prey).pose,'idle');
+    assert.equal(motion.frame(resident,15,16,1500,undefined,[prey]).pose,'walk');
+    assert.equal(motion.frame(resident,15,16,2200,undefined,[prey]).pose,'idle');
     const {ctx,calls}=visualContext();
     const rigCalls=[];
     drawFieldResident(ctx,resident,100,200,46,62,{facing:'E',pose:'huntWatch',step:.5},
