@@ -27,8 +27,8 @@ with sync_playwright() as pw:
   (out/'report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
   assert not no,no
   completed,active=(report['cases'][k] for k in ('completed','active'))
-  assert completed['activeToken']=='0' and completed['active']=='harvest',completed
-  assert active['activeToken']=='284' and active['active']=='interact' and active['core']['artifactTool']['id']=='17246528720808737391',active
+  assert completed['activeToken']=='0' and completed['active']=='harvest' and not completed['propVisible'],completed
+  assert active['activeToken']=='284' and active['active']=='interact' and active['propVisible'] and active['propVertices'] > 0 and active['core']['artifactTool']['id']=='17246528720808737391',active
   print(json.dumps({k:{a:v[a] for a in ('active','clip','actualDraws','painterAllowed','pngSHA','saveSHA')} for k,v in report['cases'].items()}))
  except Exception:
   (out/'failure.json').write_text(json.dumps({'errors':no,'probeError':page.evaluate('window.d06Error || null')}))

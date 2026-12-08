@@ -36,7 +36,7 @@ async function go(){
 
     const centerChunkX=Math.floor(target.gridX/32),centerChunkY=Math.floor(target.gridY/32);
     const unit=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
-    const view={width:canvas.width,height:canvas.height,zoom:3.2,centerChunkX,centerChunkY,
+    const view={width:innerWidth,height:innerHeight,zoom:3.2,centerChunkX,centerChunkY,
       panX:(target.gridX/32-centerChunkX-.5)*unit,panZ:(target.gridY/32-centerChunkY-.5)*unit};
     const terrain=JSON.parse(core.terrainWindowJson(centerChunkX,centerChunkY,2));
     const environment=JSON.parse(core.dynamicEnvironmentJson(centerChunkX,centerChunkY));
@@ -80,7 +80,9 @@ async function go(){
         clip:action.getClip().name,knownHarvestClip:actor.actions.get('harvest').getClip().name,
         activeToken:actor.presentation.contextActionToken,position:actor.current.toArray(),
         running:action.isRunning(),actuallyAdvanced:action.time!==before,visible:actor.root.visible,
-        actualDraws:info.calls,painterAllowed:allowed};
+        actualDraws:info.calls,painterAllowed:allowed,
+        propVisible:actor.inventoryProps.loadRoot.visible,
+        propVertices:actor.inventoryProps.load.geometry.getAttribute('position')?.count??0};
 
       (window as any).d06CaptureFixture=fixture.label;
       for(let i=0;i<240 && (window as any).d06CapturedFixture!==fixture.label;i++)await pause(100);
