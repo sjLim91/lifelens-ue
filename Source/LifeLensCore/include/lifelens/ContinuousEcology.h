@@ -97,20 +97,48 @@ inline double continuousTemperatureAtGrid(
     return clampMacro01(base - altitudeCooling);
 }
 
+// Continue the macro water-potential equation on the same seed lattices
+// between its chunk-center samples. This uses five scalar field samples,
+// not four evaluations of complete macro region/biome facts per grid cell.
+inline double continuousMacroWaterPotentialAtGrid(
+    const WorldGenesisIdentity& identity,GridPos grid)
+{
+    constexpr int Chunk=WorldChunkSpanGridCells;
+    const GridPos anchored{grid.x-Chunk/2,grid.y-Chunk/2};
+    // Domains, spans and weights are the existing deriveMacroRegionFacts
+    // water-potential inputs. Chunk-center equality is a regression contract.
+    const double elevation=clampMacro01(
+        0.68*surfaceValueNoiseAtGrid(identity,anchored,0x4d4143524f454c31ULL,18*Chunk)
+        +0.32*surfaceValueNoiseAtGrid(identity,anchored,0x4d4143524f454c32ULL,6*Chunk));
+    const double moisture=clampMacro01(
+        0.72*surfaceValueNoiseAtGrid(identity,anchored,0x4d4143524f4d4f31ULL,16*Chunk)
+        +0.28*surfaceValueNoiseAtGrid(identity,anchored,0x4d4143524f4d4f32ULL,5*Chunk));
+    const double drainage=surfaceValueNoiseAtGrid(
+        identity,anchored,0x4d4143524f574154ULL,7*Chunk);
+    return clampMacro01(0.52*moisture+0.23*(1.0-elevation)+0.25*drainage);
+}
+
+// V3 already persists worlds that used the chunk-anchored ecology projection.
+// This opt-in belongs to V4 and later; do not advance it with the current
+// generation default or silently resample a V3 cultivation/settlement.
+inline constexpr WorldGenerationVersion ContinuousEcologyWaterInfluenceGenerationVersion=4;
+
 inline double continuousWaterInfluenceAtGrid(
     const WorldGenesisIdentity& identity,
     GridPos grid)
 {
     const ChunkCoord chunk = chunkCoordForGrid(grid);
-    const MacroRegionFacts macro =
-        deriveMacroRegionFacts(identity, chunk);
+    const double waterPotential =
+        identity.generationVersion >= ContinuousEcologyWaterInfluenceGenerationVersion
+            ? continuousMacroWaterPotentialAtGrid(identity,grid)
+            : deriveMacroRegionFacts(identity,chunk).waterPotential;
 
     // Smooth potential remains the baseline so ecology does not acquire hard
     // square edges from chunk classification. Actual local surface water gives
     // only an additional bounded boost.
     double influence = clampMacro01(
         0.62 * continuousMoistureAtGrid(identity, grid)
-        + 0.38 * macro.waterPotential);
+        + 0.38 * waterPotential);
 
     if (identity.generationVersion >= ContinuousTerrainGenerationVersion) {
         const HydrologyFacts hydro = deriveHydrologyFacts(identity, chunk);
