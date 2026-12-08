@@ -150,14 +150,52 @@ export function assertCheckpointProgress(
   }
 }
 
+// Trust only bytes this document has already committed. A read or an
+// aborted transaction must never establish the same-writer clock anchor.
+let documentCommit: PersistedWorld | null = null;
+const canonicalCommits = new WeakMap<PersistedWorld, PersistedWorld>();
+
+// Only current Core snapshot envelopes can repair clock ordering. The
+// authenticated document anchor is independent of these header checks.
+function checkpointMatchesCoreHeader(record: PersistedWorld): boolean {
+  try {
+    const header = atob(record.snapshotBase64.slice(0, 40));
+    if (header.length < 28 || header.slice(0, 8) !== 'LLSNAP01') return false;
+    const bytes = Uint8Array.from(header, c => c.charCodeAt(0));
+    const view = new DataView(bytes.buffer);
+    const format = view.getUint32(8, true);
+    return (format === 8 || format === 9)
+      && view.getInt32(16, true) === record.minute
+      && view.getBigUint64(20, true).toString() === record.worldSeed;
+  } catch { return false; }
+}
+
+function sameDocumentClockKey(
+  record: PersistedWorld,
+  current: PersistedWorld | null,
+): PersistedWorld {
+  const anchor = documentCommit;
+  if (!anchor || !current || record.savedAtWallMs >= current.savedAtWallMs
+      || record.worldSeed !== current.worldSeed || !valid(current)
+      || !matchesExitIdentity(exitIdentity(anchor), current)
+      || anchor.snapshotBase64 !== current.snapshotBase64
+      || !checkpointMatchesCoreHeader(current) || !checkpointMatchesCoreHeader(record)) return record;
+  if (record.minute === current.minute && record.snapshotBase64 === current.snapshotBase64)
+    return { ...record, savedAtWallMs: current.savedAtWallMs };
+  if (record.minute > current.minute && current.savedAtWallMs < Number.MAX_SAFE_INTEGER)
+    return { ...record, savedAtWallMs: current.savedAtWallMs + 1 };
+  return record;
+}
+
 export async function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
   if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
   try {
-    await new Promise<void>((resolve, reject) => {
+    const committed = await new Promise<PersistedWorld>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      tx.oncomplete = () => resolve();
+      let stored: PersistedWorld;
+      tx.oncomplete = () => resolve(stored);
       tx.onabort = () => reject(tx.error ?? Error('월드 저장이 취소됐습니다.'));
       tx.onerror = () => reject(tx.error ?? Error('월드 저장에 실패했습니다.'));
       const get = store.get(PRIMARY_KEY);
@@ -175,14 +213,18 @@ export async function writePersistedWorld(record: PersistedWorld, expectedBase?:
             || current.snapshotBase64 !== expectedBase.snapshotBase64)) {
             throw Error('복구하는 동안 원래 월드 저장본이 달라져 교체하지 않았습니다.');
           }
-          assertCheckpointProgress(current,record);
-          store.put(record);
+          const next = expectedBase ? record : sameDocumentClockKey(record,current);
+          assertCheckpointProgress(current,next);
+          stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };
+          store.put(stored);
         } catch (error) {
           reject(error);
           tx.abort();
         }
       };
     });
+    documentCommit = committed;
+    canonicalCommits.set(record,committed);
   } finally {
     db.close();
   }
@@ -223,20 +265,23 @@ function matchesExitIdentity(value:unknown, previous:PersistedWorld): boolean {
 }
 
 export function stageTabExitCheckpoint(record:PersistedWorld, base:PersistedWorld|null): boolean {
-  // No lineage without a real durable base. A same-minute view/AI update
-  // does not require a time recovery and may not replace a durable save.
-  if (!base || record.worldSeed !== base.worldSeed || record.minute <= base.minute
-      || record.savedAtWallMs <= base.savedAtWallMs || record.snapshotBase64.length > MAX_EXIT_BASE64)
+  // Only forward time needs the optional same-tab handoff. The exact
+  // already-committed predecessor remains the lineage for later promotion.
+  if (!base) return false;
+  const durableBase = canonicalCommits.get(base) ?? base;
+  const staged = sameDocumentClockKey(record,durableBase);
+  if (staged.worldSeed !== durableBase.worldSeed || staged.minute <= durableBase.minute
+      || staged.savedAtWallMs <= durableBase.savedAtWallMs || staged.snapshotBase64.length > MAX_EXIT_BASE64)
     return false;
   try {
-    assertCheckpointProgress(base,record);
-    const guarded = checkpointRequiresFamilyPlanningReader(record);
-    // Mandatory recovery may pause every fallback reader, so compare the
-    // actual durable bytes, not only its timestamp/seed metadata.
-    if (guarded && base.snapshotBase64.length > MAX_EXIT_BASE64) return false;
-    const envelope = guarded
-      ? {base:exitIdentity(base),record,baseSnapshotBase64:base.snapshotBase64}
-      : {base:exitIdentity(base),record};
+    assertCheckpointProgress(durableBase,staged);
+    // A corrected handoff must prove its predecessor again in the next
+    // document, even for v8. Reuse the existing bounded byte-proof field.
+    const requiresExactBase = staged !== record || checkpointRequiresFamilyPlanningReader(staged);
+    if (requiresExactBase && durableBase.snapshotBase64.length > MAX_EXIT_BASE64) return false;
+    const envelope = requiresExactBase
+      ? {base:exitIdentity(durableBase),record:staged,baseSnapshotBase64:durableBase.snapshotBase64}
+      : {base:exitIdentity(durableBase),record:staged};
     sessionStorage.setItem(EXIT_RECOVERY_KEY,JSON.stringify(envelope));
     return true;
   } catch { return false; } // blocked/quota/unavailable: keep normal IndexedDB
@@ -252,9 +297,10 @@ export function readTabExitCheckpoint(base:PersistedWorld|null): PersistedWorld|
       || value.record.snapshotBase64.length>MAX_EXIT_BASE64
       || value.record.worldSeed!==base.worldSeed || value.record.minute<=base.minute
       || value.record.savedAtWallMs<=base.savedAtWallMs) return null;
-    const guarded = checkpointRequiresFamilyPlanningReader(value.record);
-    if (guarded ? (base.snapshotBase64.length > MAX_EXIT_BASE64
-                    || value.baseSnapshotBase64 !== base.snapshotBase64)
+    const requiresExactBase = value.baseSnapshotBase64 !== undefined
+      || checkpointRequiresFamilyPlanningReader(value.record);
+    if (requiresExactBase ? (base.snapshotBase64.length > MAX_EXIT_BASE64
+                             || value.baseSnapshotBase64 !== base.snapshotBase64)
                 : raw.length > MAX_EXIT_BASE64+1024) return null;
     assertCheckpointProgress(base,value.record);
     return value.record;

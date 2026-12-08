@@ -11,6 +11,7 @@ const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 const persistent = new Map();
+let failNextPut = false;
 const oldDB = globalThis.indexedDB;
 globalThis.indexedDB = {
   open(name, version) {
@@ -41,6 +42,12 @@ globalThis.indexedDB = {
                 assert.equal(mode, 'readwrite');
                 queueMicrotask(() => {
                   if (tx.aborted) return;
+                  if (failNextPut) {
+                    failNextPut = false;
+                    tx.error = Error('controlled transaction abort');
+                    tx.abort();
+                    return;
+                  }
                   persistent.set(record.key, record);
                   tx.oncomplete?.();
                 });
@@ -262,6 +269,72 @@ try {
     clearTabExitCheckpoint();
     assert.equal(readTabExitCheckpoint(record),null,'recovery slot consumed once');
     console.log('PASS bounded same-tab recovery rejects stale, wrong-world, corrupt, quota and replay cases');
+
+    // This test exercises the persistence transaction and header likeness.
+    // Real Core-produced full snapshots and navigation are checked separately.
+    function withCoreHeader(existing, minute, wall, mark = 1, format = 8) {
+      const bytes = Buffer.alloc(32);
+      bytes.write('LLSNAP01');
+      bytes.writeUInt32LE(format,8);
+      bytes.writeInt32LE(minute,16);
+      bytes.writeBigUInt64LE(BigInt(existing.worldSeed),20);
+      bytes.writeUInt32LE(mark,28);
+      return { ...existing, minute, savedAtWallMs: wall, snapshotBase64: bytes.toString('base64') };
+    }
+    const committedRequest = withCoreHeader(record,2000,t0+5000);
+    await writePersistedWorld(committedRequest);
+    const backwardClock = withCoreHeader(record,2001,t0-5000);
+    const otherDocument = {};
+    new Function('exports','require',js)(otherDocument, () => assert.fail('standalone storage wrapper'));
+    assert.deepEqual(await otherDocument.readPersistedWorld(),committedRequest);
+    await assert.rejects(otherDocument.writePersistedWorld(backwardClock),/더 오래된/);
+    await assert.rejects(writePersistedWorld(backwardClock,committedRequest),/더 오래된/,
+      'the ordinary same-document correction is not applied by the recovery CAS');
+    const otherBytes = withCoreHeader(committedRequest,2000,t0+5000,77);
+    persistent.set('active-world',otherBytes);
+    assert.equal(stageTabExitCheckpoint(backwardClock,otherBytes),false);
+    await assert.rejects(writePersistedWorld(backwardClock),/더 오래된/);
+    assert.deepEqual(await readPersistedWorld(),otherBytes);
+    persistent.set('active-world',committedRequest);
+    await assert.rejects(writePersistedWorld({ ...backwardClock, minute: 2008 }),/더 오래된/);
+    await assert.rejects(writePersistedWorld(withCoreHeader(record,1999,t0-5000)),/더 오래된/);
+    await assert.rejects(writePersistedWorld(withCoreHeader(record,2000,t0-5000,88)),/더 오래된/);
+
+    await writePersistedWorld(backwardClock);
+    const normalized = { ...backwardClock, savedAtWallMs: committedRequest.savedAtWallMs+1 };
+    assert.deepEqual(await readPersistedWorld(),normalized);
+    assert.equal(backwardClock.savedAtWallMs,t0-5000,'caller retains the original observed wall clock');
+    const exactRepeat = { ...backwardClock, savedAtWallMs: t0-7000 };
+    await writePersistedWorld(exactRepeat);
+    assert.deepEqual(await readPersistedWorld(),normalized,
+      'pre-navigation same-byte repeat does not invent a later checkpoint');
+    const optionalExit = withCoreHeader(record,2002,t0-7000,2);
+    assert.equal(stageTabExitCheckpoint(optionalExit,exactRepeat),true);
+    assert.deepEqual(readTabExitCheckpoint(normalized),{
+      ...optionalExit,savedAtWallMs:normalized.savedAtWallMs+1,
+    });
+    const changedOptionalBase = withCoreHeader(normalized,2001,normalized.savedAtWallMs,98);
+    assert.equal(readTabExitCheckpoint(changedOptionalBase),null,
+      'clock-corrected v8 handoff requires exact predecessor bytes in the receiving document');
+    const exitNext = withCoreHeader(record,2002,t0-7000,2,9);
+    assert.equal(stageTabExitCheckpoint(exitNext,exactRepeat),true);
+    const canonicalExit = { ...exitNext, savedAtWallMs: normalized.savedAtWallMs+1 };
+    assert.deepEqual(readTabExitCheckpoint(normalized),canonicalExit);
+    assert.equal(readTabExitCheckpoint({ ...normalized,snapshotBase64:otherBytes.snapshotBase64 }),null);
+    await writePersistedWorld(canonicalExit,normalized);
+    assert.deepEqual(await readPersistedWorld(),canonicalExit);
+
+    const uncommitted = withCoreHeader(record,2003,t0-8000);
+    failNextPut = true;
+    await assert.rejects(writePersistedWorld(uncommitted),/controlled transaction abort/);
+    assert.deepEqual(await readPersistedWorld(),canonicalExit);
+    const changedOutside = { ...uncommitted,savedAtWallMs:canonicalExit.savedAtWallMs+1 };
+    persistent.set('active-world',changedOutside);
+    await assert.rejects(writePersistedWorld(withCoreHeader(record,2004,t0-10000)),/더 오래된/,
+      'an aborted transaction cannot establish the author anchor even when another writer publishes its bytes');
+    assert.deepEqual(await readPersistedWorld(),changedOutside);
+    console.log('PASS exact committed-document clock correction, stale and abort isolation');
+
   } finally {
     if(originalStorage)Object.defineProperty(globalThis,'sessionStorage',originalStorage);
     else delete globalThis.sessionStorage;
