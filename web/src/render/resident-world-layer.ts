@@ -29,6 +29,7 @@ import { syncResidentAnatomicalBody } from './resident-anatomical-body';
 import { loadNativeResidentTemplates, nativeResidentTemplatesReady, setNativeResidentLOD } from './resident-native-body';
 import { ResidentInventoryProps, ResidentPropResources } from './resident-props';
 import { ResidentProductionTargets, residentLocalCraft } from './resident-production-context';
+import { residentPortableRepair } from './resident-portable-repair';
 import { residentHuntPrey } from './resident-hunt-presentation';
 import { residentActionCue } from './resident-action-context';
 import {
@@ -1452,6 +1453,12 @@ export class ResidentWorldLayer {
     );
 
     const hunting = presentation?.kind === 'Civilization' && presentation.civilizationIntent === 'Hunt';
+    if (presentation?.kind === 'Civilization' && presentation.civilizationIntent === 'Experiment'
+      && presentation.civilizationExperiment === 'RepairArtifact') {
+      return residentPortableRepair(actor.motionFacts, presentation) && this.actionFor(actor, 'repair')
+        ? 'repair'
+        : 'idle';
+    }
     if (!hunting && presentation?.kind === 'Civilization' && !residentLocalCraft(presentation)
       && !this.productionTargets.interacting(presentation, actor.current.x, actor.current.z, this.pendingCenterX, this.pendingCenterY)) return 'idle';
 

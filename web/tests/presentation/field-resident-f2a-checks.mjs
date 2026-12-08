@@ -183,6 +183,51 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(calls.at(-1).name,'restore');
   });
 
+  test('G06 portable repair requires the exact live local token and owned physical instance',()=>{
+    const artifact={id:'123',designId:'456',durability:.01,parts:[{material:'Flint'}]};
+    const presentation={active:true,kind:'Civilization',phase:'Interacting',
+      civilizationIntent:'Experiment',civilizationExperiment:'RepairArtifact',
+      contextActionToken:'18446744073709551615',civilizationResourceNode:artifact.id,
+      civilizationMaterial:'Flint',hasTargetGrid:false,facilityAction:'None',facilityId:'0'};
+    const repairer=r('repairer',{presentation,civilization:{invention:{artifacts:[artifact]}}});
+    const {residentPortableRepair}=source('render/resident-portable-repair.ts');
+    const draw=(resident,t=1000)=>new FieldResidentMotion().frame(resident,16,16,t);
+    assert.ok(residentPortableRepair(repairer));
+    assert.equal(draw(repairer).pose,'work');
+    assert.equal(draw(repairer).tool,null,'repair is not equipment or prop authority');
+    for(const mutation of [
+      {active:false},{phase:'Moving'},{phase:'Idle'},{civilizationIntent:'Craft'},
+      {civilizationExperiment:undefined},{civilizationExperiment:'ComposeMaterials'},
+      {civilizationExperiment:'ReadArtifactRecord'},{civilizationExperiment:'HeatWithArtifact'},
+      {contextActionToken:'0'},{contextActionToken:'18446744073709551616'},
+      {civilizationResourceNode:artifact.designId},{civilizationResourceNode:'999'},
+      {civilizationMaterial:'Stone'},{hasTargetGrid:true,targetGridX:16,targetGridY:16},
+      {hasObjectTarget:true},{facilityId:'19'},{facilityAction:'Repair'},
+    ]){
+      const other={...repairer,presentation:{...presentation,...mutation}};
+      assert.equal(residentPortableRepair(other),false);
+      if(mutation.civilizationIntent!=='Craft')assert.equal(draw(other).pose,'idle');
+    }
+    for(const other of [{...repairer,alive:false},{...repairer,civilization:undefined},
+      {...repairer,civilization:{invention:{artifacts:[{...artifact,durability:NaN}]}}},
+      {...repairer,civilization:{invention:{artifacts:[{...artifact,parts:[]}]}}}]){
+      assert.equal(residentPortableRepair(other),false);
+      assert.equal(draw(other).pose,'idle');
+    }
+    const tracking=new FieldResidentMotion();
+    assert.equal(tracking.frame(repairer,16,16,1110).pose,'work');
+    assert.equal(tracking.frame(repairer,16.5,16,1200).pose,'walk');
+    assert.equal(tracking.frame(repairer,16.5,16,2000).pose,'work');
+    assert.equal(tracking.frame({...repairer,presentation:{...presentation,contextActionToken:'0'}},16.5,16,2100).pose,'idle');
+    const {ctx,calls}=visualContext(), draws=[];
+    drawFieldResident(ctx,repairer,100,200,46,62,draw(repairer),
+      {rigResidentsEnabled:true,drawRigResident:(_ctx,_female,_wrap,_facing,pose)=>{
+        draws.push(pose);return true;
+      }});
+    assert.deepEqual(draws,['work']);
+    assert.deepEqual(calls.filter(c=>c.name==='translate').map(c=>c.args),[[100,200]]);
+  });
+
   function visualContext(){
     const calls=[];
     const ctx={globalAlpha:1};

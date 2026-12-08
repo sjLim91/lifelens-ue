@@ -1,5 +1,6 @@
 import { resolveResidentSemanticMotion } from './resident-semantic-motion';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+import { residentPortableRepair } from './resident-portable-repair';
 import { residentHuntPrey } from './resident-hunt-presentation';
 import type { PhysicalArtifact, Resident, ResidentPresentationDirective, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 
@@ -107,6 +108,11 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
   if (p.civilizationIntent==='Hunt') {
     const prey=residentHuntPrey(resident,animals,x,y);
     return prey ? {pose:'huntWatch',tool:null,prey} : none;
+  }
+  if(p.civilizationIntent==='Experiment'&&p.civilizationExperiment==='RepairArtifact'){
+    // Reuse empty-handed work motion in place. Do not draw the artifact as
+    // equipped: the DTO gives a work target, not a grip or placement.
+    return residentPortableRepair(resident,p) ? {pose:'work',tool:null} : none;
   }
   const proximate=nearReportedSite(p,x,y);
   if(p.civilizationIntent==='Gather') {
