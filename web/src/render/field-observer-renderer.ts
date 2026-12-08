@@ -13,7 +13,7 @@ import type { IsometricWorldDrawOptions } from './isometric-canvas-world-rendere
 import { createFieldProjection, fieldZoomPanDelta, type FieldView } from './field-projection';
 import { fieldArtworkWidth, FieldSpriteAtlas, type FieldSpriteName, type FieldSpritePainter } from './field-asset-atlas';
 import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, type FacilityTrace, type FieldFacilityGroundMark,
-  fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
+  fieldCanopyCoversResident, fieldStackedCanopyOpacity, fieldSpriteVisualOcclusion, fieldVisualUnit } from './field-scene-clarity';
 import { drawFieldResident, FieldResidentMotion, type FieldResidentFrame } from './field-resident-presentation';
 import { FieldWildlifeMotion, fieldWildlifeSize, type FieldWildlifeFrame } from './field-wildlife-motion';
 import { fieldLifeStageScale } from './field-resident-actions';
@@ -416,6 +416,13 @@ export function paintFieldWorld(
     }
     return 1;
   };
+  const selectedBody=options.selectedResidentId
+    ? items.find(item=>item.selected&&item.resident) : undefined;
+  const selectedCanopy=selectedBody
+    ? items.filter(item=>fieldCanopyCoversResident(item,selectedBody)) : [];
+  const canopyLayers=selectedCanopy.length;
+  const canopyOpacity=fieldStackedCanopyOpacity(canopyLayers);
+  const layeredCanopy=canopyLayers>=2 ? new Set(selectedCanopy) : undefined;
   for(const item of items) {
     if(item.wildlife){
       const {animal,frame}=item.wildlife;
@@ -430,7 +437,8 @@ export function paintFieldWorld(
     if(!item.name)continue;
     const left=item.x-item.w*.5,top=item.y-item.h;
     const previousAlpha=ctx.globalAlpha;
-    const opacity=Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item));
+    const opacity=Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item),
+      layeredCanopy?.has(item)?canopyOpacity:1);
     if(opacity<1)ctx.globalAlpha=opacity;
     if(item.construction){
       paintFieldFacilityGroundMark(ctx,item.x,item.y,item.w,item.construction.state,item.construction.trace);
