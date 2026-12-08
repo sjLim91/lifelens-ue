@@ -155,6 +155,29 @@ try {
     await assert.rejects(writePersistedWorld({ ...record, snapshotBase64 }),
       /유효하지 않은/, 'malformed base64 cannot become authoritative Core bytes');
   }
+  // Validation is independent of the snapshot codec. Exercise the failing
+  // encoded length without committing a multi-megabyte binary fixture.
+  const validationPrefix = 'A+/z'.repeat(1_334_150);
+  const large = { ...record, snapshotBase64: validationPrefix + 'AQ==' };
+  assert.equal(large.snapshotBase64.length, 5_336_604);
+  await writePersistedWorld(large);
+  assert.deepEqual(await readPersistedWorld(), large,
+    'valid multi-megabyte Base64 can be committed and read');
+  for (const malformedTail of ['AB==', 'AAB=', 'A===', 'AQ=\n', 'AA-_']) {
+    await assert.rejects(writePersistedWorld({
+      ...large, minute: large.minute + 1, savedAtWallMs: t0 + 1,
+      snapshotBase64: validationPrefix + malformedTail,
+    }), /유효하지 않은/);
+  }
+  const earlyPadding = 'AQ==' + large.snapshotBase64.slice(4);
+  await assert.rejects(writePersistedWorld({
+    ...large, minute: large.minute + 1, savedAtWallMs: t0 + 1,
+    snapshotBase64: earlyPadding,
+  }), /유효하지 않은/);
+  assert.deepEqual(await readPersistedWorld(), large,
+    'invalid large checkpoints never replace durable bytes');
+  persistent.clear();
+
   await writePersistedWorld(record);
   assert.deepEqual(await readPersistedWorld(), record);
   const later = { ...record, minute: 1778,

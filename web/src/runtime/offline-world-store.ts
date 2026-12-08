@@ -38,13 +38,25 @@ function database(): Promise<IDBDatabase> {
   });
 }
 
-// A Base64 string may match the alphabet but still have non-zero unused
-// pad bits (e.g. AB==). Core snapshot persistence must be byte-canonical.
+// Scan without a repeated regexp group: V8 can exhaust its regexp stack
+// on a valid multi-megabyte Core snapshot. The record length is bounded before this.
 function canonicalBase64(text: string): boolean {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  if (text.endsWith('==')) return alphabet.indexOf(text[text.length - 3]) % 16 === 0;
-  if (text.endsWith('=')) return alphabet.indexOf(text[text.length - 2]) % 4 === 0;
-  return true;
+  const length = text.length;
+  const pad = text.charCodeAt(length - 1) === 61
+    ? (text.charCodeAt(length - 2) === 61 ? 2 : 1) : 0;
+  const end = length - pad;
+  let sextet = 0;
+  for (let i = 0; i < end; i++) {
+    const c = text.charCodeAt(i);
+    if (c >= 65 && c <= 90) sextet = c - 65;       // A-Z
+    else if (c >= 97 && c <= 122) sextet = c - 71; // a-z
+    else if (c >= 48 && c <= 57) sextet = c + 4;   // 0-9
+    else if (c === 43) sextet = 62;                // +
+    else if (c === 47) sextet = 63;                // /
+    else return false;
+  }
+  // Require zero unused bits in the final sextet for canonical byte encoding.
+  return pad === 0 || (sextet & (pad === 2 ? 15 : 3)) === 0;
 }
 
 function valid(record: unknown): record is PersistedWorld {
@@ -71,9 +83,6 @@ function valid(record: unknown): record is PersistedWorld {
     // A snapshot is stored as canonical base64 bytes, not arbitrary text.
     // Structural damage must fail closed before decode/restore or overwrite.
     && value.snapshotBase64.length % 4 === 0
-    && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
-      value.snapshotBase64,
-    )
     && canonicalBase64(value.snapshotBase64)
     && (value.earthOrigin === null || (
       typeof value.earthOrigin === 'object'
