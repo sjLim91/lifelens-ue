@@ -762,8 +762,21 @@ export function startObserverEngine(): () => void {
     refreshSafely();
   }
 
-  function yieldToBrowser(): Promise<void> {
-    return new Promise((resolve) => window.setTimeout(resolve, 0));
+  async function yieldToBrowser(): Promise<void> {
+    const scheduler = (window as Window & {
+      scheduler?: { yield?: () => Promise<void> };
+    }).scheduler;
+    // 각 Core 배치 뒤에는 계속 브라우저에 제어권을 돌려준다. 보이는 탭에서만
+    // 중첩 타이머 지연을 피하고, 숨은 탭·미지원 환경은 기존 타이머를 유지한다.
+    if (document.visibilityState === 'visible' && typeof scheduler?.yield === 'function') {
+      try {
+        await scheduler.yield();
+        return;
+      } catch {
+        // 스케줄러가 중단되면 계산 실패로 바꾸지 않고 기존 경로로 넘긴다.
+      }
+    }
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
   }
 
   async function fastForwardDays(days: number): Promise<void> {

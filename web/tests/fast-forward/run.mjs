@@ -375,3 +375,65 @@ before.world.minute = 999999;
 assert.equal(summary.startMinute, 1440, 'summary must remain detached from mutable snapshots');
 
 console.log('PASS authoritative day fast-forward summary');
+
+// Load the real private scheduler helper without starting the observer or Core.
+// Keep browser interaction/timing verification separate from these contract tests.
+const engine = ts.createSourceFile(
+  'observer-engine.ts',
+  readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8'),
+  ts.ScriptTarget.ES2022,
+  true,
+);
+const observer = engine.statements.find(
+  node => ts.isFunctionDeclaration(node) && node.name?.text === 'startObserverEngine',
+);
+const yieldDeclaration = observer?.body?.statements.find(
+  node => ts.isFunctionDeclaration(node) && node.name?.text === 'yieldToBrowser',
+);
+assert.ok(yieldDeclaration, 'the observer must yield between Core batches');
+const yieldCode = ts.transpileModule(yieldDeclaration.getText(engine), {
+  compilerOptions: { target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const loadYield = new Function('window', 'document', yieldCode + '\nreturn yieldToBrowser;');
+
+let continueNative;
+const nativeScheduler = {
+  yield() {
+    assert.equal(this, nativeScheduler);
+    return new Promise(resolve => { continueNative = resolve; });
+  },
+};
+const native = loadYield({
+  scheduler: nativeScheduler,
+  setTimeout() { assert.fail('visible native yield must not schedule a fallback timer'); },
+}, { visibilityState: 'visible' });
+let resumed = false;
+const nativeBoundary = native().then(() => { resumed = true; });
+await Promise.resolve();
+assert.equal(resumed, false, 'the Core must wait for a later task');
+continueNative();
+await nativeBoundary;
+assert.equal(resumed, true);
+
+for (const [visibilityState, scheduler] of [
+  ['visible', undefined],
+  ['hidden', { yield() { return Promise.resolve(); } }],
+  ['visible', { yield() { return Promise.reject(new Error('scheduler rejected')); } }],
+  ['visible', { yield() { throw new Error('scheduler unavailable'); } }],
+]) {
+  const timers = [];
+  const fallback = loadYield({
+    scheduler,
+    setTimeout(fn, delay) {
+      assert.equal(delay, 0);
+      timers.push(fn);
+    },
+  }, { visibilityState });
+  const boundary = fallback();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(timers.length, 1, 'fallback must schedule exactly one timer');
+  timers[0]();
+  await boundary;
+}
+console.log('PASS fast-forward native and original task-boundary fallback');
