@@ -1,0 +1,66 @@
+name: B05 exact dry water influence before and after
+on:
+  push:
+    branches: [codex/b05-dry-soil-native-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f5307a3abae4009a5ec08ff4b009190fba6572b8
+          fetch-depth: 0
+      - name: Actual native dry seam and current microbenchmark
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/b05"
+          mkdir -p "$root"
+          git worktree add --detach "$root/baseline" c297c1bf364f0b5b7d070d69b5f27bf87e10f371
+          p=Source/LifeLensCore/tests/test_continuous_ecology.cpp
+          cp "$p" "$root/baseline/$p"
+          c++ -O2 -std=c++17 -UNDEBUG -ffp-contract=off -I"$root/baseline/Source/LifeLensCore/include" "$root/baseline/$p" -o "$root/test-before"
+          c++ -O2 -std=c++17 -UNDEBUG -ffp-contract=off -ISource/LifeLensCore/include "$p" -o "$root/test-after"
+          ulimit -c 0
+          set +e
+          "$root/test-before" > "$root/before.log" 2>&1
+          code="$?"
+          set -e
+          cat "$root/before.log"
+          test "$code" -ne 0
+          grep -F 'dry Core water influence retains a grid-owner jump' "$root/before.log"
+          "$root/test-after" | tee "$root/after.log"
+          test "$(grep -c '^dry Core seam ' "$root/after.log")" -eq 2
+          cat > "$root/bench.cpp" <<'CPP'
+          #include "lifelens/ContinuousEcology.h"
+          #include <chrono>
+          #include <iostream>
+          int main() {
+            using namespace lifelens;
+            const auto world=makeWorldGenesisIdentity(77,0,4);
+            volatile double sum=0.0;
+            for(int b=0;b<5;++b){
+              const auto start=std::chrono::steady_clock::now();
+              for(int i=0;i<8192;++i){
+                const GridPos p{(i*97)%2017-1008,(i*53)%2011-1005};
+                sum+=continuousWaterInfluenceAtGrid(world,p);
+              }
+              std::cout << std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count() << ' ';
+            }
+            std::cout << "checksum=" << sum << std::endl;
+          }
+          CPP
+          c++ -O2 -std=c++17 -ffp-contract=off -I"$root/baseline/Source/LifeLensCore/include" "$root/bench.cpp" -o "$root/bench-before"
+          c++ -O2 -std=c++17 -ffp-contract=off -ISource/LifeLensCore/include "$root/bench.cpp" -o "$root/bench-after"
+          { echo Baseline; "$root/bench-before"; echo Candidate; "$root/bench-after"; } | tee "$root/bench.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-b05-native-before-after
+          path: |
+            ${{ runner.temp }}/b05/before.log
+            ${{ runner.temp }}/b05/after.log
+            ${{ runner.temp }}/b05/bench.log
