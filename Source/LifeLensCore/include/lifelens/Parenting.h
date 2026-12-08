@@ -34,6 +34,15 @@ struct ParentingContext {
     bool waterAvailable=true;
 };
 
+inline constexpr double ParentingFeedNeedThreshold=0.05;
+inline bool hasEffectiveParentingProvision(const Character& child,const ParentingContext& context)
+{
+    // Feed represents real nourishment, not a general bonding interaction.
+    // Keep the same need threshold as the physical inventory consumption.
+    return (context.foodAvailable && child.needs.hunger>ParentingFeedNeedThreshold)
+        || (context.waterAvailable && child.needs.thirst>ParentingFeedNeedThreshold);
+}
+
 struct ParentingDecision {
     ParentingAction action=ParentingAction::Comfort;
     double utility=0.0;
@@ -120,7 +129,7 @@ inline double parentingUtility(
     double urgency=0.0;
     switch(action){
         case ParentingAction::Feed: {
-            if(!context.foodAvailable && !context.waterAvailable) return -1.0;
+            if(!hasEffectiveParentingProvision(child,context)) return -1.0;
             const double foodWeight=context.foodAvailable ? 0.65 : 0.0;
             const double waterWeight=context.waterAvailable ? 0.35 : 0.0;
             const double totalWeight=foodWeight+waterWeight;
@@ -256,7 +265,7 @@ inline ParentingResult applyParentingAction(
     if(!isParentOf(caregiver,child) && !authorizedFallbackCaregiver)
         return ParentingResult::NotParent;
     if(!parentingActionAllowed(action,child.lifeStage)) return ParentingResult::NotAllowedForStage;
-    if(action==ParentingAction::Feed && !context.foodAvailable && !context.waterAvailable)
+    if(action==ParentingAction::Feed && !hasEffectiveParentingProvision(child,context))
         return ParentingResult::UnavailableResources;
 
     const double warmth=clampDevelopment(context.warmth);
@@ -274,8 +283,8 @@ inline ParentingResult applyParentingAction(
             // is materially non-zero. Mirror that threshold here so care can
             // never create a Need effect without consuming the matching item.
             child.needs.apply({
-                context.foodAvailable && child.needs.hunger>0.05 ? -0.58 : 0.0,
-                context.waterAvailable && child.needs.thirst>0.05 ? -0.42 : 0.0,
+                context.foodAvailable && child.needs.hunger>ParentingFeedNeedThreshold ? -0.58 : 0.0,
+                context.waterAvailable && child.needs.thirst>ParentingFeedNeedThreshold ? -0.42 : 0.0,
                 0.0,0.0,0.0});
             child.development.attachment+=0.018*careQuality;
             child.development.emotionalSecurity+=0.012*careQuality;
