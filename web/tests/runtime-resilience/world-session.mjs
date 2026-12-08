@@ -22,14 +22,15 @@ try {
   const { OBSERVER_RUNTIME_CONTRACT } = await import(pathToFileURL(join(temporary, 'lifelens-contract.js')));
   const { captureFastForwardState, buildFastForwardSummary } = await import(pathToFileURL(join(temporary, 'fast-forward.js')));
 
-  function fixture() {
+  function fixture(split = false) {
     let minute = 480;
+    let seed = 1, wrongWindow = false, wide = false;
     let history = [];
     let unavailable = false;
     let dead = false;
     let detailsEmpty = false;
     let activityUnavailable = false;
-    const calls = { detail: 0, terrain: 0, civilization: 0, objects: 0 };
+    const calls = { detail: 0, terrain: 0, traces: 0, civilization: 0, objects: 0 };
     const resident = () => ({ id: '18446744073709551615', name: '주민', alive: !dead, hasPosition: !dead, gridX: 0, gridY: 0 });
     const core = {
       worldOverview: () => ({ minute, totalResidents: 1, livingResidents: dead ? 0 : 1 }),
@@ -40,11 +41,21 @@ try {
           available: true, residents: detailsEmpty ? [] : [{ ...resident(), lifeHistory: structuredClone(history) }],
         };
       },
-      terrainWindow: () => {
+      supportsSplitTerrainObservation: () => split,
+      createWorld: () => { seed++; },
+      createEarthWorld: () => { seed++; return true; },
+      restoreSnapshotBase64: () => { seed++; return true; },
+      terrainWindow: (x,y,r) => {
         calls.terrain++;
-        return { available: true, chunks: [{}], humanTraces: { total: 0, entries: [] } };
+        return { available: true, chunks: Array.from({length:wide?1089:441},()=>({x,y,seed})),
+          centerChunkX:x, centerChunkY:y, radiusChunks:r,
+          humanTraces: { total: 0, entries: [], minute }, wildlife: { available: true, minute } };
       },
-      humanTracesWindow: () => ({ available: true, humanTraces: { total: 0, entries: [] } }),
+      humanTracesWindow: (x,y,r) => {
+        calls.traces++;
+        return { available: true, centerChunkX:wrongWindow?x+1:x, centerChunkY:y, radiusChunks:r,
+          humanTraces: { total: 0, entries: [], minute }, wildlife: { available: true, minute } };
+      },
       dynamicEnvironment: () => ({ available: false }),
       recentSocialEvents: () => ({ available: true, events: [] }),
       civilizationWorldWindow: () => {
@@ -62,6 +73,8 @@ try {
     };
     return {
       session: new WorldSession(core, new ResidentContinuity()), calls,
+      setWrongWindow: value => { wrongWindow = value; },
+      setWide: value => { wide = value; },
       setUnavailable: value => { unavailable = value; },
       setDetailsEmpty: value => { detailsEmpty = value; },
       setActivityUnavailable: value => { activityUnavailable = value; },
@@ -166,6 +179,60 @@ try {
     setDetailsEmpty(true);
     assert.throws(() => session.refresh(true), /현재 인구/,
       'zero living residents does not permit missing deceased records');
+  }
+  {
+    const { session, calls, setWrongWindow } = fixture(true);
+    const center = session.refresh().terrain;
+    session.moveObserver(1,0);
+    const next = session.refresh().terrain;
+    session.runMinutes(12);
+    session.moveObserver(-1,0);
+    const revisit = session.refresh().terrain;
+    assert.notEqual(center.chunks, next.chunks);
+    assert.equal(revisit.chunks, center.chunks, 'returning to the same viewport keeps only the static chunk reference');
+    assert.equal(revisit.humanTraces.minute,492);
+    assert.equal(revisit.wildlife.minute,492);
+    assert.equal(calls.terrain,2);
+    setWrongWindow(true);
+    session.moveObserver(1,0);
+    const fallback = session.refresh().terrain;
+    assert.notEqual(fallback.chunks,next.chunks);
+    assert.equal(fallback.centerChunkX,1);
+    assert.equal(calls.terrain,3,'invalid dynamic payload falls back to the full observation');
+  }
+  {
+    const { session, calls } = fixture(true);
+    const start = session.refresh().terrain;
+    for(let i=0;i<3;i++){session.moveObserver(1,0);session.refresh();}
+    session.moveObserver(-3,0);
+    assert.notEqual(session.refresh().terrain.chunks,start.chunks,'fourth window evicts the oldest');
+    assert.equal(calls.terrain,5);
+  }
+  {
+    const { session, calls, setWide } = fixture(true);
+    setWide(true);
+    const start = session.refresh().terrain;
+    session.moveObserver(1,0);session.refresh();session.moveObserver(-1,0);
+    assert.notEqual(session.refresh().terrain.chunks,start.chunks,'two largely sized windows exceed the chunk budget');
+    assert.equal(calls.terrain,3);
+  }
+  {
+    const { session, calls } = fixture(false);
+    session.refresh(); session.moveObserver(1,0); session.refresh(); session.moveObserver(-1,0);
+    session.refresh();
+    assert.equal(calls.terrain,3);
+    assert.equal(calls.traces,0,'revisit must not call legacy dynamic fallback before full terrain');
+  }
+  for (const reset of [
+    s=>s.createWorld('7'),s=>s.createEarthWorld('7',0,0),s=>s.restoreWorld('same-seed'),
+  ]){
+    const { session } = fixture(true);
+    const center = session.refresh().terrain;
+    session.moveObserver(1,0); session.refresh();
+    reset(session);
+    const rebuilt=session.refresh().terrain;
+    assert.notEqual(rebuilt.chunks,center.chunks,'reset must discard references even for the same coordinates or seed');
+    assert.notEqual(rebuilt.chunks[0].seed,center.chunks[0].seed);
   }
   console.log('PASS world session: bounded cadence, fresh history, death summary, terrain reuse, unavailable rejection/retry');
 } finally {
