@@ -59,6 +59,8 @@ Web/Core 경계 변경:
 - Web Typecheck/build
 - Web runtime resilience/contract checks
 
+신규·변경 Core 행동에는 [G06/G07 행동 모션 검증](docs/graphics-v4/QA_MATRIX.md#g06g07-행동-모션-검증)을 함께 적용한다. PR에 지원 모션·실제 단계/대상·회귀 결과 또는 미지원 이유를 적고, 미지원은 기존 [G06/G07 진행표](docs/graphics-v4/PROGRESS.md)에 남긴다. 화면을 위해 Core 결정·결과·저장을 변경하지 않는다.
+
 merge 후:
 - Web Runtime Release
 - GitHub Pages Preview
