@@ -125,6 +125,25 @@ int main() {
     teacher.civilization.inventory.artifacts.front().uses=3;
     auto* t=rememberArtifactDesign(teacher,flint,480,5,5,ArtifactKnowledgeSource::Experiment);
     t->trials=1;t->successes=1;t->uses=3;t->confidence=0.7;
+    // R3: an age-eligible learner still needs an explicit physical artifact
+    // in the observation path; a teacher's private knowledge is insufficient.
+    auto youngLearner=worker(8);
+    youngLearner.lifeStage=lifeStageForAgeYears(4);
+    const auto heldArtifact=teacher.civilization.inventory.artifacts.front().id;
+    assert(!demonstrateArtifact(teacher,youngLearner,480,0.9,heldArtifact));
+    assert(youngLearner.civilization.invention.ledger.empty());
+    youngLearner.lifeStage=lifeStageForAgeYears(5);
+    auto emptyHandedTeacher=teacher;
+    emptyHandedTeacher.civilization.inventory.artifacts.clear();
+    assert(!demonstrateArtifact(emptyHandedTeacher,youngLearner,480,0.9,heldArtifact));
+    assert(youngLearner.civilization.invention.techniques.empty());
+    assert(youngLearner.civilization.invention.ledger.empty());
+    assert(demonstrateArtifact(teacher,youngLearner,480,0.9,heldArtifact));
+    const auto& observed=youngLearner.civilization.invention.ledger.back();
+    assert(observed.kind==ArtifactEventKind::Taught &&observed.artifact==heldArtifact
+        &&observed.other==teacher.id &&observed.design==artifactDesignId(flint));
+    assert(!youngLearner.civilization.invention.techniques.front().reproducible());
+
     assert(!demonstrateArtifact(teacher,rejecter,480,0.1));assert(rejecter.civilization.invention.techniques.empty());
     assert(demonstrateArtifact(teacher,learner,480,0.9));
     assert(!learner.civilization.invention.techniques.front().reproducible());

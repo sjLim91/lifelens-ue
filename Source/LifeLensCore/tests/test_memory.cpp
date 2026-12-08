@@ -90,6 +90,43 @@ int main()
     assert(!conflictSet.empty());
     assert(conflictSet.front()->who==40);
 
+    // R1: isolate each retrieval factor with the same baseline episode.
+    // The coefficients are the shipped Core contract, not weights copied
+    // from Park et al. Set decay to zero to distinguish recency from trust.
+    MemoryRecord baseline=direct;
+    baseline.decayPerDay=0.0;
+    const double score=baseline.recallScore(later);
+    const double expected=0.28*baseline.importance+0.18*baseline.emotionIntensity
+        +0.20*baseline.confidence+0.14*std::exp(-0.08*5.0);
+    assert(near(score,expected));
+    MemoryRecord recent=baseline;
+    recent.minute=later;
+    assert(near(recent.recallScore(later)-score,0.14*(1.0-std::exp(-0.08*5.0))));
+    MemoryRecord salient=baseline;
+    salient.importance+=0.1;
+    assert(near(salient.recallScore(later)-score,0.028));
+    MemoryRecord secondhand=baseline;
+    secondhand.witnessed=false;
+    secondhand.source=MemorySource::ToldByOther;
+    assert(near(score-secondhand.recallScore(later),0.20*baseline.confidence*(1.0-0.72)));
+    assert(near(baseline.recallScore(later,20,{"help","unrelated"})-score,0.15));
+    assert(near(baseline.recallScore(later,40,{"unrelated"}),score));
+
+    // Relevance must actually change selection, not merely the exposed score.
+    // Keep the same resident episodes in both queries.
+    MemoryState resident;
+    MemoryRecord rival=baseline;
+    rival.who=40;
+    rival.what="other event";
+    rival.importance+=0.1;
+    rival.tags={"unrelated"};
+    resident.add(baseline);
+    resident.add(rival);
+    assert(resident.bestRecall(later)->who==40);
+    assert(resident.bestRecall(later,20,{"help"})->who==20);
+    const auto selected=resident.recallAbove(later,0.0,20,{"help"});
+    assert(selected.size()==2 && selected[0]->who==20 && selected[1]->who==40);
+
     MemoryRecord clamped;
     clamped.importance=2.0;
     clamped.confidence=-1.0;
