@@ -1,3 +1,4 @@
+import { readAdjacentTerrainWindow } from './terrain-window-edge';
 import type { LifeLensCoreBridge } from './core-bridge';
 import {
   OBSERVER_RUNTIME_CONTRACT,
@@ -318,11 +319,13 @@ export class WorldSession {
       this.stableTerrain === null
       || this.stableTerrainCenterKey !== centerKey
     ) {
-      const candidate = this.revisitTerrain(centerKey, queryRadius) ?? this.core.terrainWindow(
-        this.centerX,
-        this.centerY,
-        queryRadius,
-      );
+      const reusedTerrain = this.revisitTerrain(centerKey, queryRadius)
+        ?? (this.core.supportsSplitTerrainObservation?.() === true
+          ? readAdjacentTerrainWindow(this.stableTerrain, this.centerX, this.centerY, queryRadius,
+            (x, y, r) => this.core.terrainWindow(x, y, r),
+            (x, y, r) => this.core.humanTracesWindow(x, y, r))
+          : null);
+      const candidate = reusedTerrain ?? this.core.terrainWindow(this.centerX, this.centerY, queryRadius);
       const candidateValid = candidate.available === true
         && Array.isArray(candidate.chunks)
         && candidate.chunks.length > 0;

@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, '../..');
 const temporary = mkdtempSync(join(tmpdir(), 'lifelens-session-'));
 try {
   writeFileSync(join(temporary, 'package.json'), '{"type":"module"}');
-  for (const name of ['world-session', 'resident-continuity', 'lifelens-contract', 'generated-core-contract', 'fast-forward']) {
+  for (const name of ['world-session', 'terrain-window-edge', 'resident-continuity', 'lifelens-contract', 'generated-core-contract', 'fast-forward']) {
     const folder = name === 'fast-forward' ? 'state' : 'runtime';
     const source = readFileSync(join(root, `src/${folder}/${name}.ts`), 'utf8');
     const output = stripTypeScriptTypes(source, { mode: 'transform' })
@@ -18,6 +18,7 @@ try {
     writeFileSync(join(temporary, `${name}.js`), output);
   }
   const { WorldSession } = await import(pathToFileURL(join(temporary, 'world-session.js')));
+  const { readAdjacentTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
   const { ResidentContinuity } = await import(pathToFileURL(join(temporary, 'resident-continuity.js')));
   const { OBSERVER_RUNTIME_CONTRACT } = await import(pathToFileURL(join(temporary, 'lifelens-contract.js')));
   const { captureFastForwardState, buildFastForwardSummary } = await import(pathToFileURL(join(temporary, 'fast-forward.js')));
@@ -233,6 +234,37 @@ try {
     const rebuilt=session.refresh().terrain;
     assert.notEqual(rebuilt.chunks,center.chunks,'reset must discard references even for the same coordinates or seed');
     assert.notEqual(rebuilt.chunks[0].seed,center.chunks[0].seed);
+  }
+  {
+    function grid(x,y,r,seed='7'){
+      return { available:true, worldSeed:seed, centerChunkX:x, centerChunkY:y, radiusChunks:r,
+        chunks:Array.from({length:(2*r+1)**2},(_,i)=>({x:x-r+i%(2*r+1),y:y-r+Math.floor(i/(2*r+1))})) };
+    }
+    function tail(x,y,r){return {available:true,centerChunkX:x,centerChunkY:y,radiusChunks:r,humanTraces:{total:0,entries:[]},wildlife:{available:true}};}
+    for(const r of [10,12,16]) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const old=grid(-3,2,r),cx=-3+dx,cy=2+dy;
+      let dynamicReads=0;const calls=[];
+      const result=readAdjacentTerrainWindow(old,cx,cy,r,(x,y,size)=>{calls.push(size);return grid(x,y,size);},
+        (x,y,size)=>{dynamicReads++;return tail(x,y,size);});
+      assert.deepEqual(result,{...grid(cx,cy,r),...tail(cx,cy,r)});
+      assert.equal(result.chunks.find(c=>c.x===-3&&c.y===2),old.chunks[r*(2*r+1)+r]);
+      assert.equal(dynamicReads,1);
+      assert(calls.every(n=>n===0||n===1));
+      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1),0),2*r+1);
+    }
+    const old=grid(0,0,10);
+    const nope=()=>{throw Error('unsupported move should not query');};
+    assert.equal(readAdjacentTerrainWindow(old,1,1,10,nope,nope),null);
+    assert.equal(readAdjacentTerrainWindow(old,2,0,10,nope,nope),null);
+    assert.equal(readAdjacentTerrainWindow(old,1,0,11,nope,nope),null);
+    const bad={...old,chunks:[...old.chunks].reverse()};
+    assert.equal(readAdjacentTerrainWindow(bad,1,0,10,nope,nope),null);
+    assert.equal(readAdjacentTerrainWindow(old,1,0,10,(x,y,r)=>grid(x,y,r,'other'),tail),null);
+    assert.equal(readAdjacentTerrainWindow(old,1,0,10,(x,y,r)=>({...grid(x,y,r),chunks:[]}),tail),null);
+    assert.equal(readAdjacentTerrainWindow(old,1,0,10,(x,y,r)=>({...grid(x,y,r),chunks:null}),tail),null);
+    assert.equal(readAdjacentTerrainWindow(old,1,0,10,()=>null,tail),null);
+    assert.equal(readAdjacentTerrainWindow(old,1,0,10,grid,()=>null),null);
+    assert.equal(readAdjacentTerrainWindow(old,1,0,10,grid,(x,y,r)=>tail(x+1,y,r)),null);
   }
   console.log('PASS world session: bounded cadence, fresh history, death summary, terrain reuse, unavailable rejection/retry');
 } finally {
