@@ -1,0 +1,13 @@
+START,77,13435776804567751572,4,480,2,2,365
+CHECKPOINT_SCHEMA,seed,elapsed_day,minute,alive,dated_pairs,cohab_pairs,engaged_pairs,married_pairs,pre_noon_available_pair_days,pre_noon_mutual_ready_days,pre_noon_scheduled_married_pair_slots,pre_noon_opposite_sex_alive_nonkin,pre_noon_active_pregnancy_blocked,pre_noon_missing_edges,pre_noon_evaluable,pre_noon_bio_eligible,pre_noon_ready,actual_conceptions,active_pregnancies,actual_births,care_performed,care_rejected,caregivers,children_with_care,school_eligible_descendants,work_eligible_descendants,fertile_parent_stage_descendants
+CHECKPOINT,77,0,480,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+CHECKPOINT,77,7,10560,4,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+CHECKPOINT,77,30,43680,4,0,0,0,0,180,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+CHECKPOINT,77,100,144480,4,0,0,0,0,600,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+PAIR,77,DatingStarted,245520,1,2
+PAIR,77,DatingStarted,254160,3,4
+PERSON,77,Death,270000,2,5
+PAIR,77,CohabitationStarted,297360,3,4
+PAIR,77,Engaged,383760,3,4
+PAIR,77,Married,470160,3,4
+CHECKPOINT,77,365,526080,3,2,1,1,1,1032,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
