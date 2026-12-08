@@ -1,0 +1,46 @@
+name: A08 actual natural newborn care-gap witness
+on:
+  push:
+    branches: [audit/a08-care-gap-replay-20261208]
+permissions:
+  contents: read
+  actions: read
+env:
+  BASE_CORE: 9e486f2e01b22488646d15323c0dfe12ae7d6823
+jobs:
+  care-gap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48035279400
+          name: natural-build-origin
+          path: input-state
+      - name: Observe actual Core from pinned natural checkpoint
+        run: |
+          mkdir evidence
+          (cd input-state && sha256sum -c SHA256SUMS)
+          echo '0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9  input-state/natural-v8.bin' | sha256sum -c
+          git fetch --no-tags --depth=1 origin "$BASE_CORE"
+          git worktree add --detach "$RUNNER_TEMP/exact" "$BASE_CORE"
+          cmake -S "$RUNNER_TEMP/exact/Source/LifeLensCore" -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target lifelens_core --parallel 2
+          c++ -std=c++20 -O2 -ffp-contract=off -I "$RUNNER_TEMP/exact/Source/LifeLensCore/include" Tools/audit_a08_care_gap_native.cpp build/liblifelens_core.a -pthread -o observe
+          stdbuf -oL ./observe input-state/natural-v8.bin > evidence/trace.csv
+          grep -q '^scan,808200,' evidence/trace.csv
+          grep '^actual_receipt,' evidence/trace.csv | tail -15
+          cp input-state/{COMMIT,SHA256SUMS} evidence/
+          git -C "$RUNNER_TEMP/exact" rev-parse HEAD > evidence/CORE_COMMIT
+          (cd evidence && sha256sum trace.csv > TRACE_SHA256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a08-natural-care-gap-observer
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
