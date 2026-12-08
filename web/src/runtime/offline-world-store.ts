@@ -1,4 +1,6 @@
 
+import type { WorldWriterLease } from './world-writer-lease';
+
 // One authoritative Core world per browser profile. Saved content remains on
 // this device; GitHub Pages cannot process or synchronize it while offline.
 export interface PersistedWorld {
@@ -170,11 +172,11 @@ function checkpointMatchesCoreHeader(record: PersistedWorld): boolean {
   } catch { return false; }
 }
 
-function sameDocumentClockKey(
+function clockKeyFromExactPredecessor(
   record: PersistedWorld,
   current: PersistedWorld | null,
+  anchor: PersistedWorld | null,
 ): PersistedWorld {
-  const anchor = documentCommit;
   if (!anchor || !current || record.savedAtWallMs >= current.savedAtWallMs
       || record.worldSeed !== current.worldSeed || !valid(current)
       || !matchesExitIdentity(exitIdentity(anchor), current)
@@ -187,7 +189,28 @@ function sameDocumentClockKey(
   return record;
 }
 
-export async function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
+type RestoredWriter = { predecessor: PersistedWorld; lease: WorldWriterLease };
+
+export function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
+  return commitCheckpoint(record, expectedBase);
+}
+
+// A new document has no prior commit of its own. Only the current Web Lock
+// holder may repair its clock against the exact checkpoint it restored.
+export function writeRestoredCheckpointAfterClockRollback(
+  record: PersistedWorld,
+  predecessor: PersistedWorld,
+  lease: WorldWriterLease,
+): Promise<void> {
+  return commitCheckpoint(record, undefined, { predecessor, lease });
+}
+
+async function commitCheckpoint(
+  record: PersistedWorld,
+  expectedBase?: PersistedWorld,
+  restored?: RestoredWriter,
+): Promise<void> {
+  if (restored && !restored.lease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
   if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
   try {
@@ -213,7 +236,14 @@ export async function writePersistedWorld(record: PersistedWorld, expectedBase?:
             || current.snapshotBase64 !== expectedBase.snapshotBase64)) {
             throw Error('복구하는 동안 원래 월드 저장본이 달라져 교체하지 않았습니다.');
           }
-          const next = expectedBase ? record : sameDocumentClockKey(record,current);
+          // Restore alone supplies no write authority. Recheck the held
+          // lock and the complete durable predecessor inside this transaction.
+          if (restored && !restored.lease.active)
+            throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
+          const next = expectedBase ? record
+            : clockKeyFromExactPredecessor(record, current, restored ? restored.predecessor : documentCommit);
+          if (restored && next === record)
+            throw Error('복원한 월드 저장본의 정확한 후속 체크포인트만 저장할 수 있습니다.');
           assertCheckpointProgress(current,next);
           stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };
           store.put(stored);
@@ -269,7 +299,7 @@ export function stageTabExitCheckpoint(record:PersistedWorld, base:PersistedWorl
   // already-committed predecessor remains the lineage for later promotion.
   if (!base) return false;
   const durableBase = canonicalCommits.get(base) ?? base;
-  const staged = sameDocumentClockKey(record,durableBase);
+  const staged = clockKeyFromExactPredecessor(record,durableBase,documentCommit);
   if (staged.worldSeed !== durableBase.worldSeed || staged.minute <= durableBase.minute
       || staged.savedAtWallMs <= durableBase.savedAtWallMs || staged.snapshotBase64.length > MAX_EXIT_BASE64)
     return false;

@@ -6,7 +6,7 @@ import { LifeLensCoreBridge } from './runtime/core-bridge';
 import { runtimeDiagnostics } from './runtime/runtime-diagnostics';
 import { SimulationClock } from './runtime/simulation-clock';
 import { acquireWorldWriterLease, type WorldWriterLease } from './runtime/world-writer-lease';
-import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld,
+import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld, writeRestoredCheckpointAfterClockRollback,
   checkpointRequiresFamilyPlanningReader, clearTabExitCheckpoint, readTabExitCheckpoint, stageTabExitCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
 import {
   OBSERVER_CAMERA_CONTRACT,
@@ -196,6 +196,7 @@ export function startObserverEngine(): () => void {
   let activeEarthOrigin: PersistedWorld['earthOrigin'] = null;
   let pendingSaves: Promise<void> = Promise.resolve();
   let lastDurableCheckpoint: PersistedWorld | null = null;
+  let firstRestoredPredecessor: PersistedWorld | null = null;
   let authoritativeWorldReady = false;
   let storageBanner: HTMLDivElement | null = null;
   let worldWriterLease: WorldWriterLease | null = null;
@@ -213,7 +214,8 @@ export function startObserverEngine(): () => void {
   }
 
   function saveCheckpoint(savedAtWallMs: number, leavingDocument = false): Promise<boolean> {
-    if (!authoritativeWorldReady || !worldSession || stopped || !ownedCore || !worldWriterLease?.active) return Promise.resolve(false);
+    const lease = worldWriterLease;
+    if (!authoritativeWorldReady || !worldSession || stopped || !ownedCore || !lease?.active) return Promise.resolve(false);
     let checkpoint: PersistedWorld;
     try {
       const overview = ownedCore.worldOverview();
@@ -239,7 +241,14 @@ export function startObserverEngine(): () => void {
     // Commit strictly in observation order even if one IndexedDB transaction
     // is still pending when the next authoritative Core state is captured.
     pendingSaves = pendingSaves.catch(() => {}).then(async () => {
-      await writePersistedWorld(checkpoint);
+      const restored = firstRestoredPredecessor;
+      if (restored && checkpoint.worldSeed === restored.worldSeed
+          && checkpoint.savedAtWallMs < restored.savedAtWallMs) {
+        await writeRestoredCheckpointAfterClockRollback(checkpoint, restored, lease);
+      } else {
+        await writePersistedWorld(checkpoint);
+      }
+      firstRestoredPredecessor = null;
       lastDurableCheckpoint = checkpoint;
     });
     return pendingSaves.then(() => true, error => {
@@ -980,6 +989,7 @@ export function startObserverEngine(): () => void {
       authoritativeWorldReady = true;
       if (saved) {
         lastDurableCheckpoint = saved;
+        firstRestoredPredecessor = saved;
         // Old wall timestamps only order saves; never imply skipped Core minutes.
         activeEarthOrigin = saved.earthOrigin;
         resetAfterWorldCreated(false);
