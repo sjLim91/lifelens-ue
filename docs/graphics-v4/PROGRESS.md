@@ -15,6 +15,66 @@
 
 정식 목록은 행동별로 **Core 실행점·단계·대상·도구 → 공급 자료 → 활성 2.5D/3D 매핑 → 기존 자산/전용 필요 → 판정과 다음 작업 → 증거**를 적습니다. 판정은 전용, 근거 있는 공통, 미연결, 이벤트만, Core 정보 부족, 미구현입니다. 정지 개체에 이동을 꾸미거나 인벤토리 보유만으로 사용을 표시하지 않습니다. 새 행동 PR은 이 진행표에 대응 표시 여부와 미지원 이유를 남깁니다. 세부 검증은 [G06/G07 검증표](QA_MATRIX.md#g06g07-행동-모션-검증)를 따릅니다.
 
+#### G06 주민: 행동 → 활성 경로 대조
+
+감사 기준: main `9369d8ecf00122a33aa5988c63024eef0b354a50`. 실질 권위: `Simulation::observeResidentPresentation` → `WebClientBridge.cpp` → `ResidentPresentationDirective`; Core 각 목표와 실제 결과는 그 밖의 실행/이벤트 계약. phase=Moving은 의도가 아니라 측정된 변위가 있을 때만 디딤. DTO Interacting은 맨몸 동작, 대상/도구의 정합성, 실제 접촉 및 성공을 각각 보장하지 않는다.
+
+활성 제품 연결: `render-mode.ts`는 `?view=2.5d`/field → `FieldObserverRenderer`/FieldResidentMotion + native atlas, `?view=3d`/기본 → `ResidentWorldLayer`/semantic motion + vendor 또는 authored rig로 연결한다. 지역도/비상 safe Canvas는 같은 모션 인수의 일부로 보지 않았다. 2.5D Core 발점과 관찰 상태를 사용하며 정상/구조/기상 가시성은 별도. 3D 행위는 측정 변위/짧은 실제 걸음 잔여시간, 정확한 현재 생산 노드·시설·저장소 또는 물리 목표를 검증한 뒤 본 모션을 선택한다. 리그 에셋이 적재 실패하면 idle/ground-only로 내려갈 수 있다. 아래 ‘전용’은 매핑 또는 보유 클립 증거이며, 모든 변형·성별·시드의 스크린샷이나 실제 자연 발생까지 증명하지 않는다.
+
+| 실제 Core 타입/행동 | 현장 2.5D | 3D | 분류 / 인수 조건 |
+|---|---|---|---|
+| None / Idle / 미지원 / 비활성 또는 완료 후 | 기본 대기 | 기본 대기 | 실제 현장 진행 아님 |
+| 모든 Moving (Physical/사회/생산/육아/기술 전수/교역/탐색/Hunt 포함) | 연속 변위 기반 걷기 | 보간 변위 기반 걷기, 실제 운반 증거 때 carry | 공통 보행이 타당. 타깃만 있거나 순간이동·고속 점프에서 가짜 걸음 금지. 별도의 추격·운반 품목이나 주행 상태를 계획으로 추정하지 않음 |
+| Physical Eat | eat→consume | consume; 배치 대상/재고 검사 | 공통 섭취, 어떤 식품인지 입·손 접촉·실제로 먹는 양까지는 별도 |
+| Physical Drink (용기/물체/자연 수원) | drink→consume | consume + 실물/인벤토리/자연 수원 검증, 확인된 용기의 prop | Eat와 같은 핵심 atlas/clip; 음수/식사/물 뜨기를 구별하는 전용 본 동작 미흡 |
+| Physical Sleep (기존 가구/보호 시설/노출/비상) | 방향·생애 단계별 실제 누운 atlas | 지지 높이에 맞춘 눕기/기상·전환 | 전용 수면; 저강도 자세는 공유 가능, 환경/발점 동일 여부 별도 |
+| Physical Wash (정수 수원/용기/Sink) | wash | natural wash vs object interact; 목표/재고 검증 | 2.5D 전용 wash 계열이지만 세부 목표 미변별, 2.5D는 3D만큼 시설/재고를 교차검증하지 않음 |
+| Physical UseToilet (Toilet/지정 구역/비상 위치) | 미연결 idle | 지정/비상/실물 검증 뒤 crouch | P1 2.5D 누락; 3D 공통 웅크림이며 위생·배설 세부 본 동작은 미구현 |
+| Social None, Approach, Avoid, Repair, Comfort | Approach/Repair/Comfort→talk, Avoid 상호작용 없음 | talk/reconcile/comfort, Avoid 상호작용 없음 | 실제 근거리 상대 필요. Repair는 talk clip, Comfort는 가벼운 동의/대화계열; 관계 결과는 이벤트·별도 |
+| Parenting Feed, Bathe, ToiletAssist, Hold, HealthCare | care 공통 | care 공통 + 기존 일부 caregiver–child 실접촉 보정 | 실제 근거리 아동 필요; 다섯 행동을 구별하지 못함. 영양/물/배변 장소·의료 효과를 리그가 생성하지 않음 |
+| Parenting PutToSleep, Comfort | talk 공통 | comfort 공통 | 보호자 제스처; 실제 아동 수면은 아동 자신의 수면 상태에만 연결 |
+| Parenting Play | talk 공통 | talk 공통 | 전용 놀이 게임이나 장난감 미지원 |
+| Parenting Educate, Discipline | teach 공통 | teach 공통 | 실제 상대 확인; 교육/훈육 의미 구분 미흡 |
+| KnowledgeTeaching (실제 기법 또는 material composition 시연) | teach | teach | 합당한 일반 설명 동작, 기법·구조 시범을 구분하지 못함; learned/실패는 학습 결과 계약 |
+| Trade (상대, 왕복 전달) | 가까운 상대에서 talk (공통) | 상대 interact, 실제 운반 시 carry, 반환은 상대 미존재라 별도 교환 모션 X | 상품/손 인계 실제 접촉 전용 미구현; 양방향 거래를 말하기만으로 완료 처리 금지 |
+| Gather PlantFood | 별도 수확 atlas | harvest | 전용/부분 분리, 유한 Core 자원 |
+| Gather Stone, Flint, CopperOre, TinOre, IronOre* | 공통 광물 atlas | 공통 gatherMineral | 동일 채집 방식 묶음 타당. IronOre는 렌더 매핑 존재가 자연 획득·정제 구현 증거 아님 |
+| Gather Wood/Fiber/Clay | 공통 ground gather | WoodReach/Fiber low harvest/Clay 저상 동작 등 | 2.5D 나무·섬유·흙이 구별되지 않음; 3D 일부 에셋 공유. 보유 장비만으로 찍기·벌목 금지 |
+| Gather Water | generic gather | interact + 현재 용기/실제 수원 근거의 prop | 퍼 담는 별도 골격/손 접촉 미검증 |
+| Gather 실제 장착 구조 도구 | 검증된 token과 실제 artifact 부분·내구도로 2D prop; 등록 gather 리그 로드시에만 | 검증된 Core activeArtifact + 실제 대상/범위일 때 prop | Core 선택 장비만 허용; 장비 작업의 구체 궤적/충돌·그립·결과는 미검증. Core artifact 없는 맨손과 구별. 2.5D proximity/자원 ID·종류만 검사하여 3D의 현재량/access 위치 검증보다 약함 |
+| Store / Retrieve / DeliverMaterial | work 공통, 실제 운반 load gait 없음 | store/retrieve 각 턴 + 이동 중 실제 운반 prop/carry; Deliver→store | 저장 실연과 회수의 전용 정합성 추가 필요; 내용물은 Core 수량 |
+| Facility Plan | idle | prospective site crouch | 건축 동작이 아닌 계획 지점/검토, 건물 생성 가짜 연출 금지 |
+| Facility Work / Repair | 두 항목 build 동일 | construct/repair semantic 분리, 골격 에셋 일부 공유 | 접촉/손동작 검증 및 건설과 수리 차별 필요 |
+| Facility Plant / Water / Tend / Harvest at CultivatedPlot | tend 공통 | plant; water (용기 없으면 interact); tend; harvest | 3D는 일부 전용·공유 혼재, 2.5D 미변별; 등록된 실제 경작지에서만 작동 (3D active/Operational 교차검증) |
+| Facility Fuel / Ignite / CollectCharcoal | work 공통 | fuel/ignite/collect; 파츠/클립 공유 | 실제 FirePit/Furnace 목표 확인; 불꽃·연료/숯 소비는 결과 상태만 반영 |
+| Facility LoadSmeltCharge / CollectMetal | work 공통 | loadFurnace/collect; 낮은 손작업 공유 | 실제 Operational Furnace에서만; 금속/재료 상태나 온도는 Core 권위 |
+| Craft (실제 WorkSurface 또는 token+technique가 있는 현장 없는 직접 작업) | craft | craft (장소 없는 Craft는 별도 strict local gate) | 공통 제작, 구조물/아이템/기술별 손결 검증 없음 |
+| Experiment (현재 장소의 기술·발명 기본) | WorkSurface 또는 일부 명시 로컬 craft 공유; 나머지 실험 idle | target verified 일반 experiment; 로컬 무대 없는 Experiment는 기본 idle | 로컬 구조 조합, 수리, 기록/읽기, 가열 등 통합 세부 연결 없음. DTO에는 Core의 실험 enum 자체가 없음 |
+| ExperimentKind 세부 (StrikeStone, HaftSharpFlake, FrictionWood, TwistFiber, ShapeClay, DesignateSanitationArea, DigSanitationPit, OrganizeStockpile, ShapeDiggingStick, HaftStoneHammer, SmeltCopperOre, CultivatePlantFood, SmeltTinOre, AlloyBronze, CastBronzeAxe, CastBronzePick, WeavePrimitiveWrap, ComposeMaterials, RepairArtifact, RecordArtifact, HeatWithArtifact, ReadArtifactRecord) | 위 매핑 외 독립 상태·모션 미지원 | 위 매핑 외 독립 상태·모션 미지원 | 도구/재료/시설이 실제 있어도 어떤 세부 실험 중인지, 성공했는지는 분리해야 함. `facilityAction`으로 확정된 제련·작업만 위 행 해당 |
+| Explore | 실제 변위 걷기, 도착 뒤 idle | 실제 변위 걷기, 도착 뒤 idle | 이동은 실재. 관측 제스처에 대한 단계·대상 접촉 근거 없음. 탐색 완료/발견은 이벤트만. 가짜 작업/채집 모션 미연결 유지 |
+| P1 주민 Hunt baseline | 미연결 | 생산 타깃 whitelist 실패 + semantic 미연결 | baseline 정적 증거 |
+| P1 주민 Hunt 후보 [#1200](https://github.com/sjLim91/lifelens-ue/pull/1200) | 대상 지향의 낮은 맨몸 주시 자세, 동일 방향/의상 atlas 재사용 | 동일 대상 지향 저상 주시 골격, 별도 authored clip | pending active token, 근접한 정확한 살아있는 관측 Hare/Deer ID 및 위치 일치. 적합한 target 부재/이탈/취소/완료/Explore에는 전이하지 않음. 실제 공격, 명중, 도구 장비, 도축·소비는 표시하지 않으며 진행 중/결과를 혼동하지 않음 |
+| Civilization Hunted/HuntFailed, Gathered/Stored/Retrieved/Explored/Crafted/Discovered/Rediscovered/ExperimentFailed | 이력/사건 의미, 일부 기존 production 렌더러가 tokenless legacy 상태도 소비 | 같은 문제. Hunt 후보만 pending token 요구 | 결과 이력은 지속행동이 아님; 다른 경로의 토큰 요구/종료 감사 필요 |
+| 출산/사망/가정·관계 전이/지식 획득 등 | 이벤트형 별도 일부 / 골격 미구현 | life event 또는 사회 cue 별도, 지속 골격 행동과 불일치 | 이벤트 순간에만 표현. 이벤트를 며칠 지속하는 포즈로 승격하지 않음 |
+| 도축·조리·미확인 사냥 타격/동물 배변·가축화 등 | 미구현/지원 권위 없음 | 동일 | Core typed 실행과 관측 계약 증거 없이 모션 추가 금지 |
+
+검증/소스 위치: Core `UtilityAI.h`, `SocialUtility.h`, `Parenting.h`, `CivilizationDecision.h`, `Civilization.h`, `ContextAction.h`/`ContextActionRuntime.cpp`, `WildlifeSubsistence.h`, `Simulation.cpp`, `WebClientBridge.cpp`; Web `render-mode.ts`, `observer-engine.ts`, `field-observer-renderer.ts`, `field-resident-actions.ts`, `field-resident-presentation.ts`, `field-rig-actions.ts`, `field-asset-atlas.ts`, `resident-world-layer.ts`, `resident-semantic-motion.ts`, `resident-motion-library.ts`, `resident-authored-motion.ts`, `resident-production-context.ts`, `resident-interaction-context.ts`, `artifact-presentation.ts`, `resident-props.ts`.
+
+#### G07 동물: 행동 → 활성 경로 대조
+
+Core의 `WildlifeObservation.h`는 살아 있는 개체·좌표·종·나이·설명 행동을 내보냅니다. 명령 토큰·추적 대상·공격/포획 단계·사체는 내보내지 않습니다. 활성 2.5D는 방향별 기존 atlas, 근거리 3D는 기존 CC0 동물 rig 또는 절차적 원형을 사용합니다. 3D 원거리 정적 자세는 근거리 모션과 별개입니다.
+
+| Core 현재 종/단계 | 활성 2.5D와 근거리 3D | 분류/남은 사항 |
+| --- | --- | --- |
+| 토끼 `Hare`, 사슴 `Deer`: Rest / Roam / Forage / Flee | 정지/휴식과 섭식 자세, 관측된 이동의 걷기/도주. 수사슴 뿔은 기존 별도 변형. | 휴식·섭식·도주 계열 매핑. 영양 획득이나 포식 결과는 모션 자체가 아님. |
+| 늑대 `Wolf`, 호랑이 `Tiger`: Rest / Roam / Flee / Hunt | 휴식, 걷기/달리기, 움직이는 경우의 기존 추격 걸음. 정지 Hunt는 대기. | Hunt는 현재 추격 가능 상태입니다. 실제 공격·명중·포획·접촉 감지인지 화면에서 알 수 없습니다. |
+| 담수어 `FreshwaterFish`: Swim | 실제 담수 위치의 물고기 전용 수영; 고유 자산과 수면/수심 제약. | 전용 이동. 별도 포식/사망 단계 미노출. |
+| Drink | 두 렌더러의 아틀라스/선택기는 예약된 자세를 보유. | 현재 Core `wildlifeBehavior`가 반환하지 않으므로 실행 지원으로 세지 않습니다. |
+| 번식·출생·포식/자연사·섭식 결과와 사람 접촉 부상 | 살아 있는 개체 추가·제거 등의 상태 변화만 관찰. 일간 결과/실제 접촉 기록이 있는 것과 몸의 애니메이션 권위는 구분. | 이벤트 또는 내부 집계, 활성 지속 단계 없음. 정확한 발행 시각·개체·대상·실제 위치와 중복방지 열쇠가 있는 읽기 전용 전달 없이는 단계 모션을 만들지 않습니다. |
+| 멀리 건너뛴 관측의 Hunt/Flee | [#1199](https://github.com/sjLim91/lifelens-ue/pull/1199): 2.5D·3D의 이전 Core 관측과 새 관측을 각각 확인하고, 중간 경로를 알 수 없으면 이동 대신 새 점에 표시하는 후보. | 기존 구간의 자연 모션은 유지. 타격/포획 모션 추가가 아닙니다. 실제 모드 기본 구동 및 렌더 회귀와 장시간 시각·성능 인수는 별개입니다. |
+
+근거: Core `WildlifeEcology.h`·`WildlifeObservation.h`, 웹 `field-observer-renderer.ts`·`field-wildlife-motion.ts`·`wildlife-layer.ts`·`wildlife-motion.ts`·`native-wildlife.ts`. 위 주민·동물 표는 정적 전수 대조입니다. 매핑을 가리키는 증거이며 모든 상태의 실제 브라우저 캡처 또는 자연 발생을 증명하지 않습니다. 다음 P1은 기존 `UseToilet`의 2.5D 미연결과 실제로 수행되는 구조 발명·도구 작업/시설 간 차이를 권위가 있는 것부터 좁혀 검증하는 것입니다. G06/G07 전체 인수 상태는 유지합니다.
+
 ### 공식판 반영과 G02 인수 구분
 
 - **공식판:** [GitHub Pages](https://sjlim91.github.io/lifelens-ue/) 한 곳만 사용합니다. 현장↔지역 전환 외에 주소 직접 이동·새로고침·뒤로 가기의 저장 복원도 [#1159](https://github.com/sjLim91/lifelens-ue/pull/1159)에서 수정해 배포했습니다. 브라우저가 종료되기 전에 최신 상태를 기록할 기회가 없던 경우까지 보장하지는 않습니다.
