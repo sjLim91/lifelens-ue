@@ -155,6 +155,8 @@ inline double parentingUtility(
             urgency=child.needs.sleep;
             break;
         case ParentingAction::Bathe:
+            // Nursing can supply Feed, never a physically available wash.
+            if(portableWaterCount(caregiver.civilization.inventory)<=0) return -1.0;
             urgency=child.needs.hygiene;
             break;
         case ParentingAction::ToiletAssist:
@@ -266,6 +268,13 @@ inline ParentingResult applyParentingAction(
         return ParentingResult::NotParent;
     if(!parentingActionAllowed(action,child.lifeStage)) return ParentingResult::NotAllowedForStage;
     if(action==ParentingAction::Feed && !hasEffectiveParentingProvision(child,context))
+        return ParentingResult::UnavailableResources;
+
+    // Pair a real carried water unit with the established container contract
+    // before applying any hygiene, bond, or caregiver effect. This also
+    // rechecks a pending bath after the caregiver spends its water elsewhere.
+    if(action==ParentingAction::Bathe
+       && !consumePortableWater(caregiver.civilization.inventory,1))
         return ParentingResult::UnavailableResources;
 
     const double warmth=clampDevelopment(context.warmth);
