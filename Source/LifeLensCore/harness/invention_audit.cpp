@@ -1,22 +1,130 @@
+#include <algorithm>
 #include <chrono>
-#include <cstdlib>
+#include <map>
+#include <set>
+#include <tuple>
+#include <charconv>
+#include <cstring>
 #include <iostream>
 #include <string>
 #include "lifelens/ArtifactObservation.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 using namespace lifelens;
+
+namespace {
+// The ledger is bounded in Core. We retain only teaching receipts actually
+// observed by the audit, deduplicate overlapping hourly reads, and never infer
+// an unobserved meeting from parallel possession of the same design.
+class TransmissionAudit {
+    using Receipt = std::tuple<int,CharacterId,CharacterId,std::uint64_t,std::uint64_t>;
+    std::set<Receipt> receipts;
+    std::set<Receipt> directParentReceipts;
+    std::set<Receipt> foundAtFirstRead;
+    bool readOnce=false;
+    int overflowSuspected=0;
+
+public:
+    void observe(const World& world) {
+        for(const auto& learner:world.characters){
+            bool overlaps=false;
+            const auto& ledger=learner.civilization.invention.ledger;
+            if(!ledger.empty()){
+                const auto& first=ledger.front();
+                overlaps=first.minute<=world.minute-60;
+                if(readOnce && ledger.size()==128 && !overlaps) ++overflowSuspected;
+            }
+            for(const auto& event:ledger){
+                if(event.kind!=ArtifactEventKind::Taught) continue;
+                const Receipt receipt{event.minute,event.other,learner.id,event.design,event.artifact};
+                if(!receipts.insert(receipt).second) continue;
+                if(!readOnce) foundAtFirstRead.insert(receipt);
+                if(event.artifact!=0 && std::find(learner.parentIds.begin(),learner.parentIds.end(),event.other)
+                    !=learner.parentIds.end()) directParentReceipts.insert(receipt);
+            }
+        }
+        readOnce=true;
+    }
+
+    void append(std::ostream& out,const World& world,int start) const {
+        // Same-design learning followed by a later observed physical
+        // demonstration of it, not two unrelated creators in the same world.
+        using ActorDesign = std::pair<CharacterId,std::uint64_t>;
+        std::map<ActorDesign,int> firstDemoAsLearner;
+        std::set<ActorDesign> forwarded;
+        int physical=0,record=0,parent=0,bornReproducible=0,bornUse=0,knownLoss=0;
+        for(const auto& receipt:receipts){
+            const auto [minute,source,learner,design,artifact]=receipt;
+            if(foundAtFirstRead.count(receipt)) continue;
+            if(!artifact){++record;continue;}
+            ++physical;
+            const auto upstream=firstDemoAsLearner.find({source,design});
+            if(upstream!=firstDemoAsLearner.end() && upstream->second<minute) forwarded.emplace(source,design);
+            firstDemoAsLearner.emplace(ActorDesign{learner,design},minute);
+            parent+=directParentReceipts.count(receipt)!=0;
+        }
+        for(const auto& c:world.characters){
+            if(!c.hasBirthMinute || c.birthMinute<=start) continue;
+            for(const auto& t:c.civilization.invention.techniques){
+                if(t.provenance==ArtifactKnowledgeSource::Experiment || !t.reproducible()) continue;
+                ++bornReproducible;
+                if(t.uses>0) ++bornUse;
+            }
+        }
+        for(const auto& culture:observeArtifactCultures(world)){
+            if(culture.historicalKnowers>0 && culture.livingKnowers==0) ++knownLoss;
+        }
+        out<<"{\"sampleMinutes\":60,\"possibleLedgerOverflowSamples\":"<<overflowSuspected
+            <<",\"observedPhysicalDemonstrations\":"<<physical
+            <<",\"observedRecordReadReceipts\":"<<record
+            <<",\"observedParentToChildPhysicalDemonstrations\":"<<parent
+            <<",\"observedRelayActorDesignPairs\":"<<forwarded.size()
+            <<",\"bornAfterStartReproducibleTransferredActorDesignPairs\":"<<bornReproducible
+            <<",\"bornAfterStartReproducibleTransferredPairsWithUse\":"<<bornUse
+            <<",\"historicallyReproducibleDesignsWithoutLivingKnowers\":"<<knownLoss
+            <<",\"earliestObservedReceipts\":[";
+        int shown=0;
+        for(const auto& receipt:receipts){
+            if(foundAtFirstRead.count(receipt)) continue;
+            if(shown==12) break;
+            if(shown++) out<<",";
+            const auto [minute,source,learner,design,artifact]=receipt;
+            out<<"{\"minute\":"<<minute<<",\"sourceId\":\""<<source
+                <<"\",\"learnerId\":\""<<learner<<"\",\"designId\":\""<<design
+                <<"\",\"physicalArtifactId\":\""<<artifact
+                <<"\",\"directParent\":"<<(directParentReceipts.count(receipt)?"true":"false")<<"}";
+        }
+        out<<"]}";
+
+    }
+};
+
+template<class Int> bool parseNumber(const char* argument,Int& result) {
+    const char* end=argument+std::strlen(argument);
+    const auto parsed=std::from_chars(argument,end,result);
+    return parsed.ec==std::errc{} && parsed.ptr==end;
+}
+}
 int main(int argc,char** argv){
-    const auto seed=argc>1?std::strtoull(argv[1],nullptr,10):874213954ULL;
-    const int days=argc>2?std::atoi(argv[2]):1000;
-    if(days<1||days>3000)return 2;
-    Simulation simulation(seed);simulation.setupNewGame();
+    WorldSeed seed=874213954;
+    int days=1000;
+    WorldGenerationVersion version=CurrentWorldGenerationVersion;
+    if(argc>4 ||(argc>1&&!parseNumber(argv[1],seed)) ||(argc>2&&!parseNumber(argv[2],days))
+       ||(argc>3&&!parseNumber(argv[3],version)) ||!seed ||days<1||days>3000||version<1||version>4){
+        std::cerr<<"Usage: ll_invention_audit [seed>0] [days:1..3000] [generation:1..4]\n";
+        return 2;
+    }
+    Simulation simulation(seed,0,version);simulation.setupNewGame();
+    TransmissionAudit transmission;transmission.observe(simulation.world());
     const int start=simulation.world().minute;
     const auto began=std::chrono::steady_clock::now();
     // Unmodified production New Game: no supplied inventory, thoughts, needs,
     // technique, geometry, injury, competing agent or environmental mutations.
     for(int day=1;day<=days;++day){
-        for(int minute=0;minute<1440;++minute)simulation.step();
+        for(int hour=0;hour<24;++hour){
+            simulation.runMinutes(60);
+            transmission.observe(simulation.world());
+        }
         if(day!=100&&day!=365&&day!=days)continue;
         const auto& world=simulation.world();
         int living=0,trials=0,successes=0,uses=0,demonstrations=0,repairs=0,objects=0;
@@ -36,6 +144,7 @@ int main(int argc,char** argv){
         std::vector<std::uint8_t> again;
         if(!encodeSimulationSnapshot(replay.captureSnapshot(),again,&error)||bytes!=again)return 6;
         std::cout<<"{\"profile\":\"unmodified-new-game\",\"seed\":\""<<seed<<"\",\"day\":"<<day
+            <<",\"generationVersion\":"<<world.generationVersion
             <<",\"minute\":"<<world.minute<<",\"elapsedMinutes\":"<<world.minute-start
             <<",\"living\":"<<living<<",\"residents\":"<<world.characters.size()
             <<",\"trials\":"<<trials<<",\"successes\":"<<successes<<",\"uses\":"<<uses
@@ -43,6 +152,8 @@ int main(int argc,char** argv){
             <<",\"facilities\":"<<world.facilities.size()<<",\"snapshotBytes\":"<<bytes.size()
             <<",\"binaryRoundtrip\":true,\"wallSeconds\":"
             <<std::chrono::duration<double>(std::chrono::steady_clock::now()-began).count()
-            <<",\"cultures\":";appendArtifactCulturesJson(std::cout,world);std::cout<<"}\n"<<std::flush;
+            <<",\"cultures\":";appendArtifactCulturesJson(std::cout,world);
+        std::cout<<",\"transmission\":";transmission.append(std::cout,world,start);
+        std::cout<<"}\n"<<std::flush;
     }
 }
