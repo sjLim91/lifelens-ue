@@ -35,9 +35,14 @@ jobs:
               python Tools/report_source_health.py > source-health.json
               ;;
           esac
+      - name: Report declared asset and motion closure (advisory)
+        continue-on-error: true
+        run: python -B Tools/report_asset_health.py > asset-health.json || { rm -f asset-health.json; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: source-health
-          path: source-health.json
+          path: |
+            source-health.json
+            asset-health.json
           if-no-files-found: error
           retention-days: 7
