@@ -222,5 +222,71 @@ int main()
         }
     assert(countTradeAttempts(observeTrade(rumorTrade))==1);
 
+    // R1: the same actor/save evidence under ordinary reflection versus
+    // an explicit recovery request. Two distinct firsthand failures provide
+    // a trustworthy cue; an unrelated vivid episode can no longer crowd out
+    // the resident's earlier successful attempt for that exact action.
+    Character recovery=actor;
+    recovery.memory.entries.clear();
+    const auto episode=[&](int minute,const char* text,double importance,
+                           std::vector<std::string> tags){
+        MemoryRecord m;
+        m.who=actor.id;
+        m.sourceCharacter=actor.id;
+        m.minute=minute;
+        m.what=text;
+        m.importance=importance;
+        m.tags=std::move(tags);
+        recovery.memory.add(std::move(m));
+    };
+    const std::string wood="Civilization:Gather:Wood";
+    const std::string success="실제 문명 행동 "+wood+" 수행에 성공했다";
+    const std::string failure="실제 문명 행동 "+wood+" 수행을 시도했지만 실패했다";
+    const std::string diagnosed=failure+" (직접 확인한 원인: source-exhausted)";
+    episode(now-75,success.c_str(),0.55,{"action_experience",wood,"success"});
+    episode(now-65,"irrelevant",0.77,{"different-task"});
+    episode(now-60,"other-material",0.77,
+        {"action_experience","Civilization:Gather:Stone","success"});
+    episode(now-50,"told-success",0.77,{"action_experience",wood,"success"});
+    recovery.memory.entries.back().source=MemorySource::ToldByOther;
+    recovery.memory.entries.back().witnessed=false;
+    episode(now-20,failure.c_str(),0.0,{"action_experience",wood,"failure"});
+    episode(now-10,diagnosed.c_str(),0.0,{"action_experience",wood,"failure"});
+    episode(now-1,"latest-injury",0.0,{"predator_contact_injury"});
+    const auto observeRecovery=[&](CognitiveTriggerKind trigger){
+        return buildCognitiveRequest(recovery,relationships,now,trigger,
+            cognitiveStrategicIntentCatalog(),4,8,8);
+    };
+    const auto contains=[](const CognitiveRequest& request,const char* text){
+        return std::any_of(request.memories.begin(),request.memories.end(),
+            [&](const auto& memory){return memory.what==text;});
+    };
+    const auto ordinary=observeRecovery(CognitiveTriggerKind::Reflection);
+    assert(!contains(ordinary,success.c_str()));
+    const auto targeted=observeRecovery(CognitiveTriggerKind::RepeatedFailure);
+    assert(targeted.memories.size()==4);
+    for(const char* text:{success.c_str(),failure.c_str(),diagnosed.c_str(),"latest-injury"})
+        assert(contains(targeted,text));
+    assert(!contains(targeted,"told-success"));
+    const auto context=cognitiveRequestFingerprint(targeted);
+    std::reverse(recovery.memory.entries.begin(),recovery.memory.entries.end());
+    assert(cognitiveRequestFingerprint(observeRecovery(CognitiveTriggerKind::RepeatedFailure))==context);
+    // The trigger alone grants no context: a future receipt cannot complete
+    // a pair. Ignore only the trigger label when comparing contexts here.
+    const auto firstFailure=std::find_if(recovery.memory.entries.begin(),
+        recovery.memory.entries.end(),[&](const auto& memory){return memory.what==failure;});
+    assert(firstFailure!=recovery.memory.entries.end());
+    firstFailure->minute=now+1;
+    auto invalidCue=observeRecovery(CognitiveTriggerKind::RepeatedFailure);
+    invalidCue.trigger=CognitiveTriggerKind::Reflection;
+    assert(cognitiveRequestFingerprint(invalidCue)==
+        cognitiveRequestFingerprint(observeRecovery(CognitiveTriggerKind::Reflection)));
+    assert(!contains(invalidCue,success.c_str()));
+    firstFailure->minute=now-20;
+    firstFailure->what="모델이 실패했다고 주장했다";
+    invalidCue=observeRecovery(CognitiveTriggerKind::RepeatedFailure);
+    invalidCue.trigger=CognitiveTriggerKind::Reflection;
+    assert(cognitiveRequestFingerprint(invalidCue)==
+        cognitiveRequestFingerprint(observeRecovery(CognitiveTriggerKind::Reflection)));
     return 0;
 }

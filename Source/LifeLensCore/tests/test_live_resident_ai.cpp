@@ -76,6 +76,27 @@ static void repeatedFailureBridgeRegression()
     }
     assert(gather.resourceNode!=0);
     auto& actor=state.world.characters.front();
+    // First, record this same resident actually collecting stone from a
+    // different physical source. Subsequent failures are at the depleted one.
+    bool foundPriorSuccess=false;
+    for(const auto& node:state.world.resourceNodes){
+        GridPos priorPosition{};
+        if(node.id==gather.resourceNode ||node.material!=gather.material
+           ||node.quantity<1
+           ||!resolveCivilizationResourceAccessGridPosition(state.world,node.id,priorPosition))
+            continue;
+        auto prior=gather;
+        prior.resourceNode=node.id;
+        prior.quantity=1;
+        const auto actual=executeCivilizationDecisionAtPosition(
+            state.world,actor,prior,priorPosition);
+        if(!actual.executed ||!actual.success ||actual.event.quantity!=1) continue;
+        rememberCivilizationAttemptOutcome(actor,prior,state.world.minute,true);
+        foundPriorSuccess=true;
+        break;
+    }
+    assert(foundPriorSuccess);
+    ++state.world.minute;
     const auto depleted=executeCivilizationDecisionAtPosition(
         state.world,state.world.characters.at(1),gather,target);
     assert(depleted.executed &&depleted.success);
@@ -93,6 +114,29 @@ static void repeatedFailureBridgeRegression()
     }
     assert(submitRepeatedFailure(state));
     assert(!submitRepeatedFailure(state,"Reflection"));
+
+    // Compare the two requests restored from the exact same binary save.
+    // The mild neutral memories are a controlled context-window pressure,
+    // not fabricated physical results. Both recovery failures and the older
+    // success above were produced by the actual Core executor and writer.
+    auto crowded=state;
+    for(int i=0;i<12;++i){
+        MemoryRecord incidental;
+        incidental.minute=crowded.world.minute;
+        incidental.what="neutral recall pressure "+std::to_string(i);
+        incidental.importance=0.52;
+        incidental.tags={"test-unrelated"};
+        crowded.world.characters.front().memory.add(std::move(incidental));
+    }
+    WebClientBridge recallBridge;
+    assert(recallBridge.restoreSnapshotBase64(encodedSnapshot(crowded)));
+    const auto actorId=std::to_string(actor.id);
+    const std::string successText="실제 문명 행동 Civilization:Gather:Stone 수행에 성공했다";
+    const auto ordinaryRecall=recallBridge.cognitiveRequestJson(actorId,"Reflection");
+    const auto recoveryRecall=recallBridge.cognitiveRequestJson(actorId,"RepeatedFailure");
+    assert(!ordinaryRecall.empty() &&ordinaryRecall.find(successText)==std::string::npos);
+    assert(recoveryRecall.find(successText)!=std::string::npos);
+    assert(submitRepeatedFailure(crowded));
     const auto outcome=[](const MemoryRecord& memory){
         return memory.tags.size()==3 &&memory.tags[0]=="action_experience"
             &&memory.tags[1]=="Civilization:Gather:Stone";
