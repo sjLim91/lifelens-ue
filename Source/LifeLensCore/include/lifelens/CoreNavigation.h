@@ -269,21 +269,8 @@ inline bool buildCoreGroundRoute(
 
     if(!traversable(start)) return false;
 
-    std::unordered_map<std::uint64_t, double> elevationCache;
-    const auto elevationAt=
-        [&](GridPos position)->double
-        {
-            const std::uint64_t key=gridRouteKey(position);
-            const auto existing=elevationCache.find(key);
-            if(existing!=elevationCache.end()) return existing->second;
-            const double value=
-                deriveContinuousSurfaceElevation01(identity,position);
-            elevationCache.emplace(key,value);
-            return value;
-        };
-
     const auto traversalCost=
-        [&](GridPos from,GridPos to)->double
+        [&](GridPos to,double fromElevation,double toElevation)->double
         {
             const ChunkCoord chunk=chunkCoordForGrid(to);
             const std::uint64_t key=chunkKey(chunk);
@@ -294,7 +281,7 @@ inline bool buildCoreGroundRoute(
             }
 
             const double elevationPenalty=
-                std::abs(elevationAt(to)-elevationAt(from))
+                std::abs(toElevation-fromElevation)
                 * CoreNavigationContract::ElevationPenaltyWeight;
             const double terrainPenalty=
                 (1.0-clampMacro01(factsIt->second.region.traversalEase))
@@ -352,13 +339,16 @@ inline bool buildCoreGroundRoute(
     // the same visited key twice; queue and neighbor tie order stay intact.
     struct RouteVisit {
         double score;
+        double elevation;
         std::uint64_t parent;
     };
     std::unordered_map<std::uint64_t, RouteVisit> best;
 
     std::uint64_t sequence = 0;
     const std::uint64_t startKey = gridRouteKey(start);
-    best.emplace(startKey,RouteVisit{0.0,startKey});
+    best.emplace(startKey,RouteVisit{
+        0.0,deriveContinuousSurfaceElevation01(identity,start),startKey
+    });
     open.push({
         start,
         0.0,
@@ -394,6 +384,8 @@ inline bool buildCoreGroundRoute(
         }
 
         ++expanded;
+        // Preserve the current elevation across insertions that may rehash.
+        const double currentElevation=bestIt->second.elevation;
 
         for(const GridPos delta : neighbours){
             const GridPos next{
@@ -407,16 +399,20 @@ inline bool buildCoreGroundRoute(
             }
             if(!traversable(next)) continue;
 
-            const double tentative =
-                current.g + traversalCost(current.pos,next);
             const std::uint64_t nextKey = gridRouteKey(next);
-            const auto [visit,inserted]=best.try_emplace(
-                nextKey,RouteVisit{tentative,currentKey});
-            if(!inserted){
-                if(tentative >= visit->second.score - CoreNavigationContract::CostComparisonEpsilon)
-                    continue;
-                visit->second={tentative,currentKey};
-            }
+            const auto [visit,inserted]=best.try_emplace(nextKey,RouteVisit{});
+            // Coordinates have immutable terrain within this search. Cache
+            // elevation alongside the score instead of hashing it per edge.
+            if(inserted)
+                visit->second.elevation=deriveContinuousSurfaceElevation01(identity,next);
+
+            const double tentative=current.g
+                + traversalCost(next,currentElevation,visit->second.elevation);
+            if(!inserted
+               && tentative >= visit->second.score - CoreNavigationContract::CostComparisonEpsilon)
+                continue;
+            visit->second.score=tentative;
+            visit->second.parent=currentKey;
 
             const int dx = std::max(0, std::abs(next.x - target.x) - radius);
             const int dy = std::max(0, std::abs(next.y - target.y) - radius);
