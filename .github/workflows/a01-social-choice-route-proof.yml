@@ -1,0 +1,48 @@
+name: LifeLens A-01 unified social reachability
+on:
+  push:
+    branches: [codex/a01-social-choice-route-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Exact before after and social goal regression
+        shell: bash
+        env:
+          RED: a83ab2844ab60442747756d683aebb0d77a29eb7
+          GREEN: 0a6882e358074f7ac8894db2783d449cbf56e7cc
+        run: |
+          mkdir -p evidence
+          git diff --name-only "$RED" "$GREEN" | tee evidence/production-difference.txt
+          test "$(cat evidence/production-difference.txt)" = Source/LifeLensCore/include/lifelens/ResidentUnifiedAgency.h
+          git checkout --detach "$RED"
+          printf 'before=%s\nafter=%s\n' "$RED" "$GREEN" > evidence/inputs.txt
+          ulimit -c 0
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_resident_unified_agency -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^test_resident_unified_agency$' | tee evidence/red.txt
+          red=${PIPESTATUS[0]}
+          set -e
+          git restore --source "$GREEN" -- Source/LifeLensCore/include/lifelens/ResidentUnifiedAgency.h
+          cmake --build build --target test_resident_unified_agency test_autonomous_social_goal_routing test_autonomous_social_outcome_learning test_resident_ai_existing_affordance -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^(test_resident_unified_agency|test_autonomous_social_goal_routing|test_autonomous_social_outcome_learning|test_resident_ai_existing_affordance)$' | tee evidence/green.txt
+          green=${PIPESTATUS[0]}
+          set -e
+          printf 'red=%s\ngreen=%s\n' "$red" "$green" > evidence/exits.txt
+          test "$red" -ne 0
+          grep -F 'blockedChoice.authority==ResidentAgencyAuthority::EmbodiedFallback' evidence/red.txt
+          test "$green" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a01-unified-social-reachability-red-green
+          path: evidence
+          if-no-files-found: error
