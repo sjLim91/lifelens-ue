@@ -1,0 +1,69 @@
+name: G06 matched resident and wildlife travel baseline
+on:
+  push:
+    branches:
+      - codex/g06-field-observed-travel-proof
+concurrency:
+  group: g06-field-observed-travel-proof
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  paired-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned variants and immutable public Core
+        shell: bash
+        run: |
+          set -euo pipefail
+          here="$RUNNER_TEMP/d06-proof"
+          mkdir -p "$here/runtime" "$here/out"
+          git fetch --depth=1 --no-tags origin 9d970df5c04d44c359d5df98b1df24aea4bfa1fe
+          git worktree add --detach "$here/base" 9d970df5c04d44c359d5df98b1df24aea4bfa1fe
+
+          archive="https://raw.githubusercontent.com/sjLim91/lifelens-ue/905a41c87e3bf974c6051c21dedf1fdc2672e2db/runtime"
+          for f in lifelens_core.js lifelens_core.wasm RUNTIME_COMMIT.txt; do
+            curl --retry 3 -fsSL "$archive/$f" -o "$here/runtime/$f"
+          done
+          test "$(cat "$here/runtime/RUNTIME_COMMIT.txt")" = 9d970df5c04d44c359d5df98b1df24aea4bfa1fe
+          printf 'base=%s\ncore=%s\n' "$(git -C "$here/base" rev-parse HEAD)" \
+            "$(sha256sum "$here/runtime/lifelens_core.wasm" | cut -d' ' -f1)" \
+            | tee "$here/out/provenance.txt"
+          for variant in base; do
+            (
+              cp web/tests/g06-field-observed-travel/d06-proof* "$here/$variant/web/"
+              cd "$here/$variant/web"
+              mkdir -p public/runtime
+              cp "$here/runtime/"* public/runtime/
+              npm install --ignore-scripts --no-audit --no-fund
+              npm run generate:core-contract
+              python3 ../Tools/prepare_web_character_assets.py
+              node node_modules/vite/bin/vite.js build --config d06-proof.config.mjs
+            ) > "$here/out/$variant-build.log" 2>&1 || { cat "$here/out/$variant-build.log"; exit 1; }
+          done
+      - name: Run matched Canvas anchors against original WASM
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+          here="$RUNNER_TEMP/d06-proof"
+          python -m http.server 8751 --bind 127.0.0.1 --directory "$here/base/web/dist" > "$here/out/base-http.log" 2>&1 & p1=$!
+
+          trap 'kill "$p1" 2>/dev/null || true' EXIT
+          python web/tests/g06-field-observed-travel/paired.py http://127.0.0.1:8751/ \
+            "$here/out" | tee "$here/out/runner.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g06-field-resident-wildlife-travel
+          path: ${{ runner.temp }}/d06-proof/out
+          retention-days: 14
