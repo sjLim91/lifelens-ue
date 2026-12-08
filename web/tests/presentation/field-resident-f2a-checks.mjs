@@ -75,6 +75,46 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(motionFrame(motion,person,50,50,5100).pose,'idle');
   });
 
+  test('F2a visible rig settles at the Core sleep arrival and waking has no leftover stride',()=>{
+    const tracker=new FieldResidentMotion();
+    // Actual release 9e486f2e Core, seed 2, #2 at m1588 and m1589.
+    const awake=r('2',{name:'Hyunwoo',sex:'Male',gridX:520,gridY:1133,
+      presentation:{active:true,kind:'Physical',phase:'Moving',physicalGoal:'Sleep',
+        hasTargetGrid:true,targetGridX:520,targetGridY:1134,issuedMinute:-1}});
+    const asleep={...awake,gridY:1134,presentation:{...awake.presentation,phase:'Interacting'}};
+    const sourceBefore=JSON.stringify([awake,asleep]);
+    const contact=(actor,x,y,ms)=>tracker.frame(actor,x,y,ms);
+    assert.equal(contact(awake,520,1133,1000).pose,'idle');
+    const arrival=contact(asleep,520,1134,1090);
+    assert.equal(arrival.pose,'sleep');
+    assert.equal(arrival.facing,'S');
+    assert.equal(arrival.woodCargo,undefined);
+    const rig=[],translates=[];
+    const paint=new Proxy({translate:(...p)=>translates.push(p)},{
+      get:(object,key)=>object[key]??(()=>{}),
+    });
+    drawFieldResident(paint,asleep,21,34,60,86,arrival,{rigResidentsEnabled:true,
+      drawRigResident:(_ctx,_female,_wrapped,direction,pose)=>{rig.push([direction,pose]);return true;}});
+    assert.deepEqual(rig,[['S','sleep']]);
+    assert.deepEqual(translates,[[21,34]]);
+    assert.equal(contact(asleep,520,1134,1150).pose,'sleep');
+    const woken={...asleep,presentation:{...asleep.presentation,active:false}};
+    assert.equal(contact(woken,520,1134,1170).pose,'idle');
+    assert.equal(contact({...woken,gridY:1135},520,1135,1190).pose,'walk');
+    assert.equal(JSON.stringify([awake,asleep]),sourceBefore);
+
+    const stale=new FieldResidentMotion();
+    stale.frame(awake,520,1133,1000);
+    assert.equal(stale.frame({...awake,gridY:1134},520,1134,1060).pose,'walk');
+    assert.equal(stale.frame(asleep,520,1134,1090).pose,'sleep');
+    assert.equal(stale.frame(woken,520,1134,1110).pose,'idle');
+
+    const unrelated=new FieldResidentMotion();
+    unrelated.frame(awake,520,1133,1000);
+    assert.equal(unrelated.frame({...asleep,presentation:{...asleep.presentation,active:false}},
+      520,1134,1090).pose,'walk');
+  });
+
   test('F2a Core-reported sleep/work pose is not inferred from idle or unsupported behavior',()=>{
     const sleep=r('sleep',{presentation:{active:true,phase:'Interacting',
       kind:'Physical',physicalGoal:'Sleep'}});
