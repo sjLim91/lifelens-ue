@@ -696,12 +696,54 @@ bool decodeSimulationSnapshot(const std::vector<std::uint8_t>& bytes,SimulationS
     SimulationStateSnapshot decoded; decoded.version=snapshotVersion;
     if(!readWorld(r,decoded.world)){ setError(error,"invalid world payload"); return false; }
 
-    std::vector<Relationship> relationships; if(!readVector(r,relationships,readRelationship)||!rebuildRelationshipBook(relationships,decoded.relationships)){ setError(error,"invalid relationship payload"); return false; }
-    std::vector<GenealogyNode> genealogy; if(!readVector(r,genealogy,readGenealogyNode)||!rebuildGenealogyBook(genealogy,decoded.genealogy)){ setError(error,"invalid genealogy payload"); return false; }
-    std::vector<RomancePair> romances; if(!readVector(r,romances,readRomancePair)||!rebuildRomanceBook(romances,decoded.romances)){ setError(error,"invalid romance payload"); return false; }
-    std::vector<Household> households; if(!readVector(r,households,readHousehold)||!rebuildHouseholdBook(households,decoded.households)){ setError(error,"invalid household payload"); return false; }
-    std::vector<PregnancyState> pregnancies; if(!readVector(r,pregnancies,readPregnancy)||!rebuildPregnancyBook(pregnancies,decoded.pregnancies)){ setError(error,"invalid pregnancy payload"); return false; }
-    std::vector<BirthRecord> births; if(!readVector(r,births,readBirth)||!rebuildBirthBook(births,decoded.births)){ setError(error,"invalid birth payload"); return false; }
+    {
+        std::vector<Relationship> relationships;
+        if(!readVector(r,relationships,readRelationship)
+           || !rebuildRelationshipBook(relationships,decoded.relationships)){
+            setError(error,"invalid relationship payload");
+            return false;
+        }
+    }
+    {
+        std::vector<GenealogyNode> genealogy;
+        if(!readVector(r,genealogy,readGenealogyNode)
+           || !rebuildGenealogyBook(genealogy,decoded.genealogy)){
+            setError(error,"invalid genealogy payload");
+            return false;
+        }
+    }
+    {
+        std::vector<RomancePair> romances;
+        if(!readVector(r,romances,readRomancePair)
+           || !rebuildRomanceBook(romances,decoded.romances)){
+            setError(error,"invalid romance payload");
+            return false;
+        }
+    }
+    {
+        std::vector<Household> households;
+        if(!readVector(r,households,readHousehold)
+           || !rebuildHouseholdBook(households,decoded.households)){
+            setError(error,"invalid household payload");
+            return false;
+        }
+    }
+    {
+        std::vector<PregnancyState> pregnancies;
+        if(!readVector(r,pregnancies,readPregnancy)
+           || !rebuildPregnancyBook(pregnancies,decoded.pregnancies)){
+            setError(error,"invalid pregnancy payload");
+            return false;
+        }
+    }
+    {
+        std::vector<BirthRecord> births;
+        if(!readVector(r,births,readBirth)
+           || !rebuildBirthBook(births,decoded.births)){
+            setError(error,"invalid birth payload");
+            return false;
+        }
+    }
 
     std::uint32_t runtimeCount=0; if(!r.count(runtimeCount)){ setError(error,"invalid runtime count"); return false; }
     for(std::uint32_t i=0;i<runtimeCount;++i){
