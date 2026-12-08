@@ -1,6 +1,7 @@
 #include <iostream>
 
 #include "lifelens/Parenting.h"
+#include "lifelens/Simulation.h"
 
 using namespace lifelens;
 
@@ -55,8 +56,106 @@ static Relationship bond(CharacterId from,CharacterId to)
     return r;
 }
 
+
+// Use a real ordinary care scan and the issued physical action, not a
+// fabricated Feed outcome. The second parent cannot use nursing instead.
+static int checkEffectiveProvisionPriority()
+{
+    struct Case {
+        bool food;
+        bool water;
+        double hunger;
+        double thirst;
+        bool useFood;
+        bool useWater;
+    };
+    constexpr Case cases[]={
+        {false,true,0.01,0.64,false,true},
+        {true,true,0.01,0.64,false,true}, // irrelevant food cannot demote drinking
+        {true,true,0.62,0.64,true,true}, // both matching provisions remain effective
+        {true,true,0.01,0.96,false,true}, // existing urgency override
+        {true,false,0.62,0.01,true,false},
+        {true,true,0.62,0.01,true,false}, // irrelevant water cannot demote feeding
+    };
+    constexpr CharacterId childId=99;
+    for(const auto& fixture:cases){
+        Simulation sim(20202);
+        sim.setupNewGame();
+        auto snapshot=sim.captureSnapshot();
+        CHECK(snapshot.world.minute%30==0);
+        const auto firstParent=snapshot.world.characters[0].id;
+        const auto carerId=snapshot.world.characters[2].id;
+        const GridPos contact=snapshot.runtime.at(carerId).pos;
+        for(auto& resident:snapshot.world.characters){
+            resident.alive=resident.id==carerId;
+            resident.needs={0.02,0.02,0.02,0.02,0.02};
+            if(resident.id!=carerId) continue;
+            auto& inventory=resident.civilization.inventory;
+            inventory=Inventory{};
+            if(fixture.food)
+                inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1});
+            if(fixture.water){
+                inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1});
+                inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1});
+            }
+        }
+        SimulationRuntimeSnapshot carer;
+        carer.pos=contact;
+        carer.penaltyUntilMinute=snapshot.world.minute+1;
+        snapshot.runtime.at(carerId)=carer;
+        Character infant;
+        infant.id=childId;
+        infant.name="Care";
+        infant.sex=Sex::Female;
+        infant.lifeStage=LifeStage::Baby;
+        infant.hasBirthMinute=true;
+        infant.birthMinute=snapshot.world.minute;
+        infant.parentIds={firstParent,carerId};
+        infant.civilization.character=childId;
+        infant.needs={fixture.hunger,fixture.thirst,0.50,0.02,0.02};
+        infant.development.attachment=0.90;
+        infant.development.stress=0.02;
+        applyLifeStageProfile(infant,LifeStage::Baby);
+        snapshot.world.characters.push_back(infant);
+        SimulationRuntimeSnapshot dependent;
+        dependent.pos=contact;
+        snapshot.runtime.emplace(childId,dependent);
+        CHECK(snapshot.genealogy.registerBirth(childId,firstParent,carerId));
+
+        std::string error;
+        CHECK(sim.restoreSnapshot(snapshot,&error));
+        sim.setExternalPhysicalExecution(true);
+        sim.step();
+        const auto token=sim.observePendingContextAction(carerId);
+        CHECK(token.active && token.kind==ContextActionKind::Parenting);
+        CHECK(token.targetResident==childId);
+        CHECK(token.parentingAction==ParentingAction::Feed);
+        const auto& residents=sim.world().characters;
+        const auto findResident=[&](CharacterId id){
+            return std::find_if(residents.begin(),residents.end(),
+                [=](const Character& c){return c.id==id;});
+        };
+        const auto child=findResident(childId);
+        const auto parent=findResident(carerId);
+        CHECK(child!=residents.end() && parent!=residents.end());
+        CHECK(!nursingCareAvailable(*parent,*child));
+        const auto before=child->needs;
+        CHECK(sim.completeExternalContextAction(carerId,token.token,contact));
+        CHECK((child->needs.hunger<before.hunger)==fixture.useFood);
+        CHECK((child->needs.thirst<before.thirst)==fixture.useWater);
+        CHECK(child->needs.sleep==before.sleep);
+        const auto& inventory=parent->civilization.inventory;
+        CHECK(rawWaterUnitCount(inventory)==(fixture.water && !fixture.useWater ? 1 : 0));
+        CHECK(simpleContainerCount(inventory)==(fixture.water ? 1 : 0));
+        CHECK(inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)
+            ==(fixture.food && !fixture.useFood ? 1 : 0));
+    }
+    return 0;
+}
+
 int main()
 {
+    CHECK(checkEffectiveProvisionPriority()==0);
     Character parent=makeParent(1);
     Character baby=makeChild(2,parent.id,LifeStage::Baby);
     Relationship parentToBaby=bond(parent.id,baby.id);
