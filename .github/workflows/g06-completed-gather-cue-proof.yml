@@ -1,0 +1,71 @@
+name: D06 gather cue paired WebGL proof
+on:
+  push:
+    branches:
+      - codex/g06-completed-gather-cue-proof
+concurrency:
+  group: g06-completed-gather-cue-proof
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  paired-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned variants and immutable public Core
+        shell: bash
+        run: |
+          set -euo pipefail
+          here="$RUNNER_TEMP/d06-proof"
+          mkdir -p "$here/runtime" "$here/out"
+          git fetch --depth=1 --no-tags origin 7c2b7766cb7395475514d7d6cdd16c46e374e029 51e41e1ddf17d3ec516bcaed66d2f854d7d3324c
+          git worktree add --detach "$here/base" 7c2b7766cb7395475514d7d6cdd16c46e374e029
+          git worktree add --detach "$here/head" 51e41e1ddf17d3ec516bcaed66d2f854d7d3324c
+
+          archive="https://raw.githubusercontent.com/sjLim91/lifelens-ue/ec17c9f235889d96e0aa1ccc21afd8add558f7e6/runtime"
+          for f in lifelens_core.js lifelens_core.wasm RUNTIME_COMMIT.txt; do
+            curl --retry 3 -fsSL "$archive/$f" -o "$here/runtime/$f"
+          done
+          test "$(cat "$here/runtime/RUNTIME_COMMIT.txt")" = c297c1bf364f0b5b7d070d69b5f27bf87e10f371
+          printf 'base=%s\ncore=%s\n' "$(git -C "$here/base" rev-parse HEAD)" \
+            "$(sha256sum "$here/runtime/lifelens_core.wasm" | cut -d' ' -f1)" \
+            | tee "$here/out/provenance.txt"
+          for variant in base head; do
+            (
+              cp web/tests/g06-completed-gather-cue-browser/d06-proof* "$here/$variant/web/"
+              cd "$here/$variant/web"
+              mkdir -p public/runtime
+              cp "$here/runtime/"* public/runtime/
+              npm install --ignore-scripts --no-audit --no-fund
+              npm run generate:core-contract
+              python3 ../Tools/prepare_web_character_assets.py
+              node node_modules/vite/bin/vite.js build --config d06-proof.config.mjs
+            ) > "$here/out/$variant-build.log" 2>&1 || { cat "$here/out/$variant-build.log"; exit 1; }
+          done
+      - name: Run classic entry and actual WebGL mixer and actual native fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+          here="$RUNNER_TEMP/d06-proof"
+          python -m http.server 8751 --bind 127.0.0.1 --directory "$here/base/web/dist" > "$here/out/base-http.log" 2>&1 & p1=$!
+
+          python -m http.server 8752 --bind 127.0.0.1 --directory "$here/head/web/dist" > "$here/out/head-http.log" 2>&1 & p2=$!
+          trap 'kill "$p1" "$p2" 2>/dev/null || true' EXIT
+          python web/tests/g06-completed-gather-cue-browser/paired.py http://127.0.0.1:8751/ http://127.0.0.1:8752/ \
+            "$here/out" | tee "$here/out/runner.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d06-gather-cue-webgl
+          path: ${{ runner.temp }}/d06-proof/out
+          retention-days: 14
