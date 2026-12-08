@@ -46,28 +46,63 @@ jobs:
       - name: Build Core once
         run: cmake --build build -j2
       - name: Core regression suite
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --output-junit "$RUNNER_TEMP/core-tests.xml"
+      - name: Extract AL-1 evidence from the Core regression suite
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          report = ET.parse(temp / "core-tests.xml")
+          cases = report.findall(".//testcase")
+          evidence = temp / "al1-evidence"
+          evidence.mkdir()
+          for name in (
+              "test_al1_production_closed_loop",
+              "test_al1_causal_counterfactual",
+              "test_al1_unmodified_replan_observability",
+              "test_al1_immediate_core_route_recovery",
+              "test_al1_natural_success_memory_ablation",
+              "test_al1_natural_goal_causality",
+              "test_al1_natural_learning_opportunity_audit",
+          ):
+              matched = [case for case in cases if case.get("name") == name]
+              if len(matched) != 1:
+                  raise SystemExit(f"{name}: expected one exact CTest result, got {len(matched)}")
+              case = matched[0]
+              if case.get("status") != "run" or any(
+                  case.find(outcome) is not None for outcome in ("failure", "error", "skipped")
+              ):
+                  raise SystemExit(f"{name}: expected a passing CTest result")
+              output = [f"{name}: Passed ({case.get('time', '?')}s)"]
+              output.extend(text for stream in ("system-out", "system-err")
+                            if (text := case.findtext(stream)))
+              (evidence / f"{name}.log").write_text("\n".join(output).rstrip("\n") + "\n",
+                                                       encoding="utf-8")
+          PYTHON
       # Native proof from two unmodified New Game worlds, no injected intent.
       - name: AL-1 native production resident witness
-        run: ctest --test-dir build --verbose -R 'test_al1_production_closed_loop'
+        run: sed 's/^/CTest | /' "$RUNNER_TEMP/al1-evidence/test_al1_production_closed_loop.log"
 
       - name: AL-1 genuine Core failure paired causal contrast
-        run: ctest --test-dir build --verbose -R 'test_al1_causal_counterfactual'
+        run: sed 's/^/CTest | /' "$RUNNER_TEMP/al1-evidence/test_al1_causal_counterfactual.log"
 
       - name: AL-1 untouched New Game recovery observation
-        run: ctest --test-dir build --verbose -R 'test_al1_unmodified_replan_observability'
+        run: sed 's/^/CTest | /' "$RUNNER_TEMP/al1-evidence/test_al1_unmodified_replan_observability.log"
 
       - name: AL-1 controlled Core same-tick route recovery
-        run: ctest --test-dir build --verbose -R 'test_al1_immediate_core_route_recovery'
+        run: sed 's/^/CTest | /' "$RUNNER_TEMP/al1-evidence/test_al1_immediate_core_route_recovery.log"
 
       - name: AL-1 real New Game success-memory causal ablation
-        run: ctest --test-dir build --verbose -R 'test_al1_natural_success_memory_ablation'
+        run: sed 's/^/CTest | /' "$RUNNER_TEMP/al1-evidence/test_al1_natural_success_memory_ablation.log"
 
       - name: AL-1 natural goal to learned physical reexecution
-        run: ctest --test-dir build --verbose -R 'test_al1_natural_goal_causality'
+        run: sed 's/^/CTest | /' "$RUNNER_TEMP/al1-evidence/test_al1_natural_goal_causality.log"
 
       - name: AL-1 natural memory reuse opportunity census
-        run: ctest --test-dir build --verbose -R 'test_al1_natural_learning_opportunity_audit'
+        run: sed 's/^/CTest | /' "$RUNNER_TEMP/al1-evidence/test_al1_natural_learning_opportunity_audit.log"
       - name: Deterministic harness
         run: |
           ./build/ll_harness --days 1 --seed 42 > /tmp/harness-first.txt
