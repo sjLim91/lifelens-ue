@@ -3,6 +3,7 @@
 #include <cmath>
 #include <optional>
 
+#include "CoreNavigation.h"
 #include "ResidentAIExistingAffordance.h"
 #include "ResidentAICompletedPlanGuard.h"
 #include "AutonomousSocialOutcomeLearning.h"
@@ -108,6 +109,13 @@ inline ResidentAgencyChoice chooseSingleResidentAgencyDecision(
             baseScore*(1.0+0.20*personalDisposition+0.20*goalProgress),
             0.0,1.0);
         if(score<0.18) return answer;
+
+        // Locality gives a bounded candidate, not a physically executable
+        // contact. Leave the original slot intact until this optional
+        // contact can reach the same interaction radius the executor uses.
+        std::vector<GridPos> route;
+        if(!buildCoreGroundRoute(world,actorPosition,*socialTargetPosition,1,route))
+            return answer;
 
         UnifiedUtilityDecision next=fallback;
         next.kind=UnifiedDecisionKind::Social;
