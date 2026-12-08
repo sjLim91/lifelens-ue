@@ -139,6 +139,35 @@ export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
       assert.equal(composites,6);
     }finally{globalThis.document=oldDocument;}
   });
+  test('Ground texture keys reuse only the same observed terrain array and seed',()=>{
+    const oldDocument=globalThis.document;
+    globalThis.document={};
+    try{
+      const actual=chunk(0,0,'None',.5);
+      const river=chunk(1,0,'River',.5,{waterFootprintRadiusCells:1});
+      let observed=[actual,river], reads=0, built=0;
+      const drawn=[],painter=new FieldTerrainCompositor();
+      painter.create=()=>({serial:++built});
+      const lookup=(x,y)=>{reads++;return observed.find(c=>c.x===x&&c.y===y);};
+      const ctx={drawImage:bitmap=>drawn.push(bitmap.serial)};
+      const project=(x,y)=>({x:x*150,y:y*130});
+      const paint=(seed,source)=>painter.paint(ctx,seed,actual,lookup,project,()=>.5,source);
+      assert.equal(paint('a',observed),true);
+      assert.equal(paint('a',observed),true);
+      assert.equal(reads,9);
+      assert.deepEqual(drawn,[1,1]);
+      observed=[actual,{...river,waterFootprintRadiusCells:2}];
+      paint('a',observed);
+      paint('b',observed);
+      paint('b',undefined);
+      assert.equal(reads,36);
+      assert.deepEqual(drawn,[1,1,2,3,3]);
+      painter.clear();
+      paint('b',observed);
+      assert.equal(reads,45);
+      assert.deepEqual(drawn,[1,1,2,3,3,4]);
+    }finally{globalThis.document=oldDocument;}
+  });
   test('V3 terrain draws one continuous bitmap instead of horizontal raster-strip gaps',()=>{
     const oldDocument=globalThis.document;
     const canvasContext={
