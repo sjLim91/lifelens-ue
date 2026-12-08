@@ -496,10 +496,12 @@ export function paintFieldWorld(
     ctx.ellipse(item.x,item.y,Math.max(11,item.w*.52),
       Math.max(5,item.w*.18),0,0,Math.PI*2);ctx.stroke();
     if(item.label){
-      ctx.font='bold 12px sans-serif';ctx.textAlign='center';
-      ctx.fillStyle='#ffffff';ctx.strokeStyle='rgba(24,39,31,.88)';ctx.lineWidth=3;
-      ctx.strokeText(item.label,item.x,item.y-item.h-7);
-      ctx.fillText(item.label,item.x,item.y-item.h-7);
+      // Keep the label and outline the same CSS size on denser canvases.
+      ctx.font=`bold ${12*ratio}px sans-serif`;ctx.textAlign='center';
+      ctx.fillStyle='#ffffff';ctx.strokeStyle='rgba(24,39,31,.88)';ctx.lineWidth=3*ratio;
+      const labelY=item.y-item.h-7*ratio;
+      ctx.strokeText(item.label,item.x,labelY);
+      ctx.fillText(item.label,item.x,labelY);
     }
   }
   return result;
