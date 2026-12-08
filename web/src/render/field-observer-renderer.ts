@@ -351,7 +351,7 @@ export function paintFieldWorld(
     const label=selected?formatResidentName(resident.name):undefined;
     const targetId=resident.presentation?.targetResidentId;
     const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
-    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals,options.worldObjects);
+    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals,options.worldObjects,options.civilization,options.worldMinute);
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
       selected,label,
       resident,frame);
