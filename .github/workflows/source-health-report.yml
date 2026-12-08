@@ -1,0 +1,43 @@
+name: LifeLens Source Health Report
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Report tracked bytes and exact duplication (advisory)
+        shell: bash
+        run: |
+          python -m unittest Tools.tests.test_report_source_health
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              python Tools/report_source_health.py --base 'HEAD^1' > source-health.json
+              ;;
+            *)
+              python Tools/report_source_health.py > source-health.json
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-health
+          path: source-health.json
+          if-no-files-found: error
+          retention-days: 7
