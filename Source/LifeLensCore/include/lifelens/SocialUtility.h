@@ -723,6 +723,7 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
                 const ResourceNode* nearestNode=nullptr;
                 int nearestNodeDistance=
                     UrgentSurvivalKnownResourceRadiusGrid+1;
+                std::size_t nearestNodeRouteSteps=0;
                 for (const ResourceNode& node:world.resourceNodes) {
                     if(node.id==0 || node.quantity<=0
                        || node.material!=material){
@@ -746,6 +747,7 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
                                 world,authoritativePosition,access,1,route)) continue;
                         nearestNode=&node;
                         nearestNodeDistance=distance;
+                        nearestNodeRouteSteps=route.size();
                     }
                 }
                 // Compare the effort to reach real prey with known plant food.
@@ -801,6 +803,10 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
                                ||!buildCoreGroundRoute(
                                    world,authoritativePosition,access,1,route))
                                 continue;
+                            // Coordinate distance is only a cheap screen.
+                            // The existing two-cell survival detour budget
+                            // must cover actual walked Core route steps.
+                            if(route.size()>nearestNodeRouteSteps+2) continue;
                             nearestNode=&node;
                             bestScore=score;
                         }
