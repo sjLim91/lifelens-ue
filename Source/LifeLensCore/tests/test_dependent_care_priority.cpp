@@ -410,6 +410,24 @@ int main()
 
     Character* liveChild=findResident(sim,child.id);
     CHECK(liveChild!=nullptr);
+    // Same actually issued Feed reaches the child after compatible need has
+    // disappeared. An available water unit must not cause a fake completion.
+    Simulation late(1);CHECK(late.restoreSnapshot(sim.captureSnapshot()));
+    auto* lateChild=findResident(late,child.id);
+    auto* lateCaregiver=findResident(late,caregiver);
+    CHECK(lateChild&&lateCaregiver);
+    lateChild->needs.hunger=.05;lateChild->needs.thirst=.05;
+    const auto beforeAttachment=lateChild->development.attachment;
+    const auto beforeSleep=lateCaregiver->needs.sleep;
+    int latePerformed=0;
+    late.onCoreContextOutcome([&](const auto& e){
+        if(e.token==feed.token&&e.code==CoreContextOutcomeCode::ParentingPerformed)++latePerformed;
+    });
+    CHECK(!late.completeExternalContextAction(caregiver,feed.token,childHome));
+    CHECK(latePerformed==0);
+    CHECK(portableWaterCount(lateCaregiver->civilization.inventory)==1);
+    CHECK(lateChild->needs.thirst==.05&&lateChild->development.attachment==beforeAttachment);
+    CHECK(lateCaregiver->needs.sleep==beforeSleep);
     const double thirstBefore=liveChild->needs.thirst;
     CHECK(sim.completeExternalContextAction(
         caregiver,feed.token,childHome));
@@ -427,6 +445,68 @@ int main()
     CHECK(nursingCareAvailable(nursingParent,nursingBaby));
     nursingBaby.parentIds={44,42};
     CHECK(!nursingCareAvailable(nursingParent,nursingBaby));
+
+    // Actual admission and receipt: food can be held while only thirst is
+    // urgent. At the existing .05 intake threshold it is not a Feed.
+    for(int lane=0;lane<4;++lane){
+        Simulation trial(707070,0,4);trial.setupNewGame();
+        auto input=trial.captureSnapshot();auto& w=input.world;
+        const auto parentA=w.characters[0].id, parentB=w.characters[1].id;
+        constexpr CharacterId babyId=9001;
+        for(auto& c:w.characters){
+            c.alive=c.id==parentB;c.needs={.03,.03,.03,.03,.03};
+        }
+        auto& carer=w.characters[1];carer.civilization.inventory=Inventory{};
+        w.storageSites.clear();
+        if(lane!=3)
+            carer.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1,.7,1});
+        if(lane==2){
+            carer.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+            carer.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+        }
+        Character baby;baby.id=babyId;baby.name="ProvisionAuditBaby";baby.alive=true;
+        baby.hasBirthMinute=true;baby.birthMinute=w.minute;baby.lifeStage=LifeStage::Baby;
+        baby.parentIds={parentA,parentB};baby.civilization.character=babyId;
+        baby.needs={lane==1?.80:.05,lane==1?.05:.96,.02,.02,.02};
+        baby.development.health=1;applyLifeStageProfile(baby,LifeStage::Baby);
+        w.characters.push_back(baby);
+        SimulationRuntimeSnapshot runtime;
+        runtime.pos=input.runtime.at(parentB).pos;input.runtime.emplace(babyId,runtime);
+        CHECK(input.genealogy.registerBirth(babyId,parentA,parentB));
+        CHECK(trial.restoreSnapshot(input));
+        int feeds=0;
+        trial.onEvent([&](const std::string& line){
+            if(line.find("cared for ProvisionAuditBaby -> Feed")!=std::string::npos)++feeds;
+        });
+        trial.step();
+        const auto* fed=findResident(trial,babyId);
+        const auto* adult=findResident(trial,parentB);
+        CHECK(fed&&adult);
+        CHECK(feeds==((lane==1||lane==2)?1:0));
+        CHECK(adult->civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)
+            ==((lane==0||lane==2)?1:0));
+        CHECK(portableWaterCount(adult->civilization.inventory)==0);
+        if(lane==1)CHECK(fed->needs.hunger<.5&&fed->needs.thirst>=.05);
+        else if(lane==2)CHECK(fed->needs.thirst<.66&&fed->needs.hunger>=.05);
+        else CHECK(fed->needs.thirst>=.96&&fed->needs.hunger>=.05);
+    }
+
+    // An already-issued Feed that no longer matches at execution must not
+    // create bonding, caregiver effort or physiological relief by itself.
+    ParentingContext foodOnly;
+    foodOnly.foodAvailable=true;foodOnly.waterAvailable=false;
+    Relationship adultToChild,childToAdult;
+    nursingBaby.parentIds={nursingParent.id};
+    nursingBaby.needs={.05,.96,.02,.02,.02};
+    const auto caregiverSleep=nursingParent.needs.sleep;
+    const auto attachment=nursingBaby.development.attachment;
+    const auto initialAffection=adultToChild.affection;
+    CHECK(applyParentingAction(nursingParent,nursingBaby,adultToChild,childToAdult,
+        ParentingAction::Feed,foodOnly)==ParentingResult::UnavailableResources);
+    CHECK(nursingParent.needs.sleep==caregiverSleep);
+    CHECK(nursingBaby.development.attachment==attachment);
+    CHECK(adultToChild.affection==initialAffection);
+    CHECK(nursingBaby.needs.hunger==.05&&nursingBaby.needs.thirst==.96);
 
     std::cout
         <<"P0-B dependent care priority and physical provisioning passed\n";
