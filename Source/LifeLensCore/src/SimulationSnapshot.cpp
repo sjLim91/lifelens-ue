@@ -16,15 +16,6 @@
 namespace lifelens {
 namespace {
 
-bool snapshotHasCharacter(const SimulationStateSnapshot& snapshot,CharacterId id)
-{
-    if(id==0) return false;
-    for(const auto& character:snapshot.world.characters){
-        if(character.id==id) return true;
-    }
-    return false;
-}
-
 bool validateSnapshot(const SimulationStateSnapshot& snapshot,std::string* error)
 {
     const auto fail=[&](const char* message){
