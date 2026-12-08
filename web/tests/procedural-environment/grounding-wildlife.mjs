@@ -32,6 +32,16 @@ assert.equal(swim.frame(next,105,true).gridX,-561,'pause shows the actual curren
 assert.equal(swim.frame(next,125).gridX,-561,'resume does not rewind to the former cell');
 console.log('PASS paused fish observations match the Core checkpoint and resume in place');
 
+const pursuit = new FieldWildlifeMotion();
+const predator = {id:'predator',species:'Wolf',behavior:'Hunt',gridX:0,gridY:0};
+assert.equal(pursuit.frame(predator,100).clip,'idle','readiness is not a strike or walk in place');
+assert.equal(pursuit.frame({...predator,gridX:3},110).clip,'hunt','adjacent observed movement uses a gait');
+const skipped = pursuit.frame({...predator,gridX:-1},120);
+assert.equal(skipped.gridX,-1,'a four-cell separation between authoritative observations must not follow a stale drawn position');
+assert.equal(skipped.clip,'idle','a discontinuity is not a known pursuit path or attack');
+assert.equal(pursuit.frame({...predator,gridX:-2},130).clip,'hunt','later observed local movement still animates');
+
+
 
 {
   const clarity=new ObserverFoliageClarity();
@@ -165,6 +175,17 @@ const m0=[...layer.group.children[0].instanceMatrix.array];
 layer.update(.016);
 const m1=[...layer.group.children[0].instanceMatrix.array];
 assert.notDeepEqual(m0,m1);
+const nextFarAnimal = {...animals[0],gridX:animals[0].gridX+8,behavior:'Hunt'};
+layer.setTerrain({...moving,wildlife:{...moving.wildlife,animals:[nextFarAnimal,...animals.slice(1)]}});
+const farX = (nextFarAnimal.gridX / grid.gridCellsPerChunk - terrain.centerChunkX - .5) * grid.worldUnitsPerChunk;
+const farMatrix = new THREE.Matrix4(), farPosition = new THREE.Vector3();
+const readFarX = () => {
+  layer.group.children[0].getMatrixAt(0,farMatrix);
+  return farPosition.setFromMatrixPosition(farMatrix).x;
+};
+assert(Math.abs(readFarX()-farX)<.0001,'the 3D ground projection immediately shows the observed distant cell');
+layer.update(.016);
+assert(Math.abs(readFarX()-farX)<.0001,'no invented long-distance Hunt gait after a checkpoint gap');
 for(let i=0;i<100;i++)layer.update(.1);
 layer.setTerrain(terrain); assert.equal(layer.instanceCount, 0);
 layer.setTerrain({...snapshot, available: false}); assert.equal(layer.instanceCount, 0);
