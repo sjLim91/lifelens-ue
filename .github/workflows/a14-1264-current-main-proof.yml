@@ -1,0 +1,118 @@
+name: LifeLens A14 physical heating ledger replay proof
+on:
+  push:
+    branches: [codex/a14-1264-current-main-proof]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reproduce prior overclaim and verify real saved heating
+        shell: bash
+        env:
+          BASE: 2013445d5e0a95298a56cad0690685f042de7164
+          DRAFT: a639741ef5f4c40b15f8ce2090b1c594fb8614da
+        run: |
+          mkdir -p evidence
+          git checkout --detach "$BASE"
+          SOURCE=Source/LifeLensCore/include/lifelens/ArtifactInvention.h
+          TEST=Source/LifeLensCore/tests/test_emergent_artifacts.cpp
+          printf 'base=%s\ndraft=%s\n' "$BASE" "$DRAFT" > evidence/inputs.txt
+          test "$(git hash-object "$SOURCE")" = 4673a10db73c7ff8810a507caf8412838776dab3
+          git restore --source "$DRAFT" -- "$TEST"
+          test "$(git hash-object "$TEST")" = 61f2502362c16393337bc678f46e37336444c8d9
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          ulimit -c 0
+          cmake --build build --target test_emergent_artifacts -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^test_emergent_artifacts$' > evidence/main-red.txt 2>&1
+          rc=$?
+          set -e
+          test "$rc" -eq 8
+          grep -F 'applied.effect-(water->quality-initialQuality)' evidence/main-red.txt
+          git restore --source "$DRAFT" -- "$SOURCE"
+          test "$(git hash-object "$SOURCE")" = 43def7dd1a94166f3f6422e74069942a07c9b785
+          cmake --build build --target test_emergent_artifacts -j 2
+          ctest --test-dir build --output-on-failure -R '^test_emergent_artifacts$' | tee evidence/candidate-exact.txt
+          python3 - "$TEST" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          text=p.read_text()
+          anchor='    World history(7);'
+          assert text.count(anchor)==1
+          fixture=r'''    {
+                  Simulation heating(874213954); heating.setupNewGame();
+                  heating.world().minute=500;
+                  auto& resident=heating.world().characters.front();
+                  const auto rid=resident.id;
+                  resident.needs={0.05,0.05,0.05,0.05,0.05};
+                  auto& inv=resident.civilization.inventory;
+                  inv.artifacts.push_back(artifact(bowl,rid,500));
+                  inv.artifacts.push_back(artifact(plate,rid,501));
+                  inv.add({ItemKind::RawMaterial,MaterialKind::Water,1,0.90,1.0});
+                  raw(resident,MaterialKind::Wood,1);
+                  resident.civilization.knowledge.learn(TechniqueId::FireMaking,KnowledgeLevel::Reproducible,1);
+                  auto* method=rememberArtifactDesign(resident,plate,480,rid,rid,ArtifactKnowledgeSource::Experiment);
+                  assert(method);
+                  method->trials=1;method->successes=1;
+                  const auto progressBefore=*method;
+                  const auto starting=binary(heating);
+                  SimulationStateSnapshot snapshot;std::string message;
+                  assert(decodeSimulationSnapshot(starting,snapshot,&message));
+                  Simulation resumed(11);assert(resumed.restoreSnapshot(snapshot,&message));
+                  assert(binary(resumed)==starting);
+                  const auto doHeat=[&](Simulation& state){
+                      auto& actor=state.world().characters.front();
+                      const auto wearBefore=actor.civilization.inventory.artifacts.back().durability;
+                      CivilizationUtilityDecision decision{};
+                      decision.intent=CivilizationIntent::Experiment;
+                      decision.experiment=ExperimentKind::HeatWithArtifact;decision.resourceNode=501;
+                      const auto result=executeCivilizationDecision(state.world(),actor,decision);
+                      assert(result.executed&&result.success);
+                      const auto& supplies=actor.civilization.inventory;
+                      const auto water=std::find_if(supplies.stacks().begin(),supplies.stacks().end(),
+                          [](const ItemStack& entry){return entry.material==MaterialKind::Water;});
+                      assert(water!=supplies.stacks().end()&&water->quality==1.0);
+                      assert(rawWaterUnitCount(supplies)==1&&supplies.count(ItemKind::RawMaterial,MaterialKind::Wood)==0);
+                      assert(supplies.artifacts.back().uses==1&&
+                          std::abs(supplies.artifacts.back().durability-(wearBefore-0.025))<1e-12);
+                      const auto* knowledge=actor.civilization.invention.find(artifactDesignId(plate));
+                      assert(knowledge && knowledge->uses==progressBefore.uses+1);
+                      assert(knowledge->confidence==progressBefore.confidence &&
+                          knowledge->demonstrations==progressBefore.demonstrations &&
+                          knowledge->reproducible()==progressBefore.reproducible());
+                      const auto& mark=actor.civilization.invention.ledger.back();
+                      assert(mark.kind==ArtifactEventKind::Used&&mark.artifact==501&&mark.design==artifactDesignId(plate));
+                      assert(mark.minute==500&&mark.rawUnits==1&&mark.work==7&&std::abs(mark.effect-0.10)<1e-12);
+                      return mark.effect;
+                  };
+                  const double effect=doHeat(heating);
+                  assert(doHeat(resumed)==effect);
+                  const auto post=binary(heating);
+                  assert(binary(resumed)==post);
+                  assert(decodeSimulationSnapshot(post,snapshot,&message));
+                  Simulation restored(12);assert(restored.restoreSnapshot(snapshot,&message));
+                  assert(binary(restored)==post);
+                  const auto& rec=restored.world().characters.front().civilization.invention.ledger.back();
+                  assert(rec.effect==effect&&rec.artifact==501&&rec.minute==500);
+                  std::cout<<"PASS A14: real Core heat, one unit preserved, one fuel debited, one use, existing learning unchanged, applied log and save bytes identical\n";
+              }
+          '''
+          p.write_text(text.replace(anchor,fixture+anchor))
+          PY
+          cp "$TEST" evidence/replay-fixture.cpp
+          cmake --build build --target test_emergent_artifacts -j 2
+          ctest --test-dir build --output-on-failure -V -R '^test_emergent_artifacts$' | tee evidence/candidate-replay.txt
+          grep -F 'PASS A14: real Core heat' evidence/candidate-replay.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a14-1264-current-main-replay
+          path: evidence
+          if-no-files-found: error
