@@ -1,0 +1,91 @@
+name: LifeLens A-06 natural continuation contrast
+on:
+  push:
+    branches: [codex/a06-natural-continuation-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Replay one natural ablation with unchanged assertions
+        shell: bash
+        env:
+          BASE: bf8def313ff7155f7021539f3e93adad95b08a07
+          CANDIDATE: 296c23f754a365cebefd1a99ea5303b7511127b5
+        run: |
+          mkdir -p evidence
+          git diff --name-only "$BASE" "$CANDIDATE" | tee evidence/production-difference.txt
+          test "$(cat evidence/production-difference.txt)" = Source/LifeLensCore/include/lifelens/AutonomousGoalComposer.h
+          git checkout --detach "$BASE"
+          TEST=Source/LifeLensCore/tests/test_al1_natural_failure_memory_ablation.cpp
+          git hash-object "$TEST" > evidence/original-test-blob.txt
+          python3 - "$TEST" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          a='        boundary=std::move(snapshot);actor=id;original=pending;'
+          b=r'''
+                  std::cerr<<"NATURAL_BOUNDARY minute="<<snapshot.world.minute
+                      <<" actor="<<id<<" event="<<event<<" held="<<held
+                      <<" goal="<<pending.gatherGoal.goalId<<" attempt="<<pending.gatherGoal.attempt
+                      <<" expires="<<pending.gatherGoal.expiresMinute
+                      <<" need="<<c.needs.hunger<<","<<c.needs.thirst<<","<<c.needs.sleep
+                      <<","<<c.needs.bladder<<","<<c.needs.hygiene<<'\n';
+                  for(const auto& option:choices) if(option.feasible)
+                      std::cerr<<"NATURAL_BOUNDARY feasible=true\n";
+          '''
+          assert s.count(a)==1
+          s=s.replace(a,b+a)
+          a='    learned.step();control.step();'
+          b=r'''
+              learned.onEvent([](const std::string& e){if(e.find("AL1_CORE")!=std::string::npos) std::cerr<<"LEARNED "<<e<<'\n';});
+              control.onEvent([](const std::string& e){if(e.find("AL1_CORE")!=std::string::npos) std::cerr<<"CONTROL "<<e<<'\n';});
+          '''
+          assert s.count(a)==1
+          s=s.replace(a,b+a)
+          a='    assert(alternative.active &&alternative.gatherGoal.previousToken==original.token);'
+          b=r'''
+              const auto ctl=control.observePendingContextAction(actor);
+              const auto state=learned.captureSnapshot();
+              const auto& rt=state.runtime.at(actor);
+              std::cerr<<"POST_LEARN active="<<alternative.active<<" token="<<alternative.token
+                  <<" source="<<alternative.resourceNode<<" previous="<<alternative.gatherGoal.previousToken
+                  <<" expected="<<original.token<<" linked="<<alternative.gatherGoal.active()
+                  <<" goal="<<alternative.gatherGoal.goalId<<" runtimeGoal="<<static_cast<int>(rt.goal)
+                  <<" actions="<<rt.plan.size()<<" suspended="<<rt.suspendedGather.active()
+                  <<" control="<<ctl.active<<":"<<ctl.token<<":"<<ctl.resourceNode<<'\n';
+          '''
+          assert s.count(a)==1
+          s=s.replace(a,b+a)
+          p.write_text('#include <iostream>\n'+s)
+          PY
+          git diff -- "$TEST" > evidence/trace-only-test.patch
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          TARGET=test_al1_natural_failure_memory_ablation
+          ulimit -c 0
+          cmake --build build --target "$TARGET" -j 2
+          set +e
+          ctest --test-dir build -V -R "^$TARGET$" | tee evidence/base.txt
+          a=${PIPESTATUS[0]}
+          set -e
+          git restore --source "$CANDIDATE" -- Source/LifeLensCore/include/lifelens/AutonomousGoalComposer.h
+          cmake --build build --target "$TARGET" -j 2
+          set +e
+          ctest --test-dir build -V -R "^$TARGET$" | tee evidence/candidate.txt
+          b=${PIPESTATUS[0]}
+          set -e
+          printf 'base=%s\ncandidate=%s\n' "$a" "$b" | tee evidence/exits.txt
+          grep 'NATURAL_BOUNDARY minute=' evidence/base.txt
+          grep 'NATURAL_BOUNDARY minute=' evidence/candidate.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a06-natural-seed4-exact-contrast
+          path: evidence
+          if-no-files-found: error
