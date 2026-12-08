@@ -38,7 +38,7 @@ with sync_playwright() as pw:
 a,b=report['base'],report['head']
 assert a['wasmSHA']==b['wasmSHA']
 for k in ('completed','active'):
-    for metric in ('saveSHA','core','marker'):
+    for metric in ('saveSHA','core','marker','anchor'):
         assert a['cases'][k][metric]==b['cases'][k][metric],(k,metric)
 assert a['cases']['completed']['actualPose']=='gather' and b['cases']['completed']['actualPose']=='idle'
 assert not a['cases']['completed']['renderedTool'] and not b['cases']['completed']['renderedTool']

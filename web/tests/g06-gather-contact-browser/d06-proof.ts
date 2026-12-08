@@ -21,6 +21,12 @@ const compositor=new FieldTerrainCompositor(true);
 const continuity=new ResidentContinuity();
 const rad=(p:any,q:any)=>Math.hypot(p.x-q.x,p.y-q.y);
 const poses:any[]=[], tools:any[]=[];
+let ring:{x:number,y:number}|null=null;
+const ellipse=ctx.ellipse.bind(ctx);
+ctx.ellipse=(...a:Parameters<typeof ellipse>)=>{
+ if(ctx.strokeStyle==='#fff2af')ring={x:a[0],y:a[1]};
+ return ellipse(...a);
+};
 const rig=atlas.drawRigResident.bind(atlas);
 atlas.drawRigResident=(...args:Parameters<typeof rig>)=>{
  const matrix=args[0].getTransform();
@@ -74,7 +80,7 @@ async function go(){
       paused:false,worldMinute:minute,selectedResidentId:ACTOR,residentCloseup:true};
     let rendered:any=null;
     for(let retries=0;retries<90;retries++){
-     poses.length=0;tools.length=0;
+     poses.length=0;tools.length=0;ring=null;
      const motion=new FieldResidentMotion();
      const actual=motion.frame.bind(motion);
      let chosen:any=null;
@@ -85,10 +91,11 @@ async function go(){
      };
      const report=paintFieldWorld(ctx,view,options,continuity,atlas,motion,200,compositor);
      const marker=report.markers.find(m=>m.kind==='resident'&&m.id===ACTOR);
-     if(marker&&chosen){
-       const rows=poses.filter(p=>rad(p,marker)<.1);
+     if(marker&&chosen&&ring){
+       const anchor=ring;
+       const rows=poses.filter(p=>rad(p,anchor)<.1);
        if(rows.length===1&&rows[0].pose===chosen.pose){
-         rendered={marker,actualPose:rows[0].pose,renderedTool:tools.some(p=>rad(p,marker)<.1),
+         rendered={marker,anchor,actualPose:rows[0].pose,renderedTool:tools.some(p=>rad(p,anchor)<.1),
            selectedTool:chosen.tool?.id??null};break;
        }
      }
