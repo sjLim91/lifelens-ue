@@ -4,6 +4,7 @@
 #include "lifelens/ContextAction.h"
 #include "lifelens/SocialCognition.h"
 #include "lifelens/SocialUtility.h"
+#include "lifelens/ResidentCivilizationOutcomeLearning.h"
 
 using namespace lifelens;
 
@@ -128,6 +129,83 @@ int main()
     assert(localGather.intent == CivilizationIntent::Gather);
     assert(localGather.resourceNode == nearerFood.id);
     assert(localGather.storage == 0);
+
+    // Equal coarse distance need not mean equal walking cost. A real
+    // remembered harvest can only bias the existing two-step detour band.
+    {
+        World routes(874213954,0,4);
+        routes.minute=480;
+        routes.generatedNaturalChunks.clear();
+        routes.facilities.clear();
+        routes.storageSites.clear();
+        routes.wildlifeEnabled=false;
+        const auto chunk=chunkOriginGrid(routes.initialStartRegion().region.coord);
+        GridPos start{};
+        bool found=false;
+        for(int y=2;y<22 &&!found;++y) for(int x=2;x<22 &&!found;++x){
+            GridPos from{chunk.x+x,chunk.y+y};
+            bool dry=true;
+            for(const GridPos where:{from,GridPos{from.x+4,from.y},
+                GridPos{from.x+4,from.y+2},GridPos{from.x+4,from.y+4}}){
+                dry&=coreGroundTraversable(routes,where);
+            }
+            if(!dry) continue;
+            {
+                std::vector<GridPos> baseRoute, shortRoute, diagonalRoute;
+                if(buildCoreGroundRoute(routes,from,{from.x+4,from.y},1,baseRoute)
+                   &&buildCoreGroundRoute(routes,from,{from.x+4,from.y+2},1,shortRoute)
+                   &&buildCoreGroundRoute(routes,from,{from.x+4,from.y+4},1,diagonalRoute)
+                   &&shortRoute.size()<=baseRoute.size()+2
+                   &&diagonalRoute.size()>baseRoute.size()+2){
+                    start=from;found=true;
+                }
+            }
+        }
+        assert(found);
+
+        for(const int offset:{2,4}){
+            World trial=routes;
+            trial.resourceNodes={{901,MaterialKind::PlantFood,12,12,false,0,{start.x+4,start.y}},
+                {902,MaterialKind::PlantFood,12,12,false,0,{start.x+4,start.y+offset}}};
+            trial.characters={survivalSelf};
+            auto& resident=trial.characters.front();
+            resident.needs={0.95,0.05,0.05,0.05,0.05};
+            const auto baseline=urgentSurvivalProvisionDecisionAtPosition(trial,resident,start);
+            assert(baseline.intent==CivilizationIntent::Gather &&baseline.resourceNode==901);
+
+            // Make the same real food extraction whose outcome feeds native
+            // memory. Carry no food into the next urgent decision boundary.
+            auto learned=baseline;
+            learned.resourceNode=902;
+            GridPos trainedAt{};
+            assert(resolveCivilizationResourceAccessGridPosition(trial,902,trainedAt));
+            const auto training=executeCivilizationDecisionAtPosition(
+                trial,resident,learned,trainedAt);
+            assert(training.executed &&training.success &&training.event.quantity>0);
+            rememberCivilizationAttemptOutcome(resident,learned,trial.minute,true,
+                ResidentGatherFailureCause::Unknown,training.event.quantity);
+            assert(resident.civilization.inventory.remove(
+                ItemKind::RawMaterial,MaterialKind::PlantFood,training.event.quantity));
+            assert(trial.resourceNodes[1].quantity>0);
+            const auto memory=buildResidentResourceOutcomeIndex(resident,trial.minute);
+            assert(memory.find(902,"Civilization:Gather:PlantFood").utilityAdjustment>0.0);
+            const auto choice=urgentSurvivalProvisionDecisionAtPosition(trial,resident,start);
+            assert(choice.intent==CivilizationIntent::Gather);
+            if(offset==2) assert(choice.resourceNode==902);
+            else assert(choice.resourceNode==901); // longer actual route is not admitted
+
+            GridPos chosenAt{};
+            assert(resolveCivilizationResourceAccessGridPosition(trial,choice.resourceNode,chosenAt));
+            std::vector<GridPos> route;
+            assert(buildCoreGroundRoute(trial,start,chosenAt,1,route));
+            const auto fed=executeCivilizationDecisionAtPosition(
+                trial,resident,choice,chosenAt);
+            assert(fed.executed &&fed.success &&fed.event.quantity>0);
+            assert(resident.civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==fed.event.quantity);
+        }
+    }
+
 
     StorageSite localFood;
     localFood.id = 702;

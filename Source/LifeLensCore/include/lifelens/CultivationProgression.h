@@ -433,6 +433,7 @@ inline bool waterCultivatedPlot(
        || !facilityOperationalAndActive(facility)
        || !facility.cropPlanted
        || facility.cropHarvestUnits>0
+       || facility.cropMoisture01>=1.0
        || portableWaterCount(
            worker.civilization.inventory)<=0) return false;
 

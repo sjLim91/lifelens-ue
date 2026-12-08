@@ -276,6 +276,25 @@ struct ResourceNode {
         }
     }
 
+    // Plant reproductive signals are linear in standing stock at the last
+    // ecology integration. Preserve that measured climate/season factor
+    // when a committed debit changes the stock between integrations.
+    void debitPlantAwareStock(int taken)
+    {
+        if(taken<=0) return;
+        const int before=quantity;
+        quantity-=taken;
+        if(material!=MaterialKind::PlantFood && material!=MaterialKind::Fiber) return;
+        if(quantity<=0){
+            flower01=0.0;
+            fruit01=0.0;
+            return;
+        }
+        const double retained=static_cast<double>(quantity)/before;
+        flower01*=retained;
+        fruit01*=retained;
+    }
+
     int harvest(int requested,Inventory& destination,double efficiency=1.0)
     {
         if(requested<=0 || quantity<=0 || efficiency<=0.0) return 0;
@@ -289,7 +308,7 @@ struct ResourceNode {
             if(cut>0 && tree.remainingWood==0) tree.felledMinute=ecologyMinute;
             if(left==0) break;
         }
-        quantity-=taken;
+        debitPlantAwareStock(taken);
         destination.add({ItemKind::RawMaterial,material,taken,0.5,1.0});
         return taken;
     }
