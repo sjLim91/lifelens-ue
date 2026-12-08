@@ -18,11 +18,34 @@
 - 진행: **16** (M1-07, M2-01/03/04/05/06/07/08/09, M3-02/03, M6-04, M9-01/02, M11-03/04).
 - 미완 또는 미검증: **43**.
 
+## 개발 단위 정밀화 — 2026-12-08
+
+재검토 기준 main `f345bcdc71784e67851fb8783062d781bd6b61f3`. 86개 M 원본 단위 전체와 19개 R/G, 기존 14개 하위 인수의 목적·중복/공백을 대조했다. 기준은 [Master Spec](LIFELENS_SPEC_v1.1.md), [문명 North Star](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md), [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md), [기존 로드맵](DEVELOPMENT_MILESTONES.md), R1~R6/G00~G12와 주요 Core 헤더·현재 PR 근거이다. 파일 전체의 실행/인수 재검증은 아니다. 새 상태는 기존 코드가 없다는 단정이 아니라 현재 추가 인수 조건에 대한 미검증/대기/보류다.
+
+- 구조는 **분야 → 시스템(AS/BS/CS/DS) → 실제 개발/인수 ID(M/R/G/A~D) → 해당 행의 인수 증거**다. 시스템 표는 소유 ID의 유일한 분류 색인으로 상태/완료율을 복제하지 않는다. ID당 주 소유 시스템 하나, 교차 분야 참조는 의존성이다.
+- 기존 119개 행 및 그 근거/상태를 유지하고, 보강 30개는 기존 부모/연계에 종속된 검증 가능한 범위다. 실제 같은 기능 변경·검증은 하나의 PR에서 관련 ID를 연결한다. 부모와 자식의 구현을 반복하거나 PR 수/행 수를 더해 진척률을 계산하지 않는다.
+- 신규 행은 기존 코드/계약 대조 → 격리된 구현 또는 검사 → 해당되는 자연/통합 실험 → 정확한 CI/병합/배포를 적용한다. 작업 착수 시 현행 코드·실제 실행/미지원·기준선·정확한 변경 파일·측정/실패 조건을 PR에 고정한다. 각 행의 구체 테스트는 최소 인수 조건이며 기존 상세 계약을 대체하지 않는다.
+- A-15/A-16, B-09/B-10/B-11의 확장 후보 등 장기 범위는 현재 생존/인지/생태/성능의 선행 증거와 기존 승인 확인 후 필요한 작은 카드로 분리한다. 장기 기술/종 추가, 실기기 검증, 별도 실행기 및 다중 초기 집단의 승인 범위를 문서 변경으로 확대하지 않는다.
+- 실행 우선순위는 #1179의 R1/R3/R5 우선, R2 병렬, R4 격리, R6 후속 및 Core P0 우선에 따르며 G00~G12 원래 통합 게이트 유지. 신규 행의 선행 ID는 인수 의존성이지 모든 작업의 병렬 준비를 막는 강제 순차 개발이나 게임 속 시대 해금 조건이 아니다. 보류된 항목은 활성 제품 완료의 분모에 넣지 않는다.
+- 통합 인과 인수는 A-01/02/03/04·A-10/11/12/13/14(개인→실행→기술/사회), B-12(환경→생물→인간→환경), C-02/03/05/07(동일 결과/장기 실행), D-04/08/09(Core 사실→관찰)에서 명시한다. 발생하지 않은 자연 결과도 정상 관측이다.
+
 ## 네 분야 통합 목록
 
 아래 기존 M 행은 기존 인수 기준과 증거를, 후속 행은 현재 발전 방향의 독립 인수 또는 하위 체크포인트를 나타낸다. 기존 M6-08은 생태 행동 계약으로 B에 두고 G07이 표현을 담당한다. M11-07은 보류 정책을 유지한다.
 
 ### A — 주민 AI 및 창발적 문명 (40%)
+
+#### A 시스템 소유 범위 (상태는 해당 ID 행 참조)
+
+| 시스템 | 책임 | 소유 ID |
+|---|---|---|
+| AS1 | 정체성·지각·기억·동기 | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, R1, A-05 |
+| AS2 | 자율 목표·계획·실행·학습 | M2-01, M2-02, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M3-01, M3-02, M3-03, M3-04, M3-05, M3-06, R4, A-01, A-06 |
+| AS3 | 신체·생존·가족·생애 | M4-01, M4-02, M4-03, M4-04, M4-05, M4-06, M4-07, M5-02, M5-04, A-07, A-08 |
+| AS4 | 언어·공동체·사회·경제 | M5-01, M5-03, M5-06, M5-07, A-09, A-10, A-11, A-12 |
+| AS5 | 발명·기술·문화 전승 | M5-05, M8-01, M8-02, M8-03, M8-04, M8-05, M8-06, M8-07, M8-08, R2, R3, A-02, A-03, A-04, A-13, A-14 |
+| AS6 | 장기 과학·복합 및 미래 기술 | A-15, A-16 |
+| AS7 | 선택적 로컬 인지 모델 | M1-07 |
 
 #### M1 — 개인 지각·기억 (기존 인수)
 
@@ -110,8 +133,31 @@
 | **A-02** | R2 | 부분 검증 | 필요 인식 → 실제 자율 제작·운반·사용 | [#1195](https://github.com/sjLim91/lifelens-ue/pull/1195) 자율 선택 0/8. 설계 보유/미보유·물성·거리·실제 부족·대안 경로의 대조를 통해 비용과 실제 완료를 측정; 강제 선택 금지. | R1, M4-02, R2 |
 | **A-03** | R3 | 부분 검증 | 실물 기술의 반복 개량·계보 | [#1196](https://github.com/sjLim91/lifelens-ue/pull/1196) 동일 설계 전달만 확인. 세 학습자, 두 차례 이상의 전수·물성/비용 개선과 개량 계보를 통제 실험에서 검증. | R2 성능 계측 |
 | **A-04** | R3 | 미검증 | 자연 세대 간 지식의 축적·소실 | [#1184](https://github.com/sjLim91/lifelens-ue/pull/1184) 자연 초기 주민 시범 2건, 학습자 제작 미관측. 학습 가능 연령 출생 후 1825일, 3000일 이상 관측 및 사망 전후 전수·소실·재발견을 구분. 자연 발생 보장 없음. | A-03, M4-05, B 생태·생존, C 장기 실행 |
+| **A-05** | M1-02/M1-06/M4-01 | 미검증 | 개인 정체성·감정·기질의 실제 선택 | P0. [Master Spec](LIFELENS_SPEC_v1.1.md) §§8/13/14/23~28, [Personality](../Source/LifeLensCore/include/lifelens/Personality.h)·[EmotionRuntime](../Source/LifeLensCore/include/lifelens/EmotionRuntime.h)·[ResidentMind](../Source/LifeLensCore/include/lifelens/ResidentMind.h) 대조. 동일 상태에서 실제 성격·감정 입력 하나만 변경해 목표/행동/결과 차이를 반복 확인한다. GUID 불변·생존 선점·감정 회복/개인 차이를 검사하며 정해진 성격 행동을 강제하지 않는다. | M1-02, M1-06, M4-01 |
+| **A-06** | M2-01/M2-08/M5-02 | 미검증 | 여가·호기심·자발적 생활 목표 | P1. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §§12/17, [AutonomousGoalComposer](../Source/LifeLensCore/include/lifelens/AutonomousGoalComposer.h)·[SocialUtility](../Source/LifeLensCore/include/lifelens/SocialUtility.h) 대조. 생존 여유/위기 동일 저장 대조에서 자발적 탐구·방문·휴식·놀이의 후보/실제 시간 비용/중단·재개를 기록한다. 구현되지 않은 여가 행동은 지원표에 미지원으로 표시하고 승인 범위에서 확장한다. | M2-01, M2-08, M4-07 |
+| **A-07** | M4-01/M4-02/M4-04 | 미검증 | 생리·영양·질병·치료 인과 | P0/P1. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §§9~11, [Health](../Source/LifeLensCore/include/lifelens/Health.h)·[EnvironmentalExposure](../Source/LifeLensCore/include/lifelens/EnvironmentalExposure.h)·[PhysiologyBalance](../Source/LifeLensCore/include/lifelens/PhysiologyBalance.h) 대조. 수분/열/영양/감염·상처의 실제 노출→기능 저하→회복/사망을 분리 검증한다. 치료에는 시간/자원/실제 접근이 필요하며 기존 일일 건강 회귀·저장 결과를 유지한다. 세부 의학 확장은 필요와 승인 확인 후 진행한다. | M4-01, M4-02, M4-04 |
+| **A-08** | M4-05/M5-04 | 미검증 | 생애·가족·인구의 지속 가능성 | P0. [Master Spec](LIFELENS_SPEC_v1.1.md) §§31~44, [FamilyProgression](../Source/LifeLensCore/include/lifelens/FamilyProgression.h)·[Pregnancy](../Source/LifeLensCore/include/lifelens/Pregnancy.h)·[Parenting](../Source/LifeLensCore/include/lifelens/Parenting.h)·[Genealogy](../Source/LifeLensCore/include/lifelens/Genealogy.h) 대조. 연애/동의·결혼/출산·실제 보호자와 돌봄 비용·성장·사망·후견/상속을 개체 ID로 추적한다. 4명 자연 시작 복수 시드의 100/365/1000일 및 실제 학습 연령/세대교체 시점까지 관측. 강제 커플/출산/생존 금지. | M4-05, M5-04, C-02 |
+| **A-09** | M5-01/M1-03 | 미검증 | 의사소통·증언·정보의 신뢰와 오류 | P1. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §14 및 [Master Spec](LIFELENS_SPEC_v1.1.md) §§51/52, [SocialCognition](../Source/LifeLensCore/include/lifelens/SocialCognition.h)·[WitnessRumor](../Source/LifeLensCore/include/lifelens/WitnessRumor.h)·[SocialCommunicationReadModel](../Source/LifeLensCore/include/lifelens/SocialCommunicationReadModel.h) 대조. 실제 발신/수신·거리·시간·출처·전언/거부/오해·수정 근거로 신념과 후속 행동 차이를 검증한다. 처음부터 완전한 언어나 전지적 공유를 가정하지 않으며 문자/통신은 실제 능력 선행. | M1-03, M5-01 |
+| **A-10** | M5-03/M5-06/M7-08 | 미검증 | 공동 목표·노동 분담·정착지 연결 | P1. [SettlementProduction](../Source/LifeLensCore/include/lifelens/SettlementProduction.h)·[SettlementNetwork](../Source/LifeLensCore/include/lifelens/SettlementNetwork.h)·[SettlementMigration](../Source/LifeLensCore/include/lifelens/SettlementMigration.h) 대조. 최소 두 개인의 동의·각자 작업/이동·자원 지불/성과 및 거절·이탈 시 후속 재배치를 실측한다. 실제 이주·교역 경로와 원격 순간 실행 차단을 확인한다. 집단이 개인의 Core 판단을 덮지 않는다. | M5-03, M5-06, M7-08 |
+| **A-11** | M5-06/M8-05 | 미검증 | 생산·재고·분업·교역·소유의 경제 폐루프 | P1. [문명 North Star](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md) §§9/10, [SocietyEconomy](../Source/LifeLensCore/include/lifelens/SocietyEconomy.h)·[SettlementDemand](../Source/LifeLensCore/include/lifelens/SettlementDemand.h)·[SettlementTrade](../Source/LifeLensCore/include/lifelens/SettlementTrade.h) 대조. 실제 재료→노동→생산→저장/소비/교환→부족/역할 선택으로 연결하고 양측 재고/시간·소유권/실패/공급 단절을 대조한다. 통화·시장·신용은 후속 능력 및 승인에 따르며 임의 가격/무료 생산 금지. | M4-02, M5-06, M8-05 |
+| **A-12** | M5-03/M5-07/M8-07 | 미검증 | 규범·조직·제도·갈등 조정 | P1. [문명 North Star](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md) §10 및 [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §§15/16, [SocietyEconomy](../Source/LifeLensCore/include/lifelens/SocietyEconomy.h)·[SettlementRelations](../Source/LifeLensCore/include/lifelens/SettlementRelations.h) 대조. 실제 집단 구성/신뢰·공유 자원·협의/거부·분배/분쟁 결과와 관습의 지속/변화를 구분하고 규칙 유무 대조에서 개인 행동 및 집단 자원 차이를 검증한다. 관찰 라벨만으로 제도 실행을 주장하거나 특정 정치 체제를 강제하지 않는다. | A-09, A-10, A-11 |
+| **A-13** | M5-05/M5-07/R3 | 미검증 | 문화·기록·교육의 세대별 변화 | P1. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §§14/15, [CivilizationKnowledgeTransmission](../Source/LifeLensCore/include/lifelens/CivilizationKnowledgeTransmission.h)·[SettlementKnowledge](../Source/LifeLensCore/include/lifelens/SettlementKnowledge.h) 대조. 실제 실물 기록/관찰/교육을 통한 관습 또는 기술의 채택·거부·수정·소실을 개인/세대별 근거로 추적한다. 문화의 관찰 분류와 실제 행동 효과를 구별한다. 문자·축제 등은 실제 지원 및 필요에 따라 승인 범위에서 확장한다. | A-09, A-03, A-04 |
+| **A-14** | M2-04/M8-01/M8-02/R2 | 미검증 | 지식·능력·기술·사회 변화의 구조적 계약 | P1. [문명 North Star](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md) §§4/7/8/15 및 [발명 계약](OPEN_ENDED_INVENTION_v1.md), [ArtifactModel](../Source/LifeLensCore/include/lifelens/ArtifactModel.h)·[MaterialModel](../Source/LifeLensCore/include/lifelens/MaterialModel.h)·[ArtifactInvention](../Source/LifeLensCore/include/lifelens/ArtifactInvention.h) 대조. 기존 구조·물성·레시피/저장 ID 유지. 지식 보유와 실행 가능 능력, 실제 기술 운영/보급을 구분하고 동일 가설의 재료/열원/공정/숙련/유지 조건 제거 대조 및 손실·복구를 검증한다. 원래 네 기능의 결과를 넘어서는 새 물리 효과는 범위 확인 후 정의한다. | R2, A-02, A-03, A-11 |
+| **A-15** | A-14/M8-08 | 대기 | 과학적 탐구·복합 공정·기계/에너지 능력 확장 | P2/장기 조건부. [문명 North Star](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md) §§5~7/13 및 [기존 C/F 로드맵](DEVELOPMENT_MILESTONES.md) F1~F3. 관측→가설→유한 실험→재현/반증→기존 능력 조합의 기록을 먼저 확정한다. 이후 금속/정밀가공·열/기계 동력·전기/화학은 각 효과·입출력·비용·안전 한계의 별도 승인된 구현 카드로 나눈다. 실제 사용/생산 변화 및 공급 끊김 대조, 이름/시대만으로 해금 금지. 고급 공정은 이 행으로 구현 승인하지 않는다. | A-14, A-03, A-11, C-01 |
+| **A-16** | A-15/M8-08 | 보류 | 정보·자동화·미래 문명 확장 계약 | P2/장기 조건부. [문명 North Star](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md) §§13/14 및 [기존 C/F 로드맵](DEVELOPMENT_MILESTONES.md) F4~F8. 계산/통신·자동화·AI·첨단 재료/에너지·생명/우주 분야는 검증된 선행 물리/정보/사회 능력과 별도 범위 승인 후 하나씩 설계한다. 각 기술이 실제 측정 가능한 효과·입출력·고장/쇠퇴를 갖고 복수 경로/미발생을 허용하는지 검사한다. 현행 제품의 필수 병합 게이트가 아니며 무한 발전 보장 금지. | A-15, A-14, A-12, C-01 |
 
 ### B — 자연생태계 (30%)
+
+#### B 시스템 소유 범위 (상태는 해당 ID 행 참조)
+
+| 시스템 | 책임 | 소유 ID |
+|---|---|---|
+| BS1 | 지구·지형·기후·수계 | M7-01, M7-02, M7-03, M7-04, M7-05, M7-06, M7-07, B-05, B-06 |
+| BS2 | 식물·재생·물질순환 | B-01, B-02, B-07 |
+| BS3 | 동물·서식지·먹이망 | M6-01, M6-02, M6-03, M6-04, M6-05, M6-06, B-03, B-04, B-08, B-09 |
+| BS4 | 유전·적응·가축화·건강 | M6-07, R6, B-10, B-11 |
+| BS5 | 생태계·인간 통합 및 지역 이동 | M7-08, R5, B-12 |
+| BS6 | 생태 행동 관찰 계약 | M6-08 |
 
 #### M6 — 동물·먹이망·사냥 (기존 인수)
 
@@ -149,8 +195,25 @@
 | **B-02** | R5 | 미검증 | 사체·분해·영양분/물질순환 | M6-05 사냥 후 재고·부패와 R5 출처/소비처를 이어 실제 사체·재료/영양분 보존, 음수/중복/무근거 생성 0 검증. 없는 물리 과정은 단계적 확장. | B-01, M6-03/05 |
 | **B-03** | R5 | 부분 검증 | 수생 생태 및 먹이망 | [#1164](https://github.com/sjLim91/lifelens-ue/pull/1164) 실제 담수 이동 배포. 식성/섭식·번식·사망·수역 연결의 유한 자원 대조; 수생식물·신규 종은 기존 설계/승인 범위 확인. | M7-06, R5 |
 | **B-04** | R5 | 부분 검증 | 개체 이동·서식지 연결·인간 상호작용 | [#1160](https://github.com/sjLim91/lifelens-ue/pull/1160) 육상 통행 및 [#1164](https://github.com/sjLim91/lifelens-ue/pull/1164) 담수 이동 유지. 개체 ID·출발/도착·이주/포식/자원 장부, 이동하는 주민 유무의 100/365/1000일 전체 월드 대조. #1156 원본 저장 미확인. | M6-02/03/06, R5, C 장기 실행 |
+| **B-05** | M7-05/M7-06/R5 | 미검증 | 지질·토양·광물·수분의 물리 환경 | P1. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §7 및 [ContinuousTerrain](../Source/LifeLensCore/include/lifelens/ContinuousTerrain.h)·[ContinuousEcology](../Source/LifeLensCore/include/lifelens/ContinuousEcology.h)·[NaturalWorldChunk](../Source/LifeLensCore/include/lifelens/NaturalWorldChunk.h) 대조. 고도/토양·광물·습윤 차이가 실제 자원 위치/회복/통행/식생에 미치는 영향을 고정 시드·경계 대조로 확인한다. 현재 절차적 자료를 실측 지질로 표시하지 않는다. | M7-05, M7-06 |
+| **B-06** | M7-05/M7-06/R5 | 미검증 | 유역·담수·염수·물순환 및 기후 압력 | P1. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §7 및 [Hydrology](../Source/LifeLensCore/include/lifelens/Hydrology.h)·[SimulationClimate](../Source/LifeLensCore/include/lifelens/SimulationClimate.h)·[EnvironmentalConsequences](../Source/LifeLensCore/include/lifelens/EnvironmentalConsequences.h) 대조. 강수/기온→실제 담수 접근/오염·이용·회복, 유역 경계 및 건기/우기 대조를 검증한다. 지하수/침투/증발·해양 등의 상세 모델은 승인된 범위에서 단계화하고 없는 수량/유체 해석을 주장하지 않는다. | B-05, M7-06 |
+| **B-07** | B-01/R5 | 미검증 | 식물 종/군집·경쟁·천이·재생 | P1. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §8 및 [NaturalEcologyLifecycle](../Source/LifeLensCore/include/lifelens/NaturalEcologyLifecycle.h)·[ContinuousEcology](../Source/LifeLensCore/include/lifelens/ContinuousEcology.h) 대조. 기존 나무 하위 잔량·꽃/열매·실제 식량/섬유 노드를 재사용해 서로 다른 서식 조건과 초식/벌목 압력의 생산·소모·재생 차이를 검증한다. 종/개체 수준 미지원과 군집 근사 구분; 신규 경쟁 모델은 기존 유한 장부를 보존한다. | B-01, B-05, B-06 |
+| **B-08** | M6-02/M6-03/R5 | 미검증 | 육상동물 지각·에너지·행동 및 포식 관계 | P1. [WildlifeEcology](../Source/LifeLensCore/include/lifelens/WildlifeEcology.h)·[WildlifeSubsistence](../Source/LifeLensCore/include/lifelens/WildlifeSubsistence.h)·[ResidentPredatorResponse](../Source/LifeLensCore/include/lifelens/ResidentPredatorResponse.h) 대조. 종별 허기/먹이/위험·실제 이동/접촉→섭식/도주/부상/사망과 번식 비용을 각각 검사한다. 원격 공격·중복 포식·물/육지 통행 위반 0, 종별 행동/생애 ID 추적. | M6-02, M6-03, B-04 |
+| **B-09** | B-03/R5 | 대기 | 조류·곤충 및 생태 기능 확장 | P2/조건부. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §8에 있는 장기 종 확장. 기존 육상·수생 먹이망/장부가 안정된 뒤 실제 이동/섭식·번식 및 수분/분해 등 명시된 생태 역할을 가진 종별 카드를 작성한다. 종 추가 승인과 비용/개체수 상한 검증 후 진행하며 장식 개체를 Core 생물로 세지 않는다. | B-03, B-07, B-08, C-01 |
+| **B-10** | R5/M4-04 | 대기 | 질병·기생·환경 교란의 생태 연계 | P1/P2. [Earth & Human](EARTH_AND_HUMAN_FOUNDATION.md) §§7~9, [Health](../Source/LifeLensCore/include/lifelens/Health.h)·[EnvironmentalExposure](../Source/LifeLensCore/include/lifelens/EnvironmentalExposure.h) 대조. 현재 확인 가능한 오염/노출·기후 스트레스의 생물/주민 피해·회복을 먼저 검사한다. 야생 감염/기생 및 교란(가뭄·홍수·산불 등)은 실제 원인/전파/피해·회복을 설계하고 범위 확인 후 확장한다. UI 사건만으로 재난·전염을 생성하지 않는다. | A-07, B-06, B-08 |
+| **B-11** | R6/M6-07 | 대기 | 번식·유전·변이·적응 및 길들이기 | P2. [Genetics](../Source/LifeLensCore/include/lifelens/Genetics.h)·[Birth](../Source/LifeLensCore/include/lifelens/Birth.h)·[WildlifeEcology](../Source/LifeLensCore/include/lifelens/WildlifeEcology.h) 및 R6 대조. 종별 유전 지원 여부를 먼저 확정하고 부모/자손 ID·유전/환경 분리·실제 번식 비용, 동일 조건 변이/중립/선택 반복 실험을 수행한다. 가축화는 실제 반복 접촉·신뢰·세대 변화에 한정. 종분화는 입증된 격리/유전/생식 경계와 별도 승인 전까지 보류한다. | R6, B-08, B-04 |
+| **B-12** | R5/B-02 | 미검증 | 통합 먹이망·물질순환·인간 영향 인수 | P1. 식생 생산/소비→초식/포식→실제 사체/분해(지원 시)→회복과 사람의 채집/사냥/농경을 동일 단위의 출처·소비처로 묶는다. 무인/이동 주민/사냥압/기후 조건의 복수 시드 100/365/1000일 출생·사망·이주·자원 보존 대조. 부족한 과정은 B-02 등의 실제 구현에 연결하고 생물량/영양분 장부 없이 순환 완료 주장 금지. | B-01, B-02, B-03, B-04, B-07, B-08, C-02 |
 
 ### C — Core 성능 및 안정성 (20%)
+
+#### C 시스템 소유 범위 (상태는 해당 ID 행 참조)
+
+| 시스템 | 책임 | 소유 ID |
+|---|---|---|
+| CS1 | 권위·저장·복구 | M0-01, M0-02, M0-03, M0-04, M0-05, M9-01, M9-02, M9-05, M11-02, C-03 |
+| CS2 | 고속 실행·메모리·확장성 | M9-03, M11-06, C-01, C-04, C-05 |
+| CS3 | 장기 인과·모델 성능·회귀·배포 | M11-01, M11-03, M11-04, M11-05, M11-07, M11-08, C-02, C-06, C-07 |
+| CS4 | 선택적 별도 실행·동기화 | M9-04, M9-06 |
 
 #### M0 — 기반 코드·권위 (기존 인수)
 
@@ -192,8 +255,23 @@
 |---|---|---|---|---|---|
 | **C-01** | M9-03/M11-06 | 부분 검증 | 고속 계산·확장성·동일 결과 | [#1178](https://github.com/sjLim91/lifelens-ue/pull/1178) 동일 숲 월드 모바일 크기 브라우저 30일 36.6→6.7초, 저장 동일 및 365일 검증. 연산/렌더 분리, 1000일 이상·개체수 증가·메모리 상한·시간 오버플로 검사. 인과 생략 금지. | M0-05, M9-01/02, M11-02 |
 | **C-02** | M11-03/04 | 진행 | 장기 인과·재현 증거 통합 | R3 자연 세대·R5 동적 주민/생태·R6 선택 실험을 분리하고 공통 시드/저장/룰셋/정확한 head로 반복. CI·자연/통제·배포·실제 브라우저를 구분. 전체 인수 전 부분 결과 유지. | C-01, A/B 실제 인과 경로 |
+| **C-03** | M9-01/M9-02/M11-02 | 미검증 | 저장·복원·단일 쓰기 및 장애 복구 | P0. [SimulationSnapshotCodec](../Source/LifeLensCore/include/lifelens/SimulationSnapshotCodec.h)·[SimulationRulesetSnapshotCodec](../Source/LifeLensCore/include/lifelens/SimulationRulesetSnapshotCodec.h)·[웹 상태 계약](STATE_MANAGEMENT.md) 대조. 실제 브라우저 새로고침/닫기/복귀/탭 충돌, 쓰기 중 실패/구버전/손상 입력을 시험한다. 마지막 성공 체크포인트·시드/GUID/시간/난수/자원·개인 기록 유지, 비접속 자동 진행 0, 실패 입력 무권위 변경 0. | M9-01, M9-02, M11-02 |
+| **C-04** | C-01/M11-06 | 미검증 | 공간 인덱스·캐시·메모리 상한 | P0/P1. [CoreNavigation](../Source/LifeLensCore/include/lifelens/CoreNavigation.h)·[ResidentLocalPerception](../Source/LifeLensCore/include/lifelens/ResidentLocalPerception.h)·[NaturalWorldChunk](../Source/LifeLensCore/include/lifelens/NaturalWorldChunk.h) 대조. 프로파일로 병목을 선택하고 거리/청크/시드/월드 교체·오래된 캐시 무효화를 검증한다. 고정 입력의 Core 결과·저장·난수 동등성과 peak/steady 메모리 및 처리 시간 전후 비교. | C-01, C-03 |
+| **C-05** | C-01/M9-03/M11-06 | 대기 | 대규모 개체·원거리 시뮬레이션·병렬 계산 | P1/조건부. [Simulation](../Source/LifeLensCore/include/lifelens/Simulation.h)·[WorldHierarchy](../Source/LifeLensCore/include/lifelens/WorldHierarchy.h) 및 [Master Spec](LIFELENS_SPEC_v1.1.md) §§66/67 대조. 4→8→32→100→300→1000 주민과 동물/청크 증가 부하를 별도 통제 fixture로 측정한다. 최적화 후보는 권위/갱신 순서·RNG·저장·이벤트/자원 보존 비교 후에만 도입하고 병렬화는 실제 병목·동등성 확인 후 선택한다. 관찰하지 않는 세계도 진행하며 카메라로 결과를 바꾸지 않는다. | C-01, C-03, C-04 |
+| **C-06** | M1-07/M11-05 | 미검증 | 무료 모델 추론과 Core-native 대조 | P1. [인지 계층](COGNITIVE_AGENT_LAYER_v1.md) 및 [CognitiveAgent](../Source/LifeLensCore/include/lifelens/CognitiveAgent.h) 대조. Qwen 단일 정책, 모델 미사용/지원 WebGPU/승인된 로컬 경로에서 실제 추론 성공·거부·시간/메모리·행동 효과/동일 저장 재생을 구분한다. 지원 GPU가 없으면 미검증, stub·CPU 시간 초과를 제품 성공으로 계산하지 않는다. 기본 무료 Core는 항상 작동해야 한다. | M1-07, M11-05, C-03 |
+| **C-07** | M11-01/M11-08/C-02 | 미검증 | CI·배포·보안 경계·장기 관측 지표 | P0/P1. [검증 기준](VALIDATION.md)과 [실행 구조](../ARCHITECTURE.md) 대조. 정확한 head와 필수 CI, Pages 산출물 출처, 실제 기존 주소·저장 복원·오류·회귀 결과를 연결한다. 목표/행동/생태·성능의 분모와 실패 기록을 유지하고 비밀값/권한/입력 경계 검토를 기존 계약 범위에서 수행한다. 공개 설정·난독화·유료 서비스 변경 승인 아님. | M11-01, M11-08, C-03 |
 
 ### D — 그래픽 및 UI (10%)
+
+#### D 시스템 소유 범위 (상태는 해당 ID 행 참조)
+
+| 시스템 | 책임 | 소유 ID |
+|---|---|---|
+| DS1 | 지형·수계·식생·자연 조명 | M10-07, G02, G03, G05, G09 |
+| DS2 | 주민·동물 외형·모션·접촉 | M10-04, M10-05, M10-06, G06, G07, D-01, D-02, D-03, D-04, D-05, D-06 |
+| DS3 | 시설·정착·문명 표현 | G08, D-07 |
+| DS4 | 카메라·조작·관찰 정보 | M10-01, M10-02, M10-03, G01, G10, D-08 |
+| DS5 | 아트·성능·통합 인수 | G00, G04, G11, G12, D-09 |
 
 #### M10 — 관찰·기본 모션 (기존 인수)
 
@@ -228,6 +306,11 @@
 | **D-02** | G06 | 미검증 | 육아·사회·제작·농경/제련·운반 동작 구별 | 공통 동작 재사용의 적정성, 대상/도구/접지/방향/전환·8방향/생애 단계, 실제 브라우저 시각 인수. [#1198](https://github.com/sjLim91/lifelens-ue/pull/1198) 감사 근거. | G06, G04 |
 | **D-03** | G07 | 부분 검증 | 종별 포식·이동·생애 사건 표시 | [#1199](https://github.com/sjLim91/lifelens-ue/pull/1199) 관측 단절 수정. 이동 중/정지·추격/실제 포획·섭식·출생/사망을 Core 상태와 맞추고 근거 없으면 미지원 명시. | G07, B의 실제 상태/이벤트 계약 |
 | **D-04** | G06/G07 | 부분 검증 | 행동별 모션 감사·신규 행동 회귀 게이트 | [#1198](https://github.com/sjLim91/lifelens-ue/pull/1198) 신규 행동 QA/PR 확인란과 [#1201](https://github.com/sjLim91/lifelens-ue/pull/1201) 현행 Core 행동·활성 2.5D/3D 대응 대조. 전용/타당한 공통/미연결/이벤트/정보 부족/미구현 구분, 대상 부재·중단·저장/고속 진행·실제 브라우저 및 장시간 검증을 지속. | G06/G07, VALIDATION |
+| **D-05** | G06/M10-04 | 미검증 | 주민 외형·생애·감정의 사실 기반 표현 | P1. [그래픽 V4](graphics-v4/MASTER_PLAN.md) G06 및 [Master Spec](LIFELENS_SPEC_v1.1.md) §§20/21/25/39/42 대조. 고정 GUID·성별/생애 단계·실제 유전/복장/임신/건강 등 공급된 사실의 외형과 저장/재접속 안정성을 확인한다. 감정 표현은 실제 DTO에 근거하며 8방향/접지/충돌·자산 가독성 검사. 없는 특성/감정 생성 금지. | G06, G04, A-05, A-08 |
+| **D-06** | D-02/G06/G08 | 미검증 | 도구·시설·생산 단계의 대상 접촉 | P1. [그래픽 V4](graphics-v4/MASTER_PLAN.md) G06/G08. 실제 도구 ID/구조·시설 상태·작업 대상·접근 위치로 사용/수리/건설·농경/제련·운반 자세와 표시를 구별한다. 실제 없는 장비/완성 건물·원격 접촉 0, 대상 부재/중단/고속·저장 복원 시 화면 검사. D-02 동작 자산과 동일 PR을 재사용한다. | D-02, G08, G04 |
+| **D-07** | G08/M10-07 | 대기 | 기술·정착지·사회 변화의 관찰 표현 | P2. [문명 North Star](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md) §17 및 [그래픽 V4](graphics-v4/MASTER_PLAN.md) G08. 실제 시설·재고·재료·기술 운용/쇠퇴·정착 경계만 시각화하고 실제 없어진 시설/도구/기술의 표현도 제거한다. 문명 외형은 실재 사실의 결과이며 시대별 가짜 배경/무료 인프라 금지. | G08, A-11, A-14 |
+| **D-08** | G10/M10-02/M10-03 | 미검증 | 생태·문명·주민 인과 관찰 및 정보 탐색 | P1. [Master Spec](LIFELENS_SPEC_v1.1.md) §§53~65/81 및 [그래픽 V4](graphics-v4/MASTER_PLAN.md) G10. 개인 판단→실제 행동→결과/학습과 생태 자원/출생/사망/이주 및 지식/시설 변화의 출처 ID를 UI에서 추적한다. 통제·자연·추론/실제 구분, 한국어·모바일 정보 펼침·선택 없음의 깨끗한 화면·카메라 전환 검사. UI의 사건 선택은 Core 결과를 바꾸지 않는다. | G10, M10-03, C-02 |
+| **D-09** | G04/G11/D-04 | 미검증 | 자산 생애주기·종/행동 지원 및 렌더링 인수 | P1. [그래픽 V4](graphics-v4/MASTER_PLAN.md) G04/G11. 실제 활성 2.5D/3D의 자산 출처/라이선스·방향/피벗/접지·행동/종 매핑, 로딩 실패·fallback·메모리 상한/해제, 10분 브라우저 p95 50ms 목표와 실제 그리기 횟수 검증. 미지원은 명시하고 새 행동 추가 시 매핑 회귀; 모션 자체 구현은 G06/G07과 D-01~04 소유. | G04, G11, D-04 |
 
 ## 기존 개발 이력 (보존)
 

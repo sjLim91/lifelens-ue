@@ -1,7 +1,7 @@
 """M0-05: guard masterplan completion evidence against optimistic bookkeeping."""
 import unittest
 from pathlib import Path
-from Tools.validate_masterplan_tracking import verify_masterplan_ledger, verify_unified_ledger
+from Tools.validate_masterplan_tracking import verify_masterplan_ledger, verify_unified_ledger, verify_system_coverage
 
 PLAN = """| 단위 | 개발 산출물 | 완료 판정 |
 | M0-01 | Real trade | Live results |
@@ -59,7 +59,7 @@ class TestUnifiedLedger(unittest.TestCase):
     def test_unified_current_register(self):
         result = verify_unified_ledger(self.doc)
         self.assertEqual(result["research_graphics"], 19)
-        self.assertGreaterEqual(result["checkpoints"], 14)
+        self.assertGreaterEqual(result["checkpoints"], 44)
 
     def test_duplicate_and_missing_research_row_rejected(self):
         row = next(line for line in self.doc.splitlines() if line.startswith("| **R1** |"))
@@ -71,6 +71,33 @@ class TestUnifiedLedger(unittest.TestCase):
     def test_wrong_distribution_rejected(self):
         with self.assertRaisesRegex(ValueError, "unified effort distribution"):
             verify_unified_ledger(self.doc.replace("(40%)", "(30%)", 1))
+
+
+class TestSystemCoverage(unittest.TestCase):
+    def setUp(self):
+        self.doc = (Path(__file__).resolve().parents[2] / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md").read_text(encoding="utf-8")
+
+    def test_all_units_classified(self):
+        result = verify_system_coverage(self.doc)
+        self.assertGreaterEqual(result["classified_units"], 149)
+        self.assertGreaterEqual(result["precision_units"], 30)
+
+    def test_duplicate_and_missing_ownership(self):
+        row = next(line for line in self.doc.splitlines() if line.startswith("| AS1 |"))
+        with self.assertRaisesRegex(ValueError, "duplicate system"):
+            verify_system_coverage(self.doc.replace(row, row + "\n" + row, 1))
+        with self.assertRaisesRegex(ValueError, "system coverage mismatch"):
+            verify_system_coverage(self.doc.replace(row, "", 1))
+
+    def test_unknown_dependency_and_cycle(self):
+        row = next(line for line in self.doc.splitlines() if line.startswith("| **A-05** |"))
+        prefix = row.rsplit("|", 2)[0]
+        with self.assertRaisesRegex(ValueError, "missing, self or duplicate"):
+            verify_system_coverage(self.doc.replace(row, prefix + "| A-99 |", 1))
+        row2 = next(line for line in self.doc.splitlines() if line.startswith("| **A-06** |"))
+        broken = self.doc.replace(row, prefix + "| A-06 |", 1).replace(row2, row2.rsplit("|", 2)[0] + "| A-05 |", 1)
+        with self.assertRaisesRegex(ValueError, "dependency cycle"):
+            verify_system_coverage(broken)
 
 
 if __name__ == "__main__":
