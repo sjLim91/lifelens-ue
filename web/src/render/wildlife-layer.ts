@@ -6,7 +6,7 @@ import {
   residentPresentationMotionTimeScale,
 } from '../runtime/lifelens-contract';
 import { createWildlifeGeometry } from './procedural-wildlife';
-import { wildlifeVisualTravelMultiplier } from './wildlife-motion';
+import { wildlifeVisualStepContinuous, wildlifeVisualTravelMultiplier } from './wildlife-motion';
 type WildlifeLod = 'near' | 'mid' | 'far';
 import { ResidentGroundSurface } from './resident-grounding';
 import { buildFlowWaterSurfaceGeometry, createVisibleWaterFootprintTester } from './water-geometry';
@@ -232,6 +232,15 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
         x:goalX,z:goalZ,goalX,goalZ,heading:0,phase:stablePhase(animal.id),
         scale,motion:0,speed:0,fish,
       };
+      if(pose===old&&(pose.goalX!==goalX||pose.goalZ!==goalZ)){
+        const cell=grid.worldUnitsPerChunk/grid.gridCellsPerChunk;
+        if(!wildlifeVisualStepContinuous(goalX-pose.goalX,goalZ-pose.goalZ,cell)
+           ||!wildlifeVisualStepContinuous(goalX-pose.x,goalZ-pose.z,cell)){
+          // No observed route between distant samples. Draw the new point
+          // without inferring pursuit, impact, or intervening steps.
+          pose.x=goalX;pose.z=goalZ;pose.speed=0;pose.motion=0;
+        }
+      }
       pose.goalX=goalX;pose.goalZ=goalZ;pose.scale=scale;
       pose.behavior=animal.behavior;pose.fish=fish;pose.sex=animal.sex;
       next.set(animal.id,pose);

@@ -55,11 +55,16 @@ console.log('PASS causal evidence rejects hearsay, forged/future tokens, cross-r
 
 const chunk = { x: 0, y: 0, elevation01: .3, elevationSamples: Array(289).fill(.3), waterKind: 'None', waterAvailability: 0 };
 const animal = (id, species = 'Hare') => ({ id, species, sex: 'Female', gridX: grid.gridCellsPerChunk * .375, gridY: grid.gridCellsPerChunk * .5, ageDays: 900, behavior: 'Roam' });
+// Speed and pause apply only while blending a continuous observed step.
+const justMoved = (id, species) => {
+  const observed = animal(id, species);
+  return { ...observed, gridX: observed.gridX + 3 };
+};
 const window = animals => ({ available: true, worldSeed: 'm10', centerChunkX: 0, centerChunkY: 0, chunks: [chunk], wildlife: { available: true, animals } });
 function movingLayer(speed, species = 'Hare') {
   const layer = new WildlifeLayer(undefined, null);
   layer.setTerrain(window([animal('a', species)]));
-  layer.setTerrain(window([{ ...animal('a', species), gridX: grid.gridCellsPerChunk * .625 }]));
+  layer.setTerrain(window([justMoved('a', species)]));
   layer.setSimulationSpeed(speed); return layer;
 }
 for (const species of ['Hare', 'Deer', 'Wolf', 'Tiger']) {
@@ -73,7 +78,7 @@ for (const species of ['Hare', 'Deer', 'Wolf', 'Tiger']) {
   normal.setSimulationSpeed(0);
   const pose = JSON.stringify(normal.animals.get('a')), clock = normal.time.value;
   for (let i = 0; i < 20; i++) normal.update(.1);
-  normal.setTerrain(window([{ ...animal('a', species), gridX: grid.gridCellsPerChunk * .625 }]));
+  normal.setTerrain(window([justMoved('a', species)]));
   assert.equal(JSON.stringify(normal.animals.get('a')), pose, 'Pause/observation refresh must preserve moving pose');
   assert.equal(normal.time.value, clock);
   normal.update(NaN); normal.update(-1); assert.equal(normal.time.value, clock);

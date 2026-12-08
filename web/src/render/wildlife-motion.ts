@@ -1,6 +1,12 @@
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 
 type Behavior = WildlifeAnimalObservation['behavior'];
+
+// A display interpolation cap, not a Core path or reach claim. Apply it
+// in grid cells for both renderers even when either renderer uses world units.
+export function wildlifeVisualStepContinuous(dx: number, dy: number, unitsPerCell = 1): boolean {
+  return Math.hypot(dx, dy) <= 3 * unitsPerCell;
+}
 export type WildlifeRigClip =
   'idle' | 'walk' | 'run' | 'hunt' | 'forage' | 'drink' | 'rest' | 'swim';
 
