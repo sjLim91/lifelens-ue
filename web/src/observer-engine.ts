@@ -471,6 +471,7 @@ export function startObserverEngine(): () => void {
         fieldRenderer.draw({
           terrain, residents: residentSnapshot,
           civilization: selected.civilization,
+          worldObjects: selected.worldObjects,
           environment: selected.environment,
           worldMinute: selected.world.minute,
           paused:selected.simulationSpeed===0,
