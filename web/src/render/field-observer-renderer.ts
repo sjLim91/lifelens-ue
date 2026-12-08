@@ -1,3 +1,4 @@
+import {fieldSceneryMayReach} from './field-scenery-visibility';
 import { formatResidentName } from '../localization/korean';
 import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
@@ -239,8 +240,12 @@ export function paintFieldWorld(
     options.civilization,continuity);
   // Forest decoration follows Core canopy coverage but leaves actual working
   // sites readable. The underlying ecology remains untouched.
+  // The tallest cedar is 4.6 × (.57/.48) adult heights. 6× also
+  // covers the artwork width and the existing per-sprite visibility margin.
+  const sceneryRadius=adultHeight*6;
   for(const c of chunks) {
     if(c.waterKind==='Ocean'||c.waterKind==='Lake')continue;
+    if(!fieldSceneryMayReach(c.x,c.y,c.elevationSamples,width,height,sceneryRadius,screen))continue;
     const forest=clamp01(c.forestCoverage01),rock=clamp01(c.rockCoverage01);
     const shrub=clamp01(c.shrubCoverage01),grass=clamp01(c.grassCoverage01);
     const biome=String(c.biome??'');
