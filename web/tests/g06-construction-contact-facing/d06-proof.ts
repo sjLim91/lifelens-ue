@@ -98,8 +98,10 @@ async function go(){
        // The active painter emits the hit marker at the draw footpoint y - 6.
        // Selected accent rings are independent, including off-screen rings.
        const anchor={x:marker.x,y:marker.y+6};
-       const matches=poses.filter(row=>rad(row,anchor)<.1&&row.pose===chosen.pose&&row.facing===chosen.facing);
-       const row=matches.length===1?matches[0]:undefined;
+       const matches=poses.filter(row=>rad(row,anchor)<.1);
+       // Two residents may share a Core cell. Accept the actual layered paint
+       // only when every body there matches the selected observation.
+       const row=matches.length&&matches.every(v=>v.pose===chosen.pose&&v.facing===chosen.facing)?matches[0]:undefined;
        if(row){
          rendered={marker,anchor,actualPose:row.pose, actualFacing:row.facing, renderedTool:tools.some(p=>rad(p,anchor)<.1),
            selectedTool:chosen.tool?.id??null};break;
