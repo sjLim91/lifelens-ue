@@ -45,7 +45,7 @@ static void checkTypedFreshwaterRecharge()
         assert(isFreshSurfaceWater(deriveHydrologyFacts(base.genesisIdentity(),coord)));
         assert(chunkCoordForGrid(source->pos)==coord);
         const auto charge=[&](const DynamicEnvironmentObservation& w,bool typed){
-            const bool credit=!typed||w.precipitationType==PrecipitationType::Rain;
+            const bool credit=!typed||w.precipitationType!=PrecipitationType::Snow;
             EnvironmentalConsequenceProfile onlyWater;
             onlyWater.waterReplenishmentMultiplier=std::clamp(
                 0.55+1.15*(credit?w.precipitationIntensity01:0.0)+0.45*w.surfaceWetness01,0.35,2.0);
@@ -64,6 +64,15 @@ static void checkTypedFreshwaterRecharge()
             if(sample[0].simulationMinute>0&&sample[1].simulationMinute>0&&sample[2].simulationMinute>0)break;
         }
         if(sample[0].simulationMinute==0||sample[1].simulationMinute==0||sample[2].simulationMinute==0)continue;
+        DynamicEnvironmentObservation trace{};
+        for(int day=1;day<=SimulationDaysPerYear;++day){
+            const auto w=deriveDynamicEnvironment(base.genesisIdentity(),coord,day*SimulationMinutesPerDay);
+            if(w.precipitationType!=PrecipitationType::None||w.precipitationIntensity01<=0.0)continue;
+            auto withoutDirect=w;
+            withoutDirect.precipitationIntensity01=0.0; // isolate the integer input
+            if(charge(w,true)>charge(withoutDirect,true)){trace=w;break;}
+        }
+        assert(trace.simulationMinute>0 &&trace.precipitationIntensity01<.05);
         const auto find=[&](World& w)->ResourceNode& {
             const auto it=std::find_if(w.resourceNodes.begin(),w.resourceNodes.end(),
                 [&](const ResourceNode& node){return node.id==id;});
@@ -78,8 +87,9 @@ static void checkTypedFreshwaterRecharge()
             }
             return bytes;
         };
-        for(std::size_t i=0;i<sample.size();++i)for(bool capped:{false,true}){
-            const auto& w=sample[i];
+        const std::array cases{sample[0],sample[1],sample[2],trace};
+        for(std::size_t i=0;i<cases.size();++i)for(bool capped:{false,true}){
+            const auto& w=cases[i];
             Simulation live{seed,0,4};
             live.world()=base;
             auto& world=live.world();
@@ -114,7 +124,7 @@ static void checkTypedFreshwaterRecharge()
                 assert(snowDepthAt(world,coord)>0.0);
                 assert(encode(live)==encode(resumed));
             }
-            if(i==2||i==0)assert(charge(w,true)==charge(w,false));
+            if(i!=1)assert(charge(w,true)==charge(w,false));
         }
         return;
     }
