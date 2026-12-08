@@ -51,11 +51,16 @@ const {FieldTerrainCompositor} = await source('render/field-terrain-compositor.t
     comp.clear();
     return fills;
   }
+  let terrainBytes;
   globalThis.document={createElement:()=>({getContext:()=>({
-    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+    putImageData:image=>{terrainBytes=image.data.slice();}
   })})};
   try{
     const fills=render(spring);
+    const modernTerrain=terrainBytes;
+    render(spring,false);
+    assert.deepEqual(modernTerrain,terrainBytes,'Spring Path2D must not recolor the ground raster');
     assert.equal(fills.length,1,'modern Spring paints one joined vector path');
     const points=fills[0].points.map(([x,y])=>[(x-20)/320,(y-20)/320]);
     assert(points.length>12);
