@@ -1,4 +1,6 @@
 #include "lifelens/EnvironmentalConsequences.h"
+#include "lifelens/CivilizationSnapshotCodec.h"
+#include "lifelens/SocialKnowledgeSnapshotCodec.h"
 #include "lifelens/NaturalEcologyLifecycle.h"
 #include "lifelens/Planner.h"
 #include "lifelens/PrimitiveFireProgression.h"
@@ -11,6 +13,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <iterator>
 #include <utility>
 
 using namespace lifelens;
@@ -132,8 +135,100 @@ static void checkTypedFreshwaterRecharge()
     std::abort();
 }
 
+static void checkResourceRechargeUsesGeneratedOwnerAfterLegacyRestore()
+{
+    constexpr WorldSeed seed=42;
+    constexpr ChunkCoord coord{-18,-33};
+    Simulation source(seed,0,4);
+    auto& world=source.world();
+    world.resourceNodes.clear();world.storageSites.clear();world.facilities.clear();
+    world.materializeNaturalChunk(coord);
+    assert(world.characters.empty());
+    constexpr ResourceNodeId compatibilityId=617;
+    world.resourceNodes.push_back({compatibilityId,MaterialKind::Water,1,9,true,1,{0,0}});
+    const auto chosen=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& n){return n.material==MaterialKind::Water&&n.renewable&&n.id!=compatibilityId;});
+    assert(chosen!=world.resourceNodes.end());
+    const auto id=chosen->id;
+    const auto real=chosen->pos;
+    assert(chunkCoordForGrid(real)==coord);
+    const int base=generatedBaselineRegenerationPerDay(world,id);
+    assert(base>0);
+    int correct=0,origin=0,target=0;
+    for(int day=1;day<=SimulationDaysPerYear;++day){
+        world.minute=day*SimulationMinutesPerDay;
+        correct=environmentalRegenerationUnits(MaterialKind::Water,base,environmentalConsequencesAt(world,real));
+        origin=environmentalRegenerationUnits(MaterialKind::Water,base,environmentalConsequencesAt(world,{0,0}));
+        if(correct>origin){target=world.minute;break;}
+    }
+    assert(target>0&&correct<=chosen->maxQuantity);
+    const auto find=[&](World& w,ResourceNodeId wanted)->ResourceNode&{
+        const auto it=std::find_if(w.resourceNodes.begin(),w.resourceNodes.end(),[&](const ResourceNode& n){return n.id==wanted;});
+        assert(it!=w.resourceNodes.end());return *it;
+    };
+    const auto restore=[&](const std::vector<std::uint8_t>& bytes,Simulation& sim){
+        SimulationStateSnapshot decoded;std::string error;
+        if(!decodeSimulationSnapshot(bytes,decoded,&error)||!sim.restoreSnapshot(decoded,&error)){
+            std::cerr << "water legacy fixture restore: " << error << '\n';
+            std::abort();
+        }
+    };
+    for(const bool capped:{false,true}){
+        world.minute=target-1;
+        find(world,compatibilityId).quantity=1;
+        const int cap=find(world,id).maxQuantity;
+        find(world,id).quantity=capped?cap-1:0;
+        std::vector<std::uint8_t> intact;std::string error;
+        assert(encodeSimulationSnapshot(source.captureSnapshot(),intact,&error));
+        const auto civil=std::search(intact.begin()+12,intact.end(),
+            std::begin(CivilizationSnapshotExtensionMagic),std::end(CivilizationSnapshotExtensionMagic));
+        assert(civil!=intact.end());
+        const auto end=std::search(civil+8,intact.end(),
+            std::begin(SocialKnowledgeSnapshotExtensionMagic),std::end(SocialKnowledgeSnapshotExtensionMagic));
+        assert(end!=intact.end());
+        // Use the actual v1 civilization extension field layout. Preserve
+        // this identical world's immutable generation chunk section.
+        std::vector<std::uint8_t> legacy(intact.begin(),civil+8);
+        const auto word=[&](std::uint64_t value,int bytes){
+            for(int i=0;i<bytes;++i)legacy.push_back(static_cast<std::uint8_t>(value>>(8*i)));
+        };
+        word(CivilizationSnapshotExtensionLegacyVersion,4);word(0,4);
+        word(world.resourceNodes.size(),4);
+        for(const auto& n:world.resourceNodes){
+            word(n.id,8);word(static_cast<unsigned>(n.material),4);
+            word(n.quantity,4);word(n.maxQuantity,4);word(n.renewable,1);word(n.regenerationPerDay,4);
+        }
+        word(0,4); // v1 storage count; no facility count and no node position.
+        legacy.insert(legacy.end(),end,intact.end());
+        Simulation modern(seed,0,4),compatible(seed,0,4);
+        restore(intact,modern);restore(legacy,compatible);
+        const auto& old=find(compatible.world(),id);
+        assert(old.pos.x==0&&old.pos.y==0); // prove current restore leaves omission intact
+        const auto& good=find(modern.world(),id);
+        assert(good.pos.x==real.x&&good.pos.y==real.y);
+        GridPos accessModern{},accessLegacy{};
+        assert(resolveCivilizationResourceAccessGridPosition(modern.world(),id,accessModern));
+        assert(resolveCivilizationResourceAccessGridPosition(compatible.world(),id,accessLegacy));
+        assert(accessModern.x==accessLegacy.x&&accessModern.y==accessLegacy.y);
+        modern.step();compatible.step();
+        const int A=find(modern.world(),id).quantity,B=find(compatible.world(),id).quantity;
+        std::cout << "canonical-water-recharge seed=42 minute=" << target
+            << " source=" << id << " canonicalRate=" << correct << " originRate=" << origin
+            << " capped=" << capped << " intact=" << A << " legacy=" << B << std::endl;
+        assert(A==(capped?cap:correct));
+        assert(find(modern.world(),compatibilityId).quantity==2);
+        assert(find(compatible.world(),compatibilityId).quantity==2);
+        assert(find(compatible.world(),compatibilityId).regenerationPerDay==1);
+        if(A!=B||find(compatible.world(),id).regenerationPerDay!=correct){
+            std::cerr << "legacy freshwater uses wrong weather position" << std::endl;
+            std::abort();
+        }
+    }
+}
+
 int main()
 {
+    checkResourceRechargeUsesGeneratedOwnerAfterLegacyRestore();
     checkTypedFreshwaterRecharge();
     DynamicEnvironmentObservation mild;
     mild.airTemperatureC = 19.0;
