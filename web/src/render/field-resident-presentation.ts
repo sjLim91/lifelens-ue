@@ -1,5 +1,5 @@
 import type { FieldSpritePainter } from './field-asset-atlas';
-import type { PhysicalArtifact, Resident } from '../runtime/core-types';
+import type { PhysicalArtifact, Resident, WildlifeAnimalObservation } from '../runtime/core-types';
 import { fieldVisualUnit } from './field-scene-clarity';
 import { deriveResidentLifeVisualState } from './resident-life-presentation';
 import { validWornPrimitiveWrap } from './resident-worn-garment';
@@ -81,7 +81,7 @@ interface MotionMemory {
  */
 export class FieldResidentMotion {
   private readonly positions=new Map<string,MotionMemory>();
-  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number}):FieldResidentFrame {
+  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[]):FieldResidentFrame {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
     const p=r.presentation;
@@ -112,7 +112,9 @@ export class FieldResidentMotion {
       facing,pose:'walk',
       step:((nowMs-walkStarted)%560)/560,
     };
-    const action=fieldResidentAction(r,x,y,target);
+    const action=fieldResidentAction(r,x,y,target,animals);
+    const prey=action.prey;
+    if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))
       facing=fieldHeading(target.x-x,target.y-y)??facing;
     if(action.pose!=='idle') return {
@@ -152,13 +154,13 @@ const path=(ctx:CanvasRenderingContext2D,points:ReadonlyArray<readonly [number,n
  */
 const actionDuration:Record<FieldInteractionPose,number>={
   idle:3200,sleep:3600,drink:1850,eat:1450,wash:1150,craft:1650,
-  build:1200,work:1400,tend:1750,gather:1650,talk:2450,teach:2200,care:2300,
+  build:1200,work:1400,tend:1750,gather:1650,talk:2450,teach:2200,care:2300,huntWatch:2800,
 };
 const residentFrames:Record<FieldActionPose,readonly number[]>={
   idle:[4], walk:[0,1,2,3], gather:[4,5,6,6,7,5], tend:[5,6,7,6],
   work:[5,7,20,21,20,5], build:[20,21,22,22,23,20], craft:[16,17,18,19,19,17],
   eat:[4,8,9,9,8], drink:[12,13,14,14,15,4], wash:[5,8,10,10,8], sleep:[11],
-  talk:[4],teach:[4],care:[4],
+  talk:[4],teach:[4],care:[4],huntWatch:[4],
 };
 
 export function drawFieldResident(
@@ -185,6 +187,14 @@ export function drawFieldResident(
   ctx.scale(width/80*(left?-1:1),height/118*a.height);
   // Ground point never moves: shadow, feet and selection all share Core xy.
   ellipse(ctx,0,-1,sleep?36:26,sleep?7:5.5,'rgba(19,42,30,.22)');
+  // A lowered, attentive stance, not a strike or a prey outcome. Reuse the
+  // same unarmed facing/wardrobe sprite; shear about its fixed footpoint.
+  const huntWatch=frame.pose==='huntWatch';
+  if(huntWatch){
+    const pulse=(1-Math.cos(frame.step*Math.PI*2))*.5;
+    const lean=frame.facing==='N'||frame.facing==='S'?0:.10+.035*pulse;
+    ctx.transform(1,0,-lean,.84-.025*pulse,0,0);
+  }
   const garment=r.civilization?.wornGarment;
   const wrapped=validWornPrimitiveWrap(garment);
   if(art?.rigResidentsEnabled && art.drawRigResident){
@@ -192,7 +202,7 @@ export function drawFieldResident(
     const female=r.sex==='Female';
     ctx.save();
     if(left)ctx.scale(-1,1); // The rig sheets contain all eight headings.
-    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose,frame.step,100*a.build,153,lifeStage,
+    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose==='huntWatch'?'idle':frame.pose,frame.step,100*a.build,153,lifeStage,
       frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined);
     if(!painted && frame.pose!=='idle'){
       // Preserve the same wardrobe and heading while an action sheet loads.

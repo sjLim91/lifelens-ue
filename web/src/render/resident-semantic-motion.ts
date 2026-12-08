@@ -5,7 +5,7 @@ import { PARENTING_ACTIONS } from './resident-life-presentation';
 export type ResidentSemanticMotion =
   | 'idle' | 'walk' | 'run' | 'sit' | 'carry' | 'sleep'
   | 'talk' | 'comfort' | 'reconcile' | 'teach' | 'care'
-  | 'interact' | 'crouch' | 'wash' | 'work' | 'consume'
+  | 'huntWatch' | 'interact' | 'crouch' | 'wash' | 'work' | 'consume'
   | 'gatherWood' | 'gatherMineral' | 'gatherClay' | 'gatherFiber'
   | 'construct' | 'repair' | 'craft' | 'experiment'
   | 'fuel' | 'ignite' | 'loadFurnace' | 'collect' | 'store' | 'retrieve'
@@ -16,6 +16,7 @@ export interface ResidentSemanticMotionContext {
   nearbyResident: boolean;
   hasCarriedLoad?: boolean;
   hasWaterContainer?: boolean;
+  nearbyHuntPrey?: boolean;
 }
 
 export function residentSleepPostureActive(
@@ -61,6 +62,7 @@ export function resolveResidentSemanticMotion(
         || presentation.hasTargetGrid === true)) return presentation.directNaturalWaterSource ? 'wash' : 'interact';
       return 'idle';
     case 'Civilization':
+      if (presentation.civilizationIntent === 'Hunt') return context.nearbyHuntPrey ? 'huntWatch' : 'idle';
       if (!registeredProductionDirective(presentation)) return 'idle';
       if (!presentation.hasTargetGrid) return residentLocalCraft(presentation) ? 'craft' : 'idle';
       if (presentation.facilityAction === 'Plan') return 'crouch';

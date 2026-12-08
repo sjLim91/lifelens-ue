@@ -4,7 +4,7 @@ import { residentStandingFallbackClip } from './resident-sleep-motion';
 import type { ResidentSemanticMotion } from './resident-semantic-motion';
 
 type Pose = Partial<Record<ResidentJoint, readonly [number, number, number]>>;
-interface MotionRecipe { duration: number; gait?: number; crouch?: number; reach?: number; consume?: number; gesture?: number; wash?: number; sit?: boolean; }
+interface MotionRecipe { duration: number; gait?: number; crouch?: number; reach?: number; consume?: number; gesture?: number; wash?: number; sit?: boolean; huntWatch?: boolean; }
 const RECIPES: Partial<Record<ResidentSemanticMotion, MotionRecipe>> = {
   run: {duration: .72, gait: .55}, sit: {duration: 3, sit: true},
   idle: {duration: 4}, walk: {duration: 1.1, gait: .32}, carry: {duration: 1.1, gait: .27, reach: .25},
@@ -22,6 +22,7 @@ const RECIPES: Partial<Record<ResidentSemanticMotion, MotionRecipe>> = {
   fuel: {duration: 2.3, crouch: .6, reach: .6}, ignite: {duration: 2.8, crouch: .7, reach: .6},
   loadFurnace: {duration: 2.5, crouch: .45, reach: .6}, collect: {duration: 2.5, crouch: .45, reach: .6},
   experiment: {duration: 3, gesture: .15},
+  huntWatch: {duration: 2.8, crouch: .74, huntWatch: true},
 };
 
 /** Original parameterized keys, authored locally. Vendor actions remain preferred.
@@ -50,6 +51,12 @@ export function createResidentAuthoredMotions(model: THREE.Object3D,
         leftFoot:[-crouch*.45,0,0],rightFoot:[-crouch*.45,0,0],
         leftArm:[gait*wave-reach*.55,0,0],rightArm:[-gait*wave-reach*(.6+.2*pulse),0,0],
         leftForearm:[-.25*reach,0,0],rightForearm:[-.55*reach,0,0] };
+      if(recipe.huntWatch){
+        // Brace and watch. No swing, strike, held prop, or step.
+        p.spine=[-.26-.04*pulse,0,0];p.head=[.13,.12*wave,0];
+        p.leftArm=[-.38,0,.18];p.rightArm=[-.34,0,-.18];
+        p.leftForearm=[-.52,0,0];p.rightForearm=[-.40,0,0];
+      }
       if(recipe.sit){p.leftThigh=[-Math.PI/2,0,0];p.rightThigh=[-Math.PI/2,0,0];p.leftCalf=[Math.PI/2,0,0];p.rightCalf=[Math.PI/2,0,0];p.leftFoot=[0,0,0];p.rightFoot=[0,0,0];}
       if(recipe.consume){p.rightArm=[-.5,0,0];p.rightForearm=[-1.35-.15*pulse,0,0];p.head=[-.035*pulse,0,0];}
       if(recipe.gesture){p.rightArm=[-.2-.25*pulse,0,-recipe.gesture*pulse];p.rightForearm=[-.5-.2*pulse,0,0];}
