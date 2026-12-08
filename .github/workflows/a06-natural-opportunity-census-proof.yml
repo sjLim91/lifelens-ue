@@ -1,0 +1,93 @@
+name: LifeLens A-06 bounded natural source-exhaustion census
+on:
+  push:
+    branches: [codex/a06-natural-opportunity-census-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 296c23f754a365cebefd1a99ea5303b7511127b5
+      - name: Identify existing admissible natural opportunity
+        shell: bash
+        run: |
+          mkdir -p evidence
+          TARGET=test_al1_natural_failure_memory_ablation
+          TEST="Source/LifeLensCore/tests/$TARGET.cpp"
+          git log -1 --format=%H > evidence/input.txt
+          git hash-object "$TEST" > evidence/test-blob.txt
+          python3 - "$TEST" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          a='    CharacterId actor=0;'
+          b='    int failures=0, exhausted=0, liveBudget=0, partial=0;\n'
+          assert s.count(a)==1
+          s=s.replace(a,b+a)
+          a='        const auto id=number(event,"actor");'
+          b=r'''
+                  ++failures;
+                  if(event.find(" cause=source-exhausted")==std::string::npos) return;
+                  ++exhausted;
+          '''
+          assert s.count(a)==1
+          s=s.replace(a,b+a)
+          a='        if(!pending.gatherGoal.active() ||held==0) return;'
+          b=r'''
+                  if(!pending.gatherGoal.active()
+                      ||pending.gatherGoal.attempt>=ResidentGatherGoalMaxAttempts
+                      ||snapshot.world.minute>=pending.gatherGoal.expiresMinute) return;
+                  ++liveBudget;
+                  if(held<=0 ||held>=pending.gatherGoal.targetQuantity) return;
+                  ++partial;
+          '''
+          assert s.count(a)==1
+          s=s.replace(a,b)
+          a='[](const auto& candidate){return candidate.feasible;}'
+          assert s.count(a)==1
+          s=s.replace(a,'[](const auto& candidate){return candidate.feasible &&candidate.quantity>=1;}')
+          a='        boundary=std::move(snapshot);actor=id;original=pending;'
+          b=r'''
+                  std::cerr<<"ADMISSIBLE_NATURAL minute="<<snapshot.world.minute
+                      <<" actor="<<id<<" prior_token="<<pending.token
+                      <<" attempt="<<pending.gatherGoal.attempt
+                      <<" deadline="<<pending.gatherGoal.expiresMinute<<" held="<<held
+                      <<" target="<<pending.gatherGoal.targetQuantity<<" event="<<event<<'\n';
+          '''
+          assert s.count(a)==1
+          s=s.replace(a,b+a)
+          a='    assert(boundary &&"Natural failure with a feasible known alternative must be observed");'
+          b=r'''
+              std::cerr<<"NATURAL_CENSUS seed="<<seed<<" finished_at="<<natural.world().minute
+                  <<" bounded_game_days=90 failures="<<failures<<" source_exhausted="<<exhausted
+                  <<" live_budget="<<liveBudget<<" partial_held="<<partial
+                  <<" qualifying_observed="<<bool(boundary)<<'\n';
+              if(!boundary) return 0;
+          '''
+          assert s.count(a)==1
+          s=s.replace(a,b)
+          a='    assert(firstRecoveryExecuted &&completed);'
+          b=r'''
+              std::cerr<<"RECOVERY_ACCEPTANCE previous_token="<<alternative.gatherGoal.previousToken
+                  <<" expected_token="<<original.token
+                  <<" executed="<<firstRecoveryExecuted<<" complete="<<completed<<'\n';
+          '''
+          assert s.count(a)==1
+          s=s.replace(a,b+a)
+          p.write_text('#include <iostream>\n'+s)
+          PY
+          git diff -- "$TEST" > evidence/ephemeral-census.patch
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target "$TARGET" -j 2
+          ctest --test-dir build -V -R "^$TARGET$" | tee evidence/census.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a06-candidate-natural-census-90d
+          path: evidence
+          if-no-files-found: error
