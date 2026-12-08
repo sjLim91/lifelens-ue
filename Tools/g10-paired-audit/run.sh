@@ -6,5 +6,7 @@ helper=Tools/g10-paired-audit
 status=0
 "$RUNNER_TEMP/g10-py/bin/python" "$helper/smoke.py" "$base/" "$head/" "$fixture" "$out/visual" || status=1
 node "$helper/prepare.mjs" "$head" "$fixture" "$RUNNER_TEMP/g10-save.json" "$RUNNER_TEMP/g10-truth.json"
-node "$helper/perf.mjs" "$base/" "$head/" "$RUNNER_TEMP/g10-save.json" "$RUNNER_TEMP/g10-truth.json" "$out/perf.jsonl" || status=1
+for mode in field safe; do
+  RENDER_MODE="$mode" node "$helper/perf.mjs" "$base/" "$head/" "$RUNNER_TEMP/g10-save.json" "$RUNNER_TEMP/g10-truth.json" "$out/perf-$mode.jsonl" || status=1
+done
 exit "$status"
