@@ -1,0 +1,28 @@
+seed=874213954 known=0 proposed=0 elapsed=19 clay=12->12 artifact=0 durability=0 receipt=0 raw=0 work=0 accepted_elapsed=0
+water_evidence seed=874213954 natural_direct=2 finite_node=19 native_gather_evidence=0
+water_gather_evidence seed=874213954 known=0 reason=container-missing
+water_closure seed=874213954 known=0 finite_node=20 carried_after_gather=0 drink_at=-1 thirst_after=0.800797 durable=0
+seed=874213954 known=1 proposed=1 elapsed=12 clay=12->10 artifact=1 durability=0.787 receipt=1 raw=2 work=10.48 accepted_elapsed=11
+water_gather_evidence seed=874213954 known=1 reason=success
+water_closure seed=874213954 known=1 finite_node=19 carried_after_gather=1 drink_at=3 thirst_after=0.340047 durable=0.787
+seed=874213955 known=0 proposed=0 elapsed=19 clay=12->12 artifact=0 durability=0 receipt=0 raw=0 work=0 accepted_elapsed=0
+water_evidence seed=874213955 natural_direct=2 finite_node=19 native_gather_evidence=0
+water_gather_evidence seed=874213955 known=0 reason=container-missing
+water_closure seed=874213955 known=0 finite_node=20 carried_after_gather=0 drink_at=-1 thirst_after=0.80091 durable=0
+seed=874213955 known=1 proposed=1 elapsed=12 clay=12->10 artifact=1 durability=0.787 receipt=1 raw=2 work=10.48 accepted_elapsed=11
+water_gather_evidence seed=874213955 known=1 reason=success
+water_closure seed=874213955 known=1 finite_node=19 carried_after_gather=1 drink_at=3 thirst_after=0.340047 durable=0.787
+seed=874213956 known=0 proposed=0 elapsed=19 clay=12->12 artifact=0 durability=0 receipt=0 raw=0 work=0 accepted_elapsed=0
+water_evidence seed=874213956 natural_direct=2 finite_node=19 native_gather_evidence=0
+water_gather_evidence seed=874213956 known=0 reason=container-missing
+water_closure seed=874213956 known=0 finite_node=20 carried_after_gather=0 drink_at=-1 thirst_after=0.801171 durable=0
+seed=874213956 known=1 proposed=1 elapsed=12 clay=12->10 artifact=1 durability=0.787 receipt=1 raw=2 work=10.48 accepted_elapsed=11
+water_gather_evidence seed=874213956 known=1 reason=success
+water_closure seed=874213956 known=1 finite_node=19 carried_after_gather=1 drink_at=3 thirst_after=0.340057 durable=0.787
+seed=874213957 known=0 proposed=0 elapsed=19 clay=12->12 artifact=0 durability=0 receipt=0 raw=0 work=0 accepted_elapsed=0
+water_evidence seed=874213957 natural_direct=2 finite_node=19 native_gather_evidence=0
+water_gather_evidence seed=874213957 known=0 reason=container-missing
+water_closure seed=874213957 known=0 finite_node=20 carried_after_gather=0 drink_at=-1 thirst_after=0.80163 durable=0
+seed=874213957 known=1 proposed=1 elapsed=12 clay=12->10 artifact=1 durability=0.787 receipt=1 raw=2 work=10.48 accepted_elapsed=11
+water_gather_evidence seed=874213957 known=1 reason=success
+water_closure seed=874213957 known=1 finite_node=19 carried_after_gather=1 drink_at=3 thirst_after=0.340091 durable=0.787
