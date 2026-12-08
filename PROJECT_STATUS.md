@@ -1,6 +1,6 @@
 # LifeLens 프로젝트 상태 기록
 
-이 문서는 당시 개발 상태를 보존한 기록입니다. 최신 그래픽 작업은 [그래픽 V4 진행표](docs/graphics-v4/PROGRESS.md)를 참고하세요.
+이 문서는 당시 개발 상태를 보존한 기록입니다. 현재 실행 순서는 [작업 목록](tasks/WORK_STATE.md)의 [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179), 그래픽의 세부 인수 기준은 [그래픽 V4 진행표](docs/graphics-v4/PROGRESS.md)를 참고하세요.
 
 ## 2026-10-02: C6 기반 통합, 당시 main 장기 검증 진행
 
