@@ -116,6 +116,10 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
   }
   const proximate=nearReportedSite(p,x,y);
   if(p.civilizationIntent==='Gather') {
+    // The Core's explicit zero token is the already executed activity read
+    // model, not a pending hand-to-resource action. Missing legacy tokens
+    // retain their old presentation behavior.
+    if(p.contextActionToken==='0')return none;
     if(!proximate||!p.civilizationResourceNode
       ||!p.civilizationMaterial||p.civilizationMaterial==='Unknown')return none;
     return {pose:'gather',tool:selectedTool(p)};
