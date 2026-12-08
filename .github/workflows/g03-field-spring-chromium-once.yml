@@ -1,0 +1,40 @@
+name: G03 actual Chromium field spring canvas
+on:
+  push:
+    branches: [audit/g03-field-spring-browser-20261208]
+permissions:
+  contents: read
+env:
+  BASE_SHA: 9e486f2e01b22488646d15323c0dfe12ae7d6823
+  PROPOSED_SHA: 62c5757bee11b90cd6e16c58fe611c8347169bc6
+  LIFELENS_CHROMIUM: /usr/bin/google-chrome
+jobs:
+  canvas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare the actual field compositor using Chromium Canvas
+        shell: bash
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$PROPOSED_SHA"
+          git worktree add --detach "$RUNNER_TEMP/old" "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/new" "$PROPOSED_SHA"
+          (cd "$RUNNER_TEMP/old/web" && node scripts/generate-core-contract.mjs)
+          (cd "$RUNNER_TEMP/new/web" && node scripts/generate-core-contract.mjs)
+          mkdir evidence
+          printf 'base=%s\ncandidate=%s\n' "$BASE_SHA" "$PROPOSED_SHA" > evidence/provenance.txt
+          "$LIFELENS_CHROMIUM" --version >> evidence/provenance.txt
+          node Tools/audit_g03_spring_browser_1242.mjs "$RUNNER_TEMP/old" "$RUNNER_TEMP/new" evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g03-chromium-natural-spring
+          path: evidence/
+          retention-days: 21
+          if-no-files-found: warn
