@@ -308,6 +308,14 @@ try {
     await writePersistedWorld(exactRepeat);
     assert.deepEqual(await readPersistedWorld(),normalized,
       'pre-navigation same-byte repeat does not invent a later checkpoint');
+    const optionalExit = withCoreHeader(record,2002,t0-7000,2);
+    assert.equal(stageTabExitCheckpoint(optionalExit,exactRepeat),true);
+    assert.deepEqual(readTabExitCheckpoint(normalized),{
+      ...optionalExit,savedAtWallMs:normalized.savedAtWallMs+1,
+    });
+    const changedOptionalBase = withCoreHeader(normalized,2001,normalized.savedAtWallMs,98);
+    assert.equal(readTabExitCheckpoint(changedOptionalBase),null,
+      'clock-corrected v8 handoff requires exact predecessor bytes in the receiving document');
     const exitNext = withCoreHeader(record,2002,t0-7000,2,9);
     assert.equal(stageTabExitCheckpoint(exitNext,exactRepeat),true);
     const canonicalExit = { ...exitNext, savedAtWallMs: normalized.savedAtWallMs+1 };

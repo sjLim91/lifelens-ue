@@ -275,9 +275,11 @@ export function stageTabExitCheckpoint(record:PersistedWorld, base:PersistedWorl
     return false;
   try {
     assertCheckpointProgress(durableBase,staged);
-    const guarded = checkpointRequiresFamilyPlanningReader(staged);
-    if (guarded && durableBase.snapshotBase64.length > MAX_EXIT_BASE64) return false;
-    const envelope = guarded
+    // A corrected handoff must prove its predecessor again in the next
+    // document, even for v8. Reuse the existing bounded byte-proof field.
+    const requiresExactBase = staged !== record || checkpointRequiresFamilyPlanningReader(staged);
+    if (requiresExactBase && durableBase.snapshotBase64.length > MAX_EXIT_BASE64) return false;
+    const envelope = requiresExactBase
       ? {base:exitIdentity(durableBase),record:staged,baseSnapshotBase64:durableBase.snapshotBase64}
       : {base:exitIdentity(durableBase),record:staged};
     sessionStorage.setItem(EXIT_RECOVERY_KEY,JSON.stringify(envelope));
@@ -295,9 +297,10 @@ export function readTabExitCheckpoint(base:PersistedWorld|null): PersistedWorld|
       || value.record.snapshotBase64.length>MAX_EXIT_BASE64
       || value.record.worldSeed!==base.worldSeed || value.record.minute<=base.minute
       || value.record.savedAtWallMs<=base.savedAtWallMs) return null;
-    const guarded = checkpointRequiresFamilyPlanningReader(value.record);
-    if (guarded ? (base.snapshotBase64.length > MAX_EXIT_BASE64
-                    || value.baseSnapshotBase64 !== base.snapshotBase64)
+    const requiresExactBase = value.baseSnapshotBase64 !== undefined
+      || checkpointRequiresFamilyPlanningReader(value.record);
+    if (requiresExactBase ? (base.snapshotBase64.length > MAX_EXIT_BASE64
+                             || value.baseSnapshotBase64 !== base.snapshotBase64)
                 : raw.length > MAX_EXIT_BASE64+1024) return null;
     assertCheckpointProgress(base,value.record);
     return value.record;
