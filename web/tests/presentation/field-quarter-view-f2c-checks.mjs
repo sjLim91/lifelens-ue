@@ -28,6 +28,24 @@ export function fieldQuarterViewF2cChecks({test,source,chunk,windowOf}){
     }
   });
 
+  test('G02 static field lookup follows the chunk array, not dynamic observations or an equal-sized window',()=>{
+    const {fieldStaticTerrain}=source('render/field-static-terrain.ts');
+    const coarse=(x,y,elevation01)=>({x,y,elevation01});
+    const a=Object.freeze([coarse(1,0,.4),coarse(0,0,.2),coarse(0,1,NaN)]);
+    const first=fieldStaticTerrain({chunks:a});
+    const refresh=fieldStaticTerrain({chunks:a,wildlife:{},humanTraces:{total:0,entries:[]}});
+    assert.equal(first,refresh);
+    assert.deepEqual([...first.byId],['0:0','1:0']);
+    assert.equal(first.byChunk.get('0:0'),a[1]);
+    assert.equal(a[0].x,1);
+    assert.ok(Math.abs(first.coreSample(0,0,0,0)-.2)<1e-9);
+    const b=a.map((c)=>({...c,elevation01:Number.isNaN(c.elevation01)?NaN:.8}));
+    const streamed=fieldStaticTerrain({chunks:b});
+    assert.notEqual(streamed,first);
+    assert.ok(Math.abs(streamed.coreSample(0,0,0,0)-.8)<1e-9);
+    assert.ok(Math.abs(first.coreSample(0,0,0,0)-.2)<1e-9);
+  });
+
   test('G02 offscreen decorative chunks keep every potentially visible silhouette',()=>{
     const {fieldSceneryMayReach}=source('render/field-scenery-visibility.ts');
     const {fieldArtworkWidth}=source('render/field-asset-atlas.ts');
