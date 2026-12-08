@@ -1,0 +1,57 @@
+name: A08 natural 3000-day retained run
+on:
+  push:
+    branches: [audit/a08-family-3000-20261208]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile baseline once
+        run: |
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target lifelens_core --parallel 2
+          mkdir -p audit-bin
+          c++ -std=c++17 -O2 -UNDEBUG -ffp-contract=off -I Source/LifeLensCore/include Tools/audit_a08_family_funnel.cpp build/liblifelens_core.a -o audit-bin/a08-funnel
+          sha256sum audit-bin/a08-funnel build/liblifelens_core.a Tools/audit_a08_family_funnel.cpp > audit-bin/build-sha256.txt
+          git rev-parse HEAD >> audit-bin/build-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a08-family-baseline-binary
+          path: audit-bin/
+          retention-days: 7
+          if-no-files-found: error
+  seed:
+    needs: baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        worldSeed: [77, 874213954, 20260917]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: a08-family-baseline-binary
+          path: audit-bin
+      - name: Run unmodified natural world
+        shell: bash
+        env:
+          SEED: ${{ matrix.worldSeed }}
+        run: |
+          chmod +x audit-bin/a08-funnel
+          stdbuf -oL audit-bin/a08-funnel "$SEED" 3000 | tee "a08-$SEED.log"
+          grep -q "^CHECKPOINT,$SEED,3000," "a08-$SEED.log"
+          sha256sum "a08-$SEED.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a08-family-3000-${{ matrix.worldSeed }}
+          path: a08-*.log
+          retention-days: 30
+          if-no-files-found: warn
