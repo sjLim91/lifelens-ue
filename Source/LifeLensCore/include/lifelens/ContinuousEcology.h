@@ -118,13 +118,18 @@ inline double continuousMacroWaterPotentialAtGrid(
     return clampMacro01(0.52*moisture+0.23*(1.0-elevation)+0.25*drainage);
 }
 
+// V3 already persists worlds that used the chunk-anchored ecology projection.
+// This opt-in belongs to V4 and later; do not advance it with the current
+// generation default or silently resample a V3 cultivation/settlement.
+inline constexpr WorldGenerationVersion ContinuousEcologyWaterInfluenceGenerationVersion=4;
+
 inline double continuousWaterInfluenceAtGrid(
     const WorldGenesisIdentity& identity,
     GridPos grid)
 {
     const ChunkCoord chunk = chunkCoordForGrid(grid);
     const double waterPotential =
-        identity.generationVersion >= ContinuousTerrainGenerationVersion
+        identity.generationVersion >= ContinuousEcologyWaterInfluenceGenerationVersion
             ? continuousMacroWaterPotentialAtGrid(identity,grid)
             : deriveMacroRegionFacts(identity,chunk).waterPotential;
 
