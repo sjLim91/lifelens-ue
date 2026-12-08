@@ -1,0 +1,3 @@
+seed,left_x,left_y,right_x,right_y,left_ore_potential,right_ore_potential,left_fertility,right_fertility,left_seam_elevation,right_seam_elevation,left_seam_moisture,right_seam_moisture,left_rock,right_rock,rich_clay,poor_clay,ore_id,route_steps,route_cost,initial_ore,mined_ore,post_day3_ore
+77,38,31,39,31,0.123774,0.119939,0.694806,0.658419,0.618805,0.623918,0.435554,0.435092,0.750473,0.75205,210,216,7731359709154123615,27,42.6614,21,21,0
+874213955,-30,-13,-29,-13,0.124046,0.119833,0.690779,0.693555,0.677417,0.67768,0.601998,0.601153,0.462507,0.473435,203,200,5050501899237269343,37,52.7277,27,27,0
