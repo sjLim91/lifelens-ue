@@ -1,0 +1,65 @@
+name: G06 sleep paired browser proof
+on:
+  push:
+    branches:
+      - codex/g06-sleep-browser-proof
+permissions:
+  contents: read
+jobs:
+  paired-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned production variants and archived runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/g06-proof/runtime" "$RUNNER_TEMP/g06-proof/out"
+          git fetch --depth=1 --no-tags origin 9e486f2e01b22488646d15323c0dfe12ae7d6823 bf8f59da0186043ef2cd8782dede2dd676ab9a38
+          git worktree add --detach "$RUNNER_TEMP/g06-proof/base" 9e486f2e01b22488646d15323c0dfe12ae7d6823
+          git worktree add --detach "$RUNNER_TEMP/g06-proof/head" bf8f59da0186043ef2cd8782dede2dd676ab9a38
+          here="$RUNNER_TEMP/g06-proof"
+          archive="https://raw.githubusercontent.com/sjLim91/lifelens-ue/2637279b566dab927bd9cc488e1a8b6d07301611/runtime"
+          for f in lifelens_core.js lifelens_core.wasm RUNTIME_COMMIT.txt; do
+            curl --retry 3 -fsSL "$archive/$f" -o "$here/runtime/$f"
+          done
+          test "$(cat "$here/runtime/RUNTIME_COMMIT.txt")" = 9e486f2e01b22488646d15323c0dfe12ae7d6823
+          printf 'base=%s\nhead=%s\ncore=%s\n' "$(git -C "$here/base" rev-parse HEAD)" \
+            "$(git -C "$here/head" rev-parse HEAD)" "$(sha256sum "$here/runtime/lifelens_core.wasm" | cut -d' ' -f1)" \
+            | tee "$here/out/provenance.txt"
+          node web/tests/g06-sleep-browser/generate-fixtures.mjs "$here/runtime" "$here/fixture"
+          cp "$here/fixture/truth.json" "$here/out/native-truth.json"
+          for variant in base head; do
+            (
+              cd "$here/$variant/web"
+              mkdir -p public/runtime
+              cp "$here/runtime/"* public/runtime/
+              npm install --ignore-scripts --no-audit --no-fund
+              npm run build
+            ) > "$here/out/$variant-build.log" 2>&1 || { cat "$here/out/$variant-build.log"; exit 1; }
+          done
+      - name: Run paired mobile browser proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+          here="$RUNNER_TEMP/g06-proof"
+          python -m http.server 8751 --bind 127.0.0.1 --directory "$here/base/web/dist" > "$here/out/base-http.log" 2>&1 & p1=$!
+          python -m http.server 8752 --bind 127.0.0.1 --directory "$here/head/web/dist" > "$here/out/head-http.log" 2>&1 & p2=$!
+          trap 'kill "$p1" "$p2" 2>/dev/null || true' EXIT
+          python web/tests/g06-sleep-browser/paired.py http://127.0.0.1:8751/ http://127.0.0.1:8752/ \
+            "$here/fixture" "$here/out" | tee "$here/out/runner.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g06-sleep-paired-browser
+          path: ${{ runner.temp }}/g06-proof/out
+          retention-days: 14
