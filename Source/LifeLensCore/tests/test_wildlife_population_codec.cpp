@@ -1,6 +1,8 @@
 #include "lifelens/WildlifePopulationCodec.h"
 
 #include <cassert>
+#include <cstdlib>
+#include <iostream>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -153,8 +155,73 @@ static void checkWaterWriter(
     equalState(a,b);
 }
 
+static void checkFreshwaterVacancyRelay()
+{
+    constexpr ChunkCoord lake{16,35};
+    const auto identity=makeWorldGenesisIdentity(2,0,4);
+    auto initial=startWildlifePopulation(identity,deriveWildlifeHabitat(identity,lake));
+    const auto land=wildlifeLandAdmission(initial);
+    assert(land.hydrology.surfaceKind==SurfaceWaterKind::Lake);
+    const auto wet=wildlifeConnectedWetCells(land.hydrology);
+    const auto distance=[](GridPos a,GridPos b){
+        return std::abs(a.x-b.x)+std::abs(a.y-b.y);
+    };
+    GridPos origin{};
+    bool found=false;
+    for(const auto candidate:wet){
+        if(std::any_of(wet.begin(),wet.end(),[&](GridPos p){return distance(candidate,p)==2;})){
+            origin=candidate;found=true;break;
+        }
+    }
+    assert(found);
+    initial.animals.clear();
+    const auto add=[&](GridPos cell){
+        auto fish=wildlifeCreateAnimal(initial,WildlifeSpecies::FreshwaterFish,true,land);
+        fish.position=cell;
+        initial.animals.push_back(fish);
+    };
+    // Actual seed lake geometry, controlled fish placement: every wet
+    // adjacent cell is occupied once, the starting cell twice. Other wet
+    // cells are real vacancies and no initial legacy strict step is legal.
+    add(origin);add(origin);
+    for(const auto p:wet)if(distance(origin,p)==1)add(p);
+    assert(initial.animals.size()>2&&validWildlifePopulation(initial));
+    std::vector<std::uint8_t> before,after,resumedBytes;
+    assert(encodeWildlifePopulation(initial,before));
+    WildlifePopulation continuous=initial,restored;
+    assert(decodeWildlifePopulation(before,restored));
+    const int moved=stepWildlifeHour(continuous,1);
+    if(moved!=2){
+        std::cerr << "seed2 Lake plateau: expected two cardinal steps, got " << moved << '\n';
+        std::abort();
+    }
+    assert(stepWildlifeHour(restored,1)==moved);
+    assert(continuous.animals.size()==initial.animals.size());
+    int shifted=0;
+    for(std::size_t i=0;i<initial.animals.size();++i){
+        const auto& a=initial.animals[i];
+        const auto& b=continuous.animals[i];
+        assert(a.id==b.id &&a.species==b.species &&a.sex==b.sex
+            &&a.hunger01==b.hunger01 &&a.ageDays==b.ageDays &&b.alive);
+        const int d=distance(a.position,b.position);
+        assert(d<=1);
+        shifted+=d;
+        assert(std::any_of(wet.begin(),wet.end(),[&](GridPos p){return distance(p,b.position)==0;}));
+        assert(std::count_if(continuous.animals.begin(),continuous.animals.end(),
+            [&](const WildlifeAnimal& c){return distance(c.position,b.position)==0;})==1);
+    }
+    assert(shifted==moved);
+    assert(encodeWildlifePopulation(continuous,after) &&after!=before);
+    assert(encodeWildlifePopulation(restored,resumedBytes) &&resumedBytes==after);
+    assert(stepWildlifeHour(continuous,2)==0);
+    assert(stepWildlifeHour(restored,2)==0);
+    equalState(continuous,restored);
+    std::cout << "seed2 lake relay moved " << moved << " fish one cell each without overlap\n";
+}
+
 int main()
 {
+    checkFreshwaterVacancyRelay();
     checkCompatibleWaterReader(42,{-18,-33});
     checkCompatibleWaterReader(874213955,{-23,-5});
     checkWaterWriter(874213955,4,{-23,-5},SurfaceWaterKind::River);
