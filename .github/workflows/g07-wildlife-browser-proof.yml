@@ -1,0 +1,66 @@
+name: G07 wildlife paired field proof
+on:
+  push:
+    branches:
+      - codex/g07-wildlife-browser-proof
+permissions:
+  contents: read
+jobs:
+  paired-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned variants and immutable public Core
+        shell: bash
+        run: |
+          set -euo pipefail
+          here="$RUNNER_TEMP/g07-proof"
+          mkdir -p "$here/runtime" "$here/out"
+          git fetch --depth=1 --no-tags origin 34c637b6da67955bdab3e9441bbf65793bf3c326 7d0da2197a678b48c27eac0ec58e1138b6890674
+          git worktree add --detach "$here/base" 34c637b6da67955bdab3e9441bbf65793bf3c326
+          git worktree add --detach "$here/head" 7d0da2197a678b48c27eac0ec58e1138b6890674
+          archive="https://raw.githubusercontent.com/sjLim91/lifelens-ue/0bdab45981223d586c917d5b7b01b31286f0c762/runtime"
+          for f in lifelens_core.js lifelens_core.wasm RUNTIME_COMMIT.txt; do
+            curl --retry 3 -fsSL "$archive/$f" -o "$here/runtime/$f"
+          done
+          test "$(cat "$here/runtime/RUNTIME_COMMIT.txt")" = 9e486f2e01b22488646d15323c0dfe12ae7d6823
+          printf 'base=%s\nhead=%s\ncore=%s\n' "$(git -C "$here/base" rev-parse HEAD)" \
+            "$(git -C "$here/head" rev-parse HEAD)" "$(sha256sum "$here/runtime/lifelens_core.wasm" | cut -d' ' -f1)" \
+            | tee "$here/out/provenance.txt"
+          for variant in base head; do
+            (
+              cp web/tests/g07-field-browser/g07-proof* "$here/$variant/web/"
+              cd "$here/$variant/web"
+              mkdir -p public/runtime
+              cp "$here/runtime/"* public/runtime/
+              npm install --ignore-scripts --no-audit --no-fund
+              npm run generate:core-contract
+              python3 ../Tools/prepare_web_character_assets.py
+              node node_modules/vite/bin/vite.js build --config g07-proof.config.mjs
+            ) > "$here/out/$variant-build.log" 2>&1 || { cat "$here/out/$variant-build.log"; exit 1; }
+          done
+      - name: Run matched field canvas and actual native fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+          here="$RUNNER_TEMP/g07-proof"
+          python -m http.server 8751 --bind 127.0.0.1 --directory "$here/base/web/dist" > "$here/out/base-http.log" 2>&1 & p1=$!
+          python -m http.server 8752 --bind 127.0.0.1 --directory "$here/head/web/dist" > "$here/out/head-http.log" 2>&1 & p2=$!
+          trap 'kill "$p1" "$p2" 2>/dev/null || true' EXIT
+          python web/tests/g07-field-browser/paired.py http://127.0.0.1:8751/ http://127.0.0.1:8752/ \
+            "$here/out" | tee "$here/out/runner.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g07-wildlife-paired-field
+          path: ${{ runner.temp }}/g07-proof/out
+          retention-days: 14
