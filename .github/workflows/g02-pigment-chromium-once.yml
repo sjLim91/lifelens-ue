@@ -1,0 +1,40 @@
+name: G02 Chromium ground pigment comparisons
+on:
+  push:
+    branches: [audit/g02-ground-palette-chromium-20261208]
+permissions:
+  contents: read
+env:
+  BASE_SHA: 9e486f2e01b22488646d15323c0dfe12ae7d6823
+  PROPOSED_SHA: 879eb450f6a797eccc849b6ebc4ab7598851f1b9
+  LIFELENS_CHROMIUM: /usr/bin/google-chrome
+jobs:
+  canvas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare same zoom and terrain with Chromium Canvas
+        shell: bash
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$PROPOSED_SHA"
+          git worktree add --detach "$RUNNER_TEMP/old" "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/new" "$PROPOSED_SHA"
+          (cd "$RUNNER_TEMP/old/web" && node scripts/generate-core-contract.mjs)
+          (cd "$RUNNER_TEMP/new/web" && node scripts/generate-core-contract.mjs)
+          mkdir evidence
+          printf 'base=%s\ncandidate=%s\n' "$BASE_SHA" "$PROPOSED_SHA" > evidence/provenance.txt
+          "$LIFELENS_CHROMIUM" --version >> evidence/provenance.txt
+          node Tools/audit_g02_pigment_1244.mjs "$RUNNER_TEMP/old" "$RUNNER_TEMP/new" evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-pigment-chromium
+          path: evidence/
+          retention-days: 21
+          if-no-files-found: warn
