@@ -94,10 +94,13 @@ async function go(){
      const report=paintFieldWorld(ctx,view,options,continuity,atlas,motion,200,compositor);
      const marker=report.markers.find(m=>m.kind==='resident'&&m.id===ACTOR);
      debug={marker,chosen,ring,poses:poses.slice(0,8)};
-     if(marker&&chosen&&ring){
-       const anchor={x:ring.x,y:ring.y};
-       const row=poses[ring.drawIndex];
-       if(row&&rad(row,anchor)<.1&&row.pose===chosen.pose){
+     if(marker&&chosen){
+       // The active painter emits the hit marker at the draw footpoint y - 6.
+       // Selected accent rings are independent, including off-screen rings.
+       const anchor={x:marker.x,y:marker.y+6};
+       const matches=poses.filter(row=>rad(row,anchor)<.1&&row.pose===chosen.pose&&row.facing===chosen.facing);
+       const row=matches.length===1?matches[0]:undefined;
+       if(row){
          rendered={marker,anchor,actualPose:row.pose, actualFacing:row.facing, renderedTool:tools.some(p=>rad(p,anchor)<.1),
            selectedTool:chosen.tool?.id??null};break;
        }
