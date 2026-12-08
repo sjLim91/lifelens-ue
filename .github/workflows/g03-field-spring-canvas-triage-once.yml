@@ -1,0 +1,41 @@
+name: G03 three-way Chromium footprint regression
+on:
+  push:
+    branches: [audit/g03-field-spring-canvas-triage-20261208]
+permissions:
+  contents: read
+env:
+  BASE_SHA: 9e486f2e01b22488646d15323c0dfe12ae7d6823
+  REJECTED_SHA: 62c5757bee11b90cd6e16c58fe611c8347169bc6
+  PROPOSED_SHA: 818da961465c1fd907e7fd9962d9d0b9dc037214
+  LIFELENS_CHROMIUM: /usr/bin/google-chrome
+jobs:
+  canvas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Isolate raster versus real Chromium Canvas water pixels
+        shell: bash
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$REJECTED_SHA" "$PROPOSED_SHA"
+          git worktree add --detach "$RUNNER_TEMP/old" "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/rejected" "$REJECTED_SHA"
+          git worktree add --detach "$RUNNER_TEMP/new" "$PROPOSED_SHA"
+          for arm in old rejected new; do (cd "$RUNNER_TEMP/$arm/web" && node scripts/generate-core-contract.mjs); done
+          mkdir evidence
+          printf 'base=%s\nrejected=%s\ncandidate=%s\n' "$BASE_SHA" "$REJECTED_SHA" "$PROPOSED_SHA" > evidence/provenance.txt
+          "$LIFELENS_CHROMIUM" --version >> evidence/provenance.txt
+          node Tools/audit_g03_spring_browser_triage_1242.mjs "$RUNNER_TEMP/old" "$RUNNER_TEMP/new" evidence "$RUNNER_TEMP/rejected"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g03-chromium-natural-spring-triage
+          path: evidence/
+          retention-days: 21
+          if-no-files-found: warn
