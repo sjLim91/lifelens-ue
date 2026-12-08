@@ -488,7 +488,7 @@ export function paintFieldWorld(
   // Weather/light is drawn over the world, not over the UI controls.
   paintFieldAtmosphere(ctx,width,height,{
     environment:options.environment,worldMinute:options.worldMinute,
-  },nowMs);
+  },nowMs,ratio);
   for(const item of items){
     if(!item.selected||!item.marker)continue;
     // Draw after scenery to keep the selected Core target readable even
