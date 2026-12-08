@@ -7,6 +7,8 @@ import {createHash} from 'node:crypto';
 const require=createRequire(resolve(process.env.PLAYWRIGHT_ROOT??process.cwd(),'package.json'));
 const {chromium}=require('playwright');
 const [base,head,fixturePath,truthPath,out]=process.argv.slice(2);
+const mode=process.env.RENDER_MODE??'safe';
+assert.ok(mode==='field'||mode==='safe');
 if(!out)throw Error('node paired.mjs BASE_URL HEAD_URL FIXTURE_JSON TRUTH_JSON OUT_JSONL');
 const f=JSON.parse(fs.readFileSync(fixturePath,'utf8'));
 const truth=JSON.parse(fs.readFileSync(truthPath,'utf8'));
@@ -35,7 +37,7 @@ const emit=x=>fs.appendFileSync(out,JSON.stringify(x)+'\n');
 fs.writeFileSync(out,'');
 emit({kind:'manifest',baseSha:process.env.BASE_SHA??null,headSha:process.env.HEAD_SHA??null,versions:{chromium:browser.version(),node:process.version},cfg,assets,
       seed:f.worldSeed,fixtureMinute:f.minute,fixtureBytesSha:sha(Buffer.from(f.snapshotBase64,'base64')),actor:truth.chosen,eventCount,clockFrozenAtFixtureWallMs:true,
-      label:'headless emulation safe Canvas; no claim of physical-device FPS, heavy history, touch quality or long soak'});
+      mode,label:'headless emulation; no claim of physical-device FPS, heavy history, touch quality or long soak'});
 async function capture(page,cdp,ms){
   const read=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
   const prior=await read();
@@ -89,7 +91,7 @@ try{
             tx.onerror=()=>fail(tx.error);
           };
         }),f);
-        const url=new URL(roots[v]);url.searchParams.set('safe','1');
+        const url=new URL(roots[v]);url.searchParams.set(mode==='field'?'view':'safe',mode==='field'?'2.5d':'1');
         await page.goto(url.href,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>document.querySelector('.world-recenter')&&!document.querySelector('.world-recenter').disabled,null,{timeout:60000});
         await page.locator('.mobile-navigation').getByRole('button',{name:'주민',exact:true}).tap();
