@@ -423,8 +423,12 @@ inline bool executeMutualExchange(
     }
     auto& a=first.civilization.inventory;
     auto& b=second.civilization.inventory;
-    if(a.count(ItemKind::RawMaterial,plan.firstGives)<plan.quantityEach
-       || b.count(ItemKind::RawMaterial,plan.secondGives)<plan.quantityEach){
+    // A saved journey retains the agreed exchange, not a reservation.
+    // Recheck the current surplus of both residents before moving anything.
+    if(a.count(ItemKind::RawMaterial,plan.firstGives)
+            -residentExchangeReserve(first,plan.firstGives)<plan.quantityEach
+       || b.count(ItemKind::RawMaterial,plan.secondGives)
+            -residentExchangeReserve(second,plan.secondGives)<plan.quantityEach){
         return false;
     }
     if(!a.transferTo(
