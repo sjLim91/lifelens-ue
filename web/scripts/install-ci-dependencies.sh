@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Linux x64/glibc GitHub Actions; run from web/ with the pinned Node setup.
 set -euo pipefail
-# Optional native packages must be reified for this runner, not
-# silently skipped after reading a reused npm cache.
+# Use the reviewed graph and reify its optional native packages for this
+# runner without inheriting a previous npm cache.
 cache_dir=$(mktemp -d "$RUNNER_TEMP/lifelens-web-npm.XXXXXX")
-npm install --ignore-scripts --no-audit --no-fund --include=optional --cache "$cache_dir"
+npm ci --ignore-scripts --no-audit --no-fund --include=optional --cache "$cache_dir"
 
 node <<'NODE'
 const assert = require('node:assert/strict');

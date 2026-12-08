@@ -153,8 +153,10 @@ class RunnerTests(unittest.TestCase):
         for workflow in (web_checks, pages_preview):
             self.assertEqual(workflow.count(install), 1)
             self.assertNotIn("run: npm install", workflow)
-        self.assertEqual(helper.count("npm install "), 1)
-        self.assertIn("npm install --ignore-scripts --no-audit --no-fund --include=optional", helper)
+        self.assertTrue((ROOT / "web/package-lock.json").is_file())
+        self.assertEqual(helper.count("npm ci "), 1)
+        self.assertNotIn("npm install ", helper)
+        self.assertIn("npm ci --ignore-scripts --no-audit --no-fund --include=optional", helper)
         self.assertIn("set -euo pipefail", helper)
         self.assertIn("rollup.optionalDependencies[platform]", helper)
         self.assertIn("assert.equal(platformRequire(platform + '/package.json').version, expected,", helper)
