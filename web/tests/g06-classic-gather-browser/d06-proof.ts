@@ -68,7 +68,18 @@ async function go(){
       }
       assert(actor?.root.visible&&actor.actions.get('harvest')&&actor.active,'resident or authored harvest clip not active '+minute);
       const draw=()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
-      await draw();
+      let actorDraws=0,propDraws=0;
+      const watch=(o:any,counter:()=>void)=>{
+        const previous=o.onAfterRender;
+        o.onAfterRender=function(...args:any[]){
+          if(args[2]===live.world.camera)counter();
+          previous.apply(this,args);
+        };
+      };
+      actor.model.traverse((o:any)=>{if(o.isMesh)watch(o,()=>actorDraws++);});
+      watch(actor.inventoryProps.load,()=>propDraws++);
+      for(let i=0;i<30&&!actorDraws;i++)await draw();
+      assert(actorDraws>0,'selected resident never drawn into the camera '+minute);
       const active=actor.active, action=actor.actions.get(active);
       const before=action?.time;
       for(let i=0;i<12&&action.time===before;i++){await pause(80);await draw();}
@@ -80,7 +91,7 @@ async function go(){
         clip:action.getClip().name,knownHarvestClip:actor.actions.get('harvest').getClip().name,
         activeToken:actor.presentation.contextActionToken,position:actor.current.toArray(),
         running:action.isRunning(),actuallyAdvanced:action.time!==before,visible:actor.root.visible,
-        actualDraws:info.calls,painterAllowed:allowed,
+        actualDraws:info.calls,actorDraws,propDraws,painterAllowed:allowed,
         propVisible:actor.inventoryProps.loadRoot.visible,
         propVertices:actor.inventoryProps.load.geometry.getAttribute('position')?.count??0};
 

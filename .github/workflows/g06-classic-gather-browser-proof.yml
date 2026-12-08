@@ -1,4 +1,4 @@
-name: D06 gather contact classic WebGL proof
+name: D06 gather contact paired classic WebGL proof
 on:
   push:
     branches:
@@ -26,8 +26,9 @@ jobs:
           set -euo pipefail
           here="$RUNNER_TEMP/d06-proof"
           mkdir -p "$here/runtime" "$here/out"
-          git fetch --depth=1 --no-tags origin e99b5b44ab4e460a71687c349f941e01132f4c63
-          git worktree add --detach "$here/base" e99b5b44ab4e460a71687c349f941e01132f4c63
+          git fetch --depth=1 --no-tags origin d866e9064ce190b723808683dfe2c4faa3f3b1f7 e6d498254bdb5abb02dceaa19772c85f31277aac
+          git worktree add --detach "$here/base" d866e9064ce190b723808683dfe2c4faa3f3b1f7
+          git worktree add --detach "$here/head" e6d498254bdb5abb02dceaa19772c85f31277aac
 
           archive="https://raw.githubusercontent.com/sjLim91/lifelens-ue/ec17c9f235889d96e0aa1ccc21afd8add558f7e6/runtime"
           for f in lifelens_core.js lifelens_core.wasm RUNTIME_COMMIT.txt; do
@@ -37,7 +38,7 @@ jobs:
           printf 'base=%s\ncore=%s\n' "$(git -C "$here/base" rev-parse HEAD)" \
             "$(sha256sum "$here/runtime/lifelens_core.wasm" | cut -d' ' -f1)" \
             | tee "$here/out/provenance.txt"
-          for variant in base; do
+          for variant in base head; do
             (
               cp web/tests/g06-classic-gather-browser/d06-proof* "$here/$variant/web/"
               cd "$here/$variant/web"
@@ -58,8 +59,9 @@ jobs:
           here="$RUNNER_TEMP/d06-proof"
           python -m http.server 8751 --bind 127.0.0.1 --directory "$here/base/web/dist" > "$here/out/base-http.log" 2>&1 & p1=$!
 
-          trap 'kill "$p1" 2>/dev/null || true' EXIT
-          python web/tests/g06-classic-gather-browser/paired.py http://127.0.0.1:8751/ \
+          python -m http.server 8752 --bind 127.0.0.1 --directory "$here/head/web/dist" > "$here/out/head-http.log" 2>&1 & p2=$!
+          trap 'kill "$p1" "$p2" 2>/dev/null || true' EXIT
+          python web/tests/g06-classic-gather-browser/paired.py http://127.0.0.1:8751/ http://127.0.0.1:8752/ \
             "$here/out" | tee "$here/out/runner.log"
       - uses: actions/upload-artifact@v4
         if: always()
