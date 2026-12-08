@@ -3294,6 +3294,15 @@ void Simulation::beginPlan(Character& c,Runtime& r){
         }
     }
 
+    // A paused sanitation return is already committed physical care. Let
+    // actionable self-care and survival provisioning above take precedence,
+    // but resume the return rather than issuing unrelated new work merely
+    // because an ordinary Need has crossed the general urgency threshold.
+    if(r.dependentEscort.active() &&r.dependentEscort.returning
+       &&urgentPhysicalGoal==Goal::Idle &&resumeDependentEscort(c,r)){
+        return;
+    }
+
     // At the regular 15-minute context cadence, Civilization and Social used
     // to evaluate the exact same unified utility graph independently when the
     // first probe did not choose Civilization. Cache that pure result once.

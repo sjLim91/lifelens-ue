@@ -160,6 +160,75 @@ int main(){
     auto returning=normal.captureSnapshot();
     CHECK(returning.runtime.at(escortParent).dependentEscort.active());
     CHECK(returning.runtime.at(escortParent).dependentEscort.returning);
+    // Controlled idle resume: take the genuine post-sanitation escort and
+    // remove only its queued work, as when an interruption has just finished.
+    // An ordinary urgent Sleep value must not license new discretionary work.
+    auto ready=returning;
+    ready.world.minute+=((15-ready.world.minute%15)%15);
+    auto& waiting=ready.runtime.at(escortParent);
+    waiting.pendingContext.clear();waiting.plan.clear();waiting.actionIndex=0;
+    waiting.goal=Goal::Idle;waiting.navigationRoute.clear();waiting.navigationRouteIndex=0;
+    waiting.navigationHasTarget=false;waiting.navigationArrived=false;waiting.navigationRouteFailed=false;
+    waiting.penaltyUntilMinute=ready.world.minute;
+    for(auto& c:ready.world.characters){
+        if(c.id==escortParent)c.needs={.04,.04,.74,.04,.04};
+        if(c.id==escortedChild.id)c.needs.thirst=.96;
+    }
+    CHECK(!sameGridPos(waiting.pos,escortHome));
+    CHECK(sameGridPos(waiting.pos,ready.runtime.at(escortedChild.id).pos));
+    Simulation priority(50505),priorityReplay(50505);
+    CHECK(priority.restoreSnapshot(ready));
+    priority.step();
+    auto mid=priority.captureSnapshot();
+    const auto& leg=mid.runtime.at(escortParent).pendingContext;
+    CHECK(leg.active()&&leg.kind==ContextActionKind::Parenting
+          &&leg.parentingAction==ParentingAction::ToiletAssist
+          &&leg.parentingTarget==escortedChild.id&&leg.civilization.quantity==2
+          &&sameGridPos(leg.targetPos,escortHome));
+    CHECK(encodeSimulationSnapshot(mid,bytes));
+    CHECK(decodeSimulationSnapshot(bytes,decoded));
+    CHECK(priorityReplay.restoreSnapshot(decoded));
+    GridPos before{};
+    CHECK(priority.runtimePosition(escortParent,before));
+    int groundSteps=0;
+    for(int i=0;i<100&&priority.captureSnapshot().runtime.at(escortParent).dependentEscort.active();++i){
+        priority.step();priorityReplay.step();
+        GridPos pos{},childPos{};
+        CHECK(priority.runtimePosition(escortParent,pos));
+        CHECK(priority.runtimePosition(escortedChild.id,childPos));
+        CHECK(sameGridPos(pos,childPos));
+        const int displacement=std::abs(pos.x-before.x)+std::abs(pos.y-before.y);
+        CHECK(displacement<=1);
+        groundSteps+=displacement;before=pos;
+    }
+    CHECK(!priority.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+    CHECK(groundSteps>0&&sameGridPos(before,escortHome));
+    CHECK(priority.world().primitiveSanitationSites.front().useCount==1);
+    std::vector<std::uint8_t> replayBytes;
+    CHECK(encodeSimulationSnapshot(priority.captureSnapshot(),bytes));
+    CHECK(encodeSimulationSnapshot(priorityReplay.captureSnapshot(),replayBytes));
+    CHECK(bytes==replayBytes);
+
+    // Hard caregiver crisis from the same physically returning state:
+    // carried water must be consumed by the genuine Drink, before resuming.
+    auto crisis=ready;
+    for(auto& c:crisis.world.characters)if(c.id==escortParent){
+        c.needs={.04,.99,.04,.04,.04};
+        c.civilization.inventory=Inventory{};
+        c.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+        c.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+        CHECK(portableWaterCount(c.civilization.inventory)==1);
+    }
+    Simulation thirstFirst(50505);CHECK(thirstFirst.restoreSnapshot(crisis));
+    thirstFirst.step();
+    auto crisisAfter=thirstFirst.captureSnapshot();
+    CHECK(crisisAfter.runtime.at(escortParent).dependentEscort.active());
+    CHECK(crisisAfter.runtime.at(escortParent).pendingContext.kind!=ContextActionKind::Parenting);
+    for(int i=0;i<24&&portableWaterCount(findCharacter(thirstFirst,escortParent)->civilization.inventory)>0;++i)
+        thirstFirst.step();
+    CHECK(portableWaterCount(findCharacter(thirstFirst,escortParent)->civilization.inventory)==0);
+    CHECK(findCharacter(thirstFirst,escortParent)->needs.thirst<.80);
+
     CHECK(encodeSimulationSnapshot(returning,bytes));
     CHECK(decodeSimulationSnapshot(bytes,decoded));
     Simulation returnCopy(50505);CHECK(returnCopy.restoreSnapshot(decoded));
