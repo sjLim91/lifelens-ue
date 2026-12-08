@@ -335,6 +335,54 @@ try {
     assert.deepEqual(await readPersistedWorld(),changedOutside);
     console.log('PASS exact committed-document clock correction, stale and abort isolation');
 
+    // A fresh document has no commit anchor, even after a successful read.
+    const reopened = {};
+    new Function('exports','require',js)(reopened, () => assert.fail('standalone storage wrapper'));
+    const predecessor = await reopened.readPersistedWorld();
+    const successor = withCoreHeader(record,2005,t0-12000,105);
+    const heldLease = { active:true, release() { this.active = false; } };
+    await assert.rejects(reopened.writePersistedWorld(successor),/더 오래된/);
+    await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(
+      successor,predecessor,{ ...heldLease,active:false }),/쓰기 잠금이 해제/);
+    let reads = 0;
+    await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(
+      successor,predecessor,{ ...heldLease,get active() { return ++reads === 1; } }),/쓰기 잠금이 해제/);
+    assert.deepEqual(await reopened.readPersistedWorld(),predecessor);
+    for (const invalid of [
+      { ...successor,minute:2006 },
+      withCoreHeader(record,2002,t0-12000,107),
+      withCoreHeader(record,2003,t0-12000,107),
+      withCoreHeader({ ...record,worldSeed:'42' },2005,t0-12000),
+      { ...successor,earthOrigin:{latitudeDeg:1,longitudeDeg:2} },
+    ]) {
+      await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(invalid,predecessor,heldLease));
+      assert.deepEqual(await reopened.readPersistedWorld(),predecessor);
+    }
+    const competing = withCoreHeader(predecessor,predecessor.minute,predecessor.savedAtWallMs,108);
+    persistent.set('active-world',competing);
+    await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(successor,predecessor,heldLease),/정확한 후속/);
+    assert.deepEqual(await reopened.readPersistedWorld(),competing,
+      'even a newly acquired lease cannot use a previously restored stale predecessor');
+    persistent.set('active-world',predecessor);
+    failNextPut = true;
+    await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(successor,predecessor,heldLease),
+      /controlled transaction abort/);
+    assert.deepEqual(await reopened.readPersistedWorld(),predecessor);
+    await assert.rejects(reopened.writePersistedWorld(successor),/더 오래된/,
+      'aborted restore-based write does not establish ordinary authority');
+    await reopened.writeRestoredCheckpointAfterClockRollback(successor,predecessor,heldLease);
+    const canonical = { ...successor,savedAtWallMs:predecessor.savedAtWallMs+1 };
+    assert.deepEqual(await reopened.readPersistedWorld(),canonical);
+    const retry = withCoreHeader(canonical,canonical.minute,t0-13000,105);
+    await reopened.writeRestoredCheckpointAfterClockRollback(retry,canonical,heldLease);
+    assert.deepEqual(await reopened.readPersistedWorld(),canonical);
+    const continued = withCoreHeader(canonical,2006,t0-14000,106);
+    await reopened.writePersistedWorld(continued);
+    assert.deepEqual(await reopened.readPersistedWorld(),{
+      ...continued,savedAtWallMs:canonical.savedAtWallMs+1,
+    });
+    console.log('PASS fresh-document restored predecessor CAS, active Web Lock boundary and abort isolation');
+
   } finally {
     if(originalStorage)Object.defineProperty(globalThis,'sessionStorage',originalStorage);
     else delete globalThis.sessionStorage;
