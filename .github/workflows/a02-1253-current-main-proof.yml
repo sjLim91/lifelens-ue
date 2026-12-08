@@ -1,0 +1,51 @@
+name: LifeLens A-02 current-main save and resume proof
+on:
+  push:
+    branches: [codex/a02-1253-current-main-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare physical route with current main and draft source
+        shell: bash
+        env:
+          BASE: 27c05fa16a3348fd5c5cba30372c4d4545602b9a
+          DRAFT: 8a0cad11dae4faa58b2ec44aacec822bbfb0e33e
+        run: |
+          mkdir -p evidence
+          git checkout --detach "$BASE"
+          printf 'base=%s\ndraft=%s\n' "$BASE" "$DRAFT" > evidence/inputs.txt
+          TEST=Source/LifeLensCore/tests/test_production_available_recipe_input.cpp
+          SOURCE=Source/LifeLensCore/src/ResidentProductionPlan.cpp
+          test "$(git hash-object "$SOURCE")" = 32de63cc2a5f4729b30b003aba268cf2e6169056
+          git show "$DRAFT:$TEST" > /tmp/a02-exact-fixture.cpp
+          test "$(git hash-object /tmp/a02-exact-fixture.cpp)" = 93cd450972649a7113dfce406b9bc3f0609b89f9
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          ulimit -c 0
+          native() {
+            cmake --build build --target lifelens_core -j 2
+            c++ -std=c++17 -O2 -UNDEBUG -ffp-contract=off -I Source/LifeLensCore/include               /tmp/a02-exact-fixture.cpp build/liblifelens_core.a -pthread -o "/tmp/a02-$1"
+          }
+          native main
+          /tmp/a02-main 0 2>&1 | tee evidence/before.txt
+          git restore --source "$DRAFT" -- "$SOURCE"
+          test "$(git hash-object "$SOURCE")" = 4505173e6a2cc68b2e06ebc8ad3e8ec609fa03d3
+          test "$(git diff --name-only)" = "$SOURCE"
+          git diff -- "$SOURCE" >> evidence/source.diff
+          native candidate
+          /tmp/a02-candidate 1 2>&1 | tee evidence/after.txt
+          cmake --build build --target test_resident_production_plan test_al1_production_closed_loop -j 2
+          ctest --test-dir build --output-on-failure -R '^(test_resident_production_plan|test_al1_production_closed_loop)$' | tee evidence/regressions.txt
+          grep -F 'crafted one native StoneHammer: stone source 20->18; stock conserved; replay exact' evidence/after.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a02-1253-current-main-replay
+          path: evidence
+          if-no-files-found: error
