@@ -1,4 +1,4 @@
-import { readAdjacentTerrainWindow, readContainedTerrainWindow } from './terrain-window-edge';
+import { readAdjacentTerrainWindow, readContainedTerrainWindow, readExpandedTerrainWindow } from './terrain-window-edge';
 import type { LifeLensCoreBridge } from './core-bridge';
 import {
   OBSERVER_RUNTIME_CONTRACT,
@@ -323,6 +323,9 @@ export class WorldSession {
         ?? (this.core.supportsSplitTerrainObservation?.() === true
           ? readContainedTerrainWindow(this.stableTerrain, this.centerX, this.centerY, queryRadius,
             (x, y, r) => this.core.humanTracesWindow(x, y, r))
+            ?? readExpandedTerrainWindow(this.stableTerrain, this.centerX, this.centerY, queryRadius,
+              (x, y, r) => this.core.terrainWindow(x, y, r),
+              (x, y, r) => this.core.humanTracesWindow(x, y, r))
             ?? readAdjacentTerrainWindow(this.stableTerrain, this.centerX, this.centerY, queryRadius,
               (x, y, r) => this.core.terrainWindow(x, y, r),
               (x, y, r) => this.core.humanTracesWindow(x, y, r))
