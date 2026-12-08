@@ -1,0 +1,49 @@
+name: LifeLens A-10 focused route red-green
+on:
+  push:
+    branches: [codex/a10-route-baseline-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run pinned baseline and candidate
+        shell: bash
+        env:
+          RED: b13de77e7139a2f5dafeab2947d43adf1514cac7
+          GREEN: 549e2774c7a94075636e758bea30eacbce730f05
+        run: |
+          mkdir -p evidence
+          git log -1 --format=%H "$RED" > evidence/red-input.txt
+          git log -1 --format=%H "$GREEN" > evidence/green-input.txt
+          git diff --name-only "$RED" "$GREEN" > evidence/changed-between.txt
+          test "$(cat evidence/changed-between.txt)" = Source/LifeLensCore/include/lifelens/SettlementMigration.h
+          git checkout --detach "$RED"
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_household_migration_decline -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^test_household_migration_decline$' | tee evidence/red.txt
+          red=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$red" > evidence/red-exit.txt
+          git restore --source "$GREEN" -- Source/LifeLensCore/include/lifelens/SettlementMigration.h
+          cmake --build build --target test_household_migration_decline -j 2
+          set +e
+          ctest --test-dir build --output-on-failure -R '^test_household_migration_decline$' | tee evidence/green.txt
+          green=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$green" > evidence/green-exit.txt
+          test "$red" -ne 0
+          grep -F 'CHECK failed: !chooseHouseholdMigrationPlan( blocked,households,blockedPositions).available' evidence/red.txt
+          test "$green" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a10-pinned-native-red-green
+          path: evidence
+          if-no-files-found: error
