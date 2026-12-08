@@ -355,6 +355,30 @@ export type ResidentPresentationPhase =
   | 'Moving'
   | 'Interacting';
 
+export type ResidentPresentationExperiment =
+  | 'StrikeStone'
+  | 'HaftSharpFlake'
+  | 'FrictionWood'
+  | 'TwistFiber'
+  | 'ShapeClay'
+  | 'DesignateSanitationArea'
+  | 'DigSanitationPit'
+  | 'OrganizeStockpile'
+  | 'ShapeDiggingStick'
+  | 'HaftStoneHammer'
+  | 'SmeltCopperOre'
+  | 'CultivatePlantFood'
+  | 'SmeltTinOre'
+  | 'AlloyBronze'
+  | 'CastBronzeAxe'
+  | 'CastBronzePick'
+  | 'WeavePrimitiveWrap'
+  | 'ComposeMaterials'
+  | 'RepairArtifact'
+  | 'RecordArtifact'
+  | 'HeatWithArtifact'
+  | 'ReadArtifactRecord';
+
 export interface ResidentPresentationDirective {
   artifactTool?: PhysicalArtifact | null;
   active?: boolean;
@@ -363,6 +387,8 @@ export interface ResidentPresentationDirective {
   physicalGoal?: string;
   socialIntent?: string;
   civilizationIntent?: string;
+  // Older runtimes omit this; absence does not identify an experiment subtype.
+  civilizationExperiment?: ResidentPresentationExperiment;
   gatherHungerAtSelection?: number;
   civilizationMaterial?: string;
   civilizationItem?: string;

@@ -554,6 +554,9 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
             case ContextActionKind::Civilization:
                 dto.kind=PresentationActionKind::Civilization;
                 dto.civilizationIntent=pending.civilization.intent;
+                if(pending.civilization.intent==CivilizationIntent::Experiment
+                   && !contextActionExpired(pending,world_.minute))
+                    dto.civilizationExperiment=pending.civilization.experiment;
                 dto.civilizationMaterial=pending.civilization.material;
                 dto.civilizationItem=pending.civilization.item;
                 dto.civilizationTechnique=pending.civilization.technique;

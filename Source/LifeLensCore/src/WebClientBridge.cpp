@@ -811,6 +811,35 @@ const char* weatherSummaryName(WeatherSummary summary)
     return "Clear";
 }
 
+const char* presentationExperimentName(ExperimentKind kind)
+{
+    switch(kind){
+        case ExperimentKind::StrikeStone: return "StrikeStone";
+        case ExperimentKind::HaftSharpFlake: return "HaftSharpFlake";
+        case ExperimentKind::FrictionWood: return "FrictionWood";
+        case ExperimentKind::TwistFiber: return "TwistFiber";
+        case ExperimentKind::ShapeClay: return "ShapeClay";
+        case ExperimentKind::DesignateSanitationArea: return "DesignateSanitationArea";
+        case ExperimentKind::DigSanitationPit: return "DigSanitationPit";
+        case ExperimentKind::OrganizeStockpile: return "OrganizeStockpile";
+        case ExperimentKind::ShapeDiggingStick: return "ShapeDiggingStick";
+        case ExperimentKind::HaftStoneHammer: return "HaftStoneHammer";
+        case ExperimentKind::SmeltCopperOre: return "SmeltCopperOre";
+        case ExperimentKind::CultivatePlantFood: return "CultivatePlantFood";
+        case ExperimentKind::SmeltTinOre: return "SmeltTinOre";
+        case ExperimentKind::AlloyBronze: return "AlloyBronze";
+        case ExperimentKind::CastBronzeAxe: return "CastBronzeAxe";
+        case ExperimentKind::CastBronzePick: return "CastBronzePick";
+        case ExperimentKind::WeavePrimitiveWrap: return "WeavePrimitiveWrap";
+        case ExperimentKind::ComposeMaterials: return "ComposeMaterials";
+        case ExperimentKind::RepairArtifact: return "RepairArtifact";
+        case ExperimentKind::RecordArtifact: return "RecordArtifact";
+        case ExperimentKind::HeatWithArtifact: return "HeatWithArtifact";
+        case ExperimentKind::ReadArtifactRecord: return "ReadArtifactRecord";
+    }
+    return nullptr;
+}
+
 void appendResidentPresentationJson(
     std::ostringstream& out,
     const ResidentPresentationObservation& presentation,
@@ -832,6 +861,13 @@ void appendResidentPresentationJson(
     out << "\"physicalGoal\":\"" << goalName(presentation.physicalGoal) << "\",";
     out << "\"socialIntent\":\"" << socialIntentName(presentation.socialIntent) << "\",";
     out << "\"civilizationIntent\":\"" << civilizationIntentName(presentation.civilizationIntent) << "\",";
+    if(presentation.active && presentation.contextActionToken!=0
+       && presentation.kind==PresentationActionKind::Civilization
+       && presentation.civilizationIntent==CivilizationIntent::Experiment
+       && presentation.civilizationExperiment){
+        if(const char* name=presentationExperimentName(*presentation.civilizationExperiment))
+            out << "\"civilizationExperiment\":\"" << name << "\",";
+    }
     out << "\"civilizationMaterial\":\"" << materialName(presentation.civilizationMaterial) << "\",";
     out << "\"civilizationItem\":\"" << itemKindName(presentation.civilizationItem) << "\",";
     out << "\"civilizationTechnique\":\"" << techniqueIdName(presentation.civilizationTechnique) << "\",";
