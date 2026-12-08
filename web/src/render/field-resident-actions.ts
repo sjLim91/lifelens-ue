@@ -1,6 +1,7 @@
 import { resolveResidentSemanticMotion } from './resident-semantic-motion';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { residentPortableRepair } from './resident-portable-repair';
+import { residentLifeStageForAge } from './resident-life-presentation';
 import { residentHuntPrey } from './resident-hunt-presentation';
 import type { PhysicalArtifact, Resident, ResidentPresentationDirective, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 
@@ -13,19 +14,15 @@ export interface FieldResidentAction {
   prey?:WildlifeAnimalObservation;
 }
 
-export function fieldLifeStageScale(resident:Resident):number {
-  const stages:Record<string,number>={
-    Baby:.48,Toddler:.61,Child:.79,Teen:.93,YoungAdult:1,
-    Adult:1,MiddleAge:.98,Elderly:.94,
-  };
-  if(resident.lifeStage) return stages[resident.lifeStage]??1;
-  const a=resident.ageYears;
-  if(typeof a!=='number'||!Number.isFinite(a)||a<0)return 1;
-  if(a<2)return .48;
-  if(a<6)return .61;
-  if(a<13)return .79;
-  if(a<18)return .93;
-  return a>=70?.94:1;
+const fieldLifeStageScales: Readonly<Record<string, number>> = {
+  Baby: .48, Toddler: .61, Child: .79, Teen: .93, YoungAdult: 1,
+  Adult: 1, MiddleAge: .98, Elderly: .94,
+};
+export function fieldLifeStageScale(resident: Resident): number {
+  const reported = resident.lifeStage;
+  const stage = reported === undefined ? residentLifeStageForAge(resident.ageYears) : reported;
+  return typeof stage === 'string' && Object.prototype.hasOwnProperty.call(fieldLifeStageScales, stage)
+    ? fieldLifeStageScales[stage] : 1;
 }
 
 function nearReportedSite(p:ResidentPresentationDirective,x:number,y:number):boolean {
