@@ -39,7 +39,7 @@ export function fieldLightAndWeather(state:FieldAtmosphere) {
  */
 export function paintFieldAtmosphere(
   ctx:CanvasRenderingContext2D,width:number,height:number,
-  state:FieldAtmosphere,nowMs=0,
+  state:FieldAtmosphere,nowMs=0,pixelRatio=1,
 ):void {
   const v=fieldLightAndWeather(state);
   if(v.cloud>.5 && v.nightOpacity<.4){
@@ -50,25 +50,30 @@ export function paintFieldAtmosphere(
     ctx.fillStyle=`rgba(8, 18, 34, ${v.nightOpacity.toFixed(3)})`;
     ctx.fillRect(0,0,width,height);
   }
-  if(v.raining&&v.intensity>0){
-    const count=Math.min(80,Math.max(8,Math.floor(width*height/11000*v.intensity)));
-    ctx.lineWidth=1.1;
+  if((!v.raining&&!v.snowing)||v.intensity<=0||width<=0||height<=0)return;
+  // Geometry and population are specified in CSS pixels. Convert to the
+  // backing surface only at draw time so mobile DPR does not change weather.
+  const ratio=Number.isFinite(pixelRatio)&&pixelRatio>0?pixelRatio:1;
+  const cssWidth=width/ratio,cssHeight=height/ratio;
+  if(v.raining){
+    const count=Math.min(80,Math.max(8,Math.floor(cssWidth*cssHeight/11000*v.intensity)));
+    ctx.lineWidth=1.1*ratio;
     ctx.strokeStyle='rgba(189, 220, 236, .43)';
     const frame=Math.floor(nowMs/55);
     for(let i=0;i<count;i++){
-      const x=((i*137.63+frame*2.7)%Math.max(1,width)+width)%width;
-      const y=((i*91.47+frame*13)%Math.max(1,height)+height)%height;
+      const x=((i*137.63+frame*2.7)%Math.max(1,cssWidth)+cssWidth)%cssWidth*ratio;
+      const y=((i*91.47+frame*13)%Math.max(1,cssHeight)+cssHeight)%cssHeight*ratio;
       ctx.beginPath();ctx.moveTo(x,y);
-      ctx.lineTo(x-3.2-v.intensity*4,y+9+v.intensity*9);ctx.stroke();
+      ctx.lineTo(x-(3.2+v.intensity*4)*ratio,y+(9+v.intensity*9)*ratio);ctx.stroke();
     }
-  }else if(v.snowing&&v.intensity>0){
-    const count=Math.min(48,Math.max(5,Math.floor(width*height/15000*v.intensity)));
+  }else{
+    const count=Math.min(48,Math.max(5,Math.floor(cssWidth*cssHeight/15000*v.intensity)));
     const frame=Math.floor(nowMs/150);
     ctx.fillStyle='rgba(244, 251, 253, .72)';
     for(let i=0;i<count;i++){
-      const x=((i*131.7+frame*.65)%Math.max(1,width)+width)%width;
-      const y=((i*97.3+frame*2.3)%Math.max(1,height)+height)%height;
-      ctx.beginPath();ctx.ellipse(x,y,1.6,1.6,0,0,Math.PI*2);ctx.fill();
+      const x=((i*131.7+frame*.65)%Math.max(1,cssWidth)+cssWidth)%cssWidth*ratio;
+      const y=((i*97.3+frame*2.3)%Math.max(1,cssHeight)+cssHeight)%cssHeight*ratio;
+      ctx.beginPath();ctx.ellipse(x,y,1.6*ratio,1.6*ratio,0,0,Math.PI*2);ctx.fill();
     }
   }
 }
