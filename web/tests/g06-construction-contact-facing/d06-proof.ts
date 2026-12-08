@@ -6,7 +6,7 @@ import {ResidentContinuity} from './src/runtime/resident-continuity';
 import {WORLD_GRID_CONTRACT} from './src/runtime/lifelens-contract';
 
 const SEED='12345', ACTOR='1';
-const relevant=new Map([[1246,{label:'work',hash:'7785d7c5c367b247f1436e9c452f8dc551e2b897e111725bc1c5cd5e99e7ae21'}]]);
+const relevant=new Map([[1246,{label:'work',hash:'7785d7c5c367b247f1436e9c452f8dc551e2b897e111725bc1c5cd5e99e7ae21'}], [1252,{label:'idle',hash:'8ab97b87a606b66f71416a479d0066afc5b0914686252e507491ffd82b1c8b56'}]]);
 const toHex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 const digest=async(b:Uint8Array)=>toHex(await crypto.subtle.digest('SHA-256',b));
 const bytes=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -55,7 +55,7 @@ async function go(){
  const result:any={wasmSHA,mobile:{w:innerWidth,h:innerHeight,dpr:devicePixelRatio,coarse:matchMedia('(pointer:coarse)').matches},cases:{}};
  const images:any={};
  try{
-  for(let minute=480;minute<=1246;minute++){
+  for(let minute=480;minute<=1252;minute++){
    const fixture=relevant.get(minute);
    if(fixture){
     assert(JSON.parse(core.worldOverviewJson()).minute===minute,'native clock mismatch');
@@ -64,7 +64,7 @@ async function go(){
     assert(saveSHA===fixture.hash,'native save mismatch '+minute);
     const residents=JSON.parse(core.residentRuntimeJson()).residents;
     const target=residents.find((r:any)=>r.id===ACTOR);
-    assert(target?.presentation?.facilityAction==='Work'&&target.presentation.contextActionToken==='63','native stage mismatch '+minute);
+    if(fixture.label==='work')assert(target?.presentation?.facilityAction==='Work'&&target.presentation.contextActionToken==='63','native stage mismatch '+minute);
     const centerChunkX=Math.floor(target.gridX/32),centerChunkY=Math.floor(target.gridY/32);
     const unit=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
     const view={width:canvas.width,height:canvas.height,zoom:3.2,centerChunkX,centerChunkY,
@@ -74,7 +74,7 @@ async function go(){
     const civilization=JSON.parse(core.civilizationWorldJson(32));
     const worldObjects=JSON.parse(core.worldObjectsJson());
     const facility=civilization.facilities.find((site:any)=>site.id===target.presentation.facilityId);
-    assert(facility?.state==='UnderConstruction'&&facility.kind==='SleepingPlace'
+    if(fixture.label==='work')assert(facility?.state==='UnderConstruction'&&facility.kind==='SleepingPlace'
       &&facility.gridX===target.presentation.targetGridX&&facility.gridY===target.presentation.targetGridY,'actual facility mismatch');
     const options:any={terrain,residents,environment,civilization,worldObjects,
       centerX:centerChunkX,centerY:centerChunkY,zoom:3.2,pixelRatio:devicePixelRatio,
@@ -105,11 +105,11 @@ async function go(){
     assert(rendered,'resident authored rig not painted '+minute);
     assert(core.saveSnapshotBase64()===snapshot,'renderer or observer mutated Core '+minute);
     result.cases[fixture.label]={minute,saveSHA,core:{x:target.gridX,y:target.gridY,
-       token:target.presentation.contextActionToken,facility,expectedFacing:'NE',stage:target.presentation.facilityAction},
+       token:target.presentation.contextActionToken,facility,expectedFacing:fixture.label==='work'?'NE':'S',stage:target.presentation.facilityAction},
        ...rendered};
     images[fixture.label]=canvas.toDataURL();
    }
-   if(minute<1246)core.runMinutes(1);
+   if(minute<1252)core.runMinutes(1);
   }
   Object.assign(window,{d06Result:result,d06Images:images});
  }finally{core.delete();atlas.dispose();compositor.clear();}
