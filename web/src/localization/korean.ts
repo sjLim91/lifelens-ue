@@ -77,6 +77,7 @@ export const KOREAN_SOCIAL_INTENT_LABELS: Record<string, string> = {
   Avoid: '피하기',
   Repair: '관계 회복',
   Comfort: '위로하기',
+  FamilyPlanning: '가족 계획 제안',
 };
 
 export const KOREAN_CIVILIZATION_INTENT_LABELS: Record<string, string> = {
