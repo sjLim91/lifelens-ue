@@ -581,11 +581,11 @@ export class FieldTerrainCompositor {
     }
     return tex;
   }
-  paint(
-    ctx:CanvasRenderingContext2D,seed:string,chunk:TerrainChunk,
-    lookup:FieldTerrainLookup,project:GroundProject,elev:GroundElevation,
-  ):boolean {
-    if(typeof ctx.drawImage!=='function'||typeof document==='undefined')return false;
+  private textureKeySource?:TerrainWindow['chunks'];
+  private textureKeySeed?:string;
+  private textureKeys=new WeakMap<TerrainChunk,string>();
+
+  private textureKey(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup):string {
     const neighbors=[-1,0,1].flatMap(dy=>[-1,0,1].map(dx=>{
       const c=lookup(chunk.x+dx,chunk.y+dy);
       return c?[
@@ -594,7 +594,28 @@ export class FieldTerrainCompositor {
         ...(this.useV4Terrain?[c.biome,c.moisture01,this.elevationKey(c.elevationSamples)]:[]),
       ].join(','):'-';
     }));
-    const key=JSON.stringify([seed,chunk.x,chunk.y,...neighbors]);
+    return JSON.stringify([seed,chunk.x,chunk.y,...neighbors]);
+  }
+
+  paint(
+    ctx:CanvasRenderingContext2D,seed:string,chunk:TerrainChunk,
+    lookup:FieldTerrainLookup,project:GroundProject,elev:GroundElevation,
+    sourceChunks?:TerrainWindow['chunks'],
+  ):boolean {
+    if(typeof ctx.drawImage!=='function'||typeof document==='undefined')return false;
+    // WorldSession replaces the static array when the observed land changes.
+    // Only the field's immutable observation may memoize neighbor signatures.
+    let key:string;
+    if(sourceChunks){
+      if(this.textureKeySource!==sourceChunks||this.textureKeySeed!==seed){
+        this.textureKeySource=sourceChunks;
+        this.textureKeySeed=seed;
+        this.textureKeys=new WeakMap();
+      }
+      const known=this.textureKeys.get(chunk);
+      key=known??this.textureKey(seed,chunk,lookup);
+      if(known===undefined)this.textureKeys.set(chunk,key);
+    }else key=this.textureKey(seed,chunk,lookup);
     let image=this.textures.get(key);
     if(!image) {
       const created=this.create(seed,chunk,lookup,elev);
@@ -667,7 +688,7 @@ export class FieldTerrainCompositor {
     return key;
   }
 
-  clear(){this.invalidateProjectedLayer();this.textures.clear();if(this.meadow)this.meadow.onload=null;}
+  clear(){this.invalidateProjectedLayer();this.textures.clear();this.textureKeySource=undefined;this.textureKeys=new WeakMap();if(this.meadow)this.meadow.onload=null;}
 }
 
 /**
