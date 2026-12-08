@@ -764,16 +764,18 @@ export function startObserverEngine(): () => void {
 
   async function yieldToBrowser(): Promise<void> {
     const scheduler = (window as Window & {
-      scheduler?: { yield?: () => Promise<void> };
+      scheduler?: {
+        postTask?: (callback: () => void, options: { priority: 'background' }) => Promise<unknown>;
+      };
     }).scheduler;
-    // 각 Core 배치 뒤에는 계속 브라우저에 제어권을 돌려준다. 보이는 탭에서만
-    // 중첩 타이머 지연을 피하고, 숨은 탭·미지원 환경은 기존 타이머를 유지한다.
-    if (document.visibilityState === 'visible' && typeof scheduler?.yield === 'function') {
+    // 각 Core 배치 뒤 제어권을 돌려주되 입력·렌더링보다 앞서 계산을 재개하지
+    // 않는다. 보이는 탭에서만 중첩 타이머 지연을 피하고 숨은 탭은 기존 경로를 쓴다.
+    if (document.visibilityState === 'visible' && typeof scheduler?.postTask === 'function') {
       try {
-        await scheduler.yield();
+        await scheduler.postTask(() => undefined, { priority: 'background' });
         return;
       } catch {
-        // 스케줄러가 중단되면 계산 실패로 바꾸지 않고 기존 경로로 넘긴다.
+        // 스케줄러가 중단되면 계산 실패로 바꾸지 않고 기존 타이머로 넘긴다.
       }
     }
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));

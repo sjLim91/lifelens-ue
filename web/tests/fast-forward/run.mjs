@@ -398,9 +398,10 @@ const loadYield = new Function('window', 'document', yieldCode + '\nreturn yield
 
 let continueNative;
 const nativeScheduler = {
-  yield() {
+  postTask(callback, options) {
     assert.equal(this, nativeScheduler);
-    return new Promise(resolve => { continueNative = resolve; });
+    assert.deepEqual(options, { priority: 'background' });
+    return new Promise(resolve => { continueNative = () => resolve(callback()); });
   },
 };
 const native = loadYield({
@@ -417,9 +418,9 @@ assert.equal(resumed, true);
 
 for (const [visibilityState, scheduler] of [
   ['visible', undefined],
-  ['hidden', { yield() { return Promise.resolve(); } }],
-  ['visible', { yield() { return Promise.reject(new Error('scheduler rejected')); } }],
-  ['visible', { yield() { throw new Error('scheduler unavailable'); } }],
+  ['hidden', { postTask() { return Promise.resolve(); } }],
+  ['visible', { postTask() { return Promise.reject(new Error('scheduler rejected')); } }],
+  ['visible', { postTask() { throw new Error('scheduler unavailable'); } }],
 ]) {
   const timers = [];
   const fallback = loadYield({
