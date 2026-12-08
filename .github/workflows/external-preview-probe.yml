@@ -18,67 +18,128 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Verify canonical GitHub Pages preview
+      - uses: actions/checkout@v4
+
+      # The published branch is an orphan snapshot. Freeze its commit here;
+      # never pull a later branch version between HTTP and browser checks.
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: expected-pages
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /assets/
+            /runtime/RUNTIME_COMMIT.txt
+            /runtime/SHA256SUMS.txt
+            /runtime/lifelens_core.js
+            /runtime/lifelens_core.wasm
+
+      - name: Pin the expected immutable Pages archive
+        shell: bash
+        env:
+          EVENT_KIND: ${{ github.event_name }}
+          PREVIEW_HEAD: ${{ github.event.workflow_run.head_sha || '' }}
+          PREVIEW_STARTED: ${{ github.event.workflow_run.run_started_at || '' }}
+          PREVIEW_COMPLETED: ${{ github.event.workflow_run.updated_at || '' }}
+        run: |
+          set -euo pipefail
+          archive=$(git -C expected-pages rev-parse --verify HEAD)
+          [[ $archive =~ ^[0-9a-f]{40}$ ]]
+          if [[ $EVENT_KIND == workflow_run ]]; then
+            [[ $PREVIEW_HEAD =~ ^[0-9a-f]{40}$ ]]
+            [[ $PREVIEW_STARTED =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
+            [[ $PREVIEW_COMPLETED =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
+            subject=$(git -C expected-pages show -s --format=%s "$archive")
+            started=$(date -u -d "$PREVIEW_STARTED" +%s)
+            completed=$(date -u -d "$PREVIEW_COMPLETED" +%s)
+            committed=$(git -C expected-pages show -s --format=%ct "$archive")
+            if { [[ $subject != "preview: $PREVIEW_HEAD" ]] &&
+                 [[ $subject != "preview: $PREVIEW_HEAD $PREVIEW_HEAD" ]]; } ||
+               (( committed < started || committed > completed )); then
+              echo "No admissible archive for preview $PREVIEW_HEAD: gh-pages $archive is stale or has already been superseded." >&2
+              exit 1
+            fi
+            echo "Pinned Pages archive $archive for preview $PREVIEW_HEAD"
+          else
+            [[ $EVENT_KIND == workflow_dispatch ]]
+            echo "Manual audit: pinned the current gh-pages archive $archive (not a specific preview run)."
+          fi
+
+          mapfile -t entries < <(grep -oE 'src="\./assets/[^"]+\.js"' expected-pages/index.html \
+            | sed 's/src="\.\///;s/"//g')
+          [[ ${#entries[@]} == 1 ]] || { echo 'Expected exactly one published app entry' >&2; exit 1; }
+          asset=${entries[0]}
+          [[ $asset =~ ^assets/[[:alnum:]_.-]+\.js$ ]]
+          runtime_commit=$(tr -d '\r\n' < expected-pages/runtime/RUNTIME_COMMIT.txt)
+          [[ $runtime_commit =~ ^[0-9a-f]{40}$ ]]
+          # A Web-only archive legitimately has a different runtime source
+          # commit. The archive's manifest binds that runtime, not PREVIEW_HEAD.
+          (
+            cd expected-pages/runtime
+            sha256sum lifelens_core.js lifelens_core.wasm > "$RUNNER_TEMP/probe-runtime-sha"
+            sed 's#Clients/Web/generated/##g' SHA256SUMS.txt | LC_ALL=C sort > "$RUNNER_TEMP/probe-runtime-manifest"
+            LC_ALL=C sort "$RUNNER_TEMP/probe-runtime-sha" | diff - "$RUNNER_TEMP/probe-runtime-manifest"
+          )
+          echo "Expected app entry $asset; archived Core source $runtime_commit"
+          printf '%s\n' "$asset" > "$RUNNER_TEMP/probe-web-entry"
+          (
+            cd expected-pages
+            sha256sum index.html "$asset" runtime/RUNTIME_COMMIT.txt runtime/lifelens_core.js runtime/lifelens_core.wasm
+          ) > "$RUNNER_TEMP/probe-expected-sha"
+          echo 'Pinned Pages asset SHA-256:'
+          cat "$RUNNER_TEMP/probe-expected-sha"
+
+      - name: Verify canonical GitHub Pages preview matches the pinned archive
         shell: bash
         run: |
           set -euo pipefail
           BASE="https://sjlim91.github.io/lifelens-ue"
-          LAUNCH="$BASE/launch.html"
-          INDEX="$BASE/index.html"
+          mkdir -p "$RUNNER_TEMP/probe-public"
+          download() {
+            local path=$1 code
+            mkdir -p "$RUNNER_TEMP/probe-public/$(dirname "$path")"
+            code=$(curl --connect-timeout 5 --max-time 12 -L -sS \
+              -o "$RUNNER_TEMP/probe-public/$path" -w '%{http_code}' \
+              -H 'Cache-Control: no-cache' "$BASE/$path?v=$cache_bust") || return 1
+            echo "ATTEMPT=$attempt PATH=$path STATUS=$code"
+            [[ $code == 200 ]]
+          }
 
-          echo "== launcher GET =="
-          preview_ready=0
+          ready=0
           for attempt in 1 2 3 4 5 6 7 8; do
-            cache_bust="$(date +%s)-$attempt"
-            launch_code=$(curl -L -sS -o /tmp/launch.html -w "%{http_code}"               -H "Cache-Control: no-cache"               "$LAUNCH?v=$cache_bust" || true)
-            launch_type=$(curl -L -sSI               -H "Cache-Control: no-cache"               "$LAUNCH?v=$cache_bust"               | tr -d '\r'               | awk 'BEGIN{IGNORECASE=1}/^content-type:/{print $0}'               | tail -1 || true)
-
-            echo "ATTEMPT=$attempt LAUNCH_STATUS=$launch_code LAUNCH_CONTENT_TYPE=$launch_type"
-            if [ "$launch_code" = "200" ]               && grep -q "라이프렌즈 미리보기" /tmp/launch.html; then
-              preview_ready=1
-              break
+            cache_bust="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt-$(date +%s)"
+            if download launch.html &&
+               grep -q '라이프렌즈 미리보기' "$RUNNER_TEMP/probe-public/launch.html"; then
+              verify=1
+              while read -r sha path; do
+                if ! download "$path" ||
+                   ! (cd "$RUNNER_TEMP/probe-public" && printf '%s  %s\n' "$sha" "$path" | sha256sum --strict -c -); then
+                  echo "Not the pinned archive yet: $path" >&2
+                  verify=0
+                  break
+                fi
+              done < "$RUNNER_TEMP/probe-expected-sha"
+              if (( verify )); then
+                ready=1
+                break
+              fi
             fi
-
             sleep $((attempt * 2))
           done
-          test "$preview_ready" = "1"
+          test "$ready" = 1
+          grep -q '라이프렌즈 웹 관찰' "$RUNNER_TEMP/probe-public/index.html"
+          grep -q 'lifelens-bootstrap' "$RUNNER_TEMP/probe-public/index.html"
+          wasm_bytes=$(wc -c < "$RUNNER_TEMP/probe-public/runtime/lifelens_core.wasm")
+          echo "WASM_BYTES=$wasm_bytes"
+          test "$wasm_bytes" -gt 1000
+          echo "LIFELENS_PREVIEW_PASS=$BASE/launch.html"
 
-          echo "== app HTML + hashed asset consistency =="
-          preview_ready=0
-          for attempt in 1 2 3 4 5 6 7 8; do
-            cache_bust="$(date +%s)-$attempt"
-            app_code=$(curl -L -sS -o /tmp/index.html -w "%{http_code}"               -H "Cache-Control: no-cache"               "$INDEX?v=$cache_bust" || true)
-
-            asset=$(grep -oE 'src="\./assets/[^"]+\.js"' /tmp/index.html               | head -1               | sed 's/src="\.\///;s/"//g' || true)
-            asset_code=000
-            if [ "$app_code" = "200" ] && [ -n "$asset" ]; then
-              asset_code=$(curl -L -sS -o /tmp/app.js -w "%{http_code}"                 -H "Cache-Control: no-cache"                 "$BASE/$asset?v=$cache_bust" || true)
-            fi
-
-            echo "ATTEMPT=$attempt APP_STATUS=$app_code ASSET=$asset ASSET_STATUS=$asset_code"
-            if [ "$app_code" = "200" ]               && grep -q "라이프렌즈 웹 관찰" /tmp/index.html               && grep -q "lifelens-bootstrap" /tmp/index.html               && [ "$asset_code" = "200" ]; then
-              preview_ready=1
-              break
-            fi
-
-            sleep $((attempt * 2))
-          done
-          test "$preview_ready" = "1"
-
-          wasm_code=$(curl -L -sS -o /tmp/core.wasm -w "%{http_code}"             -H "Cache-Control: no-cache"             "$BASE/runtime/lifelens_core.wasm?v=$(date +%s)" || true)
-          echo "WASM_STATUS=$wasm_code"
-          echo "WASM_BYTES=$(wc -c < /tmp/core.wasm)"
-          test "$wasm_code" = "200"
-          test "$(wc -c < /tmp/core.wasm)" -gt 1000
-
-          echo "LIFELENS_PREVIEW_PASS=$LAUNCH"
-
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
 
-      - name: Verify the published Web actually boots the WASM Core in a browser
+      - name: Verify the published Web actually boots the pinned WASM Core in a browser
         shell: bash
         run: |
           set -euo pipefail
@@ -86,15 +147,15 @@ jobs:
           test -n "$browser" || { echo 'Headless Chrome is missing on this runner'; exit 1; }
           echo "Headless browser: $browser"
           for attempt in 1 2; do
-            # Fresh origin, no user data deletion. The Web app itself must create
-            # a genuine initial 4-person Core world with no injected fixture.
-            url="https://sjlim91.github.io/lifelens-ue/?live-core-probe=${GITHUB_RUN_ID}-${attempt}"
-            if timeout 65s node Tools/probe_lifelens_browser.mjs "$url" "$browser"; then
+            # A fresh profile boots the real Core; the network proof observes,
+            # but does not replace, the app entry or runtime responses.
+            url="https://sjlim91.github.io/lifelens-ue/?live-core-probe=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+            if timeout 65s node Tools/probe_lifelens_browser.mjs "$url" "$browser" "$RUNNER_TEMP/probe-expected-sha"; then
               echo "LIVE_LIFELENS_CORE_BROWSER_PASS attempt=$attempt"
               exit 0
             fi
-            echo "Core browser boot failed, attempt=$attempt"
+            echo "Pinned archive/browser verification failed, attempt=$attempt"
             sleep $((attempt * 2))
           done
-          echo 'LIVE_LIFELENS_CORE_BROWSER_FAIL: page and WASM files can be served but Core did not boot'
+          echo 'LIVE_LIFELENS_CORE_BROWSER_FAIL: pinned app and Core were not both verified in Chrome'
           exit 1
