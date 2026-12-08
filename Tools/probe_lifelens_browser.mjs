@@ -173,7 +173,8 @@ try {
       if (latest.status?.includes('시뮬레이션 코어 연결됨')
           && /인구\s+[1-9]\d*/.test(latest.living || '') && !latest.error
           && await verifyBootNetwork(latest.entryPath)) {
-        console.log('LIVE_LIFELENS_CORE_BROWSER_PASS ' + JSON.stringify(latest));
+        const statusMarker = manifest ? 'PINNED_CORE_BROWSER_BOOT_PASS' : 'LIVE_LIFELENS_CORE_BROWSER_PASS';
+        console.log(statusMarker + ' ' + JSON.stringify(latest));
         process.exitCode = 0;
         break;
       }
@@ -203,3 +204,5 @@ try {
   if (chrome.exitCode === null) chrome.kill('SIGKILL');
   rmSync(profile, { recursive: true, force: true });
 }
+
+
