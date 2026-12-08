@@ -1,3 +1,238 @@
+# LifeLens 통합 개발 장부
+
+상태: **단일 정식 개발 상태 장부**. 2026-12-08 재분류 기준 main `db4aa9d3406d5b894075c8083e72478c730313ae`. 기존 제품·Core 권위·마일스톤/연구 계약·승인 및 역사적 인수 이력은 보존한다. [개발 계획](DEVELOPMENT_PLAN.md) · [검증 기준](VALIDATION.md) · [#1179 승인 지침](https://github.com/sjLim91/lifelens-ue/issues/1179).
+
+## 사용 규칙 및 집계
+
+- 네 분야 A/B/C/D의 40/30/20/10은 실질 개발 노력 목표다. 각 M 단위는 기존 정의/ID/인수 증거를 그대로 추적하고, R1~R6 연구·G00~G12 재구축은 같은 장부의 해당 분야에서 관리한다. A-01 등은 부모의 세부 인수 체크포인트이며 별도 제품이나 마일스톤이 아니다.
+- 기존 M의 완료는 **원래 범위의 인수**이며, R/G·후속 체크포인트까지 완료라는 뜻이 아니다. 기존 86개 집계를 호환성/역사적 인수 지표로 유지한다. R/G/자식과 겹치므로 모두 더하거나 새 전체 완료율을 계산하지 않는다. 현재 상태는 이 장부의 해당 행 하나에서 갱신한다.
+- 기존 M 상태는 완료·진행·병합 검토·미완/차단을 보존한다. 미완은 코드 부재를 뜻하지 않는다. 아래 후속 인수 상태는 대기(의존성/미착수), 준비(준비만), 진행(구현/실험 진행), 부분 검증(제한 범위 증거), 미검증(전체 조건 증거 없음), 검토(정확한 후보 검토), 인수 완료(모든 적용 기준 충족), 보류(승인상 제외/연기)로 구분한다. 구현·실행·통제/자연 검증·CI·병합·배포는 증거에서 별도로 표시한다.
+- 공통 게이트의 P0 저장 손상·권위·안정성은 우선 처리한다. R1/R3/R5 먼저, R2 병렬, R4 격리, R6은 R5 생애/자원 기준 확보 후. G02/G03/G04 등 원래 선행 인수 유지; G06/G07 감사·자산 준비·격리 작업은 병렬 가능. 의존성은 실제 구현 순서이며 시뮬레이션 내 문명의 해금 순서가 아니다.
+- 제품 기본 New Game은 4명/Stranger, 한 Core, 무료 실행, 한국어 UI, 기존 GitHub Pages만 사용한다. 미접속 브라우저 Core 자동 진행 없음. 물리 실기기·발열 검증 제외 승인 및 기존 안전한 개선 배포 승인 유지. 새 제품 범위/시나리오 추가는 승인과 기존 설계 확인이 필요하다.
+- 실시간 실행/다음 작업 체크포인트는 [WORK_STATE](../tasks/WORK_STATE.md)에 링크만 두며 중복 진척률/별도 완료 장부로 사용하지 않는다. G/R 상세 문서와 과거 기록은 인수 계약·증거·시점별 기록으로 보존한다. 과거 제목의 CURRENT는 당시 시점이다. 최신 main/PR/Actions를 매번 대조하고 이 장부를 갱신한다.
+
+## 기존 M 인수 집계 (호환 지표)
+
+- 완료: **27/86** (M0-01~05, M1-01~06, M6-01, M8-01~08, M10-01~07). 단순 계획 단위 완료 지표이지 전체 시뮬레이션 구현률이 아니다.
+- 검증 완료·병합 검토: **0** (현재 표시 기준).
+- 진행: **16** (M1-07, M2-01/03/04/05/06/07/08/09, M3-02/03, M6-04, M9-01/02, M11-03/04).
+- 미완 또는 미검증: **43**.
+
+## 네 분야 통합 목록
+
+아래 기존 M 행은 기존 인수 기준과 증거를, 후속 행은 현재 발전 방향의 독립 인수 또는 하위 체크포인트를 나타낸다. 기존 M6-08은 생태 행동 계약으로 B에 두고 G07이 표현을 담당한다. M11-07은 보류 정책을 유지한다.
+
+### A — 주민 AI 및 창발적 문명 (40%)
+
+#### M1 — 개인 지각·기억 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [x] | **M1-01** | Core \`PerceptionFact\`: 시야/거리/가림/흔적·청각 채널·시각별 관측 근거 | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · Core 실제 나무/바위/활성 쉼터 가림·시각/흔적/실제 불 소리, 보이지 않는 음원의 ID/좌표 비공개·미관측 자원 기억 차단 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
+| [x] | **M1-02** | \`ResidentMind\` 통합 인터페이스: Needs/Emotion/Personality/Belief/Relation/Goal/Plan 하나의 decision slot | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 기존 한 주민 판단 슬롯·생존 선점·pending token 유지, Core 실제 학습/모델 부재/저장 재생 검증 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
+| [x] | **M1-03** | 개인 기억 출처: DirectWitness/ToldByOther/Inferred와 사건·대상·공간·시간 일관화 | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 원래 기억의 발신자/출처/목격 여부/시각/공간과 fingerprint 보존, UI도 다른 출처를 합치지 않음 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
+| [x] | **M1-04** | 에피소드→요약 기억→핵심 신념의 계층적 저장/회상(근거 ID 보존) | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 원래 저장 에피소드에서 근거 ID를 보존한 출처/대상별 요약·개인 stance 재구축, 두 시드 1000일 누락/크기/상한/저장 감사 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
+| [x] | **M1-05** | 장소·위험·자원·사람·도구 개인 경험 맵 | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 개인 장소/자원/위험/사람/도구 근거 지도 및 실제 성공 기억 한 건 제거 후 다른 원천의 양쪽 물리 채집 완료·저장 검증 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
+| [x] | **M1-06** | 호기심·습관·애착·위험감수·상대 신뢰의 동적 갱신 | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 실제 개인 성공/실패·반복 관찰에서 성향/애착/신뢰 추정, 같은 판단 슬롯의 bounded 반영·허위/타인 경험 차단·native/WASM 재생 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
+| [ ] | **M1-07** | 자동 무료 로컬 추론: browser WebGPU/loopback provider·스케줄러·신형 Core context 정합 | 🚧 진행 | [#1036](https://github.com/sjLim91/lifelens-ue/pull/1036) UI main `426d4287` · 단일 Qwen/개인 문맥/만료·취소·모델 부재 계약 유지. 대용량 캐시 수정 및 명시적 software fallback GPU 선행 거부 배포. 보호 전 실제 모델 초기화 성공, 24초/180초 추론 시간 초과. 공개 앱 Core 진행·worker 0개·Pages/Probe PASS. 실제 성공 추론 인수는 진행. [근거](../tasks/M1_QWEN_CACHE_2026-11-16.md) |
+
+#### M2 — 목표·가설·계획 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [ ] | **M2-01** | Core \`NeedGap/Opportunity\` 감지: 생존 위험·자원·관계·호기심·반복 실패 | 🚧 진행 | [#844](https://github.com/sjLim91/lifelens-ue/pull/844) Core/Preflight/WASM/Web 4 CI PASS→main `277b8c6a`: 주민별 근접 관측 기반 호기심/물자 목표 후보, 가짜/고갈된 source 무효화. 실제 GoalSpec 실행/다단계 인과 미완 |
+| [ ] | **M2-02** | Core \`GoalSpec\`: 목표 조건·대상·기한·비용·근거·중단 조건 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M2-03** | 주민별 경쟁 목표 후보 생성/순위: 개인 동기·불확실성·환경 증거 | 🚧 진행 | [#844](https://github.com/sjLim91/lifelens-ue/pull/844) Core/Preflight/WASM/Web 4 CI PASS→main `277b8c6a`: 주민별 근접 관측 기반 호기심/물자 목표 후보, 가짜/고갈된 source 무효화. 실제 GoalSpec 실행/다단계 인과 미완 |
+| [ ] | **M2-04** | \`Hypothesis\` 후보: 원인 추정·대안 방법·확신과 반증 조건 | 🚧 진행 | [#879](https://github.com/sjLim91/lifelens-ue/pull/879) 주민별 실제 채집 실패 원인 가설·반증 관측 생성 CI 중. [#882](https://github.com/sjLim91/lifelens-ue/pull/882) 재관측 실제 Core 재고로 고갈 가설 반증 4 CI PASS→main `cc792035` 병합. [#883](https://github.com/sjLim91/lifelens-ue/pull/883) 실 주민 단일 decision slot 재관측 기반 고갈 가설 수정 Core·365일·WASM/Web·Preflight PASS→main `9efa42cd` 병합. 전체 가설-실행 피드백 미완 |
+| [ ] | **M2-05** | 실세계 \`Affordance\` primitive 목록: Observe/Move/Approach/Pick/Carry/Transfer/Combine/Work/Talk 등 구현별 capability | 🚧 진행 | [#846](https://github.com/sjLim91/lifelens-ue/pull/846) 실제 가까이 감지된 물자 목표를 Core Gather read-only 후보로 연결. #844 main 이후 정확히 변경 파일만 재기반, Core Gather 후보 원격 CI PASS 후 main eb3398c5 병합. 경로·소비·실제 실행 전권·다단계 계획 미완 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 |
+| [ ] | **M2-06** | \`PlanCandidate\` 조합 검색: 순서·전제 조건·자원/거리·우회·포기 | 🚧 진행 | [#846](https://github.com/sjLim91/lifelens-ue/pull/846) 실제 가까이 감지된 물자 목표를 Core Gather read-only 후보로 연결. #844 main 이후 정확히 변경 파일만 재기반, Core Gather 후보 원격 CI PASS 후 main eb3398c5 병합. 경로·소비·실제 실행 전권·다단계 계획 미완 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 [PR #871](https://github.com/sjLim91/lifelens-ue/pull/871) 대안 발급 후 현재 Core·fingerprint·비용·위험 재검증 CI 중, [#894](https://github.com/sjLim91/lifelens-ue/pull/894) 개인별 현재 Core 계획 후보 유지·교체·포기 read-only 재심사 CI PASS→main `5263bd12` 병합. [#897](https://github.com/sjLim91/lifelens-ue/pull/897) 동일 Need 다중 기준 중복 Core 행동 거부 4 CI PASS→main `98d73d34` 병합. 여전히 단계별 실제 실행·재계획 통합은 미완 [PR #909](https://github.com/sjLim91/lifelens-ue/pull/909) 기존 발급 후보에 없던 현재 유효 계획의 재승인 금지 및 회귀 테스트, exact-head Core 365일 검증 진행 중. 다단계 자동 실행 아직 미완. [PR #909](https://github.com/sjLim91/lifelens-ue/pull/909) 발급되지 않은 현재 유효 대안의 승인 방지 Core/365일·WASM/Web·Preflight PASS→main `91d4230a` 병합. [#913](https://github.com/sjLim91/lifelens-ue/pull/913) 다른 world/population/generation 계보 계획 이월 차단 CI 진행 중. 전체 다단계 실행 미완. [PR #913](https://github.com/sjLim91/lifelens-ue/pull/913) WorldSeed·PopulationSeed·GenerationVersion가 다른 issued 계획의 재사용/계속하기 거부, exact-head 4 CI PASS→main `45415bd1` 병합. 다단계 범용 계획 여전히 미완 |
+| [ ] | **M2-07** | 경쟁 계획 평가: 예상 효율·위험·소요/이동·과거 개인 성공률 | 🚧 진행 | [#830](https://github.com/sjLim91/lifelens-ue/pull/830) 개인 경험 기반 read-only 대안 순위 main `d8c09fd2`; [#835](https://github.com/sjLim91/lifelens-ue/pull/835) 같은 주민·상대·사회 행동의 개인 Core 경험을 실제 unified agency 선택에 반영 4 CI PASS→main `cc4df1b9`; [#838](https://github.com/sjLim91/lifelens-ue/pull/838) Core/Preflight/WASM/Web 4 CI PASS→main `d40e1521` 지각 컨텍스트/목표 계획 호환. 물리 거리/다단계 자율 실행·인과 검증 미완. [#885](https://github.com/sjLim91/lifelens-ue/pull/885) 개인별 실제 Gather 결과 계획 선호도 Core·365일·WASM/Web·Preflight PASS→main `757ca063` 병합 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 |
+| [ ] | **M2-08** | \`ExperimentBudget\`: 한시적 탐색·안전한 실험·자원 제한/긴급 생존 선점 | 🚧 진행 | [PR #857](https://github.com/sjLim91/lifelens-ue/pull/857) 실제 근접 자원의 거리별 계획 effort/risk 예산 검증을 작성·Core 157/157 및 Preflight/WASM/Web CI 통과 후 main `2ede302f` 병합. [PR #866](https://github.com/sjLim91/lifelens-ue/pull/866) 생리 압력 상향 시 선택 실험 후보 제한·자가회복 후보 유지 Core/365일·WASM/Web/Preflight CI PASS 후 main `d132ef62` 병합. 실행 시 예산 소모·장기 안전 전체 미검증 [PR #923](https://github.com/sjLim91/lifelens-ue/pull/923) hunger/thirst/sleep/bladder/hygiene NaN·Inf·범위 오류 선택 실험 fail-closed. exact-head Preflight/Web WASM/Web Checks PASS, Core CTest/결정론 후 365일 장기 검증 진행 중; main 아직 미병합. 실제 실행 예산 완결 미완 [#923](https://github.com/sjLim91/lifelens-ue/pull/923) 모든 Needs 유효성 검증으로 비정상 몸 상태 시 optional 계획 fail-closed; Core·3 seed 365일/WASM/Web/Preflight exact-head PASS→main `10bb1a44` 병합. 실행 소모량 등 전체 미완 |
+| [ ] | **M2-09** | 실패/환경변화 시 부분 재계획·가설 수정·기존 목표 유지/포기 | 🚧 진행 | [PR #864](https://github.com/sjLim91/lifelens-ue/pull/864) 주민별 직접 관측한 실패 위치의 선택적 Goal 재시도 회피와 실제 성공 복구 회귀, Core 159/159·3 seed 365일·WASM/Web·Preflight CI PASS 후 main `d1a79ec4` 병합. [#880](https://github.com/sjLim91/lifelens-ue/pull/880) 실패 장소에서 실제 대체 채집 성공 회귀 CI 중. [#894](https://github.com/sjLim91/lifelens-ue/pull/894) 기존 계획과 현재 Core 대안 비교/기한/생리 차단 독립 회귀 CI 중. 전체 다단계 재계획·가설 수정 미완 [PR #901](https://github.com/sjLim91/lifelens-ue/pull/901) 같은 주민 직접 접근 실패 자원 대신 실제 관측된 대안 자원 선택 Core/365일·WASM/Web·Preflight exact-head PASS→main `5a182cb1` 병합. 범용 다단계 실행/재계획 인수 미완. [PR #925](https://github.com/sjLim91/lifelens-ue/pull/925) 소스별 실제 채집 성공이 과거 실패 가설을 해소, 타 소스 실패 보존·위조 서술 차단, exact-head Core/365일·WASM/Web/Preflight PASS→main `1f871b36` 병합. 다단계 범용 재계획 미완 [#928](https://github.com/sjLim91/lifelens-ue/pull/928) 출처 조작 문구·타인 복제 기억을 실제 채집 실패로 오인하지 않도록 Core 경험 인덱스로 통일하고 Core 테스트 163/163·3시드×365일 감사·WASM/Web/Preflight exact-head 4워크플로 PASS 확인 후 main `217fde93` squash 병합. 다단계 범용 재계획 인수 조건은 여전히 미완. 다단계 계획 인수 미완 [#934](https://github.com/sjLim91/lifelens-ue/pull/934) 주민 반복 Gather 실패·원천 소실 가설에서 가짜 경험 조작 차단, exact-head Core 365일 포함 4 CI PASS→main `c561af56` 병합. [#938](https://github.com/sjLim91/lifelens-ue/pull/938) 자원별 소실 기억 보존 검증 중, 아직 미병합. 전체 다단계 재계획 미완. [#938](https://github.com/sjLim91/lifelens-ue/pull/938) 실제 실패 지점 A와 대체 자원 B의 성공 기록 분리, Core 365일/WASM/Web/Preflight exact-head PASS→main `0bf1284f` 병합. 다단계 자동 재계획 미완. [#945](https://github.com/sjLim91/lifelens-ue/pull/945) 위조 기억으로 목표 소비되는 Core 경로 검증 중, [#946](https://github.com/sjLim91/lifelens-ue/pull/946) 도구 재료 A 실패→B 대체 수급 실제 재계획 검증 중. 둘 다 Core 365일 최종 검증 전 미병합. 범용 GoalSpec 다단계 완료 아님. [#956](https://github.com/sjLim91/lifelens-ue/pull/956) 위조 resource-node ID에 의한 목표 소비 차단, [#957](https://github.com/sjLim91/lifelens-ue/pull/957) 중복 사회 목표 달성 학습 차단 CI 진행 중; 미병합. 전체 목표 다단계 재계획 인수 미완. [#956](https://github.com/sjLim91/lifelens-ue/pull/956) 실제 Core UInt64 채집 근원만 재계획 소비 승인, exact-head Core 365일 등 CI PASS→main `1eaa84c5` 병합. 전체 다단계 GoalSpec 재계획은 미완. |
+
+#### M3 — 실행·결과·학습 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [ ] | **M3-01** | 모든 허용 cognition intent의 지원/차단/기회 분류 표와 Core 검증 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M3-02** | \`GoalID → PlanID → StepID → ContextToken → OutcomeID\` 유효 인과체인 | 🚧 진행 | [#895](https://github.com/sjLim91/lifelens-ue/pull/895) Core Goal Truth에서 사망 중단·달성 분리 4 CI PASS→main `3be2fa3e` 병합. GoalID→PlanID→StepID→ContextToken→OutcomeID 전체 영속 인과체인 미완 [PR #910](https://github.com/sjLim91/lifelens-ue/pull/910) goal/action snapshot 연계 레코드 일괄 검증 후 원자적 복구, 두 번째 손상 시 부분 복원 차단 테스트, exact-head Core 365일 검증 진행 중. Goal→Plan→Step 전체 영속 추적 미완. [PR #910](https://github.com/sjLim91/lifelens-ue/pull/910) 목표·행동 링크 snapshot 원자 복원 Core/365일·WASM/Web·Preflight PASS→main `59b5c6ab` 병합. 전체 Goal→Plan→Step 추적 미완. |
+| [ ] | **M3-03** | 실제 local+원격 행동의 성공/실패/무효/중단 provenance 공통화 | 🚧 진행 | [#893](https://github.com/sjLim91/lifelens-ue/pull/893) 실제 Core social action 결과가 타인 전언/추론/미래 기억을 덮어쓰지 않도록 출처 격리; Core CTest·365일·WASM/Web·Preflight exact-head PASS→main `09d8f462` 병합. 전 행동 공통 provenance 통합 미완 [PR #917](https://github.com/sjLim91/lifelens-ue/pull/917) 개인 사회행동에서 미래 기록·전언을 직접 경험으로 오염시키지 않는 Core 회귀 CI 진행 중. 전 행동 provenance 공통화 미완. [PR #917](https://github.com/sjLim91/lifelens-ue/pull/917) 타인 전언·미래 시각 동일 태그의 직접 경험 오염 방지 및 Core 회귀, exact-head 4 CI PASS→main `e4066440` 병합. 모든 행동의 provenance 공통화 미완 [#931](https://github.com/sjLim91/lifelens-ue/pull/931) Web 단일 AI 반성 트리거의 Core 정식 성공/실패 텍스트·4개 실패사유 검증, exact-head Cognitive Agent/Web Checks/Preflight PASS→main `6cc236ed` 병합. 모든 실행/관찰 provenance 통합 미완 [#939](https://github.com/sjLim91/lifelens-ue/pull/939) Web 관찰에서 개별 자원 고갈/복구 분리, Cognitive Agent/Web/Preflight PASS→main `9ed73d30` 병합. Core/Web 전체 provenance 통합은 미완. [#942](https://github.com/sjLim91/lifelens-ue/pull/942) 사회/교육/교역 Core 직접 경험의 결과 문구·상대·토큰 검증 작업, Web CI 검증 중/미병합. 전체 provenance 인수 미완. [#953](https://github.com/sjLim91/lifelens-ue/pull/953) 직접 목격 경험의 시간 범위 감사, exact-head CI PASS→main 병합. [#958](https://github.com/sjLim91/lifelens-ue/pull/958) 실행 토큰 중복 학습 검증 중, 미병합. [#957](https://github.com/sjLim91/lifelens-ue/pull/957) 및 [#958](https://github.com/sjLim91/lifelens-ue/pull/958) 본인 사회목표/교육·교역·돌봄 중복 학습 방지 Core 365일 PASS→main 병합. [#963](https://github.com/sjLim91/lifelens-ue/pull/963) Web 실제 Core context 경험 검증 3 CI PASS→main 병합. [#960](https://github.com/sjLim91/lifelens-ue/pull/960) 및 [#961](https://github.com/sjLim91/lifelens-ue/pull/961) 추가 출처 증거 강화 장기 CI 검증 중(미병합). |
+| [ ] | **M3-04** | 행동 실패 원인 분류: 접근불가/도구없음/자원고갈/대상부재/거부/질병 등 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M3-05** | 주민별 행동·대상·장소·방법 성공 경험 반영 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M3-06** | 계획 중 저장/복원·중복 ACK·새 모델 응답·월드 변경 안전 처리 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+
+#### M4 — 생존·신체·생애 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [ ] | **M4-01** | 식사·취수·수면시간·배설·위생·체온 Need 감소/회복의 시간적 사실 감사 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M4-02** | 유한 식량 생산→운반→저장→소비→부패, 물 용기·오염·식수 회복 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M4-03** | 시설/사물의 사용 예약·충돌·접근 경로·중복 공사·수리·재활용 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M4-04** | 질병·상처·통증·체온·회복·치료·사회적 돌봄 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M4-05** | 임신·출산·영유아 의존·성장·노화·사망·상속/보호·세대교체 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M4-06** | 주민 도구/직업·성별/나이/특성 표현이 실제 Core 개인 능력과 일치 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M4-07** | 100/365/1000일 생존·사회 시간 예산과 역설적 loop 감시 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+
+#### M5 — 사회·가족·문화 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [ ] | **M5-01** | 타인 지각·언어/제스처·신뢰도별 실제 정보 전달 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M5-02** | 친밀·연애·갈등·회피·화해·동반/돌봄 관계의 지속 행동 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M5-03** | 두 사람 이상 공동 목표/작업 분담·동의/거절·갈등 조정 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M5-04** | 가족·양육·결혼·가구·보호자·부모 사망 후 후견 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M5-05** | 개인 지식·도제 교육·관찰 학습·전언 전파·유실/재발견 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M5-06** | 노동·저장·소유권·분배·교역·이주 계약 및 갈등 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M5-07** | 관습·규범·직업/기관·문화의 **사후 관찰 분류** | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+
+#### M8 — 발명·기술·문명 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [x] | **M8-01** | 물질 속성/부품/형상/결합/내구/열·에너지의 typed artifact 모델 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
+| [x] | **M8-02** | 현재 registry recipe를 실제 재료·도구·기술 capability 어댑터로 분리 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
+| [x] | **M8-03** | 주민의 새로운 조합 가설·소규모 물리 실험·실패/파손/부상 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
+| [x] | **M8-04** | 결과의 기능 측정(베기/파기/운반/가열)→개인 기술 지식화 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
+| [x] | **M8-05** | 실제 도구/시설 보수·재사용·생산망·기술 숙련/개선 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
+| [x] | **M8-06** | 기록/모방/교육/도제·독립 발명/기술 도입/거부 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
+| [x] | **M8-07** | 경제·제도·문화·건축 양식/정착지 형성의 **발생 관찰 모델** | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
+| [x] | **M8-08** | 다양한 실험 가능한 seed에서 발전·정체·퇴보·재발견의 분기 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
+
+#### A 분야 연구·재구축·세부 인수
+
+| 단위 | 부모/연계 | 상태 | 산출물 | 근거·남은 인수 | 선행/공통 계약 |
+|---|---|---|---|---|---|
+| **R1** | M1/M2/M3 | 진행 | 근거 기반 관련 기억·반성·목표 재계획 | 기존 M1 인수 유지. 기억/반성/계획 제거 대조에서 실제 행동·비용·반복 실패·재생 비교. [#1192](https://github.com/sjLim91/lifelens-ue/pull/1192) 실제 코드 후보/로컬 8건; 공식 검증 확인 필요. | M1/M3 권위·저장 계약 |
+| **R2** | M2/M3/M4/M8 | 부분 검증 | 자율 발명·조합·재사용·물리 비용 | [#1190](https://github.com/sjLim91/lifelens-ue/pull/1190) 직접 명령 4/4 제작, [#1195](https://github.com/sjLim91/lifelens-ue/pull/1195) 자율 제작 0/8, [#1197](https://github.com/sjLim91/lifelens-ue/pull/1197) 통제 용기 제작·취수 후 자율 음용. 자율 선택·낯선 맥락 재사용·구조 변경 성능·실패 비용은 미인수. | R1, 기존 M8 물성 |
+| **R3** | M5/M8 | 부분 검증 | 누적 문화 진화·세대 전승 | [#1196](https://github.com/sjLim91/lifelens-ue/pull/1196) 통제 환경의 세 학습자 실물 전수·제작 확인, 개량 0회. 자연 다세대 전승·사망 후 보존·두 차례 실제 개선·재발견 검증 필요. | R2 물리 성능 증거 |
+| **R4** | M2/M3/M8/M11 | 진행 | 개방형 문제 탐색·전이 | 격리 연구 harness 준비 [#1186](https://github.com/sjLim91/lifelens-ue/pull/1186). 미사용 시드의 유효 해법·전이·비용/실패 비교. 제품 월드에 인공 도전 또는 퀘스트를 주입하지 않는다. | R2, R5 환경 기준 |
+| **A-01** | R1 | 부분 검증 | AL-1~4/G1 자연 인과 폐루프 | [#1008](https://github.com/sjLim91/lifelens-ue/pull/1008) 한 주민 Core-native 인수 및 [#1032](https://github.com/sjLim91/lifelens-ue/pull/1032) 제작 목표 체크포인트 보존. 생존 선점·다단계 복구·두 주민 차이·저장 중복 없는 장기 통합은 원래 AL/G1 게이트로 검사. | M2/M3, R1, C 공통 게이트 |
+| **A-02** | R2 | 부분 검증 | 필요 인식 → 실제 자율 제작·운반·사용 | [#1195](https://github.com/sjLim91/lifelens-ue/pull/1195) 자율 선택 0/8. 설계 보유/미보유·물성·거리·실제 부족·대안 경로의 대조를 통해 비용과 실제 완료를 측정; 강제 선택 금지. | R1, M4-02, R2 |
+| **A-03** | R3 | 부분 검증 | 실물 기술의 반복 개량·계보 | [#1196](https://github.com/sjLim91/lifelens-ue/pull/1196) 동일 설계 전달만 확인. 세 학습자, 두 차례 이상의 전수·물성/비용 개선과 개량 계보를 통제 실험에서 검증. | R2 성능 계측 |
+| **A-04** | R3 | 미검증 | 자연 세대 간 지식의 축적·소실 | [#1184](https://github.com/sjLim91/lifelens-ue/pull/1184) 자연 초기 주민 시범 2건, 학습자 제작 미관측. 학습 가능 연령 출생 후 1825일, 3000일 이상 관측 및 사망 전후 전수·소실·재발견을 구분. 자연 발생 보장 없음. | A-03, M4-05, B 생태·생존, C 장기 실행 |
+
+### B — 자연생태계 (30%)
+
+#### M6 — 동물·먹이망·사냥 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [x] | **M6-01** | #814 사냥/초식 실제 식생 소비의 Core 합치기 및 자원 ledger | ✅ 완료 | [PR #814](https://github.com/sjLim91/lifelens-ue/pull/814) · Core 유한 먹이·사냥/현장 식사 성공·실패/실행 토큰/저장 회귀 · main 22ccf7a1 |
+| [ ] | **M6-02** | 종별 지각·허기·영역·경계/도주/추적·독립 생물 agent | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M6-03** | 포식자/피식자 추격·실제 접촉·부상·사망·먹이 섭취 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M6-04** | 주민 위협 지각→회피/보호/치료, 포식자도 위험·스트레스·기아 | 🚧 진행 | [#881](https://github.com/sjLim91/lifelens-ue/pull/881) 실제 야생 포식자 감지 시 주민 개인 호기심 선점 차단 Core/365일 PASS→main `c3dd4c4b` 병합. [#886](https://github.com/sjLim91/lifelens-ue/pull/886) Core GridPos 안전성 Core·365일·WASM/Web·Preflight PASS→main `29915ef7` 병합. 치료·야생 스트레스/기아 전체 완료는 아님 |
+| [ ] | **M6-05** | 사냥→시체/육류/가죽/뼈→운반·보관·부패·조리·식사 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M6-06** | 서식지별 수용력·계절·식생·물·번식·이동·멸종/복원 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M6-07** | 반복 먹이 제공·동물 경계/신뢰·울타리·사육·유전적 세대 변화 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M6-08** | 야생 행동·사냥·가축·위협의 Web 관찰/애니메이션 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+
+#### M7 — 지구·환경·지역 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [ ] | **M7-01** | 공개 라이선스 자연지리 EarthDataPack/version/해상도·출처 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M7-02** | Planet/Region/Chunk/Local 지구 구면↔지면 연결, seam·극지 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M7-03** | 지구본 확대→지역→정착지→개인, 한 Core 월드의 연속 렌더 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M7-04** | 실제 위치에 4+4 시작 집단·독립 지역주소·시드/기원 보존 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 · 4+4는 기존 다중 기원 확장 후보. 정식 New Game의 4명(남2/여2) 기본값을 변경하지 않으며 별도 시나리오 승인/범위 확인 후 착수 |
+| [ ] | **M7-05** | 위도·고도·계절·태양시·지형에 연결된 지역 기온/강수/바람 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M7-06** | 유역·담수 공급/갈수·토양·침식/습윤·자원 재생 지형 결속 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M7-07** | 접평면 바람·해류·해수면·기상 관찰 지도(지원 field만) | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M7-08** | 실제 경로 지역 경계 통과·탐사·교역·이주·정보 전파 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+
+#### B 분야 연구·재구축·세부 인수
+
+| 단위 | 부모/연계 | 상태 | 산출물 | 근거·남은 인수 | 선행/공통 계약 |
+|---|---|---|---|---|---|
+| **R5** | M6/M7 | 부분 검증 | 기후·식생·동물·인간의 공통 생태 과정 | [#1181](https://github.com/sjLim91/lifelens-ue/pull/1181) 실제 식생 소비 경계 수정 배포; [#1194](https://github.com/sjLim91/lifelens-ue/pull/1194) 고정 노출 365/1000일 격리 장부. 동적 주민/전체 월드·생물량/물질 보존·서식지 이동은 미인수. | 기존 M6-01, C 저장·계측 |
+| **R6** | M4/M6 | 대기 | 유전·변이·자연선택 | 기존 제한된 유전 및 검증 도구 [#1189](https://github.com/sjLim91/lifelens-ue/pull/1189). 부모-자손·변이 유무·중립/선택 환경 반복 대조, 생존·번식·표류 구분. 강제 적합도/종분화 보장 금지. | R5 생애·자원 장부 |
+| **B-01** | R5 | 부분 검증 | 식물 생애 및 자원 회복 | 기후·계절·토양/수분·식생 생산→섭식/채집→재생/번식/고사의 실제 유한 장부를 분리. 기존 생태 lifecycle과 중복 구현 금지. | M7-05/06, R5 |
+| **B-02** | R5 | 미검증 | 사체·분해·영양분/물질순환 | M6-05 사냥 후 재고·부패와 R5 출처/소비처를 이어 실제 사체·재료/영양분 보존, 음수/중복/무근거 생성 0 검증. 없는 물리 과정은 단계적 확장. | B-01, M6-03/05 |
+| **B-03** | R5 | 부분 검증 | 수생 생태 및 먹이망 | [#1164](https://github.com/sjLim91/lifelens-ue/pull/1164) 실제 담수 이동 배포. 식성/섭식·번식·사망·수역 연결의 유한 자원 대조; 수생식물·신규 종은 기존 설계/승인 범위 확인. | M7-06, R5 |
+| **B-04** | R5 | 부분 검증 | 개체 이동·서식지 연결·인간 상호작용 | [#1160](https://github.com/sjLim91/lifelens-ue/pull/1160) 육상 통행 및 [#1164](https://github.com/sjLim91/lifelens-ue/pull/1164) 담수 이동 유지. 개체 ID·출발/도착·이주/포식/자원 장부, 이동하는 주민 유무의 100/365/1000일 전체 월드 대조. #1156 원본 저장 미확인. | M6-02/03/06, R5, C 장기 실행 |
+
+### C — Core 성능 및 안정성 (20%)
+
+#### M0 — 기반 코드·권위 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [x] | **M0-01** | #816 교역 양측 기억 exact-head·병합·메인 재검증 | ✅ 완료 | [PR #816](https://github.com/sjLim91/lifelens-ue/pull/816) · main e6061967 · Core/WASM/Web/인지 5 CI PASS |
+| [x] | **M0-02** | #814 사냥/식생 소모 코어 PR 충돌·검증 분리 | ✅ 완료 | [PR #814](https://github.com/sjLim91/lifelens-ue/pull/814) · 9 CI PASS · main 22ccf7a1 · Draft 해제 후 병합 |
+| [x] | **M0-03** | #790 14개 의도 전수 지표: offered→accepted→pending→completed/failed/unsupported | ✅ 완료 | [#820](https://github.com/sjLim91/lifelens-ue/pull/820) 실제 Core 토큰 감사·[#824](https://github.com/sjLim91/lifelens-ue/pull/824) 14종 입력/거절·[#836](https://github.com/sjLim91/lifelens-ue/pull/836) validator/commit 거절·[#919](https://github.com/sjLim91/lifelens-ue/pull/919) 표준 intent 카탈로그·[#940](https://github.com/sjLim91/lifelens-ue/pull/940) Core pending 생애주기·[#943](https://github.com/sjLim91/lifelens-ue/pull/943) 미선택 구분 통합. **[#970](https://github.com/sjLim91/lifelens-ue/pull/970)** 주민별 14종 승인/거절 사유와 3 Core 결과 출처 및 11종 intent별 종료 영수증 미계측을 혼동 없이 보고. 2시드×100/365/1000일 [전용 CI](https://github.com/sjLim91/lifelens-ue/actions/runs/40287506442)·[Core CTest/365일](https://github.com/sjLim91/lifelens-ue/actions/runs/40287506474)·WASM/Web/Preflight exact-head 전부 PASS→main `e2fd93e9`. 실제 14종 종단행동 구현은 #790 및 M2/M3 OPEN |
+| [x] | **M0-04** | #669 메모리 source/tag/byte·중복·부정합 장기 감사 | ✅ 완료 | [#819](https://github.com/sjLim91/lifelens-ue/pull/819) source/actor/action 기억 감사 main `ac1f3b1a`; [#839](https://github.com/sjLim91/lifelens-ue/pull/839) checkpoint delta main `1f3d560d`; [#850](https://github.com/sjLim91/lifelens-ue/pull/850) 다중 seed별 실측 포함/누락 비교 Preflight 유닛 PASS→main `6495ad56`. [#853](https://github.com/sjLim91/lifelens-ue/pull/853) Core 주민·기억 합계 누락 탐지 Preflight PASS→main `d66da8f5`. 실제 여러 seed 100/365/1000일 결과·해석 미완 [PR #874](https://github.com/sjLim91/lifelens-ue/pull/874) 사실 고유 ID 메모리 출처 분류 Core/WASM/Web/Preflight exact-head CI PASS→main `2d74ac54` 병합; [PR #875](https://github.com/sjLim91/lifelens-ue/pull/875) 실제 checkpoint 주민 기억 유형/전언/중복 통계 Preflight·Web CI PASS 후 main `534909b4` 병합. 실측 1000일 결과 최종 판정 미완 [#903](https://github.com/sjLim91/lifelens-ue/pull/903) 개인 기억 3출처·성공/실패·직접/간접 분류 합계 오류 fail-closed 7종 회귀 Preflight PASS→main `2364fa4e` 병합. 복수 시드 100/365/1000일 최종 원인 분석은 미완 [#969](https://github.com/sjLim91/lifelens-ue/pull/969) 두 시드 100/365/1000일 source/tag/UTF-8/snapshot 실측+원본 합계·중복·미래시각·구간별 증가 인수; [전용 CI](https://github.com/sjLim91/lifelens-ue/actions/runs/40287498305) 및 Preflight/Web exact-head PASS→main `59e6bf8a`. 사회/환경 메모리 보존 정책은 M1/M11 후속 |
+| [x] | **M0-05** | baseline CI·저장 포맷·Ruleset·핵심 회귀 테스트 계약 동결 | ✅ 완료 | [#826](https://github.com/sjLim91/lifelens-ue/pull/826) Preflight/Web Checks PASS→main `8e2aac8b`, pinned 자산 timeout 재시도/원본 hash 검증 보존. 최종 baseline 검증은 #902 실증 후 완료 처리. [#902](https://github.com/sjLim91/lifelens-ue/pull/902) 3시드 독립 binary truth·저장/복원 후 240분 결정론·snapshot/ruleset 버전 정적 계약, exact HEAD 9 CI(Core CTest/365일·WASM/Web/Preflight 포함) PASS→main `06121361` 병합. 기준선 확인만 완료; 장기 문명 인과 검증 별도 |
+
+#### M9 — 저장·시간 연속성 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [ ] | **M9-01** | authoritative save+journal+wall timestamp 및 중복 실행 방지 lease | 🚧 진행 | [PR #859](https://github.com/sjLim91/lifelens-ue/pull/859) IndexedDB 원자적 체크포인트 시각·Core 분 역행 방지, Preflight/Web PASS 후 main `8da0cbfa` 병합. [PR #863](https://github.com/sjLim91/lifelens-ue/pull/863) Web Locks 단일 Core writer·중복 탭 차단/안전 종료 구현, Web Checks·Preflight exact-head PASS 후 main `26fcdfb5` 병합. 다중 기기 동기화·journal·모바일 실제 기기 검증 미완 [PR #872](https://github.com/sjLim91/lifelens-ue/pull/872) 동일 시간 서로 다른 스냅샷 충돌 거부 Preflight/Web PASS 후 main `78baa435` 병합. [#890](https://github.com/sjLim91/lifelens-ue/pull/890) 비정규 uint64 Core Seed 저장 거부 Web·Preflight PASS→main `ab9f4351` 병합. 모든 기기/프로세스 authoritative journal은 미완 [PR #906](https://github.com/sjLim91/lifelens-ue/pull/906) 지구 위경도 범위·동일 seed 지구 시작 위치 변경 거부 Web Checks/Preflight exact-head PASS→main `3a71189e` 병합. 복수 기기 journal/동기화 미완. [PR #915](https://github.com/sjLim91/lifelens-ue/pull/915) 손상된 Core snapshot base64 체크포인트 read/write 거부 Web Checks·Preflight PASS→main `0b11a045` 병합. 상주 실행기·다중 기기 journal은 미완. |
+| [ ] | **M9-02** | 저장 Core 스냅샷 정확한 복원(비접속 자동 진행 폐기) | 🚧 진행 | [#884](https://github.com/sjLim91/lifelens-ue/pull/884) 비접속 시간 NaN·무한대·시각 역행/정수 오버플로 범위검증 Preflight/Web CI PASS→main `26ba686c` 병합. 장기 비접속 인과/중간 checkpoint 전체 완료는 아님 [PR #924](https://github.com/sjLim91/lifelens-ue/pull/924) 브라우저 체크포인트 Core signed-int minute 최대 2147483647 범위/첫 저장도 원본 무결 검증. exact-head Web Checks·Preflight PASS→main `35d5055a` 병합·Preview/외부 probe PASS. 장기 catch-up/중간 저장 완결 미완 [#930](https://github.com/sjLim91/lifelens-ue/pull/930) Core runMinutes 호출 직전 + 날짜 건너뛰기 전에 native signed int 시간 오버플로 거부, exact-head Preflight/Web Checks PASS→main `db7e1245` 병합. 비접속 전체 재현성 인수 미완 · 2026-10-27 정책 및 [#1159](https://github.com/sjLim91/lifelens-ue/pull/1159) 복원 개선 반영. 앞선 catch-up 근거는 역사 기록; 현행 전체 인수 재대조 필요 |
+| [ ] | **M9-03** | 장시간 빨리 따라잡기용 안전한 coarse simulation/LOD | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M9-04** | 상주 무료 로컬 실행기(PC/홈 서버 등) + browser read-only 연결 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 · 별도 실행/동기화 확장 후보; 현재 브라우저 제품의 필수 게이트 아님. 도입 승인과 단일 권위 계약 확인 |
+| [ ] | **M9-05** | Android 제약을 반영한 포그라운드/제한적 백그라운드/복귀 정책 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M9-06** | PC↔Android 단일 권위 월드 동기화/백업·충돌/단절 복구 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 · 별도 실행/동기화 확장 후보; 현재 브라우저 제품의 필수 게이트 아님. 도입 승인과 단일 권위 계약 확인 |
+
+#### M11 — 장기 검증·성능 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [ ] | **M11-01** | exact-head Core CTest·WASM·Web Build/Typecheck/Preflight | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M11-02** | WorldSeed/PopulationSeed/generation/ruleset 및 snapshot/backward codec 검사 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M11-03** | 100/365/1000일 다중 seed 및 일부 3000일 장기 실행 | 🚧 진행 | [#852](https://github.com/sjLim91/lifelens-ue/pull/852) 365일 seed 874213955 수면 포화 42633분 > 14905분 기준 실패·Draft 유지; [#854](https://github.com/sjLim91/lifelens-ue/pull/854) 주민별 기여 원인 분석 Core/Preflight PASS, main 2c5dceff 병합. #852는 최신 main 충돌 해소 후 장기 회귀 재검증 진행 중. 장기 다중 seed/3000일 안정성 미완 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 |
+| [ ] | **M11-04** | 수치 계측: 개인별 목표 생성/시도/완료/실패원인/학습 후 선택 변경 | 🚧 진행 | [PR #860](https://github.com/sjLim91/lifelens-ue/pull/860) 주민 AI 승인·Core 성공 분리 보고 및 가짜 인과 방지 테스트 exact-head CI 진행 중. [PR #868](https://github.com/sjLim91/lifelens-ue/pull/868) 주민별 실제 성공/실패와 집계 정합성·lossless ID 검증 Preflight/Web PASS 후 main `e3c3fb09` 병합. 주민별 목표 인과·학습 이후 장기 선택 변화 전체 미완 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 [PR #873](https://github.com/sjLim91/lifelens-ue/pull/873) 동일 시드 개인별 1·7·100·365일 Core 관측 비교 CI PASS 후 main `eadb592a` 병합. [PR #876](https://github.com/sjLim91/lifelens-ue/pull/876) 실제 Core 1/7일 시드 고정 비교 감사 CI PASS→main `6abb861f` 병합, 목표·실패·학습의 전 인과 증명 미완 [PR #905](https://github.com/sjLim91/lifelens-ue/pull/905) 신규 Core 결과 종류 무누락·이전 기준선 없을 때 비교불가·개인 교역 귀환 증감 검증 Preflight/실 Core longitudinal CI PASS→main `675b40d3` 병합. 학습 전후 행동 인과 완결 미완. [PR #914](https://github.com/sjLim91/lifelens-ue/pull/914) 개인 기술 지식 수 증감/생사 전후 구분·동일 GUID 부활 오류 차단 Preflight·실 Core longitudinal CI PASS→main `2ce80f8e` 병합. AI 학습 인과 실측 전체 미완. [PR #920](https://github.com/sjLim91/lifelens-ue/pull/920) 동일 주민의 실제 Core outcome 구간별 paired 비교·신규 출생/미관측 항목 제외·기준선 0 위조 금지, exact-head [Preflight](https://github.com/sjLim91/lifelens-ue/actions/runs/39905571185) + [real Core longitudinal](https://github.com/sjLim91/lifelens-ue/actions/runs/39905571140) PASS→main `44bfa1fc` 병합. 실제 개인 AI 학습 인과 증명 미완 |
+| [ ] | **M11-05** | no-LM, browser LM, PC loopback LM A/B 실행 프로파일 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M11-06** | 비용/성능: 4→8→32→100→300→1000 주민, 동물·메모리·LLM 토큰/시간/지연 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+| [ ] | **M11-07** | 실제 Android 입력/메모리/GPU 렌더링·발열·장시간 observer QA | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 · 현 승인에서 물리 실기기·발열 검증 보류(현행 필수 게이트 아님); 브라우저 QA는 G11 및 VALIDATION 계약에 따라 계속 |
+| [ ] | **M11-08** | 회귀 dashboard 및 사용자용 진척률: 실구현/실행경로/검증/배포 분리 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
+
+#### C 분야 연구·재구축·세부 인수
+
+| 단위 | 부모/연계 | 상태 | 산출물 | 근거·남은 인수 | 선행/공통 계약 |
+|---|---|---|---|---|---|
+| **C-01** | M9-03/M11-06 | 부분 검증 | 고속 계산·확장성·동일 결과 | [#1178](https://github.com/sjLim91/lifelens-ue/pull/1178) 동일 숲 월드 모바일 크기 브라우저 30일 36.6→6.7초, 저장 동일 및 365일 검증. 연산/렌더 분리, 1000일 이상·개체수 증가·메모리 상한·시간 오버플로 검사. 인과 생략 금지. | M0-05, M9-01/02, M11-02 |
+| **C-02** | M11-03/04 | 진행 | 장기 인과·재현 증거 통합 | R3 자연 세대·R5 동적 주민/생태·R6 선택 실험을 분리하고 공통 시드/저장/룰셋/정확한 head로 반복. CI·자연/통제·배포·실제 브라우저를 구분. 전체 인수 전 부분 결과 유지. | C-01, A/B 실제 인과 경로 |
+
+### D — 그래픽 및 UI (10%)
+
+#### M10 — 관찰·기본 모션 (기존 인수)
+
+| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
+|---|---|---|---|---|
+| [x] | **M10-01** | 지구본↔정착지 관찰 중심 가로 UI, Seed·시간·속도/이동/줌 | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 320/393/915px 지구 UI, 1440px 전환과 실제 지역 생성→생활 진입→같은 시드/지역 확대 복귀. 회전·핀치·다중 터치 전환/취소·blur 회귀. 자동 회전 제거 및 입력 없을 때 지구·숨은 생활 화면 RAF 0. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
+| [x] | **M10-02** | 주민별 팝업: 욕구·성격·성별/연령·기억·가설·계획·상대·가족 | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. Core 성격 14필드·욕구·생애·기억/가설·가족/상대와 실행 계획·다음 목표 후보를 분리 표시. 실제 ObservedLocalResource exporter 누락 수정, 읽기 전/후 snapshot 동일 회귀. Core MaterialKind 17개 한국어 계약 검증. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
+| [x] | **M10-03** | 인과 타임라인: 생각(제안)→승인/차단→실제 시도→결과→학습 | ✅ 완료 | [PR #1023](https://github.com/sjLim91/lifelens-ue/pull/1023) → main `6dcfa886`. [Core CI](https://github.com/sjLim91/lifelens-ue/actions/runs/43372249905)·[WASM CI](https://github.com/sjLim91/lifelens-ue/actions/runs/43372249928)·[Web CI](https://github.com/sjLim91/lifelens-ue/actions/runs/43372249873) 및 전체 10개 workflow 성공. [Runtime Release](https://github.com/sjLim91/lifelens-ue/actions/runs/43374145617)·[Pages Preview](https://github.com/sjLim91/lifelens-ue/actions/runs/43374359292)·[External Probe](https://github.com/sjLim91/lifelens-ue/actions/runs/43374463850) 성공. Core 소유 bounded journal과 원본 승인/토큰/교환 사실/실행 함수의 실제 belief 증거로 연결. 실패 복구·저장 재개·배포 앱 관찰 검증. [검증 범위](../tasks/M10_COGNITIVE_CAUSAL_CHAIN_2026-11-13.md). 발열 제외, 다른 6개는 #1028의 종합 인수에 따라 완료. |
+| [x] | **M10-04** | 체형/성장/성별 외형 차별화·해부학적 절차 메시·일관 rig | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 실제 생산 피부/rig의 유아·걸음마·아동·청소년·성인·노년 × 남녀 12개 표시 fixture, 6개 LOD/기본복/피부 가중치 및 성장·임신·노화 회귀. 새 게임은 성인 4명 유지. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
+| [x] | **M10-05** | 걷기/후진/시선/거리/작업/수면/부상/배설/돌봄 행동 모션 | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 실제 생산 14개 모션·21개 resident motion·13개 procedural motion 회귀, 방향·접지·수면·작업·부상·용변·돌봄·0/1/4배속. 실제 현장 없는 손 제작을 유효 Core token으로 표시하고 숨김 복귀 시 최신 관찰 위치 사용. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
+| [x] | **M10-06** | 호랑이/늑대/사슴/토끼 실제 종별 anatomy rig/behavior motion | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 원본 rig 호랑이/늑대/사슴/토끼 × 휴식/섭식/급수/이동/도주/추격 24개 native 표시 fixture와 물고기 포함 5종/15 LOD 회귀. 실제 Core 행동·이동만 표현하고 숨김 복귀·정지·4배속을 검증. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
+| [x] | **M10-07** | 강·숲·색상·날씨·흔적·시설/파손/수리의 Core truth 기반 렌더 LOD | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 강·숲·날씨·실제 자원 고갈/재생·시설/발자국의 Core 상태와 환경·접지 회귀. 실제 모바일 프로필 프레임/CPU/draw/삼각형/버퍼 JSON 저장, 지구/탭 숨김 GPU 중단, 3회 실제 WebGL cache≤32 inactive 및 해제 검증. 물리 Android GPU 수치는 미측정이며 발열은 제외. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
+
+#### D 분야 연구·재구축·세부 인수
+
+| 단위 | 부모/연계 | 상태 | 산출물 | 근거·남은 인수 | 선행/공통 계약 |
+|---|---|---|---|---|---|
+| **G00** | M10/M11 | 부분 검증 | 기준선·전수 감사 | 기존 G00 기술 검증 및 남은 원본/라이선스·자연 장면 인수; [G00 근거](graphics-v4/G00_ACCEPTANCE_GAPS.md). | 기존 제품 기준 |
+| **G01** | M10/M7-03 | 부분 검증 | 렌더러·좌표·카메라 계약 | Canvas 기술 경로 선정, ADR/극단 선택·접지·기본 모드 전환 인수는 별도. | G00 |
+| **G02** | M10-07 | 진행 | 지형 재구축 | 능선·비탈·골짜기 판독성, 실제 높이·seam·선택/줌; 후보 실험 미적용 사례 보존. [#1172](https://github.com/sjLim91/lifelens-ue/pull/1172)/[#1173](https://github.com/sjLim91/lifelens-ue/pull/1173) 카메라 조회 최적화는 전체 인수 아님. | G01 |
+| **G03** | M10-07 | 부분 검증 | 수계·물가·하천 | 기존 물가/하천 개선 및 [#1164](https://github.com/sjLim91/lifelens-ue/pull/1164) 실제 수계 이동 유지. 정확한 수면 연결·합류·이음새·시각 인수. | G02 |
+| **G04** | M10-04/05/06 | 준비 | 통일 아트·자산 | 무료 원본/라이선스·rig/atlas·피벗·접지·화풍 통일. 기존 자산 준비만 병렬; 최종 인수는 선행 게이트 이후. | G01; 제품 통합은 원래 게이트 |
+| **G05** | M10-07 | 대기 | 식생·바위·자원 | 실제 coverage·자원/수계·시설의 구분, seeded 군집·접지·가림·화면 이동 안정. | G02/G03/G04 |
+| **G06** | M10-04/05 | 진행 | 주민 외형·모션 | [#1198](https://github.com/sjLim91/lifelens-ue/pull/1198) 행동 감사·QA 연결 병합. [#1200](https://github.com/sjLim91/lifelens-ue/pull/1200) 실제 사냥 대상 준비 자세 후보; 전체 모션/시각 인수는 미완. 아래 D-01/02/04 및 [행동 감사 원본](graphics-v4/PROGRESS.md). | G02/G03/G04; 감사/격리 병렬 허용 |
+| **G07** | M6-08/M10-06 | 부분 검증 | 야생동물 외형·모션 | [#1199](https://github.com/sjLim91/lifelens-ue/pull/1199) 관측 단절 가짜 추격 제거 병합. 포획·공격·섭식·번식·사망은 실제 단계/이벤트 증거 대조 후 표현. | G02/G03/G04; 감사/격리 병렬 허용 |
+| **G08** | M10-07 | 대기 | 시설·문명 생활 흔적 | 실제 시설/진행률·작업·저장/생산·흔적과 정합. 무근거 완성 시설 금지. | G02/G03/G04 |
+| **G09** | M10-07 | 대기 | 광원·날씨·계절 | 통일 광원·접지·야간 판독성·실제 날씨/계절 상태; 가짜 기후 금지. | 장면 계약 고정 |
+| **G10** | M10-01/02/03 | 대기 | 카메라·관찰 UI·지도 | 기존 카메라·한국어·선택 개선의 부분 배포 유지, 통합 인수는 별도. | 장면 계약 고정 |
+| **G11** | M11-06/07 | 부분 검증 | 모바일 렌더링 성능·수명주기 | 각 단계 브라우저 측정 및 기존 50ms 목표. 프레임 간격과 실제 그리기 횟수·Core 비용 분리. 실제 휴대폰 검증 제외 승인 유지. | 각 G 단계; 통합 후 최종 확인 |
+| **G12** | M10/M11 | 대기 | 최종 통합·배포 | 원래 시각·기술·회귀 인수, 안전/지역/지구 모드 및 기존 저장·Pages 출처 검증. | G00~G11 원래 게이트 |
+| **D-01** | G06 | 진행 | 행동 모션 누락 우선 해소 | [#1200](https://github.com/sjLim91/lifelens-ue/pull/1200) 사냥 준비 자세 후보. Hunt·배변·채집·발명·건축 계획/탐색의 실제 단계/대상 근거를 확인하고 미연결을 개선; 타격/성공을 꾸미지 않는다. | G06, D-04 |
+| **D-02** | G06 | 미검증 | 육아·사회·제작·농경/제련·운반 동작 구별 | 공통 동작 재사용의 적정성, 대상/도구/접지/방향/전환·8방향/생애 단계, 실제 브라우저 시각 인수. [#1198](https://github.com/sjLim91/lifelens-ue/pull/1198) 감사 근거. | G06, G04 |
+| **D-03** | G07 | 부분 검증 | 종별 포식·이동·생애 사건 표시 | [#1199](https://github.com/sjLim91/lifelens-ue/pull/1199) 관측 단절 수정. 이동 중/정지·추격/실제 포획·섭식·출생/사망을 Core 상태와 맞추고 근거 없으면 미지원 명시. | G07, B의 실제 상태/이벤트 계약 |
+| **D-04** | G06/G07 | 부분 검증 | 행동별 모션 감사·신규 행동 회귀 게이트 | [#1198](https://github.com/sjLim91/lifelens-ue/pull/1198) 작업표/QA/PR 확인란 연결 및 정적 감사. 전용/타당한 공통/미연결/이벤트/정보 부족/미구현 구분과 대상 부재·중단·저장/고속 진행·실제 브라우저 검증을 지속한다. | G06/G07, VALIDATION |
+
+## 기존 개발 이력 (보존)
+
+아래는 날짜별 원본 기록이다. 현재 실행 순서와 상태는 위 통합 장부와 최신 main을 사용한다. 이 영역의 과거 완료 수/실행 정책을 최신 상태로 해석하지 않는다.
+
 ## 2026-11-16 M1-07 모델 캐시·GPU 호환성 수정 배포 완료 (M1 6/7 유지)
 
 - [PR #1036](https://github.com/sjLim91/lifelens-ue/pull/1036) → UI main `426d428774414bccc038ade61ddb1c3fc39acefe`. 검증 head `664cb8a4`와 병합 tree 동일, Web/WASM 인지/Preflight **3개 workflow 성공**. Core 소스·기존 검증 런타임 `9202520`은 변경하지 않았다.
@@ -261,161 +496,10 @@
 - **M0-03 [#970](https://github.com/sjLim91/lifelens-ue/pull/970)**: 14종 주민별 입력·거절 사유와 실제 Core outcome의 사실·미입증을 분리한 독립 두 시드×100/365/1000일 [6개 Core/통합 보고서 CI](https://github.com/sjLim91/lifelens-ue/actions/runs/40287506442), [Core 365일](https://github.com/sjLim91/lifelens-ue/actions/runs/40287506474)·WASM·Web·Preflight 전부 PASS→main `e2fd93e9` 병합. 감사 계약은 완료지만 실제 14종 물리 행동은 여전히 M2/M3 구현 항목이다.
 - **M0 최종 5/5 완료**: 완료 **6/86**, 진행 **20/86**, 미완·미검증 **60/86**. [완료 근거와 단계별 Core 비교](audits/M0_CLOSEOUT_2026-10-26.md).
 
-## 현재 계획 완료 집계
 
-- 완료: **27/86** (M0-01~05, M1-01~06, M6-01, M8-01~08, M10-01~07). 단순 계획 단위 완료 지표이지 전체 시뮬레이션 구현률이 아니다.
-- 검증 완료·병합 검토: **0** (현재 표시 기준).
-- 진행: **16** (M1-07, M2-01/03/04/05/06/07/08/09, M3-02/03, M6-04, M9-01/02, M11-03/04).
-- 미완 또는 미검증: **43**.
+### 당시 병렬 작업 기록
+
 - **병렬 트랙:** AI 실행·인지 감사(M0-03, M1-01, M2-01), 메모리/장기 감사(M0-04, M11-04), 야생/생태(M0-02, M6-01), 시간 지속성(M9-01/02)은 파일 소유 영역을 분리한다. 실제 기능 구현/테스트 착수 전에는 신규 병렬 트랙을 완료·진행으로 미리 올리지 않는다.
-
-## 전체 단위별 진행 장부
-
-### M0 — 진입/검증
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [x] | **M0-01** | #816 교역 양측 기억 exact-head·병합·메인 재검증 | ✅ 완료 | [PR #816](https://github.com/sjLim91/lifelens-ue/pull/816) · main e6061967 · Core/WASM/Web/인지 5 CI PASS |
-| [x] | **M0-02** | #814 사냥/식생 소모 코어 PR 충돌·검증 분리 | ✅ 완료 | [PR #814](https://github.com/sjLim91/lifelens-ue/pull/814) · 9 CI PASS · main 22ccf7a1 · Draft 해제 후 병합 |
-| [x] | **M0-03** | #790 14개 의도 전수 지표: offered→accepted→pending→completed/failed/unsupported | ✅ 완료 | [#820](https://github.com/sjLim91/lifelens-ue/pull/820) 실제 Core 토큰 감사·[#824](https://github.com/sjLim91/lifelens-ue/pull/824) 14종 입력/거절·[#836](https://github.com/sjLim91/lifelens-ue/pull/836) validator/commit 거절·[#919](https://github.com/sjLim91/lifelens-ue/pull/919) 표준 intent 카탈로그·[#940](https://github.com/sjLim91/lifelens-ue/pull/940) Core pending 생애주기·[#943](https://github.com/sjLim91/lifelens-ue/pull/943) 미선택 구분 통합. **[#970](https://github.com/sjLim91/lifelens-ue/pull/970)** 주민별 14종 승인/거절 사유와 3 Core 결과 출처 및 11종 intent별 종료 영수증 미계측을 혼동 없이 보고. 2시드×100/365/1000일 [전용 CI](https://github.com/sjLim91/lifelens-ue/actions/runs/40287506442)·[Core CTest/365일](https://github.com/sjLim91/lifelens-ue/actions/runs/40287506474)·WASM/Web/Preflight exact-head 전부 PASS→main `e2fd93e9`. 실제 14종 종단행동 구현은 #790 및 M2/M3 OPEN |
-| [x] | **M0-04** | #669 메모리 source/tag/byte·중복·부정합 장기 감사 | ✅ 완료 | [#819](https://github.com/sjLim91/lifelens-ue/pull/819) source/actor/action 기억 감사 main `ac1f3b1a`; [#839](https://github.com/sjLim91/lifelens-ue/pull/839) checkpoint delta main `1f3d560d`; [#850](https://github.com/sjLim91/lifelens-ue/pull/850) 다중 seed별 실측 포함/누락 비교 Preflight 유닛 PASS→main `6495ad56`. [#853](https://github.com/sjLim91/lifelens-ue/pull/853) Core 주민·기억 합계 누락 탐지 Preflight PASS→main `d66da8f5`. 실제 여러 seed 100/365/1000일 결과·해석 미완 [PR #874](https://github.com/sjLim91/lifelens-ue/pull/874) 사실 고유 ID 메모리 출처 분류 Core/WASM/Web/Preflight exact-head CI PASS→main `2d74ac54` 병합; [PR #875](https://github.com/sjLim91/lifelens-ue/pull/875) 실제 checkpoint 주민 기억 유형/전언/중복 통계 Preflight·Web CI PASS 후 main `534909b4` 병합. 실측 1000일 결과 최종 판정 미완 [#903](https://github.com/sjLim91/lifelens-ue/pull/903) 개인 기억 3출처·성공/실패·직접/간접 분류 합계 오류 fail-closed 7종 회귀 Preflight PASS→main `2364fa4e` 병합. 복수 시드 100/365/1000일 최종 원인 분석은 미완 [#969](https://github.com/sjLim91/lifelens-ue/pull/969) 두 시드 100/365/1000일 source/tag/UTF-8/snapshot 실측+원본 합계·중복·미래시각·구간별 증가 인수; [전용 CI](https://github.com/sjLim91/lifelens-ue/actions/runs/40287498305) 및 Preflight/Web exact-head PASS→main `59e6bf8a`. 사회/환경 메모리 보존 정책은 M1/M11 후속 |
-| [x] | **M0-05** | baseline CI·저장 포맷·Ruleset·핵심 회귀 테스트 계약 동결 | ✅ 완료 | [#826](https://github.com/sjLim91/lifelens-ue/pull/826) Preflight/Web Checks PASS→main `8e2aac8b`, pinned 자산 timeout 재시도/원본 hash 검증 보존. 최종 baseline 검증은 #902 실증 후 완료 처리. [#902](https://github.com/sjLim91/lifelens-ue/pull/902) 3시드 독립 binary truth·저장/복원 후 240분 결정론·snapshot/ruleset 버전 정적 계약, exact HEAD 9 CI(Core CTest/365일·WASM/Web/Preflight 포함) PASS→main `06121361` 병합. 기준선 확인만 완료; 장기 문명 인과 검증 별도 |
-
-### M1 — 지각/기억
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [x] | **M1-01** | Core \`PerceptionFact\`: 시야/거리/가림/흔적·청각 채널·시각별 관측 근거 | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · Core 실제 나무/바위/활성 쉼터 가림·시각/흔적/실제 불 소리, 보이지 않는 음원의 ID/좌표 비공개·미관측 자원 기억 차단 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
-| [x] | **M1-02** | \`ResidentMind\` 통합 인터페이스: Needs/Emotion/Personality/Belief/Relation/Goal/Plan 하나의 decision slot | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 기존 한 주민 판단 슬롯·생존 선점·pending token 유지, Core 실제 학습/모델 부재/저장 재생 검증 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
-| [x] | **M1-03** | 개인 기억 출처: DirectWitness/ToldByOther/Inferred와 사건·대상·공간·시간 일관화 | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 원래 기억의 발신자/출처/목격 여부/시각/공간과 fingerprint 보존, UI도 다른 출처를 합치지 않음 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
-| [x] | **M1-04** | 에피소드→요약 기억→핵심 신념의 계층적 저장/회상(근거 ID 보존) | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 원래 저장 에피소드에서 근거 ID를 보존한 출처/대상별 요약·개인 stance 재구축, 두 시드 1000일 누락/크기/상한/저장 감사 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
-| [x] | **M1-05** | 장소·위험·자원·사람·도구 개인 경험 맵 | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 개인 장소/자원/위험/사람/도구 근거 지도 및 실제 성공 기억 한 건 제거 후 다른 원천의 양쪽 물리 채집 완료·저장 검증 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
-| [x] | **M1-06** | 호기심·습관·애착·위험감수·상대 신뢰의 동적 갱신 | ✅ 완료 | [#1034](https://github.com/sjLim91/lifelens-ue/pull/1034) main `9202520e` · 실제 개인 성공/실패·반복 관찰에서 성향/애착/신뢰 추정, 같은 판단 슬롯의 bounded 반영·허위/타인 경험 차단·native/WASM 재생 · Core 183/183·10 CI·Release/Pages/Probe PASS. [근거](../tasks/M1_RESIDENT_MIND_2026-11-16.md) |
-| [ ] | **M1-07** | 자동 무료 로컬 추론: browser WebGPU/loopback provider·스케줄러·신형 Core context 정합 | 🚧 진행 | [#1036](https://github.com/sjLim91/lifelens-ue/pull/1036) UI main `426d4287` · 단일 Qwen/개인 문맥/만료·취소·모델 부재 계약 유지. 대용량 캐시 수정 및 명시적 software fallback GPU 선행 거부 배포. 보호 전 실제 모델 초기화 성공, 24초/180초 추론 시간 초과. 공개 앱 Core 진행·worker 0개·Pages/Probe PASS. 실제 성공 추론 인수는 진행. [근거](../tasks/M1_QWEN_CACHE_2026-11-16.md) |
-
-### M2 — 목표/계획
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [ ] | **M2-01** | Core \`NeedGap/Opportunity\` 감지: 생존 위험·자원·관계·호기심·반복 실패 | 🚧 진행 | [#844](https://github.com/sjLim91/lifelens-ue/pull/844) Core/Preflight/WASM/Web 4 CI PASS→main `277b8c6a`: 주민별 근접 관측 기반 호기심/물자 목표 후보, 가짜/고갈된 source 무효화. 실제 GoalSpec 실행/다단계 인과 미완 |
-| [ ] | **M2-02** | Core \`GoalSpec\`: 목표 조건·대상·기한·비용·근거·중단 조건 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M2-03** | 주민별 경쟁 목표 후보 생성/순위: 개인 동기·불확실성·환경 증거 | 🚧 진행 | [#844](https://github.com/sjLim91/lifelens-ue/pull/844) Core/Preflight/WASM/Web 4 CI PASS→main `277b8c6a`: 주민별 근접 관측 기반 호기심/물자 목표 후보, 가짜/고갈된 source 무효화. 실제 GoalSpec 실행/다단계 인과 미완 |
-| [ ] | **M2-04** | \`Hypothesis\` 후보: 원인 추정·대안 방법·확신과 반증 조건 | 🚧 진행 | [#879](https://github.com/sjLim91/lifelens-ue/pull/879) 주민별 실제 채집 실패 원인 가설·반증 관측 생성 CI 중. [#882](https://github.com/sjLim91/lifelens-ue/pull/882) 재관측 실제 Core 재고로 고갈 가설 반증 4 CI PASS→main `cc792035` 병합. [#883](https://github.com/sjLim91/lifelens-ue/pull/883) 실 주민 단일 decision slot 재관측 기반 고갈 가설 수정 Core·365일·WASM/Web·Preflight PASS→main `9efa42cd` 병합. 전체 가설-실행 피드백 미완 |
-| [ ] | **M2-05** | 실세계 \`Affordance\` primitive 목록: Observe/Move/Approach/Pick/Carry/Transfer/Combine/Work/Talk 등 구현별 capability | 🚧 진행 | [#846](https://github.com/sjLim91/lifelens-ue/pull/846) 실제 가까이 감지된 물자 목표를 Core Gather read-only 후보로 연결. #844 main 이후 정확히 변경 파일만 재기반, Core Gather 후보 원격 CI PASS 후 main eb3398c5 병합. 경로·소비·실제 실행 전권·다단계 계획 미완 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 |
-| [ ] | **M2-06** | \`PlanCandidate\` 조합 검색: 순서·전제 조건·자원/거리·우회·포기 | 🚧 진행 | [#846](https://github.com/sjLim91/lifelens-ue/pull/846) 실제 가까이 감지된 물자 목표를 Core Gather read-only 후보로 연결. #844 main 이후 정확히 변경 파일만 재기반, Core Gather 후보 원격 CI PASS 후 main eb3398c5 병합. 경로·소비·실제 실행 전권·다단계 계획 미완 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 [PR #871](https://github.com/sjLim91/lifelens-ue/pull/871) 대안 발급 후 현재 Core·fingerprint·비용·위험 재검증 CI 중, [#894](https://github.com/sjLim91/lifelens-ue/pull/894) 개인별 현재 Core 계획 후보 유지·교체·포기 read-only 재심사 CI PASS→main `5263bd12` 병합. [#897](https://github.com/sjLim91/lifelens-ue/pull/897) 동일 Need 다중 기준 중복 Core 행동 거부 4 CI PASS→main `98d73d34` 병합. 여전히 단계별 실제 실행·재계획 통합은 미완 [PR #909](https://github.com/sjLim91/lifelens-ue/pull/909) 기존 발급 후보에 없던 현재 유효 계획의 재승인 금지 및 회귀 테스트, exact-head Core 365일 검증 진행 중. 다단계 자동 실행 아직 미완. [PR #909](https://github.com/sjLim91/lifelens-ue/pull/909) 발급되지 않은 현재 유효 대안의 승인 방지 Core/365일·WASM/Web·Preflight PASS→main `91d4230a` 병합. [#913](https://github.com/sjLim91/lifelens-ue/pull/913) 다른 world/population/generation 계보 계획 이월 차단 CI 진행 중. 전체 다단계 실행 미완. [PR #913](https://github.com/sjLim91/lifelens-ue/pull/913) WorldSeed·PopulationSeed·GenerationVersion가 다른 issued 계획의 재사용/계속하기 거부, exact-head 4 CI PASS→main `45415bd1` 병합. 다단계 범용 계획 여전히 미완 |
-| [ ] | **M2-07** | 경쟁 계획 평가: 예상 효율·위험·소요/이동·과거 개인 성공률 | 🚧 진행 | [#830](https://github.com/sjLim91/lifelens-ue/pull/830) 개인 경험 기반 read-only 대안 순위 main `d8c09fd2`; [#835](https://github.com/sjLim91/lifelens-ue/pull/835) 같은 주민·상대·사회 행동의 개인 Core 경험을 실제 unified agency 선택에 반영 4 CI PASS→main `cc4df1b9`; [#838](https://github.com/sjLim91/lifelens-ue/pull/838) Core/Preflight/WASM/Web 4 CI PASS→main `d40e1521` 지각 컨텍스트/목표 계획 호환. 물리 거리/다단계 자율 실행·인과 검증 미완. [#885](https://github.com/sjLim91/lifelens-ue/pull/885) 개인별 실제 Gather 결과 계획 선호도 Core·365일·WASM/Web·Preflight PASS→main `757ca063` 병합 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 |
-| [ ] | **M2-08** | \`ExperimentBudget\`: 한시적 탐색·안전한 실험·자원 제한/긴급 생존 선점 | 🚧 진행 | [PR #857](https://github.com/sjLim91/lifelens-ue/pull/857) 실제 근접 자원의 거리별 계획 effort/risk 예산 검증을 작성·Core 157/157 및 Preflight/WASM/Web CI 통과 후 main `2ede302f` 병합. [PR #866](https://github.com/sjLim91/lifelens-ue/pull/866) 생리 압력 상향 시 선택 실험 후보 제한·자가회복 후보 유지 Core/365일·WASM/Web/Preflight CI PASS 후 main `d132ef62` 병합. 실행 시 예산 소모·장기 안전 전체 미검증 [PR #923](https://github.com/sjLim91/lifelens-ue/pull/923) hunger/thirst/sleep/bladder/hygiene NaN·Inf·범위 오류 선택 실험 fail-closed. exact-head Preflight/Web WASM/Web Checks PASS, Core CTest/결정론 후 365일 장기 검증 진행 중; main 아직 미병합. 실제 실행 예산 완결 미완 [#923](https://github.com/sjLim91/lifelens-ue/pull/923) 모든 Needs 유효성 검증으로 비정상 몸 상태 시 optional 계획 fail-closed; Core·3 seed 365일/WASM/Web/Preflight exact-head PASS→main `10bb1a44` 병합. 실행 소모량 등 전체 미완 |
-| [ ] | **M2-09** | 실패/환경변화 시 부분 재계획·가설 수정·기존 목표 유지/포기 | 🚧 진행 | [PR #864](https://github.com/sjLim91/lifelens-ue/pull/864) 주민별 직접 관측한 실패 위치의 선택적 Goal 재시도 회피와 실제 성공 복구 회귀, Core 159/159·3 seed 365일·WASM/Web·Preflight CI PASS 후 main `d1a79ec4` 병합. [#880](https://github.com/sjLim91/lifelens-ue/pull/880) 실패 장소에서 실제 대체 채집 성공 회귀 CI 중. [#894](https://github.com/sjLim91/lifelens-ue/pull/894) 기존 계획과 현재 Core 대안 비교/기한/생리 차단 독립 회귀 CI 중. 전체 다단계 재계획·가설 수정 미완 [PR #901](https://github.com/sjLim91/lifelens-ue/pull/901) 같은 주민 직접 접근 실패 자원 대신 실제 관측된 대안 자원 선택 Core/365일·WASM/Web·Preflight exact-head PASS→main `5a182cb1` 병합. 범용 다단계 실행/재계획 인수 미완. [PR #925](https://github.com/sjLim91/lifelens-ue/pull/925) 소스별 실제 채집 성공이 과거 실패 가설을 해소, 타 소스 실패 보존·위조 서술 차단, exact-head Core/365일·WASM/Web/Preflight PASS→main `1f871b36` 병합. 다단계 범용 재계획 미완 [#928](https://github.com/sjLim91/lifelens-ue/pull/928) 출처 조작 문구·타인 복제 기억을 실제 채집 실패로 오인하지 않도록 Core 경험 인덱스로 통일하고 Core 테스트 163/163·3시드×365일 감사·WASM/Web/Preflight exact-head 4워크플로 PASS 확인 후 main `217fde93` squash 병합. 다단계 범용 재계획 인수 조건은 여전히 미완. 다단계 계획 인수 미완 [#934](https://github.com/sjLim91/lifelens-ue/pull/934) 주민 반복 Gather 실패·원천 소실 가설에서 가짜 경험 조작 차단, exact-head Core 365일 포함 4 CI PASS→main `c561af56` 병합. [#938](https://github.com/sjLim91/lifelens-ue/pull/938) 자원별 소실 기억 보존 검증 중, 아직 미병합. 전체 다단계 재계획 미완. [#938](https://github.com/sjLim91/lifelens-ue/pull/938) 실제 실패 지점 A와 대체 자원 B의 성공 기록 분리, Core 365일/WASM/Web/Preflight exact-head PASS→main `0bf1284f` 병합. 다단계 자동 재계획 미완. [#945](https://github.com/sjLim91/lifelens-ue/pull/945) 위조 기억으로 목표 소비되는 Core 경로 검증 중, [#946](https://github.com/sjLim91/lifelens-ue/pull/946) 도구 재료 A 실패→B 대체 수급 실제 재계획 검증 중. 둘 다 Core 365일 최종 검증 전 미병합. 범용 GoalSpec 다단계 완료 아님. [#956](https://github.com/sjLim91/lifelens-ue/pull/956) 위조 resource-node ID에 의한 목표 소비 차단, [#957](https://github.com/sjLim91/lifelens-ue/pull/957) 중복 사회 목표 달성 학습 차단 CI 진행 중; 미병합. 전체 목표 다단계 재계획 인수 미완. [#956](https://github.com/sjLim91/lifelens-ue/pull/956) 실제 Core UInt64 채집 근원만 재계획 소비 승인, exact-head Core 365일 등 CI PASS→main `1eaa84c5` 병합. 전체 다단계 GoalSpec 재계획은 미완. |
-
-### M3 — 실행/학습
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [ ] | **M3-01** | 모든 허용 cognition intent의 지원/차단/기회 분류 표와 Core 검증 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M3-02** | \`GoalID → PlanID → StepID → ContextToken → OutcomeID\` 유효 인과체인 | 🚧 진행 | [#895](https://github.com/sjLim91/lifelens-ue/pull/895) Core Goal Truth에서 사망 중단·달성 분리 4 CI PASS→main `3be2fa3e` 병합. GoalID→PlanID→StepID→ContextToken→OutcomeID 전체 영속 인과체인 미완 [PR #910](https://github.com/sjLim91/lifelens-ue/pull/910) goal/action snapshot 연계 레코드 일괄 검증 후 원자적 복구, 두 번째 손상 시 부분 복원 차단 테스트, exact-head Core 365일 검증 진행 중. Goal→Plan→Step 전체 영속 추적 미완. [PR #910](https://github.com/sjLim91/lifelens-ue/pull/910) 목표·행동 링크 snapshot 원자 복원 Core/365일·WASM/Web·Preflight PASS→main `59b5c6ab` 병합. 전체 Goal→Plan→Step 추적 미완. |
-| [ ] | **M3-03** | 실제 local+원격 행동의 성공/실패/무효/중단 provenance 공통화 | 🚧 진행 | [#893](https://github.com/sjLim91/lifelens-ue/pull/893) 실제 Core social action 결과가 타인 전언/추론/미래 기억을 덮어쓰지 않도록 출처 격리; Core CTest·365일·WASM/Web·Preflight exact-head PASS→main `09d8f462` 병합. 전 행동 공통 provenance 통합 미완 [PR #917](https://github.com/sjLim91/lifelens-ue/pull/917) 개인 사회행동에서 미래 기록·전언을 직접 경험으로 오염시키지 않는 Core 회귀 CI 진행 중. 전 행동 provenance 공통화 미완. [PR #917](https://github.com/sjLim91/lifelens-ue/pull/917) 타인 전언·미래 시각 동일 태그의 직접 경험 오염 방지 및 Core 회귀, exact-head 4 CI PASS→main `e4066440` 병합. 모든 행동의 provenance 공통화 미완 [#931](https://github.com/sjLim91/lifelens-ue/pull/931) Web 단일 AI 반성 트리거의 Core 정식 성공/실패 텍스트·4개 실패사유 검증, exact-head Cognitive Agent/Web Checks/Preflight PASS→main `6cc236ed` 병합. 모든 실행/관찰 provenance 통합 미완 [#939](https://github.com/sjLim91/lifelens-ue/pull/939) Web 관찰에서 개별 자원 고갈/복구 분리, Cognitive Agent/Web/Preflight PASS→main `9ed73d30` 병합. Core/Web 전체 provenance 통합은 미완. [#942](https://github.com/sjLim91/lifelens-ue/pull/942) 사회/교육/교역 Core 직접 경험의 결과 문구·상대·토큰 검증 작업, Web CI 검증 중/미병합. 전체 provenance 인수 미완. [#953](https://github.com/sjLim91/lifelens-ue/pull/953) 직접 목격 경험의 시간 범위 감사, exact-head CI PASS→main 병합. [#958](https://github.com/sjLim91/lifelens-ue/pull/958) 실행 토큰 중복 학습 검증 중, 미병합. [#957](https://github.com/sjLim91/lifelens-ue/pull/957) 및 [#958](https://github.com/sjLim91/lifelens-ue/pull/958) 본인 사회목표/교육·교역·돌봄 중복 학습 방지 Core 365일 PASS→main 병합. [#963](https://github.com/sjLim91/lifelens-ue/pull/963) Web 실제 Core context 경험 검증 3 CI PASS→main 병합. [#960](https://github.com/sjLim91/lifelens-ue/pull/960) 및 [#961](https://github.com/sjLim91/lifelens-ue/pull/961) 추가 출처 증거 강화 장기 CI 검증 중(미병합). |
-| [ ] | **M3-04** | 행동 실패 원인 분류: 접근불가/도구없음/자원고갈/대상부재/거부/질병 등 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M3-05** | 주민별 행동·대상·장소·방법 성공 경험 반영 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M3-06** | 계획 중 저장/복원·중복 ACK·새 모델 응답·월드 변경 안전 처리 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-
-### M4 — 생명/생존
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [ ] | **M4-01** | 식사·취수·수면시간·배설·위생·체온 Need 감소/회복의 시간적 사실 감사 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M4-02** | 유한 식량 생산→운반→저장→소비→부패, 물 용기·오염·식수 회복 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M4-03** | 시설/사물의 사용 예약·충돌·접근 경로·중복 공사·수리·재활용 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M4-04** | 질병·상처·통증·체온·회복·치료·사회적 돌봄 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M4-05** | 임신·출산·영유아 의존·성장·노화·사망·상속/보호·세대교체 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M4-06** | 주민 도구/직업·성별/나이/특성 표현이 실제 Core 개인 능력과 일치 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M4-07** | 100/365/1000일 생존·사회 시간 예산과 역설적 loop 감시 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-
-### M5 — 사회/문화
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [ ] | **M5-01** | 타인 지각·언어/제스처·신뢰도별 실제 정보 전달 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M5-02** | 친밀·연애·갈등·회피·화해·동반/돌봄 관계의 지속 행동 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M5-03** | 두 사람 이상 공동 목표/작업 분담·동의/거절·갈등 조정 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M5-04** | 가족·양육·결혼·가구·보호자·부모 사망 후 후견 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M5-05** | 개인 지식·도제 교육·관찰 학습·전언 전파·유실/재발견 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M5-06** | 노동·저장·소유권·분배·교역·이주 계약 및 갈등 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M5-07** | 관습·규범·직업/기관·문화의 **사후 관찰 분류** | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-
-### M6 — 동물/생태
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [x] | **M6-01** | #814 사냥/초식 실제 식생 소비의 Core 합치기 및 자원 ledger | ✅ 완료 | [PR #814](https://github.com/sjLim91/lifelens-ue/pull/814) · Core 유한 먹이·사냥/현장 식사 성공·실패/실행 토큰/저장 회귀 · main 22ccf7a1 |
-| [ ] | **M6-02** | 종별 지각·허기·영역·경계/도주/추적·독립 생물 agent | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M6-03** | 포식자/피식자 추격·실제 접촉·부상·사망·먹이 섭취 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M6-04** | 주민 위협 지각→회피/보호/치료, 포식자도 위험·스트레스·기아 | 🚧 진행 | [#881](https://github.com/sjLim91/lifelens-ue/pull/881) 실제 야생 포식자 감지 시 주민 개인 호기심 선점 차단 Core/365일 PASS→main `c3dd4c4b` 병합. [#886](https://github.com/sjLim91/lifelens-ue/pull/886) Core GridPos 안전성 Core·365일·WASM/Web·Preflight PASS→main `29915ef7` 병합. 치료·야생 스트레스/기아 전체 완료는 아님 |
-| [ ] | **M6-05** | 사냥→시체/육류/가죽/뼈→운반·보관·부패·조리·식사 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M6-06** | 서식지별 수용력·계절·식생·물·번식·이동·멸종/복원 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M6-07** | 반복 먹이 제공·동물 경계/신뢰·울타리·사육·유전적 세대 변화 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M6-08** | 야생 행동·사냥·가축·위협의 Web 관찰/애니메이션 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-
-### M7 — 지구/지역
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [ ] | **M7-01** | 공개 라이선스 자연지리 EarthDataPack/version/해상도·출처 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M7-02** | Planet/Region/Chunk/Local 지구 구면↔지면 연결, seam·극지 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M7-03** | 지구본 확대→지역→정착지→개인, 한 Core 월드의 연속 렌더 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M7-04** | 실제 위치에 4+4 시작 집단·독립 지역주소·시드/기원 보존 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M7-05** | 위도·고도·계절·태양시·지형에 연결된 지역 기온/강수/바람 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M7-06** | 유역·담수 공급/갈수·토양·침식/습윤·자원 재생 지형 결속 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M7-07** | 접평면 바람·해류·해수면·기상 관찰 지도(지원 field만) | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M7-08** | 실제 경로 지역 경계 통과·탐사·교역·이주·정보 전파 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-
-### M8 — 발명/문명
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [x] | **M8-01** | 물질 속성/부품/형상/결합/내구/열·에너지의 typed artifact 모델 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
-| [x] | **M8-02** | 현재 registry recipe를 실제 재료·도구·기술 capability 어댑터로 분리 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
-| [x] | **M8-03** | 주민의 새로운 조합 가설·소규모 물리 실험·실패/파손/부상 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
-| [x] | **M8-04** | 결과의 기능 측정(베기/파기/운반/가열)→개인 기술 지식화 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
-| [x] | **M8-05** | 실제 도구/시설 보수·재사용·생산망·기술 숙련/개선 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
-| [x] | **M8-06** | 기록/모방/교육/도제·독립 발명/기술 도입/거부 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
-| [x] | **M8-07** | 경제·제도·문화·건축 양식/정착지 형성의 **발생 관찰 모델** | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
-| [x] | **M8-08** | 다양한 실험 가능한 seed에서 발전·정체·퇴보·재발견의 분기 | ✅ 완료 | [PR #1030](https://github.com/sjLim91/lifelens-ue/pull/1030) · main `4640a36c` · [단위별 검증·실배포 근거](../tasks/M8_EMERGENT_ARTIFACTS_2026-11-14.md) |
-
-### M9 — 월드 지속성
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [ ] | **M9-01** | authoritative save+journal+wall timestamp 및 중복 실행 방지 lease | 🚧 진행 | [PR #859](https://github.com/sjLim91/lifelens-ue/pull/859) IndexedDB 원자적 체크포인트 시각·Core 분 역행 방지, Preflight/Web PASS 후 main `8da0cbfa` 병합. [PR #863](https://github.com/sjLim91/lifelens-ue/pull/863) Web Locks 단일 Core writer·중복 탭 차단/안전 종료 구현, Web Checks·Preflight exact-head PASS 후 main `26fcdfb5` 병합. 다중 기기 동기화·journal·모바일 실제 기기 검증 미완 [PR #872](https://github.com/sjLim91/lifelens-ue/pull/872) 동일 시간 서로 다른 스냅샷 충돌 거부 Preflight/Web PASS 후 main `78baa435` 병합. [#890](https://github.com/sjLim91/lifelens-ue/pull/890) 비정규 uint64 Core Seed 저장 거부 Web·Preflight PASS→main `ab9f4351` 병합. 모든 기기/프로세스 authoritative journal은 미완 [PR #906](https://github.com/sjLim91/lifelens-ue/pull/906) 지구 위경도 범위·동일 seed 지구 시작 위치 변경 거부 Web Checks/Preflight exact-head PASS→main `3a71189e` 병합. 복수 기기 journal/동기화 미완. [PR #915](https://github.com/sjLim91/lifelens-ue/pull/915) 손상된 Core snapshot base64 체크포인트 read/write 거부 Web Checks·Preflight PASS→main `0b11a045` 병합. 상주 실행기·다중 기기 journal은 미완. |
-| [ ] | **M9-02** | 재접속 결정론 catch-up: 실제 Core tick/이벤트·중간 체크포인트 | 🚧 진행 | [#884](https://github.com/sjLim91/lifelens-ue/pull/884) 비접속 시간 NaN·무한대·시각 역행/정수 오버플로 범위검증 Preflight/Web CI PASS→main `26ba686c` 병합. 장기 비접속 인과/중간 checkpoint 전체 완료는 아님 [PR #924](https://github.com/sjLim91/lifelens-ue/pull/924) 브라우저 체크포인트 Core signed-int minute 최대 2147483647 범위/첫 저장도 원본 무결 검증. exact-head Web Checks·Preflight PASS→main `35d5055a` 병합·Preview/외부 probe PASS. 장기 catch-up/중간 저장 완결 미완 [#930](https://github.com/sjLim91/lifelens-ue/pull/930) Core runMinutes 호출 직전 + 날짜 건너뛰기 전에 native signed int 시간 오버플로 거부, exact-head Preflight/Web Checks PASS→main `db7e1245` 병합. 비접속 전체 재현성 인수 미완 |
-| [ ] | **M9-03** | 장시간 빨리 따라잡기용 안전한 coarse simulation/LOD | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M9-04** | 상주 무료 로컬 실행기(PC/홈 서버 등) + browser read-only 연결 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M9-05** | Android 제약을 반영한 포그라운드/제한적 백그라운드/복귀 정책 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M9-06** | PC↔Android 단일 권위 월드 동기화/백업·충돌/단절 복구 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-
-### M10 — 관찰/그래픽
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [x] | **M10-01** | 지구본↔정착지 관찰 중심 가로 UI, Seed·시간·속도/이동/줌 | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 320/393/915px 지구 UI, 1440px 전환과 실제 지역 생성→생활 진입→같은 시드/지역 확대 복귀. 회전·핀치·다중 터치 전환/취소·blur 회귀. 자동 회전 제거 및 입력 없을 때 지구·숨은 생활 화면 RAF 0. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
-| [x] | **M10-02** | 주민별 팝업: 욕구·성격·성별/연령·기억·가설·계획·상대·가족 | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. Core 성격 14필드·욕구·생애·기억/가설·가족/상대와 실행 계획·다음 목표 후보를 분리 표시. 실제 ObservedLocalResource exporter 누락 수정, 읽기 전/후 snapshot 동일 회귀. Core MaterialKind 17개 한국어 계약 검증. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
-| [x] | **M10-03** | 인과 타임라인: 생각(제안)→승인/차단→실제 시도→결과→학습 | ✅ 완료 | [PR #1023](https://github.com/sjLim91/lifelens-ue/pull/1023) → main `6dcfa886`. [Core CI](https://github.com/sjLim91/lifelens-ue/actions/runs/43372249905)·[WASM CI](https://github.com/sjLim91/lifelens-ue/actions/runs/43372249928)·[Web CI](https://github.com/sjLim91/lifelens-ue/actions/runs/43372249873) 및 전체 10개 workflow 성공. [Runtime Release](https://github.com/sjLim91/lifelens-ue/actions/runs/43374145617)·[Pages Preview](https://github.com/sjLim91/lifelens-ue/actions/runs/43374359292)·[External Probe](https://github.com/sjLim91/lifelens-ue/actions/runs/43374463850) 성공. Core 소유 bounded journal과 원본 승인/토큰/교환 사실/실행 함수의 실제 belief 증거로 연결. 실패 복구·저장 재개·배포 앱 관찰 검증. [검증 범위](../tasks/M10_COGNITIVE_CAUSAL_CHAIN_2026-11-13.md). 발열 제외, 다른 6개는 #1028의 종합 인수에 따라 완료. |
-| [x] | **M10-04** | 체형/성장/성별 외형 차별화·해부학적 절차 메시·일관 rig | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 실제 생산 피부/rig의 유아·걸음마·아동·청소년·성인·노년 × 남녀 12개 표시 fixture, 6개 LOD/기본복/피부 가중치 및 성장·임신·노화 회귀. 새 게임은 성인 4명 유지. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
-| [x] | **M10-05** | 걷기/후진/시선/거리/작업/수면/부상/배설/돌봄 행동 모션 | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 실제 생산 14개 모션·21개 resident motion·13개 procedural motion 회귀, 방향·접지·수면·작업·부상·용변·돌봄·0/1/4배속. 실제 현장 없는 손 제작을 유효 Core token으로 표시하고 숨김 복귀 시 최신 관찰 위치 사용. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
-| [x] | **M10-06** | 호랑이/늑대/사슴/토끼 실제 종별 anatomy rig/behavior motion | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 원본 rig 호랑이/늑대/사슴/토끼 × 휴식/섭식/급수/이동/도주/추격 24개 native 표시 fixture와 물고기 포함 5종/15 LOD 회귀. 실제 Core 행동·이동만 표현하고 숨김 복귀·정지·4배속을 검증. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
-| [x] | **M10-07** | 강·숲·색상·날씨·흔적·시설/파손/수리의 Core truth 기반 렌더 LOD | ✅ 완료 | [PR #1028](https://github.com/sjLim91/lifelens-ue/pull/1028) → main `b4a426bb` · 필수 CI 5개/Release/Preview/Probe PASS. 강·숲·날씨·실제 자원 고갈/재생·시설/발자국의 Core 상태와 환경·접지 회귀. 실제 모바일 프로필 프레임/CPU/draw/삼각형/버퍼 JSON 저장, 지구/탭 숨김 GPU 중단, 3회 실제 WebGL cache≤32 inactive 및 해제 검증. 물리 Android GPU 수치는 미측정이며 발열은 제외. [전체 인수·증거](../tasks/M10_FULL_ACCEPTANCE_2026-11-13.md). |
-
-### M11 — 검증/확장
-
-| 완료 | 단위 | 계획에 정의된 작업 | 상태 | 근거 / 후속 |
-|---|---|---|---|---|
-| [ ] | **M11-01** | exact-head Core CTest·WASM·Web Build/Typecheck/Preflight | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M11-02** | WorldSeed/PopulationSeed/generation/ruleset 및 snapshot/backward codec 검사 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M11-03** | 100/365/1000일 다중 seed 및 일부 3000일 장기 실행 | 🚧 진행 | [#852](https://github.com/sjLim91/lifelens-ue/pull/852) 365일 seed 874213955 수면 포화 42633분 > 14905분 기준 실패·Draft 유지; [#854](https://github.com/sjLim91/lifelens-ue/pull/854) 주민별 기여 원인 분석 Core/Preflight PASS, main 2c5dceff 병합. #852는 최신 main 충돌 해소 후 장기 회귀 재검증 진행 중. 장기 다중 seed/3000일 안정성 미완 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 |
-| [ ] | **M11-04** | 수치 계측: 개인별 목표 생성/시도/완료/실패원인/학습 후 선택 변경 | 🚧 진행 | [PR #860](https://github.com/sjLim91/lifelens-ue/pull/860) 주민 AI 승인·Core 성공 분리 보고 및 가짜 인과 방지 테스트 exact-head CI 진행 중. [PR #868](https://github.com/sjLim91/lifelens-ue/pull/868) 주민별 실제 성공/실패와 집계 정합성·lossless ID 검증 Preflight/Web PASS 후 main `e3c3fb09` 병합. 주민별 목표 인과·학습 이후 장기 선택 변화 전체 미완 [#852](https://github.com/sjLim91/lifelens-ue/pull/852) exact-head 9 CI(Core 159/159·3 seed 365일 포함) PASS 후 main `18232883` 병합. 완료 조건 중 누락은 [15개 진행단위 감사](AUTONOMOUS_ARTIFICIAL_LIFE_15_UNIT_COMPLETION_AUDIT_2026-10-20.md) 참조 [PR #873](https://github.com/sjLim91/lifelens-ue/pull/873) 동일 시드 개인별 1·7·100·365일 Core 관측 비교 CI PASS 후 main `eadb592a` 병합. [PR #876](https://github.com/sjLim91/lifelens-ue/pull/876) 실제 Core 1/7일 시드 고정 비교 감사 CI PASS→main `6abb861f` 병합, 목표·실패·학습의 전 인과 증명 미완 [PR #905](https://github.com/sjLim91/lifelens-ue/pull/905) 신규 Core 결과 종류 무누락·이전 기준선 없을 때 비교불가·개인 교역 귀환 증감 검증 Preflight/실 Core longitudinal CI PASS→main `675b40d3` 병합. 학습 전후 행동 인과 완결 미완. [PR #914](https://github.com/sjLim91/lifelens-ue/pull/914) 개인 기술 지식 수 증감/생사 전후 구분·동일 GUID 부활 오류 차단 Preflight·실 Core longitudinal CI PASS→main `2ce80f8e` 병합. AI 학습 인과 실측 전체 미완. [PR #920](https://github.com/sjLim91/lifelens-ue/pull/920) 동일 주민의 실제 Core outcome 구간별 paired 비교·신규 출생/미관측 항목 제외·기준선 0 위조 금지, exact-head [Preflight](https://github.com/sjLim91/lifelens-ue/actions/runs/39905571185) + [real Core longitudinal](https://github.com/sjLim91/lifelens-ue/actions/runs/39905571140) PASS→main `44bfa1fc` 병합. 실제 개인 AI 학습 인과 증명 미완 |
-| [ ] | **M11-05** | no-LM, browser LM, PC loopback LM A/B 실행 프로파일 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M11-06** | 비용/성능: 4→8→32→100→300→1000 주민, 동물·메모리·LLM 토큰/시간/지연 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M11-07** | 실제 Android 입력/메모리/GPU 렌더링·발열·장시간 observer QA | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
-| [ ] | **M11-08** | 회귀 dashboard 및 사용자용 진척률: 실구현/실행경로/검증/배포 분리 | ⬜ 미완 | 기반 구현은 [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md) 참조. 완료 판정 미검증 |
 
 ## 출하 변경 기록
 

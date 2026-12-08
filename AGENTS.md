@@ -12,7 +12,7 @@
 4. [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) — 현재 실행·작업 관리
 5. [VALIDATION.md](docs/VALIDATION.md) — 완료 기준·검증 증거
 
-작업 시작/재개 시 actual main, target PR/Actions, WORK_STATE, 최신 승인 지침(#1179)을 확인하고 관련 상세 설계 및 인수 계약을 읽는다. 기존 필수 원본은 위 진입점에 연결되어 있으며 필요한 조항이나 검증을 생략하지 않는다.
+작업 시작/재개 시 actual main, target PR/Actions, [통합 개발 장부](docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md), WORK_STATE, 최신 승인 지침(#1179)을 확인하고 관련 상세 설계 및 인수 계약을 읽는다. 기존 필수 원본은 위 진입점에 연결되어 있으며 필요한 조항이나 검증을 생략하지 않는다.
 
 **의도와 사실을 분리한다.** 최신 명시적 사용자 승인 및 해당 설계 원본은 요구사항의 기준이다. actual GitHub main/PR/Actions는 구현·검증 사실의 기준이다. 코드가 설계와 다르다고 설계를 자동 폐기하지 않으며, 오래된 문서나 이전 채팅/기억으로 구현 완료를 추정하지 않는다.
 
@@ -59,7 +59,7 @@ Web/Core 경계 변경:
 - Web Typecheck/build
 - Web runtime resilience/contract checks
 
-신규·변경 Core 행동에는 [G06/G07 행동 모션 검증](docs/graphics-v4/QA_MATRIX.md#g06g07-행동-모션-검증)을 함께 적용한다. PR에 지원 모션·실제 단계/대상·회귀 결과 또는 미지원 이유를 적고, 미지원은 기존 [G06/G07 진행표](docs/graphics-v4/PROGRESS.md)에 남긴다. 화면을 위해 Core 결정·결과·저장을 변경하지 않는다.
+신규·변경 Core 행동에는 [G06/G07 행동 모션 검증](docs/graphics-v4/QA_MATRIX.md#g06g07-행동-모션-검증)을 함께 적용한다. PR에 지원 모션·실제 단계/대상·회귀 결과 또는 미지원 이유를 적고, 미지원 상태는 [통합 개발 장부](docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)의 G06/G07 및 D 하위 항목에, 세부 매핑·증거는 [G06/G07 진행표](docs/graphics-v4/PROGRESS.md)에 남긴다. 화면을 위해 Core 결정·결과·저장을 변경하지 않는다.
 
 merge 후:
 - Web Runtime Release
@@ -105,7 +105,7 @@ Unreal UHT/UBT, Android Unreal APK, UE asset authoring은 현재 제품 gate가 
 
 ## 6. 상태 및 기록
 
-현재 실행 상태·86개 단위·그래픽·연구 지침은 [개발 계획](docs/DEVELOPMENT_PLAN.md)의 정식 원본만 갱신한다. 결정은 [DECISION_LOG](docs/DECISION_LOG.md), 증거는 [검증 기준](docs/VALIDATION.md)에 지정된 실제 PR/Actions/원본 기록과 연결한다. 과거 상태·인수 자료는 보존한다.
+[통합 개발 장부](docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)가 네 분야의 전체 상태·인수 판정의 유일한 장부다. WORK_STATE는 실제 실행 재개 체크포인트와 ID/PR 링크만 관리하며 G/R 상세 문서는 계약과 날짜별 증거를 보존한다. 기존 M 인수와 후속 인수를 중복 집계하지 않는다. 결정은 [DECISION_LOG](docs/DECISION_LOG.md), 증거는 [검증 기준](docs/VALIDATION.md)에 지정된 실제 PR/Actions/원본 기록과 연결한다. 과거 상태·인수 자료는 보존한다.
 
 ## 7. Interruption / recovery
 

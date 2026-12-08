@@ -74,12 +74,78 @@ def verify_masterplan_ledger(masterplan: str, progress: str):
     return actual
 
 
+# Unified register checks are separate from the legacy M acceptance counter.
+# R/G and child IDs are deliberately not summed into the 86-unit metric.
+UNIFIED_TRACK = re.compile(r"^### ([ABCD]) — .+ \((40|30|20|10)%\)$")
+UNIFIED_ROW = re.compile(r"^\|\s*\*\*((?:R[1-6]|G\d{2}|[ABCD]-\d{2}))\*\*\s*\|")
+UNIFIED_STATES = {"진행", "부분 검증", "미검증", "대기", "준비", "검토", "인수 완료", "보류"}
+UNIFIED_M_TRACK = {
+    **{f"M{i}": "A" for i in (1, 2, 3, 4, 5, 8)},
+    "M6": "B", "M7": "B", "M0": "C", "M9": "C", "M11": "C", "M10": "D",
+}
+REQUIRED_UNIFIED = {
+    **{f"R{i}": "A" for i in range(1, 5)}, "R5": "B", "R6": "B",
+    **{f"G{i:02}": "D" for i in range(13)},
+    **{f"A-{i:02}": "A" for i in range(1, 5)},
+    **{f"B-{i:02}": "B" for i in range(1, 5)},
+    **{f"C-{i:02}": "C" for i in range(1, 3)},
+    **{f"D-{i:02}": "D" for i in range(1, 5)},
+}
+
+
+def verify_unified_ledger(progress: str):
+    start = "## 네 분야 통합 목록\n"
+    end = "## 기존 개발 이력 (보존)\n"
+    if progress.count(start) != 1 or progress.count(end) != 1:
+        raise ValueError("missing or duplicated unified ledger boundaries")
+    active = progress.split(start, 1)[1].split(end, 1)[0]
+    tracks, legacy, rows = {}, set(), {}
+    current = None
+    for line in active.splitlines():
+        if match := UNIFIED_TRACK.match(line):
+            current, weight = match.groups()
+            if current in tracks:
+                raise ValueError(f"duplicate unified track: {current}")
+            tracks[current] = int(weight)
+        elif match := TRACK_ROW.match(line):
+            unit = match.group(2)
+            if unit in legacy or UNIFIED_M_TRACK.get(unit.split("-")[0]) != current:
+                raise ValueError(f"duplicate or wrong unified M track: {unit}")
+            legacy.add(unit)
+        elif match := UNIFIED_ROW.match(line):
+            unit = match.group(1)
+            if unit in rows:
+                raise ValueError(f"duplicate unified unit: {unit}")
+            owner = REQUIRED_UNIFIED.get(unit)
+            if owner is None and re.fullmatch(r"[ABCD]-\d{2}", unit):
+                owner = unit[0]
+            if owner != current:
+                raise ValueError(f"wrong unified track: {unit}")
+            cols = [col.strip() for col in line.strip().strip("|").split("|")]
+            if len(cols) != 6 or not all(cols) or cols[2] not in UNIFIED_STATES:
+                raise ValueError(f"invalid unified row: {unit}")
+            if cols[2] == "인수 완료" and PR_BASE not in cols[4]:
+                raise ValueError(f"unified acceptance missing PR evidence: {unit}")
+            rows[unit] = current
+    if tracks != {"A": 40, "B": 30, "C": 20, "D": 10}:
+        raise ValueError(f"unified effort distribution mismatch: {tracks}")
+    all_legacy = {m.group(2) for line in progress.splitlines() if (m := TRACK_ROW.match(line))}
+    if legacy != all_legacy:
+        raise ValueError("legacy units missing from unified register")
+    missing = set(REQUIRED_UNIFIED) - set(rows)
+    if missing:
+        raise ValueError(f"unified units missing: {sorted(missing)}")
+    return {"legacy": len(legacy), "research_graphics": 19, "checkpoints": len(rows) - 19}
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     plan = (root / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md").read_text(encoding="utf-8")
     progress = (root / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md").read_text(encoding="utf-8")
     counts = verify_masterplan_ledger(plan, progress)
     print(f"LifeLens roadmap tracking PASS: {counts}")
+    unified = verify_unified_ledger(progress)
+    print(f"LifeLens unified register PASS: {unified}")
 
 
 if __name__ == "__main__":

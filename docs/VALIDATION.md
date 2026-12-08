@@ -21,11 +21,13 @@
 - 통제 fixture와 자연 무개입 관측을 구분한다. 한 시드의 성공으로 문명 전체를 완료 처리하지 않는다. 100/365/1000일 및 계산 여건에 맞춘 장기 결과, 실패·지식 소실·멸종도 기록한다.
 - 성능만 수정한다면 동일 조건 결과 및 저장/결정론 동등성을 입증한다. 의도적인 규칙 변경은 인과 차이와 승인 범위를 기록한다. Core 연산/렌더 비용을 분리하고 고속 진행에서 인과를 생략하지 않는다. 기존 모바일 프레임 간격 50ms 목표 및 물리 실기기·발열 제외 승인을 유지한다. 목표 미달 개선 배포는 기존 승인 범위에서만 허용하며 완료와 구분한다.
 
+기존 M 인수와 연구/그래픽 후속 인수를 분리한다. 새로운 인수 상태는 통합 장부에 해당 ID·근거·선행 조건과 함께 기록하며, 자연 발생이나 물리 기기 검증을 요구하지 않는 항목에는 해당하지 않는 게이트를 강제하지 않는다. 기존 승인으로 보류된 항목은 활성 완료율의 실패로 취급하지 않는다. 장부 합계는 기존 M 호환 집계만 유지하고 R/G/하위 항목을 더하지 않는다.
+
 ## 상세 기준과 증거의 정식 위치
 
 | 검증 분야 | 원본 |
 | --- | --- |
-| 전체 개발 인수/86단위 | [로드맵](DEVELOPMENT_MILESTONES.md), [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md), [진척 장부](AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md), [장부 검사 도구](../Tools/validate_masterplan_tracking.py) |
+| 전체 개발 인수/통합 장부 및 기존 86단위 | [로드맵](DEVELOPMENT_MILESTONES.md), [마스터플랜](AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md), [통합 개발 장부](AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md), [장부 검사 도구](../Tools/validate_masterplan_tracking.py) |
 | 인과/권위 | [권위 경계 계약](architecture/AUTONOMOUS_LIFE_AUTHORITY_BOUNDARIES_v1_2026-10-12.md), [AL-1](AL1_CORE_ACCEPTANCE_2026-11-12.md), [AL-2](../tasks/AL2_PRODUCTION_GOALS_2026-11-15.md) |
 | 장기 균형·생태 | [균형 계약](SIMULATION_BALANCE_CONTRACT_V2.md), [장기 감사](../tasks/CURRENT_MAIN_LONGRUN_AUDIT.md), [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179) |
 | 연구 | [R1~R6 세부 인수](research/LIFELENS_R1_R6_EXECUTION.md) |
