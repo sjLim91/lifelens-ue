@@ -184,6 +184,36 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     }
   });
 
+  test('D05 optional-stage field sleep uses the same existing age variant as Core',()=>{
+    const render=(ageYears,lifeStage)=>{
+      const resident=r(p(),{ageYears,lifeStage});
+      const {ctx}=canvas();
+      const draw=[];
+      drawFieldResident(ctx,resident,80,120,65,95,{facing:'SW',pose:'sleep',step:0},{
+        rigResidentsEnabled:true,
+        drawRigResident:(_ctx,female,wrapped,facing,action,_phase,width,height,stage)=>{
+          draw.push({female,wrapped,facing,action,width,height,stage});
+          return true;
+        },
+        drawResidentFrame:()=>assert.fail('unexpected legacy artwork'),
+      });
+      assert.equal(draw.length,1);
+      return draw[0];
+    };
+    for(const [age,stage] of [[0,'Baby'],[1,'Baby'],[2,'Toddler'],[4,'Toddler'],[5,'Child'],
+      [12,'Child'],[13,'Teen'],[17,'Teen'],[18,'Adult'],[64,'Adult'],[65,'Elderly'],[69,'Elderly']]){
+      assert.deepEqual(render(age,undefined),render(age,stage),`age ${age}`);
+    }
+    // Ages do not overrule a supplied Core stage, and absent/untrusted age
+    // does not turn a neutral compatibility resident into a Baby.
+    assert.equal(render(5,'Adult').stage,'Adult');
+    assert.equal(render(65,'MiddleAge').stage,'Adult');
+    assert.equal(render(65,'FutureStage').stage,'Adult');
+    assert.equal(render(5,'constructor').stage,'Adult');
+    for(const invalid of [undefined,null,NaN,Infinity,-1,'5'])
+      assert.equal(render(invalid,undefined).stage,'Adult');
+  });
+
   test('F2b motion state maps active Core actions and retains real movement priority',()=>{
     const tracker=new FieldResidentMotion();
     const person=r(p());

@@ -9,16 +9,21 @@ const semanticStages: Record<string, LifeVisualStage> = {
 export const PARENTING_ACTIONS = ['Feed', 'PutToSleep', 'Bathe', 'ToiletAssist', 'Hold',
   'Play', 'Educate', 'Discipline', 'Comfort', 'HealthCare'] as const;
 export function deriveResidentLifeVisualState(resident: Resident) {
-  const age = Number(resident.ageYears);
-  const fallback: LifeVisualStage = age < 2 ? 'Baby' : age < 6 ? 'Toddler'
-    : age < 13 ? 'Child' : age < 18 ? 'Teen' : age >= 70 ? 'Elderly' : 'Adult';
-  // Known Core stage takes precedence. An unknown future stage stays neutral;
-  // age fallback is compatibility only when the DTO omits stage entirely.
-  const stage = resident.lifeStage ? semanticStages[resident.lifeStage] ?? 'Adult' : fallback;
+  const rawAge = resident.ageYears;
+  const age = typeof rawAge === 'number' && Number.isFinite(rawAge) && rawAge >= 0 ? rawAge : null;
+  // Mirror Core lifeStageForAge when only a real, finite age is supplied.
+  // The visual Adult category includes YoungAdult and MiddleAge.
+  const fallback: LifeVisualStage = age === null ? 'Adult' : age < 2 ? 'Baby' : age < 5 ? 'Toddler'
+    : age < 13 ? 'Child' : age < 18 ? 'Teen' : age >= 65 ? 'Elderly' : 'Adult';
+  // Known Core stage takes precedence. An unknown supplied stage stays neutral.
+  const stage = resident.lifeStage
+    ? Object.prototype.hasOwnProperty.call(semanticStages, resident.lifeStage)
+      ? semanticStages[resident.lifeStage] : 'Adult'
+    : fallback;
   const p = resident.pregnancy;
   const pregnancyStage = resident.alive !== false && p?.role === 'GestationalParent'
     && Object.prototype.hasOwnProperty.call(C.belly, p.stage ?? '') ? p.stage as keyof typeof C.belly : null;
-  return { stage, age: Number.isFinite(age) ? Math.max(0, age) : null,
+  return { stage, age,
     headScale: C.headScale[stage], bodyWidth: C.bodyWidth[stage], gaitBias: C.gait[stage],
     elderLean: stage === 'Elderly' ? C.elderLeanRadians : 0,
     pregnancyStage, belly: pregnancyStage ? C.belly[pregnancyStage] : 0,
