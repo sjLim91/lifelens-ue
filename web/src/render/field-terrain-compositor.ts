@@ -44,6 +44,18 @@ export function fieldShoreDistance(
   return distance;
 }
 
+const grainNeighbors=[
+  [-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],
+] as const;
+function protectedGrainEdges(lookup:FieldTerrainLookup,x:number,y:number):number{
+  let mask=0;
+  for(let i=0;i<grainNeighbors.length;i++){
+    const [dx,dy]=grainNeighbors[i];
+    if(lookup(x+dx,y+dy)?.waterKind!=='None')mask|=1<<i;
+  }
+  return mask;
+}
+
 /**
  * Every land pixel is interpolated between the same four authoritative Core
  * chunk centers on both sides of an edge. No rectangle of a single chunk
@@ -54,6 +66,7 @@ export function fieldWorldGroundColor(
   lookup:FieldTerrainLookup,
   palette?:(chunk:TerrainChunk)=>[number,number,number],
   vectorChannels=false,
+  grainEdges?:number,
 ):[number,number,number] {
   const chunk=lookup(chunkX,chunkY);
   if(!chunk)return [102,145,97];
@@ -81,20 +94,45 @@ export function fieldWorldGroundColor(
   const rgb=mix(row0,row1,ty);
   // Continuous, bounded painterly pigment in absolute world coordinates.
   // Low-frequency meadows and small grain are non-interactive decoration.
-  const gx=chunkX+u-.5,gy=chunkY+v-.5,phase=code(seed)*17.3;
+  const gx=chunkX+u-.5,gy=chunkY+v-.5,seedCode=code(seed),phase=seedCode*17.3;
   const meadow=Math.sin(gx*5.8+phase)*Math.cos(gy*6.3-phase*.7)*.55
     +Math.cos(gx*11.4+gy*8.1+phase)*.22;
-  const fiber=Math.sin(gx*84.1+gy*18.3+phase)*Math.cos(gy*79.9-gx*7.4)*.15;
-  const amount=water?10:20;
-  const variance=(meadow+fiber)*amount;
-  // A shoreline is a color transition *on the already authoritative side*
-  // of the water/land boundary. It never converts a Core land tile to water.
-  const waterNeighbor=[
+  const sides=[
     {edge:u,found:lookup(chunkX-1,chunkY)},
     {edge:1-u,found:lookup(chunkX+1,chunkY)},
     {edge:v,found:lookup(chunkX,chunkY-1)},
     {edge:1-v,found:lookup(chunkX,chunkY+1)},
-  ].filter(e=>e.found&&isWater(e.found)!==water);
+  ];
+  // The crossed periodic strokes read as a repeating checker close up.
+  // Only change observed dry land in the modern field path. Keep the
+  // stock material at wet or unavailable neighboring edges.
+  let grainWeight=0;
+  if(vectorChannels&&chunk.waterKind==='None'){
+    const mask=grainEdges??protectedGrainEdges(lookup,chunkX,chunkY);
+    let inset=1;
+    if(mask!==0){
+      // A corner protection is evaluated at the same physical position from
+      // both adjoining dry chunks, even when only one borders water directly.
+      for(let i=0;i<grainNeighbors.length;i++)if(mask&(1<<i)){
+        const [dx,dy]=grainNeighbors[i];
+        const horizontal=dx<0?u:dx>0?1-u:0;
+        const vertical=dy<0?v:dy>0?1-v:0;
+        inset=Math.min(inset,Math.max(horizontal,vertical));
+      }
+    }
+    grainWeight=smooth(inset/.12);
+  }
+  const oldFiber=grainWeight<1
+    ?Math.sin(gx*84.1+gy*18.3+phase)*Math.cos(gy*79.9-gx*7.4)*.15:0;
+  // Stable world-space noise; no repeated sine checker and no new features.
+  const newFiber=grainWeight>0
+    ?.37*terrainPigment((gx*.819152-gy*.573576)*25,(gx*.573576+gy*.819152)*25,
+      Math.floor(seedCode*2147483647)^631):0;
+  const fiber=oldFiber+(newFiber-oldFiber)*grainWeight;
+  const amount=water?10:20;
+  const variance=(meadow+fiber)*amount;
+  // A shoreline is a color transition on the authoritative side.
+  const waterNeighbor=sides.filter(e=>e.found&&isWater(e.found)!==water);
   const edge=waterNeighbor.length?Math.min(...waterNeighbor.map(e=>e.edge)):1;
   const ripple=.012*Math.sin((gx+gy)*21+phase)+.009*Math.cos((gx-gy)*31+phase);
   const shallow=limit((.09-edge+ripple)/.09);
@@ -474,10 +512,13 @@ export class FieldTerrainCompositor {
       const dy=elev(chunk.x,chunk.y,u,Math.max(0,v-r))-elev(chunk.x,chunk.y,u,Math.min(1,v+r));
       relief[y*9+x]=limit((dx*.8+dy)*480,-30,30);
     }
+    const vectorChannels=this.useV4Terrain&&typeof Path2D==='function';
+    const grainEdges=vectorChannels&&chunk.waterKind==='None'
+      ?protectedGrainEdges(lookup,chunk.x,chunk.y):undefined;
     for(let j=0;j<this.size;j++)for(let i=0;i<this.size;i++){
       const u=(i+.5)/this.size,v=(j+.5)/this.size;
       const [r,g,b]=fieldWorldGroundColor(seed,chunk.x,chunk.y,u,v,lookup,readPalette,
-        this.useV4Terrain&&typeof Path2D==='function');
+        vectorChannels,grainEdges);
       const k=(j*this.size+i)*4;
       const x=Math.floor(u*8),y=Math.floor(v*8),fx=u*8-x,fy=v*8-y;
       const n=y*9+x;
