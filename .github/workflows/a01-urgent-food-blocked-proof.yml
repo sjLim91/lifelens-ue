@@ -1,0 +1,85 @@
+name: LifeLens A-01 physical food access blocker
+on:
+  push:
+    branches: [codex/a01-urgent-food-blocked-proof]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f339ff7ba378693a2dad820246099d5de310944d
+      - name: Confirm physically blocked familiar food does not replace reachable choice
+        shell: bash
+        run: |
+          mkdir -p evidence
+          TEST=Source/LifeLensCore/tests/test_social_utility.cpp
+          python3 - "$TEST" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1]); s=p.read_text()
+          a='            GridPos chosenAt{};'
+          b=r'''
+                      if(offset==2){
+                          World blocked=trial;
+                          auto& actor=blocked.characters.front();
+                          const GridPos familiar=blocked.resourceNodes[1].pos;
+                          bool chosen=false;
+                          std::vector<GridPos> path;
+                          for(const GridPos place:{
+                              GridPos{start.x+3,start.y+4},GridPos{start.x+2,start.y+4},
+                              GridPos{start.x-3,start.y+4},GridPos{start.x-2,start.y-4},
+                              GridPos{start.x+4,start.y-3},GridPos{start.x-4,start.y+1}}){
+                              const int dx=std::abs(place.x-familiar.x);
+                              const int dy=std::abs(place.y-familiar.y);
+                              if(dx==0 ||dy==0 ||dx==dy ||!coreGroundTraversable(blocked,place)
+                                 ||!buildCoreGroundRoute(blocked,start,place,1,path)) continue;
+                              blocked.resourceNodes.front().pos=place;
+                              if(urgentSurvivalProvisionDecisionAtPosition(
+                                  blocked,actor,start).resourceNode==902){
+                                  chosen=true;break;
+                              }
+                          }
+                          assert(chosen);
+                          FacilityId id=600;
+                          const auto block=[&](GridPos where){
+                              ConstructedFacility facility;
+                              facility.id=id++; facility.kind=FacilityKind::Shelter;
+                              facility.pos=where;facility.state=FacilityState::Operational;
+                              facility.active=true;facility.durability=1.0;
+                              blocked.facilities.push_back(facility);
+                          };
+                          block(familiar);
+                          for(int n=1;n<=10;++n)
+                              for(int dy=-1;dy<=1;++dy) for(int dx=-1;dx<=1;++dx)
+                                  if(dx ||dy) block({familiar.x+n*dx,familiar.y+n*dy});
+                          GridPos access{};
+                          assert(!resolveCivilizationResourceAccessGridPosition(blocked,902,access));
+                          assert(resolveCivilizationResourceAccessGridPosition(blocked,901,access));
+                          assert(buildCoreGroundRoute(blocked,start,access,1,path));
+                          const auto safe=urgentSurvivalProvisionDecisionAtPosition(blocked,actor,start);
+                          assert(safe.intent==CivilizationIntent::Gather &&safe.resourceNode==901);
+                          const auto delivered=executeCivilizationDecisionAtPosition(
+                              blocked,actor,safe,access);
+                          assert(delivered.executed &&delivered.success &&delivered.event.quantity>0);
+                          std::cout<<"BLOCKED_FAMILIAR accessible=0 fallback=901 actual_food="
+                              <<delivered.event.quantity<<'\n';
+                      }
+          '''
+          assert s.count(a)==1
+          p.write_text('#include <iostream>\n'+s.replace(a,b+a))
+          PY
+          git diff -- "$TEST" > evidence/test-only.patch
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_social_utility -j 2
+          ctest --test-dir build -V -R '^test_social_utility$' | tee evidence/native.txt
+          grep 'BLOCKED_FAMILIAR accessible=0 fallback=901 actual_food=' evidence/native.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a01-physical-food-access-blocker
+          path: evidence
+          if-no-files-found: error
