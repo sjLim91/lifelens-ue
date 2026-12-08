@@ -251,6 +251,10 @@ int main()
         hunter.needs.hunger=0.90;
         const auto blockedId=setup(blockedTo);
         const double hunger=hunter.needs.hunger;
+        const auto rng=coastWorld.rng;
+        const auto toolBefore=inspectGatherTool(hunter.civilization.inventory,MaterialKind::Hide);
+        const auto stacksBefore=hunter.civilization.inventory.stacks().size();
+        assert(toolBefore.available);
         for(int i=0;i<16;++i){
             coastWorld.minute=500+i*20;
             const auto denied=completeSubsistenceHunt(coastWorld,hunter,blockedId,blockedFrom);
@@ -261,7 +265,10 @@ int main()
             }
             assert(!denied.caught && denied.hungerRelief==0.0);
             assert(coastWorld.wildlifePopulations[0].animals.size()==1);
-            assert(hunter.needs.hunger==hunger);
+            assert(hunter.needs.hunger==hunger && coastWorld.rng==rng);
+            const auto toolAfter=inspectGatherTool(hunter.civilization.inventory,MaterialKind::Hide);
+            assert(toolAfter.available && toolAfter.durabilityBefore==toolBefore.durabilityBefore);
+            assert(hunter.civilization.inventory.stacks().size()==stacksBefore);
         }
         const auto clearId=setup(dryTo);
         bool caughtDry=false;
