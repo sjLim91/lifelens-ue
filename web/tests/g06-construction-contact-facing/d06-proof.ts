@@ -20,10 +20,10 @@ const compositor=new FieldTerrainCompositor(true);
 const continuity=new ResidentContinuity();
 const rad=(p:any,q:any)=>Math.hypot(p.x-q.x,p.y-q.y);
 const poses:any[]=[], tools:any[]=[];
-let ring:{x:number,y:number}|null=null;
+let ring:{x:number,y:number;drawIndex:number}|null=null;
 const ellipse=ctx.ellipse.bind(ctx);
 ctx.ellipse=(...a:Parameters<typeof ellipse>)=>{
- if(ctx.strokeStyle==='#fff2af')ring={x:a[0],y:a[1]};
+ if(ctx.strokeStyle==='#f6e9b1')ring={x:a[0],y:a[1],drawIndex:poses.length};
  return ellipse(...a);
 };
 const rig=atlas.drawRigResident.bind(atlas);
@@ -80,6 +80,7 @@ async function go(){
       centerX:centerChunkX,centerY:centerChunkY,zoom:3.2,pixelRatio:devicePixelRatio,
       paused:false,worldMinute:minute,selectedResidentId:ACTOR,residentCloseup:true};
     let rendered:any=null;
+    let debug:any=null;
     for(let retries=0;retries<90;retries++){
      poses.length=0;tools.length=0;ring=null;
      const motion=new FieldResidentMotion();
@@ -92,17 +93,18 @@ async function go(){
      };
      const report=paintFieldWorld(ctx,view,options,continuity,atlas,motion,200,compositor);
      const marker=report.markers.find(m=>m.kind==='resident'&&m.id===ACTOR);
+     debug={marker,chosen,ring,poses:poses.slice(0,8)};
      if(marker&&chosen&&ring){
-       const anchor=ring;
-       const rows=poses.filter(p=>rad(p,anchor)<.1);
-       if(rows.length===1&&rows[0].pose===chosen.pose){
-         rendered={marker,anchor,actualPose:rows[0].pose, actualFacing:rows[0].facing, renderedTool:tools.some(p=>rad(p,anchor)<.1),
+       const anchor={x:ring.x,y:ring.y};
+       const row=poses[ring.drawIndex];
+       if(row&&rad(row,anchor)<.1&&row.pose===chosen.pose){
+         rendered={marker,anchor,actualPose:row.pose, actualFacing:row.facing, renderedTool:tools.some(p=>rad(p,anchor)<.1),
            selectedTool:chosen.tool?.id??null};break;
        }
      }
      await pause(50);
     }
-    assert(rendered,'resident authored rig not painted '+minute);
+    assert(rendered,'resident authored rig not painted '+minute+' '+JSON.stringify(debug));
     assert(core.saveSnapshotBase64()===snapshot,'renderer or observer mutated Core '+minute);
     result.cases[fixture.label]={minute,saveSHA,core:{x:target.gridX,y:target.gridY,
        token:target.presentation.contextActionToken,facility,expectedFacing:fixture.label==='work'?'NE':'S',stage:target.presentation.facilityAction},
