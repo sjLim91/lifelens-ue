@@ -3,9 +3,61 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdlib>
+#include <iostream>
 #include <map>
 
 using namespace lifelens;
+
+static double previousInfluence(const WorldGenesisIdentity& identity,GridPos p)
+{
+    const auto coord=chunkCoordForGrid(p);
+    double influence=clampMacro01(0.62*continuousMoistureAtGrid(identity,p)
+        +0.38*deriveMacroRegionFacts(identity,coord).waterPotential);
+    if(identity.generationVersion<ContinuousTerrainGenerationVersion)return influence;
+    const auto water=deriveHydrologyFacts(identity,coord);
+    if(water.surfaceKind==SurfaceWaterKind::River ||water.surfaceKind==SurfaceWaterKind::Stream
+       ||water.surfaceKind==SurfaceWaterKind::Spring ||water.surfaceKind==SurfaceWaterKind::Lake
+       ||water.surfaceKind==SurfaceWaterKind::Wetland)
+        influence=clampMacro01(influence+0.16+0.12*water.surfaceAvailability);
+    else if(water.surfaceKind==SurfaceWaterKind::Coast)
+        influence=clampMacro01(influence+0.08);
+    return influence;
+}
+
+static void checkDrySoilSeam(const WorldGenesisIdentity& identity)
+{
+    bool found=false;
+    constexpr int span=WorldChunkSpanGridCells;
+    for(int cy=-20;cy<=20&&!found;++cy)for(int cx=-20;cx<=20&&!found;++cx){
+        const ChunkCoord west{cx,cy},east{cx+1,cy};
+        if(deriveHydrologyFacts(identity,west).surfaceKind!=SurfaceWaterKind::None
+           ||deriveHydrologyFacts(identity,east).surfaceKind!=SurfaceWaterKind::None)continue;
+        const auto edge=chunkOriginGrid(east);
+        const int y=edge.y+span/2;
+        const GridPos left{edge.x-1,y},right{edge.x,y};
+        const double before=std::abs(previousInfluence(identity,right)-previousInfluence(identity,left));
+        if(before<.012)continue; // Significant old seam, isolated from any wet boost.
+        found=true;
+        const auto a=deriveContinuousEcologySample(identity,left);
+        const auto b=deriveContinuousEcologySample(identity,right);
+        const double after=std::abs(a.waterInfluence01-b.waterInfluence01);
+        const double previousStep=std::abs(a.waterInfluence01
+            -continuousWaterInfluenceAtGrid(identity,{edge.x-2,y}));
+        const double nextStep=std::abs(continuousWaterInfluenceAtGrid(identity,{edge.x+1,y})
+            -b.waterInfluence01);
+        std::cout << "dry Core seam " << edge.x << ',' << y << " old=" << before
+            << " new=" << after << " adjacent=" << previousStep << ',' << nextStep
+            << std::endl;
+        if(!(after<before*.25 &&after<=std::max(previousStep,nextStep)+.0001)){
+            std::cerr << "dry Core water influence retains a grid-owner jump" << std::endl;
+            std::abort();
+        }
+        assert(!surfaceWaterGroundContainsGrid(deriveHydrologyFacts(identity,west),left));
+        assert(!surfaceWaterGroundContainsGrid(deriveHydrologyFacts(identity,east),right));
+    }
+    assert(found);
+}
 
 int main()
 {
@@ -14,6 +66,12 @@ int main()
         makeWorldGenesisIdentity(seed, 111, ContinuousTerrainGenerationVersion);
     const WorldGenesisIdentity b =
         makeWorldGenesisIdentity(seed, 999, ContinuousTerrainGenerationVersion);
+
+    checkDrySoilSeam(a);
+    checkDrySoilSeam(makeWorldGenesisIdentity(77,0,ContinuousTerrainGenerationVersion));
+    const auto legacy=makeWorldGenesisIdentity(seed,111,ContinuousTerrainGenerationVersion-1);
+    for(const GridPos p: {GridPos{-47,-32},GridPos{3,15},GridPos{49,65}})
+        assert(continuousWaterInfluenceAtGrid(legacy,p)==previousInfluence(legacy,p));
 
     std::map<ContinuousEcologyBiome,int> biomeCounts;
     double minForest = 1.0;
@@ -33,6 +91,9 @@ int main()
                 deriveContinuousEcologySample(b, p);
 
             assert(validContinuousEcologySample(ea));
+            // The sampled Web chunk center, water-source boost and original
+            // generation factors remain bit-identical at every tested anchor.
+            assert(ea.waterInfluence01==previousInfluence(a,p));
 
             // Population randomization must not alter the natural baseline.
             assert(ea.elevation01 == eb.elevation01);
