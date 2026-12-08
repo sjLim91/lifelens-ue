@@ -1348,4 +1348,66 @@ testCase('ordinary record actions share the localized display name, not the stab
   assert.equal(a.name, 'Doyun2');
 });
 
+const { firstLookCue, journalRows } = load(resolve(
+  import.meta.dirname,
+  '../../src/ui/first-look-cue.ts',
+));
+const recorded = (id, minute, summary = '실제 사건') => Object.freeze({id, minute, summary});
+testCase('field preview uses only recent real observation IDs and deterministic time ordering', () => {
+  const chosen = recorded('facility:state:a', 99);
+  const inputs = Object.freeze([
+    recorded('social:sequence:future', 101),
+    recorded('family:construction', 100),
+    recorded('facility:new:stale', -90),
+    recorded('civilization:discovery:empty', 100, ''),
+    recorded('social:sequence:b', 99),
+    chosen,
+  ]);
+  assert.equal(firstLookCue(inputs, undefined), null);
+  assert.equal(firstLookCue(inputs, 100), chosen);
+  assert.equal(firstLookCue(inputs, 600), null);
+});
+testCase('tapped observation leads journal without duplication, stays after eviction, and does not reorder ordinary records', () => {
+  const entries = Object.freeze(Array.from({length: 10}, (_, i) => recorded(String(i), i)));
+  const selected = entries[9];
+  assert.deepEqual(journalRows(entries), entries.slice(0, 8));
+  assert.deepEqual(journalRows(entries, selected), [selected, ...entries.slice(0, 7)]);
+  assert.deepEqual(journalRows(entries.slice(0, 9), selected), [selected, ...entries.slice(0, 7)]);
+  assert.deepEqual(journalRows(entries, entries[2]), [
+    entries[2], ...entries.slice(0, 8).filter((event) => event.id !== entries[2].id),
+  ]);
+});
+testCase('a planned facility is shown as a plan, not construction', () => {
+  const base = {available: true, minute: 50, recentDiscoveries: [], facilities: []};
+  const events = deriveObservationEvents(
+    world(50), [resident()], world(55), [resident()],
+    undefined, undefined, base,
+    {...base, minute: 55, facilities: [{
+      id: 'storage', kind: 'PrimitiveStorage', state: 'Planned',
+      initiatedBy: 'a', gridX: 8, gridY: 9, startedMinute: 54,
+    }]},
+  );
+  const cue = firstLookCue(events, 55);
+  assert.equal(cue?.id, 'facility:new:storage:54');
+  assert.equal(cue?.summary, '원시 저장소 건설 계획이 생김');
+  assert.equal(cue?.minute, 54);
+  assert.equal(cue?.residentId, 'a');
+});
+testCase('visible facility transitions describe the exact state in natural Korean', () => {
+  const planned = {
+    id: 'rest', kind: 'SleepingPlace', state: 'Planned',
+    initiatedBy: 'a', gridX: 8, gridY: 9, startedMinute: 54,
+  };
+  const payload = (minute, state) => ({
+    available: true, minute, recentDiscoveries: [], facilities: [{...planned, state}],
+  });
+  const change = (minute, before, after) => firstLookCue(deriveObservationEvents(
+    world(minute - 1), [resident()], world(minute), [resident()],
+    undefined, undefined, payload(minute - 1, before), payload(minute, after),
+  ), minute);
+  const constructing = change(55, 'Planned', 'UnderConstruction');
+  assert.equal(constructing?.id, 'facility:state:rest:UnderConstruction:55');
+  assert.equal(constructing?.summary, '잠자리 건설이 진행 중임');
+  assert.equal(change(56, 'UnderConstruction', 'Operational')?.summary, '잠자리가 완성되어 가동을 시작함');
+});
 console.log(passed + ' observation-feed regression checks passed');

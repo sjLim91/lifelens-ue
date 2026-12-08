@@ -370,3 +370,15 @@ button:disabled { opacity: .45; }
   .mobile-resident-detail-backdrop[open] { pointer-events: none; position: fixed; z-index: 20; }
   .mobile-resident-detail-backdrop .mobile-modal-resident { pointer-events: auto; max-height: 44dvh; }
 }
+
+/* Only the existing mobile field control container can reveal this one-line record. */
+.mobile-observation-controls .first-look-cue {
+  position: absolute; bottom: calc(100% + 7px); left: 50%;
+  translate: -50% 0; width: max-content; max-width: min(100%, 390px);
+  display: flex; align-items: center; gap: .45rem; pointer-events: auto;
+  min-height: 44px; padding: .38rem .68rem; border-radius: .7rem;
+  border: 1px solid #486052; background: #17251f; color: #eef2e8;
+  box-shadow: 0 3px 10px #0003; font-size: .74rem; text-align: start;
+}
+.mobile-observation-controls .first-look-cue span { flex: none; color: #c9dec9; }
+.mobile-observation-controls .first-look-cue strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

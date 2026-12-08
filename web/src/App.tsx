@@ -35,6 +35,7 @@ import { visibleHumanTraces } from './state/human-traces';
 import { formatResidentName } from './ui/observer-format';
 import { recentResidentGatherAndMealOutcome } from './ui/resident-experiences';
 import { residentGatherReason, residentStatusText } from './ui/resident-status';
+import type { ObservationEvent } from './state/observation-feed';
 import type { EarthPreviewGeoPoint } from './earth/globe-region-picking';
 
 import { MOBILE_OBSERVER_QUERY, MobileObservationControls, ObserverIcon, type ObserverModalView as MobileModalView } from './ui/observer-controls';
@@ -68,12 +69,16 @@ function Topbar({ onOpenGlobe, globeOpen, onOpenRegion, regionOpen }: {
   );
 }
 
+type PinnedObservation = { worldSeed: string; event: ObservationEvent };
+
 function WorldViewport({
   mobileView,
   onMobileView,
+  onOpenRecord,
 }: {
   mobileView: MobileModalView;
   onMobileView: (view: MobileModalView) => void;
+  onOpenRecord: (selection: PinnedObservation) => void;
 }) {
   const snapshot = useObserverSnapshot();
   const resident = snapshot.residents.find(person => person.id === snapshot.selectedResidentId);
@@ -160,7 +165,15 @@ function WorldViewport({
           <button type="button" onClick={() => onMobileView('resident')}>상세 보기</button>
         </aside>
       )}
-      <MobileObservationControls view={mobileView} onView={onMobileView} />
+      <MobileObservationControls
+        view={mobileView}
+        onView={onMobileView}
+        firstLookEnabled={activeRenderMode === 'field-canvas' && Boolean(snapshot.world.worldSeed)}
+        onOpenRecord={(event) => {
+          const seed = snapshot.world.worldSeed;
+          if (seed !== undefined && seed !== null) onOpenRecord({ worldSeed: String(seed), event });
+        }}
+      />
 
       <div
         id="errorCard"
@@ -381,10 +394,12 @@ function ObserverPanel({
 
 function MobileObserverModal({
   view,
+  pinnedObservation,
   onView,
   onClose,
 }: {
   view: MobileModalView;
+  pinnedObservation?: PinnedObservation;
   onView: (view: MobileModalView) => void;
   onClose: () => void;
 }) {
@@ -633,6 +648,7 @@ function MobileObserverModal({
           {view === 'events' && (
             <ObservationFeedPanel
               observations={snapshot.observations}
+              pinned={pinnedObservation?.worldSeed === String(currentSeed) ? pinnedObservation.event : undefined}
               onFocus={(event) => {
                 observerActions.focusObservation(event);
                 onClose();
@@ -791,7 +807,11 @@ function MobileObserverModal({
 }
 
 export default function App() {
-  const [mobileModal, setMobileModal] = useState<MobileModalView>(null);
+  const [{ view: mobileModal, pinnedObservation }, setMobileDialog] = useState<{
+    view: MobileModalView;
+    pinnedObservation?: PinnedObservation;
+  }>({ view: null });
+  const setMobileModal = (view: MobileModalView) => setMobileDialog({ view });
   const [showEarthGlobe, setShowEarthGlobe] = useState(false);
   const [showRegionMap, setShowRegionMap] = useState(false);
   const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia(MOBILE_OBSERVER_QUERY).matches);
@@ -801,7 +821,7 @@ export default function App() {
     const media = window.matchMedia(MOBILE_OBSERVER_QUERY);
     const onChange = () => {
       setMobileViewport(media.matches);
-      if (!media.matches) setMobileModal(null);
+      if (!media.matches) setMobileDialog({ view: null });
     };
     onChange();
     media.addEventListener('change', onChange);
@@ -813,7 +833,7 @@ export default function App() {
       snapshot.selectedHumanTraceId
       && window.matchMedia(MOBILE_OBSERVER_QUERY).matches
     ) {
-      setMobileModal('traces');
+      setMobileDialog({ view: 'traces' });
     }
   }, [snapshot.selectedHumanTraceId]);
 
@@ -844,12 +864,14 @@ export default function App() {
         <WorldViewport
           mobileView={mobileModal}
           onMobileView={setMobileModal}
+          onOpenRecord={(selection) => setMobileDialog({ view: 'events', pinnedObservation: selection })}
         />
         {mobileViewport ? null : <ObserverPanel onViewPlace={() => undefined} />}
       </main>
 
       <MobileObserverModal
         view={mobileModal}
+        pinnedObservation={pinnedObservation}
         onView={setMobileModal}
         onClose={() => setMobileModal(null)}
       />

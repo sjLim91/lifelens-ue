@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ObservationEvent } from '../state/observation-feed';
+import { journalRows } from './first-look-cue';
 import { formatDay } from './observer-format';
 
 function kindLabel(kind: ObservationEvent['kind']): string {
@@ -20,10 +21,12 @@ function ObservationEventButton({
   event,
   onFocus,
   compact = false,
+  allowFocus = true,
 }: {
   event: ObservationEvent;
   onFocus: (event: ObservationEvent) => void;
   compact?: boolean;
+  allowFocus?: boolean;
 }) {
   const content = (
     <>
@@ -40,11 +43,8 @@ function ObservationEventButton({
     </>
   );
 
-  const focusable = Boolean(event.residentId)
-    || (
-      event.focusGridX !== undefined
-      && event.focusGridY !== undefined
-    );
+  const focusable = allowFocus && (Boolean(event.residentId)
+    || (event.focusGridX !== undefined && event.focusGridY !== undefined));
   if (!focusable) {
     return (
       <div className={`observation-event ${compact ? 'compact' : ''}`}>
@@ -120,11 +120,13 @@ export function ObservationFeedOverlay({
 export function ObservationFeedPanel({
   observations,
   onFocus,
+  pinned,
 }: {
   observations: ObservationEvent[];
+  pinned?: ObservationEvent;
   onFocus: (event: ObservationEvent) => void;
 }) {
-  const recent = observations.slice(0, 8);
+  const recent = journalRows(observations, pinned);
 
   return (
     <div className="observation-feed-panel">
@@ -134,6 +136,7 @@ export function ObservationFeedPanel({
               key={event.id}
               event={event}
               onFocus={onFocus}
+              allowFocus={event.id !== pinned?.id || observations.some((item) => item.id === event.id)}
             />
           ))
         : (
