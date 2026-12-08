@@ -22,6 +22,59 @@ assert(fieldInlandWaterClearance(lake,.5+6/32,.5)>0);
 assert(fieldInlandWaterClearance(lake,.5+7/32,.5)<0);
 assert.equal(fieldInlandWaterClearance({...lake,waterFootprintRadiusCells:0},.5,.5),-Infinity);
 console.log('PASS exact Field freshwater footprint preserves downstream, dry and owner boundaries');
+
+// Actual Core seed-77 common-world spring (1,-2), flowing south toward the coast.
+// Exercise the modern mesh draw path without requiring a browser GPU.
+const {FieldTerrainCompositor} = await source('render/field-terrain-compositor.ts');
+{
+  const savedDocument=globalThis.document,savedPath=globalThis.Path2D;
+  class RecordedPath {
+    points=[];
+    moveTo(x,y){this.points.push([x,y]);}
+    lineTo(x,y){this.points.push([x,y]);}
+    closePath(){}
+  }
+  const spring={x:1,y:-2,elevation01:.482312,waterKind:'Spring',salinity:'Fresh',
+    waterAvailability:.773418,waterFootprintRadiusCells:.653703,waterFootprintLinear:true,
+    hasDownstream:true,downstreamChunkX:1,downstreamChunkY:-1};
+  function render(chunk,pathEnabled=true){
+    globalThis.Path2D=pathEnabled?RecordedPath:undefined;
+    const fills=[],draws=[],no=()=>{};
+    const context={canvas:{width:360,height:360},save:no,beginPath:no,moveTo:no,lineTo:no,
+      closePath:no,clip:no,transform:no,restore:no,drawImage:()=>draws.push(1),
+      createLinearGradient:()=>({addColorStop:no}),fill:path=>fills.push(path)};
+    const comp=new FieldTerrainCompositor(true);
+    const project=(x,y)=>({x:20+(x-chunk.x+.5)*320,y:20+(y-chunk.y+.5)*320});
+    assert(comp.paint(context,'77',chunk,(x,y)=>x===chunk.x&&y===chunk.y?chunk:undefined,
+      project,()=>chunk.elevation01));
+    assert.equal(draws.length,32,'real mesh raster still draws on all 32 faces');
+    comp.clear();
+    return fills;
+  }
+  globalThis.document={createElement:()=>({getContext:()=>({
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}
+  })})};
+  try{
+    const fills=render(spring);
+    assert.equal(fills.length,1,'modern Spring paints one joined vector path');
+    const points=fills[0].points.map(([x,y])=>[(x-20)/320,(y-20)/320]);
+    assert(points.length>12);
+    assert(points.some(([,v])=>v>.99),'Core-owned downstream half is painted to the boundary');
+    for(const [u,v] of points){
+      assert(u>=-1e-8&&u<=1+1e-8&&v>=-1e-8&&v<=1+1e-8,'never spill beyond source ownership');
+      assert(fieldInlandWaterClearance(spring,Math.min(u,1-1e-12),Math.min(v,1-1e-12))>=-1e-7,
+        'all vertices stay within the Core stroke');
+    }
+    assert.equal(render({...spring,waterKind:'Stream'}).length,1,'preserve existing vector stream');
+    assert.equal(render({...spring,waterKind:'None'}).length,0,'no vector on dry terrain');
+    assert.equal(render({...spring,waterFootprintRadiusCells:0}).length,0,'no vector without footprint');
+    assert.equal(render(spring,false).length,0,'no-Path2D draws the existing raster fallback');
+    console.log('PASS Spring owned vector footprint, stream/dry controls and raster fallback');
+  }finally{
+    globalThis.document=savedDocument;
+    globalThis.Path2D=savedPath;
+  }
+}
 const {FieldWildlifeMotion} = await source('render/field-wildlife-motion.ts');
 const swim = new FieldWildlifeMotion();
 const atCenter={id:'true-fish',species:'FreshwaterFish',behavior:'Swim',gridX:-560,gridY:-1040};
