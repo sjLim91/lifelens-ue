@@ -103,7 +103,8 @@ inline double parentingUtility(
     const Character& caregiver,
     const Character& child,
     const Relationship& caregiverToChild,
-    const ParentingContext& context)
+    const ParentingContext& context,
+    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold)
 {
     if(!parentingActionAllowed(action,child.lifeStage)) return -1.0;
 
@@ -126,6 +127,19 @@ inline double parentingUtility(
             urgency=totalWeight>0.0
                 ? (foodWeight*child.needs.hunger+waterWeight*child.needs.thirst)/totalWeight
                 : 0.0;
+            // Do not average away a dependent's dominant urgent need
+            // merely because a second provision is also available.
+            if(requiresDirectCare(child.lifeStage)){
+                const double otherPhysicalNeed=std::max({
+                    child.needs.sleep,child.needs.bladder,child.needs.hygiene});
+                if(context.waterAvailable &&child.needs.thirst>=urgentProvisionThreshold
+                   &&child.needs.thirst>=child.needs.hunger &&child.needs.thirst>=otherPhysicalNeed){
+                    urgency=child.needs.thirst;
+                }else if(context.foodAvailable &&child.needs.hunger>=urgentProvisionThreshold
+                   &&child.needs.hunger>child.needs.thirst &&child.needs.hunger>=otherPhysicalNeed){
+                    urgency=child.needs.hunger;
+                }
+            }
             break;
         }
         case ParentingAction::PutToSleep:
@@ -180,7 +194,8 @@ inline ParentingDecision chooseParentingAction(
     const Relationship& caregiverToChild,
     const ParentingContext& context,
     bool allowRoutineDevelopment=true,
-    bool allowSoothing=true)
+    bool allowSoothing=true,
+    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold)
 {
     ParentingDecision best;
     best.utility=-std::numeric_limits<double>::infinity();
@@ -208,7 +223,7 @@ inline ParentingDecision chooseParentingAction(
         if(!allowSoothing
            &&(action==ParentingAction::Hold
               ||action==ParentingAction::Comfort)) continue;
-        const double score=parentingUtility(action,caregiver,child,caregiverToChild,context);
+        const double score=parentingUtility(action,caregiver,child,caregiverToChild,context,urgentProvisionThreshold);
         if(score>best.utility){
             best.action=action;
             best.utility=score;

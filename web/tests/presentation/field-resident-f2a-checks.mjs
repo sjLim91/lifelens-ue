@@ -228,6 +228,56 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.deepEqual(calls.filter(c=>c.name==='translate').map(c=>c.args),[[100,200]]);
   });
 
+  test('G06 field shows Wood cargo only over actual movement under the same verified Store token',()=>{
+    const p={active:true,kind:'Civilization',phase:'Moving',civilizationIntent:'Store',
+      civilizationMaterial:'Wood',civilizationItem:'RawMaterial',civilizationQuantity:3,civilizationStorage:'42',
+      contextActionToken:'5',issuedMinute:480,hasTargetGrid:true,targetGridX:25,targetGridY:16};
+    const resident=r('carrier',{presentation:p,civilization:{inventory:[
+      {item:'RawMaterial',material:'Wood',quantity:3},
+    ]}});
+    const cargoWorld={available:true,storages:[{id:'42',gridX:25,gridY:16,totalUnits:0,inventory:[]}]};
+    const at=(m,r,x,t,world=cargoWorld,minute=481)=>m.frame(r,x,16,t,undefined,undefined,undefined,world,minute);
+    const motion=new FieldResidentMotion();
+    assert.equal(at(motion,resident,16,1000).woodCargo,undefined);
+    const active=at(motion,resident,16.5,1120);
+    assert.equal(active.pose,'walk');
+    assert.equal(active.woodCargo,true);
+    assert.equal(at(motion,resident,16.5,1200).woodCargo,true,'existing travel pulse can persist');
+    assert.equal(at(motion,resident,16.5,1500).woodCargo,undefined,'no stale motion');
+    assert.equal(at(motion,resident,20,1520).woodCargo,undefined,'teleport is not cargo travel');
+    const wrongArms=[
+      [{...resident,presentation:{...p,contextActionToken:'6'}},cargoWorld,481],
+      [{...resident,presentation:{...p,contextActionToken:'0'}},cargoWorld,481],
+      [{...resident,presentation:{...p,phase:'Interacting'}},cargoWorld,481],
+      [{...resident,presentation:{...p,civilizationIntent:'Retrieve'}},cargoWorld,481],
+      [{...resident,presentation:{...p,civilizationQuantity:4}},cargoWorld,481],
+      [{...resident,presentation:{...p,civilizationMaterial:'Stone'}},cargoWorld,481],
+      [{...resident,presentation:{...p,civilizationItem:'FuelBundle'}},cargoWorld,481],
+      [{...resident,civilization:{inventory:[{item:'Other',material:'Wood',quantity:9}]}},cargoWorld,481],
+      [resident,{available:true,storages:[{...cargoWorld.storages[0],id:'43'}]},481],
+      [resident,{available:true,storages:[{...cargoWorld.storages[0],gridX:26}]},481],
+      [resident,{available:false,storages:cargoWorld.storages},481],
+      [resident,cargoWorld,479],
+    ];
+    for(const [other,world,minute] of wrongArms){
+      const candidate=new FieldResidentMotion();
+      at(candidate,resident,16,1000);
+      const next=at(candidate,other,16.5,1120,world,minute);
+      assert.equal(next.pose,'walk');
+      assert.equal(next.woodCargo,undefined);
+    }
+    const painted=[];
+    for(const atlasReady of [true,false]){
+      const {ctx,calls}=visualContext();
+      drawFieldResident(ctx,resident,80,120,52,66,active,{rigResidentsEnabled:true,
+        drawRigResident:(_ctx,_female,_wrap,_facing,pose)=>{painted.push(pose);return atlasReady;}});
+      assert.deepEqual(calls.find(c=>c.name==='translate').args,[80,120],'do not move resident footpoint');
+      assert.equal(calls.some(c=>c.name==='fillRect'&&c.fillStyle==='#684733'),atlasReady,
+        'no detached cargo on a frame whose real body could not paint');
+    }
+    assert.deepEqual(painted,['walk','walk','idle']);
+  });
+
   function visualContext(){
     const calls=[];
     const ctx={globalAlpha:1};

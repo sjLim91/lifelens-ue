@@ -88,6 +88,27 @@ int main()
     CHECK(resident.lifeCondition.reproductivePotential==0.0);
     CHECK(resident.lifeCondition.workCapacity<0.30);
 
+    // The age-gated zero capacities are not lifelong impairments. Maturity
+    // does not heal unrelated health or repair a later adult zero.
+    for(const Sex sex:{Sex::Female,Sex::Male}){
+        Character teenager=makeCharacter(5,17);
+        teenager.sex=sex;
+        teenager.lifeCondition=lifeConditionForAge(17,0.70,0);
+        teenager.lifeCondition.physicalHealth=0.34;
+        const int adultMinute=18*LifeMinutesPerYear;
+        advanceAging(teenager,adultMinute-1);
+        CHECK(teenager.lifeCondition.reproductivePotential==0.0);
+        CHECK(teenager.lifeCondition.workCapacity==0.0);
+        advanceAging(teenager,adultMinute);
+        CHECK(teenager.lifeStage==LifeStage::YoungAdult);
+        CHECK(teenager.lifeCondition.reproductivePotential==1.0);
+        CHECK(teenager.lifeCondition.workCapacity==0.92);
+        CHECK(teenager.lifeCondition.physicalHealth==0.34);
+        teenager.lifeCondition.reproductivePotential=0.0;
+        advanceAging(teenager,adultMinute);
+        CHECK(teenager.lifeCondition.reproductivePotential==0.0);
+    }
+
     // Aging condition must materially feed into pregnancy probability, not just UI.
     Character gestational;
     gestational.id=10;

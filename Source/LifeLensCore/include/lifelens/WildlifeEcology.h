@@ -553,32 +553,55 @@ inline int wildlifeEdiblePlantUnits(
     return std::min(std::max(0,node.quantity),units);
 }
 
+inline constexpr int WildlifePlantBrowseRadius=2;
+
+// A grazing debit may only cross a short connected dry path. Distance alone
+// would allow feeding through a one-cell stream or from submerged stock.
+inline bool wildlifePlantWithinDryReach(const GroundWaterAdmission& land,
+    GridPos from,GridPos plant)
+{
+    if(!land.allows(from) ||!land.allows(plant)) return false;
+    const int distance=std::abs(plant.x-from.x)+std::abs(plant.y-from.y);
+    if(distance<=1) return true;
+    if(distance!=WildlifePlantBrowseRadius) return false;
+    for(const auto d:WildlifeCardinalSteps){
+        const GridPos middle{from.x+d.x,from.y+d.y};
+        if(std::abs(plant.x-middle.x)+std::abs(plant.y-middle.y)==1
+           &&land.allows(middle)) return true;
+    }
+    return false;
+}
+
 inline const ResourceNode* wildlifeNearestPlant(
     const WildlifePopulation& population,const WildlifeAnimal& animal,
-    const std::vector<ResourceNode>& resources,int minute,int radius)
+    const std::vector<ResourceNode>& resources,int minute,int radius,
+    const GroundWaterAdmission& land)
 {
     const ResourceNode* best=nullptr;
     int nearest=radius+1;
     for(const auto& node:resources){
-        if(!(chunkCoordForGrid(node.pos)==population.habitat.coord)
-           ||wildlifeEdiblePlantUnits(node,animal.species,minute)<=0) continue;
+        if(!(chunkCoordForGrid(node.pos)==population.habitat.coord)) continue;
         const int distance=std::abs(node.pos.x-animal.position.x)
             +std::abs(node.pos.y-animal.position.y);
-        if(distance<=radius && (distance<nearest
-           ||(distance==nearest && (!best ||node.id<best->id)))){
-            best=&node;
-            nearest=distance;
-        }
+        if(distance>radius ||distance>nearest
+           ||(best &&distance==nearest &&node.id>=best->id)
+           ||wildlifeEdiblePlantUnits(node,animal.species,minute)<=0) continue;
+        if(distance<=WildlifePlantBrowseRadius
+            ? !wildlifePlantWithinDryReach(land,animal.position,node.pos)
+            : !land.allows(node.pos)) continue;
+        best=&node;
+        nearest=distance;
     }
     return best;
 }
 
 inline int wildlifeConsumePlants(
     WildlifePopulation& population,const WildlifeAnimal& animal,
-    std::vector<ResourceNode>& resources,int minute)
+    std::vector<ResourceNode>& resources,int minute,
+    const GroundWaterAdmission& land)
 {
     const ResourceNode* source=wildlifeNearestPlant(
-        population,animal,resources,minute,2);
+        population,animal,resources,minute,WildlifePlantBrowseRadius,land);
     if(source==nullptr) return 0;
     const auto index=static_cast<std::size_t>(source-resources.data());
     auto& node=resources[index];
@@ -606,6 +629,15 @@ inline int wildlifeConsumePlants(
     return taken;
 }
 
+// Direct fixture callers use the same terrain gate as the live tick.
+inline int wildlifeConsumePlants(
+    WildlifePopulation& population,const WildlifeAnimal& animal,
+    std::vector<ResourceNode>& resources,int minute)
+{
+    return wildlifeConsumePlants(population,animal,resources,minute,
+        wildlifeLandAdmission(population));
+}
+
 inline bool wildlifeApproachPlants(
     WildlifePopulation& population,WildlifeAnimal& animal,
     const std::vector<ResourceNode>& resources,int minute,
@@ -613,12 +645,12 @@ inline bool wildlifeApproachPlants(
 {
     if(animal.hunger01<0.12) return false;
     const ResourceNode* source=wildlifeNearestPlant(
-        population,animal,resources,minute,2*WildlifeCellsPerChunk);
+        population,animal,resources,minute,2*WildlifeCellsPerChunk,land);
     if(source==nullptr) return false;
     const auto distance=[&](GridPos p){
         return std::abs(source->pos.x-p.x)+std::abs(source->pos.y-p.y);
     };
-    if(distance(animal.position)<=2) return true;
+    if(distance(animal.position)<=WildlifePlantBrowseRadius) return true;
     GridPos best=animal.position;
     int nearest=distance(best);
     for(const GridPos d:WildlifeCardinalSteps){
@@ -710,7 +742,7 @@ inline WildlifeStepResult stepWildlifeDay(
             if(!fish &&resources!=nullptr){
                 const int minute=static_cast<int>(std::min<std::int64_t>(
                     targetDay,std::numeric_limits<int>::max()/1440)*1440);
-                const int eaten=wildlifeConsumePlants(state,animal,*resources,minute);
+                const int eaten=wildlifeConsumePlants(state,animal,*resources,minute,land);
                 const int required=animal.species==WildlifeSpecies::Deer?3:1;
                 animal.hunger01=std::max(0.0,animal.hunger01
                     -0.28*static_cast<double>(eaten)/required);

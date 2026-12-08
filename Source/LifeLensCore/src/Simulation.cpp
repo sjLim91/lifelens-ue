@@ -34,10 +34,20 @@
 namespace lifelens {
 namespace {
 
+constexpr int FamilyPlanningLocalRadius=6;
+
 Character* findFamilyCharacter(World& world,CharacterId id)
 {
     for(auto& character:world.characters) if(character.id==id) return &character;
     return nullptr;
+}
+
+bool needsCriticalDirectCare(const Character& child,double urgentThreshold)
+{
+    return child.alive && requiresDirectCare(child.lifeStage)
+        && (std::max({child.needs.hunger,child.needs.thirst,child.needs.sleep,
+                     child.needs.bladder,child.needs.hygiene})>=urgentThreshold
+            || child.development.health<0.50);
 }
 
 bool nearestNaturalWaterAccess(
@@ -3981,11 +3991,7 @@ void Simulation::advanceDependentCare()
             maxPhysicalNeed>=0.35 || child.development.health<0.65;
         const bool urgentDistress=distress>=0.40;
         const bool criticalDirectCare=
-            requiresDirectCare(child.lifeStage)
-            && (
-                maxPhysicalNeed>=ruleset_.utilityAI.urgentThreshold
-                || child.development.health<0.50
-            );
+            needsCriticalDirectCare(child,ruleset_.utilityAI.urgentThreshold);
 
         // Ordinary care remains on the 30-minute cadence. A Baby/Toddler with
         // an urgent physical Need is checked every five minutes so a caregiver
@@ -4166,7 +4172,8 @@ void Simulation::advanceDependentCare()
                 ParentingDecision decision=chooseParentingAction(
                     *caregiver,child,caregiverToChild,context,
                     dailyDevelopmentWindow,
-                    urgentDistress ||dailyDevelopmentWindow);
+                    urgentDistress ||dailyDevelopmentWindow,
+                    ruleset_.utilityAI.urgentThreshold);
                 if(!decision.valid) return;
                 if(!dailyDevelopmentWindow
                    && isRoutineDevelopmentalCare(decision.action)){
@@ -4277,6 +4284,25 @@ void Simulation::advanceDependentCare()
                 }
                 decision.intent=CivilizationIntent::Gather;
                 decision.resourceNode=resource;
+            }
+
+            // The newly evaluated emergency resolved to exactly the same
+            // physically available provision. Keep its original token,
+            // route and timeout instead of restarting it every five minutes.
+            // A different source/target, failed route or expiry can replan.
+            const auto& inFlight=runtime.pendingContext;
+            if(inFlight.active()
+               &&inFlight.kind==ContextActionKind::Civilization
+               &&inFlight.hasSpatialTarget &&sameGridPos(inFlight.targetPos,target)
+               &&!runtime.navigationRouteFailed
+               &&!contextActionExpired(inFlight,world_.minute)
+               &&inFlight.civilization.intent==decision.intent
+               &&inFlight.civilization.material==decision.material
+               &&inFlight.civilization.item==decision.item
+               &&inFlight.civilization.quantity==decision.quantity
+               &&inFlight.civilization.resourceNode==decision.resourceNode
+               &&inFlight.civilization.storage==decision.storage){
+                continue;
             }
 
             if(runtime.gatherProspect.active()){
@@ -4873,7 +4899,7 @@ void Simulation::evaluateDailyFamilyTransitions()
         if(r.pendingContext.active() ||!r.plan.empty() ||r.gatherProspect.active()
            ||r.tradeJourney.active ||r.dependentEscort.active() ||r.productionPlan.open()
            ||r.socialActive ||world_.minute<r.penaltyUntilMinute
-           ||!contextActionNearTarget(r.pos,receiverRuntime->second.pos,6)) continue;
+           ||!contextActionNearTarget(r.pos,receiverRuntime->second.pos,FamilyPlanningLocalRadius)) continue;
         const Relationship* directed=relationships_.find(initiator.id,recipient.id);
         if(directed==nullptr) continue;
         const auto choice=evaluateFamilyPlanningChoice(
@@ -4917,6 +4943,24 @@ void Simulation::resolveFamilyPlanningInteraction(
            PostpartumRecoveryRules{ruleset_.utilityAI.urgentThreshold}).blocksConception()){
         trace("CORE_FAMILY_PLANNING_RESULT","postpartum-recovery");
         return;
+    }
+    // A proposal can arrive between the urgent care scans. Recheck at
+    // completion so a directly dependent child's crisis can defer this
+    // attempt. Care remains a separate action and must earn its own receipt.
+    GridPos proposerPos{};
+    GridPos recipientPos{};
+    if(runtimePosition(proposer.id,proposerPos) && runtimePosition(recipient.id,recipientPos)){
+        for(const auto& child:world_.characters){
+            if(!(isParentOf(proposer,child) || isParentOf(recipient,child))
+               || !needsCriticalDirectCare(child,ruleset_.utilityAI.urgentThreshold)) continue;
+            GridPos childPos{};
+            if(runtimePosition(child.id,childPos)
+               && (contextActionNearTarget(proposerPos,childPos,FamilyPlanningLocalRadius)
+                   || contextActionNearTarget(recipientPos,childPos,FamilyPlanningLocalRadius))){
+                trace("CORE_FAMILY_PLANNING_RESULT","dependent-care-deferred");
+                return;
+            }
+        }
     }
     const auto receiverRuntime=runtime_.find(recipient.id);
     const auto* proposerView=relationships_.find(proposer.id,recipient.id);

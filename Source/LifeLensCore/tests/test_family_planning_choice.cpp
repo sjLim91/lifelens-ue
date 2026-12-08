@@ -101,6 +101,130 @@ static SimulationStateSnapshot setup(Case c,WorldSeed seed=0,int when=Slot){
     return start;
 }
 #if !defined(EXPECT_CURRENT_MAIN)
+constexpr CharacterId Child=9001, OtherParent=2;
+static void restoreExact(Simulation& s,const std::vector<std::uint8_t>& bytes){
+    SimulationStateSnapshot state;std::string error;
+    if(!decodeSimulationSnapshot(bytes,state,&error)||!s.restoreSnapshot(state,&error)){
+        std::cerr<<error<<'\n';
+        std::abort();
+    }
+    assert(encode(s)==bytes);
+}
+static auto combinedFixture(){
+    auto state=setup(Case::Dating);
+    assert(OtherParent!=Mother&&OtherParent!=Father);
+    for(auto& c:state.world.characters){
+        if(c.id==OtherParent)c.alive=false;
+        if(c.id!=Mother)continue;
+        c.civilization.inventory=Inventory{};
+        c.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Wood,1,.7,1});
+        c.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+        c.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1,.7,1});
+    }
+    Character child;
+    child.id=Child;child.name="CombinedCareBaby";child.sex=Sex::Female;child.alive=true;
+    child.hasBirthMinute=true;child.birthMinute=state.world.minute-60;
+    child.lifeStage=LifeStage::Baby;
+    // Mother is second: the fixture verifies portable provisions, not nursing.
+    child.parentIds={OtherParent,Mother};child.civilization.character=Child;
+    child.needs={.05,.05,.05,.05,.05};child.development.health=1;
+    applyLifeStageProfile(child,LifeStage::Baby);
+    state.world.characters.push_back(child);
+    SimulationRuntimeSnapshot cr;cr.pos=state.runtime.at(Mother).pos;
+    assert(state.runtime.emplace(Child,cr).second);
+    assert(state.genealogy.registerBirth(Child,OtherParent,Mother));
+    auto& direct=state.relationships.getOrCreate(Mother,Child);
+    direct.affection=direct.commitment=direct.comfort=.95;
+    return state;
+}
+static void checkFamilyDefersForLocalUrgentDirectCare(){
+    // Both lanes branch from the same legitimately issued native token,
+    // after that minute's real care scan; the local pair differs only in infant thirst.
+    Simulation issuer{1};std::string error;
+    assert(issuer.restoreSnapshot(combinedFixture(),&error));
+    issuer.step();
+    assert(issuer.world().minute==Slot);
+    const auto proposal=issuer.observePendingContextAction(Mother);
+    assert(proposal.active&&proposal.token&&proposal.kind==ContextActionKind::Social
+        &&proposal.socialIntent==SocialIntent::FamilyPlanning&&proposal.targetResident==Father);
+    const auto left=portableWaterCount(resident(issuer,Mother).civilization.inventory);
+    if(left==0) resident(issuer,Mother).civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+    issuer.step(); // same token, after the regular care scan and before arrival
+    assert(issuer.world().minute==Slot+1);
+    assert(issuer.observePendingContextAction(Mother).token==proposal.token);
+    const auto common=encode(issuer);
+    assert(common[8]==SimulationSnapshotFamilyPlanningFormatVersion);
+    exportGuardProbe("combined-pending.bin",common);
+
+    for(const int scenario:{0,1,2}){
+        const bool urgent=scenario==1;
+        const bool distant=scenario==2;
+        Simulation sim{1},replay{1};
+        restoreExact(sim,common);
+        if(urgent || distant)resident(sim,Child).needs.thirst=.96;
+        if(distant){
+            auto state=sim.captureSnapshot();
+            const GridPos home=state.runtime.at(Child).pos;
+            bool found=false;
+            for(int x=-30;x<=30 && !found;++x)for(int y=-30;y<=30;++y){
+                const GridPos far{home.x+x,home.y+y};
+                if(!contextActionNearTarget(home,far,15)
+                   && coreGroundTraversable(state.world,far)){
+                    state.runtime.at(Child).pos=far;
+                    found=true;
+                    break;
+                }
+            }
+            assert(found && sim.restoreSnapshot(state,&error));
+        }
+        const auto start=encode(sim);
+        assert(start[8]==SimulationSnapshotFamilyPlanningFormatVersion);
+        restoreExact(replay,start);
+        const auto water=portableWaterCount(resident(sim,Mother).civilization.inventory);
+        const auto food=resident(sim,Mother).civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood);
+        const auto thirst=resident(sim,Child).needs.thirst;
+        assert(water==1&&food==1);
+        std::vector<CoreContextOutcomeEvent> feed;
+        std::vector<std::string> trace;
+        sim.onEvent([&](const auto& e){trace.push_back(e);});
+        sim.onCoreContextOutcome([&](const auto& e){
+            if(e.kind==ContextActionKind::Parenting&&e.code==CoreContextOutcomeCode::ParentingPerformed
+                &&e.actor==Mother&&e.target==Child)feed.push_back(e);
+        });
+        for(int minute=0;minute<8;++minute){
+            sim.step();replay.step();
+            assert(encode(sim)==encode(replay));
+            if(urgent)assert(!sim.pregnancies().activeFor(Mother));
+        }
+        const auto end=encode(sim);
+        assert(end[8]==SimulationSnapshotBinaryFormatVersion);
+        assert(sim.observePendingContextAction(Mother).token!=proposal.token);
+        if(urgent){
+            assert(feed.size()==1&&feed.front().token!=0&&feed.front().token!=proposal.token);
+            assert(resident(sim,Child).needs.thirst<thirst-.3);
+            assert(portableWaterCount(resident(sim,Mother).civilization.inventory)==0);
+            assert(resident(sim,Mother).civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            assert(report(trace,"CORE_FAMILY_PLANNING_RESULT","dependent-care-deferred",proposal.token));
+            assert(!report(trace,"CORE_FAMILY_PLANNING_RECEIVER","accepted",proposal.token));
+            assert(!report(trace,"CORE_FAMILY_PLANNING_RESULT","conceived",proposal.token));
+        }else{
+            assert(feed.empty());
+            assert(!report(trace,"CORE_FAMILY_PLANNING_RESULT","dependent-care-deferred",proposal.token));
+            const auto* pregnancy=sim.pregnancies().activeFor(Mother);
+            assert(pregnancy&&pregnancy->geneticPartner==Father);
+            assert(report(trace,"CORE_FAMILY_PLANNING_RECEIVER","accepted",proposal.token));
+            assert(report(trace,"CORE_FAMILY_PLANNING_RECHECK","accepted",proposal.token));
+            assert(report(trace,"CORE_FAMILY_PLANNING_RESULT","conceived",proposal.token));
+        }
+        if(!distant) exportGuardProbe(urgent?"combined-care-settled.bin":"combined-family-settled.bin",end);
+        std::cout<<"urgent="<<(urgent || distant)<<" distant="<<distant<<" originalToken="<<proposal.token<<" careReceipts="<<feed.size()
+                 <<" infantThirst="<<thirst<<"->"<<resident(sim,Child).needs.thirst
+                 <<" conception="<<(sim.pregnancies().activeFor(Mother)!=nullptr)
+                 <<" byteExactReplayEveryMinute=1\n";
+    }
+}
+
+
 static void checkBirthGates(){
     // The fixture positions residents and begins an already-existing
     // pregnancy so the real birth algorithm emits its own BirthBook entry.
@@ -331,5 +455,6 @@ int main(int argc,char** argv){
             <<" byte-identical-replay=1 actual-grid-motion=1\n";
     }
     checkBirthGates();
+    checkFamilyDefersForLocalUrgentDirectCare();
 #endif
 }

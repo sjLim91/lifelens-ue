@@ -1,5 +1,6 @@
 #include "lifelens/ResidentCognitiveActionLinkSnapshotCodec.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/ResidentResourceClaim.h"
 #include "lifelens/EmotionRuntime.h"
 #include "lifelens/AutonomousSocialOutcomeLearning.h"
 #include "lifelens/ResidentCivilizationOutcomeLearning.h"
@@ -335,6 +336,12 @@ bool Simulation::completeContextAction(
             }
             if(result.generatedSocialEvent){
                 recordSocialEvent(result.socialEvent);
+                if(pending.social.intent==SocialIntent::Approach
+                   &&result.socialEvent.type==SocialEventType::PositiveInteraction){
+                    shareRecentHarvestReport(socialKnowledge_,actor,*target,
+                        world_.seed,world_.minute,
+                        learnerTrustInTeacher(relationships_,target->id,actor.id));
+                }
             }
             // Only a Core-confirmed, physically co-located Comfort may give
             // provisions. Target consumes them in a later real survival action;
@@ -436,6 +443,8 @@ bool Simulation::completeContextAction(
                         world_,actor,decision,resolvedPosition);
                 rememberCivilizationAttemptOutcome(
                     actor,decision,world_.minute,false,cause);
+                if(cause==ResidentGatherFailureCause::SourceExhausted)
+                    recordResourceClaimDepletion(socialKnowledge_,actor,decision,world_.seed,world_.minute);
                 completeCognitiveLearning(cognitiveLearning,actor,world_.minute);
                 finishCognitiveStep(actor.id,token,CognitiveStepResult::Failed,"civilization-core-rejected",true,cognitiveLearning);
                 // Real attempted command failed at Core execution, not at

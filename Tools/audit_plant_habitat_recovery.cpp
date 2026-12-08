@@ -23,6 +23,8 @@ static void ledger(const ResourceNode& node) {
 static int pressure(World& world, WildlifeSpecies species) {
     const auto& node=world.resourceNodes.front();
     WildlifePopulation population;
+    population.worldSeed=world.seed;
+    population.generationVersion=world.generationVersion;
     population.habitat.coord=chunkCoordForGrid(node.pos);
     WildlifeAnimal grazer;
     grazer.species=species; grazer.position=node.pos;
