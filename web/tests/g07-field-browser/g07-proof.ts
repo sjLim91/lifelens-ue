@@ -20,7 +20,7 @@ const atlas=new FieldSpriteAtlas(()=>{},true);
 const compositor=new FieldTerrainCompositor(true);
 const continuity=new ResidentContinuity();
 const draws:any[]=[];
-const original=ctx.drawImage.bind(ctx);
+const original:any=ctx.drawImage.bind(ctx);
 (ctx as any).drawImage=(image:any,...args:number[])=>{
   original(image,...args);
   if(args.length===8 && /\/wildlife-hare\.webp(?:[?#]|$)/.test(image.src||'')){
@@ -52,12 +52,14 @@ async function go(){
         const terrain=JSON.parse(core.terrainWindowJson(scene.centerChunkX,scene.centerChunkY,2));
         const residents=JSON.parse(core.residentRuntimeJson()).residents;
         const environment=JSON.parse(core.dynamicEnvironmentJson(scene.centerChunkX,scene.centerChunkY));
+        const civilization=JSON.parse(core.civilizationWorldJson(32));
+        const worldObjects=JSON.parse(core.worldObjectsJson());
         const targetId=minute<1000?NEGATIVE:POSITIVE;
         const live=terrain.wildlife.animals.find((a:any)=>a.id===targetId);
         assert(live,'target not found '+minute);
         assert(core.saveSnapshotBase64()===snapshot,'observation mutated snapshot '+minute);
         output.samples[minute]={live,sha:await digest(bytes(snapshot))};
-        frames.set(minute,{terrain,residents,environment});
+        frames.set(minute,{terrain,residents,environment,civilization,worldObjects});
       }
       if(minute<1441)core.runMinutes(1);
     }

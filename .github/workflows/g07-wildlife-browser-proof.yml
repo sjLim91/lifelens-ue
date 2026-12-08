@@ -3,6 +3,9 @@ on:
   push:
     branches:
       - codex/g07-wildlife-browser-proof
+concurrency:
+  group: g07-wildlife-browser-proof
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
