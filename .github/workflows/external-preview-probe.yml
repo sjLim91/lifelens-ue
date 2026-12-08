@@ -66,6 +66,7 @@ jobs:
             echo "Manual audit: pinned the current gh-pages archive $archive (not a specific preview run)."
           fi
 
+          printf '%s\n' "$archive" > "$RUNNER_TEMP/probe-archive"
           mapfile -t entries < <(grep -oE 'src="\./assets/[^"]+\.js"' expected-pages/index.html \
             | sed 's/src="\.\///;s/"//g')
           [[ ${#entries[@]} == 1 ]] || { echo 'Expected exactly one published app entry' >&2; exit 1; }
@@ -143,6 +144,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          archive=$(cat "$RUNNER_TEMP/probe-archive")
+          [[ $archive =~ ^[0-9a-f]{40}$ ]]
           browser=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)
           test -n "$browser" || { echo 'Headless Chrome is missing on this runner'; exit 1; }
           echo "Headless browser: $browser"
@@ -151,7 +154,16 @@ jobs:
             # but does not replace, the app entry or runtime responses.
             url="https://sjlim91.github.io/lifelens-ue/?live-core-probe=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
             if timeout 65s node Tools/probe_lifelens_browser.mjs "$url" "$browser" "$RUNNER_TEMP/probe-expected-sha"; then
-              echo "LIVE_LIFELENS_CORE_BROWSER_PASS attempt=$attempt"
+              # Do not let a newer publication during Chrome certify this older run.
+              if ! live_ref=$(timeout 15s git -C expected-pages ls-remote --exit-code origin refs/heads/gh-pages); then
+                echo 'Cannot recheck the current Pages archive after browser verification' >&2
+                exit 1
+              fi
+              if [[ $live_ref != "$archive"$'\t'refs/heads/gh-pages ]]; then
+                echo "Pinned Pages archive $archive was superseded during verification; no pass recorded" >&2
+                exit 1
+              fi
+              echo "LIVE_LIFELENS_CORE_BROWSER_PASS attempt=$attempt archive=$archive"
               exit 0
             fi
             echo "Pinned archive/browser verification failed, attempt=$attempt"
@@ -159,3 +171,4 @@ jobs:
           done
           echo 'LIVE_LIFELENS_CORE_BROWSER_FAIL: pinned app and Core were not both verified in Chrome'
           exit 1
+
