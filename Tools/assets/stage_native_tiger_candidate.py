@@ -1,10 +1,11 @@
 """Stage only the hash-verified native CC BY candidate; not quality acceptance."""
 from pathlib import Path
 import hashlib
-import html
 import json
 import shutil
 import struct
+
+from render_wildlife_credits import write_page
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'docs/asset-reviews/amil-tiger'
@@ -53,9 +54,7 @@ def main():
     for receipt in receipts:
         shutil.copyfile(SOURCE / receipt['file'], DEST / receipt['file'])
     shutil.copyfile(SOURCE / 'CREDITS.md', DEST / 'CREDITS.md')
-    text = (SOURCE / 'CREDITS.md').read_text()
-    page = '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>LifeLens 3D 자산 출처</title><style>body{max-width:54rem;margin:2rem auto;padding:1rem;font:16px/1.6 system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>호랑이 3D 자산 출처</h1><p><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://sketchfab.com/3d-models/fc2c7fd74dd04e39935803b884c77258">Amil — Running Tiger</a> · <a href="https://sketchfab.com/3d-models/733afd855f5d4c378f041cc89e231770">Unity (shehab house) — 보행 원본</a></p><pre>' + html.escape(text) + '</pre></html>\n'
-    (DEST / 'CREDITS.html').write_text(page)
+    write_page(DEST)
     (DEST / 'receipt.json').write_text(json.dumps({'status': report['status'], 'sourcePins': report['sourcePins'], 'receipts': receipts, 'visualQuality': 'REQUIRES_ACTUAL_OBSERVER_REVIEW', 'android': 'NOT_MEASURED', 'mergeAllowed': False}, indent=2) + '\n')
     print('STAGED_HASH_VERIFIED_NATIVE_CANDIDATE; Observer and physical-device acceptance remain pending')
 
