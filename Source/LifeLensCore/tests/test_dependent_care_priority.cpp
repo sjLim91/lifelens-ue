@@ -2,6 +2,7 @@
 #include <string>
 
 #include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/ResidentCognitiveCarePreference.h"
 
 using namespace lifelens;
@@ -167,6 +168,106 @@ static int cognitiveCareChoiceTests()
     return 0;
 }
 
+static int provisionMustMatchEmergency(SimulationStateSnapshot baseline,
+    CharacterId childId,ResourceNodeId waterNode,GridPos home)
+{
+    // Orphan fallback: one adult has food only, another can actually collect
+    // water if equipped. Neither adult can nurse this Baby.
+    const auto child=std::find_if(baseline.world.characters.begin(),baseline.world.characters.end(),
+        [&](const Character& character){return character.id==childId;});
+    CHECK(child!=baseline.world.characters.end());
+    child->needs={.50,.96,.20,.18,.15};
+    std::vector<CharacterId> carers;
+    for(auto& actor:baseline.world.characters){
+        if(actor.id==childId) continue;
+        actor.alive=!isParentOf(actor,*child);
+        if(!actor.alive) continue;
+        carers.push_back(actor.id);
+        actor.civilization.inventory=Inventory{};
+        auto& runtime=baseline.runtime.at(actor.id);
+        runtime.pos=home;
+        runtime.plan.clear();
+        runtime.actionIndex=0;
+        runtime.goal=Goal::Idle;
+        auto& bond=baseline.relationships.getOrCreate(actor.id,childId);
+        bond.affection=bond.commitment=bond.comfort=.95;
+    }
+    CHECK(carers.size()==2);
+    const auto foodActor=carers[0],waterActor=carers[1];
+    for(auto& node:baseline.world.resourceNodes){
+        if(node.material==MaterialKind::Water && node.id!=waterNode){
+            node.quantity=0;
+            node.regenerationPerDay=0;
+        }
+    }
+    const auto stock=[&](const World& world){
+        const auto it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+            [&](const ResourceNode& node){return node.id==waterNode;});
+        return it==world.resourceNodes.end()?-1:it->quantity;
+    };
+    const int originalStock=stock(baseline.world);
+    CHECK(originalStock>0);
+
+    for(const bool canFetch:{true,false}){
+        auto state=baseline;
+        auto equip=[&](CharacterId owner,ItemKind kind,MaterialKind material){
+            for(auto& actor:state.world.characters) if(actor.id==owner)
+                actor.civilization.inventory.add({kind,material,1,.7,1});
+        };
+        equip(foodActor,ItemKind::RawMaterial,MaterialKind::PlantFood);
+        if(canFetch) equip(waterActor,ItemKind::SimpleContainer,MaterialKind::Unknown);
+        Simulation sim(707070),replay(707070);
+        std::vector<std::uint8_t> source;
+        std::string error;
+        SimulationStateSnapshot decoded;
+        CHECK(encodeSimulationSnapshot(state,source,&error));
+        CHECK(decodeSimulationSnapshot(source,decoded,&error));
+        CHECK(sim.restoreSnapshot(state,&error) && replay.restoreSnapshot(decoded,&error));
+        std::vector<CoreContextOutcomeEvent> feed;
+        sim.onCoreContextOutcome([&](const CoreContextOutcomeEvent& event){
+            if(event.kind==ContextActionKind::Parenting
+                && event.code==CoreContextOutcomeCode::ParentingPerformed
+                && event.target==childId) feed.push_back(event);
+        });
+        auto step=[&](){
+            sim.step();
+            replay.step();
+            std::vector<std::uint8_t> a,b;
+            return encodeSimulationSnapshot(sim.captureSnapshot(),a)
+                && encodeSimulationSnapshot(replay.captureSnapshot(),b) && a==b;
+        };
+        CHECK(step());
+        const auto route=sim.observePendingContextAction(waterActor);
+        const bool matchingRoute=route.active && route.kind==ContextActionKind::Civilization
+            && route.civilizationIntent==CivilizationIntent::Gather
+            && route.material==MaterialKind::Water && route.resourceNode==waterNode;
+        const double thirst=findResident(sim,childId)->needs.thirst;
+        CHECK(thirst>=.96);
+        CHECK(matchingRoute==canFetch);
+        if(!canFetch){
+            CHECK(feed.size()==1 && feed.front().actor==foodActor);
+            CHECK(stock(sim.world())==originalStock);
+            continue;
+        }
+        CHECK(feed.empty());
+        bool acquired=false,delivered=false;
+        for(int minute=0;minute<150 && !delivered;++minute){
+            CHECK(step());
+            if(portableWaterCount(findResident(sim,waterActor)->civilization.inventory)>0){
+                CHECK(stock(sim.world())<originalStock);
+                acquired=true;
+            }
+            delivered=std::any_of(feed.begin(),feed.end(),[&](const CoreContextOutcomeEvent& e){
+                return e.actor==waterActor && e.token!=0;
+            }) && findResident(sim,childId)->needs.thirst<thirst-.3;
+        }
+        CHECK(acquired && delivered);
+        CHECK(stock(sim.world())==originalStock-1);
+        CHECK(portableWaterCount(findResident(sim,waterActor)->civilization.inventory)==0);
+    }
+    return 0;
+}
+
 int main()
 {
     CHECK(cognitiveCareChoiceTests()==0);
@@ -262,6 +363,7 @@ int main()
     childToCaregiver.comfort=0.82;
 
     std::string error;
+    CHECK(provisionMustMatchEmergency(snapshot,child.id,waterNode,childHome)==0);
     CHECK(sim.restoreSnapshot(snapshot,&error));
     CHECK(error.empty());
     sim.setExternalPhysicalExecution(true);
