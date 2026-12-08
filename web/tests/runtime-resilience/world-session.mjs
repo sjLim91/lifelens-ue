@@ -18,7 +18,7 @@ try {
     writeFileSync(join(temporary, `${name}.js`), output);
   }
   const { WorldSession } = await import(pathToFileURL(join(temporary, 'world-session.js')));
-  const { readAdjacentTerrainWindow, readContainedTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
+  const { readAdjacentTerrainWindow, readContainedTerrainWindow, readExpandedTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
   const { ResidentContinuity } = await import(pathToFileURL(join(temporary, 'resident-continuity.js')));
   const { OBSERVER_RUNTIME_CONTRACT } = await import(pathToFileURL(join(temporary, 'lifelens-contract.js')));
   const { captureFastForwardState, buildFastForwardSummary } = await import(pathToFileURL(join(temporary, 'fast-forward.js')));
@@ -73,7 +73,7 @@ try {
       },
     };
     return {
-      session: new WorldSession(core, new ResidentContinuity()), calls,
+      session: new WorldSession(core, new ResidentContinuity()), calls, core,
       setWrongWindow: value => { wrongWindow = value; },
       setWide: value => { wide = value; },
       setUnavailable: value => { unavailable = value; },
@@ -252,6 +252,25 @@ try {
       assert(calls.every(n=>n===0||n===1));
       assert.equal(calls.reduce((sum,n)=>sum+(2*n+1),0),2*r+1);
     }
+    for (const mode of ['split', 'corrupt', 'legacy']) {
+      const { session, core }=fixture(mode!=='legacy');
+      const staticRadii=[];
+      core.terrainWindow=(x,y,r)=>{
+        staticRadii.push(r);
+        return grid(x,y,r,mode==='corrupt'&&r<=1?'different':'7');
+      };
+      core.humanTracesWindow=tail;
+      session.moveObserver(8,0);
+      assert.equal(session.refresh().terrain.radiusChunks,10);
+      staticRadii.length=0;
+      session.moveObserver(1,0);
+      const result=session.refresh().terrain;
+      assert.equal(result.radiusChunks,11);
+      assert.deepEqual(result.chunks,grid(9,0,11).chunks);
+      if(mode==='split') assert.ok(staticRadii.length>1&&staticRadii.every(r=>r<=1));
+      else if(mode==='corrupt') assert.deepEqual(staticRadii,[1,11]);
+      else assert.deepEqual(staticRadii,[11]);
+    }
     const old=grid(0,0,10);
     const nope=()=>{throw Error('unsupported move should not query');};
     for (const r of [10,12,15]) for (const dx of [-1,0,1]) for (const dy of [-1,0,1]) {
@@ -271,6 +290,29 @@ try {
     assert.equal(readContainedTerrainWindow({...outer,chunks:[...outer.chunks].reverse()},0,0,10,nope),null);
     assert.equal(readContainedTerrainWindow(outer,0,0,10,(x,y,r)=>tail(x+1,y,r)),null);
     assert.equal(readContainedTerrainWindow(outer,0,0,10,()=>null),null);
+    for (const radius of [9,11,13,16]) {
+      const inner=grid(-2,3,radius-1);
+      for (const dx of [-1,0,1]) for (const dy of [-1,0,1]) {
+        const x=-2+dx, y=3+dy, reads=[];
+        const result=readExpandedTerrainWindow(inner,x,y,radius,(cx,cy,r)=>{
+          reads.push(r);return grid(cx,cy,r);
+        },tail);
+        assert.deepEqual(result,{...grid(x,y,radius),...tail(x,y,radius)});
+        assert.ok(reads.length > 0 && reads.every(r=>r<=1));
+        for (const c of inner.chunks) {
+          const index=(c.y-y+radius)*(2*radius+1)+c.x-x+radius;
+          assert.equal(result.chunks[index],c,'overlapping cells reuse the same immutable records');
+        }
+      }
+    }
+    assert.equal(readExpandedTerrainWindow(old,2,0,11,nope,nope),null);
+    assert.equal(readExpandedTerrainWindow(old,0,0,12,nope,nope),null);
+    assert.equal(readExpandedTerrainWindow({...old,chunks:[...old.chunks].reverse()},0,0,11,nope,nope),null);
+    assert.equal(readExpandedTerrainWindow(old,0,0,11,(x,y,r)=>grid(x,y,r,'other'),tail),null);
+    assert.equal(readExpandedTerrainWindow(old,0,0,11,(x,y,r)=>({...grid(x,y,r),chunks:[]}),tail),null);
+    assert.equal(readExpandedTerrainWindow(old,0,0,11,()=>null,tail),null);
+    assert.equal(readExpandedTerrainWindow(old,0,0,11,grid,()=>null),null);
+    assert.equal(readExpandedTerrainWindow(old,0,0,11,grid,(x,y,r)=>tail(x+1,y,r)),null);
     assert.equal(readAdjacentTerrainWindow(old,1,1,10,nope,nope),null);
     assert.equal(readAdjacentTerrainWindow(old,2,0,10,nope,nope),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,11,nope,nope),null);

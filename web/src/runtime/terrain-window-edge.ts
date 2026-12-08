@@ -98,3 +98,65 @@ export function readContainedTerrainWindow(
   return { available: true, centerChunkX: x, centerChunkY: y, radiusChunks: radius,
     worldSeed: old.worldSeed, chunks, humanTraces: dynamic.humanTraces, wildlife: dynamic.wildlife };
 }
+/** Reuse the previous static window for an adjacent one-step growth. */
+export function readExpandedTerrainWindow(
+  old: TerrainWindow | null,
+  x: number,
+  y: number,
+  radius: number,
+  readTerrain: TerrainRead,
+  readDynamics: DynamicRead,
+): TerrainWindow | null {
+  // Real Core coordinates are i32; all offsets below must fit.
+  const safeCenter = (n: number) => Number.isInteger(n) && Math.abs(n) < 2 ** 31 - 20;
+  if (!old?.available || !old.worldSeed || old.radiusChunks !== radius - 1
+    || !Number.isInteger(radius) || radius < 9 || radius > 16
+    || !safeCenter(x) || !safeCenter(y) || !safeCenter(old.centerChunkX) || !safeCenter(old.centerChunkY)) return null;
+  const ox = old.centerChunkX - x + 1, oy = old.centerChunkY - y + 1;
+  if (ox < 0 || ox > 2 || oy < 0 || oy > 2) return null;
+  const span = radius * 2 + 1, oldSpan = span - 2;
+  const left = x - radius, top = y - radius;
+  if (!Array.isArray(old.chunks) || old.chunks.length !== oldSpan * oldSpan) return null;
+  const chunks: TerrainChunk[] = new Array(span * span);
+  for (let row = 0; row < oldSpan; row++) {
+    for (let col = 0; col < oldSpan; col++) {
+      const chunk = old.chunks[row * oldSpan + col];
+      if (chunk?.x !== left + ox + col || chunk.y !== top + oy + row) return null;
+      chunks[(oy + row) * span + ox + col] = chunk;
+    }
+  }
+  // Non-overlapping rectangles: top/bottom own corners; sides omit those rows.
+  const bands = [
+    [0, 0, span, oy, true], [0, oy + oldSpan, span, 2 - oy, true],
+    [0, oy, ox, oldSpan, false], [ox + oldSpan, oy, 2 - ox, oldSpan, false],
+  ] as const;
+  for (const [sx, sy, width, height, horizontal] of bands) {
+    if (!width || !height) continue;
+    const length = horizontal ? width : height;
+    for (let offset = 0; offset < length;) {
+      const take = Math.min(3, length - offset);
+      const half = take === 1 && (horizontal ? height : width) === 1 ? 0 : 1;
+      const col = sx + (horizontal ? offset : 0);
+      const row = sy + (horizontal ? 0 : offset);
+      const cx = left + col + half, cy = top + row + half;
+      const tile = readTerrain(cx, cy, half);
+      const size = half * 2 + 1;
+      if (tile?.available !== true || tile.worldSeed !== old.worldSeed
+        || tile.centerChunkX !== cx || tile.centerChunkY !== cy
+        || tile.radiusChunks !== half || !Array.isArray(tile.chunks) || tile.chunks.length !== size * size) return null;
+      for (let iy = 0; iy < (horizontal ? height : take); iy++) {
+        for (let ix = 0; ix < (horizontal ? take : width); ix++) {
+          const c = tile.chunks[iy * size + ix];
+          if (c?.x !== left + col + ix || c.y !== top + row + iy) return null;
+          chunks[(row + iy) * span + col + ix] = c;
+        }
+      }
+      offset += take;
+    }
+  }
+  const dynamic = readDynamics(x, y, radius);
+  if (dynamic?.available !== true || dynamic.centerChunkX !== x || dynamic.centerChunkY !== y
+    || dynamic.radiusChunks !== radius || !dynamic.humanTraces || !dynamic.wildlife) return null;
+  return { available: true, centerChunkX: x, centerChunkY: y, radiusChunks: radius,
+    worldSeed: old.worldSeed, chunks, humanTraces: dynamic.humanTraces, wildlife: dynamic.wildlife };
+}
