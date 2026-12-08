@@ -154,6 +154,11 @@ inline std::vector<AutonomousGoalCandidate> composeAutonomousGoalCandidates(
                ||std::find(proposedMaterials.begin(),proposedMaterials.end(),
                             nearby.material)!=proposedMaterials.end())
                 continue;
+            // This optional goal asks for one unit, not more units of
+            // something already carried. Leave proposal slots for unfinished
+            // goals; the unchanged executor still owns route and extraction.
+            if(actor->civilization.inventory.count(
+                ItemKind::RawMaterial,nearby.material)>=1) continue;
             proposedMaterials.push_back(nearby.material);
             auto goal=makeGoal(std::clamp(
                 0.10+0.26*safeAutonomousPreference(
