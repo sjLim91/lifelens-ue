@@ -14,6 +14,33 @@ int main()
     const WorldGenesisIdentity b =
         makeWorldGenesisIdentity(seed, 999, ContinuousTerrainGenerationVersion);
 
+    // Alternate world identities and signed coordinates with enough keys
+    // to replace cache entries; misses and hits must match the pure generator.
+    const auto sameFacts=[](const HydrologyFacts& x,const HydrologyFacts& y){
+        return x.coord==y.coord && x.surfaceKind==y.surfaceKind
+            && x.salinity==y.salinity && x.surfaceWaterId==y.surfaceWaterId
+            && x.surfaceAvailability==y.surfaceAvailability && x.flowPotential==y.flowPotential
+            && x.groundwaterPotential==y.groundwaterPotential && x.rechargePotential==y.rechargePotential
+            && x.runoffPotential==y.runoffPotential
+            && x.drainageAccumulationPotential==y.drainageAccumulationPotential
+            && x.drainageSystemId==y.drainageSystemId && x.hasDownstream==y.hasDownstream
+            && x.downstream==y.downstream && x.hasMarineNeighbour==y.hasMarineNeighbour
+            && x.marineNeighbour==y.marineNeighbour;
+    };
+    const auto alternate=makeWorldGenesisIdentity(seed+1,111,ContinuousTerrainGenerationVersion);
+    const auto legacy=makeWorldGenesisIdentity(seed,111,ContinuousTerrainGenerationVersion-1);
+    for(int i=0;i<520;++i){
+        const ChunkCoord coord{i-260,11-(i%23)};
+        const auto& world=i%2==0 ? a : alternate;
+        const auto expected=deriveContinuousHydrologyFacts(world,coord);
+        assert(sameFacts(deriveHydrologyFacts(world,coord),expected));
+        assert(sameFacts(deriveHydrologyFacts(world,coord),expected));
+        assert(sameFacts(deriveHydrologyFacts(legacy,coord),deriveLegacyHydrologyFacts(legacy,coord)));
+    }
+    const ChunkCoord revisited{-260,11};
+    assert(sameFacts(deriveHydrologyFacts(a,revisited),deriveContinuousHydrologyFacts(a,revisited)));
+    assert(sameFacts(deriveHydrologyFacts(alternate,revisited),deriveContinuousHydrologyFacts(alternate,revisited)));
+
     int graphEdges = 0;
     int flowingSurface = 0;
     int freshwaterSurface = 0;

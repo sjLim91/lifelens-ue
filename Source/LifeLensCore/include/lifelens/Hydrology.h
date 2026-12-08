@@ -816,10 +816,31 @@ inline HydrologyFacts deriveHydrologyFacts(
     const WorldGenesisIdentity& identity,
     ChunkCoord coord)
 {
-    if(identity.generationVersion >= ContinuousTerrainGenerationVersion){
-        return deriveContinuousHydrologyFacts(identity, coord);
+    if(identity.generationVersion < ContinuousTerrainGenerationVersion)
+        return deriveLegacyHydrologyFacts(identity, coord);
+
+    // Terrain hydrology is pure for a genesis identity and chunk. Nearby
+    // facility, resource and route candidates often ask for the same chunk
+    // thousands of times. Do not cache the mutable water/ecology/AI state.
+    struct Entry {
+        WorldGenesisIdentity identity{};
+        HydrologyFacts facts{};
+        bool valid=false;
+    };
+    constexpr std::size_t Capacity=256;
+    static thread_local std::array<Entry,Capacity> cache{};
+    std::uint64_t hash=combineWorldGenesisWord(identity.worldSeed,identity.populationSeed);
+    hash=combineWorldGenesisWord(hash,identity.generationVersion);
+    hash=combineWorldGenesisWord(hash,stableSignedCoordinateWord(coord.x));
+    hash=combineWorldGenesisWord(hash,stableSignedCoordinateWord(coord.y));
+    Entry& entry=cache[static_cast<std::size_t>(hash % Capacity)];
+    if(!entry.valid || entry.identity.worldSeed!=identity.worldSeed
+       ||entry.identity.populationSeed!=identity.populationSeed
+       ||entry.identity.generationVersion!=identity.generationVersion
+       ||entry.facts.coord!=coord){
+        entry={identity,deriveContinuousHydrologyFacts(identity,coord),true};
     }
-    return deriveLegacyHydrologyFacts(identity, coord);
+    return entry.facts;
 }
 
 inline constexpr int FreshSurfaceStartSearchRadiusChunks =
