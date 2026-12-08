@@ -96,11 +96,39 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://sjlim91.github.io/lifelens-ue"
+          archive=$(cat "$RUNNER_TEMP/probe-archive")
+          [[ $archive =~ ^[0-9a-f]{40}$ ]]
+          manifest="$RUNNER_TEMP/probe-expected-sha"
+          if [[ ! -s $manifest || $(wc -l < "$manifest") != 5 ]]; then
+            echo 'Incomplete pinned Pages checksum manifest; no pass recorded' >&2
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/probe-public"
+
+          # Pages can announce deployment before the public runtime has
+          # propagated. Retry the same pin under one elapsed-time budget.
+          deadline=$((SECONDS + 180))
+          attempt=0
+          backoff=2
+          check_archive() {
+            local remaining=$((deadline - SECONDS)) live_ref
+            (( remaining > 0 )) || return 1
+            if ! live_ref=$(timeout "$((remaining < 5 ? remaining : 5))s" \
+                git -C expected-pages ls-remote --exit-code origin refs/heads/gh-pages); then
+              echo 'Could not recheck the pinned Pages archive; retrying within budget' >&2
+              return 1
+            fi
+            if [[ $live_ref != "$archive"$'\t'refs/heads/gh-pages ]]; then
+              echo "Pinned Pages archive $archive was superseded during propagation; no pass recorded" >&2
+              return 2
+            fi
+            return 0
+          }
           download() {
-            local path=$1 code
+            local path=$1 code remaining=$((deadline - SECONDS))
+            (( remaining > 0 )) || return 1
             mkdir -p "$RUNNER_TEMP/probe-public/$(dirname "$path")"
-            code=$(curl --connect-timeout 5 --max-time 12 -L -sS \
+            code=$(curl --connect-timeout 5 --max-time "$((remaining < 12 ? remaining : 12))" -L -sS \
               -o "$RUNNER_TEMP/probe-public/$path" -w '%{http_code}' \
               -H 'Cache-Control: no-cache' "$BASE/$path?v=$cache_bust") || return 1
             echo "ATTEMPT=$attempt PATH=$path STATUS=$code"
@@ -108,9 +136,17 @@ jobs:
           }
 
           ready=0
-          for attempt in 1 2 3 4 5 6 7 8; do
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
             cache_bust="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt-$(date +%s)"
-            if download launch.html &&
+            ref_ok=0
+            if check_archive; then
+              ref_ok=1
+            else
+              ref_status=$?
+              if (( ref_status == 2 )); then exit 1; fi
+            fi
+            if (( ref_ok )) && download launch.html &&
                grep -q '라이프렌즈 미리보기' "$RUNNER_TEMP/probe-public/launch.html"; then
               verify=1
               while read -r sha path; do
@@ -120,21 +156,27 @@ jobs:
                   verify=0
                   break
                 fi
-              done < "$RUNNER_TEMP/probe-expected-sha"
-              if (( verify )); then
+              done < "$manifest"
+              if (( verify && SECONDS < deadline )); then
                 ready=1
                 break
               fi
             fi
-            sleep $((attempt * 2))
+            remaining=$((deadline - SECONDS))
+            if (( remaining <= 0 )); then break; fi
+            sleep "$((remaining < backoff ? remaining : backoff))"
+            backoff=$((backoff < 10 ? backoff * 2 : 20))
           done
-          test "$ready" = 1
+          if (( ! ready )); then
+            echo "Pinned Pages archive $archive did not reach the public endpoint within the 180s HTTP budget" >&2
+            exit 1
+          fi
           grep -q '라이프렌즈 웹 관찰' "$RUNNER_TEMP/probe-public/index.html"
           grep -q 'lifelens-bootstrap' "$RUNNER_TEMP/probe-public/index.html"
           wasm_bytes=$(wc -c < "$RUNNER_TEMP/probe-public/runtime/lifelens_core.wasm")
           echo "WASM_BYTES=$wasm_bytes"
           test "$wasm_bytes" -gt 1000
-          echo "LIFELENS_PREVIEW_PASS=$BASE/launch.html"
+          echo "PINNED_PAGES_HTTP_READY=$BASE/launch.html archive=$archive"
 
       - uses: actions/setup-node@v4
         with:
@@ -171,4 +213,3 @@ jobs:
           done
           echo 'LIVE_LIFELENS_CORE_BROWSER_FAIL: pinned app and Core were not both verified in Chrome'
           exit 1
-
