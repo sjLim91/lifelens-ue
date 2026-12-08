@@ -445,6 +445,10 @@ export class LifeLensCoreBridge {
     );
   }
 
+  supportsSplitTerrainObservation(): boolean {
+    return typeof this.client.humanTracesWindowJson === 'function';
+  }
+
   humanTracesWindow(
     x: number,
     y: number,

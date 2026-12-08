@@ -41,6 +41,7 @@ export class WorldSession {
   private followResidents = false;
   private stableTerrain: TerrainWindow | null = null;
   private stableTerrainCenterKey: string | null = null;
+  private readonly recentStaticTerrain = new Map<string, Omit<TerrainWindow, 'humanTraces' | 'wildlife'>>();
   private recenterRequested = false;
   private residentDetailRefreshCountdown = 0;
   private residentDetailSnapshot: Resident[] = [];
@@ -89,12 +90,40 @@ export class WorldSession {
     return true;
   }
 
+  private revisitTerrain(key: string, radius: number): TerrainWindow | null {
+    const cached = this.recentStaticTerrain.get(key);
+    if (!cached || this.core.supportsSplitTerrainObservation?.() !== true) return null;
+    const fresh = this.core.humanTracesWindow(this.centerX, this.centerY, radius);
+    if (fresh.available !== true || fresh.centerChunkX !== this.centerX
+      || fresh.centerChunkY !== this.centerY || fresh.radiusChunks !== radius
+      || !fresh.humanTraces || !fresh.wildlife) return null;
+    return { ...cached, humanTraces: fresh.humanTraces, wildlife: fresh.wildlife };
+  }
+
+  private rememberStaticTerrain(key: string, terrain: TerrainWindow): void {
+    if (this.core.supportsSplitTerrainObservation?.() !== true) return;
+    // Native chunks depend only on the world's genesis identity. Keep neither
+    // its dynamic tail nor more than three normal-sized windows' worth of grids.
+    const { humanTraces: _traces, wildlife: _wildlife, ...statics } = terrain;
+    this.recentStaticTerrain.delete(key);
+    this.recentStaticTerrain.set(key, statics);
+    let chunks = Array.from(this.recentStaticTerrain.values())
+      .reduce((n, window) => n + window.chunks.length, 0);
+    while (chunks > 1323 || this.recentStaticTerrain.size > 3) {
+      const oldest = this.recentStaticTerrain.keys().next().value;
+      if (oldest === undefined) break;
+      chunks -= this.recentStaticTerrain.get(oldest)!.chunks.length;
+      this.recentStaticTerrain.delete(oldest);
+    }
+  }
+
   private resetObservation(): void {
     this.centerX = 0;
     this.centerY = 0;
     this.followResidents = false;
     this.stableTerrain = null;
     this.stableTerrainCenterKey = null;
+    this.recentStaticTerrain.clear();
     this.recenterRequested = true;
     this.residentDetailRefreshCountdown = 0;
     this.residentDetailSnapshot = [];
@@ -289,7 +318,7 @@ export class WorldSession {
       this.stableTerrain === null
       || this.stableTerrainCenterKey !== centerKey
     ) {
-      const candidate = this.core.terrainWindow(
+      const candidate = this.revisitTerrain(centerKey, queryRadius) ?? this.core.terrainWindow(
         this.centerX,
         this.centerY,
         queryRadius,
@@ -301,6 +330,7 @@ export class WorldSession {
       if (candidateValid) {
         this.stableTerrain = candidate;
         this.stableTerrainCenterKey = centerKey;
+        this.rememberStaticTerrain(centerKey, candidate);
         terrainStaticChanged = true;
         terrain = candidate;
       } else if (
