@@ -1,0 +1,16 @@
+seed=874213954 generation=4 controlled_transmission=1
+craft actor=1 design=429483748419067744 artifact=7380024361821494676 paid_trials=2 recipe_units=2
+use actor=1 artifact=7380024361821494676 source=4675240332401214167 material=Fiber moved=7 stock=105->98 durability=0.549->0.506102
+teach from=1 to=2 artifact=7380024361821494676 minute=726 observed_sessions=1
+teach from=1 to=2 artifact=7380024361821494676 minute=1086 observed_sessions=2
+craft actor=2 design=429483748419067744 artifact=14503212090203669557 paid_trials=1 recipe_units=2
+use actor=2 artifact=14503212090203669557 source=4675240332401214167 material=Fiber moved=7 stock=98->91 durability=0.549->0.506102
+teach from=2 to=3 artifact=14503212090203669557 minute=1446 observed_sessions=1
+teach from=2 to=3 artifact=14503212090203669557 minute=1806 observed_sessions=2
+craft actor=3 design=429483748419067744 artifact=2869828789357820177 paid_trials=2 recipe_units=2
+use actor=3 artifact=2869828789357820177 source=4675240332401214167 material=Fiber moved=7 stock=95->88 durability=0.549->0.506102
+teach from=3 to=4 artifact=2869828789357820177 minute=2166 observed_sessions=1
+teach from=3 to=4 artifact=2869828789357820177 minute=2526 observed_sessions=2
+craft actor=4 design=429483748419067744 artifact=13687287514381121332 paid_trials=1 recipe_units=2
+use actor=4 artifact=13687287514381121332 source=4675240332401214167 material=Fiber moved=7 stock=88->81 durability=0.549->0.506102
+save bytes=34545 roundtrip_equal=1 final_minute=2706
