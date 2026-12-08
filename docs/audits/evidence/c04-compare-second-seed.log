@@ -1,0 +1,16 @@
+15af985be38e943d60c9cb069ceea349ffce1b973309db032c3e1db8dd10581b  matched-77-2880.initial.bin
+target=baseline repetition=1 seed=77 before=480 after=3360 wall_ms=177.99 cpu_ms=177.976 worst_chunk_ms=40.8513 peak_before_kib=2944 peak_after_kib=4536 snapshot_bytes=228542 steady_before_kib=3040 steady_after_kib=4576 rng_fingerprint=8870474257203626758 presentation_fingerprint=1093852196999443188 profile_samples=0
+target=candidate repetition=1 seed=77 before=480 after=3360 wall_ms=168.09 cpu_ms=164.262 worst_chunk_ms=28.1585 peak_before_kib=2960 peak_after_kib=4580 snapshot_bytes=228542 steady_before_kib=3096 steady_after_kib=4632 rng_fingerprint=8870474257203626758 presentation_fingerprint=1093852196999443188 profile_samples=0
+target=candidate repetition=2 seed=77 before=480 after=3360 wall_ms=218.773 cpu_ms=200.88 worst_chunk_ms=56.3703 peak_before_kib=2960 peak_after_kib=4580 snapshot_bytes=228542 steady_before_kib=3096 steady_after_kib=4632 rng_fingerprint=8870474257203626758 presentation_fingerprint=1093852196999443188 profile_samples=0
+target=baseline repetition=2 seed=77 before=480 after=3360 wall_ms=152.656 cpu_ms=152.669 worst_chunk_ms=36.03 peak_before_kib=2944 peak_after_kib=4536 snapshot_bytes=228542 steady_before_kib=3040 steady_after_kib=4576 rng_fingerprint=8870474257203626758 presentation_fingerprint=1093852196999443188 profile_samples=0
+target=baseline repetition=3 seed=77 before=480 after=3360 wall_ms=168.885 cpu_ms=168.898 worst_chunk_ms=44.7343 peak_before_kib=2944 peak_after_kib=4536 snapshot_bytes=228542 steady_before_kib=3040 steady_after_kib=4576 rng_fingerprint=8870474257203626758 presentation_fingerprint=1093852196999443188 profile_samples=0
+target=candidate repetition=3 seed=77 before=480 after=3360 wall_ms=140.796 cpu_ms=140.808 worst_chunk_ms=25.2301 peak_before_kib=2960 peak_after_kib=4580 snapshot_bytes=228542 steady_before_kib=3096 steady_after_kib=4632 rng_fingerprint=8870474257203626758 presentation_fingerprint=1093852196999443188 profile_samples=0
+87c030e64fdf039840570503e2907d5c53fa769242fe9f895fb45b0c30032d1d  matched-77-2880.baseline.1.bin
+87c030e64fdf039840570503e2907d5c53fa769242fe9f895fb45b0c30032d1d  matched-77-2880.baseline.2.bin
+87c030e64fdf039840570503e2907d5c53fa769242fe9f895fb45b0c30032d1d  matched-77-2880.baseline.3.bin
+87c030e64fdf039840570503e2907d5c53fa769242fe9f895fb45b0c30032d1d  matched-77-2880.candidate.1.bin
+87c030e64fdf039840570503e2907d5c53fa769242fe9f895fb45b0c30032d1d  matched-77-2880.candidate.2.bin
+87c030e64fdf039840570503e2907d5c53fa769242fe9f895fb45b0c30032d1d  matched-77-2880.candidate.3.bin
+15af985be38e943d60c9cb069ceea349ffce1b973309db032c3e1db8dd10581b  matched-77-2880.initial.bin
+baseline wall_ms_median=168.885 cpu_ms_median=168.898 worst_chunk_ms_median=40.851 peak_after_kib_median=4536.000 steady_after_kib_median=4576.000 peak_rss_max_kib=4536
+candidate wall_ms_median=168.090 cpu_ms_median=164.262 worst_chunk_ms_median=28.159 peak_after_kib_median=4580.000 steady_after_kib_median=4632.000 peak_rss_max_kib=4580

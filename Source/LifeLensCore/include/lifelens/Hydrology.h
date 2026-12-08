@@ -448,9 +448,34 @@ inline double continuousHydrologyElevation01(
     const WorldGenesisIdentity& identity,
     ChunkCoord coord)
 {
-    return deriveContinuousSurfaceElevation01(
-        identity,
-        continuousHydrologyChunkCenterGrid(coord));
+    // A cold drainage calculation repeatedly samples the same fixed chunk
+    // centers across its source paths. Store only immutable terrain values,
+    // not water stock, environment time, or any mutable world observation.
+    if(identity.generationVersion<ContinuousTerrainGenerationVersion)
+        return deriveContinuousSurfaceElevation01(
+            identity,continuousHydrologyChunkCenterGrid(coord));
+
+    struct Entry {
+        WorldGenesisIdentity identity{};
+        ChunkCoord coord{};
+        double elevation=0.0;
+        bool valid=false;
+    };
+    constexpr std::size_t Capacity=256;
+    static thread_local std::array<Entry,Capacity> cache{};
+    std::uint64_t hash=combineWorldGenesisWord(identity.worldSeed,identity.populationSeed);
+    hash=combineWorldGenesisWord(hash,identity.generationVersion);
+    hash=combineWorldGenesisWord(hash,stableSignedCoordinateWord(coord.x));
+    hash=combineWorldGenesisWord(hash,stableSignedCoordinateWord(coord.y));
+    Entry& entry=cache[static_cast<std::size_t>(hash % Capacity)];
+    if(!entry.valid ||entry.identity.worldSeed!=identity.worldSeed
+       ||entry.identity.populationSeed!=identity.populationSeed
+       ||entry.identity.generationVersion!=identity.generationVersion
+       ||entry.coord!=coord){
+        entry={identity,coord,deriveContinuousSurfaceElevation01(
+            identity,continuousHydrologyChunkCenterGrid(coord)),true};
+    }
+    return entry.elevation;
 }
 
 inline MacroSurfaceFacts deriveContinuousHydrologySurfaceFacts(

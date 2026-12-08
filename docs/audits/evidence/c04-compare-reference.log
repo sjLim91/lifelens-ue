@@ -1,0 +1,16 @@
+3ccf18c38bb5caf1d5738e6634aa14ee9faae3da00ea8813bff45a6c0ecd385c  matched-16616437913577436908-1440.initial.bin
+target=baseline repetition=1 seed=16616437913577436908 before=480 after=1920 wall_ms=1688.23 cpu_ms=1686.57 worst_chunk_ms=1462.15 peak_before_kib=2944 peak_after_kib=4664 snapshot_bytes=171776 steady_before_kib=3048 steady_after_kib=4712 rng_fingerprint=2748560722800507094 presentation_fingerprint=12610532871965486227 profile_samples=0
+target=candidate repetition=1 seed=16616437913577436908 before=480 after=1920 wall_ms=318.154 cpu_ms=317.881 worst_chunk_ms=225.132 peak_before_kib=2960 peak_after_kib=4708 snapshot_bytes=171776 steady_before_kib=3104 steady_after_kib=4768 rng_fingerprint=2748560722800507094 presentation_fingerprint=12610532871965486227 profile_samples=0
+target=candidate repetition=2 seed=16616437913577436908 before=480 after=1920 wall_ms=297.329 cpu_ms=297.264 worst_chunk_ms=232.567 peak_before_kib=2960 peak_after_kib=4708 snapshot_bytes=171776 steady_before_kib=3100 steady_after_kib=4764 rng_fingerprint=2748560722800507094 presentation_fingerprint=12610532871965486227 profile_samples=0
+target=baseline repetition=2 seed=16616437913577436908 before=480 after=1920 wall_ms=1677.86 cpu_ms=1667.04 worst_chunk_ms=1435.65 peak_before_kib=2944 peak_after_kib=4664 snapshot_bytes=171776 steady_before_kib=3044 steady_after_kib=4708 rng_fingerprint=2748560722800507094 presentation_fingerprint=12610532871965486227 profile_samples=0
+target=baseline repetition=3 seed=16616437913577436908 before=480 after=1920 wall_ms=1683.33 cpu_ms=1649.57 worst_chunk_ms=1436.28 peak_before_kib=2944 peak_after_kib=4664 snapshot_bytes=171776 steady_before_kib=3048 steady_after_kib=4712 rng_fingerprint=2748560722800507094 presentation_fingerprint=12610532871965486227 profile_samples=0
+target=candidate repetition=3 seed=16616437913577436908 before=480 after=1920 wall_ms=289.315 cpu_ms=289.315 worst_chunk_ms=223.572 peak_before_kib=2960 peak_after_kib=4708 snapshot_bytes=171776 steady_before_kib=3100 steady_after_kib=4764 rng_fingerprint=2748560722800507094 presentation_fingerprint=12610532871965486227 profile_samples=0
+52c5d016d8eeaccdcd2c3108c68d38b1040866c17cd6d2e2cc651102d7d267fc  matched-16616437913577436908-1440.baseline.1.bin
+52c5d016d8eeaccdcd2c3108c68d38b1040866c17cd6d2e2cc651102d7d267fc  matched-16616437913577436908-1440.baseline.2.bin
+52c5d016d8eeaccdcd2c3108c68d38b1040866c17cd6d2e2cc651102d7d267fc  matched-16616437913577436908-1440.baseline.3.bin
+52c5d016d8eeaccdcd2c3108c68d38b1040866c17cd6d2e2cc651102d7d267fc  matched-16616437913577436908-1440.candidate.1.bin
+52c5d016d8eeaccdcd2c3108c68d38b1040866c17cd6d2e2cc651102d7d267fc  matched-16616437913577436908-1440.candidate.2.bin
+52c5d016d8eeaccdcd2c3108c68d38b1040866c17cd6d2e2cc651102d7d267fc  matched-16616437913577436908-1440.candidate.3.bin
+3ccf18c38bb5caf1d5738e6634aa14ee9faae3da00ea8813bff45a6c0ecd385c  matched-16616437913577436908-1440.initial.bin
+baseline wall_ms_median=1683.330 cpu_ms_median=1667.040 worst_chunk_ms_median=1436.280 peak_after_kib_median=4664.000 steady_after_kib_median=4712.000 peak_rss_max_kib=4664
+candidate wall_ms_median=297.329 cpu_ms_median=297.264 worst_chunk_ms_median=225.132 peak_after_kib_median=4708.000 steady_after_kib_median=4764.000 peak_rss_max_kib=4708
