@@ -65,3 +65,17 @@ Unreal은 활성 `main`의 실행 환경이나 자동 검사 대상이 아닙니
 ## 6. 제품 불변 원칙
 
 렌더러가 없어져도 LifeLens는 사라지지 않습니다. 시뮬레이션 모델과 세계의 역사, 주민의 삶, 저장의 의미는 LifeLensCore에 남습니다.
+
+## 7. 분야별 상세 기술 계약
+
+이 파일은 실행 구조의 정식 진입점이다. 기존 상세 계약 및 구현 경계는 아래 원본을 따른다.
+
+| 계약 | 상세 원본 |
+| --- | --- |
+| Core/WASM/Web 실행 | [런타임](docs/RUNTIME_ARCHITECTURE_WEB_CORE_v1.md), [웹 클라이언트](docs/WEB_CLIENT_ARCHITECTURE_v1.md) |
+| AI와 물리 실행의 권위 | [자율 인공생명 권위 경계](docs/architecture/AUTONOMOUS_LIFE_AUTHORITY_BOUNDARIES_v1_2026-10-12.md), [인지 계층](docs/COGNITIVE_AGENT_LAYER_v1.md) |
+| 월드·환경 데이터 | [세계 구조](docs/WORLD_ARCHITECTURE_v2.md), [시간·동적 환경](docs/TIME_AND_DYNAMIC_ENVIRONMENT.md) |
+| 저장/복원 | [상태 관리](docs/STATE_MANAGEMENT.md), 관련 Core 저장 계약 및 실제 테스트 |
+| 그래픽 | [V4 계획](docs/graphics-v4/MASTER_PLAN.md), [시각 참고 계약](docs/FIELD_VISUAL_REFERENCE_CONTRACT_2026-11-19.md) |
+
+실제 데이터·행동·저장 결과의 단일 권위는 Core이며 모델과 웹은 승인된 경로만 이용한다. 로컬 모델 사용 및 Core-native 판단은 구별한다. 이전 계약의 데이터 형식·난수·이벤트·자원 비용을 문서 통합 때문에 변경하지 않는다. 제품 설계는 [MASTER_SPEC](docs/MASTER_SPEC.md), 실행 순서는 [DEVELOPMENT_PLAN](docs/DEVELOPMENT_PLAN.md), 검증은 [VALIDATION](docs/VALIDATION.md)을 참조한다.
