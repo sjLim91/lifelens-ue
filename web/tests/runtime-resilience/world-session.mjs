@@ -18,7 +18,7 @@ try {
     writeFileSync(join(temporary, `${name}.js`), output);
   }
   const { WorldSession } = await import(pathToFileURL(join(temporary, 'world-session.js')));
-  const { readAdjacentTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
+  const { readAdjacentTerrainWindow, readContainedTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
   const { ResidentContinuity } = await import(pathToFileURL(join(temporary, 'resident-continuity.js')));
   const { OBSERVER_RUNTIME_CONTRACT } = await import(pathToFileURL(join(temporary, 'lifelens-contract.js')));
   const { captureFastForwardState, buildFastForwardSummary } = await import(pathToFileURL(join(temporary, 'fast-forward.js')));
@@ -254,6 +254,23 @@ try {
     }
     const old=grid(0,0,10);
     const nope=()=>{throw Error('unsupported move should not query');};
+    for (const r of [10,12,15]) for (const dx of [-1,0,1]) for (const dy of [-1,0,1]) {
+      const outer=grid(-3,7,r+1);
+      let reads=0;
+      const cx=outer.centerChunkX+dx,cy=outer.centerChunkY+dy;
+      const expected={...grid(cx,cy,r),...tail(cx,cy,r)};
+      const at=readContainedTerrainWindow(outer,cx,cy,r,(x,y,size)=>{reads++;return tail(x,y,size);});
+      assert.deepEqual(at,expected);
+      assert.equal(reads,1);
+      assert.strictEqual(at.chunks[0],outer.chunks[(dy+1)*(2*r+3)+dx+1]);
+    }
+    const outer=grid(0,0,11);
+    assert.equal(readContainedTerrainWindow(outer,2,0,10,nope),null);
+    assert.equal(readContainedTerrainWindow(outer,0,0,12,nope),null);
+    assert.equal(readContainedTerrainWindow(outer,0,0,9,nope),null);
+    assert.equal(readContainedTerrainWindow({...outer,chunks:[...outer.chunks].reverse()},0,0,10,nope),null);
+    assert.equal(readContainedTerrainWindow(outer,0,0,10,(x,y,r)=>tail(x+1,y,r)),null);
+    assert.equal(readContainedTerrainWindow(outer,0,0,10,()=>null),null);
     assert.equal(readAdjacentTerrainWindow(old,1,1,10,nope,nope),null);
     assert.equal(readAdjacentTerrainWindow(old,2,0,10,nope,nope),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,11,nope,nope),null);

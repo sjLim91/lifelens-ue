@@ -62,3 +62,39 @@ export function readAdjacentTerrainWindow(
   return { available: true, centerChunkX: x, centerChunkY: y, radiusChunks: radius,
     worldSeed: old.worldSeed, chunks, humanTraces: dynamic.humanTraces, wildlife: dynamic.wildlife };
 }
+
+/** Reuse a fully contained one-step shrink, keeping the new live viewport tail. */
+export function readContainedTerrainWindow(
+  old: TerrainWindow | null,
+  x: number,
+  y: number,
+  radius: number,
+  readDynamics: DynamicRead,
+): TerrainWindow | null {
+  if (!old?.available || !old.worldSeed || old.radiusChunks !== radius + 1
+    || !Number.isSafeInteger(radius) || radius < 8 || radius > 15
+    || !Number.isSafeInteger(x) || !Number.isSafeInteger(y)
+    || !Number.isSafeInteger(old.centerChunkX) || !Number.isSafeInteger(old.centerChunkY)
+    || Math.abs(x - old.centerChunkX) > 1 || Math.abs(y - old.centerChunkY) > 1) return null;
+
+  const span = 2 * radius + 1;
+  const oldSpan = span + 2;
+  if (!Array.isArray(old.chunks) || old.chunks.length !== oldSpan * oldSpan) return null;
+
+  const left = x - radius, top = y - radius;
+  const ox = x - old.centerChunkX + 1, oy = y - old.centerChunkY + 1;
+  const chunks: TerrainChunk[] = [];
+  for (let row = 0; row < span; row++) {
+    const from = (row + oy) * oldSpan + ox;
+    for (let col = 0; col < span; col++) {
+      const c = old.chunks[from + col];
+      if (c?.x !== left + col || c.y !== top + row) return null;
+      chunks.push(c);
+    }
+  }
+  const dynamic = readDynamics(x, y, radius);
+  if (dynamic?.available !== true || dynamic.centerChunkX !== x || dynamic.centerChunkY !== y
+    || dynamic.radiusChunks !== radius || !dynamic.humanTraces || !dynamic.wildlife) return null;
+  return { available: true, centerChunkX: x, centerChunkY: y, radiusChunks: radius,
+    worldSeed: old.worldSeed, chunks, humanTraces: dynamic.humanTraces, wildlife: dynamic.wildlife };
+}
