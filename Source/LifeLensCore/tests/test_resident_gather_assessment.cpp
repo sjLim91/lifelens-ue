@@ -43,6 +43,55 @@ int main()
     const auto unavailable=std::find_if(candidates.begin(),candidates.end(),[](const auto& c){return c.source==101;});
     assert(unavailable!=candidates.end() &&!unavailable->feasible &&unavailable->quantity==0);
 
+    // A reachable, remembered edible source may be hidden by a shelter.
+    // Hidden stock changes cannot replan the resident until direct sight.
+    {
+        World occluded=world;
+        occluded.facilities.clear();
+        occluded.generatedNaturalChunks.clear();
+        auto& replanActor=occluded.characters.front();
+        replanActor.memory.entries.clear();
+        replanActor.needs.hunger=0.50;
+        const GridPos patch{here.x+4,here.y};
+        occluded.resourceNodes={{103,MaterialKind::PlantFood,9,9,false,0,patch}};
+        assert(rememberResidentKnownLocalResources(occluded,replanActor,patch)==1);
+        const int lastSeen=occluded.minute;
+        occluded.minute+=10;
+        ConstructedFacility shelter;
+        shelter.id=55;shelter.kind=FacilityKind::Shelter;
+        shelter.state=FacilityState::Operational;shelter.active=true;
+        shelter.durability=1.0;shelter.pos={here.x+2,here.y};
+        occluded.facilities.push_back(shelter);
+        assert(!residentHasLineOfSight(occluded,here,patch));
+        CivilizationUtilityDecision food=gather;
+        food.material=MaterialKind::PlantFood;
+        const auto assess=[&](){
+            const auto result=assessResidentGatherAlternatives(
+                occluded,replanActor,here,food,220,4);
+            assert(result.size()==1 &&result[0].source==103);
+            return result.front();
+        };
+        const auto unchanged=assess();
+        assert(unchanged.remembered &&unchanged.observedMinute==lastSeen);
+        assert(unchanged.quantity==9 &&unchanged.reachable &&unchanged.feasible);
+        assert(!unchanged.route.empty());
+
+        occluded.resourceNodes.front().quantity=0;
+        const auto hiddenLoss=assess();
+        assert(hiddenLoss.remembered &&hiddenLoss.observedMinute==lastSeen);
+        assert(hiddenLoss.quantity==9 &&hiddenLoss.reachable &&hiddenLoss.feasible);
+        assert(hiddenLoss.travelMinutes==unchanged.travelMinutes);
+
+        occluded.facilities.clear();
+        assert(residentHasLineOfSight(occluded,here,patch));
+        const auto visibleLoss=assess();
+        assert(visibleLoss.quantity==0 &&!visibleLoss.feasible);
+        occluded.resourceNodes.front().quantity=4;
+        const auto visibleStock=assess();
+        assert(!visibleStock.remembered &&visibleStock.observedMinute==occluded.minute);
+        assert(visibleStock.quantity==4 &&visibleStock.reachable &&visibleStock.feasible);
+    }
+
     PendingContextAction pending;
     pending.kind=ContextActionKind::Civilization;pending.token=7;
     pending.civilization=gather;
