@@ -208,6 +208,31 @@ export function paintFieldWorld(
   }
   // Render faint inhabited ground only at actual observed facilities, before
   // objects/actors. These washes are environmental paint, not new roads.
+  // A physical, active Core pit can leave a quiet ground treatment.
+  // It is not a selectable marker and says nothing about current use.
+  if(options.worldObjects?.available===true){
+    const sites=options.worldObjects.sanitationSites??[];
+    const radius=tile*.58/WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+    let visiblePits=0;
+    for(const site of sites){
+      if(site.active!==true||site.kind!=='DugPit'
+        ||!Number.isFinite(site.gridX)||!Number.isFinite(site.gridY))continue;
+      const h=sampleGrid(site.gridX,site.gridY);
+      if(h===null)continue;
+      const p=projection.gridPoint(site.gridX,site.gridY,h);
+      if(!visible(p.x,p.y,radius))continue;
+      // Match the classic site's 128 visible-instance budget, after culling.
+      if(visiblePits>=128)break;
+      visiblePits++;
+      ctx.save();
+      ctx.fillStyle='rgba(111,87,60,.24)';
+      ctx.strokeStyle='rgba(86,65,45,.58)';
+      ctx.lineWidth=Math.max(1,radius*.12);
+      ctx.beginPath();ctx.ellipse(p.x,p.y,radius,radius*.77,0,0,Math.PI*2);
+      ctx.fill();ctx.stroke();
+      ctx.restore();
+    }
+  }
   const campAnchors:FieldCampAnchor[]=visibleHumanTraces(terrain)
     .filter(t=>t.kind==='Facility'&&Number.isFinite(t.gridX+t.gridY))
     .flatMap(t=>{

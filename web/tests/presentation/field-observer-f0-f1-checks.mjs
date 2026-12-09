@@ -164,6 +164,34 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('D06 an active observed DugPit has quiet ground art without becoming a pick target',()=>{
+    const site={id:'1',kind:'DugPit',gridX:8,gridY:10,active:true};
+    const terrain=env({forestCoverage01:0});
+    const run=(objects,camera={})=>{
+      const {ctx,ops}=fakeCtx();
+      ctx.save=()=>{};ctx.restore=()=>{};
+      ctx.stroke=()=>ops.push(['groundStroke',ctx.strokeStyle]);
+      const art={draw:()=>true};
+      const result=paintFieldWorld(ctx,{...view,...camera},options(terrain,{worldObjects:objects}),
+        new ResidentContinuity(),art);
+      return {marks:ops.filter(x=>x[0]==='groundStroke'&&x[1]==='rgba(86,65,45,.58)'),markers:result.markers};
+    };
+    const baseline=run({available:true,sanitationSites:[]});
+    const offscreen=Array.from({length:128},(_,i)=>({...site,id:String(100+i),gridX:96+i}));
+    const active=run({available:true,sanitationSites:[...offscreen,site]});
+    assert.equal(active.marks.length,1);
+    assert.deepEqual(active.markers,baseline.markers);
+    assert.equal(baseline.marks.length,0);
+    for(const invalid of [{...site,active:false},{...site,kind:'DesignatedArea'},
+      {...site,gridX:NaN},{...site,gridX:96}]){
+      const control=run({available:true,sanitationSites:[invalid]});
+      assert.equal(control.marks.length,0);
+      assert.deepEqual(control.markers,baseline.markers);
+    }
+    assert.equal(run({available:false,sanitationSites:[site]}).marks.length,0);
+    assert.equal(run({available:true,sanitationSites:[site]},{panX:1000}).marks.length,0);
+  });
+
   test('F1 wildlife is shown only for actual observed Core animals, never generated monsters',()=>{
     const t=env({forestCoverage01:.45});
     t.wildlife={available:true,geographicallyConditioned:true,regionalWeatherApplied:true,
