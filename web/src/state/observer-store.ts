@@ -116,9 +116,15 @@ const INITIAL_STATE: ObserverSnapshot = {
 
 class ObserverStore {
   private snapshot: ObserverSnapshot = INITIAL_STATE;
+  private presentationSnapshot: ObserverSnapshot = this.snapshot;
   private readonly listeners = new Set<Listener>();
 
   getSnapshot = (): ObserverSnapshot => this.snapshot;
+
+  // Regular view consumers need lifecycle transitions but not each progress-only tick.
+  getPresentationSnapshot = (): ObserverSnapshot => this.presentationSnapshot;
+
+  getFastForwardSnapshot = (): FastForwardState => this.snapshot.fastForward;
 
   subscribe = (listener: Listener): (() => void) => {
     this.listeners.add(listener);
@@ -314,7 +320,7 @@ class ObserverStore {
       },
       revision: this.snapshot.revision + 1,
     };
-    this.emit();
+    this.emit(true);
   }
 
   completeFastForward(summary: FastForwardSummary): void {
@@ -407,7 +413,8 @@ class ObserverStore {
     this.emit();
   }
 
-  private emit(): void {
+  private emit(progressOnly = false): void {
+    if (!progressOnly) this.presentationSnapshot = this.snapshot;
     for (const listener of this.listeners) listener();
   }
 }

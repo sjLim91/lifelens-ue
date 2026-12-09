@@ -5,6 +5,7 @@
 #include "lifelens/AutonomousSocialOutcomeLearning.h"
 #include "lifelens/ResidentCivilizationOutcomeLearning.h"
 #include "lifelens/ResidentInjuryProvisionCare.h"
+#include "lifelens/ResidentPredatorResponse.h"
 #include "lifelens/ToolEffectiveness.h"
 #include "lifelens/SocietyEconomy.h"
 
@@ -75,20 +76,6 @@ bool hasLivingBiologicalParent(
         if(parent!=nullptr && parent->alive) return true;
     }
     return false;
-}
-
-bool nursingCareAvailable(
-    const BirthBook& births,
-    const Character& caregiver,
-    const Character& child)
-{
-    if(!caregiver.alive
-       || !child.alive
-       || child.lifeStage!=LifeStage::Baby){
-        return false;
-    }
-    const BirthRecord* birth=births.find(child.id);
-    return birth!=nullptr && birth->parentA==caregiver.id;
 }
 
 bool validatePendingSanitationSite(const World& world,const PendingContextAction& pending)
@@ -950,10 +937,25 @@ bool Simulation::completeContextAction(
                 }
             }
 
+            const bool dependentSleep=pending.parentingAction==ParentingAction::PutToSleep
+                && requiresDirectCare(child->lifeStage);
+            if(dependentSleep
+               && (!timedDependentSleepCaregiverEligible(actor)
+                   || childRuntime->second.dependentRest.active()
+                   || child->needs.sleep<=RestedSleepNeedTarget
+                   || runtime.dependentEscort.child==child->id
+                   || sleepInterruptedByUrgentNeed(*child)
+                   || observeResidentPredatorThreat(world_,childRuntime->second.pos).detected)){
+                emitCoreContextOutcome(
+                    actor,pending,child->id,CoreContextOutcomeCode::ParentingRejected);
+                pending.clear();
+                return false;
+            }
+
             ParentingContext context=pending.parentingContext;
             const bool nursing=
                 pending.parentingAction==ParentingAction::Feed
-                && nursingCareAvailable(actor,*child);
+                && nursingCareAvailable(births_,actor,*child,world_.minute);
             const bool carriedFood=
                 actor.civilization.inventory.count(
                     ItemKind::RawMaterial,MaterialKind::PlantFood)>0;
@@ -1004,6 +1006,16 @@ bool Simulation::completeContextAction(
                 actor.needs.apply({0.018,0.024,0.0,0.0,0.0});
             }
 
+            auto& rest=childRuntime->second.dependentRest;
+            if(dependentSleep){
+                const GridPos position=childRuntime->second.pos;
+                const double recovery=sleepRecoveryPerMinuteAt(world_,position,nullptr);
+                rest={actor.id,position,world_.minute,
+                    sleepDurationMinutesForNeed(*child,recovery,ruleset_.needs)};
+            }else if(pending.parentingAction==ParentingAction::Feed
+                     || pending.parentingAction==ParentingAction::ToiletAssist){
+                rest.clear();
+            }
             runtime.pos=resolvedPosition;
             if(pending.parentingAction==ParentingAction::ToiletAssist){
                 childRuntime->second.pos=resolvedPosition;

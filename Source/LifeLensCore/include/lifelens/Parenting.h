@@ -4,6 +4,7 @@
 #include <array>
 #include <limits>
 
+#include "Birth.h"
 #include "Character.h"
 #include "LifeStage.h"
 #include "Relationship.h"
@@ -79,9 +80,27 @@ inline bool requiresDirectCare(LifeStage stage)
     return stage==LifeStage::Baby || stage==LifeStage::Toddler;
 }
 
+inline bool timedDependentSleepCaregiverEligible(const Character& caregiver)
+{
+    return caregiver.alive && lifeStageProfile(caregiver.lifeStage).canParent;
+}
+
 inline bool isParentOf(const Character& caregiver,const Character& child)
 {
     return std::find(child.parentIds.begin(),child.parentIds.end(),caregiver.id)!=child.parentIds.end();
+}
+
+inline bool nursingCareAvailable(
+    const BirthBook& births,const Character& caregiver,const Character& child,int currentMinute)
+{
+    if(!caregiver.alive || !child.alive || child.lifeStage!=LifeStage::Baby)
+        return false;
+    const BirthRecord* receipt=births.find(child.id);
+    if(receipt==nullptr) return nursingCareAvailable(caregiver,child);
+    // An actual birth receipt is the current authority for the gestational
+    // role. The order of the otherwise unchanged parent set is not.
+    return receipt->birthMinute>=0 && receipt->birthMinute<=currentMinute
+        && receipt->parentA==caregiver.id && isParentOf(caregiver,child);
 }
 
 inline bool parentingActionAllowed(ParentingAction action,LifeStage stage)
@@ -113,7 +132,8 @@ inline double parentingUtility(
     const Character& child,
     const Relationship& caregiverToChild,
     const ParentingContext& context,
-    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold)
+    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold,
+    bool sleepAlreadyServed=false)
 {
     if(!parentingActionAllowed(action,child.lifeStage)) return -1.0;
 
@@ -144,7 +164,8 @@ inline double parentingUtility(
             // merely because a second provision is also available.
             if(requiresDirectCare(child.lifeStage)){
                 const double otherPhysicalNeed=std::max({
-                    child.needs.sleep,child.needs.bladder,child.needs.hygiene});
+                    sleepAlreadyServed ? 0.0 : child.needs.sleep,
+                    child.needs.bladder,child.needs.hygiene});
                 if(context.waterAvailable &&child.needs.thirst>=urgentProvisionThreshold
                    &&child.needs.thirst>=child.needs.hunger &&child.needs.thirst>=otherPhysicalNeed){
                     urgency=child.needs.thirst;
@@ -210,7 +231,8 @@ inline ParentingDecision chooseParentingAction(
     const ParentingContext& context,
     bool allowRoutineDevelopment=true,
     bool allowSoothing=true,
-    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold)
+    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold,
+    bool allowPutToSleep=true)
 {
     ParentingDecision best;
     best.utility=-std::numeric_limits<double>::infinity();
@@ -229,6 +251,7 @@ inline ParentingDecision chooseParentingAction(
     };
 
     for(ParentingAction action:actions){
+        if(!allowPutToSleep && action==ParentingAction::PutToSleep) continue;
         // Filter the currently legal action set BEFORE ranking. Choosing an
         // out-of-window lesson and discarding it later must not hide feeding.
         if(!allowRoutineDevelopment
@@ -238,7 +261,8 @@ inline ParentingDecision chooseParentingAction(
         if(!allowSoothing
            &&(action==ParentingAction::Hold
               ||action==ParentingAction::Comfort)) continue;
-        const double score=parentingUtility(action,caregiver,child,caregiverToChild,context,urgentProvisionThreshold);
+        const double score=parentingUtility(action,caregiver,child,caregiverToChild,
+            context,urgentProvisionThreshold,!allowPutToSleep);
         if(score>best.utility){
             best.action=action;
             best.utility=score;
@@ -271,6 +295,12 @@ inline ParentingResult applyParentingAction(
     if(!isParentOf(caregiver,child) && !authorizedFallbackCaregiver)
         return ParentingResult::NotParent;
     if(!parentingActionAllowed(action,child.lifeStage)) return ParentingResult::NotAllowedForStage;
+    // The caregiver can age out of this activity during physical travel.
+    // Starting timed dependent rest must still match the saved state
+    // authority; reject before applying a bond or caregiver cost.
+    if(action==ParentingAction::PutToSleep && requiresDirectCare(child.lifeStage)
+       && !timedDependentSleepCaregiverEligible(caregiver))
+        return ParentingResult::NotAllowedForStage;
     if(action==ParentingAction::Feed && !hasEffectiveParentingProvision(child,context))
         return ParentingResult::UnavailableResources;
 
@@ -304,7 +334,9 @@ inline ParentingResult applyParentingAction(
             applyPositiveCareBond(caregiverToChild,childToCaregiver,0.35*careQuality);
             break;
         case ParentingAction::PutToSleep:
-            child.needs.apply({0.0,0.0,-0.68,0.0,0.0});
+            // Direct dependents recover in the authorized activity, never as an instant second credit.
+            if(!requiresDirectCare(child.lifeStage))
+                child.needs.apply({0.0,0.0,-0.68,0.0,0.0});
             child.development.attachment+=0.018*careQuality;
             child.development.stress-=0.030*careQuality;
             applyPositiveCareBond(caregiverToChild,childToCaregiver,0.30*careQuality);

@@ -2,8 +2,10 @@
 #include <string>
 
 #include "lifelens/Simulation.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/ResidentCognitiveCarePreference.h"
+#include "lifelens/ResidentPredatorResponse.h"
 
 using namespace lifelens;
 
@@ -268,8 +270,143 @@ static int provisionMustMatchEmergency(SimulationStateSnapshot baseline,
     return 0;
 }
 
+static int provenIsolatedProvisionFallback()
+{
+    // Real, unedited seed42 geometry. The full radius-1 interaction
+    // neighborhood is inside one dry chunk; all four exit chunks are wet.
+    // This is not a general assertion about a bounded route solver failure.
+    Simulation origin(42);origin.setupNewGame();
+    auto baseline=origin.captureSnapshot();
+    const GridPos home{-2624,-3968},island{-2640,-4016},delayed{-2608,-3968};
+    const auto targetChunk=chunkCoordForGrid(island);
+    CHECK(coreGroundTraversable(baseline.world,island));
+    const auto local=chunkLocalGrid(island);
+    CHECK(local.x>0 && local.y>0
+          && local.x+1<WorldChunkSpanGridCells && local.y+1<WorldChunkSpanGridCells);
+    CHECK(!(chunkCoordForGrid(home)==targetChunk));
+    for(const ChunkCoord adjacent:std::vector<ChunkCoord>{
+            {targetChunk.x+1,targetChunk.y},{targetChunk.x-1,targetChunk.y},
+            {targetChunk.x,targetChunk.y+1},{targetChunk.x,targetChunk.y-1}}){
+        const GroundWaterAdmission ground(baseline.world.genesisIdentity(),adjacent);
+        const auto corner=chunkOriginGrid(adjacent);
+        for(int x=0;x<WorldChunkSpanGridCells;++x)
+            for(int y=0;y<WorldChunkSpanGridCells;++y)
+                CHECK(!ground.allows({corner.x+x,corner.y+y}));
+    }
+    std::vector<GridPos> route;
+    CHECK(!buildCoreGroundRoute(baseline.world,home,island,1,route));
+    CHECK(buildCoreGroundRoute(baseline.world,home,delayed,1,route));
+    CHECK(route.size()>=14);
+
+    const auto parent1=baseline.world.characters[0].id;
+    const auto parent2=baseline.world.characters[1].id;
+    const auto helper=baseline.world.characters[2].id;
+    const auto other=baseline.world.characters[3].id;
+    for(auto& r:baseline.world.characters){
+        r.alive=r.id==helper || r.id==other;
+        if(!r.alive) r.deathMinute=baseline.world.minute;
+        r.needs={.04,.04,.04,.04,.04};
+        r.civilization.inventory=Inventory{};
+        auto& rt=baseline.runtime.at(r.id);
+        rt.pos=home;rt.goal=Goal::Idle;rt.plan.clear();rt.actionIndex=0;
+        rt.pendingContext.clear();
+    }
+    baseline.world.wildlifeEnabled=false;
+    baseline.world.facilities.clear();baseline.world.storageSites.clear();
+    baseline.world.primitiveSanitationSites.clear();
+    for(auto& n:baseline.world.resourceNodes){
+        if(n.material!=MaterialKind::PlantFood && n.material!=MaterialKind::Water) continue;
+        n.quantity=0;n.regenerationPerDay=0;
+    }
+    Character child;
+    child.id=9001;child.name="IsolatedProvisionChild";child.sex=Sex::Female;
+    child.hasBirthMinute=true;child.birthMinute=baseline.world.minute;
+    child.lifeStage=LifeStage::Baby;child.parentIds={parent1,parent2};
+    child.civilization.character=child.id;child.development.health=1.0;
+    applyLifeStageProfile(child,LifeStage::Baby);
+    baseline.world.characters.push_back(child);
+    CHECK(baseline.genealogy.registerBirth(child.id,parent1,parent2));
+    baseline.runtime[child.id].pos=home;
+    for(const auto id:{helper,other}){
+        auto& bond=baseline.relationships.getOrCreate(id,child.id);
+        bond.affection=bond.commitment=bond.comfort=.95;
+    }
+
+    const auto add=[&](Inventory& inventory,MaterialKind material){
+        if(material==MaterialKind::Water)
+            inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+        inventory.add({ItemKind::RawMaterial,material,1,.7,1});
+    };
+    const auto stock=[](const Inventory& inv,MaterialKind material){
+        return material==MaterialKind::Water ? portableWaterCount(inv)
+            : inv.count(ItemKind::RawMaterial,material);
+    };
+    for(const auto principal:{MaterialKind::Water,MaterialKind::PlantFood}){
+        const bool waterDominant=principal==MaterialKind::Water;
+        const auto complement=waterDominant ? MaterialKind::PlantFood : MaterialKind::Water;
+        for(const bool isolated:{true,false}){
+            auto state=baseline;
+            state.world.characters.back().needs=waterDominant
+                ?Needs{.80,.96,.10,.10,.10}:Needs{.96,.80,.10,.10,.10};
+            auto& carrier=state.world.characters[2];
+            CHECK(carrier.id==helper);
+            add(carrier.civilization.inventory,complement);
+            StorageSite reserve;
+            reserve.id=99001;reserve.pos=isolated?island:delayed;
+            add(reserve.inventory,principal);
+            state.world.storageSites.push_back(reserve);
+            std::vector<std::uint8_t> original;
+            SimulationStateSnapshot decoded;
+            CHECK(encodeSimulationSnapshot(state,original));
+            CHECK(decodeSimulationSnapshot(original,decoded));
+            Simulation sim(42),replay(42);
+            CHECK(sim.restoreSnapshot(state) && replay.restoreSnapshot(decoded));
+            int passes=0;
+            sim.onCoreContextOutcome([&](const auto& e){
+                if(e.target==child.id && e.actor==helper
+                   && e.code==CoreContextOutcomeCode::ParentingPerformed
+                   && sim.observePendingContextAction(e.actor).parentingAction==ParentingAction::Feed)
+                    ++passes;
+            });
+            std::uint64_t initialToken=0;
+            for(int t=0;t<12;++t){
+                sim.step();replay.step();
+                if(!isolated){
+                    int matching=0;
+                    for(const auto id:{helper,other}){
+                        const auto pending=sim.observePendingContextAction(id);
+                        if(!pending.active || pending.kind!=ContextActionKind::Civilization
+                           || pending.civilizationIntent!=CivilizationIntent::Retrieve
+                           || pending.material!=principal) continue;
+                        if(!initialToken) initialToken=pending.token;
+                        CHECK(pending.token==initialToken);
+                        CHECK(pending.hasSpatialTarget && pending.storage==reserve.id && sameGridPos(pending.targetPos,delayed));
+                        ++matching;
+                    }
+                    CHECK(matching==1);
+                }
+            }
+            const auto* cared=findResident(sim,child.id);
+            const auto* actualHelper=findResident(sim,helper);
+            CHECK(cared!=nullptr && actualHelper!=nullptr);
+            CHECK(passes==(isolated?1:0));
+            CHECK(stock(actualHelper->civilization.inventory,complement)==(isolated?0:1));
+            CHECK(stock(sim.world().storageSites.front().inventory,principal)==1);
+            CHECK(waterDominant?cared->needs.thirst>=.96:cared->needs.hunger>=.96);
+            const double supplement=waterDominant?cared->needs.hunger:cared->needs.thirst;
+            CHECK(isolated?supplement<.50:supplement>=.80);
+            std::vector<std::uint8_t> a,b;
+            CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),a));
+            CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b));
+            CHECK(a==b);
+        }
+    }
+    return 0;
+}
+
 int main()
 {
+    CHECK(provenIsolatedProvisionFallback()==0);
     CHECK(cognitiveCareChoiceTests()==0);
     Simulation sim(707070);
     sim.setupNewGame();
@@ -560,6 +697,165 @@ int main()
         CHECK(encodeSimulationSnapshot(trial.captureSnapshot(),afterBytes));
         CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes));
         CHECK(afterBytes==replayBytes);
+        if(lane!=3) continue;
+
+        // Both arms have the same authorized Core action, but only one
+        // delivers a matching physical receipt.
+        Simulation acked(707070,0,4),unacked(707070,0,4);
+        CHECK(acked.restoreSnapshot(state)&&unacked.restoreSnapshot(state));
+        acked.setExternalPhysicalExecution(true);unacked.setExternalPhysicalExecution(true);
+        acked.step();unacked.step();
+        const auto pending=acked.observePendingContextAction(carer);
+        CHECK(pending.active && pending.parentingAction==ParentingAction::PutToSleep);
+        const GridPos contact=state.runtime.at(childId).pos;
+        CHECK(!acked.completeExternalContextAction(carer,pending.token+1,contact));
+        CHECK(!acked.completeExternalContextAction(carer,pending.token,{contact.x+8,contact.y}));
+        CHECK(!acked.captureSnapshot().runtime.at(childId).dependentRest.active());
+        const double before=findResident(acked,childId)->needs.sleep;
+        CHECK(acked.completeExternalContextAction(carer,pending.token,contact));
+        CHECK(!acked.completeExternalContextAction(carer,pending.token,contact));
+        CHECK(acked.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(!unacked.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(acked,childId)->needs.sleep==before);
+        CHECK(findResident(unacked,childId)->needs.sleep==before);
+
+        auto resting=trial.captureSnapshot();
+        const auto& rest=resting.runtime.at(childId).dependentRest;
+        CHECK(rest.active() && rest.caregiver==carer);
+        CHECK(rest.startedMinute+1==resting.world.minute);
+        CHECK(rest.remainingMinutes>1 && after->needs.sleep>=.99);
+        const GridPos bed=resting.runtime.at(childId).pos;
+        const auto pose=trial.observeResidentPresentation(childId);
+        CHECK(pose.active && pose.physicalGoal==Goal::Sleep && sameGridPos(bed,pose.targetGrid));
+        CHECK(pose.phase==PresentationActionPhase::Interacting && pose.facilityId==0 && pose.objectId==0);
+        CHECK(!decoded.runtime.at(childId).dependentRest.active());
+
+        SimulationStateSnapshot live;
+        CHECK(decodeSimulationSnapshot(afterBytes,live));
+        CHECK(live.runtime.at(childId).dependentRest.active());
+        std::vector<std::uint8_t> roundTrip;
+        CHECK(encodeSimulationSnapshot(live,roundTrip) && roundTrip==afterBytes);
+        auto invalid=live;
+        ++invalid.runtime.at(childId).dependentRest.position.x;
+        CHECK(!encodeSimulationSnapshot(invalid,roundTrip));
+        CHECK(!replay.restoreSnapshot(invalid));
+        invalid=live;
+        auto& overlong=invalid.runtime.at(childId).dependentRest;
+        overlong.remainingMinutes=MaximumSleepSessionMinutes;
+        invalid.world.minute=overlong.startedMinute+2;
+        CHECK(!encodeSimulationSnapshot(invalid,roundTrip));
+        CHECK(!replay.restoreSnapshot(invalid));
+        auto corrupt=afterBytes;
+        CHECK(corrupt.size()>12);
+        // Fixture has no artifact or resident production envelope.
+        corrupt[corrupt.size()-12]=0xff;
+        CHECK(!decodeSimulationSnapshot(corrupt,live));
+        CHECK(live.runtime.at(childId).dependentRest.active());
+
+        // Compare actual minute of rest to no active rest, with no saturation
+        // or fresh caregiver decision hiding the actual change.
+        for(auto& r:resting.world.characters)
+            if(r.id==childId) r.needs={.05,.05,.80,.05,.05};
+        auto without=resting;without.runtime.at(childId).dependentRest.clear();
+        auto oldPlan=without;
+        auto& old=oldPlan.runtime.at(childId);
+        old.goal=Goal::Sleep;old.plan={{ActionType::EmergencyUse,0,20}};old.actionIndex=0;
+        Simulation sleeper(707070,0,4),resumed(707070,0,4),awake(707070,0,4),legacy(707070,0,4);
+        CHECK(sleeper.restoreSnapshot(resting));
+        CHECK(encodeSimulationSnapshot(resting,roundTrip)&&decodeSimulationSnapshot(roundTrip,live));
+        CHECK(resumed.restoreSnapshot(live)&&awake.restoreSnapshot(without));
+        CHECK(encodeSimulationSnapshot(oldPlan,roundTrip)&&decodeSimulationSnapshot(roundTrip,oldPlan));
+        CHECK(legacy.restoreSnapshot(oldPlan));
+        sleeper.step();resumed.step();awake.step();legacy.step();
+        CHECK(findResident(sleeper,childId)->needs.sleep<.80);
+        CHECK(findResident(awake,childId)->needs.sleep>.80);
+        CHECK(findResident(legacy,childId)->needs.sleep==findResident(awake,childId)->needs.sleep);
+        CHECK(!legacy.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(sleeper.captureSnapshot().runtime.at(childId).dependentRest.remainingMinutes==rest.remainingMinutes-1);
+        GridPos actual;CHECK(sleeper.runtimePosition(childId,actual)&&sameGridPos(actual,bed));
+        CHECK(encodeSimulationSnapshot(sleeper.captureSnapshot(),afterBytes));
+        CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayBytes)&&afterBytes==replayBytes);
+
+        // Same authorized sleeping state on a five-minute-only scan.
+        // High sleep deficit alone must not wake the Baby for routine Feed;
+        // real dehydration must still outrank that already-served sleep.
+        auto window=resting;
+        window.world.minute=(rest.startedMinute/30)*30+5;
+        if(window.world.minute<=rest.startedMinute) window.world.minute+=30;
+        CHECK(window.world.minute%5==0 && window.world.minute%30!=0);
+        // The control advances the clock without running the preceding
+        // rest ticks; retain only the remaining legal session budget.
+        auto& controlledRest=window.runtime.at(childId).dependentRest;
+        controlledRest.remainingMinutes-=window.world.minute-resting.world.minute;
+        CHECK(controlledRest.remainingMinutes>0);
+        for(auto& r:window.world.characters)
+            if(r.id==childId) r.needs={.05,.54,.99,.05,.05};
+        auto thirsty=window;
+        for(auto& r:thirsty.world.characters)
+            if(r.id==childId) r.needs.thirst=.96;
+        // Withholding the actual receipt on an external runner lets us
+        // observe exactly which physical action was scheduled.
+        Simulation routine(707070,0,4),needsWater(707070,0,4);
+        CHECK(routine.restoreSnapshot(window)&&needsWater.restoreSnapshot(thirsty));
+        routine.setExternalPhysicalExecution(true);
+        needsWater.setExternalPhysicalExecution(true);
+        routine.step();needsWater.step();
+        const auto normalCare=routine.observePendingContextAction(carer);
+        CHECK(!normalCare.active || normalCare.kind!=ContextActionKind::Parenting);
+        CHECK(routine.captureSnapshot().runtime.at(childId).dependentRest.active());
+        const auto emergency=needsWater.observePendingContextAction(carer);
+        CHECK(emergency.active && emergency.kind==ContextActionKind::Parenting
+              && emergency.targetResident==childId && emergency.parentingAction==ParentingAction::Feed);
+        // Execute known real feeding, then confirm the next clock tick
+        // cannot credit prior sleep; the held action is not a remote effect.
+        CHECK(needsWater.completeExternalContextAction(carer,emergency.token,bed));
+        CHECK(!needsWater.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(needsWater,childId)->needs.thirst<.60);
+        Simulation physical(707070,0,4);
+        CHECK(physical.restoreSnapshot(thirsty));
+        physical.step();
+        CHECK(findResident(physical,childId)->needs.thirst<.60);
+        CHECK(!physical.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(physical,childId)->needs.sleep>.99);
+        const double afterFeed=findResident(needsWater,childId)->needs.sleep;
+        needsWater.step();
+        CHECK(findResident(needsWater,childId)->needs.sleep>afterFeed);
+
+        // A real Core threat at the child's actual tile interrupts before
+        // credit, even when the competing physical needs are low.
+        Simulation threatened(707070,0,4);
+        CHECK(threatened.restoreSnapshot(resting));
+        auto& wild=threatened.world();
+        wild.wildlifeEnabled=true;
+        const auto chunk=chunkCoordForGrid(bed);
+        auto nearby=std::find_if(wild.wildlifePopulations.begin(),wild.wildlifePopulations.end(),
+            [&](const WildlifePopulation& population){return population.habitat.coord==chunk;});
+        CHECK(nearby!=wild.wildlifePopulations.end());
+        nearby->habitat.carryingCapacity[wildlifeSpeciesIndex(WildlifeSpecies::Tiger)]=2;
+        auto tiger=wildlifeCreateAnimal(*nearby,WildlifeSpecies::Tiger,true);
+        tiger.position={bed.x+1,bed.y};
+        tiger.hunger01=.30;
+        nearby->animals.push_back(tiger);
+        CHECK(observeResidentPredatorThreat(wild,bed).detected);
+        threatened.step();
+        CHECK(!threatened.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(threatened,childId)->needs.sleep>.80);
+
+        // Existing urgent hydration stops before any new credit and cannot
+        // be converted back into sleeping by a save/restore.
+        auto urgent=sleeper.captureSnapshot();
+        for(auto& r:urgent.world.characters)
+            if(r.id==childId) r.needs={.05,.99,.40,.05,.05};
+        auto stopped=urgent;stopped.runtime.at(childId).dependentRest.clear();
+        CHECK(sleeper.restoreSnapshot(urgent)&&awake.restoreSnapshot(stopped));
+        sleeper.step();awake.step();
+        CHECK(!sleeper.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(sleeper,childId)->needs.sleep==findResident(awake,childId)->needs.sleep);
+        CHECK(encodeSimulationSnapshot(sleeper.captureSnapshot(),afterBytes));
+        CHECK(decodeSimulationSnapshot(afterBytes,live)&&resumed.restoreSnapshot(live));
+        resumed.step();awake.step();
+        CHECK(!resumed.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(resumed,childId)->needs.sleep==findResident(awake,childId)->needs.sleep);
     }
 
     // An already-issued Feed that no longer matches at execution must not
