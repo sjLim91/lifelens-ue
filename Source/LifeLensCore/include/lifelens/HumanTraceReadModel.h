@@ -3,7 +3,7 @@
 #include <cmath>
 #include <string>
 #include <unordered_map>
-#include "World.h"
+#include "CivilizationSpatial.h"
 
 namespace lifelens {
 
@@ -56,22 +56,33 @@ inline HumanTraceWindowObservation buildHumanTraceWindowObservation(
     // Compare only materialized natural patches with their own initial state.
     // Merely having quantity < maxQuantity is not evidence of human use.
     std::unordered_map<ResourceNodeId, const ResourceNode*> nodes;
+    // A depleted water node must not draw a bare patch where there is water.
     for (const auto& node : world.resourceNodes) {
-        if (inWindow(node.pos)) nodes.emplace(node.id, &node);
+        if (node.material != MaterialKind::Water
+            && (inWindow(node.pos) || needsGeneratedResourceCompatibilityPosition(node)))
+            nodes.emplace(node.id, &node);
     }
+    GeneratedResourceCompatibilityPositions compatibilityPositions;
     for (const auto& chunk : world.generatedNaturalChunks) {
         for (const auto& patch : chunk.resourcePatches) {
             const auto found = nodes.find(patch.nodeId);
-            if (found == nodes.end() || patch.baselineQuantity <= 0) continue;
+            if (found == nodes.end() || patch.baselineQuantity <= 0 || !inWindow(patch.pos)) continue;
             const auto& node = *found->second;
-            if (node.material != patch.material || node.pos.x != patch.pos.x
-                || node.pos.y != patch.pos.y || node.quantity < 0
+            if (node.material != patch.material || node.quantity < 0
                 || node.quantity >= patch.baselineQuantity) continue;
-            // Drawing a bare patch where water was collected would invent land.
-            if (node.material == MaterialKind::Water) continue;
+            if (node.pos.x != patch.pos.x || node.pos.y != patch.pos.y) {
+                // V1 saves omitted node coordinates. A non-legacy mismatch
+                // remains invalid, and only the canonical patch may match.
+                if (!needsGeneratedResourceCompatibilityPosition(node)) continue;
+                if (compatibilityPositions.empty())
+                    findGeneratedResourceCompatibilityPositions(world, compatibilityPositions,
+                        [](const ResourceNode& source){ return source.material != MaterialKind::Water; });
+                const auto position = compatibilityPositions.find(node.id);
+                if (position == compatibilityPositions.end() || position->second != &patch) continue;
+            }
             HumanTraceObservation trace;
             trace.id = "resource:" + std::to_string(node.id);
-            trace.pos = node.pos;
+            trace.pos = patch.pos;
             trace.material = node.material;
             trace.quantity = node.quantity;
             trace.baselineQuantity = patch.baselineQuantity;

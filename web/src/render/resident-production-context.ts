@@ -78,6 +78,8 @@ export class ResidentProductionTargets {
   }
   interacting(p: ResidentPresentationDirective|null|undefined, x:number,z:number,centerX:number,centerY:number): boolean {
     if(p?.phase !== 'Interacting')return false;
+    // Completed Gather is still an observable Core result, not fresh hand contact.
+    if(p.civilizationIntent === 'Gather' && p.contextActionToken === '0')return false;
     const t=this.resolve(p);if(!t)return false;
     const {gridCellsPerChunk:span,worldUnitsPerChunk:size}=WORLD_GRID_CONTRACT;
     const wx=(t.accessX/span-centerX-.5)*size,wz=(t.accessY/span-centerY-.5)*size;

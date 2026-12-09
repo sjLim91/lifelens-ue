@@ -39,6 +39,24 @@ inline bool subsistenceHuntSafe(const World& world,GridPos target)
     return true;
 }
 
+// A terrestrial contact cannot cut across a submerged corner. Apply the same
+// dry-cell rule as land wildlife movement, including across chunk ownership.
+inline bool subsistenceHuntContact(const World& world,GridPos from,GridPos to)
+{
+    const int dx=std::abs(from.x-to.x),dy=std::abs(from.y-to.y);
+    if(dx>1 ||dy>1) return false;
+    const auto identity=world.genesisIdentity();
+    const GroundWaterAdmission source(identity,chunkCoordForGrid(from));
+    if(!source.allows(from)) return false;
+    const auto dry=[&](GridPos p){
+        const auto chunk=chunkCoordForGrid(p);
+        return chunk==source.coord ? source.allows(p)
+            : GroundWaterAdmission(identity,chunk).allows(p);
+    };
+    return dry(to) &&(dx==0 ||dy==0
+        ||(dry({from.x,to.y}) &&dry({to.x,from.y})));
+}
+
 struct SubsistenceHuntResult {
     bool attempted=false;
     bool caught=false;
@@ -52,8 +70,7 @@ inline SubsistenceHuntResult completeSubsistenceHunt(
     const WildlifeAnimal* target=findSubsistenceAnimal(world,id);
     if(!target ||!residentCanHuntSpecies(actor,target->species)
        ||actor.needs.hunger<0.20 ||!subsistenceHuntSafe(world,target->position)
-       ||std::abs(position.x-target->position.x)>1
-       ||std::abs(position.y-target->position.y)>1) return result;
+       ||!subsistenceHuntContact(world,position,target->position)) return result;
     const auto species=target->species;
     const auto toolMaterial=inspectGatherTool(
         actor.civilization.inventory,MaterialKind::Hide).available

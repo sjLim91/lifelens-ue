@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -423,8 +424,29 @@ inline bool executeMutualExchange(
     }
     auto& a=first.civilization.inventory;
     auto& b=second.civilization.inventory;
-    if(a.count(ItemKind::RawMaterial,plan.firstGives)<plan.quantityEach
-       || b.count(ItemKind::RawMaterial,plan.secondGives)<plan.quantityEach){
+    // A saved journey retains agreed goods, not a reservation. Recheck
+    // present reserves and whether either recipient can represent its final
+    // stock before spending either side's inventory. Quality-split stacks
+    // must still fit the signed count used by Inventory for one material.
+    constexpr std::int64_t MaxUnits=std::numeric_limits<int>::max();
+    const auto existingUnits=[](const Inventory& stock,MaterialKind material){
+        std::int64_t units=0;
+        for(const auto& stack:stock.stacks()){
+            if(stack.kind!=ItemKind::RawMaterial || stack.material!=material) continue;
+            units+=stack.quantity;
+            if(units>MaxUnits) return MaxUnits+1;
+        }
+        return units;
+    };
+    const std::int64_t aOutgoing=existingUnits(a,plan.firstGives);
+    const std::int64_t bOutgoing=existingUnits(b,plan.secondGives);
+    const std::int64_t aIncoming=existingUnits(a,plan.secondGives);
+    const std::int64_t bIncoming=existingUnits(b,plan.firstGives);
+    if(aOutgoing>MaxUnits || bOutgoing>MaxUnits
+       || aOutgoing-residentExchangeReserve(first,plan.firstGives)<plan.quantityEach
+       || bOutgoing-residentExchangeReserve(second,plan.secondGives)<plan.quantityEach
+       || aIncoming+plan.quantityEach>MaxUnits
+       || bIncoming+plan.quantityEach>MaxUnits){
         return false;
     }
     if(!a.transferTo(

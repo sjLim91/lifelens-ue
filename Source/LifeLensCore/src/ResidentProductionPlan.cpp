@@ -30,8 +30,12 @@ CivilizationUtilityDecision nextProductionStep(const World& world,const Characte
             if(next.intent==CivilizationIntent::Gather) {
                 next.quantity=std::min(next.quantity,missing);
                 next.gatherGoalTarget=c.civilization.inventory.count(input.kind,input.material,input.anyMaterial)+missing;
+                return next;
             }
-            return next;
+            // Independent recipe materials need not be acquired in display
+            // order. Do not abandon the existing goal solely because this
+            // ingredient currently has no legal source.
+            continue;
         }
         for(const auto& technology:TechnologyRegistry) {
             const auto intermediate=techniqueRecipe(technology.legacyTechnique);

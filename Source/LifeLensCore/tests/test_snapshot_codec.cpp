@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <array>
+#include <sstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -15,6 +17,75 @@ using namespace lifelens;
         return 1; \
     } \
 } while(false)
+
+#if defined(__GLIBCXX__) || defined(_LIBCPP_VERSION)
+static bool portableRngRestore(const std::vector<std::uint8_t>& base)
+{
+    using Engine=std::mt19937_64;
+    constexpr auto n=Engine::state_size;
+    constexpr auto m=Engine::shift_size;
+    constexpr auto lowMask=(std::uint64_t{1}<<Engine::mask_bits)-1;
+    constexpr unsigned rngLengthOffset=8+4+4+4+8; // magic, version, generation, minute, seed
+    constexpr unsigned rngBegin=rngLengthOffset+4;
+    std::uint32_t oldLength=0;
+    for(unsigned i=0;i<4;++i)
+        oldLength|=std::uint32_t{base[rngLengthOffset+i]}<<(8*i);
+    if(rngBegin+oldLength>base.size())return false;
+    const auto withRng=[&](const std::string& rng){
+        std::vector<std::uint8_t> bytes(base.begin(),base.begin()+rngLengthOffset);
+        for(unsigned i=0;i<4;++i)
+            bytes.push_back(static_cast<std::uint8_t>((rng.size()>>(8*i))&0xff));
+        bytes.insert(bytes.end(),rng.begin(),rng.end());
+        bytes.insert(bytes.end(),base.begin()+rngBegin+oldLength,base.end());
+        return bytes;
+    };
+    constexpr std::uint64_t seed=874213954;
+    std::array<std::uint64_t,n> initial{};
+    initial[0]=seed;
+    for(std::size_t i=1;i<n;++i)
+        initial[i]=Engine::initialization_multiplier*(initial[i-1]^(initial[i-1]>>(Engine::word_size-2)))+i;
+    const auto forwardTwist=[](auto& words){
+        for(std::size_t i=0;i<n;++i){
+            const auto joined=(words[i]&~lowMask)|(words[(i+1)%n]&lowMask);
+            words[i]=words[(i+m)%n]^(joined>>1)^((joined&1) ? Engine::xor_mask : 0);
+        }
+    };
+    const auto decimal=[](const auto& first,const auto& last){
+        std::ostringstream text;
+        for(auto p=first;p!=last;++p){ if(p!=first)text<<' '; text<<*p; }
+        return text.str();
+    };
+    auto batch=initial;
+    forwardTwist(batch);
+    for(const std::size_t cursor:{0,1,155,156,206,311,312}){
+        const auto& native=cursor==n ? initial : batch;
+        const auto libstdcxx=decimal(native.begin(),native.end())+" "+std::to_string(cursor);
+        std::array<std::uint64_t,n> ring=initial;
+        if(cursor<n){
+            std::copy(initial.begin()+cursor,initial.end(),ring.begin());
+            std::copy_n(batch.begin(),cursor,ring.begin()+n-cursor);
+        }
+        const auto libcpp=decimal(ring.begin(),ring.end());
+        for(const std::string& rng:{libstdcxx,libcpp}){
+            SimulationStateSnapshot decoded;
+            if(!decodeSimulationSnapshot(withRng(rng),decoded)) return false;
+            Engine expected(seed);
+            expected.discard(cursor==n ? 0 : cursor);
+            for(int i=0;i<1000;++i)
+                if(decoded.world.rng()!=expected()) return false;
+        }
+    }
+    const auto valid=decimal(initial.begin(),initial.end());
+    for(const std::string& wrong:{valid+" 313",valid+" 312 0",valid+" abc",valid+"18446744073709551616"}){
+        SimulationStateSnapshot unchanged;
+        unchanged.world.minute=123;
+        std::string error;
+        if(decodeSimulationSnapshot(withRng(wrong),unchanged,&error)
+           ||unchanged.world.minute!=123||error!="invalid world payload") return false;
+    }
+    return true;
+}
+#endif
 
 int main()
 {
@@ -225,6 +296,10 @@ int main()
     std::vector<std::uint8_t> bytes;
     std::string error;
     CHECK(encodeSimulationSnapshot(snapshot,bytes,&error));
+#if defined(__GLIBCXX__) || defined(_LIBCPP_VERSION)
+    CHECK(portableRngRestore(bytes));
+#endif
+
     CHECK(error.empty());
     CHECK(bytes.size()>64);
 
@@ -289,19 +364,44 @@ int main()
     CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),futureB,&error));
     CHECK(futureA==futureB);
 
-    // Corruption/format mismatches are rejected cleanly.
-    std::vector<std::uint8_t> corrupted=bytes;
-    corrupted[0]^=0xff;
+    // Keep a distinct, populated checkpoint as the destination for every failure.
     SimulationStateSnapshot rejected;
-    CHECK(!decodeSimulationSnapshot(corrupted,rejected,&error));
-    CHECK(!error.empty());
+    CHECK(decodeSimulationSnapshot(futureA,rejected,&error));
+    const auto rejectsWithoutApplying=[&](const std::vector<std::uint8_t>& input,
+                                          const char* expectedError=nullptr){
+        if(decodeSimulationSnapshot(input,rejected,&error) || error.empty()) return false;
+        if(expectedError && error!=expectedError) return false;
+        std::vector<std::uint8_t> after;
+        return encodeSimulationSnapshot(rejected,after,&error) && after==futureA;
+    };
 
+    auto corrupted=bytes;
+    corrupted[0]^=0xff;
+    CHECK(rejectsWithoutApplying(corrupted,"invalid snapshot magic"));
+    auto unsupported=bytes;
+    unsupported[8]=0xff;
+    CHECK(rejectsWithoutApplying(unsupported,"unsupported snapshot binary format"));
     std::vector<std::uint8_t> truncated(bytes.begin(),bytes.begin()+bytes.size()/2);
-    CHECK(!decodeSimulationSnapshot(truncated,rejected,&error));
-
-    std::vector<std::uint8_t> trailing=bytes;
+    CHECK(rejectsWithoutApplying(truncated));
+    auto trailing=bytes;
     trailing.push_back(0x42);
-    CHECK(!decodeSimulationSnapshot(trailing,rejected,&error));
+    CHECK(rejectsWithoutApplying(trailing));
+
+    // The zero ID parses, then fails during household reconstruction.
+    auto invalidHousehold=snapshot;
+    auto* household=invalidHousehold.households.find(901);
+    CHECK(household!=nullptr);
+    household->id=0;
+    std::vector<std::uint8_t> invalidBytes;
+    CHECK(encodeSimulationSnapshot(invalidHousehold,invalidBytes,&error));
+    CHECK(rejectsWithoutApplying(invalidBytes,"invalid household payload"));
+
+    // The body and extensions decode before the final reader requirement check.
+    CHECK(bytes[8]==SimulationSnapshotBinaryFormatVersion);
+    auto wrongReader=bytes;
+    wrongReader[8]=SimulationSnapshotFamilyPlanningFormatVersion;
+    CHECK(rejectsWithoutApplying(wrongReader,
+        "family-planning snapshot reader requirement does not match its pending actions"));
 
     std::cout << "snapshot binary codec roundtrip + ruleset continuation passed\n";
     return 0;

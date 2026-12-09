@@ -213,7 +213,11 @@ inline std::vector<ResidentGatherAlternative> assessResidentGatherAlternatives(
     for(auto& entry:known){
         auto c=std::move(entry.second);
         if(c.source==gather.resourceNode) continue;
-        if(perceptionGridDistance(position,c.position)<=6){
+        // The proximity pass already authoritatively observed its visible
+        // sources. An absent/exhausted remembered source can be confirmed
+        // locally only with sight; geometry can still route to hidden memory.
+        if(c.remembered &&perceptionGridDistance(position,c.position)<=6
+           &&residentHasLineOfSight(world,position,c.position)){
             const auto* current=findCivilizationResourceNodeSpatial(world,c.source);
             if(!current ||!sameGridPos(current->pos,c.position)
                ||current->material!=gather.material ||current->quantity<=0){

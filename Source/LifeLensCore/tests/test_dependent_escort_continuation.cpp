@@ -160,6 +160,75 @@ int main(){
     auto returning=normal.captureSnapshot();
     CHECK(returning.runtime.at(escortParent).dependentEscort.active());
     CHECK(returning.runtime.at(escortParent).dependentEscort.returning);
+    // Controlled idle resume: take the genuine post-sanitation escort and
+    // remove only its queued work, as when an interruption has just finished.
+    // An ordinary urgent Sleep value must not license new discretionary work.
+    auto ready=returning;
+    ready.world.minute+=((15-ready.world.minute%15)%15);
+    auto& waiting=ready.runtime.at(escortParent);
+    waiting.pendingContext.clear();waiting.plan.clear();waiting.actionIndex=0;
+    waiting.goal=Goal::Idle;waiting.navigationRoute.clear();waiting.navigationRouteIndex=0;
+    waiting.navigationHasTarget=false;waiting.navigationArrived=false;waiting.navigationRouteFailed=false;
+    waiting.penaltyUntilMinute=ready.world.minute;
+    for(auto& c:ready.world.characters){
+        if(c.id==escortParent)c.needs={.04,.04,.74,.04,.04};
+        if(c.id==escortedChild.id)c.needs.thirst=.96;
+    }
+    CHECK(!sameGridPos(waiting.pos,escortHome));
+    CHECK(sameGridPos(waiting.pos,ready.runtime.at(escortedChild.id).pos));
+    Simulation priority(50505),priorityReplay(50505);
+    CHECK(priority.restoreSnapshot(ready));
+    priority.step();
+    auto mid=priority.captureSnapshot();
+    const auto& leg=mid.runtime.at(escortParent).pendingContext;
+    CHECK(leg.active()&&leg.kind==ContextActionKind::Parenting
+          &&leg.parentingAction==ParentingAction::ToiletAssist
+          &&leg.parentingTarget==escortedChild.id&&leg.civilization.quantity==2
+          &&sameGridPos(leg.targetPos,escortHome));
+    CHECK(encodeSimulationSnapshot(mid,bytes));
+    CHECK(decodeSimulationSnapshot(bytes,decoded));
+    CHECK(priorityReplay.restoreSnapshot(decoded));
+    GridPos before{};
+    CHECK(priority.runtimePosition(escortParent,before));
+    int groundSteps=0;
+    for(int i=0;i<100&&priority.captureSnapshot().runtime.at(escortParent).dependentEscort.active();++i){
+        priority.step();priorityReplay.step();
+        GridPos pos{},childPos{};
+        CHECK(priority.runtimePosition(escortParent,pos));
+        CHECK(priority.runtimePosition(escortedChild.id,childPos));
+        CHECK(sameGridPos(pos,childPos));
+        const int displacement=std::abs(pos.x-before.x)+std::abs(pos.y-before.y);
+        CHECK(displacement<=1);
+        groundSteps+=displacement;before=pos;
+    }
+    CHECK(!priority.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+    CHECK(groundSteps>0&&sameGridPos(before,escortHome));
+    CHECK(priority.world().primitiveSanitationSites.front().useCount==1);
+    std::vector<std::uint8_t> replayBytes;
+    CHECK(encodeSimulationSnapshot(priority.captureSnapshot(),bytes));
+    CHECK(encodeSimulationSnapshot(priorityReplay.captureSnapshot(),replayBytes));
+    CHECK(bytes==replayBytes);
+
+    // Hard caregiver crisis from the same physically returning state:
+    // carried water must be consumed by the genuine Drink, before resuming.
+    auto crisis=ready;
+    for(auto& c:crisis.world.characters)if(c.id==escortParent){
+        c.needs={.04,.99,.04,.04,.04};
+        c.civilization.inventory=Inventory{};
+        c.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+        c.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+        CHECK(portableWaterCount(c.civilization.inventory)==1);
+    }
+    Simulation thirstFirst(50505);CHECK(thirstFirst.restoreSnapshot(crisis));
+    thirstFirst.step();
+    auto crisisAfter=thirstFirst.captureSnapshot();
+    CHECK(crisisAfter.runtime.at(escortParent).dependentEscort.active());
+    CHECK(crisisAfter.runtime.at(escortParent).pendingContext.kind!=ContextActionKind::Parenting);
+    for(int i=0;i<24&&portableWaterCount(findCharacter(thirstFirst,escortParent)->civilization.inventory)>0;++i)
+        thirstFirst.step();
+    CHECK(portableWaterCount(findCharacter(thirstFirst,escortParent)->civilization.inventory)==0);
+    CHECK(findCharacter(thirstFirst,escortParent)->needs.thirst<.80);
+
     CHECK(encodeSimulationSnapshot(returning,bytes));
     CHECK(decodeSimulationSnapshot(bytes,decoded));
     Simulation returnCopy(50505);CHECK(returnCopy.restoreSnapshot(decoded));
@@ -193,6 +262,67 @@ int main(){
     upgraded.step();
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.returning);
+    // Give a second living caregiver work issued before the first pickup.
+    // A site-bearing variant models a legacy in-flight token with no escort.
+    for(const int phase:{0,1,2}){
+        auto contested=outbound;
+        for(auto& c:contested.world.characters)
+            if(c.id==escortOtherParent)c.alive=true;
+        const auto parent=contested.runtime.at(escortParent);
+        auto& rival=contested.runtime.at(escortOtherParent);
+        const GridPos childAtPickup=contested.runtime.at(escortedChild.id).pos;
+        rival.pos=phase==0 ? childAtPickup : sanitationTarget;
+        rival.pendingContext=parent.pendingContext;
+        rival.pendingContext.token=contested.nextContextActionToken++;
+        const auto rivalToken=rival.pendingContext.token;
+        rival.pendingContext.issuedMinute=contested.world.minute;
+        rival.pendingContext.targetPos=phase==1 ? sanitationTarget : childAtPickup;
+        if(phase==0){
+            rival.pendingContext.sanitationSiteId=0;
+            rival.pendingContext.civilization.hasFacilityTarget=false;
+        }
+        if(phase==2)rival.pendingContext.civilization.quantity=2;
+        CHECK(parent.dependentEscort.active()&&!rival.dependentEscort.active());
+        CHECK(encodeSimulationSnapshot(contested,bytes));
+        CHECK(decodeSimulationSnapshot(bytes,decoded));
+
+        Simulation native(50505);
+        CHECK(native.restoreSnapshot(decoded));
+        bool returnedWithOneUse=false;
+        for(int i=0;i<180;++i){
+            native.step();
+            const auto state=native.captureSnapshot();
+            const auto& owner=state.runtime.at(escortParent);
+            const auto& other=state.runtime.at(escortOtherParent);
+            const auto uses=state.world.primitiveSanitationSites.front().useCount;
+            CHECK(uses<=1);
+            if(i==0)CHECK(!other.pendingContext.active());
+            CHECK(!other.dependentEscort.active());
+            CHECK(sameGridPos(owner.pos,state.runtime.at(escortedChild.id).pos));
+            if(!owner.dependentEscort.active()){
+                CHECK(uses==1&&sameGridPos(owner.pos,escortHome));
+                returnedWithOneUse=true;
+                break;
+            }
+            CHECK(owner.dependentEscort.child==escortedChild.id);
+            CHECK(encodeSimulationSnapshot(state,bytes));
+        }
+        CHECK(returnedWithOneUse);
+
+        // A stale external return acknowledgment must not move the child.
+        if(phase==2){
+            Simulation external(50505);
+            CHECK(external.restoreSnapshot(decoded));
+            external.setExternalPhysicalExecution(true);
+            CHECK(!external.completeExternalContextAction(
+                escortOtherParent,rivalToken,childAtPickup));
+            const auto rejected=external.captureSnapshot();
+            CHECK(!rejected.runtime.at(escortOtherParent).pendingContext.active());
+            CHECK(rejected.runtime.at(escortParent).dependentEscort.active());
+            CHECK(sameGridPos(rejected.runtime.at(escortedChild.id).pos,childAtPickup));
+            CHECK(rejected.world.primitiveSanitationSites.front().useCount==0);
+        }
+    }
     // A dependent has exactly one carrier in persisted truth.
     auto duplicate=returning;
     duplicate.runtime.at(escortOtherParent).dependentEscort=

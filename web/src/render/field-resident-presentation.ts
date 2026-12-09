@@ -1,6 +1,8 @@
 import type { FieldSpritePainter } from './field-asset-atlas';
 import { drawFieldWoodCargo, fieldWoodStoreToken } from './field-wood-cargo';
 import type { CivilizationWorldPayload, PhysicalArtifact, Resident, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
+import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+import { WORLD_PRESENTATION } from './world-presentation-config';
 import { fieldVisualUnit } from './field-scene-clarity';
 import { deriveResidentLifeVisualState } from './resident-life-presentation';
 import { validWornPrimitiveWrap } from './resident-worn-garment';
@@ -39,6 +41,30 @@ export function fieldHeading(dx:number,dy:number):FieldFacing|null {
   if(!finite(dx)||!finite(dy)||Math.hypot(dx,dy)<.0001)return null;
   const sector=(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8;
   return dirs[sector];
+}
+
+/** Face the real construction contact, not an old travel direction or the
+ * default south pose on first sight. No facility match means no correction. */
+function fieldConstructionHeading(
+  resident:Resident,x:number,y:number,world?:CivilizationWorldPayload,
+):FieldFacing|null {
+  const p=resident.presentation,token=p?.contextActionToken;
+  if(resident.hasPosition!==true||!finite(resident.gridX)||!finite(resident.gridY)
+    ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
+    ||p.civilizationIntent!=='Craft'||p.facilityAction!=='Work'
+    ||typeof token!=='string'||!/^[1-9]\d{0,19}$/.test(token)
+    ||!finite(p.durationTicks)||p.durationTicks<=0
+    ||!p.facilityId||p.facilityId==='0'||!p.facilityKind||p.hasTargetGrid!==true
+    ||!finite(p.targetGridX)||!finite(p.targetGridY)||world?.available!==true)return null;
+  const facility=world.facilities?.find(f=>f.id===p.facilityId);
+  if(!facility||facility.kind!==p.facilityKind
+    ||(facility.state!=='UnderConstruction'&&facility.state!=='Planned')
+    ||facility.gridX!==p.targetGridX||facility.gridY!==p.targetGridY)return null;
+  const cell=WORLD_GRID_CONTRACT.worldUnitsPerChunk/WORLD_GRID_CONTRACT.gridCellsPerChunk;
+  const reach=WORLD_PRESENTATION.production.interactionDistance/cell;
+  if(!finite(x)||!finite(y)||Math.hypot(x-facility.gridX,y-facility.gridY)>reach
+    ||Math.hypot(resident.gridX-facility.gridX,resident.gridY-facility.gridY)>reach)return null;
+  return fieldHeading(facility.gridX-x,facility.gridY-y);
 }
 
 /**
@@ -84,6 +110,7 @@ interface MotionMemory {
  */
 export class FieldResidentMotion {
   private readonly positions=new Map<string,MotionMemory>();
+  constructor(private readonly bridgeObservedWalk=false){}
   frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload,world?:CivilizationWorldPayload,worldMinute?:number):FieldResidentFrame {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
@@ -93,11 +120,24 @@ export class FieldResidentMotion {
     const sleepAction=p?.kind==='Physical'&&p.physicalGoal==='Sleep'
       ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
     const sleepAtContact=sleepAction?.pose==='sleep'&&validPosition&&r.hasPosition!==false;
+    const washAtContact=p?.kind==='Physical'&&p.physicalGoal==='Wash'
+      &&p.active===true&&p.phase==='Interacting'
+      &&finite(p.durationTicks)&&p.durationTicks>0&&validPosition
+      &&r.alive!==false&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
+      &&p.hasTargetGrid===true&&p.targetGridX===x&&p.targetGridY===y;
+    const sanitationAction=p?.kind==='Physical'&&p.physicalGoal==='UseToilet'
+      ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
+    const sanitationAtContact=sanitationAction?.pose==='restLow'
+      &&r.gridX===x&&r.gridY===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
       &&p.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY);
     const goal=targeting?fieldHeading(p!.targetGridX!-x,p!.targetGridY!-y):null;
+    // Presentation only: keep the walk pose across one fresh snapshot
+    // interval, and only while the observed target has not been reached.
+    const walkingWindow=this.bridgeObservedWalk&&goal!==null&&p?.active===true
+      &&p.phase==='Moving'&&Math.hypot(p.targetGridX!-x,p.targetGridY!-y)>.05?550:330;
     let facing=prev?.facing??goal??'S';
     let movementAt=prev?.movementAt??Number.NEGATIVE_INFINITY;
     let walkStarted=prev?.walkStarted??nowMs;
@@ -106,7 +146,7 @@ export class FieldResidentMotion {
         const dx=x-prev.x,dy=y-prev.y,dist=Math.hypot(dx,dy);
         if(dist>.025 && dist<=3 && nowMs-prev.lastSeenAt<=5000) {
           facing=fieldHeading(dx,dy)??facing;
-          if(nowMs-movementAt>330)walkStarted=nowMs;
+          if(nowMs-movementAt>walkingWindow)walkStarted=nowMs;
           movementAt=nowMs;
           woodMotionToken=woodStoreToken===prev.woodStoreToken?woodStoreToken:undefined;
         } else if(dist>3 || nowMs-prev.lastSeenAt>5000) {
@@ -116,22 +156,34 @@ export class FieldResidentMotion {
           facing=goal??facing;
         } else if(goal && nowMs-movementAt>360) facing=goal;
       }
-      if(sleepAtContact){
-        // Preserve the observed footpoint and final heading, but a stale
-        // walking phase cannot outlive confirmed sleep or leak after waking.
+      // A Core Baby can change cells as part of dependent care; displacement
+      // alone is not independent walking and must not start an adult gait.
+      if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
+      if(sleepAtContact||washAtContact||sanitationAtContact){
+        // Keep the footpoint and arrival heading. An already active contact
+        // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
       }
       this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken});
     }
     const recentMove=validPosition&&r.hasPosition!==false
-      &&nowMs-movementAt>=0&&nowMs-movementAt<=330;
+      &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
     if(recentMove) return {
       facing,pose:'walk',
       step:((nowMs-walkStarted)%560)/560,
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
     };
-    const action=sleepAction??fieldResidentAction(r,x,y,target,animals,objects);
+    const action=sleepAction??sanitationAction??fieldResidentAction(r,x,y,target,animals,objects);
+    if(action.pose==='build')facing=fieldConstructionHeading(r,x,y,world)??facing;
+    // A live gather follows its actual resource, not a previous travel
+    // heading or a historical result without a live action token.
+    if(action.pose==='gather'&&validPosition&&r.hasPosition===true
+      &&r.gridX===x&&r.gridY===y&&typeof p?.contextActionToken==='string'
+      &&/^[1-9]\d{0,19}$/.test(p.contextActionToken)&&finite(p.durationTicks)&&p.durationTicks>0
+      &&p.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY)) {
+      facing=fieldHeading(p.targetGridX-x,p.targetGridY-y)??facing;
+    }
     const prey=action.prey;
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))

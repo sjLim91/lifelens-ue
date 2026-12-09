@@ -88,15 +88,26 @@ for token in (
 ):
     assert token in types, f"Web resource type access field missing: {token}"
 
-# Coordinate-heavy resource observation is viewport-windowed before access
-# resolution/JSON serialization. Global aggregate counts remain world-wide.
-for token in (
-    "CivilizationResourceObservationWindow",
-    "resourceWindow!=nullptr && !resourceWindow->contains(node.pos)",
+# Aggregate the whole world, then resolve the authoritative display position
+# before viewport filtering. Use that same position for the DTO, and resolve
+# physical access separately, after filtering.
+assert "CivilizationResourceObservationWindow" in observer
+windowed_resource_steps = (
     "++dto.resourceNodeCount",
     "dto.totalResourceUnits+=",
-):
-    assert token in observer, f"windowed resource observer contract missing: {token}"
+    "GridPos position=node.pos;",
+    "position=generatedResourceCompatibilityPosition(node,compatibilityPositions);",
+    "resourceWindow!=nullptr && !resourceWindow->contains(position)",
+    "observed.pos=position;",
+    "observed.hasAccessPos=compatibility",
+    "resolveCivilizationResourceAccessAtKnownPosition(",
+    "resolveCivilizationResourceAccessGridPosition(",
+)
+cursor = 0
+for token in windowed_resource_steps:
+    found = observer.find(token, cursor)
+    assert found >= 0, f"windowed resource observer contract missing or out of order: {token}"
+    cursor = found + len(token)
 
 for token in (
     "civilizationWorldWindowJson",

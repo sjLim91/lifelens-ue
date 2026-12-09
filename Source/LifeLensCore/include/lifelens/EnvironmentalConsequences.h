@@ -55,12 +55,15 @@ inline EnvironmentalConsequenceProfile deriveEnvironmentalConsequences(
         0.20*environment.windIntensity01-
         0.10*environment.humidity01);
 
-    // Rain/wetness replenish exposed water opportunities, while dry periods
-    // suppress them. The bounds keep one weather day from overwhelming the
-    // region's authoritative baseline capacity.
+    // Explicit snowfall is tracked by the snowpack path and does not also
+    // get this direct recharge contribution. Keep the established intensity
+    // behavior for unclassified traces (None); this is not a phase inference.
+    // Ambient surface wetness remains a separate, unchanged contribution.
+    const double directPrecipitation=environment.precipitationType==PrecipitationType::Snow
+        ? 0.0 : environment.precipitationIntensity01;
     result.waterReplenishmentMultiplier=std::clamp(
         0.55+
-        1.15*environment.precipitationIntensity01+
+        1.15*directPrecipitation+
         0.45*environment.surfaceWetness01,
         0.35,2.0);
 

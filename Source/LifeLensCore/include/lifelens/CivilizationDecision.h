@@ -2202,6 +2202,8 @@ inline CivilizationUtilityDecision bestCultivationDecision(
     const bool hasDiggingStick=
         self.civilization.inventory.count(
             ItemKind::DiggingStick,MaterialKind::Unknown,true)>0;
+    const bool usableDiggingStick=
+        hasUsableCultivationDiggingStick(self.civilization.inventory);
     const int seedUnits=self.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood);
     const int waterUnits=portableWaterCount(self.civilization.inventory);
@@ -2252,7 +2254,7 @@ inline CivilizationUtilityDecision bestCultivationDecision(
         // stewardship, experience and deterministic preference must be able to
         // make two residents choose differently under identical affordances.
         if(!facility.cropPlanted){
-            if(!hasDiggingStick || seedUnits<=0) continue;
+            if(!usableDiggingStick || seedUnits<=0) continue;
 
             // PlantFood is both edible provision and current seed authority.
             // Spending the final locally accessible unit is therefore an
@@ -2296,7 +2298,7 @@ inline CivilizationUtilityDecision bestCultivationDecision(
             considerCivilizationDecision(best,candidate);
         }
 
-        if(hasDiggingStick && facility.cropCare01<0.58){
+        if(usableDiggingStick && facility.cropCare01<0.58){
             candidate.facilityAction=FacilityBuildAction::Tend;
             candidate.material=MaterialKind::Unknown;
             candidate.quantity=0;
@@ -4009,11 +4011,13 @@ inline CivilizationExecutionResult executeCivilizationDecision(
 inline void regenerateCivilizationEnvironment(World& world)
 {
     const double phase=deriveSimulationCalendar(world.minute).annualPhase;
+    NaturalPlantCompatibilityPositions compatibilityPositions;
     for(auto& node:world.resourceNodes){
         const int before=node.quantity;
         node.regenerateDay();
         // The ordinary ecology sample runs before the midnight stock credit.
-        if(node.quantity!=before) refreshNaturalPlantPhenology(world,node,phase);
+        if(node.quantity!=before)
+            refreshNaturalPlantPhenology(world,node,phase,compatibilityPositions);
     }
 }
 

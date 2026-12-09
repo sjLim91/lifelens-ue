@@ -3,6 +3,9 @@
 
 #include "lifelens/CivilizationObserverReadModel.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/CivilizationSnapshotCodec.h"
+#include "lifelens/SocialKnowledgeSnapshotCodec.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -47,8 +50,110 @@ static const CivilizationTechniqueObservation* findTechnique(
     return nullptr;
 }
 
+static bool verifyLegacyResourceObservation()
+{
+    constexpr WorldSeed seed=77;
+    constexpr ChunkCoord region{26,27};
+    constexpr ResourceNodeId sourceId=8830580813408763938ULL;
+    constexpr ResourceNodeId originId=617;
+    constexpr GridPos canonical{846,870};
+    Simulation setup{seed,0,4};
+    World& world=setup.world();
+    world.resourceNodes.clear();
+    world.materializeNaturalChunk(region);
+    const auto patch=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [&](const auto& node){return node.id==sourceId;});
+    if(patch==world.resourceNodes.end() || patch->material!=MaterialKind::PlantFood
+       || !sameGridPos(patch->pos,canonical)) return false;
+    const auto expectedQuantity=patch->quantity;
+    world.resourceNodes.push_back({originId,MaterialKind::PlantFood,3,20,false,0,{0,0}});
+    std::string error;
+    std::vector<std::uint8_t> intact;
+    if(!encodeSimulationSnapshot(setup.captureSnapshot(),intact,&error)) return false;
+    // The supported current container can carry the v1 civilization sub-extension,
+    // whose resource rows omitted every node's coordinates.
+    const auto start=std::search(intact.begin()+12,intact.end(),
+        std::begin(CivilizationSnapshotExtensionMagic),std::end(CivilizationSnapshotExtensionMagic));
+    if(start==intact.end()) return false;
+    const auto end=std::search(start+8,intact.end(),
+        std::begin(SocialKnowledgeSnapshotExtensionMagic),std::end(SocialKnowledgeSnapshotExtensionMagic));
+    if(end==intact.end()) return false;
+    std::vector<std::uint8_t> legacy(intact.begin(),start+8);
+    const auto word=[&](std::uint64_t value,int bytes){
+        for(int i=0;i<bytes;++i)legacy.push_back(static_cast<std::uint8_t>(value>>(8*i)));
+    };
+    word(CivilizationSnapshotExtensionLegacyVersion,4);
+    word(0,4); // Resident records.
+    word(world.resourceNodes.size(),4);
+    for(const auto& node:world.resourceNodes){
+        word(node.id,8);word(static_cast<unsigned>(node.material),4);
+        word(node.quantity,4);word(node.maxQuantity,4);
+        word(node.renewable,1);word(node.regenerationPerDay,4);
+    }
+    word(0,4); // Storage records. There was no facility count in v1.
+    legacy.insert(legacy.end(),end,intact.end());
+
+    const auto restore=[&](Simulation& sim,const std::vector<std::uint8_t>& bytes){
+        SimulationStateSnapshot snapshot;
+        return decodeSimulationSnapshot(bytes,snapshot,&error) && sim.restoreSnapshot(snapshot,&error);
+    };
+    Simulation current{seed,0,4}, old{seed,0,4};
+    if(!restore(current,intact) || !restore(old,legacy)) return false;
+    const auto has=[&](const auto& observations,ResourceNodeId id) -> const CivilizationResourceObservation* {
+        const auto found=std::find_if(observations.resources.begin(),observations.resources.end(),
+            [=](const auto& r){return r.id==id;});
+        return found==observations.resources.end()?nullptr:&*found;
+    };
+    const auto raw=std::find_if(old.world().resourceNodes.begin(),old.world().resourceNodes.end(),
+        [&](const auto& node){return node.id==sourceId;});
+    if(raw==old.world().resourceNodes.end() || !sameGridPos(raw->pos,{0,0})) return false;
+    const auto saveOld=[&](){
+        std::vector<std::uint8_t> bytes;
+        if(!encodeSimulationSnapshot(old.captureSnapshot(),bytes,&error)) bytes.clear();
+        return bytes;
+    };
+    const auto before=saveOld();
+    const auto currentWindow=current.observeCivilizationWorldWindow(region,0);
+    const auto legacyWindow=old.observeCivilizationWorldWindow(region,0);
+    const auto originWindow=old.observeCivilizationWorldWindow({0,0},0);
+    const auto full=old.observeCivilizationWorld();
+    const auto* expected=has(currentWindow,sourceId);
+    const auto* visible=has(legacyWindow,sourceId);
+    const auto* any=has(full,sourceId);
+    const auto* trueOrigin=has(originWindow,originId);
+    std::cout << "legacy observer: modern patch=" << (expected!=nullptr)
+        << " legacy patch=" << (visible!=nullptr) << " legacy origin="
+        << (has(originWindow,sourceId)!=nullptr)
+        << " full=" << (any?std::to_string(any->pos.x)+","+std::to_string(any->pos.y):"absent") << '\n';
+    constexpr ResourceNodeId waterId=6111199307565958928ULL;
+    const auto* water=has(legacyWindow,waterId);
+    if(!water || !water->hasAccessPos || !sameGridPos(water->pos,{848,880})
+       || !sameGridPos(water->accessPos,{848,877})) return false;
+    if(currentWindow.resources.size()!=legacyWindow.resources.size()) return false;
+    for(const auto& reference:currentWindow.resources){
+        const auto* item=has(legacyWindow,reference.id);
+        if(!item || !sameGridPos(item->pos,reference.pos)
+           || item->hasAccessPos!=reference.hasAccessPos
+           || (item->hasAccessPos && !sameGridPos(item->accessPos,reference.accessPos))
+           || item->quantity!=reference.quantity) return false;
+    }
+    return expected && visible && any && trueOrigin && !has(originWindow,sourceId)
+        && sameGridPos(expected->pos,canonical) && sameGridPos(visible->pos,canonical)
+        && sameGridPos(any->pos,canonical) && sameGridPos(trueOrigin->pos,{0,0})
+        && expected->hasAccessPos && visible->hasAccessPos==expected->hasAccessPos
+        && sameGridPos(visible->accessPos,expected->accessPos)
+        && visible->quantity==expectedQuantity && any->quantity==expectedQuantity
+        && currentWindow.resourceNodeCount==legacyWindow.resourceNodeCount
+        && full.resourceNodeCount==legacyWindow.resourceNodeCount
+        && full.totalResourceUnits==legacyWindow.totalResourceUnits
+        && full.totalResourceUnits==originWindow.totalResourceUnits
+        && !before.empty() && before==saveOld();
+}
+
+
 int main()
 {
+    CHECK(verifyLegacyResourceObservation());
     constexpr std::uint64_t seed=606060;
     Simulation sim(seed);
     sim.setupNewGame();

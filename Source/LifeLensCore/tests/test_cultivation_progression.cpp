@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -20,8 +22,89 @@ using namespace lifelens;
     } \
 } while(false)
 
+static int verifyTypedCropRecharge()
+{
+    constexpr ChunkCoord region{-18,-33};
+    constexpr GridPos site{-576,-1056};
+    World world(42,0,4);
+    world.materializeNaturalChunk(region);
+    CHECK(!cultivatedPlotSiteBlocked(world,site));
+
+    // Controlled existing, operational crop on real suitable terrain. Weather
+    // is entirely from the normal world seed, not forced or mixed across days.
+    enum Sample { Snow, Thaw, Rain, Trace, Count };
+    std::array<int,Count> minutes{};
+    for(int day=1;day<=SimulationDaysPerYear;++day){
+        const int minute=day*SimulationMinutesPerDay;
+        const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),region,minute);
+        if(!minutes[Snow] && weather.precipitationType==PrecipitationType::Snow
+           && weather.airTemperatureC<=0 && weather.precipitationIntensity01>0.20)
+            minutes[Snow]=minute;
+        if(minutes[Snow] && !minutes[Thaw] && minute>minutes[Snow]
+           && weather.airTemperatureC>2.0)
+            minutes[Thaw]=minute;
+        if(!minutes[Rain] && weather.precipitationType==PrecipitationType::Rain
+           && weather.precipitationIntensity01>0.20)
+            minutes[Rain]=minute;
+        if(!minutes[Trace] && weather.precipitationType==PrecipitationType::None
+           && weather.precipitationIntensity01>0.0)
+            minutes[Trace]=minute;
+    }
+    auto plot=makeFacilityConstructionSite(1,FacilityKind::CultivatedPlot,site,1,0);
+    plot.state=FacilityState::Operational;
+    plot.active=true;
+    plot.cropPlanted=true;
+    plot.cropCare01=0.24;
+    const auto ecology=deriveContinuousEcologySample(world.genesisIdentity(),site);
+    for(const int minute:minutes) CHECK(minute>0);
+    const auto advanceAndCheck=[&](ConstructedFacility& plot,int minute,bool print)->int {
+        world.minute=minute;
+        const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),region,minute);
+        const auto soil=observeCultivationEnvironment(world,site,minute);
+
+        const double before=plot.cropMoisture01;
+        const auto expected=[&](double direct){
+            const double recharge=cultivationClamp01(
+                0.62*direct+0.24*weather.surfaceWetness01+0.14*soil.naturalMoisture01);
+            const double evaporation=cultivationClamp01(
+                0.07+(weather.airTemperatureC>26.0
+                    ? (weather.airTemperatureC-26.0)/65.0 : 0.0)
+                +0.05*weather.windIntensity01);
+            return cultivationClamp01(before*0.78+0.34*recharge
+                +0.08*ecology.moisture01-evaporation);
+        };
+        const bool snow=weather.precipitationType==PrecipitationType::Snow;
+        const double liquidExpected=expected(snow?0.0:weather.precipitationIntensity01);
+        const double untyped=expected(weather.precipitationIntensity01);
+        advanceCultivatedPlotOneDay(world,plot);
+        if(print) std::cout<<"crop phase "<<static_cast<int>(weather.precipitationType)
+            <<" minute "<<minute<<" temp "<<weather.airTemperatureC
+            <<" moisture "<<plot.cropMoisture01<<" expected "<<liquidExpected
+            <<" without typed guard "<<untyped<<std::endl;
+        if(snow) CHECK(std::abs(liquidExpected-untyped)>0.01);
+        CHECK(std::abs(plot.cropMoisture01-liquidExpected)<1e-12);
+        return 0;
+    };
+
+    // Advance every intervening day so the thaw sample inherits actual
+    // evaporation, ambient moisture and previous snow/rain updates.
+    auto continuous=plot;
+    continuous.cropMoisture01=0.24;
+    for(int minute=minutes[Snow];minute<=minutes[Thaw];minute+=SimulationMinutesPerDay){
+        const bool print=minute==minutes[Snow] || minute==minutes[Thaw];
+        if(advanceAndCheck(continuous,minute,print)!=0) return 1;
+    }
+    for(const int minute:{minutes[Rain],minutes[Trace]}){
+        auto control=plot;
+        control.cropMoisture01=0.24;
+        if(advanceAndCheck(control,minute,true)!=0) return 1;
+    }
+    return 0;
+}
+
 int main()
 {
+    if(verifyTypedCropRecharge()!=0) return 1;
     Simulation simulation(26092841,0,3);
     simulation.setupNewGame();
     World& world=simulation.world();
@@ -66,6 +149,58 @@ int main()
     CHECK(plot->state==FacilityState::Operational);
     CHECK(plot->active);
 
+    // The real planner and executor must agree on tool usability, even
+    // if a previously valid work order is executed after tool damage.
+    {
+        for(double durability:{1.0,0.10,0.001,0.0,-1.0}){
+            World controlled=world;
+            auto& resident=controlled.characters.front();
+            auto& target=controlled.facilities.front();
+            CHECK(resident.civilization.inventory.remove(
+                ItemKind::DiggingStick,MaterialKind::Wood,1));
+            if(durability>=0.0)
+                resident.civilization.inventory.add({
+                    ItemKind::DiggingStick,MaterialKind::Wood,1,0.8,durability});
+            resident.civilization.inventory.add({
+                ItemKind::RawMaterial,MaterialKind::PlantFood,2,0.7,1.0});
+            const bool usable=durability>0.001;
+            const auto offered=bestCultivationDecision(controlled,resident,target.pos);
+            CHECK((offered.facilityAction==FacilityBuildAction::Plant)==usable);
+            // A fresh healthy resident issues the exact same plot action.
+            auto healthy=resident;
+            if(durability>=0.0)
+                CHECK(healthy.civilization.inventory.remove(
+                    ItemKind::DiggingStick,MaterialKind::Wood,1));
+            healthy.civilization.inventory.add({
+                ItemKind::DiggingStick,MaterialKind::Wood,1,0.8,1.0});
+            const auto queued=bestCultivationDecision(controlled,healthy,target.pos);
+            CHECK(queued.facilityAction==FacilityBuildAction::Plant);
+            const auto plant=executeCivilizationDecisionAtPosition(
+                controlled,resident,queued,target.pos);
+            CHECK(plant.executed==usable && plant.success==usable);
+            CHECK(target.cropPlanted==usable);
+            CHECK(resident.civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==(usable?1:2));
+
+            // Establish a genuinely planted crop for the other tool arms too.
+            if(!usable)
+                CHECK(plantCultivatedPlot(controlled,healthy,target));
+            const double care=target.cropCare01;
+            const auto tend=bestCultivationDecision(controlled,healthy,target.pos);
+            CHECK(tend.facilityAction==FacilityBuildAction::Tend);
+            CHECK((bestCultivationDecision(controlled,resident,target.pos)
+                .facilityAction==FacilityBuildAction::Tend)==usable);
+            const auto beforeWork=target.lastWorkedBy;
+            const auto beforeMinute=target.lastCultivationMinute;
+            const auto update=executeCivilizationDecisionAtPosition(
+                controlled,resident,tend,target.pos);
+            CHECK(update.executed==usable && update.success==usable);
+            if(usable) CHECK(target.cropCare01>care);
+            else CHECK(target.cropCare01==care && target.lastWorkedBy==beforeWork
+                && target.lastCultivationMinute==beforeMinute);
+        }
+    }
+
     // Planting consumes a real PlantFood unit as seed.
     CHECK(!plantCultivatedPlot(world,actor,*plot));
     actor.civilization.inventory.add({
@@ -76,6 +211,53 @@ int main()
     CHECK(plot->cropPlanted);
     CHECK(actor.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood)==seedBefore-1);
+
+    // Three real decisions observe the same dry plot before execution; a
+    // later arrival must revalidate irrigation after earlier work filled it.
+    {
+        World race=world;
+        auto& target=race.facilities.front();
+        CHECK(target.cropPlanted &&target.cropMoisture01<.46);
+        std::array<CivilizationUtilityDecision,3> queued;
+        for(std::size_t i=0;i<queued.size();++i){
+            auto& irrigator=race.characters[i];
+            irrigator.civilization.inventory=Inventory{};
+            irrigator.civilization.knowledge.learn(
+                TechniqueId::Cultivation,KnowledgeLevel::Reproducible,.95);
+            irrigator.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,.7,1.0});
+            irrigator.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.8,1.0});
+            CHECK(portableWaterCount(irrigator.civilization.inventory)==1);
+            queued[i]=bestCultivationDecision(race,irrigator,target.pos);
+            CHECK(queued[i].facilityAction==FacilityBuildAction::Water &&queued[i].facility==target.id);
+        }
+        for(std::size_t i=0;i<2;++i){
+            const double before=target.cropMoisture01;
+            auto& irrigator=race.characters[i];
+            const auto result=executeCivilizationDecisionAtPosition(race,irrigator,queued[i],target.pos);
+            CHECK(result.executed&&result.success&&result.event.quantity==1);
+            CHECK(portableWaterCount(irrigator.civilization.inventory)==0);
+            CHECK(target.cropMoisture01>before);
+        }
+        CHECK(target.cropMoisture01==1.0);
+        const auto last=target.lastWorkedBy;
+        const auto minute=target.lastCultivationMinute;
+        const auto growth=target.cropGrowth01;
+        const auto stock=target.cropHarvestUnits;
+        ++race.minute; // stale queued action executes later, without a crop tick
+        auto& stale=race.characters[2];
+        const auto late=executeCivilizationDecisionAtPosition(race,stale,queued[2],target.pos);
+        const int retained=portableWaterCount(stale.civilization.inventory);
+        std::cout << "seed26092841 saturated-irrigation moisture=" << target.cropMoisture01
+            << " staleExecuted=" << late.executed << " waterRetained=" << retained << '\n';
+        if(late.executed||retained!=1){
+            std::cerr << "saturated irrigation debits a finite portable unit without effect" << '\n';
+            return 1;
+        }
+        CHECK(!late.success &&late.event.quantity==0);
+        CHECK(target.cropMoisture01==1.0 &&target.cropGrowth01==growth &&target.cropHarvestUnits==stock);
+        CHECK(target.lastWorkedBy==last &&target.lastCultivationMinute==minute);
+        CHECK(emptySimpleContainerCount(stale.civilization.inventory)==0);
+    }
 
     // Cultivation state is authoritative and survives the binary snapshot.
     actor.civilization.inventory.add({

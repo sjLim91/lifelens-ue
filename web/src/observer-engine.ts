@@ -6,7 +6,7 @@ import { LifeLensCoreBridge } from './runtime/core-bridge';
 import { runtimeDiagnostics } from './runtime/runtime-diagnostics';
 import { SimulationClock } from './runtime/simulation-clock';
 import { acquireWorldWriterLease, type WorldWriterLease } from './runtime/world-writer-lease';
-import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld,
+import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld, writeRestoredCheckpointAfterClockRollback,
   checkpointRequiresFamilyPlanningReader, clearTabExitCheckpoint, readTabExitCheckpoint, stageTabExitCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
 import {
   OBSERVER_CAMERA_CONTRACT,
@@ -196,13 +196,24 @@ export function startObserverEngine(): () => void {
   let activeEarthOrigin: PersistedWorld['earthOrigin'] = null;
   let pendingSaves: Promise<void> = Promise.resolve();
   let lastDurableCheckpoint: PersistedWorld | null = null;
+  let firstRestoredPredecessor: PersistedWorld | null = null;
   let authoritativeWorldReady = false;
   let storageBanner: HTMLDivElement | null = null;
+  let storageNoticeOrder = 0;
+  let storageWorld = 0;
+  type FailedSaveWorld = { seed: string; generation: number };
+  let storageNotice: { order: number; failedSave?: FailedSaveWorld } | null = null;
   let worldWriterLease: WorldWriterLease | null = null;
 
-  function storageStatus(message: string | null): void {
-    if (stopped) return;
-    if (message === null) { storageBanner?.remove(); storageBanner = null; return; }
+  function storageStatus(message: string | null, order = ++storageNoticeOrder, failedSave?: FailedSaveWorld): void {
+    if (stopped || (storageNotice && order < storageNotice.order)) return;
+    if (message === null) {
+      storageBanner?.remove();
+      storageBanner = null;
+      storageNotice = null;
+      return;
+    }
+    storageNotice = { order, failedSave };
     if (!storageBanner) {
       storageBanner = document.createElement('div');
       storageBanner.className = 'offline-world-banner';
@@ -213,7 +224,11 @@ export function startObserverEngine(): () => void {
   }
 
   function saveCheckpoint(savedAtWallMs: number, leavingDocument = false): Promise<boolean> {
-    if (!authoritativeWorldReady || !worldSession || stopped || !ownedCore || !worldWriterLease?.active) return Promise.resolve(false);
+    const lease = worldWriterLease;
+    if (!authoritativeWorldReady || !worldSession || stopped || !ownedCore || !lease?.active) return Promise.resolve(false);
+    // Assign order at capture, not when IndexedDB later settles.
+    const saveOrder = ++storageNoticeOrder;
+    const saveGeneration = storageWorld;
     let checkpoint: PersistedWorld;
     try {
       const overview = ownedCore.worldOverview();
@@ -230,7 +245,7 @@ export function startObserverEngine(): () => void {
         earthOrigin: activeEarthOrigin,
       };
     } catch (error) {
-      storageStatus('자동 저장 실패: ' + String(error));
+      storageStatus('자동 저장 실패: ' + String(error), saveOrder);
       return Promise.resolve(false);
     }
     // pagehide cannot wait for IndexedDB's asynchronous open/read/write.
@@ -239,11 +254,28 @@ export function startObserverEngine(): () => void {
     // Commit strictly in observation order even if one IndexedDB transaction
     // is still pending when the next authoritative Core state is captured.
     pendingSaves = pendingSaves.catch(() => {}).then(async () => {
-      await writePersistedWorld(checkpoint);
+      const restored = firstRestoredPredecessor;
+      if (restored && checkpoint.worldSeed === restored.worldSeed
+          && checkpoint.savedAtWallMs < restored.savedAtWallMs) {
+        await writeRestoredCheckpointAfterClockRollback(checkpoint, restored, lease);
+      } else {
+        await writePersistedWorld(checkpoint);
+      }
+      firstRestoredPredecessor = null;
       lastDurableCheckpoint = checkpoint;
     });
-    return pendingSaves.then(() => true, error => {
-      storageStatus('월드 저장 실패: ' + String(error));
+    return pendingSaves.then(() => {
+      // Only the superseded durable failure for this world is resolved.
+      const failure = storageNotice?.failedSave;
+      if (saveGeneration === storageWorld
+          && failure?.generation === saveGeneration && failure.seed === checkpoint.worldSeed) {
+        storageStatus(null, saveOrder);
+      }
+      return true;
+    }, error => {
+      storageStatus('월드 저장 실패: ' + String(error), saveOrder, {
+        seed: checkpoint.worldSeed, generation: saveGeneration,
+      });
       return false;
     });
   }
@@ -616,6 +648,7 @@ export function startObserverEngine(): () => void {
   }
 
   function resetAfterWorldCreated(persist = true): void {
+    storageWorld += 1;
     fieldRenderer?.resetWildlife();
     closeupResident=null;
     shadowObserver.resetWorld();
@@ -762,8 +795,23 @@ export function startObserverEngine(): () => void {
     refreshSafely();
   }
 
-  function yieldToBrowser(): Promise<void> {
-    return new Promise((resolve) => window.setTimeout(resolve, 0));
+  async function yieldToBrowser(): Promise<void> {
+    const scheduler = (window as Window & {
+      scheduler?: {
+        postTask?: (callback: () => void, options: { priority: 'background' }) => Promise<unknown>;
+      };
+    }).scheduler;
+    // 각 Core 배치 뒤 제어권을 돌려주되 입력·렌더링보다 앞서 계산을 재개하지
+    // 않는다. 보이는 탭에서만 중첩 타이머 지연을 피하고 숨은 탭은 기존 경로를 쓴다.
+    if (document.visibilityState === 'visible' && typeof scheduler?.postTask === 'function') {
+      try {
+        await scheduler.postTask(() => undefined, { priority: 'background' });
+        return;
+      } catch {
+        // 스케줄러가 중단되면 계산 실패로 바꾸지 않고 기존 타이머로 넘긴다.
+      }
+    }
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
   }
 
   async function fastForwardDays(days: number): Promise<void> {
@@ -965,6 +1013,7 @@ export function startObserverEngine(): () => void {
       authoritativeWorldReady = true;
       if (saved) {
         lastDurableCheckpoint = saved;
+        firstRestoredPredecessor = saved;
         // Old wall timestamps only order saves; never imply skipped Core minutes.
         activeEarthOrigin = saved.earthOrigin;
         resetAfterWorldCreated(false);

@@ -76,14 +76,15 @@ try {
       fieldRenderer,
       refresh: () => { calls.push('refresh'); },
     };
-    const createWorld = new Function(...Object.keys(dependencies),
+    const api = new Function(...Object.keys(dependencies),
       'let centerX,centerY,followResidents,localPanX,localPanZ,residentSnapshot,terrain,activeEarthOrigin;\n'
-      + engine.slice(begin, end) + '\nreturn createWorld;')(...Object.values(dependencies));
-    return { createWorld, clock, renderer, fieldRenderer, calls };
+      + 'let storageWorld=0;\n' + engine.slice(begin, end) + '\nreturn {createWorld, storageWorld:()=>storageWorld};')(...Object.values(dependencies));
+    return { ...api, clock, renderer, fieldRenderer, calls };
   }
   for (const speed of [0, 4]) {
     const f = fixture(speed);
     f.createWorld('42');
+    assert.equal(f.storageWorld(), 1, 'new world gets its own save notice lineage');
     assert(f.calls.indexOf('reset-shadow') < f.calls.indexOf('refresh'), 'shadow observations must clear before new-world refresh');
     assert(f.calls.indexOf('reset-resident-ai') < f.calls.indexOf('refresh'), 'live AI state must reset before new-world refresh');
     assert.equal(f.clock.speed, observerStore.getSnapshot().simulationSpeed, 'clock must match displayed new-world speed');
@@ -101,6 +102,7 @@ try {
   const active = fixture(4, true);
   active.createWorld('43');
   assert.deepEqual(active.calls, [], 'new-world actions must be ignored during yielded fast-forward work');
+  assert.equal(active.storageWorld(), 0, 'blocked creation must not change save notice lineage');
   assert.deepEqual([...active.fieldRenderer.observedWildlife], ['previous-world-deer']);
   assert.equal(observerStore.getSnapshot().simulationSpeed, 4);
   // Run the real checkpoint/navigation functions with a deferred IDB write.
@@ -120,6 +122,10 @@ try {
       worldWriterLease: { active: true },
       activeEarthOrigin: null,
       pendingSaves: Promise.resolve(),
+      firstRestoredPredecessor: null,
+      storageNoticeOrder: 0,
+      storageWorld: 1,
+      storageNotice: null,
       authoritativeWorldReady: ready,
       lastDurableCheckpoint: null,
       stageTabExitCheckpoint: () => calls.push('stage-exit'),

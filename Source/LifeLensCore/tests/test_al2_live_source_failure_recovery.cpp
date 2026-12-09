@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "lifelens/CoreNavigation.h"
+#include "lifelens/EmotionRuntime.h"
 #include "fixtures/cognitive_causal_export.h"
 #include "lifelens/ResidentCivilizationOutcomeLearning.h"
 #include "lifelens/Simulation.h"
@@ -190,13 +191,50 @@ int main()
     Simulation replay(seed,0,CurrentWorldGenerationVersion,rules);
     Simulation preFailureReplay(seed,0,CurrentWorldGenerationVersion,rules);
     std::string error;
+    int exhaustedAffectCount=0;
+    Character expectedFailureAffect;
+    int exhaustedAffectMinute=-1;
+    bool exhaustedAffectMatches=false;
+    bool exhaustedStockMatches=false;
+    bool exhaustedAffectNotRepeated=false;
+    int heldBeforeAttempt=0;
+    original.onEvent([&](const std::string& event){
+        if(!failedToken ||event.find("AL1_CORE_GATHER_FAILURE actor=")==std::string::npos
+           ||event.find(" pending_token="+std::to_string(failedToken)+" ")==std::string::npos
+           ||event.find(" cause=source-exhausted")==std::string::npos) return;
+        ++exhaustedAffectCount;
+        const auto& resident=original.world().characters.front();
+        // Only minute decay and one standard failure outcome may change
+        // anger here. Hungry minutes add anxiety, not this anger increment.
+        exhaustedAffectMinute=original.world().minute;
+        exhaustedAffectMatches=std::abs(
+            resident.emotion.anger-expectedFailureAffect.emotion.anger)<1e-12;
+        exhaustedStockMatches=resident.civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::Wood)==heldBeforeAttempt;
+    });
 
     for(int elapsed=0;elapsed<500;++elapsed){
         GridPos beforePos{};
         REQUIRE(original.runtimePosition(actorId,beforePos));
         const int stockA=sourceStock(wood.id);
         const int stockB=sourceStock(alternative.id);
+        const auto& beforeActor=original.world().characters.front();
+        expectedFailureAffect.emotion=beforeActor.emotion;
+        expectedFailureAffect.personality=beforeActor.personality;
+        advanceEmotionOneMinute(expectedFailureAffect);
+        const double angerWithoutOutcome=expectedFailureAffect.emotion.anger;
+        applyCivilizationOutcomeEmotion(expectedFailureAffect,false);
+        heldBeforeAttempt=beforeActor.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Wood);
         original.step();
+        if(exhaustedAffectMinute>=0){
+            REQUIRE(exhaustedStockMatches);
+            REQUIRE(exhaustedAffectMatches);
+            if(original.world().minute==exhaustedAffectMinute+2){
+                exhaustedAffectNotRepeated=std::abs(
+                    original.world().characters.front().emotion.anger-angerWithoutOutcome)<1e-12;
+                REQUIRE(exhaustedAffectNotRepeated);
+            }
+        }
         if(savedAfterPhysicalGather)
             replay.step();
         if(savedBeforePhysicalFailure)
@@ -360,6 +398,7 @@ int main()
     // Core issues monotonically increasing tokens. The later Craft must be
     // an entirely new physical command, not an ACK/relabel of the Gather.
     REQUIRE(failedToken!=0 &&gatherToken!=0 &&craftToken!=0);
+    REQUIRE(exhaustedAffectCount==1 &&exhaustedAffectNotRepeated);
     REQUIRE(failedToken<gatherToken &&gatherToken<craftToken);
     REQUIRE(failedSource!=0 &&successfulSource!=0
         &&failedSource!=successfulSource);
