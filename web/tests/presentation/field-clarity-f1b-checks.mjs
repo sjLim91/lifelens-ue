@@ -78,6 +78,33 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.equal(physical.filter(kind=>fieldFacilityArt(facility(kind)).sprite==='hut').length,1);
   });
 
+  test('G08 an operational unplanted plot keeps its anchor without drawing the crop atlas',()=>{
+    const empty=facility('CultivatedPlot','field');
+    const planted={...empty,cropPlanted:true};
+    assert.equal(fieldFacilityArt(empty).groundMark,'BareCultivatedPlot');
+    assert.deepEqual(fieldFacilityArt(planted),{sprite:'farm',size:.34,clearance:.18});
+    const absent={...empty};
+    delete absent.cropPlanted;
+    for(const trace of [absent,{...empty,cropPlanted:null},{...empty,cropPlanted:'false'},
+      {...empty,cropPlanted:true,active:false}]){
+      assert.equal(fieldFacilityArt(trace).groundMark,'Unknown');
+      assert.equal(makeScene(terrain([trace])).sprites.some(s=>s.name==='farm'),false);
+    }
+    for(const state of ['Planned','UnderConstruction','Ruined']){
+      assert.equal(fieldFacilityArt({...empty,state}).groundMark,state);
+    }
+    const before=makeScene(terrain([empty])),after=makeScene(terrain([planted]));
+    const anchor=scene=>scene.result.markers.filter(m=>m.kind==='trace')
+      .map(({id,x,y})=>({id,x,y}));
+    assert.deepEqual(anchor(before),anchor(after));
+    assert.equal(anchor(before).length,1);
+    assert.equal(before.sprites.some(s=>s.name==='farm'),false);
+    assert.equal(after.sprites.some(s=>s.name==='farm'),true);
+    assert.ok(before.ops.some(op=>op.name==='closePath'),'bare plot needs a painted footprint');
+    assert.ok(before.ops.filter(op=>op.name==='fill').length>
+      makeScene(terrain([])).ops.filter(op=>op.name==='fill').length);
+  });
+
   test('only a shelter under construction draws the house frame',()=>{
     const planned=facility('Shelter','planned',16,16,{state:'Planned'});
     const mat=facility('SleepingPlace','mat',8,8,{state:'UnderConstruction'});
