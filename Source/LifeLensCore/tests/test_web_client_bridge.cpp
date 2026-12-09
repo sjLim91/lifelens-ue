@@ -1,14 +1,39 @@
 #include "lifelens/WebClientBridge.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 #include <cassert>
+#include <cstdint>
 #include <string>
+#include <vector>
 
 using namespace lifelens;
+
+// Independent streaming bit-group reference for the public Base64 transport.
+static std::string referenceBase64(const std::vector<std::uint8_t>& bytes)
+{
+    static constexpr char alphabet[]=
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string result;
+    std::uint32_t window=0;
+    unsigned bits=0;
+    for(const auto byte:bytes){
+        window=(window<<8)|byte;
+        bits+=8;
+        while(bits>=6){
+            bits-=6;
+            result+=alphabet[(window>>bits)&63u];
+        }
+    }
+    if(bits) result+=alphabet[(window<<(6-bits))&63u];
+    while(result.size()%4!=0) result+='=';
+    return result;
+}
 
 int main()
 {
     WebClientBridge bridge;
     assert(!bridge.hasSimulation());
+    assert(bridge.saveSnapshotBase64().empty());
     assert(bridge.worldOverviewJson().find("\"available\":false")
         != std::string::npos);
 
@@ -186,5 +211,31 @@ int main()
     assert(other.restoreSnapshotBase64(saved));
     assert(other.saveSnapshotBase64()==saved);
     assert(other.worldOverviewJson()==after);
+    // Vary only the length of a real encoded log; 3 adjacent input lengths
+    // cover no padding, one '=', and two '=' without exposing a test-only API.
+    Simulation native(77,77,CurrentWorldGenerationVersion);
+    native.setupNewGame();
+    const auto anchor=native.captureSnapshot();
+    bool seen[3]={false,false,false};
+    for(std::size_t size=1;size<=3;++size){
+        auto withLog=anchor;
+        withLog.logs.push_back(std::string(size,'x'));
+        std::vector<std::uint8_t> binary;
+        assert(encodeSimulationSnapshot(withLog,binary));
+        const auto expected=referenceBase64(binary);
+        const std::size_t remainder=binary.size()%3;
+        const std::size_t padding=remainder==0 ? 0 : 3-remainder;
+        seen[padding]=true;
+        assert(expected.size()==4*(binary.size()/3+(remainder!=0)));
+        assert(expected.substr(expected.size()-padding)==std::string(padding,'='));
+        assert(expected[expected.size()-padding-1]!='=');
+        assert(other.restoreSnapshotBase64(expected));
+        assert(other.saveSnapshotBase64()==expected);
+        auto bad=expected;
+        bad[bad.size()-padding-1]='!';
+        assert(!other.restoreSnapshotBase64(bad));
+        assert(other.saveSnapshotBase64()==expected);
+    }
+    assert(seen[0] && seen[1] && seen[2]);
     return 0;
 }
