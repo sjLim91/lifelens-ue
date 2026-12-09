@@ -115,6 +115,50 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       520,1134,1090).pose,'walk');
   });
 
+  test('D-02 actual Wash contact wins over a stale stride and releases directly to idle',()=>{
+    // Natural Core seed 12345, resident 3: m321 Moving, m323–325
+    // Interacting at the reported shore contact, m326 stationary Idle.
+    const moving=r('3',{gridX:-781,gridY:-559,presentation:{active:true,
+      phase:'Moving',kind:'Physical',physicalGoal:'Wash',durationTicks:4,
+      contextActionToken:'0',hasTargetGrid:true,targetGridX:-781,targetGridY:-560}});
+    const washing={...moving,gridY:-560,presentation:{...moving.presentation,
+      phase:'Interacting',durationTicks:3}};
+    const idle={...washing,presentation:{active:false,phase:'Idle',kind:'None'}};
+    const tracker=new FieldResidentMotion();
+    tracker.frame(moving,-781,-558,1000);
+    assert.equal(tracker.frame(moving,-781,-559,1050).pose,'walk');
+    const arrival=tracker.frame(washing,-781,-560,1120);
+    assert.equal(arrival.pose,'wash');
+    assert.equal(arrival.facing,'N');
+    assert.equal(arrival.woodCargo,undefined);
+    const rig=[],positions=[];
+    const paint=new Proxy({translate:(...p)=>positions.push(p)},{
+      get:(object,key)=>object[key]??(()=>{}),
+    });
+    drawFieldResident(paint,washing,21,34,60,86,arrival,{rigResidentsEnabled:true,
+      drawRigResident:(_ctx,_female,_wrapped,direction,pose)=>{rig.push([direction,pose]);return true;}});
+    assert.deepEqual(rig,[['N','wash']]);
+    assert.deepEqual(positions,[[21,34]]);
+    assert.equal(tracker.frame(washing,-781,-560,1170).pose,'wash');
+    assert.equal(tracker.frame(idle,-781,-560,1260).pose,'idle');
+    assert.equal(tracker.frame({...idle,gridY:-559},-781,-559,1300).pose,'walk');
+
+    // These cannot override a real recent observation of movement.
+    for(const unconfirmed of [
+      {...washing,presentation:{...washing.presentation,phase:'Moving'}},
+      {...washing,presentation:{...washing.presentation,active:false}},
+      {...washing,presentation:{...washing.presentation,durationTicks:0}},
+      {...washing,presentation:{...washing.presentation,hasTargetGrid:false}},
+      {...washing,presentation:{...washing.presentation,targetGridY:-561}},
+      {...washing,gridY:-559},
+      {...washing,hasPosition:undefined},
+    ]){
+      const unconfirmedTracker=new FieldResidentMotion();
+      unconfirmedTracker.frame(moving,-781,-559,1000);
+      assert.equal(unconfirmedTracker.frame(unconfirmed,-781,-560,1100).pose,'walk');
+    }
+  });
+
   test('F2a Core-reported sleep/work pose is not inferred from idle or unsupported behavior',()=>{
     const sleep=r('sleep',{presentation:{active:true,phase:'Interacting',
       kind:'Physical',physicalGoal:'Sleep'}});
@@ -203,6 +247,28 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       frame(facility,{available:true,smartObjects:[{...toilet,id:'8'}]}),
       frame(facility,{available:true,smartObjects:[{...toilet,gridX:20}]}),
     ]) assert.equal(bad.pose,'idle');
+    // An observed final one-cell step must not hide the only active minute.
+    for(const [contact,objects] of [[emergency,undefined],[designated,snapshot],[facility,snapshot]]){
+      const motion=new FieldResidentMotion();
+      const arrive=r('adult',{presentation:contact});
+      const from={...arrive,gridX:15,presentation:{...contact,phase:'Moving'}};
+      motion.frame(from,15,16,1000,undefined,undefined,objects);
+      const pose=motion.frame(arrive,16,16,1060,undefined,undefined,objects);
+      assert.equal(pose.pose,'restLow');
+      assert.equal(pose.step,0);
+      assert.equal(pose.facing,'E','keep actual arrival heading');
+      const idle={...arrive,presentation:{active:false,phase:'Idle',kind:'None'}};
+      assert.equal(motion.frame(idle,16,16,1120).pose,'idle','the pose must not outlive Core');
+      assert.equal(motion.frame({...idle,gridX:17},17,16,1180).pose,'walk','next displacement still walks');
+    }
+    for(const [invalid,objects] of [[presentation,undefined],[designated,undefined],
+      [facility,{available:true,smartObjects:[{...toilet,reservedById:'other'}]}],
+      [{...emergency,durationTicks:0},undefined],[{...emergency,targetGridX:17},undefined]]){
+      const motion=new FieldResidentMotion(), arrive=r('adult',{presentation:invalid});
+      motion.frame({...arrive,gridX:15},15,16,1000,undefined,undefined,objects);
+      assert.equal(motion.frame(arrive,16,16,1060,undefined,undefined,objects).pose,'walk',
+        'unverified contact cannot cancel an actual observed step');
+    }
     const motion=new FieldResidentMotion(), live=r('adult',{presentation:emergency});
     assert.deepEqual(motion.frame(live,16,16,3000),rest);
     assert.deepEqual(motion.frame(live,16,16,80000),rest,'no wall-clock action or repetitive gesture');

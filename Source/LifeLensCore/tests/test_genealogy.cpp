@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <iostream>
 #include <random>
+#include <utility>
 
 #include "lifelens/Birth.h"
 #include "lifelens/Genealogy.h"
@@ -17,6 +18,22 @@ using namespace lifelens;
 static bool hasId(const std::vector<CharacterId>& ids,CharacterId id)
 {
     return std::find(ids.begin(),ids.end(),id)!=ids.end();
+}
+
+static bool sameReadView(const GenealogyBook& book)
+{
+    const auto view=book.readView();
+    const std::vector<CharacterId> ids{0,1,2,3,4,5,6,7,8,9,40,700,999};
+    for(CharacterId from:ids){
+        if(book.find(from)!=view.find(from)) return false;
+        for(CharacterId to:ids){
+            const auto expected=book.relationBetween(from,to);
+            const auto actual=view.relationBetween(from,to);
+            if(expected!=actual
+               ||isRomanceProhibitedKinship(expected)!=isRomanceProhibitedKinship(actual)) return false;
+        }
+    }
+    return true;
 }
 
 int main()
@@ -45,6 +62,7 @@ int main()
     CHECK(family.relationBetween(3,9)==KinshipType::Spouse);
     CHECK(family.relationBetween(9,1)==KinshipType::InLaw);
     CHECK(!isRomanceProhibitedKinship(family.relationBetween(9,1)));
+    CHECK(sameReadView(family));
     CHECK(family.unlinkSpouses(3,9));
     CHECK(family.relationBetween(3,9)==KinshipType::Unrelated);
 
@@ -61,6 +79,23 @@ int main()
     // Conflicting parentage for an existing character is rejected.
     CHECK(!family.canRegisterBirth(3,10,11));
     CHECK(!family.registerBirth(3,10,11));
+
+    // A view is made only after mutations. Preserve the first node, even
+    // if a caller assigned duplicate IDs through the existing public Node.
+    family.getOrCreate(700).characterId=3;
+    family.getOrCreate(0);
+    CHECK(sameReadView(family));
+    CHECK(family.readView().find(3)==family.find(3));
+    GenealogyBook copied=family;
+    CHECK(sameReadView(copied));
+    copied.getOrCreate(3).characterId=700;
+    CHECK(sameReadView(copied)); // Same size, different first node.
+    CHECK(copied.readView().find(3)->parents.empty());
+    GenealogyBook moved=std::move(copied);
+    CHECK(moved.registerBirth(40,3,9));
+    CHECK(sameReadView(moved));
+    CHECK(moved.readView().relationBetween(3,40)==KinshipType::Parent);
+
 
     // A real successful birth can synchronize genealogy in the same operation.
     Character parentA;

@@ -119,6 +119,15 @@ export class FieldResidentMotion {
     const sleepAction=p?.kind==='Physical'&&p.physicalGoal==='Sleep'
       ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
     const sleepAtContact=sleepAction?.pose==='sleep'&&validPosition&&r.hasPosition!==false;
+    const washAtContact=p?.kind==='Physical'&&p.physicalGoal==='Wash'
+      &&p.active===true&&p.phase==='Interacting'
+      &&finite(p.durationTicks)&&p.durationTicks>0&&validPosition
+      &&r.alive!==false&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
+      &&p.hasTargetGrid===true&&p.targetGridX===x&&p.targetGridY===y;
+    const sanitationAction=p?.kind==='Physical'&&p.physicalGoal==='UseToilet'
+      ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
+    const sanitationAtContact=sanitationAction?.pose==='restLow'
+      &&r.gridX===x&&r.gridY===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
@@ -142,9 +151,9 @@ export class FieldResidentMotion {
           facing=goal??facing;
         } else if(goal && nowMs-movementAt>360) facing=goal;
       }
-      if(sleepAtContact){
-        // Preserve the observed footpoint and final heading, but a stale
-        // walking phase cannot outlive confirmed sleep or leak after waking.
+      if(sleepAtContact||washAtContact||sanitationAtContact){
+        // Keep the footpoint and arrival heading. An already active contact
+        // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
       }
@@ -157,7 +166,7 @@ export class FieldResidentMotion {
       step:((nowMs-walkStarted)%560)/560,
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
     };
-    const action=sleepAction??fieldResidentAction(r,x,y,target,animals,objects);
+    const action=sleepAction??sanitationAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=fieldConstructionHeading(r,x,y,world)??facing;
     const prey=action.prey;
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;

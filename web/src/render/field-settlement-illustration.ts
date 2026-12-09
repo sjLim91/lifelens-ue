@@ -76,6 +76,40 @@ const parts: Readonly<Record<string, readonly ConstructionPart[]>> = {
   ],
 };
 
+// Bare soil uses the existing farm's warm timber and tilted bed. This
+// is only a drawing at the observed facility, not a new footprint in Core.
+const barePlot:readonly Point[]=[[-.46,-.22],[-.01,-.42],[.46,-.24],[.02,-.04]];
+function paintBareCultivatedPlot(ctx:CanvasRenderingContext2D,x:number,y:number,width:number):void {
+  const mark=(point:Point)=>[x+point[0]*width,y+point[1]*width] as const;
+  const shape=(points:readonly Point[],color:string)=>{
+    ctx.beginPath();ctx.moveTo(...mark(points[0]));
+    for(let i=1;i<points.length;i++)ctx.lineTo(...mark(points[i]));
+    ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  };
+  const line=(from:Point,to:Point,color:string,weight:number)=>{
+    ctx.beginPath();ctx.moveTo(...mark(from));ctx.lineTo(...mark(to));
+    ctx.strokeStyle=color;ctx.lineWidth=Math.max(.65,weight*width);ctx.stroke();
+  };
+  const [left,back,right,front]=barePlot;
+  shape([left,front,right,[.456,-.19],[.02,.025],[-.455,-.164]],'#554336');
+  shape([left,front,[.02,.025],[-.455,-.164]],'#735438');
+  shape(barePlot,'#96724f');
+  shape([[-.385,-.223],[-.01,-.384],[.38,-.237],[.018,-.079]],'#846041');
+  for(let i=1;i<=5;i++){
+    const u=i/6;
+    const from:Point=[-.38+u*.378,-.222-u*.161];
+    const to:Point=[.018+u*.362,-.082-u*.156];
+    line(from,to,'#5c422f',.014);
+    line([from[0],from[1]+.014],[to[0],to[1]+.014],'#a88050',.009);
+  }
+  line(left,back,'#ae875b',.023);line(back,right,'#a88154',.022);
+  line(left,front,'#b38e60',.024);line(front,right,'#9f774c',.024);
+  for(const [px,py] of barePlot){
+    line([px,py+.015],[px,py-.083],'#654b38',.027);
+    line([px-.005,py+.007],[px-.005,py-.078],'#b18d65',.009);
+  }
+}
+
 export function paintFieldFacilityGroundMark(
   ctx: CanvasRenderingContext2D, x: number, y: number, width: number,
   state: FieldFacilityGroundMark, trace: FacilityTrace,
@@ -98,6 +132,10 @@ export function paintFieldFacilityGroundMark(
   ctx.ellipse(x, y, width * .52, width * .21, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  if(state==='BareCultivatedPlot'){
+    paintBareCultivatedPlot(ctx,x,y,width);
+    return;
+  }
   if (state === 'Ruined') {
     stroke([[[-.34,.05],[-.14,-.08]],[[.07,.09],[.31,.03]]], '#837461', .045);
     return;

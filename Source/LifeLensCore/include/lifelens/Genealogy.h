@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <queue>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -61,6 +62,34 @@ inline void genealogyAddUnique(std::vector<CharacterId>& ids,CharacterId id)
 
 class GenealogyBook {
 public:
+    // One read-only phase only: no mutation of the book or public Node IDs
+    // while this view is alive. A new phase builds a fresh first-ID index.
+    class ReadView {
+        friend class GenealogyBook;
+        const std::vector<GenealogyNode>& nodes_;
+        std::unordered_map<CharacterId,std::size_t> index_;
+
+        explicit ReadView(const std::vector<GenealogyNode>& nodes):nodes_(nodes)
+        {
+            index_.reserve(nodes_.size());
+            for(std::size_t i=0;i<nodes_.size();++i){
+                index_.emplace(nodes_[i].characterId,i);
+            }
+        }
+    public:
+        const GenealogyNode* find(CharacterId id) const
+        {
+            const auto entry=index_.find(id);
+            return entry==index_.end() ? nullptr : &nodes_[entry->second];
+        }
+        KinshipType relationBetween(CharacterId from,CharacterId to) const
+        {
+            return GenealogyBook::relationBetweenUsing(*this,from,to);
+        }
+    };
+
+    ReadView readView() const & { return ReadView(nodes_); }
+    ReadView readView() const && = delete;
     GenealogyNode& getOrCreate(CharacterId id)
     {
         for(auto& node:nodes_) if(node.characterId==id) return node;
@@ -139,55 +168,22 @@ public:
 
     std::size_t sharedParentCount(CharacterId a,CharacterId b) const
     {
-        const GenealogyNode* first=find(a);
-        const GenealogyNode* second=find(b);
-        if(first==nullptr || second==nullptr) return 0;
-        std::size_t count=0;
-        for(CharacterId parent:first->parents){
-            if(genealogyContains(second->parents,parent)) ++count;
-        }
-        return count;
+        return countSharedParents(*this,a,b);
     }
 
     bool isDirectParent(CharacterId parent,CharacterId child) const
     {
-        const GenealogyNode* childNode=find(child);
-        return childNode!=nullptr && genealogyContains(childNode->parents,parent);
+        return hasDirectParent(*this,parent,child);
     }
 
     bool isSiblingLike(CharacterId a,CharacterId b) const
     {
-        return a!=b && sharedParentCount(a,b)>0;
+        return siblingLike(*this,a,b);
     }
 
     KinshipType relationBetween(CharacterId from,CharacterId to) const
     {
-        if(from==0 || to==0) return KinshipType::Unrelated;
-        if(from==to) return KinshipType::Self;
-        if(isDirectParent(from,to)) return KinshipType::Parent;
-        if(isDirectParent(to,from)) return KinshipType::Child;
-
-        const GenealogyNode* fromNode=find(from);
-        const GenealogyNode* toNode=find(to);
-        if(fromNode!=nullptr && genealogyContains(fromNode->spouses,to)) return KinshipType::Spouse;
-
-        const std::size_t shared=sharedParentCount(from,to);
-        if(shared>=2) return KinshipType::Sibling;
-        if(shared==1) return KinshipType::HalfSibling;
-
-        if(toNode!=nullptr){
-            for(CharacterId parent:toNode->parents){
-                if(isDirectParent(from,parent)) return KinshipType::Grandparent;
-            }
-        }
-        if(fromNode!=nullptr){
-            for(CharacterId parent:fromNode->parents){
-                if(isDirectParent(to,parent)) return KinshipType::Grandchild;
-            }
-        }
-
-        if(isInLaw(from,to)) return KinshipType::InLaw;
-        return KinshipType::Unrelated;
+        return relationBetweenUsing(*this,from,to);
     }
 
     std::vector<CharacterId> ancestors(CharacterId id,int maxDepth=8) const
@@ -209,17 +205,75 @@ private:
         return nullptr;
     }
 
-    bool isInLaw(CharacterId a,CharacterId b) const
+    template <class Lookup>
+    static std::size_t countSharedParents(const Lookup& lookup,CharacterId a,CharacterId b)
     {
-        const GenealogyNode* first=find(a);
-        const GenealogyNode* second=find(b);
+        const GenealogyNode* first=lookup.find(a);
+        const GenealogyNode* second=lookup.find(b);
+        if(first==nullptr || second==nullptr) return 0;
+        std::size_t count=0;
+        for(CharacterId parent:first->parents){
+            if(genealogyContains(second->parents,parent)) ++count;
+        }
+        return count;
+    }
+
+    template <class Lookup>
+    static bool hasDirectParent(const Lookup& lookup,CharacterId parent,CharacterId child)
+    {
+        const GenealogyNode* childNode=lookup.find(child);
+        return childNode!=nullptr && genealogyContains(childNode->parents,parent);
+    }
+
+    template <class Lookup>
+    static bool siblingLike(const Lookup& lookup,CharacterId a,CharacterId b)
+    {
+        return a!=b && countSharedParents(lookup,a,b)>0;
+    }
+
+    template <class Lookup>
+    static KinshipType relationBetweenUsing(const Lookup& lookup,CharacterId from,CharacterId to)
+    {
+        if(from==0 || to==0) return KinshipType::Unrelated;
+        if(from==to) return KinshipType::Self;
+        if(hasDirectParent(lookup,from,to)) return KinshipType::Parent;
+        if(hasDirectParent(lookup,to,from)) return KinshipType::Child;
+
+        const GenealogyNode* fromNode=lookup.find(from);
+        const GenealogyNode* toNode=lookup.find(to);
+        if(fromNode!=nullptr && genealogyContains(fromNode->spouses,to)) return KinshipType::Spouse;
+
+        const std::size_t shared=countSharedParents(lookup,from,to);
+        if(shared>=2) return KinshipType::Sibling;
+        if(shared==1) return KinshipType::HalfSibling;
+
+        if(toNode!=nullptr){
+            for(CharacterId parent:toNode->parents){
+                if(hasDirectParent(lookup,from,parent)) return KinshipType::Grandparent;
+            }
+        }
+        if(fromNode!=nullptr){
+            for(CharacterId parent:fromNode->parents){
+                if(hasDirectParent(lookup,to,parent)) return KinshipType::Grandchild;
+            }
+        }
+
+        if(inLawUsing(lookup,from,to)) return KinshipType::InLaw;
+        return KinshipType::Unrelated;
+    }
+
+    template <class Lookup>
+    static bool inLawUsing(const Lookup& lookup,CharacterId a,CharacterId b)
+    {
+        const GenealogyNode* first=lookup.find(a);
+        const GenealogyNode* second=lookup.find(b);
         if(first==nullptr || second==nullptr) return false;
 
         for(CharacterId spouse:first->spouses){
-            if(isDirectParent(spouse,b) || isDirectParent(b,spouse) || isSiblingLike(spouse,b)) return true;
+            if(hasDirectParent(lookup,spouse,b) || hasDirectParent(lookup,b,spouse) || siblingLike(lookup,spouse,b)) return true;
         }
         for(CharacterId spouse:second->spouses){
-            if(isDirectParent(spouse,a) || isDirectParent(a,spouse) || isSiblingLike(spouse,a)) return true;
+            if(hasDirectParent(lookup,spouse,a) || hasDirectParent(lookup,a,spouse) || siblingLike(lookup,spouse,a)) return true;
         }
         return false;
     }

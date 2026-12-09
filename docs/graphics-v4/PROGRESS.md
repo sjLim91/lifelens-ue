@@ -89,6 +89,10 @@ Core의 `WildlifeObservation.h`는 살아 있는 개체·좌표·종·나이·�
 - **동물 전환(D-03/G07):** [#1251](https://github.com/sjLim91/lifelens-ue/pull/1251), main `7c2b7766`. 자연 시드 16616437913577436908, m1440→1441 같은 Hare의 같은 좌표 Flee→Rest에서 2.5D 이동 잔상만 제거합니다. m539→540 좌표가 실제 바뀐 Rest는 양쪽 동일하게 이동했습니다. 전후 저장 일치. [비교 실행](https://github.com/sjLim91/lifelens-ue/actions/runs/48046023722) · [공식 Web](https://github.com/sjLim91/lifelens-ue/actions/runs/48044862483). [병합본 Pages](https://github.com/sjLim91/lifelens-ue/actions/runs/48052145054)·[외부 실행](https://github.com/sjLim91/lifelens-ue/actions/runs/48052335611) 성공. 기존 다섯 종과 enum Rest/Roam/Forage/Drink/Flee/Hunt/Swim 유지(Drink 미발행). Herbivore Roam은 현재 `wildlifeBehavior`에서 반환하지 않지만 실제 좌표 보행은 생길 수 있습니다. 설명 태그와 좌표 이동은 다른 채널입니다. #1199 관측 단절, #1251 같은 좌표 정지 수정을 Core의 동시 이동 스케줄·추격/접촉/공격/포획 단계·섭식/번식/출생/사망 모션의 구현으로 세지 않습니다.
 - **검증 순서:** 렌더 모드별 기존 자산과 namespace, 발행→실제 도착→현재 대상과 단계→중단/결과/복원에서 지속 애니메이션과 일회 사건을 구분합니다. 동일 공개 WASM·자연 저장·관측 간격에서 2.5D/3D를 각각 촬영하고, 없는 권위에 그릴 게 없어야 하는 부정 대조(대상 부재, 미도착, 실패, 취소, 로딩 실패)를 둡니다. 강제 안전 모드는 세계 복원 대조만 하며, 모바일 크기 캡처는 물리 기기 및 10분 p95 인수를 대체하지 않습니다.
 
+- **씻기 전환(G06/D-02):** [#1290](https://github.com/sjLim91/lifelens-ue/pull/1290) `4b5cffa6` 병합. 실제 `Physical/Wash/Interacting`, 남은 동작 틱, 실제 주민·대상 좌표가 일치할 때에만 보행 잔상을 해제한다. 같은 관측의 실제 한 칸 이동과 일회 접촉은 [#1297](https://github.com/sjLim91/lifelens-ue/pull/1297) 별도 후보이며 실제 이동·발 위치·기존 휴식 자세와 새 전용 애니메이션은 구분한다.
+- **생성 자원 위치(G05/G10):** [#1287](https://github.com/sjLim91/lifelens-ue/pull/1287) `119413a4` 병합. 지원하는 좌표 생략 구형 확장의 실제 생성 위치로 관찰 범위를 계산한다. 실제 원점 자원과 좌표가 있는 자료를 임의로 옮기지 않는다.
+- **파종 전 시설(G08/D-06):** [#1294](https://github.com/sjLim91/lifelens-ue/pull/1294) `0f65d2f9` 병합. 동일 활성 Chromium에서 미파종만 빈 고랑, 파종/돌봄 이미지는 보존했다. 손·도구 접촉 또는 시설·모션 전체 인수는 아니다.
+
 ### 공식판 반영과 G02 인수 구분
 
 - **공식판:** [GitHub Pages](https://sjlim91.github.io/lifelens-ue/) 한 곳만 사용합니다. 현장↔지역 전환 외에 주소 직접 이동·새로고침·뒤로 가기의 저장 복원도 [#1159](https://github.com/sjLim91/lifelens-ue/pull/1159)에서 수정해 배포했습니다. 브라우저가 종료되기 전에 최신 상태를 기록할 기회가 없던 경우까지 보장하지는 않습니다.

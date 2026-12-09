@@ -42,10 +42,11 @@ Character* findFamilyCharacter(World& world,CharacterId id)
     return nullptr;
 }
 
-bool needsCriticalDirectCare(const Character& child,double urgentThreshold)
+bool needsCriticalDirectCare(const Character& child,double urgentThreshold,bool includeSleep=true)
 {
     return child.alive && requiresDirectCare(child.lifeStage)
-        && (std::max({child.needs.hunger,child.needs.thirst,child.needs.sleep,
+        && (std::max({child.needs.hunger,child.needs.thirst,
+                     includeSleep ? child.needs.sleep : 0.0,
                      child.needs.bladder,child.needs.hygiene})>=urgentThreshold
             || child.development.health<0.50);
 }
@@ -547,6 +548,19 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
 
     const Runtime& r=it->second;
 
+    if(r.dependentRest.active() && requiresDirectCare(character->lifeStage)){
+        dto.active=true;
+        dto.kind=PresentationActionKind::Physical;
+        dto.phase=PresentationActionPhase::Interacting;
+        dto.physicalGoal=Goal::Sleep;
+        dto.issuedMinute=r.dependentRest.startedMinute;
+        dto.durationTicks=r.dependentRest.remainingMinutes;
+        dto.hasTargetGrid=true;
+        dto.targetGrid=r.dependentRest.position;
+        dto.sleepContext=SleepContext::Exposed;
+        return dto;
+    }
+
     if(r.pendingContext.active()){
         const PendingContextAction& pending=r.pendingContext;
         // No special motion or dialogue has been authored for this choice.
@@ -1002,6 +1016,7 @@ void Simulation::syncDependentEscort(CharacterId actor,Runtime& runtime)
         escort.clear();
         return;
     }
+    childRuntime->second.dependentRest.clear();
     childRuntime->second.pos=runtime.pos;
 }
 
@@ -3991,6 +4006,26 @@ std::string Simulation::makeChildName(Sex sex,CharacterId childId) const
     return candidate;
 }
 
+void Simulation::advanceDependentRest(Character& child,Runtime& runtime)
+{
+    auto& rest=runtime.dependentRest;
+    if(!rest.active()) return;
+    if(!child.alive || !requiresDirectCare(child.lifeStage)
+       || !sameGridPos(rest.position,runtime.pos)
+       || child.needs.sleep<=RestedSleepNeedTarget
+       || sleepInterruptedByUrgentNeed(child)
+       || observeResidentPredatorThreat(world_,runtime.pos).detected){
+        rest.clear();
+        return;
+    }
+    // Contact starts the activity; recovery first accrues the following minute.
+    if(world_.minute<=rest.startedMinute) return;
+    const double recovery=sleepRecoveryPerMinuteAt(world_,runtime.pos,nullptr);
+    child.needs.apply({0.0,0.0,-recovery,0.0,0.0});
+    if(--rest.remainingMinutes<=0 || child.needs.sleep<=RestedSleepNeedTarget)
+        rest.clear();
+}
+
 void Simulation::advanceDependentCare()
 {
     const bool dailyDevelopmentWindow=
@@ -4010,8 +4045,14 @@ void Simulation::advanceDependentCare()
             if(item.second.dependentEscort.child==child.id){escorted=true;break;}
         if(escorted)continue;
 
+        const auto childPosition=runtime_.find(child.id);
+        const bool sleepAlreadyServed=childPosition!=runtime_.end()
+            && childPosition->second.dependentRest.active();
+        // A dimension that already has an executing action neither opens an
+        // extra urgent-care window nor masks independently critical intake.
+        const double sleepForCare=sleepAlreadyServed ? 0.0 : child.needs.sleep;
         const double maxPhysicalNeed=std::max({
-            child.needs.hunger,child.needs.thirst,child.needs.sleep,
+            child.needs.hunger,child.needs.thirst,sleepForCare,
             child.needs.bladder,child.needs.hygiene});
         const double distress=std::max({
             child.development.stress,child.emotion.sadness,
@@ -4020,7 +4061,7 @@ void Simulation::advanceDependentCare()
             maxPhysicalNeed>=0.35 || child.development.health<0.65;
         const bool urgentDistress=distress>=0.40;
         const bool criticalDirectCare=
-            needsCriticalDirectCare(child,ruleset_.utilityAI.urgentThreshold);
+            needsCriticalDirectCare(child,ruleset_.utilityAI.urgentThreshold,!sleepAlreadyServed);
 
         // Ordinary care remains on the 30-minute cadence. A Baby/Toddler with
         // an urgent physical Need is checked every five minutes so a caregiver
@@ -4036,7 +4077,7 @@ void Simulation::advanceDependentCare()
         }
 
         const double otherPhysicalNeed=std::max({
-            child.needs.sleep,child.needs.bladder,child.needs.hygiene});
+            sleepForCare,child.needs.bladder,child.needs.hygiene});
         const bool thirstDominant=
             child.needs.thirst>=ruleset_.utilityAI.urgentThreshold
             && child.needs.thirst>=child.needs.hunger
@@ -4046,7 +4087,18 @@ void Simulation::advanceDependentCare()
             && child.needs.hunger>child.needs.thirst
             && child.needs.hunger>=otherPhysicalNeed;
 
+        // At physical contact, address a critical nutrition/hydration
+        // deficit when only hygiene is numerically higher. Do not change
+        // routing, provision acquisition, or unrelated priority comparisons.
+        const bool waterFirst=child.needs.thirst>=child.needs.hunger;
+        const double criticalIntakeNeed=waterFirst ? child.needs.thirst : child.needs.hunger;
+        const bool hygieneMasksCriticalIntake=criticalDirectCare
+            &&criticalIntakeNeed>=CriticalSurvivalPreemptThreshold
+            &&child.needs.hygiene>criticalIntakeNeed
+            &&criticalIntakeNeed>=std::max(sleepForCare,child.needs.bladder);
+
         Character* chosenCaregiver=nullptr;
+        bool chosenCriticalIntake=false;
         ParentingDecision chosenDecision;
         ParentingContext chosenContext;
         chosenDecision.utility=-1.0;
@@ -4198,11 +4250,26 @@ void Simulation::advanceDependentCare()
                     }
                 }
 
-                ParentingDecision decision=chooseParentingAction(
-                    *caregiver,child,caregiverToChild,context,
-                    dailyDevelopmentWindow,
-                    urgentDistress ||dailyDevelopmentWindow,
-                    ruleset_.utilityAI.urgentThreshold);
+                const bool physicalCriticalIntake=hygieneMasksCriticalIntake
+                    &&childPosition!=runtime_.end()
+                    &&contextActionNearTarget(
+                        caregiverRuntime->second.pos,childPosition->second.pos,1)
+                    &&(waterFirst ? context.waterAvailable : context.foodAvailable);
+                ParentingDecision decision;
+                if(physicalCriticalIntake){
+                    decision.action=ParentingAction::Feed;
+                    decision.utility=parentingUtility(decision.action,
+                        *caregiver,child,caregiverToChild,context,
+                        ruleset_.utilityAI.urgentThreshold,sleepAlreadyServed);
+                    decision.valid=decision.utility>=0.0;
+                }else{
+                    decision=chooseParentingAction(
+                        *caregiver,child,caregiverToChild,context,
+                        dailyDevelopmentWindow,
+                        urgentDistress ||dailyDevelopmentWindow,
+                        ruleset_.utilityAI.urgentThreshold,
+                        !sleepAlreadyServed);
+                }
                 if(!decision.valid) return;
                 if(!dailyDevelopmentWindow
                    && isRoutineDevelopmentalCare(decision.action)){
@@ -4218,8 +4285,10 @@ void Simulation::advanceDependentCare()
                     +residentCognitiveCarePreference(
                         world_,acceptedCognitiveDecisions_,
                         *caregiver,child);
-                if(rank>chosenCareRank){
+                if((physicalCriticalIntake && !chosenCriticalIntake)
+                   ||(physicalCriticalIntake==chosenCriticalIntake && rank>chosenCareRank)){
                     chosenCareRank=rank;
+                    chosenCriticalIntake=physicalCriticalIntake;
                     chosenCaregiver=caregiver;
                     chosenDecision=decision;
                     chosenContext=context;
@@ -4620,6 +4689,8 @@ void Simulation::evaluateDailyMortality()
         const DeathOutcome outcome=applyDeath(
             *deceased,world_.minute,due.cause,residents,relationships_,romances_);
         if(!outcome.died) continue;
+        const auto expiredRest=runtime_.find(due.id);
+        if(expiredRest!=runtime_.end()) expiredRest->second.dependentRest.clear();
 
         if(pregnancyEnded) pregnancies_.terminate(due.id,world_.minute);
         households_.removeMember(due.id);
@@ -4678,15 +4749,28 @@ void Simulation::evaluateDailyFamilyTransitions()
     advanceDailyPopulationHealth();
     evaluateDailyMortality();
 
-    for(std::size_t i=0;i<world_.characters.size();++i){
-        for(std::size_t j=i+1;j<world_.characters.size();++j){
-            Character& first=world_.characters[i];
-            Character& second=world_.characters[j];
-            if(isRomanceProhibitedKinship(genealogy_.relationBetween(first.id,second.id))) continue;
-            Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
-            Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
-            evolveRomanticChemistry(first,second,firstToSecond,secondToFirst);
+    const auto evolveChemistry=[&](const auto& genealogy){
+        for(std::size_t i=0;i<world_.characters.size();++i){
+            for(std::size_t j=i+1;j<world_.characters.size();++j){
+                Character& first=world_.characters[i];
+                Character& second=world_.characters[j];
+                if(isRomanceProhibitedKinship(genealogy.relationBetween(first.id,second.id))) continue;
+                Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
+                Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
+                evolveRomanticChemistry(first,second,firstToSecond,secondToFirst);
+            }
         }
+    };
+    // Only this phase reads genealogy without changing it. Keep small
+    // worlds on the direct lookup, and discard the index before later
+    // family decisions can link or unlink relatives.
+    constexpr std::size_t minimumIndexedFamilySize=32;
+    if(world_.characters.size()>=minimumIndexedFamilySize
+       &&genealogy_.all().size()>=minimumIndexedFamilySize){
+        const auto view=genealogy_.readView();
+        evolveChemistry(view);
+    }else{
+        evolveChemistry(genealogy_);
     }
 
     struct DatingCandidate {
@@ -5048,10 +5132,12 @@ void Simulation::advanceAutonomousFamilyProgression()
 void Simulation::step(){
     advanceHouseholdMigration();
     advanceDependentCare();
+    bool hasDependentRest=false;
     for(auto& c:world_.characters){
         Runtime& r=runtime_[c.id];
         maintainProductionPlan(c,r);
         if(!c.alive){
+            r.dependentRest.clear();
             r.dependentEscort.clear();
             clearRuntimeActivity(r);
             continue;
@@ -5095,9 +5181,11 @@ void Simulation::step(){
             emit(c.name+" 야생 포식자와 실제 근접 접촉 중 공격을 받아 부상");
         }
         if(requiresDirectCare(c.lifeStage)){
+            hasDependentRest|=r.dependentRest.active();
             clearRuntimeActivity(r);
             continue;
         }
+        r.dependentRest.clear();
 
         // Real encounters interrupt ordinary goals before the resident can
         // casually eat, sleep, gather, or socialize next to a wild tiger.
@@ -5274,6 +5362,11 @@ void Simulation::step(){
             beginPlan(c,r);
         }
         if(!r.plan.empty()) advanceAction(c,r);
+    }
+    // Actual care may resolve after its child in resident order.
+    if(hasDependentRest){
+        for(auto& child:world_.characters)
+            advanceDependentRest(child,runtime_.at(child.id));
     }
     ++world_.minute;
     advanceNaturalEcology(world_);
