@@ -102,6 +102,28 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(motionFrame(motion,person,50,50,5100).pose,'idle');
   });
 
+  test('G06 only the explicit walk bridge carries a genuine step across a fresh observation',()=>{
+    const base=new FieldResidentMotion();
+    const opted=new FieldResidentMotion(true);
+    const p=r('g06-walker',{presentation:{active:true,kind:'Physical',phase:'Moving',
+      hasTargetGrid:true,targetGridX:26,targetGridY:16}});
+    for(const motion of [base,opted]){
+      assert.equal(motionFrame(motion,p,16,16,1000).pose,'idle');
+      assert.equal(motionFrame(motion,p,17,16,1500).pose,'walk');
+    }
+    assert.equal(motionFrame(base,p,17,16,1950).pose,'idle');
+    assert.equal(motionFrame(opted,p,17,16,1950).pose,'walk');
+    assert.equal(motionFrame(base,p,18,16,2000).step,0);
+    assert.ok(motionFrame(opted,p,18,16,2000).step>0);
+    assert.equal(motionFrame(opted,p,18,16,2551).pose,'idle');
+    assert.equal(motionFrame(opted,p,23,16,2560).pose,'idle');
+
+    const arrived=new FieldResidentMotion(true);
+    motionFrame(arrived,p,25,16,3000);
+    assert.equal(motionFrame(arrived,p,26,16,3500).pose,'walk');
+    assert.equal(motionFrame(arrived,p,26,16,3950).pose,'idle');
+  });
+
   test('D02 a truly relocated Core Baby does not produce an independent adult gait',()=>{
     // Actual #1248 seed 874213954, m806290→806291. In the Core,
     // caregiver #3 transports Baby #5; there is no Baby-issued goal.
