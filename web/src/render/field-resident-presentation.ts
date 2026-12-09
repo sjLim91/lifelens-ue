@@ -110,6 +110,7 @@ interface MotionMemory {
  */
 export class FieldResidentMotion {
   private readonly positions=new Map<string,MotionMemory>();
+  constructor(private readonly bridgeObservedWalk=false){}
   frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload,world?:CivilizationWorldPayload,worldMinute?:number):FieldResidentFrame {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
@@ -133,6 +134,10 @@ export class FieldResidentMotion {
     const targeting=p?.active===true&&p.phase==='Moving'
       &&p.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY);
     const goal=targeting?fieldHeading(p!.targetGridX!-x,p!.targetGridY!-y):null;
+    // Presentation only: keep the walk pose across one fresh snapshot
+    // interval, and only while the observed target has not been reached.
+    const walkingWindow=this.bridgeObservedWalk&&goal!==null&&p?.active===true
+      &&p.phase==='Moving'&&Math.hypot(p.targetGridX!-x,p.targetGridY!-y)>.05?550:330;
     let facing=prev?.facing??goal??'S';
     let movementAt=prev?.movementAt??Number.NEGATIVE_INFINITY;
     let walkStarted=prev?.walkStarted??nowMs;
@@ -141,7 +146,7 @@ export class FieldResidentMotion {
         const dx=x-prev.x,dy=y-prev.y,dist=Math.hypot(dx,dy);
         if(dist>.025 && dist<=3 && nowMs-prev.lastSeenAt<=5000) {
           facing=fieldHeading(dx,dy)??facing;
-          if(nowMs-movementAt>330)walkStarted=nowMs;
+          if(nowMs-movementAt>walkingWindow)walkStarted=nowMs;
           movementAt=nowMs;
           woodMotionToken=woodStoreToken===prev.woodStoreToken?woodStoreToken:undefined;
         } else if(dist>3 || nowMs-prev.lastSeenAt>5000) {
@@ -163,7 +168,7 @@ export class FieldResidentMotion {
       this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken});
     }
     const recentMove=validPosition&&r.hasPosition!==false
-      &&nowMs-movementAt>=0&&nowMs-movementAt<=330;
+      &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
     if(recentMove) return {
       facing,pose:'walk',
       step:((nowMs-walkStarted)%560)/560,
