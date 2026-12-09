@@ -5340,12 +5340,26 @@ void Simulation::step(){
     world_.environmentalResidues.advanceToMinute(world_.minute);
     if(world_.minute%60==0){
         const auto humans=livingResidentPositions();
+        // Only a positionless browsable node triggers the legacy search.
+        // One transient lookup serves all populations at this boundary.
+        GeneratedResourceCompatibilityPositions positions;
+        const WildlifePlantPosition compatibilityPosition=[this,&positions](const ResourceNode& node){
+            if(positions.empty()) findGeneratedResourceCompatibilityPositions(world_,positions,
+                [](const ResourceNode& candidate){
+                    return candidate.material==MaterialKind::PlantFood
+                        || candidate.material==MaterialKind::Fiber
+                        || candidate.material==MaterialKind::Wood;
+                });
+            return generatedResourceCompatibilityPosition(node,positions);
+        };
         if(world_.minute%(24*60)!=0){
             for(auto& population:world_.wildlifePopulations)
-                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes);
+                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes,
+                    &compatibilityPosition);
         }else{
             for(auto& population:world_.wildlifePopulations)
-                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes);
+                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes,
+                    &compatibilityPosition);
         }
     }
     if(world_.minute%(24*60)==0){

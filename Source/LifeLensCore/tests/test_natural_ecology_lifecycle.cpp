@@ -59,6 +59,67 @@ static void verifyLegacyPlantClimateAfterHarvest()
         assert(decodeSimulationSnapshot(bytes,decoded,&error));
         assert(sim.restoreSnapshot(decoded,&error));
     };
+    // Control animal placement, not the actual generated patch or either
+    // decoder. Exercise the authoritative hour and midnight entry points.
+    for(const bool browse:{false,true}){
+        Simulation setup{seed,0,4};
+        World& original=setup.world();
+        original.minute=(browse?1440:60)-1;
+        original.resourceNodes.clear();
+        original.wildlifeEnabled=true;
+        original.materializeNaturalChunk(region);
+        assert(original.wildlifePopulations.size()==1);
+        auto& population=original.wildlifePopulations.front();
+        population.animals.clear();
+        auto deer=wildlifeCreateAnimal(population,WildlifeSpecies::Deer,true);
+        deer.position=canonical;
+        deer.hunger01=0.5;
+        const auto keep=find(original,sourceId);
+        assert(keep.quantity==capacity && sameGridPos(keep.pos,canonical));
+        original.resourceNodes={keep,
+            {originControlId,MaterialKind::PlantFood,3,20,false,0,{0,0}}};
+        // Leave headroom so the midnight renewable credit cannot hide a bite.
+        find(original,sourceId).quantity=70;
+        const auto land=wildlifeLandAdmission(population);
+        assert(land.allows(canonical));
+        if(!browse){
+            bool found=false;
+            for(const auto d:WildlifeCardinalSteps){
+                const GridPos from{canonical.x+3*d.x,canonical.y+3*d.y};
+                const GridPos step{canonical.x+2*d.x,canonical.y+2*d.y};
+                if(wildlifeLandStepAllowed(land,from,step)){
+                    deer.position=from;
+                    found=true;
+                    break;
+                }
+            }
+            assert(found);
+        }
+        population.animals.push_back(deer);
+        const auto intact=encode(setup);
+        Simulation modern{seed,0,4},old{seed,0,4},replayed{seed,0,4};
+        restore(modern,intact);
+        const auto legacySave=legacy(intact,original);
+        restore(old,legacySave);
+        restore(replayed,encode(old));
+        assert(sameGridPos(find(old.world(),sourceId).pos,{0,0}));
+        modern.step();old.step();replayed.step();
+        const auto& nextModern=modern.world().wildlifePopulations.front().animals.front();
+        const auto& nextOld=old.world().wildlifePopulations.front().animals.front();
+        assert(sameGridPos(nextModern.position,nextOld.position));
+        assert(sameGridPos(find(old.world(),sourceId).pos,{0,0}));
+        assert(find(old.world(),originControlId).quantity==3);
+        if(browse){
+            assert(nextOld.hunger01==nextModern.hunger01 && nextOld.hunger01<deer.hunger01);
+            assert(find(old.world(),sourceId).quantity==find(modern.world(),sourceId).quantity);
+            assert(find(old.world(),sourceId).quantity==67+keep.regenerationPerDay);
+        }else{
+            const auto distance=[&](GridPos p){return std::abs(p.x-canonical.x)+std::abs(p.y-canonical.y);};
+            assert(distance(nextModern.position)==2 && distance(nextOld.position)==2);
+            assert(find(old.world(),sourceId).quantity==70);
+        }
+        assert(encode(old)==encode(replayed));
+    }
     bool allClimateChecksPassed=true;
     for(const bool flowering:{true,false}){
         Simulation setup{seed,0,4};
