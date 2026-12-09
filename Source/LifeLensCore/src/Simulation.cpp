@@ -4706,15 +4706,28 @@ void Simulation::evaluateDailyFamilyTransitions()
     advanceDailyPopulationHealth();
     evaluateDailyMortality();
 
-    for(std::size_t i=0;i<world_.characters.size();++i){
-        for(std::size_t j=i+1;j<world_.characters.size();++j){
-            Character& first=world_.characters[i];
-            Character& second=world_.characters[j];
-            if(isRomanceProhibitedKinship(genealogy_.relationBetween(first.id,second.id))) continue;
-            Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
-            Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
-            evolveRomanticChemistry(first,second,firstToSecond,secondToFirst);
+    const auto evolveChemistry=[&](const auto& genealogy){
+        for(std::size_t i=0;i<world_.characters.size();++i){
+            for(std::size_t j=i+1;j<world_.characters.size();++j){
+                Character& first=world_.characters[i];
+                Character& second=world_.characters[j];
+                if(isRomanceProhibitedKinship(genealogy.relationBetween(first.id,second.id))) continue;
+                Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
+                Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
+                evolveRomanticChemistry(first,second,firstToSecond,secondToFirst);
+            }
         }
+    };
+    // Only this phase reads genealogy without changing it. Keep small
+    // worlds on the direct lookup, and discard the index before later
+    // family decisions can link or unlink relatives.
+    constexpr std::size_t minimumIndexedFamilySize=32;
+    if(world_.characters.size()>=minimumIndexedFamilySize
+       &&genealogy_.all().size()>=minimumIndexedFamilySize){
+        const auto view=genealogy_.readView();
+        evolveChemistry(view);
+    }else{
+        evolveChemistry(genealogy_);
     }
 
     struct DatingCandidate {
