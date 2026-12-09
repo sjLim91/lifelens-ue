@@ -119,6 +119,11 @@ export class FieldResidentMotion {
     const sleepAction=p?.kind==='Physical'&&p.physicalGoal==='Sleep'
       ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
     const sleepAtContact=sleepAction?.pose==='sleep'&&validPosition&&r.hasPosition!==false;
+    const washAtContact=p?.kind==='Physical'&&p.physicalGoal==='Wash'
+      &&p.active===true&&p.phase==='Interacting'
+      &&finite(p.durationTicks)&&p.durationTicks>0&&validPosition
+      &&r.alive!==false&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
+      &&p.hasTargetGrid===true&&p.targetGridX===x&&p.targetGridY===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
@@ -142,9 +147,9 @@ export class FieldResidentMotion {
           facing=goal??facing;
         } else if(goal && nowMs-movementAt>360) facing=goal;
       }
-      if(sleepAtContact){
-        // Preserve the observed footpoint and final heading, but a stale
-        // walking phase cannot outlive confirmed sleep or leak after waking.
+      if(sleepAtContact||washAtContact){
+        // Keep the footpoint and arrival heading. An already active contact
+        // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
       }
