@@ -720,3 +720,7 @@ Earth & Human Foundation is working when:
 - zooming outward has a defined path toward a planet representation.
 - human survival, relationships, culture and civilization all consume the same authoritative world.
 - future off-world civilization can reuse the hierarchy rather than replacing it.
+
+## 26. 장기 물질과 생태의 경계
+
+건축·산업·운송·사육의 질량/부피·시간·에너지 보존 및 활동 구역은 [공통 Core 권위](../ARCHITECTURE.md#8-장기-문명-공통-데이터-권위)를 따른다. 기후/수계 및 동물 생리와 다양성은 이 원본과 World v2가 소유한다. A-20/B-13은 동일한 물의 양과 노출/물질 경로이며 자연과 인간의 공급, 배수/폐열·과잉 방목/분뇨, 토양/서식지 단절은 실제 재생/노출로 귀결된다. 길들이기(개체 경험)와 가축화(세대·유전)는 같은 상태가 아니며 적응·번식·질병 모델이나 영속 구조 변경을 별도로 승인한다.
