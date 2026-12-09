@@ -954,7 +954,8 @@ bool Simulation::completeContextAction(
             const bool dependentSleep=pending.parentingAction==ParentingAction::PutToSleep
                 && requiresDirectCare(child->lifeStage);
             if(dependentSleep
-               && (childRuntime->second.dependentRest.active()
+               && (!timedDependentSleepCaregiverEligible(actor)
+                   || childRuntime->second.dependentRest.active()
                    || child->needs.sleep<=RestedSleepNeedTarget
                    || runtime.dependentEscort.child==child->id
                    || sleepInterruptedByUrgentNeed(*child)
