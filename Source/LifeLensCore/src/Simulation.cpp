@@ -4247,7 +4247,7 @@ void Simulation::advanceDependentCare()
                     0.18*caregiver->personality.patience);
 
                 const bool nursing=
-                    nursingCareAvailable(*caregiver,child);
+                    nursingCareAvailable(births_,*caregiver,child,world_.minute);
                 context.foodAvailable=
                     nursing
                     || caregiver->civilization.inventory.count(
