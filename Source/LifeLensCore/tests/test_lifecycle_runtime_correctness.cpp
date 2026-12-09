@@ -109,13 +109,49 @@ int main()
 
         std::string error;
         CHECK(sim.restoreSnapshot(snapshot,&error));
+        int legalSleepReceipts=0;
+        CharacterId caregiver=0;
+        sim.onCoreContextOutcome([&](const auto& event){
+            if(event.target!=child.id
+               || event.code!=CoreContextOutcomeCode::ParentingPerformed
+               || sim.observePendingContextAction(event.actor).parentingAction!=ParentingAction::PutToSleep)
+                return;
+            ++legalSleepReceipts;
+            caregiver=event.actor;
+        });
+
         sim.step();
         Character* cared=findCharacterById(sim,child.id);
-        CHECK(cared!=nullptr);
-        CHECK(cared->needs.sleep<0.50);
+        CHECK(cared!=nullptr && cared->alive);
+        CHECK(legalSleepReceipts==1 && (caregiver==parentA || caregiver==parentB));
+        // Contact starts a stationary activity, not an instant sleep credit.
+        const double startDeficit=cared->needs.sleep;
+        CHECK(startDeficit>=child.needs.sleep);
         const SimulationStateSnapshot after=sim.captureSnapshot();
-        CHECK(after.runtime.at(child.id).plan.empty());
-        CHECK(after.runtime.at(child.id).goal==Goal::Idle);
+        const auto& occupied=after.runtime.at(child.id);
+        CHECK(occupied.plan.empty());
+        CHECK(occupied.goal==Goal::Idle);
+        CHECK(!occupied.socialActive);
+        CHECK(occupied.dependentRest.active());
+        CHECK(occupied.dependentRest.caregiver==caregiver);
+        CHECK(occupied.dependentRest.startedMinute==snapshot.world.minute);
+        CHECK(sameGridPos(occupied.pos,childRuntime.pos));
+        const auto presentation=sim.observeResidentPresentation(child.id);
+        CHECK(presentation.active && presentation.physicalGoal==Goal::Sleep);
+        CHECK(presentation.phase==PresentationActionPhase::Interacting);
+        CHECK(presentation.hasTargetGrid && sameGridPos(presentation.targetGrid,childRuntime.pos));
+
+        sim.step();
+        cared=findCharacterById(sim,child.id);
+        CHECK(cared!=nullptr && cared->needs.sleep<startDeficit);
+        CHECK(legalSleepReceipts==1);
+        const auto elapsed=sim.captureSnapshot();
+        const auto& ongoing=elapsed.runtime.at(child.id);
+        CHECK(ongoing.dependentRest.active());
+        CHECK(ongoing.dependentRest.remainingMinutes==occupied.dependentRest.remainingMinutes-1);
+        CHECK(sameGridPos(ongoing.pos,occupied.pos));
+        CHECK(ongoing.plan.empty());
+        CHECK(ongoing.goal==Goal::Idle);
     }
 
     // Parent/child genealogy cannot enter autonomous romance even with extreme chemistry.

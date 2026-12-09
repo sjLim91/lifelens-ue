@@ -1,5 +1,6 @@
 #pragma once
 #include "DependentEscort.h"
+#include "DependentRest.h"
 
 #include <cstdint>
 #include <string>
@@ -44,6 +45,7 @@ struct SimulationRuntimeSnapshot {
     ResidentProductionPlan productionPlan{};
     TradeJourneyState tradeJourney{};
         DependentEscortState dependentEscort{};
+    DependentRestState dependentRest{};
     std::vector<GridPos> navigationRoute;
     std::size_t navigationRouteIndex=0;
     GridPos navigationTarget{};

@@ -76,8 +76,18 @@ static void verifyLegacyPlantClimateAfterHarvest()
         deer.hunger01=0.5;
         const auto keep=find(original,sourceId);
         assert(keep.quantity==capacity && sameGridPos(keep.pos,canonical));
-        original.resourceNodes={keep,
-            {originControlId,MaterialKind::PlantFood,3,20,false,0,{0,0}}};
+        // Keep every generated patch's immutable metadata and live node:
+        // the world-generation codec rejects deletion of any of those nodes.
+        // Control competing food by stock only, before creating any tree ledger.
+        for(auto& node:original.resourceNodes){
+            if(node.id!=sourceId && (node.material==MaterialKind::PlantFood
+                || node.material==MaterialKind::Fiber || node.material==MaterialKind::Wood)){
+                assert(node.trees.empty());
+                node.quantity=0;
+            }
+        }
+        original.resourceNodes.push_back(
+            {originControlId,MaterialKind::PlantFood,3,20,false,0,{0,0}});
         // Leave headroom so the midnight renewable credit cannot hide a bite.
         find(original,sourceId).quantity=70;
         const auto land=wildlifeLandAdmission(population);
