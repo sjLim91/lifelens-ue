@@ -1,3 +1,5 @@
+#include "lifelens/CivilizationSnapshotCodec.h"
+#include <limits>
 #include <cassert>
 #include <iostream>
 
@@ -27,8 +29,58 @@ static Character makeResident(CharacterId id)
     return c;
 }
 
+static void verifyExchangeReceiverHeadroom()
+{
+    constexpr int MaxUnits=std::numeric_limits<int>::max();
+    constexpr auto Kind=ItemKind::RawMaterial;
+    constexpr auto Given=MaterialKind::Wood;
+    constexpr auto Received=MaterialKind::Stone;
+    const auto identicalStacks=[](const Inventory& a,const Inventory& b) {
+        if(a.stacks().size()!=b.stacks().size()) return false;
+        for(std::size_t i=0;i<a.stacks().size();++i){
+            const auto& from=a.stacks()[i];
+            const auto& to=b.stacks()[i];
+            if(from.kind!=to.kind || from.material!=to.material || from.quantity!=to.quantity
+               || from.quality!=to.quality || from.durability!=to.durability) return false;
+        }
+        return true;
+    };
+    // All starting stacks satisfy the exact persisted stock contract.
+    // Cover overflow in either receiver and across two valid qualities.
+    for(int lane=0;lane<4;++lane){
+        Character first,second;
+        first.id=1; second.id=2;
+        auto& a=first.civilization.inventory;
+        auto& b=second.civilization.inventory;
+        a.add({Kind,Given,10,.8,1});
+        b.add({Kind,Received,10,.8,1});
+        if(lane==0) b.add({Kind,Given,MaxUnits,.8,1});
+        if(lane==1) a.add({Kind,Received,MaxUnits,.8,1});
+        if(lane==2){
+            b.add({Kind,Given,MaxUnits-7,.8,1});
+            b.add({Kind,Given,7,.65,1});
+        }
+        if(lane==3) b.add({Kind,Given,MaxUnits-1,.8,1});
+        const auto beforeA=a,beforeB=b;
+        assert(validateInventoryState(a) && validateInventoryState(b));
+        const SocietyExchangePlan plan{first.id,second.id,Given,Received,1,.8};
+        const auto executed=executeMutualExchange(first,second,plan);
+        assert(executed==(lane==3));
+        assert(validateInventoryState(a) && validateInventoryState(b));
+        if(!executed){
+            assert(identicalStacks(a,beforeA) && identicalStacks(b,beforeB));
+        }else{
+            assert(a.count(Kind,Given)==9 && a.count(Kind,Received)==1);
+            assert(b.count(Kind,Given)==MaxUnits && b.count(Kind,Received)==9);
+            assert(b.stacks().size()==beforeB.stacks().size());
+            assert(b.stacks()[1].quality==.8 && b.stacks()[1].durability==1);
+        }
+    }
+}
+
 int main()
 {
+    verifyExchangeReceiverHeadroom();
     Character farmer=makeResident(1);
     farmer.personality.conscientiousness=0.95;
     farmer.personality.patience=0.95;
