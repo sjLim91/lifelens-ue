@@ -67,6 +67,58 @@ int main()
     CHECK(plot->state==FacilityState::Operational);
     CHECK(plot->active);
 
+    // The real planner and executor must agree on tool usability, even
+    // if a previously valid work order is executed after tool damage.
+    {
+        for(double durability:{1.0,0.10,0.001,0.0,-1.0}){
+            World controlled=world;
+            auto& resident=controlled.characters.front();
+            auto& target=controlled.facilities.front();
+            CHECK(resident.civilization.inventory.remove(
+                ItemKind::DiggingStick,MaterialKind::Wood,1));
+            if(durability>=0.0)
+                resident.civilization.inventory.add({
+                    ItemKind::DiggingStick,MaterialKind::Wood,1,0.8,durability});
+            resident.civilization.inventory.add({
+                ItemKind::RawMaterial,MaterialKind::PlantFood,2,0.7,1.0});
+            const bool usable=durability>0.001;
+            const auto offered=bestCultivationDecision(controlled,resident,target.pos);
+            CHECK((offered.facilityAction==FacilityBuildAction::Plant)==usable);
+            // A fresh healthy resident issues the exact same plot action.
+            auto healthy=resident;
+            if(durability>=0.0)
+                CHECK(healthy.civilization.inventory.remove(
+                    ItemKind::DiggingStick,MaterialKind::Wood,1));
+            healthy.civilization.inventory.add({
+                ItemKind::DiggingStick,MaterialKind::Wood,1,0.8,1.0});
+            const auto queued=bestCultivationDecision(controlled,healthy,target.pos);
+            CHECK(queued.facilityAction==FacilityBuildAction::Plant);
+            const auto plant=executeCivilizationDecisionAtPosition(
+                controlled,resident,queued,target.pos);
+            CHECK(plant.executed==usable && plant.success==usable);
+            CHECK(target.cropPlanted==usable);
+            CHECK(resident.civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==(usable?1:2));
+
+            // Establish a genuinely planted crop for the other tool arms too.
+            if(!usable)
+                CHECK(plantCultivatedPlot(controlled,healthy,target));
+            const double care=target.cropCare01;
+            const auto tend=bestCultivationDecision(controlled,healthy,target.pos);
+            CHECK(tend.facilityAction==FacilityBuildAction::Tend);
+            CHECK((bestCultivationDecision(controlled,resident,target.pos)
+                .facilityAction==FacilityBuildAction::Tend)==usable);
+            const auto beforeWork=target.lastWorkedBy;
+            const auto beforeMinute=target.lastCultivationMinute;
+            const auto update=executeCivilizationDecisionAtPosition(
+                controlled,resident,tend,target.pos);
+            CHECK(update.executed==usable && update.success==usable);
+            if(usable) CHECK(target.cropCare01>care);
+            else CHECK(target.cropCare01==care && target.lastWorkedBy==beforeWork
+                && target.lastCultivationMinute==beforeMinute);
+        }
+    }
+
     // Planting consumes a real PlantFood unit as seed.
     CHECK(!plantCultivatedPlot(world,actor,*plot));
     actor.civilization.inventory.add({
