@@ -247,6 +247,28 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       frame(facility,{available:true,smartObjects:[{...toilet,id:'8'}]}),
       frame(facility,{available:true,smartObjects:[{...toilet,gridX:20}]}),
     ]) assert.equal(bad.pose,'idle');
+    // An observed final one-cell step must not hide the only active minute.
+    for(const [contact,objects] of [[emergency,undefined],[designated,snapshot],[facility,snapshot]]){
+      const motion=new FieldResidentMotion();
+      const arrive=r('adult',{presentation:contact});
+      const from={...arrive,gridX:15,presentation:{...contact,phase:'Moving'}};
+      motion.frame(from,15,16,1000,undefined,undefined,objects);
+      const pose=motion.frame(arrive,16,16,1060,undefined,undefined,objects);
+      assert.equal(pose.pose,'restLow');
+      assert.equal(pose.step,0);
+      assert.equal(pose.facing,'E','keep actual arrival heading');
+      const idle={...arrive,presentation:{active:false,phase:'Idle',kind:'None'}};
+      assert.equal(motion.frame(idle,16,16,1120).pose,'idle','the pose must not outlive Core');
+      assert.equal(motion.frame({...idle,gridX:17},17,16,1180).pose,'walk','next displacement still walks');
+    }
+    for(const [invalid,objects] of [[presentation,undefined],[designated,undefined],
+      [facility,{available:true,smartObjects:[{...toilet,reservedById:'other'}]}],
+      [{...emergency,durationTicks:0},undefined],[{...emergency,targetGridX:17},undefined]]){
+      const motion=new FieldResidentMotion(), arrive=r('adult',{presentation:invalid});
+      motion.frame({...arrive,gridX:15},15,16,1000,undefined,undefined,objects);
+      assert.equal(motion.frame(arrive,16,16,1060,undefined,undefined,objects).pose,'walk',
+        'unverified contact cannot cancel an actual observed step');
+    }
     const motion=new FieldResidentMotion(), live=r('adult',{presentation:emergency});
     assert.deepEqual(motion.frame(live,16,16,3000),rest);
     assert.deepEqual(motion.frame(live,16,16,80000),rest,'no wall-clock action or repetitive gesture');
