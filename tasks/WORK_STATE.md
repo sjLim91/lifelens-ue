@@ -2,7 +2,17 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-08 — 현재 작업 순서와 의존 관계 (#1179)
+## 2026-12-09 — 실행 재개 체크포인트 (#1179)
+
+[ISSUE-SYNC](../AGENTS.md#61-공식-협업-이슈-수신변경-확인-issue-sync)와 [운영 지시 원문](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7540805531)을 적용한다. 기준 main `a8a9809fd86efb2f36b2e66087eadfc5ca2068f0`. 아래는 재개·파일 조율에 필요한 다음 행동만 기록하며 상태/인수는 단일 통합 개발 장부가 원본이다. 이전 기록은 당시 근거로 유지한다.
+
+- **A-08:** [#1298](https://github.com/sjLim91/lifelens-ue/pull/1298) `466e4b12`, 기존 저장 열기와 현재 진행 중인 영유아 수면 복원. Core 수면·돌봄 완료·저장 코드와 집중 테스트 담당 경계를 유지한다. 집중 네이티브 5개 및 구형 자연 저장의 회복 118분, 긴급 갈증 기상 확인. 정확한 공식 CI와 2.5D Chromium 대조 뒤 재인수. [A-02 #1291](https://github.com/sjLim91/lifelens-ue/pull/1291)은 기존 파종·돌봄 도구, B 병합본 이후 최신 main 결합·공식 검증이 다음 단계다. [A-07 실제 수치·시간·잉여 인수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7539950412)는 외부 제안만으로 규칙을 바꾸지 않는다.
+- **B-08/B-12:** [#1289](https://github.com/sjLim91/lifelens-ue/pull/1289)는 위 main에 병합, 해당 공개판의 정확한 Pages·외부 검증 전. [#1296](https://github.com/sjLim91/lifelens-ue/pull/1296) 기존 야생동물 탐색 delta는 #1289 병합본에서 분리 검증한다. 구형 v1 식생의 실제 섭식 누락은 [검증 인계](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7540353219) 근거로 남기고 공유 야생동물 및 호출부 변경 구간이 해제된 뒤 처리한다.
+- **C-04/C-07:** [#1295](https://github.com/sjLim91/lifelens-ue/pull/1295)는 공개 검증, 병합본 Core 190개·결정론·365일 두 단계 확인. #1289 런타임–Preview–외부 Chromium을 먼저 검증하고 다음 제품 배포를 시작한다.
+- **D-02/G06:** [#1297](https://github.com/sjLim91/lifelens-ue/pull/1297)은 위생 접촉 자세의 실제 Chromium·웹 공식 4개를 확인했으며 최신 main 통합 대기. 기존 그래픽 범위를 확대하지 않는다. #1298 화면 인수는 실제 Core 수면의 관찰 검증으로 처리한다.
+- 분야 노력 목표 40/30/20/10과 내부 60/25/10/5는 유지한다. 현 체크포인트의 실제 시간 배분은 미측정이므로 PR/세션 수로 달성률을 추정하지 않는다. 마지막 확인 시각·최신 댓글 ID/갱신·신규/수정 상태는 [#1179 수신 회신](https://github.com/sjLim91/lifelens-ue/issues/1179)에서 추적한다. 완료 근거는 실제 PR/CI/공개판과 연결하며 별도 장부를 만들지 않는다.
+
+## 2026-12-08 — 이전 작업 순서와 의존 관계 (#1179)
 
 [지침 #1179](https://github.com/sjLim91/lifelens-ue/issues/1179) 기준으로 진행 순서를 갱신합니다. 기준 main은 `cac26ee31049bb3570880b03089e5b086edb23d2`입니다. 아래 과거 기록과 번호, 권위·설계·인수 기준은 그대로 보존합니다. 단일 정식 작업본과 기존 GitHub Pages 주소를 유지합니다.
 
