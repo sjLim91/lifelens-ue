@@ -76,28 +76,45 @@ inline bool sleepInterruptedByUrgentNeed(const Character& character)
         || dominatesSleep(character.needs.hunger);
 }
 
+inline int sleepDurationMinutesAtAccrual(
+    double sleepNeed,double recoveryPerMinute,double fatigueAccrual)
+{
+    const double fatigueToRecover=std::max(0.0,sleepNeed-RestedSleepNeedTarget);
+    if(fatigueToRecover<=1e-9) return MinimumSleepSessionMinutes;
+
+    const double netRecovery=std::max(0.00010,recoveryPerMinute-fatigueAccrual);
+    return std::clamp(
+        static_cast<int>(std::ceil(fatigueToRecover/netRecovery)),
+        MinimumSleepSessionMinutes,
+        MaximumSleepSessionMinutes);
+}
+
+// Preserve the existing forecast for dependent rest and the legacy
+// external completion API, which does not advance health pressure per tick.
+inline int sleepDurationWithoutConcurrentHealthPressure(
+    const Character& character,double recoveryPerMinute,const NeedsRuleset& rules)
+{
+    return sleepDurationMinutesAtAccrual(character.needs.sleep,recoveryPerMinute,
+        rules.sleepPerMinute*std::max(0.0,character.sleepTendency));
+}
+
 inline int sleepDurationMinutesForNeed(
     const Character& character,
     double recoveryPerMinute,
     const NeedsRuleset& rules=DefaultSimulationRuleset.needs)
 {
-    const double fatigueToRecover=std::max(
-        0.0,
-        character.needs.sleep-RestedSleepNeedTarget);
-    if(fatigueToRecover<=1e-9) return MinimumSleepSessionMinutes;
-
-    // Need decay continues while asleep, so only recovery above the resident's
-    // own fatigue accrual counts as net rest. Duration is therefore a real
-    // consequence of both current fatigue and sleep quality.
+    if(!lifeStageProfile(character.lifeStage).canLiveIndependently){
+        return sleepDurationWithoutConcurrentHealthPressure(
+            character,recoveryPerMinute,rules);
+    }
+    // Adult timed rest accrues both general Needs and existing health
+    // pressure each minute. Forecast at the current rates; wake, changes
+    // in conditions, and the session cap remain authoritative.
     const double fatigueAccrual=
-        rules.sleepPerMinute*std::max(0.0,character.sleepTendency);
-    const double netRecovery=std::max(
-        0.00010,
-        recoveryPerMinute-fatigueAccrual);
-    return std::clamp(
-        static_cast<int>(std::ceil(fatigueToRecover/netRecovery)),
-        MinimumSleepSessionMinutes,
-        MaximumSleepSessionMinutes);
+        rules.sleepPerMinute*std::max(0.0,character.sleepTendency)
+        +healthNeedsPressurePerMinute(character.health).sleep;
+    return sleepDurationMinutesAtAccrual(
+        character.needs.sleep,recoveryPerMinute,fatigueAccrual);
 }
 
 inline int facilityUseDurationTicks(Goal g)
