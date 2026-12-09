@@ -22,6 +22,33 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(fieldHeading(NaN,1),null);
   });
 
+  test('G06 a live gather faces its real Core target without moving the resident',()=>{
+    // Actual seed 1, resident #4 at m556 (Clay, token 15).
+    const gather={active:true,kind:'Civilization',phase:'Interacting',
+      civilizationIntent:'Gather',civilizationMaterial:'Clay',
+      civilizationResourceNode:'7679697336274348749',contextActionToken:'15',
+      durationTicks:5,hasTargetGrid:true,targetGridX:1165,targetGridY:-1072};
+    const clay=r('4',{gridX:1166,gridY:-1071,presentation:gather});
+    const original=JSON.stringify(clay);
+    const sample=(changes={},actor=clay,x=1166,y=-1071)=>motionFrame(
+      new FieldResidentMotion(),{...actor,presentation:{...gather,...changes}},x,y,1000);
+    const frame=sample();
+    assert.equal(frame.pose,'gather');
+    assert.equal(frame.facing,'NW');
+    assert.equal(frame.tool,null);
+    assert.equal(sample({targetGridX:1166,targetGridY:-1071}).facing,'S');
+    assert.equal(sample({hasTargetGrid:false}).facing,'S');
+    assert.equal(sample({targetGridY:NaN}).facing,'S');
+    assert.equal(sample({targetGridX:1180}).facing,'S');
+    assert.equal(sample({contextActionToken:undefined}).facing,'S');
+    assert.equal(sample({contextActionToken:'bad'}).facing,'S');
+    assert.equal(sample({contextActionToken:'0'}).pose,'idle');
+    assert.equal(sample({durationTicks:0}).facing,'S');
+    assert.equal(sample({}, {...clay,hasPosition:false}).facing,'S');
+    assert.equal(sample({}, clay, 1167).facing,'S');
+    assert.equal(JSON.stringify(clay),original);
+  });
+
   test('F2a identity palette is stable and genetics-based, without global randomness or Core writes',()=>{
     const first=r('life-guid-001',{genetics:{hairPigment:.05,skinTone:.07,
       buildPotential:.02,heightPotential:.95}});
