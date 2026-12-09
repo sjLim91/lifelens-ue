@@ -151,6 +151,9 @@ export class FieldResidentMotion {
           facing=goal??facing;
         } else if(goal && nowMs-movementAt>360) facing=goal;
       }
+      // A Core Baby can change cells as part of dependent care; displacement
+      // alone is not independent walking and must not start an adult gait.
+      if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
       if(sleepAtContact||washAtContact||sanitationAtContact){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
@@ -168,6 +171,14 @@ export class FieldResidentMotion {
     };
     const action=sleepAction??sanitationAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=fieldConstructionHeading(r,x,y,world)??facing;
+    // A live gather follows its actual resource, not a previous travel
+    // heading or a historical result without a live action token.
+    if(action.pose==='gather'&&validPosition&&r.hasPosition===true
+      &&r.gridX===x&&r.gridY===y&&typeof p?.contextActionToken==='string'
+      &&/^[1-9]\d{0,19}$/.test(p.contextActionToken)&&finite(p.durationTicks)&&p.durationTicks>0
+      &&p.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY)) {
+      facing=fieldHeading(p.targetGridX-x,p.targetGridY-y)??facing;
+    }
     const prey=action.prey;
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))

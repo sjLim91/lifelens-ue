@@ -1,11 +1,74 @@
 #include <cassert>
 #include <string>
+#include "lifelens/CivilizationSnapshotCodec.h"
+#include "lifelens/CivilizationSpatial.h"
 #include "lifelens/HumanTraceReadModel.h"
 
 using namespace lifelens;
 
+
+// Present the fields encoded by civilization v1 to the real node reader.
+struct PositionlessResourceRecord {
+    const ResourceNode& source;
+    int index=0;
+    bool u64(std::uint64_t& value){ value=source.id; return true; }
+    bool enumeration(MaterialKind& value){ value=source.material; return true; }
+    bool boolean(bool& value){ value=source.renewable; return true; }
+    bool i32(int& value){
+        const int fields[]={source.quantity,source.maxQuantity,source.regenerationPerDay};
+        if(index>=3) return false;
+        value=fields[index++];
+        return true;
+    }
+};
+
+static void verifyLegacyResourceTrace()
+{
+    constexpr ChunkCoord site{26,27};
+    constexpr ResourceNodeId id=5948139944854581451ULL;
+    World world(77,0,4);
+    world.materializeNaturalChunk(site);
+    auto it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& node){return node.id==id;});
+    assert(it!=world.resourceNodes.end() && it->material==MaterialKind::Stone);
+    assert(it->pos.x==852 && it->pos.y==873 && it->quantity==92);
+    const auto trace=[&]{
+        const auto window=buildHumanTraceWindowObservation(world,site,0);
+        for(const auto& entry:window.entries) if(entry.id=="resource:"+std::to_string(id)) return entry;
+        return HumanTraceObservation{};
+    };
+    assert(trace().id.empty());
+    Inventory collected;
+    assert(it->harvest(11,collected)==11 && it->quantity==81);
+    const auto modern=trace();
+    assert(!modern.id.empty() && modern.quantity==81 && modern.baselineQuantity==92);
+    const auto beforeRestore=*it;
+    PositionlessResourceRecord fields{beforeRestore};
+    ResourceNode decoded;
+    assert(readCivilizationResourceNode(fields,decoded,CivilizationSnapshotExtensionLegacyVersion));
+    *it=decoded;
+    GridPos canonical{};
+    assert(resolveCivilizationResourceGridPosition(world,id,canonical) && canonical.x==852 && canonical.y==873);
+    const auto legacy=trace();
+    assert(legacy.id==modern.id && legacy.pos.x==modern.pos.x && legacy.pos.y==modern.pos.y);
+    assert(legacy.quantity==modern.quantity && legacy.baselineQuantity==modern.baselineQuantity);
+    assert(buildHumanTraceWindowObservation(world,{0,0},0).entries.empty());
+    assert(it->pos.x==0 && it->pos.y==0 && it->quantity==81);
+    it->pos={851,873}; // A non-legacy coordinate disagreement is not trusted.
+    assert(trace().id.empty());
+    // A real coordinate of (0,0) on a compatibility resource with no
+    // generated match does not move or fabricate a generated use trace.
+    world.resourceNodes.push_back({617,MaterialKind::Stone,2,10,false,0,{0,0}});
+    assert(resolveCivilizationResourceGridPosition(world,617,canonical));
+    assert(canonical.x==0 && canonical.y==0);
+    assert(buildHumanTraceWindowObservation(world,{0,0},0).entries.empty());
+    assert(world.resourceNodes.back().quantity==2);
+}
+
+
 int main()
 {
+    verifyLegacyResourceTrace();
     World world(42);
     world.resourceNodes.clear();
     world.generatedNaturalChunks.clear();
