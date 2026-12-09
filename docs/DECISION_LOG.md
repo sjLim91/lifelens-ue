@@ -602,3 +602,8 @@ Canonical companion:
 - 2026-12-09 14:28 KST 대표님 직접 승인. 153을 상한으로 쓰지 않고, 실제 독립 범위를 [단일 장부](AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#현실성물리량실내-생활-범위-재산정-2026-12-09)에서 재산정한다. 기존 생존·승인·회귀 및 원래 완료는 보존한다.
 - 이 승인으로 기존 소스 조사·재현·안전한 기존 계약 결함 수정·범위 편입·독립 검증을 지속한다. 새 영속 물리/신체/공간 상태, 물량·수질 단위와 이전 저장 환산, 중대한 생리·사망/화재 정책, 임의 계수 및 Core 권위 변경은 영향과 근거를 제시하고 필요한 승인을 별도로 받는다. 원시 쉼터/화덕 현행 회귀를 유지하며 미래 실내 화덕을 영구 금지하지 않는다. 실제 실내 표현은 Core 계약 전에는 대기다.
 - 근거: [물량](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7522250615), [후천 적응](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7522432569), [미해결 인수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7538157884), [생리·가족](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7538311464), [실내 생활](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7538407637), [생활 수지](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7539870415), [잉여·문명](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7539950412), [ISSUE-SYNC](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7540805531). 감사 권고 자체가 제품·저장 시행 승인이나 완료 증거는 아니다.
+
+## 장기 창발 문명 설계·소유권 재산정 승인
+
+- 2026-12-09 14:42 KST 대표님 직접 지시. 실제 기존 범위를 먼저 대조한 뒤 건축·주거·에너지·산업·교통·과학·가축을 [원본](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md#21-장기-창발-문명의-부문과-통합-조건)과 [장부](AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#장기-창발-문명-설계소유-재산정-2026-12-09)에 반영한다. 기존 M 완료, 승인 및 기존 P0 실행을 유지한다.
+- 이번 범위는 장기 설계·소스 대조·소유 분류·검증 계약이다. 실제 신규 물리 상수, 공통 단위/권위, 새로운 영속 자료·구버전 환산·처리주기/근사, 중대한 생리·사망·번식·안전 규칙, 고도 미래 기술 시행은 영향을 밝힌 뒤 별도 승인을 받는다. 지원되지 않는 개체·시설·에너지·과학 결과를 허위로 생성하지 않는다.
