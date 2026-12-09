@@ -79,6 +79,11 @@ inline bool requiresDirectCare(LifeStage stage)
     return stage==LifeStage::Baby || stage==LifeStage::Toddler;
 }
 
+inline bool timedDependentSleepCaregiverEligible(const Character& caregiver)
+{
+    return caregiver.alive && lifeStageProfile(caregiver.lifeStage).canParent;
+}
+
 inline bool isParentOf(const Character& caregiver,const Character& child)
 {
     return std::find(child.parentIds.begin(),child.parentIds.end(),caregiver.id)!=child.parentIds.end();
@@ -276,6 +281,12 @@ inline ParentingResult applyParentingAction(
     if(!isParentOf(caregiver,child) && !authorizedFallbackCaregiver)
         return ParentingResult::NotParent;
     if(!parentingActionAllowed(action,child.lifeStage)) return ParentingResult::NotAllowedForStage;
+    // The caregiver can age out of this activity during physical travel.
+    // Starting timed dependent rest must still match the saved state
+    // authority; reject before applying a bond or caregiver cost.
+    if(action==ParentingAction::PutToSleep && requiresDirectCare(child.lifeStage)
+       && !timedDependentSleepCaregiverEligible(caregiver))
+        return ParentingResult::NotAllowedForStage;
     if(action==ParentingAction::Feed && !hasEffectiveParentingProvision(child,context))
         return ParentingResult::UnavailableResources;
 
