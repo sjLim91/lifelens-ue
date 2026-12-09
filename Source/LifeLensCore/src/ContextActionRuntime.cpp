@@ -78,20 +78,6 @@ bool hasLivingBiologicalParent(
     return false;
 }
 
-bool nursingCareAvailable(
-    const BirthBook& births,
-    const Character& caregiver,
-    const Character& child)
-{
-    if(!caregiver.alive
-       || !child.alive
-       || child.lifeStage!=LifeStage::Baby){
-        return false;
-    }
-    const BirthRecord* birth=births.find(child.id);
-    return birth!=nullptr && birth->parentA==caregiver.id;
-}
-
 bool validatePendingSanitationSite(const World& world,const PendingContextAction& pending)
 {
     if(pending.sanitationSiteId==0) return false;
@@ -448,6 +434,12 @@ bool Simulation::completeContextAction(
                     recordResourceClaimDepletion(socialKnowledge_,actor,decision,world_.seed,world_.minute);
                 completeCognitiveLearning(cognitiveLearning,actor,world_.minute);
                 finishCognitiveStep(actor.id,token,CognitiveStepResult::Failed,"civilization-core-rejected",true,cognitiveLearning);
+                // We reached this issued Gather, but another actor consumed
+                // the source first. This is an experienced failed action,
+                // unlike a canceled trip or an invalid completion request.
+                // A restored same-minute receipt must not trigger this twice.
+                if(cause==ResidentGatherFailureCause::SourceExhausted &&cognitiveLearning.changed)
+                    applyCivilizationOutcomeEmotion(actor,false);
                 // Real attempted command failed at Core execution, not at
                 // model planning. Match it to an issued cognition step by the
                 // immutable original pending token in the audit log.
@@ -969,7 +961,7 @@ bool Simulation::completeContextAction(
             ParentingContext context=pending.parentingContext;
             const bool nursing=
                 pending.parentingAction==ParentingAction::Feed
-                && nursingCareAvailable(actor,*child);
+                && nursingCareAvailable(births_,actor,*child,world_.minute);
             const bool carriedFood=
                 actor.civilization.inventory.count(
                     ItemKind::RawMaterial,MaterialKind::PlantFood)>0;

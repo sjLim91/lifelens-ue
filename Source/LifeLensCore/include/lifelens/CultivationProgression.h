@@ -527,8 +527,12 @@ inline void advanceCultivatedPlotOneDay(
     const CultivationEnvironmentObservation environment=
         observeCultivationEnvironment(world,facility.pos,world.minute);
 
+    // Like freshwater recharge, typed snow is not an immediate liquid
+    // input. Preserve ambient wetness and the existing unclassified trace.
+    const double directPrecipitation=climate.precipitationType==PrecipitationType::Snow
+        ? 0.0 : climate.precipitationIntensity01;
     const double rainRecharge=cultivationClamp01(
-        0.62*climate.precipitationIntensity01
+        0.62*directPrecipitation
         +0.24*climate.surfaceWetness01
         +0.14*environment.naturalMoisture01);
     const double evaporation=cultivationClamp01(
