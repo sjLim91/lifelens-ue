@@ -438,3 +438,50 @@ for (const [visibilityState, scheduler] of [
   await boundary;
 }
 console.log('PASS fast-forward native and original task-boundary fallback');
+
+const { observerStore } = load(resolve(import.meta.dirname, '../../src/state/observer-store.ts'));
+const reads = [];
+const unsubscribe = observerStore.subscribe(() => reads.push([
+  observerStore.getSnapshot(),
+  observerStore.getPresentationSnapshot(),
+  observerStore.getFastForwardSnapshot(),
+]));
+
+const beforeRuntime = observerStore.getPresentationSnapshot();
+observerStore.setRuntime('ready', null);
+assert.notEqual(observerStore.getPresentationSnapshot(), beforeRuntime);
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getPresentationSnapshot().runtime.status, 'ready');
+const idleView = observerStore.getPresentationSnapshot();
+observerStore.beginFastForward(1, 1440);
+const begunView = observerStore.getPresentationSnapshot();
+assert.notEqual(begunView, idleView);
+assert.equal(begunView.fastForward.status, 'running');
+assert.equal(observerStore.getFastForwardSnapshot().completedMinutes, 0);
+for (const minute of [360, 720, 1080, 1440]) {
+  observerStore.updateFastForwardProgress(minute);
+  const [whole, presentation, progress] = reads.at(-1);
+  assert.equal(presentation, begunView, 'ordinary view remains referentially stable');
+  assert.equal(progress, whole.fastForward, 'progress is the authoritative current state');
+  assert.equal(progress.completedMinutes, minute);
+  assert.equal(progress.progress01, minute / 1440);
+  assert.equal(whole.world, begunView.world);
+  assert.equal(whole.residents, begunView.residents);
+}
+observerStore.completeFastForward({ ...summary, requestedDays: 1, startMinute: 480, endMinute: 1920 });
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getFastForwardSnapshot().status, 'complete');
+assert.equal(observerStore.getFastForwardSnapshot().completedMinutes, 1440);
+observerStore.clearFastForwardResult();
+assert.equal(observerStore.getFastForwardSnapshot().status, 'idle');
+
+observerStore.beginFastForward(7, 10080);
+observerStore.updateFastForwardProgress(360);
+observerStore.failFastForward('오류 상태는 숨기지 않음');
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getFastForwardSnapshot().status, 'error');
+assert.equal(observerStore.getFastForwardSnapshot().errorMessage, '오류 상태는 숨기지 않음');
+const failure = observerStore.getSnapshot();
+observerStore.updateFastForwardProgress(720);
+assert.equal(observerStore.getSnapshot(), failure, 'progress is ignored outside an active run');
+unsubscribe();

@@ -1,13 +1,37 @@
 #pragma once
 #include <algorithm>
+#include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
+#include "FamilyProgression.h"
 #include "SimulationSnapshot.h"
 
 namespace lifelens {
 
 inline constexpr char DependentRestTailMagic[]={'L','L','D','R','E','S','T','1'};
 inline constexpr std::uint32_t DependentRestRecordBytes=2*8+4*4;
+
+inline bool dependentRestCaregiverStageConsistent(
+    const Character& caregiver,const DependentRestState& rest,int minute)
+{
+    if(lifeStageProfile(caregiver.lifeStage).canParent) return true;
+    if(caregiver.lifeStage!=LifeStage::Elderly || !caregiver.hasBirthMinute
+       || minute<FamilyProgressionDecisionMinuteOfDay) return false;
+
+    // Contact authorization is historical: a resting child does not need
+    // a caregiver to retain parenting eligibility while the child sleeps.
+    // A valid (bounded) rest can span at most one daily aging boundary.
+    const int agingMinute=minute
+        -(minute-FamilyProgressionDecisionMinuteOfDay)%FamilyProgressionDayMinutes;
+    if(rest.startedMinute>=agingMinute) return false;
+    const auto stageAt=[&](std::int64_t at){
+        const auto ageMinutes=std::max<std::int64_t>(0,at-caregiver.birthMinute);
+        return lifeStageForAgeYears(static_cast<int>(ageMinutes/LifeMinutesPerYear));
+    };
+    return stageAt(agingMinute)==LifeStage::Elderly
+        && lifeStageProfile(stageAt(
+            static_cast<std::int64_t>(agingMinute)-FamilyProgressionDayMinutes)).canParent;
+}
 
 inline bool validDependentRests(const SimulationStateSnapshot& snapshot)
 {
@@ -45,7 +69,7 @@ inline bool validDependentRests(const SimulationStateSnapshot& snapshot)
         if(child==characters.end() || !child->second->alive
            || !requiresDirectCare(child->second->lifeStage)
            || caregiver==characters.end()
-           || !lifeStageProfile(caregiver->second->lifeStage).canParent
+           || !dependentRestCaregiverStageConsistent(*caregiver->second,rest,snapshot.world.minute)
            || escorted.count(id)!=0) return false;
     }
     return true;

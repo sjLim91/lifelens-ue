@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -13,6 +14,80 @@ static const Character* findResident(const World& world,CharacterId id)
 {
     for(const auto& actor:world.characters)if(actor.id==id)return &actor;
     return nullptr;
+}
+
+// Replay the same real birth with query-equivalent parent membership in
+// either order. The birth receipt, rather than vector ordering, identifies
+// who can feed without carried provisions in current saves.
+static int checkNursingBirthAuthority(const SimulationStateSnapshot& captured)
+{
+    auto initial=captured;
+    const BirthRecord receipt=initial.births.all().front();
+    const auto contact=initial.runtime.at(receipt.parentA).pos;
+    const auto* actualParent=findResident(initial.world,receipt.parentA);
+    const auto* actualBaby=findResident(initial.world,receipt.childId);
+    CHECK(actualParent &&actualBaby);
+    Character undeclared=*actualBaby;
+    undeclared.parentIds={receipt.parentB};
+    CHECK(!nursingCareAvailable(initial.births,*actualParent,undeclared,receipt.birthMinute));
+    CHECK(!nursingCareAvailable(initial.births,*actualParent,*actualBaby,receipt.birthMinute-1));
+    initial.world.storageSites.clear();
+    initial.ruleset.needs.hungerPerMinute=initial.ruleset.needs.thirstPerMinute=0.0;
+    initial.ruleset.needs.sleepPerMinute=initial.ruleset.needs.bladderPerMinute=0.0;
+    initial.ruleset.needs.hygienePerMinute=0.0;
+    for(auto& actor:initial.world.characters){
+        actor.alive=actor.id==receipt.parentA ||actor.id==receipt.parentB ||actor.id==receipt.childId;
+        actor.needs={.04,.04,.04,.04,.04};
+        actor.health={};actor.civilization.inventory=Inventory{};
+        if(actor.id==receipt.childId){
+            CHECK(actor.lifeStage==LifeStage::Baby &&actor.parentIds.size()==2);
+            actor.needs.hunger=.96; actor.needs.thirst=.80;
+            actor.development.health=1.0;actor.development.stress=0.0;actor.emotion={};
+        }
+        auto& runtime=initial.runtime.at(actor.id);
+        runtime=SimulationRuntimeSnapshot{};
+        runtime.pos=contact;runtime.penaltyUntilMinute=receipt.birthMinute+60;
+    }
+    for(int lane=0;lane<3;++lane){
+        // Legacy records without a BirthBook keep their historical order
+        // fallback, so a previous save can continue its ordinary feeding.
+        auto input=initial;
+        if(lane!=0)for(auto& actor:input.world.characters)
+            if(actor.id==receipt.childId)std::reverse(actor.parentIds.begin(),actor.parentIds.end());
+        if(lane==2)input.births=BirthBook{};
+        std::string error;
+        std::vector<std::uint8_t> saved,reference;
+        CHECK(encodeSimulationSnapshot(input,saved,&error));
+        SimulationStateSnapshot restored;
+        CHECK(decodeSimulationSnapshot(saved,restored,&error));
+        for(int reprise=0;reprise<2;++reprise){
+            Simulation live(restored.world.seed,restored.world.populationSeed,
+                restored.world.generationVersion,restored.ruleset);
+            CHECK(live.restoreSnapshot(restored,&error));
+            int feeds=0;CharacterId feeder=0;
+            live.onCoreContextOutcome([&](const CoreContextOutcomeEvent& outcome){
+                if(outcome.target!=receipt.childId || outcome.code!=CoreContextOutcomeCode::ParentingPerformed
+                   ||live.observePendingContextAction(outcome.actor).parentingAction!=ParentingAction::Feed)return;
+                ++feeds;feeder=outcome.actor;
+            });
+            for(int elapsed=0;elapsed<8&&!feeds;++elapsed)live.step();
+            const CharacterId expected=lane==2?receipt.parentB:receipt.parentA;
+            const auto* serving=findResident(live.world(),expected);
+            const auto* child=findResident(live.world(),receipt.childId);
+            const auto* other=findResident(live.world(),expected==receipt.parentA?receipt.parentB:receipt.parentA);
+            CHECK(feeds==1 &&feeder==expected);
+            CHECK(serving &&other &&child);
+            CHECK(child->needs.hunger<.40 &&child->needs.thirst<.40);
+            CHECK(serving->needs.hunger>other->needs.hunger &&serving->needs.thirst>other->needs.thirst);
+            CHECK(serving->civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            CHECK(portableWaterCount(serving->civilization.inventory)==0);
+            std::vector<std::uint8_t> after;
+            CHECK(encodeSimulationSnapshot(live.captureSnapshot(),after,&error));
+            if(reprise==0)reference=after;
+            else CHECK(after==reference);
+        }
+    }
+    return 0;
 }
 
 int main()
@@ -55,6 +130,7 @@ int main()
     std::vector<std::uint8_t> bytes,roundTripBytes;
     std::string error;
     const auto captured=sim.captureSnapshot();
+    CHECK(checkNursingBirthAuthority(captured)==0);
     CHECK(encodeSimulationSnapshot(captured,bytes,&error));
     SimulationStateSnapshot decoded;
     CHECK(decodeSimulationSnapshot(bytes,decoded,&error));

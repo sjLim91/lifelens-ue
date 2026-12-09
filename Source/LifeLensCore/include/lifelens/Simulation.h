@@ -635,7 +635,7 @@ inline bool Simulation::completeExternalPhysicalAction(
     const int duration=primitiveSanitation
         ? primitiveSanitationUseDurationTicks(sanitationKind)
         : (runtime.goal==Goal::Sleep
-            ? sleepDurationMinutesForNeed(
+            ? sleepDurationWithoutConcurrentHealthPressure(
                 *character,sleepRecoveryPerMinute,ruleset_.needs)
             : (emergencyFallback
                 ? emergencyUseDurationTicks(runtime.goal)
