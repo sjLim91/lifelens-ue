@@ -2,6 +2,7 @@
 #include "lifelens/SimulationSnapshotCodec.h"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <limits>
 #include <sstream>
@@ -368,6 +369,80 @@ bool readSmartObject(Reader& r,SmartObject& o)
     return readNeedsDelta(r,o.effectPerTick)&&r.i32(o.useDurationTicks);
 }
 
+bool readWorldRng(const std::string& state,std::mt19937_64& rng)
+{
+#if defined(__GLIBCXX__) || defined(_LIBCPP_VERSION)
+    // Existing v8 saves store the engine's decimal stream. libstdc++ emits
+    // its batch of words plus an index; libc++ emits a canonical rotated ring.
+    // Read both without changing what either runtime writes.
+    using Engine=std::mt19937_64;
+    constexpr auto n=Engine::state_size;
+    std::array<std::uint64_t,n+1> words{};
+    std::size_t count=0;
+    const auto isSpace=[](char c){
+        return c==' '||c=='\t'||c=='\n'||c=='\r'||c=='\f'||c=='\v';
+    };
+    const char* current=state.data();
+    const char* const end=current+state.size();
+    while(current!=end){
+        if(isSpace(*current)){ ++current; continue; }
+        if(count==words.size()) return false;
+        const auto parsed=std::from_chars(current,end,words[count]);
+        if(parsed.ec!=std::errc{}||(parsed.ptr!=end&&!isSpace(*parsed.ptr))) return false;
+        ++count;
+        current=parsed.ptr;
+    }
+    if(count!=n && (count!=n+1||words[n]>n)) return false;
+
+#if defined(_LIBCPP_VERSION)
+    if(count==n+1){
+        const auto cursor=static_cast<std::size_t>(words[n]);
+        // At the batch boundary these words already precede the next twist.
+        // Inside a batch, reconstruct its preceding state by undoing the
+        // twist backwards. The first word's unused low bits are never read
+        // by the next twist and need not be recovered.
+        auto ring=words;
+        if(cursor<n){
+            constexpr auto m=Engine::shift_size;
+            constexpr auto lowMask=(std::uint64_t{1}<<Engine::mask_bits)-1;
+            constexpr auto xorMask=Engine::xor_mask;
+            static_assert((xorMask>>63)==1,"twist must preserve the parity bit");
+            std::array<std::uint64_t,n> preceding{};
+            for(std::size_t i=n;i--!=0;){
+                const auto tapped=i+m<n ? preceding[i+m] : words[i+m-n];
+                const auto mixed=words[i]^tapped;
+                const auto parity=mixed>>63;
+                const auto joined=((mixed^(parity ? xorMask : 0))<<1)|parity;
+                preceding[i]=(preceding[i]&lowMask)|(joined&~lowMask);
+                if(i+1<n) preceding[i+1]=(preceding[i+1]&~lowMask)|(joined&lowMask);
+                else if((joined&lowMask)!=(words[0]&lowMask)) return false;
+            }
+            // The first cursor words have already been generated. libc++'s
+            // stream stores the ring starting at the next word to update.
+            std::copy(preceding.begin()+cursor,preceding.end(),ring.begin());
+            std::copy_n(words.begin(),cursor,ring.begin()+n-cursor);
+        }
+        std::string normalized;
+        normalized.reserve(state.size());
+        for(std::size_t i=0;i<n;++i){
+            if(i!=0) normalized+=' ';
+            normalized+=std::to_string(ring[i]);
+        }
+        std::istringstream input(normalized);
+        return static_cast<bool>(input>>rng);
+    }
+#else
+    if(count==n){
+        // libstdc++ twists its batch before the first draw at position n.
+        std::istringstream input(state+" "+std::to_string(n));
+        return static_cast<bool>(input>>rng);
+    }
+#endif
+#endif
+    std::istringstream input(state);
+    return static_cast<bool>(input>>rng);
+}
+
 void writeWorld(Writer& w,const World& world)
 {
     w.i32(world.minute); w.u64(world.seed);
@@ -378,7 +453,7 @@ bool readWorld(Reader& r,World& world)
 {
     std::int32_t minute=0; std::uint64_t seed=0; std::string rngState; std::vector<Character> characters; std::vector<SmartObject> objects;
     if(!r.i32(minute)||!r.u64(seed)||seed==0||!r.string(rngState)||!readVector(r,characters,readCharacter)||!readVector(r,objects,readSmartObject)) return false;
-    World result(seed); result.minute=minute; std::istringstream rngInput(rngState); rngInput>>result.rng; if(!rngInput) return false;
+    World result(seed); result.minute=minute; if(!readWorldRng(rngState,result.rng)) return false;
     result.characters=std::move(characters); result.objects=std::move(objects); world=std::move(result); return true;
 }
 
