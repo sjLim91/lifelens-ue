@@ -75,6 +75,32 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(motionFrame(motion,person,50,50,5100).pose,'idle');
   });
 
+  test('D02 a truly relocated Core Baby does not produce an independent adult gait',()=>{
+    // Actual #1248 seed 874213954, m806290→806291. In the Core,
+    // caregiver #3 transports Baby #5; there is no Baby-issued goal.
+    const track=new FieldResidentMotion();
+    const baby=r('5',{lifeStage:'Baby',gridX:1002,gridY:-1178,
+      presentation:{active:false,kind:'None',phase:'Idle',contextActionToken:'0'}});
+    const mother=r('3',{lifeStage:'Adult',gridX:1002,gridY:-1178,
+      presentation:{active:true,kind:'Parenting',phase:'Interacting',parentingAction:'ToiletAssist',
+        targetResidentId:'5',sanitationSiteId:'1',contextActionToken:'8433'}});
+    for(const actor of [baby,mother])motionFrame(track,actor,1002,-1178,1000);
+    const lifted={...baby,gridY:-1177};
+    assert.equal(motionFrame(track,lifted,1002,-1177,1060).pose,'idle');
+    assert.equal(motionFrame(track,{...mother,gridY:-1177},1002,-1177,1060).pose,'walk');
+    assert.equal(motionFrame(track,lifted,1002,-1177,1080).step,0);
+    const sleeping={...lifted,gridY:-1176,presentation:{active:true,kind:'Physical',
+      physicalGoal:'Sleep',phase:'Interacting',hasTargetGrid:true,targetGridX:1002,targetGridY:-1176,durationTicks:5}};
+    assert.equal(motionFrame(track,sleeping,1002,-1176,1120).pose,'sleep');
+    assert.equal(motionFrame(track,{...sleeping,presentation:{active:false}},1002,-1176,1180).pose,'idle');
+    for(const lifeStage of ['Toddler','Child',undefined]){
+      const control=r(String(lifeStage),{lifeStage});
+      const controlTracker=new FieldResidentMotion();
+      motionFrame(controlTracker,control,16,16,1000);
+      assert.equal(motionFrame(controlTracker,{...control,gridX:17},17,16,1060).pose,'walk');
+    }
+  });
+
   test('F2a visible rig settles at the Core sleep arrival and waking has no leftover stride',()=>{
     const tracker=new FieldResidentMotion();
     // Actual release 9e486f2e Core, seed 2, #2 at m1588 and m1589.

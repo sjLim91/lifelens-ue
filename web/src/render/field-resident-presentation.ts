@@ -151,6 +151,9 @@ export class FieldResidentMotion {
           facing=goal??facing;
         } else if(goal && nowMs-movementAt>360) facing=goal;
       }
+      // A Core Baby can change cells as part of dependent care; displacement
+      // alone is not independent walking and must not start an adult gait.
+      if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
       if(sleepAtContact||washAtContact||sanitationAtContact){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
