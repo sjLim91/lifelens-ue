@@ -537,7 +537,8 @@ export function paintFieldWorld(
 export class FieldObserverRenderer {
   private readonly ctx:CanvasRenderingContext2D;
   private readonly atlas:FieldSpriteAtlas;
-  private readonly motion=new FieldResidentMotion();
+  private readonly motion=new FieldResidentMotion(
+    new URLSearchParams(globalThis.location?.search).get('g04walk')==='bridge');
   private readonly terrainPainter=new FieldTerrainCompositor(
     new URLSearchParams(globalThis.location?.search).get('terrain')!=='legacy');
   private readonly wildlifeMotion=new FieldWildlifeMotion();
