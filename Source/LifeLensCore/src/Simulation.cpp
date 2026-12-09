@@ -98,12 +98,14 @@ ResourceNode* naturalWaterNodeAtAccess(
     return best;
 }
 
+template<typename Blocked>
 bool nearestNaturalProvisionResource(
     const World& world,
     MaterialKind material,
     GridPos from,
     ResourceNodeId& outNode,
-    GridPos& outAccess)
+    GridPos& outAccess,
+    const Blocked& isBlocked)
 {
     bool found=false;
     int bestDistance=std::numeric_limits<int>::max();
@@ -126,6 +128,7 @@ bool nearestNaturalProvisionResource(
         if(!found
            || distance<bestDistance
            || (distance==bestDistance && node.id<bestId)){
+            if(isBlocked(access)) continue;
             found=true;
             bestDistance=distance;
             bestId=node.id;
@@ -136,12 +139,14 @@ bool nearestNaturalProvisionResource(
     return found;
 }
 
+template<typename Blocked>
 bool nearestStoredProvision(
     const World& world,
     MaterialKind material,
     GridPos from,
     StorageId& outStorage,
-    GridPos& outPosition)
+    GridPos& outPosition,
+    const Blocked& isBlocked)
 {
     bool found=false;
     int bestDistance=std::numeric_limits<int>::max();
@@ -165,6 +170,7 @@ bool nearestStoredProvision(
         if(!found
            || distance<bestDistance
            || (distance==bestDistance && storage.id<bestId)){
+            if(isBlocked(position)) continue;
             found=true;
             bestDistance=distance;
             bestId=storage.id;
@@ -4038,6 +4044,39 @@ void Simulation::advanceDependentCare()
         return;
     }
 
+    // Runtime context movement uses cardinal ground and radius 1. Only
+    // certify a fully enclosed approach; neither a route budget nor elapsed
+    // travel is evidence of disconnection. One short cache for this scan.
+    std::unordered_map<std::uint64_t,bool> sealedProvisionChunks;
+    const auto provisionProvenBlocked=[&](const Runtime& r,GridPos target){
+        const auto chunk=chunkCoordForGrid(target);
+        if(chunkCoordForGrid(r.pos)==chunk) return false;
+        const auto local=chunkLocalGrid(target);
+        if(local.x<1 || local.y<1 || local.x>=WorldChunkSpanGridCells-1
+           || local.y>=WorldChunkSpanGridCells-1) return false;
+        if(r.pendingContext.active() && r.pendingContext.kind==ContextActionKind::Civilization
+           && r.pendingContext.hasSpatialTarget && sameGridPos(r.pendingContext.targetPos,target)
+           &&r.navigationHasTarget && sameGridPos(r.navigationTarget,target)
+           &&r.navigationArrivalRadius==1 && !r.navigationRouteFailed
+           &&(r.navigationArrived || r.navigationRouteIndex<r.navigationRoute.size())){
+            return false;
+        }
+        const auto key=gridRouteKey({chunk.x,chunk.y});
+        const auto known=sealedProvisionChunks.find(key);
+        if(known!=sealedProvisionChunks.end()) return known->second;
+        const ChunkCoord cardinal[]={
+            {chunk.x+1,chunk.y},{chunk.x-1,chunk.y},
+            {chunk.x,chunk.y+1},{chunk.x,chunk.y-1}};
+        // GroundWaterAdmission::allows rejects every cell of an ocean
+        // chunk; this is a physical approach proof, not a display label.
+        const bool sealed=std::all_of(std::begin(cardinal),std::end(cardinal),
+            [&](ChunkCoord neighbour){
+                return GroundWaterAdmission(world_.genesisIdentity(),neighbour).ocean;
+            });
+        sealedProvisionChunks.emplace(key,sealed);
+        return sealed;
+    };
+
     for(auto& child:world_.characters){
         if(!child.alive || !isDependentStage(child.lifeStage)) continue;
         bool escorted=false;
@@ -4143,12 +4182,14 @@ void Simulation::advanceDependentCare()
             {
                 const auto runtimeIt=runtime_.find(caregiver.id);
                 if(runtimeIt==runtime_.end()) return -1;
-                const GridPos from=runtimeIt->second.pos;
+                const auto& runtime=runtimeIt->second;
+                const GridPos from=runtime.pos;
+                const auto isBlocked=[&](GridPos target){return provisionProvenBlocked(runtime,target);};
 
                 StorageId storage=0;
                 GridPos storagePos{};
                 if(nearestStoredProvision(
-                    world_,material,from,storage,storagePos)){
+                    world_,material,from,storage,storagePos,isBlocked)){
                     return manhattan(from,storagePos);
                 }
 
@@ -4161,7 +4202,7 @@ void Simulation::advanceDependentCare()
                 ResourceNodeId node=0;
                 GridPos access{};
                 if(!nearestNaturalProvisionResource(
-                    world_,material,from,node,access)){
+                    world_,material,from,node,access,isBlocked)){
                     return -1;
                 }
                 return manhattan(from,access);
@@ -4206,7 +4247,7 @@ void Simulation::advanceDependentCare()
                     0.18*caregiver->personality.patience);
 
                 const bool nursing=
-                    nursingCareAvailable(*caregiver,child);
+                    nursingCareAvailable(births_,*caregiver,child,world_.minute);
                 context.foodAvailable=
                     nursing
                     || caregiver->civilization.inventory.count(
@@ -4367,9 +4408,10 @@ void Simulation::advanceDependentCare()
             decision.item=ItemKind::RawMaterial;
             decision.material=provisionMaterial;
             decision.quantity=1;
+            const auto isBlocked=[&](GridPos source){return provisionProvenBlocked(runtime,source);};
 
             if(nearestStoredProvision(
-                world_,provisionMaterial,runtime.pos,storage,target)){
+                world_,provisionMaterial,runtime.pos,storage,target,isBlocked)){
                 decision.intent=CivilizationIntent::Retrieve;
                 decision.storage=storage;
             }else{
@@ -4379,7 +4421,7 @@ void Simulation::advanceDependentCare()
                     continue;
                 }
                 if(!nearestNaturalProvisionResource(
-                    world_,provisionMaterial,runtime.pos,resource,target)){
+                    world_,provisionMaterial,runtime.pos,resource,target,isBlocked)){
                     continue;
                 }
                 decision.intent=CivilizationIntent::Gather;
@@ -5392,12 +5434,26 @@ void Simulation::step(){
     world_.environmentalResidues.advanceToMinute(world_.minute);
     if(world_.minute%60==0){
         const auto humans=livingResidentPositions();
+        // Only a positionless browsable node triggers the legacy search.
+        // One transient lookup serves all populations at this boundary.
+        GeneratedResourceCompatibilityPositions positions;
+        const WildlifePlantPosition compatibilityPosition=[this,&positions](const ResourceNode& node){
+            if(positions.empty()) findGeneratedResourceCompatibilityPositions(world_,positions,
+                [](const ResourceNode& candidate){
+                    return candidate.material==MaterialKind::PlantFood
+                        || candidate.material==MaterialKind::Fiber
+                        || candidate.material==MaterialKind::Wood;
+                });
+            return generatedResourceCompatibilityPosition(node,positions);
+        };
         if(world_.minute%(24*60)!=0){
             for(auto& population:world_.wildlifePopulations)
-                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes);
+                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes,
+                    &compatibilityPosition);
         }else{
             for(auto& population:world_.wildlifePopulations)
-                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes);
+                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes,
+                    &compatibilityPosition);
         }
     }
     if(world_.minute%(24*60)==0){

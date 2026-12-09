@@ -89,6 +89,16 @@ struct MigrationResourceScan {
     }};
 };
 
+// A known stock may have no usable interaction cell. Preserve its local
+// stock geography without treating the patch center as usable access.
+inline GridPos migrationUnresolvedStockPosition(const World& world,const ResourceNode& node)
+{
+    if(needsGeneratedResourceCompatibilityPosition(node)){
+        if(const auto* patch=findGeneratedNaturalResourcePatch(world,node)) return patch->pos;
+    }
+    return node.pos;
+}
+
 inline MigrationResourceScan scanMigrationResources(
     const World& world,
     GridPos anchor)
@@ -100,8 +110,9 @@ inline MigrationResourceScan scanMigrationResources(
     // Migration pressure needs the same six foundational materials twice:
     // local quantity and nearest known distance. Scan the materialized resource
     // inventory once, preserving the historical fallback semantics for local
-    // stock when an old/compatibility node cannot resolve its generated access
-    // position. Nearest-known distance still requires a resolvable access site.
+    // stock when an old/compatibility node has no usable access cell. An
+    // omitted v1 position uses its generated identity, never an invented path.
+    // Nearest-known distance still requires a resolvable access site.
     for(const ResourceNode& node:world.resourceNodes){
         if(node.id==0 || node.quantity<=0) continue;
         const int materialIndex=
@@ -112,6 +123,7 @@ inline MigrationResourceScan scanMigrationResources(
         const bool resolved=
             resolveCivilizationResourceAccessGridPosition(
                 world,node.id,access);
+        if(!resolved) access=migrationUnresolvedStockPosition(world,node);
         const int localDistance=std::max(
             std::abs(access.x-anchor.x),
             std::abs(access.y-anchor.y));
@@ -144,7 +156,8 @@ inline int migrationLocalResourceUnits(
             continue;
         }
         GridPos access = node.pos;
-        resolveCivilizationResourceAccessGridPosition(world, node.id, access);
+        if(!resolveCivilizationResourceAccessGridPosition(world, node.id, access))
+            access=migrationUnresolvedStockPosition(world,node);
         const int distance = std::max(
             std::abs(access.x - anchor.x),
             std::abs(access.y - anchor.y));

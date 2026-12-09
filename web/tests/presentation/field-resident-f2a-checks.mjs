@@ -22,6 +22,33 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(fieldHeading(NaN,1),null);
   });
 
+  test('G06 a live gather faces its real Core target without moving the resident',()=>{
+    // Actual seed 1, resident #4 at m556 (Clay, token 15).
+    const gather={active:true,kind:'Civilization',phase:'Interacting',
+      civilizationIntent:'Gather',civilizationMaterial:'Clay',
+      civilizationResourceNode:'7679697336274348749',contextActionToken:'15',
+      durationTicks:5,hasTargetGrid:true,targetGridX:1165,targetGridY:-1072};
+    const clay=r('4',{gridX:1166,gridY:-1071,presentation:gather});
+    const original=JSON.stringify(clay);
+    const sample=(changes={},actor=clay,x=1166,y=-1071)=>motionFrame(
+      new FieldResidentMotion(),{...actor,presentation:{...gather,...changes}},x,y,1000);
+    const frame=sample();
+    assert.equal(frame.pose,'gather');
+    assert.equal(frame.facing,'NW');
+    assert.equal(frame.tool,null);
+    assert.equal(sample({targetGridX:1166,targetGridY:-1071}).facing,'S');
+    assert.equal(sample({hasTargetGrid:false}).facing,'S');
+    assert.equal(sample({targetGridY:NaN}).facing,'S');
+    assert.equal(sample({targetGridX:1180}).facing,'S');
+    assert.equal(sample({contextActionToken:undefined}).facing,'S');
+    assert.equal(sample({contextActionToken:'bad'}).facing,'S');
+    assert.equal(sample({contextActionToken:'0'}).pose,'idle');
+    assert.equal(sample({durationTicks:0}).facing,'S');
+    assert.equal(sample({}, {...clay,hasPosition:false}).facing,'S');
+    assert.equal(sample({}, clay, 1167).facing,'S');
+    assert.equal(JSON.stringify(clay),original);
+  });
+
   test('F2a identity palette is stable and genetics-based, without global randomness or Core writes',()=>{
     const first=r('life-guid-001',{genetics:{hairPigment:.05,skinTone:.07,
       buildPotential:.02,heightPotential:.95}});
@@ -73,6 +100,32 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     motion.reset();
     assert.equal(motion.size,0);
     assert.equal(motionFrame(motion,person,50,50,5100).pose,'idle');
+  });
+
+  test('D02 a truly relocated Core Baby does not produce an independent adult gait',()=>{
+    // Actual #1248 seed 874213954, m806290→806291. In the Core,
+    // caregiver #3 transports Baby #5; there is no Baby-issued goal.
+    const track=new FieldResidentMotion();
+    const baby=r('5',{lifeStage:'Baby',gridX:1002,gridY:-1178,
+      presentation:{active:false,kind:'None',phase:'Idle',contextActionToken:'0'}});
+    const mother=r('3',{lifeStage:'Adult',gridX:1002,gridY:-1178,
+      presentation:{active:true,kind:'Parenting',phase:'Interacting',parentingAction:'ToiletAssist',
+        targetResidentId:'5',sanitationSiteId:'1',contextActionToken:'8433'}});
+    for(const actor of [baby,mother])motionFrame(track,actor,1002,-1178,1000);
+    const lifted={...baby,gridY:-1177};
+    assert.equal(motionFrame(track,lifted,1002,-1177,1060).pose,'idle');
+    assert.equal(motionFrame(track,{...mother,gridY:-1177},1002,-1177,1060).pose,'walk');
+    assert.equal(motionFrame(track,lifted,1002,-1177,1080).step,0);
+    const sleeping={...lifted,gridY:-1176,presentation:{active:true,kind:'Physical',
+      physicalGoal:'Sleep',phase:'Interacting',hasTargetGrid:true,targetGridX:1002,targetGridY:-1176,durationTicks:5}};
+    assert.equal(motionFrame(track,sleeping,1002,-1176,1120).pose,'sleep');
+    assert.equal(motionFrame(track,{...sleeping,presentation:{active:false}},1002,-1176,1180).pose,'idle');
+    for(const lifeStage of ['Toddler','Child',undefined]){
+      const control=r(String(lifeStage),{lifeStage});
+      const controlTracker=new FieldResidentMotion();
+      motionFrame(controlTracker,control,16,16,1000);
+      assert.equal(motionFrame(controlTracker,{...control,gridX:17},17,16,1060).pose,'walk');
+    }
   });
 
   test('F2a visible rig settles at the Core sleep arrival and waking has no leftover stride',()=>{

@@ -78,20 +78,6 @@ bool hasLivingBiologicalParent(
     return false;
 }
 
-bool nursingCareAvailable(
-    const BirthBook& births,
-    const Character& caregiver,
-    const Character& child)
-{
-    if(!caregiver.alive
-       || !child.alive
-       || child.lifeStage!=LifeStage::Baby){
-        return false;
-    }
-    const BirthRecord* birth=births.find(child.id);
-    return birth!=nullptr && birth->parentA==caregiver.id;
-}
-
 bool validatePendingSanitationSite(const World& world,const PendingContextAction& pending)
 {
     if(pending.sanitationSiteId==0) return false;
@@ -954,7 +940,8 @@ bool Simulation::completeContextAction(
             const bool dependentSleep=pending.parentingAction==ParentingAction::PutToSleep
                 && requiresDirectCare(child->lifeStage);
             if(dependentSleep
-               && (childRuntime->second.dependentRest.active()
+               && (!timedDependentSleepCaregiverEligible(actor)
+                   || childRuntime->second.dependentRest.active()
                    || child->needs.sleep<=RestedSleepNeedTarget
                    || runtime.dependentEscort.child==child->id
                    || sleepInterruptedByUrgentNeed(*child)
@@ -968,7 +955,7 @@ bool Simulation::completeContextAction(
             ParentingContext context=pending.parentingContext;
             const bool nursing=
                 pending.parentingAction==ParentingAction::Feed
-                && nursingCareAvailable(actor,*child);
+                && nursingCareAvailable(births_,actor,*child,world_.minute);
             const bool carriedFood=
                 actor.civilization.inventory.count(
                     ItemKind::RawMaterial,MaterialKind::PlantFood)>0;
