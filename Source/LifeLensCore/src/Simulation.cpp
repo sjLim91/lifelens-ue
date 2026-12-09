@@ -4046,7 +4046,19 @@ void Simulation::advanceDependentCare()
             && child.needs.hunger>child.needs.thirst
             && child.needs.hunger>=otherPhysicalNeed;
 
+        // At physical contact, address a critical nutrition/hydration
+        // deficit when only hygiene is numerically higher. Do not change
+        // routing, provision acquisition, or unrelated priority comparisons.
+        const bool waterFirst=child.needs.thirst>=child.needs.hunger;
+        const double criticalIntakeNeed=waterFirst ? child.needs.thirst : child.needs.hunger;
+        const bool hygieneMasksCriticalIntake=criticalDirectCare
+            &&criticalIntakeNeed>=CriticalSurvivalPreemptThreshold
+            &&child.needs.hygiene>criticalIntakeNeed
+            &&criticalIntakeNeed>=std::max(child.needs.sleep,child.needs.bladder);
+        const auto childPosition=runtime_.find(child.id);
+
         Character* chosenCaregiver=nullptr;
+        bool chosenCriticalIntake=false;
         ParentingDecision chosenDecision;
         ParentingContext chosenContext;
         chosenDecision.utility=-1.0;
@@ -4198,11 +4210,25 @@ void Simulation::advanceDependentCare()
                     }
                 }
 
-                ParentingDecision decision=chooseParentingAction(
-                    *caregiver,child,caregiverToChild,context,
-                    dailyDevelopmentWindow,
-                    urgentDistress ||dailyDevelopmentWindow,
-                    ruleset_.utilityAI.urgentThreshold);
+                const bool physicalCriticalIntake=hygieneMasksCriticalIntake
+                    &&childPosition!=runtime_.end()
+                    &&contextActionNearTarget(
+                        caregiverRuntime->second.pos,childPosition->second.pos,1)
+                    &&(waterFirst ? context.waterAvailable : context.foodAvailable);
+                ParentingDecision decision;
+                if(physicalCriticalIntake){
+                    decision.action=ParentingAction::Feed;
+                    decision.utility=parentingUtility(decision.action,
+                        *caregiver,child,caregiverToChild,context,
+                        ruleset_.utilityAI.urgentThreshold);
+                    decision.valid=decision.utility>=0.0;
+                }else{
+                    decision=chooseParentingAction(
+                        *caregiver,child,caregiverToChild,context,
+                        dailyDevelopmentWindow,
+                        urgentDistress ||dailyDevelopmentWindow,
+                        ruleset_.utilityAI.urgentThreshold);
+                }
                 if(!decision.valid) return;
                 if(!dailyDevelopmentWindow
                    && isRoutineDevelopmentalCare(decision.action)){
@@ -4218,8 +4244,10 @@ void Simulation::advanceDependentCare()
                     +residentCognitiveCarePreference(
                         world_,acceptedCognitiveDecisions_,
                         *caregiver,child);
-                if(rank>chosenCareRank){
+                if((physicalCriticalIntake && !chosenCriticalIntake)
+                   ||(physicalCriticalIntake==chosenCriticalIntake && rank>chosenCareRank)){
                     chosenCareRank=rank;
+                    chosenCriticalIntake=physicalCriticalIntake;
                     chosenCaregiver=caregiver;
                     chosenDecision=decision;
                     chosenContext=context;
@@ -4678,15 +4706,28 @@ void Simulation::evaluateDailyFamilyTransitions()
     advanceDailyPopulationHealth();
     evaluateDailyMortality();
 
-    for(std::size_t i=0;i<world_.characters.size();++i){
-        for(std::size_t j=i+1;j<world_.characters.size();++j){
-            Character& first=world_.characters[i];
-            Character& second=world_.characters[j];
-            if(isRomanceProhibitedKinship(genealogy_.relationBetween(first.id,second.id))) continue;
-            Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
-            Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
-            evolveRomanticChemistry(first,second,firstToSecond,secondToFirst);
+    const auto evolveChemistry=[&](const auto& genealogy){
+        for(std::size_t i=0;i<world_.characters.size();++i){
+            for(std::size_t j=i+1;j<world_.characters.size();++j){
+                Character& first=world_.characters[i];
+                Character& second=world_.characters[j];
+                if(isRomanceProhibitedKinship(genealogy.relationBetween(first.id,second.id))) continue;
+                Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
+                Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
+                evolveRomanticChemistry(first,second,firstToSecond,secondToFirst);
+            }
         }
+    };
+    // Only this phase reads genealogy without changing it. Keep small
+    // worlds on the direct lookup, and discard the index before later
+    // family decisions can link or unlink relatives.
+    constexpr std::size_t minimumIndexedFamilySize=32;
+    if(world_.characters.size()>=minimumIndexedFamilySize
+       &&genealogy_.all().size()>=minimumIndexedFamilySize){
+        const auto view=genealogy_.readView();
+        evolveChemistry(view);
+    }else{
+        evolveChemistry(genealogy_);
     }
 
     struct DatingCandidate {
