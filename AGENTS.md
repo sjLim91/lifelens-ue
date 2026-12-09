@@ -107,6 +107,15 @@ Unreal UHT/UBT, Android Unreal APK, UE asset authoring은 현재 제품 gate가 
 
 [통합 개발 장부](docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)가 네 분야의 전체 상태·인수 판정의 유일한 장부다. WORK_STATE는 실제 실행 재개 체크포인트와 ID/PR 링크만 관리하며 G/R 상세 문서는 계약과 날짜별 증거를 보존한다. 기존 M 인수와 후속 인수를 중복 집계하지 않는다. 결정은 [DECISION_LOG](docs/DECISION_LOG.md), 증거는 [검증 기준](docs/VALIDATION.md)에 지정된 실제 PR/Actions/원본 기록과 연결한다. 과거 상태·인수 자료는 보존한다.
 
+### 6.1 공식 협업 이슈 수신·변경 확인 (ISSUE-SYNC)
+
+- 총괄은 [#1179 최신 댓글](https://github.com/sjLim91/lifelens-ue/issues/1179)을 작업 시작·재개, 새 배정 직전, 완료·인계 직후, 병합·배포 직전, 실질 보고 직전에 실제로 조회한다. 독립 담당도 자기 착수·인계 시 확인한다. 장시간 작업 중에는 안전한 체크포인트에서 5~10분 간격을 목표로 하되, 무한 조회·테스트 강제 종료·작업 초기화는 금지한다. 실행 환경·권한·한도로 조회하지 못했으면 미확인으로 표시하고 재개 즉시 확인한다. 상시 내부 가동이나 즉시 알림을 보장하지 않는다.
+- 이전 확인분과 댓글 ID, `updated_at`, 본문을 대조하고 누락된 페이지·이전 미처리 지시까지 확인한다. 마지막 조회 시각과 마지막 댓글의 ID/링크·갱신 시각은 KST 기준으로 남긴다. 관련 기존 개발 ID, 담당, 실제 착수, 승인 또는 충돌 여부와 다음 행동을 연결하고 접수·검토·승인 필요·구현·검증·병합·배포·최종 인수를 구분한다.
+- 대표님께 보내는 실질 진행 보고와 #1179 체크포인트에 마지막 실제 확인 시각, 최신 댓글 범위, 신규·수정 지시 및 반영·미처리·차단 상태를 한 줄로 표시한다. 없으면 ‘신규 없음’으로 충분하다. 확인하지 못했으면 확인을 주장하지 않고, 같은 내용으로 중복 회신하지 않는다.
+- 새 지시는 최신 사용자 승인·기존 우선순위·파일 소유권과 대조하고 필요한 담당자에게 전달한다. 중요한 충돌이나 승인 범위 밖 사항만 별도 확인한다. 실행 재개 정보는 [WORK_STATE](tasks/WORK_STATE.md), 상태·인수는 기존 [통합 개발 장부](docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)만 사용한다. 이 운영 보강을 이유로 제품·저장 계약·배포 설정, 기존 P0 우선순위나 분야별/내부 노력 목표를 변경하거나 진행 중인 독립 작업을 중단하지 않는다.
+
+원문: [ISSUE-SYNC 승인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7540805531) · [문서 최신화 감사](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7540752061).
+
 ## 7. Interruption / recovery
 
 중단 뒤에는 성공을 추측하지 않는다. actual GitHub 상태를 다시 조회하고 마지막 검증 checkpoint부터 이어간다.
