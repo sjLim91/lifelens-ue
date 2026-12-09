@@ -647,6 +647,11 @@ int main()
         window.world.minute=(rest.startedMinute/30)*30+5;
         if(window.world.minute<=rest.startedMinute) window.world.minute+=30;
         CHECK(window.world.minute%5==0 && window.world.minute%30!=0);
+        // The control advances the clock without running the preceding
+        // rest ticks; retain only the remaining legal session budget.
+        auto& controlledRest=window.runtime.at(childId).dependentRest;
+        controlledRest.remainingMinutes-=window.world.minute-resting.world.minute;
+        CHECK(controlledRest.remainingMinutes>0);
         for(auto& r:window.world.characters)
             if(r.id==childId) r.needs={.05,.54,.99,.05,.05};
         auto thirsty=window;
