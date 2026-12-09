@@ -2,6 +2,7 @@
 #include <string>
 
 #include "lifelens/Simulation.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/ResidentCognitiveCarePreference.h"
 #include "lifelens/ResidentPredatorResponse.h"
@@ -269,8 +270,143 @@ static int provisionMustMatchEmergency(SimulationStateSnapshot baseline,
     return 0;
 }
 
+static int provenIsolatedProvisionFallback()
+{
+    // Real, unedited seed42 geometry. The full radius-1 interaction
+    // neighborhood is inside one dry chunk; all four exit chunks are wet.
+    // This is not a general assertion about a bounded route solver failure.
+    Simulation origin(42);origin.setupNewGame();
+    auto baseline=origin.captureSnapshot();
+    const GridPos home{-2624,-3968},island{-2640,-4016},delayed{-2608,-3968};
+    const auto targetChunk=chunkCoordForGrid(island);
+    CHECK(coreGroundTraversable(baseline.world,island));
+    const auto local=chunkLocalGrid(island);
+    CHECK(local.x>0 && local.y>0
+          && local.x+1<WorldChunkSpanGridCells && local.y+1<WorldChunkSpanGridCells);
+    CHECK(!(chunkCoordForGrid(home)==targetChunk));
+    for(const ChunkCoord adjacent:std::vector<ChunkCoord>{
+            {targetChunk.x+1,targetChunk.y},{targetChunk.x-1,targetChunk.y},
+            {targetChunk.x,targetChunk.y+1},{targetChunk.x,targetChunk.y-1}}){
+        const GroundWaterAdmission ground(baseline.world.genesisIdentity(),adjacent);
+        const auto corner=chunkOriginGrid(adjacent);
+        for(int x=0;x<WorldChunkSpanGridCells;++x)
+            for(int y=0;y<WorldChunkSpanGridCells;++y)
+                CHECK(!ground.allows({corner.x+x,corner.y+y}));
+    }
+    std::vector<GridPos> route;
+    CHECK(!buildCoreGroundRoute(baseline.world,home,island,1,route));
+    CHECK(buildCoreGroundRoute(baseline.world,home,delayed,1,route));
+    CHECK(route.size()>=14);
+
+    const auto parent1=baseline.world.characters[0].id;
+    const auto parent2=baseline.world.characters[1].id;
+    const auto helper=baseline.world.characters[2].id;
+    const auto other=baseline.world.characters[3].id;
+    for(auto& r:baseline.world.characters){
+        r.alive=r.id==helper || r.id==other;
+        if(!r.alive) r.deathMinute=baseline.world.minute;
+        r.needs={.04,.04,.04,.04,.04};
+        r.civilization.inventory=Inventory{};
+        auto& rt=baseline.runtime.at(r.id);
+        rt.pos=home;rt.goal=Goal::Idle;rt.plan.clear();rt.actionIndex=0;
+        rt.pendingContext.clear();
+    }
+    baseline.world.wildlifeEnabled=false;
+    baseline.world.facilities.clear();baseline.world.storageSites.clear();
+    baseline.world.primitiveSanitationSites.clear();
+    for(auto& n:baseline.world.resourceNodes){
+        if(n.material!=MaterialKind::PlantFood && n.material!=MaterialKind::Water) continue;
+        n.quantity=0;n.regenerationPerDay=0;
+    }
+    Character child;
+    child.id=9001;child.name="IsolatedProvisionChild";child.sex=Sex::Female;
+    child.hasBirthMinute=true;child.birthMinute=baseline.world.minute;
+    child.lifeStage=LifeStage::Baby;child.parentIds={parent1,parent2};
+    child.civilization.character=child.id;child.development.health=1.0;
+    applyLifeStageProfile(child,LifeStage::Baby);
+    baseline.world.characters.push_back(child);
+    CHECK(baseline.genealogy.registerBirth(child.id,parent1,parent2));
+    baseline.runtime[child.id].pos=home;
+    for(const auto id:{helper,other}){
+        auto& bond=baseline.relationships.getOrCreate(id,child.id);
+        bond.affection=bond.commitment=bond.comfort=.95;
+    }
+
+    const auto add=[&](Inventory& inventory,MaterialKind material){
+        if(material==MaterialKind::Water)
+            inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+        inventory.add({ItemKind::RawMaterial,material,1,.7,1});
+    };
+    const auto stock=[](const Inventory& inv,MaterialKind material){
+        return material==MaterialKind::Water ? portableWaterCount(inv)
+            : inv.count(ItemKind::RawMaterial,material);
+    };
+    for(const auto principal:{MaterialKind::Water,MaterialKind::PlantFood}){
+        const bool waterDominant=principal==MaterialKind::Water;
+        const auto complement=waterDominant ? MaterialKind::PlantFood : MaterialKind::Water;
+        for(const bool isolated:{true,false}){
+            auto state=baseline;
+            state.world.characters.back().needs=waterDominant
+                ?Needs{.80,.96,.10,.10,.10}:Needs{.96,.80,.10,.10,.10};
+            auto& carrier=state.world.characters[2];
+            CHECK(carrier.id==helper);
+            add(carrier.civilization.inventory,complement);
+            StorageSite reserve;
+            reserve.id=99001;reserve.pos=isolated?island:delayed;
+            add(reserve.inventory,principal);
+            state.world.storageSites.push_back(reserve);
+            std::vector<std::uint8_t> original;
+            SimulationStateSnapshot decoded;
+            CHECK(encodeSimulationSnapshot(state,original));
+            CHECK(decodeSimulationSnapshot(original,decoded));
+            Simulation sim(42),replay(42);
+            CHECK(sim.restoreSnapshot(state) && replay.restoreSnapshot(decoded));
+            int passes=0;
+            sim.onCoreContextOutcome([&](const auto& e){
+                if(e.target==child.id && e.actor==helper
+                   && e.code==CoreContextOutcomeCode::ParentingPerformed
+                   && sim.observePendingContextAction(e.actor).parentingAction==ParentingAction::Feed)
+                    ++passes;
+            });
+            std::uint64_t initialToken=0;
+            for(int t=0;t<12;++t){
+                sim.step();replay.step();
+                if(!isolated){
+                    int matching=0;
+                    for(const auto id:{helper,other}){
+                        const auto pending=sim.observePendingContextAction(id);
+                        if(!pending.active || pending.kind!=ContextActionKind::Civilization
+                           || pending.civilizationIntent!=CivilizationIntent::Retrieve
+                           || pending.material!=principal) continue;
+                        if(!initialToken) initialToken=pending.token;
+                        CHECK(pending.token==initialToken);
+                        CHECK(pending.hasSpatialTarget && pending.storage==reserve.id && sameGridPos(pending.targetPos,delayed));
+                        ++matching;
+                    }
+                    CHECK(matching==1);
+                }
+            }
+            const auto* cared=findResident(sim,child.id);
+            const auto* actualHelper=findResident(sim,helper);
+            CHECK(cared!=nullptr && actualHelper!=nullptr);
+            CHECK(passes==(isolated?1:0));
+            CHECK(stock(actualHelper->civilization.inventory,complement)==(isolated?0:1));
+            CHECK(stock(sim.world().storageSites.front().inventory,principal)==1);
+            CHECK(waterDominant?cared->needs.thirst>=.96:cared->needs.hunger>=.96);
+            const double supplement=waterDominant?cared->needs.hunger:cared->needs.thirst;
+            CHECK(isolated?supplement<.50:supplement>=.80);
+            std::vector<std::uint8_t> a,b;
+            CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),a));
+            CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b));
+            CHECK(a==b);
+        }
+    }
+    return 0;
+}
+
 int main()
 {
+    CHECK(provenIsolatedProvisionFallback()==0);
     CHECK(cognitiveCareChoiceTests()==0);
     Simulation sim(707070);
     sim.setupNewGame();
