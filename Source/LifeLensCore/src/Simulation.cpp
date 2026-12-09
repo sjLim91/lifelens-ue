@@ -4046,7 +4046,19 @@ void Simulation::advanceDependentCare()
             && child.needs.hunger>child.needs.thirst
             && child.needs.hunger>=otherPhysicalNeed;
 
+        // At physical contact, address a critical nutrition/hydration
+        // deficit when only hygiene is numerically higher. Do not change
+        // routing, provision acquisition, or unrelated priority comparisons.
+        const bool waterFirst=child.needs.thirst>=child.needs.hunger;
+        const double criticalIntakeNeed=waterFirst ? child.needs.thirst : child.needs.hunger;
+        const bool hygieneMasksCriticalIntake=criticalDirectCare
+            &&criticalIntakeNeed>=CriticalSurvivalPreemptThreshold
+            &&child.needs.hygiene>criticalIntakeNeed
+            &&criticalIntakeNeed>=std::max(child.needs.sleep,child.needs.bladder);
+        const auto childPosition=runtime_.find(child.id);
+
         Character* chosenCaregiver=nullptr;
+        bool chosenCriticalIntake=false;
         ParentingDecision chosenDecision;
         ParentingContext chosenContext;
         chosenDecision.utility=-1.0;
@@ -4198,11 +4210,25 @@ void Simulation::advanceDependentCare()
                     }
                 }
 
-                ParentingDecision decision=chooseParentingAction(
-                    *caregiver,child,caregiverToChild,context,
-                    dailyDevelopmentWindow,
-                    urgentDistress ||dailyDevelopmentWindow,
-                    ruleset_.utilityAI.urgentThreshold);
+                const bool physicalCriticalIntake=hygieneMasksCriticalIntake
+                    &&childPosition!=runtime_.end()
+                    &&contextActionNearTarget(
+                        caregiverRuntime->second.pos,childPosition->second.pos,1)
+                    &&(waterFirst ? context.waterAvailable : context.foodAvailable);
+                ParentingDecision decision;
+                if(physicalCriticalIntake){
+                    decision.action=ParentingAction::Feed;
+                    decision.utility=parentingUtility(decision.action,
+                        *caregiver,child,caregiverToChild,context,
+                        ruleset_.utilityAI.urgentThreshold);
+                    decision.valid=decision.utility>=0.0;
+                }else{
+                    decision=chooseParentingAction(
+                        *caregiver,child,caregiverToChild,context,
+                        dailyDevelopmentWindow,
+                        urgentDistress ||dailyDevelopmentWindow,
+                        ruleset_.utilityAI.urgentThreshold);
+                }
                 if(!decision.valid) return;
                 if(!dailyDevelopmentWindow
                    && isRoutineDevelopmentalCare(decision.action)){
@@ -4218,8 +4244,10 @@ void Simulation::advanceDependentCare()
                     +residentCognitiveCarePreference(
                         world_,acceptedCognitiveDecisions_,
                         *caregiver,child);
-                if(rank>chosenCareRank){
+                if((physicalCriticalIntake && !chosenCriticalIntake)
+                   ||(physicalCriticalIntake==chosenCriticalIntake && rank>chosenCareRank)){
                     chosenCareRank=rank;
+                    chosenCriticalIntake=physicalCriticalIntake;
                     chosenCaregiver=caregiver;
                     chosenDecision=decision;
                     chosenContext=context;
