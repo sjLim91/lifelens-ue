@@ -24,8 +24,79 @@ static void samePopulation(
     }
 }
 
+
+static int gridDistance(GridPos a,GridPos b)
+{
+    return std::abs(a.x-b.x)+std::abs(a.y-b.y);
+}
+
+static void verifyMixedPreyOnRealStreamBanks()
+{
+    const auto id=makeWorldGenesisIdentity(77,0,4);
+    auto habitat=deriveWildlifeHabitat(id,{25,32});
+    const auto state=startWildlifePopulation(id,habitat);
+    const auto land=wildlifeLandAdmission(state);
+    const GridPos origin{815,1039},blockedPrey{817,1039},dryPrey{815,1036};
+    assert(land.allows(origin)&&land.allows(blockedPrey)
+        &&!land.allows({816,1039})&&land.allows(dryPrey));
+    assert(!wildlifeWithinTwoDrySteps(land,origin,blockedPrey));
+    assert(gridDistance(origin,blockedPrey)==2 &&gridDistance(origin,dryPrey)==3);
+    for(const auto species:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+        auto seeded=state;
+        const double chance=species==WildlifeSpecies::Wolf?.40:.54;
+        WildlifeAnimal predator;
+        for(int i=0;i<64;++i){
+            predator=wildlifeCreateAnimal(seeded,species,true);
+            if(wildlifeRoll(seeded,predator.id,1,0x50524544415445ULL)<chance)break;
+        }
+        assert(wildlifeRoll(seeded,predator.id,1,0x50524544415445ULL)<chance);
+        auto close=wildlifeCreateAnimal(seeded,WildlifeSpecies::Hare,true);
+        auto reachable=wildlifeCreateAnimal(seeded,WildlifeSpecies::Hare,true);
+        auto tie=wildlifeCreateAnimal(seeded,WildlifeSpecies::Hare,true);
+        close.position=blockedPrey;reachable.position=dryPrey;tie.position=dryPrey;
+        if(tie.id<reachable.id)std::swap(tie,reachable);
+        predator.position=origin;
+        const auto runCase=[&](bool useBlocked,bool useDry,bool reverseTie,double hunger){
+            auto trial=seeded;
+            predator.hunger01=hunger;trial.animals={predator};
+            if(useBlocked)trial.animals.push_back(close);
+            if(useDry){
+                if(reverseTie)trial.animals.push_back(tie);
+                trial.animals.push_back(reachable);
+            }
+            auto repeated=trial;
+            const auto result=stepWildlifeDay(trial,1);
+            const auto sameResult=stepWildlifeDay(repeated,1);
+            samePopulation(trial,repeated);
+            assert(result.predationDeaths==sameResult.predationDeaths);
+            const auto exists=[&](const WildlifeAnimal& needle){
+                return std::any_of(trial.animals.begin(),trial.animals.end(),
+                    [&](const auto& a){return a.id==needle.id;});
+            };
+            assert(!useBlocked||exists(close));
+            assert(!reverseTie||exists(tie));
+            assert(result.predationDeaths==static_cast<int>(useDry));
+            if(useDry){
+                assert(exists(predator)&&!exists(reachable));
+                assert(gridDistance(trial.animals.front().position,origin)==1);
+                assert(gridDistance(trial.animals.front().position,dryPrey)==2);
+                assert(trial.animals.front().hunger01<hunger);
+            }else{
+                assert(exists(predator));
+                assert(gridDistance(trial.animals.front().position,origin)==0);
+                assert(trial.animals.front().hunger01>hunger);
+            }
+        };
+        runCase(true,false,false,.50);
+        runCase(false,true,false,.50);
+        runCase(true,true,false,.50);
+        runCase(true,true,true,.88);
+    }
+}
+
 int main()
 {
+    verifyMixedPreyOnRealStreamBanks();
     const auto identity=makeWorldGenesisIdentity(1,0,3);
     const auto alternativePopulationSeed=makeWorldGenesisIdentity(
         1,999999,3);

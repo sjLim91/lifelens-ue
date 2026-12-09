@@ -694,11 +694,14 @@ inline WildlifeStepResult stepWildlifeDay(
         if(predator && !humanNear &&dry){
             WildlifeAnimal* prey=nullptr;
             int nearestDistance=std::numeric_limits<int>::max();
+            const auto eligiblePrey=[&](const WildlifeAnimal& candidate){
+                return candidate.alive
+                    &&(candidate.species==WildlifeSpecies::Hare
+                       ||candidate.species==WildlifeSpecies::Deer)
+                    &&land.allows(candidate.position);
+            };
             for(auto& candidate:state.animals){
-                if(!candidate.alive
-                   ||(candidate.species!=WildlifeSpecies::Hare
-                      &&candidate.species!=WildlifeSpecies::Deer)
-                   ||!land.allows(candidate.position))continue;
+                if(!eligiblePrey(candidate))continue;
                 const int distance=std::abs(candidate.position.x-animal.position.x)
                     +std::abs(candidate.position.y-animal.position.y);
                 if(distance<nearestDistance
@@ -711,7 +714,34 @@ inline WildlifeStepResult stepWildlifeDay(
             // A wolf may smell nearby prey, but cannot hunt at infinite range.
             // Spatial chase is still limited to one step per axis and remains
             // inside the same chunk until verified multi-chunk pathing exists.
-            if(prey!=nullptr && nearestDistance<=(tiger?8:12)){
+            const int chaseRange=tiger?8:12;
+            if(prey!=nullptr && nearestDistance<=chaseRange){
+                // Only take a second look when the nearest prey cannot be
+                // reached or approached by this same existing chase step.
+                const auto progressable=[&](GridPos target){
+                    if(wildlifeWithinTwoDrySteps(land,animal.position,target))return true;
+                    const GridPos next{
+                        animal.position.x+(target.x>animal.position.x)
+                            -(target.x<animal.position.x),
+                        animal.position.y+(target.y>animal.position.y)
+                            -(target.y<animal.position.y)};
+                    return wildlifeLandStepAllowed(land,animal.position,next);
+                };
+                if(!progressable(prey->position)){
+                    WildlifeAnimal* alternate=nullptr;
+                    int range=chaseRange;
+                    for(auto& candidate:state.animals){
+                        if(&candidate==prey ||!eligiblePrey(candidate))continue;
+                        const int distance=std::abs(candidate.position.x-animal.position.x)
+                            +std::abs(candidate.position.y-animal.position.y);
+                        if(distance>range ||(distance==range &&alternate!=nullptr
+                           &&candidate.id>=alternate->id))continue;
+                        if(!progressable(candidate.position))continue;
+                        range=distance;
+                        alternate=&candidate;
+                    }
+                    if(alternate!=nullptr)prey=alternate;
+                }
                 pursuedPrey=true;
                 const int dx=(prey->position.x>animal.position.x)
                     -(prey->position.x<animal.position.x);
