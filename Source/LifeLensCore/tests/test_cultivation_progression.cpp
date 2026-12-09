@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -21,8 +22,89 @@ using namespace lifelens;
     } \
 } while(false)
 
+static int verifyTypedCropRecharge()
+{
+    constexpr ChunkCoord region{-18,-33};
+    constexpr GridPos site{-576,-1056};
+    World world(42,0,4);
+    world.materializeNaturalChunk(region);
+    CHECK(!cultivatedPlotSiteBlocked(world,site));
+
+    // Controlled existing, operational crop on real suitable terrain. Weather
+    // is entirely from the normal world seed, not forced or mixed across days.
+    enum Sample { Snow, Thaw, Rain, Trace, Count };
+    std::array<int,Count> minutes{};
+    for(int day=1;day<=SimulationDaysPerYear;++day){
+        const int minute=day*SimulationMinutesPerDay;
+        const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),region,minute);
+        if(!minutes[Snow] && weather.precipitationType==PrecipitationType::Snow
+           && weather.airTemperatureC<=0 && weather.precipitationIntensity01>0.20)
+            minutes[Snow]=minute;
+        if(minutes[Snow] && !minutes[Thaw] && minute>minutes[Snow]
+           && weather.airTemperatureC>2.0)
+            minutes[Thaw]=minute;
+        if(!minutes[Rain] && weather.precipitationType==PrecipitationType::Rain
+           && weather.precipitationIntensity01>0.20)
+            minutes[Rain]=minute;
+        if(!minutes[Trace] && weather.precipitationType==PrecipitationType::None
+           && weather.precipitationIntensity01>0.0)
+            minutes[Trace]=minute;
+    }
+    auto plot=makeFacilityConstructionSite(1,FacilityKind::CultivatedPlot,site,1,0);
+    plot.state=FacilityState::Operational;
+    plot.active=true;
+    plot.cropPlanted=true;
+    plot.cropCare01=0.24;
+    const auto ecology=deriveContinuousEcologySample(world.genesisIdentity(),site);
+    for(const int minute:minutes) CHECK(minute>0);
+    const auto advanceAndCheck=[&](ConstructedFacility& plot,int minute,bool print)->int {
+        world.minute=minute;
+        const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),region,minute);
+        const auto soil=observeCultivationEnvironment(world,site,minute);
+
+        const double before=plot.cropMoisture01;
+        const auto expected=[&](double direct){
+            const double recharge=cultivationClamp01(
+                0.62*direct+0.24*weather.surfaceWetness01+0.14*soil.naturalMoisture01);
+            const double evaporation=cultivationClamp01(
+                0.07+(weather.airTemperatureC>26.0
+                    ? (weather.airTemperatureC-26.0)/65.0 : 0.0)
+                +0.05*weather.windIntensity01);
+            return cultivationClamp01(before*0.78+0.34*recharge
+                +0.08*ecology.moisture01-evaporation);
+        };
+        const bool snow=weather.precipitationType==PrecipitationType::Snow;
+        const double liquidExpected=expected(snow?0.0:weather.precipitationIntensity01);
+        const double untyped=expected(weather.precipitationIntensity01);
+        advanceCultivatedPlotOneDay(world,plot);
+        if(print) std::cout<<"crop phase "<<static_cast<int>(weather.precipitationType)
+            <<" minute "<<minute<<" temp "<<weather.airTemperatureC
+            <<" moisture "<<plot.cropMoisture01<<" expected "<<liquidExpected
+            <<" without typed guard "<<untyped<<std::endl;
+        if(snow) CHECK(std::abs(liquidExpected-untyped)>0.01);
+        CHECK(std::abs(plot.cropMoisture01-liquidExpected)<1e-12);
+        return 0;
+    };
+
+    // Advance every intervening day so the thaw sample inherits actual
+    // evaporation, ambient moisture and previous snow/rain updates.
+    auto continuous=plot;
+    continuous.cropMoisture01=0.24;
+    for(int minute=minutes[Snow];minute<=minutes[Thaw];minute+=SimulationMinutesPerDay){
+        const bool print=minute==minutes[Snow] || minute==minutes[Thaw];
+        if(advanceAndCheck(continuous,minute,print)!=0) return 1;
+    }
+    for(const int minute:{minutes[Rain],minutes[Trace]}){
+        auto control=plot;
+        control.cropMoisture01=0.24;
+        if(advanceAndCheck(control,minute,true)!=0) return 1;
+    }
+    return 0;
+}
+
 int main()
 {
+    if(verifyTypedCropRecharge()!=0) return 1;
     Simulation simulation(26092841,0,3);
     simulation.setupNewGame();
     World& world=simulation.world();
