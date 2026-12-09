@@ -204,6 +204,37 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     assert.equal(empty.result.markers.filter(m=>m.kind==='animal').length,0);
   });
 
+  test('G07 pause settles wildlife travel at the newest observed ground anchor',()=>{
+    // Exact natural seed 77 hare endpoints, m2399→2400. Flat fixture
+    // terrain isolates the marker invariant from elevation.
+    const hare={id:'25:32:1704075738371588097',species:'Hare',sex:'Female',
+      ageDays:41,behavior:'Flee',gridX:823,gridY:1036};
+    const moved={...hare,gridX:821,gridY:1035};
+    const rest={...hare,id:'rest-control',behavior:'Rest',gridX:815,gridY:1032};
+    const scene=windowOf([chunk(25,32,'None',.5)],25,32,'77');
+    const vp={...view,centerChunkX:25,centerChunkY:32};
+    const history=new FieldWildlifeMotion(),ctx=fakeCtx().ctx;
+    const art={draw:()=>true,drawWildlife:()=>true};
+    const frame=(animal,time,paused,motion=history)=>{
+      const terrain={...scene,wildlife:{available:true,animals:[animal,rest]}};
+      const marks=paintFieldWorld(ctx,vp,options(terrain,{centerX:25,centerY:32,
+        residents:[],paused}),new ResidentContinuity(),art,undefined,time,undefined,motion).markers;
+      return [marks.find(x=>x.id===hare.id),marks.find(x=>x.id===rest.id)];
+    };
+    const [old,stationary]=frame(hare,0,false);
+    assert(old&&stationary);
+    assert.deepEqual(frame(moved,100,false)[0],old);
+    const [cruise,stationaryCruise]=frame(moved,160,false);
+    const [actual,stationaryActual]=frame(moved,0,true,new FieldWildlifeMotion());
+    assert(actual);
+    assert.notDeepEqual(cruise,old);assert.notDeepEqual(cruise,actual);
+    assert.deepEqual(stationaryCruise,stationary);
+    assert.deepEqual(frame(moved,160,true),[actual,stationaryActual]);
+    assert.deepEqual(frame(moved,200,true),[actual,stationaryActual]);
+    assert.deepEqual(frame(moved,220,false),[actual,stationaryActual]);
+    assert.deepEqual(stationaryActual,stationary);
+  });
+
   test('F1 original transparent SVG field assets exist and are independent of external services',()=>{
     const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../public/field');
     assert.equal(FIELD_SPRITES.length,20);
