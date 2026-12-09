@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <utility>
 
+#include "CivilizationSpatial.h"
 #include "Facility.h"
 #include "PrimitiveSanitation.h"
 #include "SettlementDemand.h"
@@ -207,7 +208,8 @@ inline PrimitiveStorageNeedObservation observePrimitiveStorageNeed(
         nullptr);
 }
 
-inline bool primitiveStorageSiteBlocked(const World& world,GridPos pos)
+inline bool primitiveStorageSiteBlocked(const World& world,GridPos pos,
+    GeneratedResourceCompatibilityPositions& compatibilityPositions)
 {
     for(const auto& facility:world.facilities){
         if(facility.state!=FacilityState::Ruined
@@ -223,10 +225,25 @@ inline bool primitiveStorageSiteBlocked(const World& world,GridPos pos)
     // resource node. A one-cell interaction buffer keeps future presentation
     // meshes from visually swallowing the resource target.
     for(const auto& node:world.resourceNodes){
-        if(node.quantity>0
-           && manhattan(node.pos,pos)<=1+footprintRadius) return true;
+        if(node.quantity<=0) continue;
+        GridPos position=node.pos;
+        if(needsGeneratedResourceCompatibilityPosition(node)){
+            // Supported v1 resource records omitted position. Build the
+            // identity lookup at most once for the entire site search.
+            if(compatibilityPositions.empty())
+                findGeneratedResourceCompatibilityPositions(world,compatibilityPositions,
+                    [](const ResourceNode& resource){return resource.quantity>0;});
+            position=generatedResourceCompatibilityPosition(node,compatibilityPositions);
+        }
+        if(manhattan(position,pos)<=1+footprintRadius) return true;
     }
     return false;
+}
+
+inline bool primitiveStorageSiteBlocked(const World& world,GridPos pos)
+{
+    GeneratedResourceCompatibilityPositions compatibilityPositions;
+    return primitiveStorageSiteBlocked(world,pos,compatibilityPositions);
 }
 
 inline PrimitiveStorageSiteOpportunity choosePrimitiveStorageSite(
@@ -253,10 +270,11 @@ inline PrimitiveStorageSiteOpportunity choosePrimitiveStorageSite(
     // compass direction while keeping the same world+resident deterministic.
     const std::uint64_t mixed=civilizationMix((world.seed ? world.seed : 1)^planner);
     const std::size_t start=static_cast<std::size_t>(mixed%offsets.size());
+    GeneratedResourceCompatibilityPositions compatibilityPositions;
     for(std::size_t i=0;i<offsets.size();++i){
         const GridPos offset=offsets[(start+i)%offsets.size()];
         const GridPos candidate{center.x+offset.x,center.y+offset.y};
-        if(primitiveStorageSiteBlocked(world,candidate)) continue;
+        if(primitiveStorageSiteBlocked(world,candidate,compatibilityPositions)) continue;
         result.available=true;
         result.pos=candidate;
         return result;
