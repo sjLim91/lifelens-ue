@@ -491,6 +491,77 @@ int main()
         else CHECK(fed->needs.thirst>=.96&&fed->needs.hunger>=.05);
     }
 
+    // Physical critical intake can outrank hygiene alone. Test nursing
+    // and one carried water unit, not an invented resource or pending ACK.
+    for(int lane=0;lane<6;++lane){
+        Simulation source(707070,0,4);source.setupNewGame();
+        auto state=source.captureSnapshot();
+        auto& w=state.world;
+        const CharacterId a=w.characters[0].id,b=w.characters[1].id;
+        const CharacterId carer=lane==0||lane==3 ? a : b;
+        constexpr CharacterId childId=9091;
+        for(auto& c:w.characters){
+            c.alive=c.id==carer;
+            c.needs={.03,.03,.03,.03,.03};
+            c.civilization.inventory=Inventory{};
+            if(c.id==carer&&(lane==1||lane==4)){
+                c.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+                c.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+            }
+            if(c.id==carer&&lane==5)
+                c.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1,.7,1});
+        }
+        w.storageSites.clear();
+        w.primitiveSanitationSites.clear();
+        Character child;child.id=childId;child.name="CriticalIntake";child.alive=true;
+        child.hasBirthMinute=true;child.birthMinute=w.minute;child.lifeStage=LifeStage::Baby;
+        child.parentIds={a,b};child.civilization.character=childId;
+        child.needs={lane==5?.97:.73,lane==5?.73:.97,lane==3?.99:.10,.88,1.0};
+        child.development.health=1;applyLifeStageProfile(child,LifeStage::Baby);
+        w.characters.push_back(child);
+        SimulationRuntimeSnapshot childRuntime;
+        childRuntime.pos=state.runtime.at(carer).pos;
+        if(lane==4)childRuntime.pos.x+=8;
+        state.runtime.emplace(childId,childRuntime);
+        CHECK(state.genealogy.registerBirth(childId,a,b));
+        std::vector<std::uint8_t> saved;
+        CHECK(encodeSimulationSnapshot(state,saved));
+        SimulationStateSnapshot decoded;
+        CHECK(decodeSimulationSnapshot(saved,decoded));
+        Simulation trial(707070,0,4),replay(707070,0,4);
+        CHECK(trial.restoreSnapshot(state)&&replay.restoreSnapshot(decoded));
+        int feeds=0,toilet=0,sleep=0;
+        trial.onCoreContextOutcome([&](const auto& e){
+            if(e.target!=childId||e.code!=CoreContextOutcomeCode::ParentingPerformed)return;
+            const auto act=trial.observePendingContextAction(e.actor).parentingAction;
+            if(act==ParentingAction::Feed)++feeds;
+            if(act==ParentingAction::ToiletAssist)++toilet;
+            if(act==ParentingAction::PutToSleep)++sleep;
+        });
+        trial.step();replay.step();
+        const auto* after=findResident(trial,childId);
+        const auto* adult=findResident(trial,carer);
+        CHECK(after&&adult);
+        if(lane==0||lane==1){
+            CHECK(feeds==1&&toilet==0&&sleep==0);
+            CHECK(after->needs.thirst<.70&&after->needs.hygiene>.95);
+            CHECK(portableWaterCount(adult->civilization.inventory)==0);
+        }else if(lane==5){
+            CHECK(feeds==1&&toilet==0&&sleep==0);
+            CHECK(after->needs.hunger<.70&&after->needs.thirst>=.73&&after->needs.hygiene>.95);
+            CHECK(adult->civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+        }else{
+            CHECK(feeds==0&&after->needs.thirst>=.97);
+            if(lane==2)CHECK(toilet==1);
+            if(lane==3)CHECK(sleep==1);
+            if(lane==4)CHECK(portableWaterCount(adult->civilization.inventory)==1);
+        }
+        std::vector<std::uint8_t> afterBytes,replayBytes;
+        CHECK(encodeSimulationSnapshot(trial.captureSnapshot(),afterBytes));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes));
+        CHECK(afterBytes==replayBytes);
+    }
+
     // An already-issued Feed that no longer matches at execution must not
     // create bonding, caregiver effort or physiological relief by itself.
     ParentingContext foodOnly;
