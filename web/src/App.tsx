@@ -7,7 +7,7 @@ import {
 } from './runtime/lifelens-contract';
 import { observerActions } from './state/observer-actions';
 import { observerStore } from './state/observer-store';
-import { useObserverSnapshot } from './state/use-observer-snapshot';
+import { useFastForwardSnapshot, useObserverPresentationSnapshot } from './state/use-observer-snapshot';
 import {
   ObserverMetrics,
   ResidentReadout,
@@ -40,13 +40,34 @@ import type { EarthPreviewGeoPoint } from './earth/globe-region-picking';
 
 import { MOBILE_OBSERVER_QUERY, MobileObservationControls, ObserverIcon, type ObserverModalView as MobileModalView } from './ui/observer-controls';
 
+function FastForwardWorldStatus() {
+  const state = useFastForwardSnapshot();
+  if (state.status !== 'running') return null;
+  return (
+    <div className="fast-forward-world-status" aria-live="polite">
+      <strong>세계 변화 계산 중</strong>
+      <span>
+        {Math.round(state.progress01 * 100)}%
+        {' · '}
+        {Math.floor(state.completedMinutes / 1440)}일 /
+        {' '}{state.requestedDays}일
+      </span>
+    </div>
+  );
+}
+
+function LiveFastForwardControl({ disabled }: { disabled: boolean }) {
+  const state = useFastForwardSnapshot();
+  return <FastForwardControl state={state} disabled={disabled} />;
+}
+
 function Topbar({ onOpenGlobe, globeOpen, onOpenRegion, regionOpen }: {
   onOpenGlobe: () => void;
   globeOpen: boolean;
   onOpenRegion: () => void;
   regionOpen: boolean;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
 
   return (
     <header className="topbar">
@@ -80,7 +101,7 @@ function WorldViewport({
   onMobileView: (view: MobileModalView) => void;
   onOpenRecord: (selection: PinnedObservation) => void;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
   const resident = snapshot.residents.find(person => person.id === snapshot.selectedResidentId);
   const gatherReason = resident && residentGatherReason(resident);
   const foodOutcome = resident && recentResidentGatherAndMealOutcome(resident, snapshot.world.minute);
@@ -142,17 +163,7 @@ function WorldViewport({
         />
       ) : null}
 
-      {snapshot.fastForward.status === 'running' && (
-        <div className="fast-forward-world-status" aria-live="polite">
-          <strong>세계 변화 계산 중</strong>
-          <span>
-            {Math.round(snapshot.fastForward.progress01 * 100)}%
-            {' · '}
-            {Math.floor(snapshot.fastForward.completedMinutes / 1440)}일 /
-            {' '}{snapshot.fastForward.requestedDays}일
-          </span>
-        </div>
-      )}
+      <FastForwardWorldStatus />
 
       {resident && mobileView === null && (
         <aside className="mobile-resident-observation" aria-label="선택한 주민">
@@ -199,7 +210,7 @@ function ObserverPanel({
 }: {
   onViewPlace: () => void;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
   const panelRef = useRef<HTMLElement>(null);
   const [seed, setSeed] = useState('');
   const [seedError, setSeedError] = useState(false);
@@ -320,10 +331,7 @@ function ObserverPanel({
         </div>
         <p className="hint">{simulationTimeHint()}</p>
 
-        <FastForwardControl
-          state={snapshot.fastForward}
-          disabled={snapshot.runtime.status !== 'ready'}
-        />
+        <LiveFastForwardControl disabled={snapshot.runtime.status !== 'ready'} />
       </section>
 
       <section className="panel">
@@ -403,7 +411,7 @@ function MobileObserverModal({
   onView: (view: MobileModalView) => void;
   onClose: () => void;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
   const [seed, setSeed] = useState('');
   const [seedError, setSeedError] = useState(false);
   const [seedCopied, setSeedCopied] = useState(false);
@@ -704,10 +712,7 @@ function MobileObserverModal({
                   ))}
                 </div>
                 <p className="hint">{simulationTimeHint()}</p>
-                <FastForwardControl
-                  state={snapshot.fastForward}
-                  disabled={snapshot.runtime.status !== 'ready'}
-                />
+                <LiveFastForwardControl disabled={snapshot.runtime.status !== 'ready'} />
               </section>
 
               <section>
@@ -815,7 +820,7 @@ export default function App() {
   const [showEarthGlobe, setShowEarthGlobe] = useState(false);
   const [showRegionMap, setShowRegionMap] = useState(false);
   const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia(MOBILE_OBSERVER_QUERY).matches);
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
 
   useEffect(() => {
     const media = window.matchMedia(MOBILE_OBSERVER_QUERY);

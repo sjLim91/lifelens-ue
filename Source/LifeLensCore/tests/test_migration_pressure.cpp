@@ -1,6 +1,7 @@
 #include <iostream>
 
 #include "lifelens/CivilizationDecision.h"
+#include "lifelens/CivilizationSnapshotCodec.h"
 #include "lifelens/ContextAction.h"
 #include "lifelens/MigrationPressure.h"
 
@@ -49,8 +50,81 @@ static void addResource(
     world.resourceNodes.push_back(node);
 }
 
+struct LegacyResourceFields {
+    const ResourceNode& node;
+    int index=0;
+    bool u64(std::uint64_t& out){ out=node.id; return true; }
+    bool enumeration(MaterialKind& out){ out=node.material; return true; }
+    bool boolean(bool& out){ out=node.renewable; return true; }
+    bool i32(int& out){
+        const int fields[]={node.quantity,node.maxQuantity,node.regenerationPerDay};
+        if(index>=3) return false;
+        out=fields[index++];
+        return true;
+    }
+};
+
+static int verifyLegacyUnresolvedStock()
+{
+    constexpr ResourceNodeId id=5948139944854581451ULL;
+    constexpr GridPos source{852,873};
+    constexpr GridPos origin{0,0};
+    const auto index=static_cast<std::size_t>(migrationFoundationalMaterialIndex(MaterialKind::Stone));
+    World world(77,0,4);
+    world.resourceNodes.clear();
+    world.materializeNaturalChunk({26,27});
+    auto it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& node){return node.id==id;});
+    CHECK(it!=world.resourceNodes.end());
+    CHECK(it->material==MaterialKind::Stone && it->quantity==92 && it->pos.x==source.x && it->pos.y==source.y);
+    for(auto& node:world.resourceNodes) if(node.id!=id && node.material==MaterialKind::Stone) node.quantity=0;
+    const auto original=*it;
+    LegacyResourceFields fields{original};
+    ResourceNode decoded;
+    CHECK(readCivilizationResourceNode(fields,decoded,CivilizationSnapshotExtensionLegacyVersion));
+    CHECK(decoded.pos.x==0 && decoded.pos.y==0);
+    *it=decoded;
+    GridPos access{};
+    CHECK(resolveCivilizationResourceAccessGridPosition(world,id,access));
+    CHECK(scanMigrationResources(world,source).nearestKnownDistance[index]>=0);
+
+    // Controlled obstruction at every candidate interaction point (not a
+    // claim that the world naturally built these sites). Keep stock/patch.
+    FacilityId facilityId=1;
+    for(int x=-10;x<=10;++x){
+        for(int y=-10;y<=10;++y){
+            world.facilities.push_back(makeFacilityConstructionSite(facilityId++,
+                FacilityKind::PrimitiveStorage,{source.x+x,source.y+y},1,0));
+        }
+    }
+    CHECK(!resolveCivilizationResourceAccessGridPosition(world,id,access));
+    GridPos actual{};
+    CHECK(resolveCivilizationResourceGridPosition(world,id,actual));
+    CHECK(actual.x==source.x && actual.y==source.y);
+    const auto legacyLocal=scanMigrationResources(world,source);
+    const auto legacyOrigin=scanMigrationResources(world,origin);
+    CHECK(legacyLocal.nearestKnownDistance[index]==-1 && legacyOrigin.nearestKnownDistance[index]==-1);
+    const int legacyLocalUnits=migrationLocalResourceUnits(world,MaterialKind::Stone,source);
+    const int legacyOriginUnits=migrationLocalResourceUnits(world,MaterialKind::Stone,origin);
+    CHECK(migrationNearestKnownResourceDistanceGrid(world,MaterialKind::Stone,source)==-1);
+    *it=original;
+    CHECK(!resolveCivilizationResourceAccessGridPosition(world,id,access));
+    CHECK(scanMigrationResources(world,source).localUnits[index]==92);
+    CHECK(scanMigrationResources(world,origin).localUnits[index]==0);
+    std::cout<<"legacy blocked stone local="<<legacyLocal.localUnits[index]
+        <<" origin="<<legacyOrigin.localUnits[index]<<std::endl;
+    CHECK(legacyLocal.localUnits[index]==92 && legacyOrigin.localUnits[index]==0);
+    CHECK(legacyLocalUnits==92 && legacyOriginUnits==0);
+    *it=decoded;
+    addResource(world,617,MaterialKind::Stone,7,origin);
+    CHECK(scanMigrationResources(world,origin).localUnits[index]==7);
+    CHECK(migrationLocalResourceUnits(world,MaterialKind::Stone,origin)==7);
+    return 0;
+}
+
 int main()
 {
+    if(verifyLegacyUnresolvedStock()!=0) return 1;
     const GridPos anchor{0,0};
 
     // A locally supplied camp has no reason to become a migration candidate.

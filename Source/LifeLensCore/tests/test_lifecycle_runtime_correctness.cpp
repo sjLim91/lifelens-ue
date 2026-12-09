@@ -3,6 +3,7 @@
 
 #include "lifelens/FamilyProgression.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -152,6 +153,119 @@ int main()
         CHECK(sameGridPos(ongoing.pos,occupied.pos));
         CHECK(ongoing.plan.empty());
         CHECK(ongoing.goal==Goal::Idle);
+    }
+
+    // A caregiver who legitimately started rest is not a continuous
+    // requirement for a child already sleeping in place.
+    for(const int birthdayBeforeNoon:{0,40}){
+        const int noon=FamilyProgressionDecisionMinuteOfDay;
+        Simulation sim(707070,0,4);
+        sim.setupNewGame();
+        auto setup=sim.captureSnapshot();
+        setup.world.minute=noon-30;
+        const CharacterId caregiver=setup.world.characters[0].id;
+        const CharacterId otherParent=setup.world.characters[1].id;
+        const GridPos site=setup.runtime.at(caregiver).pos;
+        for(auto& person:setup.world.characters){
+            person.alive=person.id==caregiver;
+            person.needs={.03,.03,.03,.03,.03};
+            person.health={};
+            if(person.alive){
+                person.hasBirthMinute=true;
+                person.birthMinute=noon-birthdayBeforeNoon-65*LifeMinutesPerYear;
+                person.lifeStage=LifeStage::MiddleAge;
+                applyLifeStageProfile(person,person.lifeStage);
+            }
+        }
+        Character child;
+        child.id=9091;
+        child.name="RestBoundaryBaby";
+        child.parentIds={caregiver,otherParent};
+        child.civilization.character=child.id;
+        child.hasBirthMinute=true;
+        child.birthMinute=setup.world.minute;
+        child.needs={.05,.05,.99,.05,.05};
+        child.development.health=1.0;
+        child.lifeStage=LifeStage::Baby;
+        applyLifeStageProfile(child,child.lifeStage);
+        setup.world.characters.push_back(child);
+        SimulationRuntimeSnapshot childRuntime;
+        childRuntime.pos=site;
+        setup.runtime.emplace(child.id,childRuntime);
+        CHECK(setup.genealogy.registerBirth(child.id,caregiver,otherParent));
+
+        std::string error;
+        CHECK(sim.restoreSnapshot(setup,&error));
+        sim.setExternalPhysicalExecution(true);
+        sim.step();
+        const auto pending=sim.observePendingContextAction(caregiver);
+        CHECK(pending.active && pending.targetResident==child.id
+            && pending.parentingAction==ParentingAction::PutToSleep);
+        while(sim.world().minute<noon-1) sim.step();
+        CHECK(findCharacterById(sim,caregiver)->lifeStage==LifeStage::MiddleAge);
+        CHECK(sim.completeExternalContextAction(caregiver,pending.token,site));
+        const auto before=sim.captureSnapshot();
+        const auto& begun=before.runtime.at(child.id).dependentRest;
+        CHECK(begun.active() && begun.caregiver==caregiver && begun.startedMinute==noon-1);
+        std::vector<std::uint8_t> beforeBytes;
+        CHECK(encodeSimulationSnapshot(before,beforeBytes,&error));
+
+        sim.step();
+        const auto after=sim.captureSnapshot();
+        const auto& continuing=after.runtime.at(child.id).dependentRest;
+        CHECK(after.world.minute==noon && findCharacterById(sim,caregiver)->lifeStage==LifeStage::Elderly);
+        CHECK(continuing.active() && continuing.startedMinute==begun.startedMinute
+            && continuing.remainingMinutes==begun.remainingMinutes);
+        CHECK(sim.observeResidentPresentation(child.id).physicalGoal==Goal::Sleep);
+        std::vector<std::uint8_t> bytes;
+        CHECK(encodeSimulationSnapshot(after,bytes,&error));
+        SimulationStateSnapshot decoded;
+        CHECK(decodeSimulationSnapshot(bytes,decoded,&error));
+        Simulation fromBytes(707070,0,4),fromState(707070,0,4);
+        CHECK(fromBytes.restoreSnapshot(decoded,&error));
+        CHECK(fromState.restoreSnapshot(after,&error));
+        fromBytes.setExternalPhysicalExecution(true);
+        fromState.setExternalPhysicalExecution(true);
+        std::vector<std::uint8_t> roundTrip;
+        CHECK(encodeSimulationSnapshot(fromBytes.captureSnapshot(),roundTrip,&error)
+            && roundTrip==bytes);
+
+        for(int invalid=0;invalid<7;++invalid){
+            auto change=after;
+            auto* person=findCharacterById(change,caregiver);
+            auto& rest=change.runtime.at(child.id).dependentRest;
+            switch(invalid){
+                case 0: person->hasBirthMinute=false; break;
+                case 1: person->birthMinute-=2*LifeMinutesPerDay; break;
+                case 2: person->lifeStage=LifeStage::Teen; break;
+                case 3: rest.startedMinute=noon; break;
+                case 4: rest.startedMinute=noon+1; break;
+                case 5: rest.caregiver=child.id; break;
+                case 6: rest.caregiver=child.id+1; break;
+            }
+            CHECK(!encodeSimulationSnapshot(change,roundTrip,&error)
+                && error=="invalid dependent rest state" && roundTrip==bytes);
+            CHECK(!fromState.restoreSnapshot(change,&error)
+                && error=="invalid dependent rest state");
+            CHECK(encodeSimulationSnapshot(fromState.captureSnapshot(),roundTrip,&error)
+                && roundTrip==bytes);
+        }
+        for(int i=0;i<MaximumSleepSessionMinutes+2
+              && sim.captureSnapshot().runtime.at(child.id).dependentRest.active();++i){
+            sim.step();
+            fromBytes.step();
+            fromState.step();
+        }
+        CHECK(!sim.captureSnapshot().runtime.at(child.id).dependentRest.active());
+        CHECK(!fromBytes.captureSnapshot().runtime.at(child.id).dependentRest.active());
+        CHECK(!fromState.captureSnapshot().runtime.at(child.id).dependentRest.active());
+        CHECK(sim.observeResidentPresentation(child.id).physicalGoal!=Goal::Sleep);
+        std::vector<std::uint8_t> expected;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),expected,&error));
+        CHECK(encodeSimulationSnapshot(fromBytes.captureSnapshot(),roundTrip,&error)
+            && roundTrip==expected);
+        CHECK(encodeSimulationSnapshot(fromState.captureSnapshot(),roundTrip,&error)
+            && roundTrip==expected);
     }
 
     // Parent/child genealogy cannot enter autonomous romance even with extreme chemistry.

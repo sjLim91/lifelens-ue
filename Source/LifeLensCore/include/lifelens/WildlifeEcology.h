@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <vector>
 
@@ -571,25 +572,35 @@ inline bool wildlifeWithinTwoDrySteps(const GroundWaterAdmission& land,
     return false;
 }
 
+using WildlifePlantPosition=std::function<GridPos(const ResourceNode&)>;
+
 inline const ResourceNode* wildlifeNearestPlant(
     const WildlifePopulation& population,const WildlifeAnimal& animal,
     const std::vector<ResourceNode>& resources,int minute,int radius,
-    const GroundWaterAdmission& land)
+    const GroundWaterAdmission& land,const WildlifePlantPosition* compatibilityPosition=nullptr,
+    GridPos* selectedPosition=nullptr)
 {
     const ResourceNode* best=nullptr;
     int nearest=radius+1;
     for(const auto& node:resources){
-        if(!(chunkCoordForGrid(node.pos)==population.habitat.coord)) continue;
-        const int distance=std::abs(node.pos.x-animal.position.x)
-            +std::abs(node.pos.y-animal.position.y);
+        GridPos position=node.pos;
+        if(compatibilityPosition && node.id!=0 && position.x==0 && position.y==0
+           && (node.material==MaterialKind::PlantFood || node.material==MaterialKind::Fiber
+               || node.material==MaterialKind::Wood)){
+            position=(*compatibilityPosition)(node);
+        }
+        if(!(chunkCoordForGrid(position)==population.habitat.coord)) continue;
+        const int distance=std::abs(position.x-animal.position.x)
+            +std::abs(position.y-animal.position.y);
         if(distance>radius ||distance>nearest
            ||(best &&distance==nearest &&node.id>=best->id)
            ||wildlifeEdiblePlantUnits(node,animal.species,minute)<=0) continue;
         if(distance<=WildlifePlantBrowseRadius
-            ? !wildlifeWithinTwoDrySteps(land,animal.position,node.pos)
-            : !land.allows(node.pos)) continue;
+            ? !wildlifeWithinTwoDrySteps(land,animal.position,position)
+            : !land.allows(position)) continue;
         best=&node;
         nearest=distance;
+        if(selectedPosition) *selectedPosition=position;
     }
     return best;
 }
@@ -597,10 +608,10 @@ inline const ResourceNode* wildlifeNearestPlant(
 inline int wildlifeConsumePlants(
     WildlifePopulation& population,const WildlifeAnimal& animal,
     std::vector<ResourceNode>& resources,int minute,
-    const GroundWaterAdmission& land)
+    const GroundWaterAdmission& land,const WildlifePlantPosition* compatibilityPosition=nullptr)
 {
     const ResourceNode* source=wildlifeNearestPlant(
-        population,animal,resources,minute,WildlifePlantBrowseRadius,land);
+        population,animal,resources,minute,WildlifePlantBrowseRadius,land,compatibilityPosition);
     if(source==nullptr) return 0;
     const auto index=static_cast<std::size_t>(source-resources.data());
     auto& node=resources[index];
@@ -634,14 +645,15 @@ inline int wildlifeConsumePlants(
 inline bool wildlifeApproachPlants(
     WildlifePopulation& population,WildlifeAnimal& animal,
     const std::vector<ResourceNode>& resources,int minute,
-    const std::vector<GridPos>& residents,const GroundWaterAdmission& land)
+    const std::vector<GridPos>& residents,const GroundWaterAdmission& land,
+    const WildlifePlantPosition* compatibilityPosition=nullptr)
 {
     if(animal.hunger01<0.12) return false;
-    const ResourceNode* source=wildlifeNearestPlant(
-        population,animal,resources,minute,2*WildlifeCellsPerChunk,land);
-    if(source==nullptr) return false;
+    GridPos position{};
+    if(wildlifeNearestPlant(population,animal,resources,minute,
+        2*WildlifeCellsPerChunk,land,compatibilityPosition,&position)==nullptr) return false;
     const auto distance=[&](GridPos p){
-        return std::abs(source->pos.x-p.x)+std::abs(source->pos.y-p.y);
+        return std::abs(position.x-p.x)+std::abs(position.y-p.y);
     };
     if(distance(animal.position)<=WildlifePlantBrowseRadius) return true;
     GridPos best=animal.position;
@@ -663,7 +675,8 @@ inline bool wildlifeApproachPlants(
 inline WildlifeStepResult stepWildlifeDay(
     WildlifePopulation& state,std::int64_t targetDay,
     const std::vector<GridPos>& residentPositions={},
-    std::vector<ResourceNode>* resources=nullptr)
+    std::vector<ResourceNode>* resources=nullptr,
+    const WildlifePlantPosition* compatibilityPosition=nullptr)
 {
     WildlifeStepResult report;
     if(!state.habitat.available
@@ -732,7 +745,7 @@ inline WildlifeStepResult stepWildlifeDay(
             if(!fish &&resources!=nullptr){
                 const int minute=static_cast<int>(std::min<std::int64_t>(
                     targetDay,std::numeric_limits<int>::max()/1440)*1440);
-                const int eaten=wildlifeConsumePlants(state,animal,*resources,minute,land);
+                const int eaten=wildlifeConsumePlants(state,animal,*resources,minute,land,compatibilityPosition);
                 const int required=animal.species==WildlifeSpecies::Deer?3:1;
                 animal.hunger01=std::max(0.0,animal.hunger01
                     -0.28*static_cast<double>(eaten)/required);
@@ -954,7 +967,8 @@ inline int wildlifeRelieveFishCrowding(WildlifePopulation& population,
 inline int stepWildlifeHour(
     WildlifePopulation& population,std::int64_t hourIndex,
     const std::vector<GridPos>& residentPositions={},
-    const std::vector<ResourceNode>* resources=nullptr)
+    const std::vector<ResourceNode>* resources=nullptr,
+    const WildlifePlantPosition* compatibilityPosition=nullptr)
 {
     if(!population.habitat.available || hourIndex<=0) return 0;
     const auto land=wildlifeLandAdmission(population);
@@ -982,7 +996,8 @@ inline int stepWildlifeHour(
         if(resources!=nullptr &&behavior!=WildlifeBehavior::Flee
            &&wildlifeApproachPlants(population,animal,*resources,
                 static_cast<int>(std::min<std::int64_t>(
-                    hourIndex,std::numeric_limits<int>::max()/60)*60),residentPositions,land)){
+                    hourIndex,std::numeric_limits<int>::max()/60)*60),residentPositions,land,
+                compatibilityPosition)){
             if(before.x!=animal.position.x ||before.y!=animal.position.y) ++moved;
             continue;
         }

@@ -2,12 +2,117 @@
 #include <iostream>
 #include <string>
 #include "lifelens/LifeStage.h"
+#include "lifelens/FamilyProgression.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/Simulation.h"
 using namespace lifelens;
 #define CHECK(x) do { if(!(x)){ std::cerr << "check failed line " << __LINE__ << '\n'; return 1; } } while(false)
 static Character* findCharacter(Simulation& sim, CharacterId id){ for(auto& c:sim.world().characters) if(c.id==id) return &c; return nullptr; }
+// Issue a real token while the adult is eligible, then let the normal
+// noon lifecycle tick change only the first caregiver to Elderly.
+static int checkTimedRestCaregiverLifecycleEligibility(){
+    for(int lane=0;lane<3;++lane){
+        Simulation source(707070,0,4);
+        source.setupNewGame();
+        auto state=source.captureSnapshot();
+        state.world.minute=FamilyProgressionDecisionMinuteOfDay-30;
+        const auto first=state.world.characters[0].id;
+        const auto second=state.world.characters[1].id;
+        const auto caregiver=lane==2?state.world.characters[2].id:first;
+        const auto contact=state.runtime.at(caregiver).pos;
+        for(auto& resident:state.world.characters){
+            resident.alive=resident.id==caregiver;
+            resident.needs={.03,.03,.03,.03,.03};
+            resident.health={};
+            if(resident.id!=caregiver) continue;
+            resident.hasBirthMinute=true;
+            resident.birthMinute=FamilyProgressionDecisionMinuteOfDay
+                -(lane==0?65:64)*LifeMinutesPerYear;
+            resident.lifeStage=LifeStage::MiddleAge;
+            applyLifeStageProfile(resident,resident.lifeStage);
+        }
+        Character baby;
+        baby.id=9091; baby.name="CareEligibilityBaby";
+        baby.hasBirthMinute=true; baby.birthMinute=state.world.minute;
+        baby.lifeStage=LifeStage::Baby; baby.parentIds={first,second};
+        baby.civilization.character=baby.id;
+        baby.needs={.05,.05,.99,.05,.05}; baby.development.health=1;
+        applyLifeStageProfile(baby,baby.lifeStage);
+        state.world.characters.push_back(baby);
+        SimulationRuntimeSnapshot infantRuntime; infantRuntime.pos=contact;
+        state.runtime.emplace(baby.id,infantRuntime);
+        CHECK(state.genealogy.registerBirth(baby.id,first,second));
+        std::string error;
+        CHECK(source.restoreSnapshot(state,&error));
+        source.setExternalPhysicalExecution(true);
+        source.step();
+        const auto pending=source.observePendingContextAction(caregiver);
+        CHECK(pending.active && pending.targetResident==baby.id
+            && pending.parentingAction==ParentingAction::PutToSleep);
+        source.runMinutes(FamilyProgressionDecisionMinuteOfDay-source.world().minute);
+        auto* const aged=findCharacter(source,caregiver);
+        CHECK(aged && aged->alive
+            && aged->lifeStage==(lane==0?LifeStage::Elderly:LifeStage::MiddleAge));
+        CHECK(source.observePendingContextAction(caregiver).token==pending.token);
+        std::vector<std::uint8_t> heldBytes;
+        CHECK(encodeSimulationSnapshot(source.captureSnapshot(),heldBytes,&error));
+        SimulationStateSnapshot held;
+        CHECK(decodeSimulationSnapshot(heldBytes,held,&error));
+
+        std::vector<std::uint8_t> reference;
+        // Check exactly-once completion, no forbidden side effects and
+        // save/restore determinism from the same real held token.
+        for(int repeat=0;repeat<2;++repeat){
+            Simulation resolved(707070,0,4);
+            CHECK(resolved.restoreSnapshot(held,&error));
+            resolved.setExternalPhysicalExecution(true);
+            auto* const carer=findCharacter(resolved,caregiver);
+            auto* const child=findCharacter(resolved,baby.id);
+            CHECK(carer && child);
+            const auto* const bond=resolved.relationships().find(baby.id,caregiver);
+            if(lane==0) CHECK(!bond); // Aged-out first family care has no reverse bond yet.
+            const auto priorFatigue=carer->needs.sleep;
+            const auto priorAttachment=child->development.attachment;
+            const auto priorSleep=child->needs.sleep;
+            int performed=0,rejected=0;
+            resolved.onCoreContextOutcome([&](const CoreContextOutcomeEvent& receipt){
+                if(receipt.actor!=caregiver || receipt.target!=baby.id
+                   || receipt.token!=pending.token) return;
+                performed+=receipt.code==CoreContextOutcomeCode::ParentingPerformed;
+                rejected+=receipt.code==CoreContextOutcomeCode::ParentingRejected;
+            });
+            const bool allowed=lane!=0;
+            CHECK(resolved.completeExternalContextAction(caregiver,pending.token,contact)==allowed);
+            CHECK(!resolved.observePendingContextAction(caregiver).active);
+            CHECK(!resolved.completeExternalContextAction(caregiver,pending.token,contact));
+            const auto after=resolved.captureSnapshot();
+            CHECK(after.runtime.at(baby.id).dependentRest.active()==allowed);
+            CHECK(performed==(allowed?1:0) && rejected==(allowed?0:1));
+            CHECK(child->needs.sleep==priorSleep);
+            if(!allowed){
+                CHECK(carer->needs.sleep==priorFatigue);
+                CHECK(child->development.attachment==priorAttachment);
+                CHECK(!resolved.relationships().find(baby.id,caregiver));
+            }else{
+                CHECK(carer->needs.sleep>priorFatigue);
+                CHECK(child->development.attachment>priorAttachment);
+            }
+            std::vector<std::uint8_t> afterBytes;
+            CHECK(encodeSimulationSnapshot(after,afterBytes,&error));
+            SimulationStateSnapshot reloaded;
+            CHECK(decodeSimulationSnapshot(afterBytes,reloaded,&error));
+            Simulation verify(707070,0,4);
+            CHECK(verify.restoreSnapshot(reloaded,&error));
+            if(repeat==0)reference=afterBytes;
+            else CHECK(afterBytes==reference);
+        }
+    }
+    return 0;
+}
+
 int main(){
+    CHECK(checkTimedRestCaregiverLifecycleEligibility()==0);
     Simulation sim(20202); sim.setupNewGame();
     SimulationStateSnapshot snapshot=sim.captureSnapshot();
     CHECK(snapshot.world.characters.size()>=3);
