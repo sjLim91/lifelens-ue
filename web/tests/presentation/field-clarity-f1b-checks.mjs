@@ -125,7 +125,10 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
   });
 
   test('F1b village renders different actual work sites without duplicating fictional houses',()=>{
-    const traces=physical.map((kind,i)=>facility(kind,String(i),4+i*3,8+(i%3)*6));
+    // The atlas sample is a plot with known planted crops. The separate
+    // bare/unknown test covers operational plots that cannot show this art.
+    const traces=physical.map((kind,i)=>facility(kind,String(i),4+i*3,8+(i%3)*6,
+      kind==='CultivatedPlot'?{cropPlanted:true}:{}));
     const world=terrain(traces,.2);
     const town={available:true,settlements:[{
       id:'real-town',active:true,gridX:23,gridY:26,
