@@ -84,6 +84,49 @@ int main()
         (1.0-RestedSleepNeedTarget)/netOutdoorRecovery;
     assert(severeRecoveryMinutes<=MaximumSleepSessionMinutes);
 
+    // Forecast and elapsed Core minutes must account for the same current
+    // fatigue pressure. Freeze the gross recovery and illness/injury states
+    // so routes, changing weather and emergency waking are not confounders.
+    Character healthySleeper;
+    healthySleeper.lifeStage=LifeStage::Adult;
+    healthySleeper.sleepTendency=1.0;
+    healthySleeper.needs.sleep=0.58;
+    Character injuredSleeper=healthySleeper;
+    injuredSleeper.health.injurySeverity=0.62;
+    const double stableGross=balance.shelterSleepRecoveryBasePerMinute;
+    const auto simulateFatigue=[&](Character subject,int minutes) {
+        for(int minute=0;minute<minutes;++minute){
+            subject.needs.decay(needs,subject.metabolism,subject.sleepTendency);
+            subject.needs.apply(healthNeedsPressurePerMinute(subject.health));
+            subject.needs.apply({0.0,0.0,-stableGross,0.0,0.0});
+        }
+        return subject.needs.sleep;
+    };
+    const int healthyMinutes=sleepDurationMinutesForNeed(healthySleeper,stableGross);
+    const int injuredMinutes=sleepDurationMinutesForNeed(injuredSleeper,stableGross);
+    assert(healthyMinutes==210);
+    assert(injuredMinutes>healthyMinutes);
+    assert(simulateFatigue(healthySleeper,healthyMinutes)<=RestedSleepNeedTarget+1e-12);
+    assert(simulateFatigue(injuredSleeper,injuredMinutes)<=RestedSleepNeedTarget+1e-12);
+    assert(simulateFatigue(injuredSleeper,injuredMinutes-1)>RestedSleepNeedTarget);
+    assert(sleepDurationWithoutConcurrentHealthPressure(
+        injuredSleeper,stableGross,needs)==healthyMinutes);
+    for(const LifeStage preservedStage:{LifeStage::Baby,LifeStage::Toddler,
+                                      LifeStage::Child,LifeStage::Teen}){
+        Character preserved=injuredSleeper;
+        preserved.lifeStage=preservedStage;
+        assert(sleepDurationMinutesForNeed(preserved,stableGross)==healthyMinutes);
+    }
+    const double currentAccrual=needs.sleepPerMinute
+        +healthNeedsPressurePerMinute(injuredSleeper.health).sleep;
+    assert(sleepDurationMinutesForNeed(injuredSleeper,currentAccrual)
+        ==MaximumSleepSessionMinutes);
+    assert(sleepDurationMinutesForNeed(injuredSleeper,currentAccrual*0.5)
+        ==MaximumSleepSessionMinutes);
+    injuredSleeper.needs.sleep=RestedSleepNeedTarget;
+    assert(sleepDurationMinutesForNeed(injuredSleeper,stableGross)
+        ==MinimumSleepSessionMinutes);
+
     assert(balance.shelterSleepRecoveryBasePerMinute
         >=balance.outdoorSleepRecoveryPerMinute);
     assert(balance.shelterSleepRecoveryBasePerMinute
