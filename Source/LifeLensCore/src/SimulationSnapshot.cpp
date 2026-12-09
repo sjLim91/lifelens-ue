@@ -2,6 +2,7 @@
 #include "lifelens/ArtifactSnapshotCodec.h"
 #include "lifelens/NaturalEcologyValidation.h"
 #include "lifelens/DependentEscortSnapshotCodec.h"
+#include "lifelens/DependentRestSnapshotCodec.h"
 #include "lifelens/AutonomousGoalActionLinkSnapshotCodec.h"
 #include "lifelens/ResidentGatherGoalSnapshotCodec.h"
 #include "lifelens/ResidentCognitiveActionLinkSnapshotCodec.h"
@@ -24,6 +25,7 @@ bool validateSnapshot(const SimulationStateSnapshot& snapshot,std::string* error
     };
 
     if(!validProductionPlans(snapshot))return fail("invalid resident production plan");
+    if(!validDependentRests(snapshot))return fail("invalid dependent rest state");
     if(!validArtifactWorld(snapshot.world))return fail("invalid artifact state");
     if(!validDependentEscorts(snapshot))return fail("invalid dependent escort state");
     if(snapshot.version!=SimulationSnapshotVersion) return fail("unsupported snapshot version");
@@ -325,6 +327,7 @@ SimulationStateSnapshot Simulation::captureSnapshot() const
         target.productionPlan=source.productionPlan;
         target.tradeJourney=source.tradeJourney;
         target.dependentEscort=source.dependentEscort;
+        target.dependentRest=source.dependentRest;
         target.navigationRoute=source.navigationRoute;
         target.navigationRouteIndex=source.navigationRouteIndex;
         target.navigationTarget=source.navigationTarget;
@@ -373,6 +376,7 @@ bool Simulation::restoreSnapshot(const SimulationStateSnapshot& snapshot,std::st
         target.productionPlan=source.productionPlan;
         target.tradeJourney=source.tradeJourney;
         target.dependentEscort=source.dependentEscort;
+        target.dependentRest=source.dependentRest;
         const auto& legacy=source.pendingContext;
         const auto legacyChild=snapshot.runtime.find(legacy.parentingTarget);
         bool unclaimed=true;

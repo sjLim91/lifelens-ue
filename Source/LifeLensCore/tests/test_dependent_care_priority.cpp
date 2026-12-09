@@ -560,6 +560,94 @@ int main()
         CHECK(encodeSimulationSnapshot(trial.captureSnapshot(),afterBytes));
         CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes));
         CHECK(afterBytes==replayBytes);
+        if(lane!=3) continue;
+
+        // Both arms have the same authorized Core action, but only one
+        // delivers a matching physical receipt.
+        Simulation acked(707070,0,4),unacked(707070,0,4);
+        CHECK(acked.restoreSnapshot(state)&&unacked.restoreSnapshot(state));
+        acked.setExternalPhysicalExecution(true);unacked.setExternalPhysicalExecution(true);
+        acked.step();unacked.step();
+        const auto pending=acked.observePendingContextAction(carer);
+        CHECK(pending.active && pending.parentingAction==ParentingAction::PutToSleep);
+        const GridPos contact=state.runtime.at(childId).pos;
+        CHECK(!acked.completeExternalContextAction(carer,pending.token+1,contact));
+        CHECK(!acked.completeExternalContextAction(carer,pending.token,{contact.x+8,contact.y}));
+        CHECK(!acked.captureSnapshot().runtime.at(childId).dependentRest.active());
+        const double before=findResident(acked,childId)->needs.sleep;
+        CHECK(acked.completeExternalContextAction(carer,pending.token,contact));
+        CHECK(!acked.completeExternalContextAction(carer,pending.token,contact));
+        CHECK(acked.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(!unacked.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(acked,childId)->needs.sleep==before);
+        CHECK(findResident(unacked,childId)->needs.sleep==before);
+
+        auto resting=trial.captureSnapshot();
+        const auto& rest=resting.runtime.at(childId).dependentRest;
+        CHECK(rest.active() && rest.caregiver==carer);
+        CHECK(rest.startedMinute+1==resting.world.minute);
+        CHECK(rest.remainingMinutes>1 && after->needs.sleep>=.99);
+        const GridPos bed=resting.runtime.at(childId).pos;
+        const auto pose=trial.observeResidentPresentation(childId);
+        CHECK(pose.active && pose.physicalGoal==Goal::Sleep && sameGridPos(bed,pose.targetGrid));
+        CHECK(pose.phase==PresentationActionPhase::Interacting && pose.facilityId==0 && pose.objectId==0);
+        CHECK(!decoded.runtime.at(childId).dependentRest.active());
+
+        SimulationStateSnapshot live;
+        CHECK(decodeSimulationSnapshot(afterBytes,live));
+        CHECK(live.runtime.at(childId).dependentRest.active());
+        std::vector<std::uint8_t> roundTrip;
+        CHECK(encodeSimulationSnapshot(live,roundTrip) && roundTrip==afterBytes);
+        auto invalid=live;
+        ++invalid.runtime.at(childId).dependentRest.position.x;
+        CHECK(!encodeSimulationSnapshot(invalid,roundTrip));
+        CHECK(!replay.restoreSnapshot(invalid));
+        auto corrupt=afterBytes;
+        CHECK(corrupt.size()>12);
+        // Fixture has no artifact or resident production envelope.
+        corrupt[corrupt.size()-12]=0xff;
+        CHECK(!decodeSimulationSnapshot(corrupt,live));
+        CHECK(live.runtime.at(childId).dependentRest.active());
+
+        // Compare actual minute of rest to no active rest, with no saturation
+        // or fresh caregiver decision hiding the actual change.
+        for(auto& r:resting.world.characters)
+            if(r.id==childId) r.needs={.05,.05,.80,.05,.05};
+        auto without=resting;without.runtime.at(childId).dependentRest.clear();
+        auto oldPlan=without;
+        auto& old=oldPlan.runtime.at(childId);
+        old.goal=Goal::Sleep;old.plan={{ActionType::EmergencyUse,0,20}};old.actionIndex=0;
+        Simulation sleeper(707070,0,4),resumed(707070,0,4),awake(707070,0,4),legacy(707070,0,4);
+        CHECK(sleeper.restoreSnapshot(resting));
+        CHECK(encodeSimulationSnapshot(resting,roundTrip)&&decodeSimulationSnapshot(roundTrip,live));
+        CHECK(resumed.restoreSnapshot(live)&&awake.restoreSnapshot(without));
+        CHECK(encodeSimulationSnapshot(oldPlan,roundTrip)&&decodeSimulationSnapshot(roundTrip,oldPlan));
+        CHECK(legacy.restoreSnapshot(oldPlan));
+        sleeper.step();resumed.step();awake.step();legacy.step();
+        CHECK(findResident(sleeper,childId)->needs.sleep<.80);
+        CHECK(findResident(awake,childId)->needs.sleep>.80);
+        CHECK(findResident(legacy,childId)->needs.sleep==findResident(awake,childId)->needs.sleep);
+        CHECK(!legacy.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(sleeper.captureSnapshot().runtime.at(childId).dependentRest.remainingMinutes==rest.remainingMinutes-1);
+        GridPos actual;CHECK(sleeper.runtimePosition(childId,actual)&&sameGridPos(actual,bed));
+        CHECK(encodeSimulationSnapshot(sleeper.captureSnapshot(),afterBytes));
+        CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayBytes)&&afterBytes==replayBytes);
+
+        // Existing urgent hydration stops before any new credit and cannot
+        // be converted back into sleeping by a save/restore.
+        auto urgent=sleeper.captureSnapshot();
+        for(auto& r:urgent.world.characters)
+            if(r.id==childId) r.needs={.05,.99,.40,.05,.05};
+        auto stopped=urgent;stopped.runtime.at(childId).dependentRest.clear();
+        CHECK(sleeper.restoreSnapshot(urgent)&&awake.restoreSnapshot(stopped));
+        sleeper.step();awake.step();
+        CHECK(!sleeper.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(sleeper,childId)->needs.sleep==findResident(awake,childId)->needs.sleep);
+        CHECK(encodeSimulationSnapshot(sleeper.captureSnapshot(),afterBytes));
+        CHECK(decodeSimulationSnapshot(afterBytes,live)&&resumed.restoreSnapshot(live));
+        resumed.step();awake.step();
+        CHECK(!resumed.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(resumed,childId)->needs.sleep==findResident(awake,childId)->needs.sleep);
     }
 
     // An already-issued Feed that no longer matches at execution must not

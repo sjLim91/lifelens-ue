@@ -547,6 +547,19 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
 
     const Runtime& r=it->second;
 
+    if(r.dependentRest.active() && requiresDirectCare(character->lifeStage)){
+        dto.active=true;
+        dto.kind=PresentationActionKind::Physical;
+        dto.phase=PresentationActionPhase::Interacting;
+        dto.physicalGoal=Goal::Sleep;
+        dto.issuedMinute=r.dependentRest.startedMinute;
+        dto.durationTicks=r.dependentRest.remainingMinutes;
+        dto.hasTargetGrid=true;
+        dto.targetGrid=r.dependentRest.position;
+        dto.sleepContext=SleepContext::Exposed;
+        return dto;
+    }
+
     if(r.pendingContext.active()){
         const PendingContextAction& pending=r.pendingContext;
         // No special motion or dialogue has been authored for this choice.
@@ -1002,6 +1015,7 @@ void Simulation::syncDependentEscort(CharacterId actor,Runtime& runtime)
         escort.clear();
         return;
     }
+    childRuntime->second.dependentRest.clear();
     childRuntime->second.pos=runtime.pos;
 }
 
@@ -3991,6 +4005,26 @@ std::string Simulation::makeChildName(Sex sex,CharacterId childId) const
     return candidate;
 }
 
+void Simulation::advanceDependentRest(Character& child,Runtime& runtime)
+{
+    auto& rest=runtime.dependentRest;
+    if(!rest.active()) return;
+    if(!child.alive || !requiresDirectCare(child.lifeStage)
+       || !sameGridPos(rest.position,runtime.pos)
+       || child.needs.sleep<=RestedSleepNeedTarget
+       || sleepInterruptedByUrgentNeed(child)
+       || observeResidentPredatorThreat(world_,runtime.pos).detected){
+        rest.clear();
+        return;
+    }
+    // Contact starts the activity; recovery first accrues the following minute.
+    if(world_.minute<=rest.startedMinute) return;
+    const double recovery=sleepRecoveryPerMinuteAt(world_,runtime.pos,nullptr);
+    child.needs.apply({0.0,0.0,-recovery,0.0,0.0});
+    if(--rest.remainingMinutes<=0 || child.needs.sleep<=RestedSleepNeedTarget)
+        rest.clear();
+}
+
 void Simulation::advanceDependentCare()
 {
     const bool dailyDevelopmentWindow=
@@ -4227,7 +4261,8 @@ void Simulation::advanceDependentCare()
                         *caregiver,child,caregiverToChild,context,
                         dailyDevelopmentWindow,
                         urgentDistress ||dailyDevelopmentWindow,
-                        ruleset_.utilityAI.urgentThreshold);
+                        ruleset_.utilityAI.urgentThreshold,
+                        childPosition==runtime_.end() || !childPosition->second.dependentRest.active());
                 }
                 if(!decision.valid) return;
                 if(!dailyDevelopmentWindow
@@ -4648,6 +4683,8 @@ void Simulation::evaluateDailyMortality()
         const DeathOutcome outcome=applyDeath(
             *deceased,world_.minute,due.cause,residents,relationships_,romances_);
         if(!outcome.died) continue;
+        const auto expiredRest=runtime_.find(due.id);
+        if(expiredRest!=runtime_.end()) expiredRest->second.dependentRest.clear();
 
         if(pregnancyEnded) pregnancies_.terminate(due.id,world_.minute);
         households_.removeMember(due.id);
@@ -5089,10 +5126,12 @@ void Simulation::advanceAutonomousFamilyProgression()
 void Simulation::step(){
     advanceHouseholdMigration();
     advanceDependentCare();
+    bool hasDependentRest=false;
     for(auto& c:world_.characters){
         Runtime& r=runtime_[c.id];
         maintainProductionPlan(c,r);
         if(!c.alive){
+            r.dependentRest.clear();
             r.dependentEscort.clear();
             clearRuntimeActivity(r);
             continue;
@@ -5136,9 +5175,11 @@ void Simulation::step(){
             emit(c.name+" 야생 포식자와 실제 근접 접촉 중 공격을 받아 부상");
         }
         if(requiresDirectCare(c.lifeStage)){
+            hasDependentRest|=r.dependentRest.active();
             clearRuntimeActivity(r);
             continue;
         }
+        r.dependentRest.clear();
 
         // Real encounters interrupt ordinary goals before the resident can
         // casually eat, sleep, gather, or socialize next to a wild tiger.
@@ -5315,6 +5356,11 @@ void Simulation::step(){
             beginPlan(c,r);
         }
         if(!r.plan.empty()) advanceAction(c,r);
+    }
+    // Actual care may resolve after its child in resident order.
+    if(hasDependentRest){
+        for(auto& child:world_.characters)
+            advanceDependentRest(child,runtime_.at(child.id));
     }
     ++world_.minute;
     advanceNaturalEcology(world_);

@@ -210,7 +210,8 @@ inline ParentingDecision chooseParentingAction(
     const ParentingContext& context,
     bool allowRoutineDevelopment=true,
     bool allowSoothing=true,
-    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold)
+    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold,
+    bool allowPutToSleep=true)
 {
     ParentingDecision best;
     best.utility=-std::numeric_limits<double>::infinity();
@@ -229,6 +230,7 @@ inline ParentingDecision chooseParentingAction(
     };
 
     for(ParentingAction action:actions){
+        if(!allowPutToSleep && action==ParentingAction::PutToSleep) continue;
         // Filter the currently legal action set BEFORE ranking. Choosing an
         // out-of-window lesson and discarding it later must not hide feeding.
         if(!allowRoutineDevelopment
@@ -304,7 +306,9 @@ inline ParentingResult applyParentingAction(
             applyPositiveCareBond(caregiverToChild,childToCaregiver,0.35*careQuality);
             break;
         case ParentingAction::PutToSleep:
-            child.needs.apply({0.0,0.0,-0.68,0.0,0.0});
+            // Direct dependents recover in the authorized activity, never as an instant second credit.
+            if(!requiresDirectCare(child.lifeStage))
+                child.needs.apply({0.0,0.0,-0.68,0.0,0.0});
             child.development.attachment+=0.018*careQuality;
             child.development.stress-=0.030*careQuality;
             applyPositiveCareBond(caregiverToChild,childToCaregiver,0.30*careQuality);

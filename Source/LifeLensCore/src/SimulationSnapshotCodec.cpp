@@ -2,6 +2,7 @@
 #include "lifelens/ArtifactSnapshotCodec.h"
 #include "lifelens/NaturalEcologyValidation.h"
 #include "lifelens/DependentEscortSnapshotCodec.h"
+#include "lifelens/DependentRestSnapshotCodec.h"
 #include "lifelens/NaturalEcologySnapshotCodec.h"
 #include "lifelens/AutonomousGoalActionLinkSnapshotCodec.h"
 #include "lifelens/ResidentGatherGoalSnapshotCodec.h"
@@ -362,6 +363,24 @@ bool encodeSimulationSnapshot(
         writeResidentCognitiveActionLinkExtension(linkExtension,snapshot);
         body.insert(body.end(),linkExtension.bytes.begin(),linkExtension.bytes.end());
     }
+    if(!validDependentRests(snapshot)){
+        setError(error,"invalid dependent rest state");return false;
+    }
+    // Save inactive dependents with the exact old byte shape.
+    std::vector<CharacterId> restingChildren;
+    for(const auto& entry:snapshot.runtime)
+        if(entry.second.dependentRest.active()) restingChildren.push_back(entry.first);
+    if(!restingChildren.empty()){
+        if(restingChildren.size()>MaxCollectionCount){
+            setError(error,"too many dependent rest records");return false;
+        }
+        std::sort(restingChildren.begin(),restingChildren.end());
+        Writer rest;writeDependentRests(rest,restingChildren,snapshot);
+        body.insert(body.end(),rest.bytes.begin(),rest.bytes.end());
+        Writer footer;footer.u32(static_cast<std::uint32_t>(rest.bytes.size()));
+        footer.raw(DependentRestTailMagic,sizeof(DependentRestTailMagic));
+        body.insert(body.end(),footer.bytes.begin(),footer.bytes.end());
+    }
     if(!validArtifactWorld(snapshot.world)){
         setError(error,"invalid artifact state");return false;
     }
@@ -517,20 +536,40 @@ bool decodeSimulationSnapshot(
         && tradeJourneyMarker>rulesetMarker
         && (!hasHealthExtension || tradeJourneyMarker>healthMarker);
 
-    const auto ecologyMarker=std::find_end(bytes.begin()+12,bytes.end(),NaturalEcologyMagic,NaturalEcologyMagic+sizeof(NaturalEcologyMagic));
+    auto finalBodyEnd=bytes.end();
+    auto restEnd=bytes.end();
+    const bool hasRestExtension=bytes.size()>=12
+        && std::equal(bytes.end()-8,bytes.end(),DependentRestTailMagic);
+    if(hasRestExtension){
+        const auto footer=bytes.size()-12;
+        std::uint32_t restSize=0;
+        for(unsigned i=0;i<4;++i)
+            restSize|=static_cast<std::uint32_t>(bytes[footer+i])<<(8*i);
+        if(footer<12 || restSize<4+DependentRestRecordBytes || restSize>footer-12
+           || restSize>4+MaxCollectionCount*DependentRestRecordBytes
+           || (restSize-4)%DependentRestRecordBytes!=0){
+            setError(error,"invalid dependent rest snapshot footer");return false;
+        }
+        restEnd=bytes.begin()+footer;
+        finalBodyEnd=restEnd-restSize;
+    }
+    const auto ecologyMarker=std::find_end(bytes.begin()+12,finalBodyEnd,NaturalEcologyMagic,NaturalEcologyMagic+sizeof(NaturalEcologyMagic));
+    if(hasRestExtension && ecologyMarker==finalBodyEnd){
+        setError(error,"misplaced dependent rest snapshot extension");return false;
+    }
     // This optional binary tail can only follow ecology. Earlier payloads
     // contain ordinary resident-memory and log strings; the same eight
     // characters there must never be interpreted as an extension header.
-    const auto gatherGoalSearchBegin=ecologyMarker!=bytes.end()
-        ? ecologyMarker+sizeof(NaturalEcologyMagic) : bytes.end();
+    const auto gatherGoalSearchBegin=ecologyMarker!=finalBodyEnd
+        ? ecologyMarker+sizeof(NaturalEcologyMagic) : finalBodyEnd;
     const auto cognitiveActionMarker=std::find_end(
-        gatherGoalSearchBegin,bytes.end(),
+        gatherGoalSearchBegin,finalBodyEnd,
         ResidentCognitiveActionLinkExtensionMagic,
         ResidentCognitiveActionLinkExtensionMagic
             +sizeof(ResidentCognitiveActionLinkExtensionMagic));
-    const bool hasCognitiveActionExtension=cognitiveActionMarker!=bytes.end();
+    const bool hasCognitiveActionExtension=cognitiveActionMarker!=finalBodyEnd;
     const auto finalTailEnd=hasCognitiveActionExtension
-        ?cognitiveActionMarker:bytes.end();
+        ?cognitiveActionMarker:finalBodyEnd;
     const auto gatherGoalMarker=std::find_end(
         gatherGoalSearchBegin,finalTailEnd,ResidentGatherGoalExtensionMagic,
         ResidentGatherGoalExtensionMagic+sizeof(ResidentGatherGoalExtensionMagic));
@@ -541,21 +580,21 @@ bool decodeSimulationSnapshot(
         DependentEscortMagic+sizeof(DependentEscortMagic));
     const bool hasEscortExtension=escortMarker!=legacyTailEnd;
     const auto tailEnd=hasEscortExtension?escortMarker:legacyTailEnd;
-    if(hasEscortExtension &&(ecologyMarker==bytes.end() ||escortMarker<=ecologyMarker)){
+    if(hasEscortExtension &&(ecologyMarker==finalBodyEnd ||escortMarker<=ecologyMarker)){
         setError(error,"misplaced dependent escort extension");return false;
     }
-    const auto goalMarker=ecologyMarker!=bytes.end()
+    const auto goalMarker=ecologyMarker!=finalBodyEnd
         ?std::find_end(
             ecologyMarker,tailEnd,
             AutonomousGoalActionLinkExtensionMagic,
             AutonomousGoalActionLinkExtensionMagic
                 +sizeof(AutonomousGoalActionLinkExtensionMagic))
-        :bytes.end();
+        :finalBodyEnd;
     const bool hasGoalExtension=
         goalMarker!=tailEnd
-        &&ecologyMarker!=bytes.end()
+        &&ecologyMarker!=finalBodyEnd
         &&goalMarker>ecologyMarker;
-    const auto preEcologyEnd=ecologyMarker!=bytes.end() ? ecologyMarker : bytes.end();
+    const auto preEcologyEnd=ecologyMarker!=finalBodyEnd ? ecologyMarker : finalBodyEnd;
     const auto earthMarker=std::find_end(
         rulesetMarker,preEcologyEnd,
         EarthScenarioSnapshotMagic,
@@ -689,7 +728,7 @@ bool decodeSimulationSnapshot(
         }
     }
 
-    if(ecologyMarker!=bytes.end()){
+    if(ecologyMarker!=finalBodyEnd){
         std::vector<std::uint8_t> ecologyBytes(
             ecologyMarker,hasGoalExtension ? goalMarker : tailEnd);
         Reader ecologyReader(ecologyBytes);
@@ -721,12 +760,19 @@ bool decodeSimulationSnapshot(
         }
     }
     if(hasCognitiveActionExtension){
-        const std::vector<std::uint8_t> linkBytes(cognitiveActionMarker,bytes.end());
+        const std::vector<std::uint8_t> linkBytes(cognitiveActionMarker,finalBodyEnd);
         Reader linkReader(linkBytes);
         if(!readResidentCognitiveActionLinkExtension(linkReader,decoded)
            ||!linkReader.done()){
             setError(error,"invalid resident cognition action link extension");
             return false;
+        }
+    }
+    if(hasRestExtension){
+        const std::vector<std::uint8_t> restBytes(finalBodyEnd,restEnd);
+        Reader restReader(restBytes);
+        if(!readDependentRests(restReader,decoded) || !restReader.done()){
+            setError(error,"invalid dependent rest snapshot extension");return false;
         }
     }
     if(familyPlanningReaderRequired!=hasPendingFamilyPlanning(decoded)){
