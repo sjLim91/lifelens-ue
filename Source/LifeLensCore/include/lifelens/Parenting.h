@@ -113,7 +113,8 @@ inline double parentingUtility(
     const Character& child,
     const Relationship& caregiverToChild,
     const ParentingContext& context,
-    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold)
+    double urgentProvisionThreshold=DefaultSimulationRuleset.utilityAI.urgentThreshold,
+    bool sleepAlreadyServed=false)
 {
     if(!parentingActionAllowed(action,child.lifeStage)) return -1.0;
 
@@ -144,7 +145,8 @@ inline double parentingUtility(
             // merely because a second provision is also available.
             if(requiresDirectCare(child.lifeStage)){
                 const double otherPhysicalNeed=std::max({
-                    child.needs.sleep,child.needs.bladder,child.needs.hygiene});
+                    sleepAlreadyServed ? 0.0 : child.needs.sleep,
+                    child.needs.bladder,child.needs.hygiene});
                 if(context.waterAvailable &&child.needs.thirst>=urgentProvisionThreshold
                    &&child.needs.thirst>=child.needs.hunger &&child.needs.thirst>=otherPhysicalNeed){
                     urgency=child.needs.thirst;
@@ -240,7 +242,8 @@ inline ParentingDecision chooseParentingAction(
         if(!allowSoothing
            &&(action==ParentingAction::Hold
               ||action==ParentingAction::Comfort)) continue;
-        const double score=parentingUtility(action,caregiver,child,caregiverToChild,context,urgentProvisionThreshold);
+        const double score=parentingUtility(action,caregiver,child,caregiverToChild,
+            context,urgentProvisionThreshold,!allowPutToSleep);
         if(score>best.utility){
             best.action=action;
             best.utility=score;

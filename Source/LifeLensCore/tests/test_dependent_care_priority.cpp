@@ -4,6 +4,7 @@
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/ResidentCognitiveCarePreference.h"
+#include "lifelens/ResidentPredatorResponse.h"
 
 using namespace lifelens;
 
@@ -638,6 +639,66 @@ int main()
         GridPos actual;CHECK(sleeper.runtimePosition(childId,actual)&&sameGridPos(actual,bed));
         CHECK(encodeSimulationSnapshot(sleeper.captureSnapshot(),afterBytes));
         CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayBytes)&&afterBytes==replayBytes);
+
+        // Same authorized sleeping state on a five-minute-only scan.
+        // High sleep deficit alone must not wake the Baby for routine Feed;
+        // real dehydration must still outrank that already-served sleep.
+        auto window=resting;
+        window.world.minute=(rest.startedMinute/30)*30+5;
+        if(window.world.minute<=rest.startedMinute) window.world.minute+=30;
+        CHECK(window.world.minute%5==0 && window.world.minute%30!=0);
+        for(auto& r:window.world.characters)
+            if(r.id==childId) r.needs={.05,.54,.99,.05,.05};
+        auto thirsty=window;
+        for(auto& r:thirsty.world.characters)
+            if(r.id==childId) r.needs.thirst=.96;
+        // Withholding the actual receipt on an external runner lets us
+        // observe exactly which physical action was scheduled.
+        Simulation routine(707070,0,4),needsWater(707070,0,4);
+        CHECK(routine.restoreSnapshot(window)&&needsWater.restoreSnapshot(thirsty));
+        routine.setExternalPhysicalExecution(true);
+        needsWater.setExternalPhysicalExecution(true);
+        routine.step();needsWater.step();
+        const auto normalCare=routine.observePendingContextAction(carer);
+        CHECK(!normalCare.active || normalCare.kind!=ContextActionKind::Parenting);
+        CHECK(routine.captureSnapshot().runtime.at(childId).dependentRest.active());
+        const auto emergency=needsWater.observePendingContextAction(carer);
+        CHECK(emergency.active && emergency.kind==ContextActionKind::Parenting
+              && emergency.targetResident==childId && emergency.parentingAction==ParentingAction::Feed);
+        // Execute known real feeding, then confirm the next clock tick
+        // cannot credit prior sleep; the held action is not a remote effect.
+        CHECK(needsWater.completeExternalContextAction(carer,emergency.token,bed));
+        CHECK(!needsWater.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(needsWater,childId)->needs.thirst<.60);
+        Simulation physical(707070,0,4);
+        CHECK(physical.restoreSnapshot(thirsty));
+        physical.step();
+        CHECK(findResident(physical,childId)->needs.thirst<.60);
+        CHECK(!physical.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(physical,childId)->needs.sleep>.99);
+        const double afterFeed=findResident(needsWater,childId)->needs.sleep;
+        needsWater.step();
+        CHECK(findResident(needsWater,childId)->needs.sleep>afterFeed);
+
+        // A real Core threat at the child's actual tile interrupts before
+        // credit, even when the competing physical needs are low.
+        Simulation threatened(707070,0,4);
+        CHECK(threatened.restoreSnapshot(resting));
+        auto& wild=threatened.world();
+        wild.wildlifeEnabled=true;
+        const auto chunk=chunkCoordForGrid(bed);
+        auto nearby=std::find_if(wild.wildlifePopulations.begin(),wild.wildlifePopulations.end(),
+            [&](const WildlifePopulation& population){return population.habitat.coord==chunk;});
+        CHECK(nearby!=wild.wildlifePopulations.end());
+        nearby->habitat.carryingCapacity[wildlifeSpeciesIndex(WildlifeSpecies::Tiger)]=2;
+        auto tiger=wildlifeCreateAnimal(*nearby,WildlifeSpecies::Tiger,true);
+        tiger.position={bed.x+1,bed.y};
+        tiger.hunger01=.30;
+        nearby->animals.push_back(tiger);
+        CHECK(observeResidentPredatorThreat(wild,bed).detected);
+        threatened.step();
+        CHECK(!threatened.captureSnapshot().runtime.at(childId).dependentRest.active());
+        CHECK(findResident(threatened,childId)->needs.sleep>.80);
 
         // Existing urgent hydration stops before any new credit and cannot
         // be converted back into sleeping by a save/restore.

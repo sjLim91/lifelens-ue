@@ -42,10 +42,11 @@ Character* findFamilyCharacter(World& world,CharacterId id)
     return nullptr;
 }
 
-bool needsCriticalDirectCare(const Character& child,double urgentThreshold)
+bool needsCriticalDirectCare(const Character& child,double urgentThreshold,bool includeSleep=true)
 {
     return child.alive && requiresDirectCare(child.lifeStage)
-        && (std::max({child.needs.hunger,child.needs.thirst,child.needs.sleep,
+        && (std::max({child.needs.hunger,child.needs.thirst,
+                     includeSleep ? child.needs.sleep : 0.0,
                      child.needs.bladder,child.needs.hygiene})>=urgentThreshold
             || child.development.health<0.50);
 }
@@ -4044,8 +4045,14 @@ void Simulation::advanceDependentCare()
             if(item.second.dependentEscort.child==child.id){escorted=true;break;}
         if(escorted)continue;
 
+        const auto childPosition=runtime_.find(child.id);
+        const bool sleepAlreadyServed=childPosition!=runtime_.end()
+            && childPosition->second.dependentRest.active();
+        // A dimension that already has an executing action neither opens an
+        // extra urgent-care window nor masks independently critical intake.
+        const double sleepForCare=sleepAlreadyServed ? 0.0 : child.needs.sleep;
         const double maxPhysicalNeed=std::max({
-            child.needs.hunger,child.needs.thirst,child.needs.sleep,
+            child.needs.hunger,child.needs.thirst,sleepForCare,
             child.needs.bladder,child.needs.hygiene});
         const double distress=std::max({
             child.development.stress,child.emotion.sadness,
@@ -4054,7 +4061,7 @@ void Simulation::advanceDependentCare()
             maxPhysicalNeed>=0.35 || child.development.health<0.65;
         const bool urgentDistress=distress>=0.40;
         const bool criticalDirectCare=
-            needsCriticalDirectCare(child,ruleset_.utilityAI.urgentThreshold);
+            needsCriticalDirectCare(child,ruleset_.utilityAI.urgentThreshold,!sleepAlreadyServed);
 
         // Ordinary care remains on the 30-minute cadence. A Baby/Toddler with
         // an urgent physical Need is checked every five minutes so a caregiver
@@ -4070,7 +4077,7 @@ void Simulation::advanceDependentCare()
         }
 
         const double otherPhysicalNeed=std::max({
-            child.needs.sleep,child.needs.bladder,child.needs.hygiene});
+            sleepForCare,child.needs.bladder,child.needs.hygiene});
         const bool thirstDominant=
             child.needs.thirst>=ruleset_.utilityAI.urgentThreshold
             && child.needs.thirst>=child.needs.hunger
@@ -4088,8 +4095,7 @@ void Simulation::advanceDependentCare()
         const bool hygieneMasksCriticalIntake=criticalDirectCare
             &&criticalIntakeNeed>=CriticalSurvivalPreemptThreshold
             &&child.needs.hygiene>criticalIntakeNeed
-            &&criticalIntakeNeed>=std::max(child.needs.sleep,child.needs.bladder);
-        const auto childPosition=runtime_.find(child.id);
+            &&criticalIntakeNeed>=std::max(sleepForCare,child.needs.bladder);
 
         Character* chosenCaregiver=nullptr;
         bool chosenCriticalIntake=false;
@@ -4254,7 +4260,7 @@ void Simulation::advanceDependentCare()
                     decision.action=ParentingAction::Feed;
                     decision.utility=parentingUtility(decision.action,
                         *caregiver,child,caregiverToChild,context,
-                        ruleset_.utilityAI.urgentThreshold);
+                        ruleset_.utilityAI.urgentThreshold,sleepAlreadyServed);
                     decision.valid=decision.utility>=0.0;
                 }else{
                     decision=chooseParentingAction(
@@ -4262,7 +4268,7 @@ void Simulation::advanceDependentCare()
                         dailyDevelopmentWindow,
                         urgentDistress ||dailyDevelopmentWindow,
                         ruleset_.utilityAI.urgentThreshold,
-                        childPosition==runtime_.end() || !childPosition->second.dependentRest.active());
+                        !sleepAlreadyServed);
                 }
                 if(!decision.valid) return;
                 if(!dailyDevelopmentWindow
