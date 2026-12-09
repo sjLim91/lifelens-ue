@@ -16,6 +16,7 @@
 #include <iostream>
 #include <limits>
 #include <sstream>
+#include <stdexcept>
 #include <system_error>
 
 #include "lifelens/ContinuousEcology.h"
@@ -64,17 +65,29 @@ std::string encodeBase64(const std::vector<std::uint8_t>& bytes)
 {
     static constexpr char alphabet[]=
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const std::size_t tail=bytes.size()%3;
+    const std::size_t completeBytes=bytes.size()-tail;
+    const std::size_t quads=completeBytes/3+(tail!=0);
     std::string result;
-    result.reserve(((bytes.size()+2)/3)*4);
-    for(std::size_t i=0;i<bytes.size();i+=3){
-        const std::uint32_t word=
-            (static_cast<std::uint32_t>(bytes[i])<<16)
-            |(i+1<bytes.size()?static_cast<std::uint32_t>(bytes[i+1])<<8:0)
-            |(i+2<bytes.size()?static_cast<std::uint32_t>(bytes[i+2]):0);
-        result.push_back(alphabet[(word>>18)&63]);
-        result.push_back(alphabet[(word>>12)&63]);
-        result.push_back(i+1<bytes.size()?alphabet[(word>>6)&63]:'=');
-        result.push_back(i+2<bytes.size()?alphabet[word&63]:'=');
+    // Preserve the encoder's string limit; the restore input limit is separate.
+    if(quads>result.max_size()/4) throw std::length_error("Base64 snapshot exceeds string capacity");
+    result.resize(quads*4,'=');
+    char* out=result.data();
+    for(std::size_t i=0;i<completeBytes;i+=3){
+        const std::uint32_t word=(static_cast<std::uint32_t>(bytes[i])<<16)
+            |(static_cast<std::uint32_t>(bytes[i+1])<<8)
+            |static_cast<std::uint32_t>(bytes[i+2]);
+        *out++=alphabet[(word>>18)&63];
+        *out++=alphabet[(word>>12)&63];
+        *out++=alphabet[(word>>6)&63];
+        *out++=alphabet[word&63];
+    }
+    if(tail!=0){
+        const std::uint32_t word=(static_cast<std::uint32_t>(bytes[completeBytes])<<16)
+            |(tail==2?static_cast<std::uint32_t>(bytes[completeBytes+1])<<8:0);
+        out[0]=alphabet[(word>>18)&63];
+        out[1]=alphabet[(word>>12)&63];
+        if(tail==2) out[2]=alphabet[(word>>6)&63];
     }
     return result;
 }
