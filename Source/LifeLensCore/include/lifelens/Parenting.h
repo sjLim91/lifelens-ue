@@ -4,6 +4,7 @@
 #include <array>
 #include <limits>
 
+#include "Birth.h"
 #include "Character.h"
 #include "LifeStage.h"
 #include "Relationship.h"
@@ -87,6 +88,19 @@ inline bool timedDependentSleepCaregiverEligible(const Character& caregiver)
 inline bool isParentOf(const Character& caregiver,const Character& child)
 {
     return std::find(child.parentIds.begin(),child.parentIds.end(),caregiver.id)!=child.parentIds.end();
+}
+
+inline bool nursingCareAvailable(
+    const BirthBook& births,const Character& caregiver,const Character& child,int currentMinute)
+{
+    if(!caregiver.alive || !child.alive || child.lifeStage!=LifeStage::Baby)
+        return false;
+    const BirthRecord* receipt=births.find(child.id);
+    if(receipt==nullptr) return nursingCareAvailable(caregiver,child);
+    // An actual birth receipt is the current authority for the gestational
+    // role. The order of the otherwise unchanged parent set is not.
+    return receipt->birthMinute>=0 && receipt->birthMinute<=currentMinute
+        && receipt->parentA==caregiver.id && isParentOf(caregiver,child);
 }
 
 inline bool parentingActionAllowed(ParentingAction action,LifeStage stage)
