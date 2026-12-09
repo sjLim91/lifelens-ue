@@ -555,18 +555,17 @@ inline int wildlifeEdiblePlantUnits(
 
 inline constexpr int WildlifePlantBrowseRadius=2;
 
-// A grazing debit may only cross a short connected dry path. Distance alone
-// would allow feeding through a one-cell stream or from submerged stock.
-inline bool wildlifePlantWithinDryReach(const GroundWaterAdmission& land,
-    GridPos from,GridPos plant)
+// Browsing and terrestrial predation both require short, connected dry
+// contact; distance alone can span the opposite bank of a one-cell stream.
+inline bool wildlifeWithinTwoDrySteps(const GroundWaterAdmission& land,
+    GridPos from,GridPos target)
 {
-    if(!land.allows(from) ||!land.allows(plant)) return false;
-    const int distance=std::abs(plant.x-from.x)+std::abs(plant.y-from.y);
+    const int distance=std::abs(target.x-from.x)+std::abs(target.y-from.y);
+    if(distance>2 ||!land.allows(from) ||!land.allows(target)) return false;
     if(distance<=1) return true;
-    if(distance!=WildlifePlantBrowseRadius) return false;
     for(const auto d:WildlifeCardinalSteps){
         const GridPos middle{from.x+d.x,from.y+d.y};
-        if(std::abs(plant.x-middle.x)+std::abs(plant.y-middle.y)==1
+        if(std::abs(target.x-middle.x)+std::abs(target.y-middle.y)==1
            &&land.allows(middle)) return true;
     }
     return false;
@@ -587,7 +586,7 @@ inline const ResourceNode* wildlifeNearestPlant(
            ||(best &&distance==nearest &&node.id>=best->id)
            ||wildlifeEdiblePlantUnits(node,animal.species,minute)<=0) continue;
         if(distance<=WildlifePlantBrowseRadius
-            ? !wildlifePlantWithinDryReach(land,animal.position,node.pos)
+            ? !wildlifeWithinTwoDrySteps(land,animal.position,node.pos)
             : !land.allows(node.pos)) continue;
         best=&node;
         nearest=distance;
@@ -719,10 +718,7 @@ inline WildlifeStepResult stepWildlifeDay(
                 const int dy=(prey->position.y>animal.position.y)
                     -(prey->position.y<animal.position.y);
                 if(wildlifeLandAdvance(land,animal,dx,dy,1)>0)++report.moved;
-                const int afterDistance=
-                    std::abs(prey->position.x-animal.position.x)
-                    +std::abs(prey->position.y-animal.position.y);
-                if(afterDistance<=2
+                if(wildlifeWithinTwoDrySteps(land,animal.position,prey->position)
                    &&wildlifeRoll(state,animal.id,targetDay,
                         0x50524544415445ULL)<(tiger?0.54:0.40)){
                     prey->alive=false;

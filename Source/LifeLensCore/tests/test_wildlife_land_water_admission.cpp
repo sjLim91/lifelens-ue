@@ -207,4 +207,68 @@ int main()
     run(across,3,false); // 2 - 0 + 1
     run(under,3,false);  // 2 - 0 + 1
     run(local,1,true);   // 2 - 2 + 1
+
+    // Identical predators, hunter rolls and true v4 terrain. Two dry
+    // endpoints with a submerged middle are not valid predator contact.
+    // The same world with a reachable prey remains a real kill and meal.
+    GridPos neighboringDry{};
+    bool dryControlFound=false;
+    for(const auto d:WildlifeCardinalSteps){
+        const GridPos candidate{grazer.x+d.x,grazer.y+d.y};
+        if(land.allows(candidate)){
+            neighboringDry=candidate;
+            dryControlFound=true;
+            break;
+        }
+    }
+    assert(dryControlFound);
+    for(const auto predatorSpecies:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+        auto pair=population;
+        const double success=predatorSpecies==WildlifeSpecies::Wolf?0.40:0.54;
+        WildlifeAnimal predator;
+        for(int sample=0;sample<64;++sample){
+            predator=wildlifeCreateAnimal(pair,predatorSpecies,true);
+            if(wildlifeRoll(pair,predator.id,1,0x50524544415445ULL)<success) break;
+        }
+        assert(predator.alive &&wildlifeRoll(pair,predator.id,1,0x50524544415445ULL)<success);
+        auto prey=wildlifeCreateAnimal(pair,WildlifeSpecies::Hare,true);
+        predator.position=grazer;
+        predator.hunger01=0.5;
+        const auto checkPredation=[&](GridPos target,bool reaches){
+            prey.position=target;
+            pair.animals={predator,prey};
+            auto native=pair;
+            const auto result=stepWildlifeDay(native,1);
+            assert(result.advanced &&result.predationDeaths==static_cast<int>(reaches));
+            assert(native.animals.size()==(reaches?1:2));
+            assert(native.animals.front().id==predator.id);
+            assert(reaches?native.animals.front().hunger01<predator.hunger01
+                          :native.animals.front().hunger01>predator.hunger01);
+            if(!reaches) assert(native.animals.back().id==prey.id);
+
+            Simulation continuous(77,0,4);
+            auto& world=continuous.world();
+            world.wildlifeEnabled=true;
+            world.materializeNaturalChunk(chunk);
+            world.wildlifePopulations={pair};
+            world.minute=1439;
+            const auto saved=bytes(continuous);
+            SimulationStateSnapshot decoded;
+            std::string error;
+            assert(decodeSimulationSnapshot(saved,decoded,&error));
+            Simulation resumed(77,0,4);
+            assert(resumed.restoreSnapshot(decoded,&error));
+            assert(bytes(resumed)==saved);
+            continuous.step(); resumed.step();
+            assert(continuous.world().minute==1440);
+            const auto& after=continuous.world().wildlifePopulations.front();
+            assert(after.animals.size()==native.animals.size());
+            assert(after.animals.front().id==predator.id);
+            assert(after.animals.front().hunger01==native.animals.front().hunger01);
+            if(!reaches) assert(after.animals.back().id==prey.id);
+            assert(bytes(continuous)==bytes(resumed));
+        };
+        checkPredation(opposite,false);
+        checkPredation(neighboringDry,true);
+    }
 }
