@@ -1169,6 +1169,22 @@ bool Simulation::advancePendingContext(
         }
     }
 
+    const auto rejectCompetingEscort=[&]{
+        for(const auto& [id, other]:runtime_){
+            if(id!=actor.id && other.dependentEscort.child==pending.parentingTarget){
+                pending.clear();
+                clearNavigation(runtime);
+                return true;
+            }
+        }
+        return false;
+    };
+    // A legacy save can retain an already promoted token without ownership.
+    // Reject it before either outbound or return movement can move the child.
+    if(pending.kind==ContextActionKind::Parenting
+       && pending.parentingAction==ParentingAction::ToiletAssist
+       && pending.sanitationSiteId!=0 && rejectCompetingEscort()) return false;
+
     // A dependent returning from sanitation remains under the caregiver's
     // physical escort. It is persisted using parenting-tagged, already-encoded
     // civilization payload slots (no snapshot binary layout change).
@@ -1384,6 +1400,10 @@ bool Simulation::advancePendingContext(
         const auto childRuntime=runtime_.find(pending.parentingTarget);
         if(childRuntime==runtime_.end()) return false;
         if(contextActionNearTarget(runtime.pos,childRuntime->second.pos,1)){
+            // Two caregivers may already hold queued work for the same child.
+            // Recheck ownership at physical pickup, before either the outbound
+            // route or the child's position can be changed by this caregiver.
+            if(rejectCompetingEscort()) return false;
             std::vector<GridPos> sanitationRoute;
             const PrimitiveSanitationSite* site=
                 nearestActivePrimitiveSanitationSite(

@@ -262,6 +262,67 @@ int main(){
     upgraded.step();
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.returning);
+    // Give a second living caregiver work issued before the first pickup.
+    // A site-bearing variant models a legacy in-flight token with no escort.
+    for(const int phase:{0,1,2}){
+        auto contested=outbound;
+        for(auto& c:contested.world.characters)
+            if(c.id==escortOtherParent)c.alive=true;
+        const auto parent=contested.runtime.at(escortParent);
+        auto& rival=contested.runtime.at(escortOtherParent);
+        const GridPos childAtPickup=contested.runtime.at(escortedChild.id).pos;
+        rival.pos=phase==0 ? childAtPickup : sanitationTarget;
+        rival.pendingContext=parent.pendingContext;
+        rival.pendingContext.token=contested.nextContextActionToken++;
+        const auto rivalToken=rival.pendingContext.token;
+        rival.pendingContext.issuedMinute=contested.world.minute;
+        rival.pendingContext.targetPos=phase==1 ? sanitationTarget : childAtPickup;
+        if(phase==0){
+            rival.pendingContext.sanitationSiteId=0;
+            rival.pendingContext.civilization.hasFacilityTarget=false;
+        }
+        if(phase==2)rival.pendingContext.civilization.quantity=2;
+        CHECK(parent.dependentEscort.active()&&!rival.dependentEscort.active());
+        CHECK(encodeSimulationSnapshot(contested,bytes));
+        CHECK(decodeSimulationSnapshot(bytes,decoded));
+
+        Simulation native(50505);
+        CHECK(native.restoreSnapshot(decoded));
+        bool returnedWithOneUse=false;
+        for(int i=0;i<180;++i){
+            native.step();
+            const auto state=native.captureSnapshot();
+            const auto& owner=state.runtime.at(escortParent);
+            const auto& other=state.runtime.at(escortOtherParent);
+            const auto uses=state.world.primitiveSanitationSites.front().useCount;
+            CHECK(uses<=1);
+            if(i==0)CHECK(!other.pendingContext.active());
+            CHECK(!other.dependentEscort.active());
+            CHECK(sameGridPos(owner.pos,state.runtime.at(escortedChild.id).pos));
+            if(!owner.dependentEscort.active()){
+                CHECK(uses==1&&sameGridPos(owner.pos,escortHome));
+                returnedWithOneUse=true;
+                break;
+            }
+            CHECK(owner.dependentEscort.child==escortedChild.id);
+            CHECK(encodeSimulationSnapshot(state,bytes));
+        }
+        CHECK(returnedWithOneUse);
+
+        // A stale external return acknowledgment must not move the child.
+        if(phase==2){
+            Simulation external(50505);
+            CHECK(external.restoreSnapshot(decoded));
+            external.setExternalPhysicalExecution(true);
+            CHECK(!external.completeExternalContextAction(
+                escortOtherParent,rivalToken,childAtPickup));
+            const auto rejected=external.captureSnapshot();
+            CHECK(!rejected.runtime.at(escortOtherParent).pendingContext.active());
+            CHECK(rejected.runtime.at(escortParent).dependentEscort.active());
+            CHECK(sameGridPos(rejected.runtime.at(escortedChild.id).pos,childAtPickup));
+            CHECK(rejected.world.primitiveSanitationSites.front().useCount==0);
+        }
+    }
     // A dependent has exactly one carrier in persisted truth.
     auto duplicate=returning;
     duplicate.runtime.at(escortOtherParent).dependentEscort=

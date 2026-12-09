@@ -222,6 +222,15 @@ bool Simulation::completeContextAction(
             return false;
     }
 
+    if(pending.kind==ContextActionKind::Parenting){
+        for(const auto& entry:runtime_){
+            if(entry.first!=actor.id
+               &&entry.second.dependentEscort.child==pending.parentingTarget){
+                pending.clear();
+                return false;
+            }
+        }
+    }
     // Return ACK completes transport only; it must never apply toilet care twice.
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::ToiletAssist
@@ -237,15 +246,6 @@ bool Simulation::completeContextAction(
         pending.clear();
         clearNavigation(runtime);
         return true;
-    }
-    if(pending.kind==ContextActionKind::Parenting){
-        for(const auto& entry:runtime_){
-            if(entry.first!=actor.id
-               &&entry.second.dependentEscort.child==pending.parentingTarget){
-                pending.clear();
-                return false;
-            }
-        }
     }
     bool completed=false;
     // Preserve the original physical action until its event, inventory,
