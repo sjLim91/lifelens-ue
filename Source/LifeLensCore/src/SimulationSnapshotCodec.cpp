@@ -459,83 +459,6 @@ bool decodeSimulationSnapshot(
         return false;
     }
 
-    const auto civilizationMarker=std::find_end(
-        bytes.begin()+12,bytes.end(),
-        CivilizationSnapshotExtensionMagic,
-        CivilizationSnapshotExtensionMagic+sizeof(CivilizationSnapshotExtensionMagic));
-    if(civilizationMarker==bytes.end()){
-        setError(error,"missing civilization snapshot extension");
-        return false;
-    }
-
-    const auto socialMarker=std::find_end(
-        civilizationMarker,bytes.end(),
-        SocialKnowledgeSnapshotExtensionMagic,
-        SocialKnowledgeSnapshotExtensionMagic+sizeof(SocialKnowledgeSnapshotExtensionMagic));
-    if(socialMarker==bytes.end() || socialMarker<=civilizationMarker){
-        setError(error,"missing social knowledge snapshot extension");
-        return false;
-    }
-
-    const auto environmentMarker=std::find_end(
-        socialMarker,bytes.end(),
-        EnvironmentalResidueSnapshotExtensionMagic,
-        EnvironmentalResidueSnapshotExtensionMagic+sizeof(EnvironmentalResidueSnapshotExtensionMagic));
-    if(environmentMarker==bytes.end() || environmentMarker<=socialMarker){
-        setError(error,"missing environmental residue snapshot extension");
-        return false;
-    }
-
-    const auto sanitationMarker=std::find_end(
-        environmentMarker,bytes.end(),
-        PrimitiveSanitationSnapshotExtensionMagic,
-        PrimitiveSanitationSnapshotExtensionMagic+sizeof(PrimitiveSanitationSnapshotExtensionMagic));
-    if(sanitationMarker==bytes.end() || sanitationMarker<=environmentMarker){
-        setError(error,"missing primitive sanitation snapshot extension");
-        return false;
-    }
-
-    const auto worldGenerationMarker=std::find_end(
-        sanitationMarker,bytes.end(),
-        WorldGenerationSnapshotExtensionMagic,
-        WorldGenerationSnapshotExtensionMagic+sizeof(WorldGenerationSnapshotExtensionMagic));
-    if(worldGenerationMarker==bytes.end() || worldGenerationMarker<=sanitationMarker){
-        setError(error,"missing world generation snapshot extension");
-        return false;
-    }
-
-    const auto rulesetMarker=std::find_end(
-        worldGenerationMarker,bytes.end(),
-        SimulationRulesetSnapshotExtensionMagic,
-        SimulationRulesetSnapshotExtensionMagic+sizeof(SimulationRulesetSnapshotExtensionMagic));
-    if(rulesetMarker==bytes.end() || rulesetMarker<=worldGenerationMarker){
-        setError(error,"missing simulation ruleset snapshot extension");
-        return false;
-    }
-
-    std::vector<std::uint8_t> baseBody(bytes.begin(),civilizationMarker);
-    std::vector<std::uint8_t> civilizationBytes(civilizationMarker,socialMarker);
-    std::vector<std::uint8_t> knowledgeBytes(socialMarker,environmentMarker);
-    std::vector<std::uint8_t> environmentBytes(environmentMarker,sanitationMarker);
-    std::vector<std::uint8_t> sanitationBytes(sanitationMarker,worldGenerationMarker);
-    std::vector<std::uint8_t> worldGenerationBytes(worldGenerationMarker,rulesetMarker);
-    const auto healthMarker=std::find_end(
-        rulesetMarker,bytes.end(),
-        HealthSnapshotExtensionMagic,
-        HealthSnapshotExtensionMagic+sizeof(HealthSnapshotExtensionMagic));
-    const bool hasHealthExtension=
-        healthMarker!=bytes.end() && healthMarker>rulesetMarker;
-
-    const auto tradeJourneyMarker=std::find_end(
-        rulesetMarker,bytes.end(),
-        TradeJourneySnapshotExtensionMagic,
-        TradeJourneySnapshotExtensionMagic
-            +sizeof(TradeJourneySnapshotExtensionMagic));
-    const bool hasTradeJourneyExtension=
-        tradeJourneyMarker!=bytes.end()
-        && tradeJourneyMarker>rulesetMarker
-        && (!hasHealthExtension || tradeJourneyMarker>healthMarker);
-
     auto finalBodyEnd=bytes.end();
     auto restEnd=bytes.end();
     const bool hasRestExtension=bytes.size()>=12
@@ -553,6 +476,83 @@ bool decodeSimulationSnapshot(
         restEnd=bytes.begin()+footer;
         finalBodyEnd=restEnd-restSize;
     }
+    const auto civilizationMarker=std::find_end(
+        bytes.begin()+12,finalBodyEnd,
+        CivilizationSnapshotExtensionMagic,
+        CivilizationSnapshotExtensionMagic+sizeof(CivilizationSnapshotExtensionMagic));
+    if(civilizationMarker==finalBodyEnd){
+        setError(error,"missing civilization snapshot extension");
+        return false;
+    }
+
+    const auto socialMarker=std::find_end(
+        civilizationMarker,finalBodyEnd,
+        SocialKnowledgeSnapshotExtensionMagic,
+        SocialKnowledgeSnapshotExtensionMagic+sizeof(SocialKnowledgeSnapshotExtensionMagic));
+    if(socialMarker==finalBodyEnd || socialMarker<=civilizationMarker){
+        setError(error,"missing social knowledge snapshot extension");
+        return false;
+    }
+
+    const auto environmentMarker=std::find_end(
+        socialMarker,finalBodyEnd,
+        EnvironmentalResidueSnapshotExtensionMagic,
+        EnvironmentalResidueSnapshotExtensionMagic+sizeof(EnvironmentalResidueSnapshotExtensionMagic));
+    if(environmentMarker==finalBodyEnd || environmentMarker<=socialMarker){
+        setError(error,"missing environmental residue snapshot extension");
+        return false;
+    }
+
+    const auto sanitationMarker=std::find_end(
+        environmentMarker,finalBodyEnd,
+        PrimitiveSanitationSnapshotExtensionMagic,
+        PrimitiveSanitationSnapshotExtensionMagic+sizeof(PrimitiveSanitationSnapshotExtensionMagic));
+    if(sanitationMarker==finalBodyEnd || sanitationMarker<=environmentMarker){
+        setError(error,"missing primitive sanitation snapshot extension");
+        return false;
+    }
+
+    const auto worldGenerationMarker=std::find_end(
+        sanitationMarker,finalBodyEnd,
+        WorldGenerationSnapshotExtensionMagic,
+        WorldGenerationSnapshotExtensionMagic+sizeof(WorldGenerationSnapshotExtensionMagic));
+    if(worldGenerationMarker==finalBodyEnd || worldGenerationMarker<=sanitationMarker){
+        setError(error,"missing world generation snapshot extension");
+        return false;
+    }
+
+    const auto rulesetMarker=std::find_end(
+        worldGenerationMarker,finalBodyEnd,
+        SimulationRulesetSnapshotExtensionMagic,
+        SimulationRulesetSnapshotExtensionMagic+sizeof(SimulationRulesetSnapshotExtensionMagic));
+    if(rulesetMarker==finalBodyEnd || rulesetMarker<=worldGenerationMarker){
+        setError(error,"missing simulation ruleset snapshot extension");
+        return false;
+    }
+
+    std::vector<std::uint8_t> baseBody(bytes.begin(),civilizationMarker);
+    std::vector<std::uint8_t> civilizationBytes(civilizationMarker,socialMarker);
+    std::vector<std::uint8_t> knowledgeBytes(socialMarker,environmentMarker);
+    std::vector<std::uint8_t> environmentBytes(environmentMarker,sanitationMarker);
+    std::vector<std::uint8_t> sanitationBytes(sanitationMarker,worldGenerationMarker);
+    std::vector<std::uint8_t> worldGenerationBytes(worldGenerationMarker,rulesetMarker);
+    const auto healthMarker=std::find_end(
+        rulesetMarker,finalBodyEnd,
+        HealthSnapshotExtensionMagic,
+        HealthSnapshotExtensionMagic+sizeof(HealthSnapshotExtensionMagic));
+    const bool hasHealthExtension=
+        healthMarker!=finalBodyEnd && healthMarker>rulesetMarker;
+
+    const auto tradeJourneyMarker=std::find_end(
+        rulesetMarker,finalBodyEnd,
+        TradeJourneySnapshotExtensionMagic,
+        TradeJourneySnapshotExtensionMagic
+            +sizeof(TradeJourneySnapshotExtensionMagic));
+    const bool hasTradeJourneyExtension=
+        tradeJourneyMarker!=finalBodyEnd
+        && tradeJourneyMarker>rulesetMarker
+        && (!hasHealthExtension || tradeJourneyMarker>healthMarker);
+
     const auto ecologyMarker=std::find_end(bytes.begin()+12,finalBodyEnd,NaturalEcologyMagic,NaturalEcologyMagic+sizeof(NaturalEcologyMagic));
     if(hasRestExtension && ecologyMarker==finalBodyEnd){
         setError(error,"misplaced dependent rest snapshot extension");return false;

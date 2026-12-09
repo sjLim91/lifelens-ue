@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 #include "SimulationSnapshot.h"
@@ -23,7 +24,10 @@ inline bool validDependentRests(const SimulationStateSnapshot& snapshot)
         if(rest.caregiver==entry.first || rest.startedMinute<0
            || rest.startedMinute>snapshot.world.minute || rest.remainingMinutes<=0
            || rest.remainingMinutes>MaximumSleepSessionMinutes
-           || snapshot.world.minute-rest.startedMinute>MaximumSleepSessionMinutes
+           // Contact records no sleep at its own minute. The outer clock
+           // advances after each later recovery tick.
+           || std::max(0,snapshot.world.minute-rest.startedMinute-1)
+                 >MaximumSleepSessionMinutes-rest.remainingMinutes
            || rest.position.x!=entry.second.pos.x || rest.position.y!=entry.second.pos.y
            || entry.second.goal!=Goal::Idle || !entry.second.plan.empty()
            || entry.second.pendingContext.active()) return false;

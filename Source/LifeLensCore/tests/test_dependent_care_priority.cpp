@@ -602,6 +602,12 @@ int main()
         ++invalid.runtime.at(childId).dependentRest.position.x;
         CHECK(!encodeSimulationSnapshot(invalid,roundTrip));
         CHECK(!replay.restoreSnapshot(invalid));
+        invalid=live;
+        auto& overlong=invalid.runtime.at(childId).dependentRest;
+        overlong.remainingMinutes=MaximumSleepSessionMinutes;
+        invalid.world.minute=overlong.startedMinute+2;
+        CHECK(!encodeSimulationSnapshot(invalid,roundTrip));
+        CHECK(!replay.restoreSnapshot(invalid));
         auto corrupt=afterBytes;
         CHECK(corrupt.size()>12);
         // Fixture has no artifact or resident production envelope.
