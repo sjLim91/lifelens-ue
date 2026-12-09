@@ -434,6 +434,12 @@ bool Simulation::completeContextAction(
                     recordResourceClaimDepletion(socialKnowledge_,actor,decision,world_.seed,world_.minute);
                 completeCognitiveLearning(cognitiveLearning,actor,world_.minute);
                 finishCognitiveStep(actor.id,token,CognitiveStepResult::Failed,"civilization-core-rejected",true,cognitiveLearning);
+                // We reached this issued Gather, but another actor consumed
+                // the source first. This is an experienced failed action,
+                // unlike a canceled trip or an invalid completion request.
+                // A restored same-minute receipt must not trigger this twice.
+                if(cause==ResidentGatherFailureCause::SourceExhausted &&cognitiveLearning.changed)
+                    applyCivilizationOutcomeEmotion(actor,false);
                 // Real attempted command failed at Core execution, not at
                 // model planning. Match it to an issued cognition step by the
                 // immutable original pending token in the audit log.
