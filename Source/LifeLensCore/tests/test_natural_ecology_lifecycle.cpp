@@ -122,7 +122,20 @@ static void verifyLegacyPlantClimateAfterHarvest()
         if(browse){
             assert(nextOld.hunger01==nextModern.hunger01 && nextOld.hunger01<deer.hunger01);
             assert(find(old.world(),sourceId).quantity==find(modern.world(),sourceId).quantity);
-            assert(find(old.world(),sourceId).quantity==67+keep.regenerationPerDay);
+            // Midnight first updates the generated patch's regeneration
+            // rate for local weather. The stored nominal rate is not the credit.
+            Simulation ungrazed{seed,0,4};
+            restore(ungrazed,legacySave);
+            assert(find(ungrazed.world(),sourceId).quantity==70);
+            ungrazed.world().wildlifePopulations.front().animals.clear();
+            ungrazed.step();
+            const int credit=environmentalRegenerationUnits(keep.material,
+                keep.regenerationPerDay,environmentalConsequencesAt(ungrazed.world(),canonical));
+            assert(credit>0 && 70+credit<capacity);
+            const auto& control=find(ungrazed.world(),sourceId);
+            assert(control.quantity==70+credit && control.regenerationPerDay==credit);
+            assert(find(old.world(),sourceId).regenerationPerDay==credit);
+            assert(control.quantity-find(old.world(),sourceId).quantity==3);
         }else{
             const auto distance=[&](GridPos p){return std::abs(p.x-canonical.x)+std::abs(p.y-canonical.y);};
             assert(distance(nextModern.position)==2 && distance(nextOld.position)==2);
