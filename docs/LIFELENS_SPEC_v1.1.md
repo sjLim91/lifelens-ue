@@ -12,6 +12,7 @@
 > - **Earth-scale 월드 구조/좌표/스트리밍/지형/수계/biome/정착지 발생 규칙은 `docs/WORLD_ARCHITECTURE_v2.md`가 최우선 canonical companion이다. 기존 world 문구와 충돌하면 v2가 우선한다.**
 > - 확장형 세계 생성/청크/이주 구조는 `docs/WORLD_GENESIS_CHUNK_MIGRATION_v1.md`가 canonical companion이며, 고정 소형 arena를 제품 월드 구조로 사용하지 않는다.
 > - 문명이 원시 정착에서 현대를 지나 미지의 미래까지 자율적으로 발전하는 장기 방향은 `docs/OPEN_ENDED_CIVILIZATION_NORTH_STAR.md`가 canonical companion이다. 시대 라벨은 Core unlock timer가 아니다.
+> - 장기 건축·주거·에너지·산업·교통·과학·가축의 통합 방향은 [장기 문명 계약](OPEN_ENDED_CIVILIZATION_NORTH_STAR.md#21-장기-창발-문명의-부문과-통합-조건)을 참조한다. 가구 성립과 실제 거주, 지식과 실제 공급·가동은 별개이며 기존 § 번호와 원시 시설의 안전·인수를 유지한다.
 > > - Browser/PWA client 구조와 LifeLensCore WASM 계약은 `docs/WEB_CLIENT_ARCHITECTURE_v1.md`가 canonical companion이다. 새 Web client는 Legacy LOCAL OBSERVER의 runtime을 재사용하지 않는다.
 > - 실제 구현 순서는 `docs/DEVELOPMENT_MILESTONES.md`, 현재 상태는 `tasks/WORK_STATE.md`를 따른다.
 

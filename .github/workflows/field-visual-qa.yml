@@ -33,23 +33,55 @@ jobs:
       - name: Install Web dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
         working-directory: web
-      - name: Prepare real current LifeLensCore WASM
+      - name: Stage the exact publicly served LifeLensCore WASM
+        shell: bash
         run: |
-          mkdir -p web/public/runtime
-          gh release download web-runtime-latest \
-            --repo "${GITHUB_REPOSITORY}" \
-            --pattern 'lifelens_core.js' \
-            --pattern 'lifelens_core.wasm' \
-            --dir web/public/runtime --clobber
-          test -s web/public/runtime/lifelens_core.js
-          test -s web/public/runtime/lifelens_core.wasm
-      - name: Record checked-out source and runtime provenance
-        run: |
-          mkdir -p artifacts
+          set -euo pipefail
+          mkdir -p web/public artifacts
+          stage=$(mktemp -d web/public/.field-runtime.XXXXXX)
+          trap 'rm -rf -- "$stage"' EXIT
+          commit_pattern='^[0-9a-f]{40}$'
+          js_record='^[0-9a-f]{64}  lifelens_core\.js$'
+          wasm_record='^[0-9a-f]{64}  lifelens_core\.wasm$'
+          pages_sha=
+          core_sha=
+
+          download_verified_package() {
+            local name candidate
+            local -a checksums
+            for name in RUNTIME_COMMIT.txt SHA256SUMS.txt lifelens_core.js lifelens_core.wasm; do
+              git show "$pages_sha:runtime/$name" > "$stage/$name" || return 1
+              test -s "$stage/$name" || return 1
+            done
+            candidate=$(cat "$stage/RUNTIME_COMMIT.txt") || return 1
+            [[ $candidate =~ $commit_pattern ]] || return 1
+            mapfile -t checksums < "$stage/SHA256SUMS.txt" || return 1
+            [[ ${#checksums[@]} -eq 2 ]] || return 1
+            [[ ${checksums[0]} =~ $js_record && ${checksums[1]} =~ $wasm_record ]] || return 1
+            (cd "$stage" && sha256sum --strict --check SHA256SUMS.txt) || return 1
+            core_sha=$candidate
+          }
+
+          # Resolve Pages once; do not switch runtime sources mid-job during a publication.
+          for attempt in 1 2 3; do
+            if [[ -z $pages_sha ]]; then
+              if timeout 55s git fetch --no-tags --depth=1 origin refs/heads/gh-pages; then
+                resolved=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || resolved=
+                if [[ $resolved =~ $commit_pattern ]]; then pages_sha=$resolved; fi
+              fi
+            fi
+            if [[ -n $pages_sha ]] && download_verified_package; then break; fi
+            echo "Public Pages runtime package verification failed (attempt $attempt/3)." >&2
+            if [[ $attempt -lt 3 ]]; then sleep "$((attempt * 2))"; fi
+          done
+
+          [[ -n $core_sha ]] || exit 1
+          test ! -e web/public/runtime
+          mv -- "$stage" web/public/runtime
           {
-            git rev-parse HEAD
-            gh release view web-runtime-latest --repo "${GITHUB_REPOSITORY}" --json id,tagName,publishedAt,targetCommitish
-            sha256sum web/public/runtime/lifelens_core.js web/public/runtime/lifelens_core.wasm
+            printf 'checkout=%s\npages_archive=%s\ncore_source=%s\n' \
+              "$(git rev-parse HEAD)" "$pages_sha" "$core_sha"
+            cat web/public/runtime/SHA256SUMS.txt
             node --version
           } | tee artifacts/field-baseline-provenance.txt
       - name: Build exact PR field

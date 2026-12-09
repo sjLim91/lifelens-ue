@@ -375,3 +375,113 @@ before.world.minute = 999999;
 assert.equal(summary.startMinute, 1440, 'summary must remain detached from mutable snapshots');
 
 console.log('PASS authoritative day fast-forward summary');
+
+// Load the real private scheduler helper without starting the observer or Core.
+// Keep browser interaction/timing verification separate from these contract tests.
+const engine = ts.createSourceFile(
+  'observer-engine.ts',
+  readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8'),
+  ts.ScriptTarget.ES2022,
+  true,
+);
+const observer = engine.statements.find(
+  node => ts.isFunctionDeclaration(node) && node.name?.text === 'startObserverEngine',
+);
+const yieldDeclaration = observer?.body?.statements.find(
+  node => ts.isFunctionDeclaration(node) && node.name?.text === 'yieldToBrowser',
+);
+assert.ok(yieldDeclaration, 'the observer must yield between Core batches');
+const yieldCode = ts.transpileModule(yieldDeclaration.getText(engine), {
+  compilerOptions: { target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const loadYield = new Function('window', 'document', yieldCode + '\nreturn yieldToBrowser;');
+
+let continueNative;
+const nativeScheduler = {
+  postTask(callback, options) {
+    assert.equal(this, nativeScheduler);
+    assert.deepEqual(options, { priority: 'background' });
+    return new Promise(resolve => { continueNative = () => resolve(callback()); });
+  },
+};
+const native = loadYield({
+  scheduler: nativeScheduler,
+  setTimeout() { assert.fail('visible native yield must not schedule a fallback timer'); },
+}, { visibilityState: 'visible' });
+let resumed = false;
+const nativeBoundary = native().then(() => { resumed = true; });
+await Promise.resolve();
+assert.equal(resumed, false, 'the Core must wait for a later task');
+continueNative();
+await nativeBoundary;
+assert.equal(resumed, true);
+
+for (const [visibilityState, scheduler] of [
+  ['visible', undefined],
+  ['hidden', { postTask() { return Promise.resolve(); } }],
+  ['visible', { postTask() { return Promise.reject(new Error('scheduler rejected')); } }],
+  ['visible', { postTask() { throw new Error('scheduler unavailable'); } }],
+]) {
+  const timers = [];
+  const fallback = loadYield({
+    scheduler,
+    setTimeout(fn, delay) {
+      assert.equal(delay, 0);
+      timers.push(fn);
+    },
+  }, { visibilityState });
+  const boundary = fallback();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(timers.length, 1, 'fallback must schedule exactly one timer');
+  timers[0]();
+  await boundary;
+}
+console.log('PASS fast-forward native and original task-boundary fallback');
+
+const { observerStore } = load(resolve(import.meta.dirname, '../../src/state/observer-store.ts'));
+const reads = [];
+const unsubscribe = observerStore.subscribe(() => reads.push([
+  observerStore.getSnapshot(),
+  observerStore.getPresentationSnapshot(),
+  observerStore.getFastForwardSnapshot(),
+]));
+
+const beforeRuntime = observerStore.getPresentationSnapshot();
+observerStore.setRuntime('ready', null);
+assert.notEqual(observerStore.getPresentationSnapshot(), beforeRuntime);
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getPresentationSnapshot().runtime.status, 'ready');
+const idleView = observerStore.getPresentationSnapshot();
+observerStore.beginFastForward(1, 1440);
+const begunView = observerStore.getPresentationSnapshot();
+assert.notEqual(begunView, idleView);
+assert.equal(begunView.fastForward.status, 'running');
+assert.equal(observerStore.getFastForwardSnapshot().completedMinutes, 0);
+for (const minute of [360, 720, 1080, 1440]) {
+  observerStore.updateFastForwardProgress(minute);
+  const [whole, presentation, progress] = reads.at(-1);
+  assert.equal(presentation, begunView, 'ordinary view remains referentially stable');
+  assert.equal(progress, whole.fastForward, 'progress is the authoritative current state');
+  assert.equal(progress.completedMinutes, minute);
+  assert.equal(progress.progress01, minute / 1440);
+  assert.equal(whole.world, begunView.world);
+  assert.equal(whole.residents, begunView.residents);
+}
+observerStore.completeFastForward({ ...summary, requestedDays: 1, startMinute: 480, endMinute: 1920 });
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getFastForwardSnapshot().status, 'complete');
+assert.equal(observerStore.getFastForwardSnapshot().completedMinutes, 1440);
+observerStore.clearFastForwardResult();
+assert.equal(observerStore.getFastForwardSnapshot().status, 'idle');
+
+observerStore.beginFastForward(7, 10080);
+observerStore.updateFastForwardProgress(360);
+observerStore.failFastForward('오류 상태는 숨기지 않음');
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getFastForwardSnapshot().status, 'error');
+assert.equal(observerStore.getFastForwardSnapshot().errorMessage, '오류 상태는 숨기지 않음');
+const failure = observerStore.getSnapshot();
+observerStore.updateFastForwardProgress(720);
+assert.equal(observerStore.getSnapshot(), failure, 'progress is ignored outside an active run');
+unsubscribe();

@@ -1,4 +1,5 @@
 #pragma once
+#include "CivilizationSpatial.h"
 #include "World.h"
 #include "SimulationClimate.h"
 
@@ -15,18 +16,43 @@ inline void advanceSnowpack(SnowpackState& pack, const DynamicEnvironmentObserva
     pack.depthMeters=std::clamp(pack.depthMeters+(snow-melt)*minutes,0.0,2.0);
     pack.minute=static_cast<int>(weather.simulationMinute);
 }
-// Keeps the observer aligned with committed stock and current local weather.
-inline void refreshNaturalPlantPhenology(const World& world, ResourceNode& node,
-    double annualPhase)
+inline bool naturalPlantPhenologyTracked(const ResourceNode& node)
 {
-    if(node.material!=MaterialKind::PlantFood && node.material!=MaterialKind::Fiber) return;
-    const auto coord=chunkCoordForGrid(node.pos);
+    return node.material==MaterialKind::PlantFood || node.material==MaterialKind::Fiber;
+}
+inline bool naturalPlantPhenologyNeedsPositionLookup(const ResourceNode& node)
+{
+    return needsGeneratedResourceCompatibilityPosition(node);
+}
+using NaturalPlantCompatibilityPositions=GeneratedResourceCompatibilityPositions;
+inline void findNaturalPlantCompatibilityPositions(
+    const World& world,NaturalPlantCompatibilityPositions& positions)
+{
+    findGeneratedResourceCompatibilityPositions(world,positions,naturalPlantPhenologyTracked);
+}
+// Keeps the observer aligned with committed stock and current local weather.
+inline void refreshNaturalPlantPhenologyAt(const World& world,ResourceNode& node,
+    GridPos position,double annualPhase)
+{
+    const auto coord=chunkCoordForGrid(position);
     const auto weather=deriveDynamicEnvironment(world.genesisIdentity(),coord,world.minute);
     const double stock=node.maxQuantity>0 ? static_cast<double>(node.quantity)/node.maxQuantity : 0.0;
     const double comfort=climateClamp01((weather.airTemperatureC-3.0)/12.0);
     node.flower01=stock*comfort*climateClamp01(1.0-std::abs(annualPhase-0.30)*9.0);
     node.fruit01=node.material==MaterialKind::PlantFood
         ? stock*comfort*climateClamp01(1.0-std::abs(annualPhase-0.60)*7.0) : 0.0;
+}
+inline void refreshNaturalPlantPhenology(const World& world,ResourceNode& node,
+    double annualPhase,NaturalPlantCompatibilityPositions& compatibilityPositions)
+{
+    if(!naturalPlantPhenologyTracked(node)) return;
+    GridPos position=node.pos;
+    if(naturalPlantPhenologyNeedsPositionLookup(node)){
+        if(compatibilityPositions.empty())
+            findNaturalPlantCompatibilityPositions(world,compatibilityPositions);
+        position=generatedResourceCompatibilityPosition(node,compatibilityPositions);
+    }
+    refreshNaturalPlantPhenologyAt(world,node,position,annualPhase);
 }
 inline void advanceNaturalEcology(World& world)
 {
@@ -42,10 +68,13 @@ inline void advanceNaturalEcology(World& world)
         advanceSnowpack(*it,deriveDynamicEnvironment(world.genesisIdentity(),chunk.coord,world.minute));
     }
     const auto calendar=deriveSimulationCalendar(world.minute);
+    // Built at most once per sample, only for the legacy/default-position
+    // plants. Do not rescan all chunks for each one or persist mutable state.
+    NaturalPlantCompatibilityPositions compatibilityPositions;
     for(auto& node:world.resourceNodes){
         node.ecologyMinute=world.minute;
         node.ensureTrees();
-        refreshNaturalPlantPhenology(world,node,calendar.annualPhase);
+        refreshNaturalPlantPhenology(world,node,calendar.annualPhase,compatibilityPositions);
     }
 }
 inline double snowDepthAt(const World& world,ChunkCoord coord)

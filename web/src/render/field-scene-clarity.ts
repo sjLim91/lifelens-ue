@@ -19,7 +19,7 @@ export function fieldVisualUnit(seed:string,x:number,y:number,salt:number):numbe
 }
 
 export type FacilityTrace = Extract<HumanTrace, {kind:'Facility'}>;
-export type FieldFacilityGroundMark = 'Planned' | 'UnderConstruction' | 'Ruined' | 'Unknown';
+export type FieldFacilityGroundMark = 'Planned' | 'UnderConstruction' | 'Ruined' | 'Unknown' | 'BareCultivatedPlot';
 
 export interface FieldFacilityArt {
   sprite: FieldSpriteName;
@@ -40,6 +40,14 @@ export function fieldFacilityArt(trace: FacilityTrace): FieldFacilityArt {
     Furnace:{sprite:'furnace',size:.30,clearance:.14},
     CultivatedPlot:{sprite:'farm',size:.34,clearance:.18},
   };
+  if (trace.state === 'Operational' && trace.facilityKind === 'CultivatedPlot') {
+    const art=kinds.CultivatedPlot;
+    // An operational plot is not necessarily planted. Without a reliable
+    // crop observation, show a neutral ground mark rather than either state.
+    if(trace.active!==true || typeof trace.cropPlanted!=='boolean')
+      return {...art,groundMark:'Unknown'};
+    if(!trace.cropPlanted)return {...art,groundMark:'BareCultivatedPlot'};
+  }
   if (trace.state === 'Operational' && Object.prototype.hasOwnProperty.call(kinds, trace.facilityKind)) {
     return kinds[trace.facilityKind];
   }

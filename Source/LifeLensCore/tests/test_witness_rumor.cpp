@@ -77,6 +77,33 @@ int main() {
     assert(firstStatement->supports);
     assert(firstStatement->confidence < witnessed->confidence);
 
+    // Invalid provenance cannot leave a receipt or alter private evidence.
+    MemoryState invalidMemory;
+    BeliefState invalidBeliefs;
+    const auto expectInvalidProvenance = [&](const SocialStatement& statement) {
+        const auto receiptCount = knowledge.receipts().size();
+        assert(knowledge.receiveStatement(
+            statement, 70, 1.0, invalidMemory, invalidBeliefs, 606, seed
+            ).result == StatementReceptionResult::Invalid);
+        assert(knowledge.receipts().size() == receiptCount);
+        assert(!knowledge.hasReceipt(70, 1001));
+        assert(invalidMemory.entries.empty());
+        assert(invalidBeliefs.beliefs.empty());
+    };
+    SocialStatement noSpeakerReceipt = *firstStatement;
+    noSpeakerReceipt.speaker = 80;
+    noSpeakerReceipt.originWitness = 80;
+    noSpeakerReceipt.transmissionPath = {80};
+    expectInvalidProvenance(noSpeakerReceipt);
+
+    SocialStatement unrelatedOrigin = *firstStatement;
+    unrelatedOrigin.originWitness = 80;
+    expectInvalidProvenance(unrelatedOrigin);
+
+    SocialStatement unrelatedPath = *firstStatement;
+    unrelatedPath.transmissionPath = {80, 1};
+    expectInvalidProvenance(unrelatedPath);
+
     MemoryState receiverMemory;
     BeliefState receiverBeliefs;
     const StatementReceptionOutcome firstHop = knowledge.receiveStatement(
@@ -148,6 +175,15 @@ int main() {
     assert(secondReceipt->transmissionPath[1] == 3);
     assert(secondReceipt->transmissionPath[2] == 4);
     assert(secondReceipt->hopCount() == 2);
+
+    SocialKnowledgeBook restoredRumor;
+    assert(restoredRumor.restoreState(knowledge.facts(), knowledge.receipts()));
+    const auto* restoredSecondHop = restoredRumor.findReceipt(4, 1001);
+    assert(restoredSecondHop != nullptr);
+    assert(restoredSecondHop->originWitness == 1);
+    assert(restoredSecondHop->immediateSource == 3);
+    assert((restoredSecondHop->transmissionPath == std::vector<CharacterId>{1, 3, 4}));
+    assert(near(restoredSecondHop->confidence, secondReceipt->confidence));
 
     // Returning the rumor to a resident already in its provenance path is
     // suppressed before it can create another memory or belief update.

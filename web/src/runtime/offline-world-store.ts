@@ -1,4 +1,6 @@
 
+import type { WorldWriterLease } from './world-writer-lease';
+
 // One authoritative Core world per browser profile. Saved content remains on
 // this device; GitHub Pages cannot process or synchronize it while offline.
 export interface PersistedWorld {
@@ -36,13 +38,25 @@ function database(): Promise<IDBDatabase> {
   });
 }
 
-// A Base64 string may match the alphabet but still have non-zero unused
-// pad bits (e.g. AB==). Core snapshot persistence must be byte-canonical.
+// Scan without a repeated regexp group: V8 can exhaust its regexp stack
+// on a valid multi-megabyte Core snapshot. The record length is bounded before this.
 function canonicalBase64(text: string): boolean {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  if (text.endsWith('==')) return alphabet.indexOf(text[text.length - 3]) % 16 === 0;
-  if (text.endsWith('=')) return alphabet.indexOf(text[text.length - 2]) % 4 === 0;
-  return true;
+  const length = text.length;
+  const pad = text.charCodeAt(length - 1) === 61
+    ? (text.charCodeAt(length - 2) === 61 ? 2 : 1) : 0;
+  const end = length - pad;
+  let sextet = 0;
+  for (let i = 0; i < end; i++) {
+    const c = text.charCodeAt(i);
+    if (c >= 65 && c <= 90) sextet = c - 65;       // A-Z
+    else if (c >= 97 && c <= 122) sextet = c - 71; // a-z
+    else if (c >= 48 && c <= 57) sextet = c + 4;   // 0-9
+    else if (c === 43) sextet = 62;                // +
+    else if (c === 47) sextet = 63;                // /
+    else return false;
+  }
+  // Require zero unused bits in the final sextet for canonical byte encoding.
+  return pad === 0 || (sextet & (pad === 2 ? 15 : 3)) === 0;
 }
 
 function valid(record: unknown): record is PersistedWorld {
@@ -69,9 +83,6 @@ function valid(record: unknown): record is PersistedWorld {
     // A snapshot is stored as canonical base64 bytes, not arbitrary text.
     // Structural damage must fail closed before decode/restore or overwrite.
     && value.snapshotBase64.length % 4 === 0
-    && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
-      value.snapshotBase64,
-    )
     && canonicalBase64(value.snapshotBase64)
     && (value.earthOrigin === null || (
       typeof value.earthOrigin === 'object'
@@ -150,14 +161,73 @@ export function assertCheckpointProgress(
   }
 }
 
-export async function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
+// Trust only bytes this document has already committed. A read or an
+// aborted transaction must never establish the same-writer clock anchor.
+let documentCommit: PersistedWorld | null = null;
+const canonicalCommits = new WeakMap<PersistedWorld, PersistedWorld>();
+
+// Only current Core snapshot envelopes can repair clock ordering. The
+// authenticated document anchor is independent of these header checks.
+function checkpointMatchesCoreHeader(record: PersistedWorld): boolean {
+  try {
+    const header = atob(record.snapshotBase64.slice(0, 40));
+    if (header.length < 28 || header.slice(0, 8) !== 'LLSNAP01') return false;
+    const bytes = Uint8Array.from(header, c => c.charCodeAt(0));
+    const view = new DataView(bytes.buffer);
+    const format = view.getUint32(8, true);
+    return (format === 8 || format === 9)
+      && view.getInt32(16, true) === record.minute
+      && view.getBigUint64(20, true).toString() === record.worldSeed;
+  } catch { return false; }
+}
+
+function clockKeyFromExactPredecessor(
+  record: PersistedWorld,
+  current: PersistedWorld | null,
+  anchor: PersistedWorld | null,
+): PersistedWorld {
+  if (!anchor || !current || record.savedAtWallMs >= current.savedAtWallMs
+      || record.worldSeed !== current.worldSeed || !valid(current)
+      || !matchesExitIdentity(exitIdentity(anchor), current)
+      || anchor.snapshotBase64 !== current.snapshotBase64
+      || !checkpointMatchesCoreHeader(current) || !checkpointMatchesCoreHeader(record)) return record;
+  if (record.minute === current.minute && record.snapshotBase64 === current.snapshotBase64)
+    return { ...record, savedAtWallMs: current.savedAtWallMs };
+  if (record.minute > current.minute && current.savedAtWallMs < Number.MAX_SAFE_INTEGER)
+    return { ...record, savedAtWallMs: current.savedAtWallMs + 1 };
+  return record;
+}
+
+type RestoredWriter = { predecessor: PersistedWorld; lease: WorldWriterLease };
+
+export function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
+  return commitCheckpoint(record, expectedBase);
+}
+
+// A new document has no prior commit of its own. Only the current Web Lock
+// holder may repair its clock against the exact checkpoint it restored.
+export function writeRestoredCheckpointAfterClockRollback(
+  record: PersistedWorld,
+  predecessor: PersistedWorld,
+  lease: WorldWriterLease,
+): Promise<void> {
+  return commitCheckpoint(record, undefined, { predecessor, lease });
+}
+
+async function commitCheckpoint(
+  record: PersistedWorld,
+  expectedBase?: PersistedWorld,
+  restored?: RestoredWriter,
+): Promise<void> {
+  if (restored && !restored.lease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
   if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
   try {
-    await new Promise<void>((resolve, reject) => {
+    const committed = await new Promise<PersistedWorld>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      tx.oncomplete = () => resolve();
+      let stored: PersistedWorld;
+      tx.oncomplete = () => resolve(stored);
       tx.onabort = () => reject(tx.error ?? Error('월드 저장이 취소됐습니다.'));
       tx.onerror = () => reject(tx.error ?? Error('월드 저장에 실패했습니다.'));
       const get = store.get(PRIMARY_KEY);
@@ -175,14 +245,25 @@ export async function writePersistedWorld(record: PersistedWorld, expectedBase?:
             || current.snapshotBase64 !== expectedBase.snapshotBase64)) {
             throw Error('복구하는 동안 원래 월드 저장본이 달라져 교체하지 않았습니다.');
           }
-          assertCheckpointProgress(current,record);
-          store.put(record);
+          // Restore alone supplies no write authority. Recheck the held
+          // lock and the complete durable predecessor inside this transaction.
+          if (restored && !restored.lease.active)
+            throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
+          const next = expectedBase ? record
+            : clockKeyFromExactPredecessor(record, current, restored ? restored.predecessor : documentCommit);
+          if (restored && next === record)
+            throw Error('복원한 월드 저장본의 정확한 후속 체크포인트만 저장할 수 있습니다.');
+          assertCheckpointProgress(current,next);
+          stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };
+          store.put(stored);
         } catch (error) {
           reject(error);
           tx.abort();
         }
       };
     });
+    documentCommit = committed;
+    canonicalCommits.set(record,committed);
   } finally {
     db.close();
   }
@@ -223,20 +304,23 @@ function matchesExitIdentity(value:unknown, previous:PersistedWorld): boolean {
 }
 
 export function stageTabExitCheckpoint(record:PersistedWorld, base:PersistedWorld|null): boolean {
-  // No lineage without a real durable base. A same-minute view/AI update
-  // does not require a time recovery and may not replace a durable save.
-  if (!base || record.worldSeed !== base.worldSeed || record.minute <= base.minute
-      || record.savedAtWallMs <= base.savedAtWallMs || record.snapshotBase64.length > MAX_EXIT_BASE64)
+  // Only forward time needs the optional same-tab handoff. The exact
+  // already-committed predecessor remains the lineage for later promotion.
+  if (!base) return false;
+  const durableBase = canonicalCommits.get(base) ?? base;
+  const staged = clockKeyFromExactPredecessor(record,durableBase,documentCommit);
+  if (staged.worldSeed !== durableBase.worldSeed || staged.minute <= durableBase.minute
+      || staged.savedAtWallMs <= durableBase.savedAtWallMs || staged.snapshotBase64.length > MAX_EXIT_BASE64)
     return false;
   try {
-    assertCheckpointProgress(base,record);
-    const guarded = checkpointRequiresFamilyPlanningReader(record);
-    // Mandatory recovery may pause every fallback reader, so compare the
-    // actual durable bytes, not only its timestamp/seed metadata.
-    if (guarded && base.snapshotBase64.length > MAX_EXIT_BASE64) return false;
-    const envelope = guarded
-      ? {base:exitIdentity(base),record,baseSnapshotBase64:base.snapshotBase64}
-      : {base:exitIdentity(base),record};
+    assertCheckpointProgress(durableBase,staged);
+    // A corrected handoff must prove its predecessor again in the next
+    // document, even for v8. Reuse the existing bounded byte-proof field.
+    const requiresExactBase = staged !== record || checkpointRequiresFamilyPlanningReader(staged);
+    if (requiresExactBase && durableBase.snapshotBase64.length > MAX_EXIT_BASE64) return false;
+    const envelope = requiresExactBase
+      ? {base:exitIdentity(durableBase),record:staged,baseSnapshotBase64:durableBase.snapshotBase64}
+      : {base:exitIdentity(durableBase),record:staged};
     sessionStorage.setItem(EXIT_RECOVERY_KEY,JSON.stringify(envelope));
     return true;
   } catch { return false; } // blocked/quota/unavailable: keep normal IndexedDB
@@ -252,9 +336,10 @@ export function readTabExitCheckpoint(base:PersistedWorld|null): PersistedWorld|
       || value.record.snapshotBase64.length>MAX_EXIT_BASE64
       || value.record.worldSeed!==base.worldSeed || value.record.minute<=base.minute
       || value.record.savedAtWallMs<=base.savedAtWallMs) return null;
-    const guarded = checkpointRequiresFamilyPlanningReader(value.record);
-    if (guarded ? (base.snapshotBase64.length > MAX_EXIT_BASE64
-                    || value.baseSnapshotBase64 !== base.snapshotBase64)
+    const requiresExactBase = value.baseSnapshotBase64 !== undefined
+      || checkpointRequiresFamilyPlanningReader(value.record);
+    if (requiresExactBase ? (base.snapshotBase64.length > MAX_EXIT_BASE64
+                             || value.baseSnapshotBase64 !== base.snapshotBase64)
                 : raw.length > MAX_EXIT_BASE64+1024) return null;
     assertCheckpointProgress(base,value.record);
     return value.record;

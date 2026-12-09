@@ -392,6 +392,17 @@ inline CultivatedPlotWorkResult workOnCultivatedPlot(
     return result;
 }
 
+inline bool hasUsableCultivationDiggingStick(const Inventory& inventory)
+{
+    // Match carried tools' usable durability floor for physical gathering.
+    // Preserve cultivation's existing requirement for the actual stick.
+    return std::any_of(inventory.stacks().begin(),inventory.stacks().end(),
+        [](const ItemStack& item){
+            return item.kind==ItemKind::DiggingStick
+                &&item.quantity>0 &&item.durability>0.001;
+        });
+}
+
 inline bool plantCultivatedPlot(
     World& world,
     Character& worker,
@@ -402,8 +413,7 @@ inline bool plantCultivatedPlot(
        || facility.cropPlanted
        || !worker.civilization.knowledge.knowsAtLeast(
            TechniqueId::Cultivation,KnowledgeLevel::Reproducible)
-       || worker.civilization.inventory.count(
-           ItemKind::DiggingStick,MaterialKind::Wood,true)<=0
+       || !hasUsableCultivationDiggingStick(worker.civilization.inventory)
        || worker.civilization.inventory.count(
            ItemKind::RawMaterial,MaterialKind::PlantFood)<=0) return false;
 
@@ -433,6 +443,7 @@ inline bool waterCultivatedPlot(
        || !facilityOperationalAndActive(facility)
        || !facility.cropPlanted
        || facility.cropHarvestUnits>0
+       || facility.cropMoisture01>=1.0
        || portableWaterCount(
            worker.civilization.inventory)<=0) return false;
 
@@ -454,8 +465,7 @@ inline bool tendCultivatedPlot(
        || !facilityOperationalAndActive(facility)
        || !facility.cropPlanted
        || facility.cropHarvestUnits>0
-       || worker.civilization.inventory.count(
-           ItemKind::DiggingStick,MaterialKind::Wood,true)<=0) return false;
+       || !hasUsableCultivationDiggingStick(worker.civilization.inventory)) return false;
 
     facility.cropCare01=cultivationClamp01(
         facility.cropCare01+0.34);
@@ -517,8 +527,12 @@ inline void advanceCultivatedPlotOneDay(
     const CultivationEnvironmentObservation environment=
         observeCultivationEnvironment(world,facility.pos,world.minute);
 
+    // Like freshwater recharge, typed snow is not an immediate liquid
+    // input. Preserve ambient wetness and the existing unclassified trace.
+    const double directPrecipitation=climate.precipitationType==PrecipitationType::Snow
+        ? 0.0 : climate.precipitationIntensity01;
     const double rainRecharge=cultivationClamp01(
-        0.62*climate.precipitationIntensity01
+        0.62*directPrecipitation
         +0.24*climate.surfaceWetness01
         +0.14*environment.naturalMoisture01);
     const double evaporation=cultivationClamp01(

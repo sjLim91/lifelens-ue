@@ -42,10 +42,11 @@ Character* findFamilyCharacter(World& world,CharacterId id)
     return nullptr;
 }
 
-bool needsCriticalDirectCare(const Character& child,double urgentThreshold)
+bool needsCriticalDirectCare(const Character& child,double urgentThreshold,bool includeSleep=true)
 {
     return child.alive && requiresDirectCare(child.lifeStage)
-        && (std::max({child.needs.hunger,child.needs.thirst,child.needs.sleep,
+        && (std::max({child.needs.hunger,child.needs.thirst,
+                     includeSleep ? child.needs.sleep : 0.0,
                      child.needs.bladder,child.needs.hygiene})>=urgentThreshold
             || child.development.health<0.50);
 }
@@ -97,12 +98,14 @@ ResourceNode* naturalWaterNodeAtAccess(
     return best;
 }
 
+template<typename Blocked>
 bool nearestNaturalProvisionResource(
     const World& world,
     MaterialKind material,
     GridPos from,
     ResourceNodeId& outNode,
-    GridPos& outAccess)
+    GridPos& outAccess,
+    const Blocked& isBlocked)
 {
     bool found=false;
     int bestDistance=std::numeric_limits<int>::max();
@@ -125,6 +128,7 @@ bool nearestNaturalProvisionResource(
         if(!found
            || distance<bestDistance
            || (distance==bestDistance && node.id<bestId)){
+            if(isBlocked(access)) continue;
             found=true;
             bestDistance=distance;
             bestId=node.id;
@@ -135,12 +139,14 @@ bool nearestNaturalProvisionResource(
     return found;
 }
 
+template<typename Blocked>
 bool nearestStoredProvision(
     const World& world,
     MaterialKind material,
     GridPos from,
     StorageId& outStorage,
-    GridPos& outPosition)
+    GridPos& outPosition,
+    const Blocked& isBlocked)
 {
     bool found=false;
     int bestDistance=std::numeric_limits<int>::max();
@@ -164,6 +170,7 @@ bool nearestStoredProvision(
         if(!found
            || distance<bestDistance
            || (distance==bestDistance && storage.id<bestId)){
+            if(isBlocked(position)) continue;
             found=true;
             bestDistance=distance;
             bestId=storage.id;
@@ -546,6 +553,19 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
     if(character==nullptr || !character->alive || it==runtime_.end()) return dto;
 
     const Runtime& r=it->second;
+
+    if(r.dependentRest.active() && requiresDirectCare(character->lifeStage)){
+        dto.active=true;
+        dto.kind=PresentationActionKind::Physical;
+        dto.phase=PresentationActionPhase::Interacting;
+        dto.physicalGoal=Goal::Sleep;
+        dto.issuedMinute=r.dependentRest.startedMinute;
+        dto.durationTicks=r.dependentRest.remainingMinutes;
+        dto.hasTargetGrid=true;
+        dto.targetGrid=r.dependentRest.position;
+        dto.sleepContext=SleepContext::Exposed;
+        return dto;
+    }
 
     if(r.pendingContext.active()){
         const PendingContextAction& pending=r.pendingContext;
@@ -1002,6 +1022,7 @@ void Simulation::syncDependentEscort(CharacterId actor,Runtime& runtime)
         escort.clear();
         return;
     }
+    childRuntime->second.dependentRest.clear();
     childRuntime->second.pos=runtime.pos;
 }
 
@@ -1168,6 +1189,22 @@ bool Simulation::advancePendingContext(
             clearNavigation(runtime);
         }
     }
+
+    const auto rejectCompetingEscort=[&]{
+        for(const auto& [id, other]:runtime_){
+            if(id!=actor.id && other.dependentEscort.child==pending.parentingTarget){
+                pending.clear();
+                clearNavigation(runtime);
+                return true;
+            }
+        }
+        return false;
+    };
+    // A legacy save can retain an already promoted token without ownership.
+    // Reject it before either outbound or return movement can move the child.
+    if(pending.kind==ContextActionKind::Parenting
+       && pending.parentingAction==ParentingAction::ToiletAssist
+       && pending.sanitationSiteId!=0 && rejectCompetingEscort()) return false;
 
     // A dependent returning from sanitation remains under the caregiver's
     // physical escort. It is persisted using parenting-tagged, already-encoded
@@ -1384,6 +1421,10 @@ bool Simulation::advancePendingContext(
         const auto childRuntime=runtime_.find(pending.parentingTarget);
         if(childRuntime==runtime_.end()) return false;
         if(contextActionNearTarget(runtime.pos,childRuntime->second.pos,1)){
+            // Two caregivers may already hold queued work for the same child.
+            // Recheck ownership at physical pickup, before either the outbound
+            // route or the child's position can be changed by this caregiver.
+            if(rejectCompetingEscort()) return false;
             std::vector<GridPos> sanitationRoute;
             const PrimitiveSanitationSite* site=
                 nearestActivePrimitiveSanitationSite(
@@ -3971,6 +4012,26 @@ std::string Simulation::makeChildName(Sex sex,CharacterId childId) const
     return candidate;
 }
 
+void Simulation::advanceDependentRest(Character& child,Runtime& runtime)
+{
+    auto& rest=runtime.dependentRest;
+    if(!rest.active()) return;
+    if(!child.alive || !requiresDirectCare(child.lifeStage)
+       || !sameGridPos(rest.position,runtime.pos)
+       || child.needs.sleep<=RestedSleepNeedTarget
+       || sleepInterruptedByUrgentNeed(child)
+       || observeResidentPredatorThreat(world_,runtime.pos).detected){
+        rest.clear();
+        return;
+    }
+    // Contact starts the activity; recovery first accrues the following minute.
+    if(world_.minute<=rest.startedMinute) return;
+    const double recovery=sleepRecoveryPerMinuteAt(world_,runtime.pos,nullptr);
+    child.needs.apply({0.0,0.0,-recovery,0.0,0.0});
+    if(--rest.remainingMinutes<=0 || child.needs.sleep<=RestedSleepNeedTarget)
+        rest.clear();
+}
+
 void Simulation::advanceDependentCare()
 {
     const bool dailyDevelopmentWindow=
@@ -3983,6 +4044,39 @@ void Simulation::advanceDependentCare()
         return;
     }
 
+    // Runtime context movement uses cardinal ground and radius 1. Only
+    // certify a fully enclosed approach; neither a route budget nor elapsed
+    // travel is evidence of disconnection. One short cache for this scan.
+    std::unordered_map<std::uint64_t,bool> sealedProvisionChunks;
+    const auto provisionProvenBlocked=[&](const Runtime& r,GridPos target){
+        const auto chunk=chunkCoordForGrid(target);
+        if(chunkCoordForGrid(r.pos)==chunk) return false;
+        const auto local=chunkLocalGrid(target);
+        if(local.x<1 || local.y<1 || local.x>=WorldChunkSpanGridCells-1
+           || local.y>=WorldChunkSpanGridCells-1) return false;
+        if(r.pendingContext.active() && r.pendingContext.kind==ContextActionKind::Civilization
+           && r.pendingContext.hasSpatialTarget && sameGridPos(r.pendingContext.targetPos,target)
+           &&r.navigationHasTarget && sameGridPos(r.navigationTarget,target)
+           &&r.navigationArrivalRadius==1 && !r.navigationRouteFailed
+           &&(r.navigationArrived || r.navigationRouteIndex<r.navigationRoute.size())){
+            return false;
+        }
+        const auto key=gridRouteKey({chunk.x,chunk.y});
+        const auto known=sealedProvisionChunks.find(key);
+        if(known!=sealedProvisionChunks.end()) return known->second;
+        const ChunkCoord cardinal[]={
+            {chunk.x+1,chunk.y},{chunk.x-1,chunk.y},
+            {chunk.x,chunk.y+1},{chunk.x,chunk.y-1}};
+        // GroundWaterAdmission::allows rejects every cell of an ocean
+        // chunk; this is a physical approach proof, not a display label.
+        const bool sealed=std::all_of(std::begin(cardinal),std::end(cardinal),
+            [&](ChunkCoord neighbour){
+                return GroundWaterAdmission(world_.genesisIdentity(),neighbour).ocean;
+            });
+        sealedProvisionChunks.emplace(key,sealed);
+        return sealed;
+    };
+
     for(auto& child:world_.characters){
         if(!child.alive || !isDependentStage(child.lifeStage)) continue;
         bool escorted=false;
@@ -3990,8 +4084,14 @@ void Simulation::advanceDependentCare()
             if(item.second.dependentEscort.child==child.id){escorted=true;break;}
         if(escorted)continue;
 
+        const auto childPosition=runtime_.find(child.id);
+        const bool sleepAlreadyServed=childPosition!=runtime_.end()
+            && childPosition->second.dependentRest.active();
+        // A dimension that already has an executing action neither opens an
+        // extra urgent-care window nor masks independently critical intake.
+        const double sleepForCare=sleepAlreadyServed ? 0.0 : child.needs.sleep;
         const double maxPhysicalNeed=std::max({
-            child.needs.hunger,child.needs.thirst,child.needs.sleep,
+            child.needs.hunger,child.needs.thirst,sleepForCare,
             child.needs.bladder,child.needs.hygiene});
         const double distress=std::max({
             child.development.stress,child.emotion.sadness,
@@ -4000,7 +4100,7 @@ void Simulation::advanceDependentCare()
             maxPhysicalNeed>=0.35 || child.development.health<0.65;
         const bool urgentDistress=distress>=0.40;
         const bool criticalDirectCare=
-            needsCriticalDirectCare(child,ruleset_.utilityAI.urgentThreshold);
+            needsCriticalDirectCare(child,ruleset_.utilityAI.urgentThreshold,!sleepAlreadyServed);
 
         // Ordinary care remains on the 30-minute cadence. A Baby/Toddler with
         // an urgent physical Need is checked every five minutes so a caregiver
@@ -4016,7 +4116,7 @@ void Simulation::advanceDependentCare()
         }
 
         const double otherPhysicalNeed=std::max({
-            child.needs.sleep,child.needs.bladder,child.needs.hygiene});
+            sleepForCare,child.needs.bladder,child.needs.hygiene});
         const bool thirstDominant=
             child.needs.thirst>=ruleset_.utilityAI.urgentThreshold
             && child.needs.thirst>=child.needs.hunger
@@ -4026,7 +4126,18 @@ void Simulation::advanceDependentCare()
             && child.needs.hunger>child.needs.thirst
             && child.needs.hunger>=otherPhysicalNeed;
 
+        // At physical contact, address a critical nutrition/hydration
+        // deficit when only hygiene is numerically higher. Do not change
+        // routing, provision acquisition, or unrelated priority comparisons.
+        const bool waterFirst=child.needs.thirst>=child.needs.hunger;
+        const double criticalIntakeNeed=waterFirst ? child.needs.thirst : child.needs.hunger;
+        const bool hygieneMasksCriticalIntake=criticalDirectCare
+            &&criticalIntakeNeed>=CriticalSurvivalPreemptThreshold
+            &&child.needs.hygiene>criticalIntakeNeed
+            &&criticalIntakeNeed>=std::max(sleepForCare,child.needs.bladder);
+
         Character* chosenCaregiver=nullptr;
+        bool chosenCriticalIntake=false;
         ParentingDecision chosenDecision;
         ParentingContext chosenContext;
         chosenDecision.utility=-1.0;
@@ -4071,12 +4182,14 @@ void Simulation::advanceDependentCare()
             {
                 const auto runtimeIt=runtime_.find(caregiver.id);
                 if(runtimeIt==runtime_.end()) return -1;
-                const GridPos from=runtimeIt->second.pos;
+                const auto& runtime=runtimeIt->second;
+                const GridPos from=runtime.pos;
+                const auto isBlocked=[&](GridPos target){return provisionProvenBlocked(runtime,target);};
 
                 StorageId storage=0;
                 GridPos storagePos{};
                 if(nearestStoredProvision(
-                    world_,material,from,storage,storagePos)){
+                    world_,material,from,storage,storagePos,isBlocked)){
                     return manhattan(from,storagePos);
                 }
 
@@ -4089,7 +4202,7 @@ void Simulation::advanceDependentCare()
                 ResourceNodeId node=0;
                 GridPos access{};
                 if(!nearestNaturalProvisionResource(
-                    world_,material,from,node,access)){
+                    world_,material,from,node,access,isBlocked)){
                     return -1;
                 }
                 return manhattan(from,access);
@@ -4134,7 +4247,7 @@ void Simulation::advanceDependentCare()
                     0.18*caregiver->personality.patience);
 
                 const bool nursing=
-                    nursingCareAvailable(*caregiver,child);
+                    nursingCareAvailable(births_,*caregiver,child,world_.minute);
                 context.foodAvailable=
                     nursing
                     || caregiver->civilization.inventory.count(
@@ -4178,11 +4291,26 @@ void Simulation::advanceDependentCare()
                     }
                 }
 
-                ParentingDecision decision=chooseParentingAction(
-                    *caregiver,child,caregiverToChild,context,
-                    dailyDevelopmentWindow,
-                    urgentDistress ||dailyDevelopmentWindow,
-                    ruleset_.utilityAI.urgentThreshold);
+                const bool physicalCriticalIntake=hygieneMasksCriticalIntake
+                    &&childPosition!=runtime_.end()
+                    &&contextActionNearTarget(
+                        caregiverRuntime->second.pos,childPosition->second.pos,1)
+                    &&(waterFirst ? context.waterAvailable : context.foodAvailable);
+                ParentingDecision decision;
+                if(physicalCriticalIntake){
+                    decision.action=ParentingAction::Feed;
+                    decision.utility=parentingUtility(decision.action,
+                        *caregiver,child,caregiverToChild,context,
+                        ruleset_.utilityAI.urgentThreshold,sleepAlreadyServed);
+                    decision.valid=decision.utility>=0.0;
+                }else{
+                    decision=chooseParentingAction(
+                        *caregiver,child,caregiverToChild,context,
+                        dailyDevelopmentWindow,
+                        urgentDistress ||dailyDevelopmentWindow,
+                        ruleset_.utilityAI.urgentThreshold,
+                        !sleepAlreadyServed);
+                }
                 if(!decision.valid) return;
                 if(!dailyDevelopmentWindow
                    && isRoutineDevelopmentalCare(decision.action)){
@@ -4198,8 +4326,10 @@ void Simulation::advanceDependentCare()
                     +residentCognitiveCarePreference(
                         world_,acceptedCognitiveDecisions_,
                         *caregiver,child);
-                if(rank>chosenCareRank){
+                if((physicalCriticalIntake && !chosenCriticalIntake)
+                   ||(physicalCriticalIntake==chosenCriticalIntake && rank>chosenCareRank)){
                     chosenCareRank=rank;
+                    chosenCriticalIntake=physicalCriticalIntake;
                     chosenCaregiver=caregiver;
                     chosenDecision=decision;
                     chosenContext=context;
@@ -4278,9 +4408,10 @@ void Simulation::advanceDependentCare()
             decision.item=ItemKind::RawMaterial;
             decision.material=provisionMaterial;
             decision.quantity=1;
+            const auto isBlocked=[&](GridPos source){return provisionProvenBlocked(runtime,source);};
 
             if(nearestStoredProvision(
-                world_,provisionMaterial,runtime.pos,storage,target)){
+                world_,provisionMaterial,runtime.pos,storage,target,isBlocked)){
                 decision.intent=CivilizationIntent::Retrieve;
                 decision.storage=storage;
             }else{
@@ -4290,7 +4421,7 @@ void Simulation::advanceDependentCare()
                     continue;
                 }
                 if(!nearestNaturalProvisionResource(
-                    world_,provisionMaterial,runtime.pos,resource,target)){
+                    world_,provisionMaterial,runtime.pos,resource,target,isBlocked)){
                     continue;
                 }
                 decision.intent=CivilizationIntent::Gather;
@@ -4600,6 +4731,8 @@ void Simulation::evaluateDailyMortality()
         const DeathOutcome outcome=applyDeath(
             *deceased,world_.minute,due.cause,residents,relationships_,romances_);
         if(!outcome.died) continue;
+        const auto expiredRest=runtime_.find(due.id);
+        if(expiredRest!=runtime_.end()) expiredRest->second.dependentRest.clear();
 
         if(pregnancyEnded) pregnancies_.terminate(due.id,world_.minute);
         households_.removeMember(due.id);
@@ -4658,15 +4791,28 @@ void Simulation::evaluateDailyFamilyTransitions()
     advanceDailyPopulationHealth();
     evaluateDailyMortality();
 
-    for(std::size_t i=0;i<world_.characters.size();++i){
-        for(std::size_t j=i+1;j<world_.characters.size();++j){
-            Character& first=world_.characters[i];
-            Character& second=world_.characters[j];
-            if(isRomanceProhibitedKinship(genealogy_.relationBetween(first.id,second.id))) continue;
-            Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
-            Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
-            evolveRomanticChemistry(first,second,firstToSecond,secondToFirst);
+    const auto evolveChemistry=[&](const auto& genealogy){
+        for(std::size_t i=0;i<world_.characters.size();++i){
+            for(std::size_t j=i+1;j<world_.characters.size();++j){
+                Character& first=world_.characters[i];
+                Character& second=world_.characters[j];
+                if(isRomanceProhibitedKinship(genealogy.relationBetween(first.id,second.id))) continue;
+                Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
+                Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
+                evolveRomanticChemistry(first,second,firstToSecond,secondToFirst);
+            }
         }
+    };
+    // Only this phase reads genealogy without changing it. Keep small
+    // worlds on the direct lookup, and discard the index before later
+    // family decisions can link or unlink relatives.
+    constexpr std::size_t minimumIndexedFamilySize=32;
+    if(world_.characters.size()>=minimumIndexedFamilySize
+       &&genealogy_.all().size()>=minimumIndexedFamilySize){
+        const auto view=genealogy_.readView();
+        evolveChemistry(view);
+    }else{
+        evolveChemistry(genealogy_);
     }
 
     struct DatingCandidate {
@@ -5028,10 +5174,12 @@ void Simulation::advanceAutonomousFamilyProgression()
 void Simulation::step(){
     advanceHouseholdMigration();
     advanceDependentCare();
+    bool hasDependentRest=false;
     for(auto& c:world_.characters){
         Runtime& r=runtime_[c.id];
         maintainProductionPlan(c,r);
         if(!c.alive){
+            r.dependentRest.clear();
             r.dependentEscort.clear();
             clearRuntimeActivity(r);
             continue;
@@ -5075,9 +5223,11 @@ void Simulation::step(){
             emit(c.name+" 야생 포식자와 실제 근접 접촉 중 공격을 받아 부상");
         }
         if(requiresDirectCare(c.lifeStage)){
+            hasDependentRest|=r.dependentRest.active();
             clearRuntimeActivity(r);
             continue;
         }
+        r.dependentRest.clear();
 
         // Real encounters interrupt ordinary goals before the resident can
         // casually eat, sleep, gather, or socialize next to a wild tiger.
@@ -5255,6 +5405,11 @@ void Simulation::step(){
         }
         if(!r.plan.empty()) advanceAction(c,r);
     }
+    // Actual care may resolve after its child in resident order.
+    if(hasDependentRest){
+        for(auto& child:world_.characters)
+            advanceDependentRest(child,runtime_.at(child.id));
+    }
     ++world_.minute;
     advanceNaturalEcology(world_);
 
@@ -5279,12 +5434,26 @@ void Simulation::step(){
     world_.environmentalResidues.advanceToMinute(world_.minute);
     if(world_.minute%60==0){
         const auto humans=livingResidentPositions();
+        // Only a positionless browsable node triggers the legacy search.
+        // One transient lookup serves all populations at this boundary.
+        GeneratedResourceCompatibilityPositions positions;
+        const WildlifePlantPosition compatibilityPosition=[this,&positions](const ResourceNode& node){
+            if(positions.empty()) findGeneratedResourceCompatibilityPositions(world_,positions,
+                [](const ResourceNode& candidate){
+                    return candidate.material==MaterialKind::PlantFood
+                        || candidate.material==MaterialKind::Fiber
+                        || candidate.material==MaterialKind::Wood;
+                });
+            return generatedResourceCompatibilityPosition(node,positions);
+        };
         if(world_.minute%(24*60)!=0){
             for(auto& population:world_.wildlifePopulations)
-                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes);
+                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes,
+                    &compatibilityPosition);
         }else{
             for(auto& population:world_.wildlifePopulations)
-                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes);
+                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes,
+                    &compatibilityPosition);
         }
     }
     if(world_.minute%(24*60)==0){

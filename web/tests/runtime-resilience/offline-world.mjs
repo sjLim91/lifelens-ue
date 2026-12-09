@@ -11,6 +11,7 @@ const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 const persistent = new Map();
+let failNextPut = false;
 const oldDB = globalThis.indexedDB;
 globalThis.indexedDB = {
   open(name, version) {
@@ -41,6 +42,12 @@ globalThis.indexedDB = {
                 assert.equal(mode, 'readwrite');
                 queueMicrotask(() => {
                   if (tx.aborted) return;
+                  if (failNextPut) {
+                    failNextPut = false;
+                    tx.error = Error('controlled transaction abort');
+                    tx.abort();
+                    return;
+                  }
                   persistent.set(record.key, record);
                   tx.oncomplete?.();
                 });
@@ -148,6 +155,29 @@ try {
     await assert.rejects(writePersistedWorld({ ...record, snapshotBase64 }),
       /유효하지 않은/, 'malformed base64 cannot become authoritative Core bytes');
   }
+  // Validation is independent of the snapshot codec. Exercise the failing
+  // encoded length without committing a multi-megabyte binary fixture.
+  const validationPrefix = 'A+/z'.repeat(1_334_150);
+  const large = { ...record, snapshotBase64: validationPrefix + 'AQ==' };
+  assert.equal(large.snapshotBase64.length, 5_336_604);
+  await writePersistedWorld(large);
+  assert.deepEqual(await readPersistedWorld(), large,
+    'valid multi-megabyte Base64 can be committed and read');
+  for (const malformedTail of ['AB==', 'AAB=', 'A===', 'AQ=\n', 'AA-_']) {
+    await assert.rejects(writePersistedWorld({
+      ...large, minute: large.minute + 1, savedAtWallMs: t0 + 1,
+      snapshotBase64: validationPrefix + malformedTail,
+    }), /유효하지 않은/);
+  }
+  const earlyPadding = 'AQ==' + large.snapshotBase64.slice(4);
+  await assert.rejects(writePersistedWorld({
+    ...large, minute: large.minute + 1, savedAtWallMs: t0 + 1,
+    snapshotBase64: earlyPadding,
+  }), /유효하지 않은/);
+  assert.deepEqual(await readPersistedWorld(), large,
+    'invalid large checkpoints never replace durable bytes');
+  persistent.clear();
+
   await writePersistedWorld(record);
   assert.deepEqual(await readPersistedWorld(), record);
   const later = { ...record, minute: 1778,
@@ -262,6 +292,120 @@ try {
     clearTabExitCheckpoint();
     assert.equal(readTabExitCheckpoint(record),null,'recovery slot consumed once');
     console.log('PASS bounded same-tab recovery rejects stale, wrong-world, corrupt, quota and replay cases');
+
+    // This test exercises the persistence transaction and header likeness.
+    // Real Core-produced full snapshots and navigation are checked separately.
+    function withCoreHeader(existing, minute, wall, mark = 1, format = 8) {
+      const bytes = Buffer.alloc(32);
+      bytes.write('LLSNAP01');
+      bytes.writeUInt32LE(format,8);
+      bytes.writeInt32LE(minute,16);
+      bytes.writeBigUInt64LE(BigInt(existing.worldSeed),20);
+      bytes.writeUInt32LE(mark,28);
+      return { ...existing, minute, savedAtWallMs: wall, snapshotBase64: bytes.toString('base64') };
+    }
+    const committedRequest = withCoreHeader(record,2000,t0+5000);
+    await writePersistedWorld(committedRequest);
+    const backwardClock = withCoreHeader(record,2001,t0-5000);
+    const otherDocument = {};
+    new Function('exports','require',js)(otherDocument, () => assert.fail('standalone storage wrapper'));
+    assert.deepEqual(await otherDocument.readPersistedWorld(),committedRequest);
+    await assert.rejects(otherDocument.writePersistedWorld(backwardClock),/더 오래된/);
+    await assert.rejects(writePersistedWorld(backwardClock,committedRequest),/더 오래된/,
+      'the ordinary same-document correction is not applied by the recovery CAS');
+    const otherBytes = withCoreHeader(committedRequest,2000,t0+5000,77);
+    persistent.set('active-world',otherBytes);
+    assert.equal(stageTabExitCheckpoint(backwardClock,otherBytes),false);
+    await assert.rejects(writePersistedWorld(backwardClock),/더 오래된/);
+    assert.deepEqual(await readPersistedWorld(),otherBytes);
+    persistent.set('active-world',committedRequest);
+    await assert.rejects(writePersistedWorld({ ...backwardClock, minute: 2008 }),/더 오래된/);
+    await assert.rejects(writePersistedWorld(withCoreHeader(record,1999,t0-5000)),/더 오래된/);
+    await assert.rejects(writePersistedWorld(withCoreHeader(record,2000,t0-5000,88)),/더 오래된/);
+
+    await writePersistedWorld(backwardClock);
+    const normalized = { ...backwardClock, savedAtWallMs: committedRequest.savedAtWallMs+1 };
+    assert.deepEqual(await readPersistedWorld(),normalized);
+    assert.equal(backwardClock.savedAtWallMs,t0-5000,'caller retains the original observed wall clock');
+    const exactRepeat = { ...backwardClock, savedAtWallMs: t0-7000 };
+    await writePersistedWorld(exactRepeat);
+    assert.deepEqual(await readPersistedWorld(),normalized,
+      'pre-navigation same-byte repeat does not invent a later checkpoint');
+    const optionalExit = withCoreHeader(record,2002,t0-7000,2);
+    assert.equal(stageTabExitCheckpoint(optionalExit,exactRepeat),true);
+    assert.deepEqual(readTabExitCheckpoint(normalized),{
+      ...optionalExit,savedAtWallMs:normalized.savedAtWallMs+1,
+    });
+    const changedOptionalBase = withCoreHeader(normalized,2001,normalized.savedAtWallMs,98);
+    assert.equal(readTabExitCheckpoint(changedOptionalBase),null,
+      'clock-corrected v8 handoff requires exact predecessor bytes in the receiving document');
+    const exitNext = withCoreHeader(record,2002,t0-7000,2,9);
+    assert.equal(stageTabExitCheckpoint(exitNext,exactRepeat),true);
+    const canonicalExit = { ...exitNext, savedAtWallMs: normalized.savedAtWallMs+1 };
+    assert.deepEqual(readTabExitCheckpoint(normalized),canonicalExit);
+    assert.equal(readTabExitCheckpoint({ ...normalized,snapshotBase64:otherBytes.snapshotBase64 }),null);
+    await writePersistedWorld(canonicalExit,normalized);
+    assert.deepEqual(await readPersistedWorld(),canonicalExit);
+
+    const uncommitted = withCoreHeader(record,2003,t0-8000);
+    failNextPut = true;
+    await assert.rejects(writePersistedWorld(uncommitted),/controlled transaction abort/);
+    assert.deepEqual(await readPersistedWorld(),canonicalExit);
+    const changedOutside = { ...uncommitted,savedAtWallMs:canonicalExit.savedAtWallMs+1 };
+    persistent.set('active-world',changedOutside);
+    await assert.rejects(writePersistedWorld(withCoreHeader(record,2004,t0-10000)),/더 오래된/,
+      'an aborted transaction cannot establish the author anchor even when another writer publishes its bytes');
+    assert.deepEqual(await readPersistedWorld(),changedOutside);
+    console.log('PASS exact committed-document clock correction, stale and abort isolation');
+
+    // A fresh document has no commit anchor, even after a successful read.
+    const reopened = {};
+    new Function('exports','require',js)(reopened, () => assert.fail('standalone storage wrapper'));
+    const predecessor = await reopened.readPersistedWorld();
+    const successor = withCoreHeader(record,2005,t0-12000,105);
+    const heldLease = { active:true, release() { this.active = false; } };
+    await assert.rejects(reopened.writePersistedWorld(successor),/더 오래된/);
+    await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(
+      successor,predecessor,{ ...heldLease,active:false }),/쓰기 잠금이 해제/);
+    let reads = 0;
+    await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(
+      successor,predecessor,{ ...heldLease,get active() { return ++reads === 1; } }),/쓰기 잠금이 해제/);
+    assert.deepEqual(await reopened.readPersistedWorld(),predecessor);
+    for (const invalid of [
+      { ...successor,minute:2006 },
+      withCoreHeader(record,2002,t0-12000,107),
+      withCoreHeader(record,2003,t0-12000,107),
+      withCoreHeader({ ...record,worldSeed:'42' },2005,t0-12000),
+      { ...successor,earthOrigin:{latitudeDeg:1,longitudeDeg:2} },
+    ]) {
+      await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(invalid,predecessor,heldLease));
+      assert.deepEqual(await reopened.readPersistedWorld(),predecessor);
+    }
+    const competing = withCoreHeader(predecessor,predecessor.minute,predecessor.savedAtWallMs,108);
+    persistent.set('active-world',competing);
+    await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(successor,predecessor,heldLease),/정확한 후속/);
+    assert.deepEqual(await reopened.readPersistedWorld(),competing,
+      'even a newly acquired lease cannot use a previously restored stale predecessor');
+    persistent.set('active-world',predecessor);
+    failNextPut = true;
+    await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(successor,predecessor,heldLease),
+      /controlled transaction abort/);
+    assert.deepEqual(await reopened.readPersistedWorld(),predecessor);
+    await assert.rejects(reopened.writePersistedWorld(successor),/더 오래된/,
+      'aborted restore-based write does not establish ordinary authority');
+    await reopened.writeRestoredCheckpointAfterClockRollback(successor,predecessor,heldLease);
+    const canonical = { ...successor,savedAtWallMs:predecessor.savedAtWallMs+1 };
+    assert.deepEqual(await reopened.readPersistedWorld(),canonical);
+    const retry = withCoreHeader(canonical,canonical.minute,t0-13000,105);
+    await reopened.writeRestoredCheckpointAfterClockRollback(retry,canonical,heldLease);
+    assert.deepEqual(await reopened.readPersistedWorld(),canonical);
+    const continued = withCoreHeader(canonical,2006,t0-14000,106);
+    await reopened.writePersistedWorld(continued);
+    assert.deepEqual(await reopened.readPersistedWorld(),{
+      ...continued,savedAtWallMs:canonical.savedAtWallMs+1,
+    });
+    console.log('PASS fresh-document restored predecessor CAS, active Web Lock boundary and abort isolation');
+
   } finally {
     if(originalStorage)Object.defineProperty(globalThis,'sessionStorage',originalStorage);
     else delete globalThis.sessionStorage;
@@ -271,3 +415,86 @@ try {
   if (oldDB === undefined) delete globalThis.indexedDB;
   else globalThis.indexedDB = oldDB;
 }
+
+// Run the actual observer save driver against controlled write ordering.
+{
+  const observer = readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8');
+  const begin = observer.indexOf('  let storageBanner:');
+  const end = observer.indexOf('  async function navigateAfterViewCheckpoint',begin);
+  assert(begin>=0 && end>begin);
+  const scope = [
+    'const {canvas,document,ownedCore,worldSession,writePersistedWorld} = fx;',
+    'const stopped=false, authoritativeWorldReady=true, activeEarthOrigin=null;',
+    'let firstRestoredPredecessor=null, lastDurableCheckpoint=null, pendingSaves=Promise.resolve();',
+    'const stageTabExitCheckpoint=()=>assertNever(), writeRestoredCheckpointAfterClockRollback=()=>assertNever();',
+    "function assertNever(){throw Error('unexpected save route');}",
+    observer.slice(begin,end),
+    'worldWriterLease={active:true,release(){}}; return {saveCheckpoint,storageStatus,reset:()=>{storageWorld+=1;}};',
+  ].join('\n');
+  const loadStatus = new Function('fx', ts.transpileModule(scope,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText);
+  function fixture() {
+    const writes=[];
+    let node=null, seed='123', captureFails=false;
+    const api=loadStatus({
+      document:{createElement:()=>({textContent:'',setAttribute(){},remove(){node=null;}})},
+      canvas:{parentElement:{appendChild(element){node=element;}}},
+      ownedCore:{worldOverview:()=>({worldSeed:seed,minute:20})},
+      worldSession:{saveWorld(){if(captureFails)throw Error('capture fault');return 'snapshot';}},
+      writePersistedWorld:()=>new Promise((resolve,reject)=>writes.push({resolve,reject})),
+    });
+    return {
+      api, banner:()=>node?.textContent??null, setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;},
+      async next() {
+        const result=api.saveCheckpoint(5000);
+        for(let i=0;i<4&&!writes.length;i++) await Promise.resolve();
+        const pending=writes.shift();
+        assert(pending,'transaction must be pending');
+        return {result,...pending};
+      },
+    };
+  }
+  const same=fixture();
+  const failed=await same.next(); failed.reject(Error('actual write failure'));
+  assert.equal(await failed.result,false);
+  const retry=await same.next();
+  assert.match(same.banner(),/actual write failure/,'enqueueing a retry is not durability');
+  retry.resolve();
+  assert.equal(await retry.result,true);
+  assert.equal(same.banner(),null,'only the matching durable commit clears the error');
+
+  const different=fixture();
+  const oldWorld=await different.next(); oldWorld.reject(Error('earlier world'));
+  await oldWorld.result;
+  different.setSeed('456');
+  const another=await different.next(); another.resolve();
+  await another.result;
+  assert.match(different.banner(),/earlier world/,'different world does not clear the error');
+
+  for(const oldFailure of [true,false]) {
+    const race=fixture();
+    const old=await race.next();
+    race.failCapture();
+    assert.equal(await race.api.saveCheckpoint(5000),false);
+    if(oldFailure) old.reject(Error('older asynchronous error'));
+    else old.resolve();
+    assert.equal(await old.result,!oldFailure);
+    assert.match(race.banner(),/capture fault/,'old write cannot displace a newer warning');
+  }
+  const reusedSeed=fixture();
+  const prior=await reusedSeed.next(); prior.reject(Error('previous instance'));
+  await prior.result;
+  reusedSeed.api.reset(); // The same seed can be explicitly used for a new world.
+  const otherInstance=await reusedSeed.next(); otherInstance.resolve();
+  await otherInstance.result;
+  assert.match(reusedSeed.banner(),/previous instance/,'reused seed does not make a new world the old one');
+  const navigation=fixture();
+  const declined=await navigation.next(); declined.reject(Error('pending save'));
+  await declined.result;
+  const recovering=await navigation.next();
+  navigation.api.storageStatus('화면 전환 실패: 독립 경고');
+  recovering.resolve();
+  await recovering.result;
+  assert.match(navigation.banner(),/독립 경고/,'view warnings are independent of durable writes');
+  console.log('PASS observer clears only the superseded same-world durable-save notice');
+}
+

@@ -164,6 +164,34 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('D06 an active observed DugPit has quiet ground art without becoming a pick target',()=>{
+    const site={id:'1',kind:'DugPit',gridX:8,gridY:10,active:true};
+    const terrain=env({forestCoverage01:0});
+    const run=(objects,camera={})=>{
+      const {ctx,ops}=fakeCtx();
+      ctx.save=()=>{};ctx.restore=()=>{};
+      ctx.stroke=()=>ops.push(['groundStroke',ctx.strokeStyle]);
+      const art={draw:()=>true};
+      const result=paintFieldWorld(ctx,{...view,...camera},options(terrain,{worldObjects:objects}),
+        new ResidentContinuity(),art);
+      return {marks:ops.filter(x=>x[0]==='groundStroke'&&x[1]==='rgba(86,65,45,.58)'),markers:result.markers};
+    };
+    const baseline=run({available:true,sanitationSites:[]});
+    const offscreen=Array.from({length:128},(_,i)=>({...site,id:String(100+i),gridX:96+i}));
+    const active=run({available:true,sanitationSites:[...offscreen,site]});
+    assert.equal(active.marks.length,1);
+    assert.deepEqual(active.markers,baseline.markers);
+    assert.equal(baseline.marks.length,0);
+    for(const invalid of [{...site,active:false},{...site,kind:'DesignatedArea'},
+      {...site,gridX:NaN},{...site,gridX:96}]){
+      const control=run({available:true,sanitationSites:[invalid]});
+      assert.equal(control.marks.length,0);
+      assert.deepEqual(control.markers,baseline.markers);
+    }
+    assert.equal(run({available:false,sanitationSites:[site]}).marks.length,0);
+    assert.equal(run({available:true,sanitationSites:[site]},{panX:1000}).marks.length,0);
+  });
+
   test('F1 wildlife is shown only for actual observed Core animals, never generated monsters',()=>{
     const t=env({forestCoverage01:.45});
     t.wildlife={available:true,geographicallyConditioned:true,regionalWeatherApplied:true,
@@ -174,6 +202,37 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     const empty=paint(env({forestCoverage01:.45}));
     assert.ok(!empty.drawn.some(x=>x.name==='deer'));
     assert.equal(empty.result.markers.filter(m=>m.kind==='animal').length,0);
+  });
+
+  test('G07 pause settles wildlife travel at the newest observed ground anchor',()=>{
+    // Exact natural seed 77 hare endpoints, m2399→2400. Flat fixture
+    // terrain isolates the marker invariant from elevation.
+    const hare={id:'25:32:1704075738371588097',species:'Hare',sex:'Female',
+      ageDays:41,behavior:'Flee',gridX:823,gridY:1036};
+    const moved={...hare,gridX:821,gridY:1035};
+    const rest={...hare,id:'rest-control',behavior:'Rest',gridX:815,gridY:1032};
+    const scene=windowOf([chunk(25,32,'None',.5)],25,32,'77');
+    const vp={...view,centerChunkX:25,centerChunkY:32};
+    const history=new FieldWildlifeMotion(),ctx=fakeCtx().ctx;
+    const art={draw:()=>true,drawWildlife:()=>true};
+    const frame=(animal,time,paused,motion=history)=>{
+      const terrain={...scene,wildlife:{available:true,animals:[animal,rest]}};
+      const marks=paintFieldWorld(ctx,vp,options(terrain,{centerX:25,centerY:32,
+        residents:[],paused}),new ResidentContinuity(),art,undefined,time,undefined,motion).markers;
+      return [marks.find(x=>x.id===hare.id),marks.find(x=>x.id===rest.id)];
+    };
+    const [old,stationary]=frame(hare,0,false);
+    assert(old&&stationary);
+    assert.deepEqual(frame(moved,100,false)[0],old);
+    const [cruise,stationaryCruise]=frame(moved,160,false);
+    const [actual,stationaryActual]=frame(moved,0,true,new FieldWildlifeMotion());
+    assert(actual);
+    assert.notDeepEqual(cruise,old);assert.notDeepEqual(cruise,actual);
+    assert.deepEqual(stationaryCruise,stationary);
+    assert.deepEqual(frame(moved,160,true),[actual,stationaryActual]);
+    assert.deepEqual(frame(moved,200,true),[actual,stationaryActual]);
+    assert.deepEqual(frame(moved,220,false),[actual,stationaryActual]);
+    assert.deepEqual(stationaryActual,stationary);
   });
 
   test('F1 original transparent SVG field assets exist and are independent of external services',()=>{

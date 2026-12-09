@@ -32,7 +32,45 @@ static PhysicalArtifact artifact(const ArtifactDesign& d,CharacterId creator,std
     PhysicalArtifact a;a.id=id;a.creator=creator;a.createdMinute=480;a.design=d;
     a.durability=measureArtifact(d).durability;return a;
 }
+static void requireUsableCarryDiscovery() {
+    const ArtifactDesign tinyBowl{{{MaterialKind::Clay,ArtifactShape::Bowl,ArtifactJoint::Integral,1}}};
+    assert(validArtifactDesign(tinyBowl));
+    assert(measureArtifact(tinyBowl).carrying>0.0);
+
+    auto inventor=worker();
+    raw(inventor,MaterialKind::Clay,1);
+    assert(!proposeArtifact(inventor)); // One Clay unit cannot discover a portable-water slot.
+    assert(inventor.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Clay)==1);
+
+    auto& supplies=inventor.civilization.inventory;
+    supplies.artifacts.push_back(artifact(tinyBowl,inventor.id));
+    raw(inventor,MaterialKind::Water,1);
+    assert(simpleContainerCount(supplies)==0);
+    assert(portableWaterCount(supplies)==0);
+    assert(artifactOwnedFunction(supplies,ArtifactFunction::Carrying)==0.0);
+    raw(inventor,MaterialKind::Clay,1);
+
+    World world(1);
+    world.minute=480;
+    world.characters.push_back(inventor);
+    auto& trialActor=world.characters.front();
+    const auto proposal=proposeArtifact(trialActor);
+    assert(proposal &&proposal->design.parts.front().shape==ArtifactShape::Bowl);
+    const auto trial=executeArtifactTrial(world,trialActor,artifactDesignId(proposal->design));
+    assert(trial.attempted &&trial.success);
+    const auto& built=trialActor.civilization.inventory;
+    assert(built.count(ItemKind::RawMaterial,MaterialKind::Clay)==0);
+    assert(built.artifacts.size()==2); // The existing physical bowl is not deleted.
+    assert(simpleContainerCount(built)==1);
+    assert(portableWaterCount(built)==1);
+
+    auto cutter=worker();
+    raw(cutter,MaterialKind::Flint,1);
+    const auto cutting=proposeArtifact(cutter);
+    assert(cutting &&measureArtifact(cutting->design).cutting>0.0);
+}
 int main() {
+    requireUsableCarryDiscovery();
     const ArtifactDesign flint{{{MaterialKind::Flint,ArtifactShape::Edge,ArtifactJoint::Integral,1},
         {MaterialKind::Wood,ArtifactShape::Rod,ArtifactJoint::Bound,2},
         {MaterialKind::Fiber,ArtifactShape::Cord,ArtifactJoint::Bound,1}}};
@@ -118,6 +156,42 @@ int main() {
     assert(rawWaterUnitCount(carrier.civilization.inventory)==1);
     assert(carrier.civilization.inventory.artifacts.back().uses==1);
     assert(carrier.civilization.invention.ledger.back().rawUnits==1);
+    // The tool-use record must describe the gain that actually fit within
+    // the quality cap. Inputs and wear remain those of a real use.
+    for(const double initialQuality:{0.20,0.90}){
+        auto sample=worker(41);
+        auto& supplies=sample.civilization.inventory;
+        supplies.artifacts.push_back(artifact(bowl,sample.id,500));
+        supplies.artifacts.push_back(artifact(plate,sample.id,501));
+        supplies.add({ItemKind::RawMaterial,MaterialKind::Water,1,initialQuality,1.0});
+        raw(sample,MaterialKind::Wood,1);
+        sample.civilization.knowledge.learn(
+            TechniqueId::FireMaking,KnowledgeLevel::Reproducible,1);
+        const double durabilityBefore=supplies.artifacts.back().durability;
+        const double nominalGain=0.5*measureArtifact(plate).heating;
+        assert(heatWaterWithArtifact(sample,501,500));
+        assert(rawWaterUnitCount(supplies)==1 &&portableWaterCount(supplies)==1);
+        assert(supplies.count(ItemKind::RawMaterial,MaterialKind::Wood)==0);
+        assert(supplies.artifacts.back().uses==1);
+        assert(std::abs(supplies.artifacts.back().durability-(durabilityBefore-0.025))<1e-12);
+        const auto water=std::find_if(supplies.stacks().begin(),supplies.stacks().end(),
+            [](const ItemStack& item){return item.material==MaterialKind::Water;});
+        assert(water!=supplies.stacks().end());
+        assert(std::abs(water->quality-std::min(1.0,initialQuality+nominalGain))<1e-12);
+        const auto& applied=sample.civilization.invention.ledger.back();
+        assert(applied.kind==ArtifactEventKind::Used &&applied.artifact==501);
+        assert(applied.rawUnits==1 &&applied.work==7);
+        assert(std::isfinite(applied.effect) &&applied.effect>0.0);
+        assert(std::abs(applied.effect-(water->quality-initialQuality))<1e-12);
+        if(initialQuality==0.90){
+            assert(water->quality==1.0 &&applied.effect<nominalGain);
+            raw(sample,MaterialKind::Wood,1);
+            assert(!heatWaterWithArtifact(sample,501,501));
+            assert(supplies.count(ItemKind::RawMaterial,MaterialKind::Wood)==1);
+            assert(supplies.artifacts.back().uses==1);
+            assert(sample.civilization.invention.ledger.size()==1);
+        }
+    }
     std::cout<<"PASS M8-05: physical gather boost/wear/break/repair and fuel-bounded heating, vessel reuse\n";
 
     auto teacher=worker(5),learner=worker(6),rejecter=worker(7);

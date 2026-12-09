@@ -5,6 +5,7 @@
 #include "lifelens/AutonomousSocialOutcomeLearning.h"
 #include "lifelens/ResidentCivilizationOutcomeLearning.h"
 #include "lifelens/ResidentInjuryProvisionCare.h"
+#include "lifelens/ResidentPredatorResponse.h"
 #include "lifelens/ToolEffectiveness.h"
 #include "lifelens/SocietyEconomy.h"
 
@@ -75,20 +76,6 @@ bool hasLivingBiologicalParent(
         if(parent!=nullptr && parent->alive) return true;
     }
     return false;
-}
-
-bool nursingCareAvailable(
-    const BirthBook& births,
-    const Character& caregiver,
-    const Character& child)
-{
-    if(!caregiver.alive
-       || !child.alive
-       || child.lifeStage!=LifeStage::Baby){
-        return false;
-    }
-    const BirthRecord* birth=births.find(child.id);
-    return birth!=nullptr && birth->parentA==caregiver.id;
 }
 
 bool validatePendingSanitationSite(const World& world,const PendingContextAction& pending)
@@ -222,6 +209,15 @@ bool Simulation::completeContextAction(
             return false;
     }
 
+    if(pending.kind==ContextActionKind::Parenting){
+        for(const auto& entry:runtime_){
+            if(entry.first!=actor.id
+               &&entry.second.dependentEscort.child==pending.parentingTarget){
+                pending.clear();
+                return false;
+            }
+        }
+    }
     // Return ACK completes transport only; it must never apply toilet care twice.
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::ToiletAssist
@@ -237,15 +233,6 @@ bool Simulation::completeContextAction(
         pending.clear();
         clearNavigation(runtime);
         return true;
-    }
-    if(pending.kind==ContextActionKind::Parenting){
-        for(const auto& entry:runtime_){
-            if(entry.first!=actor.id
-               &&entry.second.dependentEscort.child==pending.parentingTarget){
-                pending.clear();
-                return false;
-            }
-        }
     }
     bool completed=false;
     // Preserve the original physical action until its event, inventory,
@@ -447,6 +434,12 @@ bool Simulation::completeContextAction(
                     recordResourceClaimDepletion(socialKnowledge_,actor,decision,world_.seed,world_.minute);
                 completeCognitiveLearning(cognitiveLearning,actor,world_.minute);
                 finishCognitiveStep(actor.id,token,CognitiveStepResult::Failed,"civilization-core-rejected",true,cognitiveLearning);
+                // We reached this issued Gather, but another actor consumed
+                // the source first. This is an experienced failed action,
+                // unlike a canceled trip or an invalid completion request.
+                // A restored same-minute receipt must not trigger this twice.
+                if(cause==ResidentGatherFailureCause::SourceExhausted &&cognitiveLearning.changed)
+                    applyCivilizationOutcomeEmotion(actor,false);
                 // Real attempted command failed at Core execution, not at
                 // model planning. Match it to an issued cognition step by the
                 // immutable original pending token in the audit log.
@@ -950,10 +943,25 @@ bool Simulation::completeContextAction(
                 }
             }
 
+            const bool dependentSleep=pending.parentingAction==ParentingAction::PutToSleep
+                && requiresDirectCare(child->lifeStage);
+            if(dependentSleep
+               && (!timedDependentSleepCaregiverEligible(actor)
+                   || childRuntime->second.dependentRest.active()
+                   || child->needs.sleep<=RestedSleepNeedTarget
+                   || runtime.dependentEscort.child==child->id
+                   || sleepInterruptedByUrgentNeed(*child)
+                   || observeResidentPredatorThreat(world_,childRuntime->second.pos).detected)){
+                emitCoreContextOutcome(
+                    actor,pending,child->id,CoreContextOutcomeCode::ParentingRejected);
+                pending.clear();
+                return false;
+            }
+
             ParentingContext context=pending.parentingContext;
             const bool nursing=
                 pending.parentingAction==ParentingAction::Feed
-                && nursingCareAvailable(actor,*child);
+                && nursingCareAvailable(births_,actor,*child,world_.minute);
             const bool carriedFood=
                 actor.civilization.inventory.count(
                     ItemKind::RawMaterial,MaterialKind::PlantFood)>0;
@@ -1004,6 +1012,16 @@ bool Simulation::completeContextAction(
                 actor.needs.apply({0.018,0.024,0.0,0.0,0.0});
             }
 
+            auto& rest=childRuntime->second.dependentRest;
+            if(dependentSleep){
+                const GridPos position=childRuntime->second.pos;
+                const double recovery=sleepRecoveryPerMinuteAt(world_,position,nullptr);
+                rest={actor.id,position,world_.minute,
+                    sleepDurationMinutesForNeed(*child,recovery,ruleset_.needs)};
+            }else if(pending.parentingAction==ParentingAction::Feed
+                     || pending.parentingAction==ParentingAction::ToiletAssist){
+                rest.clear();
+            }
             runtime.pos=resolvedPosition;
             if(pending.parentingAction==ParentingAction::ToiletAssist){
                 childRuntime->second.pos=resolvedPosition;
@@ -1152,6 +1170,13 @@ bool Simulation::completeContextAction(
                 }
                 return true;
             }
+            // A successful partial refill may fill the resident's last
+            // empty vessel. Keep the real progress receipt, but do not issue
+            // a known-impossible follow-up extraction as a new attempt.
+            if(previous.civilization.material==MaterialKind::Water
+               &&emptySimpleContainerCount(actor.civilization.inventory)<=0)
+                return true;
+
             UnifiedUtilityDecision followup;
             followup.kind=UnifiedDecisionKind::Civilization;
             followup.civilization=previous.civilization;

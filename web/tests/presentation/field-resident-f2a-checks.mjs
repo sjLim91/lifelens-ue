@@ -22,6 +22,33 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(fieldHeading(NaN,1),null);
   });
 
+  test('G06 a live gather faces its real Core target without moving the resident',()=>{
+    // Actual seed 1, resident #4 at m556 (Clay, token 15).
+    const gather={active:true,kind:'Civilization',phase:'Interacting',
+      civilizationIntent:'Gather',civilizationMaterial:'Clay',
+      civilizationResourceNode:'7679697336274348749',contextActionToken:'15',
+      durationTicks:5,hasTargetGrid:true,targetGridX:1165,targetGridY:-1072};
+    const clay=r('4',{gridX:1166,gridY:-1071,presentation:gather});
+    const original=JSON.stringify(clay);
+    const sample=(changes={},actor=clay,x=1166,y=-1071)=>motionFrame(
+      new FieldResidentMotion(),{...actor,presentation:{...gather,...changes}},x,y,1000);
+    const frame=sample();
+    assert.equal(frame.pose,'gather');
+    assert.equal(frame.facing,'NW');
+    assert.equal(frame.tool,null);
+    assert.equal(sample({targetGridX:1166,targetGridY:-1071}).facing,'S');
+    assert.equal(sample({hasTargetGrid:false}).facing,'S');
+    assert.equal(sample({targetGridY:NaN}).facing,'S');
+    assert.equal(sample({targetGridX:1180}).facing,'S');
+    assert.equal(sample({contextActionToken:undefined}).facing,'S');
+    assert.equal(sample({contextActionToken:'bad'}).facing,'S');
+    assert.equal(sample({contextActionToken:'0'}).pose,'idle');
+    assert.equal(sample({durationTicks:0}).facing,'S');
+    assert.equal(sample({}, {...clay,hasPosition:false}).facing,'S');
+    assert.equal(sample({}, clay, 1167).facing,'S');
+    assert.equal(JSON.stringify(clay),original);
+  });
+
   test('F2a identity palette is stable and genetics-based, without global randomness or Core writes',()=>{
     const first=r('life-guid-001',{genetics:{hairPigment:.05,skinTone:.07,
       buildPotential:.02,heightPotential:.95}});
@@ -75,6 +102,54 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(motionFrame(motion,person,50,50,5100).pose,'idle');
   });
 
+  test('G06 only the explicit walk bridge carries a genuine step across a fresh observation',()=>{
+    const base=new FieldResidentMotion();
+    const opted=new FieldResidentMotion(true);
+    const p=r('g06-walker',{presentation:{active:true,kind:'Physical',phase:'Moving',
+      hasTargetGrid:true,targetGridX:26,targetGridY:16}});
+    for(const motion of [base,opted]){
+      assert.equal(motionFrame(motion,p,16,16,1000).pose,'idle');
+      assert.equal(motionFrame(motion,p,17,16,1500).pose,'walk');
+    }
+    assert.equal(motionFrame(base,p,17,16,1950).pose,'idle');
+    assert.equal(motionFrame(opted,p,17,16,1950).pose,'walk');
+    assert.equal(motionFrame(base,p,18,16,2000).step,0);
+    assert.ok(motionFrame(opted,p,18,16,2000).step>0);
+    assert.equal(motionFrame(opted,p,18,16,2551).pose,'idle');
+    assert.equal(motionFrame(opted,p,23,16,2560).pose,'idle');
+
+    const arrived=new FieldResidentMotion(true);
+    motionFrame(arrived,p,25,16,3000);
+    assert.equal(motionFrame(arrived,p,26,16,3500).pose,'walk');
+    assert.equal(motionFrame(arrived,p,26,16,3950).pose,'idle');
+  });
+
+  test('D02 a truly relocated Core Baby does not produce an independent adult gait',()=>{
+    // Actual #1248 seed 874213954, m806290→806291. In the Core,
+    // caregiver #3 transports Baby #5; there is no Baby-issued goal.
+    const track=new FieldResidentMotion();
+    const baby=r('5',{lifeStage:'Baby',gridX:1002,gridY:-1178,
+      presentation:{active:false,kind:'None',phase:'Idle',contextActionToken:'0'}});
+    const mother=r('3',{lifeStage:'Adult',gridX:1002,gridY:-1178,
+      presentation:{active:true,kind:'Parenting',phase:'Interacting',parentingAction:'ToiletAssist',
+        targetResidentId:'5',sanitationSiteId:'1',contextActionToken:'8433'}});
+    for(const actor of [baby,mother])motionFrame(track,actor,1002,-1178,1000);
+    const lifted={...baby,gridY:-1177};
+    assert.equal(motionFrame(track,lifted,1002,-1177,1060).pose,'idle');
+    assert.equal(motionFrame(track,{...mother,gridY:-1177},1002,-1177,1060).pose,'walk');
+    assert.equal(motionFrame(track,lifted,1002,-1177,1080).step,0);
+    const sleeping={...lifted,gridY:-1176,presentation:{active:true,kind:'Physical',
+      physicalGoal:'Sleep',phase:'Interacting',hasTargetGrid:true,targetGridX:1002,targetGridY:-1176,durationTicks:5}};
+    assert.equal(motionFrame(track,sleeping,1002,-1176,1120).pose,'sleep');
+    assert.equal(motionFrame(track,{...sleeping,presentation:{active:false}},1002,-1176,1180).pose,'idle');
+    for(const lifeStage of ['Toddler','Child',undefined]){
+      const control=r(String(lifeStage),{lifeStage});
+      const controlTracker=new FieldResidentMotion();
+      motionFrame(controlTracker,control,16,16,1000);
+      assert.equal(motionFrame(controlTracker,{...control,gridX:17},17,16,1060).pose,'walk');
+    }
+  });
+
   test('F2a visible rig settles at the Core sleep arrival and waking has no leftover stride',()=>{
     const tracker=new FieldResidentMotion();
     // Actual release 9e486f2e Core, seed 2, #2 at m1588 and m1589.
@@ -113,6 +188,50 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     unrelated.frame(awake,520,1133,1000);
     assert.equal(unrelated.frame({...asleep,presentation:{...asleep.presentation,active:false}},
       520,1134,1090).pose,'walk');
+  });
+
+  test('D-02 actual Wash contact wins over a stale stride and releases directly to idle',()=>{
+    // Natural Core seed 12345, resident 3: m321 Moving, m323–325
+    // Interacting at the reported shore contact, m326 stationary Idle.
+    const moving=r('3',{gridX:-781,gridY:-559,presentation:{active:true,
+      phase:'Moving',kind:'Physical',physicalGoal:'Wash',durationTicks:4,
+      contextActionToken:'0',hasTargetGrid:true,targetGridX:-781,targetGridY:-560}});
+    const washing={...moving,gridY:-560,presentation:{...moving.presentation,
+      phase:'Interacting',durationTicks:3}};
+    const idle={...washing,presentation:{active:false,phase:'Idle',kind:'None'}};
+    const tracker=new FieldResidentMotion();
+    tracker.frame(moving,-781,-558,1000);
+    assert.equal(tracker.frame(moving,-781,-559,1050).pose,'walk');
+    const arrival=tracker.frame(washing,-781,-560,1120);
+    assert.equal(arrival.pose,'wash');
+    assert.equal(arrival.facing,'N');
+    assert.equal(arrival.woodCargo,undefined);
+    const rig=[],positions=[];
+    const paint=new Proxy({translate:(...p)=>positions.push(p)},{
+      get:(object,key)=>object[key]??(()=>{}),
+    });
+    drawFieldResident(paint,washing,21,34,60,86,arrival,{rigResidentsEnabled:true,
+      drawRigResident:(_ctx,_female,_wrapped,direction,pose)=>{rig.push([direction,pose]);return true;}});
+    assert.deepEqual(rig,[['N','wash']]);
+    assert.deepEqual(positions,[[21,34]]);
+    assert.equal(tracker.frame(washing,-781,-560,1170).pose,'wash');
+    assert.equal(tracker.frame(idle,-781,-560,1260).pose,'idle');
+    assert.equal(tracker.frame({...idle,gridY:-559},-781,-559,1300).pose,'walk');
+
+    // These cannot override a real recent observation of movement.
+    for(const unconfirmed of [
+      {...washing,presentation:{...washing.presentation,phase:'Moving'}},
+      {...washing,presentation:{...washing.presentation,active:false}},
+      {...washing,presentation:{...washing.presentation,durationTicks:0}},
+      {...washing,presentation:{...washing.presentation,hasTargetGrid:false}},
+      {...washing,presentation:{...washing.presentation,targetGridY:-561}},
+      {...washing,gridY:-559},
+      {...washing,hasPosition:undefined},
+    ]){
+      const unconfirmedTracker=new FieldResidentMotion();
+      unconfirmedTracker.frame(moving,-781,-559,1000);
+      assert.equal(unconfirmedTracker.frame(unconfirmed,-781,-560,1100).pose,'walk');
+    }
   });
 
   test('F2a Core-reported sleep/work pose is not inferred from idle or unsupported behavior',()=>{
@@ -203,6 +322,28 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       frame(facility,{available:true,smartObjects:[{...toilet,id:'8'}]}),
       frame(facility,{available:true,smartObjects:[{...toilet,gridX:20}]}),
     ]) assert.equal(bad.pose,'idle');
+    // An observed final one-cell step must not hide the only active minute.
+    for(const [contact,objects] of [[emergency,undefined],[designated,snapshot],[facility,snapshot]]){
+      const motion=new FieldResidentMotion();
+      const arrive=r('adult',{presentation:contact});
+      const from={...arrive,gridX:15,presentation:{...contact,phase:'Moving'}};
+      motion.frame(from,15,16,1000,undefined,undefined,objects);
+      const pose=motion.frame(arrive,16,16,1060,undefined,undefined,objects);
+      assert.equal(pose.pose,'restLow');
+      assert.equal(pose.step,0);
+      assert.equal(pose.facing,'E','keep actual arrival heading');
+      const idle={...arrive,presentation:{active:false,phase:'Idle',kind:'None'}};
+      assert.equal(motion.frame(idle,16,16,1120).pose,'idle','the pose must not outlive Core');
+      assert.equal(motion.frame({...idle,gridX:17},17,16,1180).pose,'walk','next displacement still walks');
+    }
+    for(const [invalid,objects] of [[presentation,undefined],[designated,undefined],
+      [facility,{available:true,smartObjects:[{...toilet,reservedById:'other'}]}],
+      [{...emergency,durationTicks:0},undefined],[{...emergency,targetGridX:17},undefined]]){
+      const motion=new FieldResidentMotion(), arrive=r('adult',{presentation:invalid});
+      motion.frame({...arrive,gridX:15},15,16,1000,undefined,undefined,objects);
+      assert.equal(motion.frame(arrive,16,16,1060,undefined,undefined,objects).pose,'walk',
+        'unverified contact cannot cancel an actual observed step');
+    }
     const motion=new FieldResidentMotion(), live=r('adult',{presentation:emergency});
     assert.deepEqual(motion.frame(live,16,16,3000),rest);
     assert.deepEqual(motion.frame(live,16,16,80000),rest,'no wall-clock action or repetitive gesture');

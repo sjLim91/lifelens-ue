@@ -2,6 +2,7 @@
 #include "CognitiveCausalJournal.h"
 #include "ResidentProductionPlan.h"
 #include "DependentEscort.h"
+#include "DependentRest.h"
 #include <algorithm>
 #include <cstdint>
 #include <functional>
@@ -370,6 +371,7 @@ private:
         ResidentProductionPlan productionPlan{};
         TradeJourneyState tradeJourney{};
         DependentEscortState dependentEscort{};
+    DependentRestState dependentRest{};
 
         // Headless/Core-owned locomotion continuation state. Save/restore
         // persists this because route choice/index affects deterministic future
@@ -526,6 +528,7 @@ private:
     void advanceSocietyRecordkeeping();
     void advanceHouseholdMigration();
     void advanceDependentCare();
+    void advanceDependentRest(Character& child,Runtime& runtime);
     void advanceAutonomousFamilyProgression();
     void updatePregnanciesAndBirths();
     void advanceDailyPopulationHealth();
@@ -632,7 +635,7 @@ inline bool Simulation::completeExternalPhysicalAction(
     const int duration=primitiveSanitation
         ? primitiveSanitationUseDurationTicks(sanitationKind)
         : (runtime.goal==Goal::Sleep
-            ? sleepDurationMinutesForNeed(
+            ? sleepDurationWithoutConcurrentHealthPressure(
                 *character,sleepRecoveryPerMinute,ruleset_.needs)
             : (emergencyFallback
                 ? emergencyUseDurationTicks(runtime.goal)
