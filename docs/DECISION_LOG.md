@@ -590,3 +590,15 @@ Canonical companion:
 - 실제 가까운 Storage에 추가 식량을 넣으면 같은 충동적 resident도 마지막 식량 위험이 해소되어 Plant를 다시 후보로 고려할 수 있어야 한다.
 - Storage 경로는 실제 surplus PlantFood만 보관하고 원본 수량보다 적은 양을 이동해야 한다.
 - Eat/Plant/Store 어느 경로도 Core에 존재하지 않는 PlantFood를 생성해서 결정을 성립시키면 안 된다.
+
+## A-08 보호자 접촉 후 영유아 수면 및 저장 승인
+
+- **범위:** 2026-12-09 13:32 KST 대표님 승인. 기존 보호자의 실제 접촉·재우기에서 Baby/Toddler의 새 수면 진행을 기록한다. 성인 수면·생애 단계·기존 회복/기상 정책의 일반 변경 승인이 아니다.
+- **저장:** 지원하는 기존 저장은 새 코드로 읽는다. 과거 재우기/돌봄 기록에서 활성 수면을 추론하거나 이전 회복을 재적용하지 않는다. 실제로 시작한 새 수면만 상태와 진행을 기록한다. 새 저장을 구버전이 읽는 역방향은 이번 호환 범위가 아니다.
+- [협업 기록](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7540353219), [#1298](https://github.com/sjLim91/lifelens-ue/pull/1298) 및 [검증 계약](VALIDATION.md#a-08-생애가족인구-인수). 승인·구현 후보·검증·병합·배포는 별도로 기록한다.
+
+## 현실성·물리량·실내 생활 범위 승인
+
+- 2026-12-09 14:28 KST 대표님 직접 승인. 153을 상한으로 쓰지 않고, 실제 독립 범위를 [단일 장부](AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#현실성물리량실내-생활-범위-재산정-2026-12-09)에서 재산정한다. 기존 생존·승인·회귀 및 원래 완료는 보존한다.
+- 이 승인으로 기존 소스 조사·재현·안전한 기존 계약 결함 수정·범위 편입·독립 검증을 지속한다. 새 영속 물리/신체/공간 상태, 물량·수질 단위와 이전 저장 환산, 중대한 생리·사망/화재 정책, 임의 계수 및 Core 권위 변경은 영향과 근거를 제시하고 필요한 승인을 별도로 받는다. 원시 쉼터/화덕 현행 회귀를 유지하며 미래 실내 화덕을 영구 금지하지 않는다. 실제 실내 표현은 Core 계약 전에는 대기다.
+- 근거: [물량](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7522250615), [후천 적응](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7522432569), [미해결 인수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7538157884), [생리·가족](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7538311464), [실내 생활](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7538407637), [생활 수지](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7539870415), [잉여·문명](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7539950412), [ISSUE-SYNC](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7540805531). 감사 권고 자체가 제품·저장 시행 승인이나 완료 증거는 아니다.
