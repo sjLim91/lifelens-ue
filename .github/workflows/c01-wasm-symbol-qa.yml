@@ -15,17 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.sha }}
-          path: qa
-          sparse-checkout: .github/qa/c01-symbol
+          ref: 3b85ce0ef0f09f221541e8909a9a0429cf625d53
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 3b85ce0ef0f09f221541e8909a9a0429cf625d53
-          path: released
-          sparse-checkout: |
-            Source/LifeLensCore
-            Tools
+          ref: ${{ github.sha }}
+          path: qa
+          sparse-checkout: .github/qa/c01-symbol
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
