@@ -522,6 +522,9 @@ bool Simulation::completeContextAction(
             }
             runtime.civilizationActive=true;
             runtime.civilizationEvent=result.event;
+            runtime.civilizationReadRecordCompleted=result.success
+                &&decision.intent==CivilizationIntent::Experiment
+                &&decision.experiment==ExperimentKind::ReadArtifactRecord;
             runtime.civilizationGatherHungerAtSelection=decision.gatherHungerAtSelection;
             runtime.civilizationActivityMinute=world_.minute;
             runtime.civilizationResourceNode=resourceNode;

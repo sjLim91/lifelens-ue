@@ -874,7 +874,10 @@ void appendResidentPresentationJson(
     out << "\"physicalGoal\":\"" << goalName(presentation.physicalGoal) << "\",";
     out << "\"socialIntent\":\"" << socialIntentName(presentation.socialIntent) << "\",";
     out << "\"civilizationIntent\":\"" << civilizationIntentName(presentation.civilizationIntent) << "\",";
-    if(presentation.active && presentation.contextActionToken!=0
+    const bool completedRecordRead=presentation.contextActionToken==0
+        &&presentation.phase==PresentationActionPhase::Interacting
+        &&presentation.civilizationExperiment==ExperimentKind::ReadArtifactRecord;
+    if(presentation.active && (presentation.contextActionToken!=0 || completedRecordRead)
        && presentation.kind==PresentationActionKind::Civilization
        && presentation.civilizationIntent==CivilizationIntent::Experiment
        && presentation.civilizationExperiment){
