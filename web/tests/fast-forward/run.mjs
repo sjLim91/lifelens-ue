@@ -429,6 +429,81 @@ for (const visibilityState of ['visible', 'hidden']) {
 }
 console.log('PASS fast-forward yields through one ordinary browser task per batch');
 
+// Exercise renderer scheduling using the actual WorldRenderer methods.
+{
+  const originals = new Map(['document', 'requestAnimationFrame', 'cancelAnimationFrame']
+    .map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const queued = new Map();
+  const noop = () => {};
+  let next = 0, rebases = 0, draws = 0;
+  try {
+    globalThis.document = { hidden: false };
+    globalThis.requestAnimationFrame = callback => { queued.set(++next, callback); return next; };
+    globalThis.cancelAnimationFrame = id => queued.delete(id);
+    const code = ts.transpileModule(readFileSync(resolve(import.meta.dirname, '../../src/render/world-renderer.ts'), 'utf8'),
+      { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+    const rendererModule = { exports: {} };
+    new Function('require', 'module', 'exports', code)(id => {
+      if (id === './render-performance') return { renderPerformance: { breakContinuity: noop, resume: noop, stop: noop, record: noop } };
+      if (id === './render-frame-pacer') return { RenderFramePacer: class { advance() { return 0.016; } } };
+      return {};
+    }, rendererModule, rendererModule.exports);
+    const renderer = Object.assign(Object.create(rendererModule.exports.WorldRenderer.prototype), {
+      enabled: false, occluded: false, failed: false, framesSuspended: false, animationFrame: null,
+      world: { breakFootTrafficContinuity: noop, rebasePresentation() { rebases++; }, update: noop, updateReflections: noop },
+      renderer: { getContext: () => ({ isContextLost: () => false }), info: { reset: noop, render: {}, memory: {} }, render() { draws++; } },
+    });
+    renderer.start();
+    assert.equal(queued.size, 1);
+    renderer.setFramesSuspended(true);
+    renderer.setFramesSuspended(true);
+    assert.equal(queued.size, 0);
+    assert.equal(renderer.occluded, false);
+    assert.equal(rebases, 0);
+    renderer.setOccluded(true);
+    renderer.setOccluded(false);
+    assert.equal(queued.size, 0, 'view reopening does not restart a suspended renderer');
+    globalThis.document.hidden = true;
+    renderer.setFramesSuspended(false);
+    assert.equal(queued.size, 0, 'resume respects visibility');
+    globalThis.document.hidden = false;
+    renderer.updatePresentationVisibility();
+    renderer.setFramesSuspended(false);
+    assert.equal(queued.size, 1);
+    const [id, render] = [...queued][0]; queued.delete(id); render(1);
+    assert.equal(draws, 1, 'renderer draws after resuming');
+    assert.equal(queued.size, 1);
+    renderer.stop();
+    assert.equal(queued.size, 0);
+    const pauseEngine = readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8');
+    assert.match(pauseEngine, /try\s*{\s*threeWorldRenderer\?\.setFramesSuspended\(true\)/);
+    const recovery = pauseEngine.match(/    try {\n          resumeThreeAfterFastForward\(\);[\s\S]*?          if \(document.visibilityState === 'visible'\) simulationClock\?\.start\(\);\n        }/);
+    assert.ok(recovery,'presentation recovery leaves save and clock in their own finally');
+    const lifecycle=[];
+    new Function('resumeThreeAfterFastForward','saveCheckpoint','simulationClock','document','console',recovery[0])(
+      ()=>{throw Error('synthetic graphics failure');},()=>lifecycle.push('save'),
+      {start:()=>lifecycle.push('clock')},{visibilityState:'visible'},{warn:()=>lifecycle.push('warn')},
+    );
+    assert.deepEqual(lifecycle,['warn','save','clock']);
+    const resume = pauseEngine.match(/  function resumeThreeAfterFastForward\(\): void {([\s\S]*?)\n  }/);
+    assert.ok(resume,'deferred resize is isolated to surviving Three renderer');
+    const body=ts.transpileModule(resume[0],{ compilerOptions:{module:ts.ModuleKind.CommonJS} }).outputText;
+    const recovered=[];
+    const exercise = new Function('threeWorldRenderer','enterCanvasFailover',
+      'let threeResizeAfterFastForward=[390,844];'+body+'resumeThreeAfterFastForward(); return threeResizeAfterFastForward;');
+    assert.equal(exercise(null,()=>recovered.push('failover')),null);
+    assert.deepEqual(recovered,[]);
+    assert.equal(exercise({resize(){throw Error('resize fallback');}},()=>recovered.push('failover')),null);
+    assert.deepEqual(recovered,['failover']);
+  } finally {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
+}
+console.log('PASS default 3D frame pause preserves visibility, avoids duplicate loops and resumes');
+
 const { observerStore } = load(resolve(import.meta.dirname, '../../src/state/observer-store.ts'));
 const reads = [];
 const unsubscribe = observerStore.subscribe(() => reads.push([

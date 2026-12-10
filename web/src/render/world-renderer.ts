@@ -19,6 +19,7 @@ export class WorldRenderer {
   private failed = false;
   private enabled = false;
   private occluded = false;
+  private framesSuspended = false;
   private readonly mobilePerformance = useMobilePerformanceProfile();
   private readonly onVisibilityChange = (): void => this.updatePresentationVisibility();
   private readonly onWebGLContextLost = (event: Event): void => {
@@ -69,9 +70,16 @@ export class WorldRenderer {
     this.updatePresentationVisibility();
   }
 
+  // Keep the last composed frame visible without changing camera or map occlusion.
+  setFramesSuspended(suspended: boolean): void {
+    if (this.framesSuspended === suspended) return;
+    this.framesSuspended = suspended;
+    this.updatePresentationVisibility();
+  }
+
   private updatePresentationVisibility(): void {
     renderPerformance.breakContinuity();
-    if (!this.enabled || this.failed || this.occluded || document.hidden) {
+    if (!this.enabled || this.failed || this.occluded || this.framesSuspended || document.hidden) {
       this.cancelFrames();
       return;
     }
