@@ -101,7 +101,7 @@ export function fieldResidentPalette(r:Resident):FieldResidentPalette {
 }
 interface MotionMemory {
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
-  woodStoreToken?:string;woodMotionToken?:string;
+  woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
 }
 /**
  * A new Core position is evidence of displacement, but target/intent alone
@@ -125,6 +125,12 @@ export class FieldResidentMotion {
       &&finite(p.durationTicks)&&p.durationTicks>0&&validPosition
       &&r.alive!==false&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
       &&p.hasTargetGrid===true&&p.targetGridX===x&&p.targetGridY===y;
+    // Start the visual cycle on first observed contact, not a global clock phase.
+    // A restored contact has no authoritative elapsed visual age.
+    const washObservedAt=washAtContact
+      ?(prev?.washObservedAt!==undefined&&prev.x===x&&prev.y===y
+        &&nowMs>=prev.lastSeenAt&&nowMs-prev.lastSeenAt<=5000?prev.washObservedAt:nowMs)
+      :undefined;
     const sanitationAction=p?.kind==='Physical'&&p.physicalGoal==='UseToilet'
       ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
     const sanitationAtContact=sanitationAction?.pose==='restLow'
@@ -173,7 +179,7 @@ export class FieldResidentMotion {
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
       }
-      this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken});
+      this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt});
     }
     const recentMove=validPosition&&r.hasPosition!==false
       &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
@@ -193,11 +199,12 @@ export class FieldResidentMotion {
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))
       facing=fieldHeading(target.x-x,target.y-y)??facing;
+    const phaseTime=action.pose==='wash'&&washObservedAt!==undefined?nowMs-washObservedAt:nowMs;
     if(action.pose!=='idle') return {
       facing,pose:action.pose,
       // Repeating motion is presentation only, and exists exclusively while
       // the Core is actively reporting that exact interaction.
-      step:action.pose!=='restLow'&&nowMs>=0?(nowMs%actionDuration[action.pose])/actionDuration[action.pose]:0,
+      step:action.pose!=='restLow'&&phaseTime>=0?(phaseTime%actionDuration[action.pose])/actionDuration[action.pose]:0,
       tool:action.tool,
     };
     return {facing,pose:'idle',step:0,breath:(nowMs%3400)/3400};

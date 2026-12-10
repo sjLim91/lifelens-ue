@@ -268,6 +268,34 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('G06 Wash begins at observed contact rather than at the global clock phase',()=>{
+    // Exact contact/footpoints: e335, seed 874213954, resident #2, m706–707.
+    const approach=r('2',{gridX:979,gridY:-1167,presentation:{
+      active:true,kind:'Physical',phase:'Moving',physicalGoal:'Wash',durationTicks:4,
+      hasTargetGrid:true,targetGridX:979,targetGridY:-1168,directNaturalWaterSource:true,
+    }});
+    const wash={...approach,gridY:-1168,presentation:{...approach.presentation,
+      phase:'Interacting',durationTicks:3}};
+    const idle={...wash,presentation:{active:false,kind:'None',phase:'Idle'}};
+    for(const now of [1150,1725,2210]){
+      const motion=new FieldResidentMotion(true);
+      motion.frame(approach,979,-1167,now-80);
+      const first=motion.frame(wash,979,-1168,now);
+      assert.deepEqual({pose:first.pose,step:first.step,facing:first.facing},
+        {pose:'wash',step:0,facing:'N'});
+      const same=motion.frame(wash,979,-1168,now+300);
+      assert.equal(same.step,300/1150);
+      assert.deepEqual(motion.frame(wash,979,-1168,now+300),same);
+      const nextTick={...wash,presentation:{...wash.presentation,durationTicks:2}};
+      assert.equal(motion.frame(nextTick,979,-1168,now+600).step,600/1150);
+      assert.equal(motion.frame(idle,979,-1168,now+660).pose,'idle');
+      assert.equal(motion.frame({...idle,gridY:-1167},979,-1167,now+700).pose,'walk');
+      motion.reset();
+      const restored={...wash,presentation:{...wash.presentation,durationTicks:1}};
+      assert.equal(motion.frame(restored,979,-1168,now-340).step,0);
+    }
+  });
+
   test('F2a Core-reported sleep/work pose is not inferred from idle or unsupported behavior',()=>{
     const sleep=r('sleep',{presentation:{active:true,phase:'Interacting',
       kind:'Physical',physicalGoal:'Sleep'}});
