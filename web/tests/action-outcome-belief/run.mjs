@@ -21,13 +21,24 @@ try {
   const delivery = formatBelief('experienced-action-outcome:Civilization:Craft:None:DeliverMaterial');
   assert.equal(delivery, '시설 자재 운반 시도에서 얻은 경험');
   assert.doesNotMatch(delivery, /도착|성공|완료|획득|건설|\d/);
+  const work = formatBelief('experienced-action-outcome:Civilization:Craft:None:Work');
+  const experiment = formatBelief('experienced-action-outcome:Civilization:Experiment:SimpleContainer');
+  assert.equal(work, '시설 공사 시도에서 얻은 경험');
+  assert.equal(experiment, '단순 용기 만들기 실험에서 얻은 경험');
+  for (const label of [work, experiment]) {
+    assert.doesNotMatch(label, /도착|완공|성공|완료|획득|발견|\d/);
+  }
   assert.deepEqual(warnings, []);
 
   for (const token of [prefix + 'Unknown', prefix + 'Unobtainium', prefix + 'constructor',
     prefix + '__proto__', prefix + 'clay', prefix + 'Clay:3', prefix,
     'experienced_action_outcome:civilization:gather:clay',
     'experienced-action-outcome:Civilization:Unverified:Clay',
-    'experienced-action-outcome:Civilization:Craft:None:Work',
+    'experienced-action-outcome:Civilization:Craft:None:Repair',
+    'experienced-action-outcome:Civilization:Craft:None:Work:3',
+    'experienced-action-outcome:Civilization:Craft:SimpleContainer',
+    'experienced-action-outcome:Civilization:Experiment:SimpleContainer:Work',
+    'experienced_action_outcome:civilization:experiment:simplecontainer',
     'experienced-action-outcome:Civilization:Craft:FireMaking:Ignite',
     'experienced-action-outcome:Civilization:Craft:None:DeliverMaterial:3',
     'experienced-action-outcome:Civilization:Craft:Unknown:DeliverMaterial',
@@ -36,8 +47,8 @@ try {
   }
   // Lowercase guessed key deliberately deduplicates with case-mismatched key
   // via the pre-existing diagnostic normalizer.
-  assert.equal(warnings.length, 13);
+  assert.equal(warnings.length, 17);
 } finally {
   console.error = originalError;
 }
-console.log('PASS Core gather and facility-delivery beliefs preserve action and attempt semantics');
+console.log('PASS Core gather, facility work, delivery, and experiment beliefs preserve action and attempt semantics');

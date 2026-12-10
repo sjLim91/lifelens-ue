@@ -200,7 +200,7 @@ export function SelectedResidentReadout({
   const experienceHighlights=deriveResidentExperienceHighlights(resident.memories,3);
   const visibleBeliefs = beliefs.map((belief) => ({
     belief,
-    subjectName: residentDisplayName(residents, belief.subject),
+    subjectName: belief.subject === '0' ? null : residentDisplayName(residents, belief.subject),
   }));
   const topTraits = Object.entries(resident.traits ?? {})
     .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
@@ -586,7 +586,7 @@ export function SelectedResidentReadout({
           <p className="hint">이 주민이 현재 믿는 내용입니다. 확신이 높아도 세계의 확정된 사실을 뜻하지는 않습니다.</p>
           {visibleBeliefs.map(({ belief, subjectName }, index) => (
             <div className="belief-row" key={`${belief.subject ?? '0'}:${index}`}>
-              <span><b>{subjectName}</b> · {formatBelief(belief.proposition)}</span>
+              <span>{subjectName && <><b>{subjectName}</b> · </>}{formatBelief(belief.proposition)}</span>
               <small>
                 확신 {formatPercent(belief.confidence)}
                 {belief.supportCount !== undefined
