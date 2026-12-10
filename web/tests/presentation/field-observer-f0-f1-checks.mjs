@@ -291,6 +291,35 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('D14 storage uses original neutral art with the existing crop, pivot and a truthful local fallback',()=>{
+    const loaded=[];
+    const NativeImage=globalThis.Image, nativeDoc=globalThis.document;
+    const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../public/field');
+    const render=(atlas)=>{const {ctx,ops}=fakeCtx();assert.equal(atlas.draw(ctx,'store',11,23,153,129),true);return ops[0];};
+    globalThis.Image=class {complete=true;naturalWidth=512;set src(value){this.url=value;loaded.push(this);}get src(){return this.url;}};
+    globalThis.document={baseURI:'https://example.test/lifelens-ue/'};
+    try {
+      const atlas=new FieldSpriteAtlas(()=>{});atlas.warm();
+      const image=loaded.find(x=>x.src.endsWith('/storage-shell-authored.webp'));
+      assert.ok(image);
+      assert.deepEqual(render(atlas),['drawImage',image,119,208,261,219,11,23,153,129]);
+      assert.ok(loaded.some(x=>x.src.endsWith('/pine.webp')));
+      assert.ok(!loaded.some(x=>/\/store\.(webp|svg)$/.test(x.src)));
+      image.onerror();
+      assert.ok(image.src.endsWith('/storage-shell-authored.svg'));
+      assert.deepEqual(render(atlas),['drawImage',image,11,23,153,129]);
+      assert.equal(image.onerror,null);
+      const webp=readFileSync(resolve(root,'storage-shell-authored.webp'));
+      const original=readFileSync(resolve(root,'storage-shell-authored.svg'),'utf8');
+      assert.equal(webp.toString('ascii',8,12),'WEBP');
+      assert.match(original,/Timber posts, empty raised plank floor/);
+      atlas.dispose();
+    } finally {
+      if(NativeImage===undefined)delete globalThis.Image;else globalThis.Image=NativeImage;
+      if(nativeDoc===undefined)delete globalThis.document;else globalThis.document=nativeDoc;
+    }
+  });
+
   test('F0 field atlas does not allocate GPU contexts, retries or images per resident',()=>{
     const atlas=new FieldSpriteAtlas(()=>{});
     const ctx=fakeCtx().ctx;
