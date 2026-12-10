@@ -49,6 +49,40 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(JSON.stringify(clay),original);
   });
 
+  test('G06 live Flint interaction replaces the final approach stride immediately',()=>{
+    // Exact public Core, seed 874213955, resident #4 at m740 → m741.
+    const gather={active:true,kind:'Civilization',phase:'Interacting',
+      civilizationIntent:'Gather',civilizationMaterial:'Flint',
+      civilizationResourceNode:'4772333126620043357',contextActionToken:'36',
+      durationTicks:5,hasTargetGrid:true,targetGridX:-712,targetGridY:-144};
+    const contact=r('4',{gridX:-713,gridY:-144,presentation:gather});
+    const from={...contact,gridX:-714,presentation:{...gather,phase:'Moving'}};
+    const original=JSON.stringify(contact);
+    for(const bridge of [false,true]){
+      const tracker=new FieldResidentMotion(bridge);
+      const draw=(actor,ms)=>tracker.frame(actor,actor.gridX,actor.gridY,ms);
+      draw(from,1000);
+      const arrival=draw(contact,1090);
+      assert.equal(arrival.pose,'gather');
+      assert.equal(arrival.facing,'E');
+      assert.equal(arrival.tool,null);
+      assert.equal(draw(contact,1300).pose,'gather');
+      const finished={...contact,presentation:{...gather,contextActionToken:'0'}};
+      assert.equal(draw(finished,1310).pose,'idle','stale approach must not return');
+      assert.equal(draw({...finished,gridY:-143},1330).pose,'walk','new displacement still walks');
+      tracker.reset();
+      for(const unconfirmed of [{contextActionToken:'0'},{contextActionToken:undefined},
+        {durationTicks:0},{hasTargetGrid:false},{civilizationResourceNode:undefined},
+        {targetGridX:-703}]){
+        tracker.reset();
+        draw(from,1000);
+        const invalid={...contact,presentation:{...gather,...unconfirmed}};
+        assert.equal(draw(invalid,1090).pose,'walk','unconfirmed contact cannot cancel a step');
+      }
+    }
+    assert.equal(JSON.stringify(contact),original);
+  });
+
   test('F2a identity palette is stable and genetics-based, without global randomness or Core writes',()=>{
     const first=r('life-guid-001',{genetics:{hairPigment:.05,skinTone:.07,
       buildPotential:.02,heightPotential:.95}});
