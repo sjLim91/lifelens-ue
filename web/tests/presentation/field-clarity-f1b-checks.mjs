@@ -81,6 +81,23 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.equal(physical.filter(kind=>fieldFacilityArt(facility(kind)).sprite==='hut').length,1);
   });
 
+  test('D14 only a confirmed active and lit FirePit draws flames; its physical pit remains',()=>{
+    const on=facility('FirePit','pit',16,16,{lit:true});
+    const off={...on,lit:false};
+    const unknown={...on};delete unknown.lit;
+    const inactive={...on,active:false};
+    const ruined={...off,state:'Ruined'};
+    assert.equal(fieldFacilityArt(on).groundMark,undefined);
+    for(const it of [off,unknown,inactive]){
+      assert.equal(fieldFacilityArt(it).groundMark,'UnlitFirePit');
+      const scene=makeScene(terrain([it]));
+      assert.ok(!scene.sprites.some(s=>s.name==='fire'));
+      assert.deepEqual(scene.result.markers,makeScene(terrain([on])).result.markers);
+    }
+    assert.equal(fieldFacilityArt(ruined).groundMark,'Ruined');
+    assert.ok(makeScene(terrain([on])).sprites.some(s=>s.name==='fire'));
+  });
+
   test('G08 an operational unplanted plot keeps its anchor without drawing the crop atlas',()=>{
     const empty=facility('CultivatedPlot','field');
     const planted={...empty,cropPlanted:true};
@@ -155,7 +172,7 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     // The atlas sample is a plot with known planted crops. The separate
     // bare/unknown test covers operational plots that cannot show this art.
     const traces=physical.map((kind,i)=>facility(kind,String(i),4+i*3,8+(i%3)*6,
-      kind==='CultivatedPlot'?{cropPlanted:true}:{}));
+      kind==='CultivatedPlot'?{cropPlanted:true}:kind==='FirePit'?{lit:true}:{}));
     const world=terrain(traces,.2);
     const town={available:true,settlements:[{
       id:'real-town',active:true,gridX:23,gridY:26,

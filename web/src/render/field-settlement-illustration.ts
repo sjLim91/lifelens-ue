@@ -110,10 +110,36 @@ function paintBareCultivatedPlot(ctx:CanvasRenderingContext2D,x:number,y:number,
   }
 }
 
+// Small stone ring and crossed dark wood, using the same earthy field palette
+// and ground anchor as the built pit. This mark never implies heat or light.
+function paintUnlitFirePit(ctx:CanvasRenderingContext2D,x:number,y:number,width:number):void {
+  // Keep the footprint, draw margin and marker dimensions of the lit asset.
+  const w=width*2.15;
+  const ellipse=(u:number,v:number,rx:number,ry:number,color:string)=>{
+    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x+w*u,y+w*v,w*rx,w*ry,0,0,Math.PI*2);ctx.fill();
+  };
+  const centerY=-.07;
+  ellipse(0,centerY,.218,.095,'#4e4d3a');
+  ellipse(0,centerY,.167,.061,'#39382e');
+  ctx.lineWidth=Math.max(.65,.032*w);ctx.beginPath();
+  ctx.moveTo(x-.132*w,y-.094*w);ctx.lineTo(x+.119*w,y-.046*w);
+  ctx.moveTo(x+.129*w,y-.101*w);ctx.lineTo(x-.109*w,y-.040*w);
+  ctx.strokeStyle='#67503d';ctx.stroke();
+  const stones=['#8c9587','#bab8a0','#767d70','#c4be9f'];
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    ellipse(Math.cos(a)*.174,centerY+Math.sin(a)*.070,.037,.025,stones[i%stones.length]);
+  }
+}
+
 export function paintFieldFacilityGroundMark(
   ctx: CanvasRenderingContext2D, x: number, y: number, width: number,
   state: FieldFacilityGroundMark, trace: FacilityTrace,
 ): void {
+  if(state==='UnlitFirePit'){
+    paintUnlitFirePit(ctx,x,y,width);
+    return;
+  }
   const stroke = (paths: ConstructionPart['paths'], color: string, weight: number) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = Math.max(1, width * weight);
