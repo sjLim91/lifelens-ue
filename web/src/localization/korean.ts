@@ -903,6 +903,13 @@ export function formatBelief(value: string | undefined): string {
   const actionOutcome = text.match(/^experienced-action-outcome:(Eat|Drink|Sleep|UseToilet|Wash)$/);
   if (actionOutcome) return `${KOREAN_GOAL_LABELS[actionOutcome[1]]}를 직접 시도한 결과`;
 
+  // Core's personal evidence is a record of attempts, not a guaranteed harvest.
+  const gatherOutcome = text.match(/^experienced-action-outcome:Civilization:Gather:([A-Za-z][A-Za-z0-9]*)$/);
+  const material = gatherOutcome?.[1];
+  if (material && material !== 'Unknown' && Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, material)) {
+    return `${KOREAN_MATERIAL_LABELS[material]} 채집 시도에서 얻은 경험`;
+  }
+
   // Core SocietyInstitutionKind ordinal, as used by membership propositions.
   const institution = text.match(/^institution:([0-5])$/i);
   if (institution) {
