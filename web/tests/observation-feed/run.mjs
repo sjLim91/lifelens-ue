@@ -451,6 +451,45 @@ testCase('authoritative resource exploration start becomes an observation', () =
   assert.equal(exploration.importance, 'medium');
 });
 
+testCase('Core Explore receipt is not a second start; new and legacy starts remain observable', () => {
+  const moving = {
+    active: true,
+    kind: 'Civilization',
+    phase: 'Moving',
+    civilizationIntent: 'Explore',
+    civilizationMaterial: 'Flint',
+    issuedMinute: 480,
+    contextActionToken: '1',
+    hasTargetGrid: true,
+    targetGridX: 254,
+    targetGridY: 254,
+  };
+  const receipt = {
+    ...moving,
+    phase: 'Interacting',
+    issuedMinute: 544,
+    contextActionToken: '0',
+  };
+  const at = minute => world(minute, 0, '4242442');
+  const actor = presentation => resident({ id: '1', presentation });
+  const exploreIds = (minute, before, nextMinute, next) => deriveObservationEvents(
+    at(minute), [actor(before)], at(nextMinute), [actor(next)],
+  ).filter(event => event.id.startsWith('civilization:explore:')).map(event => event.id);
+
+  // Exact Core fixture: a successful receipt follows arrival by the same resident.
+  assert.deepEqual(exploreIds(544, moving, 545, receipt), []);
+  assert.deepEqual(exploreIds(544, { active: false }, 545, receipt), []);
+  assert.deepEqual(exploreIds(544, moving, 545, { ...moving, phase: 'Interacting' }), []);
+  assert.deepEqual(
+    exploreIds(545, receipt, 546, { ...moving, issuedMinute: 546, contextActionToken: '2' }),
+    ['civilization:explore:1:2'],
+  );
+  assert.deepEqual(
+    exploreIds(544, { active: false }, 545, { ...receipt, contextActionToken: undefined }),
+    ['civilization:explore:1:544'],
+  );
+});
+
 testCase('unchanged exploration context does not spam the observation feed', () => {
   const presentation = {
     active: true,

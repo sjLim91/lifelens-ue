@@ -922,6 +922,10 @@ function explorationEvent(
     return null;
   }
 
+  // A settled Core exploration has no active action token; it is not a new start.
+  const actionToken = next.contextActionToken?.trim();
+  if (next.phase === 'Interacting' && actionToken === '0') return null;
+
   const material = next.civilizationMaterial?.trim();
   if (!material || material === 'Unknown') return null;
 
@@ -937,8 +941,7 @@ function explorationEvent(
   );
   if (sameContext) return null;
 
-  const token = next.contextActionToken?.trim()
-    || String(next.issuedMinute ?? minute);
+  const token = actionToken || String(next.issuedMinute ?? minute);
   const detail = next.hasTargetGrid
     ? `탐색 목표 좌표 ${next.targetGridX ?? 0}, ${next.targetGridY ?? 0}`
     : undefined;
