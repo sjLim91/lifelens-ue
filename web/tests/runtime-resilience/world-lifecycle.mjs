@@ -109,7 +109,9 @@ try {
   // A view must never leave before the commit or on a failed write.
   const saveBegin = engine.indexOf('function saveCheckpoint(');
   const saveEnd = engine.indexOf('let angle =', saveBegin);
-  const timerBegin = engine.indexOf('const checkpointTimer = window.setInterval(');
+  const intervalBegin = engine.indexOf('const checkpointTimer = window.setInterval(');
+  const periodicGuard = engine.indexOf('let periodicCheckpointPending');
+  const timerBegin = periodicGuard >= 0 ? periodicGuard : intervalBegin;
   const timerEnd = engine.indexOf('}, 15000);', timerBegin) + '}, 15000);'.length;
   assert(saveBegin >= 0 && saveEnd > saveBegin && timerBegin >= 0 && timerEnd > timerBegin);
   function navigationFixture({ready = true, running = false} = {}) {
@@ -126,7 +128,6 @@ try {
       worldWriterLease: { active: true },
       activeEarthOrigin: null,
       pendingSaves: Promise.resolve(),
-      pendingSaveCount: 0,
       window: { setInterval: callback => { tickCheckpoint = callback; } },
       firstRestoredPredecessor: null,
       storageNoticeOrder: 0,
