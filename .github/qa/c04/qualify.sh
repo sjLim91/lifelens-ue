@@ -53,12 +53,15 @@ for mode in base candidate; do
  archive "$work/obj-$mode-probe" "$work/$mode-probe.a"
  link "$q/probe.cpp" "$work/$mode-probe.a" "$work/$mode/probe"
  expected=1; [[ "$mode" != base ]] || expected=2
- echo "SCHEDULED_SCANS mode=$mode columns=minute,actor,count"
- "$work/$mode/probe" "$work/2.bin" "$expected"
+ echo "SCHEDULED_SCANS mode=$mode columns=minute,actor,alive,direct_care,count,expected"
+ "$work/$mode/probe" "$work/2.bin" "$expected" | tee "$work/$mode.scheduled-scans"
  nm -C "$work/$mode.a" > "$work/$mode.symbols"
  if grep -q c04Probe "$work/$mode.symbols"; then echo "probe linked into timing archive" >&2; exit 4; fi
  link "$q/time.cpp" "$work/$mode.a" "$work/$mode/time"
 done
+diff -u <(cut -d ' ' -f1-4 "$work/base.scheduled-scans") \
+        <(cut -d ' ' -f1-4 "$work/candidate.scheduled-scans")
+echo 'Scheduled-step actor eligibility identical across all six observed ticks.'
 # Optional host guard: environment identity must not drift during timed trials.
 fingerprint > "$work/env.preperf"; cmp "$work/env.start" "$work/env.preperf"
 times="$work/timings.log"
