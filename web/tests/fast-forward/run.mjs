@@ -396,48 +396,38 @@ const yieldCode = ts.transpileModule(yieldDeclaration.getText(engine), {
 }).outputText;
 const loadYield = new Function('window', 'document', yieldCode + '\nreturn yieldToBrowser;');
 
-let continueNative;
-const nativeScheduler = {
-  postTask(callback, options) {
-    assert.equal(this, nativeScheduler);
-    assert.deepEqual(options, { priority: 'background' });
-    return new Promise(resolve => { continueNative = () => resolve(callback()); });
-  },
-};
-const native = loadYield({
-  scheduler: nativeScheduler,
-  setTimeout() { assert.fail('visible native yield must not schedule a fallback timer'); },
-}, { visibilityState: 'visible' });
-let resumed = false;
-const nativeBoundary = native().then(() => { resumed = true; });
-await Promise.resolve();
-assert.equal(resumed, false, 'the Core must wait for a later task');
-continueNative();
-await nativeBoundary;
-assert.equal(resumed, true);
-
-for (const [visibilityState, scheduler] of [
-  ['visible', undefined],
-  ['hidden', { postTask() { return Promise.resolve(); } }],
-  ['visible', { postTask() { return Promise.reject(new Error('scheduler rejected')); } }],
-  ['visible', { postTask() { throw new Error('scheduler unavailable'); } }],
-]) {
+for (const visibilityState of ['visible', 'hidden']) {
+  let nativeCalls = 0;
   const timers = [];
-  const fallback = loadYield({
-    scheduler,
+  const yieldOneTask = loadYield({
+    // Controlled regression: the browser accepted the background task but
+    // never entered its callback, despite ordinary tasks continuing.
+    scheduler: {
+      postTask() {
+        nativeCalls += 1;
+        return new Promise(() => {});
+      },
+    },
     setTimeout(fn, delay) {
       assert.equal(delay, 0);
       timers.push(fn);
     },
   }, { visibilityState });
-  const boundary = fallback();
-  await Promise.resolve();
-  await Promise.resolve();
-  assert.equal(timers.length, 1, 'fallback must schedule exactly one timer');
-  timers[0]();
-  await boundary;
+
+  for (let batch = 0; batch < 2; batch += 1) {
+    let resumed = false;
+    const boundary = yieldOneTask().then(() => { resumed = true; });
+    await Promise.resolve();
+    assert.equal(nativeCalls, 0, 'do not enqueue a starvation-prone background task');
+    assert.equal(timers.length, 1, 'each batch must yield through one ordinary timer task');
+    assert.equal(resumed, false, 'microtask draining alone must not continue the Core');
+    timers.shift()();
+    await boundary;
+    assert.equal(resumed, true, 'only the scheduled timer callback releases the next batch');
+    assert.equal(timers.length, 0, 'no duplicate callback, timer race, or rearm');
+  }
 }
-console.log('PASS fast-forward native and original task-boundary fallback');
+console.log('PASS fast-forward yields through one ordinary browser task per batch');
 
 const { observerStore } = load(resolve(import.meta.dirname, '../../src/state/observer-store.ts'));
 const reads = [];
