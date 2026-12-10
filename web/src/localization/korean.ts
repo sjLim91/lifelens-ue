@@ -910,6 +910,11 @@ export function formatBelief(value: string | undefined): string {
     return `${KOREAN_MATERIAL_LABELS[material]} 채집 시도에서 얻은 경험`;
   }
 
+  // Core learns from the delivery attempt, independently of facility work or construction.
+  if (text === 'experienced-action-outcome:Civilization:Craft:None:DeliverMaterial') {
+    return '시설 자재 운반 시도에서 얻은 경험';
+  }
+
   // Core SocietyInstitutionKind ordinal, as used by membership propositions.
   const institution = text.match(/^institution:([0-5])$/i);
   if (institution) {
