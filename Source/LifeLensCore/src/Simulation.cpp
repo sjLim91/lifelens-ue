@@ -2807,13 +2807,17 @@ bool Simulation::resumeSuspendedGatherGoal(Character& actor,Runtime& runtime)
     const int held=actor.civilization.inventory.count(
         ItemKind::RawMaterial,goal.material);
     const char* abandoned=nullptr;
+    const char* marker=" AL1_CORE_GOAL_UNMET actor=";
     if(!validResidentSuspendedGatherGoal(actor.id,saved,world_.minute))
         abandoned="invalid";
-    else if(held>=goal.targetQuantity) abandoned="already-achieved";
+    else if(held>=goal.targetQuantity){
+        abandoned="already-achieved";
+        marker=" AL1_CORE_GOAL_SATISFIED_WITHOUT_RESUME actor=";
+    }
     else if(world_.minute>=goal.expiresMinute) abandoned="expired";
     else if(goal.attempt>=ResidentGatherGoalMaxAttempts) abandoned="attempt-budget";
     if(abandoned){
-        emit(actor.name+" AL1_CORE_GOAL_UNMET actor="
+        emit(actor.name+marker
             +std::to_string(actor.id)
             +" goal_id="+std::to_string(goal.goalId)
             +" pending_token="+std::to_string(goal.token)
