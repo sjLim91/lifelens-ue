@@ -1,0 +1,87 @@
+--- a/Source/LifeLensCore/include/lifelens/ResidentKnownResourceMemory.h
++++ b/Source/LifeLensCore/include/lifelens/ResidentKnownResourceMemory.h
+@@ -8,6 +8,7 @@
+ #include <vector>
+ 
+ #include "ResidentLocalPerception.h"
++#include "ResidentLocalResourceMemory.h"
+ #include "ResidentResourceOutcomePreference.h"
+ 
+ namespace lifelens {
+@@ -127,11 +128,10 @@
+ // Call only from the resident's authoritative runtime position. The existing
+ // memory sensor's radius 6 / four nearest facts is unchanged. Reading stock
+ // is restricted to those currently sensed IDs, never remembered remote IDs.
+-inline std::size_t rememberResidentKnownLocalResources(
+-    const World& world,Character& actor,GridPos actualPosition)
++namespace resident_known_resource_detail {
++inline std::size_t rememberKnownFromLocalSample(
++    const World& world,Character& actor,const ResidentLocalPerception& view)
+ {
+-    using namespace resident_known_resource_detail;
+-    const auto view=observeLocalResourceProximity(world,actor.id,actualPosition,6,4);
+     if(!actor.alive ||view.actor!=actor.id ||actor.id==0) return 0;
+     std::size_t newlyRemembered=0;
+     for(const auto& sensed:view.nearbyResources){
+@@ -183,4 +183,24 @@
+     return newlyRemembered;
+ }
+ 
++} // namespace resident_known_resource_detail
++
++inline std::size_t rememberResidentKnownLocalResources(
++    const World& world,Character& actor,GridPos actualPosition)
++{
++    const auto local=observeLocalResourceProximity(world,actor.id,actualPosition,6,4);
++    return resident_known_resource_detail::rememberKnownFromLocalSample(world,actor,local);
++}
++
++// Coincident scheduled scans share only this synchronous sample. The first
++// consumer updates personal inferred memories, not positions, obstacles or stock;
++// the known-resource writer still rechecks each fact against live stock.
++inline void rememberResidentSensedAndKnownLocalResources(
++    const World& world,Character& actor,GridPos actualPosition)
++{
++    const auto local=observeLocalResourceProximity(world,actor.id,actualPosition,6,4);
++    rememberResidentSensedLocalResources(actor,local);
++    resident_known_resource_detail::rememberKnownFromLocalSample(world,actor,local);
++}
++
+ } // namespace lifelens
+--- a/Source/LifeLensCore/src/Simulation.cpp
++++ b/Source/LifeLensCore/src/Simulation.cpp
+@@ -5247,21 +5247,20 @@
+             rememberResidentPerceptions(c,r.pos,world_.minute,
+                 perceiveResidentEnvironment(world_,c.id,r.pos,people));
+         }
+-        // Every 12 in-world hours the ONE resident mind may retain a
+-        // bounded INFERRED local resource hint from its physical position.
+-        // Proximity is not line-of-sight or future resource certainty.
+-        // Do not scan for hidden resources every simulation minute.
+-        if(!requiresDirectCare(c.lifeStage)
+-           &&world_.minute%ResidentSensedResourceMemoryCadenceMinutes==0){
+-            const auto nearby=observeLocalResourceProximity(
+-                world_,c.id,r.pos,6,4);
+-            rememberResidentSensedLocalResources(c,nearby);
++        // Preserve both observation cadences. At their shared boundary the
++        // sensed-memory writer runs first and both consume the same fresh 6/4 sample.
++        if(!requiresDirectCare(c.lifeStage)){
++            const bool sensed=world_.minute%ResidentSensedResourceMemoryCadenceMinutes==0;
++            const bool known=world_.minute%15==0;
++            if(sensed && known){
++                rememberResidentSensedAndKnownLocalResources(world_,c,r.pos);
++            }else if(sensed){
++                const auto nearby=observeLocalResourceProximity(world_,c.id,r.pos,6,4);
++                rememberResidentSensedLocalResources(c,nearby);
++            }else if(known){
++                rememberResidentKnownLocalResources(world_,c,r.pos);
++            }
+         }
+-        // Retain observations while actually travelling and at ordinary
+-        // decision cadence. Range and fact limits remain the existing 6/4
+-        // sensor; frequent observation grants no distant resource knowledge.
+-        if(!requiresDirectCare(c.lifeStage) &&world_.minute%15==0)
+-            rememberResidentKnownLocalResources(world_,c,r.pos);
+         syncDependentEscort(c.id,r);
+         c.needs.decay(ruleset_.needs,c.metabolism,c.sleepTendency);
+         c.needs.apply(healthNeedsPressurePerMinute(c.health));

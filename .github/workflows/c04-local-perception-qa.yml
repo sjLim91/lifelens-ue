@@ -1,0 +1,35 @@
+name: C-04 isolated local perception qualification
+on:
+  push:
+    branches: ['qa/c04-local-perception-7b8b80a8']
+    paths: ['.github/workflows/c04-local-perception-qa.yml', '.github/qa/c04/**']
+permissions:
+  contents: read
+concurrency:
+  group: c04-local-perception-7b8b80a8
+  cancel-in-progress: true
+jobs:
+  c04-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - name: Read QA recipe only
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: qa
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/qa/c04
+      - name: Read frozen original Core
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: original
+          ref: 7b8b80a8f1d0524a563d3501027a3a91ce178a14
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: Source/LifeLensCore
+      - name: Verify source, count real observations, measure independent native processes
+        env:
+          LC_ALL: C
+          TZ: UTC
+        run: bash qa/.github/qa/c04/qualify.sh original
