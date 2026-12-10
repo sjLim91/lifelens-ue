@@ -335,6 +335,32 @@ int main(){
     decoded.world.minute=123;
     CHECK(!decodeSimulationSnapshot(bytes,decoded));
     CHECK(decoded.world.minute==123);
+    // The real noon life cycle may kill the carrier after this minute's
+    // movement. The checkpoint at that SAME boundary must release custody,
+    // not delay a living child's access to other caregivers by a tick.
+    auto duringRealDeath=interrupted;
+    duringRealDeath.world.minute=719;
+    for(auto& adult:duringRealDeath.world.characters)if(adult.id==escortParent){
+        adult.hasBirthMinute=true;
+        adult.birthMinute=-111*LifeMinutesPerYear;
+        adult.needs.thirst=.99;
+    }
+    Simulation naturalDeath(50505);
+    CHECK(naturalDeath.restoreSnapshot(duringRealDeath));
+    CHECK(naturalDeath.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+    CHECK(findCharacter(naturalDeath,escortParent)->alive);
+    naturalDeath.step();
+    CHECK(naturalDeath.world().minute==720);
+    CHECK(!findCharacter(naturalDeath,escortParent)->alive);
+    CHECK(findCharacter(naturalDeath,escortedChild.id)->alive);
+    CHECK(!naturalDeath.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+    CHECK(!naturalDeath.observePendingContextAction(escortParent).active);
+    CHECK(encodeSimulationSnapshot(naturalDeath.captureSnapshot(),bytes));
+    CHECK(decodeSimulationSnapshot(bytes,decoded));
+    Simulation deathReplay(50505);
+    CHECK(deathReplay.restoreSnapshot(decoded));
+    CHECK(!deathReplay.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+
     // A dead caregiver leaves the child at its actual last position for community care.
     auto bereaved=interrupted;
     for(auto& adult:bereaved.world.characters)if(adult.id==escortParent)adult.alive=false;
