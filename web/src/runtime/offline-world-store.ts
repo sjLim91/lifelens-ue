@@ -232,8 +232,9 @@ async function commitCheckpoint(
       tx.onerror = () => reject(tx.error ?? Error('월드 저장에 실패했습니다.'));
       const get = store.get(PRIMARY_KEY);
       get.onerror = () => {
+        // Unhandled IndexedDB request errors abort the transaction by default.
+        // If the request failed because it was already aborted, abort() throws.
         reject(get.error ?? Error('기존 월드 기록을 확인하지 못했습니다.'));
-        tx.abort();
       };
       get.onsuccess = () => {
         try {
