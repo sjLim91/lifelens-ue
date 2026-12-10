@@ -2,9 +2,16 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-11 — #1365 공개 후 현재 재개 위치
+## 2026-12-11 — #1368 공개 후 현재 재개 위치
 
-- **현재 공개 #1365 (A-06):** main `a35278525ceadd4064c6caf662a0e69d05439c31`, 불변 Pages `91d7ba1208a4a5bf22e92d62138348fedbe2aca3`. [공식 공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7596515808) · [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48623067419/job/149426287357). 공개 파일 5개 일치, Core·저장 변경 없음.
+- **현재 공개 #1368 (A-20):** main·Core `093b29527f90b0e7664656fa0778d3169207dd94`, 불변 Pages `85ee661cb04f52a7d5dcf9922a7cf15d42d40faf`, WASM `b635b2bb…`. [공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600771773) · [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48649696330/job/149521410612). 실제 HTTP 파일 5개 일치, 연결·주민 4명·오류 없음. 마지막 물 1단위를 쓴 뒤 실제 씻기 4분: 정수 물량·기존 저장 계약 유지, 같은 자연 월드와 복원 대조. [정확 후보 Core 193/193·365일](https://github.com/sjLim91/lifelens-ue/actions/runs/48644958552/job/149504399969), main 별도 장기 검증은 [Core Actions](https://github.com/sjLim91/lifelens-ue/actions/runs/48649038423)로 확인한다.
+- **선행 순차 공개:** [#1369 G06/D14](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600107972)는 지정시설 밖 왕복 중 3D가 돌봄 자세를 잘못 재생하던 경우를 수정했다. [#1367 C-03](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600020152)은 IndexedDB 읽기 트랜잭션 취소를 빈 슬롯이나 성공으로 확정하지 않는다. 두 건 모두 각 불변 공개판과 외부 Chromium 검증을 완료했다.
+- **다음 인수 경계:** [B-08](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600656739)의 12시간 표본에서 산토끼·사슴 실제 이동 64건은 모두 정각에 집중됐다. 개체별 이동 시점 변경은 E09/K06의 위협·정산 순서와 구형 저장 재개 계약 이전 적용하지 않는다. A-20의 휴대 물 씻기는 2.5D 실제 동작까지 검증했으나, 기본 3D에서 표시할 Core 결제 근거가 없어 거짓 위치나 추정 동작을 새로 추가하지 않는다. A-02 실제 물 접근과 개인 설계 연계는 별도 후속이다.
+- [추가 범위별 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600283182): 2.5D 하루 고속 진행 후 저장·복원, 실제 짐 표시 종료, 교역 거절 때 재고·귀환 대조. 모두 해당 범위만 증명하며 상위 ID의 전체 인수를 뜻하지 않는다.
+
+## 2026-12-11 — #1365 공개 당시 재개 위치
+
+- **당시 공개 #1365 (A-06):** main `a35278525ceadd4064c6caf662a0e69d05439c31`, 불변 Pages `91d7ba1208a4a5bf22e92d62138348fedbe2aca3`. [공식 공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7596515808) · [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48623067419/job/149426287357). 공개 파일 5개 일치, Core·저장 변경 없음.
 - **A-02/K02 재개 경계:** [실제 Core 대조](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7597265825)에서 해당 음수 이동은 길찾기 실패가 아닌 늑대 대피로 중단됐다. 같은 장면은 결함 후보로 다시 열지 않으며 장기 물 접근은 별도 검증이다.
 - **C-07 회귀 등록:** [#1225](https://github.com/sjLim91/lifelens-ue/pull/1225)의 세 검사는 [#1339](https://github.com/sjLim91/lifelens-ue/pull/1339)에 이미 병합되어 [공개 Core 공식 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/48604831450/job/149360767395)에서 모두 통과했다. 아래 #1225 재개 계획은 당시 기록이다.
 - **선행 공개 #1363:** main `1a954e1f17e6a9a24c60065c6930a030d2c486ad`, 불변 Pages `a9418ae16ab36369290c48d68f0feb47d6e8a43a`, Web 진입 `index-DjziRXDR.js`. [공식 공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7595166652) · [Pages](https://github.com/sjLim91/lifelens-ue/actions/runs/48608308649/job/149373314480) · [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48608518058/job/149374085514). 공개 파일 5개 일치, Core `226e7d0…`·WASM `68c6a180…` 유지, 연결·4명·오류 없음.
