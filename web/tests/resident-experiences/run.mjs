@@ -87,6 +87,26 @@ try {
   }
   assert.match(render({ stage: 'Injured' }), /질병·부상 단계 <b>부상<\/b>/);
   console.log('resident health readout preserves core phase and independent need facts');
+
+  // Actual node: resident #3, seed 874213954 at minute 1920. Canonical
+  // subject 0 is an impersonal experience, not an unrecognized resident.
+  const belief = {
+    subject: '0',
+    proposition: 'experienced-action-outcome:Civilization:Craft:None:DeliverMaterial',
+    confidence: .981684, supportCount: 3, contradictionCount: 1,
+  };
+  const resident = { id: '3', name: '지아', alive: true, lifeStage: 'Adult',
+    needs: { thirst: 1 }, beliefs: [belief, {...belief, subject: '8'}, {...belief, subject: '31'}] };
+  const markup = renderToStaticMarkup(createElement(SelectedResidentReadout, {
+    resident, residents: [resident, {id: '8', name: '민석'}], minute: 1920, onClear: () => {},
+  }));
+  assert.match(markup, /<span>시설 자재 운반 시도에서 얻은 경험<\/span>/);
+  assert.doesNotMatch(markup, /주민 #0|<b><\/b> · 시설 자재/);
+  assert.match(markup, /<b>민석<\/b> · 시설 자재 운반 시도에서 얻은 경험/);
+  assert.match(markup, /<b>주민 #31<\/b> · 시설 자재 운반 시도에서 얻은 경험/);
+  assert.match(markup, /확신 98%[^<]* · 지지 3[^<]* · 반박 1/);
+  console.log('D17 canonical zero is not rendered as a resident subject');
+
 } finally {
   fs.rmSync(readoutDir, { recursive: true, force: true });
 }

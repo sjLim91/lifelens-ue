@@ -915,6 +915,13 @@ export function formatBelief(value: string | undefined): string {
     return '시설 자재 운반 시도에서 얻은 경험';
   }
 
+  if (text === 'experienced-action-outcome:Civilization:Craft:None:Work') {
+    return '시설 공사 시도에서 얻은 경험';
+  }
+  if (text === 'experienced-action-outcome:Civilization:Experiment:SimpleContainer') {
+    return '단순 용기 만들기 실험에서 얻은 경험';
+  }
+
   // Core SocietyInstitutionKind ordinal, as used by membership propositions.
   const institution = text.match(/^institution:([0-5])$/i);
   if (institution) {
