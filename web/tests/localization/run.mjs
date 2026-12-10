@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { source } from '../procedural-environment/compile.mjs';
 
-const { KOREAN_MATERIAL_LABELS, formatBelief, formatLocationText, formatMemoryText } = await source('localization/korean.ts');
+const { KOREAN_MATERIAL_LABELS, formatBelief, formatLocationText, formatMemoryTag, formatMemoryText } = await source('localization/korean.ts');
 const { CORE_MATERIAL_NAMES } = await source('runtime/generated-core-contract.ts');
 const { summarizeResidentMemories } = await source('ui/resident-memory.ts');
 assert.deepEqual(Object.keys(KOREAN_MATERIAL_LABELS), Object.values(CORE_MATERIAL_NAMES),
@@ -34,6 +34,33 @@ try {
   assert.equal(formatLocationText('거주지'), '거주지');
   assert.deepEqual(missing, [], 'known Core metadata must not produce an unregistered-token diagnostic');
 
+  for (const [token, label] of [
+    ['mind_perception_v1', '주변 감지'],
+    ['resource_observation_v1', '과거 자원 관찰'],
+    ['person', '사람'],
+    ['resource', '자원'],
+    ['subject:2', '관찰 대상 #2'],
+    ['subject:0', '관찰 대상 미확인'],
+    ['node:5628752304010069145', '자원 지점 #5628752304010069145'],
+    ['node:18446744073709551615', '자원 지점 #18446744073709551615'],
+    ['observations:1', '관찰 1회'],
+    ['material:3', '관찰 자원: 나무'],
+    ['material:4', '관찰 자원: 섬유'],
+    ['material:7', '관찰 자원: 식물성 먹거리'],
+    ['quantity:104', '관찰 당시 수량 104'],
+  ]) assert.equal(formatMemoryTag(token), label);
+  for (const id of ['9501691001160544780', '9501691001160544781']) {
+    assert.equal(formatBelief(`experienced-action-outcome:Civilization:Experiment:Artifact:21:${id}`),
+      '제작 기록 읽기 시도에서 얻은 경험');
+  }
+  const perception = tags => ({ what: '주변의 실제 대상을 관찰했다.', who: '1', tags });
+  assert.deepEqual(summarizeResidentMemories([
+    perception(['mind_perception_v1', 'subject:2']),
+    perception(['subject:2', 'mind_perception_v1']),
+    perception(['mind_perception_v1', 'subject:3']),
+  ]).map(({ repeatCount }) => repeatCount), [2, 1], 'tag order must not change grouping or hide distinct subjects');
+  assert.deepEqual(missing, []);
+
   // Do not silently treat malformed payloads or a different event as an exchange.
   for (const token of ['exchange:0:3', 'exchange:2:2', 'exchange:02:3', 'exchange:17:3',
     'exchange:2:3:1', 'exchange:2:', 'exchange:9007199254740993:3', 'intersettlement-exchange:2:3']) {
@@ -41,7 +68,17 @@ try {
     assert.equal(formatBelief(token), `미등록 믿음(${token})`);
   }
   assert.equal(formatLocationText('simulation:3'), '장소 정보 확인 중');
-  assert.equal(missing.length, 17);
+  for (const token of ['node:0', 'subject:01', 'node:18446744073709551616',
+    'quantity:2147483648', 'observations:4097', 'material:0', 'material:17', 'material:04']) {
+    assert.equal(formatMemoryTag(token), `미등록 태그(${token})`);
+  }
+  for (const token of [
+    'experienced-action-outcome:Civilization:Experiment:Artifact:21:0',
+    'experienced-action-outcome:Civilization:Experiment:Artifact:21:18446744073709551616',
+    'experienced-action-outcome:Civilization:Experiment:Artifact:20:1',
+    'experienced-action-outcome:civilization:experiment:artifact:21:1',
+  ]) assert.equal(formatBelief(token), `미등록 믿음(${token})`);
+  assert.equal(missing.length, 29);
 } finally {
   console.error = originalError;
 }
