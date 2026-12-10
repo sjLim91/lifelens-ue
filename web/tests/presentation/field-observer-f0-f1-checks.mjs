@@ -53,14 +53,20 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
       'moveTo','lineTo','closePath','fill','stroke','arc','ellipse','strokeRect',
       'quadraticCurveTo','drawImage'])ctx[op]=(...args)=>ops.push([op,...args]);
     ctx.strokeText=(...args)=>ops.push(['strokeText',...args,ctx.font,ctx.lineWidth]);
+    ctx.measureText=(label)=>{
+      const em=Number.parseFloat(ctx.font.slice(5));
+      return {actualBoundingBoxLeft:label.length*em/2,
+        actualBoundingBoxRight:label.length*em/2,actualBoundingBoxAscent:em*.88,
+        actualBoundingBoxDescent:em*.12};
+    };
     return {ctx,ops};
   };
-  const paint=(terrain,overrides={})=>{
+  const paint=(terrain,overrides={},camera=view)=>{
     const {ctx,ops}=fakeCtx(),drawn=[];
     const sprites={draw:(_ctx,name,x,y,w,h)=>{
       drawn.push({name,x,y,w,h});return true;
     }};
-    const result=paintFieldWorld(ctx,view,options(terrain,overrides),
+    const result=paintFieldWorld(ctx,camera,options(terrain,overrides),
       new ResidentContinuity(),sprites);
     return {result,drawn,ops};
   };
@@ -161,6 +167,43 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
       assert.equal(label[2],body.x+body.w*.5);
       assert.deepEqual(label.slice(1,4),fill.slice(1,4));
       assert.deepEqual([Number.parseFloat(label[4].slice(5))/ratio,label[5]/ratio,(body.y-label[3])/ratio],[12,3,7]);
+    }
+  });
+
+  test('G04 visible selected resident name stays inside panned canvas without moving selection',()=>{
+    const {createFieldProjection}=source('render/field-projection.ts');
+    const selected={...resident,name:'Seoyun'};
+    for(const ratio of [1,2]){
+      const camera={...view,width:390*ratio,height:784*ratio,zoom:3.6};
+      const projection=createFieldProjection(camera);
+      const point=projection.gridPoint(selected.gridX,selected.gridY,.5);
+      const units=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+      const sample=(x,y,id=selected.id)=>{
+        const destination={...camera,panX:(point.x-x)*units/projection.tile,
+          panZ:(point.y-y)*units/(projection.tile*projection.depth)};
+        const {ops,result,drawn}=paint(env(),{residents:[selected],selectedResidentId:id,pixelRatio:ratio},destination);
+        const body=drawn.find(o=>o.name==='citizen_f');
+        const marker=result.markers.find(o=>o.id===selected.id);
+        assert.ok(body&&marker);
+        assert.ok(Math.abs(marker.x-x)<1e-8);
+        assert.ok(Math.abs(marker.y-(y-6))<1e-8);
+        return {label:ops.find(o=>o[0]==='strokeText'&&o[1]==='서윤'),body};
+      };
+      for(const x of [8*ratio,camera.width-8*ratio]){
+        const {label,body}=sample(x,camera.height*.63);
+        const extent=(12+1.5)*ratio; // mock Korean ink width plus outline
+        assert.ok(label[2]-extent>=0 && label[2]+extent<=camera.width);
+        assert.ok(Math.abs(label[3]-(body.y-7*ratio))<1e-8);
+      }
+      const top=sample(camera.width*.5,23*ratio);
+      assert.ok(top.label[3]-top.body.y-top.body.h>=0,'label falls below the visible ground anchor');
+      assert.ok(top.label[3]+3*ratio<camera.height);
+      const center=sample(camera.width*.5,camera.height*.5);
+      assert.ok(Math.abs(center.label[2]-camera.width*.5)<1e-8);
+      assert.ok(Math.abs(center.label[3]-(center.body.y-7*ratio))<1e-8);
+      const outside=sample(-12*ratio,camera.height*.63);
+      assert.ok(outside.label[2]<0,'offscreen resident does not acquire an edge badge');
+      assert.equal(sample(camera.width*.5,camera.height*.5,'missing').label,undefined);
     }
   });
 
