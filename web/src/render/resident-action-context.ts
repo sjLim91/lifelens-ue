@@ -173,6 +173,12 @@ export function residentActionCue(
 ): ResidentActionCue | null {
   const directive = resident.presentation;
   if (!directive?.active) return null;
+  if (directive.kind === 'Civilization' && directive.phase === 'Interacting'
+    && directive.civilizationIntent === 'Experiment'
+    && directive.civilizationExperiment === 'ReadArtifactRecord'
+    && directive.contextActionToken === '0') {
+    return { text: '제작 기록 학습 완료', phase: 'Interacting' };
+  }
   // A completed Gather may retain an Interacting-shaped result for observers.
   // That record does not authorize a live action cue.
   if (directive.kind === 'Civilization' && directive.civilizationIntent === 'Gather'
