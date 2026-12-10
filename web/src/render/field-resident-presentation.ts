@@ -99,7 +99,14 @@ export function fieldResidentPalette(r:Resident):FieldResidentPalette {
     height:.92+safe01(g.heightPotential,h(116))*.19,
   };
 }
+interface CoreMotionSample {
+  minute:number; x:number; y:number; token:string; still:boolean;
+}
+const isPositiveU64=(value:unknown):value is string=>typeof value==='string'
+  && /^[1-9]\d{0,19}$/.test(value)
+  && (value.length<20 || value<='18446744073709551615');
 interface MotionMemory {
+  coreSample?:CoreMotionSample;
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
   woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
 }
@@ -111,10 +118,34 @@ interface MotionMemory {
 export class FieldResidentMotion {
   private readonly positions=new Map<string,MotionMemory>();
   constructor(private readonly bridgeObservedWalk=false){}
-  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload,world?:CivilizationWorldPayload,worldMinute?:number):FieldResidentFrame {
+  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload,world?:CivilizationWorldPayload,worldMinute?:number,authoritativeTarget?:Resident):FieldResidentFrame {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
     const p=r.presentation;
+    const previousCore=prev?.coreSample;
+    // Repainting the same Core minute is not a second stationary observation.
+    const fresh=prev!==undefined&&finite(nowMs)&&nowMs>=prev.lastSeenAt
+      &&nowMs-prev.lastSeenAt<=5000;
+    const actorAssistToken=p?.kind==='Parenting'&&p.parentingAction==='ToiletAssist'
+      &&p.active===true&&p.phase==='Interacting'&&isPositiveU64(p.contextActionToken)
+      ?p.contextActionToken:undefined;
+    const authoritative=actorAssistToken!==undefined&&validPosition&&r.alive===true&&r.hasPosition===true
+      &&Number.isSafeInteger(worldMinute)&&worldMinute!==undefined&&worldMinute>=0
+      &&Number.isSafeInteger(r.gridX)&&Number.isSafeInteger(r.gridY)&&r.gridX===x&&r.gridY===y;
+    const coreSample=authoritative?{
+      minute:worldMinute!,x,y,token:actorAssistToken!,still:fresh&&previousCore!==undefined
+        &&previousCore.token===actorAssistToken
+        &&previousCore.x===x&&previousCore.y===y
+        &&(worldMinute===previousCore.minute+1 || (worldMinute===previousCore.minute&&previousCore.still)),
+    }:undefined;
+    const childAtContact=authoritativeTarget?.alive===true&&authoritativeTarget.hasPosition===true
+      &&isPositiveU64(p?.targetResidentId)&&p.targetResidentId!==r.id
+      &&authoritativeTarget.id===p.targetResidentId
+      &&authoritativeTarget.gridX===x&&authoritativeTarget.gridY===y;
+    const assistAction=coreSample?.still===true&&prev?.x===x&&prev.y===y
+      &&isPositiveU64(p?.sanitationSiteId)&&finite(p.durationTicks)&&p.durationTicks>0
+      &&childAtContact ? fieldResidentAction(r,x,y,{x,y},animals,objects) : undefined;
+    const stationaryAssist=assistAction?.pose==='care';
     // Resolve this contact before the locomotion pulse. A final grid step can
     // reach the sleep target in the same Core sample that starts sleeping.
     const sleepAction=p?.kind==='Physical'&&p.physicalGoal==='Sleep'
@@ -179,13 +210,13 @@ export class FieldResidentMotion {
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
       if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
-      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact){
+      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact||stationaryAssist){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
       }
-      this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt});
+      this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample});
     }
     const recentMove=validPosition&&r.hasPosition!==false
       &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
@@ -194,7 +225,8 @@ export class FieldResidentMotion {
       step:((nowMs-walkStarted)%560)/560,
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
     };
-    const action=sleepAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
+    const action=stationaryAssist&&assistAction?assistAction
+      :sleepAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=constructionFacing??facing;
     // A live gather follows its actual resource, not a previous travel
     // heading or a historical result without a live action token.
