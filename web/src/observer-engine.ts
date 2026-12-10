@@ -195,7 +195,6 @@ export function startObserverEngine(): () => void {
   let viewNavigationPending = false;
   let activeEarthOrigin: PersistedWorld['earthOrigin'] = null;
   let pendingSaves: Promise<void> = Promise.resolve();
-  let pendingSaveCount = 0;
   let lastDurableCheckpoint: PersistedWorld | null = null;
   let firstRestoredPredecessor: PersistedWorld | null = null;
   let authoritativeWorldReady = false;
@@ -254,7 +253,6 @@ export function startObserverEngine(): () => void {
     if (leavingDocument) stageTabExitCheckpoint(checkpoint,lastDurableCheckpoint);
     // Commit strictly in observation order even if one IndexedDB transaction
     // is still pending when the next authoritative Core state is captured.
-    ++pendingSaveCount;
     pendingSaves = pendingSaves.catch(() => {}).then(async () => {
       const restored = firstRestoredPredecessor;
       if (restored && checkpoint.worldSeed === restored.worldSeed
@@ -279,7 +277,7 @@ export function startObserverEngine(): () => void {
         seed: checkpoint.worldSeed, generation: saveGeneration,
       });
       return false;
-    }).finally(() => { --pendingSaveCount; });
+    });
   }
 
   async function navigateAfterViewCheckpoint(navigate: () => void): Promise<void> {
@@ -1039,13 +1037,18 @@ export function startObserverEngine(): () => void {
   document.addEventListener('visibilitychange', onWorldVisibility);
   window.addEventListener('pagehide', onWorldPageHide);
   window.addEventListener('pageshow', onWorldPageShow);
-  const checkpointTimer = window.setInterval(() => {
-    // Capture only when storage can keep up. Repeated intervals must not
-    // retain a full encoded snapshot each behind one stalled write.
-    // Explicit lifecycle saves still capture and queue in observation order.
-    if (pendingSaveCount === 0 && !fastForwardRunning && !viewNavigationPending
+  // At most one periodic snapshot may wait on storage. Explicit lifecycle
+  // checkpoints still capture immediately and keep their original ordering.
+  let periodicCheckpointPending = false;
+  const checkpointTimer = window.setInterval(async () => {
+    if (!periodicCheckpointPending && !fastForwardRunning && !viewNavigationPending
       && document.visibilityState === 'visible' && worldSession) {
-      void saveCheckpoint(Date.now());
+      periodicCheckpointPending = true;
+      try {
+        await saveCheckpoint(Date.now());
+      } finally {
+        periodicCheckpointPending = false;
+      }
     }
   }, 15000);
 
