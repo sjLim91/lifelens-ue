@@ -335,6 +335,95 @@ int main(){
     decoded.world.minute=123;
     CHECK(!decodeSimulationSnapshot(bytes,decoded));
     CHECK(decoded.world.minute==123);
+    // The real noon life cycle may kill the carrier after this minute's
+    // movement. The checkpoint at that SAME boundary must release custody,
+    // not delay a living child's access to other caregivers by a tick.
+    auto duringRealDeath=interrupted;
+    duringRealDeath.world.minute=719;
+    for(auto& adult:duringRealDeath.world.characters)if(adult.id==escortParent){
+        adult.hasBirthMinute=true;
+        adult.birthMinute=-111*LifeMinutesPerYear;
+        adult.needs.thirst=.99;
+    }
+    Simulation naturalDeath(50505);
+    CHECK(naturalDeath.restoreSnapshot(duringRealDeath));
+    CHECK(naturalDeath.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+    CHECK(findCharacter(naturalDeath,escortParent)->alive);
+    naturalDeath.step();
+    CHECK(naturalDeath.world().minute==720);
+    CHECK(!findCharacter(naturalDeath,escortParent)->alive);
+    CHECK(findCharacter(naturalDeath,escortedChild.id)->alive);
+    CHECK(!naturalDeath.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+    CHECK(!naturalDeath.observePendingContextAction(escortParent).active);
+    CHECK(encodeSimulationSnapshot(naturalDeath.captureSnapshot(),bytes));
+    CHECK(decodeSimulationSnapshot(bytes,decoded));
+    Simulation deathReplay(50505);
+    CHECK(deathReplay.restoreSnapshot(decoded));
+    CHECK(!deathReplay.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+
+    // Use an actual deprivation death of the dependent at a noon boundary,
+    // not a snapshot with the dead flag already set. Keep both the ordinary
+    // return and the original thirst-interrupted, self-survival branch.
+    for(const int phase:{0,1,2}){
+        auto receiverDeath=phase==0 ? returning : (phase==1 ? ready : interrupted);
+        int minute=719;
+        for(int day=0;day<365;++day){
+            if(deterministicHealthRoll(50505,escortedChild.id,day,0x4845414c54484450ULL)<.01){
+                minute=day*LifeMinutesPerDay+719;
+                break;
+            }
+        }
+        const int shift=minute-receiverDeath.world.minute;
+        auto& holder=receiverDeath.runtime.at(escortParent);
+        if(holder.pendingContext.active())holder.pendingContext.issuedMinute+=shift;
+        if(phase==0){
+            CHECK(holder.pendingContext.active());
+            CHECK(holder.pendingContext.civilization.quantity==2);
+            holder.plan.clear();
+            holder.actionIndex=0;
+        }
+        holder.dependentEscort.startedMinute+=shift;
+        receiverDeath.world.minute=minute;
+        for(auto& resident:receiverDeath.world.characters){
+            if(phase==1&&resident.id==escortParent)resident.needs.thirst=.86;
+            if(resident.id==escortedChild.id){
+                resident.birthMinute+=shift;
+                resident.genetics.healthPotential=.5;
+                resident.lifeCondition.physicalHealth=1.0;
+                resident.needs={1.,1.,.5,.5,.5};
+            }
+        }
+        Simulation receiver(50505);
+        CHECK(receiver.restoreSnapshot(receiverDeath));
+        CHECK(receiver.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        receiver.step();
+        const auto state=receiver.captureSnapshot();
+        const auto& survived=state.runtime.at(escortParent);
+        CHECK(state.world.minute==minute+1);
+        CHECK(findCharacter(receiver,escortParent)->alive);
+        CHECK(!findCharacter(receiver,escortedChild.id)->alive);
+        CHECK(findCharacter(receiver,escortedChild.id)->lifeHistory.back().type==LifeEventType::Death);
+        CHECK(findCharacter(receiver,escortedChild.id)->lifeHistory.back().value==static_cast<int>(DeathCause::Deprivation));
+        CHECK(!survived.dependentEscort.active());
+        CHECK(!survived.pendingContext.active());
+        if(phase==0)CHECK(!survived.navigationHasTarget);
+        if(phase==2){
+            CHECK(survived.goal==Goal::Drink);
+            CHECK(survived.actionIndex<survived.plan.size());
+            CHECK(survived.plan[survived.actionIndex].type==ActionType::EmergencyUse);
+            CHECK(survived.navigationHasTarget);
+        }
+        CHECK(receiver.world().primitiveSanitationSites.front().useCount==(phase==2?0:1));
+        CHECK(encodeSimulationSnapshot(state,bytes));
+        CHECK(decodeSimulationSnapshot(bytes,decoded));
+        Simulation replay(50505);
+        CHECK(replay.restoreSnapshot(decoded));
+        CHECK(!replay.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        CHECK(!replay.captureSnapshot().runtime.at(escortParent).pendingContext.active());
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes));
+        CHECK(bytes==replayBytes);
+    }
+
     // A dead caregiver leaves the child at its actual last position for community care.
     auto bereaved=interrupted;
     for(auto& adult:bereaved.world.characters)if(adult.id==escortParent)adult.alive=false;

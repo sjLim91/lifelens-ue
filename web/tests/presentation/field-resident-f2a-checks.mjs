@@ -11,6 +11,39 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
   });
   const motionFrame=(motion,resident,x,y,t)=>motion.frame(resident,x,y,t);
 
+  test('G06 designated toilet escort keeps stride and only poses at its active Core site',()=>{
+    // Actual v8 replay, m805952/953/978 for #1 and m806259 for #3.
+    const site={id:'1',kind:'DugPit',gridX:1010,gridY:-1185,active:true};
+    const live={available:true,sanitationSites:[site]};
+    const sample=(id,gridX,gridY,contextActionToken)=>r(id,{gridX,gridY,presentation:{
+      active:true,kind:'Parenting',phase:'Interacting',parentingAction:'ToiletAssist',
+      sanitationSiteId:'1',hasTargetGrid:true,targetGridX:gridX,targetGridY:gridY,
+      targetResidentId:'5',contextActionToken,durationTicks:4,
+    }});
+    const far=sample('1',1004,-1177,'8426'), step=sample('1',1005,-1177,'8426');
+    const adjacent=sample('1',1010,-1184,'8426'), at=sample('3',1010,-1185,'8433');
+    const frame=(motion,actor,time,objects)=>motion.frame(actor,actor.gridX,actor.gridY,
+      time,{x:actor.gridX,y:actor.gridY},undefined,objects);
+    assert.equal(frame(new FieldResidentMotion(),far,1000,live).pose,'idle');
+    assert.equal(frame(new FieldResidentMotion(),adjacent,1000,live).pose,'idle');
+    const motion=new FieldResidentMotion();
+    frame(motion,far,1000,live);
+    assert.equal(frame(motion,step,1080,live).pose,'walk');
+    const local=new FieldResidentMotion();
+    assert.equal(frame(local,at,1000,live).pose,'care');
+    for(const objects of [undefined,{available:false,sanitationSites:[site]},
+      {available:true,sanitationSites:[]},{available:true,sanitationSites:[{...site,active:false}]},
+      {available:true,sanitationSites:[{...site,gridY:-1186}]}]){
+      assert.equal(frame(local,at,1010,objects).pose,'idle');
+    }
+    for(const sanitationSiteId of ['0',undefined]){
+      const legacy={...far,presentation:{...far.presentation,sanitationSiteId}};
+      assert.equal(frame(new FieldResidentMotion(),legacy,1000,undefined).pose,'care');
+    }
+    const feeding={...far,presentation:{...far.presentation,parentingAction:'Feed'}};
+    assert.equal(frame(new FieldResidentMotion(),feeding,1000,undefined).pose,'care');
+  });
+
   test('F2a eight compass facings follow actual grid-space vectors without changing Core coordinates',()=>{
     const points=[[1,0,'E'],[1,1,'SE'],[0,1,'S'],[-1,1,'SW'],
       [-1,0,'W'],[-1,-1,'NW'],[0,-1,'N'],[1,-1,'NE']];
@@ -47,6 +80,40 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(sample({}, {...clay,hasPosition:false}).facing,'S');
     assert.equal(sample({}, clay, 1167).facing,'S');
     assert.equal(JSON.stringify(clay),original);
+  });
+
+  test('G06 live Flint interaction replaces the final approach stride immediately',()=>{
+    // Exact public Core, seed 874213955, resident #4 at m740 → m741.
+    const gather={active:true,kind:'Civilization',phase:'Interacting',
+      civilizationIntent:'Gather',civilizationMaterial:'Flint',
+      civilizationResourceNode:'4772333126620043357',contextActionToken:'36',
+      durationTicks:5,hasTargetGrid:true,targetGridX:-712,targetGridY:-144};
+    const contact=r('4',{gridX:-713,gridY:-144,presentation:gather});
+    const from={...contact,gridX:-714,presentation:{...gather,phase:'Moving'}};
+    const original=JSON.stringify(contact);
+    for(const bridge of [false,true]){
+      const tracker=new FieldResidentMotion(bridge);
+      const draw=(actor,ms)=>tracker.frame(actor,actor.gridX,actor.gridY,ms);
+      draw(from,1000);
+      const arrival=draw(contact,1090);
+      assert.equal(arrival.pose,'gather');
+      assert.equal(arrival.facing,'E');
+      assert.equal(arrival.tool,null);
+      assert.equal(draw(contact,1300).pose,'gather');
+      const finished={...contact,presentation:{...gather,contextActionToken:'0'}};
+      assert.equal(draw(finished,1310).pose,'idle','stale approach must not return');
+      assert.equal(draw({...finished,gridY:-143},1330).pose,'walk','new displacement still walks');
+      tracker.reset();
+      for(const unconfirmed of [{contextActionToken:'0'},{contextActionToken:undefined},
+        {durationTicks:0},{hasTargetGrid:false},{civilizationResourceNode:undefined},
+        {targetGridX:-703}]){
+        tracker.reset();
+        draw(from,1000);
+        const invalid={...contact,presentation:{...gather,...unconfirmed}};
+        assert.equal(draw(invalid,1090).pose,'walk','unconfirmed contact cannot cancel a step');
+      }
+    }
+    assert.equal(JSON.stringify(contact),original);
   });
 
   test('F2a identity palette is stable and genetics-based, without global randomness or Core writes',()=>{
@@ -231,6 +298,34 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       const unconfirmedTracker=new FieldResidentMotion();
       unconfirmedTracker.frame(moving,-781,-559,1000);
       assert.equal(unconfirmedTracker.frame(unconfirmed,-781,-560,1100).pose,'walk');
+    }
+  });
+
+  test('G06 Wash begins at observed contact rather than at the global clock phase',()=>{
+    // Exact contact/footpoints: e335, seed 874213954, resident #2, m706–707.
+    const approach=r('2',{gridX:979,gridY:-1167,presentation:{
+      active:true,kind:'Physical',phase:'Moving',physicalGoal:'Wash',durationTicks:4,
+      hasTargetGrid:true,targetGridX:979,targetGridY:-1168,directNaturalWaterSource:true,
+    }});
+    const wash={...approach,gridY:-1168,presentation:{...approach.presentation,
+      phase:'Interacting',durationTicks:3}};
+    const idle={...wash,presentation:{active:false,kind:'None',phase:'Idle'}};
+    for(const now of [1150,1725,2210]){
+      const motion=new FieldResidentMotion(true);
+      motion.frame(approach,979,-1167,now-80);
+      const first=motion.frame(wash,979,-1168,now);
+      assert.deepEqual({pose:first.pose,step:first.step,facing:first.facing},
+        {pose:'wash',step:0,facing:'N'});
+      const same=motion.frame(wash,979,-1168,now+300);
+      assert.equal(same.step,300/1150);
+      assert.deepEqual(motion.frame(wash,979,-1168,now+300),same);
+      const nextTick={...wash,presentation:{...wash.presentation,durationTicks:2}};
+      assert.equal(motion.frame(nextTick,979,-1168,now+600).step,600/1150);
+      assert.equal(motion.frame(idle,979,-1168,now+660).pose,'idle');
+      assert.equal(motion.frame({...idle,gridY:-1167},979,-1167,now+700).pose,'walk');
+      motion.reset();
+      const restored={...wash,presentation:{...wash.presentation,durationTicks:1}};
+      assert.equal(motion.frame(restored,979,-1168,now-340).step,0);
     }
   });
 
@@ -457,6 +552,69 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
         'no detached cargo on a frame whose real body could not paint');
     }
     assert.deepEqual(painted,['walk','walk','idle']);
+  });
+
+  test('G08 field carries real Wood only while walking under an active construction delivery token',()=>{
+    // Seed 874213954, v4 public Core, resident 2 at m800→801, pending token 35.
+    const p={active:true,kind:'Civilization',phase:'Moving',civilizationIntent:'Craft',
+      facilityAction:'DeliverMaterial',facilityId:'1',facilityKind:'PrimitiveStorage',
+      civilizationMaterial:'Wood',civilizationItem:'RawMaterial',civilizationQuantity:2,civilizationStorage:'0',
+      contextActionToken:'35',issuedMinute:795,hasTargetGrid:true,targetGridX:976,targetGridY:-1139};
+    const site={id:'1',kind:'PrimitiveStorage',state:'Planned',gridX:976,gridY:-1139,
+      requirements:[{material:'Wood',required:4,delivered:0},{material:'Fiber',required:2,delivered:0}]};
+    const world={available:true,facilities:[site]};
+    const resident=r('2',{gridX:982,gridY:-1151,presentation:p,civilization:{inventory:[
+      {item:'RawMaterial',material:'Wood',quantity:3},
+    ]}});
+    const at=(m,x,t,patch={},w=world,minute=801,override={})=>m.frame(
+      {...resident,gridX:x,presentation:{...p,...patch},...override},x,-1151,t,
+      undefined,undefined,undefined,w,minute);
+    const motion=new FieldResidentMotion();
+    assert.equal(at(motion,982,1000).woodCargo,undefined,'a token alone is not travel');
+    const moving=at(motion,981,1120);
+    assert.equal(moving.pose,'walk');
+    assert.equal(moving.woodCargo,true);
+    const {ctx,calls}=visualContext();
+    drawFieldResident(ctx,resident,80,120,52,66,moving,{rigResidentsEnabled:true,drawRigResident:()=>true});
+    assert(calls.some(c=>c.name==='fillRect'&&c.fillStyle==='#684733'),'existing cargo silhouette paints');
+    assert.equal(at(motion,980,1170,{phase:'Interacting'}).woodCargo,undefined,'arrival stops the overlay even during a final stride');
+    for(const patch of [
+      {active:false},{phase:'Idle'},{contextActionToken:'0'},{contextActionToken:'36'},
+      {contextActionToken:'18446744073709551616'},{issuedMinute:802},
+      {facilityAction:'Work'},{facilityAction:'None'},{facilityId:'0'},{facilityId:'2'},
+      {facilityKind:'Shelter'},{civilizationIntent:'Experiment'},
+      {civilizationQuantity:0},{civilizationQuantity:4},{civilizationQuantity:2.5},
+      {civilizationMaterial:'Fiber'},{civilizationItem:'FuelBundle'},
+      {hasTargetGrid:false},{targetGridX:975},
+    ]) {
+      const m=new FieldResidentMotion();
+      at(m,982,1000);
+      assert.equal(at(m,981,1120,patch).woodCargo,undefined,JSON.stringify(patch));
+    }
+    const disqualifiedSite=[
+      {state:'Operational'},{state:'Ruined'},{gridY:-1140},{kind:'Shelter'},{id:'2'},
+      {requirements:[]},{requirements:[{material:'Wood',required:4,delivered:4}]},
+    ];
+    for(const nextWorld of [undefined,{available:false,facilities:[site]},{available:true,facilities:[]},
+      ...disqualifiedSite.map(patch=>({available:true,facilities:[{...site,...patch}]}))]){
+      const m=new FieldResidentMotion();
+      at(m,982,1000);
+      assert.equal(at(m,981,1120,{},nextWorld??{available:true}).woodCargo,undefined);
+    }
+    for(const override of [{alive:false},{hasPosition:false},{lifeStage:'Baby'},
+      {civilization:{inventory:[{item:'RawMaterial',material:'Wood',quantity:1}]}}]){
+      const m=new FieldResidentMotion();
+      at(m,982,1000);
+      assert.equal(at(m,981,1120,{},world,801,override).woodCargo,undefined);
+    }
+    const staleMotion=new FieldResidentMotion();
+    at(staleMotion,982,1000);
+    assert.equal(at(staleMotion,970,1110).woodCargo,undefined,'teleport is not cargo travel');
+    const completed=new FieldResidentMotion();
+    at(completed,982,1000);
+    assert.equal(at(completed,981,1120).woodCargo,true);
+    assert.equal(at(completed,981,1140,{}, {...world,facilities:[{...site,state:'Operational'}]}).woodCargo,
+      undefined,'the site no longer qualifies even without a new position sample');
   });
 
   function visualContext(){

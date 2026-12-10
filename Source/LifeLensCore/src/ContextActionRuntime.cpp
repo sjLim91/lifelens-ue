@@ -974,8 +974,19 @@ bool Simulation::completeContextAction(
             const bool consumeWater=pending.parentingAction==ParentingAction::Feed
                 && !nursing && carriedWater && child->needs.thirst>0.05;
 
-            Relationship& parentToChild=relationships_.getOrCreate(actor.id,child->id);
-            Relationship& childToParent=relationships_.getOrCreate(child->id,actor.id);
+            // Reaching the child can still end in a genuine rejection (for
+            // example, the caregiver no longer has usable bath water). Do not
+            // add a social edge until the care was actually performed.
+            Relationship parentToChild{};
+            Relationship childToParent{};
+            if(const auto* existing=relationships_.find(actor.id,child->id))
+                parentToChild=*existing;
+            if(const auto* existing=relationships_.find(child->id,actor.id))
+                childToParent=*existing;
+            parentToChild.from=actor.id;
+            parentToChild.to=child->id;
+            childToParent.from=child->id;
+            childToParent.to=actor.id;
             const ParentingResult result=applyParentingAction(
                 actor,*child,parentToChild,childToParent,
                 pending.parentingAction,context,fallbackCaregiver);
@@ -986,6 +997,8 @@ bool Simulation::completeContextAction(
                 pending.clear();
                 return false;
             }
+            relationships_.getOrCreate(actor.id,child->id)=parentToChild;
+            relationships_.getOrCreate(child->id,actor.id)=childToParent;
 
             for(auto& runtimeEntry:runtime_){
                 if(runtimeEntry.first==actor.id) continue;

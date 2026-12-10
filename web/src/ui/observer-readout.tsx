@@ -200,7 +200,7 @@ export function SelectedResidentReadout({
   const experienceHighlights=deriveResidentExperienceHighlights(resident.memories,3);
   const visibleBeliefs = beliefs.map((belief) => ({
     belief,
-    subjectName: residentDisplayName(residents, belief.subject),
+    subjectName: belief.subject === '0' ? null : residentDisplayName(residents, belief.subject),
   }));
   const topTraits = Object.entries(resident.traits ?? {})
     .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
@@ -260,7 +260,7 @@ export function SelectedResidentReadout({
   ].slice(0, showAllFamily ? 32 : 6);
   const statusText = residentStatusText(resident, residents);
   const healthStageLabels: Record<string, string> = {
-    Well: '양호',
+    Well: '일반',
     Exposed: '노출',
     Ill: '질병',
     Recovering: '회복 중',
@@ -268,6 +268,10 @@ export function SelectedResidentReadout({
     Critical: '위중',
   };
   const health=resident.health;
+  const healthStage = health?.stage;
+  const healthStageLabel = healthStage && Object.prototype.hasOwnProperty.call(healthStageLabels, healthStage)
+    ? healthStageLabels[healthStage]
+    : '미확인';
   const migration=resident.migration;
   const showMigrationPressure=
     resident.alive === true && resident.hasPosition === true && migration !== undefined;
@@ -389,11 +393,11 @@ export function SelectedResidentReadout({
         </div>
       </div>
 
-      {health ? (
-        <div className="focused-life-section">
-          <h3>건강 상태</h3>
-          <div className="focused-life-chips">
-            <span>상태 <b>{healthStageLabels[health.stage ?? 'Well'] ?? '미확인 건강 단계'}</b></span>
+      <div className="focused-life-section">
+        <h3>건강 지표</h3>
+        <div className="focused-life-chips">
+          <span>질병·부상 단계 <b>{healthStageLabel}</b></span>
+          {health && <>
             <span>활동 능력 <b>{formatPercent(health.functionalCapacity)}</b></span>
             <span>병원체 부담 <b>{formatPercent(health.pathogenLoad)}</b></span>
             <span>질병 심각도 <b>{formatPercent(health.illnessSeverity)}</b></span>
@@ -410,9 +414,9 @@ export function SelectedResidentReadout({
             {(health.accidentEpisodes ?? 0) > 0
               ? <span>사고 경험 <b>{health.accidentEpisodes}</b></span>
               : null}
-          </div>
+          </>}
         </div>
-      ) : null}
+      </div>
 
       {conditionEntries.length > 0 ? (
         <div className="focused-life-section">
@@ -582,7 +586,7 @@ export function SelectedResidentReadout({
           <p className="hint">이 주민이 현재 믿는 내용입니다. 확신이 높아도 세계의 확정된 사실을 뜻하지는 않습니다.</p>
           {visibleBeliefs.map(({ belief, subjectName }, index) => (
             <div className="belief-row" key={`${belief.subject ?? '0'}:${index}`}>
-              <span><b>{subjectName}</b> · {formatBelief(belief.proposition)}</span>
+              <span>{subjectName && <><b>{subjectName}</b> · </>}{formatBelief(belief.proposition)}</span>
               <small>
                 확신 {formatPercent(belief.confidence)}
                 {belief.supportCount !== undefined

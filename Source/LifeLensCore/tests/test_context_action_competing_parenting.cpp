@@ -111,7 +111,123 @@ static int checkTimedRestCaregiverLifecycleEligibility(){
     return 0;
 }
 
+// A real Feed token survives a move of its child before settlement. The
+// original waypoint can fail after the pair has already reached actual contact.
+static int checkNursingAtCurrentCell(){
+    Simulation sampler(20202,0,4);
+    sampler.setupNewGame();
+    auto state=sampler.captureSnapshot();
+    state.world.minute=480;
+    const auto caregiver=state.world.characters.front().id;
+    const auto otherParent=state.world.characters.at(1).id;
+    const auto contact=state.runtime.at(caregiver).pos;
+    for(auto& actor:state.world.characters){
+        actor.alive=actor.id==caregiver;
+        actor.needs={.03,.03,.03,.03,.03};
+        actor.civilization.inventory={};
+    }
+    Character infant;
+    infant.id=9094;infant.name="CurrentContactInfant";
+    infant.hasBirthMinute=true;infant.birthMinute=480;
+    infant.lifeStage=LifeStage::Baby;infant.parentIds={caregiver,otherParent};
+    infant.civilization.character=infant.id;infant.needs={.30,.98,.03,.03,.03};
+    infant.development.health=1;
+    applyLifeStageProfile(infant,infant.lifeStage);
+    state.world.characters.push_back(infant);
+    SimulationRuntimeSnapshot infantRuntime;infantRuntime.pos=contact;
+    state.runtime.emplace(infant.id,infantRuntime);
+    CHECK(state.genealogy.registerBirth(infant.id,caregiver,otherParent));
+    CHECK(sampler.restoreSnapshot(state));
+    sampler.setExternalPhysicalExecution(true);
+    sampler.step(); // Real native scheduler issues Feed; do not forge receipt.
+    auto issued=sampler.captureSnapshot();
+    const auto token=issued.runtime.at(caregiver).pendingContext.token;
+    CHECK(token!=0);
+    CHECK(issued.runtime.at(caregiver).pendingContext.parentingAction==ParentingAction::Feed);
+    CHECK(issued.runtime.at(caregiver).pendingContext.parentingTarget==infant.id);
+    issued.world.externalPhysicalExecution=false;
+    std::vector<std::uint8_t> controlResult;
+    for(int lane:{0,1,2,3,4,5}){
+        auto fixture=issued;
+        auto& runtime=fixture.runtime.at(caregiver);
+        const GridPos stale={contact.x+7,contact.y+7};
+        if(lane!=0){
+            runtime.pendingContext.targetPos=stale;
+            runtime.pendingContext.hasSpatialTarget=true;
+            runtime.navigationHasTarget=true;
+            runtime.navigationTarget=stale;
+            runtime.navigationArrivalRadius=1;
+            runtime.navigationRouteFailed=true;
+        }
+        // Invalid nursing authority must not gain Feed or its new contact path.
+        if(lane==2)fixture.world.characters.back().parentIds={otherParent,caregiver};
+        // Adjacent (but not same-cell) is not admitted by this narrow refresh.
+        if(lane==3)fixture.runtime.at(infant.id).pos={contact.x+1,contact.y};
+        if(lane==4){
+            auto& caregiverState=fixture.world.characters.front();
+            caregiverState.needs.thirst=.99;
+            caregiverState.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+            caregiverState.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+        }
+        if(lane==5){
+            // A different real owner must not lose its physical custody guard.
+            auto& owner=fixture.runtime.at(otherParent);
+            owner.pos=contact;
+            fixture.world.characters.at(1).alive=true;
+            fixture.world.characters.at(1).needs.thirst=.99;
+            PrimitiveSanitationSite site;
+            site.id=7001;site.kind=PrimitiveSanitationSiteKind::DugPit;
+            site.pos={contact.x+3,contact.y+3};
+            site.establishedBy=otherParent;site.establishedMinute=480;
+            site.active=true;site.improvementWork=DugSanitationPitWorkRequired;
+            site.improvedBy=otherParent;site.improvedMinute=480;
+            fixture.world.primitiveSanitationSites.push_back(site);
+            owner.dependentEscort={infant.id,contact,site.id,480,false};
+        }
+        std::vector<std::uint8_t> input;
+        SimulationStateSnapshot restored;
+        CHECK(encodeSimulationSnapshot(fixture,input));
+        CHECK(decodeSimulationSnapshot(input,restored));
+        Simulation replay(20202,0,4);
+        CHECK(replay.restoreSnapshot(restored));
+        const auto initialThirst=findCharacter(replay,infant.id)->needs.thirst;
+        const auto initialMotherThirst=findCharacter(replay,caregiver)->needs.thirst;
+        int performed=0,rejected=0;
+        replay.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+            if(e.actor==caregiver&&e.target==infant.id&&e.token==token){
+                performed+=e.code==CoreContextOutcomeCode::ParentingPerformed;
+                rejected+=e.code==CoreContextOutcomeCode::ParentingRejected;
+            }
+        });
+        replay.step();
+        auto* const child=findCharacter(replay,infant.id);
+        auto* const mother=findCharacter(replay,caregiver);
+        CHECK(!replay.captureSnapshot().runtime.at(caregiver).pendingContext.active());
+        if(lane<2){
+            if(performed!=1 || rejected!=0)
+                std::cerr << "nursing lane " << lane << " performed=" << performed << " rejected=" << rejected << "\n";
+            CHECK(performed==1 && rejected==0);
+            CHECK(child->needs.thirst<initialThirst-.30);
+            CHECK(mother->needs.thirst>initialMotherThirst+.02);
+            CHECK(portableWaterCount(mother->civilization.inventory)==0);
+            std::vector<std::uint8_t> stateAfter;
+            CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),stateAfter));
+            if(lane==0)controlResult=stateAfter;
+            else CHECK(controlResult==stateAfter);
+        }else{
+            CHECK(performed==0);
+            CHECK(child->needs.thirst>=initialThirst);
+            if(lane==4){
+                const auto after=replay.captureSnapshot();
+                CHECK(after.runtime.at(caregiver).goal==Goal::Drink);
+            }
+        }
+    }
+    return 0;
+}
+
 int main(){
+    CHECK(checkNursingAtCurrentCell()==0);
     CHECK(checkTimedRestCaregiverLifecycleEligibility()==0);
     Simulation sim(20202); sim.setupNewGame();
     SimulationStateSnapshot snapshot=sim.captureSnapshot();
@@ -147,6 +263,70 @@ int main(){
     GridPos childPos{}; CHECK(sim.runtimePosition(child.id,childPos));
     Character* childCharacter=findCharacter(sim,child.id); CHECK(childCharacter!=nullptr);
     const double bladderBefore=childCharacter->needs.bladder; const std::size_t residueBefore=sim.world().environmentalResidues.all().size();
+
+    // Keep the two real same-child pending tokens. In a separate controlled
+    // checkpoint, the first caregiver arrives for a bath without usable
+    // water. A genuine rejection earns lived experience, not a new bond or
+    // a successful-care cancellation of the other caregiver's token.
+    {
+        auto dryBath=sim.captureSnapshot();
+        dryBath.relationships=RelationshipBook{};
+        auto& source=dryBath.runtime.at(first.actor);
+        source.pos=childPos;
+        auto& request=source.pendingContext;
+        request.parentingAction=ParentingAction::Bathe;
+        request.sanitationSiteId=0;
+        request.hasSpatialTarget=false;
+        for(auto& resident:dryBath.world.characters)
+            if(resident.id==first.actor) resident.civilization.inventory=Inventory{};
+        std::vector<std::uint8_t> dryBytes;
+        CHECK(encodeSimulationSnapshot(dryBath,dryBytes,&error));
+        SimulationStateSnapshot decoded;
+        CHECK(decodeSimulationSnapshot(dryBytes,decoded,&error));
+        Simulation rejectedBath(20202);
+        CHECK(rejectedBath.restoreSnapshot(decoded,&error));
+        rejectedBath.setExternalPhysicalExecution(true);
+        auto* const rejectedActor=findCharacter(rejectedBath,first.actor);
+        auto* const rejectedChild=findCharacter(rejectedBath,child.id);
+        CHECK(rejectedActor &&rejectedChild);
+        CHECK(!rejectedBath.relationships().find(first.actor,child.id));
+        CHECK(!rejectedBath.relationships().find(child.id,first.actor));
+        const double beforeHygiene=rejectedChild->needs.hygiene;
+        const double beforeAttachment=rejectedChild->development.attachment;
+        const std::string tokenSource="core-context-token:"+std::to_string(first.token);
+        const auto rejectionMemories=[&]{
+            std::size_t count=0;
+            for(const auto& memory:rejectedActor->memory.entries)
+                if(memory.where==tokenSource &&memory.who==child.id
+                   &&memory.sourceCharacter==first.actor
+                   &&memory.source==MemorySource::DirectWitness &&memory.witnessed
+                   &&memory.tags.size()==3 &&memory.tags[0]=="action_experience"
+                   &&memory.tags[1]=="CoreContext:Parenting" &&memory.tags[2]=="failure") ++count;
+            return count;
+        };
+        CHECK(rejectionMemories()==0);
+        int rejectedReceipts=0, performedReceipts=0;
+        rejectedBath.onCoreContextOutcome([&](const CoreContextOutcomeEvent& receipt){
+            if(receipt.actor!=first.actor ||receipt.target!=child.id
+               ||receipt.token!=first.token) return;
+            rejectedReceipts+=receipt.code==CoreContextOutcomeCode::ParentingRejected;
+            performedReceipts+=receipt.code==CoreContextOutcomeCode::ParentingPerformed;
+        });
+        CHECK(!rejectedBath.completeExternalContextAction(first.actor,first.token,childPos));
+        CHECK(!rejectedBath.completeExternalContextAction(first.actor,first.token,childPos));
+        CHECK(rejectedReceipts==1 &&performedReceipts==0 &&rejectionMemories()==1);
+        CHECK(!rejectedBath.observePendingContextAction(first.actor).active);
+        CHECK(rejectedBath.observePendingContextAction(second.actor).token==second.token);
+        CHECK(rejectedChild->needs.hygiene==beforeHygiene);
+        CHECK(rejectedChild->development.attachment==beforeAttachment);
+        const bool actorBond=rejectedBath.relationships().find(first.actor,child.id)!=nullptr;
+        const bool childBond=rejectedBath.relationships().find(child.id,first.actor)!=nullptr;
+        if(actorBond ||childBond)
+            std::cerr<<"no-water bath rejection created relationship records: "
+                <<actorBond<<","<<childBond<<"; receipt/memory/sibling/hygiene controls passed\n";
+        CHECK(!actorBond && !childBond);
+    }
+
     CHECK(sim.completeExternalContextAction(first.actor,first.token,childPos));
     CHECK(childCharacter->needs.bladder<bladderBefore); CHECK(sim.world().environmentalResidues.all().size()==residueBefore+1);
     CHECK(!sim.observePendingContextAction(second.actor).active);

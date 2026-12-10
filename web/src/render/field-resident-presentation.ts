@@ -101,7 +101,7 @@ export function fieldResidentPalette(r:Resident):FieldResidentPalette {
 }
 interface MotionMemory {
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
-  woodStoreToken?:string;woodMotionToken?:string;
+  woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
 }
 /**
  * A new Core position is evidence of displacement, but target/intent alone
@@ -125,10 +125,24 @@ export class FieldResidentMotion {
       &&finite(p.durationTicks)&&p.durationTicks>0&&validPosition
       &&r.alive!==false&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
       &&p.hasTargetGrid===true&&p.targetGridX===x&&p.targetGridY===y;
+    // Start the visual cycle on first observed contact, not a global clock phase.
+    // A restored contact has no authoritative elapsed visual age.
+    const washObservedAt=washAtContact
+      ?(prev?.washObservedAt!==undefined&&prev.x===x&&prev.y===y
+        &&nowMs>=prev.lastSeenAt&&nowMs-prev.lastSeenAt<=5000?prev.washObservedAt:nowMs)
+      :undefined;
     const sanitationAction=p?.kind==='Physical'&&p.physicalGoal==='UseToilet'
       ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
     const sanitationAtContact=sanitationAction?.pose==='restLow'
       &&r.gridX===x&&r.gridY===y;
+    // A live gather can start in the same Core sample as the last
+    // approach step. Use the existing resource/contact gate before walking.
+    const liveGather=p?.kind==='Civilization'&&p.civilizationIntent==='Gather'
+      &&p.active===true&&p.phase==='Interacting'&&validPosition&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
+      &&typeof p.contextActionToken==='string'&&/^[1-9]\d{0,19}$/.test(p.contextActionToken)
+      &&finite(p.durationTicks)&&p.durationTicks>0;
+    const gatherAction=liveGather?fieldResidentAction(r,x,y,target,animals,objects):undefined;
+    const gatherAtContact=gatherAction?.pose==='gather';
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
@@ -159,13 +173,13 @@ export class FieldResidentMotion {
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
       if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
-      if(sleepAtContact||washAtContact||sanitationAtContact){
+      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
       }
-      this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken});
+      this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt});
     }
     const recentMove=validPosition&&r.hasPosition!==false
       &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
@@ -174,25 +188,23 @@ export class FieldResidentMotion {
       step:((nowMs-walkStarted)%560)/560,
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
     };
-    const action=sleepAction??sanitationAction??fieldResidentAction(r,x,y,target,animals,objects);
+    const action=sleepAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=fieldConstructionHeading(r,x,y,world)??facing;
     // A live gather follows its actual resource, not a previous travel
     // heading or a historical result without a live action token.
-    if(action.pose==='gather'&&validPosition&&r.hasPosition===true
-      &&r.gridX===x&&r.gridY===y&&typeof p?.contextActionToken==='string'
-      &&/^[1-9]\d{0,19}$/.test(p.contextActionToken)&&finite(p.durationTicks)&&p.durationTicks>0
-      &&p.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY)) {
+    if(gatherAtContact&&p?.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY)) {
       facing=fieldHeading(p.targetGridX-x,p.targetGridY-y)??facing;
     }
     const prey=action.prey;
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))
       facing=fieldHeading(target.x-x,target.y-y)??facing;
+    const phaseTime=action.pose==='wash'&&washObservedAt!==undefined?nowMs-washObservedAt:nowMs;
     if(action.pose!=='idle') return {
       facing,pose:action.pose,
       // Repeating motion is presentation only, and exists exclusively while
       // the Core is actively reporting that exact interaction.
-      step:action.pose!=='restLow'&&nowMs>=0?(nowMs%actionDuration[action.pose])/actionDuration[action.pose]:0,
+      step:action.pose!=='restLow'&&phaseTime>=0?(phaseTime%actionDuration[action.pose])/actionDuration[action.pose]:0,
       tool:action.tool,
     };
     return {facing,pose:'idle',step:0,breath:(nowMs%3400)/3400};

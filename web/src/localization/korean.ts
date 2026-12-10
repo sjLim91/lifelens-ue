@@ -121,6 +121,7 @@ export const KOREAN_FACILITY_ACTION_LABELS: Record<string, string> = {
   Harvest: '수확',
 };
 
+// Preserve Core MaterialKind order for saved exchange propositions (checked in CI).
 export const KOREAN_MATERIAL_LABELS: Record<string, string> = {
   Unknown: '미확인 자원',
   Stone: '돌',
@@ -820,6 +821,9 @@ export function formatLocationText(value: string | undefined): string {
     'civilization-worksite': '문명 작업 현장',
     'society-organization': '사회 조직',
     'personal experience': '직접 경험',
+    'settlement-exchange': '정착지 물자 교환',
+    simulation: '시뮬레이션',
+    'personal social experience': '직접 겪은 사회적 경험',
   };
   return translated('장소', text, known, '장소 정보 확인 중');
 }
@@ -829,10 +833,23 @@ function civilizationTechniqueFromStatement(text: string): string | null {
   return match?.[1] ?? null;
 }
 
+const orderedMaterialLabels = Object.values(KOREAN_MATERIAL_LABELS);
+
+// SocietyEconomy.h records two distinct, non-Unknown MaterialKind ordinals.
+function societyExchangeText(text: string): string | null {
+  const pair = text.match(/^exchange:([1-9]\d*):([1-9]\d*)$/);
+  if (!pair || pair[1] === pair[2]) return null;
+  const first = orderedMaterialLabels[Number(pair[1])];
+  const second = orderedMaterialLabels[Number(pair[2])];
+  return first && second ? `물자 교환: ${first} ↔ ${second}` : null;
+}
+
 export function formatMemoryText(value: string | undefined): string {
   const text = value?.trim();
   if (!text) return '기억 내용 미확인';
   if (/[가-힣]/.test(text)) return text;
+  const exchange = societyExchangeText(text);
+  if (exchange) return exchange;
 
   // Core SocietyInstitutionKind ordinal, as used by membership propositions.
   const institution = text.match(/^institution:([0-5])$/i);
@@ -879,10 +896,31 @@ export function formatBelief(value: string | undefined): string {
   const text = value?.trim();
   if (!text) return '믿음 내용 미확인';
   if (/[가-힣]/.test(text)) return text;
+  const exchange = societyExchangeText(text);
+  if (exchange) return exchange;
   const ownTrust = text.match(/^experienced-self-trust-goal-progress:(Approach|Repair)$/);
   if (ownTrust) return `${ownTrust[1] === 'Approach' ? '다가가기' : '관계 회복'}가 나의 신뢰 목표에 미친 영향`;
   const actionOutcome = text.match(/^experienced-action-outcome:(Eat|Drink|Sleep|UseToilet|Wash)$/);
   if (actionOutcome) return `${KOREAN_GOAL_LABELS[actionOutcome[1]]}를 직접 시도한 결과`;
+
+  // Core's personal evidence is a record of attempts, not a guaranteed harvest.
+  const gatherOutcome = text.match(/^experienced-action-outcome:Civilization:Gather:([A-Za-z][A-Za-z0-9]*)$/);
+  const material = gatherOutcome?.[1];
+  if (material && material !== 'Unknown' && Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, material)) {
+    return `${KOREAN_MATERIAL_LABELS[material]} 채집 시도에서 얻은 경험`;
+  }
+
+  // Core learns from the delivery attempt, independently of facility work or construction.
+  if (text === 'experienced-action-outcome:Civilization:Craft:None:DeliverMaterial') {
+    return '시설 자재 운반 시도에서 얻은 경험';
+  }
+
+  if (text === 'experienced-action-outcome:Civilization:Craft:None:Work') {
+    return '시설 공사 시도에서 얻은 경험';
+  }
+  if (text === 'experienced-action-outcome:Civilization:Experiment:SimpleContainer') {
+    return '단순 용기 만들기 실험에서 얻은 경험';
+  }
 
   // Core SocietyInstitutionKind ordinal, as used by membership propositions.
   const institution = text.match(/^institution:([0-5])$/i);

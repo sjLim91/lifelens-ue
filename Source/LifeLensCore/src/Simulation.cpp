@@ -1378,6 +1378,25 @@ bool Simulation::advancePendingContext(
                 target=site->pos;
                 arrivalRadius=0;
             }else{
+                // An already co-located nursing pair does not need to
+                // traverse the obsolete approach waypoint. Only refresh
+                // authorized same-cell contact; execution still adjudicates
+                // expiry, actual care resources and settlement.
+                if(pending.parentingAction==ParentingAction::Feed
+                   &&pending.hasSpatialTarget
+                   &&sameGridPos(runtime.pos,childRuntime->second.pos)
+                   &&!sameGridPos(pending.targetPos,childRuntime->second.pos)){
+                    const Character* child=findFamilyCharacter(world_,pending.parentingTarget);
+                    const bool competingEscort=std::any_of(runtime_.begin(),runtime_.end(),
+                        [&](const auto& other){
+                            return other.first!=actor.id
+                                &&other.second.dependentEscort.child==pending.parentingTarget;
+                        });
+                    if(child && nursingCareAvailable(births_,actor,*child,world_.minute)
+                       && !competingEscort){
+                        pending.targetPos=childRuntime->second.pos;
+                    }
+                }
                 if(!pending.hasSpatialTarget){
                     pending.hasSpatialTarget=true;
                     pending.targetPos=childRuntime->second.pos;
@@ -2807,13 +2826,17 @@ bool Simulation::resumeSuspendedGatherGoal(Character& actor,Runtime& runtime)
     const int held=actor.civilization.inventory.count(
         ItemKind::RawMaterial,goal.material);
     const char* abandoned=nullptr;
+    const char* marker=" AL1_CORE_GOAL_UNMET actor=";
     if(!validResidentSuspendedGatherGoal(actor.id,saved,world_.minute))
         abandoned="invalid";
-    else if(held>=goal.targetQuantity) abandoned="already-achieved";
+    else if(held>=goal.targetQuantity){
+        abandoned="already-achieved";
+        marker=" AL1_CORE_GOAL_SATISFIED_WITHOUT_RESUME actor=";
+    }
     else if(world_.minute>=goal.expiresMinute) abandoned="expired";
     else if(goal.attempt>=ResidentGatherGoalMaxAttempts) abandoned="attempt-budget";
     if(abandoned){
-        emit(actor.name+" AL1_CORE_GOAL_UNMET actor="
+        emit(actor.name+marker
             +std::to_string(actor.id)
             +" goal_id="+std::to_string(goal.goalId)
             +" pending_token="+std::to_string(goal.token)
@@ -4751,7 +4774,29 @@ void Simulation::evaluateDailyMortality()
         }
 
         auto runtimeIt=runtime_.find(due.id);
-        if(runtimeIt!=runtime_.end()) clearRuntimeActivity(runtimeIt->second);
+        if(runtimeIt!=runtime_.end()){
+            // A terminal carrier cannot own the next tick's care window.
+            // Release at the death boundary, before observation or save.
+            runtimeIt->second.dependentEscort.clear();
+            clearRuntimeActivity(runtimeIt->second);
+        }
+        // The receiver can also die after a living holder already moved it
+        // this tick. Cancel only the matching custody and escort leg here;
+        // an interrupted holder may still be travelling for its own survival.
+        for(auto& [holderId,holder]:runtime_){
+            if(holder.dependentEscort.child!=due.id) continue;
+            const auto* carrier=findFamilyCharacter(world_,holderId);
+            if(!carrier || !carrier->alive) continue;
+            auto& pending=holder.pendingContext;
+            if(pending.kind==ContextActionKind::Parenting
+               &&pending.parentingAction==ParentingAction::ToiletAssist
+               &&pending.parentingTarget==due.id
+               &&pending.sanitationSiteId==holder.dependentEscort.site){
+                pending.clear();
+                if(holder.plan.empty()) clearNavigation(holder);
+            }
+            holder.dependentEscort.clear();
+        }
         for(auto& object:world_.objects){
             if(object.reservedBy && *object.reservedBy==due.id) object.reservedBy.reset();
         }
