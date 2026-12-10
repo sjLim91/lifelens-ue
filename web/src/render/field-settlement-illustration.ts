@@ -144,7 +144,10 @@ export function paintFieldFacilityGroundMark(
     stroke([[[-.32,0],[-.22,-.08]],[[.18,-.09],[.28,-.04]],[[.18,.10],[.11,.14]]], '#a89368', .032);
     return;
   }
-  if (state !== 'UnderConstruction' || !Object.prototype.hasOwnProperty.call(parts, trace.facilityKind)) return;
+  // Delivery can advance the facility state before any construction work.
+  // Keep its ground mark, but do not show assembled parts until work begins.
+  if (state !== 'UnderConstruction' || !Number.isFinite(trace.progress01) || trace.progress01 <= 0
+    || !Object.prototype.hasOwnProperty.call(parts, trace.facilityKind)) return;
   const build = parts[trace.facilityKind];
   const count = trace.progress01 >= .45 ? build.length : 1;
   for (let index = 0; index < count; index++) {
