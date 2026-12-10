@@ -44,6 +44,45 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(frame(new FieldResidentMotion(),feeding,1000,undefined).pose,'care');
   });
 
+  test('G06 stationary parenting only preempts stride on consecutive authoritative contact frames',()=>{
+    const site={id:'1',kind:'DugPit',gridX:1010,gridY:-1185,active:true};
+    const live={available:true,sanitationSites:[site]};
+    const run=(tracker,minute,t,gridX,gridY,patch={},childPatch={},objects=live)=>{
+      const actor=r('3',{gridX,gridY,presentation:{
+        active:true,kind:'Parenting',phase:'Interacting',parentingAction:'ToiletAssist',
+        sanitationSiteId:'1',hasTargetGrid:true,targetGridX:gridX,targetGridY:gridY,
+        targetResidentId:'5',contextActionToken:'8433',durationTicks:4,...patch,
+      }});
+      const child=childPatch===null?undefined:r('5',{gridX,gridY,...childPatch});
+      return tracker.frame(actor,gridX,gridY,t,{x:gridX,y:gridY},
+        undefined,objects,undefined,minute,child).pose;
+    };
+    const seq=()=>{const tracker=new FieldResidentMotion(true);
+      run(tracker,806258,1000,1010,-1184);
+      assert.equal(run(tracker,806259,1060,1010,-1185),'walk');return tracker;};
+    const exact=seq();
+    assert.equal(run(exact,806259,1070,1010,-1185),'walk'); // same Core observation
+    assert.equal(run(exact,806260,1120,1010,-1185),'care');
+    assert.equal(run(exact,806261,1180,1009,-1185),'walk');
+    for(const patch of [{contextActionToken:'18446744073709551616'},
+      {contextActionToken:'0'},{contextActionToken:'8434'},{contextActionToken:undefined},
+      {durationTicks:0},{active:false},{phase:'Moving'},{sanitationSiteId:'0'}]){
+      assert.equal(run(seq(),806260,1120,1010,-1185,patch),'walk');
+    }
+    for(const child of [null,{alive:false},{hasPosition:false},{id:'6'},{gridY:-1184}]){
+      assert.equal(run(seq(),806260,1120,1010,-1185,{},child),'walk');
+    }
+    for(const world of [{available:false,sanitationSites:[site]},
+      {available:true,sanitationSites:[]},{available:true,sanitationSites:[{...site,active:false}]}]){
+      assert.equal(run(seq(),806260,1120,1010,-1185,{},{},world),'walk');
+    }
+    const backwards=seq();
+    assert.equal(run(backwards,806259,1090,1010,-1185),'walk');
+    assert.equal(run(backwards,806260,1080,1010,-1185),'walk'); // stale draw clock
+    assert.equal(run(seq(),806258,1120,1010,-1185),'walk'); // stale Core minute
+    assert.equal(run(seq(),806261,1120,1010,-1185),'walk'); // missing intervening Core sample
+  });
+
   test('F2a eight compass facings follow actual grid-space vectors without changing Core coordinates',()=>{
     const points=[[1,0,'E'],[1,1,'SE'],[0,1,'S'],[-1,1,'SW'],
       [-1,0,'W'],[-1,-1,'NW'],[0,-1,'N'],[1,-1,'NE']];
