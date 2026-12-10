@@ -4757,6 +4757,23 @@ void Simulation::evaluateDailyMortality()
             runtimeIt->second.dependentEscort.clear();
             clearRuntimeActivity(runtimeIt->second);
         }
+        // The receiver can also die after a living holder already moved it
+        // this tick. Cancel only the matching custody and escort leg here;
+        // an interrupted holder may still be travelling for its own survival.
+        for(auto& [holderId,holder]:runtime_){
+            if(holder.dependentEscort.child!=due.id) continue;
+            const auto* carrier=findFamilyCharacter(world_,holderId);
+            if(!carrier || !carrier->alive) continue;
+            auto& pending=holder.pendingContext;
+            if(pending.kind==ContextActionKind::Parenting
+               &&pending.parentingAction==ParentingAction::ToiletAssist
+               &&pending.parentingTarget==due.id
+               &&pending.sanitationSiteId==holder.dependentEscort.site){
+                pending.clear();
+                if(holder.plan.empty()) clearNavigation(holder);
+            }
+            holder.dependentEscort.clear();
+        }
         for(auto& object:world_.objects){
             if(object.reservedBy && *object.reservedBy==due.id) object.reservedBy.reset();
         }
