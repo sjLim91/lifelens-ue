@@ -192,6 +192,7 @@ export function startObserverEngine(): () => void {
   let closeupResident:string|null=null;
   let simulationClock: SimulationClock | null = null;
   let fastForwardRunning = false;
+  let threeResizeAfterFastForward: [number, number] | null = null;
   let viewNavigationPending = false;
   let activeEarthOrigin: PersistedWorld['earthOrigin'] = null;
   let pendingSaves: Promise<void> = Promise.resolve();
@@ -488,7 +489,13 @@ export function startObserverEngine(): () => void {
     canvas.height = Math.max(1, Math.round(rect.height * dpr));
     characterLayer?.resize(rect.width, rect.height, dpr);
     try {
-      threeWorldRenderer?.resize(rect.width, rect.height);
+      if (threeWorldRenderer) {
+        if (fastForwardRunning) threeResizeAfterFastForward = [rect.width, rect.height];
+        else {
+          threeResizeAfterFastForward = null;
+          threeWorldRenderer.resize(rect.width, rect.height);
+        }
+      }
     } catch (error) {
       enterCanvasFailover('3D 화면 크기 조정에 실패했습니다.', error);
     }
@@ -801,6 +808,21 @@ export function startObserverEngine(): () => void {
     return new Promise<void>((resolve) => window.setTimeout(resolve, 0));
   }
 
+  function resumeThreeAfterFastForward(): void {
+    const pendingResize = threeResizeAfterFastForward;
+    threeResizeAfterFastForward = null;
+    const renderer = threeWorldRenderer;
+    if (!renderer) return;
+    try {
+      // A backing-buffer resize during the freeze can blank the visible scene.
+      if (pendingResize) renderer.resize(...pendingResize);
+      renderer.breakFootTrafficContinuity();
+      renderer.setFramesSuspended(false);
+    } catch (error) {
+      enterCanvasFailover('3D 관찰 화면을 다시 시작하지 못했습니다.', error);
+    }
+  }
+
   async function fastForwardDays(days: number): Promise<void> {
     if (!worldSession || fastForwardRunning || viewNavigationPending) return;
 
@@ -821,10 +843,10 @@ export function startObserverEngine(): () => void {
     shadowObserver.suspend(true);
     residentAI.suspend(true);
     simulationClock?.stop();
-    threeWorldRenderer?.breakFootTrafficContinuity();
-    fieldRenderer?.resetMotion();
-
     try {
+      threeWorldRenderer?.setFramesSuspended(true);
+      threeWorldRenderer?.breakFootTrafficContinuity();
+      fieldRenderer?.resetMotion();
       const beforeSnapshot = refresh(true);
       if (!beforeSnapshot) throw new Error('고속 진행 전 세계 기록을 읽지 못했습니다.');
       assertCoreMinuteAdvanceCapacity(Number(beforeSnapshot.overview.minute), totalMinutes);
@@ -877,11 +899,16 @@ export function startObserverEngine(): () => void {
         shadowObserver.suspend(false);
         residentAI.suspend(document.visibilityState !== 'visible', 'stopped');
       } else ownedCore?.dispose();
-      threeWorldRenderer?.breakFootTrafficContinuity();
       simulationClock?.resetAccumulator();
       if (!stopped) {
-        void saveCheckpoint(Date.now());
-        if (document.visibilityState === 'visible') simulationClock?.start();
+        try {
+          resumeThreeAfterFastForward();
+        } catch (error) {
+          console.warn('LifeLens 3D fast-forward presentation recovery failed', error);
+        } finally {
+          void saveCheckpoint(Date.now());
+          if (document.visibilityState === 'visible') simulationClock?.start();
+        }
       }
     }
   }
