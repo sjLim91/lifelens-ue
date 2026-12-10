@@ -147,6 +147,70 @@ int main(){
     GridPos childPos{}; CHECK(sim.runtimePosition(child.id,childPos));
     Character* childCharacter=findCharacter(sim,child.id); CHECK(childCharacter!=nullptr);
     const double bladderBefore=childCharacter->needs.bladder; const std::size_t residueBefore=sim.world().environmentalResidues.all().size();
+
+    // Keep the two real same-child pending tokens. In a separate controlled
+    // checkpoint, the first caregiver arrives for a bath without usable
+    // water. A genuine rejection earns lived experience, not a new bond or
+    // a successful-care cancellation of the other caregiver's token.
+    {
+        auto dryBath=sim.captureSnapshot();
+        dryBath.relationships=RelationshipBook{};
+        auto& source=dryBath.runtime.at(first.actor);
+        source.pos=childPos;
+        auto& request=source.pendingContext;
+        request.parentingAction=ParentingAction::Bathe;
+        request.sanitationSiteId=0;
+        request.hasSpatialTarget=false;
+        for(auto& resident:dryBath.world.characters)
+            if(resident.id==first.actor) resident.civilization.inventory=Inventory{};
+        std::vector<std::uint8_t> dryBytes;
+        CHECK(encodeSimulationSnapshot(dryBath,dryBytes,&error));
+        SimulationStateSnapshot decoded;
+        CHECK(decodeSimulationSnapshot(dryBytes,decoded,&error));
+        Simulation rejectedBath(20202);
+        CHECK(rejectedBath.restoreSnapshot(decoded,&error));
+        rejectedBath.setExternalPhysicalExecution(true);
+        auto* const rejectedActor=findCharacter(rejectedBath,first.actor);
+        auto* const rejectedChild=findCharacter(rejectedBath,child.id);
+        CHECK(rejectedActor &&rejectedChild);
+        CHECK(!rejectedBath.relationships().find(first.actor,child.id));
+        CHECK(!rejectedBath.relationships().find(child.id,first.actor));
+        const double beforeHygiene=rejectedChild->needs.hygiene;
+        const double beforeAttachment=rejectedChild->development.attachment;
+        const std::string tokenSource="core-context-token:"+std::to_string(first.token);
+        const auto rejectionMemories=[&]{
+            std::size_t count=0;
+            for(const auto& memory:rejectedActor->memory.entries)
+                if(memory.where==tokenSource &&memory.who==child.id
+                   &&memory.sourceCharacter==first.actor
+                   &&memory.source==MemorySource::DirectWitness &&memory.witnessed
+                   &&memory.tags.size()==3 &&memory.tags[0]=="action_experience"
+                   &&memory.tags[1]=="CoreContext:Parenting" &&memory.tags[2]=="failure") ++count;
+            return count;
+        };
+        CHECK(rejectionMemories()==0);
+        int rejectedReceipts=0, performedReceipts=0;
+        rejectedBath.onCoreContextOutcome([&](const CoreContextOutcomeEvent& receipt){
+            if(receipt.actor!=first.actor ||receipt.target!=child.id
+               ||receipt.token!=first.token) return;
+            rejectedReceipts+=receipt.code==CoreContextOutcomeCode::ParentingRejected;
+            performedReceipts+=receipt.code==CoreContextOutcomeCode::ParentingPerformed;
+        });
+        CHECK(!rejectedBath.completeExternalContextAction(first.actor,first.token,childPos));
+        CHECK(!rejectedBath.completeExternalContextAction(first.actor,first.token,childPos));
+        CHECK(rejectedReceipts==1 &&performedReceipts==0 &&rejectionMemories()==1);
+        CHECK(!rejectedBath.observePendingContextAction(first.actor).active);
+        CHECK(rejectedBath.observePendingContextAction(second.actor).token==second.token);
+        CHECK(rejectedChild->needs.hygiene==beforeHygiene);
+        CHECK(rejectedChild->development.attachment==beforeAttachment);
+        const bool actorBond=rejectedBath.relationships().find(first.actor,child.id)!=nullptr;
+        const bool childBond=rejectedBath.relationships().find(child.id,first.actor)!=nullptr;
+        if(actorBond ||childBond)
+            std::cerr<<"no-water bath rejection created relationship records: "
+                <<actorBond<<","<<childBond<<"; receipt/memory/sibling/hygiene controls passed\n";
+        CHECK(!actorBond && !childBond);
+    }
+
     CHECK(sim.completeExternalContextAction(first.actor,first.token,childPos));
     CHECK(childCharacter->needs.bladder<bladderBefore); CHECK(sim.world().environmentalResidues.all().size()==residueBefore+1);
     CHECK(!sim.observePendingContextAction(second.actor).active);
