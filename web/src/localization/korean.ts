@@ -524,6 +524,10 @@ export const KOREAN_MEMORY_TOKEN_LABELS: Record<string, string> = {
 };
 
 export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
+  mind_perception_v1: '주변 감지',
+  resource_observation_v1: '과거 자원 관찰',
+  person: '사람',
+  resource: '자원',
   action_experience: '실제 행동 경험',
   success: '성공',
   failure: '실패',
@@ -871,6 +875,10 @@ export function formatMemoryText(value: string | undefined): string {
   );
 }
 
+function isObservedId(value: string): boolean {
+  return /^(0|[1-9]\d{0,19})$/.test(value) && (value.length < 20 || value <= '18446744073709551615');
+}
+
 export function formatMemoryTag(value: string | undefined): string | null {
   const text = value?.trim();
   if (!text) return null;
@@ -880,6 +888,18 @@ export function formatMemoryTag(value: string | undefined): string | null {
       '19': '제작법 기록', '20': '발명품 가열 작업', '21': '제작 기록 학습' };
     return `${actions[artifact[1]] ?? '발명 작업'} #${artifact[2]}`;
   }
+
+  // Core perception and resource observations describe past evidence, not current stock.
+  const subject = text.match(/^subject:(.+)$/)?.[1];
+  if (subject && isObservedId(subject)) return subject === '0' ? '관찰 대상 미확인' : `관찰 대상 #${subject}`;
+  const node = text.match(/^node:(.+)$/)?.[1];
+  if (node && node !== '0' && isObservedId(node)) return `자원 지점 #${node}`;
+  const observations = text.match(/^observations:([1-9]\d{0,3})$/)?.[1];
+  if (observations && Number(observations) <= 4096) return `관찰 ${observations}회`;
+  const material = text.match(/^material:([1-9]\d?)$/)?.[1];
+  if (material && orderedMaterialLabels[Number(material)]) return `관찰 자원: ${orderedMaterialLabels[Number(material)]}`;
+  const quantity = text.match(/^quantity:([1-9]\d{0,9})$/)?.[1];
+  if (quantity && Number(quantity) <= 2147483647) return `관찰 당시 수량 ${quantity}`;
 
   if (/^fact:\d+$/i.test(text) || /^hop:\d+$/i.test(text)) return null;
   if (/[가-힣]/.test(text)) return text;
@@ -918,6 +938,9 @@ export function formatBelief(value: string | undefined): string {
   if (text === 'experienced-action-outcome:Civilization:Craft:None:Work') {
     return '시설 공사 시도에서 얻은 경험';
   }
+  const artifactRead = text.match(/^experienced-action-outcome:Civilization:Experiment:Artifact:21:(.+)$/)?.[1];
+  if (artifactRead && artifactRead !== '0' && isObservedId(artifactRead)) return '제작 기록 읽기 시도에서 얻은 경험';
+
   if (text === 'experienced-action-outcome:Civilization:Experiment:SimpleContainer') {
     return '단순 용기 만들기 실험에서 얻은 경험';
   }
