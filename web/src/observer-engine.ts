@@ -1037,10 +1037,18 @@ export function startObserverEngine(): () => void {
   document.addEventListener('visibilitychange', onWorldVisibility);
   window.addEventListener('pagehide', onWorldPageHide);
   window.addEventListener('pageshow', onWorldPageShow);
-  const checkpointTimer = window.setInterval(() => {
-    if (!fastForwardRunning && !viewNavigationPending
+  // At most one periodic snapshot may wait on storage. Explicit lifecycle
+  // checkpoints still capture immediately and keep their original ordering.
+  let periodicCheckpointPending = false;
+  const checkpointTimer = window.setInterval(async () => {
+    if (!periodicCheckpointPending && !fastForwardRunning && !viewNavigationPending
       && document.visibilityState === 'visible' && worldSession) {
-      void saveCheckpoint(Date.now());
+      periodicCheckpointPending = true;
+      try {
+        await saveCheckpoint(Date.now());
+      } finally {
+        periodicCheckpointPending = false;
+      }
     }
   }, 15000);
 
