@@ -4751,7 +4751,12 @@ void Simulation::evaluateDailyMortality()
         }
 
         auto runtimeIt=runtime_.find(due.id);
-        if(runtimeIt!=runtime_.end()) clearRuntimeActivity(runtimeIt->second);
+        if(runtimeIt!=runtime_.end()){
+            // A terminal carrier cannot own the next tick's care window.
+            // Release at the death boundary, before observation or save.
+            runtimeIt->second.dependentEscort.clear();
+            clearRuntimeActivity(runtimeIt->second);
+        }
         for(auto& object:world_.objects){
             if(object.reservedBy && *object.reservedBy==due.id) object.reservedBy.reset();
         }
