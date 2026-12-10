@@ -20,8 +20,110 @@ static ResourceNode node(
     return value;
 }
 
+static void addStructuralCarrier(Inventory& inv,CharacterId actor,
+    std::uint64_t id,int clayUnits)
+{
+    PhysicalArtifact bowl;
+    bowl.id=id;
+    bowl.creator=actor;
+    bowl.design={{{MaterialKind::Clay,ArtifactShape::Bowl,
+        ArtifactJoint::Integral,clayUnits}}};
+    bowl.durability=measureArtifact(bowl.design).durability;
+    inv.artifacts.push_back(bowl);
+}
+
+static bool checkTransferableWaterStore()
+{
+    bool allMatched=true;
+    for(int lane=0;lane<5;++lane){
+        World world(773311);
+        world.storageSites.clear();
+        Character resident;
+        resident.id=17;
+        resident.civilization.character=resident.id;
+        auto& inv=resident.civilization.inventory;
+        StorageSite store;
+        store.id=501;
+        store.pos={2,0};
+        if(lane==0 || lane==3 || lane==4){
+            inv.add({ItemKind::SimpleContainer,MaterialKind::Clay,4,.5,1});
+        }else{
+            addStructuralCarrier(inv,resident.id,50,3); // two slots
+            addStructuralCarrier(inv,resident.id,51,2); // one slot
+            if(lane==2)inv.add({
+                ItemKind::SimpleContainer,MaterialKind::Clay,1,.5,1});
+        }
+        const int initial=lane==1?3:4;
+        inv.add({ItemKind::RawMaterial,MaterialKind::Water,initial,.5,1});
+        assert(simpleContainerCount(inv)==initial);
+        assert(portableWaterCount(inv)==initial);
+        const int banked=lane==3?8:0;
+        if(banked){
+            store.inventory.add({
+                ItemKind::SimpleContainer,MaterialKind::Clay,banked,.5,1});
+            store.inventory.add({
+                ItemKind::RawMaterial,MaterialKind::Water,banked,.5,1});
+        }
+        if(lane!=4) world.storageSites.push_back(store);
+        const int keep=PortableProvisionCarryTarget;
+        const int ordinaryBefore=inv.count(
+            ItemKind::SimpleContainer,MaterialKind::Unknown,true);
+        const auto beforeArtifacts=inv.artifacts;
+        const auto proposal=bestStoreDecisionAtPosition(world,resident,{0,0});
+        const int proposed=proposal.intent==CivilizationIntent::Store
+            ? proposal.quantity : 0;
+        const int expected=lane==1 || lane==4 ? 0 : lane==2 ? 1 : 2;
+        int settled=0;
+        if(proposed>0){
+            assert(proposal.material==MaterialKind::Water);
+            assert(proposal.storage==store.id);
+            // Same valid proposal cannot move water from outside the existing
+            // interaction radius, and does not mutate either inventory there.
+            const auto remote=executeCivilizationDecisionAtPosition(
+                world,resident,proposal,{12,0});
+            assert(!remote.executed);
+            assert(rawWaterUnitCount(inv)==initial);
+            auto result=executeCivilizationDecisionAtPosition(
+                world,resident,proposal,store.pos);
+            settled=result.event.quantity;
+            assert(result.success==(settled>0));
+        }
+        const int stored=lane==4 ? 0 : rawWaterUnitCount(
+            world.storageSites.front().inventory);
+        assert(rawWaterUnitCount(inv)+stored==initial+banked);
+        assert(rawWaterUnitCount(inv)>=keep);
+        if(lane!=4)assert(inv.count(
+            ItemKind::SimpleContainer,MaterialKind::Unknown,true)
+            +world.storageSites.front().inventory.count(
+                ItemKind::SimpleContainer,MaterialKind::Unknown,true)
+            ==ordinaryBefore+banked);
+        assert(inv.artifacts.size()==beforeArtifacts.size());
+        for(std::size_t i=0;i<beforeArtifacts.size();++i){
+            assert(inv.artifacts[i].id==beforeArtifacts[i].id);
+            assert(inv.artifacts[i].durability==beforeArtifacts[i].durability);
+        }
+        if(lane==1){
+            // A structural vessel can still support local drink and refill;
+            // refusing an impossible bank transfer must not alter capability.
+            assert(consumePortableWater(inv,1));
+            assert(emptySimpleContainerCount(inv)==1);
+            auto source=node(103,MaterialKind::Water,5,{0,0});
+            const auto actual=gatherResource(resident.civilization,source,1);
+            assert(actual.quantity==1 && source.quantity==4);
+            assert(portableWaterCount(inv)==3);
+        }
+        std::cout<<"A02_WATER_STORE lane="<<lane<<" init="<<initial
+            <<" conventional="<<ordinaryBefore<<" proposed="<<proposed
+            <<" settled="<<settled<<" bank_final="<<stored<<'\n';
+        allMatched=allMatched && proposed==expected && settled==expected;
+    }
+    return allMatched;
+}
+
 int main()
 {
+    const bool transferableWaterStore=checkTransferableWaterStore();
+    if(!transferableWaterStore) return 1;
     World world(773311);
     world.resourceNodes.clear();
     world.storageSites.clear();
