@@ -12,6 +12,7 @@ const js = ts.transpileModule(source, {
 }).outputText;
 const persistent = new Map();
 let failNextPut = false;
+let abortNextReadonly = false;
 const oldDB = globalThis.indexedDB;
 globalThis.indexedDB = {
   open(name, version) {
@@ -35,6 +36,12 @@ globalThis.indexedDB = {
                 queueMicrotask(() => {
                   request.result = persistent.get(key);
                   request.onsuccess?.();
+                  if (mode === 'readonly' && abortNextReadonly) {
+                    abortNextReadonly = false;
+                    tx.abort();
+                  } else if (mode === 'readonly') {
+                    tx.oncomplete?.();
+                  }
                 });
                 return request;
               },
@@ -76,6 +83,9 @@ try {
   assert.equal(exports.elapsedOfflineMinutes, undefined);
   assert.equal(exports.wallTimeAfterAdvance, undefined);
   assert.equal(await readPersistedWorld(), null);
+  abortNextReadonly = true;
+  await assert.rejects(readPersistedWorld(), /월드 읽기가 취소됐습니다/,
+    'an aborted read must not declare the slot empty');
   const t0 = 1790000000000;
   // Reconnection never interprets the historical saved timestamp as a tick debt.
   const record = {
@@ -83,6 +93,14 @@ try {
     minute: 338, savedAtWallMs: t0, earthOrigin: null,
     snapshotBase64: 'QUJDREVGR0hJSktMTU5PUA==',
   };
+  await writePersistedWorld(record);
+  abortNextReadonly = true;
+  await assert.rejects(readPersistedWorld(), /월드 읽기가 취소됐습니다/,
+    'a successful get is not a completed read transaction');
+  assert.deepEqual(await readPersistedWorld(), record,
+    'standalone read abort does not change the durable record');
+  persistent.clear(); // Reset this additional fixture before existing cases.
+  console.log('PASS readonly commit boundary: abort after empty or populated get rejects; retry preserves the record');
   for(const malformedPadding of ['AAAAAAAAAAAAAB==','AAAAAAAAAAAAAAB=']){
     assert.throws(()=>assertCheckpointProgress(null,{
       ...record,snapshotBase64:malformedPadding,
