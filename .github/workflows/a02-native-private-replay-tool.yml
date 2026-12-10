@@ -1,0 +1,44 @@
+name: A02 compile-only native diagnostic
+on:
+  push:
+    branches: [qa/a02-native-diagnostics-3b85ce0e]
+    paths: [.github/workflows/a02-native-private-replay-tool.yml, .github/qa/a02-native/**]
+permissions:
+  contents: read
+jobs:
+  driver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3b85ce0ef0f09f221541e8909a9a0429cf625d53
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: qa
+          sparse-checkout: .github/qa/a02-native
+          persist-credentials: false
+      - name: Compile only, no world input
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD | grep -Fx 3b85ce0ef0f09f221541e8909a9a0429cf625d53
+          c++ --version
+          cmake -S Source/LifeLensCore -B build-a02 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-a02 --target lifelens_core -j2
+          mkdir -p a02-native-artifact
+          c++ -O2 -std=c++17 -ffp-contract=off -static-libstdc++ -static-libgcc \
+            -I Source/LifeLensCore/include qa/.github/qa/a02-native/driver.cpp build-a02/liblifelens_core.a \
+            -o a02-native-artifact/lifelens-a02-private-diagnostic
+          git rev-parse HEAD > a02-native-artifact/CORE_SOURCE.txt
+          sha256sum qa/.github/qa/a02-native/driver.cpp
+          (cd a02-native-artifact; sha256sum lifelens-a02-private-diagnostic CORE_SOURCE.txt | tee SHA256SUMS)
+      - name: Preserve public-source executable only
+        uses: actions/upload-artifact@v4
+        with:
+          name: a02-native-diagnostic-3b85ce0e-x64
+          path: a02-native-artifact/
+          if-no-files-found: error
+          retention-days: 3
