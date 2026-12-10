@@ -95,6 +95,14 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
     }
   }
   if(p.kind!=='Civilization'){
+    // For a designated escort, the target grid is the child, not the toilet.
+    // Core only allows contact at the active site's exact cell.
+    if(p.kind==='Parenting'&&p.parentingAction==='ToiletAssist'&&p.sanitationSiteId!==undefined&&p.sanitationSiteId!=='0'){
+      const site=objects?.available===true?objects.sanitationSites?.find(s=>s.id===p.sanitationSiteId):undefined;
+      if(!site||site.active!==true||(site.kind!=='DesignatedArea'&&site.kind!=='DugPit')||
+        resident.hasPosition!==true||resident.gridX!==site.gridX||resident.gridY!==site.gridY||
+        p.hasTargetGrid!==true||p.targetGridX!==site.gridX||p.targetGridY!==site.gridY)return none;
+    }
     const nearbyResident=target!==undefined&&Math.hypot(target.x-x,target.y-y)<=3.5;
     const motion=resolveResidentSemanticMotion(p,{moving:false,nearbyResident});
     if(motion==='teach'||motion==='care')return {pose:motion,tool:null};
