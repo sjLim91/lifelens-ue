@@ -493,6 +493,69 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.deepEqual(painted,['walk','walk','idle']);
   });
 
+  test('G08 field carries real Wood only while walking under an active construction delivery token',()=>{
+    // Seed 874213954, v4 public Core, resident 2 at m800→801, pending token 35.
+    const p={active:true,kind:'Civilization',phase:'Moving',civilizationIntent:'Craft',
+      facilityAction:'DeliverMaterial',facilityId:'1',facilityKind:'PrimitiveStorage',
+      civilizationMaterial:'Wood',civilizationItem:'RawMaterial',civilizationQuantity:2,civilizationStorage:'0',
+      contextActionToken:'35',issuedMinute:795,hasTargetGrid:true,targetGridX:976,targetGridY:-1139};
+    const site={id:'1',kind:'PrimitiveStorage',state:'Planned',gridX:976,gridY:-1139,
+      requirements:[{material:'Wood',required:4,delivered:0},{material:'Fiber',required:2,delivered:0}]};
+    const world={available:true,facilities:[site]};
+    const resident=r('2',{gridX:982,gridY:-1151,presentation:p,civilization:{inventory:[
+      {item:'RawMaterial',material:'Wood',quantity:3},
+    ]}});
+    const at=(m,x,t,patch={},w=world,minute=801,override={})=>m.frame(
+      {...resident,gridX:x,presentation:{...p,...patch},...override},x,-1151,t,
+      undefined,undefined,undefined,w,minute);
+    const motion=new FieldResidentMotion();
+    assert.equal(at(motion,982,1000).woodCargo,undefined,'a token alone is not travel');
+    const moving=at(motion,981,1120);
+    assert.equal(moving.pose,'walk');
+    assert.equal(moving.woodCargo,true);
+    const {ctx,calls}=visualContext();
+    drawFieldResident(ctx,resident,80,120,52,66,moving,{rigResidentsEnabled:true,drawRigResident:()=>true});
+    assert(calls.some(c=>c.name==='fillRect'&&c.fillStyle==='#684733'),'existing cargo silhouette paints');
+    assert.equal(at(motion,980,1170,{phase:'Interacting'}).woodCargo,undefined,'arrival stops the overlay even during a final stride');
+    for(const patch of [
+      {active:false},{phase:'Idle'},{contextActionToken:'0'},{contextActionToken:'36'},
+      {contextActionToken:'18446744073709551616'},{issuedMinute:802},
+      {facilityAction:'Work'},{facilityAction:'None'},{facilityId:'0'},{facilityId:'2'},
+      {facilityKind:'Shelter'},{civilizationIntent:'Experiment'},
+      {civilizationQuantity:0},{civilizationQuantity:4},{civilizationQuantity:2.5},
+      {civilizationMaterial:'Fiber'},{civilizationItem:'FuelBundle'},
+      {hasTargetGrid:false},{targetGridX:975},
+    ]) {
+      const m=new FieldResidentMotion();
+      at(m,982,1000);
+      assert.equal(at(m,981,1120,patch).woodCargo,undefined,JSON.stringify(patch));
+    }
+    const disqualifiedSite=[
+      {state:'Operational'},{state:'Ruined'},{gridY:-1140},{kind:'Shelter'},{id:'2'},
+      {requirements:[]},{requirements:[{material:'Wood',required:4,delivered:4}]},
+    ];
+    for(const nextWorld of [undefined,{available:false,facilities:[site]},{available:true,facilities:[]},
+      ...disqualifiedSite.map(patch=>({available:true,facilities:[{...site,...patch}]}))]){
+      const m=new FieldResidentMotion();
+      at(m,982,1000);
+      assert.equal(at(m,981,1120,{},nextWorld??{available:true}).woodCargo,undefined);
+    }
+    for(const override of [{alive:false},{hasPosition:false},{lifeStage:'Baby'},
+      {civilization:{inventory:[{item:'RawMaterial',material:'Wood',quantity:1}]}}]){
+      const m=new FieldResidentMotion();
+      at(m,982,1000);
+      assert.equal(at(m,981,1120,{},world,801,override).woodCargo,undefined);
+    }
+    const staleMotion=new FieldResidentMotion();
+    at(staleMotion,982,1000);
+    assert.equal(at(staleMotion,970,1110).woodCargo,undefined,'teleport is not cargo travel');
+    const completed=new FieldResidentMotion();
+    at(completed,982,1000);
+    assert.equal(at(completed,981,1120).woodCargo,true);
+    assert.equal(at(completed,981,1140,{}, {...world,facilities:[{...site,state:'Operational'}]}).woodCargo,
+      undefined,'the site no longer qualifies even without a new position sample');
+  });
+
   function visualContext(){
     const calls=[];
     const ctx={globalAlpha:1};
