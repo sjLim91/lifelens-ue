@@ -533,6 +533,42 @@ testCase('settlement logistics milestones expose retrieve and material delivery'
   assert.equal(deliveryEvent.importance, 'medium');
 });
 
+testCase('actual settled common storage receipt is not narrated as a live action', () => {
+  // Public natural Core seed 12345: actor #2, m15336->15337 stores 4 PlantFood,
+  // positive action #601 becomes actual tokenless last result, stock 0->4.
+  const sample = presentation => resident({id:'2',name:'건우',presentation});
+  const moving = {active:true,kind:'Civilization',phase:'Moving',civilizationIntent:'Store',
+    civilizationMaterial:'PlantFood',civilizationQuantity:4,civilizationStorage:'1',
+    contextActionToken:'601',durationTicks:3,issuedMinute:15285,
+    hasTargetGrid:true,targetGridX:-768,targetGridY:-549};
+  const receipt = {...moving,phase:'Interacting',contextActionToken:'0',durationTicks:0,issuedMinute:15336};
+  const flow = (a,b,start=15336,finish=15337) => deriveObservationEvents(
+    world(start,0,'12345'),[sample(a)],world(finish,0,'12345'),[sample(b)],
+  ).filter(event => event.id.startsWith('civilization-logistics:'));
+  const completed = flow(moving,receipt);
+  assert.equal(completed.length,1);
+  assert.equal(completed[0].minute,15336);
+  assert.match(completed[0].summary,/식물성 먹거리를 보관함$/);
+  assert.equal(completed[0].focusGridX,-768);
+  assert.equal(completed[0].focusGridY,-549);
+  assert.deepEqual(flow(receipt,receipt,15337,15338),[]);
+  const later = flow(receipt,{...receipt,issuedMinute:15338},15338,15339);
+  assert.equal(later.length,1,'distinct Core receipt survives when intermediate rows were not seen');
+  assert.equal(later[0].minute,15338);
+  assert.notEqual(later[0].id,completed[0].id);
+  const parallel = flow({active:false},receipt,15338,15339);
+  assert.equal(mergeObservationEvents(parallel,completed).length,1,'same Core receipt remains the same event');
+  assert.match(flow({active:false},moving,15285,15286)[0].summary,/보관하러 이동 중$/);
+  assert.match(flow(moving,{...receipt,contextActionToken:undefined})[0].summary,/보관하는 중$/);
+  assert.deepEqual(flow(moving,{active:false}),[]);
+  for (const invalid of [{phase:'Moving'}, {durationTicks:1}, {civilizationQuantity:0},
+    {civilizationMaterial:'Unknown'}, {civilizationMaterial:'Unobtanium'},
+    {civilizationStorage:'0'}, {civilizationStorage:'invalid'},
+    {civilizationStorage:'18446744073709551616'}, {issuedMinute:15338}]) {
+    assert.deepEqual(flow(moving,{...receipt,...invalid}),[]);
+  }
+});
+
 testCase('settlement repair milestone is factual and unchanged phase does not spam', () => {
   const presentation = {
     active: true,
