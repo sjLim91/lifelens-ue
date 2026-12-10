@@ -12,6 +12,7 @@ import type {
   WorldOverview,
 } from '../runtime/core-types';
 import {
+  KOREAN_MATERIAL_LABELS,
   formatActivity,
   formatFacilityKind,
   formatFacilityState,
@@ -1007,10 +1008,13 @@ function civilizationLogisticsMilestoneEvent(
     return null;
   }
 
+  const newStoreReceiptMinute = presentation.civilizationIntent === 'Store'
+    && presentation.contextActionToken === '0' && presentation.phase === 'Interacting'
+    && presentation.issuedMinute !== previous.presentation?.issuedMinute;
   const signature = civilizationPresentationSignature(resident);
   if (
     !signature
-    || signature === civilizationPresentationSignature(previous)
+    || (!newStoreReceiptMinute && signature === civilizationPresentationSignature(previous))
   ) {
     return null;
   }
@@ -1027,6 +1031,22 @@ function civilizationLogisticsMilestoneEvent(
     0,
     Number(presentation.civilizationQuantity) || 0,
   );
+  // Core reports a successful store as a tokenless, settled observation.
+  // Do not turn that receipt into a new action-in-progress card.
+  const storedResult = intent === 'Store' && presentation.contextActionToken === '0';
+  const receiptMinute = presentation.issuedMinute;
+  if (storedResult && (
+    moving || presentation.durationTicks !== 0 || !materialLabel
+    || !material || !Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, material)
+    || typeof presentation.civilizationQuantity !== 'number'
+    || !Number.isSafeInteger(presentation.civilizationQuantity) || quantity <= 0
+    || typeof presentation.civilizationStorage !== 'string'
+    || !/^[1-9]\d{0,19}$/.test(presentation.civilizationStorage)
+    || BigInt(presentation.civilizationStorage) > 18446744073709551615n
+    || typeof receiptMinute !== 'number' || !Number.isSafeInteger(receiptMinute)
+    || receiptMinute < 0 || receiptMinute > minute
+  )) return null;
+  const milestoneMinute = storedResult && typeof receiptMinute === 'number' ? receiptMinute : minute;
   const facilityKind = presentation.facilityKind?.trim();
   const facilityLabel = facilityKind && facilityKind !== 'Unknown'
     ? formatFacilityKind(facilityKind)
@@ -1044,7 +1064,9 @@ function civilizationLogisticsMilestoneEvent(
       : `${residentDisplayName(resident.name)}: 공동 저장소에서 ${koreanObjectParticle(materialLabel)} 꺼내는 중`;
     importance = 'medium';
   } else if (intent === 'Store' && materialLabel) {
-    summary = moving
+    summary = storedResult
+      ? `${residentDisplayName(resident.name)}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관함`
+      : moving
       ? `${residentDisplayName(resident.name)}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관하러 이동 중`
       : `${residentDisplayName(resident.name)}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관하는 중`;
   } else if (intent === 'Craft') {
@@ -1084,7 +1106,7 @@ function civilizationLogisticsMilestoneEvent(
   return {
     id: [
       'civilization-logistics',
-      minute,
+      milestoneMinute,
       resident.id,
       intent,
       presentation.facilityAction ?? '',
@@ -1092,7 +1114,7 @@ function civilizationLogisticsMilestoneEvent(
       presentation.phase,
     ].join(':'),
     kind: 'civilization',
-    minute,
+    minute: milestoneMinute,
     residentId: resident.id,
     residentName: residentDisplayName(resident.name),
     ...presentationFocus(resident),
