@@ -101,16 +101,19 @@ export async function readPersistedWorld(): Promise<PersistedWorld | null> {
   const db = await database();
   try {
     return await new Promise((resolve, reject) => {
-      const request = db.transaction(STORE_NAME, 'readonly')
-        .objectStore(STORE_NAME).get(PRIMARY_KEY);
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const request = tx.objectStore(STORE_NAME).get(PRIMARY_KEY);
+      let record: PersistedWorld | null = null;
+      tx.oncomplete = () => resolve(record);
+      tx.onabort = () => reject(tx.error ?? Error('월드 읽기가 취소됐습니다.'));
       request.onerror = () => reject(request.error ?? Error('월드 읽기에 실패했습니다.'));
       request.onsuccess = () => {
-        if (request.result === undefined) { resolve(null); return; }
+        if (request.result === undefined) return;
         if (!valid(request.result)) {
           reject(Error('저장된 월드 형식이 손상되었습니다. 기존 데이터를 덮어쓰지 않습니다.'));
           return;
         }
-        resolve(request.result);
+        record = request.result;
       };
     });
   } finally {

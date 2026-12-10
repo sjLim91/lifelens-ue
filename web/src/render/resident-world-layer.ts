@@ -1442,8 +1442,8 @@ export class ResidentWorldLayer {
     // The semantic resolver correctly maps a live Core travel directive to
     // walking, but only the actual interpolated displacement can authorize
     // locomotion here. A delayed Moving DTO must not keep feet cycling.
-    if (presentation?.phase === 'Moving'
-      || !this.physicalTargets.permitsDesignatedCarePose(actor.motionFacts, presentation)) return 'idle';
+    if (presentation?.phase === 'Moving') return 'idle';
+    if (!this.physicalTargets.permitsDesignatedCarePose(actor.motionFacts, presentation)) return 'idle';
     const targetResidentId = presentation?.targetResidentId ?? '';
     const targetActor = targetResidentId && targetResidentId !== '0'
       ? this.actors.get(targetResidentId)
