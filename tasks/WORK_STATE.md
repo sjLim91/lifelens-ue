@@ -7,7 +7,7 @@
 - 현재 제품 Web `f41afbca2055955ac1f1a8a1ce31ea5bc44adc97`, Pages `7672ecd96455c263e2c99c5cb8131590c3ab2e81`, Core `3b85ce0ef0f09f221541e8909a9a0429cf625d53`. [B-07 #1355 공개 확인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7590402651), [G06 #1356](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7589784220), [A-06 #1357](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7590037160)는 각각 외부 Chromium 검증 완료. Core·저장 스키마 변경 없음.
 - B-07 자원 노드 표기와 실제 숲 군집·개체 좌표의 권위를 분리한다. 확대 장면 605초씩 기준·후보 p95 16.7ms. 기존 Core가 제공하지 않는 개별 좌표를 가정하지 않는다.
 - A-08/K09 자연 재현에서 접촉 전에 만료된 수유 행동과 동시 돌봄이 끝난 별도 구간을 분리했다. 권한을 연장하지 않고 현장에서 재판단하는 정책은 별도 대표 승인 전 보류. A-02 실제 음수 중단의 경로 실패/행동 전환은 현행 진단과 정상 경로로 확인 전 미확정.
-- C-04 원본과 재사용 후보의 동일 저장·난수·이벤트는 통제 대조했다. [보강한 별도 공식 QA](https://github.com/sjLim91/lifelens-ue/actions/runs/48575163492)에서 조회 횟수와 연산 시간의 실제 변화를 확인한 뒤 제품 반영 여부를 판단한다.
+- C-04 [정확 별도 공식 QA](https://github.com/sjLim91/lifelens-ue/actions/runs/48575163492/job/149253565300): 겹치는 주민 관측 2→1, 일반 주기는 유지. 30일 5쌍의 저장·난수·이벤트는 일치하지만 전체 연산 개선은 측정 편차 내여서 미입증. 후보는 병합하지 않고 실제 병목을 다음 확인 대상으로 삼는다.
 
 ## 2026-12-10 — 대표 승인 재개 체크포인트 (#1179)
 
