@@ -143,6 +143,12 @@ export class FieldResidentMotion {
       &&finite(p.durationTicks)&&p.durationTicks>0;
     const gatherAction=liveGather?fieldResidentAction(r,x,y,target,animals,objects):undefined;
     const gatherAtContact=gatherAction?.pose==='gather';
+    // A verified construction action can begin after the last measured step.
+    // Keep true same-sample displacement, but do not let a lingering walk
+    // pulse mask work once the observed footpoint is stationary.
+    const constructionFacing=p?.facilityAction==='Work'?fieldConstructionHeading(r,x,y,world):null;
+    const stationaryWorkContact=constructionFacing!==null&&r.alive!==false
+      &&r.gridX===x&&r.gridY===y&&prev?.x===x&&prev?.y===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
@@ -173,7 +179,7 @@ export class FieldResidentMotion {
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
       if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
-      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact){
+      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
@@ -189,7 +195,7 @@ export class FieldResidentMotion {
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
     };
     const action=sleepAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
-    if(action.pose==='build')facing=fieldConstructionHeading(r,x,y,world)??facing;
+    if(action.pose==='build')facing=constructionFacing??facing;
     // A live gather follows its actual resource, not a previous travel
     // heading or a historical result without a live action token.
     if(gatherAtContact&&p?.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY)) {
