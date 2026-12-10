@@ -266,6 +266,33 @@ int main()
     CHECK(shelter!=nullptr);
     CHECK(settlementShelterProtection01(world,harshPos)>0.0);
 
+    // Both lookup overloads must preserve live eligibility and the existing
+    // exact-tile and positive-distance cutoffs for a real operational shelter.
+    const World& observed=world;
+    const auto* observedShelter=operationalSettlementFacilityNear(
+        observed,FacilityKind::Shelter,harshPos,0);
+    const GridPos besideShelter{harshPos.x+1,harshPos.y};
+    const GridPos outsideShelter{harshPos.x+2,harshPos.y};
+    CHECK(observedShelter==shelter);
+    CHECK(operationalSettlementFacilityNear(
+        world,FacilityKind::Shelter,harshPos,0)==shelter);
+    CHECK(operationalSettlementFacilityNear(
+        observed,FacilityKind::Shelter,besideShelter,0)==nullptr);
+    CHECK(operationalSettlementFacilityNear(
+        world,FacilityKind::Shelter,besideShelter,0)==nullptr);
+    CHECK(operationalSettlementFacilityNear(
+        observed,FacilityKind::Shelter,besideShelter,1)==shelter);
+    CHECK(operationalSettlementFacilityNear(
+        world,FacilityKind::Shelter,outsideShelter,1)==nullptr);
+    const GridPos shelterPos=shelter->pos;
+    shelter->active=false;
+    CHECK(operationalSettlementFacilityNear(
+        observed,FacilityKind::Shelter,shelterPos,0)==nullptr);
+    CHECK(operationalSettlementFacilityNear(
+        world,FacilityKind::Shelter,shelterPos,0)==nullptr);
+    shelter->active=true;
+
+
     Character protectedResident=actor;
     Character exposedResident=actor;
     protectedResident.needs={0.20,0.20,0.20,0.20,0.20};
