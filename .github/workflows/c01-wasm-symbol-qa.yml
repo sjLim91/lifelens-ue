@@ -1,12 +1,12 @@
-name: C01 isolated symbol attribution
+name: C01 diagnostic-only sample profile
 on:
   push:
-    branches: [qa/c01-symbol-map-3b85ce0e]
+    branches: [qa/c01-diagnostic-profile-3b85ce0e]
     paths: [.github/workflows/c01-wasm-symbol-qa.yml, .github/qa/c01-symbol/**]
 permissions:
   contents: read
 concurrency:
-  group: c01-symbol-map-3b85ce0e
+  group: c01-diagnostic-profile-3b85ce0e
   cancel-in-progress: true
 jobs:
   attribute:
@@ -15,22 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: 3b85ce0ef0f09f221541e8909a9a0429cf625d53
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
           ref: ${{ github.sha }}
           path: qa
           sparse-checkout: .github/qa/c01-symbol
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 3b85ce0ef0f09f221541e8909a9a0429cf625d53
-          path: released
-          sparse-checkout: |
-            Source/LifeLensCore
-            Tools
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 7672ecd96455c263e2c99c5cb8131590c3ab2e81
-          path: published
-          sparse-checkout: runtime
           persist-credentials: false
       - run: bash qa/.github/qa/c01-symbol/qualify.sh
