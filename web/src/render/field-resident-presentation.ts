@@ -129,6 +129,14 @@ export class FieldResidentMotion {
       ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
     const sanitationAtContact=sanitationAction?.pose==='restLow'
       &&r.gridX===x&&r.gridY===y;
+    // A live gather can start in the same Core sample as the last
+    // approach step. Use the existing resource/contact gate before walking.
+    const liveGather=p?.kind==='Civilization'&&p.civilizationIntent==='Gather'
+      &&p.active===true&&p.phase==='Interacting'&&validPosition&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
+      &&typeof p.contextActionToken==='string'&&/^[1-9]\d{0,19}$/.test(p.contextActionToken)
+      &&finite(p.durationTicks)&&p.durationTicks>0;
+    const gatherAction=liveGather?fieldResidentAction(r,x,y,target,animals,objects):undefined;
+    const gatherAtContact=gatherAction?.pose==='gather';
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
@@ -159,7 +167,7 @@ export class FieldResidentMotion {
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
       if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
-      if(sleepAtContact||washAtContact||sanitationAtContact){
+      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
@@ -174,14 +182,11 @@ export class FieldResidentMotion {
       step:((nowMs-walkStarted)%560)/560,
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
     };
-    const action=sleepAction??sanitationAction??fieldResidentAction(r,x,y,target,animals,objects);
+    const action=sleepAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=fieldConstructionHeading(r,x,y,world)??facing;
     // A live gather follows its actual resource, not a previous travel
     // heading or a historical result without a live action token.
-    if(action.pose==='gather'&&validPosition&&r.hasPosition===true
-      &&r.gridX===x&&r.gridY===y&&typeof p?.contextActionToken==='string'
-      &&/^[1-9]\d{0,19}$/.test(p.contextActionToken)&&finite(p.durationTicks)&&p.durationTicks>0
-      &&p.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY)) {
+    if(gatherAtContact&&p?.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY)) {
       facing=fieldHeading(p.targetGridX-x,p.targetGridY-y)??facing;
     }
     const prey=action.prey;
