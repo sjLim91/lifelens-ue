@@ -341,8 +341,9 @@ export function paintFieldWorld(
     const p=projection.gridPoint(trace.gridX,trace.gridY,elevation);
     const facilityArt=fieldFacilityArt(trace);
     const name=facilityArt.sprite;
-    const height=adultHeight*(facilityArt.groundMark ? .48 : facilityHeight[name]??1);
-    const size=facilityArt.groundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
+    const hasWideGroundMark=facilityArt.groundMark && facilityArt.groundMark!=='UnlitFirePit';
+    const height=adultHeight*(hasWideGroundMark ? .48 : facilityHeight[name]??1);
+    const size=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
     const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
     if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
