@@ -388,6 +388,7 @@ private:
         // executed. Intentionally omitted from SimulationRuntimeSnapshot so
         // save/restore never replays stale work animations.
         bool civilizationActive=false;
+        bool civilizationReadRecordCompleted=false;
         CivilizationEvent civilizationEvent{};
         double civilizationGatherHungerAtSelection=-1.0;
         int civilizationActivityMinute=-1;

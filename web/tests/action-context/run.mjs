@@ -827,6 +827,22 @@ testCase('social cue count is capped for future larger populations', () => {
   assert.equal(residentSocialCuePairs(many, 5).length, 5);
 });
 
+testCase('only the zero-token Core read receipt labels completed record learning', () => {
+  const text='제작 기록 학습 완료';
+  const presentation={active:true,kind:'Civilization',phase:'Interacting',civilizationIntent:'Experiment',
+    civilizationExperiment:'ReadArtifactRecord',contextActionToken:'0',hasTargetGrid:false,civilizationTechnique:'None'};
+  const actor=resident({presentation});
+  assert.equal(residentStatusText(actor,[actor]),text);
+  assert.equal(residentActionCue(actor,[actor],true)?.text,text);
+  for(const delta of [{contextActionToken:'31'},{contextActionToken:undefined},
+    {civilizationExperiment:undefined},{civilizationExperiment:'RepairArtifact'},
+    {active:false},{phase:'Moving'},{kind:'Physical'},{civilizationIntent:'Craft'}]){
+    assert.notEqual(residentActionCue({...actor,presentation:{...presentation,...delta}},[actor])?.text,text);
+  }
+  assert.equal(resolveResidentSemanticMotion(presentation,{moving:false,nearbyResident:false}),'idle');
+  assert.equal(resolveResidentSemanticMotion(presentation,{moving:true,nearbyResident:false}),'walk');
+});
+
 console.log(passed + ' action-context regression checks passed');
 
 

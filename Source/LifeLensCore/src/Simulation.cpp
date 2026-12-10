@@ -827,6 +827,12 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
                 dto.civilizationIntent=CivilizationIntent::None;
                 break;
         }
+        if(r.civilizationReadRecordCompleted){
+            // A reading receipt is not a fresh interaction at a work site.
+            dto.hasTargetGrid=false;
+            dto.civilizationIntent=CivilizationIntent::Experiment;
+            dto.civilizationExperiment=ExperimentKind::ReadArtifactRecord;
+        }
         return dto;
     }
 
