@@ -525,9 +525,21 @@ export function paintFieldWorld(
       // Keep the label and outline the same CSS size on denser canvases.
       ctx.font=`bold ${12*ratio}px sans-serif`;ctx.textAlign='center';
       ctx.fillStyle='#ffffff';ctx.strokeStyle='rgba(24,39,31,.88)';ctx.lineWidth=3*ratio;
-      const labelY=item.y-item.h-7*ratio;
-      ctx.strokeText(item.label,item.x,labelY);
-      ctx.fillText(item.label,item.x,labelY);
+      let labelX=item.x,labelY=item.y-item.h-7*ratio;
+      // Keep a visible resident's name readable after panning. Only the
+      // label can move; the resident, ground ring and pick marker stay put.
+      if(item.marker.kind==='resident'&&item.x>=0&&item.x<=width
+        &&item.y>=0&&item.y<=height&&typeof ctx.measureText==='function'){
+        const ink=ctx.measureText(item.label);
+        const pad=ctx.lineWidth/2+2*ratio;
+        const minX=ink.actualBoundingBoxLeft+pad,maxX=width-ink.actualBoundingBoxRight-pad;
+        const minY=ink.actualBoundingBoxAscent+pad,maxY=height-ink.actualBoundingBoxDescent-pad;
+        if(minX<=maxX)labelX=Math.max(minX,Math.min(maxX,labelX));
+        // If the head is clipped, put the name just past the ground ring.
+        if(labelY<minY&&minY<=maxY)labelY=Math.min(maxY,item.y+Math.max(5,item.w*.18)+minY);
+      }
+      ctx.strokeText(item.label,labelX,labelY);
+      ctx.fillText(item.label,labelX,labelY);
     }
   }
   return result;
