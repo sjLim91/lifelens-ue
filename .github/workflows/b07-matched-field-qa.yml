@@ -1,0 +1,21 @@
+name: B07 matched-field Chromium QA
+on:
+  push:
+    branches: [qa/b07-soak-d526b03d]
+permissions:
+  contents: read
+jobs:
+  matched:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run immutable paired B07 field soak without uploads
+        shell: bash
+        run: bash Tools/b07_qa/prepare-and-soak.sh
+

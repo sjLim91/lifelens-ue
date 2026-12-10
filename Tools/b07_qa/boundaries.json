@@ -1,0 +1,117 @@
+[
+  {
+    "root": 9691,
+    "seed": "77",
+    "coordinate": [
+      807,
+      1044
+    ],
+    "forestCoverage": 0.381573,
+    "node": "6552145183230806173",
+    "stock": 125,
+    "max": 141,
+    "tree": {
+      "id": "6552145183230806173:0",
+      "ordinal": 0,
+      "ageDays": 11686,
+      "remainingWood": 2,
+      "capacity": 18,
+      "felledMinute": -1,
+      "generation": 0
+    },
+    "sum": 125,
+    "sha256": "4fae1222d42b482e8896e32e7c08f6df586e90179bb55baf48774c8365435013"
+  },
+  {
+    "root": 9692,
+    "seed": "77",
+    "coordinate": [
+      807,
+      1044
+    ],
+    "forestCoverage": 0.381573,
+    "node": "6552145183230806173",
+    "stock": 125,
+    "max": 141,
+    "tree": {
+      "id": "6552145183230806173:0",
+      "ordinal": 0,
+      "ageDays": 11686,
+      "remainingWood": 2,
+      "capacity": 18,
+      "felledMinute": -1,
+      "generation": 0
+    },
+    "sum": 125,
+    "sha256": "6573acb92dc2461a2bdbd7e153a1468be20d8bb0398d745048fdca81d92e7e07"
+  },
+  {
+    "root": 10079,
+    "seed": "77",
+    "coordinate": [
+      807,
+      1044
+    ],
+    "forestCoverage": 0.381573,
+    "node": "6552145183230806173",
+    "stock": 122,
+    "max": 141,
+    "tree": {
+      "id": "6552145183230806173:0",
+      "ordinal": 0,
+      "ageDays": 11686,
+      "remainingWood": 0,
+      "capacity": 18,
+      "felledMinute": 9692,
+      "generation": 0
+    },
+    "sum": 122,
+    "sha256": "6f365c9cce6227c87c80d397c6461d0e08e12cc5dcb8316e920d207807f10069"
+  },
+  {
+    "root": 10080,
+    "seed": "77",
+    "coordinate": [
+      807,
+      1044
+    ],
+    "forestCoverage": 0.381573,
+    "node": "6552145183230806173",
+    "stock": 126,
+    "max": 141,
+    "tree": {
+      "id": "6552145183230806173:0",
+      "ordinal": 0,
+      "ageDays": 0,
+      "remainingWood": 4,
+      "capacity": 18,
+      "felledMinute": 9692,
+      "generation": 1
+    },
+    "sum": 126,
+    "sha256": "516479fae9762a118131831a301afe7397b0153948a9c27365e2036073a1c944"
+  },
+  {
+    "root": 11520,
+    "seed": "77",
+    "coordinate": [
+      807,
+      1044
+    ],
+    "forestCoverage": 0.381573,
+    "node": "6552145183230806173",
+    "stock": 117,
+    "max": 141,
+    "tree": {
+      "id": "6552145183230806173:0",
+      "ordinal": 0,
+      "ageDays": 0,
+      "remainingWood": 4,
+      "capacity": 18,
+      "felledMinute": 10816,
+      "generation": 2
+    },
+    "sum": 117,
+    "sha256": "35a712c9f4b6746392c314814b8c22b154539c8e7835776026cecf850738c62d"
+  }
+]
