@@ -105,6 +105,28 @@ interface CoreMotionSample {
 const isPositiveU64=(value:unknown):value is string=>typeof value==='string'
   && /^[1-9]\d{0,19}$/.test(value)
   && (value.length<20 || value<='18446744073709551615');
+/** Tend faces only the current Core-backed planted plot, never a stale
+ * target or an inferred tool. This cannot change action or travel selection. */
+function fieldTendHeading(
+  resident:Resident,x:number,y:number,world:CivilizationWorldPayload|undefined,worldMinute:number|undefined,
+):FieldFacing|null {
+  const p=resident.presentation;
+  if(resident.alive!==true||resident.hasPosition!==true||!finite(resident.gridX)||!finite(resident.gridY)
+    ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
+    ||p.civilizationIntent!=='Craft'||p.facilityAction!=='Tend'
+    ||!isPositiveU64(p.contextActionToken)||!finite(p.durationTicks)||p.durationTicks<=0
+    ||!p.facilityId||p.facilityId==='0'||p.facilityKind!=='CultivatedPlot'||p.hasTargetGrid!==true
+    ||!finite(p.targetGridX)||!finite(p.targetGridY)||world?.available!==true
+    ||!finite(world.minute)||!finite(worldMinute)||!finite(p.issuedMinute)
+    ||world.minute<p.issuedMinute||world.minute>worldMinute)return null;
+  const plot=world.facilities?.find(f=>f.id===p.facilityId);
+  if(!plot||plot.kind!=='CultivatedPlot'||plot.state!=='Operational'||plot.active!==true||plot.cropPlanted!==true
+    ||plot.gridX!==p.targetGridX||plot.gridY!==p.targetGridY)return null;
+  // Core's interaction target allows at most one grid cell on either axis.
+  if(!finite(x)||!finite(y)||Math.abs(resident.gridX-plot.gridX)>1||Math.abs(resident.gridY-plot.gridY)>1
+    ||Math.abs(x-plot.gridX)>1||Math.abs(y-plot.gridY)>1)return null;
+  return fieldHeading(plot.gridX-x,plot.gridY-y);
+}
 interface MotionMemory {
   coreSample?:CoreMotionSample;
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
@@ -228,6 +250,7 @@ export class FieldResidentMotion {
     const action=stationaryAssist&&assistAction?assistAction
       :sleepAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=constructionFacing??facing;
+    if(action.pose==='tend'&&p?.facilityAction==='Tend')facing=fieldTendHeading(r,x,y,world,worldMinute)??facing;
     // A live gather follows its actual resource, not a previous travel
     // heading or a historical result without a live action token.
     if(gatherAtContact&&p?.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY)) {

@@ -94,6 +94,48 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(fieldHeading(NaN,1),null);
   });
 
+  test('G06 tending faces its current named planted plot without changing the action or overriding travel',()=>{
+    // Exact natural v4 seed 12345, m4936, actor 4, valid token 227.
+    const sample=r('4',{gridX:-763,gridY:-571,presentation:{
+      active:true,kind:'Civilization',phase:'Interacting',civilizationIntent:'Craft',
+      facilityAction:'Tend',facilityId:'7',facilityKind:'CultivatedPlot',
+      contextActionToken:'227',issuedMinute:4935,durationTicks:8,hasTargetGrid:true,
+      targetGridX:-762,targetGridY:-572,
+    }});
+    const plot={id:'7',kind:'CultivatedPlot',state:'Operational',active:true,cropPlanted:true,gridX:-762,gridY:-572};
+    const current={available:true,minute:4936,facilities:[plot]};
+    const frame=(tracker,actor=sample,world=current,t=100)=>tracker.frame(
+      actor,actor.gridX,actor.gridY,t,undefined,undefined,undefined,world,4936);
+    const original=JSON.stringify([sample,current]);
+    const exact=frame(new FieldResidentMotion());
+    assert.equal(exact.pose,'tend');assert.equal(exact.facing,'NE');assert.equal(exact.tool,null);
+    const plotWorld=patch=>({...current,facilities:[{...plot,...patch}]});
+    for(const world of [{available:false,minute:4936,facilities:[plot]},
+      {...current,minute:4934},{...current,minute:4937},{...current,facilities:[]},
+      plotWorld({id:'8'}),plotWorld({kind:'Shelter'}),plotWorld({gridX:-761}),
+      plotWorld({active:false}),plotWorld({state:'UnderConstruction'}),plotWorld({cropPlanted:false})]){
+      assert.equal(frame(new FieldResidentMotion(),sample,world).facing,'S');
+    }
+    const alter=patch=>({...sample,presentation:{...sample.presentation,...patch}});
+    for(const patch of [{contextActionToken:'0'},{contextActionToken:'18446744073709551616'},
+      {durationTicks:0},{active:false},{hasTargetGrid:false},{targetGridX:NaN},
+      {facilityAction:'Plant'},{facilityAction:'Harvest'}]){
+      assert.notEqual(frame(new FieldResidentMotion(),alter(patch)).facing,'NE');
+    }
+    assert.equal(frame(new FieldResidentMotion(),alter({phase:'Moving'})).pose,'idle');
+    const far={...sample,gridX:-764};
+    assert.equal(frame(new FieldResidentMotion(),far).facing,'S');
+    const tracker=new FieldResidentMotion(true);
+    frame(tracker,{...sample,gridX:-764,presentation:{active:false}},current,40);
+    assert.equal(frame(tracker,sample,current,100).pose,'walk');
+    assert.equal(frame(tracker,sample,current,450).pose,'tend');
+    assert.equal(frame(tracker,sample,current,450).facing,'NE');
+    const complete=frame(tracker,alter({facilityAction:'None',contextActionToken:'0'}),current,900);
+    assert.equal(complete.pose,'idle');
+    assert.equal(complete.facing,'E');
+    assert.equal(JSON.stringify([sample,current]),original);
+  });
+
   test('G06 a live gather faces its real Core target without moving the resident',()=>{
     // Actual seed 1, resident #4 at m556 (Clay, token 15).
     const gather={active:true,kind:'Civilization',phase:'Interacting',
