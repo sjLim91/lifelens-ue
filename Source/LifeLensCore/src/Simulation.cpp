@@ -3762,8 +3762,14 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                 }
             }
 
+            const bool firstProvisionTick=
+                (r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
+                && a.remainingTicks==emergencyUseDurationTicks(r.goal);
+            // Choose and debit the water source only on the first use tick.
+            // A paid multi-minute wash can leave the container empty; that
+            // must not turn the remaining interaction into a new water trip.
             const bool directNaturalWater=
-                (r.goal==Goal::Drink || r.goal==Goal::Wash)
+                firstProvisionTick && r.goal!=Goal::Eat
                 && portableWaterCount(c.civilization.inventory)<=0;
 
             if(directNaturalWater){
@@ -3779,8 +3785,7 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                 }
             }
 
-            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
-               && a.remainingTicks==emergencyUseDurationTicks(r.goal)){
+            if(firstProvisionTick){
                 if(r.goal==Goal::Eat){
                     if(!c.civilization.inventory.remove(
                             ItemKind::RawMaterial,
