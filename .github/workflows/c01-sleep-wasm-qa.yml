@@ -1,0 +1,32 @@
+name: C01 sleep terrain-read WASM qualification
+on:
+  push:
+    branches: [qa/c01-sleep-wasm-27fc51d3]
+    paths: [.github/workflows/c01-sleep-wasm-qa.yml, .github/qa/c01-sleep-wasm/**]
+permissions:
+  contents: read
+concurrency:
+  group: c01-sleep-wasm-27fc51d3
+  cancel-in-progress: true
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8c0f051c132519b49eeb5fffeba1d020d4f83cee
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: qa
+          sparse-checkout: .github/qa/c01-sleep-wasm
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 479969b78472ee7e396271efd2c447c1101d3518
+          path: published
+          sparse-checkout: runtime
+          persist-credentials: false
+      - run: bash qa/.github/qa/c01-sleep-wasm/measure.sh
