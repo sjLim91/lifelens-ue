@@ -2838,7 +2838,15 @@ inline CivilizationUtilityDecision bestStoreDecisionAtPosition(
             : (stack.kind==ItemKind::RawMaterial
                 ? std::max(4,std::min(effectiveQuantity,committedCarryNeed))
                 : 1);
-        const int surplus=effectiveQuantity-keep;
+        int surplus=effectiveQuantity-keep;
+        if(stack.kind==ItemKind::RawMaterial
+           && stack.material==MaterialKind::Water){
+            // Keep the personal reserve across all usable vessels, but
+            // transferPortableWater only banks ordinary loaded pairs.
+            // Structural carriers remain available for personal use.
+            surplus=std::min(surplus,self.civilization.inventory.count(
+                ItemKind::SimpleContainer,MaterialKind::Unknown,true));
+        }
         if(surplus<=0) continue;
 
         // Ordinary material stockpiling still waits for meaningful carrying
