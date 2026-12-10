@@ -485,3 +485,40 @@ const failure = observerStore.getSnapshot();
 observerStore.updateFastForwardProgress(720);
 assert.equal(observerStore.getSnapshot(), failure, 'progress is ignored outside an active run');
 unsubscribe();
+
+
+// The mobile navigation has no progress label; it must still receive normal
+// snapshots and running/complete transitions without observing each chunk.
+const navModule = { exports: {} };
+const navSource = readFileSync(resolve(import.meta.dirname, '../../src/ui/observer-controls.tsx'), 'utf8');
+const navCode = ts.transpileModule(navSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+}).outputText;
+let navSnapshot;
+new Function('require', 'module', 'exports', navCode)(id => {
+  if (id === '../state/use-observer-snapshot') return {
+    useObserverSnapshot: () => (navSnapshot = observerStore.getSnapshot()),
+    useObserverPresentationSnapshot: () => (navSnapshot = observerStore.getPresentationSnapshot()),
+  };
+  if (id === '../state/observer-actions') return { observerActions: {} };
+  if (id === './first-look-cue') return { firstLookCue: () => null };
+  return require(id);
+}, navModule, navModule.exports);
+const renderNavigation = () => {
+  const tree = navModule.exports.MobileObservationControls({ view: 'world' });
+  return { snapshot: navSnapshot, disabled: tree.props.children[1].props.children.props.disabled };
+};
+observerStore.clearFastForwardResult();
+observerStore.setRuntime('ready', null);
+assert.equal(renderNavigation().disabled, false);
+observerStore.beginFastForward(1, 1440);
+const runningNavigation = renderNavigation();
+assert.equal(runningNavigation.disabled, true);
+observerStore.updateFastForwardProgress(360);
+const progressedNavigation = renderNavigation();
+assert.equal(progressedNavigation.snapshot, runningNavigation.snapshot);
+assert.equal(progressedNavigation.disabled, true);
+assert.equal(observerStore.getFastForwardSnapshot().completedMinutes, 360);
+observerStore.completeFastForward({ ...summary, requestedDays: 1, startMinute: 480, endMinute: 1920 });
+assert.equal(renderNavigation().disabled, false);
+console.log('PASS mobile navigation does not observe fast-forward progress-only snapshots');
