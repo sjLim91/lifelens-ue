@@ -395,6 +395,15 @@ function ObserverPanel({
 
       <DiagnosticsPanel />
       <RenderPerformancePanel />
+      <details className="panel">
+        <summary>화면이 보이지 않을 때</summary>
+        <button type="button" onClick={() => observerActions.recoverRendering()}>
+          3D 화면이 하얗거나 멈췄다면 2D 비상 관찰로 복구
+        </button>
+        <p className="hint">
+          저장된 세계와 시뮬레이션은 그대로 유지됩니다. 다음 접속에는 3D를 다시 시도합니다.
+        </p>
+      </details>
       <RenderModeControl />
     </aside>
   );
