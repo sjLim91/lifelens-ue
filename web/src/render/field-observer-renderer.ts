@@ -18,6 +18,7 @@ import { drawFieldResident, FieldResidentMotion, type FieldResidentFrame } from 
 import { FieldWildlifeMotion, fieldWildlifeSize, type FieldWildlifeFrame } from './field-wildlife-motion';
 import { fieldLifeStageScale } from './field-resident-actions';
 import { paintFieldAtmosphere } from './field-weather-presentation';
+import { paintFieldTreeState } from './field-tree-state';
 import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldObservedRockFace,fieldVisualSpriteTile,
   fieldContinuousGroundNoise,fieldGroundDetailMarks } from './field-natural-art';
@@ -514,6 +515,8 @@ export function paintFieldWorld(
   paintFieldAtmosphere(ctx,width,height,{
     environment:options.environment,worldMinute:options.worldMinute,
   },nowMs,ratio);
+  if(view.zoom>=2.5)paintFieldTreeState(ctx,options.civilization,view,sampleGrid,
+    projection.gridPoint,options.worldMinute,ratio,items);
   for(const item of items){
     if(!item.selected||!item.marker)continue;
     // Draw after scenery to keep the selected Core target readable even
