@@ -1378,6 +1378,25 @@ bool Simulation::advancePendingContext(
                 target=site->pos;
                 arrivalRadius=0;
             }else{
+                // An already co-located nursing pair does not need to
+                // traverse the obsolete approach waypoint. Only refresh
+                // authorized same-cell contact; execution still adjudicates
+                // expiry, actual care resources and settlement.
+                if(pending.parentingAction==ParentingAction::Feed
+                   &&pending.hasSpatialTarget
+                   &&sameGridPos(runtime.pos,childRuntime->second.pos)
+                   &&!sameGridPos(pending.targetPos,childRuntime->second.pos)){
+                    const Character* child=findFamilyCharacter(world_,pending.parentingTarget);
+                    const bool competingEscort=std::any_of(runtime_.begin(),runtime_.end(),
+                        [&](const auto& other){
+                            return other.first!=actor.id
+                                &&other.second.dependentEscort.child==pending.parentingTarget;
+                        });
+                    if(child && nursingCareAvailable(births_,actor,*child,world_.minute)
+                       && !competingEscort){
+                        pending.targetPos=childRuntime->second.pos;
+                    }
+                }
                 if(!pending.hasSpatialTarget){
                     pending.hasSpatialTarget=true;
                     pending.targetPos=childRuntime->second.pos;
