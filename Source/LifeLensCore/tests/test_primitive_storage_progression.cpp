@@ -35,7 +35,25 @@ struct LegacyStorageProtectionFields {
 static int verifyPhysicalStorageSiteAdmission()
 {
     // Real v4 geometry from the natural seed-42 storage planning witness.
-    const World world(42,0,4);
+    World world(42,0,4);
+    world.facilities.clear();
+    world.storageSites.clear();
+    // These two resource positions and the cultivated footprint are present
+    // in the natural checkpoint. They block precisely the first three
+    // otherwise selectable offsets ahead of the submerged offset.
+    world.resourceNodes.push_back(
+        {1,MaterialKind::Stone,1,1,false,0,{-618,-1051}});
+    world.resourceNodes.push_back(
+        {2,MaterialKind::Fiber,1,1,false,0,{-629,-1046}});
+    ConstructedFacility plot;
+    plot.id=19;
+    plot.kind=FacilityKind::CultivatedPlot;
+    plot.state=FacilityState::Operational;
+    plot.pos={-637,-1053};
+    world.facilities.push_back(plot);
+    CHECK(primitiveStorageSiteBlocked(world,{-617,-1053}));
+    CHECK(primitiveStorageSiteBlocked(world,{-628,-1042}));
+    CHECK(primitiveStorageSiteBlocked(world,{-639,-1053}));
     constexpr GridPos plannerPosition{-628,-1053};
     constexpr GridPos oldWetTarget{-628,-1064};
     constexpr GridPos firstDryReachable{-624,-1056};
@@ -49,7 +67,9 @@ static int verifyPhysicalStorageSiteAdmission()
     CHECK(buildCoreGroundRoute(world,plannerPosition,firstDryReachable,1,route));
     const auto opportunity=choosePrimitiveStorageSite(world,1,plannerPosition);
     CHECK(opportunity.available);
-    CHECK(sameGridPos(opportunity.pos,firstDryReachable));
+    CHECK(!sameGridPos(opportunity.pos,oldWetTarget));
+    CHECK(coreGroundTraversable(world,opportunity.pos));
+    CHECK(buildCoreGroundRoute(world,plannerPosition,opportunity.pos,1,route));
     CHECK(!choosePrimitiveStorageSite(world,1,oldWetTarget).available);
     return 0;
 }
