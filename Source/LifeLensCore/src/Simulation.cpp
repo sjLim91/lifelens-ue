@@ -1248,6 +1248,25 @@ bool Simulation::advancePendingContext(
         }
     }
 
+    // An expired request can no longer pick up or keep travelling out.
+    // Physical custody is separate: keep the dependent and resume only the
+    // existing safe return. An already-returning leg remains transport-only.
+    if(pending.kind==ContextActionKind::Parenting
+       &&pending.parentingAction==ParentingAction::ToiletAssist
+       &&pending.civilization.quantity!=2
+       &&contextActionExpired(pending,world_.minute)){
+        const bool holdingTarget=runtime.dependentEscort.active()
+            &&runtime.dependentEscort.child==pending.parentingTarget;
+        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
+        pending.clear();
+        clearNavigation(runtime);
+        if(holdingTarget){
+            runtime.dependentEscort.returning=true;
+            resumeDependentEscort(actor,runtime);
+        }
+        return false;
+    }
+
     const auto rejectCompetingEscort=[&]{
         for(const auto& [id, other]:runtime_){
             if(id!=actor.id && other.dependentEscort.child==pending.parentingTarget){

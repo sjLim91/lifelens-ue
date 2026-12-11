@@ -69,8 +69,133 @@ static void requireUsableCarryDiscovery() {
     const auto cutting=proposeArtifact(cutter);
     assert(cutting &&measureArtifact(cutting->design).cutting>0.0);
 }
+static void requirePaidRetryAcquisitionTime() {
+    SimulationRuleset rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation original(18,0,CurrentWorldGenerationVersion,rules);
+    original.setupNewGame();
+    auto setup=original.captureSnapshot();
+    const auto actorId=setup.world.characters.front().id;
+    assert(actorId==1 &&setup.world.minute==480);
+    auto& firstActor=setup.world.characters.front();
+    firstActor.civilization.inventory=Inventory{};
+    raw(firstActor,MaterialKind::Stone,2);
+    firstActor.needs={.02,.02,.02,.02,.02};
+    firstActor.personality.curiosity=.95;
+    firstActor.civilization.craftingSkill=.9;
+    const auto hypothesis=proposeArtifact(firstActor);
+    assert(hypothesis &&artifactRawCost(hypothesis->design)==1);
+    const auto design=artifactDesignId(hypothesis->design);
+    auto& initial=setup.runtime.at(actorId);
+    initial.plan.clear();initial.actionIndex=0;initial.goal=Goal::Idle;
+    initial.pendingContext.clear();initial.gatherProspect={};
+
+    Simulation replay(1,0,CurrentWorldGenerationVersion,rules);
+    std::string error;
+    const auto prototype=[&](SimulationStateSnapshot state){
+        auto& runtime=state.runtime.at(actorId);
+        runtime.plan.clear();runtime.actionIndex=0;runtime.goal=Goal::Idle;
+        runtime.pendingContext.clear();runtime.gatherProspect={};
+        auto& pending=runtime.pendingContext;
+        pending.token=state.nextContextActionToken++;
+        pending.kind=ContextActionKind::Civilization;pending.issuedMinute=state.world.minute;
+        pending.civilization.intent=CivilizationIntent::Experiment;
+        pending.civilization.experiment=ExperimentKind::ComposeMaterials;
+        pending.civilization.resourceNode=design;
+        pending.civilization.material=MaterialKind::Stone;
+        pending.civilization.quantity=static_cast<int>(std::ceil(measureArtifact(hypothesis->design).work));
+        const int duration=contextActionDurationTicks(pending);
+        const auto& actor=state.world.characters.front();
+        const int stones=actor.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone);
+        const std::size_t oldEvents=actor.civilization.invention.ledger.size();
+        const std::size_t oldArtifacts=actor.civilization.inventory.artifacts.size();
+        assert(original.restoreSnapshot(state,&error));
+        SimulationStateSnapshot decoded;
+        assert(decodeSimulationSnapshot(binary(original),decoded,&error));
+        assert(replay.restoreSnapshot(decoded,&error));
+        for(int tick=0;tick<=duration;++tick){
+            original.step();replay.step();assert(binary(original)==binary(replay));
+            if(tick<duration){
+                const auto& unpaid=original.world().characters.front().civilization;
+                assert(unpaid.invention.ledger.size()==oldEvents);
+                assert(unpaid.inventory.artifacts.size()==oldArtifacts);
+                assert(unpaid.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==stones);
+            }
+        }
+        const auto& evidence=original.world().characters.front().civilization;
+        assert(evidence.invention.ledger.size()==oldEvents+1);
+        assert(evidence.invention.ledger.back().design==design);
+        assert(evidence.invention.ledger.back().rawUnits==1);
+        assert(evidence.invention.ledger.back().minute==state.world.minute+duration);
+        assert(evidence.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==stones-1);
+    };
+
+    // A paid attempt may leave a real hypothesis, not a reproducible recipe.
+    prototype(setup);
+    const auto failed=original.captureSnapshot();
+    const auto& failure=failed.world.characters.front().civilization;
+    const auto& failedTrial=failure.invention.ledger.front();
+    assert(failedTrial.kind==ArtifactEventKind::Failed &&failedTrial.artifact==0);
+    assert(failure.inventory.artifacts.empty() &&failure.invention.techniques.size()==1);
+    assert(!failure.invention.techniques.front().reproducible());
+    assert(failure.invention.techniques.front().trials==1);
+
+    auto retry=failed;retry.world.minute=540; // Controlled interval; no offline work.
+    prototype(retry);
+    auto subsequent=original.captureSnapshot();
+    auto& productive=subsequent.world.characters.front();
+    auto& inventory=productive.civilization.inventory;
+    const auto& after=productive.civilization.invention;
+    assert(inventory.artifacts.size()==1 &&after.techniques.size()==1);
+    assert(after.techniques.front().trials==2 &&after.techniques.front().successes==1);
+    assert(after.techniques.front().reproducible());
+    assert(after.ledger.front().minute==failedTrial.minute &&after.ledger.front().artifact==0);
+    const auto initialSuccess=after.ledger.back().minute;
+    assert(after.ledger.back().kind==ArtifactEventKind::Created);
+    assert(inventory.artifacts.front().createdMinute==initialSuccess);
+    std::cout<<"A-03 paid failure="<<failedTrial.minute<<" physical success="<<initialSuccess
+             <<" reproducible learned="<<after.techniques.front().learnedMinute<<std::endl;
+    assert(after.techniques.front().learnedMinute==initialSuccess);
+
+    // Wear the actual Point using the same extraction and wear functions as
+    // Core completion. A fresh identical tool is not a valid improvement.
+    ResourceNode clay;clay.material=MaterialKind::Clay;clay.quantity=100;
+    clay.maxQuantity=100;
+    const auto firstArtifact=inventory.artifacts.front().id;
+    int worn=0;
+    while(inventory.artifacts.front().durability>.02){
+        const int gathered=clay.harvest(1,inventory);
+        assert(gathered==1);
+        GatherToolUseProfile used;
+        assert(consumeGatherToolUse(inventory,MaterialKind::Clay,&used));
+        assert(used.artifactId==firstArtifact);
+        ++subsequent.world.minute;
+        rememberArtifactUse(productive,used.artifactId,subsequent.world.minute,gathered,used.broken);
+        ++worn;
+    }
+    assert(worn>0 &&after.ledger.back().kind==ArtifactEventKind::Broken);
+    // Compare known-design reuse, not a newly hypothesized shape using Clay
+    // collected by the actual wear setup.
+    ResourceNode stone;stone.material=MaterialKind::Stone;stone.quantity=1;stone.maxQuantity=1;
+    assert(stone.harvest(1,inventory)==1 &&stone.quantity==0);
+    productive.personality.curiosity=.5;
+    subsequent.world.minute+=60;
+    const auto reuse=proposeArtifact(productive);
+    assert(reuse &&artifactDesignId(reuse->design)==design);
+    prototype(subsequent);
+    const auto& current=original.world().characters.front().civilization;
+    const auto& technique=current.invention.techniques.front();
+    assert(current.inventory.artifacts.size()==2 &&current.invention.techniques.size()==1);
+    assert(current.invention.ledger.back().kind==ArtifactEventKind::Created);
+    assert(technique.trials==3 &&technique.successes==2 &&technique.reproducible());
+    assert(technique.learnedMinute==initialSuccess);
+    std::cout<<"A-03 repeat paid reproduction="<<current.invention.ledger.back().minute
+             <<" first learned preserved="<<technique.learnedMinute<<" replay=equal\n";
+}
 int main() {
     requireUsableCarryDiscovery();
+    requirePaidRetryAcquisitionTime();
     const ArtifactDesign flint{{{MaterialKind::Flint,ArtifactShape::Edge,ArtifactJoint::Integral,1},
         {MaterialKind::Wood,ArtifactShape::Rod,ArtifactJoint::Bound,2},
         {MaterialKind::Fiber,ArtifactShape::Cord,ArtifactJoint::Bound,1}}};

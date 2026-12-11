@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ObserverIcon } from './observer-controls';
 import { CognitiveShadowPanel } from './cognitive-shadow-panel';
-import type { Resident } from '../runtime/core-types';
+import type { Resident, WorldObjectsPayload } from '../runtime/core-types';
 import type { ObserverSnapshot } from '../state/observer-store';
 import {
   formatBelief,
@@ -125,15 +125,17 @@ function residentDisplayName(
 function ResidentCard({
   resident,
   residents,
+  worldObjects,
   selected,
   onSelect,
 }: {
   resident: Resident;
   residents: Resident[];
+  worldObjects?: WorldObjectsPayload;
   selected: boolean;
   onSelect: (residentId: string) => void;
 }) {
-  const statusText = residentStatusText(resident, residents);
+  const statusText = residentStatusText(resident, residents, worldObjects);
   return (
     <button
       type="button"
@@ -164,11 +166,13 @@ export function SelectedResidentReadout({
   resident,
   minute,
   residents,
+  worldObjects,
   onClear,
 }: {
   resident: Resident | null;
   minute: number | undefined;
   residents: Resident[];
+  worldObjects?: WorldObjectsPayload;
   onClear: () => void;
 }) {
   const [showAllMemories, setShowAllMemories] = useState(false);
@@ -193,7 +197,7 @@ export function SelectedResidentReadout({
     showAllMemories ? 32 : 3,
   ).map(({ memory, tags, repeatCount }) => ({
     memory,
-    subjectName: residentDisplayName(residents, memory.who),
+    subjectName: memory.who === '0' ? null : residentDisplayName(residents, memory.who),
     tags,
     repeatCount,
   }));
@@ -258,7 +262,7 @@ export function SelectedResidentReadout({
     ...(family?.children ?? []),
     ...(family?.siblings ?? []),
   ].slice(0, showAllFamily ? 32 : 6);
-  const statusText = residentStatusText(resident, residents);
+  const statusText = residentStatusText(resident, residents, worldObjects);
   const healthStageLabels: Record<string, string> = {
     Well: '일반',
     Exposed: '노출',
@@ -555,7 +559,7 @@ export function SelectedResidentReadout({
         {visibleMemories.length > 0
           ? visibleMemories.map(({ memory, subjectName, tags, repeatCount }, index) => (
               <div className="memory-row" key={`${memory.minute ?? 0}:${index}`}>
-                <span><b>{subjectName}</b> · {formatMemoryText(memory.what)}</span>
+                <span>{subjectName !== null && <><b>{subjectName}</b> · </>}{formatMemoryText(memory.what)}</span>
                 <small>
                   신뢰도 {formatPercent(memory.effectiveConfidence ?? memory.confidence)}
                   {memory.recallScore !== undefined
@@ -615,10 +619,12 @@ export function SelectedResidentReadout({
 
 export function ResidentReadout({
   residents,
+  worldObjects,
   selectedResidentId,
   onSelect,
 }: {
   residents: Resident[];
+  worldObjects?: WorldObjectsPayload;
   selectedResidentId: string | null;
   onSelect: (residentId: string) => void;
 }) {
@@ -635,6 +641,7 @@ export function ResidentReadout({
                 key={resident.id}
                 resident={resident}
                 residents={residents}
+                worldObjects={worldObjects}
                 selected={resident.id === selectedResidentId}
                 onSelect={onSelect}
               />
