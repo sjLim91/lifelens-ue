@@ -406,6 +406,24 @@ bool Simulation::completeContextAction(
                 }
             }
 
+            // This frontier can have been opened by another resident while
+            // our own token was walking. Reaching that already-satisfied
+            // parcel is neither a second discovery nor a failed attempt.
+            if(decision.intent==CivilizationIntent::Explore &&pending.hasSpatialTarget
+               &&validNaturalResourceMaterial(decision.material)){
+                const ChunkCoord parcel=chunkCoordForGrid(resolvedPosition);
+                const auto* known=parcel==chunkCoordForGrid(pending.targetPos)
+                    ?world_.findGeneratedNaturalChunk(parcel):nullptr;
+                if(known &&known->materializedMinute>pending.issuedMinute
+                   &&coreGroundTraversable(world_,resolvedPosition)){
+                    finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
+                        "closed-without-execution-evidence");
+                    pending.clear();
+                    clearNavigation(runtime);
+                    return false;
+                }
+            }
+
             auto cognitiveLearning=observeCognitiveLearning(actor,0,actionExperienceProposition(civilizationActionExperienceKey(decision).c_str()));
             CivilizationExecutionResult result;
             if(decision.intent==CivilizationIntent::Craft
