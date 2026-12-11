@@ -1563,6 +1563,8 @@ bool Simulation::advancePendingContext(
                 pending.civilization.hasFacilityTarget=true;
                 pending.civilization.facilityTargetPos=childRuntime->second.pos;
                 pending.civilization.quantity=0;
+                // Physical pickup ends the in-place rest even before the pair moves.
+                childRuntime->second.dependentRest.clear();
                 runtime.dependentEscort={pending.parentingTarget,
                     childRuntime->second.pos,site->id,world_.minute,false};
                 pending.hasSpatialTarget=true;
