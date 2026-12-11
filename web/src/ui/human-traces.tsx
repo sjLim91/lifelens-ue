@@ -24,10 +24,10 @@ export function HumanTracePanel({ terrain, selectedId, onFocus }: {
 }) {
   const traces = visibleHumanTraces(terrain);
   if (!terrain?.available || !terrain.humanTraces) {
-    return <p className="focused-life-muted">생활 흔적 정보를 사용할 수 없습니다.</p>;
+    return <p className="focused-life-muted">자원 변화와 생활 흔적 정보를 사용할 수 없습니다.</p>;
   }
   if (!traces.length) {
-    return <p className="focused-life-muted">주민이 자원을 채집하고 생활하면 이 주변에 남긴 흔적을 살펴볼 수 있습니다.</p>;
+    return <p className="focused-life-muted">이 주변의 자원 변화와 주민이 남긴 흔적을 살펴볼 수 있습니다.</p>;
   }
   const renderTrace = (trace: HumanTrace) => {
     const description = describeHumanTrace(trace);
@@ -44,7 +44,7 @@ export function HumanTracePanel({ terrain, selectedId, onFocus }: {
   };
   return (
     <div className="human-trace-list">
-      <p className="hint">주변의 실제 생활 흔적 {terrain.humanTraces.total}곳 · 선택하면 그 장소로 이동합니다.</p>
+      <p className="hint">주변의 자원 변화와 생활 흔적 {terrain.humanTraces.total}곳 · 선택하면 그 장소로 이동합니다.</p>
       {traces.slice(0, 6).map(renderTrace)}
       {traces.length > 6 && <details>
         <summary>주변 흔적 {traces.length - 6}곳 더 보기</summary>
