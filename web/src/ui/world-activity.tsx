@@ -2,6 +2,8 @@ import type {
   CivilizationDiscovery,
   CivilizationWorldFacility,
   CivilizationWorldPayload,
+  CivilizationWorldResource,
+  HumanTrace,
   Resident,
   WorldObjectsPayload,
 } from '../runtime/core-types';
@@ -87,16 +89,30 @@ function facilitySort(a: CivilizationWorldFacility, b: CivilizationWorldFacility
   return (Number(b.startedMinute) || 0) - (Number(a.startedMinute) || 0);
 }
 
+// Only join a pressure row to a visible, currently corroborated Core trace.
+function focusedResourceTrace(resource: CivilizationWorldResource, traces: readonly HumanTrace[]) {
+  return traces.find(trace => trace.kind === 'ResourceUse'
+    && trace.id === `resource:${resource.id}`
+    && trace.gridX === resource.gridX && trace.gridY === resource.gridY
+    && trace.material === resource.material
+    && trace.quantity === resource.quantity
+    && trace.baselineQuantity === resource.maxQuantity);
+}
+
 export function WorldActivityPanel({
   civilization,
   worldObjects,
   residents,
   onFocusGrid,
+  visibleTraces = [],
+  onFocusResourceTrace,
 }: {
   civilization: CivilizationWorldPayload;
   worldObjects: WorldObjectsPayload;
   residents: Resident[];
   onFocusGrid: (gridX: number, gridY: number) => void;
+  visibleTraces?: readonly HumanTrace[];
+  onFocusResourceTrace?: (id: string) => void;
 }) {
   const names = new Map(residents.map(resident => [resident.id, resident.name]));
   const settlements = [...(civilization.settlements ?? [])]
@@ -357,19 +373,24 @@ export function WorldActivityPanel({
       {pressuredResources.length > 0 ? (
         <div className="focused-life-section">
           <h3>자원 압박</h3>
-          {pressuredResources.map(resource => (
-            <button
-              type="button"
-              className="observation-event observation-event-button"
-              key={resource.id}
-              onClick={() => onFocusGrid(resource.gridX, resource.gridY)}
-            >
-              <strong>{formatMaterial(resource.material)} · 잔량 {resource.quantity}/{resource.maxQuantity}</strong>
-              <span className="observation-event-detail">
-                {resource.renewable ? '재생 가능' : '비재생'} · 위치 보기
-              </span>
-            </button>
-          ))}
+          {pressuredResources.map(resource => {
+            const trace = onFocusResourceTrace && focusedResourceTrace(resource, visibleTraces);
+            return (
+              <button
+                type="button"
+                className="observation-event observation-event-button"
+                key={resource.id}
+                onClick={() => trace
+                  ? onFocusResourceTrace?.(trace.id)
+                  : onFocusGrid(resource.gridX, resource.gridY)}
+              >
+                <strong>{formatMaterial(resource.material)} · 잔량 {resource.quantity}/{resource.maxQuantity}</strong>
+                <span className="observation-event-detail">
+                  {resource.renewable ? '재생 가능' : '비재생'} · {trace ? '자원 흔적 보기' : '주변 보기'}
+                </span>
+              </button>
+            );
+          })}
         </div>
       ) : null}
 

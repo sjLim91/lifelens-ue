@@ -221,8 +221,8 @@ function ObserverPanel({
       (resident) => resident.id === snapshot.selectedResidentId,
     ) ?? null
     : null;
-  const selectedTrace = visibleHumanTraces(snapshot.terrain)
-    .find(trace => trace.id === snapshot.selectedHumanTraceId);
+  const observedTraces = visibleHumanTraces(snapshot.terrain);
+  const selectedTrace = observedTraces.find(trace => trace.id === snapshot.selectedHumanTraceId);
 
   useEffect(() => {
     if (panelRef.current) panelRef.current.scrollTop = 0;
@@ -346,6 +346,11 @@ function ObserverPanel({
           civilization={snapshot.civilization}
           worldObjects={snapshot.worldObjects}
           residents={snapshot.residents}
+          visibleTraces={observedTraces}
+          onFocusResourceTrace={(id) => {
+            observerActions.selectHumanTrace(id, true);
+            onViewPlace();
+          }}
           onFocusGrid={(gridX, gridY) => {
             const targetChunkX = Math.floor(
               gridX / WORLD_GRID_CONTRACT.gridCellsPerChunk,
@@ -451,8 +456,8 @@ function MobileObserverModal({
         (resident) => resident.id === snapshot.selectedResidentId,
       ) ?? null
     : null;
-  const selectedTrace = visibleHumanTraces(snapshot.terrain)
-    .find(trace => trace.id === snapshot.selectedHumanTraceId);
+  const observedTraces = visibleHumanTraces(snapshot.terrain);
+  const selectedTrace = observedTraces.find(trace => trace.id === snapshot.selectedHumanTraceId);
   const currentSeed = snapshot.world.worldSeed;
 
   useEffect(() => {
@@ -701,6 +706,11 @@ function MobileObserverModal({
               civilization={snapshot.civilization}
               worldObjects={snapshot.worldObjects}
               residents={snapshot.residents}
+              visibleTraces={observedTraces}
+              onFocusResourceTrace={(id) => {
+                observerActions.selectHumanTrace(id, true);
+                onView('traces');
+              }}
               onFocusGrid={focusGrid}
             />
           )}
