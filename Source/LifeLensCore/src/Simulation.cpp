@@ -5285,6 +5285,21 @@ void Simulation::step(){
         }
         r.dependentRest.clear();
 
+        // A school-age dependent can act independently, but not while a
+        // living caregiver owns their physical escort. The carrier advances
+        // the pair's coordinates (including escape and return); a second
+        // navigation in this same minute would break that custody and make
+        // the checkpoint invalid. Leave the dependent's own work untouched
+        // so it can resume when the escort releases them.
+        if(isDependentStage(c.lifeStage)
+           &&std::any_of(runtime_.begin(),runtime_.end(),[&](const auto& entry){
+               if(entry.second.dependentEscort.child!=c.id)return false;
+               const auto* holder=findFamilyCharacter(world_,entry.first);
+               return holder && holder->alive;
+           })){
+            continue;
+        }
+
         // Real encounters interrupt ordinary goals before the resident can
         // casually eat, sleep, gather, or socialize next to a wild tiger.
         // This is physical navigation, not an invented attack or animation.

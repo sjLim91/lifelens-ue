@@ -101,6 +101,90 @@ int main(){
     childToEscort.comfort=0.95;
 
 
+    // ToiletAssist also permits a school-age Child. Unlike a Baby, this
+    // Child may immediately plan its own urgent toilet trip. That independent
+    // movement must not separate the pair after genuine Core pickup.
+    auto schoolAge=escortedSnapshot;
+    for(auto& resident:schoolAge.world.characters){
+        if(resident.id!=escortedChild.id) continue;
+        resident.birthMinute=schoolAge.world.minute-7*LifeMinutesPerYear;
+        resident.lifeStage=LifeStage::Child;
+        applyLifeStageProfile(resident,resident.lifeStage);
+    }
+    Simulation schoolAgeEscort(50505);
+    CHECK(schoolAgeEscort.restoreSnapshot(schoolAge));
+    bool carriedSchoolAge=false;
+    bool returnedSchoolAge=false;
+    SimulationStateSnapshot movingSchoolAge;
+    std::vector<std::uint8_t> schoolAgeBytes,schoolAgeReplayedBytes;
+    Simulation schoolAgeReplay(50505);
+    for(int i=0;i<90 &&!returnedSchoolAge;++i){
+        schoolAgeEscort.step();
+        if(carriedSchoolAge) schoolAgeReplay.step();
+        const auto snapshot=schoolAgeEscort.captureSnapshot();
+        const auto& caregiver=snapshot.runtime.at(escortParent);
+        const auto& child=snapshot.runtime.at(escortedChild.id);
+        CHECK(encodeSimulationSnapshot(snapshot,schoolAgeBytes));
+        if(carriedSchoolAge){
+            CHECK(encodeSimulationSnapshot(schoolAgeReplay.captureSnapshot(),
+                schoolAgeReplayedBytes));
+            CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+        }
+        if(caregiver.dependentEscort.active()){
+            CHECK(caregiver.dependentEscort.child==escortedChild.id);
+            CHECK(sameGridPos(caregiver.pos,child.pos));
+            if(!caregiver.dependentEscort.returning &&!sameGridPos(caregiver.pos,escortHome))
+                movingSchoolAge=snapshot;
+            if(!carriedSchoolAge){
+                SimulationStateSnapshot restoredSchoolAge;
+                CHECK(decodeSimulationSnapshot(schoolAgeBytes,restoredSchoolAge));
+                CHECK(schoolAgeReplay.restoreSnapshot(restoredSchoolAge));
+                carriedSchoolAge=true;
+            }
+        }else if(carriedSchoolAge){
+            CHECK(sameGridPos(caregiver.pos,escortHome));
+            CHECK(sameGridPos(caregiver.pos,child.pos));
+            CHECK(snapshot.world.primitiveSanitationSites.front().useCount==1);
+            returnedSchoolAge=true;
+        }
+    }
+    CHECK(carriedSchoolAge &&returnedSchoolAge);
+
+    // Deactivate the actual site after the first outbound steps. Returning
+    // from an interrupted trip must release the dependent without a site use.
+    CHECK(movingSchoolAge.runtime.at(escortParent).dependentEscort.active());
+    movingSchoolAge.world.primitiveSanitationSites.front().active=false;
+    Simulation schoolAgeAbort(50505);
+    CHECK(schoolAgeAbort.restoreSnapshot(movingSchoolAge));
+    for(int i=0;i<90 &&schoolAgeAbort.captureSnapshot().runtime.at(escortParent).dependentEscort.active();++i){
+        schoolAgeAbort.step();
+        const auto snapshot=schoolAgeAbort.captureSnapshot();
+        CHECK(encodeSimulationSnapshot(snapshot,schoolAgeBytes));
+    }
+    const auto abortedSchoolAge=schoolAgeAbort.captureSnapshot();
+    CHECK(!abortedSchoolAge.runtime.at(escortParent).dependentEscort.active());
+    CHECK(sameGridPos(abortedSchoolAge.runtime.at(escortParent).pos,escortHome));
+    CHECK(abortedSchoolAge.world.primitiveSanitationSites.front().useCount==0);
+
+    // No absent holder may freeze the Child after a normal release. Only
+    // this control disables the caregiver before observing independent work.
+    auto independentSchoolAge=schoolAgeEscort.captureSnapshot();
+    for(auto& resident:independentSchoolAge.world.characters){
+        if(resident.id==escortParent) resident.alive=false;
+        if(resident.id==escortedChild.id) resident.needs.bladder=0.99;
+    }
+    Simulation schoolAgeFree(50505);
+    CHECK(schoolAgeFree.restoreSnapshot(independentSchoolAge));
+    GridPos freeChildPosition=independentSchoolAge.runtime.at(escortedChild.id).pos;
+    bool freeMovement=false;
+    for(int i=0;i<20 &&!freeMovement;++i){
+        schoolAgeFree.step();
+        GridPos actual{};
+        CHECK(schoolAgeFree.runtimePosition(escortedChild.id,actual));
+        freeMovement=!sameGridPos(actual,freeChildPosition);
+    }
+    CHECK(freeMovement);
+
     CHECK(escorted.restoreSnapshot(escortedSnapshot));
     bool pickedUp=false;
     for(int i=0;i<120 &&!pickedUp;++i){
