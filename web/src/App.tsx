@@ -169,7 +169,7 @@ function WorldViewport({
         <aside className="mobile-resident-observation" aria-label="선택한 주민">
           <div>
             <strong>{formatResidentName(resident.name)}</strong>
-            <p>{residentStatusText(resident, snapshot.residents)}</p>
+            <p>{residentStatusText(resident, snapshot.residents, snapshot.worldObjects)}</p>
             {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
             {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
           </div>
@@ -259,6 +259,7 @@ function ObserverPanel({
             resident={selectedResident}
             minute={snapshot.world.minute}
             residents={snapshot.residents}
+            worldObjects={snapshot.worldObjects}
             onClear={() => observerActions.selectResident(null)}
           />
         )}
@@ -375,6 +376,7 @@ function ObserverPanel({
       <section className="panel">
         <ResidentReadout
           residents={snapshot.residents}
+          worldObjects={snapshot.worldObjects}
           selectedResidentId={snapshot.selectedResidentId}
           onSelect={(residentId) => observerActions.selectResident(residentId)}
         />
@@ -612,6 +614,7 @@ function MobileObserverModal({
           {view === 'residents' && (
             <ResidentReadout
               residents={snapshot.residents}
+              worldObjects={snapshot.worldObjects}
               selectedResidentId={snapshot.selectedResidentId}
               onSelect={(residentId) => {
                 observerActions.selectResident(residentId);
@@ -625,6 +628,7 @@ function MobileObserverModal({
               resident={selectedResident}
               minute={snapshot.world.minute}
               residents={snapshot.residents}
+              worldObjects={snapshot.worldObjects}
               onClear={() => {
                 observerActions.selectResident(null);
                 onView('residents');

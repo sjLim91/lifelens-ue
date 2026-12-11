@@ -1178,6 +1178,7 @@ export class ResidentWorldLayer {
       resident,
       residents,
       visuallyMoving,
+      this.physicalTargets.sanitationSite(resident.presentation?.sanitationSiteId),
     );
     if (resident.id !== this.selectedResidentId || !cue) {
       if (actor.actionCue) actor.actionCue.sprite.visible = false;
