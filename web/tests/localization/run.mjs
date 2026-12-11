@@ -17,6 +17,17 @@ try {
     assert.equal(formatMemoryTag(tag), label);
   }
 
+  // Existing actual CoreContext caregiver receipt retains its child ID and only confirms care.
+  const careReceipt = id => `실제 행동 CoreContext:Parenting 대상 ${id} 결과: parenting-performed`;
+  for (const id of ['99', '18446744073709551615']) {
+    assert.equal(formatMemoryText(careReceipt(id)), `실제 돌봄 행동 · 대상 #${id} · 수행 완료`);
+  }
+  for (const text of [careReceipt('0'), careReceipt('099'), careReceipt('18446744073709551616'),
+    careReceipt('99').replace('parenting-performed', 'parenting-core-rejected')]) {
+    assert.equal(formatMemoryText(text), text, 'unknown or malformed receipt must not become success');
+  }
+  assert.equal(formatMemoryTag('CoreContext:Parenting'), '돌봄');
+
   // Core SocietyEconomy.h uses two MaterialKind ordinals, not resident IDs.
   for (const [token, label] of [
     ['exchange:2:3', '물자 교환: 부싯돌 ↔ 나무'],
