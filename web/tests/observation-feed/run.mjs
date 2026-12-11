@@ -1485,4 +1485,25 @@ testCase('visible facility transitions describe the exact state in natural Korea
   assert.equal(constructing?.summary, '잠자리 건설이 진행 중임');
   assert.equal(change(56, 'UnderConstruction', 'Operational')?.summary, '잠자리가 완성되어 가동을 시작함');
 });
+testCase('heat-capable construction completion does not imply ignition', () => {
+  const base = { id: 'heat', state: 'UnderConstruction', initiatedBy: 'a', lastWorkedBy: 'a',
+    gridX: 8, gridY: 9, startedMinute: 54 };
+  const lookup = (kind, next, prior = {}) => deriveObservationEvents(
+    world(17936), [resident()], world(17937), [resident()], undefined, undefined,
+    { available: true, minute: 17936, facilities: [{ ...base, kind, ...prior }] },
+    { available: true, minute: 17937, facilities: [{ ...base, kind, state: 'Operational', ...next }] },
+  ).find(event => event.id === 'facility:state:heat:Operational:17937');
+  const cold = lookup('FirePit', { active: true, lit: false, heatLevel: 0, lastFireMinute: -1 });
+  assert.equal(cold?.summary, '화덕이 완공됨');
+  assert.equal(cold?.detail, '관측 당시 불이 붙어 있지 않음');
+  assert.equal(cold?.focusGridX, 8);
+  assert.equal(cold?.residentId, 'a');
+  const hot = lookup('Furnace', { active: true, lit: true, lastFireMinute: 17936 });
+  assert.match(hot?.summary ?? '', /완공됨$/);
+  assert.equal(hot?.detail, '관측 당시 불이 붙어 있음');
+  assert.equal(lookup('FirePit', { active: true })?.detail, undefined);
+  assert.equal(lookup('FirePit', { active: false, lit: true })?.detail, undefined);
+  const restored = lookup('Furnace', { active: true, lit: false, durability: .6 }, { state: 'Ruined', durability: .2 });
+  assert.match(restored?.summary ?? '', /복구되어 다시 사용 가능해짐/);
+});
 console.log(passed + ' observation-feed regression checks passed');

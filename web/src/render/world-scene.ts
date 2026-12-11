@@ -243,10 +243,12 @@ export class WorldScene {
     this.lifeEventLayer.clearActive();
   }
 
+  rebaseResidentPresentation(): void { this.residentLayer.rebasePresentation(); }
+
   rebasePresentation(): void {
     // A concealed view has no visual travel history to replay. Place actors
     // at their latest observed Core positions without creating any new move.
-    this.residentLayer.rebasePresentation();
+    this.rebaseResidentPresentation();
     this.wildlifeLayer.rebasePresentation();
     this.breakFootTrafficContinuity();
   }

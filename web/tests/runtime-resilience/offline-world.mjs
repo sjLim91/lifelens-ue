@@ -331,6 +331,27 @@ try {
     await assert.rejects(otherDocument.writePersistedWorld(backwardClock),/더 오래된/);
     await assert.rejects(writePersistedWorld(backwardClock,committedRequest),/더 오래된/,
       'the ordinary same-document correction is not applied by the recovery CAS');
+    // Both recovery CAS and normal clock repair inspect the current record
+    // inside the transaction. Preserve corruption without establishing a new
+    // commit anchor, even when the predecessor metadata and header match.
+    const corruptPredecessor = { ...committedRequest,
+      snapshotBase64: committedRequest.snapshotBase64.slice(0,-4)+'!AAA' };
+    persistent.set('active-world',corruptPredecessor);
+    const forwardClock = { ...backwardClock, savedAtWallMs: committedRequest.savedAtWallMs+1 };
+    await assert.rejects(writePersistedWorld(forwardClock,committedRequest),/원래 월드 저장본이 달라져/);
+    await assert.rejects(writePersistedWorld(backwardClock),/기존 월드 기록이 손상/);
+    assert.deepEqual(persistent.get('active-world'),corruptPredecessor,
+      'neither failed transaction rewrites the corrupt predecessor');
+    persistent.set('active-world',committedRequest);
+
+    const mutableIncoming = { ...forwardClock };
+    const pendingWrite = writePersistedWorld(mutableIncoming,committedRequest);
+    // The synchronous precheck has run, but IndexedDB open has not completed.
+    mutableIncoming.snapshotBase64 = corruptPredecessor.snapshotBase64;
+    await assert.rejects(pendingWrite,/유효하지 않은 Core 체크포인트 비교/);
+    assert.deepEqual(await readPersistedWorld(),committedRequest,
+      'an incoming mutation after the initial check cannot reach put');
+
     const otherBytes = withCoreHeader(committedRequest,2000,t0+5000,77);
     persistent.set('active-world',otherBytes);
     assert.equal(stageTabExitCheckpoint(backwardClock,otherBytes),false);
@@ -354,6 +375,8 @@ try {
     assert.deepEqual(readTabExitCheckpoint(normalized),{
       ...optionalExit,savedAtWallMs:normalized.savedAtWallMs+1,
     });
+    assert.deepEqual(await readPersistedWorld(),normalized,
+      'same-tab staging cannot write the durable IndexedDB predecessor');
     const changedOptionalBase = withCoreHeader(normalized,2001,normalized.savedAtWallMs,98);
     assert.equal(readTabExitCheckpoint(changedOptionalBase),null,
       'clock-corrected v8 handoff requires exact predecessor bytes in the receiving document');
