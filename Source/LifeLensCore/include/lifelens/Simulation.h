@@ -388,6 +388,7 @@ private:
         // executed. Intentionally omitted from SimulationRuntimeSnapshot so
         // save/restore never replays stale work animations.
         bool civilizationActive=false;
+        bool civilizationReadRecordCompleted=false;
         CivilizationEvent civilizationEvent{};
         double civilizationGatherHungerAtSelection=-1.0;
         int civilizationActivityMinute=-1;
@@ -472,7 +473,7 @@ private:
     std::string stamp() const;
     SmartObject* objectById(ObjectId id);
     void beginPlan(Character& c,Runtime& r);
-    void advanceAction(Character& c,Runtime& r);
+    void advanceAction(Character& c,Runtime& r,bool& appliedSleepRecovery);
     void failPlan(Character& character,Runtime& r);
     void cancelRuntimeActivityForCriticalReplan(
         Character& character,Runtime& r);
@@ -635,7 +636,7 @@ inline bool Simulation::completeExternalPhysicalAction(
     const int duration=primitiveSanitation
         ? primitiveSanitationUseDurationTicks(sanitationKind)
         : (runtime.goal==Goal::Sleep
-            ? sleepDurationMinutesForNeed(
+            ? sleepDurationWithoutConcurrentHealthPressure(
                 *character,sleepRecoveryPerMinute,ruleset_.needs)
             : (emergencyFallback
                 ? emergencyUseDurationTicks(runtime.goal)

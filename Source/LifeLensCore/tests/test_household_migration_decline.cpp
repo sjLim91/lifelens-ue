@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <iostream>
 
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/SettlementMigration.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
@@ -32,16 +33,15 @@ static Character makeMigrant(CharacterId id,const char* name)
     return resident;
 }
 
-static void makeLocalRegionScarce(World& world,GridPos anchor)
+static void makeLocalRegionScarce(World& world,GridPos anchor,
+    int surveyRadius=ResourceExplorationMaxRadiusChunks)
 {
     world.resourceNodes.clear();
     world.storageSites.clear();
     world.generatedNaturalChunks.clear();
     const ChunkCoord center=chunkCoordForGrid(anchor);
-    for(int dx=-ResourceExplorationMaxRadiusChunks;
-        dx<=ResourceExplorationMaxRadiusChunks;++dx){
-        for(int dy=-ResourceExplorationMaxRadiusChunks;
-            dy<=ResourceExplorationMaxRadiusChunks;++dy){
+    for(int dx=-surveyRadius;dx<=surveyRadius;++dx){
+        for(int dy=-surveyRadius;dy<=surveyRadius;++dy){
             world.materializeNaturalChunk({center.x+dx,center.y+dy});
         }
     }
@@ -88,11 +88,19 @@ static ConstructedFacility operationalFacility(
 
 int main()
 {
-    const GridPos origin{0,0};
+    // Use the already authoritative start of an ordinary generated world.
+    // The former fixed coordinates were not guaranteed to connect to the
+    // chosen frontier, which is not a valid positive migration fixture.
+    Simulation generated(606303);
+    generated.setupNewGame();
+    GridPos origin{};
+    GridPos neighbor{};
+    CHECK(generated.runtimePosition(generated.world().characters[0].id,origin));
+    CHECK(generated.runtimePosition(generated.world().characters[1].id,neighbor));
 
     // Pure decision model: two co-located adults in one household should turn
-    // shared local depletion into one common frontier destination.
-    World planningWorld(606301);
+    // shared local depletion into one common reachable frontier destination.
+    World planningWorld=generated.world();
     planningWorld.characters.clear();
     planningWorld.facilities.clear();
     planningWorld.storageSites.clear();
@@ -101,15 +109,22 @@ int main()
         makeMigrant(1,"First"),
         makeMigrant(2,"Second")
     };
-    makeLocalRegionScarce(planningWorld,origin);
-
     HouseholdBook households;
     CHECK(households.create(1,{1,2}));
-    SettlementPopulation population{{1,origin},{2,{1,0}}};
+    SettlementPopulation population{{1,origin},{2,neighbor}};
 
-    const HouseholdMigrationPlan plan=
-        chooseHouseholdMigrationPlan(
-            planningWorld,households,population);
+    HouseholdMigrationPlan plan;
+    for(int survey=ResourceExplorationMaxRadiusChunks;survey>=2;--survey){
+        makeLocalRegionScarce(planningWorld,origin,survey);
+        const auto proposal=chooseHouseholdMigrationPlan(planningWorld,households,population);
+        std::vector<GridPos> route;
+        if(proposal.available &&manhattan(proposal.target,origin)>SettlementServiceRadiusGrid
+            &&buildCoreGroundRoute(planningWorld,origin,proposal.target,1,route)
+            &&buildCoreGroundRoute(planningWorld,neighbor,proposal.target,1,route)){
+            plan=proposal;
+            break;
+        }
+    }
     CHECK(plan.available);
     CHECK(plan.householdId==1);
     CHECK(plan.members.size()==2);
@@ -117,6 +132,52 @@ int main()
     CHECK(plan.consensusPressure01>=HouseholdMigrationConsensusThreshold);
     CHECK(manhattan(plan.target,origin)>SettlementServiceRadiusGrid);
     CHECK(planningWorld.findGeneratedNaturalChunk(plan.targetChunk)==nullptr);
+
+    // Core route authority used by the actual movement loop.
+    // Controlled coast fixture: both members still meet shared pressure,
+    // but the second member's authoritative position has no ground route.
+    // A dry frontier chosen by the leader must not start half a household.
+    {
+        World blocked(606301);
+        blocked.characters=planningWorld.characters;
+        blocked.facilities.clear();
+        GridPos dry{};
+        GridPos wet{};
+        bool foundBoundary=false;
+        for(int y=-128; y<=128 && !foundBoundary; y+=2){
+            for(int x=-128; x<=128 && !foundBoundary; x+=2){
+                const GridPos candidate{x,y};
+                if(!coreGroundTraversable(blocked,candidate)) continue;
+                for(const GridPos adjacent:{
+                    GridPos{x-1,y},GridPos{x+1,y},
+                    GridPos{x,y-1},GridPos{x,y+1}}){
+                    if(coreGroundTraversable(blocked,adjacent)) continue;
+                    dry=candidate;
+                    wet=adjacent;
+                    foundBoundary=true;
+                    break;
+                }
+            }
+        }
+        CHECK(foundBoundary);
+        makeLocalRegionScarce(blocked,dry);
+        SettlementPopulation blockedPositions{{1,dry},{2,wet}};
+        const auto dryPressure=observeMigrationPressure(
+            blocked,blocked.characters[0],dry,&blockedPositions);
+        const auto wetPressure=observeMigrationPressure(
+            blocked,blocked.characters[1],wet,&blockedPositions);
+        CHECK(dryPressure.candidate && dryPressure.hasFrontierTarget);
+        CHECK(wetPressure.candidate && wetPressure.hasFrontierTarget);
+        CHECK((dryPressure.pressure01+wetPressure.pressure01)/2.0
+            >=HouseholdMigrationConsensusThreshold);
+        std::vector<GridPos> cannotRoute;
+        CHECK(!buildCoreGroundRoute(blocked,wet,
+            dryPressure.frontierTarget,1,cannotRoute));
+        CHECK(!buildCoreGroundRoute(blocked,wet,
+            wetPressure.frontierTarget,1,cannotRoute));
+        CHECK(!chooseHouseholdMigrationPlan(
+            blocked,households,blockedPositions).available);
+    }
 
     // Two equally pressured households remain physically eligible without a
     // model. A current accepted goal can choose among them, not manufacture
@@ -130,7 +191,7 @@ int main()
         CHECK(groups.create(2,{3,4}));
         SettlementPopulation positions=population;
         positions.emplace(3,origin);
-        positions.emplace(4,GridPos{1,0});
+        positions.emplace(4,neighbor);
         const auto ordinary=chooseHouseholdMigrationPlan(
             competing,groups,positions);
         CHECK(ordinary.available &&ordinary.householdId==1);

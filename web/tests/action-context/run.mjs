@@ -116,6 +116,27 @@ testCase('resident list status falls back to legacy activity only when presentat
   assert.equal(residentStatusText(waiting, [waiting]), '대기');
 });
 
+testCase('designated care text requires observed offsite transport, preserves true site and legacy', () => {
+  const caregiver = resident({ id: '1', alive: true, hasPosition: true, gridX: -46, gridY: -1105,
+    presentation: { active: true, kind: 'Parenting', parentingAction: 'ToiletAssist',
+      targetResidentId: '2', sanitationSiteId: '7001', phase: 'Interacting',
+      hasTargetGrid: true, targetGridX: -46, targetGridY: -1105 } });
+  const child = resident({ id: '2', name: '하린', alive: true, hasPosition: true, gridX: -46, gridY: -1105 });
+  const site = { id: '7001', active: true, kind: 'DesignatedArea', gridX: -45, gridY: -1105 };
+  const status = (r = caregiver, target = child, siteFact = site) =>
+    residentStatusText(r, [r, target], { available: true, sanitationSites: [siteFact] });
+  const legacy = residentStatusText(caregiver, [caregiver, child]);
+  assert.equal(legacy, '하린의 용변을 돕는 중');
+  assert.equal(status(), '위생 장소 동행 중');
+  assert.equal(residentActionCue(caregiver, [caregiver, child], true, site)?.text, '위생 장소 동행 중');
+  assert.equal(status(caregiver, child, { ...site, gridX: -46 }), legacy);
+  assert.equal(status(caregiver, child, { ...site, id: 'other' }), legacy);
+  assert.equal(status(caregiver, child, { ...site, active: false }), legacy);
+  assert.equal(status(caregiver, child, { ...site, gridX: NaN }), legacy);
+  assert.equal(status(caregiver, { ...child, gridX: -47 }), legacy);
+  assert.equal(status({ ...caregiver, presentation: { ...caregiver.presentation, sanitationSiteId: '0' } }), legacy);
+});
+
 testCase('inactive or idle presentation stays visually silent', () => {
   assert.equal(
     residentActionCue(
@@ -825,6 +846,22 @@ testCase('social cue count is capped for future larger populations', () => {
   }
 
   assert.equal(residentSocialCuePairs(many, 5).length, 5);
+});
+
+testCase('only the zero-token Core read receipt labels completed record learning', () => {
+  const text='제작 기록 학습 완료';
+  const presentation={active:true,kind:'Civilization',phase:'Interacting',civilizationIntent:'Experiment',
+    civilizationExperiment:'ReadArtifactRecord',contextActionToken:'0',hasTargetGrid:false,civilizationTechnique:'None'};
+  const actor=resident({presentation});
+  assert.equal(residentStatusText(actor,[actor]),text);
+  assert.equal(residentActionCue(actor,[actor],true)?.text,text);
+  for(const delta of [{contextActionToken:'31'},{contextActionToken:undefined},
+    {civilizationExperiment:undefined},{civilizationExperiment:'RepairArtifact'},
+    {active:false},{phase:'Moving'},{kind:'Physical'},{civilizationIntent:'Craft'}]){
+    assert.notEqual(residentActionCue({...actor,presentation:{...presentation,...delta}},[actor])?.text,text);
+  }
+  assert.equal(resolveResidentSemanticMotion(presentation,{moving:false,nearbyResident:false}),'idle');
+  assert.equal(resolveResidentSemanticMotion(presentation,{moving:true,nearbyResident:false}),'walk');
 });
 
 console.log(passed + ' action-context regression checks passed');

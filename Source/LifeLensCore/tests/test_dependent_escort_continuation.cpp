@@ -101,6 +101,513 @@ int main(){
     childToEscort.comfort=0.95;
 
 
+    // A timed rest cannot remain active after a real toilet pickup, even on
+    // the pickup tick when the child has not moved from the rest position.
+    // Otherwise the native state simultaneously owns rest and physical
+    // custody, which the unchanged snapshot contract correctly rejects.
+    auto restingPickup=escortedSnapshot;
+    for(auto& resident:restingPickup.world.characters){
+        if(resident.id==escortedChild.id){
+            resident.needs.sleep=0.995;
+            resident.needs.bladder=0.96;
+        }
+    }
+    auto& restingRuntime=restingPickup.runtime.at(escortedChild.id);
+    restingRuntime.dependentRest={escortParent,escortHome,
+        restingPickup.world.minute-1,120};
+    Simulation restingEscort(50505), restingReplay(50505);
+    CHECK(restingEscort.restoreSnapshot(restingPickup));
+    CHECK(restingEscort.captureSnapshot().runtime.at(escortedChild.id).dependentRest.active());
+    bool pickedUpRestingChild=false;
+    bool returnedRestingChild=false;
+    std::vector<std::uint8_t> wakeBytes,wakeReplayBytes;
+    for(int i=0;i<90&&!returnedRestingChild;++i){
+        restingEscort.step();
+        if(pickedUpRestingChild) restingReplay.step();
+        const auto state=restingEscort.captureSnapshot();
+        const auto& adult=state.runtime.at(escortParent);
+        const auto& child=state.runtime.at(escortedChild.id);
+        CHECK(encodeSimulationSnapshot(state,wakeBytes));
+        if(pickedUpRestingChild){
+            CHECK(encodeSimulationSnapshot(restingReplay.captureSnapshot(),wakeReplayBytes));
+            CHECK(wakeBytes==wakeReplayBytes);
+        }
+        if(adult.dependentEscort.active()){
+            CHECK(adult.dependentEscort.child==escortedChild.id);
+            CHECK(!child.dependentRest.active());
+            CHECK(sameGridPos(child.pos,adult.pos));
+            if(!pickedUpRestingChild){
+                CHECK(sameGridPos(child.pos,escortHome));
+                SimulationStateSnapshot restored;
+                CHECK(decodeSimulationSnapshot(wakeBytes,restored));
+                CHECK(restingReplay.restoreSnapshot(restored));
+                pickedUpRestingChild=true;
+            }
+        }else if(pickedUpRestingChild){
+            CHECK(sameGridPos(child.pos,escortHome));
+            CHECK(state.world.primitiveSanitationSites.front().useCount==1);
+            returnedRestingChild=true;
+        }
+    }
+    CHECK(pickedUpRestingChild &&returnedRestingChild);
+
+    // ToiletAssist also permits a school-age Child. Unlike a Baby, this
+    // Child may immediately plan its own urgent toilet trip. That independent
+    // movement must not separate the pair after genuine Core pickup.
+    auto schoolAge=escortedSnapshot;
+    for(auto& resident:schoolAge.world.characters){
+        if(resident.id!=escortedChild.id) continue;
+        resident.birthMinute=schoolAge.world.minute-7*LifeMinutesPerYear;
+        resident.lifeStage=LifeStage::Child;
+        applyLifeStageProfile(resident,resident.lifeStage);
+    }
+    Simulation schoolAgeEscort(50505);
+    CHECK(schoolAgeEscort.restoreSnapshot(schoolAge));
+    bool carriedSchoolAge=false;
+    bool returnedSchoolAge=false;
+    SimulationStateSnapshot movingSchoolAge;
+    std::vector<std::uint8_t> schoolAgeBytes,schoolAgeReplayedBytes;
+    Simulation schoolAgeReplay(50505);
+    for(int i=0;i<90 &&!returnedSchoolAge;++i){
+        schoolAgeEscort.step();
+        if(carriedSchoolAge) schoolAgeReplay.step();
+        const auto snapshot=schoolAgeEscort.captureSnapshot();
+        const auto& caregiver=snapshot.runtime.at(escortParent);
+        const auto& child=snapshot.runtime.at(escortedChild.id);
+        CHECK(encodeSimulationSnapshot(snapshot,schoolAgeBytes));
+        if(carriedSchoolAge){
+            CHECK(encodeSimulationSnapshot(schoolAgeReplay.captureSnapshot(),
+                schoolAgeReplayedBytes));
+            CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+        }
+        if(caregiver.dependentEscort.active()){
+            CHECK(caregiver.dependentEscort.child==escortedChild.id);
+            CHECK(sameGridPos(caregiver.pos,child.pos));
+            if(!caregiver.dependentEscort.returning &&!sameGridPos(caregiver.pos,escortHome))
+                movingSchoolAge=snapshot;
+            if(!carriedSchoolAge){
+                SimulationStateSnapshot restoredSchoolAge;
+                CHECK(decodeSimulationSnapshot(schoolAgeBytes,restoredSchoolAge));
+                CHECK(schoolAgeReplay.restoreSnapshot(restoredSchoolAge));
+                carriedSchoolAge=true;
+            }
+        }else if(carriedSchoolAge){
+            CHECK(sameGridPos(caregiver.pos,escortHome));
+            CHECK(sameGridPos(caregiver.pos,child.pos));
+            CHECK(snapshot.world.primitiveSanitationSites.front().useCount==1);
+            returnedSchoolAge=true;
+        }
+    }
+    CHECK(carriedSchoolAge &&returnedSchoolAge);
+
+    // Keep a real in-flight handoff but put its receiver at the simulated
+    // age boundary. The daily clock step (not this fixture) must age the Child.
+    const auto alignToTeenBoundary=[&](SimulationStateSnapshot& fixture){
+        const int shift=719-fixture.world.minute;
+        fixture.world.minute+=shift;
+        auto& actor=fixture.runtime.at(escortParent);
+        actor.pendingContext.issuedMinute+=shift;
+        if(actor.dependentEscort.active()) actor.dependentEscort.startedMinute+=shift;
+        for(auto& resident:fixture.world.characters)
+            if(resident.id==escortedChild.id) resident.birthMinute=720-13*LifeMinutesPerYear;
+    };
+    auto birthday=movingSchoolAge;
+    CHECK(birthday.runtime.at(escortParent).dependentEscort.active());
+    alignToTeenBoundary(birthday);
+    Simulation agingEscort(50505), agingReplay(50505);
+    CHECK(agingEscort.restoreSnapshot(birthday));
+    agingEscort.step();
+    const auto boundary=agingEscort.captureSnapshot();
+    CHECK(boundary.world.minute==720);
+    CHECK(findCharacter(agingEscort,escortedChild.id)->lifeStage==LifeStage::Teen);
+    CHECK(boundary.runtime.at(escortParent).dependentEscort.active());
+    CHECK(!boundary.runtime.at(escortParent).dependentEscort.returning);
+    CHECK(encodeSimulationSnapshot(boundary,schoolAgeBytes));
+    SimulationStateSnapshot decodedBirthday;
+    CHECK(decodeSimulationSnapshot(schoolAgeBytes,decodedBirthday));
+    CHECK(agingReplay.restoreSnapshot(decodedBirthday));
+    bool releasedTeen=false;
+    const auto distanceToSite=[&](GridPos pos){
+        return std::abs(pos.x-sanitationTarget.x)+std::abs(pos.y-sanitationTarget.y);
+    };
+    for(int i=0;i<90&&!releasedTeen;++i){
+        const int previousDistance=distanceToSite(agingEscort.captureSnapshot().runtime.at(escortParent).pos);
+        agingEscort.step();
+        agingReplay.step();
+        const auto snapshot=agingEscort.captureSnapshot();
+        CHECK(encodeSimulationSnapshot(snapshot,schoolAgeBytes));
+        CHECK(encodeSimulationSnapshot(agingReplay.captureSnapshot(),schoolAgeReplayedBytes));
+        CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+        const auto& actor=snapshot.runtime.at(escortParent);
+        const auto& child=snapshot.runtime.at(escortedChild.id);
+        CHECK(sameGridPos(actor.pos,child.pos));
+        CHECK(snapshot.world.primitiveSanitationSites.front().useCount==0);
+        if(i==0) CHECK(distanceToSite(actor.pos)>=previousDistance);
+        if(actor.dependentEscort.active()){
+            CHECK(actor.dependentEscort.returning);
+        }else{
+            CHECK(!actor.pendingContext.active());
+            CHECK(sameGridPos(child.pos,escortHome));
+            releasedTeen=true;
+        }
+    }
+    CHECK(releasedTeen);
+    bool teenResumedOwnMovement=false;
+    for(int i=0;i<30&&!teenResumedOwnMovement;++i){
+        agingEscort.step();
+        const auto state=agingEscort.captureSnapshot();
+        CHECK(!state.runtime.at(escortParent).dependentEscort.active());
+        teenResumedOwnMovement=!sameGridPos(state.runtime.at(escortedChild.id).pos,escortHome);
+    }
+    CHECK(teenResumedOwnMovement);
+
+    // Also preserve a real, already-admitted pre-pickup approach across the
+    // same birthday. It must be cancelled without taking physical custody.
+    auto pendingBirthday=schoolAge;
+    pendingBirthday.runtime.at(escortedChild.id).pos=sanitationTarget;
+    pendingBirthday.world.primitiveSanitationSites.front().pos=escortHome;
+    Simulation birthdayApproach(50505);
+    CHECK(birthdayApproach.restoreSnapshot(pendingBirthday));
+    bool approachingTeen=false;
+    for(int i=0;i<90&&!approachingTeen;++i){
+        birthdayApproach.step();
+        const auto state=birthdayApproach.captureSnapshot();
+        const auto& actor=state.runtime.at(escortParent);
+        const auto& child=state.runtime.at(escortedChild.id);
+        if(actor.pendingContext.kind==ContextActionKind::Parenting
+           &&actor.pendingContext.parentingAction==ParentingAction::ToiletAssist
+           &&actor.pendingContext.sanitationSiteId==0 &&!actor.dependentEscort.active()
+           &&std::max(std::abs(actor.pos.x-child.pos.x),std::abs(actor.pos.y-child.pos.y))>=2){
+            pendingBirthday=state;
+            approachingTeen=true;
+        }
+    }
+    CHECK(approachingTeen);
+    alignToTeenBoundary(pendingBirthday);
+    CHECK(birthdayApproach.restoreSnapshot(pendingBirthday));
+    birthdayApproach.step();
+    CHECK(findCharacter(birthdayApproach,escortedChild.id)->lifeStage==LifeStage::Teen);
+    CHECK(birthdayApproach.captureSnapshot().runtime.at(escortParent).pendingContext.active());
+    birthdayApproach.step();
+    const auto stale=birthdayApproach.captureSnapshot();
+    CHECK(!stale.runtime.at(escortParent).pendingContext.active());
+    CHECK(!stale.runtime.at(escortParent).dependentEscort.active());
+    CHECK(stale.world.primitiveSanitationSites.front().useCount==0);
+
+    // A real queued ToiletAssist can reach the receiver with one minute
+    // remaining or at the exact expiry boundary. Only the former may pick up.
+    // Stage the same valid contact in both arms; do not fabricate a new token.
+    const auto admittedApproach=pendingBirthday.runtime.at(escortParent).pendingContext;
+    CHECK(admittedApproach.active()&&admittedApproach.sanitationSiteId==0);
+    const int parentingDeadline=contextActionTimeoutMinutes(ContextActionKind::Parenting);
+    constexpr int contactMinute=719;
+    const auto roundTrip=[&](const SimulationStateSnapshot& fixture,
+                             Simulation& direct,Simulation& replay){
+        SimulationStateSnapshot decoded;
+        return direct.restoreSnapshot(fixture)
+            &&encodeSimulationSnapshot(direct.captureSnapshot(),schoolAgeBytes)
+            &&decodeSimulationSnapshot(schoolAgeBytes,decoded)
+            &&replay.restoreSnapshot(decoded);
+    };
+    const auto sameBytes=[&](Simulation& direct,Simulation& replay){
+        return encodeSimulationSnapshot(direct.captureSnapshot(),schoolAgeBytes)
+            &&encodeSimulationSnapshot(replay.captureSnapshot(),schoolAgeReplayedBytes)
+            &&schoolAgeBytes==schoolAgeReplayedBytes;
+    };
+    for(const bool expiredAtContact:{false,true}){
+        auto fixture=schoolAge;
+        fixture.world.minute=contactMinute;
+        fixture.nextContextActionToken=pendingBirthday.nextContextActionToken;
+        auto& actor=fixture.runtime.at(escortParent);
+        actor.pendingContext=admittedApproach;
+        actor.pendingContext.issuedMinute=contactMinute-parentingDeadline
+            +(expiredAtContact?0:1);
+        actor.pendingContext.targetPos=escortHome;
+        CHECK(!actor.dependentEscort.active());
+        const auto token=actor.pendingContext.token;
+        CHECK(contextActionExpired(actor.pendingContext,contactMinute)==expiredAtContact);
+        Simulation contact(50505),contactReplay(50505);
+        CHECK(roundTrip(fixture,contact,contactReplay));
+        CHECK(contact.observePendingContextAction(escortParent).active!=expiredAtContact);
+        contact.step();
+        contactReplay.step();
+        CHECK(sameBytes(contact,contactReplay));
+        const auto atReceiver=contact.captureSnapshot();
+        const auto& actual=atReceiver.runtime.at(escortParent);
+        CHECK(atReceiver.world.minute==contactMinute+1);
+        CHECK(atReceiver.world.primitiveSanitationSites.front().useCount==0);
+        if(expiredAtContact){
+            CHECK(!actual.pendingContext.active()&&!actual.dependentEscort.active());
+            CHECK(sameGridPos(actual.pos,escortHome));
+            CHECK(sameGridPos(atReceiver.runtime.at(escortedChild.id).pos,escortHome));
+        }else{
+            CHECK(actual.dependentEscort.child==escortedChild.id);
+            CHECK(actual.pendingContext.token==token);
+            CHECK(actual.pendingContext.issuedMinute==contactMinute);
+            bool finished=false;
+            for(int i=0;i<30&&!finished;++i){
+                contact.step();
+                contactReplay.step();
+                CHECK(sameBytes(contact,contactReplay));
+                const auto observed=contact.captureSnapshot();
+                const auto& holder=observed.runtime.at(escortParent);
+                const auto& child=observed.runtime.at(escortedChild.id);
+                CHECK(sameGridPos(holder.pos,child.pos));
+                finished=!holder.dependentEscort.active();
+                if(finished){
+                    CHECK(sameGridPos(holder.pos,escortHome));
+                    CHECK(observed.world.primitiveSanitationSites.front().useCount==1);
+                }
+            }
+            CHECK(finished);
+        }
+    }
+
+    // Ownership itself is not a pending action. An expired outward leg must
+    // switch to safe return; already returning after real use must continue.
+    auto preexistingReturn=movingSchoolAge;
+    Simulation aboard(50505);
+    CHECK(aboard.restoreSnapshot(preexistingReturn));
+    for(int i=0;i<30&&!preexistingReturn.runtime.at(escortParent).dependentEscort.returning;++i){
+        aboard.step();
+        preexistingReturn=aboard.captureSnapshot();
+    }
+    CHECK(preexistingReturn.runtime.at(escortParent).dependentEscort.returning);
+    CHECK(preexistingReturn.world.primitiveSanitationSites.front().useCount==1);
+    for(const bool alreadyReturning:{false,true}){
+        auto fixture=alreadyReturning?preexistingReturn:movingSchoolAge;
+        fixture.world.minute=contactMinute;
+        auto& old=fixture.runtime.at(escortParent);
+        old.pendingContext.issuedMinute=contactMinute-parentingDeadline;
+        old.dependentEscort.startedMinute=old.pendingContext.issuedMinute;
+        CHECK(old.dependentEscort.child==escortedChild.id);
+        const auto expiredToken=old.pendingContext.token;
+        const auto start=old.pos;
+        CHECK(contextActionExpired(old.pendingContext,contactMinute));
+        Simulation timed(50505),timedReplay(50505);
+        CHECK(roundTrip(fixture,timed,timedReplay));
+        CHECK(!timed.observePendingContextAction(escortParent).active);
+        int returnEvents=0;
+        timed.onEvent([&](const std::string& event){
+            if(event.find("safely from assisted sanitation care")!=std::string::npos) ++returnEvents;
+        });
+        bool finished=false;
+        for(int i=0;i<30&&!finished;++i){
+            timed.step();
+            timedReplay.step();
+            CHECK(sameBytes(timed,timedReplay));
+            const auto observed=timed.captureSnapshot();
+            const auto& holder=observed.runtime.at(escortParent);
+            const auto& child=observed.runtime.at(escortedChild.id);
+            CHECK(observed.world.primitiveSanitationSites.front().useCount==(alreadyReturning?1u:0u));
+            CHECK(sameGridPos(holder.pos,child.pos));
+            finished=!holder.dependentEscort.active();
+            if(finished){
+                CHECK(!holder.pendingContext.active()&&sameGridPos(holder.pos,escortHome));
+            }else{
+                CHECK(holder.dependentEscort.returning);
+                if(alreadyReturning){
+                    CHECK(holder.pendingContext.token==expiredToken);
+                }else if(i==0){
+                    CHECK(sameGridPos(holder.pos,start));
+                    CHECK(holder.pendingContext.active()&&holder.pendingContext.token!=expiredToken);
+                }
+            }
+        }
+        CHECK(finished&&returnEvents==1);
+    }
+
+    // Deactivate the actual site after the first outbound steps. Returning
+    // from an interrupted trip must release the dependent without a site use.
+    CHECK(movingSchoolAge.runtime.at(escortParent).dependentEscort.active());
+    movingSchoolAge.world.primitiveSanitationSites.front().active=false;
+    Simulation schoolAgeAbort(50505);
+    CHECK(schoolAgeAbort.restoreSnapshot(movingSchoolAge));
+    for(int i=0;i<90 &&schoolAgeAbort.captureSnapshot().runtime.at(escortParent).dependentEscort.active();++i){
+        schoolAgeAbort.step();
+        const auto snapshot=schoolAgeAbort.captureSnapshot();
+        CHECK(encodeSimulationSnapshot(snapshot,schoolAgeBytes));
+    }
+    const auto abortedSchoolAge=schoolAgeAbort.captureSnapshot();
+    CHECK(!abortedSchoolAge.runtime.at(escortParent).dependentEscort.active());
+    CHECK(sameGridPos(abortedSchoolAge.runtime.at(escortParent).pos,escortHome));
+    CHECK(abortedSchoolAge.world.primitiveSanitationSites.front().useCount==0);
+
+    // No absent holder may freeze the Child after a normal release. Only
+    // this control disables the caregiver before observing independent work.
+    auto independentSchoolAge=schoolAgeEscort.captureSnapshot();
+    for(auto& resident:independentSchoolAge.world.characters){
+        if(resident.id==escortParent) resident.alive=false;
+        if(resident.id==escortedChild.id) resident.needs.bladder=0.99;
+    }
+    Simulation schoolAgeFree(50505);
+    CHECK(schoolAgeFree.restoreSnapshot(independentSchoolAge));
+    GridPos freeChildPosition=independentSchoolAge.runtime.at(escortedChild.id).pos;
+    bool freeMovement=false;
+    for(int i=0;i<20 &&!freeMovement;++i){
+        schoolAgeFree.step();
+        GridPos actual{};
+        CHECK(schoolAgeFree.runtimePosition(escortedChild.id,actual));
+        freeMovement=!sameGridPos(actual,freeChildPosition);
+    }
+    CHECK(freeMovement);
+
+    // A rejected straight step on this real bank creates a cached detour
+    // for the older Child's own toilet plan, before any caregiver is free.
+    auto approach=schoolAge;
+    approach.world.minute=501;
+    approach.world.wildlifeEnabled=false;
+    approach.world.wildlifePopulations.clear();
+    approach.world.characters.front().alive=false;
+    const GridPos ownOrigin{-50,-1088};
+    const GridPos ownSite{-45,-1088};
+    approach.runtime.at(escortParent).pos=ownOrigin;
+    approach.runtime.at(escortedChild.id).pos=ownOrigin;
+    approach.world.primitiveSanitationSites.front().pos=ownSite;
+    Simulation ownDetour(50505);
+    CHECK(ownDetour.restoreSnapshot(approach));
+    SimulationStateSnapshot cachedDetour;
+    for(int i=0;i<12;++i){
+        ownDetour.step();
+        const auto state=ownDetour.captureSnapshot();
+        const auto& runtime=state.runtime.at(escortedChild.id);
+        if(runtime.goal==Goal::UseToilet
+           &&runtime.navigationRoute.size()>runtime.navigationRouteIndex+1){
+            cachedDetour=state;
+            break;
+        }
+    }
+    CHECK(cachedDetour.world.minute==507);
+    auto available=cachedDetour;
+    const auto& oldChild=cachedDetour.runtime.at(escortedChild.id);
+    CHECK(oldChild.navigationHasTarget &&sameGridPos(oldChild.navigationTarget,ownSite));
+    available.world.characters.front().alive=true;
+    available.runtime.at(escortParent).pos=oldChild.pos;
+    Simulation detourEscort(50505);
+    CHECK(detourEscort.restoreSnapshot(available));
+
+    // The ordinary caregiver scheduler picks up the same Child and takes a
+    // physical route; positions and the child's existing goal are not forced.
+    const GridPos carrierTerminal{-45,-1089};
+    SimulationStateSnapshot displaced;
+    for(int i=0;i<60;++i){
+        detourEscort.step();
+        const auto state=detourEscort.captureSnapshot();
+        const auto& caregiver=state.runtime.at(escortParent);
+        if(caregiver.dependentEscort.active() &&!caregiver.dependentEscort.returning
+           &&sameGridPos(caregiver.pos,carrierTerminal)){
+            displaced=state;
+            break;
+        }
+    }
+    CHECK(displaced.world.minute==521);
+    auto& carried=displaced.runtime.at(escortedChild.id);
+    auto& holder=displaced.runtime.at(escortParent);
+    CHECK(sameGridPos(carried.pos,holder.pos));
+    CHECK(carried.goal==oldChild.goal);
+    CHECK(carried.navigationHasTarget &&sameGridPos(carried.navigationTarget,ownSite));
+    CHECK(carried.navigationRoute.empty());
+
+    const int terminalClockShift=719-displaced.world.minute;
+    displaced.world.minute+=terminalClockShift;
+    holder.dependentEscort.startedMinute+=terminalClockShift;
+    holder.pendingContext.issuedMinute+=terminalClockShift;
+    for(auto& resident:displaced.world.characters){
+        if(resident.id==escortParent){
+            resident.hasBirthMinute=true;
+            resident.birthMinute=-111*LifeMinutesPerYear;
+        }
+        if(resident.id==escortedChild.id) resident.birthMinute+=terminalClockShift;
+    }
+    const auto cachedNextIndex=oldChild.navigationRouteIndex+1;
+    CHECK(cachedNextIndex<oldChild.navigationRoute.size());
+    const GridPos legacyNext=oldChild.navigationRoute[cachedNextIndex];
+    CHECK(std::max(std::abs(legacyNext.x-carrierTerminal.x),
+        std::abs(legacyNext.y-carrierTerminal.y))==3);
+
+    // Old valid in-flight saves can already contain the pre-carry route.
+    // Preserve that route in a separate compatibility control, then let
+    // real noon death release custody. Both restored and continuous paths
+    // must re-derive physical steps while keeping the child's existing goal.
+    for(const bool legacyRoute:{false,true}){
+        auto beforeTerminal=displaced;
+        if(legacyRoute){
+            auto& savedRoute=beforeTerminal.runtime.at(escortedChild.id);
+            savedRoute.navigationRoute=oldChild.navigationRoute;
+            savedRoute.navigationRouteIndex=cachedNextIndex;
+        }
+        Simulation terminal(50505),terminalReplay(50505);
+        CHECK(terminal.restoreSnapshot(beforeTerminal));
+        CHECK(encodeSimulationSnapshot(terminal.captureSnapshot(),schoolAgeBytes));
+        SimulationStateSnapshot restoredTerminal;
+        CHECK(decodeSimulationSnapshot(schoolAgeBytes,restoredTerminal));
+        CHECK(terminalReplay.restoreSnapshot(restoredTerminal));
+        GridPos last=carrierTerminal;
+        bool reachedOwnSite=false;
+        for(int i=0;i<12;++i){
+            terminal.step();
+            terminalReplay.step();
+            const auto state=terminal.captureSnapshot();
+            CHECK(!findCharacter(terminal,escortParent)->alive);
+            CHECK(!state.runtime.at(escortParent).dependentEscort.active());
+            const auto& remaining=state.runtime.at(escortedChild.id);
+            CHECK(std::max(std::abs(remaining.pos.x-last.x),
+                std::abs(remaining.pos.y-last.y))<=1);
+            last=remaining.pos;
+            reachedOwnSite|=sameGridPos(last,ownSite);
+            CHECK(encodeSimulationSnapshot(state,schoolAgeBytes));
+            CHECK(encodeSimulationSnapshot(terminalReplay.captureSnapshot(),schoolAgeReplayedBytes));
+            CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+        }
+        CHECK(reachedOwnSite);
+    }
+
+    // A valid older save may have been written after the carrier already
+    // died, leaving no custody marker from which restore can infer that a
+    // cached route is stale. Recreate its route cache on the actual released
+    // state, and exercise the normal movement tick, not the restore path.
+    Simulation alreadyReleased(50505);
+    CHECK(alreadyReleased.restoreSnapshot(displaced));
+    alreadyReleased.step();
+    const auto released=alreadyReleased.captureSnapshot();
+    CHECK(released.world.minute==720);
+    CHECK(!findCharacter(alreadyReleased,escortParent)->alive);
+    for(const auto& entry:released.runtime)
+        CHECK(!entry.second.dependentEscort.active());
+    const GridPos cardinalNeighbour{carrierTerminal.x-1,carrierTerminal.y};
+    CHECK(coreGroundTraversable(released.world,cardinalNeighbour));
+    for(const int lane:{0,1,2}){
+        auto input=released;
+        auto& child=input.runtime.at(escortedChild.id);
+        CHECK(sameGridPos(child.pos,carrierTerminal));
+        child.navigationRoute=oldChild.navigationRoute;
+        child.navigationRouteIndex=cachedNextIndex;
+        if(lane==1) child.navigationRoute[cachedNextIndex]=cardinalNeighbour;
+        if(lane==2) child.navigationRoute[cachedNextIndex]=carrierTerminal;
+        CHECK(encodeSimulationSnapshot(input,schoolAgeBytes));
+        const auto before=schoolAgeBytes;
+        CHECK(decodeSimulationSnapshot(before,input));
+        Simulation continued(50505),replay(50505);
+        CHECK(continued.restoreSnapshot(input) &&replay.restoreSnapshot(input));
+        CHECK(encodeSimulationSnapshot(continued.captureSnapshot(),schoolAgeBytes));
+        CHECK(schoolAgeBytes==before);
+        continued.step();
+        replay.step();
+        const auto after=continued.captureSnapshot();
+        const auto& runtime=after.runtime.at(escortedChild.id);
+        CHECK(after.world.minute==721);
+        CHECK(runtime.goal==oldChild.goal);
+        CHECK(runtime.navigationHasTarget &&sameGridPos(runtime.navigationTarget,ownSite));
+        CHECK(runtime.navigationArrivalRadius==oldChild.navigationArrivalRadius);
+        CHECK(!runtime.pendingContext.active());
+        const GridPos expected=lane==0?ownSite:lane==1?cardinalNeighbour:carrierTerminal;
+        CHECK(sameGridPos(runtime.pos,expected));
+        if(lane!=0) CHECK(runtime.navigationRouteIndex==cachedNextIndex+1);
+        CHECK(encodeSimulationSnapshot(after,schoolAgeBytes));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),schoolAgeReplayedBytes));
+        CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+    }
+
     CHECK(escorted.restoreSnapshot(escortedSnapshot));
     bool pickedUp=false;
     for(int i=0;i<120 &&!pickedUp;++i){
@@ -335,6 +842,95 @@ int main(){
     decoded.world.minute=123;
     CHECK(!decodeSimulationSnapshot(bytes,decoded));
     CHECK(decoded.world.minute==123);
+    // The real noon life cycle may kill the carrier after this minute's
+    // movement. The checkpoint at that SAME boundary must release custody,
+    // not delay a living child's access to other caregivers by a tick.
+    auto duringRealDeath=interrupted;
+    duringRealDeath.world.minute=719;
+    for(auto& adult:duringRealDeath.world.characters)if(adult.id==escortParent){
+        adult.hasBirthMinute=true;
+        adult.birthMinute=-111*LifeMinutesPerYear;
+        adult.needs.thirst=.99;
+    }
+    Simulation naturalDeath(50505);
+    CHECK(naturalDeath.restoreSnapshot(duringRealDeath));
+    CHECK(naturalDeath.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+    CHECK(findCharacter(naturalDeath,escortParent)->alive);
+    naturalDeath.step();
+    CHECK(naturalDeath.world().minute==720);
+    CHECK(!findCharacter(naturalDeath,escortParent)->alive);
+    CHECK(findCharacter(naturalDeath,escortedChild.id)->alive);
+    CHECK(!naturalDeath.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+    CHECK(!naturalDeath.observePendingContextAction(escortParent).active);
+    CHECK(encodeSimulationSnapshot(naturalDeath.captureSnapshot(),bytes));
+    CHECK(decodeSimulationSnapshot(bytes,decoded));
+    Simulation deathReplay(50505);
+    CHECK(deathReplay.restoreSnapshot(decoded));
+    CHECK(!deathReplay.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+
+    // Use an actual deprivation death of the dependent at a noon boundary,
+    // not a snapshot with the dead flag already set. Keep both the ordinary
+    // return and the original thirst-interrupted, self-survival branch.
+    for(const int phase:{0,1,2}){
+        auto receiverDeath=phase==0 ? returning : (phase==1 ? ready : interrupted);
+        int minute=719;
+        for(int day=0;day<365;++day){
+            if(deterministicHealthRoll(50505,escortedChild.id,day,0x4845414c54484450ULL)<.01){
+                minute=day*LifeMinutesPerDay+719;
+                break;
+            }
+        }
+        const int shift=minute-receiverDeath.world.minute;
+        auto& holder=receiverDeath.runtime.at(escortParent);
+        if(holder.pendingContext.active())holder.pendingContext.issuedMinute+=shift;
+        if(phase==0){
+            CHECK(holder.pendingContext.active());
+            CHECK(holder.pendingContext.civilization.quantity==2);
+            holder.plan.clear();
+            holder.actionIndex=0;
+        }
+        holder.dependentEscort.startedMinute+=shift;
+        receiverDeath.world.minute=minute;
+        for(auto& resident:receiverDeath.world.characters){
+            if(phase==1&&resident.id==escortParent)resident.needs.thirst=.86;
+            if(resident.id==escortedChild.id){
+                resident.birthMinute+=shift;
+                resident.genetics.healthPotential=.5;
+                resident.lifeCondition.physicalHealth=1.0;
+                resident.needs={1.,1.,.5,.5,.5};
+            }
+        }
+        Simulation receiver(50505);
+        CHECK(receiver.restoreSnapshot(receiverDeath));
+        CHECK(receiver.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        receiver.step();
+        const auto state=receiver.captureSnapshot();
+        const auto& survived=state.runtime.at(escortParent);
+        CHECK(state.world.minute==minute+1);
+        CHECK(findCharacter(receiver,escortParent)->alive);
+        CHECK(!findCharacter(receiver,escortedChild.id)->alive);
+        CHECK(findCharacter(receiver,escortedChild.id)->lifeHistory.back().type==LifeEventType::Death);
+        CHECK(findCharacter(receiver,escortedChild.id)->lifeHistory.back().value==static_cast<int>(DeathCause::Deprivation));
+        CHECK(!survived.dependentEscort.active());
+        CHECK(!survived.pendingContext.active());
+        if(phase==0)CHECK(!survived.navigationHasTarget);
+        if(phase==2){
+            CHECK(survived.goal==Goal::Drink);
+            CHECK(survived.actionIndex<survived.plan.size());
+            CHECK(survived.plan[survived.actionIndex].type==ActionType::EmergencyUse);
+            CHECK(survived.navigationHasTarget);
+        }
+        CHECK(receiver.world().primitiveSanitationSites.front().useCount==(phase==2?0:1));
+        CHECK(encodeSimulationSnapshot(state,bytes));
+        CHECK(decodeSimulationSnapshot(bytes,decoded));
+        Simulation replay(50505);
+        CHECK(replay.restoreSnapshot(decoded));
+        CHECK(!replay.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        CHECK(!replay.captureSnapshot().runtime.at(escortParent).pendingContext.active());
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes));
+        CHECK(bytes==replayBytes);
+    }
+
     // A dead caregiver leaves the child at its actual last position for community care.
     auto bereaved=interrupted;
     for(auto& adult:bereaved.world.characters)if(adult.id==escortParent)adult.alive=false;

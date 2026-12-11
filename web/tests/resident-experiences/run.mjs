@@ -52,3 +52,88 @@ assert.equal(recentResidentGatherAndMealOutcome(selected([stone]),100),'돌 2개
 assert.equal(recentResidentGatherAndMealOutcome(selected([{...stone,gatheredQuantity:-1}]),100),'돌 채집 완료');
 assert.equal(recentResidentGatherAndMealOutcome(selected([{...stone,tags:['action_experience','Civilization:Gather:Stone','failure']}]),100),'돌 채집 실패');
 console.log('resident firsthand experience readout passed');
+
+const { build } = await import('esbuild');
+const { createElement } = await import('react');
+const { renderToStaticMarkup } = await import('react-dom/server');
+const readoutDir = fs.mkdtempSync(new URL('./readout-review-', import.meta.url));
+try {
+  const { pathToFileURL, fileURLToPath } = await import('node:url');
+  const { join } = await import('node:path');
+  const output = join(readoutDir, 'readout.mjs');
+  await build({
+    entryPoints: [fileURLToPath(new URL('../../src/ui/observer-readout.tsx', import.meta.url))],
+    outfile: output,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    jsx: 'automatic',
+    external: ['react', 'react-dom'],
+    loader: { '.css': 'empty' },
+  });
+  const { SelectedResidentReadout } = await import(pathToFileURL(output));
+  const render = health => {
+    const resident = { id: '3', name: '가람', alive: true, lifeStage: 'Baby', needs: { thirst: 1 }, health };
+    return renderToStaticMarkup(createElement(SelectedResidentReadout, {
+      resident, residents: [resident], minute: 912239, onClear: () => {},
+    }));
+  };
+  const well = render({ stage: 'Well' });
+  assert.match(well, /질병·부상 단계 <b>일반<\/b>/);
+  assert.match(well, /aria-label="갈증"[^>]*aria-valuenow="100"/);
+  assert.doesNotMatch(well, /상태 <b>양호<\/b>/);
+  for (const incomplete of [undefined, {}, { stage: 'Unknown' }, { stage: 'constructor' }]) {
+    assert.match(render(incomplete), /질병·부상 단계 <b>미확인<\/b>/);
+  }
+  assert.match(render({ stage: 'Injured' }), /질병·부상 단계 <b>부상<\/b>/);
+  console.log('resident health readout preserves core phase and independent need facts');
+
+  // Actual node: resident #3, seed 874213954 at minute 1920. Canonical
+  // subject 0 is an impersonal experience, not an unrecognized resident.
+  const belief = {
+    subject: '0',
+    proposition: 'experienced-action-outcome:Civilization:Craft:None:DeliverMaterial',
+    confidence: .981684, supportCount: 3, contradictionCount: 1,
+  };
+  const resident = { id: '3', name: '지아', alive: true, lifeStage: 'Adult',
+    needs: { thirst: 1 }, beliefs: [belief, {...belief, subject: '8'}, {...belief, subject: '31'}] };
+  const markup = renderToStaticMarkup(createElement(SelectedResidentReadout, {
+    resident, residents: [resident, {id: '8', name: '민석'}], minute: 1920, onClear: () => {},
+  }));
+  assert.match(markup, /<span>시설 자재 운반 시도에서 얻은 경험<\/span>/);
+  assert.doesNotMatch(markup, /주민 #0|<b><\/b> · 시설 자재/);
+  assert.match(markup, /<b>민석<\/b> · 시설 자재 운반 시도에서 얻은 경험/);
+  assert.match(markup, /<b>주민 #31<\/b> · 시설 자재 운반 시도에서 얻은 경험/);
+  assert.match(markup, /확신 98%[^<]* · 지지 3[^<]* · 반박 1/);
+  console.log('D17 canonical zero is not rendered as a resident subject');
+
+  // Natural seed 874213954: resident4 directly observed an anonymous
+  // environmental exposure and, separately, their own failed physical action.
+  const contextual = {
+    ...resident, id: '4', name: '은지', beliefs: [], memories: [
+      { who: '0', sourceCharacter: '4', where: 'grid:972,-1168',
+        what: 'experienced unsanitary surroundings', minute: 800, witnessed: true,
+        source: 'DirectWitness', tags: ['environment', 'contamination'] },
+      { who: '4', sourceCharacter: '4', where: 'personal experience',
+        what: '시도한 행동에 실패했다', minute: 1196, witnessed: true,
+        source: 'DirectWitness', tags: ['action_experience', 'UseToilet', 'failure'] },
+      { who: '31', sourceCharacter: '4', what: '별도 목격', minute: 1197, witnessed: true,
+        source: 'DirectWitness', tags: [] },
+    ],
+  };
+  const contextMarkup = renderToStaticMarkup(createElement(SelectedResidentReadout, {
+    resident: contextual, residents: [contextual], minute: 1200, onClear: () => {},
+  }));
+  assert.match(contextMarkup, /<span>비위생적인 주변 환경을 경험함<\/span>/);
+  assert.match(contextMarkup, /좌표 972, -1168/);
+  assert.match(contextMarkup, /<b>은지<\/b> · 시도한 행동에 실패했다/);
+  assert.match(contextMarkup, /<b>주민 #31<\/b> · 별도 목격/);
+  assert.match(contextMarkup, /배변 경험<\/b> · 직접 시도에 실패함/);
+  assert.doesNotMatch(contextMarkup, /주민 #0|배변 경험<\/b> · 직접 시도에 성공함/);
+  console.log('D17 impersonal environmental memories do not invent an actor');
+
+
+
+} finally {
+  fs.rmSync(readoutDir, { recursive: true, force: true });
+}

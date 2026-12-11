@@ -26,10 +26,16 @@ inline bool artifactInputsAvailable(const Inventory& inv,const ArtifactDesign& d
         if(inv.count(ItemKind::RawMaterial,static_cast<MaterialKind>(i))<required[i])return false;
     return true;
 }
+inline double usableArtifactFunctionValue(const ArtifactPerformance& performance,ArtifactFunction f) {
+    // Civilization::simpleContainerCount grants only whole slots per
+    // physical artifact. A bowl may exist without providing any liquid slot.
+    if(f==ArtifactFunction::Carrying &&std::floor(performance.carrying)<1.0) return 0.0;
+    return artifactFunctionValue(performance,f);
+}
 inline double artifactOwnedFunction(const Inventory& inv,ArtifactFunction f) {
     double best=0;
     for(const auto& a:inv.artifacts)if(a.durability>0.02)
-        best=std::max(best,artifactFunctionValue(measureArtifact(a.design),f)
+        best=std::max(best,usableArtifactFunctionValue(measureArtifact(a.design),f)
             *((f==ArtifactFunction::Cutting||f==ArtifactFunction::Digging)?a.durability:1.0));
     for(const auto& stack:inv.stacks()){
         if(stack.quantity<=0 ||stack.durability<=0.02)continue;
@@ -72,7 +78,7 @@ inline std::optional<ArtifactHypothesis> proposeArtifact(const Character& c) {
             const auto f=static_cast<ArtifactFunction>(i);
             if(f==ArtifactFunction::Heating
                &&!knowsFire)continue;
-            const double value=artifactFunctionValue(p,f)
+            const double value=usableArtifactFunctionValue(p,f)
                 *((f==ArtifactFunction::Cutting||f==ArtifactFunction::Digging)?p.durability:1.0);
             const double baseline=ownedFunctions[i];
             utility=std::max(utility,value-baseline-0.12);
@@ -167,6 +173,9 @@ inline ExperimentResult executeArtifactTrial(World& world,Character& c,std::uint
         PhysicalArtifact a;a.id=artifactMix(hash^learning.sequence);if(!a.id)a.id=1;
         a.creator=c.id;a.createdMinute=world.minute;a.design=design;a.durability=perf.durability;
         c.civilization.inventory.artifacts.push_back(a);
+        // Paid failures leave a hypothesis. Date the first reproducible
+        // design at actual success, without relabeling later manufacture.
+        if(!technique->reproducible())technique->learnedMinute=world.minute;
         ++technique->successes;technique->confidence=std::min(1.0,technique->confidence+0.25);
         event.artifact=a.id;event.kind=rediscovered?ArtifactEventKind::Rediscovered:ArtifactEventKind::Created;
         event.effect=std::max({perf.cutting,perf.digging,perf.carrying,perf.heating});

@@ -139,5 +139,57 @@ int main()
         break;
     }
     assert(completed);
+
+    for(const bool matchingRecord : {true,false}){
+        auto reading=baseline;
+        const auto author=reading.world.characters.at(1).id;
+        const auto id=artifactDesignId(design);
+        reading.world.characters.front().civilization.inventory.artifactRecords.push_back(
+            {design,author,reading.world.minute});
+        const auto pending=prepareExperiment(reading,actor,ExperimentKind::ReadArtifactRecord);
+        reading.runtime.at(actor).pendingContext.civilization.resourceNode=matchingRecord?id:(id^1ULL);
+        assert(execution.restoreSnapshot(reading,&error));
+        assert(bridge.restoreSnapshotBase64(encode(reading)));
+        assert(execution.observeResidentPresentation(actor).contextActionToken==pending.token);
+        bool settled=false;
+        for(int n=0;n<12;++n){
+            execution.step();
+            bridge.runMinutes(1);
+            const auto result=execution.observeResidentPresentation(actor);
+            if(result.contextActionToken==pending.token)continue;
+            auto& civilization=execution.world().characters.front().civilization;
+            const auto* learned=civilization.invention.find(id);
+            assert(civilization.inventory.artifacts.empty());
+            assert(civilization.inventory.artifactRecords.size()==1);
+            assert(static_cast<bool>(learned)==matchingRecord);
+            if(matchingRecord){
+                assert(learned->demonstrations==1 &&learned->provenance==ArtifactKnowledgeSource::Record);
+                const auto& taught=civilization.invention.ledger.back();
+                assert(taught.kind==ArtifactEventKind::Taught &&taught.design==id &&taught.other==author
+                    &&taught.artifact==0 &&taught.rawUnits==0);
+                assert(result.active &&result.kind==PresentationActionKind::Civilization
+                    &&result.phase==PresentationActionPhase::Interacting
+                    &&result.civilizationIntent==CivilizationIntent::Experiment
+                    &&result.civilizationExperiment==ExperimentKind::ReadArtifactRecord
+                    &&result.contextActionToken==0 &&!result.hasTargetGrid);
+                assert(execution.observeResidentCivilizationActivity(actor).eventType==CivilizationEventType::Crafted);
+                assert(hasSubtype(bridge.residentRuntimeJson())&&hasSubtype(bridge.residentsJson()));
+            }else{
+                assert(result.contextActionToken!=0
+                    ||result.civilizationExperiment!=ExperimentKind::ReadArtifactRecord);
+            }
+            const auto after=execution.captureSnapshot();
+            const auto encodedAfter=encode(after);
+            assert(bridge.saveSnapshotBase64()==encodedAfter);
+            assert(execution.restoreSnapshot(after,&error));
+            const auto reopened=execution.observeResidentPresentation(actor);
+            assert(reopened.contextActionToken!=0
+                ||reopened.civilizationExperiment!=ExperimentKind::ReadArtifactRecord);
+            assert(encode(execution.captureSnapshot())==encodedAfter);
+            settled=true;
+            break;
+        }
+        assert(settled);
+    }
     std::cout<<"PASS exact pending experiment subtype; no inactive, unrelated or coarse event subtype; same snapshot bytes\n";
 }

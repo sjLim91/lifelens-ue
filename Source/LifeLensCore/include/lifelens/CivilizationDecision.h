@@ -2202,6 +2202,8 @@ inline CivilizationUtilityDecision bestCultivationDecision(
     const bool hasDiggingStick=
         self.civilization.inventory.count(
             ItemKind::DiggingStick,MaterialKind::Unknown,true)>0;
+    const bool usableDiggingStick=
+        hasUsableCultivationDiggingStick(self.civilization.inventory);
     const int seedUnits=self.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood);
     const int waterUnits=portableWaterCount(self.civilization.inventory);
@@ -2252,7 +2254,7 @@ inline CivilizationUtilityDecision bestCultivationDecision(
         // stewardship, experience and deterministic preference must be able to
         // make two residents choose differently under identical affordances.
         if(!facility.cropPlanted){
-            if(!hasDiggingStick || seedUnits<=0) continue;
+            if(!usableDiggingStick || seedUnits<=0) continue;
 
             // PlantFood is both edible provision and current seed authority.
             // Spending the final locally accessible unit is therefore an
@@ -2296,7 +2298,7 @@ inline CivilizationUtilityDecision bestCultivationDecision(
             considerCivilizationDecision(best,candidate);
         }
 
-        if(hasDiggingStick && facility.cropCare01<0.58){
+        if(usableDiggingStick && facility.cropCare01<0.58){
             candidate.facilityAction=FacilityBuildAction::Tend;
             candidate.material=MaterialKind::Unknown;
             candidate.quantity=0;
@@ -2836,7 +2838,15 @@ inline CivilizationUtilityDecision bestStoreDecisionAtPosition(
             : (stack.kind==ItemKind::RawMaterial
                 ? std::max(4,std::min(effectiveQuantity,committedCarryNeed))
                 : 1);
-        const int surplus=effectiveQuantity-keep;
+        int surplus=effectiveQuantity-keep;
+        if(stack.kind==ItemKind::RawMaterial
+           && stack.material==MaterialKind::Water){
+            // Keep the personal reserve across all usable vessels, but
+            // transferPortableWater only banks ordinary loaded pairs.
+            // Structural carriers remain available for personal use.
+            surplus=std::min(surplus,self.civilization.inventory.count(
+                ItemKind::SimpleContainer,MaterialKind::Unknown,true));
+        }
         if(surplus<=0) continue;
 
         // Ordinary material stockpiling still waits for meaningful carrying

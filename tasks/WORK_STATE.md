@@ -2,15 +2,59 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-09 15:31 KST — 종료 전 후속 과제 준비
+## 2026-12-11 — 공개판 및 다음 실행 체크포인트
 
-[협업 시정 및 실착수 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7542351771) · [확인한 감사 의견](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7542525363). 기준 main `70095ddabda054966b9c71f491f05a4d3bbb6325`. 다음 담당 과제의 ID, 기준 head, 수정·검증 경계, 선행 조건을 **인계 전에** 준비한다. 인계 직후 충돌 없는 과제를 실행하고, 실제 착수 또는 차단·대안을 #1179에 남긴다. 공식 CI는 별도 대기열로 두고 열린 PR이나 CI를 구현 인원으로 집계하지 않는다.
+- **공개판:** [#1396](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7615903529) main `5417ceea2dcd7f569e3026aade2a528f124c757d`, Pages `4573a6c02b95e470644c351c1e89e5e72513eefb`, Core `fa82df695e1f62a9d99b457c81dda6655f712961`, WASM `f1235ab…`. 실제 브라우저에서 확대값이 바뀌지 않는 휠만 다시 그리지 않는다. 평상시 약 100ms 갱신 문제가 해결된 것은 아니다.
+- **최근 인수 증거:** [#1395 A-08 실제 인계 저장](https://github.com/sjLim91/lifelens-ue/pull/1395#issuecomment-7615510934) · [#1394 A-03 실제 제작·시야](https://github.com/sjLim91/lifelens-ue/pull/1394#issuecomment-7615884282) · [#1392 D17 공개 재고](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7614970791). 패치 단위 공개와 각 상위 장부 ID의 완료 판정은 구분한다.
+- **다음 통합:** [#1397](https://github.com/sjLim91/lifelens-ue/pull/1397) 정확 후보 `29d9a21d…`. 유효한 별개 수유는 유지하되 만료 후 이동 중단, 실제 돌봄 비용·양육자 독점·유효시간·저장 형식은 유지. 통제 결과는 실제 지불과 만료 중단만 증명하며 자연 아동의 수유·생존 개선은 미입증. 공식 검사와 공개 확인을 기다리는 동안 [#1398](https://github.com/sjLim91/lifelens-ue/pull/1398), [#1399](https://github.com/sjLim91/lifelens-ue/pull/1399), [#1400](https://github.com/sjLim91/lifelens-ue/pull/1400), [#1401](https://github.com/sjLim91/lifelens-ue/pull/1401), [#1402](https://github.com/sjLim91/lifelens-ue/pull/1402)의 독립 관찰 검증은 계속한다.
 
-- **A:** A-08 [#1303](https://github.com/sjLim91/lifelens-ue/pull/1303)의 Core 실행과 분리해 A-07 성인 수면 수지와 A-03 실제 제작·사용의 인과를 독립 재현한다. 공유 계획·저장 계약은 협의 후 통합하며, 재현 실패는 신규 구현으로 세지 않는다.
-- **B/D:** B-12 [#1302 브라우저 증거](https://github.com/sjLim91/lifelens-ue/pull/1302#issuecomment-7542545650) 인계 전에 #1303의 기존 자연 저장·복원 회귀를 준비한다. 후보 WASM 전에는 원본과 도구 확인만 가능하며 제품 브라우저 실행으로 세지 않는다. #1302 CI 동안 구형 식생의 실제 관찰 좌표는 다른 소스에서 점검한다.
-- **C/통합:** [#1291](https://github.com/sjLim91/lifelens-ue/pull/1291)의 기존 도구 계약 대조를 정확한 공식 CI와 별도로 진행한다. 현 역할·후속 범위와 확인된 시작/인계 시간은 #1179가 원본이다. 실제 노력은 분야와 구현·검증·정리·문서 구간으로 확인 가능한 부분만 분리하고, 중복 시간·CI 대기를 제외한다. 시간 자료가 없는 구간은 미측정으로 남긴다. 40/30/20/10과 각 분야 내부 60/25/10/5는 누적 실질 노력 목표이며 에이전트 수·동시 실행·가동률·완료율 상한이 아니다. 독립적으로 실행 가능한 작업을 비율 때문에 멈추거나 가용 담당을 비워 두지 않는다. 단기 편차는 허용하고 이후 과제 우선순위에서 균형을 조정한다.
+### 인계와 배정을 한 단계로 처리
 
-실행 대기열은 새 장부가 아니라 통합 장부의 현행 ID와 #1179의 공개 인계를 연결해 관리한다. 즉시 착수 가능/선행·승인 대기/실제 구현/검증/통합·배포 대기/최종 인수를 구분한다. 인계 전 다음 티켓에 기준 커밋, 파일·함수 소유권, 실제 실행 조건과 첫 증거를 붙인다. 담당 종료 알림에서는 다음 승인 과제를 바로 넘기고 예약 점검은 그 전환이 누락된 경우에만 보완한다. 플랫폼의 GitHub 연결에는 공식 CI 완료나 이슈 댓글 전용 트리거가 없으므로 기존 주기 점검과 실제 작업자 인계를 병용한다. 사람 대기·도구 중단과 실제 개발·검증 시간을 분리한다. 지원되지 않는 상시 실행, 사용 한도 우회, 같은 브랜치·검증의 중복 시작은 금지한다.
+1. **인계 전:** 각 담당의 다음 공식 ID, 기준 커밋, 파일·함수 소유권, 승인/선행 조건, 실제 첫 실행을 준비한다.
+2. **인계 즉시:** 완료 신호를 받으면 검증·병합·배포 대기열로 결과를 넘기고, 담당에게는 준비된 독립 과제를 바로 실행시킨다. 새 실행 세션과 첫 작업 증거를 각각 확인한다. 완료와 배정이 겹쳐 메시지 전달만 된 경우에는 실제 다음 실행이 시작됐는지 재확인하고, 종료 상태라면 그 과제를 다시 시작한다.
+3. **보고 전:** [#1179 최신 댓글 및 수정본](https://github.com/sjLim91/lifelens-ue/issues/1179)과 실제 세션을 함께 확인한다. 실제 가용 자원 또는 독립 과제가 없다면 충돌·승인 대기·환경 장애·해결 가능한 다음 행동을 구분한다. 공식 CI, 열린 PR, 배정만 한 상태를 개발 가동으로 세지 않는다. 워치독은 인계 누락을 보완하며, 공식 CI나 사용자의 답변을 기다리는 대신 실행 가능한 독립 작업을 계속한다.
+
+[기존 인계 승인과 감사 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7542525363)를 유지한다. 40/30/20/10 및 내부 60/25/10/5는 누적 실질 노력 목표이며 현재 세션 배분·한도·완료율이 아니다. 통합 장부의 기존 172개 공식 ID·승인 경계·인수 이력은 바꾸지 않는다.
+
+## 2026-12-11 — #1368 공개 당시 재개 위치
+
+- **현재 공개 #1368 (A-20):** main·Core `093b29527f90b0e7664656fa0778d3169207dd94`, 불변 Pages `85ee661cb04f52a7d5dcf9922a7cf15d42d40faf`, WASM `b635b2bb…`. [공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600771773) · [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48649696330/job/149521410612). 실제 HTTP 파일 5개 일치, 연결·주민 4명·오류 없음. 마지막 물 1단위를 쓴 뒤 실제 씻기 4분: 정수 물량·기존 저장 계약 유지, 같은 자연 월드와 복원 대조. [정확 후보 Core 193/193·365일](https://github.com/sjLim91/lifelens-ue/actions/runs/48644958552/job/149504399969), main 별도 장기 검증은 [Core Actions](https://github.com/sjLim91/lifelens-ue/actions/runs/48649038423)로 확인한다.
+- **선행 순차 공개:** [#1369 G06/D14](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600107972)는 지정시설 밖 왕복 중 3D가 돌봄 자세를 잘못 재생하던 경우를 수정했다. [#1367 C-03](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600020152)은 IndexedDB 읽기 트랜잭션 취소를 빈 슬롯이나 성공으로 확정하지 않는다. 두 건 모두 각 불변 공개판과 외부 Chromium 검증을 완료했다.
+- **다음 인수 경계:** [B-08](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600656739)의 12시간 표본에서 산토끼·사슴 실제 이동 64건은 모두 정각에 집중됐다. 개체별 이동 시점 변경은 E09/K06의 위협·정산 순서와 구형 저장 재개 계약 이전 적용하지 않는다. A-20의 휴대 물 씻기는 2.5D 실제 동작까지 검증했으나, 기본 3D에서 표시할 Core 결제 근거가 없어 거짓 위치나 추정 동작을 새로 추가하지 않는다. A-02 실제 물 접근과 개인 설계 연계는 별도 후속이다.
+- [추가 범위별 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600283182): 2.5D 하루 고속 진행 후 저장·복원, 실제 짐 표시 종료, 교역 거절 때 재고·귀환 대조. 모두 해당 범위만 증명하며 상위 ID의 전체 인수를 뜻하지 않는다.
+
+## 2026-12-11 — #1365 공개 당시 재개 위치
+
+- **당시 공개 #1365 (A-06):** main `a35278525ceadd4064c6caf662a0e69d05439c31`, 불변 Pages `91d7ba1208a4a5bf22e92d62138348fedbe2aca3`. [공식 공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7596515808) · [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48623067419/job/149426287357). 공개 파일 5개 일치, Core·저장 변경 없음.
+- **A-02/K02 재개 경계:** [실제 Core 대조](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7597265825)에서 해당 음수 이동은 길찾기 실패가 아닌 늑대 대피로 중단됐다. 같은 장면은 결함 후보로 다시 열지 않으며 장기 물 접근은 별도 검증이다.
+- **C-07 회귀 등록:** [#1225](https://github.com/sjLim91/lifelens-ue/pull/1225)의 세 검사는 [#1339](https://github.com/sjLim91/lifelens-ue/pull/1339)에 이미 병합되어 [공개 Core 공식 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/48604831450/job/149360767395)에서 모두 통과했다. 아래 #1225 재개 계획은 당시 기록이다.
+- **선행 공개 #1363:** main `1a954e1f17e6a9a24c60065c6930a030d2c486ad`, 불변 Pages `a9418ae16ab36369290c48d68f0feb47d6e8a43a`, Web 진입 `index-DjziRXDR.js`. [공식 공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7595166652) · [Pages](https://github.com/sjLim91/lifelens-ue/actions/runs/48608308649/job/149373314480) · [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48608518058/job/149374085514). 공개 파일 5개 일치, Core `226e7d0…`·WASM `68c6a180…` 유지, 연결·4명·오류 없음.
+- **선행 Core 공개 #1360:** main·Core `226e7d0063b4040c6d6fff008b338d246c41bfd9`, 불변 Pages `34417ad77b247cdbe4b794a292a364b3fc28dbc5` ([#1360 공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7594919812)). [Core 릴리스](https://github.com/sjLim91/lifelens-ue/actions/runs/48604831514/job/149360768689) → [Pages](https://github.com/sjLim91/lifelens-ue/actions/runs/48605480047/job/149363088132) → [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48605665689/job/149363760934) 통과. 공개 파일 5개 일치, Web 진입 `index-CWbXCpw0.js`, WASM `68c6a180…`, Core 연결·4명·오류 없음.
+- **C-01 #1360 증거 범위:** 거리 0 잠자리 탐색에서 다른 칸의 불필요한 정적 지형 평가만 제거. 정확 후보 [Core 193/193·365일 두 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/48596293124/job/149329750790) 통과. 동일 WASM 30일 엔진 벤치마크 5쌍 4.938→3.998초(짝별 단축 중앙값 19.44%), 31개 저장·난수·사건 일치. 공개와 바이트가 같은 Web/Core를 별도 390×844 Chromium에서 실제 30일 진행하여 m43680 저장·재복원 사건을 확인했다. 실기기·공개 서비스 속도 측정 또는 C-01 전체 인수는 아니다.
+- **이전 공개 #1362 / #1361:** [#1362](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7593484106)는 저우선순위 작업 대기를 제거했다. main `d433d1d8bf922443a6cae9e7ca8bd46fd591d6ad`, Pages `61e9d69ffe395473ff1958d82be693b54152d264`; [공개 부팅](https://github.com/sjLim91/lifelens-ue/actions/runs/48596356620/job/149329976305) 및 같은 파일의 격리 1일 실제 화면·m1920 저장·재복원 확인. [D14 #1361](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7592893097)은 main `adb32871a3405f4f0c6a719dc4f888802ba9a566`, Pages `91a69c02df3e4385c205d421406bf94d79f7d19e`; 재고 0→3 대조에서 2.5D 창고 외피가 가상의 짐을 표시하지 않고 실제 재고 UI는 보존했다. 두 시점의 Core는 `3b85ce0e…`로 유지했다.
+- **B-08/B-12 이력 정정:** 아래 12월 9일의 보류 기록은 당시 상태다. 구형 v1 실제 식생 섭식 누락은 [#1302](https://github.com/sjLim91/lifelens-ue/pull/1302)에서 해결됐으며, [Core 재검증](https://github.com/sjLim91/lifelens-ue/actions/runs/48560954811/job/149202839880)은 1칸 접근·식생 3단위 소비·별도 원점 재고 보존·복원 재실행 바이트 일치를 확인했다. #1296 포식 경로와 육상동물 이동 분리 인수는 별개다.
+- **#1363 검증 경계:** 별도 정확 후보의 기본 가시 3D에서 실제 1일·4일 계산 중 그리기 및 지우기 0회, 완료 후 재개, 지형·식생의 제한 영역 전/중 동일 픽셀, m1920/m6240 저장·재복원 확인([후보 증거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7595094571)). 공개 자동 검사는 부팅·동일 배포본의 증거다. 브라우저 전체 성능·실기기와 나머지 렌더 경로는 별도 검증 범위이며 다른 독립 개발과 기존 장부를 유지한다.
+
+## 2026-12-11 — 공개판과 다음 실행 경계
+
+- 현재 제품 Web `f41afbca2055955ac1f1a8a1ce31ea5bc44adc97`, Pages `7672ecd96455c263e2c99c5cb8131590c3ab2e81`, Core `3b85ce0ef0f09f221541e8909a9a0429cf625d53`. [B-07 #1355 공개 확인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7590402651), [G06 #1356](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7589784220), [A-06 #1357](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7590037160)는 각각 외부 Chromium 검증 완료. Core·저장 스키마 변경 없음.
+- B-07 자원 노드 표기와 실제 숲 군집·개체 좌표의 권위를 분리한다. 확대 장면 605초씩 기준·후보 p95 16.7ms. 기존 Core가 제공하지 않는 개별 좌표를 가정하지 않는다.
+- A-08/K09 자연 재현에서 접촉 전에 만료된 수유 행동과 동시 돌봄이 끝난 별도 구간을 분리했다. 권한을 연장하지 않고 현장에서 재판단하는 정책은 별도 대표 승인 전 보류. A-02 실제 음수 중단의 경로 실패/행동 전환은 현행 진단과 정상 경로로 확인 전 미확정.
+- C-04 [정확 별도 공식 QA](https://github.com/sjLim91/lifelens-ue/actions/runs/48575163492/job/149253565300): 겹치는 주민 관측 2→1, 일반 주기는 유지. 30일 5쌍의 저장·난수·이벤트는 일치하지만 전체 연산 개선은 측정 편차 내여서 미입증. 후보는 병합하지 않고 실제 병목을 다음 확인 대상으로 삼는다.
+
+## 2026-12-10 — 대표 승인 재개 체크포인트 (#1179)
+
+- 기준 main `44003126930ccb3e4e18298d000e5dab18a6183c`. 공식 [통합 장부 연결표](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#2026-12-10--승인된-통합-재설계-실행-연결)만 범위·상태·인수의 원본으로 사용한다. 동결 원본 45개 장과 증거 ZIP의 포함본·내부 ZIP·152개 교차 대조를 확인했다. K01 기준 준비 인수, 127개 초기 활성 및 24개 보류. 과거 172 ID와 인수 이력 유지.
+- K02 쓰기·행동·인지: 실제 권위와 시간/RNG/행동 예약·정산을 대조 중. 현행 임신 제한은 결혼 여부 자체가 아니라 활성 연애 관계, 시작 대기와 정기 기회이며, 돌봄 경쟁은 기존 종료와 실제 수유 비용을 구별한다. K05·K06에 필요한 전체 쓰기 격리와 K09 계측 경계를 준비한다.
+- K03 그래픽: 기본 3D, 명시적 2.5D, 지역, 안전 모드 경로와 실제 자산 소유·플로우 대조. 좁은 D17 번역의 로컬 후보와 D14 목재 운반의 실 상태 확인은 별도 진행. #1147과 공통 presentation 파일은 건드리지 않는다. D01/D08/S15/S17 선행 및 전체 D14/D17 인수는 대기.
+- K04: 이전 14개 열린 PR·정확한 head와 파일 대조, 보존된 A-08 두 로컬 작업의 실제 수정 유지. 원본 덮어쓰기·일괄 재적용 금지. 한쪽에서 11개 중 4개, 다른 쪽에서 2개 중 1개가 최신 main과 이미 일치해 나머지 차이에 대해 개별 재사용 검증을 한다.
+- K10: 과학 모델 28개와 참조표를 실제 단위/스케줄·계측·생리 입력의 준비 상태와 대조. 참조 계수의 제품 반영, 정확한 야생 종 확정 및 신규 코덱 워이어 변경 미착수. 조건부 24개는 보류를 유지한다.
+- 워치독 재활성화 설정 확인, 30분 주기 기존 일정 유지. 실제 첫 실행은 별도 검증한다. 중복 세션·댓글·배포 금지. #1179 재개 시점 마지막 동결 검증 댓글 `7575596873`과 대조했고 새 지시는 이 협업 댓글이 아닌 대표의 직접 승인이다.
+
+### 첫 배포 후 다음 작업 경계
+
+- 제품 공개 기준은 [#1333](https://github.com/sjLim91/lifelens-ue/pull/1333) main `ac4b426a6728564119bd2b3bb302e55ec47a5a63`, Pages `88b997529f80abb87c6a4bc200177ed0514f853e`다. 그 전 [#1332](https://github.com/sjLim91/lifelens-ue/pull/1332)는 먼저 실제 공개 검증한 뒤 순차 배포했다. 새 Core/저장 이행 없음.
+- 다음은 K02의 같은 아동 행동 취소와 실패 정산 및 실제 쓰기 경계의 검증 확대. 로컬 원본 2개, #1025/#1064의 공통 파일은 격리한다. K05/K06의 현재 상태·시간 지도, K09의 생식 제안과 실제 판정 사이 분모를 준비했으나 선행 인수 없이 제품 변경을 시작하지 않는다. #1225는 등록 전용 후보여도 Core 경로 변경이 런타임·Pages 파이프라인을 일으키므로 공개 검증 완료 후 한 건씩 진행한다.
 
 ## 2026-12-09 — 장기 창발 문명 설계 인계
 

@@ -4,7 +4,28 @@ import { observerActions } from '../state/observer-actions';
 import type { ObserverSnapshot } from '../state/observer-store';
 import { representativeStorage, settlementLabel } from '../state/settlement-observation';
 import { WORLD_PRESENTATION } from '../render/world-presentation-config';
-import { formatMaterial } from './observer-format';
+import { formatItem, formatMaterial } from './observer-format';
+import type { ResidentCivilizationItem } from '../runtime/core-types';
+
+function storageStockRows(inventory: ResidentCivilizationItem[] | undefined) {
+  const rows = new Map<string, { key: string; label: string; quantity: number }>();
+  for (const entry of inventory ?? []) {
+    const { item, material, quantity } = entry;
+    if (typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity <= 0) continue;
+    // Quality/durability are not displayed in this compact stock summary.
+    // Group only equal typed item and material; processed goods aren't raw stock.
+    const key = JSON.stringify([item, material]);
+    const row = rows.get(key);
+    if (row) {
+      row.quantity += quantity;
+    } else {
+      const label = item === 'RawMaterial' ? formatMaterial(material)
+        : formatItem(item) + (material && material !== 'Unknown' ? ` (${formatMaterial(material)})` : '');
+      rows.set(key, { key, label, quantity });
+    }
+  }
+  return [...rows.values()].slice(0, WORLD_PRESENTATION.storage.maxInventoryRows);
+}
 
 /** Exactly one dialog, with native keyboard focus and Escape handling. */
 export function SettlementDetail({ snapshot }: { snapshot: ObserverSnapshot }) {
@@ -20,6 +41,7 @@ export function SettlementDetail({ snapshot }: { snapshot: ObserverSnapshot }) {
   const close = () => observerActions.selectSettlement(null);
   const storage = useMemo(() => settlement && representativeStorage(settlement.id, snapshot.civilization),
     [settlement, snapshot.civilization]);
+  const stock = useMemo(() => storageStockRows(storage?.inventory), [storage]);
   const routes = useMemo(() => settlement ? observedTradeRoutes(snapshot.civilization).filter(route =>
     route.firstSettlement === settlement.id || route.secondSettlement === settlement.id)
     .slice(0, WORLD_PRESENTATION.settlement.maxRelationsInPopup) : [], [settlement, snapshot.civilization]);
@@ -44,8 +66,8 @@ export function SettlementDetail({ snapshot }: { snapshot: ObserverSnapshot }) {
         {storage && <section className="focused-life-section">
           <h3>대표 저장소 보관량</h3>
           <p>총 {storage.totalUnits}개</p>
-          <div className="focused-life-chips">{(storage.inventory ?? []).filter(item => Number(item.quantity) > 0).slice(0, WORLD_PRESENTATION.storage.maxInventoryRows).map(item =>
-            <span key={item.material}>{formatMaterial(item.material)} <b>{item.quantity}개</b></span>)}</div>
+          <div className="focused-life-chips">{stock.map(row =>
+            <span key={row.key}>{row.label} <b>{row.quantity}개</b></span>)}</div>
         </section>}
         <section className="focused-life-section">
           <h3>다른 정착지와의 교역</h3>

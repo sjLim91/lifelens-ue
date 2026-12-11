@@ -19,7 +19,7 @@ export function fieldVisualUnit(seed:string,x:number,y:number,salt:number):numbe
 }
 
 export type FacilityTrace = Extract<HumanTrace, {kind:'Facility'}>;
-export type FieldFacilityGroundMark = 'Planned' | 'UnderConstruction' | 'Ruined' | 'Unknown' | 'BareCultivatedPlot';
+export type FieldFacilityGroundMark = 'Planned' | 'UnderConstruction' | 'Ruined' | 'Unknown' | 'BareCultivatedPlot' | 'UnlitFirePit';
 
 export interface FieldFacilityArt {
   sprite: FieldSpriteName;
@@ -47,6 +47,12 @@ export function fieldFacilityArt(trace: FacilityTrace): FieldFacilityArt {
     if(trace.active!==true || typeof trace.cropPlanted!=='boolean')
       return {...art,groundMark:'Unknown'};
     if(!trace.cropPlanted)return {...art,groundMark:'BareCultivatedPlot'};
+  }
+  if (trace.state === 'Operational' && trace.facilityKind === 'FirePit'
+    && (trace.active !== true || trace.lit !== true)) {
+    // The built stone pit still exists. Only an explicitly active, lit
+    // observation may select the authored flame and spark artwork.
+    return {...kinds.FirePit,groundMark:'UnlitFirePit'};
   }
   if (trace.state === 'Operational' && Object.prototype.hasOwnProperty.call(kinds, trace.facilityKind)) {
     return kinds[trace.facilityKind];

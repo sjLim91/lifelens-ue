@@ -19,6 +19,9 @@ export class WorldRenderer {
   private failed = false;
   private enabled = false;
   private occluded = false;
+  private framesSuspended = false;
+  private observedSimulationMinute: number | null = null;
+  private suspendedAtSimulationMinute: number | null = null;
   private readonly mobilePerformance = useMobilePerformanceProfile();
   private readonly onVisibilityChange = (): void => this.updatePresentationVisibility();
   private readonly onWebGLContextLost = (event: Event): void => {
@@ -69,9 +72,27 @@ export class WorldRenderer {
     this.updatePresentationVisibility();
   }
 
+  // Keep the last composed frame visible without changing camera or map occlusion.
+  setFramesSuspended(suspended: boolean): void {
+    if (this.framesSuspended === suspended) return;
+    this.framesSuspended = suspended;
+    if (suspended) {
+      this.suspendedAtSimulationMinute = this.observedSimulationMinute;
+    } else {
+      // A day jump supplies a new authoritative checkpoint, not the
+      // traversed route. Rebase resident movement before the first new frame.
+      if (this.suspendedAtSimulationMinute !== null && this.observedSimulationMinute !== null
+        && this.observedSimulationMinute > this.suspendedAtSimulationMinute) {
+        this.world.rebaseResidentPresentation();
+      }
+      this.suspendedAtSimulationMinute = null;
+    }
+    this.updatePresentationVisibility();
+  }
+
   private updatePresentationVisibility(): void {
     renderPerformance.breakContinuity();
-    if (!this.enabled || this.failed || this.occluded || document.hidden) {
+    if (!this.enabled || this.failed || this.occluded || this.framesSuspended || document.hidden) {
       this.cancelFrames();
       return;
     }
@@ -158,6 +179,7 @@ export class WorldRenderer {
   }
 
   setSimulationMinute(minute: number): void {
+    if (Number.isFinite(minute) && minute >= 0) this.observedSimulationMinute = minute;
     this.world.setSimulationMinute(minute);
   }
 

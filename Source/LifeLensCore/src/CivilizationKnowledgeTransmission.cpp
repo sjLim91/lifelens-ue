@@ -1,6 +1,7 @@
 #include "lifelens/Simulation.h"
 #include "lifelens/SocietyEconomy.h"
 #include "lifelens/ResidentCognitiveTeachingPreference.h"
+#include "lifelens/ResidentMind.h"
 
 #include <algorithm>
 #include <cmath>
@@ -49,7 +50,9 @@ void Simulation::processCivilizationKnowledgeEvent(
            || !contextActionNearTarget(
                 observerRuntime->second.pos,
                 demonstrationPos,
-                CivilizationKnowledgeWitnessRadiusTiles)){
+                CivilizationKnowledgeWitnessRadiusTiles)
+           || !residentHasLineOfSight(
+                world_,observerRuntime->second.pos,demonstrationPos)){
             continue;
         }
 
@@ -115,6 +118,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
                 pending.issuedMinute=world_.minute;pending.knowledgeTeachingTarget=learner.id;
                 pending.civilization.experiment=ExperimentKind::ComposeMaterials;
                 pending.civilization.resourceNode=a.id;
+                pending.civilization.quantity=0; // native lesson contact minutes
                 pending.hasSpatialTarget=true;pending.targetPos=lr->second.pos;
                 tr->second.pendingContext=pending;clearNavigation(tr->second);
                 scheduled=true;break;

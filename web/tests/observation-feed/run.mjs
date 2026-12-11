@@ -451,6 +451,45 @@ testCase('authoritative resource exploration start becomes an observation', () =
   assert.equal(exploration.importance, 'medium');
 });
 
+testCase('Core Explore receipt is not a second start; new and legacy starts remain observable', () => {
+  const moving = {
+    active: true,
+    kind: 'Civilization',
+    phase: 'Moving',
+    civilizationIntent: 'Explore',
+    civilizationMaterial: 'Flint',
+    issuedMinute: 480,
+    contextActionToken: '1',
+    hasTargetGrid: true,
+    targetGridX: 254,
+    targetGridY: 254,
+  };
+  const receipt = {
+    ...moving,
+    phase: 'Interacting',
+    issuedMinute: 544,
+    contextActionToken: '0',
+  };
+  const at = minute => world(minute, 0, '4242442');
+  const actor = presentation => resident({ id: '1', presentation });
+  const exploreIds = (minute, before, nextMinute, next) => deriveObservationEvents(
+    at(minute), [actor(before)], at(nextMinute), [actor(next)],
+  ).filter(event => event.id.startsWith('civilization:explore:')).map(event => event.id);
+
+  // Exact Core fixture: a successful receipt follows arrival by the same resident.
+  assert.deepEqual(exploreIds(544, moving, 545, receipt), []);
+  assert.deepEqual(exploreIds(544, { active: false }, 545, receipt), []);
+  assert.deepEqual(exploreIds(544, moving, 545, { ...moving, phase: 'Interacting' }), []);
+  assert.deepEqual(
+    exploreIds(545, receipt, 546, { ...moving, issuedMinute: 546, contextActionToken: '2' }),
+    ['civilization:explore:1:2'],
+  );
+  assert.deepEqual(
+    exploreIds(544, { active: false }, 545, { ...receipt, contextActionToken: undefined }),
+    ['civilization:explore:1:544'],
+  );
+});
+
 testCase('unchanged exploration context does not spam the observation feed', () => {
   const presentation = {
     active: true,
@@ -531,6 +570,42 @@ testCase('settlement logistics milestones expose retrieve and material delivery'
   assert.ok(deliveryEvent);
   assert.match(deliveryEvent.summary, /나무 자재.*잠자리.*운반 중/);
   assert.equal(deliveryEvent.importance, 'medium');
+});
+
+testCase('actual settled common storage receipt is not narrated as a live action', () => {
+  // Public natural Core seed 12345: actor #2, m15336->15337 stores 4 PlantFood,
+  // positive action #601 becomes actual tokenless last result, stock 0->4.
+  const sample = presentation => resident({id:'2',name:'건우',presentation});
+  const moving = {active:true,kind:'Civilization',phase:'Moving',civilizationIntent:'Store',
+    civilizationMaterial:'PlantFood',civilizationQuantity:4,civilizationStorage:'1',
+    contextActionToken:'601',durationTicks:3,issuedMinute:15285,
+    hasTargetGrid:true,targetGridX:-768,targetGridY:-549};
+  const receipt = {...moving,phase:'Interacting',contextActionToken:'0',durationTicks:0,issuedMinute:15336};
+  const flow = (a,b,start=15336,finish=15337) => deriveObservationEvents(
+    world(start,0,'12345'),[sample(a)],world(finish,0,'12345'),[sample(b)],
+  ).filter(event => event.id.startsWith('civilization-logistics:'));
+  const completed = flow(moving,receipt);
+  assert.equal(completed.length,1);
+  assert.equal(completed[0].minute,15336);
+  assert.match(completed[0].summary,/식물성 먹거리를 보관함$/);
+  assert.equal(completed[0].focusGridX,-768);
+  assert.equal(completed[0].focusGridY,-549);
+  assert.deepEqual(flow(receipt,receipt,15337,15338),[]);
+  const later = flow(receipt,{...receipt,issuedMinute:15338},15338,15339);
+  assert.equal(later.length,1,'distinct Core receipt survives when intermediate rows were not seen');
+  assert.equal(later[0].minute,15338);
+  assert.notEqual(later[0].id,completed[0].id);
+  const parallel = flow({active:false},receipt,15338,15339);
+  assert.equal(mergeObservationEvents(parallel,completed).length,1,'same Core receipt remains the same event');
+  assert.match(flow({active:false},moving,15285,15286)[0].summary,/보관하러 이동 중$/);
+  assert.match(flow(moving,{...receipt,contextActionToken:undefined})[0].summary,/보관하는 중$/);
+  assert.deepEqual(flow(moving,{active:false}),[]);
+  for (const invalid of [{phase:'Moving'}, {durationTicks:1}, {civilizationQuantity:0},
+    {civilizationMaterial:'Unknown'}, {civilizationMaterial:'Unobtanium'},
+    {civilizationStorage:'0'}, {civilizationStorage:'invalid'},
+    {civilizationStorage:'18446744073709551616'}, {issuedMinute:15338}]) {
+    assert.deepEqual(flow(moving,{...receipt,...invalid}),[]);
+  }
 });
 
 testCase('settlement repair milestone is factual and unchanged phase does not spam', () => {
@@ -1409,5 +1484,26 @@ testCase('visible facility transitions describe the exact state in natural Korea
   assert.equal(constructing?.id, 'facility:state:rest:UnderConstruction:55');
   assert.equal(constructing?.summary, '잠자리 건설이 진행 중임');
   assert.equal(change(56, 'UnderConstruction', 'Operational')?.summary, '잠자리가 완성되어 가동을 시작함');
+});
+testCase('heat-capable construction completion does not imply ignition', () => {
+  const base = { id: 'heat', state: 'UnderConstruction', initiatedBy: 'a', lastWorkedBy: 'a',
+    gridX: 8, gridY: 9, startedMinute: 54 };
+  const lookup = (kind, next, prior = {}) => deriveObservationEvents(
+    world(17936), [resident()], world(17937), [resident()], undefined, undefined,
+    { available: true, minute: 17936, facilities: [{ ...base, kind, ...prior }] },
+    { available: true, minute: 17937, facilities: [{ ...base, kind, state: 'Operational', ...next }] },
+  ).find(event => event.id === 'facility:state:heat:Operational:17937');
+  const cold = lookup('FirePit', { active: true, lit: false, heatLevel: 0, lastFireMinute: -1 });
+  assert.equal(cold?.summary, '화덕이 완공됨');
+  assert.equal(cold?.detail, '관측 당시 불이 붙어 있지 않음');
+  assert.equal(cold?.focusGridX, 8);
+  assert.equal(cold?.residentId, 'a');
+  const hot = lookup('Furnace', { active: true, lit: true, lastFireMinute: 17936 });
+  assert.match(hot?.summary ?? '', /완공됨$/);
+  assert.equal(hot?.detail, '관측 당시 불이 붙어 있음');
+  assert.equal(lookup('FirePit', { active: true })?.detail, undefined);
+  assert.equal(lookup('FirePit', { active: false, lit: true })?.detail, undefined);
+  const restored = lookup('Furnace', { active: true, lit: false, durability: .6 }, { state: 'Ruined', durability: .2 });
+  assert.match(restored?.summary ?? '', /복구되어 다시 사용 가능해짐/);
 });
 console.log(passed + ' observation-feed regression checks passed');

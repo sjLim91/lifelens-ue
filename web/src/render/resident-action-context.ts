@@ -2,6 +2,7 @@ import { sleepContextActionText } from '../localization/sleep-context';
 import type {
   Resident,
   ResidentPresentationDirective,
+  WorldObjectsPayload,
 } from '../runtime/core-types';
 import {
   formatCivilizationIntent,
@@ -13,6 +14,8 @@ import {
   formatSocialIntent,
   formatTechnique,
 } from '../localization/korean';
+
+export type ObservedSanitationSite = NonNullable<WorldObjectsPayload['sanitationSites']>[number];
 
 export interface ResidentActionCue {
   text: string;
@@ -170,9 +173,16 @@ export function residentActionCue(
   resident: Resident,
   residents: Resident[],
   visuallyMoving = false,
+  site?: ObservedSanitationSite,
 ): ResidentActionCue | null {
   const directive = resident.presentation;
   if (!directive?.active) return null;
+  if (directive.kind === 'Civilization' && directive.phase === 'Interacting'
+    && directive.civilizationIntent === 'Experiment'
+    && directive.civilizationExperiment === 'ReadArtifactRecord'
+    && directive.contextActionToken === '0') {
+    return { text: '제작 기록 학습 완료', phase: 'Interacting' };
+  }
   // A completed Gather may retain an Interacting-shaped result for observers.
   // That record does not authorize a live action cue.
   if (directive.kind === 'Civilization' && directive.civilizationIntent === 'Gather'
@@ -338,11 +348,30 @@ export function residentActionCue(
       }
       break;
     }
-    case 'Parenting':
+    case 'Parenting': {
+      // Core proximity is to the child, who travels with the protector. That
+      // is not facility contact: classify only an observed co-located pair
+      // at a different cell from its currently reported designated site.
+      if (directive.parentingAction === 'ToiletAssist'
+        && directive.sanitationSiteId && directive.sanitationSiteId !== '0'
+        && site?.id === directive.sanitationSiteId && site.active === true
+        && (site.kind === 'DesignatedArea' || site.kind === 'DugPit')
+        && Number.isSafeInteger(site.gridX) && Number.isSafeInteger(site.gridY)
+        && resident.alive === true && resident.hasPosition === true
+        && Number.isSafeInteger(resident.gridX) && Number.isSafeInteger(resident.gridY)
+        && directive.hasTargetGrid === true
+        && directive.targetGridX === resident.gridX && directive.targetGridY === resident.gridY
+        && (site.gridX !== resident.gridX || site.gridY !== resident.gridY)
+        && residents.some(child => child.id !== resident.id && child.id === directive.targetResidentId
+          && child.alive === true && child.hasPosition === true
+          && child.gridX === resident.gridX && child.gridY === resident.gridY)) {
+        return { text: '위생 장소 동행 중', phase };
+      }
       return {
         text: parentingActionCue(directive, residentTarget, phase),
         phase,
       };
+    }
     case 'KnowledgeTeaching':
       return {
         text: teachingActionCue(directive, residentTarget, phase),

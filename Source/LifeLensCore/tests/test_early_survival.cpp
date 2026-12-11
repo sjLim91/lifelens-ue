@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include <iostream>
 #include <string>
@@ -69,6 +70,159 @@ bool isLiveResourceAccess(
         }
     }
     return false;
+}
+
+
+std::vector<std::uint8_t> captureBytes(const Simulation& sim)
+{
+    std::vector<std::uint8_t> bytes;
+    std::string error;
+    assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+    return bytes;
+}
+
+void restoreBytes(Simulation& sim,const std::vector<std::uint8_t>& bytes)
+{
+    SimulationStateSnapshot state;
+    std::string error;
+    assert(decodeSimulationSnapshot(bytes,state,&error));
+    assert(sim.restoreSnapshot(state,&error));
+}
+
+void checkWorldObjectEatReservation()
+{
+    // The production new world has no Fridge; this is the supported smart
+    // object compatibility route, not a naturally spawned facility.
+    constexpr WorldSeed seed=874213954;
+    constexpr CharacterId eaterId=3;
+    constexpr CharacterId otherId=2;
+    constexpr ObjectId mealId=500;
+    const auto food=[](const Character& actor){
+        return actor.civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::PlantFood);
+    };
+    const auto countReceipt=[](const Character& actor,int since,const char* outcome){
+        int found=0;
+        for(const auto& event:actor.memory.entries){
+            if(event.minute>=since && event.witnessed && event.who==actor.id
+                && event.sourceCharacter==actor.id && event.source==MemorySource::DirectWitness
+                && event.tags==std::vector<std::string>{"action_experience","Eat",outcome})
+                ++found;
+        }
+        return found;
+    };
+    Simulation original(seed,0,CurrentWorldGenerationVersion);
+    original.setupNewGame();
+    for(auto& c:original.world().characters){
+        c.needs={0.05,0.05,0.05,0.05,0.05};
+        if(c.id==eaterId){
+            c.needs.hunger=0.94;
+            c.civilization.inventory.add(
+                {ItemKind::RawMaterial,MaterialKind::PlantFood,1,0.5,1.0});
+        }
+    }
+    GridPos pos{};
+    assert(original.runtimePosition(eaterId,pos));
+    original.world().objects.push_back(
+        {mealId,ObjectKind::Fridge,pos,std::nullopt,{-0.075,0,0,0,0},9});
+
+    // Exercise actual Reserve/Move first, rather than synthesizing an active
+    // Use plan. Branch once the first Use is ready to charge its food.
+    const auto useIsReady=[&](){
+        const auto state=original.captureSnapshot();
+        const auto& r=state.runtime.at(eaterId);
+        return original.world().objects.front().reservedBy==eaterId
+            && r.goal==Goal::Eat && r.actionIndex<r.plan.size()
+            && r.plan[r.actionIndex].type==ActionType::Use
+            && r.plan[r.actionIndex].objectId==mealId
+            && r.plan[r.actionIndex].remainingTicks==9;
+    };
+    for(int i=0;i<15&&!useIsReady();++i) original.step();
+    assert(useIsReady());
+    const auto paidStart=captureBytes(original);
+    const int attempt=original.world().minute;
+    const Character* resident=findResident(original.world(),eaterId);
+    assert(resident && food(*resident)>0);
+    const int foodBefore=food(*resident);
+    const double hungerBefore=resident->needs.hunger;
+
+    Simulation empty(seed);
+    restoreBytes(empty,paidStart);
+    auto& actors=empty.world().characters;
+    auto& eater=*std::find_if(actors.begin(),actors.end(),
+        [](const Character& c){return c.id==eaterId;});
+    assert(eater.civilization.inventory.remove(ItemKind::RawMaterial,
+        MaterialKind::PlantFood,foodBefore));
+    const auto emptyStart=captureBytes(empty);
+
+    // The losing action must not clear another owner's lock. If an object
+    // disappears at the same boundary, the failed Use must still be harmless.
+    for(bool anotherOwns:{true,false}){
+        Simulation control(seed);
+        restoreBytes(control,emptyStart);
+        if(anotherOwns)
+            control.world().objects.front().reservedBy=otherId;
+        else
+            control.world().objects.clear();
+        control.step();
+        const auto& c=*findResident(control.world(),eaterId);
+        assert(food(c)==0 && c.needs.hunger>=hungerBefore);
+        assert(countReceipt(c,attempt,"failure")==1);
+        assert(countReceipt(c,attempt,"success")==0);
+        if(anotherOwns) assert(control.world().objects.front().reservedBy==otherId);
+        else assert(control.world().objects.empty());
+    }
+
+    for(bool paid:{true,false}){
+        Simulation& live=paid?original:empty;
+        Simulation restored(seed);
+        const auto& input=paid?paidStart:emptyStart;
+        restoreBytes(restored,input);
+        bool otherReserved=false;
+        for(int i=0;i<12;++i){
+            const auto checkpoint=captureBytes(restored);
+            restoreBytes(restored,checkpoint);
+            live.step();
+            restored.step();
+            assert(captureBytes(live)==captureBytes(restored));
+            const auto& world=live.world();
+            const auto& c=*findResident(world,eaterId);
+            if(i==0){
+                if(paid){
+                    assert(food(c)==foodBefore-1 && c.needs.hunger<hungerBefore);
+                    assert(world.objects.front().reservedBy==eaterId);
+                }else{
+                    assert(food(c)==0 && c.needs.hunger>=hungerBefore);
+                    assert(countReceipt(c,attempt,"failure")==1);
+                    assert(countReceipt(c,attempt,"success")==0);
+                    assert(!world.objects.front().reservedBy);
+                    // Give an otherwise idle competitor a real paid reason to
+                    // use the now-available object, equally in both replays.
+                    for(Simulation* trial:{&live,&restored}){
+                        auto& group=trial->world().characters;
+                        auto& other=*std::find_if(group.begin(),group.end(),
+                            [](const Character& candidate){return candidate.id==otherId;});
+                        other.needs.hunger=0.94;
+                        other.civilization.inventory.add(
+                            {ItemKind::RawMaterial,MaterialKind::PlantFood,1,0.5,1.0});
+                    }
+                }
+            }
+            if(!paid){
+                if(world.objects.front().reservedBy==otherId)
+                    otherReserved=true;
+            }
+        }
+        if(paid){
+            const auto& c=*findResident(live.world(),eaterId);
+            assert(food(c)==foodBefore-1);
+            assert(countReceipt(c,attempt,"success")==1);
+            assert(countReceipt(c,attempt,"failure")==0);
+            assert(!live.world().objects.front().reservedBy);
+        }else{
+            assert(otherReserved);
+        }
+    }
 }
 
 } // namespace
