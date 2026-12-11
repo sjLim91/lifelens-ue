@@ -1248,6 +1248,17 @@ bool Simulation::advancePendingContext(
         }
     }
 
+    // Native pending actions navigate before their eventual settlement. Stop
+    // a stale Feed before it can take another step toward the dependent.
+    if(pending.kind==ContextActionKind::Parenting
+       &&pending.parentingAction==ParentingAction::Feed
+       &&contextActionExpired(pending,world_.minute)){
+        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
+        pending.clear();
+        clearNavigation(runtime);
+        return false;
+    }
+
     // An expired request can no longer pick up or keep travelling out.
     // Physical custody is separate: keep the dependent and resume only the
     // existing safe return. An already-returning leg remains transport-only.

@@ -21,13 +21,18 @@ export function ResidentProductionPanel({ resident }: { resident: Resident }) {
       <p className="hint">시작 {formatDay(plan.createdMinute)} · 원래 기한 {formatDay(plan.expiresMinute)} · 실제 단계 {plan.steps.length}/6</p>
       {plan.reason > 0 && <p>{REASONS[plan.reason] ?? '원인 미확인'}</p>}
       <ol aria-label="실제 제작 계획 단계">
-        {plan.steps.map((step, index) => <li key={step.token}>
+        {plan.steps.map((step, index) => {
+          const hasResultTime = Number.isInteger(step.result) && step.result > 0 && step.result < RESULTS.length
+            && Number.isSafeInteger(step.issuedMinute) && step.issuedMinute >= 0
+            && Number.isSafeInteger(step.finishedMinute) && step.finishedMinute >= step.issuedMinute;
+          return <li key={step.token}>
           <b>{ACTIONS[step.action] ?? '실제 작업'} · {step.action === 'Gather' ? formatMaterial(step.material) : formatTechnique(step.technique)}</b>
-          <p className="hint">{RESULTS[step.result] ?? '결과 미확인'} · 명령 #{step.token} · {formatDay(step.issuedMinute)}</p>
+          <p className="hint">{RESULTS[step.result] ?? '결과 미확인'} · 명령 #{step.token} · 지시 시각 {formatDay(step.issuedMinute)}{hasResultTime && <> · 결과 시각 {formatDay(step.finishedMinute)}</>}</p>
           {isObservedSourceChange(plan, index) && <p className="hint">이전 원천이 고갈된 뒤, 같은 제작 목표에서 다른 원천의 채집 단계가 발행됐습니다.</p>}
           {step.attempted && <p className="hint">실측 보유량 {step.stockBefore} → {step.stockAfter}</p>}
           {step.reason > 0 && <p className="hint">{REASONS[step.reason] ?? '원인 미확인'}</p>}
-        </li>)}
+          </li>;
+        })}
       </ol>
     </>}
   </details>;

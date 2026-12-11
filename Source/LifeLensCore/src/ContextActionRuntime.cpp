@@ -1027,6 +1027,11 @@ bool Simulation::completeContextAction(
                 if(competing.active()
                    && competing.kind==ContextActionKind::Parenting
                    && competing.parentingTarget==child->id){
+                    // Toilet care does not complete a distinct Feed episode.
+                    // Keep the usual live custody, contact and expiry checks.
+                    if(pending.parentingAction==ParentingAction::ToiletAssist
+                       && competing.parentingAction==ParentingAction::Feed)
+                        continue;
                     competing.clear();
                 }
             }

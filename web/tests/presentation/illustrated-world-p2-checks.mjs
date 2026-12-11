@@ -75,6 +75,31 @@ export function illustratedWorldP2Checks({ test, source, chunk, windowOf, THREE 
     }
   });
 
+  test('P2 water applies rain roughness only to Core rain or legacy rainy summary', () => {
+    const layer = new WaterLayer();
+    try {
+      // Actual paired Core samples from seed 17 v4 m30600, chunks (-20,40) and (-19,39).
+      const snow = {available: true, summary: 'Storm', precipitationType: 'Snow',
+        precipitationIntensity01: .688235, windIntensity01: .580058};
+      const rain = {available: true, summary: 'Rain', precipitationType: 'Rain',
+        precipitationIntensity01: .622565, windIntensity01: .554868};
+      for (const [weather, liquid] of [
+        [snow, 0],
+        [rain, rain.precipitationIntensity01],
+        [{...rain, summary: 'Storm'}, rain.precipitationIntensity01],
+        [{...snow, precipitationType: 'None'}, 0],
+        [{...snow, precipitationType: undefined}, snow.precipitationIntensity01],
+      ]) {
+        layer.setEnvironment(weather);
+        const [open, flow] = layer.group.children;
+        assert.ok(Math.abs(open.material.roughness - (.12 + .28*weather.windIntensity01 + .18*liquid)) < 1e-12);
+        assert.ok(Math.abs(flow.material.roughness - (.18 + .25*weather.windIntensity01 + .18*liquid)) < 1e-12);
+      }
+    } finally {
+      layer.dispose();
+    }
+  });
+
   test('P2 selected resident has priority among four foliage sightlines without fake actors', () => {
     const clarity = new ObserverFoliageClarity();
     const targets = [1, 2, 3, 4].map(x => new THREE.Vector3(x, 2, 0));
