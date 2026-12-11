@@ -1264,6 +1264,29 @@ bool Simulation::advancePendingContext(
        && pending.parentingAction==ParentingAction::ToiletAssist
        && pending.sanitationSiteId!=0 && rejectCompetingEscort()) return false;
 
+    const auto beginEscortReturn=[&]{
+        runtime.dependentEscort.returning=true;
+        pending.civilization.quantity=2;
+        pending.targetPos=runtime.dependentEscort.origin;
+        clearNavigation(runtime);
+    };
+    if(pending.kind==ContextActionKind::Parenting
+       &&pending.parentingAction==ParentingAction::ToiletAssist
+       &&pending.civilization.quantity!=2){
+        const Character* child=findFamilyCharacter(world_,pending.parentingTarget);
+        if(child && !parentingActionAllowed(pending.parentingAction,child->lifeStage)){
+            // Daily aging may cross the toilet-aid boundary after admission.
+            // End the outbound leg without a care effect or a new handoff.
+            if(runtime.dependentEscort.child==pending.parentingTarget){
+                beginEscortReturn();
+            }else{
+                pending.clear();
+                clearNavigation(runtime);
+                return false;
+            }
+        }
+    }
+
     // A dependent returning from sanitation remains under the caregiver's
     // physical escort. It is persisted using parenting-tagged, already-encoded
     // civilization payload slots (no snapshot binary layout change).
@@ -1419,10 +1442,7 @@ bool Simulation::advancePendingContext(
                         pending.sanitationSiteId);
                 if(site==nullptr || !site->active){
                     if(runtime.dependentEscort.active()){
-                        runtime.dependentEscort.returning=true;
-                        pending.civilization.quantity=2;
-                        pending.targetPos=runtime.dependentEscort.origin;
-                        clearNavigation(runtime);
+                        beginEscortReturn();
                         return false;
                     }
                     pending.sanitationSiteId=0;
@@ -3736,6 +3756,10 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                             ItemKind::RawMaterial,
                             MaterialKind::PlantFood,
                             1)){
+                        // A failed Use skips the planned Release. Clear only
+                        // the meal object still reserved by this resident.
+                        if(obj->reservedBy && *obj->reservedBy==c.id)
+                            obj->reservedBy.reset();
                         failPlan(c,r);
                         return;
                     }
