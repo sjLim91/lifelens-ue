@@ -295,6 +295,52 @@ int main(){
         CHECK(reachedOwnSite);
     }
 
+    // A valid older save may have been written after the carrier already
+    // died, leaving no custody marker from which restore can infer that a
+    // cached route is stale. Recreate its route cache on the actual released
+    // state, and exercise the normal movement tick, not the restore path.
+    Simulation alreadyReleased(50505);
+    CHECK(alreadyReleased.restoreSnapshot(displaced));
+    alreadyReleased.step();
+    const auto released=alreadyReleased.captureSnapshot();
+    CHECK(released.world.minute==720);
+    CHECK(!findCharacter(alreadyReleased,escortParent)->alive);
+    for(const auto& entry:released.runtime)
+        CHECK(!entry.second.dependentEscort.active());
+    const GridPos cardinalNeighbour{carrierTerminal.x-1,carrierTerminal.y};
+    CHECK(coreGroundTraversable(released.world,cardinalNeighbour));
+    for(const int lane:{0,1,2}){
+        auto input=released;
+        auto& child=input.runtime.at(escortedChild.id);
+        CHECK(sameGridPos(child.pos,carrierTerminal));
+        child.navigationRoute=oldChild.navigationRoute;
+        child.navigationRouteIndex=cachedNextIndex;
+        if(lane==1) child.navigationRoute[cachedNextIndex]=cardinalNeighbour;
+        if(lane==2) child.navigationRoute[cachedNextIndex]=carrierTerminal;
+        CHECK(encodeSimulationSnapshot(input,schoolAgeBytes));
+        const auto before=schoolAgeBytes;
+        CHECK(decodeSimulationSnapshot(before,input));
+        Simulation continued(50505),replay(50505);
+        CHECK(continued.restoreSnapshot(input) &&replay.restoreSnapshot(input));
+        CHECK(encodeSimulationSnapshot(continued.captureSnapshot(),schoolAgeBytes));
+        CHECK(schoolAgeBytes==before);
+        continued.step();
+        replay.step();
+        const auto after=continued.captureSnapshot();
+        const auto& runtime=after.runtime.at(escortedChild.id);
+        CHECK(after.world.minute==721);
+        CHECK(runtime.goal==oldChild.goal);
+        CHECK(runtime.navigationHasTarget &&sameGridPos(runtime.navigationTarget,ownSite));
+        CHECK(runtime.navigationArrivalRadius==oldChild.navigationArrivalRadius);
+        CHECK(!runtime.pendingContext.active());
+        const GridPos expected=lane==0?ownSite:lane==1?cardinalNeighbour:carrierTerminal;
+        CHECK(sameGridPos(runtime.pos,expected));
+        if(lane!=0) CHECK(runtime.navigationRouteIndex==cachedNextIndex+1);
+        CHECK(encodeSimulationSnapshot(after,schoolAgeBytes));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),schoolAgeReplayedBytes));
+        CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+    }
+
     CHECK(escorted.restoreSnapshot(escortedSnapshot));
     bool pickedUp=false;
     for(int i=0;i<120 &&!pickedUp;++i){

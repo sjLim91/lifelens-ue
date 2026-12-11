@@ -995,8 +995,17 @@ bool Simulation::advanceNavigation(
         return false;
     }
 
-    // A previously computed detour is authoritative until it is consumed.
-    if(r.navigationRouteIndex<r.navigationRoute.size()){
+    // Older saves may retain a detour from before a resident was carried.
+    // Fall back to the ordinary route builder rather than jumping to that
+    // old cell. A cardinal step or a same-cell entry keeps its existing timing.
+    bool consumeCachedStep=r.navigationRouteIndex<r.navigationRoute.size();
+    if(consumeCachedStep){
+        const GridPos next=r.navigationRoute[r.navigationRouteIndex];
+        const auto dx=static_cast<std::int64_t>(next.x)-r.pos.x;
+        const auto dy=static_cast<std::int64_t>(next.y)-r.pos.y;
+        consumeCachedStep=std::abs(dx)+std::abs(dy)<=1;
+    }
+    if(consumeCachedStep){
         r.pos=r.navigationRoute[r.navigationRouteIndex++];
     }else{
         r.navigationRoute.clear();
