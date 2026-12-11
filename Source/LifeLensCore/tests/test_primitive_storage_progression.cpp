@@ -32,6 +32,28 @@ struct LegacyStorageProtectionFields {
     }
 };
 
+static int verifyPhysicalStorageSiteAdmission()
+{
+    // Real v4 geometry from the natural seed-42 storage planning witness.
+    const World world(42,0,4);
+    constexpr GridPos plannerPosition{-628,-1053};
+    constexpr GridPos oldWetTarget{-628,-1064};
+    constexpr GridPos firstDryReachable{-624,-1056};
+    CHECK(coreGroundTraversable(world,plannerPosition));
+    CHECK(!primitiveStorageSiteBlocked(world,oldWetTarget));
+    CHECK(!coreGroundTraversable(world,oldWetTarget));
+    std::vector<GridPos> route;
+    CHECK(!buildCoreGroundRoute(world,plannerPosition,oldWetTarget,1,route));
+    CHECK(!primitiveStorageSiteBlocked(world,firstDryReachable));
+    CHECK(coreGroundTraversable(world,firstDryReachable));
+    CHECK(buildCoreGroundRoute(world,plannerPosition,firstDryReachable,1,route));
+    const auto opportunity=choosePrimitiveStorageSite(world,1,plannerPosition);
+    CHECK(opportunity.available);
+    CHECK(sameGridPos(opportunity.pos,firstDryReachable));
+    CHECK(!choosePrimitiveStorageSite(world,1,oldWetTarget).available);
+    return 0;
+}
+
 static int verifyLegacyResourceProtection()
 {
     constexpr GridPos site{852,873};
@@ -103,6 +125,7 @@ static void markOtherTechniquesKnown(Character& resident)
 
 int main()
 {
+    if(verifyPhysicalStorageSiteAdmission()!=0) return 1;
     if(verifyLegacyResourceProtection()!=0) return 1;
     Simulation simulation(808080,404040);
     simulation.setupNewGame();
