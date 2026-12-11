@@ -234,7 +234,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
       };
       if(pose===old&&(pose.goalX!==goalX||pose.goalZ!==goalZ)){
         const cell=grid.worldUnitsPerChunk/grid.gridCellsPerChunk;
-        if(!wildlifeVisualStepContinuous(goalX-pose.goalX,goalZ-pose.goalZ,cell)
+        // A new authoritative terrestrial position may arrive while frames
+        // are paused (day fast-forward). Show the observed cell without making
+        // up a route. Unchanged observations still freeze ordinary pause.
+        if((!fish&&this.simulationSpeed===0)
+           ||!wildlifeVisualStepContinuous(goalX-pose.goalX,goalZ-pose.goalZ,cell)
            ||!wildlifeVisualStepContinuous(goalX-pose.x,goalZ-pose.z,cell)){
           // No observed route between distant samples. Draw the new point
           // without inferring pursuit, impact, or intervening steps.
