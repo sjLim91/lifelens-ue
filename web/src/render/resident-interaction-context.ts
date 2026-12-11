@@ -14,6 +14,7 @@ export class ResidentPhysicalTargets {
     for(const o of world.smartObjects??[])this.objects.set(o.id,o);
     for(const site of world.sanitationSites??[])this.sanitationSites.set(site.id,site);
   }
+  sanitationSite(id: string | undefined) { return id ? this.sanitationSites.get(id) : undefined; }
   permitsDesignatedCarePose(resident: Resident, p: ResidentPresentationDirective | null): boolean {
     const id=p?.sanitationSiteId;
     if(p?.kind!=='Parenting'||p.parentingAction!=='ToiletAssist'||!id||id==='0')return true;

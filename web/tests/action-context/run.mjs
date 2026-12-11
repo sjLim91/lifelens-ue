@@ -116,6 +116,27 @@ testCase('resident list status falls back to legacy activity only when presentat
   assert.equal(residentStatusText(waiting, [waiting]), '대기');
 });
 
+testCase('designated care text requires observed offsite transport, preserves true site and legacy', () => {
+  const caregiver = resident({ id: '1', alive: true, hasPosition: true, gridX: -46, gridY: -1105,
+    presentation: { active: true, kind: 'Parenting', parentingAction: 'ToiletAssist',
+      targetResidentId: '2', sanitationSiteId: '7001', phase: 'Interacting',
+      hasTargetGrid: true, targetGridX: -46, targetGridY: -1105 } });
+  const child = resident({ id: '2', name: '하린', alive: true, hasPosition: true, gridX: -46, gridY: -1105 });
+  const site = { id: '7001', active: true, kind: 'DesignatedArea', gridX: -45, gridY: -1105 };
+  const status = (r = caregiver, target = child, siteFact = site) =>
+    residentStatusText(r, [r, target], { available: true, sanitationSites: [siteFact] });
+  const legacy = residentStatusText(caregiver, [caregiver, child]);
+  assert.equal(legacy, '하린의 용변을 돕는 중');
+  assert.equal(status(), '위생 장소 동행 중');
+  assert.equal(residentActionCue(caregiver, [caregiver, child], true, site)?.text, '위생 장소 동행 중');
+  assert.equal(status(caregiver, child, { ...site, gridX: -46 }), legacy);
+  assert.equal(status(caregiver, child, { ...site, id: 'other' }), legacy);
+  assert.equal(status(caregiver, child, { ...site, active: false }), legacy);
+  assert.equal(status(caregiver, child, { ...site, gridX: NaN }), legacy);
+  assert.equal(status(caregiver, { ...child, gridX: -47 }), legacy);
+  assert.equal(status({ ...caregiver, presentation: { ...caregiver.presentation, sanitationSiteId: '0' } }), legacy);
+});
+
 testCase('inactive or idle presentation stays visually silent', () => {
   assert.equal(
     residentActionCue(
