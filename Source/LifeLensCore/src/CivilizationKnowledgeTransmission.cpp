@@ -1,6 +1,7 @@
 #include "lifelens/Simulation.h"
 #include "lifelens/SocietyEconomy.h"
 #include "lifelens/ResidentCognitiveTeachingPreference.h"
+#include "lifelens/ResidentMind.h"
 
 #include <algorithm>
 #include <cmath>
@@ -49,7 +50,9 @@ void Simulation::processCivilizationKnowledgeEvent(
            || !contextActionNearTarget(
                 observerRuntime->second.pos,
                 demonstrationPos,
-                CivilizationKnowledgeWitnessRadiusTiles)){
+                CivilizationKnowledgeWitnessRadiusTiles)
+           || !residentHasLineOfSight(
+                world_,observerRuntime->second.pos,demonstrationPos)){
             continue;
         }
 
