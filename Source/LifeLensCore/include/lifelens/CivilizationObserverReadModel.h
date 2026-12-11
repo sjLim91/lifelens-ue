@@ -224,6 +224,11 @@ inline CivilizationKnowledgeSource civilizationKnowledgeSource(
     return CivilizationKnowledgeSource::Unknown;
 }
 
+inline bool civilizationFactRecordsDiscovery(const SocialFact& fact)
+{
+    return fact.importance>=0.90;
+}
+
 inline const KnowledgeReceipt* earliestTechniqueReceipt(
     const SocialKnowledgeBook& socialKnowledge,
     CharacterId holder,
@@ -236,6 +241,10 @@ inline const KnowledgeReceipt* earliestTechniqueReceipt(
         if(receipt.holder!=holder) continue;
         const SocialFact* fact=socialKnowledge.findFact(receipt.factId);
         if(fact==nullptr || !factRepresentsTechnique(*fact,technique)) continue;
+        // Reproducing an already-known technique leaves real work evidence,
+        // not proof that this resident discovered or acquired it here.
+        if(receipt.source==MemorySource::DirectWitness
+           &&fact->subject==holder &&!civilizationFactRecordsDiscovery(*fact)) continue;
         if(best==nullptr || receipt.learnedMinute<best->learnedMinute ||
            (receipt.learnedMinute==best->learnedMinute && receipt.factId<best->factId)){
             best=&receipt;
@@ -593,7 +602,7 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
         if(technique==TechniqueId::None) continue;
         ++dto.techniqueFactCount;
 
-        if(fact.importance<0.90) continue;
+        if(!civilizationFactRecordsDiscovery(fact)) continue;
 
         const std::size_t techniqueIndex=
             static_cast<std::size_t>(technique);
