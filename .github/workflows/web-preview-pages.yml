@@ -28,17 +28,37 @@ concurrency:
 
 jobs:
   build:
-    if: >-
-      (github.event_name != 'workflow_run' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: web
     steps:
+      # A skipped job may report success to workflow_run consumers. Reject
+      # anything ineligible explicitly before checking out any source.
+      - name: Require a trusted main preview event
+        working-directory: .
+        shell: bash
+        env:
+          EVENT_KIND: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+          RUNTIME_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUNTIME_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUNTIME_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_KIND" == workflow_run ]]; then
+            if [[ "$RUNTIME_CONCLUSION" == success && "$RUNTIME_BRANCH" == main &&
+                  "$RUNTIME_REPOSITORY" == "$REPOSITORY" ]]; then
+              exit 0
+            fi
+          elif [[ "$EVENT_REF" == refs/heads/main &&
+                    ( "$EVENT_KIND" == push || "$EVENT_KIND" == workflow_dispatch ) ]]; then
+            exit 0
+          fi
+          echo "::notice::Preview held: this event is not eligible to publish main."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -87,9 +107,21 @@ jobs:
           [[ "$actual" =~ ^[0-9a-f]{40}$ ]]
           echo "Runtime source commit: $actual"
           if [[ "$EVENT_KIND" == workflow_run ]]; then
-            test "$actual" = "$EXPECTED_RUNTIME"
+            if [[ "$actual" != "$EXPECTED_RUNTIME" ]]; then
+              echo "::notice::Preview held: published runtime no longer matches this official release event."
+              exit 1
+            fi
           fi
-          git merge-base --is-ancestor "$actual" HEAD
+          if git merge-base --is-ancestor "$actual" HEAD; then
+            :
+          else
+            status=$?
+            if [[ "$status" != 1 ]]; then
+              exit "$status"
+            fi
+            echo "::notice::Preview held: runtime commit is not an ancestor of the built main."
+            exit 1
+          fi
 
           # Keep aligned with the Web Runtime Release workflow's main push paths.
           # Compare the downloaded runtime source, not the previous Web push:
@@ -104,6 +136,7 @@ jobs:
               exit "$status"
             fi
             echo "::notice::Preview held: checked-out main still needs a matching official runtime."
+            exit 1
           fi
 
       - name: Setup Node
@@ -178,9 +211,15 @@ jobs:
           # A docs-only main advance never schedules another Pages build.
           # Compare exact commit trees without checking out or running newer code.
           # Include both workflows' trigger paths and the external Web build inputs.
-          if ! git merge-base --is-ancestor "$built" "$current"; then
+          if git merge-base --is-ancestor "$built" "$current"; then
+            :
+          else
+            status=$?
+            if [[ "$status" != 1 ]]; then
+              exit "$status"
+            fi
             echo "::notice::Preview held: built main is not an ancestor of current main."
-            exit 0
+            exit 1
           fi
           if git diff --quiet --no-ext-diff "$built" "$current" -- \
             ':(top)web/**' ':(top).github/workflows/web-preview-pages.yml' ':(top).github/pages/**' \
@@ -195,6 +234,7 @@ jobs:
               exit "$status"
             fi
             echo "::notice::Preview held: current main changes Web or runtime build inputs."
+            exit 1
           fi
 
       - name: Publish preview branch
