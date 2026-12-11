@@ -9,6 +9,7 @@
 #include "lifelens/NaturalPhysicalObstacle.h"
 #include "lifelens/ResidentLocalPerception.h"
 #include "lifelens/ResidentAIExistingAffordance.h"
+#include "lifelens/ResidentCivilizationOutcomeLearning.h"
 #include "lifelens/CoreContextOutcomeEvidence.h"
 
 namespace lifelens {
@@ -49,8 +50,10 @@ bool verifiedAction(const Character& actor,const MemoryRecord& m,int minute)
        ||m.tags[0]!="action_experience"
        ||(m.tags[2]!="success" &&m.tags[2]!="failure")) return false;
     const auto& key=m.tags[1];
-    if(key.rfind("Civilization:",0)==0)
-        return residentAIVerifiedGatherOutcome(actor,m,key,minute).has_value();
+    if(key.rfind("Civilization:",0)==0){
+        const auto outcome=residentAIVerifiedGatherOutcome(actor,m,key,minute);
+        return outcome &&(*outcome ||residentPaidCompositionFailureEvidence(actor,m));
+    }
     if(key.rfind("CoreContext:",0)==0 &&m.who!=actor.id &&m.who!=0
        &&m.where.rfind("core-context-token:",0)==0){
         for(const auto code:{CoreContextOutcomeCode::TeachingAdvanced,

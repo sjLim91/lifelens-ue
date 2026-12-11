@@ -205,9 +205,91 @@ static void repeatedFailureBridgeRegression()
     assert(!submitRepeatedFailure(state));
 }
 
+struct RepeatedCompositionArm {
+ SimulationStateSnapshot snapshot;
+ int recordedFailures=0;
+ int paidFailures=0;
+ int totalPaid=0;
+};
+static RepeatedCompositionArm composeArm(WorldSeed seed,int attempts,int paidMask){
+ auto rules=DefaultSimulationRuleset;
+ rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+ rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+ Simulation sim(seed,0,CurrentWorldGenerationVersion,rules);
+ sim.setupNewGame();
+ auto input=sim.captureSnapshot();
+ const auto id=input.world.characters.front().id;
+ input.world.characters.front().civilization.inventory=Inventory{};
+ input.world.characters.front().civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,2,.60,1});
+ for(std::size_t i=1;i+1<input.world.characters.size();++i)input.world.characters[i].alive=false;
+ std::string key;
+ for(int i=0;i<attempts;++i){
+    auto& actor=input.world.characters.front();
+    auto& holder=input.world.characters.back();
+    actor.needs=holder.needs={.02,.02,.02,.02,.02};
+    actor.civilization.craftingSkill=.9;actor.personality.curiosity=.95;
+    auto& runtime=input.runtime.at(id);
+    runtime.plan.clear();runtime.actionIndex=0;runtime.goal=Goal::Idle;runtime.pendingContext.clear();
+    const int want=i==0?2:1;
+    const int held=actor.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone);
+    if(held>want) assert(actor.civilization.inventory.transferTo(holder.civilization.inventory,ItemKind::RawMaterial,MaterialKind::Stone,held-want));
+    else if(held<want) assert(holder.civilization.inventory.transferTo(actor.civilization.inventory,ItemKind::RawMaterial,MaterialKind::Stone,want-held));
+    const auto proposal=proposeArtifact(actor);
+    assert(proposal);
+    auto& p=runtime.pendingContext;
+    p.token=input.nextContextActionToken++;p.kind=ContextActionKind::Civilization;p.issuedMinute=input.world.minute;
+    p.civilization.intent=CivilizationIntent::Experiment;p.civilization.experiment=ExperimentKind::ComposeMaterials;
+    p.civilization.resourceNode=artifactDesignId(proposal->design);p.civilization.material=MaterialKind::Stone;
+    p.civilization.quantity=std::ceil(measureArtifact(proposal->design).work);
+    const auto token=p.token;const auto identity=civilizationActionExperienceKey(p.civilization);
+    if(!key.empty()) assert(key==identity);
+    key=identity;
+    if((paidMask&(1<<i))==0)
+     assert(actor.civilization.inventory.transferTo(holder.civilization.inventory,ItemKind::RawMaterial,MaterialKind::Stone,want));
+    std::string error;
+    std::vector<std::uint8_t> old;
+    SimulationStateSnapshot decoded;
+    assert(encodeSimulationSnapshot(input,old,&error) && decodeSimulationSnapshot(old,decoded,&error)
+           &&sim.restoreSnapshot(decoded,&error));
+    for(int j=0;j<30 &&sim.observePendingContextAction(id).token==token;++j)sim.step();
+    assert(sim.observePendingContextAction(id).token!=token);
+    input=sim.captureSnapshot();
+    if(i+1<attempts){
+      // Let the checked invention cooldown elapse through actual Core time;
+      // the fixture is idle so no competing work issues a Compose token.
+      auto& rest=input.runtime.at(id);
+      rest.plan={{ActionType::Idle,0,60}};rest.actionIndex=0;rest.goal=Goal::Idle;
+      assert(sim.restoreSnapshot(input));
+      for(int j=0;j<49;++j)sim.step();
+      input=sim.captureSnapshot();
+    }
+ }
+ RepeatedCompositionArm out;
+ for(const auto& m:input.world.characters.front().memory.entries)
+   if(m.tags.size()==3&&m.tags[0]=="action_experience"&&m.tags[1]==key&&m.tags[2]=="failure"
+      &&m.source==MemorySource::DirectWitness&&m.witnessed)++out.recordedFailures;
+ for(const auto& e:input.world.characters.front().civilization.invention.ledger)
+   if(e.rawUnits>0){out.totalPaid+=e.rawUnits;if(e.kind==ArtifactEventKind::Failed)++out.paidFailures;}
+ out.snapshot=std::move(input);return out;
+}
+static void repeatedPaidCompositionBridgeRegression()
+{
+    // Real same-design outcomes from three saved controlled arms. A
+    // refusal is retained but does not represent a paid experiment.
+    constexpr WorldSeed seed=4;
+    for(const int paidMask:{0,1,3}){
+        const auto sample=composeArm(seed,2,paidMask);
+        const int expectedPaid=paidMask==0 ? 0 : paidMask==1 ? 1 : 2;
+        assert(sample.recordedFailures==2);
+        assert(sample.paidFailures==expectedPaid && sample.totalPaid==expectedPaid);
+        assert(submitRepeatedFailure(sample.snapshot)==(expectedPaid==2));
+    }
+}
+
 int main()
 {
     repeatedFailureBridgeRegression();
+    repeatedPaidCompositionBridgeRegression();
     // Browser-to-Core submission never accepts invented actors, intents,
     // world identity, oversized delays, illegal targets or duplicate minutes.
     WebClientBridge bridge;
