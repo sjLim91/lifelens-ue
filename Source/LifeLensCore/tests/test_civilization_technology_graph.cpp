@@ -3,6 +3,9 @@
 
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/CivilizationKnowledgeTransmission.h"
+#include "lifelens/CivilizationObserverReadModel.h"
+#include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -46,8 +49,98 @@ static KnowledgeState knowledgeWithGraphPrerequisites(
     return knowledge;
 }
 
+static int verifyPaidWrapDiscoveryObservation()
+{
+    constexpr WorldSeed seed=1; // Fixed genuine paid success and nearby witness.
+    constexpr int minute=480;
+    constexpr auto technique=TechniqueId::PrimitiveWrap;
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation sim(seed,0,CurrentWorldGenerationVersion,rules);
+    sim.setupNewGame();
+    auto state=sim.captureSnapshot();
+    auto& weaver=state.world.characters[0];
+    auto& witness=state.world.characters[1];
+    CHECK(weaver.id==1 &&witness.id==2 &&state.world.minute==minute);
+    weaver.civilization.inventory=Inventory{};
+    weaver.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Fiber,2,.8,1});
+    weaver.civilization.inventory.add({ItemKind::Cordage,MaterialKind::Fiber,1,.8,1});
+    weaver.civilization.knowledge=knowledgeWithGraphPrerequisites(TechnologyId::PrimitiveWrap);
+    weaver.civilization.learningSkill=weaver.personality.curiosity=weaver.personality.patience=.8;
+    weaver.needs=witness.needs={.02,.02,.02,.02,.02};
+    witness.personality.curiosity=witness.personality.sociability=.95;
+    witness.civilization.inventory=Inventory{};
+    state.runtime.at(witness.id).pos=state.runtime.at(weaver.id).pos;
+    auto& runtime=state.runtime.at(weaver.id);
+    runtime.plan.clear();runtime.actionIndex=0;runtime.goal=Goal::Idle;
+    auto& pending=runtime.pendingContext;
+    pending.clear();pending.token=state.nextContextActionToken++;
+    pending.kind=ContextActionKind::Civilization;pending.issuedMinute=minute;
+    pending.civilization.intent=CivilizationIntent::Experiment;
+    pending.civilization.experiment=ExperimentKind::WeavePrimitiveWrap;
+    pending.civilization.material=MaterialKind::Fiber;
+    std::string error;
+    CHECK(sim.restoreSnapshot(state,&error));
+    CHECK(sim.socialKnowledge().facts().empty());
+    const auto before=sim.observeCivilizationWorld();
+
+    // Use the actual native action settlement and witness authority. There
+    // is no seeded product, successful discovery, or learner skill.
+    sim.step();
+    const auto& sewn=sim.world().characters.front().civilization;
+    CHECK(sewn.inventory.count(ItemKind::PrimitiveWrap,MaterialKind::Fiber)==1);
+    CHECK(sewn.inventory.count(ItemKind::RawMaterial,MaterialKind::Fiber)==0);
+    CHECK(sewn.inventory.count(ItemKind::Cordage,MaterialKind::Fiber)==0);
+    CHECK(sewn.knowledge.knowsAtLeast(technique,KnowledgeLevel::Reproducible));
+    const auto id=civilizationTechniqueFactId(seed,1,technique,minute,CivilizationEventType::Discovered);
+    CHECK(sim.socialKnowledge().findFact(id));
+    CHECK(sim.socialKnowledge().findReceipt(1,id) &&sim.socialKnowledge().findReceipt(2,id));
+    const auto& saw=sim.world().characters[1].civilization;
+    CHECK(saw.inventory.count(ItemKind::PrimitiveWrap,MaterialKind::Fiber)==0);
+    CHECK(saw.knowledge.knowsAtLeast(technique,KnowledgeLevel::Observed));
+    CHECK(!saw.knowledge.knowsAtLeast(technique,KnowledgeLevel::Reproducible));
+
+    std::vector<std::uint8_t> bytes,readBytes;
+    CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+    CHECK(decodeSimulationSnapshot(bytes,state,&error));
+    Simulation restored(1,0,CurrentWorldGenerationVersion,rules);
+    CHECK(restored.restoreSnapshot(state,&error));
+    const auto world=restored.observeCivilizationWorld();
+    const auto maker=restored.observeResidentCivilization(1);
+    const auto learner=restored.observeResidentCivilization(2);
+    CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),readBytes,&error) &&readBytes==bytes);
+    std::size_t knowers=0,receipts=0;
+    for(const auto& resident:restored.world().characters)
+        if(resident.alive &&resident.civilization.knowledge.knowsAtLeast(technique,KnowledgeLevel::Observed))
+            ++knowers;
+    for(const auto& receipt:restored.socialKnowledge().receipts()) if(receipt.factId==id) ++receipts;
+    const auto found=std::find_if(world.recentDiscoveries.begin(),world.recentDiscoveries.end(),
+        [=](const auto& discovery){return discovery.factId==id;});
+    std::cout<<"paid wrap=1 fact="<<id<<" true living knowers="<<knowers
+      <<" observed knowers delta="<<(world.knownTechniqueOwners-before.knownTechniqueOwners)
+      <<" observed fact delta="<<(world.techniqueFactCount-before.techniqueFactCount)
+      <<" observed discovery="<<(found!=world.recentDiscoveries.end())
+      <<" latest="<<static_cast<int>(maker.latestTechnique)<<"/"<<static_cast<int>(learner.latestTechnique)
+      <<" restore/read bytes equal\n";
+    CHECK(world.knownTechniqueOwners==before.knownTechniqueOwners+knowers);
+    CHECK(world.reproducibleTechniqueOwners==before.reproducibleTechniqueOwners+1);
+    CHECK(world.uniqueKnownTechniqueTypes==before.uniqueKnownTechniqueTypes+1);
+    CHECK(world.uniqueReproducibleTechniqueTypes==before.uniqueReproducibleTechniqueTypes+1);
+    CHECK(world.techniqueFactCount==before.techniqueFactCount+1);
+    CHECK(world.transmissionReceiptCount==before.transmissionReceiptCount+receipts);
+    CHECK(found!=world.recentDiscoveries.end());
+    CHECK(found->technique==technique &&found->discovererId==1 &&found->minute==minute);
+    CHECK(found->livingKnowerCount==knowers &&found->recipientCount==receipts);
+    CHECK(found->discoveryOrdinal==1 &&!found->rediscovery);
+    CHECK(maker.latestTechnique==technique &&maker.latestKnowledgeMinute==minute);
+    CHECK(learner.latestTechnique==technique &&learner.latestKnowledgeMinute==minute);
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyPaidWrapDiscoveryObservation()==0);
     constexpr int TechnologySlots=18;
     std::array<bool,TechnologySlots> registered{};
     for(const auto& definition:TechnologyRegistry){
