@@ -1209,6 +1209,26 @@ bool Simulation::advancePendingContext(
     PendingContextAction& pending=runtime.pendingContext;
     if(!pending.active()) return false;
 
+    // Artifact teaching stores minutes of native close demonstration in the
+    // otherwise unused quantity of this exact teaching payload. A fresh or
+    // legacy native lesson starts at zero; issuedMinute still owns expiry.
+    const bool nativeArtifactLesson=pending.kind==ContextActionKind::KnowledgeTeaching
+        &&pending.knowledgeTeachingTechnique==TechniqueId::None
+        &&pending.civilization.intent==CivilizationIntent::None
+        &&pending.civilization.experiment==ExperimentKind::ComposeMaterials
+        &&pending.civilization.resourceNode;
+    const int lessonContactMinutes=nativeArtifactLesson ? contextActionDurationTicks(pending) : 0;
+    const GridPos lessonStartPos=runtime.pos;
+    if(nativeArtifactLesson){
+        const auto learner=runtime_.find(pending.knowledgeTeachingTarget);
+        auto& contactMinutes=pending.civilization.quantity;
+        if(learner==runtime_.end()
+           || !contextActionNearTarget(runtime.pos,learner->second.pos,1)
+           || contactMinutes<0 || contactMinutes>lessonContactMinutes){
+            contactMinutes=0;
+        }
+    }
+
     // Wildlife can flee, be eaten by a predator, or be taken by another
     // resident while this hunter travels. Refresh the SAME individual's
     // position; never complete against a stale point or switch prey silently.
@@ -1226,6 +1246,25 @@ bool Simulation::advancePendingContext(
             pending.targetPos=animal->position;
             clearNavigation(runtime);
         }
+    }
+
+    // An expired request can no longer pick up or keep travelling out.
+    // Physical custody is separate: keep the dependent and resume only the
+    // existing safe return. An already-returning leg remains transport-only.
+    if(pending.kind==ContextActionKind::Parenting
+       &&pending.parentingAction==ParentingAction::ToiletAssist
+       &&pending.civilization.quantity!=2
+       &&contextActionExpired(pending,world_.minute)){
+        const bool holdingTarget=runtime.dependentEscort.active()
+            &&runtime.dependentEscort.child==pending.parentingTarget;
+        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
+        pending.clear();
+        clearNavigation(runtime);
+        if(holdingTarget){
+            runtime.dependentEscort.returning=true;
+            resumeDependentEscort(actor,runtime);
+        }
+        return false;
     }
 
     const auto rejectCompetingEscort=[&]{
@@ -1474,6 +1513,9 @@ bool Simulation::advancePendingContext(
     if(requiresMovement){
         const bool arrived=
             advanceNavigation(actor.id,runtime,target,arrivalRadius);
+        if(nativeArtifactLesson && (!arrived || !sameGridPos(lessonStartPos,runtime.pos))){
+            pending.civilization.quantity=0;
+        }
 
         if(pending.kind==ContextActionKind::Parenting
            && pending.parentingAction==ParentingAction::ToiletAssist
@@ -1573,6 +1615,17 @@ bool Simulation::advancePendingContext(
             && pending.sanitationSiteId!=0)
        && retargetMovingResident(pending.parentingTarget)){
         return false;
+    }
+
+    if(nativeArtifactLesson && !contextActionExpired(pending,world_.minute)){
+        const auto* learner=findObservedCharacter(world_,pending.knowledgeTeachingTarget);
+        // Missing/dead learners are rejected by the existing settlement path.
+        if(learner && learner->alive && learner->id!=actor.id){
+            if(!sameGridPos(lessonStartPos,runtime.pos)) return false;
+            auto& contactMinutes=pending.civilization.quantity;
+            if(contactMinutes<lessonContactMinutes) ++contactMinutes;
+            if(contactMinutes<lessonContactMinutes) return false;
+        }
     }
 
     const std::uint64_t token=pending.token;

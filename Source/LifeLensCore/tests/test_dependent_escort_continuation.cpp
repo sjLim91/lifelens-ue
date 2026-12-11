@@ -244,6 +244,129 @@ int main(){
     CHECK(!stale.runtime.at(escortParent).dependentEscort.active());
     CHECK(stale.world.primitiveSanitationSites.front().useCount==0);
 
+    // A real queued ToiletAssist can reach the receiver with one minute
+    // remaining or at the exact expiry boundary. Only the former may pick up.
+    // Stage the same valid contact in both arms; do not fabricate a new token.
+    const auto admittedApproach=pendingBirthday.runtime.at(escortParent).pendingContext;
+    CHECK(admittedApproach.active()&&admittedApproach.sanitationSiteId==0);
+    const int parentingDeadline=contextActionTimeoutMinutes(ContextActionKind::Parenting);
+    constexpr int contactMinute=719;
+    const auto roundTrip=[&](const SimulationStateSnapshot& fixture,
+                             Simulation& direct,Simulation& replay){
+        SimulationStateSnapshot decoded;
+        return direct.restoreSnapshot(fixture)
+            &&encodeSimulationSnapshot(direct.captureSnapshot(),schoolAgeBytes)
+            &&decodeSimulationSnapshot(schoolAgeBytes,decoded)
+            &&replay.restoreSnapshot(decoded);
+    };
+    const auto sameBytes=[&](Simulation& direct,Simulation& replay){
+        return encodeSimulationSnapshot(direct.captureSnapshot(),schoolAgeBytes)
+            &&encodeSimulationSnapshot(replay.captureSnapshot(),schoolAgeReplayedBytes)
+            &&schoolAgeBytes==schoolAgeReplayedBytes;
+    };
+    for(const bool expiredAtContact:{false,true}){
+        auto fixture=schoolAge;
+        fixture.world.minute=contactMinute;
+        fixture.nextContextActionToken=pendingBirthday.nextContextActionToken;
+        auto& actor=fixture.runtime.at(escortParent);
+        actor.pendingContext=admittedApproach;
+        actor.pendingContext.issuedMinute=contactMinute-parentingDeadline
+            +(expiredAtContact?0:1);
+        actor.pendingContext.targetPos=escortHome;
+        CHECK(!actor.dependentEscort.active());
+        const auto token=actor.pendingContext.token;
+        CHECK(contextActionExpired(actor.pendingContext,contactMinute)==expiredAtContact);
+        Simulation contact(50505),contactReplay(50505);
+        CHECK(roundTrip(fixture,contact,contactReplay));
+        CHECK(contact.observePendingContextAction(escortParent).active!=expiredAtContact);
+        contact.step();
+        contactReplay.step();
+        CHECK(sameBytes(contact,contactReplay));
+        const auto atReceiver=contact.captureSnapshot();
+        const auto& actual=atReceiver.runtime.at(escortParent);
+        CHECK(atReceiver.world.minute==contactMinute+1);
+        CHECK(atReceiver.world.primitiveSanitationSites.front().useCount==0);
+        if(expiredAtContact){
+            CHECK(!actual.pendingContext.active()&&!actual.dependentEscort.active());
+            CHECK(sameGridPos(actual.pos,escortHome));
+            CHECK(sameGridPos(atReceiver.runtime.at(escortedChild.id).pos,escortHome));
+        }else{
+            CHECK(actual.dependentEscort.child==escortedChild.id);
+            CHECK(actual.pendingContext.token==token);
+            CHECK(actual.pendingContext.issuedMinute==contactMinute);
+            bool finished=false;
+            for(int i=0;i<30&&!finished;++i){
+                contact.step();
+                contactReplay.step();
+                CHECK(sameBytes(contact,contactReplay));
+                const auto observed=contact.captureSnapshot();
+                const auto& holder=observed.runtime.at(escortParent);
+                const auto& child=observed.runtime.at(escortedChild.id);
+                CHECK(sameGridPos(holder.pos,child.pos));
+                finished=!holder.dependentEscort.active();
+                if(finished){
+                    CHECK(sameGridPos(holder.pos,escortHome));
+                    CHECK(observed.world.primitiveSanitationSites.front().useCount==1);
+                }
+            }
+            CHECK(finished);
+        }
+    }
+
+    // Ownership itself is not a pending action. An expired outward leg must
+    // switch to safe return; already returning after real use must continue.
+    auto preexistingReturn=movingSchoolAge;
+    Simulation aboard(50505);
+    CHECK(aboard.restoreSnapshot(preexistingReturn));
+    for(int i=0;i<30&&!preexistingReturn.runtime.at(escortParent).dependentEscort.returning;++i){
+        aboard.step();
+        preexistingReturn=aboard.captureSnapshot();
+    }
+    CHECK(preexistingReturn.runtime.at(escortParent).dependentEscort.returning);
+    CHECK(preexistingReturn.world.primitiveSanitationSites.front().useCount==1);
+    for(const bool alreadyReturning:{false,true}){
+        auto fixture=alreadyReturning?preexistingReturn:movingSchoolAge;
+        fixture.world.minute=contactMinute;
+        auto& old=fixture.runtime.at(escortParent);
+        old.pendingContext.issuedMinute=contactMinute-parentingDeadline;
+        old.dependentEscort.startedMinute=old.pendingContext.issuedMinute;
+        CHECK(old.dependentEscort.child==escortedChild.id);
+        const auto expiredToken=old.pendingContext.token;
+        const auto start=old.pos;
+        CHECK(contextActionExpired(old.pendingContext,contactMinute));
+        Simulation timed(50505),timedReplay(50505);
+        CHECK(roundTrip(fixture,timed,timedReplay));
+        CHECK(!timed.observePendingContextAction(escortParent).active);
+        int returnEvents=0;
+        timed.onEvent([&](const std::string& event){
+            if(event.find("safely from assisted sanitation care")!=std::string::npos) ++returnEvents;
+        });
+        bool finished=false;
+        for(int i=0;i<30&&!finished;++i){
+            timed.step();
+            timedReplay.step();
+            CHECK(sameBytes(timed,timedReplay));
+            const auto observed=timed.captureSnapshot();
+            const auto& holder=observed.runtime.at(escortParent);
+            const auto& child=observed.runtime.at(escortedChild.id);
+            CHECK(observed.world.primitiveSanitationSites.front().useCount==(alreadyReturning?1u:0u));
+            CHECK(sameGridPos(holder.pos,child.pos));
+            finished=!holder.dependentEscort.active();
+            if(finished){
+                CHECK(!holder.pendingContext.active()&&sameGridPos(holder.pos,escortHome));
+            }else{
+                CHECK(holder.dependentEscort.returning);
+                if(alreadyReturning){
+                    CHECK(holder.pendingContext.token==expiredToken);
+                }else if(i==0){
+                    CHECK(sameGridPos(holder.pos,start));
+                    CHECK(holder.pendingContext.active()&&holder.pendingContext.token!=expiredToken);
+                }
+            }
+        }
+        CHECK(finished&&returnEvents==1);
+    }
+
     // Deactivate the actual site after the first outbound steps. Returning
     // from an interrupted trip must release the dependent without a site use.
     CHECK(movingSchoolAge.runtime.at(escortParent).dependentEscort.active());
