@@ -150,6 +150,100 @@ int main(){
     }
     CHECK(carriedSchoolAge &&returnedSchoolAge);
 
+    // Keep a real in-flight handoff but put its receiver at the simulated
+    // age boundary. The daily clock step (not this fixture) must age the Child.
+    const auto alignToTeenBoundary=[&](SimulationStateSnapshot& fixture){
+        const int shift=719-fixture.world.minute;
+        fixture.world.minute+=shift;
+        auto& actor=fixture.runtime.at(escortParent);
+        actor.pendingContext.issuedMinute+=shift;
+        if(actor.dependentEscort.active()) actor.dependentEscort.startedMinute+=shift;
+        for(auto& resident:fixture.world.characters)
+            if(resident.id==escortedChild.id) resident.birthMinute=720-13*LifeMinutesPerYear;
+    };
+    auto birthday=movingSchoolAge;
+    CHECK(birthday.runtime.at(escortParent).dependentEscort.active());
+    alignToTeenBoundary(birthday);
+    Simulation agingEscort(50505), agingReplay(50505);
+    CHECK(agingEscort.restoreSnapshot(birthday));
+    agingEscort.step();
+    const auto boundary=agingEscort.captureSnapshot();
+    CHECK(boundary.world.minute==720);
+    CHECK(findCharacter(agingEscort,escortedChild.id)->lifeStage==LifeStage::Teen);
+    CHECK(boundary.runtime.at(escortParent).dependentEscort.active());
+    CHECK(!boundary.runtime.at(escortParent).dependentEscort.returning);
+    CHECK(encodeSimulationSnapshot(boundary,schoolAgeBytes));
+    SimulationStateSnapshot decodedBirthday;
+    CHECK(decodeSimulationSnapshot(schoolAgeBytes,decodedBirthday));
+    CHECK(agingReplay.restoreSnapshot(decodedBirthday));
+    bool releasedTeen=false;
+    const auto distanceToSite=[&](GridPos pos){
+        return std::abs(pos.x-sanitationTarget.x)+std::abs(pos.y-sanitationTarget.y);
+    };
+    for(int i=0;i<90&&!releasedTeen;++i){
+        const int previousDistance=distanceToSite(agingEscort.captureSnapshot().runtime.at(escortParent).pos);
+        agingEscort.step();
+        agingReplay.step();
+        const auto snapshot=agingEscort.captureSnapshot();
+        CHECK(encodeSimulationSnapshot(snapshot,schoolAgeBytes));
+        CHECK(encodeSimulationSnapshot(agingReplay.captureSnapshot(),schoolAgeReplayedBytes));
+        CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+        const auto& actor=snapshot.runtime.at(escortParent);
+        const auto& child=snapshot.runtime.at(escortedChild.id);
+        CHECK(sameGridPos(actor.pos,child.pos));
+        CHECK(snapshot.world.primitiveSanitationSites.front().useCount==0);
+        if(i==0) CHECK(distanceToSite(actor.pos)>=previousDistance);
+        if(actor.dependentEscort.active()){
+            CHECK(actor.dependentEscort.returning);
+        }else{
+            CHECK(!actor.pendingContext.active());
+            CHECK(sameGridPos(child.pos,escortHome));
+            releasedTeen=true;
+        }
+    }
+    CHECK(releasedTeen);
+    bool teenResumedOwnMovement=false;
+    for(int i=0;i<30&&!teenResumedOwnMovement;++i){
+        agingEscort.step();
+        const auto state=agingEscort.captureSnapshot();
+        CHECK(!state.runtime.at(escortParent).dependentEscort.active());
+        teenResumedOwnMovement=!sameGridPos(state.runtime.at(escortedChild.id).pos,escortHome);
+    }
+    CHECK(teenResumedOwnMovement);
+
+    // Also preserve a real, already-admitted pre-pickup approach across the
+    // same birthday. It must be cancelled without taking physical custody.
+    auto pendingBirthday=schoolAge;
+    pendingBirthday.runtime.at(escortedChild.id).pos=sanitationTarget;
+    pendingBirthday.world.primitiveSanitationSites.front().pos=escortHome;
+    Simulation birthdayApproach(50505);
+    CHECK(birthdayApproach.restoreSnapshot(pendingBirthday));
+    bool approachingTeen=false;
+    for(int i=0;i<90&&!approachingTeen;++i){
+        birthdayApproach.step();
+        const auto state=birthdayApproach.captureSnapshot();
+        const auto& actor=state.runtime.at(escortParent);
+        const auto& child=state.runtime.at(escortedChild.id);
+        if(actor.pendingContext.kind==ContextActionKind::Parenting
+           &&actor.pendingContext.parentingAction==ParentingAction::ToiletAssist
+           &&actor.pendingContext.sanitationSiteId==0 &&!actor.dependentEscort.active()
+           &&std::max(std::abs(actor.pos.x-child.pos.x),std::abs(actor.pos.y-child.pos.y))>=2){
+            pendingBirthday=state;
+            approachingTeen=true;
+        }
+    }
+    CHECK(approachingTeen);
+    alignToTeenBoundary(pendingBirthday);
+    CHECK(birthdayApproach.restoreSnapshot(pendingBirthday));
+    birthdayApproach.step();
+    CHECK(findCharacter(birthdayApproach,escortedChild.id)->lifeStage==LifeStage::Teen);
+    CHECK(birthdayApproach.captureSnapshot().runtime.at(escortParent).pendingContext.active());
+    birthdayApproach.step();
+    const auto stale=birthdayApproach.captureSnapshot();
+    CHECK(!stale.runtime.at(escortParent).pendingContext.active());
+    CHECK(!stale.runtime.at(escortParent).dependentEscort.active());
+    CHECK(stale.world.primitiveSanitationSites.front().useCount==0);
+
     // Deactivate the actual site after the first outbound steps. Returning
     // from an interrupted trip must release the dependent without a site use.
     CHECK(movingSchoolAge.runtime.at(escortParent).dependentEscort.active());
