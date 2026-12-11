@@ -506,6 +506,7 @@ export const KOREAN_KNOWLEDGE_LEVEL_LABELS: Record<string, string> = {
 };
 
 export const KOREAN_MEMORY_TOKEN_LABELS: Record<string, string> = {
+  death: '사망',
   already_reached_before_action: '실행 전에 이미 목표에 도달함',
   achieved_during_action: '실제 실행 중 신뢰 목표에 도달함',
   progress_but_not_achieved: '신뢰가 높아졌지만 목표에는 미달함',
@@ -524,6 +525,9 @@ export const KOREAN_MEMORY_TOKEN_LABELS: Record<string, string> = {
 };
 
 export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
+  death: '사망',
+  loss: '상실',
+  family: '가족',
   mind_perception_v1: '주변 감지',
   resource_observation_v1: '과거 자원 관찰',
   person: '사람',

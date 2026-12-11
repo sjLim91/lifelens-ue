@@ -11,6 +11,12 @@ const missing = [];
 const originalError = console.error;
 console.error = message => missing.push(message);
 try {
+  // Death.h emitted this memory for a surviving resident, not the deceased.
+  assert.equal(formatMemoryText('death'), '사망');
+  for (const [tag, label] of [['death', '사망'], ['loss', '상실'], ['family', '가족']]) {
+    assert.equal(formatMemoryTag(tag), label);
+  }
+
   // Core SocietyEconomy.h uses two MaterialKind ordinals, not resident IDs.
   for (const [token, label] of [
     ['exchange:2:3', '물자 교환: 부싯돌 ↔ 나무'],
