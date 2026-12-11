@@ -151,8 +151,88 @@ static bool verifyLegacyResourceObservation()
 }
 
 
+static int verifyLegacyKnownCraftIsNotDiscovery()
+{
+    constexpr int minute=480;
+    constexpr auto technique=TechniqueId::SharpFlake;
+    constexpr auto event=CivilizationEventType::Crafted;
+    // Controlled seed finds a genuine witness from the existing receipt
+    // probability; it never inserts a knowledge receipt or handwrites success.
+    WorldSeed seed=1;
+    while(seed<64 &&deterministicKnowledgeUnit(seed+7919ULL,
+          civilizationTechniqueFactId(seed,1,technique,minute,event),1,2,minute/15)>=.48) ++seed;
+    CHECK(seed<64);
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation source(seed,0,CurrentWorldGenerationVersion,rules);
+    source.setupNewGame();
+    auto old=source.captureSnapshot();
+    auto& maker=old.world.characters[0];
+    auto& witness=old.world.characters[1];
+    CHECK(maker.id==1 &&witness.id==2 &&old.world.minute==minute);
+    CHECK(old.socialKnowledge.facts().empty() &&old.socialKnowledge.receipts().empty());
+    maker.civilization.knowledge.learn(technique,KnowledgeLevel::Reproducible,.8);
+    maker.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Flint,2,.55,1});
+    maker.needs=witness.needs={.02,.02,.02,.02,.02};
+    witness.personality.curiosity=witness.personality.sociability=.95;
+    witness.civilization.inventory=Inventory{};
+    old.runtime.at(witness.id).pos=old.runtime.at(maker.id).pos;
+    auto& pending=old.runtime.at(maker.id).pendingContext;
+    pending.clear();
+    pending.token=old.nextContextActionToken++;
+    pending.kind=ContextActionKind::Civilization;pending.issuedMinute=minute;
+    pending.civilization.intent=CivilizationIntent::Craft;
+    pending.civilization.technique=technique;
+    pending.civilization.material=MaterialKind::Flint;
+    std::string error;
+    std::vector<std::uint8_t> initial,after,replay,afterRead;
+    Simulation living(1,0,CurrentWorldGenerationVersion,rules);
+    Simulation restored(1,0,CurrentWorldGenerationVersion,rules);
+    SimulationStateSnapshot decoded;
+    CHECK(encodeSimulationSnapshot(old,initial,&error));
+    CHECK(decodeSimulationSnapshot(initial,decoded,&error)&&living.restoreSnapshot(decoded,&error));
+    const auto before=living.observeResidentCivilization(maker.id);
+    const auto* prior=findTechnique(before,technique);
+    CHECK(prior &&prior->level==KnowledgeLevel::Reproducible &&!prior->hasProvenance);
+    living.step();
+    const auto& inventory=living.world().characters.front().civilization.inventory;
+    CHECK(inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==0);
+    CHECK(inventory.count(ItemKind::SharpFlake,MaterialKind::Flint)==1);
+    const auto factId=civilizationTechniqueFactId(seed,maker.id,technique,minute,event);
+    const auto* fact=living.socialKnowledge().findFact(factId);
+    CHECK(fact &&fact->importance<.90 &&fact->subject==maker.id);
+    CHECK(living.socialKnowledge().findReceipt(maker.id,factId));
+    CHECK(living.socialKnowledge().findReceipt(witness.id,factId));
+    const auto world=living.observeCivilizationWorld();
+    CHECK(world.techniqueFactCount>=1);
+    CHECK(std::none_of(world.recentDiscoveries.begin(),world.recentDiscoveries.end(),
+       [=](const auto& d){return d.technique==technique;}));
+    CHECK(encodeSimulationSnapshot(living.captureSnapshot(),after,&error));
+    CHECK(decodeSimulationSnapshot(after,decoded,&error)&&restored.restoreSnapshot(decoded,&error));
+    CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),replay,&error)&&after==replay);
+    const auto m=restored.observeResidentCivilization(maker.id);
+    const auto w=restored.observeResidentCivilization(witness.id);
+    const auto* makerRead=findTechnique(m,technique);
+    const auto* witnessRead=findTechnique(w,technique);
+    CHECK(makerRead &&makerRead->level==KnowledgeLevel::Reproducible &&makerRead->successfulUses==1);
+    CHECK(witnessRead &&witnessRead->hasProvenance &&witnessRead->factId==factId);
+    CHECK(witnessRead->source==CivilizationKnowledgeSource::DirectWitness
+       &&witnessRead->immediateSourceId==witness.id &&witnessRead->originResidentId==maker.id);
+    CHECK(witnessRead->level<KnowledgeLevel::Reproducible);
+    CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),afterRead,&error)&&afterRead==replay);
+    std::cout<<"paid legacy craft: restored actor="<<maker.id<<" source="
+      <<static_cast<int>(makerRead->source)<<" witness="<<witness.id<<" source="
+      <<static_cast<int>(witnessRead->source)<<" fact="<<factId<<" actual outputs=1 replay=equal\n";
+    CHECK(makerRead->source==CivilizationKnowledgeSource::Unknown
+       &&!makerRead->hasProvenance &&makerRead->factId==0 &&makerRead->learnedMinute<0);
+    CHECK(restored.socialKnowledge().findReceipt(maker.id,factId));
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyLegacyKnownCraftIsNotDiscovery()==0);
     CHECK(verifyLegacyResourceObservation());
     constexpr std::uint64_t seed=606060;
     Simulation sim(seed);
