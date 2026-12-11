@@ -197,7 +197,7 @@ export function SelectedResidentReadout({
     showAllMemories ? 32 : 3,
   ).map(({ memory, tags, repeatCount }) => ({
     memory,
-    subjectName: residentDisplayName(residents, memory.who),
+    subjectName: memory.who === '0' ? null : residentDisplayName(residents, memory.who),
     tags,
     repeatCount,
   }));
@@ -559,7 +559,7 @@ export function SelectedResidentReadout({
         {visibleMemories.length > 0
           ? visibleMemories.map(({ memory, subjectName, tags, repeatCount }, index) => (
               <div className="memory-row" key={`${memory.minute ?? 0}:${index}`}>
-                <span><b>{subjectName}</b> · {formatMemoryText(memory.what)}</span>
+                <span>{subjectName !== null && <><b>{subjectName}</b> · </>}{formatMemoryText(memory.what)}</span>
                 <small>
                   신뢰도 {formatPercent(memory.effectiveConfidence ?? memory.confidence)}
                   {memory.recallScore !== undefined
