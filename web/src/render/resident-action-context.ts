@@ -349,6 +349,9 @@ export function residentActionCue(
       break;
     }
     case 'Parenting': {
+      if (directive.parentingAction === 'ToiletAssist' && directive.dependentEscortReturning === true) {
+        return { text: '아이와 함께 돌아가는 중', phase };
+      }
       // Core proximity is to the child, who travels with the protector. That
       // is not facility contact: classify only an observed co-located pair
       // at a different cell from its currently reported designated site.

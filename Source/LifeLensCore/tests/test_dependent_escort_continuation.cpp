@@ -616,6 +616,10 @@ int main(){
     }
     CHECK(pickedUp);
     CHECK(escorted.world().primitiveSanitationSites.front().useCount==0);
+    const auto outboundPose=escorted.observeResidentPresentation(escortParent);
+    CHECK(outboundPose.active &&outboundPose.kind==PresentationActionKind::Parenting);
+    CHECK(outboundPose.parentingAction==ParentingAction::ToiletAssist);
+    CHECK(!outboundPose.dependentEscortReturning);
     const auto outbound=escorted.captureSnapshot();
     // A real critical need interrupts outbound care, but never its escort obligation.
     findCharacter(escorted,escortParent)->needs.thirst=0.99;
@@ -667,6 +671,12 @@ int main(){
     auto returning=normal.captureSnapshot();
     CHECK(returning.runtime.at(escortParent).dependentEscort.active());
     CHECK(returning.runtime.at(escortParent).dependentEscort.returning);
+    const auto returnPose=normal.observeResidentPresentation(escortParent);
+    CHECK(returnPose.active &&returnPose.kind==PresentationActionKind::Parenting);
+    CHECK(returnPose.phase==PresentationActionPhase::Moving &&returnPose.dependentEscortReturning);
+    CHECK(returnPose.targetResidentId==escortedChild.id);
+    CHECK(returnPose.hasTargetGrid &&sameGridPos(returnPose.targetGrid,escortHome));
+    CHECK(returnPose.contextActionToken==returning.runtime.at(escortParent).pendingContext.token);
     // Controlled idle resume: take the genuine post-sanitation escort and
     // remove only its queued work, as when an interruption has just finished.
     // An ordinary urgent Sleep value must not license new discretionary work.
@@ -710,6 +720,7 @@ int main(){
     }
     CHECK(!priority.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
     CHECK(groundSteps>0&&sameGridPos(before,escortHome));
+    CHECK(!priority.observeResidentPresentation(escortParent).dependentEscortReturning);
     CHECK(priority.world().primitiveSanitationSites.front().useCount==1);
     std::vector<std::uint8_t> replayBytes;
     CHECK(encodeSimulationSnapshot(priority.captureSnapshot(),bytes));
@@ -731,6 +742,7 @@ int main(){
     auto crisisAfter=thirstFirst.captureSnapshot();
     CHECK(crisisAfter.runtime.at(escortParent).dependentEscort.active());
     CHECK(crisisAfter.runtime.at(escortParent).pendingContext.kind!=ContextActionKind::Parenting);
+    CHECK(!thirstFirst.observeResidentPresentation(escortParent).dependentEscortReturning);
     for(int i=0;i<24&&portableWaterCount(findCharacter(thirstFirst,escortParent)->civilization.inventory)>0;++i)
         thirstFirst.step();
     CHECK(portableWaterCount(findCharacter(thirstFirst,escortParent)->civilization.inventory)==0);

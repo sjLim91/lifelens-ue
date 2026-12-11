@@ -908,6 +908,8 @@ void appendResidentPresentationJson(
     out << "\"issuedMinute\":" << presentation.issuedMinute << ",";
     out << "\"targetResidentId\":\"" << presentation.targetResidentId << "\",";
     out << "\"hasTargetGrid\":" << (presentation.hasTargetGrid ? "true" : "false") << ",";
+    if(presentation.dependentEscortReturning)
+        out << "\"dependentEscortReturning\":true,";
     out << "\"targetGridX\":" << presentation.targetGrid.x << ",";
     out << "\"targetGridY\":" << presentation.targetGrid.y << ",";
     out << "\"hasObjectTarget\":" << (presentation.hasObjectTarget ? "true" : "false") << ",";

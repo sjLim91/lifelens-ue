@@ -380,6 +380,22 @@ testCase('teaching and parenting milestones name the real target and action', ()
   assert.ok(parenting.some(event => /하린.*달래기.*진행 중/.test(event.summary)));
 });
 
+testCase('a real sanitation return is not a new care or site use in the feed', () => {
+  const target = resident({ id: 'b', name: '하린' });
+  const assisted = { active: true, kind: 'Parenting', phase: 'Interacting',
+    parentingAction: 'ToiletAssist', targetResidentId: 'b', contextActionToken: '602',
+    hasTargetGrid: true, targetGridX: 15, targetGridY: 7 };
+  const returning = { ...assisted, phase: 'Moving', dependentEscortReturning: true, targetGridX: 11 };
+  const kept = () => [resident({ presentation: returning }), target];
+  const result = deriveObservationEvents(world(40), [resident({ presentation: assisted }), target],
+    world(41), kept()).filter(event => event.id.startsWith('social-action'));
+  assert.equal(result.length, 1);
+  assert.match(result[0].summary, /하린과 함께 돌아가는 중/);
+  assert.doesNotMatch(result[0].summary, /용변|돌보러/);
+  assert.equal(deriveObservationEvents(world(41), kept(), world(42), kept())
+    .filter(event => event.id.startsWith('social-action')).length, 0);
+});
+
 testCase('unchanged social phase does not spam and exact social outcome wins', () => {
   const target = resident({ id: 'b', name: '하린' });
   const presentation = {

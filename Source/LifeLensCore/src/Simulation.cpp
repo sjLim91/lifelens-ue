@@ -630,6 +630,24 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
                 dto.kind=PresentationActionKind::Parenting;
                 dto.parentingAction=pending.parentingAction;
                 dto.targetResidentId=pending.parentingTarget;
+                // The child is carried alongside the caregiver. Only the real
+                // return leg targets the pickup point instead of the child.
+                if(pending.parentingAction==ParentingAction::ToiletAssist
+                   &&pending.civilization.quantity==2
+                   &&pending.sanitationSiteId!=0
+                   &&r.dependentEscort.active() &&r.dependentEscort.returning
+                   &&r.dependentEscort.child==pending.parentingTarget
+                   &&r.dependentEscort.site==pending.sanitationSiteId
+                   &&pending.hasSpatialTarget
+                   &&sameGridPos(pending.targetPos,r.dependentEscort.origin)){
+                    const Character* child=findObservedCharacter(world_,pending.parentingTarget);
+                    if(child &&child->alive &&runtime_.find(child->id)!=runtime_.end()){
+                        dto.dependentEscortReturning=true;
+                        dto.targetGrid=r.dependentEscort.origin;
+                        dto.phase=PresentationActionPhase::Moving;
+                        return dto;
+                    }
+                }
                 break;
             case ContextActionKind::KnowledgeTeaching:
                 dto.kind=PresentationActionKind::KnowledgeTeaching;

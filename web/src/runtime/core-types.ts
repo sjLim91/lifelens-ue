@@ -412,6 +412,8 @@ export interface ResidentPresentationDirective {
   sleepContext?: 'None' | 'Protected' | 'Exposed' | 'ExposedEmergency';
   emergencyFallback?: boolean;
   directNaturalWaterSource?: boolean;
+  /** Live sanitation return with custody; target grid is the pickup point. */
+  dependentEscortReturning?: true;
   designatedSanitationSite?: boolean;
   sanitationSiteId?: string;
   contextActionToken?: string;
