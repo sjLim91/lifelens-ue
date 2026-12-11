@@ -35,10 +35,13 @@ export function visibleHumanTraces(terrain: TerrainWindow | null): HumanTrace[] 
 export function describeHumanTrace(trace: HumanTrace, residents: Resident[] = []) {
   if (trace.kind === 'ResourceUse') {
     return {
-      title: `${formatMaterial(trace.material)} 채집 지점`,
+      // ResourceUse only compares current stock against its original value.
+      // Plant stock can fall with wildlife browsing; it carries no actor/cause.
+      title: `자원이 줄어든 곳 · ${formatMaterial(trace.material)}`,
       status: trace.quantity === 0 ? '소진' : '자원 감소',
       detail: `남은 수량 ${trace.quantity} / 처음 ${trace.baselineQuantity}`,
-      note: trace.renewable ? '시간이 지나면 자원이 다시 자랍니다.' : '이 자원은 자연적으로 회복되지 않습니다.',
+      note: '줄어든 원인은 이 기록만으로 알 수 없습니다. ' + (trace.renewable
+        ? '시간이 지나면 자원이 다시 자랄 수 있습니다.' : '이 자원은 자연적으로 회복되지 않습니다.'),
     };
   }
   const source = residents.find(resident => resident.id === trace.sourceResidentId)?.name;

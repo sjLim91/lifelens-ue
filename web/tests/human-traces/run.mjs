@@ -179,7 +179,12 @@ test('Korean descriptions report actual quantities, sources and facility states'
   assert.equal(describeHumanTrace(facility({ state: 'Ruined' })).status, '무너짐');
   const panel = renderToStaticMarkup(createElement(HumanTracePanel, { terrain: windowOf([resource(), facility()]), selectedId: null, onFocus() {} }));
   assert.match(panel, /이 장소 보기/);
-  assert.match(panel, /나무 채집 지점/);
+  assert.match(panel, /자원이 줄어든 곳 · 나무/);
+  assert.doesNotMatch(panel, /채집 지점/);
+  assert.match(describeHumanTrace(resource({ material: 'PlantFood', quantity: 109, baselineQuantity: 110 })).title,
+    /자원이 줄어든 곳 · 식물성 먹거리/);
+  assert.match(describeHumanTrace(resource()).note, /줄어든 원인은 이 기록만으로 알 수 없습니다/);
+  assert.match(describeHumanTrace(residue()).title, /야외 용변 흔적/);
   const detail = renderToStaticMarkup(createElement(HumanTraceDetail, { trace: facility(), residents: [], onClose() {} }));
   assert.match(detail, /실제 구조물/);
   assert.match(detail, /선택한 시설만 바닥에 얇은 위치 강조선/);
