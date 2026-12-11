@@ -231,11 +231,13 @@ export function startObserverEngine(): () => void {
     const saveOrder = ++storageNoticeOrder;
     const saveGeneration = storageWorld;
     let checkpoint: PersistedWorld;
+    let captureSeed: string | undefined;
     try {
       const overview = ownedCore.worldOverview();
       if (typeof overview.worldSeed !== 'string' || !overview.worldSeed) {
         throw Error('Core 월드 시드가 없습니다.');
       }
+      captureSeed = overview.worldSeed;
       checkpoint = {
         key: 'active-world',
         schemaVersion: 1,
@@ -246,7 +248,9 @@ export function startObserverEngine(): () => void {
         earthOrigin: activeEarthOrigin,
       };
     } catch (error) {
-      storageStatus('자동 저장 실패: ' + String(error), saveOrder);
+      storageStatus('자동 저장 실패: ' + String(error), saveOrder, captureSeed
+        ? { seed: captureSeed, generation: saveGeneration }
+        : undefined);
       return Promise.resolve(false);
     }
     // pagehide cannot wait for IndexedDB's asynchronous open/read/write.
@@ -266,7 +270,7 @@ export function startObserverEngine(): () => void {
       lastDurableCheckpoint = checkpoint;
     });
     return pendingSaves.then(() => {
-      // Only the superseded durable failure for this world is resolved.
+      // A durable commit only clears an older save failure for this world.
       const failure = storageNotice?.failedSave;
       if (saveGeneration === storageWorld
           && failure?.generation === saveGeneration && failure.seed === checkpoint.worldSeed) {
