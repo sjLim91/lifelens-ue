@@ -106,6 +106,20 @@ export function fieldQuarterViewF2cChecks({test,source,chunk,windowOf}){
       calendar:{daylight01:1},
     }},6000);
     assert.ok(ctx.ops.some(x=>x[0]==='ellipse'),'Core snowfall was invisible');
+
+    // Seed 17 v4 minute 30600: cold storm and its adjacent warm rain.
+    for(const [environment,expectSnow,expectRain] of [
+      [{precipitationType:'Snow',summary:'Storm',precipitationIntensity01:.688235},true,false],
+      [{precipitationType:'Rain',summary:'Rain',precipitationIntensity01:.622565},false,true],
+      [{summary:'Storm',precipitationIntensity01:.7},false,true],
+      [{precipitationType:'None',summary:'Storm',precipitationIntensity01:.7},false,false],
+    ]){
+      ctx.ops=[];
+      paintFieldAtmosphere(ctx,350,700,{worldMinute:30600,
+        environment:{available:true,...environment}},6000);
+      assert.equal(ctx.ops.some(x=>x[0]==='ellipse'),expectSnow);
+      assert.equal(ctx.ops.some(x=>x[0]==='lineTo'),expectRain);
+    }
   });
 
   test('F2c the hare is materially smaller than a resident and deer in one real Core window',()=>{

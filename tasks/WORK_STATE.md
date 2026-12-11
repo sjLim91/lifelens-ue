@@ -4,9 +4,9 @@
 
 ## 2026-12-11 — 공개판 및 다음 실행 체크포인트
 
-- **공개판:** [#1396](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7615903529) main `5417ceea2dcd7f569e3026aade2a528f124c757d`, Pages `4573a6c02b95e470644c351c1e89e5e72513eefb`, Core `fa82df695e1f62a9d99b457c81dda6655f712961`, WASM `f1235ab…`. 실제 브라우저에서 확대값이 바뀌지 않는 휠만 다시 그리지 않는다. 평상시 약 100ms 갱신 문제가 해결된 것은 아니다.
+- **공개판:** [#1399](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616455756) main `a44118d665a311bfd745b59cfc8fb6aee5e66686`, Pages `4b34b04fdd30536df4bb07beeed33389a384b35d`, Core `e169be0352d62758e6ee2b34cfbe808b6b46ed67`, WASM `967e34b…`. 실제 공개 Chromium 확인, 명시 눈/비 위상 준수. #1396 조작 개선은 평상시 화면 갱신 목표 미달과 별개다.
 - **최근 인수 증거:** [#1395 A-08 실제 인계 저장](https://github.com/sjLim91/lifelens-ue/pull/1395#issuecomment-7615510934) · [#1394 A-03 실제 제작·시야](https://github.com/sjLim91/lifelens-ue/pull/1394#issuecomment-7615884282) · [#1392 D17 공개 재고](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7614970791). 패치 단위 공개와 각 상위 장부 ID의 완료 판정은 구분한다.
-- **다음 통합:** [#1397](https://github.com/sjLim91/lifelens-ue/pull/1397) 정확 후보 `29d9a21d…`. 유효한 별개 수유는 유지하되 만료 후 이동 중단, 실제 돌봄 비용·양육자 독점·유효시간·저장 형식은 유지. 통제 결과는 실제 지불과 만료 중단만 증명하며 자연 아동의 수유·생존 개선은 미입증. 공식 검사와 공개 확인을 기다리는 동안 [#1398](https://github.com/sjLim91/lifelens-ue/pull/1398), [#1399](https://github.com/sjLim91/lifelens-ue/pull/1399), [#1400](https://github.com/sjLim91/lifelens-ue/pull/1400), [#1401](https://github.com/sjLim91/lifelens-ue/pull/1401), [#1402](https://github.com/sjLim91/lifelens-ue/pull/1402)의 독립 관찰 검증은 계속한다.
+- **다음 통합:** [#1398](https://github.com/sjLim91/lifelens-ue/pull/1398) 주민 기록 묶음 `ae107586…` 병합 후 실제 공개 확인 중. [#1400](https://github.com/sjLim91/lifelens-ue/pull/1400) 자원 위치 정확 초점은 별도 실제 입력 검증. [#1397 실제 수유·만료 공개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616380668)는 규칙을 교정했으나 기존 아동의 자연 생존 개선은 미입증. 원래 귀환은 지형이 아니라 실제 보호자의 생존 작업으로 지연됐으며 허용된 귀환 기회의 누락을 확인하지 못했다.
 
 ### 인계와 배정을 한 단계로 처리
 

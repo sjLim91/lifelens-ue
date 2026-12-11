@@ -1209,9 +1209,18 @@ function physicalMilestoneSummary(
       if (moving) {
         return `${residentDisplayName(resident.name)}: 피로를 풀기 위해 잠자리로 이동 중`;
       }
-      return presentation?.hasTargetGrid
-        ? `${residentDisplayName(resident.name)}: 잠자리에 도착해 수면을 시작함`
-        : `${residentDisplayName(resident.name)}: 피로를 풀기 위해 야외 수면을 시작함`;
+      // Core sets a target grid even when falling asleep on the current
+      // outdoor cell. A grid target alone does not prove a bedding arrival.
+      switch (presentation?.sleepContext) {
+        case 'Protected':
+          return `${residentDisplayName(resident.name)}: 잠자리에 도착해 수면을 시작함`;
+        case 'ExposedEmergency':
+          return `${residentDisplayName(resident.name)}: 악천후 속 야외에서 임시 취침을 시작함`;
+        case 'Exposed':
+          return `${residentDisplayName(resident.name)}: 야외에서 수면을 시작함`;
+        default:
+          return `${residentDisplayName(resident.name)}: 수면을 시작함`;
+      }
     case 'UseToilet':
       if (presentation?.designatedSanitationSite) {
         return moving
