@@ -200,6 +200,31 @@ testCase('sleep and sanitation milestones stay factual to authoritative target c
   assert.ok(sleep.some(event => /잠자리로 이동/.test(event.summary)));
   assert.ok(sleep.some(event => /피로 78%/.test(event.detail ?? '')));
 
+  const startSleepAt = (sleepContext) => {
+    const awake = resident({ presentation: { active: false } });
+    const sleeping = resident({
+      activityKind: 'Physical', activityLabel: 'Sleep', physicalGoal: 'Sleep',
+      gridX: 2, gridY: 3, needs: { sleep: 0.83 },
+      presentation: {
+        active: true, kind: 'Physical', phase: 'Interacting', physicalGoal: 'Sleep',
+        sleepContext, hasTargetGrid: true, targetGridX: 2, targetGridY: 3,
+      },
+    });
+    const event = deriveObservationEvents(world(31), [awake], world(32), [sleeping])
+      .find(entry => entry.id.startsWith('physical:'));
+    assert.ok(event);
+    assert.deepEqual(
+      deriveObservationEvents(world(32), [sleeping], world(32), [sleeping]), [],
+    );
+    return event.summary;
+  };
+  for (const [context, expected] of [
+    ['ExposedEmergency', '민재: 악천후 속 야외에서 임시 취침을 시작함'],
+    ['Exposed', '민재: 야외에서 수면을 시작함'],
+    ['Protected', '민재: 잠자리에 도착해 수면을 시작함'],
+    [undefined, '민재: 수면을 시작함'],
+  ]) assert.equal(startSleepAt(context), expected);
+
   const toilet = deriveObservationEvents(
     world(40),
     [resident({ presentation: { active: false } })],
