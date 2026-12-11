@@ -522,9 +522,24 @@ inline WildlifePopulation startWildlifePopulation(
             continue;
         const int cap=std::max(0,habitat.carryingCapacity[s]);
         const int count=cap<2?0:std::min(cap,std::max(2,cap/3));
+        // Founders may use vacant cells of their owned freshwater component.
+        // Births keep their existing placement; restored populations stay as saved.
+        std::vector<GridPos> vacantFishCells;
+        if(count>0 && species==WildlifeSpecies::FreshwaterFish
+           &&state.generationVersion>=4 &&habitat.freshwaterAvailable){
+            vacantFishCells=wildlifeConnectedWetCells(land.hydrology);
+        }
         for(int i=0;i<count;++i){
             auto animal=wildlifeCreateAnimal(state,species,true,land);
             if(!animal.alive)break;
+            if(!vacantFishCells.empty()){
+                const auto offset=wildlifeHash(state.worldSeed,habitat.coord,animal.id,0,
+                    0x504f534954494f4eULL); // same existing position hash; no RNG draw
+                const auto index=static_cast<std::size_t>(offset%vacantFishCells.size());
+                animal.position=vacantFishCells[index];
+                vacantFishCells[index]=vacantFishCells.back();
+                vacantFishCells.pop_back();
+            }
             // Guarantee a founding mating pair; subsequent offspring sex is
             // derived from a stable independent random domain.
             if(i==0) animal.sex=WildlifeSex::Female;
