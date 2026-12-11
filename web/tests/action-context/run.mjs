@@ -137,6 +137,23 @@ testCase('designated care text requires observed offsite transport, preserves tr
   assert.equal(status({ ...caregiver, presentation: { ...caregiver.presentation, sanitationSiteId: '0' } }), legacy);
 });
 
+testCase('authoritative sanitation return is transport with or without a currently active site', () => {
+  const caregiver = resident({ id: 'a', alive: true, hasPosition: true, gridX: -45, gridY: -1105,
+    presentation: { active: true, kind: 'Parenting', parentingAction: 'ToiletAssist',
+      targetResidentId: 'b', sanitationSiteId: '7001', phase: 'Moving',
+      hasTargetGrid: true, targetGridX: -46, targetGridY: -1105, dependentEscortReturning: true } });
+  const site = { id: '7001', active: true, kind: 'DesignatedArea', gridX: -45, gridY: -1105 };
+  assert.equal(residentActionCue(caregiver, [caregiver, residents[1]], false, site)?.text,
+    '아이와 함께 돌아가는 중');
+  assert.equal(residentStatusText(caregiver, [caregiver, residents[1]]), '아이와 함께 돌아가는 중');
+  assert.equal(resolveResidentSemanticMotion(caregiver.presentation, { moving: false,
+    nearbyResident: true }), 'walk');
+  assert.equal(residentSocialCuePairs([caregiver, residents[1]]).length, 0);
+  const { dependentEscortReturning, ...legacy } = caregiver.presentation;
+  assert.notEqual(residentStatusText({ ...caregiver, presentation: legacy }, [caregiver, residents[1]]),
+    '아이와 함께 돌아가는 중');
+});
+
 testCase('inactive or idle presentation stays visually silent', () => {
   assert.equal(
     residentActionCue(

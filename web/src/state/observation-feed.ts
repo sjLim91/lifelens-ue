@@ -1346,6 +1346,7 @@ function socialPresentationSignature(resident: Resident): string {
     presentation.phase ?? '',
     presentation.socialIntent ?? '',
     presentation.parentingAction ?? '',
+    presentation.dependentEscortReturning === true ? 'escort-return' : '',
     presentation.knowledgeTeachingTechnique ?? '',
     presentation.targetResidentId ?? '',
     presentation.contextActionToken ?? '',
@@ -1392,6 +1393,10 @@ function socialMilestoneSummary(
     return moving
       ? `${residentDisplayName(resident.name)}: ${targetName}에게 ${koreanObjectParticle(techniqueLabel)} 가르치러 이동 중`
       : `${residentDisplayName(resident.name)}: ${targetName}에게 ${koreanObjectParticle(techniqueLabel)} 가르치는 중`;
+  }
+
+  if (presentation.parentingAction === 'ToiletAssist' && presentation.dependentEscortReturning === true) {
+    return `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 함께 돌아가는 중`;
   }
 
   const parenting = formatParentingAction(
