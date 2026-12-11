@@ -2,7 +2,14 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-11 — 공개판 및 다음 실행 체크포인트
+## 2026-12-11 — 최신 공개판 및 재개 위치
+
+- **현재 공개 [#1406](https://github.com/sjLim91/lifelens-ue/pull/1406) (B-08/E09):** main·Core `400fe1706e0a26143cdffa773f9507a5773d1d93`, Pages `777990f9f6226c0a40dba917a3e1f54e0cd77619`, WASM SHA-256 `4d84a1ec05de7099d245760dd4356f3a8c5eff4e8a14f8be2187ea693afd8c4c`. [#1179 공개 기록](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7619733372) · [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48777644678/job/149957558890). 최초 담수어 배치만 같은 연결 수역에 분산했으며 기존 개체·일반 유영·저장 형식은 유지했다. 공개 파일 6개가 고정 보관본과 바이트 일치했다.
+- **앞서 공개:** [#1405 A-02/B-06](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7618934770) 실제 물가 우회·음수와 공개 Chromium 확인. [#1400 D17](https://github.com/sjLim91/lifelens-ue/pull/1400)은 main `75363b68928f15d1e3b5b5767192c8d9b5d298cd`, Pages `76de9c2ce4775c69f98bb62393a74c62c7e7e4b0`에서 공개 검증을 마쳤다. 아래 #1400 확인 중 표기는 당시 상태다.
+- **D14/G06 재개 경계:** [실제 2.5D 확인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7620004654)에서 시드 17, m778→796 공개 동일 바이트를 모바일 Chromium으로 실행했다. 실제 물가 접촉 시에만 씻기 동작이 나왔고 접근 중 가짜 도구 표시는 없었다. 같은 이동 행동이 진행 중인 두 구간에서 잠깐 멈춰 보이는 현상은 포착했다. [#1147](https://github.com/sjLim91/lifelens-ue/pull/1147)과 수정 범위가 겹치고 초안의 보행 실험은 다른 지형 표현 경로와 결합돼 동일 조건에서 비교하지 못했다. 수정·인수하지 않았다.
+- **C-01 / A-06 재개 경계:** [C-01 시야 후보](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7620004654)는 네이티브 100일 두 시드 각 3쌍에서 일별 저장 101개가 바이트 일치했지만 전체 실행 속도 개선은 측정 편차를 넘지 못해 푸시·병합·배포하지 않았다. A-06은 주민이 실제로 물가에 도달하고 그 위치를 선택할 수 있는지 조사 중이며 결함 판정 전이다.
+
+## 2026-12-11 — #1398 공개 당시 재개 위치
 
 - **공개판:** [#1398](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616572124) main `ae107586d5f140efe857b9e0f6b94570916e85d4`, Pages `1081425545f8b0b5a794aebc9400c470dc50b894`, Core `e169be0352d62758e6ee2b34cfbe808b6b46ed67`, WASM `967e34b…`. 야외 취침, 사망·돌봄 한국어, 제작 지시/결과 시각을 하나의 주민 기록 범위로 실제 검증했다. #1396 조작 개선은 평상시 화면 갱신 목표 미달과 별개다.
 - **최근 인수 증거:** [#1395 A-08 실제 인계 저장](https://github.com/sjLim91/lifelens-ue/pull/1395#issuecomment-7615510934) · [#1394 A-03 실제 제작·시야](https://github.com/sjLim91/lifelens-ue/pull/1394#issuecomment-7615884282) · [#1392 D17 공개 재고](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7614970791). 패치 단위 공개와 각 상위 장부 ID의 완료 판정은 구분한다.
