@@ -48,7 +48,7 @@ int main()
     constexpr PopulationSeed Population = 424242;
 
     // Controlled copy of two natural seed-42 work-surface coordinates.
-    // The closer surface is operational but round-trip transit cannot begin
+    // The closer surface is operational but has no outward radius-one route
     // from this dry bank; the other surface and the basic hand recipe work.
     World craftWorld(42,0,4);
     const GridPos crafterPosition{-567,-1038};

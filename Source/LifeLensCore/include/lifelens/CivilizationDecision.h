@@ -10,7 +10,6 @@
 #include "Character.h"
 #include "CivilizationProgression.h"
 #include "CivilizationSpatial.h"
-#include "CoreNavigation.h"
 #include "CultivationProgression.h"
 #include "Facility.h"
 #include "PrimitiveFireProgression.h"
