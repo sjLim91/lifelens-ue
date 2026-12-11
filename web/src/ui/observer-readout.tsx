@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ObserverIcon } from './observer-controls';
 import { CognitiveShadowPanel } from './cognitive-shadow-panel';
-import type { Resident } from '../runtime/core-types';
+import type { Resident, WorldObjectsPayload } from '../runtime/core-types';
 import type { ObserverSnapshot } from '../state/observer-store';
 import {
   formatBelief,
@@ -125,15 +125,17 @@ function residentDisplayName(
 function ResidentCard({
   resident,
   residents,
+  worldObjects,
   selected,
   onSelect,
 }: {
   resident: Resident;
   residents: Resident[];
+  worldObjects?: WorldObjectsPayload;
   selected: boolean;
   onSelect: (residentId: string) => void;
 }) {
-  const statusText = residentStatusText(resident, residents);
+  const statusText = residentStatusText(resident, residents, worldObjects);
   return (
     <button
       type="button"
@@ -164,11 +166,13 @@ export function SelectedResidentReadout({
   resident,
   minute,
   residents,
+  worldObjects,
   onClear,
 }: {
   resident: Resident | null;
   minute: number | undefined;
   residents: Resident[];
+  worldObjects?: WorldObjectsPayload;
   onClear: () => void;
 }) {
   const [showAllMemories, setShowAllMemories] = useState(false);
@@ -258,7 +262,7 @@ export function SelectedResidentReadout({
     ...(family?.children ?? []),
     ...(family?.siblings ?? []),
   ].slice(0, showAllFamily ? 32 : 6);
-  const statusText = residentStatusText(resident, residents);
+  const statusText = residentStatusText(resident, residents, worldObjects);
   const healthStageLabels: Record<string, string> = {
     Well: '일반',
     Exposed: '노출',
@@ -615,10 +619,12 @@ export function SelectedResidentReadout({
 
 export function ResidentReadout({
   residents,
+  worldObjects,
   selectedResidentId,
   onSelect,
 }: {
   residents: Resident[];
+  worldObjects?: WorldObjectsPayload;
   selectedResidentId: string | null;
   onSelect: (residentId: string) => void;
 }) {
@@ -635,6 +641,7 @@ export function ResidentReadout({
                 key={resident.id}
                 resident={resident}
                 residents={residents}
+                worldObjects={worldObjects}
                 selected={resident.id === selectedResidentId}
                 onSelect={onSelect}
               />
