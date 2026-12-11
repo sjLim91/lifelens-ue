@@ -1,3 +1,5 @@
+#include <set>
+#include "lifelens/World.h"
 #include "lifelens/WildlifePopulationCodec.h"
 
 #include <cassert>
@@ -61,6 +63,84 @@ static void invalidEncode(WildlifePopulation state)
     assert((output==std::vector<std::uint8_t>{1,2,3}));
 }
 
+static WildlifePopulation legacyCenteredFish(
+    const WorldGenesisIdentity& identity,const WildlifeHabitat& habitat)
+{
+    auto state=startWildlifePopulation(identity,habitat);
+    const auto center=surfaceWaterCenterGrid(wildlifeHydrology(state));
+    for(auto& animal:state.animals)
+        if(animal.species==WildlifeSpecies::FreshwaterFish) animal.position=center;
+    return state;
+}
+
+static void checkNewFishFounderPlacement(WorldSeed seed,ChunkCoord coord)
+{
+    const auto identity=makeWorldGenesisIdentity(seed,0,4);
+    const auto habitat=deriveWildlifeHabitat(identity,coord);
+    auto a=startWildlifePopulation(identity,habitat);
+    equalState(a,startWildlifePopulation(identity,habitat));
+    const auto component=wildlifeConnectedWetCells(wildlifeHydrology(a));
+    const auto center=surfaceWaterCenterGrid(wildlifeHydrology(a));
+    std::set<std::pair<int,int>> occupied;
+    const auto fishCount=wildlifeAliveCount(a,WildlifeSpecies::FreshwaterFish);
+    assert(fishCount>1 &&component.size()>1);
+    for(const auto& animal:a.animals){
+        if(animal.species!=WildlifeSpecies::FreshwaterFish)continue;
+        assert(std::any_of(component.begin(),component.end(),[&](GridPos p){
+            return p.x==animal.position.x&&p.y==animal.position.y;
+        }));
+        occupied.emplace(animal.position.x,animal.position.y);
+    }
+    assert(occupied.size()==std::min(component.size(),static_cast<std::size_t>(fishCount)));
+    std::vector<std::uint8_t> bytes,reencoded;
+    WildlifePopulation reopened{};
+    assert(encodeWildlifePopulation(a,bytes));
+    assert(decodeWildlifePopulation(bytes,reopened));
+    equalState(a,reopened);
+    assert(encodeWildlifePopulation(reopened,reencoded)&&bytes==reencoded);
+    auto newborn=wildlifeCreateAnimal(a,WildlifeSpecies::FreshwaterFish,false);
+    assert(newborn.position.x==center.x&&newborn.position.y==center.y&&newborn.ageDays==0);
+}
+
+static void checkFirstFrontierAndExistingPopulation()
+{
+    World world(42,0,4);
+    world.wildlifeEnabled=true;
+    world.minute=480;
+    const ChunkCoord frontier{-18,-33}, prior{-17,-33};
+    world.materializeNaturalChunk(prior);
+    assert(world.wildlifePopulations.size()==1);
+    const auto old=world.wildlifePopulations.front();
+    world.minute=5*1440+67;
+    world.materializeNaturalChunk(frontier);
+    assert(world.wildlifePopulations.size()==2);
+    const auto locate=[&](ChunkCoord coord)->const WildlifePopulation& {
+        const auto it=std::find_if(world.wildlifePopulations.begin(),world.wildlifePopulations.end(),
+            [&](const auto& p){return p.habitat.coord==coord;});
+        assert(it!=world.wildlifePopulations.end());
+        return *it;
+    };
+    equalState(old,locate(prior));
+    const auto introduced=locate(frontier);
+    assert(introduced.dayIndex==5);
+    const auto hosted=wildlifeConnectedWetCells(wildlifeHydrology(introduced));
+    std::set<std::pair<int,int>> positions;
+    for(const auto& a:introduced.animals) if(a.species==WildlifeSpecies::FreshwaterFish){
+        assert(std::any_of(hosted.begin(),hosted.end(),[&](GridPos p){
+            return p.x==a.position.x&&p.y==a.position.y;
+        }));
+        positions.emplace(a.position.x,a.position.y);
+    }
+    assert(positions.size()>1);
+    assert(positions.size()==std::min(hosted.size(),static_cast<std::size_t>(
+        wildlifeAliveCount(introduced,WildlifeSpecies::FreshwaterFish))));
+    world.minute+=1440;
+    world.materializeNaturalChunk(frontier);
+    assert(world.wildlifePopulations.size()==2);
+    equalState(introduced,locate(frontier));
+    equalState(old,locate(prior));
+}
+
 static void checkCompatibleWaterReader(WorldSeed seed,ChunkCoord coord)
 {
     const auto identity=makeWorldGenesisIdentity(seed,0,4);
@@ -68,7 +148,7 @@ static void checkCompatibleWaterReader(WorldSeed seed,ChunkCoord coord)
     const auto center=surfaceWaterCenterGrid(hydrology);
     const auto connected=wildlifeConnectedWetCells(hydrology);
     assert(connected.size()>1);
-    auto state=startWildlifePopulation(identity,deriveWildlifeHabitat(identity,coord));
+    auto state=legacyCenteredFish(identity,deriveWildlifeHabitat(identity,coord));
     auto checkLegacyCenter=[&](){
         int count=0;
         for(const auto& animal:state.animals){
@@ -117,7 +197,7 @@ static void checkWaterWriter(
     assert(h.surfaceKind==kind);
     const auto component=wildlifeConnectedWetCells(h);
     assert(singleton ? component.size()==1 : component.size()>1);
-    const auto legacy=startWildlifePopulation(identity,deriveWildlifeHabitat(identity,coord));
+    const auto legacy=legacyCenteredFish(identity,deriveWildlifeHabitat(identity,coord));
     const auto fishCount=wildlifeAliveCount(legacy,WildlifeSpecies::FreshwaterFish);
     assert(fishCount>=2);
     const auto center=surfaceWaterCenterGrid(h);
@@ -221,6 +301,10 @@ static void checkFreshwaterVacancyRelay()
 
 int main()
 {
+    checkNewFishFounderPlacement(42,{-18,-33});
+    checkNewFishFounderPlacement(874213955,{-23,-5});
+    checkNewFishFounderPlacement(77,{25,32});
+    checkFirstFrontierAndExistingPopulation();
     checkFreshwaterVacancyRelay();
     checkCompatibleWaterReader(42,{-18,-33});
     checkCompatibleWaterReader(874213955,{-23,-5});
