@@ -327,6 +327,80 @@ int main(){
         CHECK(!actorBond && !childBond);
     }
 
+    // Finishing toilet care with a child not being carried is not a
+    // completed feed. Another caregiver's paid feed remains available.
+    {
+        CHECK(second.parentingAction==ParentingAction::ToiletAssist);
+        auto cross=sim.captureSnapshot();
+        auto& incoming=cross.runtime.at(second.actor).pendingContext;
+        incoming.parentingAction=ParentingAction::Feed;
+        incoming.sanitationSiteId=0;
+        incoming.hasSpatialTarget=false;
+        auto& dependent=cross.world.characters.back();
+        dependent.needs.hunger=0.8;
+        dependent.parentIds={first.actor,second.actor};
+        for(auto& c:cross.world.characters)
+            if(c.id==second.actor){c.civilization.inventory=Inventory{}; c.civilization.inventory.add(
+                {ItemKind::RawMaterial,MaterialKind::PlantFood,2});}
+        {
+            // Another caregiver cannot use this exception to ACK in custody,
+            // even with a paid feed ready and actual physical contact.
+            auto held=cross;
+            auto& owner=held.runtime.at(first.actor);
+            owner.pos=childPos;
+            owner.pendingContext.clear(); // Transport survives interruption.
+            PrimitiveSanitationSite site;
+            site.id=7001;site.kind=PrimitiveSanitationSiteKind::DugPit;
+            site.pos={childPos.x+3,childPos.y+3};
+            site.establishedBy=first.actor;site.establishedMinute=held.world.minute;
+            site.active=true;site.improvementWork=DugSanitationPitWorkRequired;
+            site.improvedBy=first.actor;site.improvedMinute=held.world.minute;
+            held.world.primitiveSanitationSites.push_back(site);
+            owner.dependentEscort={child.id,childPos,site.id,held.world.minute,false};
+            Simulation blocked(20202);
+            if(!blocked.restoreSnapshot(held,&error)){std::cerr<<error<<"\n";return 1;}
+            blocked.setExternalPhysicalExecution(true);
+            int receipts=0;
+            blocked.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+                if(e.token==second.token && e.code==CoreContextOutcomeCode::ParentingPerformed)
+                    ++receipts;
+            });
+            CHECK(!blocked.completeExternalContextAction(second.actor,second.token,childPos));
+            CHECK(receipts==0);
+            CHECK(blocked.captureSnapshot().runtime.at(first.actor).dependentEscort.child==child.id);
+            CHECK(findCharacter(blocked,child.id)->needs.hunger==0.8);
+            CHECK(findCharacter(blocked,second.actor)->civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
+        }
+        {
+            // Preserve the existing arbitration behavior for all other pairs.
+            auto other=cross;
+            other.runtime.at(second.actor).pendingContext.parentingAction=ParentingAction::Bathe;
+            Simulation bath(20202);
+            CHECK(bath.restoreSnapshot(other,&error));
+            bath.setExternalPhysicalExecution(true);
+            CHECK(bath.completeExternalContextAction(first.actor,first.token,childPos));
+            CHECK(!bath.observePendingContextAction(second.actor).active);
+        }
+        Simulation replay(20202);
+        CHECK(replay.restoreSnapshot(cross,&error));
+        replay.setExternalPhysicalExecution(true);
+        CHECK(replay.completeExternalContextAction(first.actor,first.token,childPos));
+        CHECK(replay.observePendingContextAction(second.actor).token==second.token);
+        const auto beforeFood=findCharacter(replay,second.actor)->civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood);
+        CHECK(beforeFood==2);
+        int receipts=0;
+        replay.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+            if(e.actor==second.actor && e.token==second.token
+                && e.code==CoreContextOutcomeCode::ParentingPerformed) ++receipts;
+        });
+        CHECK(replay.completeExternalContextAction(second.actor,second.token,childPos));
+        CHECK(!replay.completeExternalContextAction(second.actor,second.token,childPos));
+        CHECK(receipts==1);
+        CHECK(findCharacter(replay,child.id)->needs.hunger<0.8);
+        CHECK(findCharacter(replay,second.actor)->civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::PlantFood)==1);
+    }
     CHECK(sim.completeExternalContextAction(first.actor,first.token,childPos));
     CHECK(childCharacter->needs.bladder<bladderBefore); CHECK(sim.world().environmentalResidues.all().size()==residueBefore+1);
     CHECK(!sim.observePendingContextAction(second.actor).active);
