@@ -15,6 +15,112 @@
 
 using namespace lifelens;
 
+static void verifyPaidCompositionRecall()
+{
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation sim(18,0,CurrentWorldGenerationVersion,rules);
+    sim.setupNewGame();
+    auto initial=sim.captureSnapshot();
+    auto& creator=initial.world.characters.front();
+    assert(creator.id==1);
+    creator.civilization.inventory=Inventory{};
+    creator.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,2,.60,1});
+    creator.needs={.02,.02,.02,.02,.02};
+    creator.civilization.craftingSkill=.9;creator.personality.curiosity=.95;
+    const auto proposal=proposeArtifact(creator);assert(proposal);
+    auto& runtime=initial.runtime.at(creator.id);
+    runtime.plan.clear();runtime.actionIndex=0;runtime.goal=Goal::Idle;runtime.pendingContext.clear();
+    auto& pending=runtime.pendingContext;
+    pending.token=initial.nextContextActionToken++;pending.kind=ContextActionKind::Civilization;
+    pending.issuedMinute=initial.world.minute;
+    pending.civilization.intent=CivilizationIntent::Experiment;
+    pending.civilization.experiment=ExperimentKind::ComposeMaterials;
+    pending.civilization.resourceNode=artifactDesignId(proposal->design);
+    pending.civilization.material=MaterialKind::Stone;
+    pending.civilization.quantity=static_cast<int>(std::ceil(measureArtifact(proposal->design).work));
+    const auto key=civilizationActionExperienceKey(pending.civilization);
+    const auto run=[&](SimulationStateSnapshot input,bool unavailable){
+        if(unavailable)
+            assert(input.world.characters.front().civilization.inventory.transferTo(
+               input.world.characters.back().civilization.inventory,ItemKind::RawMaterial,MaterialKind::Stone,2));
+        Simulation replay(1,0,CurrentWorldGenerationVersion,rules);
+        std::vector<std::uint8_t> bytes,actual,expected;
+        SimulationStateSnapshot restored;
+        assert(encodeSimulationSnapshot(input,bytes)&&decodeSimulationSnapshot(bytes,restored));
+        assert(sim.restoreSnapshot(restored)&&replay.restoreSnapshot(restored));
+        for(int i=0;i<20&&sim.observePendingContextAction(1).token==pending.token;++i){
+            sim.step();replay.step();
+            assert(encodeSimulationSnapshot(sim.captureSnapshot(),actual));
+            assert(encodeSimulationSnapshot(replay.captureSnapshot(),expected)&&actual==expected);
+        }
+        assert(sim.observePendingContextAction(1).token!=pending.token);
+        return sim.world().characters.front(); // Isolated copy of Core truth.
+    };
+    const auto failureMinute=[&](const Character& c){
+        const auto rejected=std::find_if(c.memory.entries.begin(),c.memory.entries.end(),[&](const auto& m){
+            return m.tags==std::vector<std::string>{"action_experience",key,"failure"}
+                &&m.source==MemorySource::DirectWitness&&m.sourceCharacter==c.id&&m.who==c.id&&m.witnessed;
+        });
+        assert(rejected!=c.memory.entries.end()); // Retain the genuine refusal memory.
+        return rejected->minute;
+    };
+    const auto paid=run(initial,false);
+    const int paidMinute=failureMinute(paid);
+    const auto& paidLedger=paid.civilization.invention.ledger;
+    assert(paidLedger.size()==1 &&paidLedger.front().kind==ArtifactEventKind::Failed);
+    assert(paidLedger.front().rawUnits==1 &&paidLedger.front().minute==paidMinute);
+    assert(paid.civilization.invention.sequence==1);
+    const double charged=residentOptionalCuriosityMultiplier(paid,paidMinute);
+    assert(charged<1.0);
+
+    const auto unpaid=run(initial,true);
+    const int unpaidMinute=failureMinute(unpaid);
+    assert(unpaid.civilization.invention.ledger.empty() &&unpaid.civilization.invention.sequence==0);
+    const double neutral=residentOptionalCuriosityMultiplier(unpaid,unpaidMinute);
+    std::cout<<"compose recall: paid m"<<paidMinute<<" factor="<<charged
+             <<"; no materials m"<<unpaidMinute<<" factor="<<neutral<<std::endl;
+    assert(neutral==1.0);
+    assert(observeResidentMind(unpaid,unpaidMinute).curiosity==unpaid.personality.curiosity);
+
+    // Controlled chronology: exercise the ordinary bounded ledger eviction
+    // using usage records, not synthetic new paid outcomes.
+    auto bounded=paid;
+    auto& history=bounded.civilization.invention;
+    for(int elapsed=1;elapsed<=129;++elapsed){
+        auto use=paidLedger.front();use.kind=ArtifactEventKind::Used;use.rawUnits=0;
+        use.minute=paidMinute+elapsed;history.record(use);
+    }
+    assert(history.sequence==1 &&history.ledger.front().minute>paidMinute);
+    assert(residentOptionalCuriosityMultiplier(bounded,history.ledger.back().minute)==charged);
+
+    // After the retained-history boundary, the same stock loss is a new real
+    // refusal with no evidence of a paid trial, even when old history was lost.
+    auto later=initial;later.world.minute=history.ledger.back().minute+60;
+    later.world.characters.front().civilization.invention=history;
+    later.runtime.at(1).pendingContext.issuedMinute=later.world.minute;
+    const auto afterEviction=run(later,true);
+    const int laterMinute=failureMinute(afterEviction);
+    assert(afterEviction.civilization.invention.sequence==1);
+    assert(residentOptionalCuriosityMultiplier(afterEviction,laterMinute)==1.0);
+
+    // A separately conditioned read control with an unrelated paid design
+    // at precisely the same minute cannot corroborate the rejected design.
+    auto unrelated=unpaid;
+    auto event=paidLedger.front();event.minute=unpaidMinute;
+    auto distinct=proposal->design;distinct.parts.front().material=MaterialKind::Flint;
+    event.design=artifactDesignId(distinct);assert(event.design!=pending.civilization.resourceNode);
+    unrelated.civilization.invention.sequence=1;
+    unrelated.civilization.invention.record(event);
+    assert(residentOptionalCuriosityMultiplier(unrelated,unpaidMinute)==1.0);
+    CivilizationUtilityDecision otherExperiment;
+    otherExperiment.intent=CivilizationIntent::Experiment;
+    otherExperiment.experiment=ExperimentKind::StrikeStone;
+    rememberCivilizationAttemptOutcome(unrelated,otherExperiment,unpaidMinute+1,false);
+    assert(residentOptionalCuriosityMultiplier(unrelated,unpaidMinute+1)<1.0);
+}
+
 int main(int argc,char** argv)
 {
     if(argc>1){
@@ -60,6 +166,7 @@ int main(int argc,char** argv)
         }
         return 0;
     }
+    verifyPaidCompositionRecall();
     World world(77);
     world.minute=480;
     Character actor;actor.id=1;actor.civilization.character=1;

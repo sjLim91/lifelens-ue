@@ -2,6 +2,9 @@
 #include <iostream>
 #include "lifelens/Simulation.h"
 #include "lifelens/CoreNavigation.h"
+#include "lifelens/ResidentMind.h"
+#include "lifelens/ResidentPredatorResponse.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -28,8 +31,110 @@ static int weatherMinute(const World& world,GridPos pos,bool rain)
     assert(false && "deterministic weather fixture unavailable"); return 0;
 }
 
+static std::vector<std::uint8_t> bytes(const Simulation& a){std::vector<std::uint8_t> b;assert(encodeSimulationSnapshot(a.captureSnapshot(),b));return b;}
+static void inspectActualSleepVision(){
+ auto rules=DefaultSimulationRuleset;
+ rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+ rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+ Simulation sim(2,0,CurrentWorldGenerationVersion,rules),replay(1,0,CurrentWorldGenerationVersion,rules);
+ sim.setupNewGame();
+ auto& world=sim.world();for(std::size_t i=1;i<world.characters.size();++i)world.characters[i].alive=false;
+ world.facilities.clear();world.objects.clear();
+ world.characters.front().needs={.01,.01,1.0,.01,.01};
+ GridPos grid;assert(sim.runtimePosition(1,grid));
+ ConstructedFacility bed;
+ bed.id=498821;bed.kind=FacilityKind::SleepingPlace;bed.pos=grid;bed.active=true;bed.state=FacilityState::Operational;bed.durability=1;
+ bed.initiatedBy=1;bed.lastWorkedBy=1;bed.startedMinute=bed.completedMinute=0;
+ const auto spec=facilityConstructionSpec(bed.kind);bed.requiredWork=bed.constructionWork=spec.requiredWork;bed.requirements=spec.requirements;
+ for(auto& r:bed.requirements)r.delivered=r.required;
+ world.facilities.push_back(bed);
+ sim.step();assert(world.characters.front().needs.sleep<1.0);
+ const auto started=sim.observeResidentPresentation(1);
+ assert(started.physicalGoal==Goal::Sleep&&started.phase==PresentationActionPhase::Interacting);
+ auto checkpoint=sim.captureSnapshot();assert(checkpoint.world.minute==481);
+ ResourceNode newResource;newResource.id=9102287;newResource.material=MaterialKind::Stone;GridPos resourcePos;bool adjacent=false;
+ for(auto offset:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+  GridPos t{grid.x+offset.x,grid.y+offset.y};
+  if(coreGroundTraversable(world,t)&&residentHasLineOfSight(world,grid,t)){resourcePos=t;adjacent=true;break;}
+ }
+ assert(adjacent);newResource.pos=resourcePos;
+ auto isSight=[](const auto& m){return m.tags.size()>=4 &&m.tags[0]=="mind_perception_v1"&&m.tags[1]=="시각"&&m.tags[2]=="resource"&&m.tags[3]=="subject:9102287";};
+ assert(std::none_of(checkpoint.world.characters.front().memory.entries.begin(),checkpoint.world.characters.front().memory.entries.end(),isSight));
+ newResource.quantity=newResource.maxQuantity=12;
+ checkpoint.world.resourceNodes.push_back(newResource);
+ const auto placePredator=[&](Simulation& sim){
+  auto& w=sim.world();
+  w.wildlifeEnabled=true;
+  for(auto& population:w.wildlifePopulations) population.animals.clear();
+  const auto chunk=chunkCoordForGrid(grid);
+  auto it=std::find_if(w.wildlifePopulations.begin(),w.wildlifePopulations.end(),
+    [chunk](const WildlifePopulation& p){return p.habitat.coord==chunk;});
+  if(it==w.wildlifePopulations.end()){
+   WildlifeHabitat habitat;
+   habitat.coord=chunk;habitat.available=true;
+   w.wildlifePopulations.push_back(startWildlifePopulation(w.genesisIdentity(),habitat));
+   it=std::prev(w.wildlifePopulations.end());
+  }
+  it->habitat.carryingCapacity[wildlifeSpeciesIndex(WildlifeSpecies::Tiger)]=2;
+  auto animal=wildlifeCreateAnimal(*it,WildlifeSpecies::Tiger,true);
+  animal.position=grid;
+  it->animals.push_back(animal);
+  const auto threat=observeResidentPredatorThreat(w,grid);
+  GridPos escape{};
+  assert(threat.detected && threat.animalId==animal.id
+    && chooseResidentPredatorEscapeStep(w,grid,escape));
+  return animal.id;
+ };
+ for(int scenario:{0,2,3,1}){
+  const bool initiallySleeping=scenario!=0;
+  std::uint64_t threatId=0;
+  auto setup=checkpoint;
+  if(!initiallySleeping){
+   setup.world.characters.front().needs.sleep=.02;
+   auto& r=setup.runtime.at(1);r.plan={{ActionType::Idle,0,40}};r.actionIndex=0;r.goal=Goal::Idle;
+  }
+  assert(sim.restoreSnapshot(setup));
+  auto same=bytes(sim);SimulationStateSnapshot decoded;assert(decodeSimulationSnapshot(same,decoded)&&replay.restoreSnapshot(decoded));
+  while(sim.world().minute<496){
+   const auto before=sim.observeResidentPresentation(1);
+   if(initiallySleeping) assert(before.physicalGoal==Goal::Sleep&&before.phase==PresentationActionPhase::Interacting);
+   else assert(before.physicalGoal!=Goal::Sleep);
+   const auto need=sim.world().characters.front().needs.sleep;
+   const bool wakingNow=scenario==2 && sim.world().minute==495;
+   if(sim.world().minute==495){
+    const auto& old=sim.world().characters.front().memory.entries;
+    assert(std::none_of(old.begin(),old.end(),isSight));
+   }
+   if(scenario==3 && sim.world().minute==495){
+    threatId=placePredator(sim);
+    assert(threatId==placePredator(replay));
+   }
+   if(wakingNow){
+    sim.world().characters.front().needs.sleep=0.6;
+    replay.world().characters.front().needs.sleep=0.6;
+    sim.world().characters.front().needs.thirst=1.0;
+    replay.world().characters.front().needs.thirst=1.0;
+   }
+   sim.step();replay.step();assert(bytes(sim)==bytes(replay));
+   if(wakingNow||threatId!=0) assert(sim.observeResidentPresentation(1).physicalGoal!=Goal::Sleep);
+   else if(initiallySleeping) assert(sim.world().characters.front().needs.sleep<need);
+  }
+  const auto& resident=sim.world().characters.front();
+  const auto memory=std::find_if(resident.memory.entries.begin(),resident.memory.entries.end(),isSight);
+  if(threatId!=0) assert(recentResidentPredatorSighting(resident,496,threatId));
+  if(scenario==1){
+   assert(memory==resident.memory.entries.end() && "actual continued sleep must not witness new Vision");
+  }else{
+   assert(memory!=resident.memory.entries.end());
+   assert(memory->minute==495&&memory->witnessed);
+   assert(memory->source==MemorySource::DirectWitness&&memory->sourceCharacter==1);
+  }
+ }
+}
+
 int main()
 {
+    inspectActualSleepVision();
     DynamicEnvironmentObservation clear; clear.airTemperatureC=19;
     auto dry=evaluateSleepEnvironment(clear,deriveEnvironmentalConsequences(clear),false);
     assert(!dry.weatherProtectionPreferred && dry.recoveryMultiplier01==1.0);
@@ -124,7 +229,20 @@ int main()
     worsening.world.minute=weatherMinute(worsening.world,bed,true);
     worsening.world.minute+=(15-worsening.world.minute%15)%15;
     if(!transitionSim.restoreSnapshot(worsening,&error)){std::cerr<<error<<"\n";return 1;}
+    ResourceNode duringReplan;
+    duringReplan.id=9199021;
+    duringReplan.material=MaterialKind::Stone;
+    duringReplan.pos=bed;
+    duringReplan.quantity=duringReplan.maxQuantity=12;
+    transitionSim.world().resourceNodes.push_back(duringReplan);
     transitionSim.step();
+    const auto& replanMemory=transitionSim.world().characters.front().memory.entries;
+    assert(std::any_of(replanMemory.begin(),replanMemory.end(),[&](const auto& record){
+        return record.minute==worsening.world.minute && record.witnessed
+            && record.source==MemorySource::DirectWitness && record.tags.size()>=4
+            && record.tags[0]=="mind_perception_v1" && record.tags[1]=="시각"
+            && record.tags[2]=="resource" && record.tags[3]=="subject:9199021";
+    }));
     auto transition=transitionSim.observeResidentPresentation(id);
     assert(transition.phase==PresentationActionPhase::Moving);
     assert(transition.targetGrid.x==roof.x && transition.targetGrid.y==roof.y);
