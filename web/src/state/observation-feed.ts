@@ -780,6 +780,13 @@ function exactCivilizationEvents(
       const operational = facility.state === 'Operational';
       const ruined = facility.state === 'Ruined';
       const restored = before.state === 'Ruined' && operational;
+      // Structural completion does not start a fire. A currently lit
+      // facility may have ignited after construction completed.
+      const completesHeatFacility = operational && !restored
+        && (facility.kind === 'FirePit' || facility.kind === 'Furnace');
+      const observedFire = !completesHeatFacility ? undefined
+        : facility.lit === false ? '관측 당시 불이 붙어 있지 않음'
+          : facility.lit === true && facility.active === true ? '관측 당시 불이 붙어 있음' : undefined;
       events.push({
         id: `facility:state:${facility.id}:${facility.state}:${minute}`,
         kind: 'facility',
@@ -790,6 +797,7 @@ function exactCivilizationEvents(
         focusGridY: facility.gridY,
         summary: restored
           ? `${facilitySubject} 복구되어 다시 사용 가능해짐`
+          : completesHeatFacility ? `${facilitySubject} 완공됨`
           : operational
             ? `${facilitySubject} 완성되어 가동을 시작함`
             : ruined
@@ -799,7 +807,7 @@ function exactCivilizationEvents(
                 : `${facilityName} 상태: ${formatFacilityState(facility.state)}`,
         detail: restored
           ? `내구도 ${percent(before.durability)} → ${percent(facility.durability)}`
-          : undefined,
+          : observedFire,
         importance: operational || ruined ? 'high' : 'medium',
       });
     } else {

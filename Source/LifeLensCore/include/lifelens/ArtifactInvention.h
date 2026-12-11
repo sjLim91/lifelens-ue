@@ -173,6 +173,9 @@ inline ExperimentResult executeArtifactTrial(World& world,Character& c,std::uint
         PhysicalArtifact a;a.id=artifactMix(hash^learning.sequence);if(!a.id)a.id=1;
         a.creator=c.id;a.createdMinute=world.minute;a.design=design;a.durability=perf.durability;
         c.civilization.inventory.artifacts.push_back(a);
+        // Paid failures leave a hypothesis. Date the first reproducible
+        // design at actual success, without relabeling later manufacture.
+        if(!technique->reproducible())technique->learnedMinute=world.minute;
         ++technique->successes;technique->confidence=std::min(1.0,technique->confidence+0.25);
         event.artifact=a.id;event.kind=rediscovered?ArtifactEventKind::Rediscovered:ArtifactEventKind::Created;
         event.effect=std::max({perf.cutting,perf.digging,perf.carrying,perf.heating});

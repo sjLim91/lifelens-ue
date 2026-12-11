@@ -107,6 +107,33 @@ try {
   assert.match(markup, /확신 98%[^<]* · 지지 3[^<]* · 반박 1/);
   console.log('D17 canonical zero is not rendered as a resident subject');
 
+  // Natural seed 874213954: resident4 directly observed an anonymous
+  // environmental exposure and, separately, their own failed physical action.
+  const contextual = {
+    ...resident, id: '4', name: '은지', beliefs: [], memories: [
+      { who: '0', sourceCharacter: '4', where: 'grid:972,-1168',
+        what: 'experienced unsanitary surroundings', minute: 800, witnessed: true,
+        source: 'DirectWitness', tags: ['environment', 'contamination'] },
+      { who: '4', sourceCharacter: '4', where: 'personal experience',
+        what: '시도한 행동에 실패했다', minute: 1196, witnessed: true,
+        source: 'DirectWitness', tags: ['action_experience', 'UseToilet', 'failure'] },
+      { who: '31', sourceCharacter: '4', what: '별도 목격', minute: 1197, witnessed: true,
+        source: 'DirectWitness', tags: [] },
+    ],
+  };
+  const contextMarkup = renderToStaticMarkup(createElement(SelectedResidentReadout, {
+    resident: contextual, residents: [contextual], minute: 1200, onClear: () => {},
+  }));
+  assert.match(contextMarkup, /<span>비위생적인 주변 환경을 경험함<\/span>/);
+  assert.match(contextMarkup, /좌표 972, -1168/);
+  assert.match(contextMarkup, /<b>은지<\/b> · 시도한 행동에 실패했다/);
+  assert.match(contextMarkup, /<b>주민 #31<\/b> · 별도 목격/);
+  assert.match(contextMarkup, /배변 경험<\/b> · 직접 시도에 실패함/);
+  assert.doesNotMatch(contextMarkup, /주민 #0|배변 경험<\/b> · 직접 시도에 성공함/);
+  console.log('D17 impersonal environmental memories do not invent an actor');
+
+
+
 } finally {
   fs.rmSync(readoutDir, { recursive: true, force: true });
 }
