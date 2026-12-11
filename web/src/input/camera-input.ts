@@ -335,7 +335,7 @@ export class CameraInput {
 
   private readonly onWheel = (event: WheelEvent): void => {
     event.preventDefault();
-    this.zoom = Math.max(
+    const nextZoom = Math.max(
       this.minZoom,
       Math.min(
         this.maxZoom,
@@ -344,6 +344,8 @@ export class CameraInput {
         ),
       ),
     );
+    if (nextZoom === this.zoom) return;
+    this.zoom = nextZoom;
     this.emit({ x: event.clientX, y: event.clientY });
   };
 }
