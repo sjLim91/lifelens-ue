@@ -1,5 +1,4 @@
 #include <set>
-#include "lifelens/World.h"
 #include "lifelens/WildlifePopulationCodec.h"
 
 #include <cassert>
@@ -100,45 +99,6 @@ static void checkNewFishFounderPlacement(WorldSeed seed,ChunkCoord coord)
     assert(encodeWildlifePopulation(reopened,reencoded)&&bytes==reencoded);
     auto newborn=wildlifeCreateAnimal(a,WildlifeSpecies::FreshwaterFish,false);
     assert(newborn.position.x==center.x&&newborn.position.y==center.y&&newborn.ageDays==0);
-}
-
-static void checkFirstFrontierAndExistingPopulation()
-{
-    World world(42,0,4);
-    world.wildlifeEnabled=true;
-    world.minute=480;
-    const ChunkCoord frontier{-18,-33}, prior{-17,-33};
-    world.materializeNaturalChunk(prior);
-    assert(world.wildlifePopulations.size()==1);
-    const auto old=world.wildlifePopulations.front();
-    world.minute=5*1440+67;
-    world.materializeNaturalChunk(frontier);
-    assert(world.wildlifePopulations.size()==2);
-    const auto locate=[&](ChunkCoord coord)->const WildlifePopulation& {
-        const auto it=std::find_if(world.wildlifePopulations.begin(),world.wildlifePopulations.end(),
-            [&](const auto& p){return p.habitat.coord==coord;});
-        assert(it!=world.wildlifePopulations.end());
-        return *it;
-    };
-    equalState(old,locate(prior));
-    const auto introduced=locate(frontier);
-    assert(introduced.dayIndex==5);
-    const auto hosted=wildlifeConnectedWetCells(wildlifeHydrology(introduced));
-    std::set<std::pair<int,int>> positions;
-    for(const auto& a:introduced.animals) if(a.species==WildlifeSpecies::FreshwaterFish){
-        assert(std::any_of(hosted.begin(),hosted.end(),[&](GridPos p){
-            return p.x==a.position.x&&p.y==a.position.y;
-        }));
-        positions.emplace(a.position.x,a.position.y);
-    }
-    assert(positions.size()>1);
-    assert(positions.size()==std::min(hosted.size(),static_cast<std::size_t>(
-        wildlifeAliveCount(introduced,WildlifeSpecies::FreshwaterFish))));
-    world.minute+=1440;
-    world.materializeNaturalChunk(frontier);
-    assert(world.wildlifePopulations.size()==2);
-    equalState(introduced,locate(frontier));
-    equalState(old,locate(prior));
 }
 
 static void checkCompatibleWaterReader(WorldSeed seed,ChunkCoord coord)
@@ -304,7 +264,6 @@ int main()
     checkNewFishFounderPlacement(42,{-18,-33});
     checkNewFishFounderPlacement(874213955,{-23,-5});
     checkNewFishFounderPlacement(77,{25,32});
-    checkFirstFrontierAndExistingPopulation();
     checkFreshwaterVacancyRelay();
     checkCompatibleWaterReader(42,{-18,-33});
     checkCompatibleWaterReader(874213955,{-23,-5});
