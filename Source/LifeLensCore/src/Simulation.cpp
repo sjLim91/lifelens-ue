@@ -97,6 +97,53 @@ bool nearestNaturalWaterAccess(
         resident,from,world.minute,candidates,outAccess);
 }
 
+
+void preferFirsthandSaferNaturalDrinkRoute(
+    const World& world,const Character& resident,GridPos from,GridPos target,
+    const std::vector<PerceptionFact>& currentPerceptions,
+    std::vector<GridPos>& route)
+{
+    if(currentPerceptions.empty()) return;
+    std::vector<ResidentPredatorThreat> observed;
+    forEachLocalResidentPredator(world,from,[&](const WildlifeAnimal& animal){
+        const auto sample=std::find_if(
+            currentPerceptions.begin(),currentPerceptions.end(),
+            [&](const PerceptionFact& fact){
+                return fact.minute==world.minute && fact.hasPosition
+                    && fact.channel==PerceptionChannel::Vision
+                    && fact.subject==PerceptionSubject::Animal
+                    && fact.subjectId==animal.id
+                    && sameGridPos(fact.position,animal.position);
+            });
+        if(sample==currentPerceptions.end()
+           ||!recentResidentPredatorSighting(resident,world.minute,animal.id))
+            return;
+        observed.push_back({true,animal.species,animal.id,sample->position});
+    });
+    if(observed.empty()) return;
+
+    const auto clearOfObserved=[&](GridPos position){
+        return std::none_of(observed.begin(),observed.end(),[&](const auto& danger){
+            return residentPredatorDistance(position,danger.position)
+                <=residentPredatorDetectionRadius(danger.species);
+        });
+    };
+
+    GridPos next{};
+    if(!chooseTargetwardCoreGroundStep(world,from,target,0,next)
+       ||clearOfObserved(next)) return;
+
+    // Keep the same available bank and allow ordinary approach if neither
+    // existing direct axis order avoids the currently observed danger.
+    const auto usable=[&](GridPos position){
+        return clearOfObserved(position) && coreGroundTraversable(world,position);
+    };
+    std::vector<GridPos> alternative;
+    if(tryBuildDirectCoreGroundRoute(from,target,0,true,usable,alternative)
+       ||tryBuildDirectCoreGroundRoute(from,target,0,false,usable,alternative))
+        route=std::move(alternative);
+}
+
 ResourceNode* naturalWaterNodeAtAccess(
     World& world,
     GridPos access)
@@ -5399,6 +5446,7 @@ void Simulation::step(){
             }
         } deferredVision{c,r.pos,world_.minute};
 
+        std::vector<PerceptionFact> currentPerceptions;
         if(!requiresDirectCare(c.lifeStage) &&world_.minute%15==0){
             std::vector<ResidentSensoryPosition> people;
             people.reserve(world_.characters.size());
@@ -5421,6 +5469,7 @@ void Simulation::step(){
                 facts.erase(keep,facts.end());
             }
             rememberResidentPerceptions(c,r.pos,world_.minute,facts);
+            currentPerceptions=std::move(facts);
         }
         // Every 12 in-world hours the ONE resident mind may retain a
         // bounded INFERRED local resource hint from its physical position.
@@ -5644,6 +5693,15 @@ void Simulation::step(){
                || journeyUrgentNeed>=ruleset_.utilityAI.urgentThreshold)
            && world_.minute%5==0){
             beginPlan(c,r);
+            if(r.goal==Goal::Drink && r.navigationHasTarget
+               && !r.navigationArrived && r.navigationRoute.empty()
+               && r.plan.size()==1
+               && r.plan.front().type==ActionType::EmergencyUse
+               && portableWaterCount(c.civilization.inventory)<=0){
+                preferFirsthandSaferNaturalDrinkRoute(
+                    world_,c,r.pos,r.navigationTarget,currentPerceptions,
+                    r.navigationRoute);
+            }
         }
         if(!r.plan.empty()){
             bool appliedSleepRecovery=false;
