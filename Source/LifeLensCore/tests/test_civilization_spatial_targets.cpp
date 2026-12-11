@@ -90,6 +90,28 @@ int main()
     CHECK(handCraft.material==surfaceCraft.material && handCraft.item==surfaceCraft.item);
     CHECK(crafter.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Clay)==3);
 
+    // Known flint knapping has its own optional, not mandatory, surface.
+    crafter.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Flint,2,1.0,1.0});
+    crafter.civilization.knowledge.learn(
+        TechniqueId::SharpFlake,KnowledgeLevel::Reproducible,1.0);
+    craftWorld.facilities={nearer,farther};
+    const auto chooseFlake=[&](){
+        return bestCraftDecisionAtPosition(
+            craftWorld,crafter,crafterPosition,nullptr,TechniqueId::SharpFlake);
+    };
+    CHECK(chooseFlake().facility==farther.id);
+    craftWorld.facilities.front().pos=crafterPosition;
+    CHECK(chooseFlake().facility==nearer.id);
+    craftWorld.facilities={nearer};
+    const auto flakeOnGround=chooseFlake();
+    CHECK(flakeOnGround.intent==CivilizationIntent::Craft);
+    CHECK(flakeOnGround.technique==TechniqueId::SharpFlake);
+    CHECK(!civilizationContextRequiresSpatialTarget(flakeOnGround));
+    CHECK(flakeOnGround.material==MaterialKind::Flint);
+    CHECK(flakeOnGround.item==ItemKind::SharpFlake && flakeOnGround.quantity==1);
+    CHECK(crafter.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==2);
+
     Simulation first(Seed, Population);
     Simulation second(Seed, Population);
     first.setupNewGame();

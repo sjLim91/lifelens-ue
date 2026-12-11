@@ -2468,12 +2468,12 @@ inline bool civilizationDecisionOpensSettlementInfrastructure(
         && settlementInfrastructureFacilityKind(candidate.facilityKind);
 }
 
-inline const ConstructedFacility* reachableContainerWorkSurface(
+inline const ConstructedFacility* reachableOptionalRecipeWorkSurface(
     const World& world,GridPos position,const ConstructedFacility* nearest)
 {
     if(nearest==nullptr) return nullptr;
-    // A work surface is a bonus, not a prerequisite for this hand-shaped
-    // recipe. Check the same arrival radius used by Core context movement.
+    // A work surface is a bonus, not a requirement for these hand recipes.
+    // Check the same arrival radius used by Core context movement.
     constexpr int contextArrivalRadius=1;
     std::vector<GridPos> route;
     if(buildCoreGroundRoute(world,position,nearest->pos,contextArrivalRadius,route))
@@ -2656,8 +2656,8 @@ inline CivilizationUtilityDecision bestCraftDecisionAtPosition(
         const ConstructedFacility* workSurface=
             operationalSettlementFacilityNear(
                 world,FacilityKind::WorkSurface,authoritativePosition,SettlementServiceRadiusGrid);
-        if(technique==TechniqueId::SimpleContainer){
-            workSurface=reachableContainerWorkSurface(
+        if(technique==TechniqueId::SimpleContainer || technique==TechniqueId::SharpFlake){
+            workSurface=reachableOptionalRecipeWorkSurface(
                 world,authoritativePosition,workSurface);
         }
         if(workSurface!=nullptr){
