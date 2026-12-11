@@ -2,7 +2,9 @@
 #include <string>
 #include <vector>
 
+#include "lifelens/CivilizationDecision.h"
 #include "lifelens/CivilizationSpatial.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 
@@ -44,6 +46,49 @@ int main()
 {
     constexpr WorldSeed Seed = 20260916;
     constexpr PopulationSeed Population = 424242;
+
+    // Controlled copy of two natural seed-42 work-surface coordinates.
+    // The closer surface is operational but has no outward radius-one route
+    // from this dry bank; the other surface and the basic hand recipe work.
+    World craftWorld(42,0,4);
+    const GridPos crafterPosition{-567,-1038};
+    Character crafter;
+    crafter.id=3;
+    crafter.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Clay,3,1.0,1.0});
+    crafter.civilization.knowledge.learn(
+        TechniqueId::SimpleContainer,KnowledgeLevel::Reproducible,1.0);
+    ConstructedFacility nearer;
+    nearer.id=6;
+    nearer.kind=FacilityKind::WorkSurface;
+    nearer.state=FacilityState::Operational;
+    nearer.active=true;
+    nearer.pos={-568,-1043};
+    ConstructedFacility farther=nearer;
+    farther.id=7;
+    farther.pos={-588,-1038};
+    craftWorld.facilities={nearer,farther};
+    std::vector<GridPos> route;
+    CHECK(coreGroundTraversable(craftWorld,crafterPosition));
+    CHECK(!buildCoreGroundRoute(craftWorld,crafterPosition,nearer.pos,1,route));
+    CHECK(buildCoreGroundRoute(craftWorld,crafterPosition,farther.pos,1,route));
+    const auto chooseContainer=[&](){
+        return bestCraftDecisionAtPosition(
+            craftWorld,crafter,crafterPosition,nullptr,TechniqueId::SimpleContainer);
+    };
+    const auto surfaceCraft=chooseContainer();
+    CHECK(surfaceCraft.intent==CivilizationIntent::Craft);
+    CHECK(surfaceCraft.hasFacilityTarget && surfaceCraft.facility==farther.id);
+    CHECK(sameGridPos(surfaceCraft.facilityTargetPos,farther.pos));
+    craftWorld.facilities.front().pos=crafterPosition;
+    CHECK(chooseContainer().facility==nearer.id);
+    craftWorld.facilities={nearer};
+    const auto handCraft=chooseContainer();
+    CHECK(handCraft.intent==CivilizationIntent::Craft && !handCraft.hasFacilityTarget);
+    CHECK(!civilizationContextRequiresSpatialTarget(handCraft));
+    CHECK(handCraft.facility==0 && handCraft.quantity==surfaceCraft.quantity);
+    CHECK(handCraft.material==surfaceCraft.material && handCraft.item==surfaceCraft.item);
+    CHECK(crafter.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Clay)==3);
 
     Simulation first(Seed, Population);
     Simulation second(Seed, Population);
