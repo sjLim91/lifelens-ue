@@ -3702,6 +3702,10 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                             ItemKind::RawMaterial,
                             MaterialKind::PlantFood,
                             1)){
+                        // A failed Use skips the planned Release. Clear only
+                        // the meal object still reserved by this resident.
+                        if(obj->reservedBy && *obj->reservedBy==c.id)
+                            obj->reservedBy.reset();
                         failPlan(c,r);
                         return;
                     }
