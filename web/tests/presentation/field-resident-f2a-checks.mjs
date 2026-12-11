@@ -83,6 +83,26 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(run(seq(),806261,1120,1010,-1185),'walk'); // missing intervening Core sample
   });
 
+  test('G06 field meal pose waits for the actual reserved Fridge first tick only',()=>{
+    const {fieldResidentAction}=source('render/field-resident-actions.ts');
+    const presentation={active:true,kind:'Physical',phase:'Interacting',
+      physicalGoal:'Eat',hasObjectTarget:true,objectKind:'Fridge',objectId:'500',
+      hasTargetGrid:true,targetGridX:16,targetGridY:16,durationTicks:9};
+    const fridge={id:'500',kind:'Fridge',reservedById:'3',gridX:16,gridY:16,useDurationTicks:9};
+    const actor=(p={},inventory=[])=>r('3',{presentation:{...presentation,...p},civilization:{inventory}});
+    const pose=(a,o={})=>fieldResidentAction(a,16,16,undefined,undefined,
+      {available:true,smartObjects:[{...fridge,...o}]}).pose;
+    assert.equal(pose(actor()),'idle','prepared failed debit is not a meal');
+    assert.equal(pose(actor({},[{item:'RawMaterial',material:'PlantFood',quantity:1}])),
+      'idle','pre-debit positive control also has not taken the first bite');
+    assert.equal(pose(actor({durationTicks:8})),'eat','a real debit consumed the last unit');
+    assert.equal(pose(actor({phase:'Idle',active:false})),'idle','failure/finish ends existing pose');
+    assert.equal(pose(actor({hasObjectTarget:false,emergencyFallback:true})),'eat','unrelated emergency path');
+    assert.equal(pose(actor({durationTicks:undefined})),'eat','missing legacy timing is unchanged');
+    assert.equal(pose(actor(),{id:'other'}),'eat','do not infer a stage from the wrong object');
+    assert.equal(pose(actor(),{gridX:17}),'eat','do not use timing from a different contact');
+  });
+
   test('F2a eight compass facings follow actual grid-space vectors without changing Core coordinates',()=>{
     const points=[[1,0,'E'],[1,1,'SE'],[0,1,'S'],[-1,1,'SW'],
       [-1,0,'W'],[-1,-1,'NW'],[0,-1,'N'],[1,-1,'NE']];
