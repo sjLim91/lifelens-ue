@@ -461,7 +461,7 @@ try {
       writePersistedWorld:()=>new Promise((resolve,reject)=>writes.push({resolve,reject})),
     });
     return {
-      api, banner:()=>node?.textContent??null, setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;},
+      api, banner:()=>node?.textContent??null, setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;}, recoverCapture:()=>{captureFails=false;},
       async next() {
         const result=api.saveCheckpoint(5000);
         for(let i=0;i<4&&!writes.length;i++) await Promise.resolve();
@@ -498,6 +498,27 @@ try {
     assert.equal(await old.result,!oldFailure);
     assert.match(race.banner(),/capture fault/,'old write cannot displace a newer warning');
   }
+  const captureRecovery=fixture();
+  const completed=await captureRecovery.next(); completed.resolve();
+  assert.equal(await completed.result,true);
+  captureRecovery.failCapture();
+  assert.equal(await captureRecovery.api.saveCheckpoint(6000),false);
+  assert.match(captureRecovery.banner(),/capture fault/);
+  captureRecovery.recoverCapture();
+  const healthy=await captureRecovery.next();
+  assert.match(captureRecovery.banner(),/capture fault/,'retry is still pending');
+  healthy.resolve();
+  assert.equal(await healthy.result,true);
+  assert.equal(captureRecovery.banner(),null,'confirmed same-world save clears capture failure');
+
+  const otherCapture=fixture();
+  otherCapture.failCapture();
+  assert.equal(await otherCapture.api.saveCheckpoint(6000),false);
+  otherCapture.recoverCapture(); otherCapture.api.reset();
+  const newGeneration=await otherCapture.next(); newGeneration.resolve();
+  assert.equal(await newGeneration.result,true);
+  assert.match(otherCapture.banner(),/capture fault/,'new generation cannot clear capture failure');
+
   const reusedSeed=fixture();
   const prior=await reusedSeed.next(); prior.reject(Error('previous instance'));
   await prior.result;
