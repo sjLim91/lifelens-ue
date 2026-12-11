@@ -42,6 +42,32 @@ bool validEpisode(const MemoryRecord& m,CharacterId actor,int minute)
         &&std::isfinite(m.decayPerDay) &&m.decayPerDay>=0.0;
 }
 
+bool paidCompositionFailureEvidence(
+    const Character& actor,const MemoryRecord& memory)
+{
+    static const std::string prefix="Civilization:Experiment:Artifact:"
+        +std::to_string(static_cast<int>(ExperimentKind::ComposeMaterials))+":";
+    const auto& key=memory.tags[1];
+    if(key.compare(0,prefix.size(),prefix)!=0) return true;
+
+    const auto& learning=actor.civilization.invention;
+    std::size_t retainedPaid=0;
+    for(const auto& event:learning.ledger){
+        if(event.rawUnits<=0 ||(event.kind!=ArtifactEventKind::Failed
+            &&event.kind!=ArtifactEventKind::Created
+            &&event.kind!=ArtifactEventKind::Rediscovered)) continue;
+        ++retainedPaid;
+        if(event.kind==ArtifactEventKind::Failed &&event.minute==memory.minute
+           &&key.compare(prefix.size(),std::string::npos,std::to_string(event.design))==0)
+            return true;
+    }
+    // The sequence increases only on paid composition. If this saved
+    // memory predates the retained ledger, we cannot reclassify it.
+    if(retainedPaid>learning.sequence) return true;
+    return retainedPaid<learning.sequence
+        &&(learning.ledger.empty() ||memory.minute<=learning.ledger.front().minute);
+}
+
 bool verifiedAction(const Character& actor,const MemoryRecord& m,int minute)
 {
     if(m.source!=MemorySource::DirectWitness ||!m.witnessed
@@ -49,8 +75,10 @@ bool verifiedAction(const Character& actor,const MemoryRecord& m,int minute)
        ||m.tags[0]!="action_experience"
        ||(m.tags[2]!="success" &&m.tags[2]!="failure")) return false;
     const auto& key=m.tags[1];
-    if(key.rfind("Civilization:",0)==0)
-        return residentAIVerifiedGatherOutcome(actor,m,key,minute).has_value();
+    if(key.rfind("Civilization:",0)==0){
+        const auto outcome=residentAIVerifiedGatherOutcome(actor,m,key,minute);
+        return outcome &&(*outcome ||paidCompositionFailureEvidence(actor,m));
+    }
     if(key.rfind("CoreContext:",0)==0 &&m.who!=actor.id &&m.who!=0
        &&m.where.rfind("core-context-token:",0)==0){
         for(const auto code:{CoreContextOutcomeCode::TeachingAdvanced,
