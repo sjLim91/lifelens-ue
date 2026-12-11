@@ -4,9 +4,9 @@
 
 ## 2026-12-11 — 공개판 및 다음 실행 체크포인트
 
-- **공개판:** [#1399](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616455756) main `a44118d665a311bfd745b59cfc8fb6aee5e66686`, Pages `4b34b04fdd30536df4bb07beeed33389a384b35d`, Core `e169be0352d62758e6ee2b34cfbe808b6b46ed67`, WASM `967e34b…`. 실제 공개 Chromium 확인, 명시 눈/비 위상 준수. #1396 조작 개선은 평상시 화면 갱신 목표 미달과 별개다.
+- **공개판:** [#1398](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616572124) main `ae107586d5f140efe857b9e0f6b94570916e85d4`, Pages `1081425545f8b0b5a794aebc9400c470dc50b894`, Core `e169be0352d62758e6ee2b34cfbe808b6b46ed67`, WASM `967e34b…`. 야외 취침, 사망·돌봄 한국어, 제작 지시/결과 시각을 하나의 주민 기록 범위로 실제 검증했다. #1396 조작 개선은 평상시 화면 갱신 목표 미달과 별개다.
 - **최근 인수 증거:** [#1395 A-08 실제 인계 저장](https://github.com/sjLim91/lifelens-ue/pull/1395#issuecomment-7615510934) · [#1394 A-03 실제 제작·시야](https://github.com/sjLim91/lifelens-ue/pull/1394#issuecomment-7615884282) · [#1392 D17 공개 재고](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7614970791). 패치 단위 공개와 각 상위 장부 ID의 완료 판정은 구분한다.
-- **다음 통합:** [#1398](https://github.com/sjLim91/lifelens-ue/pull/1398) 주민 기록 묶음 `ae107586…` 병합 후 실제 공개 확인 중. [#1400](https://github.com/sjLim91/lifelens-ue/pull/1400) 자원 위치 정확 초점은 별도 실제 입력 검증. [#1397 실제 수유·만료 공개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616380668)는 규칙을 교정했으나 기존 아동의 자연 생존 개선은 미입증. 원래 귀환은 지형이 아니라 실제 보호자의 생존 작업으로 지연됐으며 허용된 귀환 기회의 누락을 확인하지 못했다.
+- **다음 통합:** [#1400](https://github.com/sjLim91/lifelens-ue/pull/1400) 정확 자원 흔적을 실제 모바일 입력으로 확인, main `75363b68…` 병합 후 공개 확인 중. [#1397 실제 수유·만료 공개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616380668)는 규칙을 교정했으나 기존 아동의 자연 생존 개선은 미입증. 원래 귀환은 지형이 아니라 실제 보호자의 생존 작업으로 지연됐으며 허용된 귀환 기회의 누락을 확인하지 못했다.
 
 ### 인계와 배정을 한 단계로 처리
 
