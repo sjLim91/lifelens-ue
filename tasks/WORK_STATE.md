@@ -2,7 +2,21 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-11 — #1368 공개 후 현재 재개 위치
+## 2026-12-11 — 공개판 및 다음 실행 체크포인트
+
+- **공개판:** [#1398](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616572124) main `ae107586d5f140efe857b9e0f6b94570916e85d4`, Pages `1081425545f8b0b5a794aebc9400c470dc50b894`, Core `e169be0352d62758e6ee2b34cfbe808b6b46ed67`, WASM `967e34b…`. 야외 취침, 사망·돌봄 한국어, 제작 지시/결과 시각을 하나의 주민 기록 범위로 실제 검증했다. #1396 조작 개선은 평상시 화면 갱신 목표 미달과 별개다.
+- **최근 인수 증거:** [#1395 A-08 실제 인계 저장](https://github.com/sjLim91/lifelens-ue/pull/1395#issuecomment-7615510934) · [#1394 A-03 실제 제작·시야](https://github.com/sjLim91/lifelens-ue/pull/1394#issuecomment-7615884282) · [#1392 D17 공개 재고](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7614970791). 패치 단위 공개와 각 상위 장부 ID의 완료 판정은 구분한다.
+- **다음 통합:** [#1400](https://github.com/sjLim91/lifelens-ue/pull/1400) 정확 자원 흔적을 실제 모바일 입력으로 확인, main `75363b68…` 병합 후 공개 확인 중. [#1397 실제 수유·만료 공개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7616380668)는 규칙을 교정했으나 기존 아동의 자연 생존 개선은 미입증. 원래 귀환은 지형이 아니라 실제 보호자의 생존 작업으로 지연됐으며 허용된 귀환 기회의 누락을 확인하지 못했다.
+
+### 인계와 배정을 한 단계로 처리
+
+1. **인계 전:** 각 담당의 다음 공식 ID, 기준 커밋, 파일·함수 소유권, 승인/선행 조건, 실제 첫 실행을 준비한다.
+2. **인계 즉시:** 완료 신호를 받으면 검증·병합·배포 대기열로 결과를 넘기고, 담당에게는 준비된 독립 과제를 바로 실행시킨다. 새 실행 세션과 첫 작업 증거를 각각 확인한다. 완료와 배정이 겹쳐 메시지 전달만 된 경우에는 실제 다음 실행이 시작됐는지 재확인하고, 종료 상태라면 그 과제를 다시 시작한다.
+3. **보고 전:** [#1179 최신 댓글 및 수정본](https://github.com/sjLim91/lifelens-ue/issues/1179)과 실제 세션을 함께 확인한다. 실제 가용 자원 또는 독립 과제가 없다면 충돌·승인 대기·환경 장애·해결 가능한 다음 행동을 구분한다. 공식 CI, 열린 PR, 배정만 한 상태를 개발 가동으로 세지 않는다. 워치독은 인계 누락을 보완하며, 공식 CI나 사용자의 답변을 기다리는 대신 실행 가능한 독립 작업을 계속한다.
+
+[기존 인계 승인과 감사 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7542525363)를 유지한다. 40/30/20/10 및 내부 60/25/10/5는 누적 실질 노력 목표이며 현재 세션 배분·한도·완료율이 아니다. 통합 장부의 기존 172개 공식 ID·승인 경계·인수 이력은 바꾸지 않는다.
+
+## 2026-12-11 — #1368 공개 당시 재개 위치
 
 - **현재 공개 #1368 (A-20):** main·Core `093b29527f90b0e7664656fa0778d3169207dd94`, 불변 Pages `85ee661cb04f52a7d5dcf9922a7cf15d42d40faf`, WASM `b635b2bb…`. [공개 기록·#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600771773) · [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48649696330/job/149521410612). 실제 HTTP 파일 5개 일치, 연결·주민 4명·오류 없음. 마지막 물 1단위를 쓴 뒤 실제 씻기 4분: 정수 물량·기존 저장 계약 유지, 같은 자연 월드와 복원 대조. [정확 후보 Core 193/193·365일](https://github.com/sjLim91/lifelens-ue/actions/runs/48644958552/job/149504399969), main 별도 장기 검증은 [Core Actions](https://github.com/sjLim91/lifelens-ue/actions/runs/48649038423)로 확인한다.
 - **선행 순차 공개:** [#1369 G06/D14](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600107972)는 지정시설 밖 왕복 중 3D가 돌봄 자세를 잘못 재생하던 경우를 수정했다. [#1367 C-03](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7600020152)은 IndexedDB 읽기 트랜잭션 취소를 빈 슬롯이나 성공으로 확정하지 않는다. 두 건 모두 각 불변 공개판과 외부 Chromium 검증을 완료했다.
