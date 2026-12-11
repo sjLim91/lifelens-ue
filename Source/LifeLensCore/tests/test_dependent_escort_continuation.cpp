@@ -101,6 +101,56 @@ int main(){
     childToEscort.comfort=0.95;
 
 
+    // A timed rest cannot remain active after a real toilet pickup, even on
+    // the pickup tick when the child has not moved from the rest position.
+    // Otherwise the native state simultaneously owns rest and physical
+    // custody, which the unchanged snapshot contract correctly rejects.
+    auto restingPickup=escortedSnapshot;
+    for(auto& resident:restingPickup.world.characters){
+        if(resident.id==escortedChild.id){
+            resident.needs.sleep=0.995;
+            resident.needs.bladder=0.96;
+        }
+    }
+    auto& restingRuntime=restingPickup.runtime.at(escortedChild.id);
+    restingRuntime.dependentRest={escortParent,escortHome,
+        restingPickup.world.minute-1,120};
+    Simulation restingEscort(50505), restingReplay(50505);
+    CHECK(restingEscort.restoreSnapshot(restingPickup));
+    CHECK(restingEscort.captureSnapshot().runtime.at(escortedChild.id).dependentRest.active());
+    bool pickedUpRestingChild=false;
+    bool returnedRestingChild=false;
+    std::vector<std::uint8_t> wakeBytes,wakeReplayBytes;
+    for(int i=0;i<90&&!returnedRestingChild;++i){
+        restingEscort.step();
+        if(pickedUpRestingChild) restingReplay.step();
+        const auto state=restingEscort.captureSnapshot();
+        const auto& adult=state.runtime.at(escortParent);
+        const auto& child=state.runtime.at(escortedChild.id);
+        CHECK(encodeSimulationSnapshot(state,wakeBytes));
+        if(pickedUpRestingChild){
+            CHECK(encodeSimulationSnapshot(restingReplay.captureSnapshot(),wakeReplayBytes));
+            CHECK(wakeBytes==wakeReplayBytes);
+        }
+        if(adult.dependentEscort.active()){
+            CHECK(adult.dependentEscort.child==escortedChild.id);
+            CHECK(!child.dependentRest.active());
+            CHECK(sameGridPos(child.pos,adult.pos));
+            if(!pickedUpRestingChild){
+                CHECK(sameGridPos(child.pos,escortHome));
+                SimulationStateSnapshot restored;
+                CHECK(decodeSimulationSnapshot(wakeBytes,restored));
+                CHECK(restingReplay.restoreSnapshot(restored));
+                pickedUpRestingChild=true;
+            }
+        }else if(pickedUpRestingChild){
+            CHECK(sameGridPos(child.pos,escortHome));
+            CHECK(state.world.primitiveSanitationSites.front().useCount==1);
+            returnedRestingChild=true;
+        }
+    }
+    CHECK(pickedUpRestingChild &&returnedRestingChild);
+
     // ToiletAssist also permits a school-age Child. Unlike a Baby, this
     // Child may immediately plan its own urgent toilet trip. That independent
     // movement must not separate the pair after genuine Core pickup.
