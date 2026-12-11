@@ -36,6 +36,29 @@ namespace {
 
 constexpr int FamilyPlanningLocalRadius=6;
 
+template<typename RuntimeState>
+void setEscortedDependentPosition(RuntimeState& child,GridPos actualPosition)
+{
+    const bool displaced=!sameGridPos(child.pos,actualPosition);
+    bool staleNextStep=false;
+    if(!displaced && child.navigationRouteIndex<child.navigationRoute.size()){
+        const GridPos next=child.navigationRoute[child.navigationRouteIndex];
+        const auto dx=static_cast<std::int64_t>(next.x)-actualPosition.x;
+        const auto dy=static_cast<std::int64_t>(next.y)-actualPosition.y;
+        staleNextStep=dx<-1 || dx>1 || dy<-1 || dy>1;
+    }
+    if(displaced || staleNextStep){
+        // The dependent's prior detour was computed from a different
+        // position. Retain its goal and target, but derive steps again
+        // from where the escort actually leaves it.
+        child.navigationRoute.clear();
+        child.navigationRouteIndex=0;
+        child.navigationArrived=false;
+        child.navigationRouteFailed=false;
+    }
+    child.pos=actualPosition;
+}
+
 Character* findFamilyCharacter(World& world,CharacterId id)
 {
     for(auto& character:world.characters) if(character.id==id) return &character;
@@ -1029,7 +1052,7 @@ void Simulation::syncDependentEscort(CharacterId actor,Runtime& runtime)
         return;
     }
     childRuntime->second.dependentRest.clear();
-    childRuntime->second.pos=runtime.pos;
+    setEscortedDependentPosition(childRuntime->second,runtime.pos);
 }
 
 bool Simulation::resumeDependentEscort(Character& actor,Runtime& runtime)
@@ -1230,7 +1253,7 @@ bool Simulation::advancePendingContext(
             actor.id,runtime,pending.targetPos,0);
         // The child is carried through the very same Core movement steps,
         // including detours and persisted in-progress navigation routes.
-        childRuntime->second.pos=runtime.pos;
+        setEscortedDependentPosition(childRuntime->second,runtime.pos);
         if(arrived){
             emit(actor.name+" returned "+child->name+
                  " safely from assisted sanitation care");
@@ -1431,7 +1454,7 @@ bool Simulation::advancePendingContext(
             // The child accompanies the caregiver through the same Core path.
             // This is deliberately one runtime step at a time; no waste or
             // dependent is teleported to the sanitation site.
-            childRuntime->second.pos=runtime.pos;
+            setEscortedDependentPosition(childRuntime->second,runtime.pos);
         }
 
         if(!arrived) return false;
@@ -1475,7 +1498,7 @@ bool Simulation::advancePendingContext(
                 pending.targetPos=site->pos;
                 // Start a fresh bounded movement phase after the child pickup.
                 pending.issuedMinute=world_.minute;
-                childRuntime->second.pos=runtime.pos;
+                setEscortedDependentPosition(childRuntime->second,runtime.pos);
                 clearNavigation(runtime);
                 return false;
             }
@@ -5284,6 +5307,22 @@ void Simulation::step(){
             continue;
         }
         r.dependentRest.clear();
+
+        // A school-age dependent can act independently, but not while a
+        // living caregiver owns their physical escort. The carrier advances
+        // the pair's coordinates (including escape and return); a second
+        // navigation in this same minute would break that custody and make
+        // the checkpoint invalid. Leave the dependent's own work untouched
+        // so it can resume when the escort releases them.
+        if(isDependentStage(c.lifeStage)
+           &&std::any_of(runtime_.begin(),runtime_.end(),[&](const auto& entry){
+               if(entry.second.dependentEscort.child!=c.id)return false;
+               const auto* holder=findFamilyCharacter(world_,entry.first);
+               return holder && holder->alive;
+           })){
+            setEscortedDependentPosition(r,r.pos);
+            continue;
+        }
 
         // Real encounters interrupt ordinary goals before the resident can
         // casually eat, sleep, gather, or socialize next to a wild tiger.
