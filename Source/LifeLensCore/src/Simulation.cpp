@@ -3724,7 +3724,7 @@ void Simulation::beginPlan(Character& c,Runtime& r){
     std::ostringstream s; s<<c.name<<" -> "<<goalName(chosen)<<" (need "<<std::fixed<<std::setprecision(2)<<needForGoal(c,chosen)<<")"; emit(s.str());
 }
 
-void Simulation::advanceAction(Character& c,Runtime& r){
+void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecovery){
     if(!c.alive){ clearRuntimeActivity(r); return; }
     if(r.actionIndex>=r.plan.size()) return;
     Action& a=r.plan[r.actionIndex]; SmartObject* obj=a.objectId?objectById(a.objectId):nullptr;
@@ -3796,6 +3796,7 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                     sleepDiagnosticsEnabled_ ? &evaluation : nullptr);
                 recordDiagnosticSleepMinute(c,recovery,evaluation,false);
                 c.needs.apply({0,0,-recovery,0,0});
+                appliedSleepRecovery=true;
             }else{
                 c.needs.apply(obj->effectPerTick);
             }
@@ -4005,6 +4006,7 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                 recordDiagnosticSleepMinute(c,recovery,evaluation,settlementSleepFacility!=nullptr
                     && facilityProvidesWeatherProtection(settlementSleepFacility->kind));
                 c.needs.apply({0,0,-recovery,0,0});
+                appliedSleepRecovery=true;
             }else if(r.goal==Goal::UseToilet && sanitationSite!=nullptr){
                 c.needs.apply(
                     primitiveSanitationUseEffectPerTick(sanitationSite->kind));
@@ -5350,6 +5352,22 @@ void Simulation::step(){
             continue;
         }
 
+        // A resident already at their sleep action can still wake or leave
+        // this minute. Hold only that sample's visual evidence until native
+        // recovery has (or has not) actually run. Preserve the original sample
+        // position and other channels, including across early wake/escape exits.
+        struct DeferredSleepVision {
+            Character& actor;
+            GridPos position;
+            int minute;
+            bool recovered=false;
+            std::vector<PerceptionFact> vision{};
+            ~DeferredSleepVision() noexcept(false){
+                if(!recovered && !vision.empty())
+                    rememberResidentPerceptions(actor,position,minute,vision);
+            }
+        } deferredVision{c,r.pos,world_.minute};
+
         if(!requiresDirectCare(c.lifeStage) &&world_.minute%15==0){
             std::vector<ResidentSensoryPosition> people;
             people.reserve(world_.characters.size());
@@ -5358,8 +5376,20 @@ void Simulation::step(){
                 if(other.alive &&runtimePosition(other.id,actual))
                     people.push_back({other.id,actual});
             }
-            rememberResidentPerceptions(c,r.pos,world_.minute,
-                perceiveResidentEnvironment(world_,c.id,r.pos,people));
+            auto facts=perceiveResidentEnvironment(world_,c.id,r.pos,people);
+            if(r.goal==Goal::Sleep && r.actionIndex<r.plan.size()
+               && (r.plan[r.actionIndex].type==ActionType::Use
+                   || (r.plan[r.actionIndex].type==ActionType::EmergencyUse
+                       && (!r.navigationHasTarget || r.navigationArrived)))){
+                auto keep=facts.begin();
+                for(auto it=facts.begin();it!=facts.end();++it){
+                    if(it->channel==PerceptionChannel::Vision)
+                        deferredVision.vision.push_back(*it);
+                    else *keep++=*it;
+                }
+                facts.erase(keep,facts.end());
+            }
+            rememberResidentPerceptions(c,r.pos,world_.minute,facts);
         }
         // Every 12 in-world hours the ONE resident mind may retain a
         // bounded INFERRED local resource hint from its physical position.
@@ -5584,7 +5614,12 @@ void Simulation::step(){
            && world_.minute%5==0){
             beginPlan(c,r);
         }
-        if(!r.plan.empty()) advanceAction(c,r);
+        if(!r.plan.empty()){
+            bool appliedSleepRecovery=false;
+            advanceAction(c,r,appliedSleepRecovery);
+            deferredVision.recovered=appliedSleepRecovery
+                && sameGridPos(deferredVision.position,r.pos);
+        }
     }
     // Actual care may resolve after its child in resident order.
     if(hasDependentRest){

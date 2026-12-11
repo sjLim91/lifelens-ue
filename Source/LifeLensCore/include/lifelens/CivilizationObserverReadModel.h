@@ -203,12 +203,21 @@ inline TechniqueId techniqueFromCivilizationFact(const SocialFact& fact)
     // The sanitation-only boundary remains a covered subset while newer
     // techniques extend the observer range. Structural compatibility marker:
     // raw<=static_cast<int>(TechniqueId::DugSanitationPit)
-    for(int raw=static_cast<int>(TechniqueId::SharpFlake);
-        raw<=static_cast<int>(TechniqueId::BronzePick);++raw){
-        const TechniqueId candidate=static_cast<TechniqueId>(raw);
+    for(const auto& definition:TechnologyRegistry){
+        const TechniqueId candidate=definition.legacyTechnique;
         if(factRepresentsTechnique(fact,candidate)) return candidate;
     }
     return TechniqueId::None;
+}
+
+// The active technology registry, not the highest persisted enum ordinal,
+// owns which techniques can appear in the observation totals.
+inline std::size_t civilizationObservedTechniqueSlot(TechniqueId technique)
+{
+    for(std::size_t i=0;i<TechnologyRegistry.size();++i){
+        if(TechnologyRegistry[i].legacyTechnique==technique) return i;
+    }
+    return TechnologyRegistry.size();
 }
 
 inline CivilizationKnowledgeSource civilizationKnowledgeSource(
@@ -224,6 +233,11 @@ inline CivilizationKnowledgeSource civilizationKnowledgeSource(
     return CivilizationKnowledgeSource::Unknown;
 }
 
+inline bool civilizationFactRecordsDiscovery(const SocialFact& fact)
+{
+    return fact.importance>=0.90;
+}
+
 inline const KnowledgeReceipt* earliestTechniqueReceipt(
     const SocialKnowledgeBook& socialKnowledge,
     CharacterId holder,
@@ -236,6 +250,10 @@ inline const KnowledgeReceipt* earliestTechniqueReceipt(
         if(receipt.holder!=holder) continue;
         const SocialFact* fact=socialKnowledge.findFact(receipt.factId);
         if(fact==nullptr || !factRepresentsTechnique(*fact,technique)) continue;
+        // Reproducing an already-known technique leaves real work evidence,
+        // not proof that this resident discovered or acquired it here.
+        if(receipt.source==MemorySource::DirectWitness
+           &&fact->subject==holder &&!civilizationFactRecordsDiscovery(*fact)) continue;
         if(best==nullptr || receipt.learnedMinute<best->learnedMinute ||
            (receipt.learnedMinute==best->learnedMinute && receipt.factId<best->factId)){
             best=&receipt;
@@ -505,14 +523,14 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
 
     // Legacy sanitation slot subset is still contained in this expanded count:
     // static_cast<std::size_t>(TechniqueId::DugSanitationPit)+1
-    constexpr std::size_t TechniqueSlots=static_cast<std::size_t>(TechniqueId::BronzePick)+1;
+    constexpr std::size_t TechniqueSlots=TechnologyRegistry.size();
     std::array<bool,TechniqueSlots> knownTypes{};
     std::array<bool,TechniqueSlots> reproducibleTypes{};
     for(const Character& character:world.characters){
         if(!character.alive) continue;
         for(const TechniqueKnowledge& knowledge:character.civilization.knowledge.all()){
-            const std::size_t index=static_cast<std::size_t>(knowledge.technique);
-            if(index==0 || index>=TechniqueSlots || knowledge.level==KnowledgeLevel::Unknown) continue;
+            const std::size_t index=civilizationObservedTechniqueSlot(knowledge.technique);
+            if(index>=TechniqueSlots || knowledge.level==KnowledgeLevel::Unknown) continue;
             knownTypes[index]=true;
             ++dto.knownTechniqueOwners;
             if(static_cast<int>(knowledge.level)>=static_cast<int>(KnowledgeLevel::Reproducible)){
@@ -521,7 +539,7 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
             }
         }
     }
-    for(std::size_t i=1;i<TechniqueSlots;++i){
+    for(std::size_t i=0;i<TechniqueSlots;++i){
         if(knownTypes[i]) ++dto.uniqueKnownTechniqueTypes;
         if(reproducibleTypes[i]) ++dto.uniqueReproducibleTechniqueTypes;
     }
@@ -584,8 +602,7 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
         if(transformation.active) ++dto.activeTransformationCount;
     }
 
-    constexpr std::size_t DiscoveryTechniqueSlots=
-        static_cast<std::size_t>(TechniqueId::BronzePick)+1;
+    constexpr std::size_t DiscoveryTechniqueSlots=TechnologyRegistry.size();
     std::array<int,DiscoveryTechniqueSlots> discoveryOrdinals{};
 
     for(const SocialFact& fact:socialKnowledge.facts()){
@@ -593,10 +610,9 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
         if(technique==TechniqueId::None) continue;
         ++dto.techniqueFactCount;
 
-        if(fact.importance<0.90) continue;
+        if(!civilizationFactRecordsDiscovery(fact)) continue;
 
-        const std::size_t techniqueIndex=
-            static_cast<std::size_t>(technique);
+        const std::size_t techniqueIndex=civilizationObservedTechniqueSlot(technique);
         int discoveryOrdinal=1;
         if(techniqueIndex<discoveryOrdinals.size()){
             discoveryOrdinal=++discoveryOrdinals[techniqueIndex];
