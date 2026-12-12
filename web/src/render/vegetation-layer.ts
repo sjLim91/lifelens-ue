@@ -78,8 +78,8 @@ export class VegetationLayer {
     this.observerClarity.setResidents(residents, selectedResident);
   }
 
-  setTerrain(window: TerrainWindow, resources = new NaturalResourceProjection({ available: false }, window)): void {
-    const nextSignature = terrainDressingSignature(window) + resources.treeSignature;
+  setTerrain(window: TerrainWindow, resources = new NaturalResourceProjection({ available: false }, window), dressingSignature = terrainDressingSignature(window)): void {
+    const nextSignature = dressingSignature + resources.treeSignature;
     if (nextSignature === this.terrainSignature) return;
     this.terrainSignature = nextSignature;
 
