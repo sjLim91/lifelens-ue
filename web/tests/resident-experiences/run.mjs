@@ -9,7 +9,7 @@ const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(ts.transp
 const read = path => fs.readFileSync(new URL('../../src/'+path,import.meta.url),'utf8');
 const localization = moduleUrl(read('localization/korean.ts'));
 const experience = read('ui/resident-experiences.ts').replace('../localization/korean',localization);
-const {deriveResidentExperienceHighlights,recentResidentGatherAndMealOutcome}=await import(moduleUrl(experience));
+const {deriveResidentExperienceHighlights,recentResidentGatherAndMealOutcome,recentResidentArtifactRepairOutcome}=await import(moduleUrl(experience));
 
 const direct=(minute,tags,where='personal experience')=>({
   minute,tags,where,source:'DirectWitness',witnessed:true,
@@ -51,6 +51,25 @@ const stone={...gather(99,'success'),tags:['action_experience','Civilization:Gat
 assert.equal(recentResidentGatherAndMealOutcome(selected([stone]),100),'돌 2개 획득');
 assert.equal(recentResidentGatherAndMealOutcome(selected([{...stone,gatheredQuantity:-1}]),100),'돌 채집 완료');
 assert.equal(recentResidentGatherAndMealOutcome(selected([{...stone,tags:['action_experience','Civilization:Gather:Stone','failure']}]),100),'돌 채집 실패');
+// Actual controlled Core repair receipt (Web #1415), targeting #64003.
+const receipt = { kind: 4, artifactId: '64003', designId: '185180895884857141',
+  otherId: '0', minute: 487, rawUnits: 1, work: 8, effect: .4 };
+const ownedArtifact = { id: '64003', designId: receipt.designId, createdMinute: 480, durability: .31, repairs: 1 };
+const withRepair = (events = [receipt], artifacts = [ownedArtifact]) =>
+  ({ id: '1', alive: true, civilization: { invention: { events, artifacts } } });
+const paidText = '최근 수리 완료 (세계 시간 7분 전) · 발명품 #64003 · 자재 1단위 사용 · 수리 직후 내구도 40%';
+assert.equal(recentResidentArtifactRepairOutcome(withRepair(), 494), paidText);
+assert.doesNotMatch(paidText, /섬유|31%/);
+for (const events of [[], [{ ...receipt, kind: 2 }], [{ ...receipt, effect: undefined }],
+  [{ ...receipt, rawUnits: 0 }], [{ ...receipt, work: 0 }], [{ ...receipt, minute: 495 }],
+  [{ ...receipt, artifactId: '64004' }], [{ ...receipt, designId: '7' }]]) {
+  assert.equal(recentResidentArtifactRepairOutcome(withRepair(events), 494), '');
+}
+assert.equal(recentResidentArtifactRepairOutcome(withRepair([receipt], [{ ...ownedArtifact, repairs: 0 }]), 494), '');
+assert.equal(recentResidentArtifactRepairOutcome(withRepair(), 517), '');
+assert.match(recentResidentArtifactRepairOutcome(withRepair([
+  { ...receipt, minute: 491, effect: .51 }, receipt,
+]), 494), /세계 시간 3분 전.*직후 내구도 51%/);
 console.log('resident firsthand experience readout passed');
 
 const { build } = await import('esbuild');
@@ -72,6 +91,19 @@ try {
     loader: { '.css': 'empty' },
   });
   const { SelectedResidentReadout } = await import(pathToFileURL(output));
+  const repairFixture = (events) => ({ id: '1', name: '서준', alive: true,
+    lifeStage: 'Adult', civilization: { invention: { events, techniques: [], artifacts: [{ ...ownedArtifact,
+      parts: [], uses: 12, cutting: 0, digging: 0, carrying: 0, heating: 0 }],
+    } } });
+  const renderRepair = (events) => {
+    const subject = repairFixture(events);
+    return renderToStaticMarkup(createElement(SelectedResidentReadout, {
+      resident: subject, residents: [subject], minute: 494, onClear() {},
+    }));
+  };
+  const repairMarkup = renderRepair([receipt]);
+  assert.match(repairMarkup, /resident-repair-outcome[^>]*>최근 수리 완료.*수리 직후 내구도 40%/);
+  assert.doesNotMatch(renderRepair([]), /resident-repair-outcome|최근 수리 완료/);
   const render = health => {
     const resident = { id: '3', name: '가람', alive: true, lifeStage: 'Baby', needs: { thirst: 1 }, health };
     return renderToStaticMarkup(createElement(SelectedResidentReadout, {
