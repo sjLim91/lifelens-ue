@@ -153,6 +153,18 @@ function teachingActionCue(
     : `${targetPrefix}${techniqueLabel} 지식을 가르치는 중`;
 }
 
+function pendingArtifactExperimentLabel(directive: ResidentPresentationDirective): string {
+  // A subtype with no current action token is not evidence of a live attempt.
+  if (!/^[1-9]\d*$/.test(directive.contextActionToken ?? '')) return '';
+  switch (directive.civilizationExperiment) {
+    case 'ComposeMaterials': return '재료 조합 실험';
+    case 'RepairArtifact': return '제작품 수리 시도';
+    case 'RecordArtifact': return '제작 기록 남기기';
+    case 'ReadArtifactRecord': return '제작 기록 살펴보기';
+    default: return '';
+  }
+}
+
 function physicalAction(goal: string | undefined): string {
   switch (goal) {
     case 'Eat': return '식사';
@@ -275,6 +287,16 @@ export function residentActionCue(
         ? formatFacilityKind(facilityKind)
         : '시설';
 
+      if (directive.civilizationIntent === 'Experiment') {
+        const experimentLabel = pendingArtifactExperimentLabel(directive);
+        if (experimentLabel) {
+          // Interacting identifies proximity in Core, not successful execution.
+          return {
+            text: `${experimentLabel} · ${phase === 'Moving' ? '이동 중' : '준비 중'}`,
+            phase,
+          };
+        }
+      }
       if (directive.civilizationIntent === 'Explore' && materialLabel) {
         return {
           text: phase === 'Moving'
