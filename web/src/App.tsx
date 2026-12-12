@@ -33,7 +33,7 @@ import { readWorldVisualStyle, urlForWorldVisualStyle } from './render/world-vis
 import { useCanvasCompatibilityProfile } from './runtime/device-performance';
 import { visibleHumanTraces } from './state/human-traces';
 import { formatResidentName } from './ui/observer-format';
-import { recentResidentGatherAndMealOutcome } from './ui/resident-experiences';
+import { recentResidentArtifactRepairOutcome, recentResidentGatherAndMealOutcome } from './ui/resident-experiences';
 import { residentGatherReason, residentStatusText } from './ui/resident-status';
 import type { ObservationEvent } from './state/observation-feed';
 import type { EarthPreviewGeoPoint } from './earth/globe-region-picking';
@@ -105,6 +105,7 @@ function WorldViewport({
   const resident = snapshot.residents.find(person => person.id === snapshot.selectedResidentId);
   const gatherReason = resident && residentGatherReason(resident);
   const foodOutcome = resident && recentResidentGatherAndMealOutcome(resident, snapshot.world.minute);
+  const repairOutcome = resident && recentResidentArtifactRepairOutcome(resident, snapshot.world.minute);
   const [viewSwitchPending, setViewSwitchPending] = useState(false);
   const activeRenderMode = readRenderMode();
   const experimentalWorldStyleAvailable = !useCanvasCompatibilityProfile() && activeRenderMode === 'three-world';
@@ -172,6 +173,7 @@ function WorldViewport({
             <p>{residentStatusText(resident, snapshot.residents, snapshot.worldObjects)}</p>
             {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
             {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
+            {repairOutcome && <p className="resident-repair-outcome">{repairOutcome}</p>}
           </div>
           <button type="button" onClick={() => onMobileView('resident')}>상세 보기</button>
         </aside>
