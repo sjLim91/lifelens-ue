@@ -14,7 +14,9 @@ export function HumanTraceDetail({ trace, residents, onClose }: {
       <span className={`human-trace-status trace-${trace.kind}`}>{description.status}</span>
       <p>{description.detail}</p>
       <small>{description.note}</small>
-      {trace.kind === 'Facility' && <small>시설은 실제 구조물로 표시되며, 선택한 시설만 바닥에 얇은 위치 강조선이 나타납니다.</small>}
+      {trace.kind === 'Facility' && <small>{trace.state === 'Planned' || trace.state === 'UnderConstruction'
+        ? '건설 장소를 표시합니다. 선택한 곳은 바닥의 위치 강조선으로 확인할 수 있습니다.'
+        : '시설은 실제 구조물로 표시되며, 선택한 시설만 바닥에 얇은 위치 강조선이 나타납니다.'}</small>}
     </div>
   );
 }
