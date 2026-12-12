@@ -1485,9 +1485,23 @@ bool Simulation::advancePendingContext(
             const auto learnerRuntime=
                 runtime_.find(pending.knowledgeTeachingTarget);
             if(learnerRuntime==runtime_.end()) return false;
-            if(!pending.hasSpatialTarget){
+            const GridPos learnerPosition=learnerRuntime->second.pos;
+            // A technique pupil who has moved into real contact takes
+            // precedence over the initial approach point. Outside contact,
+            // retain the existing chase and deadline behavior.
+            bool liveContactMoved=false;
+            if(pending.knowledgeTeachingTechnique!=TechniqueId::None
+               && pending.hasSpatialTarget
+               && !sameGridPos(pending.targetPos,learnerPosition)
+               && contextActionNearTarget(runtime.pos,learnerPosition,1)
+               && !contextActionExpired(pending,world_.minute)){
+                const auto* learner=findObservedCharacter(
+                    world_,pending.knowledgeTeachingTarget);
+                liveContactMoved=learner!=nullptr && learner->alive;
+            }
+            if(!pending.hasSpatialTarget ||liveContactMoved){
                 pending.hasSpatialTarget=true;
-                pending.targetPos=learnerRuntime->second.pos;
+                pending.targetPos=learnerPosition;
             }
             target=pending.targetPos;
             arrivalRadius=1;
