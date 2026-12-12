@@ -64,7 +64,7 @@ function LiveFastForwardControl({ disabled }: { disabled: boolean }) {
 function Topbar({ onOpenGlobe, globeOpen, onOpenRegion, regionOpen }: {
   onOpenGlobe: () => void;
   globeOpen: boolean;
-  onOpenRegion: () => void;
+  onOpenRegion: (event: React.MouseEvent<HTMLButtonElement>) => void;
   regionOpen: boolean;
 }) {
   const snapshot = useObserverPresentationSnapshot();
@@ -844,6 +844,7 @@ export default function App() {
   const setMobileModal = (view: MobileModalView) => setMobileDialog({ view });
   const [showEarthGlobe, setShowEarthGlobe] = useState(false);
   const [showRegionMap, setShowRegionMap] = useState(false);
+  const regionMapOpener = useRef<HTMLButtonElement | null>(null);
   const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia(MOBILE_OBSERVER_QUERY).matches);
   const snapshot = useObserverPresentationSnapshot();
 
@@ -888,7 +889,11 @@ export default function App() {
         globeOpen={showEarthGlobe}
         onOpenGlobe={() => { setShowRegionMap(false); setShowEarthGlobe(open => !open); }}
         regionOpen={showRegionMap}
-        onOpenRegion={() => { setShowEarthGlobe(false); setShowRegionMap(open => !open); }}
+        onOpenRegion={event => {
+          regionMapOpener.current = event.currentTarget;
+          setShowEarthGlobe(false);
+          setShowRegionMap(open => !open);
+        }}
       />
       <main className="layout">
         <WorldViewport
@@ -908,6 +913,7 @@ export default function App() {
       <SettlementDetail snapshot={snapshot} />
       {showRegionMap && (
         <RegionMapPreview
+          returnFocusTo={regionMapOpener.current}
           terrain={snapshot.terrain}
           civilization={snapshot.civilization}
           residents={snapshot.residents}
