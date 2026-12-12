@@ -139,13 +139,22 @@ inline const char* macroBiomeName(MacroBiome biome)
     return "Plains";
 }
 
+inline double deriveMacroElevation01(
+    const WorldGenesisIdentity& identity,
+    ChunkCoord coord)
+{
+    constexpr std::uint64_t ElevationBroad = 0x4d4143524f454c31ULL; // MACROEL1
+    constexpr std::uint64_t ElevationLocal = 0x4d4143524f454c32ULL; // MACROEL2
+    return clampMacro01(
+        0.68*macroValueNoise(identity,coord,ElevationBroad,18)+
+        0.32*macroValueNoise(identity,coord,ElevationLocal,6));
+}
+
 inline MacroRegionFacts deriveMacroRegionFacts(
     const WorldGenesisIdentity& identity,
     ChunkCoord coord)
 {
     // Broad + local coherent fields. PopulationSeed is intentionally absent.
-    constexpr std::uint64_t ElevationBroad = 0x4d4143524f454c31ULL; // MACROEL1
-    constexpr std::uint64_t ElevationLocal = 0x4d4143524f454c32ULL; // MACROEL2
     constexpr std::uint64_t MoistureBroad = 0x4d4143524f4d4f31ULL;  // MACROMO1
     constexpr std::uint64_t MoistureLocal = 0x4d4143524f4d4f32ULL;  // MACROMO2
     constexpr std::uint64_t TemperatureBroad = 0x4d4143524f544d31ULL; // MACROTM1
@@ -156,9 +165,7 @@ inline MacroRegionFacts deriveMacroRegionFacts(
 
     MacroRegionFacts facts;
     facts.coord=coord;
-    facts.elevation=clampMacro01(
-        0.68*macroValueNoise(identity,coord,ElevationBroad,18)+
-        0.32*macroValueNoise(identity,coord,ElevationLocal,6));
+    facts.elevation=deriveMacroElevation01(identity,coord);
     facts.moisture=clampMacro01(
         0.72*macroValueNoise(identity,coord,MoistureBroad,16)+
         0.28*macroValueNoise(identity,coord,MoistureLocal,5));
@@ -211,8 +218,8 @@ inline MacroSurfaceFacts deriveMacroSurfaceFacts(
         return surface;
     }
 
-    const MacroRegionFacts center = deriveMacroRegionFacts(identity, coord);
-    if (center.elevation < MacroSeaLevel01)
+    const double centerElevation = deriveMacroElevation01(identity, coord);
+    if (centerElevation < MacroSeaLevel01)
     {
         surface.surfaceClass = MacroSurfaceClass::Ocean;
         return surface;
@@ -230,8 +237,7 @@ inline MacroSurfaceFacts deriveMacroSurfaceFacts(
     ChunkCoord lowestMarine{};
     for (const ChunkCoord neighbour : neighbours)
     {
-        const double elevation =
-            deriveMacroRegionFacts(identity, neighbour).elevation;
+        const double elevation = deriveMacroElevation01(identity, neighbour);
         if (elevation >= MacroSeaLevel01)
         {
             continue;
