@@ -1,4 +1,5 @@
 #include "lifelens/Simulation.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/SocietyEconomy.h"
 #include "lifelens/ResidentCognitiveTeachingPreference.h"
 #include "lifelens/ResidentMind.h"
@@ -8,6 +9,7 @@
 #include <cstdint>
 #include <iomanip>
 #include <sstream>
+#include <unordered_map>
 
 namespace lifelens {
 namespace {
@@ -143,6 +145,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
         lifelens::observeSettlementKnowledgeNetwork(
             world_,population);
 
+    std::vector<GridPos> teachingRoute;
     for(const Character& teacher:world_.characters){
         if(!societyCanTeachTechnique(teacher)) continue;
         const auto teacherRuntime=runtime_.find(teacher.id);
@@ -153,6 +156,9 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
             continue;
         }
 
+        // Contact is checked only for a contender that could win. One route
+        // result per pair is enough even if the teacher knows many techniques.
+        std::unordered_map<CharacterId,bool> teachingReachability;
         for(const TechniqueKnowledge& record:teacher.civilization.knowledge.all()){
             if(static_cast<int>(record.level)<static_cast<int>(KnowledgeLevel::Reproducible)) continue;
             for(const Character& learner:world_.characters){
@@ -273,6 +279,16 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
                     (teacher.id==best.teacher && learner.id<best.learner) ||
                     (teacher.id==best.teacher && learner.id==best.learner &&
                      static_cast<int>(record.technique)<static_cast<int>(best.technique))))){
+                    if(!contextActionNearTarget(
+                        teacherRuntime->second.pos,learnerRuntime->second.pos,1)){
+                        const auto inserted=teachingReachability.try_emplace(learner.id,false);
+                        if(inserted.second){
+                            inserted.first->second=buildCoreGroundRoute(
+                                world_,teacherRuntime->second.pos,
+                                learnerRuntime->second.pos,1,teachingRoute);
+                        }
+                        if(!inserted.first->second) continue;
+                    }
                     best={teacher.id,learner.id,record.technique,score,rank};
                 }
             }
