@@ -913,3 +913,37 @@ testCase('missing inventory cannot produce an empty-handed carry or watering pos
   assert.equal(resolveResidentSemanticMotion({active:true,kind:'Civilization',phase:'Moving',facilityAction:'DeliverMaterial'},{moving:true,nearbyResident:false,hasCarriedLoad:false}),'walk');
   assert.equal(resolveResidentSemanticMotion({active:true,kind:'Civilization',phase:'Interacting',hasTargetGrid:true,facilityKind:'CultivatedPlot',facilityAction:'Water'},{moving:false,nearbyResident:false,hasWaterContainer:false}),'interact');
 });
+
+testCase('live artifact experiment subtype labels require a pending Core token and never imply success', () => {
+  for (const [civilizationExperiment, activity] of [
+    ['ComposeMaterials', '재료 조합 실험'],
+    ['RepairArtifact', '제작품 수리 시도'],
+    ['RecordArtifact', '제작 기록 남기기'],
+    ['ReadArtifactRecord', '제작 기록 살펴보기'],
+  ]) {
+    const directive = {
+      active: true, kind: 'Civilization', phase: 'Moving',
+      civilizationIntent: 'Experiment', civilizationExperiment, contextActionToken: '31',
+    };
+    const cue = (changes = {}, visuallyMoving = false) => residentActionCue(
+      resident({ presentation: { ...directive, ...changes } }), residents, visuallyMoving,
+    );
+    assert.deepEqual(cue(), { text: activity + ' · 이동 중', phase: 'Moving' });
+    assert.deepEqual(cue({ phase: 'Interacting' }), {
+      text: activity + ' · 준비 중', phase: 'Interacting',
+    });
+    assert.deepEqual(cue({ phase: 'Interacting' }, true), {
+      text: activity + ' · 이동 중', phase: 'Moving',
+    });
+    assert.equal(cue({ contextActionToken: undefined })?.text, '실험 · 이동 중');
+    assert.equal(cue({ contextActionToken: '0' })?.text, '실험 · 이동 중');
+    assert.equal(cue({ civilizationExperiment: undefined })?.text, '실험 · 이동 중');
+    assert.equal(cue({ active: false }), null);
+  }
+  const completed = resident({ presentation: {
+    active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Experiment', civilizationExperiment: 'ReadArtifactRecord',
+    contextActionToken: '0',
+  } });
+  assert.equal(residentActionCue(completed, residents)?.text, '제작 기록 학습 완료');
+});
