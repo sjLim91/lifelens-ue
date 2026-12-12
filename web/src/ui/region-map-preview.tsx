@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   CivilizationWorldPayload,
   Resident,
@@ -18,6 +18,7 @@ interface RegionMapPreviewProps {
   residents: readonly Resident[];
   centerChunkX: number;
   centerChunkY: number;
+  returnFocusTo: HTMLButtonElement | null;
   onClose: () => void;
   onFocusChunk: (x: number, y: number) => void;
 }
@@ -31,14 +32,26 @@ interface PointerDrag {
 }
 
 export function RegionMapPreview({
-  terrain, civilization, residents, centerChunkX, centerChunkY, onClose, onFocusChunk,
+  terrain, civilization, residents, centerChunkX, centerChunkY, returnFocusTo, onClose, onFocusChunk,
 }: RegionMapPreviewProps) {
+  const dialogRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointerRef = useRef<PointerDrag | null>(null);
   const [zoom, setZoom] = useState(1);
   const [center, setCenter] = useState({ x: centerChunkX, y: centerChunkY });
   const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    canvasRef.current?.focus({ preventScroll: true });
+    return () => {
+      const active = document.activeElement;
+      if (returnFocusTo?.isConnected && (active === document.body || (active && dialog?.contains(active)))) {
+        returnFocusTo.focus({ preventScroll: true });
+      }
+    };
+  }, [returnFocusTo]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -144,7 +157,7 @@ export function RegionMapPreview({
   };
 
   return (
-    <section className="illustrated-map-backdrop" role="dialog" aria-modal="true" aria-labelledby="illustrated-map-title">
+    <section ref={dialogRef} className="illustrated-map-backdrop" role="dialog" aria-modal="true" aria-labelledby="illustrated-map-title">
       <header className="illustrated-map-header">
         <div>
           <h2 id="illustrated-map-title">지역 지도 <span>시각화 실험</span></h2>
