@@ -153,6 +153,11 @@ function teachingActionCue(
     : `${targetPrefix}${techniqueLabel} 지식을 가르치는 중`;
 }
 
+function isHuntId(value: unknown): value is string {
+  return typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value)
+    && (value.length < 20 || value <= '18446744073709551615');
+}
+
 function pendingArtifactExperimentLabel(directive: ResidentPresentationDirective): string {
   // A subtype with no current action token is not evidence of a live attempt.
   if (!/^[1-9]\d*$/.test(directive.contextActionToken ?? '')) return '';
@@ -277,6 +282,16 @@ export function residentActionCue(
         phase,
       };
     case 'Civilization': {
+      // The live Hunt directive identifies the quarry by wildlife ID. Its
+      // material field is not the target or proof of a meal or an outcome.
+      if (directive.civilizationIntent === 'Hunt'
+        && resident.alive !== false && resident.hasPosition === true
+        && directive.hasTargetGrid === true && Number.isSafeInteger(directive.targetGridX)
+        && Number.isSafeInteger(directive.targetGridY)
+        && isHuntId(directive.contextActionToken) && isHuntId(directive.civilizationResourceNode)
+        && typeof directive.durationTicks === 'number' && directive.durationTicks > 0) {
+        return { text: phase === 'Moving' ? '사냥 대상에게 다가가는 중' : '사냥 준비 중', phase };
+      }
       action = formatCivilizationIntent(directive.civilizationIntent);
       const material = directive.civilizationMaterial?.trim();
       const materialLabel = material && material !== 'Unknown'
