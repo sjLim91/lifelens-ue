@@ -5031,7 +5031,15 @@ void Simulation::evaluateDailyMortality()
 void Simulation::evaluateDailyFamilyTransitions()
 {
     for(auto& character:world_.characters){
-        if(character.alive) advanceAging(character,world_.minute);
+        if(!character.alive) continue;
+        const bool wasDirectCare=requiresDirectCare(character.lifeStage);
+        advanceAging(character,world_.minute);
+        if(wasDirectCare && !requiresDirectCare(character.lifeStage)){
+            // Finish this direct-care-only rest at the aging boundary, before
+            // observation or serialization. Independent sleep is unaffected.
+            const auto it=runtime_.find(character.id);
+            if(it!=runtime_.end()) it->second.dependentRest.clear();
+        }
     }
     advanceDailyPopulationHealth();
     evaluateDailyMortality();
