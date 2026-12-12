@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include "ContinuousTerrain.h"
 #include "Facility.h"
 #include "World.h"
@@ -48,18 +49,50 @@ inline bool settlementSleepFoundationGroundIsLevel(
         }
         return true;
     }
-    const double center=deriveContinuousSurfaceElevation01(identity,pos);
-    double minimum=center,maximum=center;
-    for(const int dy:{-radius,0,radius}){
-        for(const int dx:{-radius,0,radius}){
-            const double h=deriveContinuousSurfaceElevation01(
-                identity,{pos.x+dx,pos.y+dy});
-            minimum=std::min(minimum,h);
-            maximum=std::max(maximum,h);
-            if(maximum-minimum>maximumRange) return false;
+    // A footprint reads only the immutable generated heightfield. The
+    // facility kind fixes the offsets and the allowed range; occupancy,
+    // condition, weather and ecology remain the callers' live decisions.
+    struct GroundMemo {
+        WorldGenesisIdentity identity{};
+        GridPos position{};
+        FacilityKind kind{};
+        bool level=false;
+        bool valid=false;
+    };
+    constexpr unsigned Slots=128;
+    static_assert(sizeof(GroundMemo)*Slots<=6144,
+        "sleep foundation memo must remain within 6 KiB per thread");
+    static thread_local GroundMemo memo[Slots]{};
+    const std::uint32_t slotHash=
+        static_cast<std::uint32_t>(pos.x)*0x9e3779b1u
+        ^ static_cast<std::uint32_t>(pos.y)*0x85ebca77u
+        ^ static_cast<std::uint32_t>(identity.worldSeed)
+        ^ (static_cast<std::uint32_t>(identity.populationSeed)*0xc2b2ae3du)
+        ^ static_cast<std::uint32_t>(kind);
+    auto& slot=memo[slotHash%Slots];
+    if(slot.valid &&slot.identity.worldSeed==identity.worldSeed
+       &&slot.identity.populationSeed==identity.populationSeed
+       &&slot.identity.generationVersion==identity.generationVersion
+       &&slot.position.x==pos.x &&slot.position.y==pos.y &&slot.kind==kind)
+        return slot.level;
+
+    const bool level=[&]{
+        const double center=deriveContinuousSurfaceElevation01(identity,pos);
+        double minimum=center,maximum=center;
+        for(const int dy:{-radius,0,radius}){
+            for(const int dx:{-radius,0,radius}){
+                if(dx==0 && dy==0) continue; // Center already seeded both extrema.
+                const double h=deriveContinuousSurfaceElevation01(
+                    identity,{pos.x+dx,pos.y+dy});
+                minimum=std::min(minimum,h);
+                maximum=std::max(maximum,h);
+                if(maximum-minimum>maximumRange) return false;
+            }
         }
-    }
-    return true;
+        return true;
+    }();
+    slot={identity,pos,kind,level,true};
+    return level;
 }
 
 
