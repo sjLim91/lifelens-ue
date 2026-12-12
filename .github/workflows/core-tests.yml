@@ -6,6 +6,7 @@ on:
     paths:
       - 'Source/LifeLensCore/**'
       - 'Tools/ci_scope.py'
+      - 'Tools/core_longrun_lanes.py'
       - 'Tools/verify_sleep_longrun.py'
       - 'Tools/test_verify_sleep_longrun.py'
       - 'tasks/WEATHER_SLEEP_ERA_LONGRUN.json'
@@ -15,6 +16,7 @@ on:
     paths:
       - 'Source/LifeLensCore/**'
       - 'Tools/ci_scope.py'
+      - 'Tools/core_longrun_lanes.py'
       - 'Tools/verify_sleep_longrun.py'
       - 'Tools/test_verify_sleep_longrun.py'
       - 'tasks/WEATHER_SLEEP_ERA_LONGRUN.json'
@@ -34,13 +36,27 @@ jobs:
   core-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      LIFELENS_LONGRUN_AL1: './build/test_al1_unmodified_replan_observability 365'
+      LIFELENS_LONGRUN_SLEEP: |
+        for seed in 874213954 874213955 2; do
+          ./build/ll_balance_audit --days 365 --seed "$seed" --checkpoints 100,365 --sleep-diagnostics > "candidate-$seed.log"
+        done
+        python3 Tools/verify_sleep_longrun.py candidate-*.log > sleep-longrun-metrics.json
     steps:
+      - name: Capture Core job deadline origin
+        run: |
+          python3 -c 'import time; print(f"LIFELENS_CORE_JOB_STARTED_NS={time.monotonic_ns()}")' >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Select Core and long-run scope
         id: scope
         run: python3 Tools/ci_scope.py
+      - name: Record long-run checkout provenance
+        if: github.event_name == 'pull_request' && steps.scope.outputs.long_run == 'true'
+        run: python3 Tools/core_longrun_lanes.py checkout-proof
       - name: Configure Core once
         run: cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build Core once
@@ -111,16 +127,22 @@ jobs:
       - name: Long-run verifier regression
         if: steps.scope.outputs.long_run == 'true'
         run: python3 Tools/test_verify_sleep_longrun.py
+      - name: Select safe long-run scheduling
+        id: longrun_plan
+        if: steps.scope.outputs.long_run == 'true'
+        env:
+          # Leave unset until combined peak RSS plus runner reserve has been verified.
+          LIFELENS_LONGRUN_VERIFIED_MIN_MIB: ${{ vars.LIFELENS_LONGRUN_VERIFIED_MIN_MIB }}
+        run: python3 Tools/core_longrun_lanes.py plan
+      - name: Run independent 365-day verifications concurrently
+        if: steps.scope.outputs.long_run == 'true' && steps.longrun_plan.outputs.parallel == 'true'
+        run: python3 Tools/core_longrun_lanes.py run
       - name: AL-1 365-day untouched failure and recovery observation
-        if: steps.scope.outputs.long_run == 'true'
-        run: ./build/test_al1_unmodified_replan_observability 365
+        if: steps.scope.outputs.long_run == 'true' && steps.longrun_plan.outputs.parallel != 'true'
+        run: bash -e -o pipefail -c "$LIFELENS_LONGRUN_AL1"
       - name: Relevant Core changes or nightly 365-day verification
-        if: steps.scope.outputs.long_run == 'true'
-        run: |
-          for seed in 874213954 874213955 2; do
-            ./build/ll_balance_audit --days 365 --seed "$seed" --checkpoints 100,365 --sleep-diagnostics > "candidate-$seed.log"
-          done
-          python3 Tools/verify_sleep_longrun.py candidate-*.log > sleep-longrun-metrics.json
+        if: steps.scope.outputs.long_run == 'true' && steps.longrun_plan.outputs.parallel != 'true'
+        run: bash -e -o pipefail -c "$LIFELENS_LONGRUN_SLEEP"
       - name: Upload long-run diagnostics
         if: always() && steps.scope.outputs.long_run == 'true'
         uses: actions/upload-artifact@v4
@@ -129,4 +151,5 @@ jobs:
           path: |
             candidate-*.log
             sleep-longrun-metrics.json
+            longrun-lane-logs/
           if-no-files-found: ignore

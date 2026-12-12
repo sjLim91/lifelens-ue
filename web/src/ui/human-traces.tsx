@@ -14,7 +14,9 @@ export function HumanTraceDetail({ trace, residents, onClose }: {
       <span className={`human-trace-status trace-${trace.kind}`}>{description.status}</span>
       <p>{description.detail}</p>
       <small>{description.note}</small>
-      {trace.kind === 'Facility' && <small>시설은 실제 구조물로 표시되며, 선택한 시설만 바닥에 얇은 위치 강조선이 나타납니다.</small>}
+      {trace.kind === 'Facility' && <small>{trace.state === 'Planned' || trace.state === 'UnderConstruction'
+        ? '건설 장소를 표시합니다. 선택한 곳은 바닥의 위치 강조선으로 확인할 수 있습니다.'
+        : '시설은 실제 구조물로 표시되며, 선택한 시설만 바닥에 얇은 위치 강조선이 나타납니다.'}</small>}
     </div>
   );
 }
@@ -24,10 +26,10 @@ export function HumanTracePanel({ terrain, selectedId, onFocus }: {
 }) {
   const traces = visibleHumanTraces(terrain);
   if (!terrain?.available || !terrain.humanTraces) {
-    return <p className="focused-life-muted">생활 흔적 정보를 사용할 수 없습니다.</p>;
+    return <p className="focused-life-muted">자원 변화와 생활 흔적 정보를 사용할 수 없습니다.</p>;
   }
   if (!traces.length) {
-    return <p className="focused-life-muted">주민이 자원을 채집하고 생활하면 이 주변에 남긴 흔적을 살펴볼 수 있습니다.</p>;
+    return <p className="focused-life-muted">이 주변의 자원 변화와 주민이 남긴 흔적을 살펴볼 수 있습니다.</p>;
   }
   const renderTrace = (trace: HumanTrace) => {
     const description = describeHumanTrace(trace);
@@ -44,7 +46,7 @@ export function HumanTracePanel({ terrain, selectedId, onFocus }: {
   };
   return (
     <div className="human-trace-list">
-      <p className="hint">주변의 실제 생활 흔적 {terrain.humanTraces.total}곳 · 선택하면 그 장소로 이동합니다.</p>
+      <p className="hint">주변의 자원 변화와 생활 흔적 {terrain.humanTraces.total}곳 · 선택하면 그 장소로 이동합니다.</p>
       {traces.slice(0, 6).map(renderTrace)}
       {traces.length > 6 && <details>
         <summary>주변 흔적 {traces.length - 6}곳 더 보기</summary>

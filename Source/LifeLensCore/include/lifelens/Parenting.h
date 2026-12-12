@@ -4,6 +4,7 @@
 #include <array>
 #include <limits>
 
+#include "Birth.h"
 #include "Character.h"
 #include "LifeStage.h"
 #include "Relationship.h"
@@ -79,9 +80,27 @@ inline bool requiresDirectCare(LifeStage stage)
     return stage==LifeStage::Baby || stage==LifeStage::Toddler;
 }
 
+inline bool timedDependentSleepCaregiverEligible(const Character& caregiver)
+{
+    return caregiver.alive && lifeStageProfile(caregiver.lifeStage).canParent;
+}
+
 inline bool isParentOf(const Character& caregiver,const Character& child)
 {
     return std::find(child.parentIds.begin(),child.parentIds.end(),caregiver.id)!=child.parentIds.end();
+}
+
+inline bool nursingCareAvailable(
+    const BirthBook& births,const Character& caregiver,const Character& child,int currentMinute)
+{
+    if(!caregiver.alive || !child.alive || child.lifeStage!=LifeStage::Baby)
+        return false;
+    const BirthRecord* receipt=births.find(child.id);
+    if(receipt==nullptr) return nursingCareAvailable(caregiver,child);
+    // An actual birth receipt is the current authority for the gestational
+    // role. The order of the otherwise unchanged parent set is not.
+    return receipt->birthMinute>=0 && receipt->birthMinute<=currentMinute
+        && receipt->parentA==caregiver.id && isParentOf(caregiver,child);
 }
 
 inline bool parentingActionAllowed(ParentingAction action,LifeStage stage)
@@ -276,6 +295,12 @@ inline ParentingResult applyParentingAction(
     if(!isParentOf(caregiver,child) && !authorizedFallbackCaregiver)
         return ParentingResult::NotParent;
     if(!parentingActionAllowed(action,child.lifeStage)) return ParentingResult::NotAllowedForStage;
+    // The caregiver can age out of this activity during physical travel.
+    // Starting timed dependent rest must still match the saved state
+    // authority; reject before applying a bond or caregiver cost.
+    if(action==ParentingAction::PutToSleep && requiresDirectCare(child.lifeStage)
+       && !timedDependentSleepCaregiverEligible(caregiver))
+        return ParentingResult::NotAllowedForStage;
     if(action==ParentingAction::Feed && !hasEffectiveParentingProvision(child,context))
         return ParentingResult::UnavailableResources;
 

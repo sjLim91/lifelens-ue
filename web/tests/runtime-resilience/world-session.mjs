@@ -96,6 +96,61 @@ try {
     assert.equal(calls.terrain, 1, 'ordinary refresh reuses static terrain');
   }
   {
+    // Exact shape of the actual natural seed818188 production receipt,
+    // translated to the fixture clock; the compact view has no clothing.
+    const { session, core, calls, setUnavailable } = fixture();
+    const wrap = { item: 'PrimitiveWrap', material: 'Fiber', quantity: 1, quality: .68587, durability: 1 };
+    const production = { active: true, phase: 'Interacting', kind: 'Civilization', civilizationIntent: 'Experiment',
+      civilizationTechnique: 'PrimitiveWrap', civilizationItem: 'PrimitiveWrap', civilizationMaterial: 'Fiber',
+      civilizationQuantity: 1, issuedMinute: 481, contextActionToken: '0', durationTicks: 0 };
+    let action, owned = null, version = 0;
+    const originalRuntime = core.residentRuntime, originalDetails = core.residents;
+    const subject = (snapshot, id) => snapshot.residents.find(r => r.id === id);
+    const id = originalRuntime().residents[0].id;
+    core.residentRuntime = () => {
+      const first = originalRuntime().residents[0];
+      return { available: true, residents: [{ ...first, presentation: action }, { ...first, id: '2' }] };
+    };
+    core.residents = () => {
+      const response = originalDetails();
+      if (response.available === false) return response;
+      const [first] = response.residents;
+      return { available: true, residents: [
+        { ...first, civilization: { wornGarment: owned, totalInventoryUnits: version } },
+        { ...first, id: '2', civilization: { wornGarment: null, totalInventoryUnits: version } },
+      ] };
+    };
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null);
+    session.runMinutes(6);
+    action = { ...production, contextActionToken: '465' };
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null, 'pending never exposes a guessed garment');
+    assert.equal(calls.detail, 1);
+    action = { ...production, civilizationItem: 'RawMaterial', civilizationQuantity: 0 };
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null, 'failed output never refreshes');
+    assert.equal(calls.detail, 1);
+    action = production; owned = wrap; version = 7;
+    const observed = session.refresh();
+    assert.deepEqual(subject(observed, id).civilization.wornGarment, wrap, 'actual paid wrap is not held behind the cache');
+    assert.equal(subject(observed, id).civilization.totalInventoryUnits, 0, 'ordinary producer details keep their cadence');
+    assert.equal(subject(observed, '2').civilization.totalInventoryUnits, 0, 'other resident keeps the existing cadence');
+    assert.equal(calls.detail, 2, 'one extra authoritative read');
+    assert.equal(subject(session.refresh(), '2').civilization.totalInventoryUnits, 7, 'regular cadence still refreshes next');
+    assert.equal(calls.detail, 3);
+    session.refresh();
+    assert.equal(calls.detail, 3, 'same receipt after scheduled refresh never triggers a duplicate');
+    session.runMinutes(6);
+    action = { ...production, issuedMinute: 487 }; owned = null;
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null, 'explicit null still wins even with output cue');
+    assert.equal(calls.detail, 4);
+    session.runMinutes(6);
+    action = { ...production, issuedMinute: 493 }; setUnavailable(true);
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null, 'unavailable read retains prior authority');
+    assert.equal(calls.detail, 5);
+    setUnavailable(false);
+    session.refresh(); session.refresh();
+    assert.equal(calls.detail, 6, 'read recovers on ordinary cadence without retrying the same production every frame');
+  }
+  {
     const { session, calls } = fixture();
     session.refresh();
     session.forceWorldActivityRefresh();

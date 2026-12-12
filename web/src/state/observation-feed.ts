@@ -12,6 +12,7 @@ import type {
   WorldOverview,
 } from '../runtime/core-types';
 import {
+  KOREAN_MATERIAL_LABELS,
   formatActivity,
   formatFacilityKind,
   formatFacilityState,
@@ -779,6 +780,13 @@ function exactCivilizationEvents(
       const operational = facility.state === 'Operational';
       const ruined = facility.state === 'Ruined';
       const restored = before.state === 'Ruined' && operational;
+      // Structural completion does not start a fire. A currently lit
+      // facility may have ignited after construction completed.
+      const completesHeatFacility = operational && !restored
+        && (facility.kind === 'FirePit' || facility.kind === 'Furnace');
+      const observedFire = !completesHeatFacility ? undefined
+        : facility.lit === false ? '관측 당시 불이 붙어 있지 않음'
+          : facility.lit === true && facility.active === true ? '관측 당시 불이 붙어 있음' : undefined;
       events.push({
         id: `facility:state:${facility.id}:${facility.state}:${minute}`,
         kind: 'facility',
@@ -789,6 +797,7 @@ function exactCivilizationEvents(
         focusGridY: facility.gridY,
         summary: restored
           ? `${facilitySubject} 복구되어 다시 사용 가능해짐`
+          : completesHeatFacility ? `${facilitySubject} 완공됨`
           : operational
             ? `${facilitySubject} 완성되어 가동을 시작함`
             : ruined
@@ -798,7 +807,7 @@ function exactCivilizationEvents(
                 : `${facilityName} 상태: ${formatFacilityState(facility.state)}`,
         detail: restored
           ? `내구도 ${percent(before.durability)} → ${percent(facility.durability)}`
-          : undefined,
+          : observedFire,
         importance: operational || ruined ? 'high' : 'medium',
       });
     } else {
@@ -921,6 +930,10 @@ function explorationEvent(
     return null;
   }
 
+  // A settled Core exploration has no active action token; it is not a new start.
+  const actionToken = next.contextActionToken?.trim();
+  if (next.phase === 'Interacting' && actionToken === '0') return null;
+
   const material = next.civilizationMaterial?.trim();
   if (!material || material === 'Unknown') return null;
 
@@ -936,8 +949,7 @@ function explorationEvent(
   );
   if (sameContext) return null;
 
-  const token = next.contextActionToken?.trim()
-    || String(next.issuedMinute ?? minute);
+  const token = actionToken || String(next.issuedMinute ?? minute);
   const detail = next.hasTargetGrid
     ? `탐색 목표 좌표 ${next.targetGridX ?? 0}, ${next.targetGridY ?? 0}`
     : undefined;
@@ -1007,10 +1019,13 @@ function civilizationLogisticsMilestoneEvent(
     return null;
   }
 
+  const newStoreReceiptMinute = presentation.civilizationIntent === 'Store'
+    && presentation.contextActionToken === '0' && presentation.phase === 'Interacting'
+    && presentation.issuedMinute !== previous.presentation?.issuedMinute;
   const signature = civilizationPresentationSignature(resident);
   if (
     !signature
-    || signature === civilizationPresentationSignature(previous)
+    || (!newStoreReceiptMinute && signature === civilizationPresentationSignature(previous))
   ) {
     return null;
   }
@@ -1027,6 +1042,22 @@ function civilizationLogisticsMilestoneEvent(
     0,
     Number(presentation.civilizationQuantity) || 0,
   );
+  // Core reports a successful store as a tokenless, settled observation.
+  // Do not turn that receipt into a new action-in-progress card.
+  const storedResult = intent === 'Store' && presentation.contextActionToken === '0';
+  const receiptMinute = presentation.issuedMinute;
+  if (storedResult && (
+    moving || presentation.durationTicks !== 0 || !materialLabel
+    || !material || !Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, material)
+    || typeof presentation.civilizationQuantity !== 'number'
+    || !Number.isSafeInteger(presentation.civilizationQuantity) || quantity <= 0
+    || typeof presentation.civilizationStorage !== 'string'
+    || !/^[1-9]\d{0,19}$/.test(presentation.civilizationStorage)
+    || BigInt(presentation.civilizationStorage) > 18446744073709551615n
+    || typeof receiptMinute !== 'number' || !Number.isSafeInteger(receiptMinute)
+    || receiptMinute < 0 || receiptMinute > minute
+  )) return null;
+  const milestoneMinute = storedResult && typeof receiptMinute === 'number' ? receiptMinute : minute;
   const facilityKind = presentation.facilityKind?.trim();
   const facilityLabel = facilityKind && facilityKind !== 'Unknown'
     ? formatFacilityKind(facilityKind)
@@ -1044,7 +1075,9 @@ function civilizationLogisticsMilestoneEvent(
       : `${residentDisplayName(resident.name)}: 공동 저장소에서 ${koreanObjectParticle(materialLabel)} 꺼내는 중`;
     importance = 'medium';
   } else if (intent === 'Store' && materialLabel) {
-    summary = moving
+    summary = storedResult
+      ? `${residentDisplayName(resident.name)}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관함`
+      : moving
       ? `${residentDisplayName(resident.name)}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관하러 이동 중`
       : `${residentDisplayName(resident.name)}: 공동 저장소에 ${koreanObjectParticle(materialLabel)} 보관하는 중`;
   } else if (intent === 'Craft') {
@@ -1084,7 +1117,7 @@ function civilizationLogisticsMilestoneEvent(
   return {
     id: [
       'civilization-logistics',
-      minute,
+      milestoneMinute,
       resident.id,
       intent,
       presentation.facilityAction ?? '',
@@ -1092,7 +1125,7 @@ function civilizationLogisticsMilestoneEvent(
       presentation.phase,
     ].join(':'),
     kind: 'civilization',
-    minute,
+    minute: milestoneMinute,
     residentId: resident.id,
     residentName: residentDisplayName(resident.name),
     ...presentationFocus(resident),
@@ -1176,9 +1209,18 @@ function physicalMilestoneSummary(
       if (moving) {
         return `${residentDisplayName(resident.name)}: 피로를 풀기 위해 잠자리로 이동 중`;
       }
-      return presentation?.hasTargetGrid
-        ? `${residentDisplayName(resident.name)}: 잠자리에 도착해 수면을 시작함`
-        : `${residentDisplayName(resident.name)}: 피로를 풀기 위해 야외 수면을 시작함`;
+      // Core sets a target grid even when falling asleep on the current
+      // outdoor cell. A grid target alone does not prove a bedding arrival.
+      switch (presentation?.sleepContext) {
+        case 'Protected':
+          return `${residentDisplayName(resident.name)}: 잠자리에 도착해 수면을 시작함`;
+        case 'ExposedEmergency':
+          return `${residentDisplayName(resident.name)}: 악천후 속 야외에서 임시 취침을 시작함`;
+        case 'Exposed':
+          return `${residentDisplayName(resident.name)}: 야외에서 수면을 시작함`;
+        default:
+          return `${residentDisplayName(resident.name)}: 수면을 시작함`;
+      }
     case 'UseToilet':
       if (presentation?.designatedSanitationSite) {
         return moving
@@ -1304,6 +1346,7 @@ function socialPresentationSignature(resident: Resident): string {
     presentation.phase ?? '',
     presentation.socialIntent ?? '',
     presentation.parentingAction ?? '',
+    presentation.dependentEscortReturning === true ? 'escort-return' : '',
     presentation.knowledgeTeachingTechnique ?? '',
     presentation.targetResidentId ?? '',
     presentation.contextActionToken ?? '',
@@ -1350,6 +1393,10 @@ function socialMilestoneSummary(
     return moving
       ? `${residentDisplayName(resident.name)}: ${targetName}에게 ${koreanObjectParticle(techniqueLabel)} 가르치러 이동 중`
       : `${residentDisplayName(resident.name)}: ${targetName}에게 ${koreanObjectParticle(techniqueLabel)} 가르치는 중`;
+  }
+
+  if (presentation.parentingAction === 'ToiletAssist' && presentation.dependentEscortReturning === true) {
+    return `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 함께 돌아가는 중`;
   }
 
   const parenting = formatParentingAction(

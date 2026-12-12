@@ -78,20 +78,6 @@ bool hasLivingBiologicalParent(
     return false;
 }
 
-bool nursingCareAvailable(
-    const BirthBook& births,
-    const Character& caregiver,
-    const Character& child)
-{
-    if(!caregiver.alive
-       || !child.alive
-       || child.lifeStage!=LifeStage::Baby){
-        return false;
-    }
-    const BirthRecord* birth=births.find(child.id);
-    return birth!=nullptr && birth->parentA==caregiver.id;
-}
-
 bool validatePendingSanitationSite(const World& world,const PendingContextAction& pending)
 {
     if(pending.sanitationSiteId==0) return false;
@@ -420,6 +406,24 @@ bool Simulation::completeContextAction(
                 }
             }
 
+            // This frontier can have been opened by another resident while
+            // our own token was walking. Reaching that already-satisfied
+            // parcel is neither a second discovery nor a failed attempt.
+            if(decision.intent==CivilizationIntent::Explore &&pending.hasSpatialTarget
+               &&validNaturalResourceMaterial(decision.material)){
+                const ChunkCoord parcel=chunkCoordForGrid(resolvedPosition);
+                const auto* known=parcel==chunkCoordForGrid(pending.targetPos)
+                    ?world_.findGeneratedNaturalChunk(parcel):nullptr;
+                if(known &&known->materializedMinute>pending.issuedMinute
+                   &&coreGroundTraversable(world_,resolvedPosition)){
+                    finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
+                        "closed-without-execution-evidence");
+                    pending.clear();
+                    clearNavigation(runtime);
+                    return false;
+                }
+            }
+
             auto cognitiveLearning=observeCognitiveLearning(actor,0,actionExperienceProposition(civilizationActionExperienceKey(decision).c_str()));
             CivilizationExecutionResult result;
             if(decision.intent==CivilizationIntent::Craft
@@ -448,6 +452,12 @@ bool Simulation::completeContextAction(
                     recordResourceClaimDepletion(socialKnowledge_,actor,decision,world_.seed,world_.minute);
                 completeCognitiveLearning(cognitiveLearning,actor,world_.minute);
                 finishCognitiveStep(actor.id,token,CognitiveStepResult::Failed,"civilization-core-rejected",true,cognitiveLearning);
+                // We reached this issued Gather, but another actor consumed
+                // the source first. This is an experienced failed action,
+                // unlike a canceled trip or an invalid completion request.
+                // A restored same-minute receipt must not trigger this twice.
+                if(cause==ResidentGatherFailureCause::SourceExhausted &&cognitiveLearning.changed)
+                    applyCivilizationOutcomeEmotion(actor,false);
                 // Real attempted command failed at Core execution, not at
                 // model planning. Match it to an issued cognition step by the
                 // immutable original pending token in the audit log.
@@ -530,6 +540,9 @@ bool Simulation::completeContextAction(
             }
             runtime.civilizationActive=true;
             runtime.civilizationEvent=result.event;
+            runtime.civilizationReadRecordCompleted=result.success
+                &&decision.intent==CivilizationIntent::Experiment
+                &&decision.experiment==ExperimentKind::ReadArtifactRecord;
             runtime.civilizationGatherHungerAtSelection=decision.gatherHungerAtSelection;
             runtime.civilizationActivityMinute=world_.minute;
             runtime.civilizationResourceNode=resourceNode;
@@ -954,7 +967,8 @@ bool Simulation::completeContextAction(
             const bool dependentSleep=pending.parentingAction==ParentingAction::PutToSleep
                 && requiresDirectCare(child->lifeStage);
             if(dependentSleep
-               && (childRuntime->second.dependentRest.active()
+               && (!timedDependentSleepCaregiverEligible(actor)
+                   || childRuntime->second.dependentRest.active()
                    || child->needs.sleep<=RestedSleepNeedTarget
                    || runtime.dependentEscort.child==child->id
                    || sleepInterruptedByUrgentNeed(*child)
@@ -968,7 +982,7 @@ bool Simulation::completeContextAction(
             ParentingContext context=pending.parentingContext;
             const bool nursing=
                 pending.parentingAction==ParentingAction::Feed
-                && nursingCareAvailable(actor,*child);
+                && nursingCareAvailable(births_,actor,*child,world_.minute);
             const bool carriedFood=
                 actor.civilization.inventory.count(
                     ItemKind::RawMaterial,MaterialKind::PlantFood)>0;
@@ -981,8 +995,19 @@ bool Simulation::completeContextAction(
             const bool consumeWater=pending.parentingAction==ParentingAction::Feed
                 && !nursing && carriedWater && child->needs.thirst>0.05;
 
-            Relationship& parentToChild=relationships_.getOrCreate(actor.id,child->id);
-            Relationship& childToParent=relationships_.getOrCreate(child->id,actor.id);
+            // Reaching the child can still end in a genuine rejection (for
+            // example, the caregiver no longer has usable bath water). Do not
+            // add a social edge until the care was actually performed.
+            Relationship parentToChild{};
+            Relationship childToParent{};
+            if(const auto* existing=relationships_.find(actor.id,child->id))
+                parentToChild=*existing;
+            if(const auto* existing=relationships_.find(child->id,actor.id))
+                childToParent=*existing;
+            parentToChild.from=actor.id;
+            parentToChild.to=child->id;
+            childToParent.from=child->id;
+            childToParent.to=actor.id;
             const ParentingResult result=applyParentingAction(
                 actor,*child,parentToChild,childToParent,
                 pending.parentingAction,context,fallbackCaregiver);
@@ -993,6 +1018,8 @@ bool Simulation::completeContextAction(
                 pending.clear();
                 return false;
             }
+            relationships_.getOrCreate(actor.id,child->id)=parentToChild;
+            relationships_.getOrCreate(child->id,actor.id)=childToParent;
 
             for(auto& runtimeEntry:runtime_){
                 if(runtimeEntry.first==actor.id) continue;
@@ -1000,6 +1027,11 @@ bool Simulation::completeContextAction(
                 if(competing.active()
                    && competing.kind==ContextActionKind::Parenting
                    && competing.parentingTarget==child->id){
+                    // Toilet care does not complete a distinct Feed episode.
+                    // Keep the usual live custody, contact and expiry checks.
+                    if(pending.parentingAction==ParentingAction::ToiletAssist
+                       && competing.parentingAction==ParentingAction::Feed)
+                        continue;
                     competing.clear();
                 }
             }

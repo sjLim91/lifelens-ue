@@ -8,3 +8,19 @@ export function useObserverSnapshot(): ObserverSnapshot {
     observerStore.getSnapshot,
   );
 }
+
+export function useObserverPresentationSnapshot(): ObserverSnapshot {
+  return useSyncExternalStore(
+    observerStore.subscribe,
+    observerStore.getPresentationSnapshot,
+    observerStore.getPresentationSnapshot,
+  );
+}
+
+export function useFastForwardSnapshot() {
+  return useSyncExternalStore(
+    observerStore.subscribe,
+    observerStore.getFastForwardSnapshot,
+    observerStore.getFastForwardSnapshot,
+  );
+}

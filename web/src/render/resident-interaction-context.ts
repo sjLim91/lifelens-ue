@@ -5,10 +5,27 @@ import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
  * gestures; playing a clip cannot acknowledge a token or consume an item. */
 export class ResidentPhysicalTargets {
   private readonly objects = new Map<string, WorldSmartObject>();
+  private readonly sanitationSites = new Map<string, NonNullable<WorldObjectsPayload['sanitationSites']>[number]>();
   private readonly chunks = new Map<string, TerrainWindow['chunks'][number]>();
   setObjects(world: WorldObjectsPayload): void {
-    this.objects.clear();if(world.available!==true)return;
+    this.objects.clear();
+    this.sanitationSites.clear();
+    if(world.available!==true)return;
     for(const o of world.smartObjects??[])this.objects.set(o.id,o);
+    for(const site of world.sanitationSites??[])this.sanitationSites.set(site.id,site);
+  }
+  sanitationSite(id: string | undefined) { return id ? this.sanitationSites.get(id) : undefined; }
+  permitsDesignatedCarePose(resident: Resident, p: ResidentPresentationDirective | null): boolean {
+    const id=p?.sanitationSiteId;
+    if(p?.kind!=='Parenting'||p.parentingAction!=='ToiletAssist'||!id||id==='0')return true;
+    // A carried child is co-located in both travel directions. Its proximity
+    // (the DTO's generic Interacting phase) cannot establish on-site care.
+    // Being at the reported real site is necessary, not a new care outcome.
+    const site=this.sanitationSites.get(id);
+    return !!site&&site.active===true&&(site.kind==='DesignatedArea'||site.kind==='DugPit')
+      && resident.hasPosition===true&&Number.isSafeInteger(resident.gridX)&&Number.isSafeInteger(resident.gridY)
+      && resident.gridX===site.gridX&&resident.gridY===site.gridY
+      && p.hasTargetGrid===true&&p.targetGridX===site.gridX&&p.targetGridY===site.gridY;
   }
   setTerrain(terrain: TerrainWindow): void {
     this.chunks.clear();if(terrain.available!==true)return;

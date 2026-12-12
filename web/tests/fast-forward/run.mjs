@@ -396,45 +396,211 @@ const yieldCode = ts.transpileModule(yieldDeclaration.getText(engine), {
 }).outputText;
 const loadYield = new Function('window', 'document', yieldCode + '\nreturn yieldToBrowser;');
 
-let continueNative;
-const nativeScheduler = {
-  postTask(callback, options) {
-    assert.equal(this, nativeScheduler);
-    assert.deepEqual(options, { priority: 'background' });
-    return new Promise(resolve => { continueNative = () => resolve(callback()); });
-  },
-};
-const native = loadYield({
-  scheduler: nativeScheduler,
-  setTimeout() { assert.fail('visible native yield must not schedule a fallback timer'); },
-}, { visibilityState: 'visible' });
-let resumed = false;
-const nativeBoundary = native().then(() => { resumed = true; });
-await Promise.resolve();
-assert.equal(resumed, false, 'the Core must wait for a later task');
-continueNative();
-await nativeBoundary;
-assert.equal(resumed, true);
-
-for (const [visibilityState, scheduler] of [
-  ['visible', undefined],
-  ['hidden', { postTask() { return Promise.resolve(); } }],
-  ['visible', { postTask() { return Promise.reject(new Error('scheduler rejected')); } }],
-  ['visible', { postTask() { throw new Error('scheduler unavailable'); } }],
-]) {
+for (const visibilityState of ['visible', 'hidden']) {
+  let nativeCalls = 0;
   const timers = [];
-  const fallback = loadYield({
-    scheduler,
+  const yieldOneTask = loadYield({
+    // Controlled regression: the browser accepted the background task but
+    // never entered its callback, despite ordinary tasks continuing.
+    scheduler: {
+      postTask() {
+        nativeCalls += 1;
+        return new Promise(() => {});
+      },
+    },
     setTimeout(fn, delay) {
       assert.equal(delay, 0);
       timers.push(fn);
     },
   }, { visibilityState });
-  const boundary = fallback();
-  await Promise.resolve();
-  await Promise.resolve();
-  assert.equal(timers.length, 1, 'fallback must schedule exactly one timer');
-  timers[0]();
-  await boundary;
+
+  for (let batch = 0; batch < 2; batch += 1) {
+    let resumed = false;
+    const boundary = yieldOneTask().then(() => { resumed = true; });
+    await Promise.resolve();
+    assert.equal(nativeCalls, 0, 'do not enqueue a starvation-prone background task');
+    assert.equal(timers.length, 1, 'each batch must yield through one ordinary timer task');
+    assert.equal(resumed, false, 'microtask draining alone must not continue the Core');
+    timers.shift()();
+    await boundary;
+    assert.equal(resumed, true, 'only the scheduled timer callback releases the next batch');
+    assert.equal(timers.length, 0, 'no duplicate callback, timer race, or rearm');
+  }
 }
-console.log('PASS fast-forward native and original task-boundary fallback');
+console.log('PASS fast-forward yields through one ordinary browser task per batch');
+
+// Exercise renderer scheduling using the actual WorldRenderer methods.
+{
+  const originals = new Map(['document', 'requestAnimationFrame', 'cancelAnimationFrame']
+    .map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const queued = new Map();
+  const noop = () => {};
+  let next = 0, rebases = 0, residentRebases = 0, draws = 0;
+  try {
+    globalThis.document = { hidden: false };
+    globalThis.requestAnimationFrame = callback => { queued.set(++next, callback); return next; };
+    globalThis.cancelAnimationFrame = id => queued.delete(id);
+    const code = ts.transpileModule(readFileSync(resolve(import.meta.dirname, '../../src/render/world-renderer.ts'), 'utf8'),
+      { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+    const rendererModule = { exports: {} };
+    new Function('require', 'module', 'exports', code)(id => {
+      if (id === './render-performance') return { renderPerformance: { breakContinuity: noop, resume: noop, stop: noop, record: noop } };
+      if (id === './render-frame-pacer') return { RenderFramePacer: class { advance() { return 0.016; } } };
+      return {};
+    }, rendererModule, rendererModule.exports);
+    const renderer = Object.assign(Object.create(rendererModule.exports.WorldRenderer.prototype), {
+      enabled: false, occluded: false, failed: false, framesSuspended: false, animationFrame: null,
+      world: { breakFootTrafficContinuity: noop, rebasePresentation() { rebases++; },
+        rebaseResidentPresentation() {
+          assert.equal(queued.size, 0, 'rebase must precede the first restored frame');
+          residentRebases++;
+        }, setSimulationMinute: noop, update: noop, updateReflections: noop },
+      renderer: { getContext: () => ({ isContextLost: () => false }), info: { reset: noop, render: {}, memory: {} }, render() { draws++; } },
+    });
+    renderer.start();
+    assert.equal(queued.size, 1);
+    renderer.setFramesSuspended(true);
+    renderer.setFramesSuspended(true);
+    assert.equal(queued.size, 0);
+    assert.equal(renderer.occluded, false);
+    assert.equal(rebases, 0);
+    renderer.setOccluded(true);
+    renderer.setOccluded(false);
+    assert.equal(queued.size, 0, 'view reopening does not restart a suspended renderer');
+    globalThis.document.hidden = true;
+    renderer.setFramesSuspended(false);
+    assert.equal(queued.size, 0, 'resume respects visibility');
+    globalThis.document.hidden = false;
+    renderer.updatePresentationVisibility();
+    renderer.setFramesSuspended(false);
+    assert.equal(queued.size, 1);
+    const [id, render] = [...queued][0]; queued.delete(id); render(1);
+    assert.equal(draws, 1, 'renderer draws after resuming');
+    assert.equal(queued.size, 1);
+    renderer.stop();
+    assert.equal(queued.size, 0);
+    renderer.setSimulationMinute(1920);
+    renderer.setFramesSuspended(true);
+    renderer.setSimulationMinute(1920);
+    renderer.setFramesSuspended(false);
+    assert.equal(residentRebases, 0, 'same-minute/no-progress suspension preserves the current pose');
+    renderer.setFramesSuspended(true);
+    renderer.setSimulationMinute(3360);
+    renderer.setFramesSuspended(false);
+    assert.equal(residentRebases, 1, 'authoritative elapsed world time during frame suspension resets resident interpolation');
+    renderer.setFramesSuspended(false);
+    renderer.setSimulationMinute(3361);
+    assert.equal(residentRebases, 1, 'repeated resume and normal live minute updates do not snap the resident');
+    assert.equal(rebases, 1, 'the new hook never rebases the general world or wildlife');
+    const pauseEngine = readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8');
+    assert.match(pauseEngine, /try\s*{\s*threeWorldRenderer\?\.setFramesSuspended\(true\)/);
+    const recovery = pauseEngine.match(/    try {\n          resumeThreeAfterFastForward\(\);[\s\S]*?          if \(document.visibilityState === 'visible'\) simulationClock\?\.start\(\);\n        }/);
+    assert.ok(recovery,'presentation recovery leaves save and clock in their own finally');
+    const lifecycle=[];
+    new Function('resumeThreeAfterFastForward','saveCheckpoint','simulationClock','document','console',recovery[0])(
+      ()=>{throw Error('synthetic graphics failure');},()=>lifecycle.push('save'),
+      {start:()=>lifecycle.push('clock')},{visibilityState:'visible'},{warn:()=>lifecycle.push('warn')},
+    );
+    assert.deepEqual(lifecycle,['warn','save','clock']);
+    const resume = pauseEngine.match(/  function resumeThreeAfterFastForward\(\): void {([\s\S]*?)\n  }/);
+    assert.ok(resume,'deferred resize is isolated to surviving Three renderer');
+    const body=ts.transpileModule(resume[0],{ compilerOptions:{module:ts.ModuleKind.CommonJS} }).outputText;
+    const recovered=[];
+    const exercise = new Function('threeWorldRenderer','enterCanvasFailover',
+      'let threeResizeAfterFastForward=[390,844];'+body+'resumeThreeAfterFastForward(); return threeResizeAfterFastForward;');
+    assert.equal(exercise(null,()=>recovered.push('failover')),null);
+    assert.deepEqual(recovered,[]);
+    assert.equal(exercise({resize(){throw Error('resize fallback');}},()=>recovered.push('failover')),null);
+    assert.deepEqual(recovered,['failover']);
+  } finally {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
+}
+console.log('PASS default 3D frame pause preserves visibility, avoids duplicate loops and resumes');
+
+const { observerStore } = load(resolve(import.meta.dirname, '../../src/state/observer-store.ts'));
+const reads = [];
+const unsubscribe = observerStore.subscribe(() => reads.push([
+  observerStore.getSnapshot(),
+  observerStore.getPresentationSnapshot(),
+  observerStore.getFastForwardSnapshot(),
+]));
+
+const beforeRuntime = observerStore.getPresentationSnapshot();
+observerStore.setRuntime('ready', null);
+assert.notEqual(observerStore.getPresentationSnapshot(), beforeRuntime);
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getPresentationSnapshot().runtime.status, 'ready');
+const idleView = observerStore.getPresentationSnapshot();
+observerStore.beginFastForward(1, 1440);
+const begunView = observerStore.getPresentationSnapshot();
+assert.notEqual(begunView, idleView);
+assert.equal(begunView.fastForward.status, 'running');
+assert.equal(observerStore.getFastForwardSnapshot().completedMinutes, 0);
+for (const minute of [360, 720, 1080, 1440]) {
+  observerStore.updateFastForwardProgress(minute);
+  const [whole, presentation, progress] = reads.at(-1);
+  assert.equal(presentation, begunView, 'ordinary view remains referentially stable');
+  assert.equal(progress, whole.fastForward, 'progress is the authoritative current state');
+  assert.equal(progress.completedMinutes, minute);
+  assert.equal(progress.progress01, minute / 1440);
+  assert.equal(whole.world, begunView.world);
+  assert.equal(whole.residents, begunView.residents);
+}
+observerStore.completeFastForward({ ...summary, requestedDays: 1, startMinute: 480, endMinute: 1920 });
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getFastForwardSnapshot().status, 'complete');
+assert.equal(observerStore.getFastForwardSnapshot().completedMinutes, 1440);
+observerStore.clearFastForwardResult();
+assert.equal(observerStore.getFastForwardSnapshot().status, 'idle');
+
+observerStore.beginFastForward(7, 10080);
+observerStore.updateFastForwardProgress(360);
+observerStore.failFastForward('오류 상태는 숨기지 않음');
+assert.equal(observerStore.getPresentationSnapshot(), observerStore.getSnapshot());
+assert.equal(observerStore.getFastForwardSnapshot().status, 'error');
+assert.equal(observerStore.getFastForwardSnapshot().errorMessage, '오류 상태는 숨기지 않음');
+const failure = observerStore.getSnapshot();
+observerStore.updateFastForwardProgress(720);
+assert.equal(observerStore.getSnapshot(), failure, 'progress is ignored outside an active run');
+unsubscribe();
+
+
+// The mobile navigation has no progress label; it must still receive normal
+// snapshots and running/complete transitions without observing each chunk.
+const navModule = { exports: {} };
+const navSource = readFileSync(resolve(import.meta.dirname, '../../src/ui/observer-controls.tsx'), 'utf8');
+const navCode = ts.transpileModule(navSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+}).outputText;
+let navSnapshot;
+new Function('require', 'module', 'exports', navCode)(id => {
+  if (id === '../state/use-observer-snapshot') return {
+    useObserverSnapshot: () => (navSnapshot = observerStore.getSnapshot()),
+    useObserverPresentationSnapshot: () => (navSnapshot = observerStore.getPresentationSnapshot()),
+  };
+  if (id === '../state/observer-actions') return { observerActions: {} };
+  if (id === './first-look-cue') return { firstLookCue: () => null };
+  return require(id);
+}, navModule, navModule.exports);
+const renderNavigation = () => {
+  const tree = navModule.exports.MobileObservationControls({ view: 'world' });
+  return { snapshot: navSnapshot, disabled: tree.props.children[1].props.children.props.disabled };
+};
+observerStore.clearFastForwardResult();
+observerStore.setRuntime('ready', null);
+assert.equal(renderNavigation().disabled, false);
+observerStore.beginFastForward(1, 1440);
+const runningNavigation = renderNavigation();
+assert.equal(runningNavigation.disabled, true);
+observerStore.updateFastForwardProgress(360);
+const progressedNavigation = renderNavigation();
+assert.equal(progressedNavigation.snapshot, runningNavigation.snapshot);
+assert.equal(progressedNavigation.disabled, true);
+assert.equal(observerStore.getFastForwardSnapshot().completedMinutes, 360);
+observerStore.completeFastForward({ ...summary, requestedDays: 1, startMinute: 480, endMinute: 1920 });
+assert.equal(renderNavigation().disabled, false);
+console.log('PASS mobile navigation does not observe fast-forward progress-only snapshots');

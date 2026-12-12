@@ -75,6 +75,23 @@ function testCase(name, run) {
 }
 
 
+testCase('live natural deer hunt distinguishes approach and preparation, without the default PlantFood label', () => {
+  const hunt = { active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Hunt', civilizationMaterial: 'PlantFood', civilizationItem: 'RawMaterial',
+    civilizationResourceNode: '1140612553538273287', contextActionToken: '169', durationTicks: 20,
+    hasTargetGrid: true, targetGridX: -1104, targetGridY: -397 };
+  const cue = (directive, visiblyMoving = false) => residentActionCue(resident({ alive: true, hasPosition: true, presentation: directive }), [], visiblyMoving)?.text;
+  assert.equal(cue(hunt), '사냥 준비 중');
+  assert.equal(cue({ ...hunt, phase: 'Moving' }), '사냥 대상에게 다가가는 중');
+  assert.equal(cue(hunt, true), '사냥 대상에게 다가가는 중');
+  assert.equal(cue({ ...hunt, contextActionToken: '0', civilizationMaterial: 'Unknown' }), '사냥·현장 식사 · 진행 중');
+  assert.notEqual(cue({ ...hunt, civilizationResourceNode: '0' }), '사냥 준비 중');
+  assert.notEqual(cue({ ...hunt, hasTargetGrid: false }), '사냥 준비 중');
+  assert.notEqual(cue({ ...hunt, civilizationResourceNode: '18446744073709551616' }), '사냥 준비 중');
+  assert.equal(cue({ ...hunt, civilizationIntent: 'Gather' }), '식물성 먹거리 채집 중');
+  assert.equal(cue({ ...hunt, kind: 'Physical', physicalGoal: 'Eat' }), '식사 · 진행 중');
+});
+
 testCase('resident list status trusts presentation over legacy activityLabel', () => {
   const directWater = resident({
     activityLabel: 'Drink',
@@ -114,6 +131,44 @@ testCase('resident list status falls back to legacy activity only when presentat
     presentation: { active: false },
   });
   assert.equal(residentStatusText(waiting, [waiting]), '대기');
+});
+
+testCase('designated care text requires observed offsite transport, preserves true site and legacy', () => {
+  const caregiver = resident({ id: '1', alive: true, hasPosition: true, gridX: -46, gridY: -1105,
+    presentation: { active: true, kind: 'Parenting', parentingAction: 'ToiletAssist',
+      targetResidentId: '2', sanitationSiteId: '7001', phase: 'Interacting',
+      hasTargetGrid: true, targetGridX: -46, targetGridY: -1105 } });
+  const child = resident({ id: '2', name: '하린', alive: true, hasPosition: true, gridX: -46, gridY: -1105 });
+  const site = { id: '7001', active: true, kind: 'DesignatedArea', gridX: -45, gridY: -1105 };
+  const status = (r = caregiver, target = child, siteFact = site) =>
+    residentStatusText(r, [r, target], { available: true, sanitationSites: [siteFact] });
+  const legacy = residentStatusText(caregiver, [caregiver, child]);
+  assert.equal(legacy, '하린의 용변을 돕는 중');
+  assert.equal(status(), '위생 장소 동행 중');
+  assert.equal(residentActionCue(caregiver, [caregiver, child], true, site)?.text, '위생 장소 동행 중');
+  assert.equal(status(caregiver, child, { ...site, gridX: -46 }), legacy);
+  assert.equal(status(caregiver, child, { ...site, id: 'other' }), legacy);
+  assert.equal(status(caregiver, child, { ...site, active: false }), legacy);
+  assert.equal(status(caregiver, child, { ...site, gridX: NaN }), legacy);
+  assert.equal(status(caregiver, { ...child, gridX: -47 }), legacy);
+  assert.equal(status({ ...caregiver, presentation: { ...caregiver.presentation, sanitationSiteId: '0' } }), legacy);
+});
+
+testCase('authoritative sanitation return is transport with or without a currently active site', () => {
+  const caregiver = resident({ id: 'a', alive: true, hasPosition: true, gridX: -45, gridY: -1105,
+    presentation: { active: true, kind: 'Parenting', parentingAction: 'ToiletAssist',
+      targetResidentId: 'b', sanitationSiteId: '7001', phase: 'Moving',
+      hasTargetGrid: true, targetGridX: -46, targetGridY: -1105, dependentEscortReturning: true } });
+  const site = { id: '7001', active: true, kind: 'DesignatedArea', gridX: -45, gridY: -1105 };
+  assert.equal(residentActionCue(caregiver, [caregiver, residents[1]], false, site)?.text,
+    '아이와 함께 돌아가는 중');
+  assert.equal(residentStatusText(caregiver, [caregiver, residents[1]]), '아이와 함께 돌아가는 중');
+  assert.equal(resolveResidentSemanticMotion(caregiver.presentation, { moving: false,
+    nearbyResident: true }), 'walk');
+  assert.equal(residentSocialCuePairs([caregiver, residents[1]]).length, 0);
+  const { dependentEscortReturning, ...legacy } = caregiver.presentation;
+  assert.notEqual(residentStatusText({ ...caregiver, presentation: legacy }, [caregiver, residents[1]]),
+    '아이와 함께 돌아가는 중');
 });
 
 testCase('inactive or idle presentation stays visually silent', () => {
@@ -827,6 +882,22 @@ testCase('social cue count is capped for future larger populations', () => {
   assert.equal(residentSocialCuePairs(many, 5).length, 5);
 });
 
+testCase('only the zero-token Core read receipt labels completed record learning', () => {
+  const text='제작 기록 학습 완료';
+  const presentation={active:true,kind:'Civilization',phase:'Interacting',civilizationIntent:'Experiment',
+    civilizationExperiment:'ReadArtifactRecord',contextActionToken:'0',hasTargetGrid:false,civilizationTechnique:'None'};
+  const actor=resident({presentation});
+  assert.equal(residentStatusText(actor,[actor]),text);
+  assert.equal(residentActionCue(actor,[actor],true)?.text,text);
+  for(const delta of [{contextActionToken:'31'},{contextActionToken:undefined},
+    {civilizationExperiment:undefined},{civilizationExperiment:'RepairArtifact'},
+    {active:false},{phase:'Moving'},{kind:'Physical'},{civilizationIntent:'Craft'}]){
+    assert.notEqual(residentActionCue({...actor,presentation:{...presentation,...delta}},[actor])?.text,text);
+  }
+  assert.equal(resolveResidentSemanticMotion(presentation,{moving:false,nearbyResident:false}),'idle');
+  assert.equal(resolveResidentSemanticMotion(presentation,{moving:true,nearbyResident:false}),'walk');
+});
+
 console.log(passed + ' action-context regression checks passed');
 
 
@@ -842,7 +913,54 @@ testCase('cultivation and trade use explicit action and target facts', () => {
 });
 
 
+testCase('trade status distinguishes approach and return without asserting an exchange', () => {
+  const target = { id: '2', name: '서윤' };
+  const directive = { active: true, kind: 'Trade', phase: 'Moving', hasTargetGrid: true, targetResidentId: '2' };
+  const actor = resident({ activityLabel: 'Trade', presentation: directive });
+  assert.equal(residentStatusText(actor, [actor, target]), '서윤에게 교역하러 이동 중');
+  assert.equal(residentStatusText(actor, [actor]), '교역 상대에게 이동 중');
+  assert.equal(residentStatusText({ ...actor, presentation: { ...directive, targetResidentId: '0' } }, [actor]), '교역 여정에서 돌아가는 중');
+  const contacting = { ...actor, presentation: { ...directive, phase: 'Interacting' } };
+  assert.equal(residentStatusText(contacting, [actor, target]), '서윤 근처 · 교역');
+  assert.equal(residentActionCue(contacting, [actor, target], true)?.text, '서윤에게 교역하러 이동 중');
+  assert.equal(residentActionCue({ ...actor, presentation: { ...directive, active: false } }, [actor]), null);
+});
+
 testCase('missing inventory cannot produce an empty-handed carry or watering pose', () => {
   assert.equal(resolveResidentSemanticMotion({active:true,kind:'Civilization',phase:'Moving',facilityAction:'DeliverMaterial'},{moving:true,nearbyResident:false,hasCarriedLoad:false}),'walk');
   assert.equal(resolveResidentSemanticMotion({active:true,kind:'Civilization',phase:'Interacting',hasTargetGrid:true,facilityKind:'CultivatedPlot',facilityAction:'Water'},{moving:false,nearbyResident:false,hasWaterContainer:false}),'interact');
+});
+
+testCase('live artifact experiment subtype labels require a pending Core token and never imply success', () => {
+  for (const [civilizationExperiment, activity] of [
+    ['ComposeMaterials', '재료 조합 실험'],
+    ['RepairArtifact', '제작품 수리 시도'],
+    ['RecordArtifact', '제작 기록 남기기'],
+    ['ReadArtifactRecord', '제작 기록 살펴보기'],
+  ]) {
+    const directive = {
+      active: true, kind: 'Civilization', phase: 'Moving',
+      civilizationIntent: 'Experiment', civilizationExperiment, contextActionToken: '31',
+    };
+    const cue = (changes = {}, visuallyMoving = false) => residentActionCue(
+      resident({ presentation: { ...directive, ...changes } }), residents, visuallyMoving,
+    );
+    assert.deepEqual(cue(), { text: activity + ' · 이동 중', phase: 'Moving' });
+    assert.deepEqual(cue({ phase: 'Interacting' }), {
+      text: activity + ' · 준비 중', phase: 'Interacting',
+    });
+    assert.deepEqual(cue({ phase: 'Interacting' }, true), {
+      text: activity + ' · 이동 중', phase: 'Moving',
+    });
+    assert.equal(cue({ contextActionToken: undefined })?.text, '실험 · 이동 중');
+    assert.equal(cue({ contextActionToken: '0' })?.text, '실험 · 이동 중');
+    assert.equal(cue({ civilizationExperiment: undefined })?.text, '실험 · 이동 중');
+    assert.equal(cue({ active: false }), null);
+  }
+  const completed = resident({ presentation: {
+    active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Experiment', civilizationExperiment: 'ReadArtifactRecord',
+    contextActionToken: '0',
+  } });
+  assert.equal(residentActionCue(completed, residents)?.text, '제작 기록 학습 완료');
 });

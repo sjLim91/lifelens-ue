@@ -53,14 +53,20 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
       'moveTo','lineTo','closePath','fill','stroke','arc','ellipse','strokeRect',
       'quadraticCurveTo','drawImage'])ctx[op]=(...args)=>ops.push([op,...args]);
     ctx.strokeText=(...args)=>ops.push(['strokeText',...args,ctx.font,ctx.lineWidth]);
+    ctx.measureText=(label)=>{
+      const em=Number.parseFloat(ctx.font.slice(5));
+      return {actualBoundingBoxLeft:label.length*em/2,
+        actualBoundingBoxRight:label.length*em/2,actualBoundingBoxAscent:em*.88,
+        actualBoundingBoxDescent:em*.12};
+    };
     return {ctx,ops};
   };
-  const paint=(terrain,overrides={})=>{
+  const paint=(terrain,overrides={},camera=view)=>{
     const {ctx,ops}=fakeCtx(),drawn=[];
     const sprites={draw:(_ctx,name,x,y,w,h)=>{
       drawn.push({name,x,y,w,h});return true;
     }};
-    const result=paintFieldWorld(ctx,view,options(terrain,overrides),
+    const result=paintFieldWorld(ctx,camera,options(terrain,overrides),
       new ResidentContinuity(),sprites);
     return {result,drawn,ops};
   };
@@ -164,6 +170,71 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('G04 visible selected resident name stays inside panned canvas without moving selection',()=>{
+    const {createFieldProjection}=source('render/field-projection.ts');
+    const selected={...resident,name:'Seoyun'};
+    for(const ratio of [1,2]){
+      const camera={...view,width:390*ratio,height:784*ratio,zoom:3.6};
+      const projection=createFieldProjection(camera);
+      const point=projection.gridPoint(selected.gridX,selected.gridY,.5);
+      const units=WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+      const sample=(x,y,id=selected.id)=>{
+        const destination={...camera,panX:(point.x-x)*units/projection.tile,
+          panZ:(point.y-y)*units/(projection.tile*projection.depth)};
+        const {ops,result,drawn}=paint(env(),{residents:[selected],selectedResidentId:id,pixelRatio:ratio},destination);
+        const body=drawn.find(o=>o.name==='citizen_f');
+        const marker=result.markers.find(o=>o.id===selected.id);
+        assert.ok(body&&marker);
+        assert.ok(Math.abs(marker.x-x)<1e-8);
+        assert.ok(Math.abs(marker.y-(y-6))<1e-8);
+        return {label:ops.find(o=>o[0]==='strokeText'&&o[1]==='서윤'),body};
+      };
+      for(const x of [8*ratio,camera.width-8*ratio]){
+        const {label,body}=sample(x,camera.height*.63);
+        const extent=(12+1.5)*ratio; // mock Korean ink width plus outline
+        assert.ok(label[2]-extent>=0 && label[2]+extent<=camera.width);
+        assert.ok(Math.abs(label[3]-(body.y-7*ratio))<1e-8);
+      }
+      const top=sample(camera.width*.5,23*ratio);
+      assert.ok(top.label[3]-top.body.y-top.body.h>=0,'label falls below the visible ground anchor');
+      assert.ok(top.label[3]+3*ratio<camera.height);
+      const center=sample(camera.width*.5,camera.height*.5);
+      assert.ok(Math.abs(center.label[2]-camera.width*.5)<1e-8);
+      assert.ok(Math.abs(center.label[3]-(center.body.y-7*ratio))<1e-8);
+      const outside=sample(-12*ratio,camera.height*.63);
+      assert.ok(outside.label[2]<0,'offscreen resident does not acquire an edge badge');
+      assert.equal(sample(camera.width*.5,camera.height*.5,'missing').label,undefined);
+    }
+  });
+
+  test('D06 an active observed DugPit has quiet ground art without becoming a pick target',()=>{
+    const site={id:'1',kind:'DugPit',gridX:8,gridY:10,active:true};
+    const terrain=env({forestCoverage01:0});
+    const run=(objects,camera={})=>{
+      const {ctx,ops}=fakeCtx();
+      ctx.save=()=>{};ctx.restore=()=>{};
+      ctx.stroke=()=>ops.push(['groundStroke',ctx.strokeStyle]);
+      const art={draw:()=>true};
+      const result=paintFieldWorld(ctx,{...view,...camera},options(terrain,{worldObjects:objects}),
+        new ResidentContinuity(),art);
+      return {marks:ops.filter(x=>x[0]==='groundStroke'&&x[1]==='rgba(86,65,45,.58)'),markers:result.markers};
+    };
+    const baseline=run({available:true,sanitationSites:[]});
+    const offscreen=Array.from({length:128},(_,i)=>({...site,id:String(100+i),gridX:96+i}));
+    const active=run({available:true,sanitationSites:[...offscreen,site]});
+    assert.equal(active.marks.length,1);
+    assert.deepEqual(active.markers,baseline.markers);
+    assert.equal(baseline.marks.length,0);
+    for(const invalid of [{...site,active:false},{...site,kind:'DesignatedArea'},
+      {...site,gridX:NaN},{...site,gridX:96}]){
+      const control=run({available:true,sanitationSites:[invalid]});
+      assert.equal(control.marks.length,0);
+      assert.deepEqual(control.markers,baseline.markers);
+    }
+    assert.equal(run({available:false,sanitationSites:[site]}).marks.length,0);
+    assert.equal(run({available:true,sanitationSites:[site]},{panX:1000}).marks.length,0);
+  });
+
   test('F1 wildlife is shown only for actual observed Core animals, never generated monsters',()=>{
     const t=env({forestCoverage01:.45});
     t.wildlife={available:true,geographicallyConditioned:true,regionalWeatherApplied:true,
@@ -176,6 +247,37 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     assert.equal(empty.result.markers.filter(m=>m.kind==='animal').length,0);
   });
 
+  test('G07 pause settles wildlife travel at the newest observed ground anchor',()=>{
+    // Exact natural seed 77 hare endpoints, m2399→2400. Flat fixture
+    // terrain isolates the marker invariant from elevation.
+    const hare={id:'25:32:1704075738371588097',species:'Hare',sex:'Female',
+      ageDays:41,behavior:'Flee',gridX:823,gridY:1036};
+    const moved={...hare,gridX:821,gridY:1035};
+    const rest={...hare,id:'rest-control',behavior:'Rest',gridX:815,gridY:1032};
+    const scene=windowOf([chunk(25,32,'None',.5)],25,32,'77');
+    const vp={...view,centerChunkX:25,centerChunkY:32};
+    const history=new FieldWildlifeMotion(),ctx=fakeCtx().ctx;
+    const art={draw:()=>true,drawWildlife:()=>true};
+    const frame=(animal,time,paused,motion=history)=>{
+      const terrain={...scene,wildlife:{available:true,animals:[animal,rest]}};
+      const marks=paintFieldWorld(ctx,vp,options(terrain,{centerX:25,centerY:32,
+        residents:[],paused}),new ResidentContinuity(),art,undefined,time,undefined,motion).markers;
+      return [marks.find(x=>x.id===hare.id),marks.find(x=>x.id===rest.id)];
+    };
+    const [old,stationary]=frame(hare,0,false);
+    assert(old&&stationary);
+    assert.deepEqual(frame(moved,100,false)[0],old);
+    const [cruise,stationaryCruise]=frame(moved,160,false);
+    const [actual,stationaryActual]=frame(moved,0,true,new FieldWildlifeMotion());
+    assert(actual);
+    assert.notDeepEqual(cruise,old);assert.notDeepEqual(cruise,actual);
+    assert.deepEqual(stationaryCruise,stationary);
+    assert.deepEqual(frame(moved,160,true),[actual,stationaryActual]);
+    assert.deepEqual(frame(moved,200,true),[actual,stationaryActual]);
+    assert.deepEqual(frame(moved,220,false),[actual,stationaryActual]);
+    assert.deepEqual(stationaryActual,stationary);
+  });
+
   test('F1 original transparent SVG field assets exist and are independent of external services',()=>{
     const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../public/field');
     assert.equal(FIELD_SPRITES.length,20);
@@ -186,6 +288,35 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
       assert.ok(content.length>650,'incomplete authored image '+name);
       assert.ok(!/https?:\/\//.test(content.replace('http://www.w3.org/2000/svg','')),
         'asset refers to remote paid dependency '+name);
+    }
+  });
+
+  test('D14 storage uses original neutral art with the existing crop, pivot and a truthful local fallback',()=>{
+    const loaded=[];
+    const NativeImage=globalThis.Image, nativeDoc=globalThis.document;
+    const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../public/field');
+    const render=(atlas)=>{const {ctx,ops}=fakeCtx();assert.equal(atlas.draw(ctx,'store',11,23,153,129),true);return ops[0];};
+    globalThis.Image=class {complete=true;naturalWidth=512;set src(value){this.url=value;loaded.push(this);}get src(){return this.url;}};
+    globalThis.document={baseURI:'https://example.test/lifelens-ue/'};
+    try {
+      const atlas=new FieldSpriteAtlas(()=>{});atlas.warm();
+      const image=loaded.find(x=>x.src.endsWith('/storage-shell-authored.webp'));
+      assert.ok(image);
+      assert.deepEqual(render(atlas),['drawImage',image,119,208,261,219,11,23,153,129]);
+      assert.ok(loaded.some(x=>x.src.endsWith('/pine.webp')));
+      assert.ok(!loaded.some(x=>/\/store\.(webp|svg)$/.test(x.src)));
+      image.onerror();
+      assert.ok(image.src.endsWith('/storage-shell-authored.svg'));
+      assert.deepEqual(render(atlas),['drawImage',image,11,23,153,129]);
+      assert.equal(image.onerror,null);
+      const webp=readFileSync(resolve(root,'storage-shell-authored.webp'));
+      const original=readFileSync(resolve(root,'storage-shell-authored.svg'),'utf8');
+      assert.equal(webp.toString('ascii',8,12),'WEBP');
+      assert.match(original,/Timber posts, empty raised plank floor/);
+      atlas.dispose();
+    } finally {
+      if(NativeImage===undefined)delete globalThis.Image;else globalThis.Image=NativeImage;
+      if(nativeDoc===undefined)delete globalThis.document;else globalThis.document=nativeDoc;
     }
   });
 

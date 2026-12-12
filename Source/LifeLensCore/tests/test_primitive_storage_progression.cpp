@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "lifelens/CivilizationDecision.h"
+#include "lifelens/CivilizationSnapshotCodec.h"
 #include "lifelens/ContextAction.h"
 #include "lifelens/PrimitiveStorageProgression.h"
 #include "lifelens/Simulation.h"
@@ -16,6 +17,114 @@ using namespace lifelens;
         return 1; \
     } \
 } while(false)
+
+struct LegacyStorageProtectionFields {
+    const ResourceNode& node;
+    int index=0;
+    bool u64(std::uint64_t& value){ value=node.id; return true; }
+    bool enumeration(MaterialKind& value){ value=node.material; return true; }
+    bool boolean(bool& value){ value=node.renewable; return true; }
+    bool i32(int& value){
+        const int fields[]={node.quantity,node.maxQuantity,node.regenerationPerDay};
+        if(index>=3) return false;
+        value=fields[index++];
+        return true;
+    }
+};
+
+static int verifyPhysicalStorageSiteAdmission()
+{
+    // Real v4 geometry from the natural seed-42 storage planning witness.
+    World world(42,0,4);
+    world.facilities.clear();
+    world.storageSites.clear();
+    // These two resource positions and the cultivated footprint are present
+    // in the natural checkpoint. They block precisely the first three
+    // otherwise selectable offsets ahead of the submerged offset.
+    world.resourceNodes.push_back(
+        {1,MaterialKind::Stone,1,1,false,0,{-618,-1051}});
+    world.resourceNodes.push_back(
+        {2,MaterialKind::Fiber,1,1,false,0,{-629,-1046}});
+    ConstructedFacility plot;
+    plot.id=19;
+    plot.kind=FacilityKind::CultivatedPlot;
+    plot.state=FacilityState::Operational;
+    plot.pos={-637,-1053};
+    world.facilities.push_back(plot);
+    CHECK(primitiveStorageSiteBlocked(world,{-617,-1053}));
+    CHECK(primitiveStorageSiteBlocked(world,{-628,-1042}));
+    CHECK(primitiveStorageSiteBlocked(world,{-639,-1053}));
+    constexpr GridPos plannerPosition{-628,-1053};
+    constexpr GridPos oldWetTarget{-628,-1064};
+    constexpr GridPos firstDryReachable{-624,-1056};
+    CHECK(coreGroundTraversable(world,plannerPosition));
+    CHECK(!primitiveStorageSiteBlocked(world,oldWetTarget));
+    CHECK(!coreGroundTraversable(world,oldWetTarget));
+    std::vector<GridPos> route;
+    CHECK(!buildCoreGroundRoute(world,plannerPosition,oldWetTarget,1,route));
+    CHECK(!primitiveStorageSiteBlocked(world,firstDryReachable));
+    CHECK(coreGroundTraversable(world,firstDryReachable));
+    CHECK(buildCoreGroundRoute(world,plannerPosition,firstDryReachable,1,route));
+    const auto opportunity=choosePrimitiveStorageSite(world,1,plannerPosition);
+    CHECK(opportunity.available);
+    CHECK(!sameGridPos(opportunity.pos,oldWetTarget));
+    CHECK(coreGroundTraversable(world,opportunity.pos));
+    CHECK(buildCoreGroundRoute(world,plannerPosition,opportunity.pos,1,route));
+    CHECK(!choosePrimitiveStorageSite(world,1,oldWetTarget).available);
+    return 0;
+}
+
+static int verifyLegacyResourceProtection()
+{
+    constexpr GridPos site{852,873};
+    constexpr ResourceNodeId id=5948139944854581451ULL;
+    World world(77,0,4);
+    world.storageSites.clear();
+    world.facilities.clear();
+    world.materializeNaturalChunk({26,27});
+    const auto found=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& node){return node.id==id;});
+    CHECK(found!=world.resourceNodes.end());
+    CHECK(found->pos.x==site.x && found->pos.y==site.y && found->quantity==92);
+    const auto original=*found;
+    // Keep every generated patch identity; control only competing live stock.
+    for(auto& node:world.resourceNodes) node.quantity=0;
+    const auto first=choosePrimitiveStorageSite(world,1,{0,0});
+    CHECK(first.available);
+    const GridPos anchor{site.x-first.pos.x,site.y-first.pos.y};
+    const auto empty=choosePrimitiveStorageSite(world,1,anchor);
+    CHECK(empty.available && empty.pos.x==site.x && empty.pos.y==site.y);
+    *found=original;
+    const int range=1+facilityFootprintRadiusGrid(FacilityKind::PrimitiveStorage);
+    const GridPos within{site.x+range,site.y};
+    const GridPos outside{site.x+range+1,site.y};
+    CHECK(primitiveStorageSiteBlocked(world,site));
+    CHECK(primitiveStorageSiteBlocked(world,within));
+    CHECK(!primitiveStorageSiteBlocked(world,outside));
+    const auto modern=choosePrimitiveStorageSite(world,1,anchor);
+    CHECK(modern.available && !(modern.pos.x==site.x && modern.pos.y==site.y));
+
+    LegacyStorageProtectionFields fields{original};
+    ResourceNode legacy;
+    CHECK(readCivilizationResourceNode(fields,legacy,CivilizationSnapshotExtensionLegacyVersion));
+    *found=legacy;
+    CHECK(primitiveStorageSiteBlocked(world,site));
+    CHECK(primitiveStorageSiteBlocked(world,within));
+    CHECK(!primitiveStorageSiteBlocked(world,outside));
+    CHECK(!primitiveStorageSiteBlocked(world,{0,0}));
+    CHECK(found->pos.x==0 && found->pos.y==0 && found->quantity==92);
+    const auto restored=choosePrimitiveStorageSite(world,1,anchor);
+    CHECK(restored.available && restored.pos.x==modern.pos.x && restored.pos.y==modern.pos.y);
+    found->quantity=0;
+    CHECK(!primitiveStorageSiteBlocked(world,site));
+    world.resourceNodes.push_back({617,MaterialKind::Stone,7,10,false,0,{0,0}});
+    CHECK(primitiveStorageSiteBlocked(world,{0,0}));
+    CHECK(!primitiveStorageSiteBlocked(world,site));
+    World unvisited(77,0,4);
+    CHECK(!primitiveStorageSiteBlocked(unvisited,site));
+    std::cout<<"legacy/modern storage site protection and exact buffer passed"<<std::endl;
+    return 0;
+}
 
 static void markOtherTechniquesKnown(Character& resident)
 {
@@ -36,6 +145,8 @@ static void markOtherTechniquesKnown(Character& resident)
 
 int main()
 {
+    if(verifyPhysicalStorageSiteAdmission()!=0) return 1;
+    if(verifyLegacyResourceProtection()!=0) return 1;
     Simulation simulation(808080,404040);
     simulation.setupNewGame();
     World& world=simulation.world();

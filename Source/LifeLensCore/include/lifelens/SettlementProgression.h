@@ -93,8 +93,11 @@ inline const ConstructedFacility* operationalSettlementFacilityNear(
     const ConstructedFacility* best=nullptr;
     int bestDistance=std::max(0,maxDistance)+1;
     for(const auto& facility:world.facilities){
-        if(facility.kind!=kind || !facilityOperationalAndActive(facility)
-           || !settlementSleepFacilityGroundUsable(world,facility)) continue;
+        if(facility.kind!=kind || !facilityOperationalAndActive(facility)) continue;
+        // Exact-tile queries cannot use any off-tile foundation. Check equality
+        // without evaluating either the terrain or a distant coordinate delta.
+        if(maxDistance==0 && (facility.pos.x!=pos.x || facility.pos.y!=pos.y)) continue;
+        if(!settlementSleepFacilityGroundUsable(world,facility)) continue;
         const int distance=manhattan(facility.pos,pos);
         if(distance>std::max(0,maxDistance)) continue;
         if(best==nullptr || distance<bestDistance
@@ -115,8 +118,11 @@ inline ConstructedFacility* operationalSettlementFacilityNear(
     ConstructedFacility* best=nullptr;
     int bestDistance=std::max(0,maxDistance)+1;
     for(auto& facility:world.facilities){
-        if(facility.kind!=kind || !facilityOperationalAndActive(facility)
-           || !settlementSleepFacilityGroundUsable(world,facility)) continue;
+        if(facility.kind!=kind || !facilityOperationalAndActive(facility)) continue;
+        // Exact-tile queries cannot use any off-tile foundation. Check equality
+        // without evaluating either the terrain or a distant coordinate delta.
+        if(maxDistance==0 && (facility.pos.x!=pos.x || facility.pos.y!=pos.y)) continue;
+        if(!settlementSleepFacilityGroundUsable(world,facility)) continue;
         const int distance=manhattan(facility.pos,pos);
         if(distance>std::max(0,maxDistance)) continue;
         if(best==nullptr || distance<bestDistance

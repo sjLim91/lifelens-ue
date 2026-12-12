@@ -7,7 +7,7 @@ import {
 } from './runtime/lifelens-contract';
 import { observerActions } from './state/observer-actions';
 import { observerStore } from './state/observer-store';
-import { useObserverSnapshot } from './state/use-observer-snapshot';
+import { useFastForwardSnapshot, useObserverPresentationSnapshot } from './state/use-observer-snapshot';
 import {
   ObserverMetrics,
   ResidentReadout,
@@ -33,20 +33,41 @@ import { readWorldVisualStyle, urlForWorldVisualStyle } from './render/world-vis
 import { useCanvasCompatibilityProfile } from './runtime/device-performance';
 import { visibleHumanTraces } from './state/human-traces';
 import { formatResidentName } from './ui/observer-format';
-import { recentResidentGatherAndMealOutcome } from './ui/resident-experiences';
+import { recentResidentArtifactRepairOutcome, recentResidentGatherAndMealOutcome } from './ui/resident-experiences';
 import { residentGatherReason, residentStatusText } from './ui/resident-status';
 import type { ObservationEvent } from './state/observation-feed';
 import type { EarthPreviewGeoPoint } from './earth/globe-region-picking';
 
 import { MOBILE_OBSERVER_QUERY, MobileObservationControls, ObserverIcon, type ObserverModalView as MobileModalView } from './ui/observer-controls';
 
+function FastForwardWorldStatus() {
+  const state = useFastForwardSnapshot();
+  if (state.status !== 'running') return null;
+  return (
+    <div className="fast-forward-world-status" aria-live="polite">
+      <strong>세계 변화 계산 중</strong>
+      <span>
+        {Math.round(state.progress01 * 100)}%
+        {' · '}
+        {Math.floor(state.completedMinutes / 1440)}일 /
+        {' '}{state.requestedDays}일
+      </span>
+    </div>
+  );
+}
+
+function LiveFastForwardControl({ disabled }: { disabled: boolean }) {
+  const state = useFastForwardSnapshot();
+  return <FastForwardControl state={state} disabled={disabled} />;
+}
+
 function Topbar({ onOpenGlobe, globeOpen, onOpenRegion, regionOpen }: {
   onOpenGlobe: () => void;
   globeOpen: boolean;
-  onOpenRegion: () => void;
+  onOpenRegion: (event: React.MouseEvent<HTMLButtonElement>) => void;
   regionOpen: boolean;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
 
   return (
     <header className="topbar">
@@ -80,10 +101,11 @@ function WorldViewport({
   onMobileView: (view: MobileModalView) => void;
   onOpenRecord: (selection: PinnedObservation) => void;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
   const resident = snapshot.residents.find(person => person.id === snapshot.selectedResidentId);
   const gatherReason = resident && residentGatherReason(resident);
   const foodOutcome = resident && recentResidentGatherAndMealOutcome(resident, snapshot.world.minute);
+  const repairOutcome = resident && recentResidentArtifactRepairOutcome(resident, snapshot.world.minute);
   const [viewSwitchPending, setViewSwitchPending] = useState(false);
   const activeRenderMode = readRenderMode();
   const experimentalWorldStyleAvailable = !useCanvasCompatibilityProfile() && activeRenderMode === 'three-world';
@@ -142,25 +164,16 @@ function WorldViewport({
         />
       ) : null}
 
-      {snapshot.fastForward.status === 'running' && (
-        <div className="fast-forward-world-status" aria-live="polite">
-          <strong>세계 변화 계산 중</strong>
-          <span>
-            {Math.round(snapshot.fastForward.progress01 * 100)}%
-            {' · '}
-            {Math.floor(snapshot.fastForward.completedMinutes / 1440)}일 /
-            {' '}{snapshot.fastForward.requestedDays}일
-          </span>
-        </div>
-      )}
+      <FastForwardWorldStatus />
 
       {resident && mobileView === null && (
         <aside className="mobile-resident-observation" aria-label="선택한 주민">
           <div>
             <strong>{formatResidentName(resident.name)}</strong>
-            <p>{residentStatusText(resident, snapshot.residents)}</p>
+            <p>{residentStatusText(resident, snapshot.residents, snapshot.worldObjects)}</p>
             {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
             {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
+            {repairOutcome && <p className="resident-repair-outcome">{repairOutcome}</p>}
           </div>
           <button type="button" onClick={() => onMobileView('resident')}>상세 보기</button>
         </aside>
@@ -199,7 +212,7 @@ function ObserverPanel({
 }: {
   onViewPlace: () => void;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
   const panelRef = useRef<HTMLElement>(null);
   const [seed, setSeed] = useState('');
   const [seedError, setSeedError] = useState(false);
@@ -210,8 +223,8 @@ function ObserverPanel({
       (resident) => resident.id === snapshot.selectedResidentId,
     ) ?? null
     : null;
-  const selectedTrace = visibleHumanTraces(snapshot.terrain)
-    .find(trace => trace.id === snapshot.selectedHumanTraceId);
+  const observedTraces = visibleHumanTraces(snapshot.terrain);
+  const selectedTrace = observedTraces.find(trace => trace.id === snapshot.selectedHumanTraceId);
 
   useEffect(() => {
     if (panelRef.current) panelRef.current.scrollTop = 0;
@@ -248,6 +261,7 @@ function ObserverPanel({
             resident={selectedResident}
             minute={snapshot.world.minute}
             residents={snapshot.residents}
+            worldObjects={snapshot.worldObjects}
             onClear={() => observerActions.selectResident(null)}
           />
         )}
@@ -320,10 +334,7 @@ function ObserverPanel({
         </div>
         <p className="hint">{simulationTimeHint()}</p>
 
-        <FastForwardControl
-          state={snapshot.fastForward}
-          disabled={snapshot.runtime.status !== 'ready'}
-        />
+        <LiveFastForwardControl disabled={snapshot.runtime.status !== 'ready'} />
       </section>
 
       <section className="panel">
@@ -337,6 +348,11 @@ function ObserverPanel({
           civilization={snapshot.civilization}
           worldObjects={snapshot.worldObjects}
           residents={snapshot.residents}
+          visibleTraces={observedTraces}
+          onFocusResourceTrace={(id) => {
+            observerActions.selectHumanTrace(id, true);
+            onViewPlace();
+          }}
           onFocusGrid={(gridX, gridY) => {
             const targetChunkX = Math.floor(
               gridX / WORLD_GRID_CONTRACT.gridCellsPerChunk,
@@ -367,6 +383,7 @@ function ObserverPanel({
       <section className="panel">
         <ResidentReadout
           residents={snapshot.residents}
+          worldObjects={snapshot.worldObjects}
           selectedResidentId={snapshot.selectedResidentId}
           onSelect={(residentId) => observerActions.selectResident(residentId)}
         />
@@ -387,6 +404,15 @@ function ObserverPanel({
 
       <DiagnosticsPanel />
       <RenderPerformancePanel />
+      <details className="panel">
+        <summary>화면이 보이지 않을 때</summary>
+        <button type="button" onClick={() => observerActions.recoverRendering()}>
+          3D 화면이 하얗거나 멈췄다면 2D 비상 관찰로 복구
+        </button>
+        <p className="hint">
+          저장된 세계와 시뮬레이션은 그대로 유지됩니다. 다음 접속에는 3D를 다시 시도합니다.
+        </p>
+      </details>
       <RenderModeControl />
     </aside>
   );
@@ -403,7 +429,7 @@ function MobileObserverModal({
   onView: (view: MobileModalView) => void;
   onClose: () => void;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
   const [seed, setSeed] = useState('');
   const [seedError, setSeedError] = useState(false);
   const [seedCopied, setSeedCopied] = useState(false);
@@ -432,8 +458,8 @@ function MobileObserverModal({
         (resident) => resident.id === snapshot.selectedResidentId,
       ) ?? null
     : null;
-  const selectedTrace = visibleHumanTraces(snapshot.terrain)
-    .find(trace => trace.id === snapshot.selectedHumanTraceId);
+  const observedTraces = visibleHumanTraces(snapshot.terrain);
+  const selectedTrace = observedTraces.find(trace => trace.id === snapshot.selectedHumanTraceId);
   const currentSeed = snapshot.world.worldSeed;
 
   useEffect(() => {
@@ -595,6 +621,7 @@ function MobileObserverModal({
           {view === 'residents' && (
             <ResidentReadout
               residents={snapshot.residents}
+              worldObjects={snapshot.worldObjects}
               selectedResidentId={snapshot.selectedResidentId}
               onSelect={(residentId) => {
                 observerActions.selectResident(residentId);
@@ -608,6 +635,7 @@ function MobileObserverModal({
               resident={selectedResident}
               minute={snapshot.world.minute}
               residents={snapshot.residents}
+              worldObjects={snapshot.worldObjects}
               onClear={() => {
                 observerActions.selectResident(null);
                 onView('residents');
@@ -680,6 +708,11 @@ function MobileObserverModal({
               civilization={snapshot.civilization}
               worldObjects={snapshot.worldObjects}
               residents={snapshot.residents}
+              visibleTraces={observedTraces}
+              onFocusResourceTrace={(id) => {
+                observerActions.selectHumanTrace(id, true);
+                onView('traces');
+              }}
               onFocusGrid={focusGrid}
             />
           )}
@@ -704,10 +737,7 @@ function MobileObserverModal({
                   ))}
                 </div>
                 <p className="hint">{simulationTimeHint()}</p>
-                <FastForwardControl
-                  state={snapshot.fastForward}
-                  disabled={snapshot.runtime.status !== 'ready'}
-                />
+                <LiveFastForwardControl disabled={snapshot.runtime.status !== 'ready'} />
               </section>
 
               <section>
@@ -814,8 +844,9 @@ export default function App() {
   const setMobileModal = (view: MobileModalView) => setMobileDialog({ view });
   const [showEarthGlobe, setShowEarthGlobe] = useState(false);
   const [showRegionMap, setShowRegionMap] = useState(false);
+  const regionMapOpener = useRef<HTMLButtonElement | null>(null);
   const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia(MOBILE_OBSERVER_QUERY).matches);
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
 
   useEffect(() => {
     const media = window.matchMedia(MOBILE_OBSERVER_QUERY);
@@ -858,7 +889,11 @@ export default function App() {
         globeOpen={showEarthGlobe}
         onOpenGlobe={() => { setShowRegionMap(false); setShowEarthGlobe(open => !open); }}
         regionOpen={showRegionMap}
-        onOpenRegion={() => { setShowEarthGlobe(false); setShowRegionMap(open => !open); }}
+        onOpenRegion={event => {
+          regionMapOpener.current = event.currentTarget;
+          setShowEarthGlobe(false);
+          setShowRegionMap(open => !open);
+        }}
       />
       <main className="layout">
         <WorldViewport
@@ -878,6 +913,7 @@ export default function App() {
       <SettlementDetail snapshot={snapshot} />
       {showRegionMap && (
         <RegionMapPreview
+          returnFocusTo={regionMapOpener.current}
           terrain={snapshot.terrain}
           civilization={snapshot.civilization}
           residents={snapshot.residents}

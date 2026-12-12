@@ -105,3 +105,31 @@ export function recentResidentGatherAndMealOutcome(resident: Resident, minute: n
   }
   return [gather, ate && meal].filter(Boolean).join(' · ');
 }
+
+// ArtifactEventKind::Repaired in the Core read model. Its effect is the
+// durability at settlement, not the artifact's present durability.
+const repairedArtifactEvent = 4;
+const repairObservationMinutes = 30;
+
+export function recentResidentArtifactRepairOutcome(resident: Resident, minute: number | undefined): string {
+  const invention = resident.civilization?.invention;
+  if (resident.alive === false || !invention || typeof minute !== 'number' || !Number.isSafeInteger(minute)) return '';
+  let latest: (typeof invention.events)[number] | undefined;
+
+  for (const event of invention.events) {
+    if (event.kind !== repairedArtifactEvent || !/^[1-9]\d{0,19}$/.test(event.artifactId)
+      || !Number.isSafeInteger(event.minute) || event.minute < 0 || event.minute > minute
+      || minute - event.minute >= repairObservationMinutes
+      || !Number.isSafeInteger(event.rawUnits) || event.rawUnits <= 0
+      || !Number.isFinite(event.work) || event.work <= 0
+      || !Number.isFinite(event.effect) || event.effect <= 0 || event.effect > 1) continue;
+    const artifact = invention.artifacts.find(item => item.id === event.artifactId
+      && item.designId === event.designId && item.createdMinute <= event.minute && item.repairs > 0);
+    if (artifact && (!latest || event.minute > latest.minute)) latest = event;
+  }
+
+  if (!latest) return '';
+  const elapsed = minute - latest.minute;
+  const when = elapsed === 0 ? '방금' : `세계 시간 ${elapsed}분 전`;
+  return `최근 수리 완료 (${when}) · 발명품 #${latest.artifactId} · 자재 ${latest.rawUnits}단위 사용 · 수리 직후 내구도 ${Math.round(latest.effect * 100)}%`;
+}

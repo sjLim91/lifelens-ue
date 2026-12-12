@@ -87,7 +87,22 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
   if(p.kind==='Physical') {
     switch(p.physicalGoal){
       case 'Sleep':return {pose:'sleep',tool:null};
-      case 'Eat':return {pose:'eat',tool:null};
+      case 'Eat': {
+        // The initial full-duration Fridge use is pending: Core attempts
+        // the debit on its first tick. Only a shorter remainder represents
+        // an accepted ongoing meal; cached resident inventory is not proof.
+        if(p.hasObjectTarget===true&&p.objectKind==='Fridge'&&p.objectId&&p.objectId!=='0'
+          &&p.hasTargetGrid===true&&resident.hasPosition===true
+          &&resident.gridX===p.targetGridX&&resident.gridY===p.targetGridY
+          &&objects?.available===true){
+          const object=objects.smartObjects?.find(o=>o.id===p.objectId);
+          if(object?.kind==='Fridge'&&object.reservedById===resident.id
+            &&object.gridX===p.targetGridX&&object.gridY===p.targetGridY
+            &&Number.isSafeInteger(object.useDurationTicks)&&object.useDurationTicks>0
+            &&p.durationTicks===object.useDurationTicks)return none;
+        }
+        return {pose:'eat',tool:null};
+      }
       case 'Drink':return {pose:'drink',tool:null};
       case 'Wash':return {pose:'wash',tool:null};
       case 'UseToilet':return allowsFieldSanitationPose(resident,p,x,y,objects) ? {pose:'restLow',tool:null} : none;
@@ -95,6 +110,14 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
     }
   }
   if(p.kind!=='Civilization'){
+    // For a designated escort, the target grid is the child, not the toilet.
+    // Core only allows contact at the active site's exact cell.
+    if(p.kind==='Parenting'&&p.parentingAction==='ToiletAssist'&&p.sanitationSiteId!==undefined&&p.sanitationSiteId!=='0'){
+      const site=objects?.available===true?objects.sanitationSites?.find(s=>s.id===p.sanitationSiteId):undefined;
+      if(!site||site.active!==true||(site.kind!=='DesignatedArea'&&site.kind!=='DugPit')||
+        resident.hasPosition!==true||resident.gridX!==site.gridX||resident.gridY!==site.gridY||
+        p.hasTargetGrid!==true||p.targetGridX!==site.gridX||p.targetGridY!==site.gridY)return none;
+    }
     const nearbyResident=target!==undefined&&Math.hypot(target.x-x,target.y-y)<=3.5;
     const motion=resolveResidentSemanticMotion(p,{moving:false,nearbyResident});
     if(motion==='teach'||motion==='care')return {pose:motion,tool:null};

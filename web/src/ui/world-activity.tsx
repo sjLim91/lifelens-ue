@@ -2,6 +2,8 @@ import type {
   CivilizationDiscovery,
   CivilizationWorldFacility,
   CivilizationWorldPayload,
+  CivilizationWorldResource,
+  HumanTrace,
   Resident,
   WorldObjectsPayload,
 } from '../runtime/core-types';
@@ -87,16 +89,30 @@ function facilitySort(a: CivilizationWorldFacility, b: CivilizationWorldFacility
   return (Number(b.startedMinute) || 0) - (Number(a.startedMinute) || 0);
 }
 
+// Only join a pressure row to a visible, currently corroborated Core trace.
+function focusedResourceTrace(resource: CivilizationWorldResource, traces: readonly HumanTrace[]) {
+  return traces.find(trace => trace.kind === 'ResourceUse'
+    && trace.id === `resource:${resource.id}`
+    && trace.gridX === resource.gridX && trace.gridY === resource.gridY
+    && trace.material === resource.material
+    && trace.quantity === resource.quantity
+    && trace.baselineQuantity === resource.maxQuantity);
+}
+
 export function WorldActivityPanel({
   civilization,
   worldObjects,
   residents,
   onFocusGrid,
+  visibleTraces = [],
+  onFocusResourceTrace,
 }: {
   civilization: CivilizationWorldPayload;
   worldObjects: WorldObjectsPayload;
   residents: Resident[];
   onFocusGrid: (gridX: number, gridY: number) => void;
+  visibleTraces?: readonly HumanTrace[];
+  onFocusResourceTrace?: (id: string) => void;
 }) {
   const names = new Map(residents.map(resident => [resident.id, resident.name]));
   const settlements = [...(civilization.settlements ?? [])]
@@ -324,8 +340,12 @@ export function WorldActivityPanel({
         <div className="focused-life-section">
           <h3>시설 현황</h3>
           {facilities.map(facility => {
-            const workerId = facility.lastWorkedBy || facility.initiatedBy;
-            const workerName = names.get(workerId) || '';
+            // Core seeds lastWorkedBy with the planner before any labor.
+            const work = facility.constructionWork;
+            const workerName = Number.isFinite(work) && work > 0 && facility.lastWorkedBy !== '0'
+              ? names.get(facility.lastWorkedBy) : undefined;
+            const plannerName = work === 0 && (facility.state === 'Planned' || facility.state === 'UnderConstruction')
+              && facility.initiatedBy !== '0' ? names.get(facility.initiatedBy) : undefined;
             return (
               <button
                 type="button"
@@ -341,7 +361,7 @@ export function WorldActivityPanel({
                   {facility.requiredMaterialUnits > 0
                     ? ` · 재료 ${facility.deliveredMaterialUnits}/${facility.requiredMaterialUnits}`
                     : ''}
-                  {workerName ? ` · 최근 작업 ${workerName}` : ''}
+                  {workerName ? ` · 최근 작업 ${workerName}` : plannerName ? ` · 계획한 주민 ${plannerName}` : ''}
                   {' · 위치 보기'}
                 </span>
               </button>
@@ -353,19 +373,24 @@ export function WorldActivityPanel({
       {pressuredResources.length > 0 ? (
         <div className="focused-life-section">
           <h3>자원 압박</h3>
-          {pressuredResources.map(resource => (
-            <button
-              type="button"
-              className="observation-event observation-event-button"
-              key={resource.id}
-              onClick={() => onFocusGrid(resource.gridX, resource.gridY)}
-            >
-              <strong>{formatMaterial(resource.material)} · 잔량 {resource.quantity}/{resource.maxQuantity}</strong>
-              <span className="observation-event-detail">
-                {resource.renewable ? '재생 가능' : '비재생'} · 위치 보기
-              </span>
-            </button>
-          ))}
+          {pressuredResources.map(resource => {
+            const trace = onFocusResourceTrace && focusedResourceTrace(resource, visibleTraces);
+            return (
+              <button
+                type="button"
+                className="observation-event observation-event-button"
+                key={resource.id}
+                onClick={() => trace
+                  ? onFocusResourceTrace?.(trace.id)
+                  : onFocusGrid(resource.gridX, resource.gridY)}
+              >
+                <strong>{formatMaterial(resource.material)} · 잔량 {resource.quantity}/{resource.maxQuantity}</strong>
+                <span className="observation-event-detail">
+                  {resource.renewable ? '재생 가능' : '비재생'} · {trace ? '자원 흔적 보기' : '주변 보기'}
+                </span>
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
@@ -382,7 +407,7 @@ export function WorldActivityPanel({
           <summary>실험 설계의 전파와 쇠퇴</summary>
           {civilization.inventionCultures?.slice(0, 24).map(culture => <p key={culture.designId}>
             설계 #{culture.designId} · 재현 가능 {culture.livingKnowers}명
-            {' · '}제작 경험 {culture.livingMakers}명 · 사용 가능한 물건 {culture.workingArtifacts}개
+            {' · '}제작 경험 {culture.livingMakers}명 · 파손되지 않은 물건 {culture.workingArtifacts}개
             {' · '}실제 사용 {culture.uses}회 · 보수 {culture.repairs}회 · 기록 {culture.records}개
             {culture.historicalKnowers > 0 && culture.livingKnowers === 0 ? ' · 생존한 제작 지식 보유자 없음' : ''}
           </p>)}

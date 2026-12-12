@@ -6,12 +6,12 @@ using namespace al1_test;
 
 int main()
 {
-    // M8 structural tools change legitimate untouched-world histories. The
-    // former seed 874213955 no longer presents this rare partial-inventory
-    // failure opportunity within 90 days. Seed 4 supplies a genuine natural
-    // failure with a known alternative; all counterfactual/physical checks
-    // remain, including the unchanged 90-day observation bound.
-    constexpr WorldSeed seed=4;
+    // A paid emergency wash now settles across all of its existing minutes.
+    // In the resulting untouched seed 4 history, no partial-inventory
+    // failure had a feasible known alternative within 90 days. Seed 10
+    // still produces this natural witness. The observation bound and all
+    // counterfactual and physical recovery assertions are unchanged.
+    constexpr WorldSeed seed=10;
     Simulation natural(seed);natural.setupNewGame();
     std::optional<SimulationStateSnapshot> boundary;
     CharacterId actor=0;

@@ -2468,6 +2468,32 @@ inline bool civilizationDecisionOpensSettlementInfrastructure(
         && settlementInfrastructureFacilityKind(candidate.facilityKind);
 }
 
+inline const ConstructedFacility* reachableContainerWorkSurface(
+    const World& world,GridPos position,const ConstructedFacility* nearest)
+{
+    if(nearest==nullptr) return nullptr;
+    // A work surface is a bonus, not a prerequisite for this hand-shaped
+    // recipe. Check the same arrival radius used by Core context movement.
+    constexpr int contextArrivalRadius=1;
+    std::vector<GridPos> route;
+    if(buildCoreGroundRoute(world,position,nearest->pos,contextArrivalRadius,route))
+        return nearest;
+
+    const ConstructedFacility* best=nullptr;
+    int bestDistance=SettlementServiceRadiusGrid+1;
+    for(const auto& facility:world.facilities){
+        if(&facility==nearest || facility.kind!=FacilityKind::WorkSurface
+           || !facilityOperationalAndActive(facility)) continue;
+        const int distance=manhattan(facility.pos,position);
+        if(distance>SettlementServiceRadiusGrid || distance>bestDistance
+           || (best && distance==bestDistance && facility.id>=best->id)) continue;
+        if(!buildCoreGroundRoute(world,position,facility.pos,contextArrivalRadius,route)) continue;
+        best=&facility;
+        bestDistance=distance;
+    }
+    return best;
+}
+
 inline CivilizationUtilityDecision bestCraftDecisionAtPosition(
     const World& world,
     const Character& self,
@@ -2630,6 +2656,10 @@ inline CivilizationUtilityDecision bestCraftDecisionAtPosition(
         const ConstructedFacility* workSurface=
             operationalSettlementFacilityNear(
                 world,FacilityKind::WorkSurface,authoritativePosition,SettlementServiceRadiusGrid);
+        if(technique==TechniqueId::SimpleContainer){
+            workSurface=reachableContainerWorkSurface(
+                world,authoritativePosition,workSurface);
+        }
         if(workSurface!=nullptr){
             candidate.facilityKind=FacilityKind::WorkSurface;
             candidate.facility=workSurface->id;
@@ -2838,7 +2868,15 @@ inline CivilizationUtilityDecision bestStoreDecisionAtPosition(
             : (stack.kind==ItemKind::RawMaterial
                 ? std::max(4,std::min(effectiveQuantity,committedCarryNeed))
                 : 1);
-        const int surplus=effectiveQuantity-keep;
+        int surplus=effectiveQuantity-keep;
+        if(stack.kind==ItemKind::RawMaterial
+           && stack.material==MaterialKind::Water){
+            // Keep the personal reserve across all usable vessels, but
+            // transferPortableWater only banks ordinary loaded pairs.
+            // Structural carriers remain available for personal use.
+            surplus=std::min(surplus,self.civilization.inventory.count(
+                ItemKind::SimpleContainer,MaterialKind::Unknown,true));
+        }
         if(surplus<=0) continue;
 
         // Ordinary material stockpiling still waits for meaningful carrying

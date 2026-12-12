@@ -698,7 +698,8 @@ export class ResidentWorldLayer {
         if (animate) actor.mixer.update(animationDt);
       }
       const child = actor.parentingTargetId ? this.actors.get(actor.parentingTargetId) : undefined;
-      actor.lifeShape.afterMotion(sleepHandled, Boolean(child?.root.visible && child.initialized
+      const parentingPoseAllowed = this.physicalTargets.permitsDesignatedCarePose(actor.motionFacts, actor.presentation);
+      actor.lifeShape.afterMotion(sleepHandled, Boolean(parentingPoseAllowed && child?.root.visible && child.initialized
         && actor.current.distanceTo(child.current) <= 3 && !presentationMoving));
       const interaction = !presentationMoving && physicalAllowed && (!actor.presentation || actor.presentation.kind !== 'Civilization' || this.productionTargets.interacting(actor.presentation, actor.current.x, actor.current.z, this.pendingCenterX, this.pendingCenterY));
       const targetActor = actor.presentation?.targetResidentId ? this.actors.get(actor.presentation.targetResidentId) : undefined;
@@ -1177,6 +1178,7 @@ export class ResidentWorldLayer {
       resident,
       residents,
       visuallyMoving,
+      this.physicalTargets.sanitationSite(resident.presentation?.sanitationSiteId),
     );
     if (resident.id !== this.selectedResidentId || !cue) {
       if (actor.actionCue) actor.actionCue.sprite.visible = false;
@@ -1442,6 +1444,7 @@ export class ResidentWorldLayer {
     // walking, but only the actual interpolated displacement can authorize
     // locomotion here. A delayed Moving DTO must not keep feet cycling.
     if (presentation?.phase === 'Moving') return 'idle';
+    if (!this.physicalTargets.permitsDesignatedCarePose(actor.motionFacts, presentation)) return 'idle';
     const targetResidentId = presentation?.targetResidentId ?? '';
     const targetActor = targetResidentId && targetResidentId !== '0'
       ? this.actors.get(targetResidentId)
