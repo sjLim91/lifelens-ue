@@ -46,6 +46,7 @@ export class WorldSession {
   private recenterRequested = false;
   private residentDetailRefreshCountdown = 0;
   private residentDetailSnapshot: Resident[] = [];
+  private readonly observedWrapProduction = new Map<string, number>();
   private worldActivityRefreshCountdown = 0;
   private worldActivityWindowKey: string | null = null;
   private civilizationSnapshot: CivilizationWorldPayload = {
@@ -128,6 +129,7 @@ export class WorldSession {
     this.recenterRequested = true;
     this.residentDetailRefreshCountdown = 0;
     this.residentDetailSnapshot = [];
+    this.observedWrapProduction.clear();
     this.worldActivityRefreshCountdown = 0;
     this.worldActivityWindowKey = null;
     this.civilizationSnapshot = {
@@ -199,14 +201,37 @@ export class WorldSession {
       (resident) => !runtimeIds.has(resident.id),
     );
 
-    if (
-      residentRuntimePayload.available !== false
-      && (
-        this.residentDetailSnapshot.length === 0
+    const scheduledDetailRead = residentRuntimePayload.available !== false
+      && (this.residentDetailSnapshot.length === 0
         || this.residentDetailRefreshCountdown <= 0
-        || identityChanged
-      )
-    ) {
+        || identityChanged);
+    const newlyObservedWraps = new Set<string>();
+    const observedMinute = overview.minute;
+    if (residentRuntimePayload.available !== false && typeof observedMinute === 'number'
+      && Number.isSafeInteger(observedMinute)) {
+      for (const id of this.observedWrapProduction.keys()) {
+        if (!runtimeIds.has(id)) this.observedWrapProduction.delete(id);
+      }
+      for (const resident of runtimeResidents) {
+        const action = resident.presentation;
+        const minute = action?.issuedMinute;
+        // The compact post-execution event has zero token and duration. A
+        // failed experiment does not emit a PrimitiveWrap output or quantity.
+        // Use the paid output as a refresh cue, never as proof it was worn.
+        if (resident.alive !== true || action?.active !== true || action.phase !== 'Interacting'
+          || action.kind !== 'Civilization' || action.civilizationIntent !== 'Experiment'
+          || action.civilizationTechnique !== 'PrimitiveWrap' || action.civilizationItem !== 'PrimitiveWrap'
+          || action.civilizationMaterial !== 'Fiber' || action.civilizationQuantity !== 1
+          || action.contextActionToken !== '0' || action.durationTicks !== 0
+          || typeof minute !== 'number' || !Number.isSafeInteger(minute) || minute < 0
+          || minute > observedMinute
+          || minute <= (this.observedWrapProduction.get(resident.id) ?? -1)) continue;
+        this.observedWrapProduction.set(resident.id, minute);
+        newlyObservedWraps.add(resident.id);
+      }
+    }
+
+    if (scheduledDetailRead) {
       const detailPayload = this.core.residents();
       if (
         detailPayload.available !== false
@@ -231,8 +256,26 @@ export class WorldSession {
           OBSERVER_RUNTIME_CONTRACT.residentDetailRefreshEverySnapshots - 1,
         );
       }
-    } else if (this.residentDetailRefreshCountdown > 0) {
-      this.residentDetailRefreshCountdown -= 1;
+    } else {
+      if (this.residentDetailRefreshCountdown > 0) this.residentDetailRefreshCountdown -= 1;
+      if (newlyObservedWraps.size > 0) {
+        const detailPayload = this.core.residents();
+        if (detailPayload.available !== false && Array.isArray(detailPayload.residents)) {
+          const fittedGarments = new Map(detailPayload.residents.flatMap((resident) => {
+            const wornGarment = resident.civilization?.wornGarment;
+            return newlyObservedWraps.has(resident.id) && wornGarment !== undefined
+              ? [[resident.id, wornGarment] as const] : [];
+          }));
+          // Only the producer's authoritative garment is advanced. Other
+          // residents and all nongarment detail keep their original cadence.
+          this.residentDetailSnapshot = this.residentDetailSnapshot.map((resident) => {
+            const wornGarment = fittedGarments.get(resident.id);
+            return resident.civilization && wornGarment !== undefined
+              ? { ...resident, civilization: { ...resident.civilization, wornGarment } }
+              : resident;
+          });
+        }
+      }
     }
 
     if (requireFreshActivity && !freshResidentDetails) {
