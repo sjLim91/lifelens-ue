@@ -2,7 +2,14 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-12 20:18 KST — 최신 공개판 및 재개 위치
+## 2026-12-13 01:00 KST — 공개판 및 재개 위치
+
+- **공개 [#1437](https://github.com/sjLim91/lifelens-ue/pull/1437), C-01:** 제품 소스/Core `07537ca3be4c0a537cd6affc459f263d2b857723`, Pages `e02d2be2ddb0f575b6f7a80ed394f3600dc49d1d`, Web `index-kpkY1whg.js`, WASM SHA-256 `3e9a80e20862f5da09f5323cd1535a2f1cf0844b3bb3e48009dd864a9bd4ea64`. [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48980328052/job/150651428424) · [후보·배포 증거 및 비교](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7652507213). #1436 대비 동일 자연 저장 d100/d365 계산 시간 17.5%/20.5% 단축, d559 차이는 미확정. 모바일 화면 FPS 측정은 아니다.
+- **A-08/L09:** [동일 자연 저장 100일 후속](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7654283649). 경과 100일에 5명 생존, 연속·복원 저장 바이트 일치. 영아 수면 부족·위생 욕구는 계속 높다. 동행 중 응급 수유 시험은 승인 대기이며 기존 정책을 유지한다.
+- **[독립 검증 인계](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7655113875):** A-07/P11 수면 정각·자정 복원 동등, A-06/A-10/S05 탐사 정산 한 번(가구 이주 아님), B-07 자연 그루터기→새싹과 저장 복원(성목 시간이나 실기기 인수 아님). 이 검증은 배포나 상위 항목 최종 인수가 아니다.
+- 기존 #1418 수면 회귀 및 #1147 2.5D 자산/렌더링 의존 경계는 유지한다. 이 문서 수정은 제품 재배포를 요구하지 않으며, 통합 장부의 항목·집계를 바꾸지 않는다.
+
+## 2026-12-12 20:18 KST — 당시 공개판 및 재개 위치
 
 - **최신 [#1432](https://github.com/sjLim91/lifelens-ue/pull/1432) D17:** main/Web `1775b5c6185e64d9705b8e86f5c4e11b964f2435`, Pages `912022ec5540081b17f25bf46273693e6fd190c0`, Web `index-hXO4aQU1.js`. 지도 진입과 Escape/Enter/닫기 후 키보드 초점, 모바일 크기 터치, [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48967666628/job/150611046851) 확인.
 - **공개 Core [#1431](https://github.com/sjLim91/lifelens-ue/pull/1431) A‑08/L11:** `c6b36d09a9172ce9891fd9726868982834e06548`, WASM `5f544aae1b024144919ffcfb08368715f27645247c5a864ba6821d6aaf289cff`. [실제 공개 WASM](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7650525188) 유아→아동 경계에서 저장 복원·다음 분 검증. 자연 발생 빈도와 앱 자동저장 타이밍은 별도.
