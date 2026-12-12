@@ -6,6 +6,7 @@
 #include "lifelens/ResidentPredatorResponse.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
+#include "lifelens/WildlifePopulationCodec.h"
 
 using namespace lifelens;
 
@@ -63,8 +64,77 @@ static int attackMemoryCount(
     return count;
 }
 
+static void testLegacyWetPredatorCannotStrikeFromStream()
+{
+    // Actual generated stream bank: the same live tiger is one cardinal
+    // cell from the dry resident in both cases; only terrain admission differs.
+    constexpr ChunkCoord chunk{25,32};
+    constexpr GridPos residentPosition{816,1038};
+    constexpr GridPos strandedPosition{816,1039};
+    constexpr GridPos dryPosition{817,1038};
+    World world(77,0,4);
+    world.minute=480;
+    world.wildlifeEnabled=true;
+    world.materializeNaturalChunk(chunk);
+    auto& population=world.wildlifePopulations.front();
+    population.animals.clear();
+    assert(coreGroundTraversable(world,residentPosition));
+    assert(!coreGroundTraversable(world,strandedPosition));
+    assert(coreGroundTraversable(world,dryPosition));
+    assert(manhattan(residentPosition,strandedPosition)==1);
+    assert(manhattan(residentPosition,dryPosition)==1);
+
+    Character resident;
+    resident.id=1;
+    WildlifeAnimal tiger;
+    for(int attempt=0;attempt<128;++attempt){
+        auto candidate=wildlifeCreateAnimal(population,WildlifeSpecies::Tiger,true);
+        if(candidate.alive &&wildlifeRoll(population,candidate.id,world.minute/60,
+             ResidentPredatorAttackDomain^resident.id)<0.62){
+            tiger=candidate;
+            break;
+        }
+    }
+    assert(tiger.id!=0);
+    tiger.hunger01=0.95;
+    tiger.position=strandedPosition;
+    population.animals.push_back(tiger);
+
+    // A supported population checkpoint must keep this historical position
+    // verbatim so it can leave under the existing hourly movement routine.
+    std::vector<std::uint8_t> bytes;
+    assert(encodeWildlifePopulation(population,bytes));
+    WildlifePopulation restored;
+    assert(decodeWildlifePopulation(bytes,restored));
+    assert(sameGridPos(restored.animals.front().position,strandedPosition));
+    population=std::move(restored);
+
+    const auto sight=observeResidentPredatorThreat(world,residentPosition);
+    assert(sight.detected &&sight.animalId==tiger.id);
+    rememberResidentPredatorSighting(resident,world.minute,sight);
+    assert(!observeResidentPredatorContact(world,resident.id,residentPosition).found);
+    assert(!applyResidentPredatorContactInjury(world,resident,residentPosition));
+    assert(resident.health.accidentEpisodes==0);
+    assert(attackMemoryCount(resident,tiger.id)==0);
+
+    population.animals.front().position=residentPosition;
+    assert(!observeResidentPredatorContact(world,resident.id,strandedPosition).found);
+    population.animals.front().position=dryPosition;
+    assert(observeResidentPredatorContact(world,resident.id,residentPosition).found);
+    assert(applyResidentPredatorContactInjury(world,resident,residentPosition));
+    assert(resident.health.accidentEpisodes==1);
+    assert(attackMemoryCount(resident,tiger.id)==1);
+
+    population.animals.clear();
+    GridPos escape{};
+    assert(recentResidentPredatorSighting(resident,world.minute,tiger.id));
+    assert(!observeResidentPredatorThreat(world,residentPosition).detected);
+    assert(!chooseResidentPredatorEscapeStep(world,residentPosition,escape));
+}
+
 int main()
 {
+    testLegacyWetPredatorCannotStrikeFromStream();
     Simulation sim(77,0,4),replay(77,0,4);
     sim.setupNewGame();
     replay.setupNewGame();
