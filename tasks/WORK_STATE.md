@@ -2,9 +2,17 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-11 — 최신 공개판 및 재개 위치
+## 2026-12-12 — 공개판 및 재개 위치
 
-- **현재 공개 [#1406](https://github.com/sjLim91/lifelens-ue/pull/1406) (B-08/E09):** main·Core `400fe1706e0a26143cdffa773f9507a5773d1d93`, Pages `777990f9f6226c0a40dba917a3e1f54e0cd77619`, WASM SHA-256 `4d84a1ec05de7099d245760dd4356f3a8c5eff4e8a14f8be2187ea693afd8c4c`. [#1179 공개 기록](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7619733372) · [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48777644678/job/149957558890). 최초 담수어 배치만 같은 연결 수역에 분산했으며 기존 개체·일반 유영·저장 형식은 유지했다. 공개 파일 6개가 고정 보관본과 바이트 일치했다.
+- **현재 공개 [#1415](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7645967319) (A-06/A-11/#790):** main·Core `c8ae9d05dc193e0cf7b24a245b03601c93995ff3`, Pages `465c44ca3971ab5e24977f0f05e7eaf4dcea3423`, WASM SHA-256 `eba3c6f2b9ca1cc983bd42fd96279a19267bf96c053104f70700c74db6cce36a`. [외부 Chromium/고정 아카이브 확인](https://github.com/sjLim91/lifelens-ue/actions/runs/48939502935/job/150520755506). 도달 불가 교역 상대 대신 가능한 상대와 실제 교환·귀환·복원을 [동일 공식 WASM의 통제 브라우저](https://github.com/sjLim91/lifelens-ue/pull/1415#issuecomment-7645603530)로 대조했다. 자연 7일에서 정착지 간 교역은 발생하지 않았다.
+- **직전 범위별 공개:** [#1414 G08](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7645565848) 자재 도착과 실제 시공을 구분. [#1413 A-06/#790](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7645488394) 도달 가능한 교육 상대에게 실제 교육을 수행. [#1412 D17](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7645113065) 실제 Core 행동의 이동/준비 상태 표시. #1410 시설 이전 안전성이 포함되어 있다.
+- **A-08/K09 재개:** [자연 저장 추적](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7645113065)에서 아동의 첫 먹이기 행동은 기존 45분에 이동 22회가 가능했지만 접촉까지 최소 29칸이 필요했다. 다음 행동에서 실제 접촉 후 결핍 완화. 만료 시간·우선순위 변경이나 수유 강제 없이 보호자의 실제 물·식량 확보 경로를 다른 작업으로 대조한다.
+- **A-07/B-13 #654:** [자연 월드의 실제 발병·사망 관측](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7645124773). 접근 가능한 실제 수원이 하나뿐이었고 야외 위생 행동의 잔여물 노출이 관측됐다. 새 위생 위치 정책은 미적용이다.
+- **G08/M4-03:** [실제 저장시설의 30일과 중간 복원 대조](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7644986390)는 자재→노동→가동의 좁은 범위 증거다. 각 상위 ID의 전체 인수와 자연 다세대 검증을 대체하지 않는다.
+
+## 2026-12-11 — #1406 공개 당시 재개 위치
+
+- **당시 공개 [#1406](https://github.com/sjLim91/lifelens-ue/pull/1406) (B-08/E09):** main·Core `400fe1706e0a26143cdffa773f9507a5773d1d93`, Pages `777990f9f6226c0a40dba917a3e1f54e0cd77619`, WASM SHA-256 `4d84a1ec05de7099d245760dd4356f3a8c5eff4e8a14f8be2187ea693afd8c4c`. [#1179 공개 기록](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7619733372) · [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48777644678/job/149957558890). 최초 담수어 배치만 같은 연결 수역에 분산했으며 기존 개체·일반 유영·저장 형식은 유지했다. 공개 파일 6개가 고정 보관본과 바이트 일치했다.
 - **앞서 공개:** [#1405 A-02/B-06](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7618934770) 실제 물가 우회·음수와 공개 Chromium 확인. [#1400 D17](https://github.com/sjLim91/lifelens-ue/pull/1400)은 main `75363b68928f15d1e3b5b5767192c8d9b5d298cd`, Pages `76de9c2ce4775c69f98bb62393a74c62c7e7e4b0`에서 공개 검증을 마쳤다. 아래 #1400 확인 중 표기는 당시 상태다.
 - **D14/G06 재개 경계:** [실제 2.5D 확인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7620004654)에서 시드 17, m778→796 공개 동일 바이트를 모바일 Chromium으로 실행했다. 실제 물가 접촉 시에만 씻기 동작이 나왔고 접근 중 가짜 도구 표시는 없었다. 같은 이동 행동이 진행 중인 두 구간에서 잠깐 멈춰 보이는 현상은 포착했다. [#1147](https://github.com/sjLim91/lifelens-ue/pull/1147)과 수정 범위가 겹치고 초안의 보행 실험은 다른 지형 표현 경로와 결합돼 동일 조건에서 비교하지 못했다. 수정·인수하지 않았다.
 - **C-01 / A-06 재개 경계:** [C-01 시야 후보](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7620004654)는 네이티브 100일 두 시드 각 3쌍에서 일별 저장 101개가 바이트 일치했지만 전체 실행 속도 개선은 측정 편차를 넘지 못해 푸시·병합·배포하지 않았다. A-06은 주민이 실제로 물가에 도달하고 그 위치를 선택할 수 있는지 조사 중이며 결함 판정 전이다.
