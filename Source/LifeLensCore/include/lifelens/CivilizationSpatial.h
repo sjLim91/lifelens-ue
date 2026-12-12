@@ -143,18 +143,14 @@ inline bool resolveCivilizationResourceAccessAtKnownPosition(
     const ChunkCoord coord=chunkCoordForGrid(exact);
     const HydrologyFacts facts=deriveHydrologyFacts(world.genesisIdentity(),coord);
 
-    std::vector<NaturalPhysicalObstacle> naturalObstacles;
+    NaturalPhysicalObstacleOccupancy naturalObstacles;
     if(const GeneratedNaturalChunk* chunk=world.findGeneratedNaturalChunk(coord)){
-        naturalObstacles=deriveNaturalPhysicalObstacles(*chunk);
+        naturalObstacles=deriveNaturalPhysicalObstacleOccupancy(*chunk,coord);
     }
 
     const auto isEnvironmentBlocked=[&](GridPos candidate){
         if(chunkCoordForGrid(candidate)!=coord) return true;
-        for(const NaturalPhysicalObstacle& obstacle:naturalObstacles){
-            if(obstacle.grid.x==candidate.x && obstacle.grid.y==candidate.y){
-                return true;
-            }
-        }
+        if(naturalObstacles.test(naturalPhysicalObstacleCellIndex(candidate))) return true;
         for(const ConstructedFacility& facility:world.facilities){
             if(facility.pos.x==candidate.x && facility.pos.y==candidate.y){
                 return true;
