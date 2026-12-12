@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cmath>
 #include <cstdint>
 #include <vector>
@@ -71,10 +72,11 @@ inline double naturalObstacleUnit(std::uint64_t seed,std::uint64_t salt)
     return macroUnitFromWord(worldGenesisMix64(seed ^ salt));
 }
 
-inline std::vector<NaturalPhysicalObstacle> deriveNaturalPhysicalObstacles(
-    const GeneratedNaturalChunk& chunk)
+template<typename Visitor>
+inline void forEachNaturalPhysicalObstacleGrid(
+    const GeneratedNaturalChunk& chunk,
+    Visitor visit)
 {
-    std::vector<NaturalPhysicalObstacle> result;
     constexpr std::array<GridPos,8> offsets={
         GridPos{-1,-1},GridPos{0,-1},GridPos{1,-1},GridPos{1,0},
         GridPos{1,1},GridPos{0,1},GridPos{-1,1},GridPos{-1,0}
@@ -93,6 +95,43 @@ inline std::vector<NaturalPhysicalObstacle> deriveNaturalPhysicalObstacles(
 
         for(int ordinal=0;ordinal<count;++ordinal){
             const GridPos offset=offsets[(start+static_cast<std::size_t>(ordinal))%offsets.size()];
+            visit(patch,kind,ordinal,GridPos{patch.pos.x+offset.x,patch.pos.y+offset.y});
+        }
+    }
+}
+
+// Only owners' cells can be queried by civilization access placement. Keep
+// this call-local mask distinct from the full obstacle/render representation.
+using NaturalPhysicalObstacleOccupancy =
+    std::bitset<WorldChunkSpanGridCells * WorldChunkSpanGridCells>;
+
+inline std::size_t naturalPhysicalObstacleCellIndex(GridPos grid)
+{
+    constexpr int span=WorldChunkSpanGridCells;
+    const int x=grid.x%span;
+    const int y=grid.y%span;
+    return static_cast<std::size_t>((y<0 ? y+span : y)*span+(x<0 ? x+span : x));
+}
+
+inline NaturalPhysicalObstacleOccupancy deriveNaturalPhysicalObstacleOccupancy(
+    const GeneratedNaturalChunk& chunk,
+    ChunkCoord owner)
+{
+    NaturalPhysicalObstacleOccupancy result;
+    forEachNaturalPhysicalObstacleGrid(chunk,[&](
+        const NaturalResourcePatch&,NaturalPhysicalObstacleKind,int,GridPos grid){
+        if(chunkCoordForGrid(grid)==owner)
+            result.set(naturalPhysicalObstacleCellIndex(grid));
+    });
+    return result;
+}
+
+inline std::vector<NaturalPhysicalObstacle> deriveNaturalPhysicalObstacles(
+    const GeneratedNaturalChunk& chunk)
+{
+    std::vector<NaturalPhysicalObstacle> result;
+    forEachNaturalPhysicalObstacleGrid(chunk,[&](
+        const NaturalResourcePatch& patch,NaturalPhysicalObstacleKind kind,int ordinal,GridPos grid){
             const std::uint64_t styleSeed=worldGenesisMix64(
                 patch.detailSeed ^ (0x5354594c45303031ULL + static_cast<std::uint64_t>(ordinal)*0x9e3779b97f4a7c15ULL));
 
@@ -100,7 +139,7 @@ inline std::vector<NaturalPhysicalObstacle> deriveNaturalPhysicalObstacles(
             obstacle.id=naturalPhysicalObstacleId(patch,kind,ordinal);
             obstacle.kind=kind;
             obstacle.sourceNodeId=patch.nodeId;
-            obstacle.grid={patch.pos.x+offset.x,patch.pos.y+offset.y};
+            obstacle.grid=grid;
             obstacle.offsetXCells=(naturalObstacleUnit(styleSeed,0x584f464631ULL)-0.5)*0.28;
             obstacle.offsetYCells=(naturalObstacleUnit(styleSeed,0x594f464631ULL)-0.5)*0.28;
             obstacle.styleSeed=styleSeed;
@@ -116,8 +155,7 @@ inline std::vector<NaturalPhysicalObstacle> deriveNaturalPhysicalObstacles(
                 obstacle.halfHeightCells=0.20+0.22*naturalObstacleUnit(styleSeed,0x524f434b33ULL);
             }
             result.push_back(obstacle);
-        }
-    }
+        });
 
     std::sort(result.begin(),result.end(),[](const NaturalPhysicalObstacle& a,const NaturalPhysicalObstacle& b){
         return a.id<b.id;
