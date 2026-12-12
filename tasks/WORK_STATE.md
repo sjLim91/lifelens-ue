@@ -4,11 +4,11 @@
 
 ## 2026-12-12 — 최신 공개판 및 재개 위치
 
-- **최신 외부 공개 확인 [#1423](https://github.com/sjLim91/lifelens-ue/pull/1423) (D10):** main/Web `f75c2892e277c9a6255f4d48b54c4fd2b57bd21f`, Pages `3a61faf3b44bbdf743e7c6d29b920842ec5d4bb6`, Core `a2b7a8069d334b95940ba87d645eb0d8e54e8e8a`, WASM `48920aa3600ed7cfffd67a906f84a649c81ff10c5435ceb0da9603c4e252ed5e`. [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48944268859/job/150536268122) 통과. 같은 공개 Core의 초기 자연 월드 2종 [계산 시간 18.3%·16.5% 감소, 10쌍 저장 바이트 일치](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7646771109). 첫 배치·장기 월드 개선은 미입증.
+- **최신 공개 [#1424](https://github.com/sjLim91/lifelens-ue/pull/1424) (D17):** main/Web `fe5c9e717e1b985b25a1b8b099351b3cf6de3767`, Pages `4f6eeb5dd60da5e411942ec822cdc87a21f51119`, Web `index-U-HF3L5l.js`, Core `a2b7a8069d334b95940ba87d645eb0d8e54e8e8a`, WASM `48920aa3600ed7cfffd67a906f84a649c81ff10c5435ceb0da9603c4e252ed5e`. [공개 외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48944627779/job/150537419727) 통과. 검증된 동일 공개 Core의 초기 자연 월드 2종 [계산 시간 18.3%·16.5% 감소, 저장 10쌍 바이트 동일](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7646771109). 첫 배치·장기 월드 추가 개선 미입증.
 - **이번 공개 순서:** [#1417 B‑08 포식 접촉](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7646435830), [#1419 C‑05 저장 복원](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7646527996), [#1422 A‑08 돌봄](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7646626890). #1419의 공개 통합 Chromium·IndexedDB 정상 저장 3종은 이전과 바이트 동일했다. 브라우저 전체 메모리 개선이나 자연 포식 빈도는 미측정이다.
 - **A‑06 #1418 보류:** [365일 수면 Core 회귀](https://github.com/sjLim91/lifelens-ue/actions/runs/48939880753/job/150521983177) 실패. 실제 나쁜 수업 시점 이후 생존 행동 순서가 달라졌으나 단일 생리 원인으로 단정하지 않는다. 수면 기준·대기/판단 정책을 임의 변경하지 않는다.
 - **C‑01 다음 검증:** [#1425 공식 WASM 실제 30일 대조](https://github.com/sjLim91/lifelens-ue/pull/1425#issuecomment-7646498262) 초기 2개 입력 계산 시간이 11~21% 감소하고 15/15 저장과 선형 메모리가 일치했다. 장기 입력·첫 배치 개선 미입증. 최종 상태는 정확 head와 공개 확인을 함께 본다.
-- **D10/D17:** #1423 실제 제작물 관찰은 로컬 후보에서 18 세계분 개선; 최신 공개 정확 렌더러 대조는 별개. [#1424](https://github.com/sjLim91/lifelens-ue/pull/1424)는 실제 진행 중 사냥의 준비·이동을 분리하는 후보로 공식 Web 검사 통과. 공식 공개와 물리 실기기 검증은 별도로 판단한다.
+- **D10/D17:** [#1423 실제 의복 갱신](https://github.com/sjLim91/lifelens-ue/pull/1423)은 공개 외부 Chromium 확인; 같은 후보 소스의 자연 의복 장면은 18 세계분 조기 반영. #1424는 실제 접근/준비에 기본 ‘식물성 먹거리’를 빼고, 실제 섭식·모션·Core는 변경하지 않았다. 개별 자연 장면 대조와 공개 앱 부팅/실기기 인수는 별도로 판단한다.
 
 ## 2026-12-12 — #1415 공개 당시 재개 위치
 
