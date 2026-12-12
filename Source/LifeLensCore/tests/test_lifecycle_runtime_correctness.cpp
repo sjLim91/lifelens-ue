@@ -1,3 +1,4 @@
+#include <utility>
 #include <cmath>
 #include <iostream>
 
@@ -153,6 +154,75 @@ int main()
         CHECK(sameGridPos(ongoing.pos,occupied.pos));
         CHECK(ongoing.plan.empty());
         CHECK(ongoing.goal==Goal::Idle);
+    }
+
+    // An actual sleep action can outlive the end of direct care by one step.
+    // Every observable minute must produce a valid checkpoint.
+    for(const auto [beforeStage,afterStage]:{std::pair{LifeStage::Baby,LifeStage::Toddler},
+                                            std::pair{LifeStage::Toddler,LifeStage::Child}}){
+        const int noon=FamilyProgressionDecisionMinuteOfDay;
+        Simulation sim(707070,0,4);sim.setupNewGame();
+        auto state=sim.captureSnapshot();state.world.minute=noon-30;
+        const auto parent=state.world.characters[0].id,other=state.world.characters[1].id;
+        const auto pos=state.runtime.at(parent).pos;
+        for(auto& person:state.world.characters){
+            person.alive=person.id==parent;
+            person.needs={.03,.03,.03,.03,.03};
+            person.health={};
+        }
+        Character child;child.id=9092;child.name="RestBirthdayChild";
+        child.parentIds={parent,other};child.civilization.character=child.id;
+        child.hasBirthMinute=true;
+        child.birthMinute=noon-lifeStageStartAgeYears(afterStage)*LifeMinutesPerYear;
+        child.lifeStage=beforeStage;applyLifeStageProfile(child,beforeStage);
+        child.development.health=1.;child.needs={.05,.05,.99,.05,.05};
+        state.world.characters.push_back(child);
+        SimulationRuntimeSnapshot restRuntime;restRuntime.pos=pos;
+        state.runtime.emplace(child.id,restRuntime);
+        CHECK(state.genealogy.registerBirth(child.id,parent,other));
+        std::string error;
+        CHECK(sim.restoreSnapshot(state,&error));
+        sim.setExternalPhysicalExecution(true);sim.step();
+        const auto offered=sim.observePendingContextAction(parent);
+        CHECK(offered.active && offered.parentingAction==ParentingAction::PutToSleep
+            && offered.targetResident==child.id);
+        while(sim.world().minute<noon-1)sim.step();
+        CHECK(findCharacterById(sim,child.id)->lifeStage==beforeStage);
+        CHECK(sim.completeExternalContextAction(parent,offered.token,pos));
+        const auto before=sim.captureSnapshot();
+        const auto& begun=before.runtime.at(child.id).dependentRest;
+        std::vector<std::uint8_t> pre,exact,following,replay;
+        CHECK(before.world.minute==noon-1 && begun.active()
+            && encodeSimulationSnapshot(before,pre,&error));
+
+        sim.step();
+        const auto boundary=sim.captureSnapshot();
+        CHECK(boundary.world.minute==noon && findCharacterById(sim,child.id)->lifeStage==afterStage);
+        const auto& rest=boundary.runtime.at(child.id).dependentRest;
+        const bool keepRest=afterStage==LifeStage::Toddler;
+        const bool exactAccepted=encodeSimulationSnapshot(boundary,exact,&error);
+        const std::string exactError=error;
+        sim.step();
+        const auto after=sim.captureSnapshot();
+        CHECK(after.world.minute==noon+1 && encodeSimulationSnapshot(after,following,&error));
+        std::cout<<"A08_REST_AGE_SAVE stage="<<static_cast<int>(beforeStage)<<"->"
+            <<static_cast<int>(afterStage)<<" pre="<<pre.size()<<" exact="<<exactAccepted
+            <<" runtimeRest="<<rest.active()<<" following="<<following.size()
+            <<" error="<<exactError<<std::endl;
+        CHECK(exactAccepted && rest.active()==keepRest
+            && sameGridPos(boundary.runtime.at(child.id).pos,pos));
+        if(keepRest) CHECK(rest.startedMinute==begun.startedMinute
+            && rest.remainingMinutes==begun.remainingMinutes && rest.caregiver==parent);
+        else CHECK(!after.runtime.at(child.id).dependentRest.active());
+
+        SimulationStateSnapshot imported;
+        CHECK(decodeSimulationSnapshot(exact,imported,&error));
+        Simulation fromExact(707070,0,4);
+        CHECK(fromExact.restoreSnapshot(imported,&error));
+        fromExact.setExternalPhysicalExecution(true);
+        CHECK(encodeSimulationSnapshot(fromExact.captureSnapshot(),replay,&error) && replay==exact);
+        fromExact.step();
+        CHECK(encodeSimulationSnapshot(fromExact.captureSnapshot(),replay,&error) && replay==following);
     }
 
     // A caregiver who legitimately started rest is not a continuous
