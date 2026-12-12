@@ -1,6 +1,8 @@
 #include <cassert>
 #include <cstdint>
+#include <limits>
 #include "lifelens/Civilization.h"
+#include "lifelens/CivilizationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -23,8 +25,51 @@ static std::uint64_t findAttempt(
     return 0;
 }
 
+static void verifyStorageTransferRepresentability()
+{
+    constexpr int cap=std::numeric_limits<int>::max();
+    constexpr ItemKind kind=ItemKind::RawMaterial;
+    constexpr MaterialKind material=MaterialKind::Clay;
+
+    IndividualCivilizationState person;
+    person.character=1;
+    StorageSite storage;
+    storage.id=2;
+    person.inventory.add({kind,material,1,0.5,1.0});
+    storage.inventory.add({kind,material,cap,0.5,1.0});
+    assert(validateInventoryState(person.inventory));
+    assert(validateInventoryState(storage.inventory));
+    assert(storeItems(person,storage,kind,material,1).quantity==0);
+    assert(person.inventory.count(kind,material)==1);
+    assert(storage.inventory.count(kind,material)==cap);
+    assert(validateInventoryState(storage.inventory));
+
+    // Check the inverse direction too, including a split-quality recipient.
+    person.inventory=Inventory{};
+    storage.inventory=Inventory{};
+    person.inventory.add({kind,material,cap-1,0.5,1.0});
+    person.inventory.add({kind,material,1,0.7,0.8});
+    storage.inventory.add({kind,material,1,0.5,1.0});
+    assert(retrieveItems(person,storage,kind,material,1).quantity==0);
+    assert(person.inventory.stacks().size()==2);
+    assert(person.inventory.stacks()[0].quantity==cap-1);
+    assert(person.inventory.stacks()[1].quantity==1);
+    assert(person.inventory.count(kind,material)==cap);
+    assert(storage.inventory.count(kind,material)==1);
+    assert(validateInventoryState(person.inventory));
+
+    // A genuine unit still travels both ways at the exact limit.
+    assert(storeItems(person,storage,kind,material,1).quantity==1);
+    assert(person.inventory.count(kind,material)==cap-1);
+    assert(storage.inventory.count(kind,material)==2);
+    assert(retrieveItems(person,storage,kind,material,1).quantity==1);
+    assert(person.inventory.count(kind,material)==cap);
+    assert(storage.inventory.count(kind,material)==1);
+}
+
 int main()
 {
+    verifyStorageTransferRepresentability();
     // Material properties are physical affordances, not tech unlocks.
     const MaterialProperties flint=materialProperties(MaterialKind::Flint);
     const MaterialProperties wood=materialProperties(MaterialKind::Wood);
