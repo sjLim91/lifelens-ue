@@ -135,6 +135,42 @@ static int verifyPaidWrapDiscoveryObservation()
     CHECK(found->discoveryOrdinal==1 &&!found->rediscovery);
     CHECK(maker.latestTechnique==technique &&maker.latestKnowledgeMinute==minute);
     CHECK(learner.latestTechnique==technique &&learner.latestKnowledgeMinute==minute);
+    CHECK(maker.hasWornGarment);
+    CHECK(technologyOperational(restored.world(),restored.world().characters[0],
+        TechnologyId::PrimitiveWrap));
+    CHECK(capabilityAvailable(restored.world(),restored.world().characters[0],
+        CapabilityId::WearProtection));
+
+    // Existing valid zero-durability saves retain the item and the learned
+    // technique but cannot use the broken wrap as a currently working item.
+    auto broken=restored.captureSnapshot();
+    auto& items=broken.world.characters[0].civilization.inventory;
+    CHECK(items.remove(ItemKind::PrimitiveWrap,MaterialKind::Fiber,1));
+    items.add({ItemKind::PrimitiveWrap,MaterialKind::Fiber,1,
+        maker.wornGarment.quality,0.0});
+    CHECK(encodeSimulationSnapshot(broken,bytes,&error));
+    CHECK(decodeSimulationSnapshot(bytes,state,&error));
+    CHECK(restored.restoreSnapshot(state,&error));
+    CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),readBytes,&error) &&readBytes==bytes);
+    const auto brokenMaker=restored.observeResidentCivilization(1);
+    const auto wrapTechnology=std::find_if(brokenMaker.technologies.begin(),
+        brokenMaker.technologies.end(),[](const auto& t){
+            return t.technology==TechnologyId::PrimitiveWrap;
+        });
+    CHECK(!brokenMaker.hasWornGarment);
+    CHECK(wrapTechnology!=brokenMaker.technologies.end()
+        &&wrapTechnology->discovered&&wrapTechnology->reproducible&&!wrapTechnology->operational);
+    auto& resident=restored.world().characters[0];
+    CHECK(resident.civilization.inventory.count(ItemKind::PrimitiveWrap,MaterialKind::Fiber)==1);
+    CHECK(!capabilityAvailable(restored.world(),resident,CapabilityId::WearProtection));
+
+    // Owned ingredients still make the known technology operational; they
+    // do not mean the resident already wears a working protective garment.
+    resident.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Fiber,2,.8,1});
+    resident.civilization.inventory.add({ItemKind::Cordage,MaterialKind::Fiber,1,.8,1});
+    CHECK(technologyOperational(restored.world(),resident,TechnologyId::PrimitiveWrap));
+    CHECK(!capabilityAvailable(restored.world(),resident,CapabilityId::WearProtection));
+    CHECK(!restored.observeResidentCivilization(1).hasWornGarment);
     return 0;
 }
 
