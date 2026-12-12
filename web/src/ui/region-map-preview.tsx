@@ -84,6 +84,26 @@ export function RegionMapPreview({
 
   const keyboardTarget = illustratedRegionHit(terrain, view, view.width / 2, view.height / 2);
 
+  function keepDialogTabFocus(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), canvas[tabindex="0"]');
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (!first || !last) return;
+    const active = document.activeElement;
+    if (event.shiftKey ? active !== first : active !== last) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus({ preventScroll: true });
+  }
+
+  function setControlZoom(next: number, button: HTMLButtonElement) {
+    // Disabling the focused zoom button would otherwise drop focus to the page.
+    if ((next === 1 || next === 4) && document.activeElement === button) {
+      canvasRef.current?.focus({ preventScroll: true });
+    }
+    setZoom(next);
+  }
+
   function handleMapKey(event: React.KeyboardEvent<HTMLCanvasElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'Enter') {
@@ -157,7 +177,8 @@ export function RegionMapPreview({
   };
 
   return (
-    <section ref={dialogRef} className="illustrated-map-backdrop" role="dialog" aria-modal="true" aria-labelledby="illustrated-map-title">
+    <section ref={dialogRef} className="illustrated-map-backdrop" role="dialog" aria-modal="true"
+      aria-labelledby="illustrated-map-title" onKeyDown={keepDialogTabFocus}>
       <header className="illustrated-map-header">
         <div>
           <h2 id="illustrated-map-title">지역 지도 <span>시각화 실험</span></h2>
@@ -191,8 +212,8 @@ export function RegionMapPreview({
           <span><i className="settlement" /> 정착지</span>
         </div>
         <div className="illustrated-map-controls">
-          <button type="button" onClick={() => setZoom(value => Math.max(1, +(value / 1.4).toFixed(2)))} disabled={zoom <= 1} aria-label="지도 축소">−</button>
-          <button type="button" onClick={() => setZoom(value => Math.min(4, +(value * 1.4).toFixed(2)))} disabled={zoom >= 4} aria-label="지도 확대">+</button>
+          <button type="button" onClick={event => setControlZoom(Math.max(1, +(zoom / 1.4).toFixed(2)), event.currentTarget)} disabled={zoom <= 1} aria-label="지도 축소">−</button>
+          <button type="button" onClick={event => setControlZoom(Math.min(4, +(zoom * 1.4).toFixed(2)), event.currentTarget)} disabled={zoom >= 4} aria-label="지도 확대">+</button>
           <button type="button" onClick={() => { setZoom(1); setCenter({ x: centerChunkX, y: centerChunkY }); }}>현재 위치</button>
         </div>
       </div>
