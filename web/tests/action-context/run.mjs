@@ -75,6 +75,23 @@ function testCase(name, run) {
 }
 
 
+testCase('live natural deer hunt distinguishes approach and preparation, without the default PlantFood label', () => {
+  const hunt = { active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Hunt', civilizationMaterial: 'PlantFood', civilizationItem: 'RawMaterial',
+    civilizationResourceNode: '1140612553538273287', contextActionToken: '169', durationTicks: 20,
+    hasTargetGrid: true, targetGridX: -1104, targetGridY: -397 };
+  const cue = (directive, visiblyMoving = false) => residentActionCue(resident({ alive: true, hasPosition: true, presentation: directive }), [], visiblyMoving)?.text;
+  assert.equal(cue(hunt), '사냥 준비 중');
+  assert.equal(cue({ ...hunt, phase: 'Moving' }), '사냥 대상에게 다가가는 중');
+  assert.equal(cue(hunt, true), '사냥 대상에게 다가가는 중');
+  assert.equal(cue({ ...hunt, contextActionToken: '0', civilizationMaterial: 'Unknown' }), '사냥·현장 식사 · 진행 중');
+  assert.notEqual(cue({ ...hunt, civilizationResourceNode: '0' }), '사냥 준비 중');
+  assert.notEqual(cue({ ...hunt, hasTargetGrid: false }), '사냥 준비 중');
+  assert.notEqual(cue({ ...hunt, civilizationResourceNode: '18446744073709551616' }), '사냥 준비 중');
+  assert.equal(cue({ ...hunt, civilizationIntent: 'Gather' }), '식물성 먹거리 채집 중');
+  assert.equal(cue({ ...hunt, kind: 'Physical', physicalGoal: 'Eat' }), '식사 · 진행 중');
+});
+
 testCase('resident list status trusts presentation over legacy activityLabel', () => {
   const directWater = resident({
     activityLabel: 'Drink',
