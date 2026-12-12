@@ -190,8 +190,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
       this.group.add(mesh);
     }
   }
-  setTerrain(terrain:TerrainWindow):void {
-    const signature=terrainDressingSignature(terrain);
+  setTerrain(terrain:TerrainWindow, signature = terrainDressingSignature(terrain)):void {
     if(signature!==this.terrainSignature){
       this.terrainSignature=signature;
       this.ground.setTerrain(terrain,terrain.centerChunkX,terrain.centerChunkY);
