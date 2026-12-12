@@ -1,6 +1,6 @@
 import type { HumanTrace, Resident, TerrainWindow } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
-import { formatFacilityKind, formatMaterial } from '../localization/korean';
+import { formatFacilityKind, formatMaterial, formatResidentName } from '../localization/korean';
 
 export const MAX_VISIBLE_HUMAN_TRACES = 64;
 
@@ -56,10 +56,21 @@ export function describeHumanTrace(trace: HumanTrace, residents: Resident[] = []
   const status = trace.state === 'Ruined' ? '무너짐'
     : trace.state === 'Operational' ? (trace.active ? (trace.lit ? '불이 켜짐' : '사용 가능') : '사용 중지')
       : trace.progress01 > 0 ? `건설 ${Math.round(trace.progress01 * 100)}%` : '자재 모으는 중';
+  const building = trace.state === 'Planned' || trace.state === 'UnderConstruction';
+  const workRecorded = Number.isFinite(trace.progress01) && trace.progress01 > 0;
+  // Core seeds lastWorkedBy with the planner; delivery alone does not update it.
+  // Show a worker only once the trace records actual work.
+  const note = !workRecorded
+    ? (trace.deliveredMaterialUnits > 0
+      ? '자재는 도착했지만 건설 작업은 아직 시작되지 않았습니다.'
+      : '모인 자재나 진행된 건설 작업이 아직 없습니다.')
+    : source
+      ? `${building ? '최근 건설 작업을 한 주민' : '최근 작업한 주민'} · ${formatResidentName(source)}`
+      : '건설 작업이 기록된 장소입니다.';
   return {
     title: formatFacilityKind(trace.facilityKind), status,
     detail: `모인 자재 ${trace.deliveredMaterialUnits} / 필요 ${trace.requiredMaterialUnits}`,
-    note: source ? `최근 작업한 주민 · ${source}` : '주민이 실제로 자재와 작업을 투입한 장소입니다.',
+    note,
   };
 }
 
