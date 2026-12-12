@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
+#include <optional>
 #include <set>
 #include <sstream>
 
@@ -283,29 +284,45 @@ void Simulation::advanceSocietyExchange()
     }
     if(eligible.size()<2) return;
 
-    InterSettlementTradeMission mission=
-        bestInterSettlementTradeMission(
+    std::optional<SettlementGroupRelationsObservation> groupRelations;
+    std::set<std::pair<CharacterId,CharacterId>> unavailablePairs;
+    std::vector<GridPos> initialRoute;
+    InterSettlementTradeMission mission;
+    for(;;){
+        mission=bestInterSettlementTradeMission(
             world_,network,population,
             relationships_,socialKnowledge_,&eligible,
-            &acceptedCognitiveDecisions_);
-    if(!mission.available) return;
+            &acceptedCognitiveDecisions_,
+            unavailablePairs.empty()?nullptr:&unavailablePairs);
+        if(!mission.available) return;
 
-    const SettlementGroupRelationsObservation groupRelations=
-        lifelens::observeSettlementGroupRelations(
-            world_,relationships_,socialKnowledge_,
-            network,population);
-    const SettlementGroupRelationObservation* groupRelation=
-        settlementGroupRelationBetween(
-            groupRelations,
-            mission.originSettlement,
-            mission.destinationSettlement);
-    mission.score=societyClamp01(
-        mission.score
-        +settlementGroupTradeUtilityAdjustment(
-            groupRelation));
+        if(!groupRelations){
+            groupRelations=lifelens::observeSettlementGroupRelations(
+                world_,relationships_,socialKnowledge_,network,population);
+        }
+        const SettlementGroupRelationObservation* groupRelation=
+            settlementGroupRelationBetween(
+                *groupRelations,
+                mission.originSettlement,
+                mission.destinationSettlement);
+        mission.score=societyClamp01(
+            mission.score
+            +settlementGroupTradeUtilityAdjustment(groupRelation));
+        if(mission.score<InterSettlementTradeMissionThreshold) return;
 
-    if(mission.score<InterSettlementTradeMissionThreshold){
-        return;
+        const auto travelerPosition=population.find(mission.traveler);
+        const auto partnerPosition=population.find(mission.partner);
+        if(travelerPosition==population.end() || partnerPosition==population.end())
+            return;
+        // Only observable after proving actual contact is reachable. If the
+        // preferred pair cannot reach one another, try the next economic
+        // candidate without changing any score or creating a failed trip.
+        // A normal successful scheduling pass still checks exactly one route.
+        if(buildCoreGroundRoute(
+               world_,travelerPosition->second,partnerPosition->second,1,
+               initialRoute)) break;
+        const auto pair=std::minmax(mission.traveler,mission.partner);
+        unavailablePairs.emplace(pair.first,pair.second);
     }
 
     auto travelerRuntime=runtime_.find(mission.traveler);
@@ -323,19 +340,6 @@ void Simulation::advanceSocietyExchange()
     if(traveler==nullptr || partner==nullptr) return;
 
     Runtime& runtime=travelerRuntime->second;
-
-    // A mission is only observable as "departed" after Core proves that the
-    // current ground graph can actually reach the partner's current position.
-    // The runtime will still retarget if the partner moves later.
-    std::vector<GridPos> initialRoute;
-    if(!buildCoreGroundRoute(
-            world_,
-            runtime.pos,
-            partnerRuntime->second.pos,
-            1,
-            initialRoute)){
-        return;
-    }
 
     clearRuntimeActivity(runtime);
 
