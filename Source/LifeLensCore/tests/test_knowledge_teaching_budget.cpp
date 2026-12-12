@@ -2,6 +2,7 @@
 #include <string>
 
 #include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/ResidentCognitiveTeachingPreference.h"
 
@@ -132,7 +133,7 @@ static bool runTeachingWindowScenario(
     return true;
 }
 
-static bool runCognitiveTeachingPreferenceScenario(bool disconnected=false)
+static bool runCognitiveTeachingPreferenceScenario(bool disconnected=false,bool movingIntoContact=false)
 {
     Simulation sim(818188);
     sim.setupNewGame();
@@ -167,7 +168,7 @@ static bool runCognitiveTeachingPreferenceScenario(bool disconnected=false)
     }
     snapshot.runtime[teacher].pos={0,0};
     snapshot.runtime[learnerA].pos={1,0};
-    snapshot.runtime[learnerB].pos={2,0};
+    snapshot.runtime[learnerB].pos={movingIntoContact ? 5 : 2,0};
     if(disconnected){
         snapshot.runtime[teacher].pos={-498,-265};
         snapshot.runtime[learnerA].pos={-499,-265};
@@ -208,7 +209,7 @@ static bool runCognitiveTeachingPreferenceScenario(bool disconnected=false)
     CHECK(ordinary.kind==ContextActionKind::KnowledgeTeaching);
     CHECK(ordinary.targetResident==learnerA ||
           ordinary.targetResident==learnerB);
-    const CharacterId requested=disconnected ? learnerB
+    const CharacterId requested=(disconnected || movingIntoContact) ? learnerB
         : (ordinary.targetResident==learnerA ? learnerB : learnerA);
 
     Simulation chosen(818188);
@@ -246,6 +247,78 @@ static bool runCognitiveTeachingPreferenceScenario(bool disconnected=false)
     CHECK(selected.token==replay.observePendingContextAction(teacher).token);
     CHECK(replay.observePendingContextAction(teacher).targetResident
         ==selected.targetResident);
+    if(movingIntoContact){
+        CHECK(selected.targetResident==learnerB);
+        GridPos original{};
+        CHECK(chosen.runtimePosition(teacher,original));
+        CHECK((original.x==0 && original.y==0));
+        const auto started=chosen.captureSnapshot();
+        CHECK(contextActionNearTarget(original,{-1,0},1));
+        CHECK(!contextActionNearTarget(original,{5,0},1));
+        const auto before=started.runtime.at(teacher).pendingContext;
+        CHECK(before.token==selected.token);
+        CHECK(before.targetPos.x==5 && before.targetPos.y==0);
+
+        // Same supported live target arrived in contact while the admitted
+        // action still holds its old destination. This is a controlled
+        // checkpoint, not a claimed spontaneous movement in a natural world.
+        auto nearby=started;
+        nearby.runtime.at(learnerB).pos={-1,0};
+        CHECK(coreGroundTraversable(nearby.world,nearby.runtime.at(learnerB).pos));
+        CHECK(chosen.restoreSnapshot(nearby));
+        Simulation continuation(818188);
+        CHECK(continuation.restoreSnapshot(nearby));
+        std::vector<CoreContextOutcomeEvent> contact;
+        std::vector<CoreContextOutcomeEvent> resumed;
+        chosen.onCoreContextOutcome([&](const auto& e){if(e.token==selected.token)contact.push_back(e);});
+        continuation.onCoreContextOutcome([&](const auto& e){if(e.token==selected.token)resumed.push_back(e);});
+        CHECK(cognitiveCharacter(chosen.world(),learnerB)->civilization.knowledge.level(
+            TechniqueId::SharpFlake)==KnowledgeLevel::Unknown);
+        chosen.step();
+        continuation.step();
+        GridPos after{};
+        CHECK(chosen.runtimePosition(teacher,after));
+        std::cout<<"same learner in contact; old target ("<<before.targetPos.x<<','<<before.targetPos.y
+                 <<") teacher moved to ("<<after.x<<','<<after.y<<") events "<<contact.size()<<"\n";
+        CHECK(after.x==original.x && after.y==original.y);
+        CHECK(contact.size()==1 && resumed.size()==1);
+        CHECK(contact[0].actor==teacher && contact[0].target==learnerB);
+        CHECK(contact[0].code==CoreContextOutcomeCode::TeachingAdvanced);
+        CHECK(contact[0].code==resumed[0].code && contact[0].minute==resumed[0].minute);
+        CHECK(cognitiveCharacter(chosen.world(),learnerB)->civilization.knowledge.level(
+            TechniqueId::SharpFlake)==KnowledgeLevel::Hypothesized);
+        CHECK(cognitiveCharacter(chosen.world(),learnerA)->civilization.knowledge.level(
+            TechniqueId::SharpFlake)==KnowledgeLevel::Unknown);
+        const auto& completion=chosen.cognitiveCausalJournal().back().steps.back();
+        CHECK(completion.token==selected.token && completion.target==learnerB && completion.attempted);
+        CHECK(completion.result==CognitiveStepResult::Succeeded);
+        CHECK(completion.resultMinute==contact[0].minute);
+        CHECK(completion.reason=="teaching-advanced" && completion.learning.changed);
+        std::cout<<"same-token learning advances at m"<<contact[0].minute
+                 <<" with no extra movement\n";
+        std::vector<std::uint8_t> a,b;
+        CHECK(encodeSimulationSnapshot(chosen.captureSnapshot(),a));
+        CHECK(encodeSimulationSnapshot(continuation.captureSnapshot(),b));
+        CHECK(a==b);
+
+        // The same arrangement when the intended learner is STILL away
+        // must not earn teaching contact with the other nearby person.
+        auto distant=started;
+        distant.runtime.at(learnerB).pos={-5,0};
+        CHECK(cognitiveCharacter(distant.world,learnerB)->civilization.knowledge.level(
+            TechniqueId::SharpFlake)==KnowledgeLevel::Unknown);
+        Simulation noContact(818188);
+        CHECK(noContact.restoreSnapshot(distant));
+        std::vector<CoreContextOutcomeEvent> notAttempted;
+        noContact.onCoreContextOutcome([&](const auto& e){
+            if(e.token==selected.token)notAttempted.push_back(e);
+        });
+        noContact.step();
+        CHECK(notAttempted.empty());
+        CHECK(noContact.cognitiveCausalJournal().back().steps.back().result
+              ==CognitiveStepResult::Pending);
+        return true;
+    }
     if(disconnected){
         // A reachable fallback is ordinary Core work, not the model-selected
         // learner: it must not be attributed to that accepted intention.
@@ -360,6 +433,7 @@ static bool runAll()
     CHECK(runTeachingWindowScenario(true,true,true));
     CHECK(runCognitiveTeachingPreferenceScenario());
     CHECK(runCognitiveTeachingPreferenceScenario(true));
+    CHECK(runCognitiveTeachingPreferenceScenario(false,true));
 
     std::cout
         <<"P0 teaching budget/local opportunity regression passed\n";
