@@ -99,11 +99,20 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
         return;
     }
 
+    // Custody survives interruption of the current physical action. An
+    // empty plan/command does not free the caregiver for optional teaching.
+    const auto teacherSlotAvailable=[](const Runtime& runtime){
+        return !runtime.dependentEscort.active()
+            && !runtime.pendingContext.active()
+            && !runtime.gatherProspect.active()
+            && runtime.plan.empty();
+    };
+
     // Tagged reuse of the existing teaching payload keeps old saves readable.
     // A design demonstration owns the same travel/time/survival action slot.
     for(auto& teacher:world_.characters){
         auto tr=runtime_.find(teacher.id);
-        if(tr==runtime_.end() ||tr->second.pendingContext.active() ||tr->second.gatherProspect.active() ||!tr->second.plan.empty()
+        if(tr==runtime_.end() ||!teacherSlotAvailable(tr->second)
            ||!artifactSafeToWork(teacher))continue;
         bool scheduled=false;
         for(const auto& a:teacher.civilization.inventory.artifacts){
@@ -150,9 +159,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
         if(!societyCanTeachTechnique(teacher)) continue;
         const auto teacherRuntime=runtime_.find(teacher.id);
         if(teacherRuntime==runtime_.end()
-           || teacherRuntime->second.pendingContext.active()
-           || teacherRuntime->second.gatherProspect.active()
-           || !teacherRuntime->second.plan.empty()){
+           || !teacherSlotAvailable(teacherRuntime->second)){
             continue;
         }
 
@@ -308,8 +315,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
     auto teacherRuntime=runtime_.find(best.teacher);
     const auto learnerRuntime=runtime_.find(best.learner);
     if(teacherRuntime==runtime_.end() || learnerRuntime==runtime_.end()
-       || teacherRuntime->second.pendingContext.active()
-       || teacherRuntime->second.gatherProspect.active()
+       || !teacherSlotAvailable(teacherRuntime->second)
        || learnerRuntime->second.pendingContext.active()
        || learnerRuntime->second.gatherProspect.active()) return;
 
@@ -339,3 +345,4 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
 }
 
 } // namespace lifelens
+
