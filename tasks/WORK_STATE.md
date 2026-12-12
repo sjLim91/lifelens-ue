@@ -2,9 +2,16 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-12 — 최신 공개판 및 재개 위치
+## 2026-12-12 20:18 KST — 최신 공개판 및 재개 위치
 
-- **최신 공개 [#1427](https://github.com/sjLim91/lifelens-ue/pull/1427) (D‑05/G07):** main/Web `f73869aa4a9367e34586bdf8adbc193cb718223e`, Pages `58edcd9739a6a9b8ddd5efe65b959db0255de116`, Web `index-DFdeIpAN.js`, 기존 Core `a2b7a8069d334b95940ba87d645eb0d8e54e8e8a`·WASM `48920aa3600ed7cfffd67a906f84a649c81ff10c5435ceb0da9603c4e252ed5e` 유지. [외부 Chromium·공개 파일 확인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7648567505) 완료. 실제 같은 자연 장면을 재생해 원거리 호랑이가 달아날 때 달리기 보폭을 쓰도록 교정했다. 좌표·자산·저장에는 변경 없다.
+- **최신 [#1432](https://github.com/sjLim91/lifelens-ue/pull/1432) D17:** main/Web `1775b5c6185e64d9705b8e86f5c4e11b964f2435`, Pages `912022ec5540081b17f25bf46273693e6fd190c0`, Web `index-hXO4aQU1.js`. 지도 진입과 Escape/Enter/닫기 후 키보드 초점, 모바일 크기 터치, [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48967666628/job/150611046851) 확인.
+- **공개 Core [#1431](https://github.com/sjLim91/lifelens-ue/pull/1431) A‑08/L11:** `c6b36d09a9172ce9891fd9726868982834e06548`, WASM `5f544aae1b024144919ffcfb08368715f27645247c5a864ba6821d6aaf289cff`. [실제 공개 WASM](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7650525188) 유아→아동 경계에서 저장 복원·다음 분 검증. 자연 발생 빈도와 앱 자동저장 타이밍은 별도.
+- **C‑03 [자연 대형 저장](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7650609042):** 559일 자연 입력을 실제 공개 브라우저의 격리 IndexedDB에서 열고 앞으로 진행했다. 마지막 m805753, 3,370,484 Base64자 커밋을 직접 안전 모드 이동·새로고침으로 복원. 미커밋 저장이나 저장소 실패 보장은 아니다.
+- **A‑07/P11 도착 시 예측 갱신 보류:** 국소 수면 +12분이지만 같은 자연 시드에서 기존판과 다른 주민의 결핍 사망이 발생했다. 원인과 안전성이 입증되기 전 병합·배포하지 않는다. 기존 #1418 보류와 D14 2.5D 손 접촉/가림의 #1147 의존은 유지. [현재 실행·증거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7650609042). 이 기록은 기존 172개 장부 범위나 완료 집계를 바꾸지 않는다.
+
+## 2026-12-12 — #1427 공개 당시 재개 위치
+
+- **당시 공개 [#1427](https://github.com/sjLim91/lifelens-ue/pull/1427) (D‑05/G07):** main/Web `f73869aa4a9367e34586bdf8adbc193cb718223e`, Pages `58edcd9739a6a9b8ddd5efe65b959db0255de116`, Web `index-DFdeIpAN.js`, 기존 Core `a2b7a8069d334b95940ba87d645eb0d8e54e8e8a`·WASM `48920aa3600ed7cfffd67a906f84a649c81ff10c5435ceb0da9603c4e252ed5e` 유지. [외부 Chromium·공개 파일 확인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7648567505) 완료. 실제 같은 자연 장면을 재생해 원거리 호랑이가 달아날 때 달리기 보폭을 쓰도록 교정했다. 좌표·자산·저장에는 변경 없다.
 - **A‑07/K09·C‑05:** [365일 자연 저장](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7648619551)은 동일 바이너리 복원·재저장 일치. [두 주민의 일일 건강 질병 사망](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7649110709)은 확인했고, 구체적 노출원은 미확인이다. 과거 사례의 원인과 혼동하거나 사망·위생 규칙을 임의 변경하지 않는다. [환경 기억 조회](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7648671761)는 한 시드의 두 7일 구간에서 0.62%·2.13%로 인덱스 변경을 보류했다.
 - **A‑06/A‑10·K06:** [실제 출발 후 탐사 중단](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7648621228)은 긴급 식사 도중 동행자와 기존 가구 소속을 보존했다. 최종 가구 이전은 확인하지 않았다. [정각·자정에 5개 진행 방식이 같은 바이트·난수 및 실제 행동](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7647843368)을 보였으나 K06 전체 인수는 아니다.
 - **다음 재개 경계:** [#1418](https://github.com/sjLim91/lifelens-ue/actions/runs/48939880753/job/150521983177)은 365일 수면 회귀로 계속 보류한다. D14 물 운반의 기존 점토 용기는 재사용할 수 있지만, 2.5D 손 위치·가림 계약과 기존 #1147 변경 범위 조율이 선행한다. C‑01 후반 [경로 계산 병목](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7647466577)은 확인했고 미세 후보의 전체 시간 이득은 미입증이다. 통합 장부의 범위와 인수 상태에는 변경이 없다.
