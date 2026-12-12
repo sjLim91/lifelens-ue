@@ -210,6 +210,12 @@ inline ResidentPredatorContact observeResidentPredatorContact(
             const auto distance=residentPredatorDistance(
                 resident,animal.position);
             if(distance>1) continue;
+            // Older saves can legitimately restore a land animal in water
+            // until its normal hourly exit. Seeing it is possible, but
+            // neither participant can make terrestrial attack contact from
+            // a cell the current Core does not allow them to walk on.
+            if(!coreGroundTraversable(world,resident)
+               ||!coreGroundTraversable(world,animal.position)) continue;
             if(contact.found &&(distance>contact.distance
                 ||(distance==contact.distance
                    &&animal.id>=contact.animalId))) continue;
