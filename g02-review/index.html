@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>라이프렌즈 최신 버전</title>
+  <script>
+    const route = /\/g02-review(?:\/(?:index\.html)?)?$/;
+    const current = new URL(window.location.href);
+    if (route.test(current.pathname)) {
+      const destination = new URL(current.origin);
+      destination.pathname = current.pathname.replace(route, '/');
+      // Forward supported presentation options only. The destination always
+      // stays at the official observer root on the same origin.
+      for (const [key, allowed] of [
+        ['view', ['2.5d', 'field', 'region', '3d', 'legacy']],
+        ['safe', ['1']],
+        ['world-style', ['classic', 'illustrated']],
+        ['terrain', ['legacy']],
+        ['residentWalk', ['legacy']],
+      ]) {
+        const value = current.searchParams.get(key);
+        if (allowed.includes(value)) destination.searchParams.set(key, value);
+      }
+      window.location.replace(destination.href);
+    }
+  </script>
+</head>
+<body>
+  <p>이 검토 주소는 라이프렌즈 최신 버전으로 연결됩니다.</p>
+  <p><a href="../">라이프렌즈 최신 버전 열기</a></p>
+</body>
+</html>
