@@ -447,6 +447,105 @@ int main()
     CHECK(simulation.acceptCognitiveProposal(
         tradeRequest,tradeThought,"local-test","real-trade-journey"));
 
+    {
+        auto competing=simulation.captureSnapshot();
+        const auto thirdId=competing.world.characters[2].id;
+        const GridPos disconnected{303,47};
+        CHECK(coreGroundTraversable(competing.world,disconnected));
+        std::vector<GridPos> route;
+        CHECK(!buildCoreGroundRoute(competing.world,runtimeOrigin,disconnected,1,route));
+        CHECK(buildCoreGroundRoute(competing.world,runtimeOrigin,runtimeDestination,1,route));
+        competing.runtime.at(thirdId).pos=disconnected;
+        competing.world.characters[2].civilization.inventory.add(
+           {ItemKind::RawMaterial,MaterialKind::Stone,10,0.8,1.0});
+        CHECK(appendOperationalStorage(competing.world,3001,3001,disconnected,thirdId));
+        competing.relationships.getOrCreate(firstId,thirdId).trust=0.95;
+        competing.relationships.getOrCreate(thirdId,firstId).trust=0.95;
+        // Use pre-proposal restore to ensure actual observations generate this
+        // competing request, not the original pair's prior preference.
+        competing.acceptedCognitiveDecisions.clear();
+        competing.cognitiveCausalJournal.clear();
+        Simulation alternate(competing.world.seed,competing.world.populationSeed,
+              competing.world.generationVersion,competing.ruleset);
+        CHECK(alternate.restoreSnapshot(competing,&error));
+        const auto req=alternate.observeCognitiveRequest(firstId,CognitiveTriggerKind::Reflection);
+        auto alternateThought=tradeThought;
+        alternateThought.targetResident=thirdId;
+        CHECK(alternate.acceptCognitiveProposal(req,alternateThought,"local-test","unreachable-preferred-partner"));
+        const auto nt=alternate.observeSettlementNetwork();
+        CHECK(nt.activeSettlementCount==3);
+        SettlementPopulation candidatePositions;
+        for (const auto& [id,run]:competing.runtime) candidatePositions.emplace(id,run.pos);
+        const auto naive=bestInterSettlementTradeMission(
+           alternate.world(),nt,candidatePositions,alternate.relationships(),alternate.socialKnowledge(),
+           nullptr,&alternate.acceptedCognitiveDecisions());
+        std::cout<<"ranked preferred candidate "<<naive.partner<<" score "<<naive.score<<"\n";
+        CHECK(naive.available && naive.traveler==firstId && naive.partner==thirdId);
+        alternate.step();
+        const auto task=alternate.observePendingContextAction(firstId);
+        std::cout<<"actual departure active="<<task.active<<" target="<<task.targetResident
+                 <<" expected reachable="<<secondId<<"\n";
+        CHECK(task.active && task.kind==ContextActionKind::Trade && task.targetResident==secondId);
+        const auto stock=[](const Simulation& current,CharacterId id,MaterialKind material){
+            return cognitiveCharacter(current.world(),id)->civilization.inventory
+                .count(ItemKind::RawMaterial,material);
+        };
+        CHECK(stock(alternate,firstId,MaterialKind::Wood)==10);
+        CHECK(stock(alternate,firstId,MaterialKind::Stone)==0);
+        CHECK(stock(alternate,secondId,MaterialKind::Wood)==0);
+        CHECK(stock(alternate,secondId,MaterialKind::Stone)==10);
+        CHECK(stock(alternate,thirdId,MaterialKind::Stone)==10);
+        std::vector<std::uint8_t> bytes;
+        CHECK(encodeSimulationSnapshot(alternate.captureSnapshot(),bytes,&error));
+        SimulationStateSnapshot restoredOutbound;
+        CHECK(decodeSimulationSnapshot(bytes,restoredOutbound,&error));
+        Simulation replay(competing.world.seed,competing.world.populationSeed,
+             competing.world.generationVersion,competing.ruleset);
+        CHECK(replay.restoreSnapshot(restoredOutbound,&error));
+        std::vector<CoreContextOutcomeEvent> actual;
+        std::vector<CoreContextOutcomeEvent> restoredEvents;
+        alternate.onCoreContextOutcome([&](const auto& event){
+           if(event.actor==firstId && event.kind==ContextActionKind::Trade)actual.push_back(event);
+        });
+        replay.onCoreContextOutcome([&](const auto& event){
+           if(event.actor==firstId && event.kind==ContextActionKind::Trade)restoredEvents.push_back(event);
+        });
+        for(int minute=0;minute<3*24*60-10 && actual.size()<2;++minute){
+            alternate.step();
+            replay.step();
+        }
+        CHECK(actual.size()==2 && restoredEvents.size()==2);
+        CHECK(actual[0].code==CoreContextOutcomeCode::TradeExchanged);
+        CHECK(actual[1].code==CoreContextOutcomeCode::TradeReturned);
+        for(std::size_t i=0;i<actual.size();++i){
+            CHECK(actual[i].target==secondId);
+            CHECK(actual[i].token==task.token);
+            CHECK(actual[i].target==restoredEvents[i].target);
+            CHECK(actual[i].code==restoredEvents[i].code);
+            CHECK(actual[i].minute==restoredEvents[i].minute);
+        }
+        CHECK(stock(alternate,firstId,MaterialKind::Wood)==9);
+        CHECK(stock(alternate,firstId,MaterialKind::Stone)==1);
+        CHECK(stock(alternate,secondId,MaterialKind::Wood)==1);
+        CHECK(stock(alternate,secondId,MaterialKind::Stone)==9);
+        CHECK(stock(alternate,thirdId,MaterialKind::Stone)==10);
+        CHECK(stock(alternate,thirdId,MaterialKind::Wood)==0);
+        const auto& trace=alternate.cognitiveCausalJournal().back();
+        CHECK(trace.accepted && trace.origin.target==thirdId && trace.steps.empty());
+        const auto networkEvidence=alternate.observeSettlementTradeNetwork();
+        CHECK(networkEvidence.exchangeEvidenceCount==1);
+        GridPos finalPosition{};
+        CHECK(alternate.runtimePosition(firstId,finalPosition));
+        CHECK(contextActionNearTarget(finalPosition,runtimeOrigin,1));
+        std::vector<std::uint8_t> restoredBytes;
+        CHECK(encodeSimulationSnapshot(alternate.captureSnapshot(),bytes,&error));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),restoredBytes,&error));
+        CHECK(bytes==restoredBytes);
+        std::cout<<"reachable fallback exchanged at m"<<actual[0].minute
+                  <<" and returned m"<<actual[1].minute
+                  <<" with identical restored bytes\n";
+    }
+
     simulation.step(); // 59 -> 60, hourly economy schedules the trip.
 
     PendingContextActionObservation pending=
