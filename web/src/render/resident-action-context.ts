@@ -375,6 +375,19 @@ export function residentActionCue(
         phase,
       };
     }
+    case 'Trade': {
+      // Core omits the partner and points at the origin on the return leg.
+      // Interaction only establishes proximity, not a completed exchange.
+      const returning = directive.targetResidentId === '0' && directive.hasTargetGrid === true;
+      return {
+        text: returning
+          ? (phase === 'Moving' ? '교역 여정에서 돌아가는 중' : '교역 귀환 지점 근처')
+          : (phase === 'Moving'
+            ? (residentTarget ? `${residentTarget}에게 교역하러 이동 중` : '교역 상대에게 이동 중')
+            : (residentTarget ? `${residentTarget} 근처 · 교역` : '교역 상대 근처')),
+        phase,
+      };
+    }
     case 'KnowledgeTeaching':
       return {
         text: teachingActionCue(directive, residentTarget, phase),

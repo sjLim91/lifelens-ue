@@ -896,6 +896,19 @@ testCase('cultivation and trade use explicit action and target facts', () => {
 });
 
 
+testCase('trade status distinguishes approach and return without asserting an exchange', () => {
+  const target = { id: '2', name: '서윤' };
+  const directive = { active: true, kind: 'Trade', phase: 'Moving', hasTargetGrid: true, targetResidentId: '2' };
+  const actor = resident({ activityLabel: 'Trade', presentation: directive });
+  assert.equal(residentStatusText(actor, [actor, target]), '서윤에게 교역하러 이동 중');
+  assert.equal(residentStatusText(actor, [actor]), '교역 상대에게 이동 중');
+  assert.equal(residentStatusText({ ...actor, presentation: { ...directive, targetResidentId: '0' } }, [actor]), '교역 여정에서 돌아가는 중');
+  const contacting = { ...actor, presentation: { ...directive, phase: 'Interacting' } };
+  assert.equal(residentStatusText(contacting, [actor, target]), '서윤 근처 · 교역');
+  assert.equal(residentActionCue(contacting, [actor, target], true)?.text, '서윤에게 교역하러 이동 중');
+  assert.equal(residentActionCue({ ...actor, presentation: { ...directive, active: false } }, [actor]), null);
+});
+
 testCase('missing inventory cannot produce an empty-handed carry or watering pose', () => {
   assert.equal(resolveResidentSemanticMotion({active:true,kind:'Civilization',phase:'Moving',facilityAction:'DeliverMaterial'},{moving:true,nearbyResident:false,hasCarriedLoad:false}),'walk');
   assert.equal(resolveResidentSemanticMotion({active:true,kind:'Civilization',phase:'Interacting',hasTargetGrid:true,facilityKind:'CultivatedPlot',facilityAction:'Water'},{moving:false,nearbyResident:false,hasWaterContainer:false}),'interact');
