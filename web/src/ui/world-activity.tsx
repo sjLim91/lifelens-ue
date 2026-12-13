@@ -32,7 +32,7 @@ interface TechnologySummary {
   firstDiscovererName: string;
   firstMinute: number;
   latestMinute: number;
-  livingKnowerCount: number;
+  livingKnowerCount: number | null;
 }
 
 function groupTechnologyDiscoveries(
@@ -43,7 +43,9 @@ function groupTechnologyDiscoveries(
   for (const discovery of discoveries) {
     const technique = discovery.technique || discovery.factId;
     const minute = Number(discovery.minute) || 0;
-    const knowerCount = Math.max(0, Number(discovery.livingKnowerCount) || 0);
+    // Legacy data without a current count is not evidence of zero.
+    const knowerCount = Number.isSafeInteger(discovery.livingKnowerCount) && discovery.livingKnowerCount >= 0
+      ? discovery.livingKnowerCount : null;
     const existing = grouped.get(technique);
 
     if (!existing) {
@@ -67,10 +69,9 @@ function groupTechnologyDiscoveries(
     }
 
     existing.latestMinute = Math.max(existing.latestMinute, minute);
-    existing.livingKnowerCount = Math.max(
-      existing.livingKnowerCount,
-      knowerCount,
-    );
+    if (knowerCount !== null) {
+      existing.livingKnowerCount = Math.max(existing.livingKnowerCount ?? knowerCount, knowerCount);
+    }
   }
 
   return [...grouped.values()]
@@ -421,16 +422,13 @@ export function WorldActivityPanel({
             const discovererName = technology.firstDiscovererName
               || names.get(technology.firstDiscovererId)
               || '알 수 없음';
-            const knownCount = Math.min(
-              Math.max(0, technology.livingKnowerCount),
-              Math.max(livingResidentCount, technology.livingKnowerCount),
-            );
-            const diffusionState = livingResidentCount > 0
-              && knownCount >= livingResidentCount
-              ? '전체 전파 완료'
-              : knownCount > 1
-                ? '전파 중'
-                : '개인 지식';
+            const knownCount = technology.livingKnowerCount;
+            const countLabel = knownCount === null ? '미확인'
+              : livingResidentCount > 0 ? `${knownCount}/${livingResidentCount}명` : `${knownCount}명`;
+            const diffusionState = knownCount === null ? '전파 상태 미확인'
+              : knownCount === 0 ? '생존 보유자 없음'
+                : livingResidentCount > 0 && knownCount >= livingResidentCount ? '전체 전파 완료'
+                  : knownCount > 1 ? '전파 중' : '개인 지식';
 
             return (
               <div
@@ -441,8 +439,7 @@ export function WorldActivityPanel({
                 <span className="observation-event-detail">
                   최초 발견 {discovererName}
                   {' · '}
-                  현재 보유 {knownCount}
-                  {livingResidentCount > 0 ? `/${livingResidentCount}명` : '명'}
+                  현재 보유 {countLabel}
                   {' · '}
                   {diffusionState}
                 </span>
