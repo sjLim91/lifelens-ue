@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-13 10:20 KST — 공개판 및 재개 위치
+
+- **공개 [#1457](https://github.com/sjLim91/lifelens-ue/pull/1457), B‑01/B‑12:** 제품 main/Core `e70c3149d480bd4d6c37129c51f2d9b652678e40`, Pages `1063f671cee114fff1bc04c4224f3f79d162e2aa`, Web `index-Cgo1DR2M.js`, WASM SHA-256 `8e2723974f6096252ca5240299f36aceea018127dc177d7873720e229ac28dbc`. [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/49050362702/job/150877729952) 통과. 구형 저장의 실제 재고 위치 보호; 설치 거절은 native 실제 경로, Chromium은 같은 저장의 복원·관찰 범위입니다.
+- **A‑08 P0:** [같은 영아의 116일 갈증 결핍 재현](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7663453191) (#1437 및 #1453의 정확 Core); [실제 사라진 토큰 원인 대조](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7663520323)에서 두 번 Hold 완료 뒤 Feed 제거, 한 번 45분 만료. 동행 중 같은 칸 조건은 실제 관측에서 성립하지 않았습니다. 아동/보호자를 이동시켜 조건을 만들거나 운영 규칙을 바꾸지 않습니다. 독립된 비동행 Bathe→Feed 취소 수정과 통제 증거는 별개입니다.
+- **순차 검증/통합:** [#1458 화덕 보호](https://github.com/sjLim91/lifelens-ue/pull/1458)의 정확 CI·실제 v1 fixture 확인 중. 앞선 출시와 세부 증거는 #1179 링크 원본을 우선 봅니다. 공식 172개 장부·완료 집계 및 이전 검증 자료는 그대로 보존합니다.
+
 ## 2026-12-13 09:20 KST — 공개판 및 재개 위치
 
 - **공개 [#1444](https://github.com/sjLim91/lifelens-ue/pull/1444), D18:** 제품 main `75b987624d4dfa4e60daf3b661936b45e0faff7c`, Pages `0a95173c84f4f47baeaac6df104eb71bfa04f372`, Web `index-MZTw2_iZ.js`, Core `07537ca3be4c0a537cd6affc459f263d2b857723`, WASM SHA-256 `3e9a80e20862f5da09f5323cd1535a2f1cf0844b3bb3e48009dd864a9bd4ea64`. [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/49044977256/job/150860058654) 통과. 기술 보유 0명과 미확인을 구분; 자연 소실 빈도나 실기기 확인 아님.
