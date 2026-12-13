@@ -89,6 +89,129 @@ void restoreBytes(Simulation& sim,const std::vector<std::uint8_t>& bytes)
     assert(sim.restoreSnapshot(state,&error));
 }
 
+void checkWorldObjectDrinkReservation()
+{
+    // New Game has no Sink. Exercise its supported smart-object path by
+    // actually reserving, reaching and starting Use before the last Water
+    // unit is removed from the test actor's portable stock.
+    constexpr WorldSeed seed=874213954;
+    constexpr CharacterId drinkerId=3, nextId=2;
+    constexpr ObjectId sinkId=500;
+    constexpr int duration=8;
+    const auto collectWater=[](Character& c){
+        c.civilization.inventory.add({
+            ItemKind::SimpleContainer,MaterialKind::Clay,1,0.5,1.0});
+        c.civilization.inventory.add({
+            ItemKind::RawMaterial,MaterialKind::Water,1,0.5,1.0});
+    };
+    const auto personalResult=[](const Character& c,int since,const char* result){
+        return std::count_if(c.memory.entries.begin(),c.memory.entries.end(),
+            [&](const auto& e){
+                return e.minute>=since && e.witnessed && e.who==c.id
+                    && e.sourceCharacter==c.id && e.source==MemorySource::DirectWitness
+                    && e.tags==std::vector<std::string>{"action_experience","Drink",result};
+            });
+    };
+    Simulation original(seed);
+    original.setupNewGame();
+    auto setup=original.captureSnapshot();
+    for(auto& c:setup.world.characters){
+        c.needs={0.05,0.05,0.05,0.05,0.05};
+        while(c.civilization.inventory.remove(
+            ItemKind::RawMaterial,MaterialKind::Water,1)) {}
+        if(c.id==drinkerId){
+            c.needs.thirst=0.94;
+            collectWater(c);
+        }
+    }
+    for(auto& node:setup.world.resourceNodes)
+        if(node.material==MaterialKind::Water) node.quantity=0;
+    const auto sinkPos=setup.runtime.at(drinkerId).pos;
+    setup.world.objects.push_back(
+        {sinkId,ObjectKind::Sink,sinkPos,std::nullopt,{0,-0.085,0,0,-0.055},duration});
+    assert(original.restoreSnapshot(setup));
+
+    const auto ready=[&](){
+        const auto state=original.captureSnapshot();
+        const auto& r=state.runtime.at(drinkerId);
+        return state.world.objects.back().reservedBy==drinkerId
+            && r.goal==Goal::Drink && r.actionIndex<r.plan.size()
+            && r.plan[r.actionIndex].type==ActionType::Use
+            && r.plan[r.actionIndex].objectId==sinkId
+            && r.plan[r.actionIndex].remainingTicks==duration;
+    };
+    for(int i=0;i<15&&!ready();++i) original.step();
+    assert(ready());
+    const auto useReady=captureBytes(original);
+    const int attempt=original.world().minute;
+    auto& initial=*findResident(original.world(),drinkerId);
+    const double thirsty=initial.needs.thirst;
+
+    // Positive paid control: first contact spends exactly one carried Water
+    // and grants the existing restoration effect. The normal lock remains.
+    assert(portableWaterCount(initial.civilization.inventory)==1);
+    original.step();
+    const auto& paid=*findResident(original.world(),drinkerId);
+    assert(paid.needs.thirst<thirsty);
+    assert(portableWaterCount(paid.civilization.inventory)==0);
+    assert(original.world().objects.back().reservedBy==drinkerId);
+
+    for(bool otherOwns:{true,false}){
+        Simulation dry(seed);
+        restoreBytes(dry,useReady);
+        auto& people=dry.world().characters;
+        auto& current=*std::find_if(people.begin(),people.end(),
+             [](const Character& c){return c.id==drinkerId;});
+        assert(consumePortableWater(current.civilization.inventory,1));
+        assert(portableWaterCount(current.civilization.inventory)==0);
+        if(otherOwns) dry.world().objects.back().reservedBy=nextId;
+
+        const auto noWater=captureBytes(dry);
+        Simulation replay(seed);
+        restoreBytes(replay,noWater);
+        dry.step();
+        replay.step();
+        assert(captureBytes(dry)==captureBytes(replay));
+        const auto& failed=*findResident(dry.world(),drinkerId);
+        assert(failed.needs.thirst>=thirsty);
+        assert(portableWaterCount(failed.civilization.inventory)==0);
+        assert(personalResult(failed,attempt,"failure")==1);
+        assert(personalResult(failed,attempt,"success")==0);
+        const auto& sink=dry.world().objects.back();
+        if(otherOwns){
+            assert(sink.reservedBy==nextId);
+            continue;
+        }
+        assert(!sink.reservedBy); // Use failure skips Release; do not strand the Sink.
+
+        // A second real resident with an actual unit can acquire and use it.
+        auto next=dry.captureSnapshot();
+        auto& peer=*std::find_if(next.world.characters.begin(),next.world.characters.end(),
+            [](const Character& c){return c.id==nextId;});
+        peer.needs={0.05,0.94,0.05,0.05,0.05};
+        collectWater(peer);
+        next.runtime.at(nextId).pos=sinkPos;
+        assert(dry.restoreSnapshot(next));
+        restoreBytes(replay,captureBytes(dry));
+        bool actualUse=false;
+        for(int i=0;i<180&&!actualUse;++i){
+            dry.step();
+            replay.step();
+            assert(captureBytes(dry)==captureBytes(replay));
+            const auto state=dry.captureSnapshot();
+            const auto& r=state.runtime.at(nextId);
+            const auto& actor=*findResident(dry.world(),nextId);
+            actualUse=state.world.objects.back().reservedBy==nextId
+                && r.goal==Goal::Drink && r.actionIndex<r.plan.size()
+                && r.plan[r.actionIndex].type==ActionType::Use
+                && r.plan[r.actionIndex].objectId==sinkId
+                && portableWaterCount(actor.civilization.inventory)==0
+                && actor.needs.thirst<0.94;
+        }
+        assert(actualUse);
+    }
+}
+
 void checkWorldObjectEatReservation()
 {
     // The production new world has no Fridge; this is the supported smart
@@ -229,6 +352,7 @@ void checkWorldObjectEatReservation()
 
 int main()
 {
+    checkWorldObjectDrinkReservation();
     // C1-D durable subsistence: perishable PlantFood ages at the authoritative
     // daily boundary. Organized storage slows spoilage but never freezes food.
     SimulationRuleset spoilRules=DefaultSimulationRuleset;
