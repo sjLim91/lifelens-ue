@@ -8,6 +8,33 @@ export function fieldF2fHabitatChecks({test,source,chunk,windowOf}){
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
 
+  test('F2f reports new timber growth without inventing an earlier cut',()=>{
+    const {paintFieldTreeState}=source('render/field-tree-state.ts');
+    const id='7648060209743595329';
+    const tree={id:id+':0',ordinal:0,ageDays:0,remainingWood:4,capacity:20,
+      felledMinute:-1,generation:1};
+    const read=(changes)=>{
+      const labels=[];
+      const ctx={save(){},restore(){},beginPath(){},roundRect(){},fill(){},
+        stroke(){},moveTo(){},lineTo(){},fillText(label){labels.push(label);}};
+      const civilization={available:true,resources:[{id,material:'Wood',
+        gridX:853,gridY:885,trees:[{...tree,...changes}]}]};
+      const before=JSON.stringify(civilization);
+      paintFieldTreeState(ctx,civilization,{width:390,height:844,zoom:3.2},
+        ()=>0,()=>({x:195,y:410}),1440,1,[]);
+      assert.equal(JSON.stringify(civilization),before);
+      return labels;
+    };
+    assert.deepEqual(read({}),['새싹']);
+    assert.deepEqual(read({remainingWood:0}),[]);
+    assert.deepEqual(read({felledMinute:1439,remainingWood:0}),['그루터기']);
+    assert.deepEqual(read({felledMinute:1439}),['새싹']);
+    assert.deepEqual(read({felledMinute:1441}),[]);
+    assert.deepEqual(read({felledMinute:-2}),[]);
+    assert.deepEqual(read({generation:0}),[]);
+    assert.deepEqual(read({ageDays:1}),[]);
+  });
+
   test('F2f canopy comes from continuous world patches, not fixed diagonal stamps',()=>{
     const seed='canopy-test';
     const tree=fieldForestDisplayClusters(seed,2,3,.92,'TemperateForest');
