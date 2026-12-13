@@ -3825,6 +3825,9 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                 ++r.actionIndex;
                 r.announced=false;
             }else if(r.navigationRouteFailed){
+                // The failed route skips Release; keep another actor's lock.
+                if(obj->reservedBy==c.id)
+                    obj->reservedBy.reset();
                 failPlan(c,r);
                 return;
             }else{
