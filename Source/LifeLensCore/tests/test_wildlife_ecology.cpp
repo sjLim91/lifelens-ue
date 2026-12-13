@@ -94,8 +94,70 @@ static void verifyMixedPreyOnRealStreamBanks()
     }
 }
 
+static void verifyMixedHerbivoreForageOnRealStreamBanks()
+{
+    const auto id=makeWorldGenesisIdentity(77,0,4);
+    const auto state=startWildlifePopulation(id,deriveWildlifeHabitat(id,{25,32}));
+    const auto land=wildlifeLandAdmission(state);
+    const GridPos origin{815,1039},near{818,1039},far{815,1035};
+    const GridPos first{815,1038},second{815,1037};
+    assert(land.allows(origin)&&land.allows(near)&&!land.allows({816,1039}));
+    assert(wildlifeLandStepAllowed(land,origin,first));
+    assert(wildlifeLandStepAllowed(land,first,second));
+    assert(wildlifeWithinTwoDrySteps(land,second,far));
+    for(const auto species:{WildlifeSpecies::Hare,WildlifeSpecies::Deer}){
+        auto fixture=state;
+        auto herbivore=wildlifeCreateAnimal(fixture,species,true);
+        herbivore.position=origin;
+        herbivore.hunger01=.85;
+        fixture.animals={herbivore};
+        const ResourceNode nearNode{801,MaterialKind::PlantFood,12,12,true,1,near};
+        const ResourceNode farNode{802,MaterialKind::PlantFood,12,12,true,1,far};
+        const std::vector<ResourceNode> nearOnly{nearNode},farOnly{farNode};
+        std::vector<ResourceNode> both{nearNode,farNode};
+        GridPos originalTarget;
+        assert(wildlifeNearestPlant(fixture,herbivore,both,60,
+            2*WildlifeCellsPerChunk,land,nullptr,&originalTarget)->id==nearNode.id);
+        assert(gridDistance(originalTarget,near)==0);
+        auto trial=herbivore;
+        assert(!wildlifeApproachPlants(fixture,trial,nearOnly,60,{},land));
+        assert(gridDistance(trial.position,origin)==0);
+        assert(wildlifeApproachPlants(fixture,trial,farOnly,60,{},land));
+        assert(gridDistance(trial.position,first)==0);
+        trial=herbivore;
+        const int avoidance=wildlifeHumanAvoidanceRadius(species);
+        const std::vector<GridPos> stepThreat{{first.x,first.y-avoidance}};
+        assert(!wildlifeApproachPlants(fixture,trial,both,60,stepThreat,land));
+        assert(gridDistance(trial.position,origin)==0);
+
+        auto forward=fixture,reverse=fixture;
+        auto reordered=both;
+        std::reverse(reordered.begin(),reordered.end());
+        assert(stepWildlifeHour(forward,1,{},&both)==1);
+        assert(stepWildlifeHour(reverse,1,{},&reordered)==1);
+        samePopulation(forward,reverse);
+        assert(gridDistance(forward.animals.front().position,first)==0);
+        assert(forward.animals.front().hunger01==herbivore.hunger01);
+        assert(both[0].quantity==12&&both[1].quantity==12);
+
+        assert(stepWildlifeHour(forward,2,{},&both)==1);
+        assert(gridDistance(forward.animals.front().position,second)==0);
+        assert(stepWildlifeHour(forward,3,{},&both)==0);
+        assert(both[0].quantity==12&&both[1].quantity==12);
+
+        const auto consumed=stepWildlifeDay(forward,1,{},&both);
+        assert(consumed.advanced&&consumed.foraged==1);
+        const auto expected=species==WildlifeSpecies::Hare?1:3;
+        assert(both[0].quantity==12&&both[1].quantity==12-expected);
+        assert(forward.animals.size()==1&&forward.animals[0].id==herbivore.id);
+        assert(forward.animals.front().hunger01<herbivore.hunger01);
+        assert(land.allows(forward.animals.front().position));
+    }
+}
+
 int main()
 {
+    verifyMixedHerbivoreForageOnRealStreamBanks();
     verifyMixedPreyOnRealStreamBanks();
     const auto identity=makeWorldGenesisIdentity(1,0,3);
     const auto alternativePopulationSeed=makeWorldGenesisIdentity(

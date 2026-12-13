@@ -588,12 +588,14 @@ inline bool wildlifeWithinTwoDrySteps(const GroundWaterAdmission& land,
 }
 
 using WildlifePlantPosition=std::function<GridPos(const ResourceNode&)>;
+using WildlifePlantApproachable=std::function<bool(GridPos)>;
 
 inline const ResourceNode* wildlifeNearestPlant(
     const WildlifePopulation& population,const WildlifeAnimal& animal,
     const std::vector<ResourceNode>& resources,int minute,int radius,
     const GroundWaterAdmission& land,const WildlifePlantPosition* compatibilityPosition=nullptr,
-    GridPos* selectedPosition=nullptr)
+    GridPos* selectedPosition=nullptr,
+    const WildlifePlantApproachable* approachable=nullptr)
 {
     const ResourceNode* best=nullptr;
     int nearest=radius+1;
@@ -613,6 +615,7 @@ inline const ResourceNode* wildlifeNearestPlant(
         if(distance<=WildlifePlantBrowseRadius
             ? !wildlifeWithinTwoDrySteps(land,animal.position,position)
             : !land.allows(position)) continue;
+        if(approachable!=nullptr && !(*approachable)(position)) continue;
         best=&node;
         nearest=distance;
         if(selectedPosition) *selectedPosition=position;
@@ -667,22 +670,36 @@ inline bool wildlifeApproachPlants(
     GridPos position{};
     if(wildlifeNearestPlant(population,animal,resources,minute,
         2*WildlifeCellsPerChunk,land,compatibilityPosition,&position)==nullptr) return false;
-    const auto distance=[&](GridPos p){
-        return std::abs(position.x-p.x)+std::abs(position.y-p.y);
+    const auto distance=[&](GridPos target,GridPos p){
+        return std::abs(target.x-p.x)+std::abs(target.y-p.y);
     };
-    if(distance(animal.position)<=WildlifePlantBrowseRadius) return true;
-    GridPos best=animal.position;
-    int nearest=distance(best);
-    for(const GridPos d:WildlifeCardinalSteps){
-        const GridPos candidate{animal.position.x+d.x,animal.position.y+d.y};
-        if(!wildlifeLandStepAllowed(land,animal.position,candidate)
-           ||(!residents.empty() &&wildlifeNearestResidentDistance(candidate,residents)
-                <=wildlifeHumanAvoidanceRadius(animal.species))) continue;
-        if(distance(candidate)<nearest){best=candidate;nearest=distance(candidate);}
+    if(distance(position,animal.position)<=WildlifePlantBrowseRadius) return true;
+    const auto stepToward=[&](GridPos target){
+        GridPos best=animal.position;
+        int nearest=distance(target,best);
+        for(const GridPos d:WildlifeCardinalSteps){
+            const GridPos candidate{animal.position.x+d.x,animal.position.y+d.y};
+            if(!wildlifeLandStepAllowed(land,animal.position,candidate)
+               ||(!residents.empty() &&wildlifeNearestResidentDistance(candidate,residents)
+                    <=wildlifeHumanAvoidanceRadius(animal.species))) continue;
+            if(distance(target,candidate)<nearest){best=candidate;nearest=distance(target,candidate);}
+        }
+        return best;
+    };
+    auto next=stepToward(position);
+    if(distance(next,animal.position)==0){
+        // A dry target can still lie on the other side of the stream.
+        // Reuse the same distance/ID ranking for reachable alternatives only.
+        const WildlifePlantApproachable approachable=[&](GridPos target){
+            return distance(stepToward(target),animal.position)>0;
+        };
+        if(wildlifeNearestPlant(population,animal,resources,minute,
+            2*WildlifeCellsPerChunk,land,compatibilityPosition,&position,&approachable)==nullptr)
+            return false;
+        next=stepToward(position);
     }
-    const bool moved=best.x!=animal.position.x ||best.y!=animal.position.y;
-    animal.position=best;
-    return moved;
+    animal.position=next;
+    return true;
 }
 
 // Explicit one-day Core-domain transition. Calling twice for the same day
