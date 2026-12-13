@@ -718,6 +718,87 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       undefined,'the site no longer qualifies even without a new position sample');
   });
 
+  test('G06 shows paid-input copper furnace cargo only on actual same-directive steps',()=>{
+    // Exact deployed Core seed121221 v4 m487/494, actor #1, Furnace #2. At
+    // m499 inventory is paid and the charge token disappears. No browser grant.
+    const p={active:true,kind:'Civilization',phase:'Moving',civilizationIntent:'Craft',
+      facilityAction:'LoadSmeltCharge',facilityId:'2',facilityKind:'Furnace',
+      civilizationTechnique:'CopperSmelting',civilizationMaterial:'CopperOre',
+      civilizationItem:'RawMaterial',civilizationQuantity:2,contextActionToken:'1',
+      durationTicks:5,issuedMinute:480,hasTargetGrid:true,targetGridX:-954,targetGridY:-157};
+    const inventory=[
+      {item:'RawMaterial',material:'CopperOre',quantity:2},
+      {item:'RawMaterial',material:'Charcoal',quantity:2},
+    ];
+    const site={id:'2',kind:'Furnace',state:'Operational',active:true,
+      gridX:-954,gridY:-157,lit:false,oreUnits:0,fuelUnits:0};
+    const world={available:true,facilities:[site]};
+    const actor=(y,patch={},override={})=>r('1',{gridX:-953,gridY:y,
+      presentation:{...p,...patch},civilization:{inventory},...override});
+    const at=(m,y,t,minute,patch={},w=world,override={},x=-953)=>
+      m.frame(actor(y,patch,override),x,y,t,undefined,undefined,undefined,w,minute);
+
+    const motion=new FieldResidentMotion();
+    assert.equal(at(motion,-150,1000,487).copperChargeCargo,undefined,'a planned token is not travel');
+    assert.equal(at(motion,-150,1030,488).copperChargeCargo,undefined,'no observed displacement');
+    const moving=at(motion,-151,1120,489);
+    assert.equal(moving.pose,'walk');
+    assert.equal(moving.copperChargeCargo,true);
+    assert.equal(moving.woodCargo,undefined);
+    assert.equal(at(motion,-151,1170,490).copperChargeCargo,true,'existing short real-step pulse');
+    assert.equal(at(motion,-151,1500,491).copperChargeCargo,undefined,'stale step expires');
+    const settled=new FieldResidentMotion();
+    at(settled,-150,1000,487);
+    assert.equal(at(settled,-151,1120,489).copperChargeCargo,true);
+    assert.equal(at(settled,-152,1170,499,{phase:'Interacting',facilityAction:'None',
+      facilityId:'0',contextActionToken:'0',durationTicks:0},world,{civilization:{inventory:[]}}).copperChargeCargo,undefined);
+
+    for(const change of [
+      {phase:'Idle'},{active:false},{civilizationIntent:'Gather'},{contextActionToken:'0'},
+      {contextActionToken:'9'},{contextActionToken:'18446744073709551616'},
+      {facilityAction:'Ignite'},{facilityAction:'CollectMetal'},{facilityId:'3'},
+      {facilityKind:'FirePit'},{civilizationTechnique:'TinSmelting'},{civilizationMaterial:'TinOre'},
+      {civilizationItem:'CraftedTool'},{civilizationQuantity:0},{civilizationQuantity:1},
+      {civilizationQuantity:2.5},{civilizationQuantity:3},{hasTargetGrid:false},
+      {targetGridX:-955},{durationTicks:0},{issuedMinute:490},
+    ]){
+      const m=new FieldResidentMotion();
+      at(m,-150,1000,487);
+      assert.equal(at(m,-151,1120,489,change).copperChargeCargo,undefined,JSON.stringify(change));
+    }
+    for(const change of [
+      {active:false},{state:'Planned'},{gridX:-955},{lit:true},
+      {oreUnits:2},{fuelUnits:2},{id:'3'},{kind:'FirePit'},
+    ]){
+      const m=new FieldResidentMotion();
+      at(m,-150,1000,487);
+      assert.equal(at(m,-151,1120,489,{}, {available:true,facilities:[{...site,...change}]}).copperChargeCargo,undefined);
+    }
+    for(const change of [
+      {alive:false},{hasPosition:false},{lifeStage:'Baby'},{civilization:undefined},
+      {civilization:{inventory:[inventory[0]]}},
+      {civilization:{inventory:[{...inventory[0],quantity:1},inventory[1]]}},
+    ]){
+      const m=new FieldResidentMotion();
+      at(m,-150,1000,487);
+      assert.equal(at(m,-151,1120,489,{},world,change).copperChargeCargo,undefined);
+    }
+    for(const [next,minute,renderX] of [[-151,487,-953],[-151,486,-953],
+      [-159,489,-953],[-151,489,-951]]){
+      const m=new FieldResidentMotion();
+      at(m,-150,1000,487);
+      assert.equal(at(m,next,1120,minute,{},world,{},renderX).copperChargeCargo,undefined);
+    }
+    for(const atlasReady of [true,false]){
+      const {ctx,calls}=visualContext();
+      drawFieldResident(ctx,actor(-151),80,120,52,66,moving,
+        {rigResidentsEnabled:true,drawRigResident:()=>atlasReady});
+      assert.deepEqual(calls.find(c=>c.name==='translate').args,[80,120],'real footpoint stays fixed');
+      assert.equal(calls.some(c=>c.name==='fill'&&c.fillStyle==='#8e684b'),atlasReady);
+      assert.equal(calls.some(c=>c.name==='fill'&&c.fillStyle==='#393a34'),atlasReady);
+    }
+  });
+
   function visualContext(){
     const calls=[];
     const ctx={globalAlpha:1};
