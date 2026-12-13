@@ -3862,9 +3862,9 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                     }
                 }else if(!consumePortableWater(
                     c.civilization.inventory,1)){
-                    // A dry compatibility Drink aborts before its scheduled
-                    // Release. Do not leave this actor's Sink reserved.
-                    if(r.goal==Goal::Drink && obj->reservedBy==c.id)
+                    // A dry compatibility Drink or Wash skips Release.
+                    // Clear only the reservation owned by this actor.
+                    if(obj->reservedBy==c.id)
                         obj->reservedBy.reset();
                     failPlan(c,r);
                     return;
