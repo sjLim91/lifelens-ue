@@ -109,8 +109,82 @@ static GridPos findHarshUnblockedPosition(const World& world)
     return best;
 }
 
+static int verifyShelterLegacyFootprint()
+{
+    Simulation simulation{77,0,4};
+    simulation.setupNewGame();
+    auto& world=simulation.world();
+    world.materializeNaturalChunk({27,32});
+    const auto patch=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& node){return node.id==7626794399163356010ULL;});
+    CHECK(patch!=world.resourceNodes.end() && patch->quantity==94);
+    const ResourceNode modern=*patch;
+    const GridPos target{866,1030};
+    CHECK(modern.pos.x==target.x && modern.pos.y==target.y);
+    world.resourceNodes={modern};
+    auto& node=world.resourceNodes.front();
+    auto& actor=world.characters.front();
+    CHECK(observeSettlementFacilityDemand(world,actor.id,FacilityKind::Shelter,target).canPlan());
+    CHECK(settlementSleepFoundationGroundIsLevel(world,target,FacilityKind::Shelter));
+    CHECK(establishSettlementFacilityProject(world,actor.id,FacilityKind::Shelter,target)==nullptr);
+    node.pos={}; // Supported v1's omitted resource coordinate.
+    CHECK(establishSettlementFacilityProject(world,actor.id,FacilityKind::Shelter,target)==nullptr);
+    CHECK(world.facilities.empty() && node.quantity==94 && node.pos.x==0 && node.pos.y==0);
+    CHECK(!settlementFacilitySiteBlocked(world,target,FacilityKind::SleepingPlace));
+    CHECK(settlementFacilitySiteBlocked(world,target,FacilityKind::WorkSurface));
+    CHECK(settlementFacilitySiteBlocked(world,{},FacilityKind::SleepingPlace));
+    CHECK(!settlementFacilitySiteBlocked(world,{},FacilityKind::WorkSurface));
+    node.pos={target.x+32,target.y};
+    CHECK(!settlementFacilitySiteBlocked(world,target,FacilityKind::Shelter));
+    CHECK(settlementFacilitySiteBlocked(world,node.pos,FacilityKind::Shelter));
+    node.id=9000001;
+    node.pos={}; // An unmatched, explicitly positioned origin is still protected.
+    CHECK(settlementFacilitySiteBlocked(world,{},FacilityKind::Shelter));
+    node=modern;
+    node.pos={};
+    node.quantity=0;
+    CHECK(buildFoundation(world,actor,FacilityKind::Shelter,target)!=nullptr);
+    CHECK(node.quantity==0 && world.facilities.size()==1);
+    return 0;
+}
+
+static int verifyWorkSurfaceLegacyFootprint()
+{
+    Simulation simulation{77,0,4};
+    simulation.setupNewGame();
+    auto& world=simulation.world();
+    const auto patch=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& node){return node.id==5416917995949132810ULL;});
+    CHECK(patch!=world.resourceNodes.end() && patch->quantity==105);
+    const ResourceNode modern=*patch;
+    const GridPos target{821,1036};
+    CHECK(modern.pos.x==target.x && modern.pos.y==target.y);
+    world.resourceNodes={modern};
+    auto& node=world.resourceNodes.front();
+    auto& actor=world.characters.front();
+    CHECK(observeSettlementFacilityDemand(world,actor.id,FacilityKind::WorkSurface,target).canPlan());
+    CHECK(establishSettlementFacilityProject(world,actor.id,FacilityKind::WorkSurface,target)==nullptr);
+    node.pos={};
+    CHECK(establishSettlementFacilityProject(world,actor.id,FacilityKind::WorkSurface,target)==nullptr);
+    CHECK(world.facilities.empty() && node.quantity==105 && node.pos.x==0 && node.pos.y==0);
+    node.pos={target.x+32,target.y};
+    CHECK(!settlementFacilitySiteBlocked(world,target,FacilityKind::WorkSurface));
+    CHECK(settlementFacilitySiteBlocked(world,node.pos,FacilityKind::WorkSurface));
+    node.id=9000002;
+    node.pos={}; // A real unmatched origin remains an explicit coordinate.
+    CHECK(settlementFacilitySiteBlocked(world,{},FacilityKind::WorkSurface));
+    node=modern;
+    node.pos={};
+    node.quantity=0;
+    CHECK(buildFoundation(world,actor,FacilityKind::WorkSurface,target)!=nullptr);
+    CHECK(node.quantity==0 && world.facilities.size()==1);
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyWorkSurfaceLegacyFootprint()==0);
+    CHECK(verifyShelterLegacyFootprint()==0);
     Simulation simulation(820042);
     simulation.setupNewGame();
     World& world=simulation.world();

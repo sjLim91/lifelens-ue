@@ -97,6 +97,53 @@ bool nearestNaturalWaterAccess(
         resident,from,world.minute,candidates,outAccess);
 }
 
+
+void preferFirsthandSaferNaturalDrinkRoute(
+    const World& world,const Character& resident,GridPos from,GridPos target,
+    const std::vector<PerceptionFact>& currentPerceptions,
+    std::vector<GridPos>& route)
+{
+    if(currentPerceptions.empty()) return;
+    std::vector<ResidentPredatorThreat> observed;
+    forEachLocalResidentPredator(world,from,[&](const WildlifeAnimal& animal){
+        const auto sample=std::find_if(
+            currentPerceptions.begin(),currentPerceptions.end(),
+            [&](const PerceptionFact& fact){
+                return fact.minute==world.minute && fact.hasPosition
+                    && fact.channel==PerceptionChannel::Vision
+                    && fact.subject==PerceptionSubject::Animal
+                    && fact.subjectId==animal.id
+                    && sameGridPos(fact.position,animal.position);
+            });
+        if(sample==currentPerceptions.end()
+           ||!recentResidentPredatorSighting(resident,world.minute,animal.id))
+            return;
+        observed.push_back({true,animal.species,animal.id,sample->position});
+    });
+    if(observed.empty()) return;
+
+    const auto clearOfObserved=[&](GridPos position){
+        return std::none_of(observed.begin(),observed.end(),[&](const auto& danger){
+            return residentPredatorDistance(position,danger.position)
+                <=residentPredatorDetectionRadius(danger.species);
+        });
+    };
+
+    GridPos next{};
+    if(!chooseTargetwardCoreGroundStep(world,from,target,0,next)
+       ||clearOfObserved(next)) return;
+
+    // Keep the same available bank and allow ordinary approach if neither
+    // existing direct axis order avoids the currently observed danger.
+    const auto usable=[&](GridPos position){
+        return clearOfObserved(position) && coreGroundTraversable(world,position);
+    };
+    std::vector<GridPos> alternative;
+    if(tryBuildDirectCoreGroundRoute(from,target,0,true,usable,alternative)
+       ||tryBuildDirectCoreGroundRoute(from,target,0,false,usable,alternative))
+        route=std::move(alternative);
+}
+
 ResourceNode* naturalWaterNodeAtAccess(
     World& world,
     GridPos access)
@@ -630,6 +677,24 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
                 dto.kind=PresentationActionKind::Parenting;
                 dto.parentingAction=pending.parentingAction;
                 dto.targetResidentId=pending.parentingTarget;
+                // The child is carried alongside the caregiver. Only the real
+                // return leg targets the pickup point instead of the child.
+                if(pending.parentingAction==ParentingAction::ToiletAssist
+                   &&pending.civilization.quantity==2
+                   &&pending.sanitationSiteId!=0
+                   &&r.dependentEscort.active() &&r.dependentEscort.returning
+                   &&r.dependentEscort.child==pending.parentingTarget
+                   &&r.dependentEscort.site==pending.sanitationSiteId
+                   &&pending.hasSpatialTarget
+                   &&sameGridPos(pending.targetPos,r.dependentEscort.origin)){
+                    const Character* child=findObservedCharacter(world_,pending.parentingTarget);
+                    if(child &&child->alive &&runtime_.find(child->id)!=runtime_.end()){
+                        dto.dependentEscortReturning=true;
+                        dto.targetGrid=r.dependentEscort.origin;
+                        dto.phase=PresentationActionPhase::Moving;
+                        return dto;
+                    }
+                }
                 break;
             case ContextActionKind::KnowledgeTeaching:
                 dto.kind=PresentationActionKind::KnowledgeTeaching;
@@ -1248,6 +1313,36 @@ bool Simulation::advancePendingContext(
         }
     }
 
+    // Native pending actions navigate before their eventual settlement. Stop
+    // a stale Feed before it can take another step toward the dependent.
+    if(pending.kind==ContextActionKind::Parenting
+       &&pending.parentingAction==ParentingAction::Feed
+       &&contextActionExpired(pending,world_.minute)){
+        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
+        pending.clear();
+        clearNavigation(runtime);
+        return false;
+    }
+
+    // An expired request can no longer pick up or keep travelling out.
+    // Physical custody is separate: keep the dependent and resume only the
+    // existing safe return. An already-returning leg remains transport-only.
+    if(pending.kind==ContextActionKind::Parenting
+       &&pending.parentingAction==ParentingAction::ToiletAssist
+       &&pending.civilization.quantity!=2
+       &&contextActionExpired(pending,world_.minute)){
+        const bool holdingTarget=runtime.dependentEscort.active()
+            &&runtime.dependentEscort.child==pending.parentingTarget;
+        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
+        pending.clear();
+        clearNavigation(runtime);
+        if(holdingTarget){
+            runtime.dependentEscort.returning=true;
+            resumeDependentEscort(actor,runtime);
+        }
+        return false;
+    }
+
     const auto rejectCompetingEscort=[&]{
         for(const auto& [id, other]:runtime_){
             if(id!=actor.id && other.dependentEscort.child==pending.parentingTarget){
@@ -1544,6 +1639,8 @@ bool Simulation::advancePendingContext(
                 pending.civilization.hasFacilityTarget=true;
                 pending.civilization.facilityTargetPos=childRuntime->second.pos;
                 pending.civilization.quantity=0;
+                // Physical pickup ends the in-place rest even before the pair moves.
+                childRuntime->second.dependentRest.clear();
                 runtime.dependentEscort={pending.parentingTarget,
                     childRuntime->second.pos,site->id,world_.minute,false};
                 pending.hasSpatialTarget=true;
@@ -3705,7 +3802,7 @@ void Simulation::beginPlan(Character& c,Runtime& r){
     std::ostringstream s; s<<c.name<<" -> "<<goalName(chosen)<<" (need "<<std::fixed<<std::setprecision(2)<<needForGoal(c,chosen)<<")"; emit(s.str());
 }
 
-void Simulation::advanceAction(Character& c,Runtime& r){
+void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecovery){
     if(!c.alive){ clearRuntimeActivity(r); return; }
     if(r.actionIndex>=r.plan.size()) return;
     Action& a=r.plan[r.actionIndex]; SmartObject* obj=a.objectId?objectById(a.objectId):nullptr;
@@ -3765,6 +3862,10 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                     }
                 }else if(!consumePortableWater(
                     c.civilization.inventory,1)){
+                    // A dry compatibility Drink aborts before its scheduled
+                    // Release. Do not leave this actor's Sink reserved.
+                    if(r.goal==Goal::Drink && obj->reservedBy==c.id)
+                        obj->reservedBy.reset();
                     failPlan(c,r);
                     return;
                 }
@@ -3777,6 +3878,7 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                     sleepDiagnosticsEnabled_ ? &evaluation : nullptr);
                 recordDiagnosticSleepMinute(c,recovery,evaluation,false);
                 c.needs.apply({0,0,-recovery,0,0});
+                appliedSleepRecovery=true;
             }else{
                 c.needs.apply(obj->effectPerTick);
             }
@@ -3986,6 +4088,7 @@ void Simulation::advanceAction(Character& c,Runtime& r){
                 recordDiagnosticSleepMinute(c,recovery,evaluation,settlementSleepFacility!=nullptr
                     && facilityProvidesWeatherProtection(settlementSleepFacility->kind));
                 c.needs.apply({0,0,-recovery,0,0});
+                appliedSleepRecovery=true;
             }else if(r.goal==Goal::UseToilet && sanitationSite!=nullptr){
                 c.needs.apply(
                     primitiveSanitationUseEffectPerTick(sanitationSite->kind));
@@ -4932,7 +5035,15 @@ void Simulation::evaluateDailyMortality()
 void Simulation::evaluateDailyFamilyTransitions()
 {
     for(auto& character:world_.characters){
-        if(character.alive) advanceAging(character,world_.minute);
+        if(!character.alive) continue;
+        const bool wasDirectCare=requiresDirectCare(character.lifeStage);
+        advanceAging(character,world_.minute);
+        if(wasDirectCare && !requiresDirectCare(character.lifeStage)){
+            // Finish this direct-care-only rest at the aging boundary, before
+            // observation or serialization. Independent sleep is unaffected.
+            const auto it=runtime_.find(character.id);
+            if(it!=runtime_.end()) it->second.dependentRest.clear();
+        }
     }
     advanceDailyPopulationHealth();
     evaluateDailyMortality();
@@ -5331,6 +5442,23 @@ void Simulation::step(){
             continue;
         }
 
+        // A resident already at their sleep action can still wake or leave
+        // this minute. Hold only that sample's visual evidence until native
+        // recovery has (or has not) actually run. Preserve the original sample
+        // position and other channels, including across early wake/escape exits.
+        struct DeferredSleepVision {
+            Character& actor;
+            GridPos position;
+            int minute;
+            bool recovered=false;
+            std::vector<PerceptionFact> vision{};
+            ~DeferredSleepVision() noexcept(false){
+                if(!recovered && !vision.empty())
+                    rememberResidentPerceptions(actor,position,minute,vision);
+            }
+        } deferredVision{c,r.pos,world_.minute};
+
+        std::vector<PerceptionFact> currentPerceptions;
         if(!requiresDirectCare(c.lifeStage) &&world_.minute%15==0){
             std::vector<ResidentSensoryPosition> people;
             people.reserve(world_.characters.size());
@@ -5339,8 +5467,21 @@ void Simulation::step(){
                 if(other.alive &&runtimePosition(other.id,actual))
                     people.push_back({other.id,actual});
             }
-            rememberResidentPerceptions(c,r.pos,world_.minute,
-                perceiveResidentEnvironment(world_,c.id,r.pos,people));
+            auto facts=perceiveResidentEnvironment(world_,c.id,r.pos,people);
+            if(r.goal==Goal::Sleep && r.actionIndex<r.plan.size()
+               && (r.plan[r.actionIndex].type==ActionType::Use
+                   || (r.plan[r.actionIndex].type==ActionType::EmergencyUse
+                       && (!r.navigationHasTarget || r.navigationArrived)))){
+                auto keep=facts.begin();
+                for(auto it=facts.begin();it!=facts.end();++it){
+                    if(it->channel==PerceptionChannel::Vision)
+                        deferredVision.vision.push_back(*it);
+                    else *keep++=*it;
+                }
+                facts.erase(keep,facts.end());
+            }
+            rememberResidentPerceptions(c,r.pos,world_.minute,facts);
+            currentPerceptions=std::move(facts);
         }
         // Every 12 in-world hours the ONE resident mind may retain a
         // bounded INFERRED local resource hint from its physical position.
@@ -5564,8 +5705,22 @@ void Simulation::step(){
                || journeyUrgentNeed>=ruleset_.utilityAI.urgentThreshold)
            && world_.minute%5==0){
             beginPlan(c,r);
+            if(r.goal==Goal::Drink && r.navigationHasTarget
+               && !r.navigationArrived && r.navigationRoute.empty()
+               && r.plan.size()==1
+               && r.plan.front().type==ActionType::EmergencyUse
+               && portableWaterCount(c.civilization.inventory)<=0){
+                preferFirsthandSaferNaturalDrinkRoute(
+                    world_,c,r.pos,r.navigationTarget,currentPerceptions,
+                    r.navigationRoute);
+            }
         }
-        if(!r.plan.empty()) advanceAction(c,r);
+        if(!r.plan.empty()){
+            bool appliedSleepRecovery=false;
+            advanceAction(c,r,appliedSleepRecovery);
+            deferredVision.recovered=appliedSleepRecovery
+                && sameGridPos(deferredVision.position,r.pos);
+        }
     }
     // Actual care may resolve after its child in resident order.
     if(hasDependentRest){

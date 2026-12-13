@@ -34,7 +34,19 @@
 namespace lifelens {
 namespace {
 
-std::uint32_t readBinaryFormatVersion(const std::vector<std::uint8_t>& bytes)
+// The validated outer envelopes only shorten a prefix of the original bytes.
+struct ReadOnlySnapshotPrefix {
+    const std::vector<std::uint8_t>& storage;
+    std::size_t length;
+
+    auto begin() const { return storage.cbegin(); }
+    auto end() const { return begin()+length; }
+    std::size_t size() const { return length; }
+    std::uint8_t operator[](std::size_t offset) const { return storage[offset]; }
+    ReadOnlySnapshotPrefix prefix(std::size_t count) const { return {storage,count}; }
+};
+
+std::uint32_t readBinaryFormatVersion(const ReadOnlySnapshotPrefix& bytes)
 {
     if(bytes.size()<12) return 0;
     return static_cast<std::uint32_t>(bytes[8])
@@ -406,8 +418,10 @@ bool encodeSimulationSnapshot(
     return true;
 }
 
-bool decodeSimulationSnapshot(
-    const std::vector<std::uint8_t>& bytes,
+namespace {
+
+bool decodeSimulationSnapshotPrefix(
+    const ReadOnlySnapshotPrefix& bytes,
     SimulationStateSnapshot& outSnapshot,
     std::string* error)
 {
@@ -420,9 +434,9 @@ bool decodeSimulationSnapshot(
         const auto footer=bytes.size()-12;std::uint32_t size=0;
         for(unsigned i=0;i<4;++i)size|=static_cast<std::uint32_t>(bytes[footer+i])<<(8*i);
         if(size>footer ||size>16*1024*1024 ||footer-size<12){setError(error,"invalid production tail length");return false;}
-        const std::vector<std::uint8_t> base(bytes.begin(),bytes.begin()+footer-size);
+        const auto base=bytes.prefix(footer-size);
         SimulationStateSnapshot staged;
-        if(!decodeSimulationSnapshot(base,staged,error))return false;
+        if(!decodeSimulationSnapshotPrefix(base,staged,error))return false;
         if(hasProductionPlans(staged)){setError(error,"duplicate production extension");return false;}
         const std::vector<std::uint8_t> data(bytes.begin()+footer-size,bytes.begin()+footer);
         Reader reader(data);
@@ -438,12 +452,12 @@ bool decodeSimulationSnapshot(
         if(size>footer ||size>16*1024*1024 ||footer-size<12){
             setError(error,"invalid artifact tail length");return false;
         }
-        const std::vector<std::uint8_t> base(bytes.begin(),bytes.begin()+footer-size);
+        const auto base=bytes.prefix(footer-size);
         if(base.size()>=8 &&std::equal(base.end()-8,base.end(),ArtifactTailMagic)){
             setError(error,"duplicate artifact extension");return false;
         }
         SimulationStateSnapshot staged;
-        if(!decodeSimulationSnapshot(base,staged,error))return false;
+        if(!decodeSimulationSnapshotPrefix(base,staged,error))return false;
         if(hasArtifactState(staged.world)){setError(error,"duplicate artifact extension");return false;}
         const std::vector<std::uint8_t> data(bytes.begin()+footer-size,bytes.begin()+footer);
         Reader reader(data);
@@ -782,6 +796,16 @@ bool decodeSimulationSnapshot(
     outSnapshot=std::move(decoded);
     if(error) error->clear();
     return true;
+}
+
+} // namespace
+
+bool decodeSimulationSnapshot(
+    const std::vector<std::uint8_t>& bytes,
+    SimulationStateSnapshot& outSnapshot,
+    std::string* error)
+{
+    return decodeSimulationSnapshotPrefix({bytes,bytes.size()},outSnapshot,error);
 }
 
 } // namespace lifelens

@@ -195,6 +195,11 @@ for forbidden in (
 ):
     assert forbidden not in visible, f"사용자 화면 영문/원문 직접 노출 금지 위반: {forbidden}"
 
+# Artifact durability must not be rendered as proven ability to do work.
+artifact_world_activity = read("web/src/ui/world-activity.tsx")
+assert "파손되지 않은 물건 {culture.workingArtifacts}개" in artifact_world_activity
+assert "사용 가능한 물건 {culture.workingArtifacts}개" not in artifact_world_activity
+
 assert "return labels[key] ?? key" not in LOCALIZATION
 assert "번역 등록 누락:" in LOCALIZATION
 assert "console.error" in LOCALIZATION

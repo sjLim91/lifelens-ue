@@ -94,7 +94,9 @@ inline ConstructedFacility* primitiveFirePitProjectNear(
             static_cast<const World&>(world),anchor,maxDistance));
 }
 
-inline bool primitiveFirePitSiteBlocked(const World& world,GridPos pos)
+inline bool primitiveFirePitSiteBlocked(
+    const World& world,GridPos pos,
+    GeneratedResourceCompatibilityPositions& compatibilityPositions)
 {
     for(const auto& facility:world.facilities){
         if(facility.state!=FacilityState::Ruined
@@ -107,10 +109,24 @@ inline bool primitiveFirePitSiteBlocked(const World& world,GridPos pos)
            && manhattan(sanitation.pos,pos)<=4+footprintRadius) return true;
     }
     for(const auto& node:world.resourceNodes){
-        if(node.quantity>0
-           && manhattan(node.pos,pos)<=1+footprintRadius) return true;
+        if(node.quantity<=0) continue;
+        GridPos position=node.pos;
+        if(needsGeneratedResourceCompatibilityPosition(node)){
+            // Supported v1 records omit the resource position.
+            if(compatibilityPositions.empty())
+                findGeneratedResourceCompatibilityPositions(world,compatibilityPositions,
+                    [](const ResourceNode& resource){return resource.quantity>0;});
+            position=generatedResourceCompatibilityPosition(node,compatibilityPositions);
+        }
+        if(manhattan(position,pos)<=1+footprintRadius) return true;
     }
     return false;
+}
+
+inline bool primitiveFirePitSiteBlocked(const World& world,GridPos pos)
+{
+    GeneratedResourceCompatibilityPositions compatibilityPositions;
+    return primitiveFirePitSiteBlocked(world,pos,compatibilityPositions);
 }
 
 inline bool primitiveFirePitPlanningDeferredBySanitation(
@@ -161,10 +177,11 @@ inline PrimitiveFirePitSiteOpportunity choosePrimitiveFirePitSite(
     const std::uint64_t mixed=civilizationMix(
         (world.seed ? world.seed : 1)^planner^0x46495245504954ULL);
     const std::size_t start=static_cast<std::size_t>(mixed%offsets.size());
+    GeneratedResourceCompatibilityPositions compatibilityPositions;
     for(std::size_t i=0;i<offsets.size();++i){
         const GridPos offset=offsets[(start+i)%offsets.size()];
         const GridPos candidate{center.x+offset.x,center.y+offset.y};
-        if(primitiveFirePitSiteBlocked(world,candidate)) continue;
+        if(primitiveFirePitSiteBlocked(world,candidate,compatibilityPositions)) continue;
         result.available=true;
         result.pos=candidate;
         return result;

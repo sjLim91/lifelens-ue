@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
+#include <optional>
 #include <set>
 #include <sstream>
 
@@ -96,31 +97,20 @@ void Simulation::advanceSocietyExchange()
 {
     if(world_.minute<=0 || world_.minute%60!=0) return;
 
+    constexpr double ExchangeThreshold=0.66;
+    // The winning local plan already carries its partnership and institution
+    // adjustments. Selection and immediate settlement use the same score.
     const auto commitExchange=
         [&](Character& first,
             Character& second,
-            SocietyExchangePlan exchange,
+            const SocietyExchangePlan& exchange,
             const char* prefix,bool cognitionRanked=false)->bool
         {
             if(!exchange.valid()) return false;
-            if(hasSocietyTradePartnership(
-                    socialKnowledge_,first.id,second.id)){
-                exchange.score=societyClamp01(exchange.score+0.08);
-            }
-            if(residentInstitutionMember(
-                   socialKnowledge_,first.id,
-                   SocietyInstitutionKind::ExchangeNetwork)
-               && residentInstitutionMember(
-                   socialKnowledge_,second.id,
-                   SocietyInstitutionKind::ExchangeNetwork)){
-                exchange.score=societyClamp01(exchange.score+0.05);
-            }
-
             const double firstPreference=cognitionRanked ? residentCognitiveIntentPreference(world_,acceptedCognitiveDecisions_,first.id,CognitiveIntentKind::TradeWithResident,second.id):0;
             const double secondPreference=cognitionRanked ? residentCognitiveIntentPreference(world_,acceptedCognitiveDecisions_,second.id,CognitiveIntentKind::TradeWithResident,first.id):0;
             auto firstLearning=observeCognitiveLearning(first,0,actionExperienceProposition("CoreContext:Trade"));
             auto secondLearning=observeCognitiveLearning(second,0,actionExperienceProposition("CoreContext:Trade"));
-            constexpr double ExchangeThreshold=0.66;
             if(exchange.score<ExchangeThreshold
                || !executeMutualExchange(first,second,exchange)){
                 return false;
@@ -216,7 +206,7 @@ void Simulation::advanceSocietyExchange()
             }
             // Preserve ordinary ordering exactly without a current preference.
             // Only independently viable barter receives a cognition bonus.
-            const double preference=candidate.valid() &&candidate.score>=0.66
+            const double preference=candidate.valid() &&candidate.score>=ExchangeThreshold
                 ? residentCognitiveTradePreference(
                     world_,acceptedCognitiveDecisions_,first.id,second.id)
                 : 0.0;
@@ -283,29 +273,45 @@ void Simulation::advanceSocietyExchange()
     }
     if(eligible.size()<2) return;
 
-    InterSettlementTradeMission mission=
-        bestInterSettlementTradeMission(
+    std::optional<SettlementGroupRelationsObservation> groupRelations;
+    std::set<std::pair<CharacterId,CharacterId>> unavailablePairs;
+    std::vector<GridPos> initialRoute;
+    InterSettlementTradeMission mission;
+    for(;;){
+        mission=bestInterSettlementTradeMission(
             world_,network,population,
             relationships_,socialKnowledge_,&eligible,
-            &acceptedCognitiveDecisions_);
-    if(!mission.available) return;
+            &acceptedCognitiveDecisions_,
+            unavailablePairs.empty()?nullptr:&unavailablePairs);
+        if(!mission.available) return;
 
-    const SettlementGroupRelationsObservation groupRelations=
-        lifelens::observeSettlementGroupRelations(
-            world_,relationships_,socialKnowledge_,
-            network,population);
-    const SettlementGroupRelationObservation* groupRelation=
-        settlementGroupRelationBetween(
-            groupRelations,
-            mission.originSettlement,
-            mission.destinationSettlement);
-    mission.score=societyClamp01(
-        mission.score
-        +settlementGroupTradeUtilityAdjustment(
-            groupRelation));
+        if(!groupRelations){
+            groupRelations=lifelens::observeSettlementGroupRelations(
+                world_,relationships_,socialKnowledge_,network,population);
+        }
+        const SettlementGroupRelationObservation* groupRelation=
+            settlementGroupRelationBetween(
+                *groupRelations,
+                mission.originSettlement,
+                mission.destinationSettlement);
+        mission.score=societyClamp01(
+            mission.score
+            +settlementGroupTradeUtilityAdjustment(groupRelation));
+        if(mission.score<InterSettlementTradeMissionThreshold) return;
 
-    if(mission.score<InterSettlementTradeMissionThreshold){
-        return;
+        const auto travelerPosition=population.find(mission.traveler);
+        const auto partnerPosition=population.find(mission.partner);
+        if(travelerPosition==population.end() || partnerPosition==population.end())
+            return;
+        // Only observable after proving actual contact is reachable. If the
+        // preferred pair cannot reach one another, try the next economic
+        // candidate without changing any score or creating a failed trip.
+        // A normal successful scheduling pass still checks exactly one route.
+        if(buildCoreGroundRoute(
+               world_,travelerPosition->second,partnerPosition->second,1,
+               initialRoute)) break;
+        const auto pair=std::minmax(mission.traveler,mission.partner);
+        unavailablePairs.emplace(pair.first,pair.second);
     }
 
     auto travelerRuntime=runtime_.find(mission.traveler);
@@ -323,19 +329,6 @@ void Simulation::advanceSocietyExchange()
     if(traveler==nullptr || partner==nullptr) return;
 
     Runtime& runtime=travelerRuntime->second;
-
-    // A mission is only observable as "departed" after Core proves that the
-    // current ground graph can actually reach the partner's current position.
-    // The runtime will still retarget if the partner moves later.
-    std::vector<GridPos> initialRoute;
-    if(!buildCoreGroundRoute(
-            world_,
-            runtime.pos,
-            partnerRuntime->second.pos,
-            1,
-            initialRoute)){
-        return;
-    }
 
     clearRuntimeActivity(runtime);
 

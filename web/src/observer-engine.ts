@@ -849,6 +849,7 @@ export function startObserverEngine(): () => void {
     simulationClock?.stop();
     try {
       threeWorldRenderer?.setFramesSuspended(true);
+      characterLayer?.setAnimationSuspended(true);
       threeWorldRenderer?.breakFootTrafficContinuity();
       fieldRenderer?.resetMotion();
       const beforeSnapshot = refresh(true);
@@ -905,6 +906,11 @@ export function startObserverEngine(): () => void {
       } else ownedCore?.dispose();
       simulationClock?.resetAccumulator();
       if (!stopped) {
+        try {
+          characterLayer?.setAnimationSuspended(false);
+        } catch (error) {
+          console.warn('LifeLens legacy fast-forward presentation recovery failed', error);
+        }
         try {
           resumeThreeAfterFastForward();
         } catch (error) {

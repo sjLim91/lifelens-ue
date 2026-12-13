@@ -780,6 +780,13 @@ function exactCivilizationEvents(
       const operational = facility.state === 'Operational';
       const ruined = facility.state === 'Ruined';
       const restored = before.state === 'Ruined' && operational;
+      // Structural completion does not start a fire. A currently lit
+      // facility may have ignited after construction completed.
+      const completesHeatFacility = operational && !restored
+        && (facility.kind === 'FirePit' || facility.kind === 'Furnace');
+      const observedFire = !completesHeatFacility ? undefined
+        : facility.lit === false ? '관측 당시 불이 붙어 있지 않음'
+          : facility.lit === true && facility.active === true ? '관측 당시 불이 붙어 있음' : undefined;
       events.push({
         id: `facility:state:${facility.id}:${facility.state}:${minute}`,
         kind: 'facility',
@@ -790,6 +797,7 @@ function exactCivilizationEvents(
         focusGridY: facility.gridY,
         summary: restored
           ? `${facilitySubject} 복구되어 다시 사용 가능해짐`
+          : completesHeatFacility ? `${facilitySubject} 완공됨`
           : operational
             ? `${facilitySubject} 완성되어 가동을 시작함`
             : ruined
@@ -799,7 +807,7 @@ function exactCivilizationEvents(
                 : `${facilityName} 상태: ${formatFacilityState(facility.state)}`,
         detail: restored
           ? `내구도 ${percent(before.durability)} → ${percent(facility.durability)}`
-          : undefined,
+          : observedFire,
         importance: operational || ruined ? 'high' : 'medium',
       });
     } else {
@@ -1201,9 +1209,18 @@ function physicalMilestoneSummary(
       if (moving) {
         return `${residentDisplayName(resident.name)}: 피로를 풀기 위해 잠자리로 이동 중`;
       }
-      return presentation?.hasTargetGrid
-        ? `${residentDisplayName(resident.name)}: 잠자리에 도착해 수면을 시작함`
-        : `${residentDisplayName(resident.name)}: 피로를 풀기 위해 야외 수면을 시작함`;
+      // Core sets a target grid even when falling asleep on the current
+      // outdoor cell. A grid target alone does not prove a bedding arrival.
+      switch (presentation?.sleepContext) {
+        case 'Protected':
+          return `${residentDisplayName(resident.name)}: 잠자리에 도착해 수면을 시작함`;
+        case 'ExposedEmergency':
+          return `${residentDisplayName(resident.name)}: 악천후 속 야외에서 임시 취침을 시작함`;
+        case 'Exposed':
+          return `${residentDisplayName(resident.name)}: 야외에서 수면을 시작함`;
+        default:
+          return `${residentDisplayName(resident.name)}: 수면을 시작함`;
+      }
     case 'UseToilet':
       if (presentation?.designatedSanitationSite) {
         return moving
@@ -1329,6 +1346,7 @@ function socialPresentationSignature(resident: Resident): string {
     presentation.phase ?? '',
     presentation.socialIntent ?? '',
     presentation.parentingAction ?? '',
+    presentation.dependentEscortReturning === true ? 'escort-return' : '',
     presentation.knowledgeTeachingTechnique ?? '',
     presentation.targetResidentId ?? '',
     presentation.contextActionToken ?? '',
@@ -1359,7 +1377,7 @@ function socialMilestoneSummary(
       case 'Approach':
         return moving
           ? `${residentDisplayName(resident.name)}: ${targetName}에게 다가가는 중`
-          : `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 교류를 시작함`;
+          : `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 교류를 시도하는 중`;
       default:
         return `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} ${formatSocialIntent(
           presentation.socialIntent,
@@ -1375,6 +1393,10 @@ function socialMilestoneSummary(
     return moving
       ? `${residentDisplayName(resident.name)}: ${targetName}에게 ${koreanObjectParticle(techniqueLabel)} 가르치러 이동 중`
       : `${residentDisplayName(resident.name)}: ${targetName}에게 ${koreanObjectParticle(techniqueLabel)} 가르치는 중`;
+  }
+
+  if (presentation.parentingAction === 'ToiletAssist' && presentation.dependentEscortReturning === true) {
+    return `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 함께 돌아가는 중`;
   }
 
   const parenting = formatParentingAction(

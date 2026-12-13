@@ -277,7 +277,8 @@ inline InterSettlementTradeMission bestInterSettlementTradeMission(
     const RelationshipBook& relationships,
     const SocialKnowledgeBook& knowledge,
     const std::set<CharacterId>* eligibleResidents=nullptr,
-    const std::vector<AcceptedCognitiveDecision>* journal=nullptr)
+    const std::vector<AcceptedCognitiveDecision>* journal=nullptr,
+    const std::set<std::pair<CharacterId,CharacterId>>* unavailablePairs=nullptr)
 {
     InterSettlementTradeMission best;
     double bestRank=-1.0;
@@ -301,6 +302,10 @@ inline InterSettlementTradeMission bestInterSettlementTradeMission(
             if(!second.alive || requiresDirectCare(second.lifeStage)) continue;
             if(eligibleResidents!=nullptr
                && eligibleResidents->count(second.id)==0) continue;
+            // A freshly rejected physical route disqualifies this pair only
+            // for the present scheduling pass, not for future attempts.
+            if(unavailablePairs!=nullptr
+               && unavailablePairs->count(std::minmax(first.id,second.id))!=0) continue;
             const auto secondAssignment=assignments.find(second.id);
             if(secondAssignment==assignments.end()
                || firstAssignment->second==secondAssignment->second){

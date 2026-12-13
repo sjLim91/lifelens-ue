@@ -435,7 +435,7 @@ console.log('PASS fast-forward yields through one ordinary browser task per batc
     .map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   const queued = new Map();
   const noop = () => {};
-  let next = 0, rebases = 0, draws = 0;
+  let next = 0, rebases = 0, residentRebases = 0, draws = 0;
   try {
     globalThis.document = { hidden: false };
     globalThis.requestAnimationFrame = callback => { queued.set(++next, callback); return next; };
@@ -450,7 +450,11 @@ console.log('PASS fast-forward yields through one ordinary browser task per batc
     }, rendererModule, rendererModule.exports);
     const renderer = Object.assign(Object.create(rendererModule.exports.WorldRenderer.prototype), {
       enabled: false, occluded: false, failed: false, framesSuspended: false, animationFrame: null,
-      world: { breakFootTrafficContinuity: noop, rebasePresentation() { rebases++; }, update: noop, updateReflections: noop },
+      world: { breakFootTrafficContinuity: noop, rebasePresentation() { rebases++; },
+        rebaseResidentPresentation() {
+          assert.equal(queued.size, 0, 'rebase must precede the first restored frame');
+          residentRebases++;
+        }, setSimulationMinute: noop, update: noop, updateReflections: noop },
       renderer: { getContext: () => ({ isContextLost: () => false }), info: { reset: noop, render: {}, memory: {} }, render() { draws++; } },
     });
     renderer.start();
@@ -475,6 +479,19 @@ console.log('PASS fast-forward yields through one ordinary browser task per batc
     assert.equal(queued.size, 1);
     renderer.stop();
     assert.equal(queued.size, 0);
+    renderer.setSimulationMinute(1920);
+    renderer.setFramesSuspended(true);
+    renderer.setSimulationMinute(1920);
+    renderer.setFramesSuspended(false);
+    assert.equal(residentRebases, 0, 'same-minute/no-progress suspension preserves the current pose');
+    renderer.setFramesSuspended(true);
+    renderer.setSimulationMinute(3360);
+    renderer.setFramesSuspended(false);
+    assert.equal(residentRebases, 1, 'authoritative elapsed world time during frame suspension resets resident interpolation');
+    renderer.setFramesSuspended(false);
+    renderer.setSimulationMinute(3361);
+    assert.equal(residentRebases, 1, 'repeated resume and normal live minute updates do not snap the resident');
+    assert.equal(rebases, 1, 'the new hook never rebases the general world or wildlife');
     const pauseEngine = readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8');
     assert.match(pauseEngine, /try\s*{\s*threeWorldRenderer\?\.setFramesSuspended\(true\)/);
     const recovery = pauseEngine.match(/    try {\n          resumeThreeAfterFastForward\(\);[\s\S]*?          if \(document.visibilityState === 'visible'\) simulationClock\?\.start\(\);\n        }/);

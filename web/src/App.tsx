@@ -33,7 +33,7 @@ import { readWorldVisualStyle, urlForWorldVisualStyle } from './render/world-vis
 import { useCanvasCompatibilityProfile } from './runtime/device-performance';
 import { visibleHumanTraces } from './state/human-traces';
 import { formatResidentName } from './ui/observer-format';
-import { recentResidentGatherAndMealOutcome } from './ui/resident-experiences';
+import { recentResidentArtifactRepairOutcome, recentResidentGatherAndMealOutcome } from './ui/resident-experiences';
 import { residentGatherReason, residentStatusText } from './ui/resident-status';
 import type { ObservationEvent } from './state/observation-feed';
 import type { EarthPreviewGeoPoint } from './earth/globe-region-picking';
@@ -64,7 +64,7 @@ function LiveFastForwardControl({ disabled }: { disabled: boolean }) {
 function Topbar({ onOpenGlobe, globeOpen, onOpenRegion, regionOpen }: {
   onOpenGlobe: () => void;
   globeOpen: boolean;
-  onOpenRegion: () => void;
+  onOpenRegion: (event: React.MouseEvent<HTMLButtonElement>) => void;
   regionOpen: boolean;
 }) {
   const snapshot = useObserverPresentationSnapshot();
@@ -105,6 +105,7 @@ function WorldViewport({
   const resident = snapshot.residents.find(person => person.id === snapshot.selectedResidentId);
   const gatherReason = resident && residentGatherReason(resident);
   const foodOutcome = resident && recentResidentGatherAndMealOutcome(resident, snapshot.world.minute);
+  const repairOutcome = resident && recentResidentArtifactRepairOutcome(resident, snapshot.world.minute);
   const [viewSwitchPending, setViewSwitchPending] = useState(false);
   const activeRenderMode = readRenderMode();
   const experimentalWorldStyleAvailable = !useCanvasCompatibilityProfile() && activeRenderMode === 'three-world';
@@ -169,9 +170,10 @@ function WorldViewport({
         <aside className="mobile-resident-observation" aria-label="선택한 주민">
           <div>
             <strong>{formatResidentName(resident.name)}</strong>
-            <p>{residentStatusText(resident, snapshot.residents)}</p>
+            <p>{residentStatusText(resident, snapshot.residents, snapshot.worldObjects)}</p>
             {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
             {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
+            {repairOutcome && <p className="resident-repair-outcome">{repairOutcome}</p>}
           </div>
           <button type="button" onClick={() => onMobileView('resident')}>상세 보기</button>
         </aside>
@@ -221,8 +223,8 @@ function ObserverPanel({
       (resident) => resident.id === snapshot.selectedResidentId,
     ) ?? null
     : null;
-  const selectedTrace = visibleHumanTraces(snapshot.terrain)
-    .find(trace => trace.id === snapshot.selectedHumanTraceId);
+  const observedTraces = visibleHumanTraces(snapshot.terrain);
+  const selectedTrace = observedTraces.find(trace => trace.id === snapshot.selectedHumanTraceId);
 
   useEffect(() => {
     if (panelRef.current) panelRef.current.scrollTop = 0;
@@ -259,6 +261,7 @@ function ObserverPanel({
             resident={selectedResident}
             minute={snapshot.world.minute}
             residents={snapshot.residents}
+            worldObjects={snapshot.worldObjects}
             onClear={() => observerActions.selectResident(null)}
           />
         )}
@@ -345,6 +348,11 @@ function ObserverPanel({
           civilization={snapshot.civilization}
           worldObjects={snapshot.worldObjects}
           residents={snapshot.residents}
+          visibleTraces={observedTraces}
+          onFocusResourceTrace={(id) => {
+            observerActions.selectHumanTrace(id, true);
+            onViewPlace();
+          }}
           onFocusGrid={(gridX, gridY) => {
             const targetChunkX = Math.floor(
               gridX / WORLD_GRID_CONTRACT.gridCellsPerChunk,
@@ -375,6 +383,7 @@ function ObserverPanel({
       <section className="panel">
         <ResidentReadout
           residents={snapshot.residents}
+          worldObjects={snapshot.worldObjects}
           selectedResidentId={snapshot.selectedResidentId}
           onSelect={(residentId) => observerActions.selectResident(residentId)}
         />
@@ -449,8 +458,8 @@ function MobileObserverModal({
         (resident) => resident.id === snapshot.selectedResidentId,
       ) ?? null
     : null;
-  const selectedTrace = visibleHumanTraces(snapshot.terrain)
-    .find(trace => trace.id === snapshot.selectedHumanTraceId);
+  const observedTraces = visibleHumanTraces(snapshot.terrain);
+  const selectedTrace = observedTraces.find(trace => trace.id === snapshot.selectedHumanTraceId);
   const currentSeed = snapshot.world.worldSeed;
 
   useEffect(() => {
@@ -612,6 +621,7 @@ function MobileObserverModal({
           {view === 'residents' && (
             <ResidentReadout
               residents={snapshot.residents}
+              worldObjects={snapshot.worldObjects}
               selectedResidentId={snapshot.selectedResidentId}
               onSelect={(residentId) => {
                 observerActions.selectResident(residentId);
@@ -625,6 +635,7 @@ function MobileObserverModal({
               resident={selectedResident}
               minute={snapshot.world.minute}
               residents={snapshot.residents}
+              worldObjects={snapshot.worldObjects}
               onClear={() => {
                 observerActions.selectResident(null);
                 onView('residents');
@@ -697,6 +708,11 @@ function MobileObserverModal({
               civilization={snapshot.civilization}
               worldObjects={snapshot.worldObjects}
               residents={snapshot.residents}
+              visibleTraces={observedTraces}
+              onFocusResourceTrace={(id) => {
+                observerActions.selectHumanTrace(id, true);
+                onView('traces');
+              }}
               onFocusGrid={focusGrid}
             />
           )}
@@ -828,6 +844,7 @@ export default function App() {
   const setMobileModal = (view: MobileModalView) => setMobileDialog({ view });
   const [showEarthGlobe, setShowEarthGlobe] = useState(false);
   const [showRegionMap, setShowRegionMap] = useState(false);
+  const regionMapOpener = useRef<HTMLButtonElement | null>(null);
   const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia(MOBILE_OBSERVER_QUERY).matches);
   const snapshot = useObserverPresentationSnapshot();
 
@@ -872,7 +889,11 @@ export default function App() {
         globeOpen={showEarthGlobe}
         onOpenGlobe={() => { setShowRegionMap(false); setShowEarthGlobe(open => !open); }}
         regionOpen={showRegionMap}
-        onOpenRegion={() => { setShowEarthGlobe(false); setShowRegionMap(open => !open); }}
+        onOpenRegion={event => {
+          regionMapOpener.current = event.currentTarget;
+          setShowEarthGlobe(false);
+          setShowRegionMap(open => !open);
+        }}
       />
       <main className="layout">
         <WorldViewport
@@ -892,6 +913,7 @@ export default function App() {
       <SettlementDetail snapshot={snapshot} />
       {showRegionMap && (
         <RegionMapPreview
+          returnFocusTo={regionMapOpener.current}
           terrain={snapshot.terrain}
           civilization={snapshot.civilization}
           residents={snapshot.residents}

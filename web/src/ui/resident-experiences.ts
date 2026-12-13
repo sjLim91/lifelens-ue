@@ -63,16 +63,21 @@ export function deriveResidentExperienceHighlights(
 
 const foodObservationMinutes = 30;
 
-export function isGatheringPlantFood(action: Resident['presentation']): boolean {
+function isLiveGather(action: Resident['presentation']): boolean {
+  // The Core may keep a completed Gather in its presentation snapshot. Its
+  // explicit zero token is a receipt, not a pending action. Older observations
+  // without a token still use the existing active/phase fallback.
   return action?.active === true && action.phase !== 'Idle' && action.kind === 'Civilization'
-    && action.civilizationIntent === 'Gather' && action.civilizationMaterial === 'PlantFood';
+    && action.civilizationIntent === 'Gather' && action.contextActionToken !== '0';
+}
+
+export function isGatheringPlantFood(action: Resident['presentation']): boolean {
+  return isLiveGather(action) && action?.civilizationMaterial === 'PlantFood';
 }
 
 export function recentResidentGatherAndMealOutcome(resident: Resident, minute: number | undefined): string {
   if (minute === undefined || !Number.isFinite(minute)) return '';
-  const action = resident.presentation;
-  const gathering = action?.active === true && action.phase !== 'Idle'
-    && action.kind === 'Civilization' && action.civilizationIntent === 'Gather';
+  const gathering = isLiveGather(resident.presentation);
   let latestGather: { minute: number; succeeded: boolean; material: string; quantity?: number } | undefined;
   let ate = false;
   for (const memory of resident.memories ?? []) {
@@ -104,4 +109,32 @@ export function recentResidentGatherAndMealOutcome(resident: Resident, minute: n
         ? `${material} ${quantity}개 획득` : `${material} 채집 완료`;
   }
   return [gather, ate && meal].filter(Boolean).join(' · ');
+}
+
+// ArtifactEventKind::Repaired in the Core read model. Its effect is the
+// durability at settlement, not the artifact's present durability.
+const repairedArtifactEvent = 4;
+const repairObservationMinutes = 30;
+
+export function recentResidentArtifactRepairOutcome(resident: Resident, minute: number | undefined): string {
+  const invention = resident.civilization?.invention;
+  if (resident.alive === false || !invention || typeof minute !== 'number' || !Number.isSafeInteger(minute)) return '';
+  let latest: (typeof invention.events)[number] | undefined;
+
+  for (const event of invention.events) {
+    if (event.kind !== repairedArtifactEvent || !/^[1-9]\d{0,19}$/.test(event.artifactId)
+      || !Number.isSafeInteger(event.minute) || event.minute < 0 || event.minute > minute
+      || minute - event.minute >= repairObservationMinutes
+      || !Number.isSafeInteger(event.rawUnits) || event.rawUnits <= 0
+      || !Number.isFinite(event.work) || event.work <= 0
+      || !Number.isFinite(event.effect) || event.effect <= 0 || event.effect > 1) continue;
+    const artifact = invention.artifacts.find(item => item.id === event.artifactId
+      && item.designId === event.designId && item.createdMinute <= event.minute && item.repairs > 0);
+    if (artifact && (!latest || event.minute > latest.minute)) latest = event;
+  }
+
+  if (!latest) return '';
+  const elapsed = minute - latest.minute;
+  const when = elapsed === 0 ? '방금' : `세계 시간 ${elapsed}분 전`;
+  return `최근 수리 완료 (${when}) · 발명품 #${latest.artifactId} · 자재 ${latest.rawUnits}단위 사용 · 수리 직후 내구도 ${Math.round(latest.effect * 100)}%`;
 }

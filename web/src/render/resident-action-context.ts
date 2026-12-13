@@ -2,6 +2,7 @@ import { sleepContextActionText } from '../localization/sleep-context';
 import type {
   Resident,
   ResidentPresentationDirective,
+  WorldObjectsPayload,
 } from '../runtime/core-types';
 import {
   formatCivilizationIntent,
@@ -13,6 +14,8 @@ import {
   formatSocialIntent,
   formatTechnique,
 } from '../localization/korean';
+
+export type ObservedSanitationSite = NonNullable<WorldObjectsPayload['sanitationSites']>[number];
 
 export interface ResidentActionCue {
   text: string;
@@ -67,7 +70,7 @@ function socialActionCue(
     case 'Approach':
       return moving
         ? named('다가가는 중', `${target}에게 다가가는 중`)
-        : named('교류를 시작함', `${koreanParticle(target, '과', '와')} 교류를 시작함`);
+        : named('교류를 시도하는 중', `${koreanParticle(target, '과', '와')} 교류를 시도하는 중`);
     case 'Comfort':
       return moving
         ? named('위로하러 이동 중', `${koreanParticle(target, '을', '를')} 위로하러 이동 중`)
@@ -150,6 +153,23 @@ function teachingActionCue(
     : `${targetPrefix}${techniqueLabel} 지식을 가르치는 중`;
 }
 
+function isPositiveObserverId(value: unknown): value is string {
+  return typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value)
+    && (value.length < 20 || value <= '18446744073709551615');
+}
+
+function pendingArtifactExperimentLabel(directive: ResidentPresentationDirective): string {
+  // A subtype with no current action token is not evidence of a live attempt.
+  if (!/^[1-9]\d*$/.test(directive.contextActionToken ?? '')) return '';
+  switch (directive.civilizationExperiment) {
+    case 'ComposeMaterials': return '재료 조합 실험';
+    case 'RepairArtifact': return '제작품 수리 시도';
+    case 'RecordArtifact': return '제작 기록 남기기';
+    case 'ReadArtifactRecord': return '제작 기록 살펴보기';
+    default: return '';
+  }
+}
+
 function physicalAction(goal: string | undefined): string {
   switch (goal) {
     case 'Eat': return '식사';
@@ -170,6 +190,7 @@ export function residentActionCue(
   resident: Resident,
   residents: Resident[],
   visuallyMoving = false,
+  site?: ObservedSanitationSite,
 ): ResidentActionCue | null {
   const directive = resident.presentation;
   if (!directive?.active) return null;
@@ -261,6 +282,16 @@ export function residentActionCue(
         phase,
       };
     case 'Civilization': {
+      // The live Hunt directive identifies the quarry by wildlife ID. Its
+      // material field is not the target or proof of a meal or an outcome.
+      if (directive.civilizationIntent === 'Hunt'
+        && resident.alive !== false && resident.hasPosition === true
+        && directive.hasTargetGrid === true && Number.isSafeInteger(directive.targetGridX)
+        && Number.isSafeInteger(directive.targetGridY)
+        && isPositiveObserverId(directive.contextActionToken) && isPositiveObserverId(directive.civilizationResourceNode)
+        && typeof directive.durationTicks === 'number' && directive.durationTicks > 0) {
+        return { text: phase === 'Moving' ? '사냥 대상에게 다가가는 중' : '사냥 준비 중', phase };
+      }
       action = formatCivilizationIntent(directive.civilizationIntent);
       const material = directive.civilizationMaterial?.trim();
       const materialLabel = material && material !== 'Unknown'
@@ -271,6 +302,16 @@ export function residentActionCue(
         ? formatFacilityKind(facilityKind)
         : '시설';
 
+      if (directive.civilizationIntent === 'Experiment') {
+        const experimentLabel = pendingArtifactExperimentLabel(directive);
+        if (experimentLabel) {
+          // Interacting identifies proximity in Core, not successful execution.
+          return {
+            text: `${experimentLabel} · ${phase === 'Moving' ? '이동 중' : '준비 중'}`,
+            phase,
+          };
+        }
+      }
       if (directive.civilizationIntent === 'Explore' && materialLabel) {
         return {
           text: phase === 'Moving'
@@ -304,6 +345,35 @@ export function residentActionCue(
         };
       }
       if (directive.civilizationIntent === 'Craft') {
+        if (directive.facilityKind === 'FirePit'
+          && directive.civilizationTechnique === 'FireMaking'
+          && resident.alive !== false && resident.hasPosition === true
+          && isPositiveObserverId(directive.facilityId) && isPositiveObserverId(directive.contextActionToken)
+          && directive.hasTargetGrid === true && Number.isSafeInteger(directive.targetGridX)
+          && Number.isSafeInteger(directive.targetGridY)
+          && typeof directive.durationTicks === 'number' && directive.durationTicks > 0) {
+          // Interacting is Core proximity; it does not prove the operation settled.
+          switch (directive.facilityAction) {
+            case 'Fuel':
+              return { text: phase === 'Moving' ? '화덕에 땔감을 넣으러 이동 중' : '화덕에 땔감을 넣을 준비 중', phase };
+            case 'Ignite':
+              return { text: phase === 'Moving' ? '화덕에 불을 붙이러 이동 중' : '화덕에 불을 붙일 준비 중', phase };
+            case 'CollectCharcoal':
+              return { text: phase === 'Moving' ? '화덕에서 숯을 거두러 이동 중' : '화덕에서 숯을 거둘 준비 중', phase };
+            default:
+              break;
+          }
+        }
+        if (directive.facilityAction === 'Tend' && directive.facilityKind === 'CultivatedPlot'
+          && directive.civilizationTechnique === 'Cultivation'
+          && resident.alive !== false && resident.hasPosition === true
+          && isPositiveObserverId(directive.facilityId) && isPositiveObserverId(directive.contextActionToken)
+          && directive.hasTargetGrid === true && Number.isSafeInteger(directive.targetGridX)
+          && Number.isSafeInteger(directive.targetGridY)
+          && typeof directive.durationTicks === 'number' && directive.durationTicks > 0) {
+          // A live work directive names the job, not a completed harvest or gain.
+          return { text: phase === 'Moving' ? '밭을 돌보러 이동 중' : '밭 돌보기 작업 중', phase };
+        }
         switch (directive.facilityAction) {
           case 'Plan':
             return {
@@ -344,11 +414,46 @@ export function residentActionCue(
       }
       break;
     }
-    case 'Parenting':
+    case 'Parenting': {
+      if (directive.parentingAction === 'ToiletAssist' && directive.dependentEscortReturning === true) {
+        return { text: '아이와 함께 돌아가는 중', phase };
+      }
+      // Core proximity is to the child, who travels with the protector. That
+      // is not facility contact: classify only an observed co-located pair
+      // at a different cell from its currently reported designated site.
+      if (directive.parentingAction === 'ToiletAssist'
+        && directive.sanitationSiteId && directive.sanitationSiteId !== '0'
+        && site?.id === directive.sanitationSiteId && site.active === true
+        && (site.kind === 'DesignatedArea' || site.kind === 'DugPit')
+        && Number.isSafeInteger(site.gridX) && Number.isSafeInteger(site.gridY)
+        && resident.alive === true && resident.hasPosition === true
+        && Number.isSafeInteger(resident.gridX) && Number.isSafeInteger(resident.gridY)
+        && directive.hasTargetGrid === true
+        && directive.targetGridX === resident.gridX && directive.targetGridY === resident.gridY
+        && (site.gridX !== resident.gridX || site.gridY !== resident.gridY)
+        && residents.some(child => child.id !== resident.id && child.id === directive.targetResidentId
+          && child.alive === true && child.hasPosition === true
+          && child.gridX === resident.gridX && child.gridY === resident.gridY)) {
+        return { text: '위생 장소 동행 중', phase };
+      }
       return {
         text: parentingActionCue(directive, residentTarget, phase),
         phase,
       };
+    }
+    case 'Trade': {
+      // Core omits the partner and points at the origin on the return leg.
+      // Interaction only establishes proximity, not a completed exchange.
+      const returning = directive.targetResidentId === '0' && directive.hasTargetGrid === true;
+      return {
+        text: returning
+          ? (phase === 'Moving' ? '교역 여정에서 돌아가는 중' : '교역 귀환 지점 근처')
+          : (phase === 'Moving'
+            ? (residentTarget ? `${residentTarget}에게 교역하러 이동 중` : '교역 상대에게 이동 중')
+            : (residentTarget ? `${residentTarget} 근처 · 교역` : '교역 상대 근처')),
+        phase,
+      };
+    }
     case 'KnowledgeTeaching':
       return {
         text: teachingActionCue(directive, residentTarget, phase),

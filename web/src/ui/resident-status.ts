@@ -1,4 +1,4 @@
-import type { Resident } from '../runtime/core-types';
+import type { Resident, WorldObjectsPayload } from '../runtime/core-types';
 import { residentActionCue } from '../render/resident-action-context';
 import { formatActivity } from './observer-format';
 import { isGatheringPlantFood } from './resident-experiences';
@@ -6,8 +6,13 @@ import { isGatheringPlantFood } from './resident-experiences';
 export function residentStatusText(
   resident: Resident,
   residents: Resident[],
+  worldObjects?: WorldObjectsPayload,
 ): string {
-  const cue = residentActionCue(resident, residents);
+  const siteId = resident.presentation?.sanitationSiteId;
+  const site = siteId && siteId !== '0' && worldObjects?.available === true
+    ? worldObjects.sanitationSites?.find(candidate => candidate.id === siteId)
+    : undefined;
+  const cue = residentActionCue(resident, residents, false, site);
   return cue?.text ?? formatActivity(resident.activityLabel);
 }
 

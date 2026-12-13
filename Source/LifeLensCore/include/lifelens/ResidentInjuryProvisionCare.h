@@ -49,7 +49,10 @@ inline InjuryProvisionGift provideInjuryRecoveryProvisions(
     if(water &&(!food ||injured.needs.thirst>=injured.needs.hunger)){
         if(transferPortableWater(source,target,1))
             gift=InjuryProvisionGift::PortableWater;
-    }else if(food){
+    }
+    // Personal portable water includes structural vessels that the transfer
+    // path cannot give away. An unfulfilled choice must not block valid food.
+    if(gift==InjuryProvisionGift::None && food){
         if(source.transferTo(target,ItemKind::RawMaterial,
                              MaterialKind::PlantFood,1))
             gift=InjuryProvisionGift::PlantFood;

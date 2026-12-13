@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 #include "Ids.h"
@@ -906,6 +907,42 @@ inline CivilizationEvent gatherResource(
     return event;
 }
 
+inline bool canRepresentCivilizationStockSelection(
+    const Inventory& inventory,
+    ItemKind kind,
+    MaterialKind material,
+    int incoming,
+    bool anyMaterial)
+{
+    const std::int64_t limit=
+        static_cast<std::int64_t>(std::numeric_limits<int>::max())-incoming;
+    std::int64_t units=0;
+    for(const auto& stack:inventory.stacks()){
+        if(stack.kind!=kind || (!anyMaterial && stack.material!=material)) continue;
+        units+=stack.quantity;
+        if(units>limit) return false;
+    }
+    return true;
+}
+
+inline bool transferCivilizationStorageStock(
+    Inventory& source,
+    Inventory& destination,
+    ItemKind kind,
+    MaterialKind material,
+    int quantity,
+    bool anyMaterial)
+{
+    // The corresponding Inventory::count aggregates signed units, including
+    // quality-split stacks. Reject unrepresentable stock before either side
+    // changes; no partial debit or new gameplay capacity is introduced.
+    if(quantity>0
+       && (!canRepresentCivilizationStockSelection(source,kind,material,0,anyMaterial)
+           || !canRepresentCivilizationStockSelection(
+               destination,kind,material,quantity,anyMaterial))) return false;
+    return source.transferTo(destination,kind,material,quantity,anyMaterial);
+}
+
 inline CivilizationEvent storeItems(
     IndividualCivilizationState& individual,
     StorageSite& storage,
@@ -925,7 +962,8 @@ inline CivilizationEvent storeItems(
                 individual.inventory,
                 storage.inventory,
                 quantity)
-            : individual.inventory.transferTo(
+            : transferCivilizationStorageStock(
+                individual.inventory,
                 storage.inventory,
                 kind,
                 material,
@@ -954,7 +992,8 @@ inline CivilizationEvent retrieveItems(
                 storage.inventory,
                 individual.inventory,
                 quantity)
-            : storage.inventory.transferTo(
+            : transferCivilizationStorageStock(
+                storage.inventory,
                 individual.inventory,
                 kind,
                 material,

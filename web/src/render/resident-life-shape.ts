@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Resident } from '../runtime/core-types';
-import { deriveResidentLifeVisualState } from './resident-life-presentation';
+import { deriveResidentLifeVisualState, type LifeVisualStage } from './resident-life-presentation';
 import { WORLD_PRESENTATION } from './world-presentation-config';
 const C = WORLD_PRESENTATION.residentLife;
 /** Reuses each resident's existing tinted mesh/material. No pregnancy prop. */
@@ -8,6 +8,8 @@ export class ResidentLifeShape {
   private readonly belly = { value: 0 };
   private readonly targetScale = new THREE.Vector3();
   private remaining = 0;
+  private observedStage?: LifeVisualStage;
+  private stageAwaitingFirstFrame = false;
   private lean = 0;
   private previousLean = 0;
   private spine?: THREE.Bone;
@@ -60,11 +62,29 @@ export class ResidentLifeShape {
   }
   setFacts(resident: Resident, scale: THREE.Vector3, initial=false): void {
     const life=deriveResidentLifeVisualState(resident);this.belly.value=life.belly;this.lean=life.elderLean;
+    const reported=resident.lifeStage;
+    // Reject age-only fallback or a future/unknown stage as snap authority.
+    const known=reported===life.stage||reported==='YoungAdult'||reported==='MiddleAge'
+      ? life.stage : undefined;
+    if(initial||known===undefined)this.stageAwaitingFirstFrame=false;
+    else if(this.observedStage!==undefined&&this.observedStage!==known)
+      this.stageAwaitingFirstFrame=!this.root.scale.equals(scale);
+    this.observedStage=known;
     if(!this.targetScale.equals(scale)){this.targetScale.copy(scale);this.remaining=initial?0:C.scaleSettleSeconds;}
     if(initial)this.root.scale.copy(scale);
   }
   updateScale(dt:number): void {
-    if(dt<=0 || this.remaining<=0)return;
+    if(this.remaining<=0)return;
+    if(dt<=0){
+      // A paused fast-forward can land on a new biological stage with no
+      // positive render tick. Publish its authoritative dimensions without
+      // playing an animation; a transition already playing stays frozen.
+      if(dt===0&&this.stageAwaitingFirstFrame){
+        this.root.scale.copy(this.targetScale);this.remaining=0;this.stageAwaitingFirstFrame=false;
+      }
+      return;
+    }
+    this.stageAwaitingFirstFrame=false;
     const step=Math.min(dt,this.remaining);this.root.scale.lerp(this.targetScale,step/this.remaining);this.remaining-=step;
   }
   beforeMotion(): void {

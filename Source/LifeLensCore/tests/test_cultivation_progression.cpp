@@ -102,8 +102,85 @@ static int verifyTypedCropRecharge()
     return 0;
 }
 
+struct PositionlessCropResourceRecord {
+    const ResourceNode& source;
+    int index=0;
+    bool u64(std::uint64_t& value){ value=source.id; return true; }
+    bool enumeration(MaterialKind& value){ value=source.material; return true; }
+    bool boolean(bool& value){ value=source.renewable; return true; }
+    bool i32(int& value){
+        const int fields[]={source.quantity,source.maxQuantity,source.regenerationPerDay};
+        if(index>=3) return false;
+        value=fields[index++];
+        return true;
+    }
+};
+
+static int verifyLegacyCultivationResourceFootprint()
+{
+    World modern{77,0,4};
+    modern.resourceNodes.clear();
+    modern.materializeNaturalChunk({27,32});
+    constexpr ResourceNodeId id=7175177136387194008ULL;
+    const GridPos pos{866,1049};
+    const auto target=[&](World& world){
+        return std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+            [&](const ResourceNode& node){return node.id==id;});
+    };
+    const auto source=target(modern);
+    CHECK(source!=modern.resourceNodes.end() && source->quantity==90);
+    CHECK(source->pos.x==pos.x && source->pos.y==pos.y);
+    CHECK(cultivationTerrainSuitable(modern,pos));
+    World legacy=modern;
+    PositionlessCropResourceRecord fields{*source};
+    ResourceNode decoded;
+    CHECK(readCivilizationResourceNode(fields,decoded,CivilizationSnapshotExtensionLegacyVersion));
+    CHECK(decoded.pos.x==0 && decoded.pos.y==0 && decoded.quantity==90);
+    *target(legacy)=decoded;
+    CHECK(cultivatedPlotSiteBlocked(modern,pos));
+    CHECK(cultivatedPlotSiteBlocked(legacy,pos));
+    CHECK(establishCultivatedPlotProject(modern,1,pos)==nullptr);
+    CHECK(establishCultivatedPlotProject(legacy,1,pos)==nullptr);
+    CHECK(legacy.facilities.empty() && target(legacy)->quantity==90);
+
+    // The planner and actual admission resolve the same legacy footprint.
+    const GridPos livedAnchor{pos.x-9,pos.y};
+    const auto expected=chooseCultivatedPlotSite(modern,1,livedAnchor);
+    const auto got=chooseCultivatedPlotSite(legacy,1,livedAnchor);
+    CHECK(expected.available && got.available);
+    CHECK(expected.pos.x==got.pos.x && expected.pos.y==got.pos.y && expected.score==got.score);
+    World displaced=modern;
+    target(displaced)->pos={pos.x+32,pos.y+32};
+    CHECK(!cultivatedPlotSiteBlocked(displaced,pos));
+    target(legacy)->quantity=0;
+    CHECK(!cultivatedPlotSiteBlocked(legacy,pos));
+    CHECK(establishCultivatedPlotProject(legacy,1,pos)!=nullptr);
+    CHECK(cultivatedPlotSiteBlocked(legacy,pos));
+    CHECK(establishCultivatedPlotProject(legacy,1,pos)==nullptr);
+
+
+    // Actual origin stock with no generated match must not be relocated or ignored.
+    bool testedTrueOrigin=false;
+    for(WorldSeed seed=1;seed<=64 && !testedTrueOrigin;++seed){
+        World origin{seed,0,4};
+        origin.resourceNodes.clear();
+        if(!cultivationTerrainSuitable(origin,{0,0}))continue;
+        ResourceNode stock{};
+        stock.id=617; stock.material=MaterialKind::PlantFood; stock.quantity=2; stock.maxQuantity=4;
+        origin.resourceNodes.push_back(stock);
+        CHECK(cultivatedPlotSiteBlocked(origin,{0,0}));
+        CHECK(establishCultivatedPlotProject(origin,1,{0,0})==nullptr);
+        origin.resourceNodes.front().quantity=0;
+        CHECK(!cultivatedPlotSiteBlocked(origin,{0,0}));
+        testedTrueOrigin=true;
+    }
+    CHECK(testedTrueOrigin);
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyLegacyCultivationResourceFootprint()==0);
     if(verifyTypedCropRecharge()!=0) return 1;
     Simulation simulation(26092841,0,3);
     simulation.setupNewGame();

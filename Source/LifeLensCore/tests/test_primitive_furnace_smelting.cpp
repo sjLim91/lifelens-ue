@@ -49,10 +49,71 @@ ConstructedFacility* buildOperationalFirePit(
     return primitiveFirePitProject(world);
 }
 
+void checkFurnaceProtectsLegacyResourceFootprints()
+{
+    World world(77,0,4);
+    world.resourceNodes.clear();
+    world.facilities.clear();
+    world.materializeNaturalChunk({27,32});
+    constexpr ResourceNodeId patchId=7175177136387194008ULL;
+    const GridPos patchPos{866,1049};
+    const auto patch=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& resource){return resource.id==patchId;});
+    assert(patch!=world.resourceNodes.end() && patch->quantity==90);
+    const ResourceNode modern=*patch;
+    world.resourceNodes={modern};
+    auto& node=world.resourceNodes.front();
+    Character worker{};
+    worker.id=7;
+    worker.civilization.character=7;
+    learnPrerequisites(worker);
+    assert(!choosePrimitiveFurnaceSite(world,worker.id,patchPos).available);
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)==nullptr);
+    const auto* fire=buildOperationalFirePit(world,worker,{894,1049});
+    assert(fire!=nullptr && hasOperationalFirePitForSmeltingNear(world,patchPos));
+    assert(!facilityFootprintsConflict(FacilityKind::Furnace,patchPos,fire->kind,fire->pos));
+    // Select an anchor whose deterministic first candidate is the patch.
+    node.quantity=0;
+    GridPos anchor{};
+    bool foundAnchor=false;
+    for(int dx=-16;dx<=16 && !foundAnchor;++dx){
+        for(int dy=-16;dy<=16 && !foundAnchor;++dy){
+            anchor={patchPos.x+dx,patchPos.y+dy};
+            const auto emptySite=choosePrimitiveFurnaceSite(world,worker.id,anchor);
+            foundAnchor=emptySite.available && emptySite.pos.x==patchPos.x
+                && emptySite.pos.y==patchPos.y;
+        }
+    }
+    assert(foundAnchor);
+    node=modern;
+    const auto modernSite=choosePrimitiveFurnaceSite(world,worker.id,anchor);
+    assert(modernSite.available && (modernSite.pos.x!=patchPos.x || modernSite.pos.y!=patchPos.y));
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)==nullptr);
+    node.pos={}; // The position omitted in v1 resource records.
+    const auto legacySite=choosePrimitiveFurnaceSite(world,worker.id,anchor);
+    assert(legacySite.available && legacySite.pos.x==modernSite.pos.x
+           && legacySite.pos.y==modernSite.pos.y);
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)==nullptr);
+    assert(world.facilities.size()==1 && node.quantity==90 && node.pos.x==0 && node.pos.y==0);
+    node.pos={866+32,1049};
+    assert(!primitiveFurnaceSiteBlocked(world,patchPos));
+    assert(primitiveFurnaceSiteBlocked(world,node.pos));
+    node.id=999999;
+    node.pos={}; // Unmatched real origin still protects its footprint.
+    assert(primitiveFurnaceSiteBlocked(world,{}));
+    node=modern;
+    node.pos={};
+    node.quantity=0;
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)!=nullptr);
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)==nullptr);
+    assert(node.quantity==0 && world.facilities.size()==2);
+}
+
 } // namespace
 
 int main()
 {
+    checkFurnaceProtectsLegacyResourceFootprints();
     const FacilityConstructionSpec furnaceSpec=facilityConstructionSpec(FacilityKind::Furnace);
     assert(furnaceSpec.requiredWork==12.0);
     assert(furnaceSpec.requirements.size()==2);

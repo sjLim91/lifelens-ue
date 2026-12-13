@@ -173,6 +173,9 @@ inline ExperimentResult executeArtifactTrial(World& world,Character& c,std::uint
         PhysicalArtifact a;a.id=artifactMix(hash^learning.sequence);if(!a.id)a.id=1;
         a.creator=c.id;a.createdMinute=world.minute;a.design=design;a.durability=perf.durability;
         c.civilization.inventory.artifacts.push_back(a);
+        // Paid failures leave a hypothesis. Date the first reproducible
+        // design at actual success, without relabeling later manufacture.
+        if(!technique->reproducible())technique->learnedMinute=world.minute;
         ++technique->successes;technique->confidence=std::min(1.0,technique->confidence+0.25);
         event.artifact=a.id;event.kind=rediscovered?ArtifactEventKind::Rediscovered:ArtifactEventKind::Created;
         event.effect=std::max({perf.cutting,perf.digging,perf.carrying,perf.heating});
@@ -202,10 +205,14 @@ inline bool repairArtifact(Character& c,std::uint64_t id,int minute) {
         c.needs.sleep=std::min(1.0,c.needs.sleep+0.002);return true;
     }return false;
 }
+// A new physical record needs a free slot in its owner's inventory.
+inline bool artifactRecordSlotAvailable(const Inventory& inventory) {
+    return inventory.artifactRecords.size()<32;
+}
 inline bool recordArtifactTechnique(Character& c,std::uint64_t designId,int minute) {
     auto* t=c.civilization.invention.find(designId);
     auto& inv=c.civilization.inventory;
-    if(!t ||!t->reproducible() ||inv.artifactRecords.size()>=32)return false;
+    if(!t ||!t->reproducible() ||!artifactRecordSlotAvailable(inv))return false;
     for(const auto& record:inv.artifactRecords)if(artifactDesignId(record.design)==designId)return false;
     if(!inv.remove(ItemKind::RecordTablet,MaterialKind::Unknown,1,true))return false;
     inv.artifactRecords.push_back({t->design,c.id,minute});

@@ -506,6 +506,7 @@ export const KOREAN_KNOWLEDGE_LEVEL_LABELS: Record<string, string> = {
 };
 
 export const KOREAN_MEMORY_TOKEN_LABELS: Record<string, string> = {
+  death: '사망',
   already_reached_before_action: '실행 전에 이미 목표에 도달함',
   achieved_during_action: '실제 실행 중 신뢰 목표에 도달함',
   progress_but_not_achieved: '신뢰가 높아졌지만 목표에는 미달함',
@@ -524,11 +525,15 @@ export const KOREAN_MEMORY_TOKEN_LABELS: Record<string, string> = {
 };
 
 export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
+  death: '사망',
+  loss: '상실',
+  family: '가족',
   mind_perception_v1: '주변 감지',
   resource_observation_v1: '과거 자원 관찰',
   person: '사람',
   resource: '자원',
   action_experience: '실제 행동 경험',
+  'core_context:parenting': '돌봄',
   success: '성공',
   failure: '실패',
   eat: '식사',
@@ -851,6 +856,9 @@ function societyExchangeText(text: string): string | null {
 export function formatMemoryText(value: string | undefined): string {
   const text = value?.trim();
   if (!text) return '기억 내용 미확인';
+  // This exact Core receipt records successful care, not which kind of care.
+  const careTarget = text.match(/^실제 행동 CoreContext:Parenting 대상 ([1-9]\d*) 결과: parenting-performed$/)?.[1];
+  if (careTarget && isObservedId(careTarget)) return `실제 돌봄 행동 · 대상 #${careTarget} · 수행 완료`;
   if (/[가-힣]/.test(text)) return text;
   const exchange = societyExchangeText(text);
   if (exchange) return exchange;

@@ -17,6 +17,28 @@ const check = (condition: boolean, message: string) => { if (!condition) throw E
     await wait(100); check(first.mixer.time === frozen, 'paused legacy skin must freeze');
     check(internals.animationFrame === null, 'paused static view must not keep a RAF loop');
     layer.setSimulationSpeed(4); await wait(100); check(first.mixer.time > frozen, 'real clip must resume at playback speed');
+    layer.setAnimationSuspended(true);
+    const batchTime = first.mixer.time;
+    layer.resize(500, 320, 1);
+    layer.setResidents([{ ...placement('initial'), x: 220, y: 185 }]);
+    await wait(110);
+    check(first.mixer.time === batchTime && internals.animationFrame === null,
+      'suspended resize must draw only one still frame without advancing the mixer');
+    check(first.root.position.x === 220 && first.root.position.y === 135,
+      'still frame must use the current projection after resize');
+    layer.setOccluded(true);
+    layer.setOccluded(false);
+    await wait(100);
+    check(first.mixer.time === batchTime && internals.animationFrame === null,
+      'revealing a suspended layer must not restart its frame loop');
+    layer.setOccluded(true);
+    layer.setAnimationSuspended(false);
+    await wait(100);
+    check(first.mixer.time === batchTime && internals.animationFrame === null,
+      'ending a batch must not show an occluded layer');
+    layer.setOccluded(false);
+    await wait(100);
+    check(first.mixer.time > batchTime, 'legacy batch must resume playback on reveal');
     layer.setOccluded(true); const hiddenTime = first.mixer.time;
     await wait(100); check(first.mixer.time === hiddenTime && internals.animationFrame === null, 'concealed legacy skin must stop');
     layer.setSimulationSpeed(0); layer.setOccluded(false);

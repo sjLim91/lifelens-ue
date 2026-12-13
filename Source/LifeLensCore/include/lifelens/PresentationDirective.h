@@ -48,6 +48,7 @@ struct ResidentPresentationObservation {
     FacilityId facilityId=0;
     FacilityKind facilityKind=FacilityKind::PrimitiveStorage;
     ParentingAction parentingAction=ParentingAction::Comfort;
+    bool dependentEscortReturning=false;
     TechniqueId knowledgeTeachingTechnique=TechniqueId::None;
     int issuedMinute=-1;
 

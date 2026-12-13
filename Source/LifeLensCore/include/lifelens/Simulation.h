@@ -473,7 +473,7 @@ private:
     std::string stamp() const;
     SmartObject* objectById(ObjectId id);
     void beginPlan(Character& c,Runtime& r);
-    void advanceAction(Character& c,Runtime& r);
+    void advanceAction(Character& c,Runtime& r,bool& appliedSleepRecovery);
     void failPlan(Character& character,Runtime& r);
     void cancelRuntimeActivityForCriticalReplan(
         Character& character,Runtime& r);

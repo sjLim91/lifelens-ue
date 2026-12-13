@@ -200,6 +200,31 @@ testCase('sleep and sanitation milestones stay factual to authoritative target c
   assert.ok(sleep.some(event => /잠자리로 이동/.test(event.summary)));
   assert.ok(sleep.some(event => /피로 78%/.test(event.detail ?? '')));
 
+  const startSleepAt = (sleepContext) => {
+    const awake = resident({ presentation: { active: false } });
+    const sleeping = resident({
+      activityKind: 'Physical', activityLabel: 'Sleep', physicalGoal: 'Sleep',
+      gridX: 2, gridY: 3, needs: { sleep: 0.83 },
+      presentation: {
+        active: true, kind: 'Physical', phase: 'Interacting', physicalGoal: 'Sleep',
+        sleepContext, hasTargetGrid: true, targetGridX: 2, targetGridY: 3,
+      },
+    });
+    const event = deriveObservationEvents(world(31), [awake], world(32), [sleeping])
+      .find(entry => entry.id.startsWith('physical:'));
+    assert.ok(event);
+    assert.deepEqual(
+      deriveObservationEvents(world(32), [sleeping], world(32), [sleeping]), [],
+    );
+    return event.summary;
+  };
+  for (const [context, expected] of [
+    ['ExposedEmergency', '민재: 악천후 속 야외에서 임시 취침을 시작함'],
+    ['Exposed', '민재: 야외에서 수면을 시작함'],
+    ['Protected', '민재: 잠자리에 도착해 수면을 시작함'],
+    [undefined, '민재: 수면을 시작함'],
+  ]) assert.equal(startSleepAt(context), expected);
+
   const toilet = deriveObservationEvents(
     world(40),
     [resident({ presentation: { active: false } })],
@@ -353,6 +378,42 @@ testCase('teaching and parenting milestones name the real target and action', ()
     }), target],
   );
   assert.ok(parenting.some(event => /하린.*달래기.*진행 중/.test(event.summary)));
+});
+
+testCase('pending approach is an attempt and only a Core event reports the outcome', () => {
+  const target = resident({ id: 'b', name: '하린' });
+  const idle = resident({ presentation: { active: false } });
+  const pending = resident({ presentation: { active: true, kind: 'Social',
+    phase: 'Interacting', socialIntent: 'Approach', targetResidentId: 'b', contextActionToken: '13' } });
+  const empty = { available: true, events: [] };
+  const before = deriveObservationEvents(world(535), [idle, target], world(536), [pending, target], empty, empty);
+  assert.deepEqual(before.filter(event => event.id.startsWith('social-action')).map(event => event.summary),
+    ['민재: 하린과 교류를 시도하는 중']);
+  assert.ok(!before.some(event => /좋은 상호작용을 나눔/.test(event.summary)));
+  const receipt = { available: true, events: [{
+    sequence: '2', actorId: 'a', targetId: 'b', type: 'PositiveInteraction',
+    intensity: 0.42, importance: 0.42, minute: 536, where: 'simulation',
+    presentationLevel: 'Everyday', successful: true,
+  }] };
+  const after = deriveObservationEvents(world(536), [pending, target], world(537), [idle, target], empty, receipt);
+  assert.equal(after.filter(event => /좋은 상호작용을 나눔/.test(event.summary)).length, 1);
+  assert.ok(!after.some(event => event.id.startsWith('social-action')));
+});
+
+testCase('a real sanitation return is not a new care or site use in the feed', () => {
+  const target = resident({ id: 'b', name: '하린' });
+  const assisted = { active: true, kind: 'Parenting', phase: 'Interacting',
+    parentingAction: 'ToiletAssist', targetResidentId: 'b', contextActionToken: '602',
+    hasTargetGrid: true, targetGridX: 15, targetGridY: 7 };
+  const returning = { ...assisted, phase: 'Moving', dependentEscortReturning: true, targetGridX: 11 };
+  const kept = () => [resident({ presentation: returning }), target];
+  const result = deriveObservationEvents(world(40), [resident({ presentation: assisted }), target],
+    world(41), kept()).filter(event => event.id.startsWith('social-action'));
+  assert.equal(result.length, 1);
+  assert.match(result[0].summary, /하린과 함께 돌아가는 중/);
+  assert.doesNotMatch(result[0].summary, /용변|돌보러/);
+  assert.equal(deriveObservationEvents(world(41), kept(), world(42), kept())
+    .filter(event => event.id.startsWith('social-action')).length, 0);
 });
 
 testCase('unchanged social phase does not spam and exact social outcome wins', () => {
@@ -1484,5 +1545,26 @@ testCase('visible facility transitions describe the exact state in natural Korea
   assert.equal(constructing?.id, 'facility:state:rest:UnderConstruction:55');
   assert.equal(constructing?.summary, '잠자리 건설이 진행 중임');
   assert.equal(change(56, 'UnderConstruction', 'Operational')?.summary, '잠자리가 완성되어 가동을 시작함');
+});
+testCase('heat-capable construction completion does not imply ignition', () => {
+  const base = { id: 'heat', state: 'UnderConstruction', initiatedBy: 'a', lastWorkedBy: 'a',
+    gridX: 8, gridY: 9, startedMinute: 54 };
+  const lookup = (kind, next, prior = {}) => deriveObservationEvents(
+    world(17936), [resident()], world(17937), [resident()], undefined, undefined,
+    { available: true, minute: 17936, facilities: [{ ...base, kind, ...prior }] },
+    { available: true, minute: 17937, facilities: [{ ...base, kind, state: 'Operational', ...next }] },
+  ).find(event => event.id === 'facility:state:heat:Operational:17937');
+  const cold = lookup('FirePit', { active: true, lit: false, heatLevel: 0, lastFireMinute: -1 });
+  assert.equal(cold?.summary, '화덕이 완공됨');
+  assert.equal(cold?.detail, '관측 당시 불이 붙어 있지 않음');
+  assert.equal(cold?.focusGridX, 8);
+  assert.equal(cold?.residentId, 'a');
+  const hot = lookup('Furnace', { active: true, lit: true, lastFireMinute: 17936 });
+  assert.match(hot?.summary ?? '', /완공됨$/);
+  assert.equal(hot?.detail, '관측 당시 불이 붙어 있음');
+  assert.equal(lookup('FirePit', { active: true })?.detail, undefined);
+  assert.equal(lookup('FirePit', { active: false, lit: true })?.detail, undefined);
+  const restored = lookup('Furnace', { active: true, lit: false, durability: .6 }, { state: 'Ruined', durability: .2 });
+  assert.match(restored?.summary ?? '', /복구되어 다시 사용 가능해짐/);
 });
 console.log(passed + ' observation-feed regression checks passed');
