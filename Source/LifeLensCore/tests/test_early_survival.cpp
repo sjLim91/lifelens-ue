@@ -353,6 +353,7 @@ void checkWorldObjectEatReservation()
 int main()
 {
     checkWorldObjectDrinkReservation();
+    checkWorldObjectEatReservation();
     // C1-D durable subsistence: perishable PlantFood ages at the authoritative
     // daily boundary. Organized storage slows spoilage but never freezes food.
     SimulationRuleset spoilRules=DefaultSimulationRuleset;
