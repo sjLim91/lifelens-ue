@@ -345,6 +345,25 @@ export function residentActionCue(
         };
       }
       if (directive.civilizationIntent === 'Craft') {
+        if (directive.facilityKind === 'FirePit'
+          && directive.civilizationTechnique === 'FireMaking'
+          && resident.alive !== false && resident.hasPosition === true
+          && isPositiveObserverId(directive.facilityId) && isPositiveObserverId(directive.contextActionToken)
+          && directive.hasTargetGrid === true && Number.isSafeInteger(directive.targetGridX)
+          && Number.isSafeInteger(directive.targetGridY)
+          && typeof directive.durationTicks === 'number' && directive.durationTicks > 0) {
+          // Interacting is Core proximity; it does not prove the operation settled.
+          switch (directive.facilityAction) {
+            case 'Fuel':
+              return { text: phase === 'Moving' ? '화덕에 땔감을 넣으러 이동 중' : '화덕에 땔감을 넣을 준비 중', phase };
+            case 'Ignite':
+              return { text: phase === 'Moving' ? '화덕에 불을 붙이러 이동 중' : '화덕에 불을 붙일 준비 중', phase };
+            case 'CollectCharcoal':
+              return { text: phase === 'Moving' ? '화덕에서 숯을 거두러 이동 중' : '화덕에서 숯을 거둘 준비 중', phase };
+            default:
+              break;
+          }
+        }
         if (directive.facilityAction === 'Tend' && directive.facilityKind === 'CultivatedPlot'
           && directive.civilizationTechnique === 'Cultivation'
           && resident.alive !== false && resident.hasPosition === true
