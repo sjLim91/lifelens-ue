@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 
@@ -42,14 +43,39 @@ inline double surfaceValueNoiseAtGrid(
     const double sx = macroSmoothStep(fx);
     const double sy = macroSmoothStep(fy);
 
-    const double v00 = macroLatticeValue(identity, cellX, cellY, domain);
-    const double v10 = macroLatticeValue(identity, cellX + 1, cellY, domain);
-    const double v01 = macroLatticeValue(identity, cellX, cellY + 1, domain);
-    const double v11 = macroLatticeValue(identity, cellX + 1, cellY + 1, domain);
+    // Grid samples in the same lattice cell share immutable corners.
+    // The slot hash selects a candidate; the exact key still decides reuse.
+    struct Corners {
+        WorldSeed worldSeed = 0;
+        std::uint64_t domain = 0;
+        WorldGenerationVersion generation = 0;
+        int x = 0;
+        int y = 0;
+        bool valid = false;
+        std::array<double, 4> values{};
+    };
+    constexpr std::size_t SlotCount = 64;
+    static_assert(sizeof(Corners) * SlotCount <= 4096,
+        "terrain corner memo must stay within 4 KiB per thread");
+    static thread_local std::array<Corners, SlotCount> memo{};
+    const auto slotHash = domain ^ (domain >> 32U)
+        ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cellX)) * 0x9e3779b1ULL)
+        ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cellY)) * 0x85ebca77ULL);
+    auto& slot = memo[static_cast<std::size_t>(slotHash % SlotCount)];
+    if(!slot.valid || slot.worldSeed != identity.worldSeed
+        || slot.generation != identity.generationVersion
+        || slot.domain != domain || slot.x != cellX || slot.y != cellY){
+        slot = {identity.worldSeed, domain, identity.generationVersion, cellX, cellY, true, {
+            macroLatticeValue(identity, cellX, cellY, domain),
+            macroLatticeValue(identity, cellX + 1, cellY, domain),
+            macroLatticeValue(identity, cellX, cellY + 1, domain),
+            macroLatticeValue(identity, cellX + 1, cellY + 1, domain),
+        }};
+    }
 
     return macroLerp(
-        macroLerp(v00, v10, sx),
-        macroLerp(v01, v11, sx),
+        macroLerp(slot.values[0], slot.values[1], sx),
+        macroLerp(slot.values[2], slot.values[3], sx),
         sy);
 }
 

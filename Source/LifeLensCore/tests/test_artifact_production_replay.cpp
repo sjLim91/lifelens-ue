@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iostream>
 #include "lifelens/ArtifactInvention.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "fixtures/cognitive_causal_export.h"
@@ -81,6 +82,114 @@ int main(){
     original.step();
     assert(original.world().characters.front().civilization.inventory.artifacts.front().uses>0);
     const auto learnerId=original.world().characters[1].id;
+    {
+        // Keep the real production/gather result, but control the pair's
+        // availability. The hourly scheduler, not the fixture, issues the lesson.
+        auto startLesson=original.captureSnapshot();
+        startLesson.world.minute=719;
+        for(auto& [id,resident]:startLesson.runtime){
+            resident.plan.clear();resident.actionIndex=0;resident.goal=Goal::Idle;
+            resident.pendingContext.clear();resident.gatherProspect={};
+            resident.navigationRoute.clear();resident.navigationRouteIndex=0;
+            resident.navigationHasTarget=false;resident.navigationArrived=false;
+            resident.navigationRouteFailed=false;
+        }
+        startLesson.runtime.at(learnerId).pos=startLesson.runtime.at(actorId).pos;
+        startLesson.world.characters[1].personality.openness=.95;
+        auto& relation=startLesson.relationships.getOrCreate(learnerId,actorId);
+        relation.trust=relation.respect=relation.familiarity=relation.comfort=.99;
+        Simulation lesson(1,0,CurrentWorldGenerationVersion,rules);
+        assert(lesson.restoreSnapshot(startLesson,&error));
+        lesson.step();
+        const auto issued=lesson.observePendingContextAction(actorId);
+        assert(lesson.world().minute==720);
+        assert(issued.kind==ContextActionKind::KnowledgeTeaching&&issued.targetResident==learnerId);
+        lesson.step();
+        const auto checkpoint=lesson.captureSnapshot(); // m721, first nearby tick
+        const auto learn=[&]()->const auto&{
+            return lesson.world().characters[1].civilization.invention.techniques;
+        };
+        assert(learn().empty());
+        const int required=contextActionDurationTicks(checkpoint.runtime.at(actorId).pendingContext);
+        assert(required==6);
+        for(bool leaves:{false,true}){
+            auto start=checkpoint;
+            const auto origin=start.runtime.at(actorId).pos;
+            auto& learner=start.runtime.at(learnerId);
+            learner.plan={{ActionType::Idle,0,120}};learner.actionIndex=0;learner.pendingContext.clear();
+            if(leaves){
+                bool found=false;
+                for(int dx=-12;dx<=12&&!found;++dx) for(int dy=-12;dy<=12&&!found;++dy){
+                    const GridPos pos{origin.x+dx,origin.y+dy};
+                    std::vector<GridPos> route;
+                    if(!buildCoreGroundRoute(start.world,origin,pos,1,route)
+                       ||route.size()<9||route.size()>28) continue;
+                    SmartObject destination;
+                    destination.id=9009002;destination.kind=ObjectKind::Chair;destination.pos=pos;
+                    start.world.objects.push_back(destination);
+                    learner.plan={{ActionType::MoveTo,destination.id,1},{ActionType::Idle,0,120}};
+                    found=true;
+                }
+                assert(found);
+            }
+            assert(lesson.restoreSnapshot(start,&error));
+            bool walkedAway=false,restoredMidLesson=false;
+            int contact=1;
+            for(int tick=0;tick<120&&learn().empty();++tick){
+                const auto before=lesson.captureSnapshot();
+                const auto teacherBefore=before.runtime.at(actorId).pos;
+                const auto learnerBefore=before.runtime.at(learnerId).pos;
+                assert(before.runtime.at(actorId).pendingContext.token==issued.token);
+                lesson.step();
+                const auto after=lesson.captureSnapshot();
+                const auto teacherAfter=after.runtime.at(actorId).pos;
+                // The teacher runs first in this fixture. Use the learner's
+                // position at that native turn, before their own movement.
+                assert(before.world.characters[0].id==actorId&&before.world.characters[1].id==learnerId);
+                const bool alreadyNear=contextActionNearTarget(teacherBefore,learnerBefore,1);
+                if(!alreadyNear) walkedAway=true;
+                contact=alreadyNear&&teacherAfter.x==teacherBefore.x&&teacherAfter.y==teacherBefore.y
+                    ?contact+1:0;
+                if(contact<required) assert(learn().empty());
+                if(restoredMidLesson){replay.step();assert(encode(lesson)==encode(replay));}
+                else if(leaves&&walkedAway&&contact==3&&learn().empty()){
+                    assert(decodeSimulationSnapshot(encode(lesson),decoded,&error));
+                    assert(replay.restoreSnapshot(decoded,&error));
+                    assert(encode(lesson)==encode(replay));
+                    restoredMidLesson=true;
+                }
+            }
+            assert(!learn().empty());
+            assert(walkedAway==leaves);
+            if(leaves){assert(restoredMidLesson&&contact==required);}
+            else{assert(learn().front().learnedMinute==726);}
+        }
+        for(bool expired:{false,true}){
+            auto failure=checkpoint;
+            if(expired){failure.world.minute=901;} // m720 issue + 3h expiration
+            else {failure.world.characters.front().civilization.inventory.artifacts.front().durability=.01;}
+            auto& learner=failure.runtime.at(learnerId);
+            learner.plan={{ActionType::Idle,0,20}};learner.actionIndex=0;
+            assert(lesson.restoreSnapshot(failure,&error));
+            for(int tick=0;tick<8&&lesson.captureSnapshot().runtime.at(actorId).pendingContext.active();++tick)
+                lesson.step();
+            assert(learn().empty());
+            assert(!lesson.captureSnapshot().runtime.at(actorId).pendingContext.active());
+        }
+        // The external executor still owns its independent acknowledgment
+        // path; native contact credit is not required for an external ACK.
+        auto external=checkpoint;
+        external.runtime.at(actorId).pendingContext.civilization.quantity=0;
+        const auto position=external.runtime.at(actorId).pos;
+        assert(lesson.restoreSnapshot(external,&error));
+        lesson.setExternalPhysicalExecution(true);
+        assert(!lesson.completeExternalContextAction(actorId,issued.token,position));
+        while(lesson.world().minute<726) lesson.step();
+        assert(lesson.captureSnapshot().runtime.at(actorId).pendingContext.civilization.quantity==0);
+        assert(lesson.completeExternalContextAction(actorId,issued.token,position));
+        assert(!learn().empty()&&learn().front().learnedMinute==726);
+        std::cout<<"PASS native artifact lesson requires six close stationary ticks after real separation; mid-contact restore, breakage, expiry\n";
+    }
     for(int meeting=0;meeting<2;++meeting){
         auto lesson=original.captureSnapshot();
         if(meeting)lesson.world.minute+=60; // controlled spacing, not offline catch-up

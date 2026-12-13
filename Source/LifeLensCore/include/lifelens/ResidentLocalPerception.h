@@ -18,7 +18,7 @@ namespace lifelens {
 inline constexpr int ResidentLocalPerceptionMaxRadius=8;
 inline constexpr std::size_t ResidentLocalPerceptionMaxFacts=12;
 
-enum class ObservedResourceAbundance { Scarce, Present };
+enum class ObservedResourceAbundance { Scarce, Present, DepletedKnown };
 
 struct ObservedLocalResource {
     ResourceNodeId nodeId=0;
@@ -48,7 +48,8 @@ inline std::int64_t perceptionGridDistance(GridPos a,GridPos b)
 
 inline ResidentLocalPerception observeLocalResourceProximity(
     const World& world,CharacterId actor,GridPos actualPosition,
-    int requestedRadius=6,std::size_t maxFacts=ResidentLocalPerceptionMaxFacts)
+    int requestedRadius=6,std::size_t maxFacts=ResidentLocalPerceptionMaxFacts,
+    const std::vector<ObservedLocalResource>* knownSources=nullptr)
 {
     ResidentLocalPerception view;
     if(actor==0 ||world.minute<0 ||requestedRadius<1 ||maxFacts==0)
@@ -70,23 +71,34 @@ inline ResidentLocalPerception observeLocalResourceProximity(
     view.nearbyResources.reserve(cap);
     const auto closer=[](const ObservedLocalResource& a,
                          const ObservedLocalResource& b){
+        // A cache recheck may use unused observation slots, but cannot
+        // evict any ordinary positive fact from the existing sensor budget.
+        const bool depletedA=a.abundance==ObservedResourceAbundance::DepletedKnown;
+        const bool depletedB=b.abundance==ObservedResourceAbundance::DepletedKnown;
+        if(depletedA!=depletedB) return !depletedA;
         if(a.distanceCells!=b.distanceCells)
             return a.distanceCells<b.distanceCells;
         return a.nodeId<b.nodeId;
     };
     for(const auto& node:world.resourceNodes){
         if(node.id==0 ||node.material==MaterialKind::Unknown
-           ||node.quantity<=0) continue;
+           ||node.quantity<0 ||(node.quantity==0 &&knownSources==nullptr))
+            continue;
         const auto distance=perceptionGridDistance(actualPosition,node.pos);
         if(distance>view.radiusCells) continue;
+        if(node.quantity==0 &&std::none_of(knownSources->begin(),knownSources->end(),
+            [&](const auto& known){
+                return known.nodeId==node.id &&known.material==node.material
+                    &&known.position.x==node.pos.x &&known.position.y==node.pos.y;
+            })) continue;
         if(!residentHasLineOfSight(world,actualPosition,node.pos)) continue;
         ObservedLocalResource candidate{
             node.id,node.material,node.pos,static_cast<int>(distance),
-            node.quantity<3
-                ?ObservedResourceAbundance::Scarce
+            node.quantity==0 ?ObservedResourceAbundance::DepletedKnown
+                :node.quantity<3 ?ObservedResourceAbundance::Scarce
                 :ObservedResourceAbundance::Present
         };
-        // The existing ordering remains distance first, then immutable Core
+        // The ordering within each class remains distance first, then immutable Core
         // node ID. Equal keys preserve their original scan order.
         auto position=std::upper_bound(
             view.nearbyResources.begin(),view.nearbyResources.end(),

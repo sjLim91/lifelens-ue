@@ -1,5 +1,6 @@
 #include <cassert>
 #include "lifelens/Simulation.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 using namespace lifelens;
 
@@ -80,4 +81,72 @@ int main()
     assert(encodeSimulationSnapshot(sim.captureSnapshot(),actual));
     assert(encodeSimulationSnapshot(replay.captureSnapshot(),expected));
     assert(actual==expected);
+
+    // Real scheduler-issued Feed in native execution, at the original timeout
+    // edge. Establish a legal route so a stationary result cannot be mistaken
+    // for ordinary terrain pacing or failure to find a path.
+    auto outbound=decoded;
+    auto& feeder=outbound.runtime.at(parent);
+    const GridPos start=feeder.pos;
+    const GridPos goal={start.x+6,start.y};
+    outbound.runtime.at(child.id).pos=goal;
+    feeder.pendingContext.targetPos=goal;
+    feeder.pendingContext.hasSpatialTarget=true;
+    const int interval=coreGroundStepIntervalMinutes(outbound.world,start);
+    assert(interval>0);
+    outbound.world.minute=12*interval;
+    while(outbound.world.minute<60)outbound.world.minute+=interval;
+    GridPos firstStep{};
+    assert(chooseTargetwardCoreGroundStep(outbound.world,start,goal,1,firstStep));
+    assert(firstStep.x!=start.x || firstStep.y!=start.y);
+    const auto budget=contextActionTimeoutMinutes(ContextActionKind::Parenting);
+    assert(budget==45);
+    const auto validate=[&](const SimulationStateSnapshot& candidate){
+        std::vector<std::uint8_t> b;
+        SimulationStateSnapshot reopened;
+        assert(encodeSimulationSnapshot(candidate,b));
+        assert(decodeSimulationSnapshot(b,reopened));
+        return reopened;
+    };
+    for(int lane:{0,1,2}){
+        auto fixture=outbound;
+        auto& request=fixture.runtime.at(parent).pendingContext;
+        // Lane 0: last legally usable tick, just one actual route step.
+        // Lane 1: exact expiry boundary before that legal step.
+        // Lane 2: valid but already in contact, must still settle once.
+        request.issuedMinute=fixture.world.minute-budget+(lane==1 ? 0 : 1);
+        assert(contextActionExpired(request,fixture.world.minute)==(lane==1));
+        if(lane==2){
+            request.targetPos=start;
+            fixture.runtime.at(child.id).pos=start;
+        }
+        Simulation live(909090),reopened(909090);
+        const auto canonical=validate(fixture);
+        assert(live.restoreSnapshot(canonical)&&reopened.restoreSnapshot(canonical));
+        int receipts=0;
+        live.onCoreContextOutcome([&](const CoreContextOutcomeEvent& event){
+            if(event.token==pending.token&&event.code==CoreContextOutcomeCode::ParentingPerformed)
+                ++receipts;
+        });
+        live.step();
+        reopened.step();
+        const auto after=live.captureSnapshot(),other=reopened.captureSnapshot();
+        std::vector<std::uint8_t> encoded,replayed;
+        assert(encodeSimulationSnapshot(after,encoded)&&encodeSimulationSnapshot(other,replayed));
+        assert(encoded==replayed);
+        const auto& action=after.runtime.at(parent);
+        const auto food=findObservedCharacter(live.world(),parent)->civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::PlantFood);
+        if(lane==0){
+            assert(action.pos.x==firstStep.x&&action.pos.y==firstStep.y);
+            assert(action.pendingContext.token==pending.token&&food==before&&receipts==0);
+        }else if(lane==1){
+            assert(action.pos.x==start.x&&action.pos.y==start.y);
+            assert(!action.pendingContext.active()&&!action.navigationHasTarget&&food==before&&receipts==0);
+        }else{
+            assert(!action.pendingContext.active()&&food==before-1&&receipts==1);
+            assert(findObservedCharacter(live.world(),child.id)->needs.hunger<0.70);
+        }
+    }
+
 }

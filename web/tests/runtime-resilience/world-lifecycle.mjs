@@ -109,19 +109,26 @@ try {
   // A view must never leave before the commit or on a failed write.
   const saveBegin = engine.indexOf('function saveCheckpoint(');
   const saveEnd = engine.indexOf('let angle =', saveBegin);
-  assert(saveBegin >= 0 && saveEnd > saveBegin);
+  const intervalBegin = engine.indexOf('const checkpointTimer = window.setInterval(');
+  const periodicGuard = engine.indexOf('let periodicCheckpointPending');
+  const timerBegin = periodicGuard >= 0 ? periodicGuard : intervalBegin;
+  const timerEnd = engine.indexOf('}, 15000);', timerBegin) + '}, 15000);'.length;
+  assert(saveBegin >= 0 && saveEnd > saveBegin && timerBegin >= 0 && timerEnd > timerBegin);
   function navigationFixture({ready = true, running = false} = {}) {
     const calls = [];
     let finish;
     let reject;
+    let tickCheckpoint;
+    let minute = 591;
     const commit = new Promise((resolve, fail) => { finish = resolve; reject = fail; });
     const deps = {
       worldSession: { saveWorld: () => { calls.push('capture'); return 'AA=='; } },
       stopped: false,
-      ownedCore: { worldOverview: () => ({ worldSeed: '12345', minute: 591 }) },
+      ownedCore: { worldOverview: () => ({ worldSeed: '12345', minute }) },
       worldWriterLease: { active: true },
       activeEarthOrigin: null,
       pendingSaves: Promise.resolve(),
+      window: { setInterval: callback => { tickCheckpoint = callback; } },
       firstRestoredPredecessor: null,
       storageNoticeOrder: 0,
       storageWorld: 1,
@@ -142,8 +149,9 @@ try {
       document: { visibilityState: 'visible' },
     };
     const api = new Function(...Object.keys(deps), engine.slice(saveBegin, saveEnd)
+      + engine.slice(timerBegin, timerEnd)
       + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow};')(...Object.values(deps));
-    return { ...api, calls, finish, reject };
+    return { ...api, calls, finish, reject, tickCheckpoint, setMinute: value => { minute = value; } };
   }
   const nav = navigationFixture();
   const switchView = nav.navigateAfterViewCheckpoint(() => nav.calls.push('navigate'));
@@ -174,6 +182,45 @@ try {
     await blocked.navigateAfterViewCheckpoint(() => blocked.calls.push('navigate'));
     assert.deepEqual(blocked.calls, []);
   }
+  const periodic = navigationFixture();
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  periodic.tickCheckpoint();
+  await settle();
+  for (let i = 592; i <= 599; i++) {
+    periodic.setMinute(i);
+    periodic.tickCheckpoint();
+  }
+  assert.equal(periodic.calls.filter(call => call === 'capture').length, 1,
+    'a stalled IndexedDB write must not retain a full snapshot per periodic interval');
+  periodic.setMinute(600);
+  periodic.onWorldPageHide();
+  assert(periodic.calls.includes('stage-exit'), 'page exit must still stage the latest world immediately');
+  periodic.setMinute(601);
+  const switchAfterBackpressure =
+    periodic.navigateAfterViewCheckpoint(() => periodic.calls.push('navigate'));
+  assert(!periodic.calls.includes('navigate'));
+  periodic.finish();
+  await switchAfterBackpressure;
+  assert.deepEqual(periodic.calls.filter(call => Array.isArray(call) && call[0] === 'write')
+    .map(call => call[2]), [591, 600, 601], 'retained lifecycle saves must remain in capture order');
+  assert.equal(periodic.calls.at(-1), 'navigate');
+  periodic.onWorldPageShow({ persisted: true });
+  periodic.setMinute(602);
+  periodic.tickCheckpoint();
+  await settle();
+  assert.deepEqual(periodic.calls.at(-1), ['write', '12345', 602],
+    'periodic autosave must restart when the backlog clears');
+  const periodicFailure = navigationFixture();
+  periodicFailure.tickCheckpoint();
+  await settle();
+  periodicFailure.reject(new Error('test disk failure'));
+  await settle();
+  periodicFailure.setMinute(630);
+  periodicFailure.tickCheckpoint();
+  await settle();
+  assert(periodicFailure.calls.some(call => Array.isArray(call) && call[0] === 'write' && call[2] === 630),
+    'an aborted write must not permanently suppress ordinary autosaves');
+  console.log('PASS periodic saves bound snapshot captures under backpressure; lifecycle saves and retry survive');
   console.log('PASS view navigation waits for a durable world checkpoint and retains the view on error');
   console.log('PASS world lifecycle: selection reset, clock/render speed alignment, wildlife reset, fast-forward isolation');
 } finally {

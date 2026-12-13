@@ -171,6 +171,26 @@ test('trace selection clears on disappearance, resident selection, and world rep
   assert.equal(observerStore.getSnapshot().selectedHumanTraceId, null);
   observerStore.resetWorld();
 });
+test('paid storage deliveries do not identify the planner as a worker before labor', () => {
+  const delivered = facility({ id: 'facility:23', gridX: -624, gridY: -1056,
+    sourceResidentId: '1', facilityKind: 'PrimitiveStorage', state: 'UnderConstruction',
+    progress01: 0, deliveredMaterialUnits: 4, requiredMaterialUnits: 6, active: false });
+  const people = [{ id: '1', name: 'Jaeho' }, { id: '4', name: 'Soyeon' }];
+  const description = describeHumanTrace(delivered, people);
+  assert.equal(description.status, '자재 모으는 중');
+  assert.equal(description.detail, '모인 자재 4 / 필요 6');
+  assert.equal(description.note, '자재는 도착했지만 건설 작업은 아직 시작되지 않았습니다.');
+  assert.equal(describeHumanTrace(delivered).note, description.note);
+  assert.equal(describeHumanTrace({ ...delivered, progress01: .5, sourceResidentId: '4' }, people).note,
+    '최근 건설 작업을 한 주민 · 소연');
+  assert.equal(describeHumanTrace({ ...delivered, state: 'Operational', progress01: 1,
+    sourceResidentId: '4', deliveredMaterialUnits: 6, active: true }, people).note,
+    '최근 작업한 주민 · 소연');
+  const detail = renderToStaticMarkup(createElement(HumanTraceDetail, { trace: delivered, residents: people, onClose() {} }));
+  assert.match(detail, /건설 장소/);
+  assert.doesNotMatch(detail, /실제 구조물|최근 작업한 주민|Jaeho|재호/);
+});
+
 test('Korean descriptions report actual quantities, sources and facility states', () => {
   assert.equal(describeHumanTrace(resource({ quantity: 0 })).status, '소진');
   assert.match(describeHumanTrace(resource()).detail, /4 \/ 처음 10/);
@@ -179,8 +199,13 @@ test('Korean descriptions report actual quantities, sources and facility states'
   assert.equal(describeHumanTrace(facility({ state: 'Ruined' })).status, '무너짐');
   const panel = renderToStaticMarkup(createElement(HumanTracePanel, { terrain: windowOf([resource(), facility()]), selectedId: null, onFocus() {} }));
   assert.match(panel, /이 장소 보기/);
-  assert.match(panel, /나무 채집 지점/);
-  const detail = renderToStaticMarkup(createElement(HumanTraceDetail, { trace: facility(), residents: [], onClose() {} }));
+  assert.match(panel, /자원이 줄어든 곳 · 나무/);
+  assert.doesNotMatch(panel, /채집 지점/);
+  assert.match(describeHumanTrace(resource({ material: 'PlantFood', quantity: 109, baselineQuantity: 110 })).title,
+    /자원이 줄어든 곳 · 식물성 먹거리/);
+  assert.match(describeHumanTrace(resource()).note, /줄어든 원인은 이 기록만으로 알 수 없습니다/);
+  assert.match(describeHumanTrace(residue()).title, /야외 용변 흔적/);
+  const detail = renderToStaticMarkup(createElement(HumanTraceDetail, { trace: facility({ state: 'Operational', active: true, progress01: 1 }), residents: [], onClose() {} }));
   assert.match(detail, /실제 구조물/);
   assert.match(detail, /선택한 시설만 바닥에 얇은 위치 강조선/);
   assert.ok(!detail.includes('UnderConstruction'));

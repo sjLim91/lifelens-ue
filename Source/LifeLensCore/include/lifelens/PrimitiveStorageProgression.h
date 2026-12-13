@@ -4,8 +4,10 @@
 #include <array>
 #include <cstdint>
 #include <utility>
+#include <vector>
 
 #include "CivilizationSpatial.h"
+#include "CoreNavigation.h"
 #include "Facility.h"
 #include "PrimitiveSanitation.h"
 #include "SettlementDemand.h"
@@ -271,10 +273,16 @@ inline PrimitiveStorageSiteOpportunity choosePrimitiveStorageSite(
     const std::uint64_t mixed=civilizationMix((world.seed ? world.seed : 1)^planner);
     const std::size_t start=static_cast<std::size_t>(mixed%offsets.size());
     GeneratedResourceCompatibilityPositions compatibilityPositions;
+    std::vector<GridPos> route;
     for(std::size_t i=0;i<offsets.size();++i){
         const GridPos offset=offsets[(start+i)%offsets.size()];
         const GridPos candidate{center.x+offset.x,center.y+offset.y};
         if(primitiveStorageSiteBlocked(world,candidate,compatibilityPositions)) continue;
+        // The old placement order still applies, but new storage must have
+        // dry ground and an approach under the native context arrival rule.
+        constexpr int contextArrivalRadius=1;
+        if(!coreGroundTraversable(world,candidate)
+           || !buildCoreGroundRoute(world,activityAnchor,candidate,contextArrivalRadius,route)) continue;
         result.available=true;
         result.pos=candidate;
         return result;

@@ -51,10 +51,33 @@ int main()
     assert(rememberResidentKnownLocalResources(world,actor,{900,900})==0);
     known=residentKnownResources(actor,world.minute);
     assert(known.front().observedQuantity==9 &&known.front().minute==100);
-    world.resourceNodes.front().quantity=4;
+    // A different resident's own record is independent. A nearer observer
+    // can retire the spent tactical estimate, not other memories or minds.
+    auto& other=world.characters[1];
+    auto otherObservation=original;
+    otherObservation.who=otherObservation.sourceCharacter=other.id;
+    other.memory.add(otherObservation);
+    actor.memory.add(original); // old duplicate must not resurface after recall
+    MemoryRecord firsthand;
+    firsthand.what="trusted previous completed gathering";
+    firsthand.source=MemorySource::DirectWitness;
+    firsthand.witnessed=true;
+    firsthand.sourceCharacter=actor.id;
+    firsthand.tags={"action_experience","Civilization:Gather:Wood","success"};
+    actor.memory.add(firsthand);
     assert(rememberResidentKnownLocalResources(world,actor,actual)==0);
     known=residentKnownResources(actor,world.minute);
-    assert(known.front().observedQuantity==4 &&known.front().minute==101);
+    assert(known.size()==1 &&known.front().nodeId==101);
+    assert(residentKnownResources(other,world.minute).front().observedQuantity==9);
+    assert(std::any_of(actor.memory.entries.begin(),actor.memory.entries.end(),
+        [&](const auto& m){return m.what==firsthand.what &&m.witnessed;}));
+    // Real stock recovery remains an ordinary positive observation.
+    world.resourceNodes.front().quantity=4;
+    ++world.minute;
+    assert(rememberResidentKnownLocalResources(world,actor,actual)==1);
+    known=residentKnownResources(actor,world.minute);
+    assert(known.front().nodeId==100 &&known.front().observedQuantity==4
+        &&known.front().minute==102);
 
     ResidentKnownResource parsed;
     assert(readResidentKnownResource(original,actor.id,100,parsed));
@@ -84,10 +107,7 @@ int main()
         assert(!readResidentKnownResource(corrupt,actor.id,100,parsed));
     }
 
-    MemoryRecord important;
-    important.what="actual private outcome remains untouched";
-    important.tags={"action_experience","Civilization:Gather:Wood","failure"};
-    actor.memory.add(important);
+    const MemoryRecord& important=firsthand;
     // Observe genuinely local distinct sites in successive fixture positions;
     // bounded retention does not delete independent outcome records.
     for(int i=0;i<20;++i){
@@ -110,6 +130,34 @@ int main()
     known=residentKnownResources(actor,world.minute);
     for(const auto& memory:known) assert(memory.nodeId<304);
 
+    // Four ordinary positive facts win over a depleted-cache recheck. Empty
+    // never appears as available in the standard sensor, and when one slot
+    // later frees, only the exact living world's depleted node is rechecked.
+    World busy;
+    busy.minute=200;
+    busy.characters.push_back(resident);
+    auto& scanning=busy.characters.front();
+    busy.resourceNodes={node(600,actual)};
+    assert(rememberResidentKnownLocalResources(busy,scanning,actual)==1);
+    busy.resourceNodes.front().quantity=0;
+    busy.resourceNodes.front().pos={actual.x+1,actual.y};
+    ++busy.minute;
+    assert(rememberResidentKnownLocalResources(busy,scanning,actual)==0);
+    assert(residentKnownResources(scanning,busy.minute).front().nodeId==600);
+    busy.resourceNodes.front().pos=actual;
+    for(int i=0;i<4;++i) busy.resourceNodes.push_back(node(601+i,actual));
+    ++busy.minute;
+    assert(observeLocalResourceProximity(busy,scanning.id,actual,6,4)
+        .nearbyResources.size()==4);
+    assert(rememberResidentKnownLocalResources(busy,scanning,actual)==4);
+    assert(residentKnownResources(scanning,busy.minute).size()==5);
+    busy.resourceNodes.pop_back();
+    ++busy.minute;
+    assert(rememberResidentKnownLocalResources(busy,scanning,actual)==0);
+    const auto rechecked=residentKnownResources(scanning,busy.minute);
+    assert(rechecked.size()==4 &&std::none_of(rechecked.begin(),rechecked.end(),
+        [](const auto& memory){return memory.nodeId==600;}));
+
     // This schema uses the existing validated MemoryRecord codec; no binary
     // format, legacy record interpretation or persistent Core field changes.
     Simulation simulation(42);
@@ -131,5 +179,5 @@ int main()
     assert(restored.size()==1 &&restored.front().nodeId==100
         &&restored.front().observedQuantity==9 &&restored.front().position.x==-22);
     std::cout<<"KNOWN_RESOURCE_MEMORY provenance=own bounded=12 sensor=6/4"
-        <<" remote_stock=not_refreshed horizon=1440 codec=equal\n";
+        <<" remote_stock=not_refreshed visible_depleted=retired horizon=1440 codec=equal\n";
 }

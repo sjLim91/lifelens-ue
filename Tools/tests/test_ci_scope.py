@@ -77,6 +77,14 @@ class ScopeTests(unittest.TestCase):
         self.assertNotIn("screens", result)
         self.assertFalse(result["long_run"])
 
+    def test_longrun_policy_paths_select_core_and_long_run(self):
+        for path in (".github/workflows/core-tests.yml", "Tools/core_longrun_lanes.py"):
+            with self.subTest(file=path):
+                result = scope.select_scope([path])
+                self.assertTrue(result["core"])
+                self.assertTrue(result["long_run"])
+        self.assertFalse(scope.select_scope(["Tools/core_longrun_lanes_notes.py"])["long_run"])
+
     def test_git_diff_tracks_deletions_renames_and_literal_filenames(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

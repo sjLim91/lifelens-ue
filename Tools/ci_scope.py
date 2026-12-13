@@ -18,7 +18,8 @@ def select_scope(paths, full=False):
     long_run = full or any(
         p.startswith((CORE_PREFIX + "src/", CORE_PREFIX + "include/"))
         and not Path(p).name.startswith("WebClientBridge") for p in paths)
-    if any(p in {"Tools/verify_sleep_longrun.py", "Tools/test_verify_sleep_longrun.py",
+    if any(p in {".github/workflows/core-tests.yml", "Tools/core_longrun_lanes.py",
+                 "Tools/verify_sleep_longrun.py", "Tools/test_verify_sleep_longrun.py",
                  "tasks/WEATHER_SLEEP_ERA_LONGRUN.json"} for p in paths):
         core = long_run = True
     if any(p.startswith(".github/workflows/") or p in {"Tools/ci_scope.py", "Tools/ci_web.py"}

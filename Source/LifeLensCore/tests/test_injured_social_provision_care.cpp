@@ -34,8 +34,62 @@ static void verifyActualGiftMemory(const Character& who,bool giver,
     assert(found);
 }
 
+// Structural vessels can support personal drinking, but only the existing
+// ordinary container/water pair is transferable as an injury-care gift.
+static void addNonTransferablePersonalWater(Character& resident)
+{
+    auto& stock=resident.civilization.inventory;
+    PhysicalArtifact bowl;
+    bowl.id=900;
+    bowl.creator=resident.id;
+    bowl.durability=0.9;
+    bowl.design.parts.push_back({
+        MaterialKind::Clay,ArtifactShape::Bowl,ArtifactJoint::Integral,3});
+    stock.artifacts.push_back(bowl);
+    stock.add({ItemKind::RawMaterial,MaterialKind::Water,2,0.5,1.0});
+    assert(portableWaterCount(stock)==2);
+    assert(stock.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true)==0);
+}
+
+static void checkAdmissionUsesTransferableSupplies()
+{
+    Character helper=resident(51),patient=resident(52);
+    patient.health.injurySeverity=0.60;
+    patient.needs.hunger=0.60;
+    patient.needs.thirst=0.80;
+    addNonTransferablePersonalWater(helper);
+    auto& source=helper.civilization.inventory;
+    auto& target=patient.civilization.inventory;
+
+    assert(provideInjuryRecoveryProvisions(helper,patient,480)
+        ==InjuryProvisionGift::None);
+    assert(source.stacks().size()==1 && rawWaterUnitCount(source)==2);
+    assert(source.artifacts.size()==1 && source.artifacts.front().id==900
+           && source.artifacts.front().durability==0.9);
+    assert(target.stacks().empty() && target.artifacts.empty());
+    assert(helper.memory.entries.empty() && patient.memory.entries.empty());
+
+    source.add({ItemKind::RawMaterial,MaterialKind::PlantFood,2,0.77,0.96});
+    assert(provideInjuryRecoveryProvisions(helper,patient,481)
+        ==InjuryProvisionGift::PlantFood);
+    assert(source.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==1);
+    assert(target.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==1);
+    assert(rawWaterUnitCount(source)==2 && rawWaterUnitCount(target)==0);
+    assert(source.artifacts.size()==1 && source.artifacts.front().id==900
+           && source.artifacts.front().durability==0.9
+           && target.artifacts.empty());
+    assert(patient.needs.hunger==0.60 && patient.needs.thirst==0.80);
+    assert(patient.health.injurySeverity==0.60);
+    verifyActualGiftMemory(helper,true,"PlantFood");
+    verifyActualGiftMemory(patient,false,"PlantFood");
+    assert(provideInjuryRecoveryProvisions(helper,patient,482)
+        ==InjuryProvisionGift::None);
+    assert(helper.memory.entries.size()==1 && patient.memory.entries.size()==1);
+}
+
 int main()
 {
+    checkAdmissionUsesTransferableSupplies();
     Character helper=resident(11),injured=resident(12);
     injured.health.injurySeverity=0.62;
     injured.needs.hunger=0.85;
@@ -158,6 +212,8 @@ int main()
             ItemKind::RawMaterial,MaterialKind::PlantFood,3,0.7,0.95});
         patient.health.injurySeverity=0.75;
         patient.needs.hunger=0.56;
+        patient.needs.thirst=0.60;
+        addNonTransferablePersonalWater(provider);
         patient.emotion.sadness=0.98;
         patient.emotion.refreshSummary();
     };

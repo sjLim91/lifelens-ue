@@ -134,10 +134,10 @@ export class WaterLayer {
       this.rain01 = 0;
     } else {
       this.wind01 = clamp01(environment.windIntensity01);
-      const rainy =
-        environment.precipitationType === 'Rain'
-        || environment.summary === 'Rain'
-        || environment.summary === 'Storm';
+      // A Storm summary does not distinguish rain from snow.
+      const rainy = environment.precipitationType === undefined
+        ? environment.summary === 'Rain' || environment.summary === 'Storm'
+        : environment.precipitationType === 'Rain';
       this.rain01 = rainy
         ? clamp01(environment.precipitationIntensity01)
         : 0;

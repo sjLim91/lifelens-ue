@@ -30,6 +30,7 @@ import {
 import { VegetationLayer } from './vegetation-layer';
 import { WaterLayer } from './water-layer';
 import { createTerrainSurfaceSignature } from './terrain-surface';
+import { terrainDressingSignature } from './terrain-dressing-signature';
 import { readWorldVisualStyle } from './world-visual-style';
 import { WeatherLayer } from './weather-layer';
 import { WildlifeLayer } from './wildlife-layer';
@@ -243,10 +244,12 @@ export class WorldScene {
     this.lifeEventLayer.clearActive();
   }
 
+  rebaseResidentPresentation(): void { this.residentLayer.rebasePresentation(); }
+
   rebasePresentation(): void {
     // A concealed view has no visual travel history to replay. Place actors
     // at their latest observed Core positions without creating any new move.
-    this.residentLayer.rebasePresentation();
+    this.rebaseResidentPresentation();
     this.wildlifeLayer.rebasePresentation();
     this.breakFootTrafficContinuity();
   }
@@ -301,8 +304,9 @@ export class WorldScene {
     const resources = this.resourceProjectionCache.get(civilization, terrain);
     if (resources.signature !== this.resourceDressingSignature) {
       this.resourceDressingSignature = resources.signature;
-      this.groundDetailLayer.setTerrain(terrain, resources);
-      this.vegetationLayer.setTerrain(terrain, resources);
+      const dressingSignature = terrainDressingSignature(terrain);
+      this.groundDetailLayer.setTerrain(terrain, resources, dressingSignature);
+      this.vegetationLayer.setTerrain(terrain, resources, dressingSignature);
     }
     this.facilityLayer.setCivilization(civilization, terrain);
     this.settlementFocusLayer.setTargets(civilization, terrain);
@@ -424,11 +428,12 @@ export class WorldScene {
   }
 
   setHumanTraces(window: TerrainWindow): void {
-    this.wildlifeLayer.setTerrain(window);
+    const dressingSignature = terrainDressingSignature(window);
+    this.wildlifeLayer.setTerrain(window, dressingSignature);
     const facilitySignature = this.facilityTraceSignature(window);
     this.facilityLayer.setTerrain(window);
     this.humanTraceLayer.setDynamicTraces(window);
-    this.surfaceConsequenceLayer.setTerrain(window);
+    this.surfaceConsequenceLayer.setTerrain(window, dressingSignature);
     this.facilityEmissionLayer.setTerrain(window);
 
     // Trees/grass/rocks only need an expensive placement rebuild when the
@@ -436,13 +441,14 @@ export class WorldScene {
     // trace refreshes stay on the lightweight path.
     if (facilitySignature !== this.facilityDressingSignature) {
       this.facilityDressingSignature = facilitySignature;
-      this.groundDetailLayer.setTerrain(window, this.resourceProjectionCache.get(this.civilization, window));
-      this.vegetationLayer.setTerrain(window, this.resourceProjectionCache.get(this.civilization, window));
+      this.groundDetailLayer.setTerrain(window, this.resourceProjectionCache.get(this.civilization, window), dressingSignature);
+      this.vegetationLayer.setTerrain(window, this.resourceProjectionCache.get(this.civilization, window), dressingSignature);
     }
   }
 
   setTerrain(window: TerrainWindow): void {
-    this.wildlifeLayer.setTerrain(window);
+    const dressingSignature = terrainDressingSignature(window);
+    this.wildlifeLayer.setTerrain(window, dressingSignature);
     if (
       this.terrainWorldSeed !== undefined
       && window.worldSeed !== undefined
@@ -457,7 +463,7 @@ export class WorldScene {
     this.originX = (window.centerChunkX + 0.5) * WORLD_GRID_CONTRACT.worldUnitsPerChunk;
     this.originZ = (window.centerChunkY + 0.5) * WORLD_GRID_CONTRACT.worldUnitsPerChunk;
     this.updateSurfaceSnow();
-    this.surfaceConsequenceLayer.setTerrain(window);
+    this.surfaceConsequenceLayer.setTerrain(window, dressingSignature);
     this.facilityEmissionLayer.setTerrain(window);
     const sampleElevation = createTerrainElevationSampler(window);
     const chunkSize = WORLD_GRID_CONTRACT.worldUnitsPerChunk;
@@ -483,10 +489,10 @@ export class WorldScene {
 
     this.waterLayer.setTerrain(window);
     this.facilityDressingSignature = this.facilityTraceSignature(window);
-    this.groundDetailLayer.setTerrain(window, this.resourceProjectionCache.get(this.civilization, window));
+    this.groundDetailLayer.setTerrain(window, this.resourceProjectionCache.get(this.civilization, window), dressingSignature);
     this.facilityLayer.setTerrain(window);
     this.humanTraceLayer.setTerrain(window);
-    this.vegetationLayer.setTerrain(window, this.resourceProjectionCache.get(this.civilization, window));
+    this.vegetationLayer.setTerrain(window, this.resourceProjectionCache.get(this.civilization, window), dressingSignature);
 
     for (const chunk of window.chunks) {
       const key = this.chunkKey(chunk);

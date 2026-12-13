@@ -3,6 +3,7 @@
 #include <string>
 
 #include "lifelens/Simulation.h"
+#include "lifelens/ArtifactInvention.h"
 #include "lifelens/WebClientBridge.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/ResidentCivilizationOutcomeLearning.h"
@@ -205,9 +206,207 @@ static void repeatedFailureBridgeRegression()
     assert(!submitRepeatedFailure(state));
 }
 
+struct RepeatedCompositionArm {
+ SimulationStateSnapshot snapshot;
+ int recordedFailures=0;
+ int paidFailures=0;
+ int totalPaid=0;
+};
+static RepeatedCompositionArm composeArm(WorldSeed seed,int attempts,int paidMask){
+ auto rules=DefaultSimulationRuleset;
+ rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+ rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+ Simulation sim(seed,0,CurrentWorldGenerationVersion,rules);
+ sim.setupNewGame();
+ auto input=sim.captureSnapshot();
+ const auto id=input.world.characters.front().id;
+ input.world.characters.front().civilization.inventory=Inventory{};
+ input.world.characters.front().civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,2,.60,1});
+ for(std::size_t i=1;i+1<input.world.characters.size();++i)input.world.characters[i].alive=false;
+ std::string key;
+ for(int i=0;i<attempts;++i){
+    auto& actor=input.world.characters.front();
+    auto& holder=input.world.characters.back();
+    actor.needs=holder.needs={.02,.02,.02,.02,.02};
+    actor.civilization.craftingSkill=.9;actor.personality.curiosity=.95;
+    auto& runtime=input.runtime.at(id);
+    runtime.plan.clear();runtime.actionIndex=0;runtime.goal=Goal::Idle;runtime.pendingContext.clear();
+    const int want=i==0?2:1;
+    const int held=actor.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone);
+    if(held>want) assert(actor.civilization.inventory.transferTo(holder.civilization.inventory,ItemKind::RawMaterial,MaterialKind::Stone,held-want));
+    else if(held<want) assert(holder.civilization.inventory.transferTo(actor.civilization.inventory,ItemKind::RawMaterial,MaterialKind::Stone,want-held));
+    const auto proposal=proposeArtifact(actor);
+    assert(proposal);
+    auto& p=runtime.pendingContext;
+    p.token=input.nextContextActionToken++;p.kind=ContextActionKind::Civilization;p.issuedMinute=input.world.minute;
+    p.civilization.intent=CivilizationIntent::Experiment;p.civilization.experiment=ExperimentKind::ComposeMaterials;
+    p.civilization.resourceNode=artifactDesignId(proposal->design);p.civilization.material=MaterialKind::Stone;
+    p.civilization.quantity=std::ceil(measureArtifact(proposal->design).work);
+    const auto token=p.token;const auto identity=civilizationActionExperienceKey(p.civilization);
+    if(!key.empty()) assert(key==identity);
+    key=identity;
+    if((paidMask&(1<<i))==0)
+     assert(actor.civilization.inventory.transferTo(holder.civilization.inventory,ItemKind::RawMaterial,MaterialKind::Stone,want));
+    std::string error;
+    std::vector<std::uint8_t> old;
+    SimulationStateSnapshot decoded;
+    assert(encodeSimulationSnapshot(input,old,&error) && decodeSimulationSnapshot(old,decoded,&error)
+           &&sim.restoreSnapshot(decoded,&error));
+    for(int j=0;j<30 &&sim.observePendingContextAction(id).token==token;++j)sim.step();
+    assert(sim.observePendingContextAction(id).token!=token);
+    input=sim.captureSnapshot();
+    if(i+1<attempts){
+      // Let the checked invention cooldown elapse through actual Core time;
+      // the fixture is idle so no competing work issues a Compose token.
+      auto& rest=input.runtime.at(id);
+      rest.plan={{ActionType::Idle,0,60}};rest.actionIndex=0;rest.goal=Goal::Idle;
+      assert(sim.restoreSnapshot(input));
+      for(int j=0;j<49;++j)sim.step();
+      input=sim.captureSnapshot();
+    }
+ }
+ RepeatedCompositionArm out;
+ for(const auto& m:input.world.characters.front().memory.entries)
+   if(m.tags.size()==3&&m.tags[0]=="action_experience"&&m.tags[1]==key&&m.tags[2]=="failure"
+      &&m.source==MemorySource::DirectWitness&&m.witnessed)++out.recordedFailures;
+ for(const auto& e:input.world.characters.front().civilization.invention.ledger)
+   if(e.rawUnits>0){out.totalPaid+=e.rawUnits;if(e.kind==ArtifactEventKind::Failed)++out.paidFailures;}
+ out.snapshot=std::move(input);return out;
+}
+static void repeatedPaidCompositionBridgeRegression()
+{
+    // Real same-design outcomes from three saved controlled arms. A
+    // refusal is retained but does not represent a paid experiment.
+    constexpr WorldSeed seed=4;
+    for(const int paidMask:{0,1,3}){
+        const auto sample=composeArm(seed,2,paidMask);
+        const int expectedPaid=paidMask==0 ? 0 : paidMask==1 ? 1 : 2;
+        assert(sample.recordedFailures==2);
+        assert(sample.paidFailures==expectedPaid && sample.totalPaid==expectedPaid);
+        assert(submitRepeatedFailure(sample.snapshot)==(expectedPaid==2));
+    }
+}
+
+
+static void verifyArtifactRecordCapacityInLiveCore()
+{
+    // Controlled later-world inventory; normal Core chooses and executes,
+    // rather than the fixture supplying an action or crediting a record.
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    for(const int scenario:{0,1,2}){
+        const bool readAtCapacity=scenario==2;
+        const int heldRecords=scenario==0?31:32;
+        Simulation live(874213954,0,CurrentWorldGenerationVersion,rules);
+        live.setupNewGame();
+        GridPos start{}; assert(live.runtimePosition(1,start));
+        auto state=live.captureSnapshot();
+        for(auto& c:state.world.characters){
+            c.needs={.01,.01,.01,.01,.01};
+            if(c.id!=1)c.alive=false;
+        }
+        state.world.wildlifeEnabled=false;
+        state.world.wildlifePopulations.clear();
+        state.world.storageSites.clear();
+        state.world.facilities.clear();
+        const auto center=chunkCoordForGrid(start);
+        for(int y=-ResourceExplorationMaxRadiusChunks;y<=ResourceExplorationMaxRadiusChunks;++y){
+            for(int x=-ResourceExplorationMaxRadiusChunks;x<=ResourceExplorationMaxRadiusChunks;++x){
+                state.world.materializeNaturalChunk({center.x+x,center.y+y});
+            }
+        }
+        for(auto& n:state.world.resourceNodes){
+            n.quantity=0;
+            for(auto& t:n.trees)t.remainingWood=0;
+        }
+        auto& actor=state.world.characters.front();
+        assert(actor.id==1);
+        actor.civilization.inventory=Inventory{};
+        actor.civilization.inventory.add({ItemKind::RecordTablet,MaterialKind::Clay,1,.5,1.0});
+        actor.personality.curiosity=.05;
+        actor.personality.sociability=.05;
+        std::uint64_t readDesign=0;
+        std::uint64_t recordDesign=0;
+        for(int i=0;i<33;++i){
+            const ArtifactDesign d{{{i<18?MaterialKind::Stone:MaterialKind::Wood,
+                static_cast<ArtifactShape>((i%18)/3),ArtifactJoint::Integral,i%3+1}}};
+            assert(validArtifactDesign(d));
+            if(i<heldRecords)
+                actor.civilization.inventory.artifactRecords.push_back({d,actor.id,state.world.minute});
+            if(i==heldRecords)recordDesign=artifactDesignId(d);
+            if(readAtCapacity &&i==0){
+                readDesign=artifactDesignId(d);
+                continue;
+            }
+            auto* t=rememberArtifactDesign(actor,d,state.world.minute,actor.id,
+                actor.id,ArtifactKnowledgeSource::Experiment);
+            assert(t);
+            t->trials=t->successes=1;
+            t->confidence=.9;
+        }
+        const auto bytes=[](const Simulation& sim){
+            std::vector<std::uint8_t> out;
+            assert(encodeSimulationSnapshot(sim.captureSnapshot(),out));
+            return out;
+        };
+        std::vector<std::uint8_t> initial;
+        assert(encodeSimulationSnapshot(state,initial));
+        SimulationStateSnapshot decoded;
+        assert(decodeSimulationSnapshot(initial,decoded));
+        assert(live.restoreSnapshot(decoded));
+        assert(bytes(live)==initial);
+        int recordTokens=0;
+        int readTokens=0;
+        std::uint64_t lastToken=0;
+        Simulation replay(1,0,CurrentWorldGenerationVersion,rules);
+        for(int i=0;i<45;++i){
+            live.step();
+            const auto pending=live.captureSnapshot().runtime.at(1).pendingContext;
+            if(pending.kind==ContextActionKind::Civilization &&pending.token!=lastToken){
+                lastToken=pending.token;
+                if(pending.civilization.experiment==ExperimentKind::RecordArtifact){
+                    ++recordTokens;
+                    assert(pending.civilization.resourceNode==recordDesign);
+                }
+                if(pending.civilization.experiment==ExperimentKind::ReadArtifactRecord){
+                    ++readTokens;
+                    assert(pending.civilization.resourceNode==readDesign);
+                }
+            }
+            if(i==0){
+                const auto afterSelection=bytes(live);
+                assert(decodeSimulationSnapshot(afterSelection,decoded));
+                assert(replay.restoreSnapshot(decoded));
+                assert(bytes(replay)==afterSelection);
+            }else{
+                replay.step();
+            }
+        }
+        assert(bytes(live)==bytes(replay));
+        const auto& result=live.world().characters.front().civilization;
+        assert(result.inventory.artifactRecords.size()==32);
+        assert(result.inventory.count(ItemKind::RecordTablet,MaterialKind::Clay)==(scenario==0?0:1));
+        assert(recordTokens==(scenario==0?1:0));
+        assert(readTokens==(readAtCapacity?1:0));
+        if(scenario==0){
+            assert(artifactDesignId(result.inventory.artifactRecords.back().design)==recordDesign);
+        }
+        if(readAtCapacity){
+            const auto learned=std::find_if(result.invention.techniques.begin(),
+                result.invention.techniques.end(),[&](const auto& t){
+                    return artifactDesignId(t.design)==readDesign;
+                });
+            assert(learned!=result.invention.techniques.end() &&learned->demonstrations==1);
+        }
+    }
+}
+
 int main()
 {
+    verifyArtifactRecordCapacityInLiveCore();
     repeatedFailureBridgeRegression();
+    repeatedPaidCompositionBridgeRegression();
     // Browser-to-Core submission never accepts invented actors, intents,
     // world identity, oversized delays, illegal targets or duplicate minutes.
     WebClientBridge bridge;

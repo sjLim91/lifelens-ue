@@ -31,6 +31,39 @@ try {
     html = render(); assert(html.includes(text)); assert(html.includes('식량 확보 개선'), 'latest validated proposal survives failures');
   }
   assert(!/ImproveFoodSecurity|invalid_json|provider_error/.test(html), 'enum tokens are localized');
+  const mindOutput = join(temporary, 'mind-panel.mjs');
+  await build({ entryPoints: [resolve(import.meta.dirname, '../../src/ui/resident-mind-panel.tsx')], outfile: mindOutput, bundle: true, platform: 'node', format: 'esm', jsx: 'automatic', external: ['react', 'react-dom'] });
+  const { ResidentMindPanel } = await import(pathToFileURL(mindOutput));
+  const summary = (source, episodes, successes = 0, failures = 0) => ({
+    domain: 'action', source, subject: '0', episodes, successes, failures,
+    firstMinute: 450, lastMinute: 480, stance: 0, omittedEvidence: 0, evidenceIds: [],
+  });
+  const mind = {
+    curiosity: .2, habit: .3, attachment: .4, riskTolerance: .2, trust: .5,
+    eligibleEpisodes: 6, omittedSummaries: 0, places: [],
+    summaries: [summary('DirectWitness', 4, 1, 1), summary('ToldByOther', 1), summary('Inferred', 1)],
+  };
+  const renderMind = memories => renderToStaticMarkup(createElement(ResidentMindPanel, {
+    resident: { ...resident, mind, memories }, residents: [resident],
+  }));
+  const memories = [
+    { source: 'DirectWitness', witnessed: true },
+    { source: 'DirectWitness', witnessed: false },
+    { source: 'DirectWitness' },
+    { source: 'ToldByOther', witnessed: false },
+    { source: 'Inferred', witnessed: false },
+  ];
+  const mindHtml = renderMind(memories);
+  assert.match(mindHtml, /행동 · 직접 출처<\/b> 4건/);
+  assert.doesNotMatch(mindHtml, /행동 · 직접 경험/);
+  assert.match(mindHtml, /확인 가능한 최근 기억 중 직접 출처이지만 목격하지 않은 기록: 1건/);
+  assert.match(mindHtml, /실제 성공 1 \/ 실패 1/);
+  assert.match(mindHtml, /행동 · 전해 들음<\/b> 1건/);
+  assert.match(mindHtml, /행동 · 추정<\/b> 1건/);
+  for (const visible of [undefined, [], [memories[0], ...memories.slice(2)]]) {
+    assert.doesNotMatch(renderMind(visible), /목격하지 않은 기록:/, 'No unobserved count from missing/true/hearsay/inferred evidence');
+  }
+  console.log('PASS mind summary keeps provenance distinct from confirmed observation');
   console.log('PASS Shadow resident detail: collapsed UI, Korean labels, context, status, latest valid result');
 } finally { rmSync(temporary, { recursive: true, force: true }); }
 

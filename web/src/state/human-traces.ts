@@ -1,6 +1,6 @@
 import type { HumanTrace, Resident, TerrainWindow } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
-import { formatFacilityKind, formatMaterial } from '../localization/korean';
+import { formatFacilityKind, formatMaterial, formatResidentName } from '../localization/korean';
 
 export const MAX_VISIBLE_HUMAN_TRACES = 64;
 
@@ -35,10 +35,13 @@ export function visibleHumanTraces(terrain: TerrainWindow | null): HumanTrace[] 
 export function describeHumanTrace(trace: HumanTrace, residents: Resident[] = []) {
   if (trace.kind === 'ResourceUse') {
     return {
-      title: `${formatMaterial(trace.material)} 채집 지점`,
+      // ResourceUse only compares current stock against its original value.
+      // Plant stock can fall with wildlife browsing; it carries no actor/cause.
+      title: `자원이 줄어든 곳 · ${formatMaterial(trace.material)}`,
       status: trace.quantity === 0 ? '소진' : '자원 감소',
       detail: `남은 수량 ${trace.quantity} / 처음 ${trace.baselineQuantity}`,
-      note: trace.renewable ? '시간이 지나면 자원이 다시 자랍니다.' : '이 자원은 자연적으로 회복되지 않습니다.',
+      note: '줄어든 원인은 이 기록만으로 알 수 없습니다. ' + (trace.renewable
+        ? '시간이 지나면 자원이 다시 자랄 수 있습니다.' : '이 자원은 자연적으로 회복되지 않습니다.'),
     };
   }
   const source = residents.find(resident => resident.id === trace.sourceResidentId)?.name;
@@ -53,10 +56,21 @@ export function describeHumanTrace(trace: HumanTrace, residents: Resident[] = []
   const status = trace.state === 'Ruined' ? '무너짐'
     : trace.state === 'Operational' ? (trace.active ? (trace.lit ? '불이 켜짐' : '사용 가능') : '사용 중지')
       : trace.progress01 > 0 ? `건설 ${Math.round(trace.progress01 * 100)}%` : '자재 모으는 중';
+  const building = trace.state === 'Planned' || trace.state === 'UnderConstruction';
+  const workRecorded = Number.isFinite(trace.progress01) && trace.progress01 > 0;
+  // Core seeds lastWorkedBy with the planner; delivery alone does not update it.
+  // Show a worker only once the trace records actual work.
+  const note = !workRecorded
+    ? (trace.deliveredMaterialUnits > 0
+      ? '자재는 도착했지만 건설 작업은 아직 시작되지 않았습니다.'
+      : '모인 자재나 진행된 건설 작업이 아직 없습니다.')
+    : source
+      ? `${building ? '최근 건설 작업을 한 주민' : '최근 작업한 주민'} · ${formatResidentName(source)}`
+      : '건설 작업이 기록된 장소입니다.';
   return {
     title: formatFacilityKind(trace.facilityKind), status,
     detail: `모인 자재 ${trace.deliveredMaterialUnits} / 필요 ${trace.requiredMaterialUnits}`,
-    note: source ? `최근 작업한 주민 · ${source}` : '주민이 실제로 자재와 작업을 투입한 장소입니다.',
+    note,
   };
 }
 

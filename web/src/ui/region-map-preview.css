@@ -39,6 +39,21 @@
   cursor: grab;
 }
 .illustrated-map-stage canvas:active { cursor: grabbing; }
+.illustrated-map-stage canvas:focus-visible { outline: 2px solid #f6dc96; outline-offset: -2px; }
+.illustrated-map-keyboard-target {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #f6dc96;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #172921;
+  pointer-events: none;
+}
+.illustrated-map-stage canvas:focus-visible + .illustrated-map-keyboard-target { display: block; }
 .illustrated-map-legend, .illustrated-map-controls {
   position: absolute;
   background: rgba(14, 29, 23, .9);

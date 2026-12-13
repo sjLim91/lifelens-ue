@@ -101,16 +101,19 @@ export async function readPersistedWorld(): Promise<PersistedWorld | null> {
   const db = await database();
   try {
     return await new Promise((resolve, reject) => {
-      const request = db.transaction(STORE_NAME, 'readonly')
-        .objectStore(STORE_NAME).get(PRIMARY_KEY);
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const request = tx.objectStore(STORE_NAME).get(PRIMARY_KEY);
+      let record: PersistedWorld | null = null;
+      tx.oncomplete = () => resolve(record);
+      tx.onabort = () => reject(tx.error ?? Error('월드 읽기가 취소됐습니다.'));
       request.onerror = () => reject(request.error ?? Error('월드 읽기에 실패했습니다.'));
       request.onsuccess = () => {
-        if (request.result === undefined) { resolve(null); return; }
+        if (request.result === undefined) return;
         if (!valid(request.result)) {
           reject(Error('저장된 월드 형식이 손상되었습니다. 기존 데이터를 덮어쓰지 않습니다.'));
           return;
         }
-        resolve(request.result);
+        record = request.result;
       };
     });
   } finally {
@@ -125,6 +128,14 @@ export function assertCheckpointProgress(
   existing: PersistedWorld | null,
   incoming: PersistedWorld,
 ): void {
+  assertCheckpointProgressWithCurrentValidator(existing, incoming, valid);
+}
+
+function assertCheckpointProgressWithCurrentValidator(
+  existing: PersistedWorld | null,
+  incoming: PersistedWorld,
+  validateCurrent: typeof valid,
+): void {
   // This assertion is also exported for direct callers, not just the
   // IndexedDB writer. A malformed candidate is never an admissible Core
   // checkpoint even when there is no previous save to compare against.
@@ -132,7 +143,7 @@ export function assertCheckpointProgress(
     throw Error('유효하지 않은 Core 체크포인트 비교 요청입니다.');
   }
   if (existing === null) return;
-  if (!valid(existing)) {
+  if (!validateCurrent(existing)) {
     throw Error('기존 월드 기록이 손상되어 새 저장본으로 덮어쓰지 않습니다.');
   }
   if (existing.worldSeed !== incoming.worldSeed) return;
@@ -185,9 +196,10 @@ function clockKeyFromExactPredecessor(
   record: PersistedWorld,
   current: PersistedWorld | null,
   anchor: PersistedWorld | null,
+  validateCurrent: typeof valid = valid,
 ): PersistedWorld {
   if (!anchor || !current || record.savedAtWallMs >= current.savedAtWallMs
-      || record.worldSeed !== current.worldSeed || !valid(current)
+      || record.worldSeed !== current.worldSeed || !validateCurrent(current)
       || !matchesExitIdentity(exitIdentity(anchor), current)
       || anchor.snapshotBase64 !== current.snapshotBase64
       || !checkpointMatchesCoreHeader(current) || !checkpointMatchesCoreHeader(record)) return record;
@@ -232,15 +244,21 @@ async function commitCheckpoint(
       tx.onerror = () => reject(tx.error ?? Error('월드 저장에 실패했습니다.'));
       const get = store.get(PRIMARY_KEY);
       get.onerror = () => {
+        // Unhandled IndexedDB request errors abort the transaction by default.
+        // If the request failed because it was already aborted, abort() throws.
         reject(get.error ?? Error('기존 월드 기록을 확인하지 못했습니다.'));
-        tx.abort();
       };
       get.onsuccess = () => {
         try {
           const current = get.result === undefined ? null : get.result as PersistedWorld;
+          // IndexedDB returned a private structured clone. Only reuse this
+          // validation within the current synchronous get/put callback.
+          let currentValid: boolean | undefined;
+          const validateCurrent: typeof valid = (value): value is PersistedWorld =>
+            value === current ? (currentValid ??= valid(current)) : valid(value);
           // Recovery is an update of the exact verified durable predecessor,
           // not an implicit new-world replacement. Verify inside get/put.
-          if (expectedBase && (record.worldSeed !== expectedBase.worldSeed || !valid(current)
+          if (expectedBase && (record.worldSeed !== expectedBase.worldSeed || !validateCurrent(current)
             || !matchesExitIdentity(exitIdentity(expectedBase),current)
             || current.snapshotBase64 !== expectedBase.snapshotBase64)) {
             throw Error('복구하는 동안 원래 월드 저장본이 달라져 교체하지 않았습니다.');
@@ -250,10 +268,11 @@ async function commitCheckpoint(
           if (restored && !restored.lease.active)
             throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
           const next = expectedBase ? record
-            : clockKeyFromExactPredecessor(record, current, restored ? restored.predecessor : documentCommit);
+            : clockKeyFromExactPredecessor(
+                record, current, restored ? restored.predecessor : documentCommit, validateCurrent);
           if (restored && next === record)
             throw Error('복원한 월드 저장본의 정확한 후속 체크포인트만 저장할 수 있습니다.');
-          assertCheckpointProgress(current,next);
+          assertCheckpointProgressWithCurrentValidator(current, next, validateCurrent);
           stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };
           store.put(stored);
         } catch (error) {

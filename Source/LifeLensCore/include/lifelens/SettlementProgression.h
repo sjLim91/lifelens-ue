@@ -6,6 +6,7 @@
 #include <cmath>
 #include <utility>
 
+#include "CivilizationSpatial.h"
 #include "ContinuousEcology.h"
 
 #include "EnvironmentalConsequences.h"
@@ -93,8 +94,11 @@ inline const ConstructedFacility* operationalSettlementFacilityNear(
     const ConstructedFacility* best=nullptr;
     int bestDistance=std::max(0,maxDistance)+1;
     for(const auto& facility:world.facilities){
-        if(facility.kind!=kind || !facilityOperationalAndActive(facility)
-           || !settlementSleepFacilityGroundUsable(world,facility)) continue;
+        if(facility.kind!=kind || !facilityOperationalAndActive(facility)) continue;
+        // Exact-tile queries cannot use any off-tile foundation. Check equality
+        // without evaluating either the terrain or a distant coordinate delta.
+        if(maxDistance==0 && (facility.pos.x!=pos.x || facility.pos.y!=pos.y)) continue;
+        if(!settlementSleepFacilityGroundUsable(world,facility)) continue;
         const int distance=manhattan(facility.pos,pos);
         if(distance>std::max(0,maxDistance)) continue;
         if(best==nullptr || distance<bestDistance
@@ -115,8 +119,11 @@ inline ConstructedFacility* operationalSettlementFacilityNear(
     ConstructedFacility* best=nullptr;
     int bestDistance=std::max(0,maxDistance)+1;
     for(auto& facility:world.facilities){
-        if(facility.kind!=kind || !facilityOperationalAndActive(facility)
-           || !settlementSleepFacilityGroundUsable(world,facility)) continue;
+        if(facility.kind!=kind || !facilityOperationalAndActive(facility)) continue;
+        // Exact-tile queries cannot use any off-tile foundation. Check equality
+        // without evaluating either the terrain or a distant coordinate delta.
+        if(maxDistance==0 && (facility.pos.x!=pos.x || facility.pos.y!=pos.y)) continue;
+        if(!settlementSleepFacilityGroundUsable(world,facility)) continue;
         const int distance=manhattan(facility.pos,pos);
         if(distance>std::max(0,maxDistance)) continue;
         if(best==nullptr || distance<bestDistance
@@ -371,7 +378,8 @@ inline int settlementConstructionMissingMaterial(
 inline bool settlementFacilitySiteBlocked(
     const World& world,
     GridPos pos,
-    FacilityKind plannedKind)
+    FacilityKind plannedKind,
+    GeneratedResourceCompatibilityPositions& resourceCompatibilityPositions)
 {
     for(const auto& facility:world.facilities){
         // A ruin is still physical matter occupying the site. Restoration uses
@@ -387,10 +395,27 @@ inline bool settlementFacilitySiteBlocked(
            && manhattan(sanitation.pos,pos)<=4+footprintRadius) return true;
     }
     for(const auto& node:world.resourceNodes){
-        if(node.quantity>0
-           && manhattan(node.pos,pos)<=1+footprintRadius) return true;
+        if(node.quantity<=0) continue;
+        GridPos position=node.pos;
+        if((plannedKind==FacilityKind::Shelter || plannedKind==FacilityKind::WorkSurface)
+           && needsGeneratedResourceCompatibilityPosition(node)){
+            // Supported v1 records omitted positions. Keep existing bedding
+            // placement semantics unchanged until that caller is verified.
+            if(resourceCompatibilityPositions.empty())
+                findGeneratedResourceCompatibilityPositions(world,resourceCompatibilityPositions,
+                    [](const ResourceNode& resource){return resource.quantity>0;});
+            position=generatedResourceCompatibilityPosition(node,resourceCompatibilityPositions);
+        }
+        if(manhattan(position,pos)<=1+footprintRadius) return true;
     }
     return false;
+}
+
+inline bool settlementFacilitySiteBlocked(
+    const World& world,GridPos pos,FacilityKind plannedKind)
+{
+    GeneratedResourceCompatibilityPositions resourceCompatibilityPositions;
+    return settlementFacilitySiteBlocked(world,pos,plannedKind,resourceCompatibilityPositions);
 }
 
 struct SettlementFacilitySiteOpportunity {
@@ -682,8 +707,9 @@ inline SettlementFacilitySiteOpportunity chooseSettlementFacilitySiteFromDemand(
 
     bool found=false;
     double bestScore=-1.0e9;
+    GeneratedResourceCompatibilityPositions resourceCompatibilityPositions;
     const auto considerSite=[&](GridPos candidate){
-        if(settlementFacilitySiteBlocked(world,candidate,kind)
+        if(settlementFacilitySiteBlocked(world,candidate,kind,resourceCompatibilityPositions)
            || !settlementSleepFoundationGroundIsLevel(world,candidate,kind))
             return;
         if(population && !observeSettlementFacilityDemand(

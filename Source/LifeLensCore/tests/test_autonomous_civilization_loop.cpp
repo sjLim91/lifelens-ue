@@ -5,6 +5,7 @@
 
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/ResidentCivilizationOutcomeLearning.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/SocialUtility.h"
 
@@ -49,8 +50,140 @@ static int nonRenewableQuantity(const World& world)
     return total;
 }
 
+
+static const CognitiveCausalStep* explorationStep(
+    const Simulation& sim,CharacterId actor,std::uint64_t token)
+{
+    for(const auto& trace:sim.cognitiveCausalJournal()) if(trace.origin.actor==actor)
+        for(const auto& step:trace.steps) if(step.token==token) return &step;
+    return nullptr;
+}
+
+static int explorationSupersededByAnotherResident()
+{
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0.0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0.0;
+    Simulation first(77,0,CurrentWorldGenerationVersion,rules);
+    first.setupNewGame();
+    first.world().wildlifePopulations.clear();
+    first.world().wildlifeEnabled=false;
+    // Controlled scarcity; use actual stock debits and the real planner,
+    // never fabricate a pending token, route, position or learned receipt.
+    for(auto& resident:first.world().characters){
+        resident.needs={.02,.02,.02,.02,.02};
+        resident.personality.curiosity=resident.personality.adaptability=1.0;
+        auto request=first.observeCognitiveRequest(resident.id,CognitiveTriggerKind::Reflection);
+        CognitiveProposal proposal;
+        proposal.actor=resident.id;
+        proposal.intent=CognitiveIntentKind::ExploreOpportunity;
+        proposal.priority=.94;
+        CHECK(first.acceptCognitiveProposal(
+            request,proposal,"controlled-native-test","concurrent-frontier"));
+    }
+    Inventory discarded;
+    for(auto& node:first.world().resourceNodes) node.harvest(node.quantity,discarded);
+    first.step();
+    const auto a=first.observePendingContextAction(first.world().characters[1].id);
+    const auto b=first.observePendingContextAction(first.world().characters[3].id);
+    CHECK(a.active && b.active && a.token!=b.token);
+    CHECK(a.civilizationIntent==CivilizationIntent::Explore
+          && b.civilizationIntent==CivilizationIntent::Explore);
+    CHECK(a.hasSpatialTarget && b.hasSpatialTarget && a.material==MaterialKind::Flint
+          && b.material==a.material);
+    const auto frontier=chunkCoordForGrid(a.targetPos);
+    CHECK(frontier==chunkCoordForGrid(b.targetPos));
+    CHECK(!first.world().findGeneratedNaturalChunk(frontier));
+
+    for(int i=0;i<90 && !first.world().findGeneratedNaturalChunk(frontier);++i) first.step();
+    const auto* materialized=first.world().findGeneratedNaturalChunk(frontier);
+    const auto* success=explorationStep(first,a.actor,a.token);
+    CHECK(materialized && materialized->materializedMinute>b.issuedMinute);
+    const int openedMinute=materialized->materializedMinute;
+    CHECK(success && success->result==CognitiveStepResult::Succeeded
+          && success->attempted && success->learning.changed);
+    CHECK(first.observePendingContextAction(b.actor).token==b.token);
+
+    CivilizationUtilityDecision explored;
+    explored.intent=CivilizationIntent::Explore;
+    explored.material=b.material;
+    const auto experience=civilizationActionExperienceKey(explored);
+    const auto proposition=actionExperienceProposition(experience.c_str());
+    std::vector<std::uint8_t> mid,expected,actual;
+    std::string error;
+    CHECK(encodeSimulationSnapshot(first.captureSnapshot(),mid,&error));
+    SimulationStateSnapshot state;
+    CHECK(decodeSimulationSnapshot(mid,state,&error));
+    Simulation replay(1,0,CurrentWorldGenerationVersion,rules);
+    CHECK(replay.restoreSnapshot(state,&error));
+    for(int i=0;i<60;++i){
+        first.step();
+        replay.step();
+        const auto* step=explorationStep(first,b.actor,b.token);
+        if(step && step->result!=CognitiveStepResult::Pending) break;
+    }
+    GridPos reached{};
+    CHECK(first.runtimePosition(b.actor,reached));
+    CHECK(contextActionNearTarget(reached,b.targetPos,1)
+          && chunkCoordForGrid(reached)==frontier);
+    const auto* closed=explorationStep(first,b.actor,b.token);
+    CHECK(closed && closed->result==CognitiveStepResult::Cancelled);
+    CHECK(!closed->attempted && !closed->learning.changed
+          && closed->reason=="closed-without-execution-evidence");
+    CHECK(!first.observePendingContextAction(b.actor).active);
+    const auto& redundant=first.world().characters[3];
+    CHECK(!redundant.beliefs.find(0,proposition));
+    CHECK(std::none_of(redundant.memory.entries.begin(),redundant.memory.entries.end(),
+        [&](const auto& entry){
+            return entry.tags.size()==3 && entry.tags[0]=="action_experience"
+                && entry.tags[1]==experience && entry.sourceCharacter==b.actor;
+        }));
+    CHECK(first.world().findGeneratedNaturalChunk(frontier)->materializedMinute==openedMinute);
+    CHECK(encodeSimulationSnapshot(first.captureSnapshot(),expected,&error));
+    CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),actual,&error));
+    CHECK(expected==actual);
+
+    bool reacquired=false;
+    for(int i=0;i<30 && !reacquired;++i){
+        first.step();
+        replay.step();
+        const auto next=first.observePendingContextAction(b.actor);
+        reacquired=next.active && next.token>b.token;
+    }
+    CHECK(reacquired);
+    CHECK(encodeSimulationSnapshot(first.captureSnapshot(),expected,&error));
+    CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),actual,&error));
+    CHECK(expected==actual);
+
+    // External wrong-token or too-far completion still cannot cancel
+    // the live token merely because its own parcel is already known.
+    Simulation badAck(1,0,CurrentWorldGenerationVersion,rules);
+    CHECK(badAck.restoreSnapshot(state,&error));
+    badAck.setExternalPhysicalExecution(true);
+    CHECK(encodeSimulationSnapshot(badAck.captureSnapshot(),expected,&error));
+    CHECK(!badAck.completeExternalContextAction(b.actor,a.token,b.targetPos));
+    CHECK(!badAck.completeExternalContextAction(b.actor,b.token,
+        GridPos{b.targetPos.x+3,b.targetPos.y}));
+    CHECK(encodeSimulationSnapshot(badAck.captureSnapshot(),actual,&error));
+    CHECK(expected==actual);
+    CHECK(badAck.observePendingContextAction(b.actor).token==b.token);
+
+    // An indistinguishable same-minute materialization is not proof of
+    // supersession; retain the previous attempted failure in this control.
+    auto* ambiguous=badAck.world().findGeneratedNaturalChunk(frontier);
+    CHECK(ambiguous);
+    ambiguous->materializedMinute=b.issuedMinute;
+    CHECK(!badAck.completeExternalContextAction(b.actor,b.token,b.targetPos));
+    const auto* failed=explorationStep(badAck,b.actor,b.token);
+    CHECK(failed && failed->result==CognitiveStepResult::Failed
+          && failed->attempted && failed->learning.changed);
+    std::cout<<"concurrent frontier: discovery, supersession, ambiguous failure and restored bytes passed\n";
+    return 0;
+}
+
 int main()
 {
+    CHECK(explorationSupersededByAnotherResident()==0);
     // Civilization is a third utility axis, but urgent survival still wins.
     World utilityWorld(919191);
     utilityWorld.objects.push_back({1,ObjectKind::Fridge,{0,0},std::nullopt,{-0.075,0,0,0,0},5});

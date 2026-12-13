@@ -100,13 +100,14 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
         }
         this.onReady();
       };
+      const artwork = name === 'store' ? 'storage-shell-authored' : name;
       image.onerror = () => {
         if (this.disposed) return;
         image.onerror = null;
-        image.src = new URL('field/' + name + '.svg', document.baseURI).toString();
+        image.src = new URL('field/' + artwork + '.svg', document.baseURI).toString();
       };
       // Vite base './' also works on GitHub Pages /lifelens-ue/ and locally.
-      image.src = new URL('field/' + name + '.webp', document.baseURI).toString();
+      image.src = new URL('field/' + artwork + '.webp', document.baseURI).toString();
     }
   }
 

@@ -12,6 +12,7 @@ const js = ts.transpileModule(source, {
 }).outputText;
 const persistent = new Map();
 let failNextPut = false;
+let abortNextReadonly = false;
 const oldDB = globalThis.indexedDB;
 globalThis.indexedDB = {
   open(name, version) {
@@ -35,6 +36,12 @@ globalThis.indexedDB = {
                 queueMicrotask(() => {
                   request.result = persistent.get(key);
                   request.onsuccess?.();
+                  if (mode === 'readonly' && abortNextReadonly) {
+                    abortNextReadonly = false;
+                    tx.abort();
+                  } else if (mode === 'readonly') {
+                    tx.oncomplete?.();
+                  }
                 });
                 return request;
               },
@@ -76,6 +83,9 @@ try {
   assert.equal(exports.elapsedOfflineMinutes, undefined);
   assert.equal(exports.wallTimeAfterAdvance, undefined);
   assert.equal(await readPersistedWorld(), null);
+  abortNextReadonly = true;
+  await assert.rejects(readPersistedWorld(), /월드 읽기가 취소됐습니다/,
+    'an aborted read must not declare the slot empty');
   const t0 = 1790000000000;
   // Reconnection never interprets the historical saved timestamp as a tick debt.
   const record = {
@@ -83,6 +93,14 @@ try {
     minute: 338, savedAtWallMs: t0, earthOrigin: null,
     snapshotBase64: 'QUJDREVGR0hJSktMTU5PUA==',
   };
+  await writePersistedWorld(record);
+  abortNextReadonly = true;
+  await assert.rejects(readPersistedWorld(), /월드 읽기가 취소됐습니다/,
+    'a successful get is not a completed read transaction');
+  assert.deepEqual(await readPersistedWorld(), record,
+    'standalone read abort does not change the durable record');
+  persistent.clear(); // Reset this additional fixture before existing cases.
+  console.log('PASS readonly commit boundary: abort after empty or populated get rejects; retry preserves the record');
   for(const malformedPadding of ['AAAAAAAAAAAAAB==','AAAAAAAAAAAAAAB=']){
     assert.throws(()=>assertCheckpointProgress(null,{
       ...record,snapshotBase64:malformedPadding,
@@ -313,6 +331,27 @@ try {
     await assert.rejects(otherDocument.writePersistedWorld(backwardClock),/더 오래된/);
     await assert.rejects(writePersistedWorld(backwardClock,committedRequest),/더 오래된/,
       'the ordinary same-document correction is not applied by the recovery CAS');
+    // Both recovery CAS and normal clock repair inspect the current record
+    // inside the transaction. Preserve corruption without establishing a new
+    // commit anchor, even when the predecessor metadata and header match.
+    const corruptPredecessor = { ...committedRequest,
+      snapshotBase64: committedRequest.snapshotBase64.slice(0,-4)+'!AAA' };
+    persistent.set('active-world',corruptPredecessor);
+    const forwardClock = { ...backwardClock, savedAtWallMs: committedRequest.savedAtWallMs+1 };
+    await assert.rejects(writePersistedWorld(forwardClock,committedRequest),/원래 월드 저장본이 달라져/);
+    await assert.rejects(writePersistedWorld(backwardClock),/기존 월드 기록이 손상/);
+    assert.deepEqual(persistent.get('active-world'),corruptPredecessor,
+      'neither failed transaction rewrites the corrupt predecessor');
+    persistent.set('active-world',committedRequest);
+
+    const mutableIncoming = { ...forwardClock };
+    const pendingWrite = writePersistedWorld(mutableIncoming,committedRequest);
+    // The synchronous precheck has run, but IndexedDB open has not completed.
+    mutableIncoming.snapshotBase64 = corruptPredecessor.snapshotBase64;
+    await assert.rejects(pendingWrite,/유효하지 않은 Core 체크포인트 비교/);
+    assert.deepEqual(await readPersistedWorld(),committedRequest,
+      'an incoming mutation after the initial check cannot reach put');
+
     const otherBytes = withCoreHeader(committedRequest,2000,t0+5000,77);
     persistent.set('active-world',otherBytes);
     assert.equal(stageTabExitCheckpoint(backwardClock,otherBytes),false);
@@ -336,6 +375,8 @@ try {
     assert.deepEqual(readTabExitCheckpoint(normalized),{
       ...optionalExit,savedAtWallMs:normalized.savedAtWallMs+1,
     });
+    assert.deepEqual(await readPersistedWorld(),normalized,
+      'same-tab staging cannot write the durable IndexedDB predecessor');
     const changedOptionalBase = withCoreHeader(normalized,2001,normalized.savedAtWallMs,98);
     assert.equal(readTabExitCheckpoint(changedOptionalBase),null,
       'clock-corrected v8 handoff requires exact predecessor bytes in the receiving document');
@@ -443,7 +484,7 @@ try {
       writePersistedWorld:()=>new Promise((resolve,reject)=>writes.push({resolve,reject})),
     });
     return {
-      api, banner:()=>node?.textContent??null, setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;},
+      api, banner:()=>node?.textContent??null, setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;}, recoverCapture:()=>{captureFails=false;},
       async next() {
         const result=api.saveCheckpoint(5000);
         for(let i=0;i<4&&!writes.length;i++) await Promise.resolve();
@@ -480,6 +521,27 @@ try {
     assert.equal(await old.result,!oldFailure);
     assert.match(race.banner(),/capture fault/,'old write cannot displace a newer warning');
   }
+  const captureRecovery=fixture();
+  const completed=await captureRecovery.next(); completed.resolve();
+  assert.equal(await completed.result,true);
+  captureRecovery.failCapture();
+  assert.equal(await captureRecovery.api.saveCheckpoint(6000),false);
+  assert.match(captureRecovery.banner(),/capture fault/);
+  captureRecovery.recoverCapture();
+  const healthy=await captureRecovery.next();
+  assert.match(captureRecovery.banner(),/capture fault/,'retry is still pending');
+  healthy.resolve();
+  assert.equal(await healthy.result,true);
+  assert.equal(captureRecovery.banner(),null,'confirmed same-world save clears capture failure');
+
+  const otherCapture=fixture();
+  otherCapture.failCapture();
+  assert.equal(await otherCapture.api.saveCheckpoint(6000),false);
+  otherCapture.recoverCapture(); otherCapture.api.reset();
+  const newGeneration=await otherCapture.next(); newGeneration.resolve();
+  assert.equal(await newGeneration.result,true);
+  assert.match(otherCapture.banner(),/capture fault/,'new generation cannot clear capture failure');
+
   const reusedSeed=fixture();
   const prior=await reusedSeed.next(); prior.reject(Error('previous instance'));
   await prior.result;

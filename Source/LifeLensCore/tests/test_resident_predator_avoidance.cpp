@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "lifelens/ResidentPredatorResponse.h"
+#include "lifelens/ResidentMind.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 
@@ -38,6 +39,142 @@ static const Character& residentById(const Simulation& simulation,CharacterId id
         [id](const Character& c){return c.id==id;});
     assert(it!=residents.end());
     return *it;
+}
+
+static void testWitnessedWolfDrinkDetour()
+{
+    constexpr GridPos start{-371,1122}, wolfPosition{-367,1120};
+    constexpr GridPos bank{-368,1128}, ordinaryFirst{-370,1122};
+    constexpr GridPos safeFirst{-371,1123};
+    constexpr int startMinute=3990;
+    Simulation setup(17,0,4);
+    setup.setupNewGame();
+    auto& world=setup.world();
+    world.materializeNaturalChunk(chunkCoordForGrid(start));
+    world.materializeNaturalChunk(chunkCoordForGrid(bank));
+    const auto actor=world.characters.front().id;
+    const auto wolfId=injectPredator(setup,WildlifeSpecies::Wolf,ordinaryFirst);
+    auto before=setup.captureSnapshot();
+    before.world.minute=startMinute-1;
+    before.runtime.at(actor).pos=start;
+    for(auto& resident:before.world.characters)
+        resident.needs={.01,.01,.01,.01,.01};
+    assert(setup.restoreSnapshot(before));
+    // Let real native evasion create the resident's prior direct-witness
+    // record, then reset only the controlled positions/need for this trial.
+    setup.step();
+    assert(setup.world().minute==startMinute);
+    assert(recentResidentPredatorSighting(residentById(setup,actor),startMinute,wolfId));
+    auto initial=setup.captureSnapshot();
+    initial.runtime.at(actor)=SimulationRuntimeSnapshot{};
+    initial.runtime.at(actor).pos=start;
+    auto water=std::find_if(initial.world.resourceNodes.begin(),
+        initial.world.resourceNodes.end(),[&](const auto& n){
+            GridPos access{};
+            return n.material==MaterialKind::Water && n.quantity>1
+                &&resolveCivilizationResourceAccessGridPosition(initial.world,n.id,access)
+                &&sameGridPos(access,bank);
+        });
+    assert(water!=initial.world.resourceNodes.end());
+    const auto waterId=water->id;
+    const int initialQuantity=water->quantity;
+    for(auto& population:initial.world.wildlifePopulations)
+        for(auto& animal:population.animals)
+            if(animal.id==wolfId){
+                assert(chunkCoordForGrid(wolfPosition)==population.habitat.coord);
+                animal.position=wolfPosition;
+            }
+    for(auto& resident:initial.world.characters)
+        resident.needs=resident.id==actor?Needs{.01,.99,.01,.01,.01}:Needs{.01,.01,.01,.01,.01};
+
+    const auto stock=[waterId](const Simulation& sim){
+        const auto& nodes=sim.world().resourceNodes;
+        return std::find_if(nodes.begin(),nodes.end(),
+            [waterId](const auto& node){return node.id==waterId;})->quantity;
+    };
+    const auto bytes=[](const Simulation& sim){
+        std::vector<std::uint8_t> data;
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),data));
+        return data;
+    };
+    const auto position=[actor](const Simulation& sim){
+        GridPos actual{};
+        assert(sim.runtimePosition(actor,actual));
+        return actual;
+    };
+    GridPos first{};
+    assert(chooseTargetwardCoreGroundStep(initial.world,start,bank,0,first));
+    assert(sameGridPos(first,ordinaryFirst));
+    assert(!observeResidentPredatorThreat(initial.world,start).detected);
+    assert(observeResidentPredatorThreat(initial.world,ordinaryFirst).animalId==wolfId);
+    assert(!observeResidentPredatorThreat(initial.world,safeFirst).detected);
+    const auto perceptions=perceiveResidentEnvironment(
+        initial.world,actor,start,{{actor,start}});
+    assert(std::any_of(perceptions.begin(),perceptions.end(),[&](const auto& percept){
+        return percept.minute==startMinute && percept.channel==PerceptionChannel::Vision
+            &&percept.subject==PerceptionSubject::Animal &&percept.subjectId==wolfId
+            &&percept.hasPosition &&sameGridPos(percept.position,wolfPosition);
+    }));
+
+    // Same physical threat and Vision, but no prior direct encounter for
+    // this actor: admission stays ordinary; actual danger still forces escape.
+    auto unknown=initial;
+    for(auto& resident:unknown.world.characters)if(resident.id==actor)resident.memory.entries.clear();
+    Simulation danger(17,0,4);
+    assert(danger.restoreSnapshot(unknown));
+    danger.step();
+    assert(sameGridPos(position(danger),ordinaryFirst));
+    assert(stock(danger)==initialQuantity);
+    danger.step();
+    assert(!danger.observeSleepRuntimeDiagnostic(actor).hasAction);
+    for(int i=0;i<8 &&observeResidentPredatorThreat(danger.world(),position(danger)).detected;++i)
+        danger.step();
+    assert(!observeResidentPredatorThreat(danger.world(),position(danger)).detected);
+    assert(stock(danger)==initialQuantity);
+    assert(recentResidentPredatorSighting(residentById(danger,actor),danger.world().minute,wolfId));
+
+    // Prior encounter but not a current Vision sample on this 5-minute
+    // planning slot: must not borrow coordinates from older reports.
+    auto betweenVisionSamples=initial;
+    betweenVisionSamples.world.minute+=5;
+    Simulation noCurrentVision(17,0,4);
+    assert(noCurrentVision.restoreSnapshot(betweenVisionSamples));
+    for(int i=0;i<4 &&sameGridPos(position(noCurrentVision),start);++i)
+        noCurrentVision.step();
+    assert(sameGridPos(position(noCurrentVision),ordinaryFirst));
+    assert(stock(noCurrentVision)==initialQuantity);
+
+    // No predator: ordinary direct access remains a paid physical drink.
+    auto noWolf=initial;
+    for(auto& population:noWolf.world.wildlifePopulations)population.animals.clear();
+    Simulation ordinary(17,0,4);
+    assert(ordinary.restoreSnapshot(noWolf));
+    ordinary.step();
+    assert(sameGridPos(position(ordinary),ordinaryFirst));
+    for(int i=0;i<40 &&stock(ordinary)==initialQuantity;++i)ordinary.step();
+    assert(stock(ordinary)==initialQuantity-1);
+    assert(sameGridPos(position(ordinary),bank));
+
+    // Prior direct encounter plus actual same-minute Vision selects the safe
+    // approach to the same bank. Reopening the live route must be exact.
+    Simulation safer(17,0,4),replay(17,0,4);
+    assert(safer.restoreSnapshot(initial));
+    safer.step();
+    assert(sameGridPos(position(safer),safeFirst));
+    assert(stock(safer)==initialQuantity);
+    const auto firstSafeStep=bytes(safer);
+    SimulationStateSnapshot state;
+    assert(decodeSimulationSnapshot(firstSafeStep,state));
+    assert(replay.restoreSnapshot(state));
+    for(int i=0;i<40 &&stock(safer)==initialQuantity;++i){
+        safer.step();
+        replay.step();
+        assert(bytes(safer)==bytes(replay));
+        assert(!observeResidentPredatorThreat(safer.world(),position(safer)).detected);
+    }
+    assert(stock(safer)==initialQuantity-1);
+    assert(sameGridPos(position(safer),bank));
+    assert(residentById(safer,actor).needs.thirst<.8);
 }
 
 int main()
@@ -144,5 +281,6 @@ int main()
     assert(restored.world().characters.front().memory.entries.size()
         ==resident.memory.entries.size());
 
+    testWitnessedWolfDrinkDetour();
     return 0;
 }

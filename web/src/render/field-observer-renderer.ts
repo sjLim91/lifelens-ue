@@ -18,6 +18,7 @@ import { drawFieldResident, FieldResidentMotion, type FieldResidentFrame } from 
 import { FieldWildlifeMotion, fieldWildlifeSize, type FieldWildlifeFrame } from './field-wildlife-motion';
 import { fieldLifeStageScale } from './field-resident-actions';
 import { paintFieldAtmosphere } from './field-weather-presentation';
+import { paintFieldTreeState } from './field-tree-state';
 import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldObservedRockFace,fieldVisualSpriteTile,
   fieldContinuousGroundNoise,fieldGroundDetailMarks } from './field-natural-art';
@@ -340,8 +341,9 @@ export function paintFieldWorld(
     const p=projection.gridPoint(trace.gridX,trace.gridY,elevation);
     const facilityArt=fieldFacilityArt(trace);
     const name=facilityArt.sprite;
-    const height=adultHeight*(facilityArt.groundMark ? .48 : facilityHeight[name]??1);
-    const size=facilityArt.groundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
+    const hasWideGroundMark=facilityArt.groundMark && facilityArt.groundMark!=='UnlitFirePit';
+    const height=adultHeight*(hasWideGroundMark ? .48 : facilityHeight[name]??1);
+    const size=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
     const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
     if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
@@ -376,7 +378,7 @@ export function paintFieldWorld(
     const label=selected?formatResidentName(resident.name):undefined;
     const targetId=resident.presentation?.targetResidentId;
     const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
-    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals,options.worldObjects,options.civilization,options.worldMinute);
+    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals,options.worldObjects,options.civilization,options.worldMinute,target);
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
       selected,label,
       resident,frame);
@@ -514,6 +516,8 @@ export function paintFieldWorld(
   paintFieldAtmosphere(ctx,width,height,{
     environment:options.environment,worldMinute:options.worldMinute,
   },nowMs,ratio);
+  if(view.zoom>=2.5)paintFieldTreeState(ctx,options.civilization,view,sampleGrid,
+    projection.gridPoint,options.worldMinute,ratio,items);
   for(const item of items){
     if(!item.selected||!item.marker)continue;
     // Draw after scenery to keep the selected Core target readable even
@@ -525,9 +529,21 @@ export function paintFieldWorld(
       // Keep the label and outline the same CSS size on denser canvases.
       ctx.font=`bold ${12*ratio}px sans-serif`;ctx.textAlign='center';
       ctx.fillStyle='#ffffff';ctx.strokeStyle='rgba(24,39,31,.88)';ctx.lineWidth=3*ratio;
-      const labelY=item.y-item.h-7*ratio;
-      ctx.strokeText(item.label,item.x,labelY);
-      ctx.fillText(item.label,item.x,labelY);
+      let labelX=item.x,labelY=item.y-item.h-7*ratio;
+      // Keep a visible resident's name readable after panning. Only the
+      // label can move; the resident, ground ring and pick marker stay put.
+      if(item.marker.kind==='resident'&&item.x>=0&&item.x<=width
+        &&item.y>=0&&item.y<=height&&typeof ctx.measureText==='function'){
+        const ink=ctx.measureText(item.label);
+        const pad=ctx.lineWidth/2+2*ratio;
+        const minX=ink.actualBoundingBoxLeft+pad,maxX=width-ink.actualBoundingBoxRight-pad;
+        const minY=ink.actualBoundingBoxAscent+pad,maxY=height-ink.actualBoundingBoxDescent-pad;
+        if(minX<=maxX)labelX=Math.max(minX,Math.min(maxX,labelX));
+        // If the head is clipped, put the name just past the ground ring.
+        if(labelY<minY&&minY<=maxY)labelY=Math.min(maxY,item.y+Math.max(5,item.w*.18)+minY);
+      }
+      ctx.strokeText(item.label,labelX,labelY);
+      ctx.fillText(item.label,labelX,labelY);
     }
   }
   return result;

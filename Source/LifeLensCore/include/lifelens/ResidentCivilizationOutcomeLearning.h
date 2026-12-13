@@ -46,6 +46,35 @@ inline std::string civilizationActionExperienceKey(
     return label;
 }
 
+// A retained refusal is honest action history but not evidence the proposed
+// composition consumed materials. Call with a verified failure memory. Only
+// artifact composition uses this paid-attempt boundary.
+inline bool residentPaidCompositionFailureEvidence(
+    const Character& actor,const MemoryRecord& memory)
+{
+    static const std::string prefix="Civilization:Experiment:Artifact:"
+        +std::to_string(static_cast<int>(ExperimentKind::ComposeMaterials))+":";
+    const auto& key=memory.tags[1];
+    if(key.compare(0,prefix.size(),prefix)!=0) return true;
+
+    const auto& learning=actor.civilization.invention;
+    std::size_t retainedPaid=0;
+    for(const auto& event:learning.ledger){
+        if(event.rawUnits<=0 ||(event.kind!=ArtifactEventKind::Failed
+            &&event.kind!=ArtifactEventKind::Created
+            &&event.kind!=ArtifactEventKind::Rediscovered)) continue;
+        ++retainedPaid;
+        if(event.kind==ArtifactEventKind::Failed &&event.minute==memory.minute
+           &&key.compare(prefix.size(),std::string::npos,std::to_string(event.design))==0)
+            return true;
+    }
+    // The sequence increases only on paid composition. If this saved
+    // memory predates the retained ledger, we cannot reclassify it.
+    if(retainedPaid>learning.sequence) return true;
+    return retainedPaid<learning.sequence
+        &&(learning.ledger.empty() ||memory.minute<=learning.ledger.front().minute);
+}
+
 // Diagnosed strictly from the authoritative world AFTER a real gather
 // attempt failed. Never classify a pending proposal, an unseen resource,
 // the model's rationale, or an unrelated resident's private experience.

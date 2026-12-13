@@ -244,6 +244,30 @@ const readFarX = () => {
 assert(Math.abs(readFarX()-farX)<.0001,'the 3D ground projection immediately shows the observed distant cell');
 layer.update(.016);
 assert(Math.abs(readFarX()-farX)<.0001,'no invented long-distance Hunt gait after a checkpoint gap');
+// Repeated authority while paused freezes old interpolation. A genuinely new
+// land destination while paused (e.g. after day fast-forward) takes effect
+// without stepping the clock or animating an unobserved route.
+const observed=(x,y)=>({...snapshot,wildlife:{...wildlife,animals:[{...animals[0],gridX:x,gridY:y}]}});
+const firstAnimal=animals[0];
+const x0=firstAnimal.gridX,y0=firstAnimal.gridY;
+layer.setTerrain(observed(x0,y0));
+layer.rebasePresentation();
+layer.setTerrain(observed(x0+1,y0));
+layer.update(.032);
+const movingX=readFarX();
+const projected=(x)=>(x/grid.gridCellsPerChunk-terrain.centerChunkX-.5)*grid.worldUnitsPerChunk;
+assert(movingX>projected(x0)&&movingX<projected(x0+1),'adjacent live observations interpolate');
+layer.setSimulationSpeed(0);
+layer.setTerrain(observed(x0+1,y0)); layer.update(.032);
+assert.equal(readFarX(),movingX,'ordinary pause and identical authority preserve current interpolation');
+layer.setTerrain(observed(x0+1,y0+1)); layer.update(.032);
+assert(Math.abs(readFarX()-projected(x0+1))<.0001,'new paused land observation displays the authoritative destination immediately');
+const pausedMatrix=new THREE.Matrix4(),landMesh=layer.group.children[0];
+landMesh.getMatrixAt(0,pausedMatrix);layer.update(.1);
+assert.deepEqual(landMesh.instanceMatrix.array.slice(0,16),Float32Array.from(pausedMatrix.toArray()),'new paused position does not advance animation or interpolation');
+layer.setSimulationSpeed(1);
+layer.setTerrain(observed(x0+2,y0+1));layer.update(.032);
+assert(readFarX()>projected(x0+1)&&readFarX()<projected(x0+2),'the next live move remains smooth');
 for(let i=0;i<100;i++)layer.update(.1);
 layer.setTerrain(terrain); assert.equal(layer.instanceCount, 0);
 layer.setTerrain({...snapshot, available: false}); assert.equal(layer.instanceCount, 0);

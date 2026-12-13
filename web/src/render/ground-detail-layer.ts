@@ -141,8 +141,8 @@ export class GroundDetailLayer {
     }
   }
 
-  setTerrain(window: TerrainWindow, resources = new NaturalResourceProjection({ available: false }, window)): void {
-    const nextSignature = terrainDressingSignature(window) + resources.groundSignature;
+  setTerrain(window: TerrainWindow, resources = new NaturalResourceProjection({ available: false }, window), dressingSignature = terrainDressingSignature(window)): void {
+    const nextSignature = dressingSignature + resources.groundSignature;
     if (nextSignature === this.terrainSignature) return;
     this.terrainSignature = nextSignature;
 

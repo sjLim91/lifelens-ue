@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdlib>
 #include <iostream>
+#include <set>
 
 using namespace lifelens;
 
@@ -73,10 +74,29 @@ int main()
         if(land.allows(proposed))assert(same(proposed,animal.position));
         return !land.allows(proposed);
     };
-    for(const auto& a:population.animals)checkSpawn(a,a.species);
+    // New v4 fish founders spread only within this stream's connected wet
+    // component. The direct creator and newborn cases below stay centered.
+    const auto wetCells=wildlifeConnectedWetCells(land.hydrology);
+    assert(wetCells.size()>1);
+    std::set<std::pair<int,int>> founderFishPositions;
+    std::size_t founderFishCount=0;
+    for(const auto& a:population.animals){
+        if(a.species!=WildlifeSpecies::FreshwaterFish){
+            checkSpawn(a,a.species);
+            continue;
+        }
+        assert(a.alive);
+        assert(std::any_of(wetCells.begin(),wetCells.end(),[&](GridPos p){
+            return same(p,a.position);
+        }));
+        founderFishPositions.emplace(a.position.x,a.position.y);
+        ++founderFishCount;
+    }
+    assert(founderFishCount>1);
+    assert(founderFishPositions.size()==std::min(wetCells.size(),founderFishCount));
     int corrected=0;
-    // Production founders and births use this exact creator. Deliberately
-    // vary its real seeded candidates until both wet and dry controls occur.
+    // The direct creator still centers fish. Deliberately vary its real
+    // seeded land candidates until both wet and dry controls occur.
     for(const auto species:{WildlifeSpecies::Hare,WildlifeSpecies::Deer,
             WildlifeSpecies::Wolf,WildlifeSpecies::Tiger,WildlifeSpecies::FreshwaterFish}){
         for(int i=0;i<100;++i)

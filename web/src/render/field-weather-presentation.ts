@@ -22,10 +22,12 @@ export function fieldLightAndWeather(state:FieldAtmosphere) {
   const derivedDaylight=Math.max(0,Math.sin((clockHour-6)*Math.PI/12));
   const daylight=clamp01(env?.calendar?.daylight01,derivedDaylight);
   const nightOpacity=Math.max(0,Math.min(.34,(1-daylight)*.34));
-  const precip=env?.precipitationType??'None';
   const summary=env?.summary;
-  const raining=Boolean(env&&(precip==='Rain'||summary==='Rain'||summary==='Storm'));
-  const snowing=Boolean(env&&(precip==='Snow'||summary==='Snow'));
+  // Storm is a summary, not a precipitation phase. Older runtimes omit the phase.
+  const precip=env?.precipitationType??
+    (summary==='Snow'?'Snow':summary==='Rain'||summary==='Storm'?'Rain':'None');
+  const raining=precip==='Rain';
+  const snowing=precip==='Snow';
   const intensity=clamp01(env?.precipitationIntensity01,
     (raining||snowing) ? .4 : 0);
   const cloud=clamp01(env?.cloudCover01);

@@ -1,7 +1,7 @@
 import type { ObservationEvent } from '../state/observation-feed';
 import { firstLookCue } from './first-look-cue';
 import { observerActions } from '../state/observer-actions';
-import { useObserverSnapshot } from '../state/use-observer-snapshot';
+import { useObserverPresentationSnapshot } from '../state/use-observer-snapshot';
 
 export const MOBILE_OBSERVER_QUERY = '(max-width: 800px), (max-width: 1024px) and (pointer: coarse)';
 export type ObserverModalView = 'menu' | 'residents' | 'resident' | 'seed' | 'events' | 'traces' | 'activity' | 'world' | null;
@@ -28,7 +28,7 @@ export function MobileObservationControls({ view, onView, onOpenRecord, firstLoo
   onOpenRecord: (event: ObservationEvent) => void;
   onView: (view: ObserverModalView) => void;
 }) {
-  const snapshot = useObserverSnapshot();
+  const snapshot = useObserverPresentationSnapshot();
   const disabled = snapshot.runtime.status !== 'ready' || snapshot.fastForward.status === 'running';
   const items = [
     { view: null, label: '관찰', icon: 'observe', active: view === null },

@@ -192,6 +192,7 @@ export function startObserverEngine(): () => void {
   let closeupResident:string|null=null;
   let simulationClock: SimulationClock | null = null;
   let fastForwardRunning = false;
+  let threeResizeAfterFastForward: [number, number] | null = null;
   let viewNavigationPending = false;
   let activeEarthOrigin: PersistedWorld['earthOrigin'] = null;
   let pendingSaves: Promise<void> = Promise.resolve();
@@ -230,11 +231,13 @@ export function startObserverEngine(): () => void {
     const saveOrder = ++storageNoticeOrder;
     const saveGeneration = storageWorld;
     let checkpoint: PersistedWorld;
+    let captureSeed: string | undefined;
     try {
       const overview = ownedCore.worldOverview();
       if (typeof overview.worldSeed !== 'string' || !overview.worldSeed) {
         throw Error('Core 월드 시드가 없습니다.');
       }
+      captureSeed = overview.worldSeed;
       checkpoint = {
         key: 'active-world',
         schemaVersion: 1,
@@ -245,7 +248,9 @@ export function startObserverEngine(): () => void {
         earthOrigin: activeEarthOrigin,
       };
     } catch (error) {
-      storageStatus('자동 저장 실패: ' + String(error), saveOrder);
+      storageStatus('자동 저장 실패: ' + String(error), saveOrder, captureSeed
+        ? { seed: captureSeed, generation: saveGeneration }
+        : undefined);
       return Promise.resolve(false);
     }
     // pagehide cannot wait for IndexedDB's asynchronous open/read/write.
@@ -265,7 +270,7 @@ export function startObserverEngine(): () => void {
       lastDurableCheckpoint = checkpoint;
     });
     return pendingSaves.then(() => {
-      // Only the superseded durable failure for this world is resolved.
+      // A durable commit only clears an older save failure for this world.
       const failure = storageNotice?.failedSave;
       if (saveGeneration === storageWorld
           && failure?.generation === saveGeneration && failure.seed === checkpoint.worldSeed) {
@@ -488,7 +493,13 @@ export function startObserverEngine(): () => void {
     canvas.height = Math.max(1, Math.round(rect.height * dpr));
     characterLayer?.resize(rect.width, rect.height, dpr);
     try {
-      threeWorldRenderer?.resize(rect.width, rect.height);
+      if (threeWorldRenderer) {
+        if (fastForwardRunning) threeResizeAfterFastForward = [rect.width, rect.height];
+        else {
+          threeResizeAfterFastForward = null;
+          threeWorldRenderer.resize(rect.width, rect.height);
+        }
+      }
     } catch (error) {
       enterCanvasFailover('3D 화면 크기 조정에 실패했습니다.', error);
     }
@@ -795,23 +806,25 @@ export function startObserverEngine(): () => void {
     refreshSafely();
   }
 
-  async function yieldToBrowser(): Promise<void> {
-    const scheduler = (window as Window & {
-      scheduler?: {
-        postTask?: (callback: () => void, options: { priority: 'background' }) => Promise<unknown>;
-      };
-    }).scheduler;
-    // 각 Core 배치 뒤 제어권을 돌려주되 입력·렌더링보다 앞서 계산을 재개하지
-    // 않는다. 보이는 탭에서만 중첩 타이머 지연을 피하고 숨은 탭은 기존 경로를 쓴다.
-    if (document.visibilityState === 'visible' && typeof scheduler?.postTask === 'function') {
-      try {
-        await scheduler.postTask(() => undefined, { priority: 'background' });
-        return;
-      } catch {
-        // 스케줄러가 중단되면 계산 실패로 바꾸지 않고 기존 타이머로 넘긴다.
-      }
+  function yieldToBrowser(): Promise<void> {
+    // A background-priority task can stay queued while the page remains active.
+    // Use one regular browser task so input and painting can run between batches.
+    return new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+  }
+
+  function resumeThreeAfterFastForward(): void {
+    const pendingResize = threeResizeAfterFastForward;
+    threeResizeAfterFastForward = null;
+    const renderer = threeWorldRenderer;
+    if (!renderer) return;
+    try {
+      // A backing-buffer resize during the freeze can blank the visible scene.
+      if (pendingResize) renderer.resize(...pendingResize);
+      renderer.breakFootTrafficContinuity();
+      renderer.setFramesSuspended(false);
+    } catch (error) {
+      enterCanvasFailover('3D 관찰 화면을 다시 시작하지 못했습니다.', error);
     }
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
   }
 
   async function fastForwardDays(days: number): Promise<void> {
@@ -834,10 +847,11 @@ export function startObserverEngine(): () => void {
     shadowObserver.suspend(true);
     residentAI.suspend(true);
     simulationClock?.stop();
-    threeWorldRenderer?.breakFootTrafficContinuity();
-    fieldRenderer?.resetMotion();
-
     try {
+      threeWorldRenderer?.setFramesSuspended(true);
+      characterLayer?.setAnimationSuspended(true);
+      threeWorldRenderer?.breakFootTrafficContinuity();
+      fieldRenderer?.resetMotion();
       const beforeSnapshot = refresh(true);
       if (!beforeSnapshot) throw new Error('고속 진행 전 세계 기록을 읽지 못했습니다.');
       assertCoreMinuteAdvanceCapacity(Number(beforeSnapshot.overview.minute), totalMinutes);
@@ -890,11 +904,21 @@ export function startObserverEngine(): () => void {
         shadowObserver.suspend(false);
         residentAI.suspend(document.visibilityState !== 'visible', 'stopped');
       } else ownedCore?.dispose();
-      threeWorldRenderer?.breakFootTrafficContinuity();
       simulationClock?.resetAccumulator();
       if (!stopped) {
-        void saveCheckpoint(Date.now());
-        if (document.visibilityState === 'visible') simulationClock?.start();
+        try {
+          characterLayer?.setAnimationSuspended(false);
+        } catch (error) {
+          console.warn('LifeLens legacy fast-forward presentation recovery failed', error);
+        }
+        try {
+          resumeThreeAfterFastForward();
+        } catch (error) {
+          console.warn('LifeLens 3D fast-forward presentation recovery failed', error);
+        } finally {
+          void saveCheckpoint(Date.now());
+          if (document.visibilityState === 'visible') simulationClock?.start();
+        }
       }
     }
   }
@@ -1037,10 +1061,18 @@ export function startObserverEngine(): () => void {
   document.addEventListener('visibilitychange', onWorldVisibility);
   window.addEventListener('pagehide', onWorldPageHide);
   window.addEventListener('pageshow', onWorldPageShow);
-  const checkpointTimer = window.setInterval(() => {
-    if (!fastForwardRunning && !viewNavigationPending
+  // At most one periodic snapshot may wait on storage. Explicit lifecycle
+  // checkpoints still capture immediately and keep their original ordering.
+  let periodicCheckpointPending = false;
+  const checkpointTimer = window.setInterval(async () => {
+    if (!periodicCheckpointPending && !fastForwardRunning && !viewNavigationPending
       && document.visibilityState === 'visible' && worldSession) {
-      void saveCheckpoint(Date.now());
+      periodicCheckpointPending = true;
+      try {
+        await saveCheckpoint(Date.now());
+      } finally {
+        periodicCheckpointPending = false;
+      }
     }
   }, 15000);
 

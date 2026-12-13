@@ -30,6 +30,7 @@ export interface FieldWildlifeFrame {
 interface Track {
   species: WildlifeSpecies;
   behavior: WildlifeAnimalObservation['behavior'];
+  travelBehavior: WildlifeAnimalObservation['behavior'];
   fromX: number;
   fromY: number;
   targetX: number;
@@ -70,7 +71,8 @@ export class FieldWildlifeMotion {
       let hash = 0;
       for (const char of id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
       track = {
-        species, behavior: animal.behavior, fromX: gridX, fromY: gridY, targetX: gridX, targetY: gridY,
+        species, behavior: animal.behavior, travelBehavior: animal.behavior,
+        fromX: gridX, fromY: gridY, targetX: gridX, targetY: gridY,
         started: time, duration: 0, direction: hash % 8, phaseOffset: (hash % 97) / 97,
       };
       this.tracks.set(id, track);
@@ -87,6 +89,7 @@ export class FieldWildlifeMotion {
       track.targetX = gridX;
       track.targetY = gridY;
       track.started = time;
+      track.travelBehavior = animal.behavior;
       track.duration = continuous && distance > .001 ? 400 / wildlifeVisualTravelMultiplier(animal.behavior) : 0;
       if (continuous && distance > .001) {
         // Atlas rotations are clockwise as viewed from above.
@@ -103,7 +106,10 @@ export class FieldWildlifeMotion {
       track.duration = 0;
     }
     const { gridX: x, gridY: y, moving } = fieldWildlifePosition(track, time);
-    const clip = wildlifeRigClip(species, animal.behavior, moving ? 1 : 0, 1);
+    // A behavior-only observation cannot relabel an existing travel segment.
+    // Missing labels keep the legacy generic travel fallback.
+    const clipBehavior = moving && animal.behavior !== undefined ? track.travelBehavior : animal.behavior;
+    const clip = wildlifeRigClip(species, clipBehavior, moving ? 1 : 0, 1);
     const period = clip === 'run' || clip === 'hunt' ? 480
       : clip === 'walk' || clip === 'swim' ? 820 : 2200;
     return { gridX: x, gridY: y, direction: track.direction, clip, phase: (time / period + track.phaseOffset) % 1 };

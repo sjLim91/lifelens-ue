@@ -1,6 +1,8 @@
 #include <iostream>
+#include <vector>
 
 #include "lifelens/CivilizationDecision.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/SettlementNetwork.h"
 
 using namespace lifelens;
@@ -65,10 +67,10 @@ int main()
     world.characters={first,migrant};
 
     const GridPos firstCenter{0,0};
-    const GridPos secondCenter{
-        SettlementServiceRadiusGrid*4,
-        0
-    };
+    const GridPos offshoreCenter{SettlementServiceRadiusGrid*4,0};
+    // The old four-radius point is ocean for this real generation-v2 seed.
+    // Use dry ground three full service radii away for the positive case.
+    const GridPos secondCenter{SettlementServiceRadiusGrid*3,0};
 
     StorageSite firstStorage;
     firstStorage.id=1;
@@ -91,10 +93,18 @@ int main()
     CHECK(!hasOperationalFirePitNear(world,secondCenter));
     CHECK(!hasOperationalFurnaceNear(world,secondCenter));
 
+    CHECK(!coreGroundTraversable(world,offshoreCenter));
+    CHECK(!choosePrimitiveStorageSite(world,migrant.id,offshoreCenter).available);
+
+    CHECK(coreGroundTraversable(world,firstCenter));
+    CHECK(coreGroundTraversable(world,secondCenter));
     const PrimitiveStorageSiteOpportunity storageSite=
         choosePrimitiveStorageSite(world,migrant.id,secondCenter);
     CHECK(storageSite.available);
     CHECK(manhattan(storageSite.pos,firstCenter)>SettlementServiceRadiusGrid);
+    CHECK(coreGroundTraversable(world,storageSite.pos));
+    std::vector<GridPos> storageRoute;
+    CHECK(buildCoreGroundRoute(world,secondCenter,storageSite.pos,1,storageRoute));
     ConstructedFacility* secondStorageProject=
         establishPrimitiveStorageProject(
             world,migrant.id,storageSite.pos);

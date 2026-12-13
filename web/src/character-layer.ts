@@ -363,6 +363,7 @@ export class CharacterLayer {
   private animationFrame: number | null = null;
   private disposed = false;
   private occluded = false;
+  private animationSuspended = false;
   private simulationSpeed = 1;
   private readonly onVisibilityChange = () => {
     this.cancelFrame();
@@ -481,6 +482,14 @@ export class CharacterLayer {
     this.simulationSpeed = normalizeSimulationSpeed(speed);
     this.lastFrame = performance.now();
     this.requestFrame();
+  }
+
+  setAnimationSuspended(suspended: boolean): void {
+    if (this.disposed || this.animationSuspended === suspended) return;
+    this.animationSuspended = suspended;
+    this.cancelFrame();
+    this.lastFrame = performance.now();
+    if (!suspended) this.requestFrame();
   }
 
   setOccluded(occluded: boolean): void {
@@ -693,14 +702,24 @@ export class CharacterLayer {
 
     for (const actor of this.actors.values()) {
       if (!actor.root.visible) continue;
-      actor.currentX += (actor.targetX - actor.currentX) * ease;
-      actor.currentY += (actor.targetY - actor.currentY) * ease;
+      if (this.animationSuspended) {
+        // Resizing or revealing the view can request one current still frame.
+        // It uses the new projection without advancing the animation clock.
+        actor.currentX = actor.targetX;
+        actor.currentY = actor.targetY;
+      } else {
+        actor.currentX += (actor.targetX - actor.currentX) * ease;
+        actor.currentY += (actor.targetY - actor.currentY) * ease;
+      }
       actor.root.position.set(actor.currentX, actor.currentY, 0);
-      if (this.simulationSpeed > 0) this.setAction(actor, frameTime < actor.movingUntil);
-      actor.mixer.update(dt);
+      if (!this.animationSuspended) {
+        if (this.simulationSpeed > 0) this.setAction(actor, frameTime < actor.movingUntil);
+        actor.mixer.update(dt);
+      }
     }
 
     this.renderer.render(this.scene, this.camera);
-    if (this.readyState && this.simulationSpeed > 0 && [...this.actors.values()].some(a => a.root.visible)) this.requestFrame();
+    if (!this.animationSuspended && this.readyState && this.simulationSpeed > 0
+      && [...this.actors.values()].some(a => a.root.visible)) this.requestFrame();
   };
 }

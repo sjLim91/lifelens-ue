@@ -59,6 +59,31 @@ function bake(actor,label){
   meshes.push({positions,colors,indices:mesh.geometry.index?[...mesh.geometry.index.array]:Array.from({length:p.count},(_,i)=>i)});
  });review.push({label,meshes});
 }
+const careLayer=await layer();
+test('designated dependent escort cannot pose as care away from its reported active sanitation site',()=>{
+ const site={id:'72',kind:'DugPit',gridX:64,gridY:64,active:true};
+ const care=p({kind:'Parenting',parentingAction:'ToiletAssist',targetResidentId:'2',sanitationSiteId:site.id});
+ const pose=(directive=care,x=64,sites=[site],available=true)=>{
+  careLayer.setWorldObjects({available,sanitationSites:sites});
+  const residents=[resident('1',{...directive,targetGridX:x},{alive:true,gridX:x}),
+    resident('2',null,{alive:true,gridX:x,lifeStage:'Baby',ageYears:1})];
+  const facts=JSON.stringify(residents);
+  careLayer.setResidents(residents,terrain,0,0);
+  careLayer.rebasePresentation();
+  careLayer.update(1/60);
+  assert.equal(JSON.stringify(residents),facts);
+  return careLayer.actors.get('1').active;
+ };
+ assert.equal(pose(), 'care', 'supported designated contact keeps its existing pose');
+ assert.equal(pose(care,63), 'idle', 'co-located child during return does not re-authorize care');
+ assert.equal(pose(care,64,[{...site,active:false}]), 'idle', 'inactive site is not contact');
+ assert.equal(pose(care,64,[{...site,id:'73'}]), 'idle', 'a different site does not substitute');
+ assert.equal(pose(care,64,[site],false), 'idle', 'unavailable site observation fails closed');
+ assert.equal(pose({...care,sanitationSiteId:'0'},63), 'care', 'existing outdoor fallback is preserved');
+ assert.equal(pose({...care,parentingAction:'Feed',sanitationSiteId:'0'},63), 'care', 'actual feeding presentation is unchanged');
+ assert.equal(pose({...care,active:false},63), 'idle', 'interruption clears the pose');
+});
+careLayer.dispose();
 const l=await layer();
 for(const [name,support,window] of [['ground',0,terrain],['bedding',.14,{...terrain,humanTraces:{entries:[{id:'bed',kind:'Facility',facilityKind:'SleepingPlace',state:'Operational',gridX:64,gridY:64}]}}]]){
  test('native sleep enter/rest/wake stays above '+name,()=>{

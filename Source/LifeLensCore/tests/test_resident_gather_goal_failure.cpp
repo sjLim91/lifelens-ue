@@ -414,6 +414,39 @@ void survivalInterruptResumesSameGoal()
     }
     assert(loggedInterruption);
 
+    // This controlled branch supplies Stone independently of the old token.
+    // Retirement can observe satisfaction but cannot attribute a harvest.
+    auto supplied=paused;
+    auto& suppliedInventory=supplied.world.characters.front().civilization.inventory;
+    assert(suppliedInventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==0);
+    suppliedInventory.add({ItemKind::RawMaterial,MaterialKind::Stone,4,0.5,1.0});
+    Simulation externallySatisfied(1);
+    assert(externallySatisfied.restoreSnapshot(supplied,&error));
+    const int suppliedStock=al1_test::resource(externallySatisfied,source).quantity;
+    std::vector<std::string> retirementEvents;
+    externallySatisfied.onEvent([&](const std::string& event){
+        retirementEvents.push_back(event);
+    });
+    externallySatisfied.step();
+    assert(al1_test::resource(externallySatisfied,source).quantity==suppliedStock);
+    assert(al1_test::resident(externallySatisfied,actor).civilization.inventory.count(
+        ItemKind::RawMaterial,MaterialKind::Stone)==4);
+    assert(!externallySatisfied.captureSnapshot().runtime.at(actor).suspendedGather.active());
+    int retirementReceipts=0;
+    for(const auto& event:retirementEvents){
+        if(al1_test::field(event,"actor")!=std::to_string(actor)
+           ||al1_test::field(event,"pending_token")!="101") continue;
+        assert(event.find("AL1_CORE_GOAL_UNMET actor=")==std::string::npos);
+        assert(event.find("AL1_CORE_GATHER_RESULT actor=")==std::string::npos);
+        assert(event.find("AL1_CORE_GOAL_RESULT actor=")==std::string::npos);
+        if(event.find("AL1_CORE_GOAL_SATISFIED_WITHOUT_RESUME actor=")!=std::string::npos){
+            assert(al1_test::number(event,"goal_id")==101);
+            assert(al1_test::field(event,"disposition")=="already-achieved");
+            ++retirementReceipts;
+        }
+    }
+    assert(retirementReceipts==1);
+
     // No original token is revived by reloading the in-flight survival plan.
     const auto bytes=al1_test::bytes(paused);
     SimulationStateSnapshot decoded;

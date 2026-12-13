@@ -31,11 +31,14 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       shrubCoverage01:coverage,grassCoverage01:coverage,
     })],0,0,'clarity-seed'),humanTraces:{total:traces.length,entries:traces}});
   const makeScene=(window,selectedResidentId=null,civilization={available:false})=>{
-    const ops=[],ctx={globalAlpha:1};
+    const ops=[],strokeColors=[],ctx={globalAlpha:1};
     for(const name of ['clearRect','fillRect','fillText','strokeText',
       'beginPath','moveTo','lineTo','closePath','fill','stroke','arc',
       'ellipse','strokeRect','quadraticCurveTo']) {
-      ctx[name]=(...args)=>ops.push({name,args,alpha:ctx.globalAlpha});
+      ctx[name]=(...args)=>{
+        if(name==='stroke')strokeColors.push(ctx.strokeStyle);
+        return ops.push({name,args,alpha:ctx.globalAlpha});
+      };
     }
     const sprites=[];
     const painter={draw:(_ctx,name,x,y,w,h)=>{
@@ -49,7 +52,7 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       terrain:window,residents:[resident],civilization,centerX:0,centerY:0,zoom:1,
       selectedResidentId,
     },new ResidentContinuity(),painter);
-    return {ops,sprites,result};
+    return {ops,sprites,result,strokeColors};
   };
 
   test('F1b nearby seeded canopy positions are genuinely dispersed, deterministic and local',()=>{
@@ -76,6 +79,23 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.equal(fieldFacilityArt(facility('Shelter','ruined',16,16,{state:'Ruined'})).groundMark,'Ruined');
     assert.ok(physical.every(kind=>fieldFacilityArt(facility(kind)).clearance>0));
     assert.equal(physical.filter(kind=>fieldFacilityArt(facility(kind)).sprite==='hut').length,1);
+  });
+
+  test('D14 only a confirmed active and lit FirePit draws flames; its physical pit remains',()=>{
+    const on=facility('FirePit','pit',16,16,{lit:true});
+    const off={...on,lit:false};
+    const unknown={...on};delete unknown.lit;
+    const inactive={...on,active:false};
+    const ruined={...off,state:'Ruined'};
+    assert.equal(fieldFacilityArt(on).groundMark,undefined);
+    for(const it of [off,unknown,inactive]){
+      assert.equal(fieldFacilityArt(it).groundMark,'UnlitFirePit');
+      const scene=makeScene(terrain([it]));
+      assert.ok(!scene.sprites.some(s=>s.name==='fire'));
+      assert.deepEqual(scene.result.markers,makeScene(terrain([on])).result.markers);
+    }
+    assert.equal(fieldFacilityArt(ruined).groundMark,'Ruined');
+    assert.ok(makeScene(terrain([on])).sprites.some(s=>s.name==='fire'));
   });
 
   test('G08 an operational unplanted plot keeps its anchor without drawing the crop atlas',()=>{
@@ -105,6 +125,30 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       makeScene(terrain([])).ops.filter(op=>op.name==='fill').length);
   });
 
+  test('G08 material delivery alone does not draw assembled workbench parts',()=>{
+    // Natural seed 874213954: facility #2, m1101 / m1711 / m1727.
+    // Core delivery can set UnderConstruction even with zero completed work.
+    const site=facility('WorkSurface','2',16,16,{
+      state:'UnderConstruction',active:false,requiredMaterialUnits:5,
+    });
+    const render=(progress01,deliveredMaterialUnits)=>makeScene(terrain([
+      {...site,progress01,deliveredMaterialUnits},
+    ]));
+    const early=render(0,1),ready=render(0,5),worked=render(.266915,5);
+    const markers=scene=>scene.result.markers.filter(m=>m.kind==='trace')
+      .map(({id,x,y})=>({id,x,y}));
+    assert.equal(markers(early).length,1);
+    assert.deepEqual(markers(early),markers(ready));
+    assert.deepEqual(markers(ready),markers(worked));
+    const woodParts=scene=>scene.strokeColors.filter(color=>color==='#b3976b');
+    for(const scene of [early,ready,render(NaN,5)]){
+      assert.ok(scene.ops.some(op=>op.name==='ellipse'),'keep the observed site footprint');
+      assert.equal(woodParts(scene).length,0,'no assembled posts without physical work');
+      assert.equal(scene.sprites.some(sprite=>sprite.name==='workbench'),false);
+    }
+    assert.equal(woodParts(worked).length,1,'actual positive work still draws its posts');
+  });
+
   test('only a shelter under construction draws the house frame',()=>{
     const planned=facility('Shelter','planned',16,16,{state:'Planned'});
     const mat=facility('SleepingPlace','mat',8,8,{state:'UnderConstruction'});
@@ -128,7 +172,7 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     // The atlas sample is a plot with known planted crops. The separate
     // bare/unknown test covers operational plots that cannot show this art.
     const traces=physical.map((kind,i)=>facility(kind,String(i),4+i*3,8+(i%3)*6,
-      kind==='CultivatedPlot'?{cropPlanted:true}:{}));
+      kind==='CultivatedPlot'?{cropPlanted:true}:kind==='FirePit'?{lit:true}:{}));
     const world=terrain(traces,.2);
     const town={available:true,settlements:[{
       id:'real-town',active:true,gridX:23,gridY:26,

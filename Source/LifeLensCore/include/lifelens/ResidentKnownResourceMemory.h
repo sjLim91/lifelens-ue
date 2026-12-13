@@ -131,10 +131,36 @@ inline std::size_t rememberResidentKnownLocalResources(
     const World& world,Character& actor,GridPos actualPosition)
 {
     using namespace resident_known_resource_detail;
-    const auto view=observeLocalResourceProximity(world,actor.id,actualPosition,6,4);
-    if(!actor.alive ||view.actor!=actor.id ||actor.id==0) return 0;
+    if(!actor.alive ||actor.id==0) return 0;
+    std::vector<ObservedLocalResource> recheck;
+    for(const auto& known:residentKnownResources(actor,world.minute)){
+        const auto distance=perceptionGridDistance(actualPosition,known.position);
+        if(distance<=6){
+            recheck.push_back({known.nodeId,known.material,known.position,
+                static_cast<int>(distance),ObservedResourceAbundance::Present});
+        }
+    }
+    const auto view=observeLocalResourceProximity(world,actor.id,actualPosition,6,4,
+        recheck.empty()?nullptr:&recheck);
+    if(view.actor!=actor.id) return 0;
     std::size_t newlyRemembered=0;
     for(const auto& sensed:view.nearbyResources){
+        if(sensed.abundance==ObservedResourceAbundance::DepletedKnown){
+            // This per-node planning estimate ordinarily replaces prior
+            // inferred observations. Once personally rechecked and empty it
+            // must not resurface at a distance, including through an old
+            // duplicate. Firsthand histories/outcomes use other schemas.
+            auto& memories=actor.memory.entries;
+            memories.erase(std::remove_if(memories.begin(),memories.end(),
+                [&](const auto& memory){
+                    ResidentKnownResource known;
+                    return readResidentKnownResource(memory,actor.id,world.minute,known)
+                        &&known.nodeId==sensed.nodeId &&known.material==sensed.material
+                        &&known.position.x==sensed.position.x
+                        &&known.position.y==sensed.position.y;
+                }),memories.end());
+            continue;
+        }
         const auto live=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
             [&](const ResourceNode& node){return node.id==sensed.nodeId;});
         if(live==world.resourceNodes.end() ||live->material!=sensed.material

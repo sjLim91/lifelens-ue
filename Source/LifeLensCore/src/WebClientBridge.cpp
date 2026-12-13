@@ -8,6 +8,7 @@
 #include "lifelens/ResidentAIExistingAffordance.h"
 #include "lifelens/ResidentCognitivePreference.h"
 #include "lifelens/ResidentContextOutcomeLearning.h"
+#include "lifelens/ResidentCivilizationOutcomeLearning.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 
 #include <algorithm>
@@ -167,7 +168,8 @@ bool hasRecentRepeatedCoreFailure(const Character& actor,int minute)
         const bool success=memory.tags[2]=="success";
         std::string attempt;
         if(key.rfind("Civilization:",0)==0 &&memory.who==actor.id){
-            if(!residentAIVerifiedGatherOutcome(actor,memory,key,minute).has_value())
+            if(!residentAIVerifiedGatherOutcome(actor,memory,key,minute).has_value()
+               || (!success && !residentPaidCompositionFailureEvidence(actor,memory)))
                 continue;
             // The Core civilization writer records at most one attempt of
             // one action per minute, including legacy source-less outcomes.
@@ -874,7 +876,10 @@ void appendResidentPresentationJson(
     out << "\"physicalGoal\":\"" << goalName(presentation.physicalGoal) << "\",";
     out << "\"socialIntent\":\"" << socialIntentName(presentation.socialIntent) << "\",";
     out << "\"civilizationIntent\":\"" << civilizationIntentName(presentation.civilizationIntent) << "\",";
-    if(presentation.active && presentation.contextActionToken!=0
+    const bool completedRecordRead=presentation.contextActionToken==0
+        &&presentation.phase==PresentationActionPhase::Interacting
+        &&presentation.civilizationExperiment==ExperimentKind::ReadArtifactRecord;
+    if(presentation.active && (presentation.contextActionToken!=0 || completedRecordRead)
        && presentation.kind==PresentationActionKind::Civilization
        && presentation.civilizationIntent==CivilizationIntent::Experiment
        && presentation.civilizationExperiment){
@@ -903,6 +908,8 @@ void appendResidentPresentationJson(
     out << "\"issuedMinute\":" << presentation.issuedMinute << ",";
     out << "\"targetResidentId\":\"" << presentation.targetResidentId << "\",";
     out << "\"hasTargetGrid\":" << (presentation.hasTargetGrid ? "true" : "false") << ",";
+    if(presentation.dependentEscortReturning)
+        out << "\"dependentEscortReturning\":true,";
     out << "\"targetGridX\":" << presentation.targetGrid.x << ",";
     out << "\"targetGridY\":" << presentation.targetGrid.y << ",";
     out << "\"hasObjectTarget\":" << (presentation.hasObjectTarget ? "true" : "false") << ",";

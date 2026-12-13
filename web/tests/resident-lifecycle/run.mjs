@@ -86,6 +86,30 @@ test('Married/Commitment and Dating/Intimacy coalesce visuals only; unmatched so
 test('scale settles around feet pivot and freezes without mutation of Core facts',()=>{
  const root=new THREE.Group(),model=new THREE.Group(),shape=new ResidentLifeShape(root,model),r=resident();root.position.set(2,0,3);shape.setFacts(r,new THREE.Vector3(1,1,1),true);shape.setFacts({...r,lifeStage:'Child'},new THREE.Vector3(1.4,1.4,1.4));shape.updateScale(.1);assert(root.scale.y>1&&root.scale.y<1.4);const previous=root.scale.y;shape.updateScale(0);assert.equal(root.scale.y,previous);shape.updateScale(1);assert.equal(root.scale.y,1.4);assert.deepEqual(root.position.toArray(),[2,0,3]);assert.equal(r.lifeStage,'Adult');
 });
+test('a new explicit biological stage appears on a paused fast-forward without interpolating',()=>{
+ const scale=r=>{const a=appearance(r);return new THREE.Vector3(a.heightWorldUnits*a.widthScale,a.heightWorldUnits,a.heightWorldUnits*a.depthScale);};
+ const child=resident('boy',{sex:'Male',lifeStage:'Child',ageYears:12});
+ const female=resident('woman',{sex:'Female',lifeStage:'MiddleAge',ageYears:64});
+ const verify=(before,after)=>{
+   const root=new THREE.Group(),shape=new ResidentLifeShape(root,new THREE.Group());root.position.set(9,0,-5);
+   const from=scale(before),to=scale(after);assert.notDeepEqual(from.toArray(),to.toArray());
+   shape.setFacts(before,from,true);shape.setFacts(after,to);shape.setFacts(after,to);
+   shape.updateScale(0);assert.deepEqual(root.scale.toArray(),to.toArray());
+   shape.updateScale(0);assert.deepEqual(root.scale.toArray(),to.toArray());
+   assert.deepEqual(root.position.toArray(),[9,0,-5]);
+ };
+ verify(child,{...child,ageYears:13,lifeStage:'Teen'});
+ verify(female,{...female,ageYears:65,lifeStage:'Elderly'});
+ const root=new THREE.Group(),shape=new ResidentLifeShape(root,new THREE.Group()),before=scale(child);
+ shape.setFacts(child,before,true);
+ const birthday={...child,ageYears:13};shape.setFacts(birthday,scale(birthday));shape.updateScale(0);
+ assert.deepEqual(root.scale.toArray(),before.toArray(),'same-stage date does not snap');
+ for(const lifeStage of [undefined,'Future']){
+   const unknown={...child,lifeStage,ageYears:13};
+   shape.setFacts(unknown,scale(unknown));shape.updateScale(0);
+   assert.deepEqual(root.scale.toArray(),before.toArray(),'no snap from unknown or age-only data');
+ }
+});
 test('late initial full observation is baseline, rather than old-event replay',()=>{
  const t=timeline();t.observe([resident(),resident('b',{lifeHistory:undefined})],100);
  t.observe([resident(),resident('b',{lifeHistory:[event('Married',100,['a'])]})],101);assert.equal(t.activeCues.length,0);

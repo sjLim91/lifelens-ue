@@ -28,26 +28,48 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: web
     steps:
+      # A skipped job may report success to workflow_run consumers. Reject
+      # anything ineligible explicitly before checking out any source.
+      - name: Require a trusted main preview event
+        working-directory: .
+        shell: bash
+        env:
+          EVENT_KIND: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+          RUNTIME_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUNTIME_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUNTIME_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_KIND" == workflow_run ]]; then
+            if [[ "$RUNTIME_CONCLUSION" == success && "$RUNTIME_BRANCH" == main &&
+                  "$RUNTIME_REPOSITORY" == "$REPOSITORY" ]]; then
+              exit 0
+            fi
+          elif [[ "$EVENT_REF" == refs/heads/main &&
+                    ( "$EVENT_KIND" == push || "$EVENT_KIND" == workflow_dispatch ) ]]; then
+            exit 0
+          fi
+          echo "::notice::Preview held: this event is not eligible to publish main."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24.22.3'
-
-      - name: Install and verify Web dependencies
-        run: bash scripts/install-ci-dependencies.sh
+          # workflow_run's github.sha pins main at event creation. A later Web-only
+          # commit may share the official runtime inputs without losing its Web diff.
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Fetch current LifeLensCore release assets
+        shell: bash
         run: |
           rm -rf public/runtime
           mkdir -p public/runtime
@@ -73,30 +95,77 @@ jobs:
             exit 1
           fi
 
-          if [ "${{ github.event_name }}" = "workflow_run" ]; then
-            test -s public/runtime/RUNTIME_COMMIT.txt
-            expected="${{ github.event.workflow_run.head_sha }}"
-            actual="$(tr -d '\r\n' < public/runtime/RUNTIME_COMMIT.txt)"
-            echo "Expected runtime commit: $expected"
-            echo "Actual runtime commit:   $actual"
-            test "$actual" = "$expected"
-          elif [ -s public/runtime/RUNTIME_COMMIT.txt ]; then
-            echo "Runtime source commit: $(tr -d '\r\n' < public/runtime/RUNTIME_COMMIT.txt)"
+      - name: Verify runtime provenance for this preview
+        id: preview-runtime
+        shell: bash
+        env:
+          EVENT_KIND: ${{ github.event_name }}
+          EXPECTED_RUNTIME: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          actual="$(tr -d '\r\n' < public/runtime/RUNTIME_COMMIT.txt)"
+          [[ "$actual" =~ ^[0-9a-f]{40}$ ]]
+          echo "Runtime source commit: $actual"
+          if [[ "$EVENT_KIND" == workflow_run ]]; then
+            if [[ "$actual" != "$EXPECTED_RUNTIME" ]]; then
+              echo "::notice::Preview held: published runtime no longer matches this official release event."
+              exit 1
+            fi
+          fi
+          if git merge-base --is-ancestor "$actual" HEAD; then
+            :
+          else
+            status=$?
+            if [[ "$status" != 1 ]]; then
+              exit "$status"
+            fi
+            echo "::notice::Preview held: runtime commit is not an ancestor of the built main."
+            exit 1
           fi
 
+          # Keep aligned with the Web Runtime Release workflow's main push paths.
+          # Compare the downloaded runtime source, not the previous Web push:
+          # an intervening Web-only commit must not hide an unreleased Core diff.
+          if git diff --quiet --no-ext-diff "$actual" HEAD -- \
+            ':(top)Source/LifeLensCore/**' ':(top)Clients/Web/**' \
+            ':(top)Tools/build_web_client.py' ':(top).github/workflows/web-runtime-release.yml'; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [[ "$status" != 1 ]]; then
+              exit "$status"
+            fi
+            echo "::notice::Preview held: checked-out main still needs a matching official runtime."
+            exit 1
+          fi
+
+      - name: Setup Node
+        if: steps.preview-runtime.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+
+      - name: Install and verify Web dependencies
+        if: steps.preview-runtime.outputs.ready == 'true'
+        run: bash scripts/install-ci-dependencies.sh
+
       - name: 고정 저장 복원 실행 파일 검증
+        if: steps.preview-runtime.outputs.ready == 'true'
         shell: bash
         run: |
           bash "$GITHUB_WORKSPACE/Tools/stage_web_runtime_compat.sh" \
             "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/web/public" "$GITHUB_REPOSITORY" "$RELEASE_TAG"
 
       - name: Typecheck
+        if: steps.preview-runtime.outputs.ready == 'true'
         run: npm run typecheck
 
       - name: Build
+        if: steps.preview-runtime.outputs.ready == 'true'
         run: npm run build
 
       - name: Verify preview launcher is bundled
+        if: steps.preview-runtime.outputs.ready == 'true'
         run: |
           test -s dist/launch.html
           test -s dist/launch.svg
@@ -112,10 +181,12 @@ jobs:
           )
 
       - name: Include verified CC0 assets in the published Pages commit
+        if: steps.preview-runtime.outputs.ready == 'true'
         run: |
           printf '# Generated verified CC0 assets are intentionally published here.\n' > dist/vendor/characters/.gitignore
 
       - name: 이전 그래픽 검토 링크를 공식 버전으로 연결
+        if: steps.preview-runtime.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -123,7 +194,51 @@ jobs:
           install -D -m 0644 "$GITHUB_WORKSPACE/.github/pages/g02-review.html" dist/g02-review/index.html
           node "$GITHUB_WORKSPACE/.github/pages/verify-legacy-review-route.mjs" dist
 
+      - name: Verify main still matches the built preview
+        id: preview-head
+        if: steps.preview-runtime.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          built="$(git rev-parse HEAD)"
+          git fetch --no-tags --filter=blob:none origin refs/heads/main
+          current="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
+          if [[ "$current" == "$built" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # A docs-only main advance never schedules another Pages build.
+          # Compare exact commit trees without checking out or running newer code.
+          # Include both workflows' trigger paths and the external Web build inputs.
+          if git merge-base --is-ancestor "$built" "$current"; then
+            :
+          else
+            status=$?
+            if [[ "$status" != 1 ]]; then
+              exit "$status"
+            fi
+            echo "::notice::Preview held: built main is not an ancestor of current main."
+            exit 1
+          fi
+          if git diff --quiet --no-ext-diff "$built" "$current" -- \
+            ':(top)web/**' ':(top).github/workflows/web-preview-pages.yml' ':(top).github/pages/**' \
+            ':(top)Source/LifeLensCore/**' ':(top)Clients/Web/**' \
+            ':(top)Tools/build_web_client.py' ':(top).github/workflows/web-runtime-release.yml' \
+            ':(top)Tools/stage_web_runtime_compat.sh' ':(top)Tools/lifelens_web_reader.lock' \
+            ':(top)Tools/package_web_runtime_compat.mjs' ':(top)Tools/prepare_web_character_assets.py'; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [[ "$status" != 1 ]]; then
+              exit "$status"
+            fi
+            echo "::notice::Preview held: current main changes Web or runtime build inputs."
+            exit 1
+          fi
+
       - name: Publish preview branch
+        if: steps.preview-head.outputs.ready == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

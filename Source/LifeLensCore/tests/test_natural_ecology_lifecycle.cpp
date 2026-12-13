@@ -11,6 +11,54 @@
 #include <iostream>
 #include <numeric>
 using namespace lifelens;
+static void verifySameTickPlantTemperatureReuse()
+{
+    World observed{77,0,4};
+    observed.minute=480;
+    observed.resourceNodes.clear();
+    observed.materializeNaturalChunk({26,27});
+    observed.materializeNaturalChunk({26,28});
+    // Positionless generated patch and the origin of a truly non-generated
+    // patch use distinct sources, including with the game time changing.
+    constexpr ResourceNodeId legacyId=8830580813408763938ULL;
+    constexpr ResourceNodeId originId=617;
+    const auto legacy=std::find_if(observed.resourceNodes.begin(),observed.resourceNodes.end(),
+        [](const ResourceNode& n){return n.id==legacyId;});
+    assert(legacy!=observed.resourceNodes.end() && naturalPlantPhenologyTracked(*legacy));
+    legacy->pos={0,0};
+    observed.resourceNodes.push_back({originId,MaterialKind::PlantFood,7,20,true,1,{0,0}});
+    std::sort(observed.resourceNodes.begin(),observed.resourceNodes.end(),
+        [](const ResourceNode& a,const ResourceNode& b){return a.id<b.id;});
+    bool signal=false;
+    for(int minute:{46080,46085,147455,147460,311040,311045,460800}){
+        observed.minute=minute;
+        World reference=observed;
+        advanceNaturalEcology(observed);
+        const auto phase=deriveSimulationCalendar(minute).annualPhase;
+        NaturalPlantCompatibilityPositions compatibility;
+        for(std::size_t i=0;i<reference.resourceNodes.size();++i){
+            auto& direct=reference.resourceNodes[i];
+            if(!naturalPlantPhenologyTracked(direct))continue;
+            refreshNaturalPlantPhenology(reference,direct,phase,compatibility);
+            const auto& reused=observed.resourceNodes[i];
+            assert(reused.id==direct.id && reused.quantity==direct.quantity);
+            assert(reused.flower01==direct.flower01 && reused.fruit01==direct.fruit01);
+            signal=signal||reused.flower01>0.0||reused.fruit01>0.0;
+        }
+        assert(observed.snowpacks.size()==observed.generatedNaturalChunks.size());
+        for(const auto& reused:observed.snowpacks){
+            auto previous=std::find_if(reference.snowpacks.begin(),reference.snowpacks.end(),
+                [&](const SnowpackState& a){return a.coord==reused.coord;});
+            SnowpackState expected=previous!=reference.snowpacks.end()
+                ?*previous:SnowpackState{reused.coord,0.0,observed.minute-5};
+            advanceSnowpack(expected,deriveDynamicEnvironment(
+                observed.genesisIdentity(),reused.coord,minute));
+            assert(expected.minute==reused.minute && expected.depthMeters==reused.depthMeters);
+        }
+    }
+    assert(signal);
+}
+
 static void verifyLegacyPlantClimateAfterHarvest()
 {
     constexpr WorldSeed seed=77;
@@ -295,6 +343,7 @@ static void verifyCompatibilityPlantIdentityPrecedence()
 
 int main()
 {
+    verifySameTickPlantTemperatureReuse();
     verifyCompatibilityPlantIdentityPrecedence();
     verifyLegacyPlantClimateAfterHarvest();
     // Real generated patch seen in the seed-77 day-72 public WASM run.

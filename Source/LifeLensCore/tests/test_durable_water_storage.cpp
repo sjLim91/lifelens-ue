@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "lifelens/CivilizationDecision.h"
@@ -49,8 +50,133 @@ static bool hasLiveWaterNode(const World& world)
     return false;
 }
 
+static int naturalWaterUnits(const World& world)
+{
+    int units=0;
+    for(const ResourceNode& node:world.resourceNodes){
+        if(node.material==MaterialKind::Water) units+=node.quantity;
+    }
+    return units;
+}
+
+// Keep the actual normal New Game execution path, which has no legacy Sink.
+// The other founders stay in the valid snapshot but cannot use the test water.
+static int checkEmergencyWaterSettlement()
+{
+    enum class Supply { Carry, Natural, None };
+    for(const auto& [goal,supply]:{
+            std::pair{Goal::Drink,Supply::Carry},
+            std::pair{Goal::Wash,Supply::Carry},
+            std::pair{Goal::Wash,Supply::Natural},
+            std::pair{Goal::Wash,Supply::None}}){
+        SimulationRuleset rules=DefaultSimulationRuleset;
+        rules.needs.hungerPerMinute=0.0;
+        rules.needs.thirstPerMinute=0.0;
+        rules.needs.sleepPerMinute=0.0;
+        rules.needs.bladderPerMinute=0.0;
+        rules.needs.hygienePerMinute=0.0;
+        Simulation sim(9123402,0,CurrentWorldGenerationVersion,rules);
+        sim.setupNewGame();
+        const CharacterId id=sim.world().characters.front().id;
+        auto setup=sim.captureSnapshot();
+        auto& actor=setup.world.characters.front();
+        for(Character& resident:setup.world.characters){
+            if(resident.id!=id) resident.alive=false;
+        }
+        actor.needs={0.01,goal==Goal::Drink ? 0.93 : 0.01,
+            0.01,0.01,goal==Goal::Wash ? 0.93 : 0.01};
+        while(actor.civilization.inventory.remove(
+            ItemKind::RawMaterial,MaterialKind::Water,1)) {}
+        while(actor.civilization.inventory.remove(
+            ItemKind::SimpleContainer,MaterialKind::Unknown,1,true)) {}
+        if(supply==Supply::Carry) addFilledWaterContainers(
+            actor.civilization.inventory,1);
+
+        if(supply!=Supply::Carry){
+            bool source=false;
+            for(ResourceNode& node:setup.world.resourceNodes){
+                if(node.material!=MaterialKind::Water) continue;
+                node.quantity=0;
+                if(supply!=Supply::Natural || source) continue;
+                GridPos access{};
+                if(resolveCivilizationResourceAccessGridPosition(
+                        setup.world,node.id,access)){
+                    // Start on a real accessible bank with exactly one unit
+                    // left. Finishing a paid wash must not need another unit.
+                    node.quantity=1;
+                    setup.runtime.at(id).pos=access;
+                    source=true;
+                }
+            }
+            CHECK(supply!=Supply::Natural || source);
+        }
+        const int initialNatural=naturalWaterUnits(setup.world);
+        std::string error;
+        CHECK(sim.restoreSnapshot(setup,&error));
+        sim.step();
+        auto observe=[&]()->const Character&{
+            return sim.world().characters.front();
+        };
+        if(supply==Supply::None){
+            CHECK(observe().needs.hygiene>=0.93);
+            CHECK(naturalWaterUnits(sim.world())==0);
+            CHECK(rawWaterUnitCount(observe().civilization.inventory)==0);
+            continue;
+        }
+        const int expectedBank=initialNatural-(supply==Supply::Natural ? 1 : 0);
+        CHECK(naturalWaterUnits(sim.world())==expectedBank);
+        CHECK(rawWaterUnitCount(observe().civilization.inventory)==0);
+        CHECK(simpleContainerCount(observe().civilization.inventory)
+            ==(supply==Supply::Carry ? 1 : 0));
+
+        const int duration=emergencyUseDurationTicks(goal);
+        if(goal==Goal::Drink){
+            CHECK(duration==1);
+            CHECK(observe().needs.thirst<0.48);
+            CHECK(sim.captureSnapshot().runtime.at(id).consecutiveFailures==0);
+            continue;
+        }
+
+        const auto paid=sim.captureSnapshot();
+        const auto& interaction=paid.runtime.at(id);
+        CHECK(interaction.actionIndex<interaction.plan.size());
+        CHECK(interaction.plan[interaction.actionIndex].type==ActionType::EmergencyUse);
+        CHECK(interaction.plan[interaction.actionIndex].remainingTicks==duration-1);
+        CHECK(sim.observeResidentPresentation(id).phase==PresentationActionPhase::Interacting);
+        std::vector<std::uint8_t> bytes;
+        CHECK(encodeSimulationSnapshot(paid,bytes,&error));
+        SimulationStateSnapshot decoded;
+        CHECK(decodeSimulationSnapshot(bytes,decoded,&error));
+        Simulation resumed(1,0,CurrentWorldGenerationVersion,rules);
+        CHECK(resumed.restoreSnapshot(decoded,&error));
+
+        for(int paidMinute=1;paidMinute<duration;++paidMinute){
+            const double prior=observe().needs.hygiene;
+            sim.step();
+            resumed.step();
+            CHECK(prior-observe().needs.hygiene>0.15);
+            CHECK(naturalWaterUnits(sim.world())==expectedBank);
+            CHECK(rawWaterUnitCount(observe().civilization.inventory)==0);
+            CHECK(simpleContainerCount(observe().civilization.inventory)
+                ==(supply==Supply::Carry ? 1 : 0));
+            std::vector<std::uint8_t> continuous,replayed;
+            CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),continuous,&error));
+            CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayed,&error));
+            CHECK(continuous==replayed);
+        }
+        const auto settled=sim.captureSnapshot();
+        const auto& outcome=settled.runtime.at(id);
+        CHECK(outcome.actionIndex>=outcome.plan.size());
+        CHECK(outcome.consecutiveFailures==0);
+        CHECK(observe().needs.hygiene<0.31);
+    }
+    std::cout<<"emergency water settlement: drink, four-tick portable/natural wash, no supply, and replay passed\n";
+    return 0;
+}
+
 int main()
 {
+    CHECK(checkEmergencyWaterSettlement()==0);
     Simulation simulation(640041,910021);
     simulation.setupNewGame();
     World& world=simulation.world();

@@ -1,12 +1,15 @@
 #include "lifelens/Simulation.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/SocietyEconomy.h"
 #include "lifelens/ResidentCognitiveTeachingPreference.h"
+#include "lifelens/ResidentMind.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <iomanip>
 #include <sstream>
+#include <unordered_map>
 
 namespace lifelens {
 namespace {
@@ -49,7 +52,9 @@ void Simulation::processCivilizationKnowledgeEvent(
            || !contextActionNearTarget(
                 observerRuntime->second.pos,
                 demonstrationPos,
-                CivilizationKnowledgeWitnessRadiusTiles)){
+                CivilizationKnowledgeWitnessRadiusTiles)
+           || !residentHasLineOfSight(
+                world_,observerRuntime->second.pos,demonstrationPos)){
             continue;
         }
 
@@ -94,11 +99,20 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
         return;
     }
 
+    // Custody survives interruption of the current physical action. An
+    // empty plan/command does not free the caregiver for optional teaching.
+    const auto teacherSlotAvailable=[](const Runtime& runtime){
+        return !runtime.dependentEscort.active()
+            && !runtime.pendingContext.active()
+            && !runtime.gatherProspect.active()
+            && runtime.plan.empty();
+    };
+
     // Tagged reuse of the existing teaching payload keeps old saves readable.
     // A design demonstration owns the same travel/time/survival action slot.
     for(auto& teacher:world_.characters){
         auto tr=runtime_.find(teacher.id);
-        if(tr==runtime_.end() ||tr->second.pendingContext.active() ||tr->second.gatherProspect.active() ||!tr->second.plan.empty()
+        if(tr==runtime_.end() ||!teacherSlotAvailable(tr->second)
            ||!artifactSafeToWork(teacher))continue;
         bool scheduled=false;
         for(const auto& a:teacher.civilization.inventory.artifacts){
@@ -115,6 +129,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
                 pending.issuedMinute=world_.minute;pending.knowledgeTeachingTarget=learner.id;
                 pending.civilization.experiment=ExperimentKind::ComposeMaterials;
                 pending.civilization.resourceNode=a.id;
+                pending.civilization.quantity=0; // native lesson contact minutes
                 pending.hasSpatialTarget=true;pending.targetPos=lr->second.pos;
                 tr->second.pendingContext=pending;clearNavigation(tr->second);
                 scheduled=true;break;
@@ -139,16 +154,18 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
         lifelens::observeSettlementKnowledgeNetwork(
             world_,population);
 
+    std::vector<GridPos> teachingRoute;
     for(const Character& teacher:world_.characters){
         if(!societyCanTeachTechnique(teacher)) continue;
         const auto teacherRuntime=runtime_.find(teacher.id);
         if(teacherRuntime==runtime_.end()
-           || teacherRuntime->second.pendingContext.active()
-           || teacherRuntime->second.gatherProspect.active()
-           || !teacherRuntime->second.plan.empty()){
+           || !teacherSlotAvailable(teacherRuntime->second)){
             continue;
         }
 
+        // Contact is checked only for a contender that could win. One route
+        // result per pair is enough even if the teacher knows many techniques.
+        std::unordered_map<CharacterId,bool> teachingReachability;
         for(const TechniqueKnowledge& record:teacher.civilization.knowledge.all()){
             if(static_cast<int>(record.level)<static_cast<int>(KnowledgeLevel::Reproducible)) continue;
             for(const Character& learner:world_.characters){
@@ -269,6 +286,16 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
                     (teacher.id==best.teacher && learner.id<best.learner) ||
                     (teacher.id==best.teacher && learner.id==best.learner &&
                      static_cast<int>(record.technique)<static_cast<int>(best.technique))))){
+                    if(!contextActionNearTarget(
+                        teacherRuntime->second.pos,learnerRuntime->second.pos,1)){
+                        const auto inserted=teachingReachability.try_emplace(learner.id,false);
+                        if(inserted.second){
+                            inserted.first->second=buildCoreGroundRoute(
+                                world_,teacherRuntime->second.pos,
+                                learnerRuntime->second.pos,1,teachingRoute);
+                        }
+                        if(!inserted.first->second) continue;
+                    }
                     best={teacher.id,learner.id,record.technique,score,rank};
                 }
             }
@@ -288,8 +315,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
     auto teacherRuntime=runtime_.find(best.teacher);
     const auto learnerRuntime=runtime_.find(best.learner);
     if(teacherRuntime==runtime_.end() || learnerRuntime==runtime_.end()
-       || teacherRuntime->second.pendingContext.active()
-       || teacherRuntime->second.gatherProspect.active()
+       || !teacherSlotAvailable(teacherRuntime->second)
        || learnerRuntime->second.pendingContext.active()
        || learnerRuntime->second.gatherProspect.active()) return;
 
@@ -319,3 +345,4 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
 }
 
 } // namespace lifelens
+

@@ -450,6 +450,12 @@ inline bool activeSanitationExists(
     return false;
 }
 
+inline bool inventoryHasWearablePrimitiveWrap(const Inventory& inventory)
+{
+    return std::any_of(inventory.stacks().begin(),inventory.stacks().end(),
+        isWearablePrimitiveWrap);
+}
+
 inline bool technologyOperational(
     const World& world,
     const Character& resident,
@@ -485,6 +491,9 @@ inline bool technologyOperational(
                 world,resident,TechniqueId::BronzeAlloying);
         case TechnologyId::Cultivation:
             return operationalCultivatedPlotExists(world);
+        case TechnologyId::PrimitiveWrap:
+            return inventoryHasWearablePrimitiveWrap(inventory)
+                || hasIngredients(inventory,techniqueRecipe(technique).inputs);
         case TechnologyId::None:
             return false;
         default:
@@ -536,7 +545,7 @@ inline bool capabilityAvailable(
         case CapabilityId::CarryLiquid:
             return simpleContainerCount(inventory)>0;
         case CapabilityId::WearProtection:
-            return inventory.count(ItemKind::PrimitiveWrap,MaterialKind::Fiber)>0;
+            return inventoryHasWearablePrimitiveWrap(inventory);
         case CapabilityId::ControlFire:
             return technologyOperational(world,resident,TechnologyId::FireMaking);
         case CapabilityId::Bind:

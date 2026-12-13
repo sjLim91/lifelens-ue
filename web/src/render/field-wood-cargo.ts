@@ -6,24 +6,36 @@ function positiveId(value:unknown):value is string {
     &&(value.length<20||value<='18446744073709551615');
 }
 
-/** Scope: a pending, spatial Core Wood Store transfer, not a general
- * inventory indicator or proof of an equipped object or precise grip. */
+/** Scope: a pending, spatial Core Wood transfer to a depot or construction site.
+ * This is not a general inventory indicator or proof of equipment or grip.
+ * Keep the historical name so FieldResidentMotion's same-token walk gate is unchanged. */
 export function fieldWoodStoreToken(resident:Resident,world?:CivilizationWorldPayload,
   worldMinute?:number):string|undefined {
   const p=resident.presentation;
   if(resident.alive!==true||resident.hasPosition!==true||world?.available!==true
     ||!Number.isFinite(resident.gridX)||!Number.isFinite(resident.gridY)
     ||p?.active!==true||p.phase!=='Moving'||p.kind!=='Civilization'
-    ||p.civilizationIntent!=='Store'||p.civilizationMaterial!=='Wood'||p.civilizationItem!=='RawMaterial'
-    ||(p.facilityAction!==undefined&&p.facilityAction!=='None')
+    ||p.civilizationMaterial!=='Wood'||p.civilizationItem!=='RawMaterial'
     ||p.hasTargetGrid!==true||!Number.isFinite(p.targetGridX)||!Number.isFinite(p.targetGridY)
-    ||!positiveId(p.contextActionToken)||!positiveId(p.civilizationStorage)
+    ||!positiveId(p.contextActionToken)
     ||!Number.isSafeInteger(worldMinute)||!Number.isSafeInteger(p.issuedMinute)
     ||p.issuedMinute!<0||p.issuedMinute!>worldMinute!
     ||!Number.isSafeInteger(p.civilizationQuantity)||p.civilizationQuantity!<=0
     ||ownedMaterialUnits(resident.civilization?.inventory,'Wood')<p.civilizationQuantity!)return;
-  const depot=world.storages?.find(s=>s.id===p.civilizationStorage);
-  if(!depot||depot.gridX!==p.targetGridX||depot.gridY!==p.targetGridY)return;
+  if(p.civilizationIntent==='Store'&&(p.facilityAction===undefined||p.facilityAction==='None')
+    &&positiveId(p.civilizationStorage)) {
+    const depot=world.storages?.find(s=>s.id===p.civilizationStorage);
+    if(!depot||depot.gridX!==p.targetGridX||depot.gridY!==p.targetGridY)return;
+  } else if(p.civilizationIntent==='Craft'&&p.facilityAction==='DeliverMaterial'
+    &&positiveId(p.facilityId)&&p.facilityKind&&p.facilityKind!=='None') {
+    // Core publishes the precise construction site and requirements. Do not
+    // infer a delivery from inventory, the nearest site, or completed work.
+    const site=world.facilities?.find(f=>f.id===p.facilityId);
+    if(!site||site.kind!==p.facilityKind||site.gridX!==p.targetGridX||site.gridY!==p.targetGridY
+      ||(site.state!=='Planned'&&site.state!=='UnderConstruction')
+      ||!site.requirements?.some(r=>r.material==='Wood'&&Number.isSafeInteger(r.required)
+        &&Number.isSafeInteger(r.delivered)&&r.delivered>=0&&r.required>r.delivered))return;
+  } else return;
   return p.contextActionToken;
 }
 
