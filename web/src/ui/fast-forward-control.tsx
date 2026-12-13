@@ -12,6 +12,7 @@ import {
   formatFacilityState,
   formatLifeEvent,
   formatMaterial,
+  formatResidentName,
   formatTechnique,
 } from './observer-format';
 
@@ -69,7 +70,7 @@ function Summary({
           <h4>새로 태어난 주민</h4>
           <div className="fast-forward-chips">
             {summary.newResidents.slice(0, 10).map((resident) => (
-              <span key={resident.id}>{resident.name}</span>
+              <span key={resident.id}>{formatResidentName(resident.name)}</span>
             ))}
           </div>
         </div>
@@ -80,7 +81,7 @@ function Summary({
           <h4>사망한 주민</h4>
           <div className="fast-forward-chips">
             {summary.newlyDeceased.slice(0, 10).map((resident) => (
-              <span key={resident.id}>{resident.name}</span>
+              <span key={resident.id}>{formatResidentName(resident.name)}</span>
             ))}
           </div>
         </div>
@@ -111,7 +112,7 @@ function Summary({
           {discoveries.map((discovery) => (
             <div className="fast-forward-change-row" key={discovery.factId}>
               <span>{formatTechnique(discovery.technique)}</span>
-              <b>{discovery.discovererName || '주민'} · {formatDay(discovery.minute)}</b>
+              <b>{discovery.discovererName ? formatResidentName(discovery.discovererName) : '주민'} · {formatDay(discovery.minute)}</b>
             </div>
           ))}
         </div>
@@ -125,7 +126,7 @@ function Summary({
               className="fast-forward-change-row"
               key={`${event.residentId}:${event.minute}:${event.type}:${index}`}
             >
-              <span>{event.residentName}</span>
+              <span>{formatResidentName(event.residentName)}</span>
               <b>{formatLifeEvent(event.type)} · {formatDay(event.minute)}</b>
             </div>
           ))}
