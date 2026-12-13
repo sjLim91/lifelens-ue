@@ -1027,9 +1027,10 @@ bool Simulation::completeContextAction(
                 if(competing.active()
                    && competing.kind==ContextActionKind::Parenting
                    && competing.parentingTarget==child->id){
-                    // Toilet care does not complete a distinct Feed episode.
+                    // Sanitation or bathing does not complete a distinct Feed.
                     // Keep the usual live custody, contact and expiry checks.
-                    if(pending.parentingAction==ParentingAction::ToiletAssist
+                    if((pending.parentingAction==ParentingAction::ToiletAssist
+                        || pending.parentingAction==ParentingAction::Bathe)
                        && competing.parentingAction==ParentingAction::Feed)
                         continue;
                     competing.clear();
