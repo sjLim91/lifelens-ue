@@ -97,31 +97,20 @@ void Simulation::advanceSocietyExchange()
 {
     if(world_.minute<=0 || world_.minute%60!=0) return;
 
+    constexpr double ExchangeThreshold=0.66;
+    // The winning local plan already carries its partnership and institution
+    // adjustments. Selection and immediate settlement use the same score.
     const auto commitExchange=
         [&](Character& first,
             Character& second,
-            SocietyExchangePlan exchange,
+            const SocietyExchangePlan& exchange,
             const char* prefix,bool cognitionRanked=false)->bool
         {
             if(!exchange.valid()) return false;
-            if(hasSocietyTradePartnership(
-                    socialKnowledge_,first.id,second.id)){
-                exchange.score=societyClamp01(exchange.score+0.08);
-            }
-            if(residentInstitutionMember(
-                   socialKnowledge_,first.id,
-                   SocietyInstitutionKind::ExchangeNetwork)
-               && residentInstitutionMember(
-                   socialKnowledge_,second.id,
-                   SocietyInstitutionKind::ExchangeNetwork)){
-                exchange.score=societyClamp01(exchange.score+0.05);
-            }
-
             const double firstPreference=cognitionRanked ? residentCognitiveIntentPreference(world_,acceptedCognitiveDecisions_,first.id,CognitiveIntentKind::TradeWithResident,second.id):0;
             const double secondPreference=cognitionRanked ? residentCognitiveIntentPreference(world_,acceptedCognitiveDecisions_,second.id,CognitiveIntentKind::TradeWithResident,first.id):0;
             auto firstLearning=observeCognitiveLearning(first,0,actionExperienceProposition("CoreContext:Trade"));
             auto secondLearning=observeCognitiveLearning(second,0,actionExperienceProposition("CoreContext:Trade"));
-            constexpr double ExchangeThreshold=0.66;
             if(exchange.score<ExchangeThreshold
                || !executeMutualExchange(first,second,exchange)){
                 return false;
@@ -217,7 +206,7 @@ void Simulation::advanceSocietyExchange()
             }
             // Preserve ordinary ordering exactly without a current preference.
             // Only independently viable barter receives a cognition bonus.
-            const double preference=candidate.valid() &&candidate.score>=0.66
+            const double preference=candidate.valid() &&candidate.score>=ExchangeThreshold
                 ? residentCognitiveTradePreference(
                     world_,acceptedCognitiveDecisions_,first.id,second.id)
                 : 0.0;
