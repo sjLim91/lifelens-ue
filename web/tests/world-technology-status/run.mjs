@@ -37,3 +37,16 @@ const second = { ...fact, factId: '14472009556832480092', minute: 481, rediscove
 assert.match(row([fact, { ...second, livingKnowerCount: 0 }]), /현재 보유 0\/4명 · 생존 보유자 없음/);
 assert.match(row([known(2), second]), /현재 보유 2\/4명 · 전파 중/);
 console.log('PASS D18 distinguishes confirmed zero living technique holders from an unknown count');
+
+// The same real Core-origin SharpFlake record is selected in World Activity.
+// Use its recorded name when present; the current resident-by-ID name is only a fallback.
+for (const count of [0, 1, 2]) {
+  const matched = row([known(count)]);
+  assert.match(matched, new RegExp(`최초 발견 준호 · 현재 보유 ${count}/4명`));
+  assert.doesNotMatch(matched, /Junho|미등록 이름\(Junho\)/);
+}
+assert.match(row([{ ...known(2), discovererName: '준호' }]), /최초 발견 준호/);
+assert.match(row([{ ...known(2), discovererName: 'Alex' }]), /최초 발견 미등록 이름\(Alex\)/);
+assert.match(row([{ ...known(2), discovererName: '' }]), /최초 발견 주민 1/);
+assert.match(row([{ ...known(2), discovererId: '99', discovererName: '' }]), /최초 발견 알 수 없음/);
+console.log('PASS D18 localizes the actual discoverer name; separate raw identities, counts and fallback still apply');

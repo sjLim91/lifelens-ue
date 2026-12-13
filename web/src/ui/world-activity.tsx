@@ -22,6 +22,7 @@ import {
   formatMaterial,
   formatPercent,
   formatSanitationSiteKind,
+  formatResidentName,
   formatTechnique,
 } from './observer-format';
 
@@ -437,7 +438,7 @@ export function WorldActivityPanel({
               >
                 <strong>{formatTechnique(technology.technique)}</strong>
                 <span className="observation-event-detail">
-                  최초 발견 {discovererName}
+                  최초 발견 {formatResidentName(discovererName)}
                   {' · '}
                   현재 보유 {countLabel}
                   {' · '}
