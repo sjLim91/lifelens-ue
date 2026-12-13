@@ -165,7 +165,10 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
         'CollectMetal','DeliverMaterial'].includes(action??''))
       return {pose:'work',tool:null};
   }
+  // Completed storage transfers can retain the Interacting read-model phase.
+  // The explicit zero token is a receipt, not ongoing hand work.
   if((p.civilizationIntent==='Store'||p.civilizationIntent==='Retrieve')
+    &&p.contextActionToken!=='0'
     &&proximate&&p.civilizationStorage)return {pose:'work',tool:null};
   return none;
 }
