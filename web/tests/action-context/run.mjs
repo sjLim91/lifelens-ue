@@ -390,7 +390,7 @@ testCase('unknown resident id is not shown as a fabricated target label', () => 
 testCase('live social cues distinguish approach comfort repair and avoid', () => {
   const cases = [
     ['Approach', 'Moving', '하린에게 다가가는 중'],
-    ['Approach', 'Interacting', '하린과 교류를 시작함'],
+    ['Approach', 'Interacting', '하린과 교류를 시도하는 중'],
     ['Comfort', 'Moving', '하린을 위로하러 이동 중'],
     ['Comfort', 'Interacting', '하린을 위로하는 중'],
     ['Repair', 'Moving', '하린과 관계를 회복하러 이동 중'],

@@ -1377,7 +1377,7 @@ function socialMilestoneSummary(
       case 'Approach':
         return moving
           ? `${residentDisplayName(resident.name)}: ${targetName}에게 다가가는 중`
-          : `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 교류를 시작함`;
+          : `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} 교류를 시도하는 중`;
       default:
         return `${residentDisplayName(resident.name)}: ${koreanParticle(targetName, '과', '와')} ${formatSocialIntent(
           presentation.socialIntent,
