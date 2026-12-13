@@ -69,6 +69,89 @@ static void requireUsableCarryDiscovery() {
     const auto cutting=proposeArtifact(cutter);
     assert(cutting &&measureArtifact(cutting->design).cutting>0.0);
 }
+// Real local Gather settlement. Only the ordinary vessel or a bowl with
+// an actual whole slot can hold the fetched water; a sub-slot artifact cannot
+// generate a use receipt merely because another vessel paid the capacity.
+static void requireWaterUseEvidenceHasLiquidCapacity()
+{
+    enum class Supply { Mixed, WholeBowl, SmallBowl };
+    for(const auto supply:{Supply::Mixed,Supply::WholeBowl,Supply::SmallBowl}){
+        Simulation running(874213954);
+        running.setupNewGame();
+        auto start=running.captureSnapshot();
+        auto& resident=start.world.characters.front();
+        const auto id=resident.id;
+        resident.needs={0.03,0.03,0.03,0.03,0.03};
+        for(auto& peer:start.world.characters)
+            if(peer.id!=id) peer.alive=false;
+        start.world.wildlifeEnabled=false;
+        start.world.wildlifePopulations.clear();
+        auto& stock=resident.civilization.inventory;
+        stock=Inventory{};
+        if(supply==Supply::Mixed)
+            stock.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,0.03,0.50});
+        const bool whole=supply==Supply::WholeBowl;
+        const ArtifactDesign bowl{{{MaterialKind::Clay,ArtifactShape::Bowl,
+            ArtifactJoint::Integral,whole?2:1}}};
+        stock.artifacts.push_back(artifact(bowl,id,500));
+        assert(simpleContainerCount(stock)==(supply==Supply::SmallBowl?0:1));
+        if(supply==Supply::SmallBowl){
+            // The change concerns water volume only; existing solid food
+            // handling must not inherit the liquid slot limit.
+            assert(inspectGatherTool(stock,MaterialKind::PlantFood).artifactId==500);
+        }
+
+        GridPos access{};
+        const auto findWater=[&](const ResourceNode& node){
+            return node.material==MaterialKind::Water &&node.quantity>0
+                &&resolveCivilizationResourceAccessGridPosition(start.world,node.id,access);
+        };
+        const auto river=std::find_if(start.world.resourceNodes.begin(),
+            start.world.resourceNodes.end(),findWater);
+        assert(river!=start.world.resourceNodes.end());
+        const auto nodeId=river->id;
+        const int initial=river->quantity;
+        auto& route=start.runtime.at(id);
+        route.pos=access;
+        auto& pending=route.pendingContext;
+        pending.kind=ContextActionKind::Civilization;
+        pending.token=start.nextContextActionToken++;
+        pending.issuedMinute=start.world.minute;
+        pending.civilization.intent=CivilizationIntent::Gather;
+        pending.civilization.material=MaterialKind::Water;
+        pending.civilization.resourceNode=nodeId;
+        pending.civilization.quantity=1;
+        pending.hasSpatialTarget=true;
+        pending.targetPos=access;
+
+        std::string error;
+        std::vector<std::uint8_t> save;
+        SimulationStateSnapshot decoded;
+        assert(encodeSimulationSnapshot(start,save,&error));
+        assert(decodeSimulationSnapshot(save,decoded,&error));
+        Simulation resumed(1);
+        assert(running.restoreSnapshot(start,&error));
+        assert(resumed.restoreSnapshot(decoded,&error));
+        running.step();
+        resumed.step();
+        const auto& actual=running.world().characters.front().civilization;
+        const auto* remaining=findCivilizationResource(running.world(),nodeId);
+        const int transferred=supply==Supply::SmallBowl ? 0 : 1;
+        assert(remaining && initial-remaining->quantity==transferred);
+        assert(rawWaterUnitCount(actual.inventory)==transferred);
+        assert(actual.inventory.artifacts.size()==1);
+        assert(actual.inventory.artifacts.front().id==500);
+        assert(actual.inventory.artifacts.front().durability==stock.artifacts.front().durability);
+        assert(actual.inventory.artifacts.front().uses==(whole?1:0));
+        assert(actual.invention.ledger.size()==(whole?1:0));
+        if(whole){
+            const auto& receipt=actual.invention.ledger.front();
+            assert(receipt.artifact==500 && receipt.kind==ArtifactEventKind::Used
+                && receipt.effect==1.0);
+        }
+        assert(binary(running)==binary(resumed));
+    }
+}
 static void requirePaidRetryAcquisitionTime() {
     SimulationRuleset rules=DefaultSimulationRuleset;
     rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
@@ -195,6 +278,7 @@ static void requirePaidRetryAcquisitionTime() {
 }
 int main() {
     requireUsableCarryDiscovery();
+    requireWaterUseEvidenceHasLiquidCapacity();
     requirePaidRetryAcquisitionTime();
     const ArtifactDesign flint{{{MaterialKind::Flint,ArtifactShape::Edge,ArtifactJoint::Integral,1},
         {MaterialKind::Wood,ArtifactShape::Rod,ArtifactJoint::Bound,2},

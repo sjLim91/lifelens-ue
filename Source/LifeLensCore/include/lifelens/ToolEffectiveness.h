@@ -141,7 +141,10 @@ inline GatherToolUseProfile inspectGatherTool(
         const double performance=result.capability==ToolCapability::Dig?p.digging:
             (result.capability==ToolCapability::Cut ||result.capability==ToolCapability::Chop?p.cutting:
             (result.capability==ToolCapability::Carry?p.carrying:0));
-        if(performance<0.25)continue;
+        // Water gathers settle only whole liquid slots. A smaller bowl
+        // cannot be credited as the carrier when another vessel holds it.
+        if(performance<0.25
+           || (material==MaterialKind::Water &&performance<1.0))continue;
         GatherToolUseProfile candidate;
         candidate.available=true;candidate.artifactId=a.id;candidate.capability=result.capability;
         candidate.durabilityBefore=a.durability;
