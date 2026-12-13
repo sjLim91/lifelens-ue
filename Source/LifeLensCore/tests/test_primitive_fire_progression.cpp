@@ -17,10 +17,59 @@ Character makeFireKeeper(CharacterId id)
     return resident;
 }
 
+void checkFirePitProtectsLegacyResourceFootprints()
+{
+    World world(77,0,4);
+    world.resourceNodes.clear();
+    world.facilities.clear();
+    world.materializeNaturalChunk({27,32});
+    constexpr ResourceNodeId patchId=7175177136387194008ULL;
+    const GridPos patchPos{866,1049};
+    const auto it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& resource){return resource.id==patchId;});
+    assert(it!=world.resourceNodes.end() && it->quantity==90);
+    const ResourceNode modern=*it;
+    world.resourceNodes={modern};
+    auto& node=world.resourceNodes.front();
+    Character resident=makeFireKeeper(7);
+    node.quantity=0;
+    const auto first=choosePrimitiveFirePitSite(world,resident.id,{});
+    assert(first.available);
+    const GridPos anchor{patchPos.x-first.pos.x,patchPos.y-first.pos.y};
+    const auto emptySite=choosePrimitiveFirePitSite(world,resident.id,anchor);
+    assert(emptySite.available && emptySite.pos.x==patchPos.x
+           && emptySite.pos.y==patchPos.y);
+    node=modern;
+    const auto modernSite=choosePrimitiveFirePitSite(world,resident.id,anchor);
+    assert(modernSite.available && (modernSite.pos.x!=patchPos.x
+                                    || modernSite.pos.y!=patchPos.y));
+    assert(establishPrimitiveFirePitProject(world,resident,patchPos)==nullptr);
+    node.pos={}; // Civilization v1's decoded coordinate.
+    const auto legacySite=choosePrimitiveFirePitSite(world,resident.id,anchor);
+    assert(legacySite.available && legacySite.pos.x==modernSite.pos.x
+           && legacySite.pos.y==modernSite.pos.y);
+    assert(establishPrimitiveFirePitProject(world,resident,patchPos)==nullptr);
+    assert(world.facilities.empty() && node.quantity==90
+           && node.pos.x==0 && node.pos.y==0);
+    node.pos={866+32,1049};
+    assert(!primitiveFirePitSiteBlocked(world,patchPos));
+    assert(primitiveFirePitSiteBlocked(world,node.pos));
+    node.id=999999;
+    node.pos={}; // Explicit origin with no generated identity.
+    assert(establishPrimitiveFirePitProject(world,resident,{})==nullptr);
+    node=modern;
+    node.pos={};
+    node.quantity=0;
+    assert(establishPrimitiveFirePitProject(world,resident,patchPos)!=nullptr);
+    assert(establishPrimitiveFirePitProject(world,resident,patchPos)==nullptr);
+    assert(node.quantity==0);
+}
+
 } // namespace
 
 int main()
 {
+    checkFirePitProtectsLegacyResourceFootprints();
     const FacilityConstructionSpec spec=facilityConstructionSpec(FacilityKind::FirePit);
     assert(spec.kind==FacilityKind::FirePit);
     assert(std::fabs(spec.requiredWork-6.0)<1e-9);
