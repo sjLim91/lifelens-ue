@@ -225,6 +225,122 @@ void checkWorldObjectWaterReservation(Goal goal)
     }
 }
 
+void checkWorldObjectRouteFailureReservation()
+{
+    // Unedited seed42 terrain: the compatibility Sink is on real dry land
+    // across the barrier used in test_dependent_care_priority. A nearby
+    // resident on the other shore can actually travel to it.
+    constexpr WorldSeed seed=42;
+    constexpr CharacterId actorId=3, peerId=2;
+    constexpr ObjectId sinkId=501;
+    constexpr int duration=4;
+    constexpr GridPos origin{-2624,-3968}, target{-2640,-4016};
+    Simulation trial(seed);
+    trial.setupNewGame();
+    auto setup=trial.captureSnapshot();
+    assert(coreGroundTraversable(setup.world,origin));
+    assert(coreGroundTraversable(setup.world,target));
+    std::vector<GridPos> route;
+    assert(!buildCoreGroundRoute(setup.world,origin,target,0,route));
+    GridPos peerPos{};
+    bool reachable=false;
+    for(const auto offset:std::vector<GridPos>{{1,0},{-1,0},{0,1},{0,-1}}){
+        peerPos={target.x+offset.x,target.y+offset.y};
+        if(coreGroundTraversable(setup.world,peerPos)
+           && buildCoreGroundRoute(setup.world,peerPos,target,0,route)){
+            reachable=true;
+            break;
+        }
+    }
+    assert(reachable && route.size()==1);
+    const auto addWater=[](Character& c){
+        c.civilization.inventory.add({
+            ItemKind::SimpleContainer,MaterialKind::Clay,1,0.5,1.0});
+        c.civilization.inventory.add({
+            ItemKind::RawMaterial,MaterialKind::Water,1,0.5,1.0});
+    };
+    for(auto& c:setup.world.characters){
+        c.needs={0.05,0.05,0.05,0.05,0.05};
+        if(c.id==actorId || c.id==peerId){
+            c.civilization.inventory=Inventory{};
+            addWater(c);
+        }
+        if(c.id==actorId) c.needs.thirst=0.94;
+    }
+    setup.runtime.at(actorId).pos=origin;
+    setup.runtime.at(peerId).pos=peerPos;
+    setup.world.objects.push_back(
+        {sinkId,ObjectKind::Sink,target,std::nullopt,{0,-0.085,0,0,0},duration});
+    assert(trial.restoreSnapshot(setup));
+    bool reserved=false;
+    for(int i=0;i<8 && !reserved;++i){
+        trial.step();
+        const auto current=trial.captureSnapshot();
+        const auto& rt=current.runtime.at(actorId);
+        reserved=current.world.objects.back().reservedBy==actorId
+            && rt.goal==Goal::Drink && rt.actionIndex<rt.plan.size()
+            && rt.plan[rt.actionIndex].type==ActionType::MoveTo
+            && rt.plan[rt.actionIndex].objectId==sinkId;
+    }
+    assert(reserved);
+    const auto moveReady=captureBytes(trial);
+    for(bool otherOwns:{true,false}){
+        Simulation run(seed), replay(seed);
+        restoreBytes(run,moveReady);
+        if(otherOwns) run.world().objects.back().reservedBy=peerId;
+        restoreBytes(replay,captureBytes(run));
+        run.enableSleepDiagnostics(true);
+        const double thirst=findResident(run.world(),actorId)->needs.thirst;
+        bool blocked=false;
+        for(int i=0;i<150 && !blocked;++i){
+            const int simulatedMinute=run.world().minute;
+            run.step();
+            replay.step();
+            const auto evidence=run.observeSleepRuntimeDiagnostic(actorId);
+            blocked=evidence.counters.lastFailureMinute==simulatedMinute
+                && evidence.counters.lastFailedGoal==Goal::Drink
+                && evidence.counters.lastFailureWasRoute;
+        }
+        assert(blocked);
+        assert(captureBytes(run)==captureBytes(replay));
+        const auto& failed=*findResident(run.world(),actorId);
+        assert(failed.needs.thirst>=thirst);
+        assert(portableWaterCount(failed.civilization.inventory)==1);
+        const auto& sink=run.world().objects.back();
+        if(otherOwns){
+            assert(sink.reservedBy==peerId);
+            continue;
+        }
+        assert(!sink.reservedBy); // Unreachable MoveTo, not an unpaid Use.
+
+        auto next=run.captureSnapshot();
+        auto& peer=*std::find_if(next.world.characters.begin(),next.world.characters.end(),
+            [](const Character& c){return c.id==peerId;});
+        peer.needs.thirst=0.94;
+        assert(run.restoreSnapshot(next));
+        restoreBytes(replay,captureBytes(run));
+        bool used=false;
+        for(int i=0;i<35 && !used;++i){
+            run.step();
+            replay.step();
+            const auto& actor=*findResident(run.world(),peerId);
+            GridPos current{};
+            assert(run.runtimePosition(peerId,current));
+            used=run.world().objects.back().reservedBy==peerId
+                && sameGridPos(current,target)
+                && portableWaterCount(actor.civilization.inventory)==0
+                && actor.needs.thirst<0.94;
+        }
+        assert(used);
+        for(int i=0;i<=duration;++i){
+            run.step();
+            replay.step();
+        }
+        assert(!run.world().objects.back().reservedBy);
+        assert(captureBytes(run)==captureBytes(replay));
+    }
+}
+
 void checkWorldObjectEatReservation()
 {
     // The production new world has no Fridge; this is the supported smart
@@ -368,6 +484,7 @@ int main()
     checkWorldObjectWaterReservation(Goal::Drink);
     checkWorldObjectWaterReservation(Goal::Wash);
     checkWorldObjectEatReservation();
+    checkWorldObjectRouteFailureReservation();
     // C1-D durable subsistence: perishable PlantFood ages at the authoritative
     // daily boundary. Organized storage slows spoilage but never freezes food.
     SimulationRuleset spoilRules=DefaultSimulationRuleset;
