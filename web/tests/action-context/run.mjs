@@ -75,6 +75,20 @@ function testCase(name, run) {
 }
 
 
+testCase('live actual field tending uses the farm action rather than generic manufacturing', () => {
+  const live = { active: true, kind: 'Civilization', phase: 'Moving', civilizationIntent: 'Craft',
+    facilityAction: 'Tend', facilityKind: 'CultivatedPlot', facilityId: '8', civilizationTechnique: 'Cultivation',
+    contextActionToken: '579', durationTicks: 8,
+    hasTargetGrid: true, targetGridX: -577, targetGridY: -1023 };
+  const cue = (presentation) => residentActionCue(resident({ alive: true, hasPosition: true, presentation }), [])?.text;
+  assert.equal(cue(live), '밭을 돌보러 이동 중');
+  assert.equal(cue({ ...live, phase: 'Interacting' }), '밭 돌보기 작업 중');
+  assert.equal(cue({ ...live, phase: 'Interacting', facilityAction: 'None', contextActionToken: '0', durationTicks: 0 }), '제작 · 진행 중');
+  assert.equal(cue({ ...live, facilityKind: 'FirePit' }), '제작 · 이동 중');
+  assert.equal(cue({ ...live, facilityId: '0' }), '제작 · 이동 중');
+  assert.equal(cue({ ...live, hasTargetGrid: false }), '제작 · 이동 중');
+});
+
 testCase('live natural deer hunt distinguishes approach and preparation, without the default PlantFood label', () => {
   const hunt = { active: true, kind: 'Civilization', phase: 'Interacting',
     civilizationIntent: 'Hunt', civilizationMaterial: 'PlantFood', civilizationItem: 'RawMaterial',
