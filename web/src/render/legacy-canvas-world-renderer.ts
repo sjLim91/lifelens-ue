@@ -1,4 +1,5 @@
 import type { ResidentPlacement } from '../character-layer';
+import { formatResidentName } from '../localization/korean';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import type {
   Resident,
@@ -517,6 +518,7 @@ export class LegacyCanvasWorldRenderer {
       }> = [];
       const characterPlacements: ResidentPlacement[] = [];
       for (const projected of projectedResidents) {
+        const displayName = formatResidentName(projected.resident.name);
         const anchorX = projected.rawX;
         const anchorY = projected.rawY;
         const nearby = placedResidents.filter((placed) => Math.hypot(placed.x - anchorX, placed.y - anchorY) < residentRadius * 3.0).length;
@@ -579,7 +581,7 @@ export class LegacyCanvasWorldRenderer {
         const labelHeight = Math.max(14.5 * displayDpr, fontSize * 1.22);
         const labelWidth = Math.min(
           width * 0.24,
-          ctx.measureText(projected.resident.name).width
+          ctx.measureText(displayName).width
             + Math.max(10 * displayDpr, avatarRadius * 0.42),
         );
 
@@ -699,7 +701,7 @@ export class LegacyCanvasWorldRenderer {
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#f4f8f2';
-        ctx.fillText(projected.resident.name, labelX, labelY);
+        ctx.fillText(displayName, labelX, labelY);
       }
       characterLayer.setResidents(characterPlacements);
       runtimeDiagnostics.recordRender(performance.now() - renderStartedAt);
