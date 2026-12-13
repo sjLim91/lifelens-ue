@@ -939,6 +939,11 @@ inline UnifiedUtilityDecision chooseUnifiedUtilityDecisionAtPosition(
         return decision;
     }
 
+    // Use the same work eligibility as the Core action issuer. An optional
+    // work choice that cannot be issued must not hide an eligible physical
+    // or social choice. The urgent provision path above is unchanged.
+    if(!lifeStageProfile(self.lifeStage).canWork) return decision;
+
     // Regular civilization evaluation is materially more expensive than the
     // physical/social arbitration above (resource/facility/settlement scans).
     // It is only useful when it is actually allowed to compete.
