@@ -63,16 +63,21 @@ export function deriveResidentExperienceHighlights(
 
 const foodObservationMinutes = 30;
 
-export function isGatheringPlantFood(action: Resident['presentation']): boolean {
+function isLiveGather(action: Resident['presentation']): boolean {
+  // The Core may keep a completed Gather in its presentation snapshot. Its
+  // explicit zero token is a receipt, not a pending action. Older observations
+  // without a token still use the existing active/phase fallback.
   return action?.active === true && action.phase !== 'Idle' && action.kind === 'Civilization'
-    && action.civilizationIntent === 'Gather' && action.civilizationMaterial === 'PlantFood';
+    && action.civilizationIntent === 'Gather' && action.contextActionToken !== '0';
+}
+
+export function isGatheringPlantFood(action: Resident['presentation']): boolean {
+  return isLiveGather(action) && action?.civilizationMaterial === 'PlantFood';
 }
 
 export function recentResidentGatherAndMealOutcome(resident: Resident, minute: number | undefined): string {
   if (minute === undefined || !Number.isFinite(minute)) return '';
-  const action = resident.presentation;
-  const gathering = action?.active === true && action.phase !== 'Idle'
-    && action.kind === 'Civilization' && action.civilizationIntent === 'Gather';
+  const gathering = isLiveGather(resident.presentation);
   let latestGather: { minute: number; succeeded: boolean; material: string; quantity?: number } | undefined;
   let ate = false;
   for (const memory of resident.memories ?? []) {

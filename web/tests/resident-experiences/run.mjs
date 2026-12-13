@@ -51,6 +51,41 @@ const stone={...gather(99,'success'),tags:['action_experience','Civilization:Gat
 assert.equal(recentResidentGatherAndMealOutcome(selected([stone]),100),'돌 2개 획득');
 assert.equal(recentResidentGatherAndMealOutcome(selected([{...stone,gatheredQuantity:-1}]),100),'돌 채집 완료');
 assert.equal(recentResidentGatherAndMealOutcome(selected([{...stone,tags:['action_experience','Civilization:Gather:Stone','failure']}]),100),'돌 채집 실패');
+// Natural public Core, seed 874213954 and population seed 5901341880753099292:
+// resident 4 obtained one PlantFood at minute 518. The observed outcome at
+// m519 retains an Interacting-shaped Gather but has no live action token.
+const plantGatherPresentation = {
+  active: true, kind: 'Civilization', civilizationIntent: 'Gather',
+  civilizationMaterial: 'PlantFood', gatherHungerAtSelection: .139696,
+};
+const plantReceipt = {
+  ...gather(518, 'success', '4'), where: 'resource-node:9047969529381477487',
+  gatheredQuantity: 1, what: '실제 문명 행동 Civilization:Gather:PlantFood 수행에 성공했다',
+};
+const completedPlantGather = {
+  id: '4', name: '현우', alive: true, lifeStage: 'Adult', activityLabel: 'Idle',
+  presentation: { ...plantGatherPresentation, phase: 'Interacting', contextActionToken: '0' },
+  memories: [plantReceipt],
+};
+assert.equal(recentResidentGatherAndMealOutcome(completedPlantGather, 519), '식물성 먹거리 1개 획득');
+assert.equal(recentResidentGatherAndMealOutcome({ ...completedPlantGather, memories: [] }, 519), '');
+const completedClay = {
+  ...completedPlantGather,
+  presentation: { ...completedPlantGather.presentation, civilizationMaterial: 'Clay' },
+  memories: [{ ...plantReceipt, minute: 492, gatheredQuantity: 3,
+    tags: ['action_experience', 'Civilization:Gather:Clay', 'success'] }],
+};
+assert.equal(recentResidentGatherAndMealOutcome(completedClay, 493), '점토 3개 획득');
+const activePlantGather = {
+  ...completedPlantGather,
+  presentation: { ...plantGatherPresentation, phase: 'Moving', contextActionToken: '8' },
+};
+const legacyPlantGather = {
+  ...activePlantGather, presentation: { ...plantGatherPresentation, phase: 'Moving' },
+};
+assert.equal(recentResidentGatherAndMealOutcome(activePlantGather, 519), '');
+assert.equal(recentResidentGatherAndMealOutcome(legacyPlantGather, 519), '');
+
 // Actual controlled Core repair receipt (Web #1415), targeting #64003.
 const receipt = { kind: 4, artifactId: '64003', designId: '185180895884857141',
   otherId: '0', minute: 487, rawUnits: 1, work: 8, effect: .4 };
@@ -91,6 +126,15 @@ try {
     loader: { '.css': 'empty' },
   });
   const { SelectedResidentReadout } = await import(pathToFileURL(output));
+  const renderGather = (resident) => renderToStaticMarkup(createElement(SelectedResidentReadout, {
+    resident, residents: [resident], minute: 519, onClear() {},
+  }));
+  assert.match(renderGather(completedPlantGather), /resident-food-outcome[^>]*>식물성 먹거리 1개 획득/);
+  assert.doesNotMatch(renderGather(completedPlantGather), /resident-gather-reason/);
+  for (const pending of [activePlantGather, legacyPlantGather]) {
+    assert.match(renderGather(pending), /resident-gather-reason[^>]*>선택할 때 배고픔 14%/);
+    assert.doesNotMatch(renderGather(pending), /resident-food-outcome/);
+  }
   const repairFixture = (events) => ({ id: '1', name: '서준', alive: true,
     lifeStage: 'Adult', civilization: { invention: { events, techniques: [], artifacts: [{ ...ownedArtifact,
       parts: [], uses: 12, cutting: 0, digging: 0, carrying: 0, heating: 0 }],
