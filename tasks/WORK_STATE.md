@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-13 11:30 KST — 공개판 및 재개 위치
+
+- **공개 [#1462](https://github.com/sjLim91/lifelens-ue/pull/1462), B‑01/B‑12:** main/Core `e06484143ebecb827baaf053dc9873ec91b6c047`, Pages `df92d16baf9fd69875afaf07b1168e93dfb1bfd3`, WASM SHA‑256 `d144212891da0b1297c1f815add5893b7e8dd6a843582025b65353d6c81a882a`. [정확 main Core 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/49054388950), [공개 외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/49054656921/job/150891649421) 통과. [검증 기록](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7664151184): 쉼터 입지 거절은 native, 공개 WASM은 같은 v1 저장의 실제 좌표·재고·복원 일치. [#1461 제련로 인수 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7664103152)는 별개입니다.
+- **A‑08:** 변경 없는 동일 자연 저장에서 과거 116일 사망 개체 #5가 120일까지 생존했고, 119일 새 출생 #6 관측. [정확 #1459 공개 Core 및 결정론 증거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7664103152). 기존 [동행 중 응급 수유](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7663606737)는 격리 시험만 완료, 제품 변경·공개 없음. 첫 관측 차이는 경과 110~111일 사이로 범위를 좁혔으나 결합판에서 개별 수정의 생존 인과효과는 미입증입니다.
+- **재개 우선:** 정확 공개판과 원본 자연 증거로 A‑08 원인 경계를 확인하고, 충돌 없는 기존 A‑06/A‑10의 이주 완료 상태를 실제 코드와 재현으로 대조합니다. 승인되지 않은 동행·생리·저장 정책은 변경하지 않습니다. 통합 장부의 범위·인수 집계 및 이전 기록은 그대로입니다.
+
 ## 2026-12-13 10:20 KST — 공개판 및 재개 위치
 
 - **공개 [#1457](https://github.com/sjLim91/lifelens-ue/pull/1457), B‑01/B‑12:** 제품 main/Core `e70c3149d480bd4d6c37129c51f2d9b652678e40`, Pages `1063f671cee114fff1bc04c4224f3f79d162e2aa`, Web `index-Cgo1DR2M.js`, WASM SHA-256 `8e2723974f6096252ca5240299f36aceea018127dc177d7873720e229ac28dbc`. [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/49050362702/job/150877729952) 통과. 구형 저장의 실제 재고 위치 보호; 설치 거절은 native 실제 경로, Chromium은 같은 저장의 복원·관찰 범위입니다.
