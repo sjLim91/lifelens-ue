@@ -106,6 +106,40 @@ testCase('live firepit operation cues identify the job without announcing settle
   assert.equal(cue({ ...ignite, facilityAction: 'Work' }), '화덕 건설 작업 중');
 });
 
+testCase('settled copper furnace charge does not read as ongoing fabrication', () => {
+  // Exact paid shape from the Core's LoadSmeltCharge receipt at m499 (token 1 -> 0).
+  const result = { active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Craft', civilizationTechnique: 'CopperSmelting',
+    civilizationMaterial: 'CopperOre', civilizationItem: 'RawMaterial', civilizationQuantity: 2,
+    facilityAction: 'None', facilityId: '0', facilityKind: 'PrimitiveStorage',
+    contextActionToken: '0', durationTicks: 0, issuedMinute: 498,
+    hasTargetGrid: true, targetGridX: -954, targetGridY: -157 };
+  const model = (presentation, extra = {}) => resident({
+    alive: true, hasPosition: true, gridX: -953, gridY: -156, presentation, ...extra,
+  });
+  const cue = (presentation, moving = false, extra = {}) =>
+    residentActionCue(model(presentation, extra), [], moving)?.text;
+  assert.equal(cue(result), '구리 광석을 제련로에 넣음');
+  assert.equal(residentStatusText(model(result), []), '구리 광석을 제련로에 넣음');
+  assert.equal(cue(result, true), undefined);
+  const approach = {...result, contextActionToken: '1', durationTicks: 5, phase: 'Moving',
+    facilityKind: 'Furnace', facilityId: '2', facilityAction: 'LoadSmeltCharge'};
+  assert.equal(cue(approach), '제작 · 구리 광석 · 이동 중');
+  assert.equal(cue({...approach, phase: 'Interacting'}), '제작 · 구리 광석 · 진행 중');
+  const complete = '구리 광석을 제련로에 넣음';
+  for (const invalid of [
+    {contextActionToken: undefined}, {contextActionToken: '2'}, {durationTicks: 2},
+    {hasTargetGrid: false}, {targetGridX: 1.5}, {issuedMinute: -1},
+    {civilizationQuantity: 0}, {civilizationQuantity: 1.4}, {civilizationQuantity: undefined},
+    {facilityAction: 'Ignite'}, {facilityId: '2'}, {civilizationItem: 'CraftedTool'},
+    {civilizationMaterial: 'CopperMetal'}, {civilizationMaterial: 'TinOre'},
+    {civilizationTechnique: 'FireMaking'}, {civilizationIntent: 'Experiment'},
+    {phase: 'Moving'}, {phase: 'Idle'},
+  ]) assert.notEqual(cue({...result, ...invalid}), complete);
+  assert.notEqual(cue(result, false, {alive: false}), complete);
+  assert.notEqual(cue(result, false, {hasPosition: false}), complete);
+});
+
 testCase('live actual field tending uses the farm action rather than generic manufacturing', () => {
   const live = { active: true, kind: 'Civilization', phase: 'Moving', civilizationIntent: 'Craft',
     facilityAction: 'Tend', facilityKind: 'CultivatedPlot', facilityId: '8', civilizationTechnique: 'Cultivation',

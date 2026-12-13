@@ -200,6 +200,24 @@ export function residentActionCue(
     && directive.contextActionToken === '0') {
     return { text: '제작 기록 학습 완료', phase: 'Interacting' };
   }
+  // A paid copper charge retains a short, tokenless Crafted receipt.
+  // Core records a positive CopperOre quantity for loading, not for ignition
+  // or metal collection. The receipt is not a live production directive.
+  if (resident.alive === true && resident.hasPosition === true
+    && directive.kind === 'Civilization' && directive.phase === 'Interacting'
+    && directive.civilizationIntent === 'Craft'
+    && directive.civilizationTechnique === 'CopperSmelting'
+    && directive.civilizationItem === 'RawMaterial' && directive.civilizationMaterial === 'CopperOre'
+    && typeof directive.civilizationQuantity === 'number'
+    && Number.isSafeInteger(directive.civilizationQuantity) && directive.civilizationQuantity > 0
+    && directive.facilityAction === 'None' && directive.facilityId === '0'
+    && directive.contextActionToken === '0' && directive.durationTicks === 0
+    && typeof directive.issuedMinute === 'number'
+    && Number.isSafeInteger(directive.issuedMinute) && directive.issuedMinute >= 0
+    && directive.hasTargetGrid === true
+    && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)) {
+    return visuallyMoving ? null : { text: '구리 광석을 제련로에 넣음', phase: 'Interacting' };
+  }
   // A completed Gather may retain an Interacting-shaped result for observers.
   // That record does not authorize a live action cue.
   if (directive.kind === 'Civilization' && directive.civilizationIntent === 'Gather'
