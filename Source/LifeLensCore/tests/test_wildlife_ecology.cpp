@@ -111,8 +111,8 @@ static void verifyMixedHerbivoreForageOnRealStreamBanks()
         herbivore.position=origin;
         herbivore.hunger01=.85;
         fixture.animals={herbivore};
-        const ResourceNode nearNode{801,MaterialKind::PlantFood,12,12,true,1,near};
-        const ResourceNode farNode{802,MaterialKind::PlantFood,12,12,true,1,far};
+        const ResourceNode nearNode{801,MaterialKind::PlantFood,12,12,true,1,near,{},0,0.0,0.0};
+        const ResourceNode farNode{802,MaterialKind::PlantFood,12,12,true,1,far,{},0,0.0,0.0};
         const std::vector<ResourceNode> nearOnly{nearNode},farOnly{farNode};
         std::vector<ResourceNode> both{nearNode,farNode};
         GridPos originalTarget;
