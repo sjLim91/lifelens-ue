@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-13 09:20 KST — 공개판 및 재개 위치
+
+- **공개 [#1444](https://github.com/sjLim91/lifelens-ue/pull/1444), D18:** 제품 main `75b987624d4dfa4e60daf3b661936b45e0faff7c`, Pages `0a95173c84f4f47baeaac6df104eb71bfa04f372`, Web `index-MZTw2_iZ.js`, Core `07537ca3be4c0a537cd6affc459f263d2b857723`, WASM SHA-256 `3e9a80e20862f5da09f5323cd1535a2f1cf0844b3bb3e48009dd864a9bd4ea64`. [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/49044977256/job/150860058654) 통과. 기술 보유 0명과 미확인을 구분; 자연 소실 빈도나 실기기 확인 아님.
+- **같은 공개판에 포함:** [#1439 관찰 갱신 개선](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7662448872) 81.7→59.5ms 같은 조건 대조, 화면 전체 프레임 개선 미확인; [#1441 실제 채집 완료 결과](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7662618477), [#1442 실제 새싹 복원 표시](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7662662540). 각 공개판과 후보의 범위별 실증을 분리한다.
+- **순차 통합 후보:** [#1440 A-07](https://github.com/sjLim91/lifelens-ue/pull/1440), [#1443 A‑06/I02·I12](https://github.com/sjLim91/lifelens-ue/pull/1443), [#1445 A-11](https://github.com/sjLim91/lifelens-ue/pull/1445). [현재 인계 증거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7662716990)와 각 exact head 공식 검사, 브라우저 및 공개 상태를 먼저 확인한다. A‑08 동행 중 응급 수유는 별도 결정 대기, 기존 정책 유지. 공식 장부 ID·완료 집계를 이 체크포인트에서 변경하지 않는다.
+
 ## 2026-12-13 01:00 KST — 공개판 및 재개 위치
 
 - **공개 [#1437](https://github.com/sjLim91/lifelens-ue/pull/1437), C-01:** 제품 소스/Core `07537ca3be4c0a537cd6affc459f263d2b857723`, Pages `e02d2be2ddb0f575b6f7a80ed394f3600dc49d1d`, Web `index-kpkY1whg.js`, WASM SHA-256 `3e9a80e20862f5da09f5323cd1535a2f1cf0844b3bb3e48009dd864a9bd4ea64`. [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/48980328052/job/150651428424) · [후보·배포 증거 및 비교](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7652507213). #1436 대비 동일 자연 저장 d100/d365 계산 시간 17.5%/20.5% 단축, d559 차이는 미확정. 모바일 화면 FPS 측정은 아니다.
