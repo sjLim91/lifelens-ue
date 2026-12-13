@@ -2,6 +2,13 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-13 20:30 KST — 공개판 및 재개 위치
+
+- **정확 공개판:** [LifeLens](https://sjlim91.github.io/lifelens-ue/) Pages `fbadf17c25780eb654541bf111ea3abc7730ddea`, Core 출처 `39b72d2f050b03302046c6fc3fc78e89b77e5090`, WASM `b78fb82557f6b93d03893d0afe0396935a1e2092047a5e1ea46d9f961ec0ce6a`, Web 소스 `82bad60d67b505a7aca2698c3c0aa8019e79d231`. [C‑07 #1385](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7669797386) main `3b5bfc68e7ca034539883f6e8d3e46f2ffc5ae97)은 외부 검사 진단만 바꿨고 [실제 공식 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/49093021127/job/151013602505)를 제품 재배포 없이 통과했습니다.
+- **실제 제품 변경:** [A‑07 #1466](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7667554565) 실패 음수에서 자기 예약만 해제; 자연 수원 및 A‑08과 별개입니다. [D17 #1468](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7668282006) 화덕 이동·준비 표시, [#1469](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7668712713) 교류 시도·실제 결과 분리. 각 변경은 실제 모바일 크기 Chromium, 정확 산출물 및 저장으로 확인했습니다.
+- **재개 우선:** A‑08은 [기존 자연 120일 증거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7664103152) 이후 현재 공개판의 변경 없는 자연 입력을 확인 중입니다. 동행 중 응급 수유는 기존 격리 시험만 승인·완료, 규칙 변경·제품 반영은 없습니다. [B‑13](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7668712713) 휴대 물 출처는 P03, [A‑18](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7670637017) 물리 보온은 P09/S22 선행 범위입니다. #1418 수면 회귀 보류, #1150 옛 워커 실험 보류와 C‑07 재배포 생략 격리 증거를 유지합니다.
+- [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179)에 세부 검증 원본과 적용 경계를 연결합니다. 기존 172개 공식 ID·재설계 범위·완료 집계는 이 재개 기록에서 변경하지 않습니다.
+
 ## 2026-12-13 11:30 KST — 공개판 및 재개 위치
 
 - **공개 [#1462](https://github.com/sjLim91/lifelens-ue/pull/1462), B‑01/B‑12:** main/Core `e06484143ebecb827baaf053dc9873ec91b6c047`, Pages `df92d16baf9fd69875afaf07b1168e93dfb1bfd3`, WASM SHA‑256 `d144212891da0b1297c1f815add5893b7e8dd6a843582025b65353d6c81a882a`. [정확 main Core 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/49054388950), [공개 외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/49054656921/job/150891649421) 통과. [검증 기록](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7664151184): 쉼터 입지 거절은 native, 공개 WASM은 같은 v1 저장의 실제 좌표·재고·복원 일치. [#1461 제련로 인수 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7664103152)는 별개입니다.
