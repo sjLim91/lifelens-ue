@@ -6,6 +6,7 @@
 #include <cmath>
 #include <utility>
 
+#include "CivilizationSpatial.h"
 #include "ContinuousEcology.h"
 
 #include "EnvironmentalConsequences.h"
@@ -377,7 +378,8 @@ inline int settlementConstructionMissingMaterial(
 inline bool settlementFacilitySiteBlocked(
     const World& world,
     GridPos pos,
-    FacilityKind plannedKind)
+    FacilityKind plannedKind,
+    GeneratedResourceCompatibilityPositions& shelterCompatibilityPositions)
 {
     for(const auto& facility:world.facilities){
         // A ruin is still physical matter occupying the site. Restoration uses
@@ -393,10 +395,27 @@ inline bool settlementFacilitySiteBlocked(
            && manhattan(sanitation.pos,pos)<=4+footprintRadius) return true;
     }
     for(const auto& node:world.resourceNodes){
-        if(node.quantity>0
-           && manhattan(node.pos,pos)<=1+footprintRadius) return true;
+        if(node.quantity<=0) continue;
+        GridPos position=node.pos;
+        if(plannedKind==FacilityKind::Shelter
+           && needsGeneratedResourceCompatibilityPosition(node)){
+            // The supported v1 record omitted its position. Keep existing
+            // bedding and work-surface placement semantics unchanged.
+            if(shelterCompatibilityPositions.empty())
+                findGeneratedResourceCompatibilityPositions(world,shelterCompatibilityPositions,
+                    [](const ResourceNode& resource){return resource.quantity>0;});
+            position=generatedResourceCompatibilityPosition(node,shelterCompatibilityPositions);
+        }
+        if(manhattan(position,pos)<=1+footprintRadius) return true;
     }
     return false;
+}
+
+inline bool settlementFacilitySiteBlocked(
+    const World& world,GridPos pos,FacilityKind plannedKind)
+{
+    GeneratedResourceCompatibilityPositions shelterCompatibilityPositions;
+    return settlementFacilitySiteBlocked(world,pos,plannedKind,shelterCompatibilityPositions);
 }
 
 struct SettlementFacilitySiteOpportunity {
@@ -688,8 +707,9 @@ inline SettlementFacilitySiteOpportunity chooseSettlementFacilitySiteFromDemand(
 
     bool found=false;
     double bestScore=-1.0e9;
+    GeneratedResourceCompatibilityPositions shelterCompatibilityPositions;
     const auto considerSite=[&](GridPos candidate){
-        if(settlementFacilitySiteBlocked(world,candidate,kind)
+        if(settlementFacilitySiteBlocked(world,candidate,kind,shelterCompatibilityPositions)
            || !settlementSleepFoundationGroundIsLevel(world,candidate,kind))
             return;
         if(population && !observeSettlementFacilityDemand(
