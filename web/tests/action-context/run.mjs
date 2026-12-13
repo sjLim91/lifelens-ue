@@ -75,6 +75,37 @@ function testCase(name, run) {
 }
 
 
+testCase('live firepit operation cues identify the job without announcing settlement', () => {
+  const firepit = { active: true, kind: 'Civilization', phase: 'Moving', civilizationIntent: 'Craft',
+    facilityKind: 'FirePit', facilityId: '11', civilizationTechnique: 'FireMaking',
+    contextActionToken: '439', durationTicks: 4, hasTargetGrid: true, targetGridX: -583, targetGridY: -1043 };
+  const cue = (presentation, visiblyMoving = false, residentExtra = {}) =>
+    residentActionCue(resident({ alive: true, hasPosition: true, presentation, ...residentExtra }), [], visiblyMoving)?.text;
+  const cases = [
+    ['Fuel', 'Wood', '화덕에 땔감을 넣으러 이동 중', '화덕에 땔감을 넣을 준비 중'],
+    ['Ignite', 'Unknown', '화덕에 불을 붙이러 이동 중', '화덕에 불을 붙일 준비 중'],
+    ['CollectCharcoal', 'Charcoal', '화덕에서 숯을 거두러 이동 중', '화덕에서 숯을 거둘 준비 중'],
+  ];
+  for (const [facilityAction, civilizationMaterial, moving, near] of cases) {
+    const live = { ...firepit, facilityAction, civilizationMaterial };
+    assert.equal(cue(live), moving);
+    assert.equal(cue({ ...live, phase: 'Interacting' }), near);
+    assert.equal(cue({ ...live, phase: 'Interacting' }, true), moving);
+  }
+  const ignite = { ...firepit, facilityAction: 'Ignite', phase: 'Interacting' };
+  for (const invalid of [
+    { facilityKind: 'Smelter' }, { civilizationTechnique: 'None' },
+    { facilityId: '0' }, { contextActionToken: '0' },
+    { contextActionToken: '18446744073709551616' },
+    { hasTargetGrid: false }, { targetGridX: 1.5 }, { durationTicks: 0 },
+  ]) {
+    assert.equal(cue({ ...ignite, ...invalid }), '제작 · 진행 중');
+  }
+  assert.equal(cue(ignite, false, { hasPosition: false }), '제작 · 진행 중');
+  assert.notEqual(cue(ignite, false, { alive: false }), '화덕에 불을 붙일 준비 중');
+  assert.equal(cue({ ...ignite, facilityAction: 'Work' }), '화덕 건설 작업 중');
+});
+
 testCase('live actual field tending uses the farm action rather than generic manufacturing', () => {
   const live = { active: true, kind: 'Civilization', phase: 'Moving', civilizationIntent: 'Craft',
     facilityAction: 'Tend', facilityKind: 'CultivatedPlot', facilityId: '8', civilizationTechnique: 'Cultivation',
