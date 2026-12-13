@@ -379,7 +379,7 @@ inline bool settlementFacilitySiteBlocked(
     const World& world,
     GridPos pos,
     FacilityKind plannedKind,
-    GeneratedResourceCompatibilityPositions& shelterCompatibilityPositions)
+    GeneratedResourceCompatibilityPositions& resourceCompatibilityPositions)
 {
     for(const auto& facility:world.facilities){
         // A ruin is still physical matter occupying the site. Restoration uses
@@ -397,14 +397,14 @@ inline bool settlementFacilitySiteBlocked(
     for(const auto& node:world.resourceNodes){
         if(node.quantity<=0) continue;
         GridPos position=node.pos;
-        if(plannedKind==FacilityKind::Shelter
+        if((plannedKind==FacilityKind::Shelter || plannedKind==FacilityKind::WorkSurface)
            && needsGeneratedResourceCompatibilityPosition(node)){
-            // The supported v1 record omitted its position. Keep existing
-            // bedding and work-surface placement semantics unchanged.
-            if(shelterCompatibilityPositions.empty())
-                findGeneratedResourceCompatibilityPositions(world,shelterCompatibilityPositions,
+            // Supported v1 records omitted positions. Keep existing bedding
+            // placement semantics unchanged until that caller is verified.
+            if(resourceCompatibilityPositions.empty())
+                findGeneratedResourceCompatibilityPositions(world,resourceCompatibilityPositions,
                     [](const ResourceNode& resource){return resource.quantity>0;});
-            position=generatedResourceCompatibilityPosition(node,shelterCompatibilityPositions);
+            position=generatedResourceCompatibilityPosition(node,resourceCompatibilityPositions);
         }
         if(manhattan(position,pos)<=1+footprintRadius) return true;
     }
@@ -414,8 +414,8 @@ inline bool settlementFacilitySiteBlocked(
 inline bool settlementFacilitySiteBlocked(
     const World& world,GridPos pos,FacilityKind plannedKind)
 {
-    GeneratedResourceCompatibilityPositions shelterCompatibilityPositions;
-    return settlementFacilitySiteBlocked(world,pos,plannedKind,shelterCompatibilityPositions);
+    GeneratedResourceCompatibilityPositions resourceCompatibilityPositions;
+    return settlementFacilitySiteBlocked(world,pos,plannedKind,resourceCompatibilityPositions);
 }
 
 struct SettlementFacilitySiteOpportunity {
@@ -707,9 +707,9 @@ inline SettlementFacilitySiteOpportunity chooseSettlementFacilitySiteFromDemand(
 
     bool found=false;
     double bestScore=-1.0e9;
-    GeneratedResourceCompatibilityPositions shelterCompatibilityPositions;
+    GeneratedResourceCompatibilityPositions resourceCompatibilityPositions;
     const auto considerSite=[&](GridPos candidate){
-        if(settlementFacilitySiteBlocked(world,candidate,kind,shelterCompatibilityPositions)
+        if(settlementFacilitySiteBlocked(world,candidate,kind,resourceCompatibilityPositions)
            || !settlementSleepFoundationGroundIsLevel(world,candidate,kind))
             return;
         if(population && !observeSettlementFacilityDemand(
