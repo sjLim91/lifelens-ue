@@ -67,10 +67,12 @@ export function paintFieldTreeState(
         const t=node.trees[i];
         if(t.ordinal!==i||t.id!==node.id+':'+i
           ||![t.felledMinute,t.remainingWood,t.capacity,t.generation,t.ageDays].every(Number.isSafeInteger)
-          ||t.felledMinute<0||t.felledMinute>minute||t.generation<0||t.ageDays<0
+          ||t.felledMinute< -1||t.felledMinute>minute||t.generation<0||t.ageDays<0
           ||t.capacity<=0||t.remainingWood<0||t.remainingWood>t.capacity)continue;
-        if(t.remainingWood===0)stump=true;
-        else if(t.generation>0&&t.ageDays===0)sprout=true;
+        // Legacy saves can prove new growth without preserving the earlier cut.
+        if(t.remainingWood===0){
+          if(t.felledMinute>=0)stump=true;
+        }else if(t.generation>0&&t.ageDays===0)sprout=true;
         if(stump&&sprout)break;
       }
       if(!stump&&!sprout)continue;
