@@ -380,6 +380,26 @@ testCase('teaching and parenting milestones name the real target and action', ()
   assert.ok(parenting.some(event => /하린.*달래기.*진행 중/.test(event.summary)));
 });
 
+testCase('pending approach is an attempt and only a Core event reports the outcome', () => {
+  const target = resident({ id: 'b', name: '하린' });
+  const idle = resident({ presentation: { active: false } });
+  const pending = resident({ presentation: { active: true, kind: 'Social',
+    phase: 'Interacting', socialIntent: 'Approach', targetResidentId: 'b', contextActionToken: '13' } });
+  const empty = { available: true, events: [] };
+  const before = deriveObservationEvents(world(535), [idle, target], world(536), [pending, target], empty, empty);
+  assert.deepEqual(before.filter(event => event.id.startsWith('social-action')).map(event => event.summary),
+    ['민재: 하린과 교류를 시도하는 중']);
+  assert.ok(!before.some(event => /좋은 상호작용을 나눔/.test(event.summary)));
+  const receipt = { available: true, events: [{
+    sequence: '2', actorId: 'a', targetId: 'b', type: 'PositiveInteraction',
+    intensity: 0.42, importance: 0.42, minute: 536, where: 'simulation',
+    presentationLevel: 'Everyday', successful: true,
+  }] };
+  const after = deriveObservationEvents(world(536), [pending, target], world(537), [idle, target], empty, receipt);
+  assert.equal(after.filter(event => /좋은 상호작용을 나눔/.test(event.summary)).length, 1);
+  assert.ok(!after.some(event => event.id.startsWith('social-action')));
+});
+
 testCase('a real sanitation return is not a new care or site use in the feed', () => {
   const target = resident({ id: 'b', name: '하린' });
   const assisted = { active: true, kind: 'Parenting', phase: 'Interacting',

@@ -70,7 +70,7 @@ function socialActionCue(
     case 'Approach':
       return moving
         ? named('다가가는 중', `${target}에게 다가가는 중`)
-        : named('교류를 시작함', `${koreanParticle(target, '과', '와')} 교류를 시작함`);
+        : named('교류를 시도하는 중', `${koreanParticle(target, '과', '와')} 교류를 시도하는 중`);
     case 'Comfort':
       return moving
         ? named('위로하러 이동 중', `${koreanParticle(target, '을', '를')} 위로하러 이동 중`)
