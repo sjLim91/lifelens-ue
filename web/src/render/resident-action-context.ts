@@ -153,7 +153,7 @@ function teachingActionCue(
     : `${targetPrefix}${techniqueLabel} 지식을 가르치는 중`;
 }
 
-function isHuntId(value: unknown): value is string {
+function isPositiveObserverId(value: unknown): value is string {
   return typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value)
     && (value.length < 20 || value <= '18446744073709551615');
 }
@@ -288,7 +288,7 @@ export function residentActionCue(
         && resident.alive !== false && resident.hasPosition === true
         && directive.hasTargetGrid === true && Number.isSafeInteger(directive.targetGridX)
         && Number.isSafeInteger(directive.targetGridY)
-        && isHuntId(directive.contextActionToken) && isHuntId(directive.civilizationResourceNode)
+        && isPositiveObserverId(directive.contextActionToken) && isPositiveObserverId(directive.civilizationResourceNode)
         && typeof directive.durationTicks === 'number' && directive.durationTicks > 0) {
         return { text: phase === 'Moving' ? '사냥 대상에게 다가가는 중' : '사냥 준비 중', phase };
       }
@@ -345,6 +345,16 @@ export function residentActionCue(
         };
       }
       if (directive.civilizationIntent === 'Craft') {
+        if (directive.facilityAction === 'Tend' && directive.facilityKind === 'CultivatedPlot'
+          && directive.civilizationTechnique === 'Cultivation'
+          && resident.alive !== false && resident.hasPosition === true
+          && isPositiveObserverId(directive.facilityId) && isPositiveObserverId(directive.contextActionToken)
+          && directive.hasTargetGrid === true && Number.isSafeInteger(directive.targetGridX)
+          && Number.isSafeInteger(directive.targetGridY)
+          && typeof directive.durationTicks === 'number' && directive.durationTicks > 0) {
+          // A live work directive names the job, not a completed harvest or gain.
+          return { text: phase === 'Moving' ? '밭을 돌보러 이동 중' : '밭 돌보기 작업 중', phase };
+        }
         switch (directive.facilityAction) {
           case 'Plan':
             return {
