@@ -1444,7 +1444,8 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
             candidate.utility=clampCivilization01(0.20+0.22*proposal->score+0.10*self.personality.curiosity);
             considerCivilizationDecision(best,candidate);
         }
-        if(self.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)>0){
+        if(artifactRecordSlotAvailable(self.civilization.inventory)
+           &&self.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)>0){
             for(const auto& t:self.civilization.invention.techniques){
                 if(!t.reproducible())continue;
                 const auto id=artifactDesignId(t.design);
