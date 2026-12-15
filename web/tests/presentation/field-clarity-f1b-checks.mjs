@@ -73,7 +73,8 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
   });
 
   test('F1b every operational Core facility kind has truthful different art, only Shelter is hut',()=>{
-    assert.deepEqual(physical.map(kind=>fieldFacilityArt(facility(kind)).sprite),expected);
+    assert.deepEqual(physical.map(kind=>fieldFacilityArt(facility(kind,'one',16,16,
+      kind==='Furnace'?{lit:true}:{})).sprite),expected);
     assert.equal(fieldFacilityArt(facility('UnknownNewFacility')).groundMark,'Unknown');
     assert.equal(fieldFacilityArt(facility('PrimitiveStorage','planned',16,16,{state:'Planned'})).groundMark,'Planned');
     assert.equal(fieldFacilityArt(facility('Shelter','ruined',16,16,{state:'Ruined'})).groundMark,'Ruined');
@@ -96,6 +97,20 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     }
     assert.equal(fieldFacilityArt(ruined).groundMark,'Ruined');
     assert.ok(makeScene(terrain([on])).sprites.some(s=>s.name==='fire'));
+  });
+
+  test('D14 the extinguished Furnace uses separate local art without moving its anchor',()=>{
+    const on=facility('Furnace','kiln',16,16,{lit:true});
+    const hot=makeScene(terrain([on]));
+    const hotImage=hot.sprites.find(sprite=>sprite.name==='furnace');
+    assert.ok(hotImage);
+    for(const state of [{lit:false},{lit:undefined},{active:false}]){
+      const cold=makeScene(terrain([{...on,...state}]));
+      assert.ok(!cold.sprites.some(sprite=>sprite.name==='furnace'||sprite.name==='hut'));
+      assert.deepEqual(cold.sprites.find(sprite=>sprite.name==='furnace-off'),
+        {...hotImage,name:'furnace-off'});
+      assert.deepEqual(cold.result.markers,hot.result.markers);
+    }
   });
 
   test('G08 an operational unplanted plot keeps its anchor without drawing the crop atlas',()=>{
@@ -172,7 +187,7 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     // The atlas sample is a plot with known planted crops. The separate
     // bare/unknown test covers operational plots that cannot show this art.
     const traces=physical.map((kind,i)=>facility(kind,String(i),4+i*3,8+(i%3)*6,
-      kind==='CultivatedPlot'?{cropPlanted:true}:kind==='FirePit'?{lit:true}:{}));
+      kind==='CultivatedPlot'?{cropPlanted:true}:['FirePit','Furnace'].includes(kind)?{lit:true}:{}));
     const world=terrain(traces,.2);
     const town={available:true,settlements:[{
       id:'real-town',active:true,gridX:23,gridY:26,
@@ -276,13 +291,14 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
 
   test('F1b only original bundled asset names are loaded; new facility sprite files exist',()=>{
     const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../public/field');
-    const required=['workbench','store','sleeping','furnace','farm','site','flag'];
+    const required=['workbench','store','sleeping','furnace','furnace-off','farm','site','flag'];
     for(const sprite of required){
       assert.ok(FIELD_SPRITES.includes(sprite),sprite);
       const content=readFileSync(resolve(root,sprite+'.svg'),'utf8');
       assert.match(content,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
       assert.ok(content.length>650);
     }
-    assert.equal(FIELD_SPRITES.length,20);
+    assert.equal(FIELD_SPRITES.length,21);
+    assert.equal(new Set(FIELD_SPRITES).size,21);
   });
 }
