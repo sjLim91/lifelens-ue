@@ -474,7 +474,11 @@ export function WorldActivityPanel({
               {formatSanitationSiteKind(site.kind)}
             </strong>
             <span className="observation-event-detail">
-              이용 {site.useCount}회 · 위치 보기
+              이용 {site.useCount}회
+              {site.active === true && site.kind === 'DesignatedArea' &&
+                typeof site.improvementWork === 'number' && Number.isFinite(site.improvementWork) &&
+                site.improvementWork > 0 ? ' · 일부 굴착됨' : ''}
+              {' · 위치 보기'}
             </span>
           </button>
         ))}
