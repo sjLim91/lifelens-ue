@@ -2,6 +2,21 @@ import assert from 'node:assert/strict';
 
 export function closeObserverP3Checks({ test, source, THREE, chunk, windowOf, withScene }) {
   const { FacilityLayer } = source('render/facility-layer.ts');
+  const { classicResidentAssetNotice } = source('state/observer-store.ts');
+  test('D17 resident appearance notice requires an existing population and real classic asset state', () => {
+    const s = { world: { livingResidents: 4 }, runtime: { status: 'ready' }, classicResidentAssets: 'loading' };
+    assert.equal(classicResidentAssetNotice(s), 'loading');
+    assert.equal(classicResidentAssetNotice({ ...s, classicResidentAssets: 'unavailable' }), 'unavailable');
+    for (const state of ['ready', null, undefined]) {
+      assert.equal(classicResidentAssetNotice({ ...s, classicResidentAssets: state }), null);
+    }
+    for (const livingResidents of [undefined, 0]) {
+      assert.equal(classicResidentAssetNotice({ ...s, world: { livingResidents } }), null);
+    }
+    for (const status of ['loading', 'error']) {
+      assert.equal(classicResidentAssetNotice({ ...s, runtime: { status } }), null);
+    }
+  });
   const { WORLD_GRID_CONTRACT } = source('runtime/lifelens-contract.ts');
   const span = WORLD_GRID_CONTRACT.gridCellsPerChunk;
   const elevationScale = WORLD_GRID_CONTRACT.elevationScale;

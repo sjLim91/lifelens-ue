@@ -56,6 +56,8 @@ export interface ObserverSnapshot {
   worldObjects: WorldObjectsPayload;
   camera: CameraState;
   runtime: RuntimeState;
+  /** Presentation-only: null when the classic renderer is inactive. */
+  classicResidentAssets: 'loading' | 'ready' | 'unavailable' | null;
   simulationSpeed: number;
   selectedResidentId: string | null;
   selectedHumanTraceId: string | null;
@@ -64,6 +66,15 @@ export interface ObserverSnapshot {
   observations: ObservationEvent[];
   fastForward: FastForwardState;
   revision: number;
+}
+
+/** A Core population and its visible model assets have independent readiness. */
+export function classicResidentAssetNotice(
+  snapshot: Pick<ObserverSnapshot, 'world' | 'runtime' | 'classicResidentAssets'>,
+): 'loading' | 'unavailable' | null {
+  if (snapshot.runtime.status !== 'ready' || !(Number(snapshot.world.livingResidents) > 0)) return null;
+  return snapshot.classicResidentAssets === 'loading' || snapshot.classicResidentAssets === 'unavailable'
+    ? snapshot.classicResidentAssets : null;
 }
 
 type Listener = () => void;
@@ -104,6 +115,7 @@ const INITIAL_STATE: ObserverSnapshot = {
     status: 'loading',
     errorMessage: null,
   },
+  classicResidentAssets: null,
   simulationSpeed: SIMULATION_TIME_CONTRACT.defaultSpeed,
   selectedResidentId: null,
   selectedHumanTraceId: null,

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ObserverIcon } from './observer-controls';
 import { CognitiveShadowPanel } from './cognitive-shadow-panel';
 import type { Resident, WorldObjectsPayload } from '../runtime/core-types';
-import type { ObserverSnapshot } from '../state/observer-store';
+import { classicResidentAssetNotice, type ObserverSnapshot } from '../state/observer-store';
 import {
   formatBelief,
   formatBiome,
@@ -66,6 +66,7 @@ export function WorldOverlay({
     Math.max(0, Math.min(1, Number(center?.forestCoverage01) || 0)) * 100,
   );
 
+  const residentAssetNotice = classicResidentAssetNotice(snapshot);
   return (
     <div className="world-overlay">
       <div className="world-overview-card">
@@ -92,6 +93,10 @@ export function WorldOverlay({
           : '인구 —'}
       </span>
       </div>
+      {residentAssetNotice && <div className="world-context-row">
+        <span role="status">{residentAssetNotice === 'loading'
+          ? '주민 모습 불러오는 중…' : '주민 모습을 불러오지 못했습니다.'}</span>
+      </div>}
     </div>
   );
 }
