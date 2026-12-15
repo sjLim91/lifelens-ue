@@ -278,7 +278,10 @@ export function startObserverEngine(): () => void {
       }
       return true;
     }, error => {
-      storageStatus('월드 저장 실패: ' + String(error), saveOrder, {
+      const cancelled = error instanceof Error && Object.getPrototypeOf(error) === Error.prototype
+        && error.name === 'Error' && error.message === '월드 저장이 취소됐습니다.';
+      if (cancelled) console.warn('LifeLens checkpoint transaction cancelled', error);
+      storageStatus(cancelled ? '월드 저장 실패: 저장이 취소됐습니다.' : '월드 저장 실패: ' + String(error), saveOrder, {
         seed: checkpoint.worldSeed, generation: saveGeneration,
       });
       return false;
