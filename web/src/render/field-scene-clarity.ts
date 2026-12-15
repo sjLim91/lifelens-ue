@@ -54,6 +54,11 @@ export function fieldFacilityArt(trace: FacilityTrace): FieldFacilityArt {
     // observation may select the authored flame and spark artwork.
     return {...kinds.FirePit,groundMark:'UnlitFirePit'};
   }
+  if (trace.state === 'Operational' && trace.facilityKind === 'Furnace'
+    && (trace.active !== true || trace.lit !== true)) {
+    // Residual heat and missing observations don't authorize a visible flame.
+    return {...kinds.Furnace,sprite:'furnace-off'};
+  }
   if (trace.state === 'Operational' && Object.prototype.hasOwnProperty.call(kinds, trace.facilityKind)) {
     return kinds[trace.facilityKind];
   }
@@ -120,7 +125,7 @@ export function fieldSpriteVisualOcclusion(
   residents:readonly {x:number;y:number;selected:boolean}[],
 ): number {
   if(!sprite.name||!['pine','cedar','oak','bush','cliff','rock','hut','store',
-    'workbench','sleeping','furnace','site'].includes(sprite.name))return 1;
+    'workbench','sleeping','furnace','furnace-off','site'].includes(sprite.name))return 1;
   let opacity=1;
   for(const person of residents){
     // Don't fade scenery behind the person; only foreground elements whose
