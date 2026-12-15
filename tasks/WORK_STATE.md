@@ -2,6 +2,13 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-15 17:30 KST — 공개판 및 재개 위치
+
+- **정확 공개판:** [LifeLens](https://sjlim91.github.io/lifelens-ue/) 제품 main `2bf6f1c57660b564ccd9831874b9a8669a70b9e7`, Pages `65d0313a336f8bc1bd695c88f3784661961c48d9`, Web `index-BPpfApyS.js`, Core `6c4dd30d778d1d17cb5d69b2d25c84f4d73d2e35`(WASM SHA-256 `477efe3e12afd86495111faf21f8b80f5149d377fc6300c458c82ddb65a296a0`). [#1485 공개·외부 검증](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7728499440): 실제 지정 위생 구역의 양수 굴착 기록에만 ‘일부 굴착됨’; 위치·같은 시각 저장 유지. [공식 605초 2.5D와 저장 복구](https://github.com/sjLim91/lifelens-ue/actions/runs/49494520638/job/152369082198), [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/49496782081/job/152376697197) 통과.
+- **앞선 공개 Web 개선:** [#1481 실제 제련 불꽃](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7726458340), [#1482 실제 물고기 이동과 표현 일치](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7726678191), [#1484 주민 위치 버튼 이름](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7727725616). 각 공개 시점과 검증 한계는 링크 원본을 따릅니다.
+- **보류·재개:** #1483 클래식 3D 인수, #1476 365일 수면 회귀, #1418 교습 후보를 보류합니다. 3D 시작 비용은 실제 수면 자세 보정이 관여하지만 기존 두 속도 후보 (클립 병렬 요청, 항등 변환 생략) 모두 개선을 입증하지 못해 배포하지 않습니다. 다음에는 같은 공개판에서 실제 비용의 하위 단계만 분리 확인합니다. [A‑08](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7728499440)의 아동 갈증·동행 경합은 기존 규칙을 재현했으며 응급 수유 제품 정책은 바꾸지 않습니다. [B‑08](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7728499440)의 정적 수역 인접/마른 칸 경계는 확인했고 가변 수심·물살 계약은 별개입니다.
+- **ISSUE-SYNC:** 17:29 KST 505개, [최근 결과](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7728499440) 17:28 KST 수정본 확인; 새 외부 요청 없음. 이 재개 기록은 제품 변경·배포·승인 또는 통합 장부의 인수 집계를 변경하지 않습니다.
+
 ## 2026-12-15 14:37 KST — 공개판 및 재개 위치
 
 - **정확 공개판:** [LifeLens](https://sjlim91.github.io/lifelens-ue/) main/Core `6c4dd30d778d1d17cb5d69b2d25c84f4d73d2e35`, Pages `25f9ca71a7107980c2529122167b365d2ed7d46e`, WASM SHA-256 `477efe3e12afd86495111faf21f8b80f5149d377fc6300c458c82ddb65a296a0`, Web `index-DAswutDZ.js`. [B‑13 #1477 공개 인수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7724833954): 가까운 기존 지정 부지에만 실제 굴착 작업이 반영됐고 통제 브라우저의 작업 중 복원은 같은 시각의 저장 바이트와 일치. 공식 365일 세 시드의 원시 로그는 실행기 시간 값을 제외하면 기존 Core와 일치; 자연적 사용 빈도나 원시 장기 저장 바이트 동일성은 미입증입니다.
