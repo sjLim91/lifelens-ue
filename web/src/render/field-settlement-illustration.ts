@@ -215,3 +215,43 @@ export function paintFieldFirePitCharcoal(ctx: CanvasRenderingContext2D, x: numb
   ctx.fillStyle='#414043';ctx.fill();ctx.stroke();
   ctx.restore();
 }
+
+export type FieldFinishedMetal = 'CopperMetal' | 'TinMetal' | 'Bronze';
+const furnaceMetalTones: Record<FieldFinishedMetal, readonly [string, string, string]> = {
+  CopperMetal: ['#bb7953','#e8af81','#765040'],
+  TinMetal: ['#aab0b0','#d7dddc','#606767'],
+  Bronze: ['#aa8955','#d6b77a','#6f583b'],
+};
+
+/** Use the output buffer from the matching real facility, not fire, charge, or recipe alone. */
+export function fieldFurnaceMetalStock(trace: FacilityTrace, facility: CivilizationWorldFacility | undefined):
+  {material: FieldFinishedMetal; units: number} | null {
+  if (trace.facilityKind !== 'Furnace' || trace.state !== 'Operational' || trace.active !== true
+    || facility?.kind !== 'Furnace' || facility.state !== 'Operational' || facility.active !== true
+    || !/^[1-9][0-9]*$/.test(facility.id) || trace.id !== `facility:${facility.id}`
+    || trace.gridX !== facility.gridX || trace.gridY !== facility.gridY
+    || !Number.isSafeInteger(facility.metalUnits) || facility.metalUnits < 0) return null;
+  const material=facility.furnaceOutputMaterial;
+  if (material !== 'CopperMetal' && material !== 'TinMetal' && material !== 'Bronze') return null;
+  return {material,units:facility.metalUnits};
+}
+
+/** One shaped metal stock cue denotes presence, not a literal count or a new pickable entity. */
+export function paintFieldFurnaceMetal(ctx: CanvasRenderingContext2D, x: number, y: number, width: number,
+  material: FieldFinishedMetal): void {
+  const size=Math.min(10,width*.14);
+  if(size<2)return;
+  const [top,rim,edge]=furnaceMetalTones[material];
+  ctx.save();
+  ctx.translate(x+width*.48,y+width*.085);
+  ctx.scale(size,size);
+  ctx.fillStyle='rgba(36,27,22,.27)';
+  ctx.beginPath();ctx.ellipse(.07,.20,1.06,.39,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=edge;
+  ctx.beginPath();ctx.moveTo(-.91,-.07);ctx.lineTo(.15,.24);ctx.lineTo(.96,-.04);
+  ctx.lineTo(.83,.20);ctx.lineTo(.12,.46);ctx.lineTo(-.77,.16);ctx.closePath();ctx.fill();
+  ctx.fillStyle=top;ctx.strokeStyle=rim;ctx.lineWidth=.10;
+  ctx.beginPath();ctx.moveTo(-.91,-.07);ctx.lineTo(-.14,-.42);ctx.lineTo(.86,-.19);
+  ctx.lineTo(.96,-.04);ctx.lineTo(.15,.24);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
