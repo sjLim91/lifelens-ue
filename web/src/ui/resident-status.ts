@@ -8,7 +8,17 @@ export function residentStatusText(
   residents: Resident[],
   worldObjects?: WorldObjectsPayload,
 ): string {
-  const siteId = resident.presentation?.sanitationSiteId;
+  const directive = resident.presentation;
+  // A Sink can enter Interacting before debit and keep washing after debit
+  // with no water left. Describe the target and phase, not payment or relief.
+  if (directive?.active === true && directive.kind === 'Physical'
+    && directive.physicalGoal === 'Wash' && directive.directNaturalWaterSource === false
+    && directive.hasObjectTarget === true && directive.objectKind === 'Sink'
+    && typeof directive.objectId === 'string' && /^[1-9][0-9]*$/.test(directive.objectId)) {
+    if (directive.phase === 'Moving') return '세면대로 씻으러 이동 중';
+    if (directive.phase === 'Interacting') return '세면대에서 씻기 시도 중';
+  }
+  const siteId = directive?.sanitationSiteId;
   const site = siteId && siteId !== '0' && worldObjects?.available === true
     ? worldObjects.sanitationSites?.find(candidate => candidate.id === siteId)
     : undefined;

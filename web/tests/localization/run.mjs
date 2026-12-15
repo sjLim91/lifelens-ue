@@ -100,3 +100,22 @@ try {
   console.error = originalError;
 }
 console.log('PASS official Core exchange and social provenance render in Korean without exposing ordinal pairs');
+// A targeted Sink can enter Interacting before debit and remain active after debit.
+const { residentStatusText } = await source('ui/resident-status.ts');
+const sinkWash = {
+  active: true, kind: 'Physical', physicalGoal: 'Wash', phase: 'Interacting',
+  hasObjectTarget: true, objectId: '500', objectKind: 'Sink', directNaturalWaterSource: false,
+};
+const observeWash = (presentation, inventory = []) => residentStatusText({
+  id: '3', activityLabel: presentation.active ? 'Wash' : 'Idle', presentation,
+  civilization: { inventory },
+}, []);
+assert.equal(observeWash(sinkWash), '세면대에서 씻기 시도 중');
+assert.equal(observeWash(sinkWash, [{ material: 'Water', quantity: 1 }]), '세면대에서 씻기 시도 중',
+  'availability cannot prove that water has been paid');
+assert.equal(observeWash({ ...sinkWash, phase: 'Moving' }), '세면대로 씻으러 이동 중');
+assert.equal(observeWash({ ...sinkWash, objectId: '0' }), '소지한 물로 씻는 중');
+assert.equal(observeWash({ ...sinkWash, hasObjectTarget: false }), '소지한 물로 씻는 중');
+assert.equal(observeWash({ ...sinkWash, objectKind: 'Chair' }), '소지한 물로 씻는 중');
+assert.equal(observeWash({ ...sinkWash, hasObjectTarget: false, directNaturalWaterSource: true }), '물가에서 씻는 중');
+assert.equal(observeWash({ ...sinkWash, active: false, phase: 'Idle' }), '대기');
