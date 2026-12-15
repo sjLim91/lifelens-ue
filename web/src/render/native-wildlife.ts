@@ -115,7 +115,10 @@ ${asset.contract.species === 'FreshwaterFish'
     for (const b of this.batches) if (b.pose === key && (!b.antlers || pose.sex === 'Male')) {
       b.mesh.setMatrixAt(b.count, this.transform.matrix);
       (b.mesh.geometry.getAttribute('llNativePhase') as THREE.InstancedBufferAttribute).setX(b.count, time * 8 + pose.phase);
-      (b.mesh.geometry.getAttribute('llNativeMotion') as THREE.InstancedBufferAttribute).setX(b.count, pose.speed > .005 || pose.behavior === 'Swim' ? 1 : 0);
+      const moving = pose.species === 'FreshwaterFish'
+        ? wildlifeRigClip(pose.species, pose.behavior, pose.speed, pose.scale) === 'swim'
+        : pose.speed > .005 || pose.behavior === 'Swim';
+      (b.mesh.geometry.getAttribute('llNativeMotion') as THREE.InstancedBufferAttribute).setX(b.count, moving ? 1 : 0);
       b.count++;
     }
     this.ids.push(pose.id); this.count++; return true;

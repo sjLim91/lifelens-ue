@@ -12,7 +12,13 @@ assert.equal(wildlifeRigClip('Deer','Flee',.15,1),'run');
 assert.equal(wildlifeRigClip('Hare','Flee',.15,1),'run');
 assert.equal(wildlifeRigClip('Wolf','Hunt',.15,1),'hunt');
 assert.equal(wildlifeRigClip('Wolf','Flee',0,1),'idle');
-assert.equal(wildlifeRigClip('FreshwaterFish','Swim',0,1),'swim');
+assert.equal(wildlifeRigClip('FreshwaterFish','Swim',0,1),'idle');
+assert.equal(wildlifeRigClip('FreshwaterFish','Rest',0,1),'idle');
+assert.equal(wildlifeRigClip('FreshwaterFish','Swim',.005,1),'idle');
+assert.equal(wildlifeRigClip('FreshwaterFish','Rest',.006,1),'swim');
+assert.equal(wildlifeRigClip('FreshwaterFish','Swim',.15,1),'swim');
+assert.equal(wildlifeRigClip('FreshwaterFish','Swim',Infinity,1),'idle');
+assert.equal(wildlifeRigClip('FreshwaterFish','Swim',NaN,1),'idle');
 assert(wildlifeVisualTravelMultiplier('Flee')>wildlifeVisualTravelMultiplier('Hunt'));
 assert(wildlifeVisualTravelMultiplier('Hunt')>wildlifeVisualTravelMultiplier('Roam'));
 assert(wildlifeVisualTravelMultiplier('Forage')<wildlifeVisualTravelMultiplier('Roam'));
@@ -75,6 +81,24 @@ for(const tier of ['near','mid','far'])for(const species of Object.keys(pins)){
  pool.begin(0);assert.equal(pool.draw(p,tier,0,()=>0),false);pool.end(parent);assert.equal(parent.children.length,0);
  await settle();pool.begin(0);assert.equal(pool.draw(p,tier,0,()=>0),true,species+' '+tier+' was rejected');pool.end(parent);
  assert.equal(calls,1);assert.equal(parent.children.length,1);
+ if(tier==='far'&&species==='FreshwaterFish'){
+  const fishMotion=()=>{
+   const fish=pool.group.getObjectByName('LifeLensNativeFar:FreshwaterFish');assert(fish);
+   const values=[];
+   fish.traverse(mesh=>{
+    const motion=mesh.geometry?.getAttribute('llNativeMotion');
+    if(mesh.isInstancedMesh&&motion)for(let i=0;i<mesh.count;i++)values.push(motion.getX(i));
+   });
+   assert(values.length>0,'No actual far-rig fish instance was submitted');
+   return values;
+  };
+  pool.begin(.05);assert(pool.draw({...p,behavior:'Swim',speed:0},tier,.05));pool.end(parent);
+  assert(fishMotion().every(x=>x===0),'An aquatic label alone must not drive far swim');
+  pool.begin(.05);assert(pool.draw({...p,behavior:'Rest',speed:.15,x:.0075},tier,.05));pool.end(parent);
+  assert(fishMotion().every(x=>x===1),'Actual travel must drive the far rig');
+  pool.begin(.05);assert(pool.draw({...p,behavior:'Swim',speed:0,x:.0075},tier,.05));pool.end(parent);
+  assert(fishMotion().every(x=>x===0),'Far rig must stop active swimming on arrival');
+ }
  if(tier!=='far'){
   const actor=pool.group.getObjectByName('LifeLensNativeAnimal:'+species);assert(actor);
   assert.equal(actor.userData.coreId,species);assert.deepEqual(actor.position.toArray(),[0,0,0]);
