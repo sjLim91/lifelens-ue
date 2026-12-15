@@ -25,7 +25,8 @@ import { fieldConnectedFloorColor, fieldForestDisplayClusters,
 import { paintObservedFieldRiver } from './field-river-presentation';
 import { FieldTerrainCompositor, fieldInlandWaterClearance, paintFieldShore, sampleFieldMeshElevation } from './field-terrain-compositor';
 import { fieldFirePitCharcoalUnits, paintFieldCampGround, paintFieldFacilityGroundMark,
-  paintFieldFirePitCharcoal, type FieldCampAnchor } from './field-settlement-illustration';
+  paintFieldFirePitCharcoal, fieldFurnaceMetalStock, paintFieldFurnaceMetal,
+  type FieldCampAnchor, type FieldFinishedMetal } from './field-settlement-illustration';
 
 export type FieldWorldDrawOptions = IsometricWorldDrawOptions & {
   environment?: DynamicEnvironment | null;
@@ -247,7 +248,7 @@ export function paintFieldWorld(
   type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number;h:number;
     marker?:FieldMarker;selected?:boolean;label?:string;
     wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
-    resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
+    resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
     marker?:FieldMarker,selected=false,label?:string,
@@ -348,11 +349,17 @@ export function paintFieldWorld(
     const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
     if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
-    if(item && trace.facilityKind==='FirePit' && options.civilization.available===true){
+    if(item && (trace.facilityKind==='FirePit' || trace.facilityKind==='Furnace')
+      && options.civilization.available===true){
       const id=trace.id.startsWith('facility:')?trace.id.slice(9):'';
       const facility=id?options.civilization.facilities?.find(f=>f.id===id):undefined;
-      const units=fieldFirePitCharcoalUnits(trace,facility);
-      if(units!==null&&units>0)item.firePitCharcoal=true;
+      if(trace.facilityKind==='FirePit'){
+        const units=fieldFirePitCharcoalUnits(trace,facility);
+        if(units!==null&&units>0)item.firePitCharcoal=true;
+      }else{
+        const stock=fieldFurnaceMetalStock(trace,facility);
+        if(stock && stock.units>0)item.furnaceOutput=stock.material;
+      }
     }
   }
   for(const settlement of options.civilization.available
@@ -518,6 +525,7 @@ export function paintFieldWorld(
         item.w*.29,item.h*.38,0,0,Math.PI*2);ctx.fill();
     }
     if(item.firePitCharcoal)paintFieldFirePitCharcoal(ctx,item.x,item.y,item.w);
+    if(item.furnaceOutput)paintFieldFurnaceMetal(ctx,item.x,item.y,item.w,item.furnaceOutput);
     if(previousAlpha!==undefined)ctx.globalAlpha=previousAlpha;
   }
   // Weather/light is drawn over the world, not over the UI controls.
