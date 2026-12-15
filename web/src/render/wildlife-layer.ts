@@ -6,7 +6,7 @@ import {
   residentPresentationMotionTimeScale,
 } from '../runtime/lifelens-contract';
 import { createWildlifeGeometry } from './procedural-wildlife';
-import { wildlifeVisualStepContinuous, wildlifeVisualTravelMultiplier } from './wildlife-motion';
+import { wildlifeRigClip, wildlifeVisualStepContinuous, wildlifeVisualTravelMultiplier } from './wildlife-motion';
 type WildlifeLod = 'near' | 'mid' | 'far';
 import { ResidentGroundSurface } from './resident-grounding';
 import { buildFlowWaterSurfaceGeometry, createVisibleWaterFootprintTester } from './water-geometry';
@@ -113,7 +113,7 @@ if(wildlifePart>0.5&&wildlifePart<2.5){
   float forage=step(1.5,wildlifeBehavior)*(1.0-step(3.5,wildlifeBehavior));
   transformed.y+=forage*0.027*sin(wildlifeTime*2.5+wildlifePhase);
 }else if(wildlifePart>4.5){
-  transformed.x+=0.052*sin(wildlifeTime*5.0+wildlifePhase+position.z*6.0);
+  transformed.x+=step(0.0001,gait)*0.052*sin(wildlifeTime*5.0+wildlifePhase+position.z*6.0);
 }`);
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
         `#include <common>
@@ -237,8 +237,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
         // are paused (day fast-forward). Show the observed cell without making
         // up a route. Unchanged observations still freeze ordinary pause.
         if((!fish&&this.simulationSpeed===0)
-           ||!wildlifeVisualStepContinuous(goalX-pose.goalX,goalZ-pose.goalZ,cell)
-           ||!wildlifeVisualStepContinuous(goalX-pose.x,goalZ-pose.z,cell)){
+           ||!wildlifeVisualStepContinuous(goalX-pose.goalX,goalZ-pose.goalZ,cell,pose.species)
+           ||!wildlifeVisualStepContinuous(goalX-pose.x,goalZ-pose.z,cell,pose.species)){
           // No observed route between distant samples. Draw the new point
           // without inferring pursuit, impact, or intervening steps.
           pose.x=goalX;pose.z=goalZ;pose.speed=0;pose.motion=0;
@@ -372,7 +372,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
       const geometry=mesh.geometry;
       (geometry.getAttribute('wildlifePhase') as THREE.InstancedBufferAttribute).setX(i,pose.phase);
       (geometry.getAttribute('wildlifeMotion') as THREE.InstancedBufferAttribute).setX(i,
-        pose.fish?.45:pose.motion);
+        pose.fish?(wildlifeRigClip(pose.species,pose.behavior,pose.speed,pose.scale)==='swim'?.45:0):pose.motion);
       (geometry.getAttribute('wildlifeBehavior') as THREE.InstancedBufferAttribute).setX(i,
         behaviorCode(pose.behavior));
       this.scratch.set(mesh.name,i+1);this.renderedIds.add(pose.id);this.instanceCount++;
