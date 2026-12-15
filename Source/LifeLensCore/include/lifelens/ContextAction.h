@@ -586,8 +586,12 @@ inline bool resolveCivilizationContextTarget(
                 return true;
             }
             if(decision.technique==TechniqueId::DugSanitationPit){
-                const PrimitiveSanitationSite* site=activePrimitiveSanitationSite(world.primitiveSanitationSites);
-                if(site==nullptr) return false;
+                // Match craft availability and settlement-local execution.
+                const PrimitiveSanitationSite* site=activePrimitiveSanitationSiteNear(
+                    world.primitiveSanitationSites,authoritativePosition,
+                    SettlementServiceRadiusGrid);
+                if(site==nullptr || site->kind!=PrimitiveSanitationSiteKind::DesignatedArea)
+                    return false;
                 outTarget=site->pos;
                 outSanitationSiteId=site->id;
                 return true;

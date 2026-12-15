@@ -3,6 +3,8 @@
 #include <vector>
 
 #include "lifelens/CivilizationDecision.h"
+#include "lifelens/ContextAction.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/PrimitiveSanitation.h"
 #include "lifelens/SanitationProblemRecognition.h"
 #include "lifelens/Simulation.h"
@@ -52,8 +54,55 @@ const Character* findCharacter(const Simulation& simulation,CharacterId id)
 
 } // namespace
 
+static void routesDugPitWorkToItsLocalSite()
+{
+    World world(8082); world.minute=600;
+    Character first,worker;
+    first.id=21;first.civilization.character=21;
+    worker.id=22;worker.civilization.character=22;
+    for(Character* p:{&first,&worker})
+      p->civilization.knowledge.learn(TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Reproducible,500);
+    worker.civilization.knowledge.learn(TechniqueId::DugSanitationPit,KnowledgeLevel::Reproducible,500);
+    const GridPos start{SettlementServiceRadiusGrid*4,SettlementServiceRadiusGrid*2};
+    const auto make=[&](Character& p,GridPos xy){
+      return establishDesignatedSanitationArea(world.seed,p,world.environmentalResidues,
+         world.primitiveSanitationSites,world.minute,xy,SettlementServiceRadiusGrid);
+    };
+    const auto far=make(first,{0,0}); const auto local=make(worker,start);
+    assert(far.established && local.established && far.siteId<local.siteId);
+    assert(manhattan(far.pos,start)>SettlementServiceRadiusGrid);
+    const auto craft=bestCraftDecisionAtPosition(world,worker,start);
+    assert(craft.intent==CivilizationIntent::Craft && craft.technique==TechniqueId::DugSanitationPit);
+    GridPos target;SanitationSiteId id=0;
+    assert(resolveCivilizationContextTarget(world,worker,craft,start,target,id));
+    assert(id==local.siteId);
+    assert(target.x==local.pos.x && target.y==local.pos.y);
+    std::vector<GridPos> route;
+    assert(buildCoreGroundRoute(world,start,target,1,route)&&!route.empty());
+    const auto result=executeCivilizationDecisionAtPosition(world,worker,craft,route.back());
+    assert(result.success && result.sanitationSiteId==local.siteId);
+    assert(findPrimitiveSanitationSite(world.primitiveSanitationSites,far.siteId)->improvementWork==0.0);
+    assert(findPrimitiveSanitationSite(world.primitiveSanitationSites,local.siteId)->improvementWork>0.0);
+    assert(!resolveCivilizationContextTarget(world,worker,craft,
+     {SettlementServiceRadiusGrid*12, SettlementServiceRadiusGrid*12},target,id));
+    // Complete the already-started work using the existing paid work path.
+    for(int i=0;i<8 && findPrimitiveSanitationSite(world.primitiveSanitationSites,
+        local.siteId)->kind==PrimitiveSanitationSiteKind::DesignatedArea;++i){
+        ++world.minute;
+        const auto work=executeCivilizationDecisionAtPosition(world,worker,craft,route.back());
+        assert(work.success && work.sanitationSiteId==local.siteId);
+    }
+    const auto* completed=findPrimitiveSanitationSite(world.primitiveSanitationSites,local.siteId);
+    const auto* untouched=findPrimitiveSanitationSite(world.primitiveSanitationSites,far.siteId);
+    assert(completed->kind==PrimitiveSanitationSiteKind::DugPit && completed->useCount==0);
+    assert(untouched->kind==PrimitiveSanitationSiteKind::DesignatedArea
+        && untouched->improvementWork==0.0 && untouched->useCount==0);
+    assert(!resolveCivilizationContextTarget(world,worker,craft,route.back(),target,id));
+}
+
 int main()
 {
+    routesDugPitWorkToItsLocalSite();
     // No lived/recognized sanitation problem means no sanitation experiment.
     World cleanWorld(77);
     cleanWorld.minute=300;
