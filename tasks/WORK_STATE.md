@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-15 14:37 KST — 공개판 및 재개 위치
+
+- **정확 공개판:** [LifeLens](https://sjlim91.github.io/lifelens-ue/) main/Core `6c4dd30d778d1d17cb5d69b2d25c84f4d73d2e35`, Pages `25f9ca71a7107980c2529122167b365d2ed7d46e`, WASM SHA-256 `477efe3e12afd86495111faf21f8b80f5149d377fc6300c458c82ddb65a296a0`, Web `index-DAswutDZ.js`. [B‑13 #1477 공개 인수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7724833954): 가까운 기존 지정 부지에만 실제 굴착 작업이 반영됐고 통제 브라우저의 작업 중 복원은 같은 시각의 저장 바이트와 일치. 공식 365일 세 시드의 원시 로그는 실행기 시간 값을 제외하면 기존 Core와 일치; 자연적 사용 빈도나 원시 장기 저장 바이트 동일성은 미입증입니다.
+- **같은 공개판의 독립 Web 개선:** [#1474 제련 원료 운반](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7723588486), [#1475 실제 세면대 시도](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7724243520), [#1478 화덕의 실제 숯](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7724658466). 각 당시 후보, 공개판, 한국어 표시·실제 저장 범위와 검증 한계는 링크 원본을 따릅니다.
+- **보류·독립 후보:** [C6 #1476](https://github.com/sjLim91/lifelens-ue/pull/1476#issuecomment-7724570486)의 원안과 B‑13을 결합한 후보 모두 동일 자연 시드의 365일 수면 기준을 넘겨 배포하지 않았습니다. 실제 이동·결핍 시계열과 기존 계약의 범위는 [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7724658466) 참조. [#1479 구리 완제품 표현](https://github.com/sjLim91/lifelens-ue/pull/1479)은 기존 Core 정책과 별개인 화면 후속 검증 중입니다. 이 재개 기록은 제품 재배포, 통합 장부 범위, 승인 또는 완료 집계를 변경하지 않습니다.
+
 ## 2026-12-13 20:30 KST — 공개판 및 재개 위치
 
 - **정확 공개판:** [LifeLens](https://sjlim91.github.io/lifelens-ue/) Pages `fbadf17c25780eb654541bf111ea3abc7730ddea`, Core 출처 `39b72d2f050b03302046c6fc3fc78e89b77e5090`, WASM `b78fb82557f6b93d03893d0afe0396935a1e2092047a5e1ea46d9f961ec0ce6a`, Web 소스 `82bad60d67b505a7aca2698c3c0aa8019e79d231`. [C‑07 #1385](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7669797386) main `3b5bfc68e7ca034539883f6e8d3e46f2ffc5ae97`은 외부 검사 진단만 바꿨고 [실제 공식 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/49093021127/job/151013602505)를 제품 재배포 없이 통과했습니다.
