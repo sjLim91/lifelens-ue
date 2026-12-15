@@ -44,7 +44,9 @@ export function MobileObservationControls({ view, onView, onOpenRecord, firstLoo
     </button>}
     <div className="world-playback-row">
       <button className="world-recenter" type="button" aria-label="주민 위치로 돌아가기" title="주민 위치로 돌아가기"
-        disabled={disabled} onClick={() => observerActions.recenterObserver()}><ObserverIcon name="locate" /></button>
+        disabled={disabled} onClick={() => observerActions.recenterObserver()}>
+        <ObserverIcon name="locate" /><span aria-hidden="true">주민 위치</span>
+      </button>
     </div>
     <nav className="mobile-navigation" aria-label="주요 관찰 메뉴">
       {items.map(item => <button key={item.label} type="button" aria-pressed={item.active}
