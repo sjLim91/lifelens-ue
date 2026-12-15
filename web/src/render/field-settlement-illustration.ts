@@ -1,3 +1,4 @@
+import type { CivilizationWorldFacility } from '../runtime/core-types';
 import type { FacilityTrace, FieldFacilityGroundMark } from './field-scene-clarity';
 
 /**
@@ -181,4 +182,36 @@ export function paintFieldFacilityGroundMark(
     stroke(part.paths, '#493828', .072);
     stroke(part.paths, part.color, .044);
   }
+}
+
+/** null means absent/unmatched read-model evidence, not an empty buffer. */
+export function fieldFirePitCharcoalUnits(
+  trace: FacilityTrace, facility: CivilizationWorldFacility | undefined,
+): number | null {
+  if (trace.facilityKind !== 'FirePit' || trace.state !== 'Operational' || trace.active !== true
+    || facility?.kind !== 'FirePit' || facility.state !== 'Operational' || facility.active !== true
+    || !/^[1-9][0-9]*$/.test(facility.id) || trace.id !== `facility:${facility.id}`
+    || trace.gridX !== facility.gridX || trace.gridY !== facility.gridY
+    || !Number.isSafeInteger(facility.charcoalUnits) || facility.charcoalUnits < 0) return null;
+  return facility.charcoalUnits;
+}
+
+/** Presence-only picture at the facility; never a new resource or a literal count. */
+export function paintFieldFirePitCharcoal(ctx: CanvasRenderingContext2D, x: number, y: number, width: number): void {
+  const size=Math.min(9,width*.14);
+  if(size<2)return;
+  ctx.save();
+  ctx.translate(x+width*.53,y+width*.035);
+  ctx.scale(size,size);
+  ctx.lineWidth=.13;
+  ctx.strokeStyle='#8f8774';
+  ctx.beginPath();
+  ctx.moveTo(-.90,.22);ctx.lineTo(-.61,-.43);ctx.lineTo(-.25,-.49);ctx.lineTo(.06,.12);
+  ctx.lineTo(-.15,.41);ctx.lineTo(-.58,.47);ctx.closePath();
+  ctx.fillStyle='#302f32';ctx.fill();ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-.19,.12);ctx.lineTo(.04,-.63);ctx.lineTo(.44,-.58);ctx.lineTo(.74,-.09);
+  ctx.lineTo(.54,.39);ctx.lineTo(.13,.42);ctx.closePath();
+  ctx.fillStyle='#414043';ctx.fill();ctx.stroke();
+  ctx.restore();
 }

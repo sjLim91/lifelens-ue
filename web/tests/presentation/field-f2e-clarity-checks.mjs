@@ -6,6 +6,20 @@ export function fieldF2eClarityChecks({test,source,chunk,windowOf}){
   const {paintObservedFieldRiver}=source('render/field-river-presentation.ts');
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
+  const {fieldFirePitCharcoalUnits}=source('render/field-settlement-illustration.ts');
+
+  test('FirePit charcoal observes only its exact active buffer, not fuel, activity, or missing data',()=>{
+    const trace={id:'facility:9',facilityKind:'FirePit',state:'Operational',active:true,gridX:-515,gridY:-1026};
+    const pit={id:'9',kind:'FirePit',state:'Operational',active:true,gridX:-515,gridY:-1026,fuelUnits:1,charcoalUnits:2};
+    assert.equal(fieldFirePitCharcoalUnits(trace,pit),2);
+    assert.equal(fieldFirePitCharcoalUnits(trace,{...pit,charcoalUnits:0}),0);
+    assert.equal(fieldFirePitCharcoalUnits(trace,{...pit,fuelUnits:999,charcoalUnits:0}),0);
+    for(const candidate of [undefined,{...pit,charcoalUnits:undefined},{...pit,charcoalUnits:-1},
+      {...pit,charcoalUnits:Infinity},{...pit,id:'10'},{...pit,gridX:-514},{...pit,active:false},
+      {...pit,state:'UnderConstruction'},{...pit,kind:'Furnace'}])
+      assert.equal(fieldFirePitCharcoalUnits(trace,candidate),null);
+    assert.equal(fieldFirePitCharcoalUnits({...trace,active:false},pit),null);
+  });
 
   test('F2e landscape zoom exceeds sprite zoom without moving any Core pick coordinates',()=>{
     const base=Math.min(360*.49,700*.35);
