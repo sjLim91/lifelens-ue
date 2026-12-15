@@ -55,7 +55,7 @@ export interface FieldPaintResult {
 const blankCounts = (): Record<FieldSpriteName,number> => ({
   pine:0,cedar:0,oak:0,bush:0,cliff:0,rock:0,flowers:0,
   citizen_f:0,citizen_m:0,deer:0,hare:0,hut:0,fire:0,
-  workbench:0,store:0,sleeping:0,furnace:0,farm:0,site:0,flag:0,
+  workbench:0,store:0,sleeping:0,furnace:0,'furnace-off':0,farm:0,site:0,flag:0,
 });
 const clamp01 = (n: unknown) => Number.isFinite(Number(n)) ? Math.max(0,Math.min(1,Number(n))) : 0;
 
@@ -344,7 +344,7 @@ export function paintFieldWorld(
     const facilityArt=fieldFacilityArt(trace);
     const name=facilityArt.sprite;
     const hasWideGroundMark=facilityArt.groundMark && facilityArt.groundMark!=='UnlitFirePit';
-    const height=adultHeight*(hasWideGroundMark ? .48 : facilityHeight[name]??1);
+    const height=adultHeight*(hasWideGroundMark ? .48 : facilityHeight[name==='furnace-off'?'furnace':name]??1);
     const size=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
     const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);

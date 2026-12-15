@@ -6,6 +6,21 @@ export function fieldF2eClarityChecks({test,source,chunk,windowOf}){
   const {paintObservedFieldRiver}=source('render/field-river-presentation.ts');
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
+  const {fieldFacilityArt}=source('render/field-scene-clarity.ts');
+  const {fieldArtworkWidth}=source('render/field-asset-atlas.ts');
+  test('Furnace flame requires an active lit Core trace without changing its footprint',()=>{
+    const trace={id:'facility:2',kind:'Facility',gridX:-954,gridY:-157,
+      facilityKind:'Furnace',state:'Operational',active:true,lit:true};
+    const hot=fieldFacilityArt(trace);
+    assert.equal(hot.sprite,'furnace');
+    for(const facts of [{lit:false},{lit:undefined},{active:false},{active:undefined}]){
+      assert.deepEqual(fieldFacilityArt({...trace,...facts}),{...hot,sprite:'furnace-off'});
+    }
+    assert.equal(fieldArtworkWidth('furnace-off',72),fieldArtworkWidth('furnace',72));
+    assert.notEqual(fieldFacilityArt({...trace,state:'Ruined'}).sprite,'furnace');
+    assert.notEqual(fieldFacilityArt({...trace,state:'UnderConstruction'}).sprite,'furnace-off');
+  });
+
   const {fieldFurnaceMetalStock}=source('render/field-settlement-illustration.ts');
   test('Furnace metal cue requires the matched finished output buffer, not heat, fuel or ore',()=>{
     const trace={id:'facility:2',facilityKind:'Furnace',state:'Operational',active:true,gridX:-954,gridY:-157};

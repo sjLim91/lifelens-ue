@@ -6,7 +6,7 @@ import {fieldRigActions,fieldRigActionClips,type FieldRigActionPose} from './fie
 export const FIELD_SPRITES = [
   'pine','cedar','oak','bush','cliff','rock','flowers',
   'citizen_f','citizen_m','deer','hare','hut','fire',
-  'workbench','store','sleeping','furnace','farm','site','flag',
+  'workbench','store','sleeping','furnace','furnace-off','farm','site','flag',
 ] as const;
 export type FieldSpriteName = typeof FIELD_SPRITES[number];
 // Pixel bounds of the painted subject in each padded WebP.
@@ -22,6 +22,7 @@ const artworkBounds:Record<FieldSpriteName,readonly [number,number,number,number
   flag:[158,128,130,255],
   flowers:[135,167,210,199],
   furnace:[120,211,230,200],
+  'furnace-off':[120,211,230,200],
   hare:[158,173,136,189],
   hut:[105,231,282,225],
   oak:[104,283,270,266],

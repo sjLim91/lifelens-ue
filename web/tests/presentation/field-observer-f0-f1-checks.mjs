@@ -280,7 +280,10 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
 
   test('F1 original transparent SVG field assets exist and are independent of external services',()=>{
     const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../public/field');
-    assert.equal(FIELD_SPRITES.length,20);
+    const authored=['pine','cedar','oak','bush','cliff','rock','flowers',
+      'citizen_f','citizen_m','deer','hare','hut','fire',
+      'workbench','store','sleeping','furnace','furnace-off','farm','site','flag'];
+    assert.deepEqual([...FIELD_SPRITES].sort(),authored.sort());
     for(const name of FIELD_SPRITES) {
       const content=readFileSync(resolve(root,name+'.svg'),'utf8');
       assert.ok(content.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'),name);
