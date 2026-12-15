@@ -216,6 +216,40 @@ export function paintFieldWorld(
   if(options.worldObjects?.available===true){
     const sites=options.worldObjects.sanitationSites??[];
     const radius=tile*.58/WORLD_GRID_CONTRACT.worldUnitsPerChunk;
+    // Partly worked soil is only a surface scuff, never an active pit or a
+    // pick target. Keep it beneath vegetation and completed facility marks.
+    if(radius>=6){
+      let visibleScuffs=0;
+      for(const site of sites){
+        if(site.active!==true||site.kind!=='DesignatedArea'
+          ||typeof site.improvementWork!=='number'||!Number.isFinite(site.improvementWork)
+          ||site.improvementWork<=0||!Number.isFinite(site.gridX)||!Number.isFinite(site.gridY))continue;
+        const h=sampleGrid(site.gridX,site.gridY);
+        if(h===null)continue;
+        const p=projection.gridPoint(site.gridX,site.gridY,h);
+        if(!visible(p.x,p.y,radius*.5))continue;
+        if(visibleScuffs>=64)break;
+        visibleScuffs++;
+        ctx.save();
+        ctx.fillStyle='rgba(131,103,67,.33)';
+        ctx.beginPath();
+        ctx.moveTo(p.x-radius*.46,p.y+radius*.03);
+        ctx.lineTo(p.x-radius*.15,p.y-radius*.12);
+        ctx.lineTo(p.x+radius*.34,p.y-radius*.14);
+        ctx.lineTo(p.x+radius*.09,p.y-radius*.02);
+        ctx.lineTo(p.x-radius*.26,p.y+radius*.11);
+        ctx.closePath();ctx.fill();
+        ctx.fillStyle='rgba(164,129,85,.26)';
+        ctx.beginPath();
+        ctx.moveTo(p.x-radius*.28,p.y+radius*.16);
+        ctx.lineTo(p.x+radius*.05,p.y+radius*.04);
+        ctx.lineTo(p.x+radius*.44,p.y+radius*.05);
+        ctx.lineTo(p.x+radius*.15,p.y+radius*.16);
+        ctx.lineTo(p.x-radius*.14,p.y+radius*.22);
+        ctx.closePath();ctx.fill();
+        ctx.restore();
+      }
+    }
     let visiblePits=0;
     for(const site of sites){
       if(site.active!==true||site.kind!=='DugPit'
