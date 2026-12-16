@@ -436,8 +436,10 @@ bool Simulation::completeContextAction(
                     world_,actor,pending.targetPos);
             }else{
                 const auto population=settlementPopulation();
+                // The arrival radius permits standing next to the issued site.
+                // Settlement must not switch to another nearby site at arrival.
                 result=executeCivilizationDecisionAtPosition(
-                    world_,actor,decision,resolvedPosition,&population);
+                    world_,actor,decision,resolvedPosition,&population,targetSite);
             }
             if(!result.executed){
                 // A real Core attempt at the reached target failed. The
