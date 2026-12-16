@@ -99,7 +99,23 @@ try {
     'a successful get is not a completed read transaction');
   assert.deepEqual(await readPersistedWorld(), record,
     'standalone read abort does not change the durable record');
+  const forwardWithLease = { ...record, minute: record.minute + 1, savedAtWallMs: t0 + 1 };
+  const readsByLease = { count: 0 };
+  for (const expectedBase of [undefined, record]) {
+    await assert.rejects(writePersistedWorld(forwardWithLease, expectedBase, { active: false }),
+      /쓰기 잠금이 해제/, 'reject a known revoked writer before opening the slot');
+    readsByLease.count = 0;
+    await assert.rejects(writePersistedWorld(forwardWithLease, expectedBase, {
+      get active() { return ++readsByLease.count === 1; },
+    }), /쓰기 잠금이 해제/, 'recheck ownership during the actual get-put boundary');
+    assert.equal(readsByLease.count, 2);
+    assert.deepEqual(await readPersistedWorld(), record,
+      'both ordinary and handoff writes preserve the exact durable checkpoint on revocation');
+  }
+  await writePersistedWorld(forwardWithLease, undefined, { active: true });
+  assert.deepEqual(await readPersistedWorld(), forwardWithLease);
   persistent.clear(); // Reset this additional fixture before existing cases.
+  console.log('PASS ordinary/handoff writes reject revoked lease before put; a valid lease still commits');
   console.log('PASS readonly commit boundary: abort after empty or populated get rejects; retry preserves the record');
   for(const malformedPadding of ['AAAAAAAAAAAAAB==','AAAAAAAAAAAAAAB=']){
     assert.throws(()=>assertCheckpointProgress(null,{
