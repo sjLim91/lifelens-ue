@@ -84,8 +84,9 @@ function allowsFieldSanitationPose(resident:Resident,p:ResidentPresentationDirec
 export function reservedConsumptionStage(resident:Resident,objects?:WorldObjectsPayload):'pending'|'ongoing'|undefined {
   const p=resident.presentation;
   if(p?.active!==true||p.kind!=='Physical'||p.phase!=='Interacting'
-    ||(p.physicalGoal!=='Eat'&&p.physicalGoal!=='Drink'))return;
-  const kind=p.physicalGoal==='Drink'?'Sink':'Fridge';
+    ||(p.physicalGoal!=='Eat'&&p.physicalGoal!=='Drink'&&p.physicalGoal!=='Wash'))return;
+  if(p.physicalGoal==='Wash'&&p.directNaturalWaterSource===true)return;
+  const kind=p.physicalGoal==='Eat'?'Fridge':'Sink';
   if(p.hasObjectTarget!==true||p.objectKind!==kind||!p.objectId||p.objectId==='0'
     ||p.hasTargetGrid!==true||resident.hasPosition!==true
     ||resident.gridX!==p.targetGridX||resident.gridY!==p.targetGridY
@@ -111,7 +112,7 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
       case 'Drink':
         if(reservedConsumptionStage(resident,objects)==='pending')return none;
         return {pose:p.physicalGoal==='Drink'?'drink':'eat',tool:null};
-      case 'Wash':return {pose:'wash',tool:null};
+      case 'Wash':return reservedConsumptionStage(resident,objects)==='pending'?none:{pose:'wash',tool:null};
       case 'UseToilet':return allowsFieldSanitationPose(resident,p,x,y,objects) ? {pose:'restLow',tool:null} : none;
       default:return none;
     }
