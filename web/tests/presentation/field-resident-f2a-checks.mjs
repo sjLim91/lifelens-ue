@@ -527,6 +527,50 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(tracker.size,1);
   });
 
+  test('G06 active FirePit ignition faces only its in-range Core target',()=>{
+    // Natural seed 42: #1 m12571, token 441, operational FirePit #11
+    // lies NW of the actor. m12572 settles/ignites and has no active pose.
+    const p={active:true,kind:'Civilization',phase:'Interacting',
+      civilizationIntent:'Craft',civilizationTechnique:'FireMaking',
+      facilityAction:'Ignite',facilityId:'11',facilityKind:'FirePit',
+      hasTargetGrid:true,targetGridX:-583,targetGridY:-1043,
+      contextActionToken:'441',issuedMinute:12570,durationTicks:6};
+    const pit={id:'11',kind:'FirePit',state:'Operational',active:true,
+      lit:false,fuelUnits:2,gridX:-583,gridY:-1043};
+    const actor=(change={},pos={})=>r('1',{gridX:-582,gridY:-1042,
+      ...pos,presentation:{...p,...change}});
+    const draw=(motion,resident,at=1000,world={available:true,minute:12571,facilities:[pit]},
+      minute=12571,x=resident.gridX,y=resident.gridY)=>motion.frame(resident,x,y,at,
+      undefined,undefined,undefined,world,minute);
+    const start=()=>new FieldResidentMotion(true);
+    const m=start();
+    assert.deepEqual(draw(m,actor()),{facing:'NW',pose:'work',step:1000/1400,tool:null});
+    for(const invalid of [
+      {id:'12'},{kind:'Furnace'},{gridY:-1044},{state:'Planned'},
+      {active:false},{lit:true},{fuelUnits:0},
+    ]) {
+      assert.equal(draw(start(),actor(),1000,{available:true,minute:12571,
+        facilities:[{...pit,...invalid}]}).facing,'S');
+    }
+    for(const invalid of [
+      {contextActionToken:'0'},{contextActionToken:undefined},{issuedMinute:12451},
+      {facilityAction:'Fuel'},{civilizationTechnique:'CopperSmelting'},
+    ]) assert.equal(draw(start(),actor(invalid)).facing,'S');
+    assert.equal(draw(start(),actor({},{gridX:-581})).facing,'S','authoritative actor out of range');
+    assert.equal(draw(start(),actor(),1000,undefined,12571,-581,-1042).facing,'S','drawn footpoint out of range');
+    assert.equal(draw(start(),actor(),1000,{available:true,minute:12569,facilities:[pit]}).facing,'S');
+    assert.equal(draw(start(),actor(),1000,{available:false,minute:12571,facilities:[pit]}).facing,'S');
+    const approach=start();
+    draw(approach,actor({phase:'Moving'},{gridX:-580}),930);
+    const backStep=draw(approach,actor({phase:'Moving'},{gridX:-579}),1000);
+    assert.equal(backStep.pose,'walk');
+    assert.equal(backStep.facing,'E','actual walking still wins over target direction');
+    const done=draw(m,actor({facilityAction:'None',contextActionToken:'0',durationTicks:0}),1060,
+      {available:true,minute:12572,facilities:[{...pit,lit:true}]},12572);
+    assert.equal(done.pose,'idle');
+    assert.equal(done.facing,'S','completion does not resume the temporary work direction');
+  });
+
   test('G06 Hunt posture requires live exact nearby prey and a pending interaction',()=>{
     const {residentHuntPrey}=source('render/resident-hunt-presentation.ts');
     const {resolveResidentSemanticMotion}=source('render/resident-semantic-motion.ts');
