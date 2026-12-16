@@ -181,9 +181,11 @@ export class FieldResidentMotion {
       &&finite(p.durationTicks)&&p.durationTicks>0&&validPosition
       &&r.alive!==false&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
       &&p.hasTargetGrid===true&&p.targetGridX===x&&p.targetGridY===y;
-    // Start the visual cycle on first observed contact, not a global clock phase.
+    const washAction=p?.kind==='Physical'&&p.physicalGoal==='Wash'
+      ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
+    // Start on the first observed wash, not a reserved Sink's unpaid arrival.
     // A restored contact has no authoritative elapsed visual age.
-    const washObservedAt=washAtContact
+    const washObservedAt=washAtContact&&washAction?.pose==='wash'
       ?(prev?.washObservedAt!==undefined&&prev.x===x&&prev.y===y
         &&nowMs>=prev.lastSeenAt&&nowMs-prev.lastSeenAt<=5000?prev.washObservedAt:nowMs)
       :undefined;
@@ -267,7 +269,7 @@ export class FieldResidentMotion {
       ...(copperChargeMotion ? {copperChargeCargo:true as const} : {}),
     };
     const action=stationaryAssist&&assistAction?assistAction
-      :sleepAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
+      :sleepAction??washAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=constructionFacing??facing;
     if(action.pose==='tend'&&p?.facilityAction==='Tend')facing=fieldTendHeading(r,x,y,world,worldMinute)??facing;
     // A live gather follows its actual resource, not a previous travel
