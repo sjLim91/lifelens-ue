@@ -890,7 +890,8 @@ export function startObserverEngine(): () => void {
       observerStore.beginFastForward(requestedDays, totalMinutes);
 
       let completedMinutes = 0;
-      while (!stopped && completedMinutes < totalMinutes) {
+      while (completedMinutes < totalMinutes) {
+        if (stopped) return;
         const chunkMinutes = Math.min(
           FAST_FORWARD_CHUNK_MINUTES,
           totalMinutes - completedMinutes,
