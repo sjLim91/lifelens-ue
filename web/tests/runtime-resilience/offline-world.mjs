@@ -494,9 +494,28 @@ try {
       },
     };
   }
+  const quota=fixture();
+  const blocked=await quota.next();
+  blocked.reject(new DOMException('', 'QuotaExceededError'));
+  assert.equal(await blocked.result,false);
+  assert.equal(quota.banner(),'월드 저장 실패: 저장 공간이 부족합니다.');
+  const afterQuota=await quota.next();
+  assert.equal(quota.banner(),'월드 저장 실패: 저장 공간이 부족합니다.',
+    'restored space alone does not clear a failed save');
+  afterQuota.resolve();
+  assert.equal(await afterQuota.result,true);
+  assert.equal(quota.banner(),null);
+
+  const aborted=fixture();
+  const cancelled=await aborted.next();
+  cancelled.reject(Error('월드 저장이 취소됐습니다.'));
+  assert.equal(await cancelled.result,false);
+  assert.equal(aborted.banner(),'월드 저장 실패: 저장이 취소됐습니다.');
+
   const same=fixture();
   const failed=await same.next(); failed.reject(Error('actual write failure'));
   assert.equal(await failed.result,false);
+  assert.equal(same.banner(),'월드 저장 실패: Error: actual write failure');
   const retry=await same.next();
   assert.match(same.banner(),/actual write failure/,'enqueueing a retry is not durability');
   retry.resolve();
