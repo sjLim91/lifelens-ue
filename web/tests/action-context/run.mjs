@@ -106,6 +106,41 @@ testCase('live firepit operation cues identify the job without announcing settle
   assert.equal(cue({ ...ignite, facilityAction: 'Work' }), '화덕 건설 작업 중');
 });
 
+testCase('sanitation digging distinguishes a live attempt from a settled work contribution', () => {
+  // #1489: the resident stands between #1 and #2. Neither proximity nor a
+  // nonzero command token proves that any work was charged to the target.
+  const live = { active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Craft', civilizationTechnique: 'DugSanitationPit',
+    facilityAction: 'None', facilityId: '0', issuedMinute: 480,
+    hasTargetGrid: true, targetGridX: 208, targetGridY: -369,
+    sanitationSiteId: '2', contextActionToken: '1', durationTicks: 8 };
+  const paid = { ...live, sanitationSiteId: '0', contextActionToken: '0', durationTicks: 0 };
+  const model = (presentation, extra = {}) => resident({
+    alive: true, hasPosition: true, gridX: 207, gridY: -369, presentation, ...extra,
+  });
+  const settled = '위생 구역에서 땅을 팜';
+  assert.equal(residentStatusText(model(paid), []), settled);
+  assert.equal(residentActionCue(model(paid), [], true), null);
+  assert.equal(residentStatusText(model(live), []), '위생 구역 굴착 시도 중');
+  assert.equal(residentStatusText(model({ ...live, phase: 'Moving' }), []), '위생 구역을 파러 이동 중');
+  assert.equal(residentActionCue(model(live), [], true)?.text, '위생 구역을 파러 이동 중');
+  const objects = { available: true, sanitationSites: [
+    { id: '1', kind: 'DesignatedArea', active: true, gridX: 206, gridY: -369, improvementWork: 0 },
+    { id: '2', kind: 'DugPit', active: true, gridX: 208, gridY: -369, improvementWork: 4.5 },
+  ] };
+  assert.equal(residentStatusText(model(live), [], objects), '위생 구역 굴착 시도 중');
+  assert.equal(residentActionCue(model({ ...live, active: false }), []), null);
+  for (const change of [
+    { contextActionToken: undefined }, { contextActionToken: '1' }, { durationTicks: 8 },
+    { sanitationSiteId: '2' }, { sanitationSiteId: undefined }, { phase: 'Moving' },
+    { issuedMinute: -1 }, { hasTargetGrid: false }, { targetGridX: 0.5 }, { targetGridY: undefined },
+    { civilizationTechnique: 'DesignatedSanitationArea' }, { civilizationIntent: 'Experiment' },
+    { facilityAction: 'Work' }, { facilityId: '1' },
+  ]) assert.notEqual(residentStatusText(model({ ...paid, ...change }), []), settled);
+  assert.notEqual(residentStatusText(model(paid, { alive: false }), []), settled);
+  assert.notEqual(residentStatusText(model(paid, { hasPosition: false }), []), settled);
+});
+
 testCase('settled copper furnace charge does not read as ongoing fabrication', () => {
   // Exact paid shape from the Core's LoadSmeltCharge receipt at m499 (token 1 -> 0).
   const result = { active: true, kind: 'Civilization', phase: 'Interacting',
