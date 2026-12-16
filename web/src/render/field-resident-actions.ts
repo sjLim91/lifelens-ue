@@ -87,23 +87,25 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
   if(p.kind==='Physical') {
     switch(p.physicalGoal){
       case 'Sleep':return {pose:'sleep',tool:null};
-      case 'Eat': {
-        // The initial full-duration Fridge use is pending: Core attempts
-        // the debit on its first tick. Only a shorter remainder represents
-        // an accepted ongoing meal; cached resident inventory is not proof.
-        if(p.hasObjectTarget===true&&p.objectKind==='Fridge'&&p.objectId&&p.objectId!=='0'
+      case 'Eat':
+      case 'Drink': {
+        // A reserved object's full-duration Use precedes the first Core
+        // debit. Remaining inventory cannot distinguish a failed attempt
+        // from ongoing consumption of the last unit.
+        const drinking=p.physicalGoal==='Drink';
+        const kind=drinking?'Sink':'Fridge';
+        if(p.hasObjectTarget===true&&p.objectKind===kind&&p.objectId&&p.objectId!=='0'
           &&p.hasTargetGrid===true&&resident.hasPosition===true
           &&resident.gridX===p.targetGridX&&resident.gridY===p.targetGridY
           &&objects?.available===true){
           const object=objects.smartObjects?.find(o=>o.id===p.objectId);
-          if(object?.kind==='Fridge'&&object.reservedById===resident.id
+          if(object?.kind===kind&&object.reservedById===resident.id
             &&object.gridX===p.targetGridX&&object.gridY===p.targetGridY
             &&Number.isSafeInteger(object.useDurationTicks)&&object.useDurationTicks>0
             &&p.durationTicks===object.useDurationTicks)return none;
         }
-        return {pose:'eat',tool:null};
+        return {pose:drinking?'drink':'eat',tool:null};
       }
-      case 'Drink':return {pose:'drink',tool:null};
       case 'Wash':return {pose:'wash',tool:null};
       case 'UseToilet':return allowsFieldSanitationPose(resident,p,x,y,objects) ? {pose:'restLow',tool:null} : none;
       default:return none;
