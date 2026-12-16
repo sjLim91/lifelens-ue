@@ -3238,7 +3238,8 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
     Character& self,
     const CivilizationUtilityDecision& decision,
     GridPos authoritativePosition,
-    const SettlementPopulation* population=nullptr)
+    const SettlementPopulation* population=nullptr,
+    SanitationSiteId issuedSanitationSite=0)
 {
     CivilizationExecutionResult result;
     const GridPos sanitationReference=authoritativePosition;
@@ -3950,7 +3951,7 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
             if(decision.technique==TechniqueId::DugSanitationPit){
                 const DugSanitationPitWorkResult work=workOnDugSanitationPit(
                     self,world.environmentalResidues,world.primitiveSanitationSites,
-                    world.minute,sanitationReference,SettlementServiceRadiusGrid);
+                    world.minute,sanitationReference,SettlementServiceRadiusGrid,issuedSanitationSite);
                 if(!work.worked) return result;
                 result.executed=true;
                 result.success=true;
