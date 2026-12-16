@@ -127,7 +127,6 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     for(const patch of [{id:'7'},{kind:'Fridge'},{gridX:969},{reservedById:'4'},{useDurationTicks:0}])
       assert.equal(view(actor(),patch).pose,'drink','do not infer first use from unrelated facts');
     assert.equal(view(actor(),{},false).pose,'drink');
-    assert.equal(view(actor({physicalGoal:'Wash'})).pose,'wash');
     // One payment boundary drives both the rig and the resident card.
     const {residentStatusText}=source('ui/resident-status.ts');
     const label=(a,obj=sink)=>residentStatusText(a,[a],{available:true,smartObjects:[obj]});
@@ -145,6 +144,44 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(label(actor({hasObjectTarget:false,directNaturalWaterSource:true})),'물가에서 마시는 중');
     assert.equal(label(actor({hasObjectTarget:false,emergencyFallback:true})),'소지한 물을 마시는 중');
     assert.equal(label(actor({objectId:'0'})),'소지한 물을 마시는 중');
+  });
+
+  test('G06 field Sink wash waits for first debit and starts motion at paid contact',()=>{
+    // Retained control on seed 874213954: actor #3, Sink #500, m483–484.
+    const p={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Wash',
+      hasObjectTarget:true,objectKind:'Sink',objectId:'500',hasTargetGrid:true,
+      targetGridX:1135,targetGridY:561,durationTicks:8,directNaturalWaterSource:false};
+    const sink={id:'500',kind:'Sink',reservedById:'3',gridX:1135,gridY:561,useDurationTicks:8};
+    const actor=(change={},inventory=[],y=561)=>r('3',{gridX:1135,gridY:y,
+      presentation:{...p,...change},civilization:{inventory}});
+    const view=(motion,a,t,change={},available=true)=>motion.frame(a,1135,a.gridY,t,
+      undefined,undefined,{available,smartObjects:[{...sink,...change}]});
+    const start=()=>new FieldResidentMotion(true);
+    const dry=start(),wet=start();
+    const water=[{item:'RawMaterial',material:'Water',quantity:1}];
+    // Arriving and reserving a Sink is not the paid physical interaction.
+    const approach=actor({phase:'Moving'},water,562);
+    view(wet,approach,1000);
+    assert.equal(view(wet,actor({},water),1070).pose,'idle');
+    assert.equal(view(wet,actor({},water),1360).pose,'idle');
+    assert.equal(view(dry,actor(),1070).pose,'idle');
+    assert.equal(view(dry,actor({phase:'Idle',active:false}),1420,{reservedById:'0'}).pose,'idle');
+    const paid=actor({durationTicks:7});
+    const first=view(wet,paid,1420);
+    assert.deepEqual({pose:first.pose,step:first.step,facing:first.facing},
+      {pose:'wash',step:0,facing:'N'});
+    assert.equal(view(wet,actor({durationTicks:6}),1650).step,230/1150);
+    assert.equal(view(start(),paid,1950).step,0,'restored use starts where observation starts');
+    assert.equal(view(wet,actor({phase:'Idle',active:false}),2000,{reservedById:'0'}).pose,'idle');
+
+    // No inference from different/missing objects or unreported legacy clocks;
+    // existing non-Sink motions are unaffected.
+    for(const patch of [{id:'99'},{kind:'Fridge'},{gridX:1136},{reservedById:'4'},{useDurationTicks:0}])
+      assert.equal(view(start(),actor(),1420,patch).pose,'wash');
+    assert.equal(view(start(),actor({durationTicks:undefined}),1420).pose,'wash');
+    assert.equal(view(start(),actor(),1420,{},false).pose,'wash');
+    assert.equal(view(start(),actor({hasObjectTarget:false,directNaturalWaterSource:true}),1420).pose,'wash');
+    assert.equal(view(start(),actor({hasObjectTarget:false,emergencyFallback:true}),1420).pose,'wash');
   });
 
   test('F2a eight compass facings follow actual grid-space vectors without changing Core coordinates',()=>{
