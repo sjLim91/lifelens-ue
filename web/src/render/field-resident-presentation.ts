@@ -107,6 +107,33 @@ interface CoreMotionSample {
 const isPositiveU64=(value:unknown):value is string=>typeof value==='string'
   && /^[1-9]\d{0,19}$/.test(value)
   && (value.length<20 || value<='18446744073709551615');
+/** Only face the reported ignition target. Never depict a flame, consume
+ * fuel, wait a nominal duration or change when this action starts/ends. */
+function fieldIgniteHeading(resident:Resident,x:number,y:number,
+  world:CivilizationWorldPayload|undefined,worldMinute:number|undefined):FieldFacing|null {
+  const p=resident.presentation;
+  if(resident.alive!==true||resident.hasPosition!==true
+    ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
+    ||p.civilizationIntent!=='Craft'||p.civilizationTechnique!=='FireMaking'
+    ||p.facilityAction!=='Ignite'||p.facilityKind!=='FirePit'
+    ||!isPositiveU64(p.contextActionToken)||!isPositiveU64(p.facilityId)
+    ||!finite(p.durationTicks)||p.durationTicks<=0||p.hasTargetGrid!==true
+    ||!finite(p.targetGridX)||!finite(p.targetGridY)||world?.available!==true
+    ||!finite(world.minute)||!finite(worldMinute)||!finite(p.issuedMinute)
+    ||p.issuedMinute<0||world.minute<p.issuedMinute||world.minute>worldMinute)return null;
+  // Core contextActionTimeoutMinutes(Civilization) in ContextAction.h.
+  if(worldMinute-p.issuedMinute>=120)return null;
+  const pit=world.facilities?.find(f=>f.id===p.facilityId);
+  if(!pit||pit.kind!=='FirePit'||pit.state!=='Operational'||pit.active!==true
+    ||pit.lit!==false||!finite(pit.fuelUnits)||pit.fuelUnits<=0
+    ||pit.gridX!==p.targetGridX||pit.gridY!==p.targetGridY)return null;
+  // Match Core's one-cell contact including diagonal neighbors.
+  const near=(gx:number|undefined,gy:number|undefined)=>finite(gx)&&finite(gy)
+    &&Math.abs(gx-pit.gridX)<=1&&Math.abs(gy-pit.gridY)<=1;
+  if(!near(resident.gridX,resident.gridY)||!near(x,y))return null;
+  return fieldHeading(pit.gridX-x,pit.gridY-y);
+}
+
 /** Tend faces only the current Core-backed planted plot, never a stale
  * target or an inferred tool. This cannot change action or travel selection. */
 function fieldTendHeading(
@@ -271,6 +298,7 @@ export class FieldResidentMotion {
     const action=stationaryAssist&&assistAction?assistAction
       :sleepAction??washAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=constructionFacing??facing;
+    if(action.pose==='work'&&p?.facilityAction==='Ignite')facing=fieldIgniteHeading(r,x,y,world,worldMinute)??facing;
     if(action.pose==='tend'&&p?.facilityAction==='Tend')facing=fieldTendHeading(r,x,y,world,worldMinute)??facing;
     // A live gather follows its actual resource, not a previous travel
     // heading or a historical result without a live action token.
