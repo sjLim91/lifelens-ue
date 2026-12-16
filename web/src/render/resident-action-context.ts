@@ -200,6 +200,30 @@ export function residentActionCue(
     && directive.contextActionToken === '0') {
     return { text: '제작 기록 학습 완료', phase: 'Interacting' };
   }
+  // A successful pit work contribution leaves a brief Craft receipt at the
+  // actual grid, not an active command or proof that the whole pit is done.
+  // The pending attempt can still fail if someone else finishes first.
+  if (resident.alive === true && resident.hasPosition === true
+    && directive.kind === 'Civilization' && directive.civilizationIntent === 'Craft'
+    && directive.civilizationTechnique === 'DugSanitationPit'
+    && directive.facilityAction === 'None' && directive.facilityId === '0'
+    && directive.hasTargetGrid === true
+    && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)
+    && typeof directive.issuedMinute === 'number'
+    && Number.isSafeInteger(directive.issuedMinute) && directive.issuedMinute >= 0) {
+    if (directive.phase === 'Interacting' && directive.contextActionToken === '0'
+      && directive.durationTicks === 0 && directive.sanitationSiteId === '0') {
+      return visuallyMoving ? null : { text: '위생 구역에서 땅을 팜', phase: 'Interacting' };
+    }
+    if ((directive.phase === 'Moving' || directive.phase === 'Interacting')
+      && isPositiveObserverId(directive.contextActionToken) && isPositiveObserverId(directive.sanitationSiteId)
+      && typeof directive.durationTicks === 'number' && Number.isSafeInteger(directive.durationTicks)
+      && directive.durationTicks > 0) {
+      return visuallyMoving || directive.phase === 'Moving'
+        ? { text: '위생 구역을 파러 이동 중', phase: 'Moving' }
+        : { text: '위생 구역 굴착 시도 중', phase: 'Interacting' };
+    }
+  }
   // A paid copper charge retains a short, tokenless Crafted receipt.
   // Core records a positive CopperOre quantity for loading, not for ignition
   // or metal collection. The receipt is not a live production directive.
