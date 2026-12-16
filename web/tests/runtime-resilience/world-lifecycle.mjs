@@ -253,6 +253,28 @@ try {
   assert.deepEqual(revoked.calls.filter(call => Array.isArray(call) && call[0] === 'write'),
     [['write','12345',591]], 'queued save cannot write after loss; do not claim started write canceled');
   assert(!revoked.calls.includes('must-not-navigate'));
+  const cleanupMark = engine.indexOf('void boot();');
+  const cleanupStart = engine.indexOf('const lease = worldWriterLease;', cleanupMark);
+  const cleanupEnd = engine.indexOf('shadowObserver.dispose();', cleanupStart);
+  assert(cleanupMark >= 0 && cleanupStart > cleanupMark && cleanupEnd > cleanupStart);
+  const stopWithQueue = new Function('pendingSaves','testLease',
+    'let worldWriterLease=testLease;\n' + engine.slice(cleanupStart,cleanupEnd));
+  const queueError = Error('controlled queued rejection after lock loss');
+  const teardownErrors = [];
+  const observeUnhandled = error => teardownErrors.push(error);
+  let releasesAfterFailure = 0;
+  process.on('unhandledRejection',observeUnhandled);
+  try {
+    let rejectQueue;
+    const failedQueue = new Promise((_,reject)=>{rejectQueue=reject;});
+    const originalResult = assert.rejects(failedQueue, error=>error===queueError);
+    stopWithQueue(failedQueue,{release(){releasesAfterFailure++;}});
+    rejectQueue(queueError);
+    await originalResult;
+    await settle();
+    assert.equal(releasesAfterFailure,1,'release even when the pending queue rejects');
+    assert.deepEqual(teardownErrors,[],'do not create a detached rejected cleanup promise');
+  } finally { process.off('unhandledRejection',observeUnhandled); }
   const periodicFailure = navigationFixture();
   periodicFailure.tickCheckpoint();
   await settle();

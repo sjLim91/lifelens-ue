@@ -1122,7 +1122,10 @@ export function startObserverEngine(): () => void {
     // acquire Core authority; no new writes after stopped becomes true.
     const lease = worldWriterLease;
     worldWriterLease = null;
-    void pendingSaves.finally(() => lease?.release());
+    const releaseWriter = () => lease?.release();
+    // Cleanup consumes only its own branch. A rejected queue still reaches
+    // the original save waiters without producing an unhandled teardown error.
+    void pendingSaves.then(releaseWriter, releaseWriter);
     shadowObserver.dispose();
     residentAI.dispose();
     simulationClock?.stop();
