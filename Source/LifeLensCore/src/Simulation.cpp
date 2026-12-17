@@ -1427,9 +1427,12 @@ bool Simulation::advancePendingContext(
 
     const bool ordinaryRetrieve=pending.kind==ContextActionKind::Civilization
         &&pending.civilization.intent==CivilizationIntent::Retrieve;
-    // A Retrieve loses travel authority when its existing token expires.
-    // Settle the same expired token before navigation, as for linked Gather.
-    if((pending.gatherGoal.active() || ordinaryRetrieve)
+    const bool materialDelivery=pending.kind==ContextActionKind::Civilization
+        &&pending.civilization.intent==CivilizationIntent::Craft
+        &&pending.civilization.facilityAction==FacilityBuildAction::DeliverMaterial;
+    // Expired resource trips cannot keep travelling. Settle the original
+    // token before navigation, without delivering or debiting material.
+    if((pending.gatherGoal.active() || ordinaryRetrieve || materialDelivery)
        &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
         clearNavigation(runtime);
