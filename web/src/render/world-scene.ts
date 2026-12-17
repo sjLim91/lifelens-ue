@@ -21,7 +21,7 @@ import { GroundDetailLayer } from './ground-detail-layer';
 import { FacilityLayer } from './facility-layer';
 import { ResidentLifeEventLayer } from './resident-life-event-layer';
 import { HumanTraceLayer } from './human-trace-layer';
-import { ResidentWorldLayer } from './resident-world-layer';
+import { ResidentWorldLayer, type ClassicResidentAssetResult } from './resident-world-layer';
 import { SocialEventLayer } from './social-event-layer';
 import {
   createTerrainElevationSampler,
@@ -82,7 +82,7 @@ export class WorldScene {
   private readonly waterLayer = new WaterLayer();
   private readonly vegetationLayer = new VegetationLayer();
   private readonly wildlifeLayer = new WildlifeLayer();
-  private readonly residentLayer = new ResidentWorldLayer();
+  private readonly residentLayer: ResidentWorldLayer;
   private readonly socialEventLayer = new SocialEventLayer(id => this.residentLayer.socialEventAnchor(id));
   private socialEventCenter: { x: number; y: number } | null = null;
   private readonly weatherLayer = new WeatherLayer();
@@ -114,7 +114,8 @@ export class WorldScene {
     ...this.currentCameraState,
   };
 
-  constructor() {
+  constructor(onResidentAssetsSettled?: (result: ClassicResidentAssetResult) => void) {
+    this.residentLayer = new ResidentWorldLayer(onResidentAssetsSettled);
     this.scene.add(this.terrainGroup);
     this.scene.add(this.groundDetailLayer.group);
     this.scene.add(this.authoritativeSpatialTargetLayer.group);

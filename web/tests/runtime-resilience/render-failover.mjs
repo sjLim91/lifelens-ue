@@ -262,7 +262,7 @@ try {
       .replace(/await import\(['"]\.\/render\/world-renderer['"]\)/g, 'await loadWorldRenderer()')
       .replace(/await import\(['"]\.\/character-layer['"]\)/g, 'await loadCharacterLayer()');
     const initialize = new Function('useCanvasCompatibilityProfile', 'readRenderMode',
-      'loadWorldRenderer', 'loadCharacterLayer', 'console', `
+      'loadWorldRenderer', 'loadCharacterLayer', 'console', 'observerStore', `
       const canvas = {style:{}}, threeWorldCanvas = {style:{}}, characterCanvas = {style:{}};
       let stopped = false;
       ${engineSource.slice(initStart, initEnd)}
@@ -286,21 +286,36 @@ try {
       [androidWebView, '', 'isometric-canvas', 'isometric-canvas', 0],
       [androidWebView, '?view=2.5d', 'field-canvas', 'field-canvas', 0],
     ]) {
-      let constructed = 0, imports = 0;
-      class GPU { constructor() { constructed++; } start() {} }
+      let constructed = 0, imports = 0, finishResidentAssets;
+      const published = [];
+      class GPU {
+        constructor(_canvas, _onFailure, onAssetsSettled) { constructed++; finishResidentAssets = onAssetsSettled; }
+        start() {}
+      }
       const result = initialize(() => requires(ua, query), () => stored,
         async()=>{imports++;return {WorldRenderer:GPU}},
-        async()=>{imports++;return {CharacterLayer:GPU}}, { warn() {} });
+        async()=>{imports++;return {CharacterLayer:GPU}}, { warn() {} },
+        { update(patch) { published.push(patch.classicResidentAssets); } });
       await result.ready;
       assert.equal(result.state().effectiveRenderMode, mode);
       assert.equal(constructed, gpuCount,
         'compatibility startup must avoid both world and avatar WebGL contexts');
       assert.equal(imports, gpuCount,
         'compatibility startup must not download or evaluate the heavy 3D dependency graph');
+      if (mode === 'three-world') {
+        assert.deepEqual(published, ['loading']);
+        finishResidentAssets('ready');
+        assert.deepEqual(published, ['loading', 'ready']);
+        result.stop();
+        finishResidentAssets('unavailable');
+        assert.deepEqual(published, ['loading', 'ready'], 'a disposed renderer cannot revive the notice');
+      } else {
+        assert.deepEqual(published, [], 'only an active classic renderer may report resident assets');
+      }
     }
     let complete, obsoleteAllocations=0;
     const pending=initialize(()=>false,()=> 'three-world',
-      ()=>new Promise(resolve=>{complete=resolve}),async()=>{}, {warn(){}});
+      ()=>new Promise(resolve=>{complete=resolve}),async()=>{}, {warn(){}}, {update(){}});
     pending.stop();
     complete({WorldRenderer:class{constructor(){obsoleteAllocations++}}});
     await pending.ready;
@@ -334,8 +349,9 @@ try {
   let disposeCount = 0;
   let resizeCount = 0;
   const restoredCore = { minute: 123, active: true };
+  const clearedAssetState = [];
   const createFailover = new Function(
-    'LegacyCanvasWorldRenderer', 'document', 'console', 'worldSession',
+    'LegacyCanvasWorldRenderer', 'document', 'console', 'worldSession', 'observerStore',
     'incrementDispose', 'incrementResize',
     `
     let stopped = false;
@@ -365,7 +381,8 @@ try {
   );
   const fixture = createFailover(
     TestCanvas2DWorld, fakeDocument, { warn() {}, error() {} },
-    restoredCore, () => disposeCount++, () => resizeCount++,
+    restoredCore, { update(patch) { clearedAssetState.push(patch.classicResidentAssets); } },
+    () => disposeCount++, () => resizeCount++,
   );
   fixture.enterCanvasFailover('Test GPU failure');
   assert.equal(fixture.state().effectiveRenderMode, 'legacy-canvas');
@@ -379,6 +396,7 @@ try {
   fixture.enterCanvasFailover('Duplicate event');
   assert.equal(disposeCount, 1);
   assert.equal(domNodes.length, 1, 'Failover notice cannot multiply');
+  assert.deepEqual(clearedAssetState, [null], 'Only the effective renderer transition clears the graphic notice');
   console.log('PASS GPU loss, render exceptions and live Core-preserving 2D failover');
 } finally {
   if (oldWindow === undefined) delete globalThis.window;

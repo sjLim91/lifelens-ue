@@ -197,6 +197,8 @@ function paintActionCue(
   cue.texture.needsUpdate = true;
 }
 
+export type ClassicResidentAssetResult = 'ready' | 'unavailable';
+
 export class ResidentWorldLayer {
   readonly group = new THREE.Group();
 
@@ -243,7 +245,7 @@ export class ResidentWorldLayer {
   private simulationSpeed: SimulationSpeed =
     SIMULATION_TIME_CONTRACT.defaultSpeed;
 
-  constructor() {
+  constructor(private readonly onAssetsSettled?: (result: ClassicResidentAssetResult) => void) {
     this.selectionRing.rotation.x = -Math.PI * 0.5;
     this.selectionRing.visible = false;
     this.selectionRing.renderOrder = 4;
@@ -1009,6 +1011,8 @@ export class ResidentWorldLayer {
         );
       }
 
+      this.onAssetsSettled?.('ready');
+
       // Optional source-derived surfaces must never gate the first residents.
       // Keep the established body visible while downloads are pending, then
       // refresh those same actors from their existing Core observations.
@@ -1024,6 +1028,7 @@ export class ResidentWorldLayer {
           this.pendingCenterX, this.pendingCenterY);
       });
     } catch (error) {
+      if (!this.disposed) this.onAssetsSettled?.('unavailable');
       console.warn(
         'LifeLens Three World resident model unavailable',
         error,

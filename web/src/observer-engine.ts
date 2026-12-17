@@ -80,6 +80,7 @@ export function startObserverEngine(): () => void {
   function enterCanvasFailover(reason: string, error?: unknown): void {
     if (stopped || effectiveRenderMode === 'legacy-canvas') return;
     effectiveRenderMode = 'legacy-canvas';
+    observerStore.update({ classicResidentAssets: null });
     console.warn('LifeLens 3D rendering unavailable; using 2D Core observer', reason, error);
     const failedRenderer = threeWorldRenderer;
     threeWorldRenderer = null;
@@ -126,11 +127,17 @@ export function startObserverEngine(): () => void {
         const { WorldRenderer } = await import('./render/world-renderer');
         if (stopped) return;
         threeWorldRenderer = new WorldRenderer(
-          threeWorldCanvas, enterCanvasFailover,
+          threeWorldCanvas, enterCanvasFailover, result => {
+            if (!stopped && effectiveRenderMode === 'three-world' && threeWorldRenderer) {
+              observerStore.update({ classicResidentAssets: result });
+            }
+          },
         );
+        observerStore.update({ classicResidentAssets: 'loading' });
         threeWorldRenderer.start();
       } catch (error) {
         effectiveRenderMode = 'legacy-canvas';
+        observerStore.update({ classicResidentAssets: null });
         startupRenderFailure = error instanceof Error ? error.message : String(error);
         console.warn('LifeLens Three World unavailable; using 2D fallback', error);
       }
@@ -1098,6 +1105,9 @@ export function startObserverEngine(): () => void {
     window.removeEventListener('pagehide', onWorldPageHide);
     window.removeEventListener('pageshow', onWorldPageShow);
     stopped = true;
+    if (observerStore.getSnapshot().classicResidentAssets !== null) {
+      observerStore.update({ classicResidentAssets: null });
+    }
     // Flush already-captured checkpoint writes before another tab may
     // acquire Core authority; no new writes after stopped becomes true.
     const lease = worldWriterLease;

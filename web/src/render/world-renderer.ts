@@ -11,10 +11,11 @@ import { WorldScene, type WorldSceneCameraState } from './world-scene';
 import { useMobilePerformanceProfile } from '../runtime/device-performance';
 import { RenderFramePacer } from './render-frame-pacer';
 import { renderPerformance } from './render-performance';
+import type { ClassicResidentAssetResult } from './resident-world-layer';
 
 export class WorldRenderer {
   private readonly renderer: THREE.WebGLRenderer;
-  private readonly world = new WorldScene();
+  private readonly world: WorldScene;
   private animationFrame: number | null = null;
   private failed = false;
   private enabled = false;
@@ -32,7 +33,9 @@ export class WorldRenderer {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly onRenderFailure?: (reason: string, error?: unknown) => void,
+    onResidentAssetsSettled?: (result: ClassicResidentAssetResult) => void,
   ) {
+    this.world = new WorldScene(onResidentAssetsSettled);
     // A tall Android WebView at DPR 2 consumes multiple large color/depth
     // buffers, plus reflected water and resident rigs. Bound the mobile
     // framebuffer before the GPU silently blanks the canvas.
