@@ -210,10 +210,12 @@ function clockKeyFromExactPredecessor(
   return record;
 }
 
-type RestoredWriter = { predecessor: PersistedWorld; lease: WorldWriterLease };
-
-export function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
-  return commitCheckpoint(record, expectedBase);
+export function writePersistedWorld(
+  record: PersistedWorld,
+  expectedBase?: PersistedWorld,
+  lease?: WorldWriterLease,
+): Promise<void> {
+  return commitCheckpoint(record, expectedBase, lease);
 }
 
 // A new document has no prior commit of its own. Only the current Web Lock
@@ -223,15 +225,16 @@ export function writeRestoredCheckpointAfterClockRollback(
   predecessor: PersistedWorld,
   lease: WorldWriterLease,
 ): Promise<void> {
-  return commitCheckpoint(record, undefined, { predecessor, lease });
+  return commitCheckpoint(record, undefined, lease, predecessor);
 }
 
 async function commitCheckpoint(
   record: PersistedWorld,
   expectedBase?: PersistedWorld,
-  restored?: RestoredWriter,
+  lease?: WorldWriterLease,
+  restoredPredecessor?: PersistedWorld,
 ): Promise<void> {
-  if (restored && !restored.lease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
+  if (lease && !lease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
   if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
   try {
@@ -263,14 +266,14 @@ async function commitCheckpoint(
             || current.snapshotBase64 !== expectedBase.snapshotBase64)) {
             throw Error('복구하는 동안 원래 월드 저장본이 달라져 교체하지 않았습니다.');
           }
-          // Restore alone supplies no write authority. Recheck the held
-          // lock and the complete durable predecessor inside this transaction.
-          if (restored && !restored.lease.active)
+          // The writer may have lost ownership while opening/reading this
+          // transaction. Reject before put; never roll back a durable commit.
+          if (lease && !lease.active)
             throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
           const next = expectedBase ? record
             : clockKeyFromExactPredecessor(
-                record, current, restored ? restored.predecessor : documentCommit, validateCurrent);
-          if (restored && next === record)
+                record, current, restoredPredecessor ?? documentCommit, validateCurrent);
+          if (restoredPredecessor && next === record)
             throw Error('복원한 월드 저장본의 정확한 후속 체크포인트만 저장할 수 있습니다.');
           assertCheckpointProgressWithCurrentValidator(current, next, validateCurrent);
           stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };

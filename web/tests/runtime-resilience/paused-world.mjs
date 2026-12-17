@@ -190,7 +190,10 @@ function setStorage(value) {
 async function bootWith(order, held = base, failCAS = false) {
   const events = [], writes = [], clients = [];
   const wasmHeader = Uint8Array.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]).buffer;
-  const lease = { active: true, release() { this.active = false; events.push('release'); } };
+  const lease = {
+    active: true, lost: new Promise(() => {}),
+    release() { this.active = false; events.push('release'); },
+  };
   const createClient = name => {
     let current = null;
     const c = {

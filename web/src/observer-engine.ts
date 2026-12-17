@@ -205,6 +205,21 @@ export function startObserverEngine(): () => void {
   type FailedSaveWorld = { seed: string; generation: number };
   let storageNotice: { order: number; failedSave?: FailedSaveWorld } | null = null;
   let worldWriterLease: WorldWriterLease | null = null;
+  const writerLostMessage = '월드 쓰기 잠금이 해제되어 진행을 중지했습니다. 다시 연결해 주세요.';
+
+  function stopForLostWriter(lease: WorldWriterLease, error: unknown): void {
+    if (stopped || worldWriterLease !== lease) return;
+    stopped = true;
+    authoritativeWorldReady = false;
+    simulationClock?.stop();
+    shadowObserver.suspend(true);
+    residentAI.suspend(true, 'stopped');
+    unbindActions();
+    if (fastForwardRunning) observerStore.failFastForward(writerLostMessage);
+    observerStore.update({ simulationSpeed: 0 });
+    observerStore.setRuntime('error', writerLostMessage);
+    console.warn('LifeLens world writer lease lost', error);
+  }
 
   function storageStatus(message: string | null, order = ++storageNoticeOrder, failedSave?: FailedSaveWorld): void {
     if (stopped || (storageNotice && order < storageNotice.order)) return;
@@ -260,17 +275,19 @@ export function startObserverEngine(): () => void {
     // Commit strictly in observation order even if one IndexedDB transaction
     // is still pending when the next authoritative Core state is captured.
     pendingSaves = pendingSaves.catch(() => {}).then(async () => {
+      if (!lease.active) throw Error(writerLostMessage);
       const restored = firstRestoredPredecessor;
       if (restored && checkpoint.worldSeed === restored.worldSeed
           && checkpoint.savedAtWallMs < restored.savedAtWallMs) {
         await writeRestoredCheckpointAfterClockRollback(checkpoint, restored, lease);
       } else {
-        await writePersistedWorld(checkpoint);
+        await writePersistedWorld(checkpoint, undefined, lease);
       }
       firstRestoredPredecessor = null;
       lastDurableCheckpoint = checkpoint;
     });
     return pendingSaves.then(() => {
+      if (!lease.active) return false;
       // A durable commit only clears an older save failure for this world.
       const failure = storageNotice?.failedSave;
       if (saveGeneration === storageWorld
@@ -875,6 +892,7 @@ export function startObserverEngine(): () => void {
 
       let completedMinutes = 0;
       while (completedMinutes < totalMinutes) {
+        if (stopped) return;
         const chunkMinutes = Math.min(
           FAST_FORWARD_CHUNK_MINUTES,
           totalMinutes - completedMinutes,
@@ -884,6 +902,7 @@ export function startObserverEngine(): () => void {
         observerStore.updateFastForwardProgress(completedMinutes);
         await yieldToBrowser();
       }
+      if (stopped) return;
 
       worldSession.recenterToResidents();
       threeWorldRenderer?.breakFootTrafficContinuity();
@@ -995,12 +1014,14 @@ export function startObserverEngine(): () => void {
       const lease = await acquireWorldWriterLease();
       if (stopped) { lease.release(); return; }
       worldWriterLease = lease;
+      void lease.lost.then(error => stopForLostWriter(lease, error));
+      if (!lease.active) return;
       await initializePresentation();
-      if (stopped) return;
+      if (stopped || !lease.active) return;
       // Availability alone is not restore compatibility. Read after taking
       // the writer lease, and test each client before attaching any observers.
       const durable = await readPersistedWorld();
-      if (stopped) return;
+      if (stopped || !lease.active) return;
       // The exact-lineage handoff may require a newer Core than the
       // durable base. Test it before any fallback can acquire write authority.
       const handoff = readTabExitCheckpoint(durable);
@@ -1011,14 +1032,14 @@ export function startObserverEngine(): () => void {
         if (durable) restoreDurableRuntime(candidate, durable);
         if (guardedHandoff) restoreDurableRuntime(candidate, guardedHandoff);
       });
-      if (stopped) { core.dispose(); return; }
+      if (stopped || !lease.active) { core.dispose(); return; }
       ownedCore = core;
       let saved = durable;
       if (durable && guardedHandoff) {
         // Candidate verification left this exact snapshot loaded. A failed
         // CAS must neither discard it nor advance the older durable world.
         try {
-          await writePersistedWorld(guardedHandoff, durable);
+          await writePersistedWorld(guardedHandoff, durable, lease);
           saved = guardedHandoff;
         } catch (error) {
           core.dispose();
@@ -1030,14 +1051,15 @@ export function startObserverEngine(): () => void {
         // on corruption or an unsuccessful promotion.
         try {
           restoreDurableRuntime(core, handoff);
-          await writePersistedWorld(handoff,durable);
+          await writePersistedWorld(handoff,durable,lease);
           saved = handoff;
         } catch {
+          if (stopped || !lease.active) return;
           restoreDurableRuntime(core, durable);
         }
       }
+      if (stopped || !lease.active) return;
       clearTabExitCheckpoint();
-      if (stopped) return;
       worldSession = new WorldSession(core, residentContinuity, Boolean(saved));
       shadowObserver.attach(core);
       residentAI.attach(core);
@@ -1102,7 +1124,10 @@ export function startObserverEngine(): () => void {
     // acquire Core authority; no new writes after stopped becomes true.
     const lease = worldWriterLease;
     worldWriterLease = null;
-    void pendingSaves.finally(() => lease?.release());
+    const releaseWriter = () => lease?.release();
+    // Cleanup consumes only its own branch. A rejected queue still reaches
+    // the original save waiters without producing an unhandled teardown error.
+    void pendingSaves.then(releaseWriter, releaseWriter);
     shadowObserver.dispose();
     residentAI.dispose();
     simulationClock?.stop();

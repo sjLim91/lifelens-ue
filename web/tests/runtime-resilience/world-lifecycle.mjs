@@ -114,6 +114,36 @@ try {
   const timerBegin = periodicGuard >= 0 ? periodicGuard : intervalBegin;
   const timerEnd = engine.indexOf('}, 15000);', timerBegin) + '}, 15000);'.length;
   assert(saveBegin >= 0 && saveEnd > saveBegin && timerBegin >= 0 && timerEnd > timerBegin);
+  const freezeBegin = engine.indexOf('function stopForLostWriter(');
+  const freezeEnd = engine.indexOf('function storageStatus(', freezeBegin);
+  assert(freezeBegin >= 0 && freezeEnd > freezeBegin);
+  const callsOnLoss = [];
+  const liveLease = { active: false };
+  const applyLoss = new Function('initial','calls',`
+    let stopped=false, authoritativeWorldReady=true, worldWriterLease=initial, fastForwardRunning=true;
+    const writerLostMessage='controlled loss status';
+    const simulationClock={stop(){calls.push('stop');}};
+    const shadowObserver={suspend(value){calls.push(['shadow',value]);}};
+    const residentAI={suspend(value,reason){calls.push(['ai',value,reason]);}};
+    const unbindActions=()=>calls.push('unbind');
+    const observerStore={failFastForward(s){calls.push(['fast-stop',s]);},
+      update(p){calls.push(['speed',p.simulationSpeed]);},
+      setRuntime(r,s){calls.push(['runtime',r,s]);}};
+    const console={warn(_,error){calls.push(['reason',error]);}};
+    ${engine.slice(freezeBegin,freezeEnd)}
+    return {stopForLostWriter,status:()=>[stopped,authoritativeWorldReady]};
+  `)(liveLease,callsOnLoss);
+  const lockError = new DOMException('controlled post-grant failure','AbortError');
+  applyLoss.stopForLostWriter({ active: false },lockError);
+  assert.deepEqual(callsOnLoss,[], 'ignore a loss from another lease');
+  assert.deepEqual(applyLoss.status(),[false,true]);
+  applyLoss.stopForLostWriter(liveLease,lockError);
+  assert.deepEqual(applyLoss.status(),[true,false]);
+  assert.deepEqual(callsOnLoss,['stop',['shadow',true],['ai',true,'stopped'],'unbind',
+    ['fast-stop','controlled loss status'],['speed',0],['runtime','error','controlled loss status'],['reason',lockError]]);
+  applyLoss.stopForLostWriter(liveLease,lockError);
+  assert.equal(callsOnLoss.length,8,'terminal loss is handled once');
+
   function navigationFixture({ready = true, running = false} = {}) {
     const calls = [];
     let finish;
@@ -126,6 +156,7 @@ try {
       stopped: false,
       ownedCore: { worldOverview: () => ({ worldSeed: '12345', minute }) },
       worldWriterLease: { active: true },
+      writerLostMessage: 'controlled authority loss',
       activeEarthOrigin: null,
       pendingSaves: Promise.resolve(),
       window: { setInterval: callback => { tickCheckpoint = callback; } },
@@ -151,7 +182,8 @@ try {
     const api = new Function(...Object.keys(deps), engine.slice(saveBegin, saveEnd)
       + engine.slice(timerBegin, timerEnd)
       + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow};')(...Object.values(deps));
-    return { ...api, calls, finish, reject, tickCheckpoint, setMinute: value => { minute = value; } };
+    return { ...api, calls, finish, reject, tickCheckpoint, setMinute: value => { minute = value; },
+      revoke: () => { deps.worldWriterLease.active = false; } };
   }
   const nav = navigationFixture();
   const switchView = nav.navigateAfterViewCheckpoint(() => nav.calls.push('navigate'));
@@ -210,6 +242,39 @@ try {
   await settle();
   assert.deepEqual(periodic.calls.at(-1), ['write', '12345', 602],
     'periodic autosave must restart when the backlog clears');
+  const revoked = navigationFixture();
+  const startedBeforeLoss = revoked.tickCheckpoint();
+  await settle();
+  revoked.setMinute(603);
+  const navigationQueued = revoked.navigateAfterViewCheckpoint(() => revoked.calls.push('must-not-navigate'));
+  revoked.revoke();
+  revoked.finish(); // this controlled write had started before revocation
+  await Promise.all([startedBeforeLoss,navigationQueued]);
+  assert.deepEqual(revoked.calls.filter(call => Array.isArray(call) && call[0] === 'write'),
+    [['write','12345',591]], 'queued save cannot write after loss; do not claim started write canceled');
+  assert(!revoked.calls.includes('must-not-navigate'));
+  const cleanupMark = engine.indexOf('void boot();');
+  const cleanupStart = engine.indexOf('const lease = worldWriterLease;', cleanupMark);
+  const cleanupEnd = engine.indexOf('shadowObserver.dispose();', cleanupStart);
+  assert(cleanupMark >= 0 && cleanupStart > cleanupMark && cleanupEnd > cleanupStart);
+  const stopWithQueue = new Function('pendingSaves','testLease',
+    'let worldWriterLease=testLease;\n' + engine.slice(cleanupStart,cleanupEnd));
+  const queueError = Error('controlled queued rejection after lock loss');
+  const teardownErrors = [];
+  const observeUnhandled = error => teardownErrors.push(error);
+  let releasesAfterFailure = 0;
+  process.on('unhandledRejection',observeUnhandled);
+  try {
+    let rejectQueue;
+    const failedQueue = new Promise((_,reject)=>{rejectQueue=reject;});
+    const originalResult = assert.rejects(failedQueue, error=>error===queueError);
+    stopWithQueue(failedQueue,{release(){releasesAfterFailure++;}});
+    rejectQueue(queueError);
+    await originalResult;
+    await settle();
+    assert.equal(releasesAfterFailure,1,'release even when the pending queue rejects');
+    assert.deepEqual(teardownErrors,[],'do not create a detached rejected cleanup promise');
+  } finally { process.off('unhandledRejection',observeUnhandled); }
   const periodicFailure = navigationFixture();
   periodicFailure.tickCheckpoint();
   await settle();
