@@ -37,6 +37,13 @@ export function calibrateResidentSleep(model: THREE.Group, clip: THREE.Animation
   const inverse = new THREE.Matrix4();
   const meshes: THREE.Mesh[] = [];
   model.traverse(object => { if (object instanceof THREE.Mesh) meshes.push(object); });
+  // Three's applyBoneTransform multiplies bone world and inverse for every
+  // influence. During a single pose sample those matrices do not change.
+  // Keep Matrix4's JS number precision (not Skeleton.boneMatrices' Float32)
+  // and preserve the exact bind, four-influence accumulation and inverse order.
+  const skinnedPoint = new THREE.Vector3(), boundPoint = new THREE.Vector3();
+  const skinIndices = new THREE.Vector4(), skinWeights = new THREE.Vector4();
+  const poseMatrices = new Map<THREE.Skeleton, { sample: number; matrices: THREE.Matrix4[] }>();
   for (let sample = 0; sample < samples; sample++) {
     action.paused = true; action.time = clip.duration * sample / (samples - 1);
     mixer.update(0); model.updateMatrixWorld(true);
@@ -46,9 +53,49 @@ export function calibrateResidentSleep(model: THREE.Group, clip: THREE.Animation
     for (const mesh of meshes) {
       if (mesh instanceof THREE.SkinnedMesh) mesh.skeleton.update();
       const positions = mesh.geometry.getAttribute('position');
+      const fastSkin = mesh instanceof THREE.SkinnedMesh
+        && mesh.applyBoneTransform === THREE.SkinnedMesh.prototype.applyBoneTransform ? mesh : null;
+      const skinIndex = fastSkin?.geometry.getAttribute('skinIndex');
+      const skinWeight = fastSkin?.geometry.getAttribute('skinWeight');
+      let matrices: THREE.Matrix4[] | undefined;
+      if (fastSkin && skinIndex && skinWeight) {
+        const skeleton = fastSkin.skeleton;
+        let entry = poseMatrices.get(skeleton);
+        if (!entry && skeleton.bones.length === skeleton.boneInverses.length
+          && skeleton.bones.every((bone, i) => !!bone && !!skeleton.boneInverses[i])) {
+          entry = { sample: -1, matrices: skeleton.bones.map(() => new THREE.Matrix4()) };
+          poseMatrices.set(skeleton, entry);
+        }
+        if (entry) {
+          if (entry.sample !== sample) {
+            for (let bone = 0; bone < entry.matrices.length; bone++) {
+              entry.matrices[bone].multiplyMatrices(
+                skeleton.bones[bone].matrixWorld, skeleton.boneInverses[bone],
+              );
+            }
+            entry.sample = sample;
+          }
+          matrices = entry.matrices;
+        }
+      }
       for (let vertex = 0; vertex < positions.count; vertex++) {
         point.fromBufferAttribute(positions, vertex);
-        if (mesh instanceof THREE.SkinnedMesh) mesh.applyBoneTransform(vertex, point);
+        if (fastSkin && matrices && skinIndex && skinWeight) {
+          skinIndices.fromBufferAttribute(skinIndex, vertex);
+          skinWeights.fromBufferAttribute(skinWeight, vertex);
+          boundPoint.copy(point).applyMatrix4(fastSkin.bindMatrix);
+          point.set(0, 0, 0);
+          for (let influence = 0; influence < 4; influence++) {
+            const weight = skinWeights.getComponent(influence);
+            if (weight !== 0) {
+              const bone = skinIndices.getComponent(influence);
+              point.addScaledVector(skinnedPoint.copy(boundPoint).applyMatrix4(matrices[bone]), weight);
+            }
+          }
+          point.applyMatrix4(fastSkin.bindMatrixInverse);
+        } else if (mesh instanceof THREE.SkinnedMesh) {
+          mesh.applyBoneTransform(vertex, point);
+        }
         point.applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
         box.expandByPoint(point);
       }
