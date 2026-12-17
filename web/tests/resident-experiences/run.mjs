@@ -86,6 +86,27 @@ const legacyPlantGather = {
 assert.equal(recentResidentGatherAndMealOutcome(activePlantGather, 519), '');
 assert.equal(recentResidentGatherAndMealOutcome(legacyPlantGather, 519), '');
 
+// A gather from depleted node A fails at 490. The fallback B paid at 494;
+// the compact result arrives before the detailed memory list refreshes.
+const depleted = { ...gather(490, 'failure'), where: 'resource-node:9908101' };
+const paidB = { ...plantGatherPresentation, phase: 'Interacting', contextActionToken: '0',
+  durationTicks: 0, issuedMinute: 494, civilizationResourceNode: '9908102', civilizationQuantity: 1 };
+const observeB = (change = {}, memories = [depleted]) => recentResidentGatherAndMealOutcome({
+  ...selected(memories), alive: true, presentation: { ...paidB, ...change },
+}, 495);
+assert.equal(observeB(), '식물성 먹거리 1개 획득');
+assert.equal(observeB({ contextActionToken: '5', phase: 'Moving', durationTicks: 5 }), '');
+assert.equal(observeB({ contextActionToken: '5' }), '');
+assert.equal(observeB({ contextActionToken: undefined }), '');
+for (const change of [{ durationTicks: 1 }, { civilizationResourceNode: '0' },
+  { civilizationQuantity: 0 }, { civilizationMaterial: 'Unknown' }, { issuedMinute: 496 },
+  { issuedMinute: undefined }, { issuedMinute: 465 }]) {
+  assert.equal(observeB(change, []), '');
+}
+assert.equal(observeB({}, [depleted, gather(494, 'failure')]), '식물성 먹거리 채집 실패');
+assert.equal(observeB({}, [gather(495, 'failure'), depleted]), '식물성 먹거리 채집 실패');
+assert.equal(observeB({}, [gather(485, 'success'), depleted, gather(494, 'failure')]), '식물성 먹거리 채집 실패');
+
 // Actual controlled Core repair receipt (Web #1415), targeting #64003.
 const receipt = { kind: 4, artifactId: '64003', designId: '185180895884857141',
   otherId: '0', minute: 487, rawUnits: 1, work: 8, effect: .4 };
