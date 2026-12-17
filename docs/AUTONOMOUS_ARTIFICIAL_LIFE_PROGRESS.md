@@ -27,7 +27,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | K04 | C-07, M11-01, M11-08 | 검증·계측 | K01 | 14개 인계 PR 및 로컬 사본 재대조 |
 | K05 | A-20, A-21, B-05, B-06, B-13, A-27 | 계약 확장 | K02 | 물리 단위·대리지표·양자화 계약 |
 | K06 | C-02, C-01, M9-03, M0-05 | 계약 확장 | K01, K02 | 분/시/일 실행 순서·시간 범위·난수 계약 |
-| K07 | A-01, M3-01, M3-02, M4-03, C-03 | 계약 확장 | K02, K05, K06 | 행동 토큰·예약·부분 실행·단일 정산; [#1499](https://github.com/sjLim91/lifelens-ue/pull/1499) 일반 인출의 기한 만료 시 이동 전 취소, 정상 인출 단일 정산. [공개 두 조건·재진입](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 확인; 전체 K07 인수 아님. |
+| K07 | A-01, M3-01, M3-02, M4-03, C-03 | 계약 확장 | K02, K05, K06 | 행동 토큰·예약·부분 실행·단일 정산; [#1499](https://github.com/sjLim91/lifelens-ue/pull/1499) 일반 인출의 기한 만료 시 이동 전 취소, 정상 인출 단일 정산. [공개 두 조건·재진입](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 확인; 전체 K07 인수 아님. [#1503](https://github.com/sjLim91/lifelens-ue/pull/1503)은 건설 자재 운반만 같은 만료 경계로 처리한 Core 공개 변경(정상 납품·실제 공개 복원 보존). [#1504](https://github.com/sjLim91/lifelens-ue/pull/1504)의 일반 시공은 별도로 [공식 365일 실패](https://github.com/sjLim91/lifelens-ue/actions/runs/50007903652/job/154149866212)해 미병합·미배포; 상위 인수 변경 없음. |
 | K08 | C-03, M9-01, M9-02, M11-02 | 계약 확장 | K01, K05, K06 | 구형 저장 버전·호환 전환 계약 |
 | K09 | A-07, A-08, M4-07, M11-04, C-02 | 계약 확장 | K02, K06 | 개체별 실제 자원·시간·생리 수지 계측 |
 | K10 | M11-08, C-07, R1, R5, R6 | 검증·계측 | K01 | 계수 연구·인과 모델 카드 및 세부 인수 등록 계약 |
@@ -167,7 +167,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | D14 | G08, D-07, D-06 | 보강 | D08, S17, S15 | 시설·공사·작물·실제 기술/생활 흔적 |
 | D15 | D-11, G08, D-07 | 계약 확장 | D14, S20 | 실내 컷어웨이·지붕·출입·가구/행동 표현 |
 | D16 | G09, M10-07 | 보강 | D02, E02, E04 | 광원·날씨·계절·밤/가독성 |
-| D17 | G10, D-08, M10-01, M10-02 | 보강 | D01 | 한국어 관찰 UI·선택·이름표·줌·상태; [#1354](https://github.com/sjLim91/lifelens-ue/pull/1354) 기억·믿음 한국어, [#1357](https://github.com/sjLim91/lifelens-ue/pull/1357) 실제 보관 완료 표시 공개. 전체 D17 인수 아님. |
+| D17 | G10, D-08, M10-01, M10-02 | 보강 | D01 | 한국어 관찰 UI·선택·이름표·줌·상태; [#1354](https://github.com/sjLim91/lifelens-ue/pull/1354) 기억·믿음 한국어, [#1357](https://github.com/sjLim91/lifelens-ue/pull/1357) 실제 보관 완료 표시 공개. 전체 D17 인수 아님. Web-only [#1505](https://github.com/sjLim91/lifelens-ue/pull/1505) 실제 지급의 일회성 납품 표시, [#1506](https://github.com/sjLim91/lifelens-ue/pull/1506) 채집 재선정 후 실제 지급 표시를 [공개 Chromium](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812)에서 좁게 확인; Core·저장·모션 불변. |
 | D18 | D-08, M10-03, M11-04 | 보강 | I11, C10, D17 | 실제 인과 타임라인·계보·생태/기술 관찰 |
 | D19 | D-04, G06, G07, D-09 | 검증·계측 | K03, D07, D08, D09, D10, D11, D12 | Core 행동별 모션 지원·회귀 매트릭스 |
 | D20 | G11, D-09, M11-06 | 보강 | D05, D07, C06, C07 | 렌더 LOD·자산 수명·모바일 브라우저 성능 |
@@ -587,7 +587,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 
 | 단위 | 부모/연계 | 상태 | 산출물 | 근거·남은 인수 | 선행/공통 계약 |
 |---|---|---|---|---|---|
-| **G00** | M10/M11 | 부분 검증 | 기준선·전수 감사 | 기존 G00 기술 검증 및 남은 원본/라이선스·자연 장면 인수; [G00 근거](graphics-v4/G00_ACCEPTANCE_GAPS.md). | 기존 제품 기준 |
+| **G00** | M10/M11 | 부분 검증 | 기준선·전수 감사 | 기존 G00 기술 검증 및 남은 원본/라이선스·자연 장면 인수; [G00 근거](graphics-v4/G00_ACCEPTANCE_GAPS.md). [#1502](https://github.com/sjLim91/lifelens-ue/pull/1502) Web-only 클래식 3D 초기 수면 자세 보정의 반복 행렬 계산 제거. [공개 수면·기상](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812)·저장 대조 확인. 전체 초기 로딩·프레임·실기기 성능 인수 아님. | 기존 제품 기준 |
 | **G01** | M10/M7-03 | 부분 검증 | 렌더러·좌표·카메라 계약 | Canvas 기술 경로 선정, ADR/극단 선택·접지·기본 모드 전환 인수는 별도. | G00 |
 | **G02** | M10-07 | 진행 | 지형 재구축 | 능선·비탈·골짜기 판독성, 실제 높이·seam·선택/줌; 후보 실험 미적용 사례 보존. [#1172](https://github.com/sjLim91/lifelens-ue/pull/1172)/[#1173](https://github.com/sjLim91/lifelens-ue/pull/1173) 카메라 조회 최적화는 전체 인수 아님. | G01 |
 | **G03** | M10-07 | 부분 검증 | 수계·물가·하천 | 기존 물가/하천 개선 및 [#1164](https://github.com/sjLim91/lifelens-ue/pull/1164) 실제 수계 이동 유지. 정확한 수면 연결·합류·이음새·시각 인수. | G02 |
