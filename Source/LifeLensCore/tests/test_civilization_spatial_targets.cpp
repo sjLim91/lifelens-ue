@@ -47,6 +47,79 @@ int main()
     constexpr WorldSeed Seed = 20260916;
     constexpr PopulationSeed Population = 424242;
 
+    // A Retrieve may move before its deadline, but not after it.
+    // Use a small routed storage fixture; 119 minutes still grants movement.
+    {
+        Simulation route(Seed, Population);
+        route.setupNewGame();
+        const CharacterId id=route.world().characters.front().id;
+        GridPos start{};
+        CHECK(route.runtimePosition(id,start));
+        GridPos target{};
+        bool reachable=false;
+        for(GridPos p : {GridPos{start.x+8,start.y},GridPos{start.x-8,start.y},
+                         GridPos{start.x,start.y+8},GridPos{start.x,start.y-8}}){
+            std::vector<GridPos> path;
+            if(buildCoreGroundRoute(route.world(),start,p,1,path) && path.size()>=4){
+                target=p;
+                reachable=true;
+                break;
+            }
+        }
+        CHECK(reachable);
+        constexpr StorageId store=9002;
+        route.world().storageSites.push_back(StorageSite{});
+        auto& depot=route.world().storageSites.back();
+        depot.id=store;
+        depot.pos=target;
+        depot.inventory.add({ItemKind::RawMaterial,MaterialKind::Wood,3,0.5,1.0});
+
+        const auto origin=route.captureSnapshot();
+        for(const int age : {119,120}){
+            auto fixture=origin;
+            auto& pending=fixture.runtime.at(id).pendingContext;
+            pending.token=fixture.nextContextActionToken++;
+            pending.issuedMinute=fixture.world.minute-age;
+            pending.kind=ContextActionKind::Civilization;
+            pending.civilization.intent=CivilizationIntent::Retrieve;
+            pending.civilization.storage=store;
+            pending.civilization.item=ItemKind::RawMaterial;
+            pending.civilization.material=MaterialKind::Wood;
+            pending.civilization.quantity=1;
+            pending.hasSpatialTarget=true;
+            pending.targetPos=target;
+            CHECK(contextActionExpired(pending,fixture.world.minute)==(age==120));
+            Simulation probe(Seed, Population);
+            std::string error;
+            if(!probe.restoreSnapshot(fixture,&error)){
+                std::cerr << error << '\n';
+                return 1;
+            }
+            const int before=probe.world().characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::Wood);
+            probe.step();
+            const auto state=probe.captureSnapshot();
+            const auto& runtime=state.runtime.at(id);
+            CHECK(probe.world().minute==fixture.world.minute+1);
+            if(age==119){
+                CHECK(runtime.pendingContext.token==pending.token);
+                CHECK(runtime.navigationHasTarget && sameGridPos(runtime.navigationTarget,target));
+                CHECK(!sameGridPos(runtime.pos,start));
+            }else{
+                CHECK(!runtime.pendingContext.active());
+                CHECK(sameGridPos(runtime.pos,start));
+                CHECK(!runtime.navigationHasTarget && runtime.navigationRoute.empty());
+            }
+            const auto* originalStorage=findStorageById(probe.world(),store);
+            CHECK(originalStorage && originalStorage->inventory.count(
+                ItemKind::RawMaterial,MaterialKind::Wood)==3);
+            CHECK(probe.world().characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::Wood)==before);
+            CHECK(!probe.observeResidentCivilizationActivity(id).success);
+        }
+    }
+
+
     // Controlled copy of two natural seed-42 work-surface coordinates.
     // The closer surface is operational but has no outward radius-one route
     // from this dry bank; the other surface and the basic hand recipe work.
