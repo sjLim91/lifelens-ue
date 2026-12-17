@@ -1,5 +1,5 @@
 import type { Resident, ResidentMemory } from '../runtime/core-types';
-import { formatMaterial } from '../localization/korean';
+import { formatMaterial, KOREAN_MATERIAL_LABELS } from '../localization/korean';
 
 export interface ResidentExperienceHighlight {
   key: string;
@@ -79,6 +79,23 @@ export function recentResidentGatherAndMealOutcome(resident: Resident, minute: n
   if (minute === undefined || !Number.isFinite(minute)) return '';
   const gathering = isLiveGather(resident.presentation);
   let latestGather: { minute: number; succeeded: boolean; material: string; quantity?: number } | undefined;
+  // Compact runtime results can precede the next full memory refresh. Only
+  // the post-execution Gathered record has a zero token AND zero duration;
+  // the quantity of a pending gather is a request, not a payment.
+  const action = resident.presentation;
+  if (resident.alive === true && action?.active === true
+    && action.kind === 'Civilization' && action.civilizationIntent === 'Gather'
+    && action.phase === 'Interacting' && action.contextActionToken === '0' && action.durationTicks === 0
+    && action.civilizationResourceNode && /^[1-9]\d*$/.test(action.civilizationResourceNode)
+    && action.civilizationMaterial && action.civilizationMaterial !== 'Unknown'
+    && Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, action.civilizationMaterial)
+    && typeof action.civilizationQuantity === 'number' && Number.isSafeInteger(action.civilizationQuantity)
+    && action.civilizationQuantity > 0
+    && typeof action.issuedMinute === 'number' && Number.isSafeInteger(action.issuedMinute)
+    && action.issuedMinute >= 0 && action.issuedMinute <= minute && minute - action.issuedMinute < foodObservationMinutes) {
+    latestGather = { minute: action.issuedMinute, succeeded: true,
+      material: action.civilizationMaterial, quantity: action.civilizationQuantity };
+  }
   let ate = false;
   for (const memory of resident.memories ?? []) {
     if (memory.source !== 'DirectWitness' || memory.witnessed !== true
