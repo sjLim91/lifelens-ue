@@ -1425,7 +1425,12 @@ bool Simulation::advancePendingContext(
         return false;
     }
 
-    if(pending.gatherGoal.active() &&contextActionExpired(pending,world_.minute)){
+    const bool ordinaryRetrieve=pending.kind==ContextActionKind::Civilization
+        &&pending.civilization.intent==CivilizationIntent::Retrieve;
+    // A Retrieve loses travel authority when its existing token expires.
+    // Settle the same expired token before navigation, as for linked Gather.
+    if((pending.gatherGoal.active() || ordinaryRetrieve)
+       &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
         clearNavigation(runtime);
         return false;
