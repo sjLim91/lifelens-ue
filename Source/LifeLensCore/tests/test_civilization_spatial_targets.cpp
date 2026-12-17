@@ -117,6 +117,49 @@ int main()
                 ItemKind::RawMaterial,MaterialKind::Wood)==before);
             CHECK(!probe.observeResidentCivilizationActivity(id).success);
         }
+
+        // A loaded construction trip may take its last valid step at 119,
+        // then must release that route before any movement at 120.
+        auto delivery=origin;
+        delivery.world.storageSites.clear();
+        delivery.world.facilities.push_back(makeFacilityConstructionSite(
+            1,FacilityKind::WorkSurface,target,id,delivery.world.minute-120));
+        delivery.world.characters.front().civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,1,0.5,1.0});
+        auto& trip=delivery.runtime.at(id).pendingContext;
+        trip.token=delivery.nextContextActionToken++;
+        trip.issuedMinute=delivery.world.minute-119;
+        trip.kind=ContextActionKind::Civilization;
+        trip.hasSpatialTarget=true;
+        trip.targetPos=target;
+        auto& order=trip.civilization;
+        order.intent=CivilizationIntent::Craft;
+        order.facilityAction=FacilityBuildAction::DeliverMaterial;
+        order.facilityKind=FacilityKind::WorkSurface;
+        order.facility=1;
+        order.hasFacilityTarget=true;
+        order.facilityTargetPos=target;
+        order.material=MaterialKind::Wood;
+        order.quantity=1;
+        Simulation haul(Seed,Population);
+        std::string error;
+        CHECK(haul.restoreSnapshot(delivery,&error));
+        haul.step();
+        const auto edge=haul.captureSnapshot().runtime.at(id);
+        CHECK(edge.pendingContext.token==trip.token && edge.navigationHasTarget);
+        CHECK(!sameGridPos(edge.pos,start));
+        CHECK(contextActionExpired(edge.pendingContext,haul.world().minute));
+        haul.step();
+        const auto released=haul.captureSnapshot().runtime.at(id);
+        CHECK(!released.pendingContext.active());
+        CHECK(!released.navigationHasTarget && released.navigationRoute.empty());
+        CHECK(sameGridPos(released.pos,edge.pos));
+        CHECK(haul.world().characters.front().civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::Wood)==1);
+        const auto* demand=findFacilityRequirement(
+            haul.world().facilities.front(),MaterialKind::Wood);
+        CHECK(demand && demand->delivered==0);
+        CHECK(!haul.observeResidentCivilizationActivity(id).success);
     }
 
 
