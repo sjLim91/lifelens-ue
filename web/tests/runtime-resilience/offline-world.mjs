@@ -464,7 +464,7 @@ try {
   const end = observer.indexOf('  async function navigateAfterViewCheckpoint',begin);
   assert(begin>=0 && end>begin);
   const scope = [
-    'const {canvas,document,ownedCore,worldSession,writePersistedWorld} = fx;',
+    'const {canvas,document,observerStore,ownedCore,worldSession,writePersistedWorld} = fx;',
     'const stopped=false, authoritativeWorldReady=true, activeEarthOrigin=null;',
     'let firstRestoredPredecessor=null, lastDurableCheckpoint=null, pendingSaves=Promise.resolve();',
     'const stageTabExitCheckpoint=()=>assertNever(), writeRestoredCheckpointAfterClockRollback=()=>assertNever();',
@@ -475,16 +475,25 @@ try {
   const loadStatus = new Function('fx', ts.transpileModule(scope,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText);
   function fixture() {
     const writes=[];
+    const notices=[];
     let node=null, seed='123', captureFails=false;
     const api=loadStatus({
       document:{createElement:()=>({textContent:'',setAttribute(){},remove(){node=null;}})},
       canvas:{parentElement:{appendChild(element){node=element;}}},
+      observerStore:{setWorldStorageNotice(message){notices.push(message);}},
       ownedCore:{worldOverview:()=>({worldSeed:seed,minute:20})},
       worldSession:{saveWorld(){if(captureFails)throw Error('capture fault');return 'snapshot';}},
       writePersistedWorld:()=>new Promise((resolve,reject)=>writes.push({resolve,reject})),
     });
     return {
-      api, banner:()=>node?.textContent??null, setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;}, recoverCapture:()=>{captureFails=false;},
+      api,
+      notices:()=>notices.slice(),
+      banner() {
+        const message=node?.textContent??null;
+        assert.equal(notices.at(-1)??null,message,'mobile notice must mirror the accepted banner');
+        return message;
+      },
+      setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;}, recoverCapture:()=>{captureFails=false;},
       async next() {
         const result=api.saveCheckpoint(5000);
         for(let i=0;i<4&&!writes.length;i++) await Promise.resolve();
@@ -505,6 +514,7 @@ try {
   afterQuota.resolve();
   assert.equal(await afterQuota.result,true);
   assert.equal(quota.banner(),null);
+  assert.deepEqual(quota.notices(), ['월드 저장 실패: 저장 공간이 부족합니다.', null]);
 
   const aborted=fixture();
   const cancelled=await aborted.next();
@@ -539,6 +549,7 @@ try {
     else old.resolve();
     assert.equal(await old.result,!oldFailure);
     assert.match(race.banner(),/capture fault/,'old write cannot displace a newer warning');
+    assert.equal(race.notices().length, 1, 'stale result cannot publish or clear a mobile notice');
   }
   const captureRecovery=fixture();
   const completed=await captureRecovery.next(); completed.resolve();

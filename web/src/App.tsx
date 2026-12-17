@@ -56,9 +56,12 @@ function FastForwardWorldStatus() {
   );
 }
 
-function LiveFastForwardControl({ disabled }: { disabled: boolean }) {
+function LiveFastForwardControl({ disabled, showStorageNotice }: {
+  disabled: boolean;
+  showStorageNotice?: boolean;
+}) {
   const state = useFastForwardSnapshot();
-  return <FastForwardControl state={state} disabled={disabled} />;
+  return <FastForwardControl state={state} disabled={disabled} showStorageNotice={showStorageNotice} />;
 }
 
 function Topbar({ onOpenGlobe, globeOpen, onOpenRegion, regionOpen }: {
@@ -737,7 +740,7 @@ function MobileObserverModal({
                   ))}
                 </div>
                 <p className="hint">{simulationTimeHint()}</p>
-                <LiveFastForwardControl disabled={snapshot.runtime.status !== 'ready'} />
+                <LiveFastForwardControl disabled={snapshot.runtime.status !== 'ready'} showStorageNotice />
               </section>
 
               <section>

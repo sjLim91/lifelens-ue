@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { observerActions } from '../state/observer-actions';
+import { observerStore } from '../state/observer-store';
 import {
   MAX_FAST_FORWARD_DAYS,
   MINUTES_PER_DAY,
@@ -169,12 +170,24 @@ function Summary({
   );
 }
 
+function StoragePanelNotice() {
+  // The map's global storage banner is behind the mobile settings dialog.
+  const message = useSyncExternalStore(
+    observerStore.subscribe,
+    observerStore.getWorldStorageNotice,
+    observerStore.getWorldStorageNotice,
+  );
+  return message && <p className="field-error fast-forward-storage-notice" role="status">{message}</p>;
+}
+
 export function FastForwardControl({
   state,
   disabled,
+  showStorageNotice = false,
 }: {
   state: FastForwardState;
   disabled: boolean;
+  showStorageNotice?: boolean;
 }) {
   const [daysText, setDaysText] = useState('30');
   const [inputError, setInputError] = useState('');
@@ -245,6 +258,7 @@ export function FastForwardControl({
         </button>
       </div>
 
+      {showStorageNotice && <StoragePanelNotice />}
       {inputError && <p className="field-error">{inputError}</p>}
       {state.status === 'error' && (
         <p className="field-error">
