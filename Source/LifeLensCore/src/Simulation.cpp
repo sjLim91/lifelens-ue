@@ -5061,6 +5061,8 @@ void Simulation::evaluateDailyFamilyTransitions()
             for(std::size_t j=i+1;j<world_.characters.size();++j){
                 Character& first=world_.characters[i];
                 Character& second=world_.characters[j];
+                // Never create an empty relationship with a deceased resident.
+                if(!first.alive || !second.alive) continue;
                 if(isRomanceProhibitedKinship(genealogy.relationBetween(first.id,second.id))) continue;
                 Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
                 Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);
