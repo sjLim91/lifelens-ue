@@ -5,6 +5,7 @@ import type {
   WorldObjectsPayload,
 } from '../runtime/core-types';
 import {
+  KOREAN_MATERIAL_LABELS,
   formatCivilizationIntent,
   formatFacilityKind,
   formatMaterial,
@@ -241,6 +242,31 @@ export function residentActionCue(
     && directive.hasTargetGrid === true
     && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)) {
     return visuallyMoving ? null : { text: '구리 광석을 제련로에 넣음', phase: 'Interacting' };
+  }
+  // The no-technique foundation result carries a positive quantity only
+  // after deliverFacilityMaterial paid it. A similar artifact trial result
+  // carries its nonzero design ID as civilizationResourceNode instead.
+  const deliveryMaterial = directive.civilizationMaterial;
+  if (resident.alive === true && resident.hasPosition === true
+    && directive.kind === 'Civilization' && directive.phase === 'Interacting'
+    && directive.civilizationIntent === 'Craft'
+    && directive.civilizationTechnique === 'None' && directive.civilizationItem === 'RawMaterial'
+    && typeof deliveryMaterial === 'string' && deliveryMaterial !== 'Unknown'
+    && Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, deliveryMaterial)
+    && typeof directive.civilizationQuantity === 'number'
+    && Number.isSafeInteger(directive.civilizationQuantity) && directive.civilizationQuantity > 0
+    && directive.civilizationResourceNode === '0' && directive.civilizationStorage === '0'
+    && directive.facilityAction === 'None' && directive.facilityId === '0'
+    && directive.contextActionToken === '0' && directive.durationTicks === 0
+    && typeof directive.issuedMinute === 'number'
+    && Number.isSafeInteger(directive.issuedMinute) && directive.issuedMinute >= 0
+    && directive.hasTargetGrid === true
+    && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)
+    && directive.sanitationSiteId === '0') {
+    return visuallyMoving ? null : {
+      text: `건설 자재 납품 완료 · ${formatMaterial(deliveryMaterial)} ${directive.civilizationQuantity}개`,
+      phase: 'Interacting',
+    };
   }
   // A completed Gather may retain an Interacting-shaped result for observers.
   // That record does not authorize a live action cue.

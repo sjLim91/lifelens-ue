@@ -175,6 +175,53 @@ testCase('settled copper furnace charge does not read as ongoing fabrication', (
   assert.notEqual(cue(result, false, {hasPosition: false}), complete);
 });
 
+testCase('settled foundation delivery distinguishes payment from a pending or generic Craft', () => {
+  // Actual seed4242001 #53, m971: sleeping-place wood was paid at m970.
+  const result = { active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Craft', civilizationTechnique: 'None',
+    civilizationMaterial: 'Wood', civilizationItem: 'RawMaterial', civilizationQuantity: 2,
+    civilizationResourceNode: '0', civilizationStorage: '0',
+    facilityAction: 'None', facilityId: '0', facilityKind: 'PrimitiveStorage',
+    contextActionToken: '0', durationTicks: 0, issuedMinute: 970,
+    hasTargetGrid: true, targetGridX: 1106, targetGridY: 248, sanitationSiteId: '0' };
+  const model = (presentation, extra = {}) => resident({
+    alive: true, hasPosition: true, gridX: 1107, gridY: 247,
+    activityLabel: presentation.active ? 'Craft' : 'Idle', presentation, ...extra,
+  });
+  const cue = (presentation, moving = false, extra = {}) =>
+    residentActionCue(model(presentation, extra), [], moving)?.text;
+  const settled = '건설 자재 납품 완료 · 나무 2개';
+  const isDelivery = text => /건설 자재 납품 완료/u.test(text ?? '');
+  assert.equal(cue(result), settled);
+  assert.equal(residentStatusText(model(result), []), settled);
+  assert.equal(cue(result, true), undefined);
+  const transport = { ...result, phase: 'Moving', facilityAction: 'DeliverMaterial',
+    facilityId: '2', facilityKind: 'SleepingPlace', contextActionToken: '53', durationTicks: 4 };
+  assert.match(cue(transport), /나무 자재를 .*운반 중/u);
+  assert.match(cue({ ...transport, phase: 'Interacting' }), /자재 전달 중/u);
+  for (const input of [
+    // Expired/restored Idle has no receipt; an artifact trial with otherwise
+    // identical fields (including spatial target) still owns its design ID.
+    { active: false }, { phase: 'Idle' },
+    { civilizationQuantity: 1, civilizationResourceNode: '8759165338751549465' },
+    { civilizationQuantity: 1, civilizationResourceNode: undefined },
+    { civilizationQuantity: 1, civilizationResourceNode: '1' },
+    { civilizationTechnique: 'FireMaking' }, { civilizationTechnique: 'PrimitiveStorage' },
+    { civilizationTechnique: 'SimpleContainer', civilizationItem: 'Container' },
+    { civilizationTechnique: undefined }, { civilizationQuantity: 0 },
+    { civilizationQuantity: -1 }, { civilizationQuantity: 2.5 },
+    { civilizationQuantity: undefined }, { civilizationQuantity: Infinity },
+    { civilizationMaterial: 'Unknown' }, { civilizationStorage: '1' },
+    { civilizationStorage: undefined }, { facilityAction: 'Work' }, { facilityId: '2' },
+    { contextActionToken: '57' }, { contextActionToken: undefined }, { durationTicks: 4 },
+    { issuedMinute: -1 }, { issuedMinute: NaN }, { sanitationSiteId: '1' },
+    { hasTargetGrid: false }, { targetGridY: Number.MAX_SAFE_INTEGER + 1 },
+  ]) assert.equal(isDelivery(cue({ ...result, ...input })), false, JSON.stringify(input));
+  assert.equal(isDelivery(cue(result, false, { alive: false })), false);
+  assert.equal(isDelivery(cue(result, false, { hasPosition: false })), false);
+  assert.equal(residentStatusText(model({ ...result, active: false }), []), '대기');
+});
+
 testCase('live actual field tending uses the farm action rather than generic manufacturing', () => {
   const live = { active: true, kind: 'Civilization', phase: 'Moving', civilizationIntent: 'Craft',
     facilityAction: 'Tend', facilityKind: 'CultivatedPlot', facilityId: '8', civilizationTechnique: 'Cultivation',
