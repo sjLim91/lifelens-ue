@@ -6,14 +6,20 @@ import { build } from 'esbuild';
 
 const require = createRequire(import.meta.url);
 const compiled = await build({
-  entryPoints: ['src/ui/fast-forward-control.tsx'], bundle: true, write: false,
+  stdin: {
+    contents: `export { FastForwardControl } from './src/ui/fast-forward-control.tsx';
+      export { observerStore } from './src/state/observer-store.ts';`,
+    resolveDir: process.cwd(),
+  },
+  bundle: true, write: false,
   format: 'cjs', platform: 'node', packages: 'external', jsx: 'automatic',
 });
 const module = { exports: {} };
 new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, module, module.exports);
-const { FastForwardControl } = module.exports;
-const checkRender = summary => renderToStaticMarkup(createElement(FastForwardControl, {
+const { FastForwardControl, observerStore } = module.exports;
+const checkRender = (summary, showStorageNotice = true) => renderToStaticMarkup(createElement(FastForwardControl, {
   disabled: false,
+  showStorageNotice,
   state: { status: 'complete', requestedDays: 1, completedMinutes: 1440, totalMinutes: 1440,
     progress01: 1, summary, errorMessage: null },
 }));
@@ -62,4 +68,15 @@ assert.match(more, /민석/);
 assert.match(more, /미등록 이름\(Alex\)/);
 assert.match(more, /주민 · 2일차 · 05:01/);
 assert.doesNotMatch(more, /Harin|Minseok/);
-console.log('PASS D17 fast-forward name renderer preserves actual discoveries, identities, dates and fallbacks');
+// Completed calculation does not imply a durable IndexedDB commit. Render
+// the ordered storage notice from the real store inside the settings panel.
+assert.doesNotMatch(html, /저장 실패|저장 완료/);
+const saveMessage = '월드 저장 실패: 저장 공간이 부족합니다.';
+observerStore.setWorldStorageNotice(saveMessage);
+const withSaveFailure = checkRender(common);
+assert.match(withSaveFailure, /1일 진행 완료/);
+assert.match(withSaveFailure, /class="field-error fast-forward-storage-notice" role="status">월드 저장 실패: 저장 공간이 부족합니다[.]<\/p>/);
+assert.doesNotMatch(checkRender(common, false), /fast-forward-storage-notice/, 'desktop uses existing map notice');
+observerStore.setWorldStorageNotice(null);
+assert.doesNotMatch(checkRender(common), /저장 실패|저장 완료/);
+console.log('PASS D17/C04 fast-forward shows actual discoveries and ordered storage failure separately from calculation completion');

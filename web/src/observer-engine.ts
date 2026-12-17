@@ -208,6 +208,7 @@ export function startObserverEngine(): () => void {
 
   function storageStatus(message: string | null, order = ++storageNoticeOrder, failedSave?: FailedSaveWorld): void {
     if (stopped || (storageNotice && order < storageNotice.order)) return;
+    observerStore.setWorldStorageNotice(message);
     if (message === null) {
       storageBanner?.remove();
       storageBanner = null;
@@ -1113,6 +1114,7 @@ export function startObserverEngine(): () => void {
     characterLayer?.dispose();
     renderFailureBanner?.remove();
     storageBanner?.remove();
+    observerStore.setWorldStorageNotice(null);
     // Yielded fast-forward work retains its Core until it finishes.
     if (!fastForwardRunning) ownedCore?.dispose();
     worldSession = null;
