@@ -150,6 +150,70 @@ test('reordered streamed chunks keep the same forest matrices', () => {
   a.dispose(); b.dispose();
 });
 
+const { buildFlowWaterSurfaceGeometry, createVisibleWaterFootprintTester } = await source('render/water-geometry.ts');
+const { waterGeometrySignature } = await source('render/water-geometry-signature.ts');
+test('classic spring follows only the published narrow link to an observed flowing neighbor', () => {
+  const spring = chunk(0, 0, { waterKind: 'Spring', salinity: 'Fresh',
+    waterAvailability: .79, waterFootprintLinear: true, waterFootprintRadiusCells: .660754,
+    hasDownstream: true, downstreamChunkX: 0, downstreamChunkY: -1 });
+  const downstream = chunk(0, -1, { waterKind: 'Stream', salinity: 'Fresh', waterAvailability: .82 });
+  const linked = terrain([spring, downstream]);
+  const glass = new THREE.MeshBasicMaterial({side: THREE.DoubleSide});
+  function wet(window, x, z) {
+    const geometry = buildFlowWaterSurfaceGeometry(window);
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, 50, z), new THREE.Vector3(0, -1, 0));
+    const surface = new THREE.Mesh(geometry, glass);
+    assert.equal(createVisibleWaterFootprintTester(window)(x,z), ray.intersectObject(surface).length > 0,
+      'classic visibility tester agrees with the water drawn by the mesh');
+    geometry.dispose();
+    return createVisibleWaterFootprintTester(window)(x,z);
+  }
+  const mid=-grid.worldUnitsPerChunk*.5;
+  const bank=grid.worldUnitsPerChunk/grid.gridCellsPerChunk;
+  assert(wet(linked,0,mid), 'actual linked Spring centerline must not be dry');
+  assert(!wet(linked,bank,mid),'do not widen the Spring into a dry neighboring cell');
+  assert(!wet(terrain([{...spring,waterFootprintLinear:undefined},downstream]),0,mid),'old DTO still draws the established spring center');
+  assert(!wet(terrain([spring,chunk(0,-1)]),0,mid),'an unobserved flowing neighbor cannot manufacture a new visual edge');
+  assert(wet(terrain([spring]),0,0),'isolated Spring remains a visible source');
+  assert.notEqual(waterGeometrySignature(linked),waterGeometrySignature(terrain([{...spring,waterFootprintRadiusCells:.7},downstream])));
+  assert.notEqual(waterGeometrySignature(linked),waterGeometrySignature(terrain([{...spring,waterFootprintLinear:false},downstream])));
+  assert.notEqual(waterGeometrySignature(linked),waterGeometrySignature(terrain([spring,{...downstream,elevationSamples:Array(289).fill(.4)}])));
+  glass.dispose();
+});
+
+test('modern Spring keeps the exact established cap without a confirmed loaded link', () => {
+  const unit = grid.worldUnitsPerChunk / grid.gridCellsPerChunk;
+  const spring = chunk(0, 0, { waterKind: 'Spring', salinity: 'Fresh',
+    waterAvailability: .5, waterFootprintLinear: true, waterFootprintRadiusCells: .92,
+    hasDownstream: true, downstreamChunkX: 0, downstreamChunkY: -1 });
+  const legacy = { ...spring, waterFootprintLinear: undefined, waterFootprintRadiusCells: undefined };
+  for (const neighbor of [
+    undefined,
+    chunk(0, -1),
+    chunk(0, -1, { waterKind: 'Coast', salinity: 'Salt', waterAvailability: .9 }),
+    chunk(0, -1, { waterKind: 'Lake', salinity: 'Fresh', waterAvailability: .9 }),
+    chunk(0, -1, { waterKind: 'Spring', salinity: 'Fresh', waterAvailability: .9 }),
+    chunk(0, -1, { waterKind: 'Stream', salinity: 'Fresh', waterAvailability: 0 }),
+    chunk(0, -1, { waterKind: 'River', salinity: 'Brackish', waterAvailability: .9 }),
+  ]) {
+    const current = terrain(neighbor ? [spring, neighbor] : [spring]);
+    const prior = terrain(neighbor ? [legacy, neighbor] : [legacy]);
+    const newMesh = buildFlowWaterSurfaceGeometry(current);
+    const oldMesh = buildFlowWaterSurfaceGeometry(prior);
+    for (const attr of ['position', 'color', 'normal']) {
+      assert.deepEqual(newMesh.getAttribute(attr).array, oldMesh.getAttribute(attr).array);
+    }
+    assert.deepEqual(newMesh.index.array, oldMesh.index.array);
+    assert.equal(waterGeometrySignature(current), waterGeometrySignature(prior));
+    const testNew = createVisibleWaterFootprintTester(current), testOld = createVisibleWaterFootprintTester(prior);
+    for (const offset of [0, .4, .52, .65, .91, 1]) {
+      assert.equal(testNew(offset * unit, 0), testOld(offset * unit, 0));
+    }
+    assert.equal(testNew(.65 * unit, 0), false, 'a modern unlinked radius must not widen the cap');
+    newMesh.dispose(); oldMesh.dispose();
+  }
+});
+
 const window = terrain(Array.from({ length: 121 }, (_, i) => chunk(i % 11 - 5, Math.floor(i / 11) - 5)));
 const benchmark = profile => {
   const old = globalThis.window;
