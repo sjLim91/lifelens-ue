@@ -315,11 +315,11 @@ export function createVisibleWaterFootprintTester(
           && Number.isFinite(chunk.downstreamChunkY);
         const targetChunk = hasDownstream ? chunks.get(key(downstreamX, downstreamY)) : undefined;
         const springWidth = observedSpringLinkWidth(chunk, targetChunk);
-        const localWidth = flowWidth(chunk);
+        const sourceWidth = flowWidth(chunk);
         if (chunk.waterKind === 'Spring' || !hasDownstream) {
           // No observed Spring link changes the existing local cap. A connected
           // Spring contributes both that cap and its narrow Core-owned segment.
-          const radius = localWidth * 0.5;
+          const radius = sourceWidth * 0.5;
           const ddx = worldX - centerX;
           const ddz = worldZ - centerZ;
           if (ddx * ddx + ddz * ddz <= radius * radius) {
@@ -328,12 +328,12 @@ export function createVisibleWaterFootprintTester(
           if (springWidth === null) continue;
         }
 
-        const sourceWidth = springWidth ?? localWidth;
+        const ribbonSourceWidth = springWidth ?? sourceWidth;
         const targetX =
           (downstreamX - window.centerChunkX) * chunkWorldSize;
         const targetZ =
           (downstreamY - window.centerChunkY) * chunkWorldSize;
-        let targetWidth = sourceWidth;
+        let targetWidth = ribbonSourceWidth;
         if (
           springWidth === null && targetChunk
           && isFlowWaterKind(targetChunk.waterKind)
@@ -345,7 +345,7 @@ export function createVisibleWaterFootprintTester(
           && isOpenWaterSurfaceKind(targetChunk.waterKind)
         ) {
           targetWidth = Math.max(
-            sourceWidth,
+            ribbonSourceWidth,
             chunkWorldSize * 0.09,
           );
         }
@@ -359,7 +359,7 @@ export function createVisibleWaterFootprintTester(
           targetZ,
         );
         const halfWidth = THREE.MathUtils.lerp(
-          sourceWidth,
+          ribbonSourceWidth,
           targetWidth,
           distance.t,
         ) * 0.5;
