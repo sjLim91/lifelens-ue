@@ -3120,7 +3120,8 @@ inline CivilizationUtilityDecision bestHuntDecisionAtPosition(
             if(distance>16 ||distance>nearest
                ||(distance==nearest &&best.resourceNode!=0
                   &&animal.id>=best.resourceNode)
-               ||!subsistenceHuntSafe(world,animal.position)) continue;
+               ||!subsistenceHuntSafe(world,animal.position)
+               ||findSubsistenceAnimal(world,animal.id)!=&animal) continue;
             std::vector<GridPos> route;
             if(!buildCoreGroundRoute(world,position,animal.position,1,route)) continue;
             nearest=distance;
