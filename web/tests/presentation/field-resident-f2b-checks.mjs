@@ -22,6 +22,27 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     for(const sample of [a,b])for(let i=3;i<source.length;i+=4)assert.equal(sample[i],source[i]);
   });
 
+  const {uprightCrown,weaveRigCloth}=source('render/field-rig-detail.ts');
+  test('Upright head follows the crown rather than the fixed center of the cell',()=>{
+    const data=new Uint8ClampedArray(96*112*4);
+    assert.equal(uprightCrown(data),undefined);
+    for(let y=19;y<25;y++)for(let x=36;x<44;x++)data.set([24,16,8,255],(y*96+x)*4);
+    data.set([30,20,12,255],(11*96+50)*4);
+    assert.deepEqual(uprightCrown(data),{x:40,y:19});
+  });
+  test('Rig dye respects garment coverage, exposed skin and transparent gaps',()=>{
+    const data=new Uint8ClampedArray(96*112*4);
+    const start=4*(96*53+45);
+    data.set([80,49,29,255,80,49,29,255,147,68,31,255,0,0,0,0],start);
+    for(const crown of [undefined,{x:46,y:24}]){
+      const output=data.slice();
+      weaveRigCloth(data,output,crown,{outfit:'#547563',trim:'#ddba95'});
+      assert.notDeepEqual(output.slice(start,start+3),data.slice(start,start+3));
+      assert.equal(output[start+3],255);
+      assert.deepEqual(output.slice(start+7),data.slice(start+7));
+    }
+  });
+
   const p=(overrides={})=>({
     active:true,kind:'Civilization',phase:'Interacting',
     civilizationIntent:'Gather',civilizationResourceNode:'real-resource',

@@ -1,3 +1,4 @@
+import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 import { FIELD_WILDLIFE_ATLAS, FIELD_WILDLIFE_CLIPS, FIELD_WILDLIFE_FISH_CLIPS, type FieldWildlifeFrame } from './field-wildlife-motion';
 import type { LifeVisualStage } from './resident-life-presentation';
@@ -49,7 +50,6 @@ const wildlifeSheetName: Record<WildlifeSpecies, string> = {
   Deer: 'deer', Hare: 'hare', Wolf: 'wolf', Tiger: 'tiger', FreshwaterFish: 'freshwater-fish',
 };
 
-type RigTones={skin:string;hair:string};
 
 // The existing baked rig uses warm red skin, very dark hair and a more
 // neutral brown cloth. Blend only confident matches, preserving the
@@ -215,10 +215,13 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
 
   // Grade just the requested cells. Large action sheets stay in their
   // original compressed layout and no filter runs on the main canvas.
+  private readonly headDetails=new WeakMap<HTMLCanvasElement,{image:HTMLCanvasElement;x:number;y:number}>();
   private readonly painted=new Map<string,HTMLCanvasElement>();
-  private paintedCell(image:HTMLImageElement,sx:number,sy:number,w:number,h:number,resident:boolean,tones?:RigTones){
+  private paintedCell(image:HTMLImageElement,sx:number,sy:number,w:number,h:number,resident:boolean,tones?:RigTones,upright=false){
     if(typeof document==='undefined'||typeof document.createElement!=='function')return;
-    const key=image.src+':'+sx+':'+sy+(tones?tones.skin+tones.hair:'');
+    const palette=tones?[tones.skin,tones.hair,tones.hairStyle,tones.hairLight,
+      tones.skinShadow,tones.outfit,tones.trim,upright].join(':'):'';
+    const key=[image.src,sx,sy,palette].join(':');
     const cached=this.painted.get(key);
     if(cached)return cached;
     const tile=document.createElement('canvas');
@@ -231,7 +234,20 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     brush.filter='none';
     if(shade){
       const cell=brush.getImageData(0,0,w,h);
+      const original=cell.data.slice();
+      const crown=upright?uprightCrown(original):undefined;
       shadeFieldRigPixels(cell.data,w,tones);
+      weaveRigCloth(original,cell.data,crown,tones);
+      if(crown&&typeof Path2D!=='undefined'){
+        const image=document.createElement('canvas');
+        image.width=64;image.height=80;
+        const detail=image.getContext('2d');
+        if(detail){
+          detail.setTransform(4,0,0,4,32,20);
+          paintUprightHead(detail,sy/h,tones);
+          this.headDetails.set(tile,{image,x:crown.x-8,y:crown.y-5});
+        }
+      }
       brush.putImageData(cell,0,0);
     }
     brush.globalCompositeOperation='source-atop';
@@ -255,8 +271,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
 
   private readonly rigShadows=new WeakMap<HTMLCanvasElement,HTMLCanvasElement>();
   private paintRig(ctx:CanvasRenderingContext2D,sheet:HTMLImageElement,col:number,row:number,
-    female:boolean,width:number,height:number,tones?:RigTones){
-    const cell=this.paintedCell(sheet,col*96,row*112,96,112,true,tones);
+    female:boolean,width:number,height:number,tones?:RigTones,upright=false){
+    const cell=this.paintedCell(sheet,col*96,row*112,96,112,true,tones,upright);
     const anchor=(female?95.4:95)/112;
     if(cell&&this.shadowAlpha>0){
       let shadow=this.rigShadows.get(cell);
@@ -279,6 +295,9 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     }
     ctx.drawImage(cell??sheet,cell?0:col*96,cell?0:row*112,96,112,
       -width*.5,-height*anchor,width,height);
+    const head=cell&&this.headDetails.get(cell);
+    if(head)ctx.drawImage(head.image,width*(head.x/96-.5),height*(head.y/112-anchor),
+      width*16/96,height*20/112);
   }
 
   private loadRigSheet(key: string): HTMLImageElement {
@@ -326,7 +345,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const sheet=this.loadRigSheet(garment+'-actions');
       if(!sheet.complete||sheet.naturalWidth!==96*4*fieldRigActionClips.length||sheet.naturalHeight!==896)return false;
       const col=index*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
-      this.paintRig(ctx,sheet,col,row,female,width,height,tones);
+      this.paintRig(ctx,sheet,col,row,female,width,height,tones,pose==='talk'||pose==='teach');
       return true;
     }
     const sheet=this.loadRigSheet(garment);
@@ -334,7 +353,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     const col=pose==='idle'?8:pose==='gather'
       ?9+Math.min(3,Math.max(0,Math.floor(phase*4)))
       :Math.min(7,Math.max(0,Math.floor(phase*8)));
-    this.paintRig(ctx,sheet,col,row,female,width,height,tones);
+    this.paintRig(ctx,sheet,col,row,female,width,height,tones,pose==='walk'||pose==='idle');
     return true;
   }
 
