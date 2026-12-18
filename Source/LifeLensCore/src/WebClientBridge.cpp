@@ -1443,12 +1443,16 @@ std::string WebClientBridge::saveSnapshotBase64() const
 
 bool WebClientBridge::restoreSnapshotBase64(const std::string& encoded)
 {
-    std::vector<std::uint8_t> bytes;
-    if(!decodeBase64(encoded,bytes)) return false;
     SimulationStateSnapshot snapshot;
     std::string restoreError;
-    if(!decodeSimulationSnapshot(bytes,snapshot,&restoreError)){
-        std::cerr<<"Core checkpoint decode failed: "<<restoreError<<"\n";return false;
+    {
+        // The snapshot owns the decoded state. Do not keep its input bytes
+        // allocated while the new Simulation validates and copies the state.
+        std::vector<std::uint8_t> bytes;
+        if(!decodeBase64(encoded,bytes)) return false;
+        if(!decodeSimulationSnapshot(bytes,snapshot,&restoreError)){
+            std::cerr<<"Core checkpoint decode failed: "<<restoreError<<"\n";return false;
+        }
     }
     auto candidate=std::make_unique<Simulation>(
         snapshot.world.seed,snapshot.world.populationSeed,
