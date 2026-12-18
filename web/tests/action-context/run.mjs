@@ -563,7 +563,7 @@ testCase('knowledge teaching names the real technique and target', () => {
 
 testCase('parenting cue states the concrete authoritative care action', () => {
   const actions = [
-    ['Feed', '하린에게 먹이를 주는 중'],
+    ['Feed', '하린 돌봄 시도 중'],
     ['PutToSleep', '하린을 재우는 중'],
     ['Bathe', '하린을 씻겨주는 중'],
     ['ToiletAssist', '하린의 용변을 돕는 중'],
@@ -1145,4 +1145,20 @@ testCase('settled storage transfers name paid quantities without replaying an ac
       { civilizationMaterial: 'Unknown' }, { phase: 'Moving' }, { active: false },
     ]) assert.equal(residentActionCue(actor(changes), residents), null);
   }
+});
+
+testCase('Feed labels show an attempt, not a food, water or nursing result', () => {
+  const directive = {
+    active: true, kind: 'Parenting', phase: 'Interacting', parentingAction: 'Feed',
+    targetResidentId: 'b', contextActionToken: '14879',
+  };
+  const actor = changes => resident({ activityLabel: 'Idle', presentation: { ...directive, ...changes } });
+  assert.equal(residentStatusText(actor(), residents), '하린 돌봄 시도 중');
+  assert.equal(residentStatusText(actor({ contextActionToken: '25535' }), residents), '하린 돌봄 시도 중');
+  assert.equal(residentStatusText(actor({ phase: 'Moving' }), residents), '하린을 돌보러 이동 중');
+  assert.equal(residentActionCue(actor(), residents, true)?.text, '하린을 돌보러 이동 중');
+  assert.equal(residentStatusText(actor({ targetResidentId: '30' }), residents), '아이 돌봄 시도 중');
+  assert.equal(residentStatusText(actor({ phase: 'Moving', targetResidentId: '30' }), residents), '아이를 돌보러 이동 중');
+  assert.equal(residentActionCue(actor({ active: false, contextActionToken: '0' }), residents), null);
+  assert.equal(residentActionCue(actor({ phase: 'Idle', contextActionToken: '0' }), residents), null);
 });
