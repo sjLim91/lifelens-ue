@@ -319,9 +319,63 @@ function clipToTriangle(wet:Uv[], triangle:readonly Uv[]):Uv[]{
   return polygon;
 }
 
+// Decorative cover only. Coordinates and species mix stay fixed while the
+// camera moves. Keep the whole patch inside the observed dry footprint.
+export function fieldUnderstory(seed:string,chunk:TerrainChunk){
+  const patches:{u:number;v:number;size:number;cell:number;alpha:number}[]=[];
+  const grass=limit(chunk.grassCoverage01??0),forest=limit(chunk.forestCoverage01??0);
+  const cover=limit((grass+forest*.78)*(1-limit(chunk.rockCoverage01??0)*.7));
+  if(!cover||isWater(chunk)||chunk.waterKind==='Coast')return patches;
+  if(chunk.waterKind!=='None'&&(chunk.waterFootprintRadiusCells??0)<=0)return patches;
+  let state=Math.floor(code(seed+':'+chunk.x+':'+chunk.y)*4294967296);
+  const next=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+  const groups=Math.floor(cover*27+next());
+  for(let g=0;g<groups;g++){
+    const x=next(),y=next(),angle=next()*Math.PI;
+    const woodland=next()<forest/(forest+grass);
+    const flower=!woodland&&next()<.225;
+    const variant=Math.floor(next()*3);
+    const scale=.125+next()*.135;
+    const count=2+Math.floor(next()*4);
+    for(let i=0;i<count;i++){
+      const offset=i===0?0:(next()-.5)*.34;
+      const u=x+offset*Math.cos(angle),v=y+offset*Math.sin(angle)+(next()-.5)*.08;
+      const size=scale*(i===0?1:.34+next()*.48);
+      const cell=i===0||i===2?(woodland?6:flower?3:0)+variant:Math.floor(next()*3);
+      const alpha=i===0 ? .94:.55+next()*.31;
+      const radius=size*.57;
+      if(Math.min(u,v,1-u,1-v)<radius)continue;
+      if(fieldInlandWaterClearance(chunk,u,v)>-radius*WORLD_GRID_CONTRACT.gridCellsPerChunk)continue;
+      patches.push({u,v,size,cell,alpha});
+    }
+  }
+  // Small rushes follow the actual downstream segment. Sample each bank
+  // independently, staying on dry soil even for diagonal channels.
+  if(isVectorFlow(chunk)&&chunk.waterFootprintLinear&&chunk.hasDownstream&&grass>.1){
+    const dx=(chunk.downstreamChunkX??chunk.x)-chunk.x;
+    const dy=(chunk.downstreamChunkY??chunk.y)-chunk.y;
+    const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
+    const length=Math.hypot(dx,dy);
+    const bank=(chunk.waterFootprintRadiusCells??0)/span;
+    if(length>0)for(let i=0;i<16;i++){
+      const side=i%2?1:-1;
+      const t=next()*.5;
+      const size=.052+next()*.086;
+      const radius=.57*size;
+      const offset=side*(bank+radius+next()*.025)/length;
+      const u=.5+dx*t-dy*offset,v=.5+dy*t+dx*offset;
+      if(Math.min(u,v,1-u,1-v)<radius)continue;
+      if(fieldInlandWaterClearance(chunk,u,v)>-radius*span)continue;
+      patches.push({u,v,size,cell:Math.floor(next()*3),alpha:.91});
+    }
+  }
+  return patches;
+}
+
 /** Offscreen textures are created once per changed Core snapshot and reused
  * during zoom, pan and animation. Capped for mobile RAM and Canvas2D budget. */
 export class FieldTerrainCompositor {
+  private plants?:HTMLImageElement;
   private meadow?:HTMLImageElement;
   private readonly elevationKeys=new WeakMap<number[],string>();
 
@@ -591,6 +645,44 @@ export class FieldTerrainCompositor {
     }
   }
 
+  paintUnderstory(ctx:CanvasRenderingContext2D,seed:string,chunks:TerrainChunk[],
+    project:GroundProject,sample:GroundElevation,tile:number){
+    const image=this.plants;
+    if(!image?.naturalWidth||tile<80)return;
+    const stamps=[];
+    for(const chunk of chunks){
+      for(const mark of fieldUnderstory(seed,chunk)){
+        const {u,v}=mark;
+        const w=tile*mark.size;
+        if(w<7)continue;
+        const {x,y}=project(chunk.x+u-.5,chunk.y+v-.5,sample(chunk.x,chunk.y,u,v));
+        if(x+w<0||x-w>ctx.canvas.width||y+w<0||y-w>ctx.canvas.height)continue;
+        stamps.push({x,y,w,cell:mark.cell,alpha:mark.alpha});
+      }
+    }
+    const side=image.naturalWidth/3;
+    const shade=ctx.createRadialGradient(0,0,0,0,0,1);
+    shade.addColorStop(0,'rgba(21,45,25,.68)');
+    shade.addColorStop(.55,'rgba(29,62,35,.32)');
+    shade.addColorStop(1,'rgba(33,56,29,0)');
+    ctx.save();
+    for(const {x,y,w,cell,alpha} of stamps.sort((a,b)=>a.y-b.y)){
+      ctx.globalAlpha=alpha;
+      if(w>18){
+        ctx.save();
+        ctx.translate(x,y-w*.047);
+        ctx.scale(w*.62,w*.21);
+        ctx.fillStyle=shade;
+        ctx.fillRect(-1,-1,2,2);
+        ctx.restore();
+      }
+      const row=Math.floor(cell/3);
+      // Ground contact lies about 72% down the transparent source square.
+      ctx.drawImage(image,(cell%3)*side,row*side,side,side,x-w*.5,y-w*.74,w,w);
+    }
+    ctx.restore();
+  }
+
   warm(onReady:()=>void){
     if(this.meadow || typeof Image==='undefined')return;
     const image=new Image();
@@ -601,6 +693,12 @@ export class FieldTerrainCompositor {
       }
       onReady();
     };
+    if(this.useV4Terrain){
+      this.plants=new Image();
+      this.plants.fetchPriority='low';
+      this.plants.onload=image.onload;
+      this.plants.src=new URL('field/meadow-plants.webp',document.baseURI).toString();
+    }
     this.meadow=image;
     image.src=new URL('field/meadow-floor.webp',document.baseURI).toString();
   }
@@ -732,7 +830,14 @@ export class FieldTerrainCompositor {
           d[k+1]=d[k+1]*(1-soil)+(126+pigment)*soil;
           d[k+2]=d[k+2]*(1-soil)+(82+pigment)*soil;
         }
-        d[k+3]=255*(1-meadow*dry*.68);
+        // Multi-scale variation in the dry pigment breaks up flat clearings
+        // without inventing slopes or altering the observed water mask.
+        const cover=meadow*dry;
+        const warmth=limit((pigment+8)/17);
+        d[k]+=cover*(warmth*65-49);
+        d[k+1]+=cover*(warmth*52-24);
+        d[k+2]+=cover*(warmth*12-5);
+        d[k+3]=255*(1-cover*.62);
       }
     }
     if(detailed&&!this.meadow?.naturalWidth){
@@ -945,7 +1050,7 @@ export class FieldTerrainCompositor {
     return key;
   }
 
-  clear(){this.invalidateProjectedLayer();this.textures.clear();this.textureKeySource=undefined;this.textureKeys=new WeakMap();if(this.meadow)this.meadow.onload=null;}
+  clear(){this.invalidateProjectedLayer();this.textures.clear();this.textureKeySource=undefined;this.textureKeys=new WeakMap();if(this.meadow)this.meadow.onload=null;if(this.plants)this.plants.onload=null;}
 }
 
 /**

@@ -65,6 +65,7 @@ def field_contract(render):
             'Empty Field loader declaration')
     files = {f'{name}.{ext}': None for name in still for ext in ('svg','webp')}
     files['meadow-floor.webp'] = None
+    files['meadow-plants.webp'] = (756,756)
     files.update({f'motion-{key}.webp': None for key in old})
     for sex in ('female','male'):
         for wrap in ('','-wrap'):

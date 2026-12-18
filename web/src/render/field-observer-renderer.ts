@@ -1,7 +1,7 @@
 import { fieldStaticTerrain } from './field-static-terrain';
 import {fieldSceneryMayReach} from './field-scenery-visibility';
 import { formatResidentName } from '../localization/korean';
-import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
+import type { DynamicEnvironment, Resident, TerrainChunk, TerrainWindow, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { ResidentContinuity } from '../runtime/resident-continuity';
 import { runtimeDiagnostics } from '../runtime/runtime-diagnostics';
@@ -118,6 +118,7 @@ export function paintFieldWorld(
       const p=screen(x,y,h);
       return {x:p.x+margin,y:p.y+margin};
     };
+    const dryChunks:TerrainChunk[]=[];
     let count=0;
     const poly=(points:Array<{x:number;y:number}>,fill:string)=>{
       ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
@@ -142,6 +143,7 @@ export function paintFieldWorld(
       };
       const textured=terrainPainter?.paint(ctx,seed,chunk,
         (x,y)=>byChunk.get(x+':'+y),project,coreSample,terrain.chunks)===true;
+      if(textured&&mesh&&!water)dryChunks.push(chunk);
       if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
         const u=ix/16,v=iy/16,d=step/16;
         const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
@@ -203,6 +205,7 @@ export function paintFieldWorld(
         }
       }
     }
+    if(mesh)terrainPainter?.paintUnderstory(ctx,seed,dryChunks,project,sample,tile);
     return count;
   };
   result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround,projection.project(0,0,.5)):drawGround(ctx);

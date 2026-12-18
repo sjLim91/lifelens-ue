@@ -45,7 +45,7 @@ console.log('PASS G02 continuous field materials and strong-surface controls');
 const { FieldTerrainCompositor }=await source('render/field-terrain-compositor.ts');
 const saved={document:globalThis.document,Image:globalThis.Image};
 try {
-  let image,ready=0,created=0;
+  let ready=0,created=0;const images=[];
   const alpha=[],noop=()=>{};
   const context={
     canvas:{width:400,height:400},save:noop,restore:noop,scale:noop,translate:noop,
@@ -55,7 +55,7 @@ try {
     putImageData:({data})=>alpha.push([data[(40*80+40)*4+3],data[3]]),
   };
   globalThis.document={baseURI:'https://example.test/',createElement:()=>({getContext:()=>context})};
-  globalThis.Image=class {constructor(){image=this;}naturalWidth=0;complete=false;};
+  globalThis.Image=class {constructor(){images.push(this);}naturalWidth=0;complete=false;};
   const comp=new FieldTerrainCompositor(true);
   comp.warm(()=>ready++);
   const lake={...base,x:0,y:0,waterKind:'Lake',waterFootprintRadiusCells:5};
@@ -64,6 +64,7 @@ try {
   assert(paint());assert.deepEqual(alpha,[[255,255]]);
   const picked=comp.pick(200,200);
   assert(picked);
+  const image=images.find(i=>i.src.endsWith('meadow-floor.webp'));
   image.naturalWidth=640;image.complete=true;image.onload();
   assert.equal(ready,1);
   assert.deepEqual(comp.pick(200,200),picked);
@@ -106,3 +107,25 @@ console.log('PASS delayed meadow load, dry cover, water mask and unchanged groun
   }finally{globalThis.document=original;}
   console.log('PASS pan buffer reuse, fractional picking and invalidation');
 }
+
+const {fieldUnderstory,fieldInlandWaterClearance}=await source('render/field-terrain-compositor.ts');
+const {WORLD_GRID_CONTRACT}=await source('runtime/lifelens-contract.ts');
+const river={...base,x:3,y:4,waterKind:'Stream',waterFootprintRadiusCells:2,
+  waterFootprintLinear:true,hasDownstream:true,downstreamChunkX:4,downstreamChunkY:5};
+const patches=fieldUnderstory('77',river);
+assert(patches.length>0);
+assert.deepEqual(patches,fieldUnderstory('77',river));
+assert.notDeepEqual(patches,fieldUnderstory('9',river));
+for(const c of [river,{...river,waterKind:'Lake',waterFootprintLinear:false},
+    {...river,downstreamChunkY:4},{...river,downstreamChunkX:3}]){
+  for(const {u,v,size,cell} of fieldUnderstory('77',c)){
+    assert(cell>=0&&cell<9&&Number.isInteger(cell));
+    assert(Math.min(u,v,1-u,1-v)>=size*.57);
+    assert(fieldInlandWaterClearance(c,u,v)<=-size*.57*WORLD_GRID_CONTRACT.gridCellsPerChunk);
+  }
+}
+for(const overrides of [{waterKind:'Coast'},{waterKind:'Ocean'},{waterFootprintRadiusCells:undefined},
+  {grassCoverage01:0,forestCoverage01:0}]){
+  assert.deepEqual(fieldUnderstory('77',{...river,...overrides}),[]);
+}
+console.log('PASS deterministic habitat cover and dry margins for lakes and diagonal or axial channels');
