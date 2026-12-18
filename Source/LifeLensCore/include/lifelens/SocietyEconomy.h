@@ -221,6 +221,18 @@ inline ResidentSocietyStatus observeResidentSocietyStatus(const Character& resid
     return out;
 }
 
+// Use the same life-stage eligibility as the resident work/coordination path.
+inline bool residentEligibleForProductionNetwork(
+    const Character& resident,SocietyRole role)
+{
+    return resident.alive
+        && lifeStageProfile(resident.lifeStage).canWork
+        && (role==SocietyRole::Forager
+            || role==SocietyRole::Craftsperson
+            || role==SocietyRole::Farmer
+            || role==SocietyRole::Metallurgist);
+}
+
 struct SocietyDemandSignal {
     MaterialKind material=MaterialKind::Unknown;
     int desiredUnits=0;
@@ -1221,10 +1233,8 @@ inline SocietyWorldObservation buildSocietyWorldObservation(
         if(status.role==SocietyRole::Educator) ++out.educatorCount;
         if(status.role==SocietyRole::Caregiver) ++out.caregiverCount;
         if(status.role==SocietyRole::Storekeeper) ++out.storekeeperCount;
-        if(status.role==SocietyRole::Forager
-           || status.role==SocietyRole::Craftsperson
-           || status.role==SocietyRole::Farmer
-           || status.role==SocietyRole::Metallurgist) ++out.producerCount;
+        if(residentEligibleForProductionNetwork(resident,status.role))
+            ++out.producerCount;
         out.residents.push_back(status);
     }
     out.recentTeachingReceipts=recentTeachingReceiptCount(book,world.minute);
