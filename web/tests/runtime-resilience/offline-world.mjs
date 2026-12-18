@@ -12,6 +12,7 @@ const js = ts.transpileModule(source, {
 }).outputText;
 const persistent = new Map();
 let failNextPut = false;
+let abortRequestBeforeTransaction = false;
 let abortNextReadonly = false;
 const oldDB = globalThis.indexedDB;
 globalThis.indexedDB = {
@@ -49,6 +50,12 @@ globalThis.indexedDB = {
                 assert.equal(mode, 'readwrite');
                 queueMicrotask(() => {
                   if (tx.aborted) return;
+                  if (abortRequestBeforeTransaction) {
+                    abortRequestBeforeTransaction = false;
+                    tx.onerror?.({target:{error:new DOMException('request aborted','AbortError')}});
+                    tx.abort();
+                    return;
+                  }
                   if (failNextPut) {
                     failNextPut = false;
                     tx.error = Error('controlled transaction abort');
@@ -261,6 +268,11 @@ try {
     'corrupt checkpoint cannot be silently overwritten by reading');
   persistent.set('active-world',record);
   const recoveryNext={...record,minute:record.minute+10,savedAtWallMs:t0+1000};
+  abortRequestBeforeTransaction=true;
+  await assert.rejects(exports.promoteOrdinaryExitCheckpoint(recoveryNext,record,{active:true}), error =>
+    error instanceof exports.OrdinaryExitPromotionFailure && error.canRetryExactly && !error.conflict,
+    'an aborted request before transaction.error exists must keep exact retry provenance');
+  assert.deepEqual(await readPersistedWorld(),record);
   const sameMetadataDifferentBytes={...record,snapshotBase64:'AAAAAAAAAAAAAAAA'};
   persistent.set('active-world',sameMetadataDifferentBytes);
   await assert.rejects(writePersistedWorld(recoveryNext,record),/원래 월드 저장본이 달라져/,

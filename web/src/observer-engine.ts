@@ -7,7 +7,9 @@ import { runtimeDiagnostics } from './runtime/runtime-diagnostics';
 import { SimulationClock } from './runtime/simulation-clock';
 import { acquireWorldWriterLease, type WorldWriterLease } from './runtime/world-writer-lease';
 import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld, writePreparedSameSeedReplay, writeRestoredCheckpointAfterClockRollback,
-  checkpointRequiresFamilyPlanningReader, clearTabExitCheckpoint, readTabExitCheckpoint, SeedReplayPredecessorChanged, stageTabExitCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
+  checkpointRequiresFamilyPlanningReader, clearTabExitCheckpoint, readTabExitCheckpoint, SeedReplayPredecessorChanged, stageTabExitCheckpoint,
+  OrdinaryExitPromotionFailure, promoteOrdinaryExitCheckpoint, readHeldOrdinaryExitCheckpoint,
+  retainOrdinaryExitCheckpoint, samePersistedCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
 import {
   OBSERVER_CAMERA_CONTRACT,
   OBSERVER_RUNTIME_CONTRACT,
@@ -202,6 +204,7 @@ export function startObserverEngine(): () => void {
   let storageBanner: HTMLDivElement | null = null;
   let storageNoticeOrder = 0;
   let storageWorld = 0;
+  let retainedOrdinaryExitGeneration: number | null = null;
   let seedReplayOperation: AbortController | null = null;
   type FailedSaveWorld = { seed: string; generation: number };
   let storageNotice: { order: number; failedSave?: FailedSaveWorld } | null = null;
@@ -258,7 +261,9 @@ export function startObserverEngine(): () => void {
     }
     // pagehide cannot wait for IndexedDB's asynchronous open/read/write.
     // Capture once, then keep a brief same-tab handoff for the next writer.
-    if (leavingDocument) stageTabExitCheckpoint(checkpoint,lastDurableCheckpoint);
+    if (leavingDocument && retainedOrdinaryExitGeneration !== storageWorld) {
+      stageTabExitCheckpoint(checkpoint,lastDurableCheckpoint);
+    }
     // Commit strictly in observation order even if one IndexedDB transaction
     // is still pending when the next authoritative Core state is captured.
     pendingSaves = pendingSaves.catch(() => {}).then(async () => {
@@ -1121,6 +1126,10 @@ export function startObserverEngine(): () => void {
       if (stopped) { core.dispose(); return; }
       ownedCore = core;
       let saved = durable;
+      const heldOrdinary = handoff ? null : readHeldOrdinaryExitCheckpoint();
+      let retainedOrdinaryExit = Boolean(heldOrdinary);
+      let ordinaryWarning = heldOrdinary && heldOrdinary.worldSeed === durable?.worldSeed
+        ? '이전 탭의 기록을 보관했지만 원래 저장본을 증명할 수 없어 자동 복원하지 않았습니다.' : null;
       if (durable && guardedHandoff) {
         // Candidate verification left this exact snapshot loaded. A failed
         // CAS must neither discard it nor advance the older durable world.
@@ -1133,17 +1142,38 @@ export function startObserverEngine(): () => void {
           throw error;
         }
       } else if (durable && handoff) {
-        // Ordinary optional handoffs still fall back to the durable record
-        // on corruption or an unsuccessful promotion.
+        let ordinaryValid = false;
         try {
           restoreDurableRuntime(core, handoff);
-          await writePersistedWorld(handoff,durable);
-          saved = handoff;
+          ordinaryValid = true;
         } catch {
+          // Do not preserve/retry an invalid or unsupported ordinary record.
           restoreDurableRuntime(core, durable);
         }
+        if (ordinaryValid) {
+          try {
+            await promoteOrdinaryExitCheckpoint(handoff, durable, lease);
+            saved = handoff;
+          } catch (error) {
+            const promotion = error instanceof OrdinaryExitPromotionFailure ? error : null;
+            const retention = retainOrdinaryExitCheckpoint(handoff, durable, promotion?.canRetryExactly === true);
+            if (retention !== 'blocked' || promotion?.conflict || !lease.active
+              || !samePersistedCheckpoint(await readPersistedWorld(), durable)) {
+              core.dispose();
+              ownedCore = null;
+              throw Error(retention === 'exact'
+                ? '복구 저장이 완료되지 않았습니다. 이전 기록을 보관했습니다. 이 탭을 다시 열어 다시 시도해 주세요.'
+                : '복구 저장이 완료되지 않았습니다. 이전 기록을 덮어쓰지 않았습니다. 이 탭을 다시 열어 주세요.');
+            }
+            restoreDurableRuntime(core, durable);
+            retainedOrdinaryExit = true;
+            ordinaryWarning = '복구 저장이 완료되지 않아 기존 월드를 열었습니다. 이전 탭의 기록은 보관했으며 자동으로 덮어쓰지 않습니다.';
+          }
+        }
       }
-      clearTabExitCheckpoint();
+      if (retainedOrdinaryExit) {
+        if (!heldOrdinary || heldOrdinary.worldSeed === saved?.worldSeed) retainedOrdinaryExitGeneration = storageWorld;
+      } else clearTabExitCheckpoint();
       if (stopped) return;
       worldSession = new WorldSession(core, residentContinuity, Boolean(saved));
       shadowObserver.attach(core);
@@ -1161,6 +1191,7 @@ export function startObserverEngine(): () => void {
         createWorld('');
       }
       observerStore.setRuntime('ready');
+      if (ordinaryWarning) storageStatus(ordinaryWarning);
       startSimulationClock();
     } catch (error) {
       authoritativeWorldReady = false;
