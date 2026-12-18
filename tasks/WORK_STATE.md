@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-18 21:50 KST — D05 주민 근경 세부 묘사
+
+- main [#1539](https://github.com/sjLim91/lifelens-ue/pull/1539) `973dfae` → `work/resident-head-detail` 구현 `847e801`. 21:49 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 최근 갱신 18:56 KST. 변경 지시 없음.
+- 재개 시 #1179·main·열린 PR 대조, 해당 PR 검사·병합·Pages·외부 검사·공개 `?view=2.5d` 확인. #1536 누운 주민 선택과 원본 3D 리그 변경 제외. 가림이 있는 자세는 기존 머리 표현 유지.
+
 ## 2026-12-18 21:30 KST — D05 현장 근경과 이동
 
 - main [#1538](https://github.com/sjLim91/lifelens-ue/pull/1538) `4a49c27`에서 `work/field-detail-pan`의 `41d618d` 지면 재사용, `2ac7c51` 주민 및 수계 색조 작업. 21:29 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 최근 갱신 18:56 KST. 변경 지시 없음.
