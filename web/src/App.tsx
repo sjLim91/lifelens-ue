@@ -436,6 +436,8 @@ function MobileObserverModal({
   const [seed, setSeed] = useState('');
   const [seedError, setSeedError] = useState(false);
   const [seedCopied, setSeedCopied] = useState(false);
+  const [seedReplaying, setSeedReplaying] = useState(false);
+  const [seedReplayFailed, setSeedReplayFailed] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -493,14 +495,22 @@ function MobileObserverModal({
     onClose();
   };
 
-  const replayCurrentSeed = (): void => {
-    if (currentSeed === undefined || currentSeed === null) return;
+  const replayCurrentSeed = async (): Promise<void> => {
+    if (seedReplaying || currentSeed === undefined || currentSeed === null) return;
     const value = String(currentSeed);
     if (!window.confirm(`현재 세계를 종료하고 시드 #${value}로 처음부터 재현할까요?`)) {
       return;
     }
-    observerActions.createWorld(value);
-    onClose();
+    setSeedReplaying(true);
+    setSeedReplayFailed(false);
+    try {
+      if (await observerActions.replayCurrentSeed(value)) onClose();
+      else setSeedReplayFailed(true);
+    } catch {
+      setSeedReplayFailed(true);
+    } finally {
+      setSeedReplaying(false);
+    }
   };
 
   const copyCurrentSeed = async (): Promise<void> => {
@@ -663,16 +673,18 @@ function MobileObserverModal({
                 </button>
                 <button
                   type="button"
-                  onClick={replayCurrentSeed}
+                  onClick={() => void replayCurrentSeed()}
+                  aria-busy={seedReplaying}
                   disabled={
-                    controlsDisabled
+                    controlsDisabled || seedReplaying
                     || currentSeed === undefined
                     || currentSeed === null
                   }
                 >
-                  이 시드로 재현
+                  {seedReplaying ? '재현 저장 중…' : '이 시드로 재현'}
                 </button>
               </div>
+              {seedReplayFailed && <p role="alert">재현을 저장하지 못했습니다. 기존 월드를 교체하지 않았습니다.</p>}
             </div>
           )}
 

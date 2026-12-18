@@ -2,12 +2,12 @@ import { restoreDurableRuntime } from './runtime/durable-runtime-restore';
 import { shadowObserver } from './cognition/shadow-observer';
 import { residentAI } from './cognition/live-resident-ai';
 import type { CharacterLayer } from './character-layer';
-import { LifeLensCoreBridge } from './runtime/core-bridge';
+import { LifeLensCoreBridge, type PreparedSeedReplay } from './runtime/core-bridge';
 import { runtimeDiagnostics } from './runtime/runtime-diagnostics';
 import { SimulationClock } from './runtime/simulation-clock';
 import { acquireWorldWriterLease, type WorldWriterLease } from './runtime/world-writer-lease';
-import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld, writeRestoredCheckpointAfterClockRollback,
-  checkpointRequiresFamilyPlanningReader, clearTabExitCheckpoint, readTabExitCheckpoint, stageTabExitCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
+import { assertCoreMinuteAdvanceCapacity, readPersistedWorld, writePersistedWorld, writePreparedSameSeedReplay, writeRestoredCheckpointAfterClockRollback,
+  checkpointRequiresFamilyPlanningReader, clearTabExitCheckpoint, readTabExitCheckpoint, SeedReplayPredecessorChanged, stageTabExitCheckpoint, type PersistedWorld } from './runtime/offline-world-store';
 import {
   OBSERVER_CAMERA_CONTRACT,
   OBSERVER_RUNTIME_CONTRACT,
@@ -202,6 +202,7 @@ export function startObserverEngine(): () => void {
   let storageBanner: HTMLDivElement | null = null;
   let storageNoticeOrder = 0;
   let storageWorld = 0;
+  let seedReplayOperation: AbortController | null = null;
   type FailedSaveWorld = { seed: string; generation: number };
   let storageNotice: { order: number; failedSave?: FailedSaveWorld } | null = null;
   let worldWriterLease: WorldWriterLease | null = null;
@@ -227,7 +228,8 @@ export function startObserverEngine(): () => void {
 
   function saveCheckpoint(savedAtWallMs: number, leavingDocument = false): Promise<boolean> {
     const lease = worldWriterLease;
-    if (!authoritativeWorldReady || !worldSession || stopped || !ownedCore || !lease?.active) return Promise.resolve(false);
+    if (!authoritativeWorldReady || !worldSession || stopped || !ownedCore || !lease?.active || seedReplayOperation)
+      return Promise.resolve(false);
     // Assign order at capture, not when IndexedDB later settles.
     const saveOrder = ++storageNoticeOrder;
     const saveGeneration = storageWorld;
@@ -295,7 +297,7 @@ export function startObserverEngine(): () => void {
   }
 
   async function navigateAfterViewCheckpoint(navigate: () => void): Promise<void> {
-    if (!worldSession || stopped || fastForwardRunning || viewNavigationPending
+    if (!worldSession || stopped || fastForwardRunning || viewNavigationPending || seedReplayOperation
       || observerStore.getSnapshot().runtime.status !== 'ready') return;
 
     // A view switch reloads the document. Stop producing new world state,
@@ -321,6 +323,10 @@ export function startObserverEngine(): () => void {
 
   // Page exit/hide freezes the Core: reopening does not replay elapsed time.
   function onWorldVisibility(): void {
+    if (seedReplayOperation) {
+      if (document.visibilityState !== 'visible') seedReplayOperation.abort();
+      return;
+    }
     if (!authoritativeWorldReady || !worldSession || stopped || fastForwardRunning || viewNavigationPending) return;
     if (document.visibilityState !== 'visible') {
       // A hidden tab is not offline simulation time. Cancel any pending Qwen
@@ -337,6 +343,10 @@ export function startObserverEngine(): () => void {
   }
 
   function onWorldPageHide(): void {
+    if (seedReplayOperation) {
+      seedReplayOperation.abort();
+      return;
+    }
     if (!authoritativeWorldReady || !worldSession || stopped || viewNavigationPending) return;
     residentAI.suspend(true, 'stopped');
     simulationClock?.stop();
@@ -646,8 +656,104 @@ export function startObserverEngine(): () => void {
     return snapshot;
   }
   
+  function replayCurrentSeed(worldSeed: string): Promise<boolean> {
+    const previousCore = ownedCore;
+    const lease = worldWriterLease;
+    if (stopped || !authoritativeWorldReady || !worldSession || !previousCore || !lease?.active
+      || seedReplayOperation || fastForwardRunning || viewNavigationPending) return Promise.resolve(false);
+    if (activeEarthOrigin !== null) {
+      storageStatus('지구 시작 위치가 연결된 월드는 이 방식으로 재현할 수 없습니다. 기존 월드를 유지합니다.');
+      return Promise.resolve(false);
+    }
+
+    const generation = storageWorld;
+    const operation = new AbortController();
+    const precedingWrites = pendingSaves;
+    seedReplayOperation = operation;
+    residentAI.suspend(true, 'stopped');
+    simulationClock?.stop();
+    const ownsOriginal = () => !stopped && seedReplayOperation === operation
+      && generation === storageWorld && ownedCore === previousCore
+      && worldWriterLease === lease && lease.active;
+
+    const work = (async (): Promise<boolean> => {
+      let staged: PreparedSeedReplay | null = null;
+      let durable = false;
+      try {
+        // New captures are frozen while already observed checkpoints settle.
+        await precedingWrites.catch(() => {});
+        if (!ownsOriginal() || operation.signal.aborted) throw Error('월드 재현이 취소되었습니다.');
+        // Only this world's already-restored/committed lineage can authorize
+        // replacement. Merely reading the latest slot could adopt another writer's row.
+        const predecessor = lastDurableCheckpoint;
+        if (!predecessor || previousCore.worldOverview().worldSeed !== worldSeed)
+          throw Error('재현하기 전 현재 시드의 저장본을 확인하지 못했습니다.');
+        if (predecessor.worldSeed !== worldSeed || predecessor.earthOrigin !== null)
+          throw new SeedReplayPredecessorChanged('기존 월드 저장이 달라져 재현으로 교체하지 않았습니다.');
+
+        staged = previousCore.prepareSameSeedReplay();
+        // The observer stays attached to A while B is only a staged Core.
+        const committed = await writePreparedSameSeedReplay({
+          key: 'active-world', schemaVersion: 1, worldSeed: staged.worldSeed,
+          minute: staged.minute, savedAtWallMs: Date.now(),
+          snapshotBase64: staged.snapshotBase64, earthOrigin: null,
+        }, predecessor, lease, operation.signal);
+        durable = true;
+        if (stopped) return true;
+        // Once storage commits, a late pagehide cannot make A authoritative
+        // again. If this document lost its lease, leave B for the next owner.
+        if (!ownsOriginal()) throw Error('저장 후 이 탭의 월드 쓰기 권한이 바뀌었습니다.');
+
+        const replacement = staged.bridge;
+        ownedCore = replacement;
+        worldSession = new WorldSession(replacement, residentContinuity, true);
+        staged = null; // this document now owns B
+        activeEarthOrigin = null;
+        lastDurableCheckpoint = committed;
+        firstRestoredPredecessor = committed;
+        clearTabExitCheckpoint();
+        try {
+          shadowObserver.attach(replacement);
+          residentAI.attach(replacement);
+          resetAfterWorldCreated(false);
+          if (storageNotice?.failedSave?.generation === generation) storageStatus(null);
+        } finally {
+          previousCore.dispose();
+        }
+        return true;
+      } catch (error) {
+        if (!stopped) {
+          const message = error instanceof Error ? error.message : String(error);
+          const changedPredecessor = error instanceof SeedReplayPredecessorChanged;
+          if (durable || changedPredecessor || !lease.active) {
+            // Never resume A's ordinary ticking/saves after detecting a
+            // competing durable predecessor, even if the lease still looks live.
+            authoritativeWorldReady = false;
+            observerStore.setRuntime('error', durable
+              ? '재현한 월드를 저장했습니다. 이 탭을 다시 열어 주세요.'
+              : changedPredecessor
+                ? '다른 월드 저장이 확인되었습니다. 이 탭을 다시 열어 주세요.'
+                : '월드 쓰기 권한이 해제되었습니다. 다른 탭을 닫고 다시 열어 주세요.');
+          }
+          storageStatus(durable ? `월드 재현은 저장됐습니다. 이 탭을 다시 열어 주세요. ${message}`
+            : changedPredecessor ? `월드 재현 실패: ${message} 이 탭을 다시 열어 주세요.`
+              : `월드 재현 실패: ${message} 기존 월드의 저장본은 유지했습니다.`,
+            undefined, { seed: worldSeed, generation });
+        }
+        return durable;
+      } finally {
+        staged?.bridge.dispose();
+        if (seedReplayOperation === operation) seedReplayOperation = null;
+        if (!stopped && lease.active && document.visibilityState === 'visible') onWorldVisibility();
+      }
+    })();
+    // Teardown keeps its existing wait boundary, including any replay write.
+    pendingSaves = work.then(() => {}, () => {});
+    return work;
+  }
+
   function createWorld(seed: string): void {
-    if (!worldSession || fastForwardRunning || viewNavigationPending) return;
+    if (!worldSession || fastForwardRunning || viewNavigationPending || seedReplayOperation) return;
     const requestedSeed = seed.trim();
     const effectiveSeed = requestedSeed || generateWorldSeed();
     worldSession.createWorld(effectiveSeed);
@@ -656,7 +762,7 @@ export function startObserverEngine(): () => void {
   }
 
   function createEarthWorld(latitude: number, longitude: number): boolean {
-    if (!worldSession || fastForwardRunning || viewNavigationPending
+    if (!worldSession || fastForwardRunning || viewNavigationPending || seedReplayOperation
       || !Number.isFinite(latitude) || !Number.isFinite(longitude))
       return false;
     const seed = generateWorldSeed();
@@ -806,7 +912,7 @@ export function startObserverEngine(): () => void {
   }
   
   function setSimulationSpeed(speed: number): void {
-    if (fastForwardRunning || viewNavigationPending) return;
+    if (fastForwardRunning || viewNavigationPending || seedReplayOperation) return;
     const canonicalSpeed = normalizeSimulationSpeed(speed);
     simulationClock?.setSpeed(canonicalSpeed);
     threeWorldRenderer?.setSimulationSpeed(canonicalSpeed);
@@ -837,7 +943,7 @@ export function startObserverEngine(): () => void {
   }
 
   async function fastForwardDays(days: number): Promise<void> {
-    if (!worldSession || fastForwardRunning || viewNavigationPending) return;
+    if (!worldSession || fastForwardRunning || viewNavigationPending || seedReplayOperation) return;
 
     const requestedDays = Math.floor(Number(days));
     if (
@@ -962,6 +1068,7 @@ export function startObserverEngine(): () => void {
   
   const unbindActions = observerActions.bind({
     createWorld,
+    replayCurrentSeed,
     navigateAfterViewCheckpoint,
     createEarthWorld,
     setSimulationSpeed,
@@ -1074,7 +1181,7 @@ export function startObserverEngine(): () => void {
   // checkpoints still capture immediately and keep their original ordering.
   let periodicCheckpointPending = false;
   const checkpointTimer = window.setInterval(async () => {
-    if (!periodicCheckpointPending && !fastForwardRunning && !viewNavigationPending
+    if (!periodicCheckpointPending && !fastForwardRunning && !viewNavigationPending && !seedReplayOperation
       && document.visibilityState === 'visible' && worldSession) {
       periodicCheckpointPending = true;
       try {
@@ -1098,6 +1205,7 @@ export function startObserverEngine(): () => void {
     window.removeEventListener('pagehide', onWorldPageHide);
     window.removeEventListener('pageshow', onWorldPageShow);
     stopped = true;
+    seedReplayOperation?.abort();
     // Flush already-captured checkpoint writes before another tab may
     // acquire Core authority; no new writes after stopped becomes true.
     const lease = worldWriterLease;
