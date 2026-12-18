@@ -4166,6 +4166,26 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                         residueRadius);
                     c.needs.hygiene=Needs::clamp01(
                         c.needs.hygiene+hygieneBurden);
+                    // A school-age resident has physically settled their own
+                    // relief. Close a queued, unclaimed aid for that same need
+                    // only if the remaining pressure is below ordinary
+                    // autonomous action utility. This creates no care result.
+                    if(c.lifeStage==LifeStage::Child
+                       && utilityCurve(c.needs.bladder,ruleset_.utilityAI)
+                          <=ruleset_.utilityAI.idleScore){
+                        for(auto& [caregiverId,caregiver]:runtime_){
+                            if(caregiverId==c.id || caregiver.dependentEscort.active()) continue;
+                            auto& care=caregiver.pendingContext;
+                            if(care.active() && care.kind==ContextActionKind::Parenting
+                               && care.parentingAction==ParentingAction::ToiletAssist
+                               && care.parentingTarget==c.id && care.sanitationSiteId==0){
+                                finishCognitiveStep(caregiverId,care.token,
+                                    CognitiveStepResult::Cancelled,"dependent-already-relieved");
+                                care.clear();
+                                clearNavigation(caregiver);
+                            }
+                        }
+                    }
                     std::ostringstream consequence;
                     consequence<<c.name<<" left sanitation residue id="<<residue.id
                                <<" at ("<<r.pos.x<<","<<r.pos.y<<") amount="
