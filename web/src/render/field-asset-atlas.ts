@@ -49,6 +49,40 @@ const wildlifeSheetName: Record<WildlifeSpecies, string> = {
   Deer: 'deer', Hare: 'hare', Wolf: 'wolf', Tiger: 'tiger', FreshwaterFish: 'freshwater-fish',
 };
 
+type RigTones={skin:string;hair:string};
+
+// The existing baked rig uses warm red skin, very dark hair and a more
+// neutral brown cloth. Blend only confident matches, preserving the
+// authored light and silhouette across headings, poses and garments.
+export function shadeFieldRigPixels(pixels:Uint8ClampedArray,width:number,tones:RigTones){
+  const rgb=(hex:string)=>{
+    const c=Number.parseInt(hex.slice(1),16);
+    return [c>>16,(c>>8)&255,c&255];
+  };
+  const skin=rgb(tones.skin),hair=rgb(tones.hair);
+  const unit=(v:number)=>Math.max(0,Math.min(1,v));
+  const stride=width*4;
+  for(let i=0;i<pixels.length;i+=4){
+    if(!pixels[i+3])continue;
+    const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+    const skinWeight=unit((r-1.73*g)/18)*unit((r-55)/31)*unit((g-b)/12);
+    const hairWeight=unit((50-r)/19)*unit((22-g)/10)*unit((r-b-6)/9);
+    const tone=hairWeight>0?hair:skin;
+    const weight=hairWeight>0?hairWeight:skinWeight;
+    const exposure=hairWeight>0 ? .25+r/54 : .18+r/173;
+    // A narrow lit edge and opposing shade help separate limbs from
+    // textured terrain without expanding the original alpha mask.
+    const upperLeft=(pixels[i-stride+3]??0)+(i%stride?pixels[i-1]:0);
+    const lowerRight=(pixels[i+stride+3]??0)+((i+4)%stride?pixels[i+7]:0);
+    const rim=(lowerRight-upperLeft)/510;
+    const light=rim>0?rim*53:rim*37;
+    for(let c=0;c<3;c++){
+      const base=pixels[i+c]*1.38;
+      pixels[i+c]=base+(tone[c]*exposure-base)*weight+light;
+    }
+  }
+}
+
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
   setFieldLight?(direction:number,strength:number):void;
@@ -57,7 +91,7 @@ export interface FieldSpritePainter {
   drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
     frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
-    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string):boolean;
+    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string,tones?:RigTones):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
@@ -182,18 +216,24 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   // Grade just the requested cells. Large action sheets stay in their
   // original compressed layout and no filter runs on the main canvas.
   private readonly painted=new Map<string,HTMLCanvasElement>();
-  private paintedCell(image:HTMLImageElement,sx:number,sy:number,w:number,h:number,resident:boolean){
+  private paintedCell(image:HTMLImageElement,sx:number,sy:number,w:number,h:number,resident:boolean,tones?:RigTones){
     if(typeof document==='undefined'||typeof document.createElement!=='function')return;
-    const key=image.src+':'+sx+':'+sy;
+    const key=image.src+':'+sx+':'+sy+(tones?tones.skin+tones.hair:'');
     const cached=this.painted.get(key);
     if(cached)return cached;
     const tile=document.createElement('canvas');
     tile.width=w;tile.height=h;
-    const brush=tile.getContext('2d');
+    const brush=tile.getContext('2d',{willReadFrequently:!!tones});
     if(!brush||typeof brush.createLinearGradient!=='function')return;
-    brush.filter=resident?'saturate(.76) brightness(1.36) contrast(1.08)':'saturate(1.1) contrast(1.04)';
+    const shade=tones&&typeof brush.getImageData==='function';
+    brush.filter=shade?'none':resident?'saturate(.76) brightness(1.36) contrast(1.08)':'saturate(1.1) contrast(1.04)';
     brush.drawImage(image,sx,sy,w,h,0,0,w,h);
     brush.filter='none';
+    if(shade){
+      const cell=brush.getImageData(0,0,w,h);
+      shadeFieldRigPixels(cell.data,w,tones);
+      brush.putImageData(cell,0,0);
+    }
     brush.globalCompositeOperation='source-atop';
     const glaze=brush.createLinearGradient(0,0,w*.45,h);
     glaze.addColorStop(0,resident?'rgba(255,225,158,.28)':'rgba(255,219,139,.13)');
@@ -215,8 +255,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
 
   private readonly rigShadows=new WeakMap<HTMLCanvasElement,HTMLCanvasElement>();
   private paintRig(ctx:CanvasRenderingContext2D,sheet:HTMLImageElement,col:number,row:number,
-    female:boolean,width:number,height:number){
-    const cell=this.paintedCell(sheet,col*96,row*112,96,112,true);
+    female:boolean,width:number,height:number,tones?:RigTones){
+    const cell=this.paintedCell(sheet,col*96,row*112,96,112,true,tones);
     const anchor=(female?95.4:95)/112;
     if(cell&&this.shadowAlpha>0){
       let shadow=this.rigShadows.get(cell);
@@ -258,7 +298,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return sheet;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string,tones?:RigTones):boolean {
     if (!this.rigResidentsEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
@@ -270,7 +310,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       // Sleep has no active facing. Use the nearest readable side view so
       // a foreshortened head-on pose cannot read as a standing resident.
       const restingRow=fieldSleepSideRows[row];
-      this.paintRig(ctx,sheet,0,restingRow,female,width,height);
+      this.paintRig(ctx,sheet,0,restingRow,female,width,height,tones);
       return true;
     }
     const gatherSlot=pose==='gather' ? fieldGatherClipSlot(gatherMaterial) : undefined;
@@ -278,7 +318,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const sheet=this.loadRigSheet(garment+'-gather');
       if(!sheet.complete||sheet.naturalWidth!==768||sheet.naturalHeight!==896)return false;
       const col=gatherSlot*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
-      this.paintRig(ctx,sheet,col,row,female,width,height);
+      this.paintRig(ctx,sheet,col,row,female,width,height,tones);
       return true;
     }
     if(pose!=='walk'&&pose!=='idle'&&pose!=='gather'){
@@ -286,7 +326,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const sheet=this.loadRigSheet(garment+'-actions');
       if(!sheet.complete||sheet.naturalWidth!==96*4*fieldRigActionClips.length||sheet.naturalHeight!==896)return false;
       const col=index*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
-      this.paintRig(ctx,sheet,col,row,female,width,height);
+      this.paintRig(ctx,sheet,col,row,female,width,height,tones);
       return true;
     }
     const sheet=this.loadRigSheet(garment);
@@ -294,7 +334,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     const col=pose==='idle'?8:pose==='gather'
       ?9+Math.min(3,Math.max(0,Math.floor(phase*4)))
       :Math.min(7,Math.max(0,Math.floor(phase*8)));
-    this.paintRig(ctx,sheet,col,row,female,width,height);
+    this.paintRig(ctx,sheet,col,row,female,width,height,tones);
     return true;
   }
 
