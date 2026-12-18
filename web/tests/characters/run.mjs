@@ -13,6 +13,7 @@ function compile(input) {
   let code = ts.transpileModule(readFileSync(new URL(`../../src/${input}`, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
   }).outputText;
+  code = code.replaceAll('import.meta.env.BASE_URL', JSON.stringify('/'));
   code = code.replace(/(from\s+['"])(\.[^'"]+)(['"])/g, (_, start, dependency, end) => {
     compile(join(dirname(input), dependency + '.ts'));
     return start + dependency + '.mjs' + end;
@@ -477,6 +478,50 @@ try {
     model.add(new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.2),new THREE.MeshStandardMaterial()));
     assert.equal(syncResidentAuthoredGarment(model,wrap,p),false);
     assert.equal(model.getObjectByName(AUTHORED_GARMENT_GROUP),undefined);
+  });
+  const {loadNativeResidentTemplates,syncNativeResidentBody} = await source('render/resident-native-body.ts');
+  const sourceNative = new THREE.Group();
+  for (const name of ['NativeResidentBody','NativeResidentHair']) {
+    const {mesh} = headFixture();
+    if (name === 'NativeResidentHair') mesh.geometry.translate(0,-.04,0);
+    mesh.name=name; sourceNative.add(mesh);
+  }
+  const nativeSourceHair = sourceNative.getObjectByName('NativeResidentHair');
+  const originalHair = [...nativeSourceHair.geometry.getAttribute('position').array];
+  await loadNativeResidentTemplates({loadAsync:async()=>({scene:sourceNative})});
+  test('native growth retains the hair crown and makes the existing lower fringe follow a resident’s life stage across all LODs',()=>{
+    const person = { id:'native-stable-id',sex:'Female',genetics:{hairPigment:.67} };
+    const adultProfile=profile({...person,ageYears:32,lifeStage:'Adult'});
+    const frames = [[12,'Child'],[13,'Teen'],[32,'Adult']].map(([ageYears,lifeStage])=>
+      ({...adultProfile,hairLengthScale:profile({...person,ageYears,lifeStage}).hairLengthScale}));
+    const fixture = headFixture();
+    const geometryByAge = frames.map(p=>{
+      assert.equal(syncNativeResidentBody(fixture.model,p),true);
+      const native=fixture.model.getObjectByName('LifeLensNativeResident');
+      return native.children.map(level=>{
+        const hair=level.children.find(mesh=>mesh.name.startsWith('NativeResidentHair'));
+        return {points:[...hair.geometry.getAttribute('position').array], indices:[...hair.geometry.index.array],
+          color:hair.material.color.getHex(), joint:hair.skeleton.bones[0].name};
+      });
+    });
+    for(let tier=0;tier<3;tier++){
+      const [child,teen,adult]=geometryByAge.map(set=>set[tier]);
+      assert.equal(child.color,adult.color); assert.equal(teen.color,adult.color);
+      assert.equal(child.joint,adult.joint); assert.deepEqual(child.indices,adult.indices);
+      assert.deepEqual(teen.indices,adult.indices);
+      let shorter=false;
+      for(let i=0;i<adult.points.length;i++){
+        const y = adult.points[i];
+        if(i%3===1 && y < 0){
+          assert.ok(child.points[i]>teen.points[i] && teen.points[i]>y);
+          shorter = true;
+        } else {
+          assert.equal(child.points[i],y); assert.equal(teen.points[i],y);
+        }
+      }
+      assert.ok(shorter);
+    }
+    assert.deepEqual([...nativeSourceHair.geometry.getAttribute('position').array],originalHair);
   });
   console.log(`${passed} character regression checks passed`);
 } finally { rmSync(directory,{recursive:true,force:true}); }
