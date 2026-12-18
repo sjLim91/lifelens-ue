@@ -28,10 +28,10 @@ export function residentVisibleItems(
 /** Display cargo only when Core explicitly ordered its transfer, and the
  * matching material physically exists in this resident's inventory.
  * Never infer a carried log from unrelated moving, conversation or sleep. */
-export function residentCarriedMaterial(
+function residentCarriedLoad(
   inventory: ResidentCivilizationItem[] | undefined,
   p: ResidentPresentationDirective | null | undefined,
-): string | null {
+): { material: string; quantity: number } | null {
   if (!p?.active || p.kind !== 'Civilization'
     || !['Moving','Interacting'].includes(p.phase ?? '')
     || !registeredProductionDirective(p)) return null;
@@ -43,12 +43,32 @@ export function residentCarriedMaterial(
     : p.civilizationMaterial;
   if (!knownProductionMaterial(material)
     || (p.civilizationMaterial && p.civilizationMaterial !== 'Unknown'
-      && p.civilizationMaterial !== material)
-    || ownedMaterialUnits(inventory, material) <= 0) return null;
+      && p.civilizationMaterial !== material)) return null;
+  const available = ownedMaterialUnits(inventory, material);
+  if (available <= 0) return null;
   if (material === 'Water' && !(inventory ?? []).some(s =>
     s.item === 'SimpleContainer' && Number.isFinite(s.quantity)
     && (s.quantity ?? 0) > 0)) return null;
-  return material;
+
+  if (p.civilizationIntent === 'Store' && task === 'None' && material === 'PlantFood') {
+    // The Core can keep the paid Store phase for observation. Its zero
+    // token is not another hand load, even if the resident has food left.
+    const token = p.contextActionToken;
+    const quantity = p.civilizationQuantity;
+    if (typeof token !== 'string' || !/^[1-9]\d{0,19}$/.test(token)
+      || (token.length === 20 && token > '18446744073709551615')
+      || p.civilizationItem !== 'RawMaterial' || typeof quantity !== 'number'
+      || !Number.isSafeInteger(quantity) || quantity <= 0 || quantity > available) return null;
+    return { material, quantity };
+  }
+  return { material, quantity: available };
+}
+
+export function residentCarriedMaterial(
+  inventory: ResidentCivilizationItem[] | undefined,
+  p: ResidentPresentationDirective | null | undefined,
+): string | null {
+  return residentCarriedLoad(inventory, p)?.material ?? null;
 }
 
 export function residentPouringWater(inventory: ResidentCivilizationItem[] | undefined, p: ResidentPresentationDirective | null | undefined): boolean {
@@ -237,8 +257,9 @@ export class ResidentInventoryProps {
     const inventory=this.inventory;
     const p=this.visuallyMoving && this.presentation?.phase === 'Interacting'
       ? {...this.presentation,phase:'Moving' as const}:this.presentation;
-    const material = !this.targetVerified || (p?.phase === 'Interacting' && !this.interacting)
-      ? null : residentCarriedMaterial(inventory, p);
+    const load = !this.targetVerified || (p?.phase === 'Interacting' && !this.interacting)
+      ? null : residentCarriedLoad(inventory, p);
+    const material = load?.material ?? null;
     this.hasWaterContainer=Boolean(this.rightHand) && this.targetVerified && this.interacting
       && !this.visuallyMoving && residentPouringWater(inventory,p);
     this.hasCarriedLoad=Boolean(material && this.rightHand && this.leftHand);
@@ -251,7 +272,7 @@ export class ResidentInventoryProps {
     const artifact=this.targetVerified && this.interacting && !this.visuallyMoving
       ? activeArtifact(p) : null;
     this.loadRoot.visible=this.hasCarriedLoad || this.hasWaterContainer || Boolean(artifact && this.rightHand);
-    const quantity=material ? ownedMaterialUnits(inventory,material):0;
+    const quantity=load?.quantity ?? 0;
     const pieces=Math.min(WORLD_PRESENTATION.load.maxPieces,Math.max(1,Math.ceil(quantity)));
     this.load.geometry=artifact ? this.resources.getArtifact(artifact) : this.resources.get(jug?'Water':material ?? '',pieces);
     this.load.rotation.x=this.hasWaterContainer ? .65 : 0;this.load.position.y=jug?-.055:0;
