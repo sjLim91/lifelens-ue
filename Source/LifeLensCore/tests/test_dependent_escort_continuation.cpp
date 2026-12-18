@@ -200,6 +200,62 @@ int main(){
     }
     CHECK(carriedSchoolAge &&returnedSchoolAge);
 
+    // Two truly admitted actions may compete before contact. After the child
+    // physically uses the pit, low pressure cannot justify a second use.
+    auto independentRelief=schoolAge;
+    independentRelief.runtime.at(escortedChild.id).pos=sanitationTarget;
+    RelationshipBook independentRelations;
+    for(const auto& r:independentRelief.relationships.all()){
+        if(r.from==escortedChild.id && r.to==escortParent) continue;
+        independentRelations.getOrCreate(r.from,r.to)=r;
+    }
+    independentRelief.relationships=std::move(independentRelations);
+    for(auto& resident:independentRelief.world.characters){
+        if(resident.id!=escortedChild.id){
+            resident.needs={0.023,0.023,0.023,0.023,0.023};
+            continue;
+        }
+        resident.needs={0.01,0.01,0.01,0.45,0.01};
+        resident.development.attachment=0.98;
+        resident.development.confidence=0.98;
+        resident.development.socialSkill=0.98;
+        resident.development.learningSupport=0.98;
+        resident.development.disciplineInternalization=0.98;
+        resident.development.emotionalSecurity=0.98;
+    }
+    Simulation independentChild(50505), independentReloaded(50505);
+    CHECK(independentChild.restoreSnapshot(independentRelief));
+    independentChild.step();
+    const auto originallyAdmitted=independentChild.observePendingContextAction(escortParent);
+    CHECK(originallyAdmitted.active && originallyAdmitted.parentingAction==ParentingAction::ToiletAssist);
+    CHECK(independentChild.captureSnapshot().world.primitiveSanitationSites.front().useCount==0);
+    CHECK(encodeSimulationSnapshot(independentChild.captureSnapshot(),schoolAgeBytes));
+    SimulationStateSnapshot issued;
+    CHECK(decodeSimulationSnapshot(schoolAgeBytes,issued));
+    CHECK(independentReloaded.restoreSnapshot(issued));
+    int assistanceReceipts=0;
+    independentChild.onCoreContextOutcome([&](const CoreContextOutcomeEvent& r){
+        if(r.actor==escortParent && r.target==escortedChild.id && r.token==originallyAdmitted.token
+           && r.code==CoreContextOutcomeCode::ParentingPerformed) ++assistanceReceipts;
+    });
+    for(int i=0;i<30;++i){
+        independentChild.step();
+        independentReloaded.step();
+        const auto state=independentChild.captureSnapshot();
+        CHECK(encodeSimulationSnapshot(state,schoolAgeBytes));
+        CHECK(encodeSimulationSnapshot(independentReloaded.captureSnapshot(),schoolAgeReplayedBytes));
+        CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+        if(i==0){
+            CHECK(state.world.primitiveSanitationSites.front().useCount==1);
+            CHECK(findCharacter(independentChild,escortedChild.id)->needs.bladder<0.05);
+        }
+        CHECK(state.world.primitiveSanitationSites.front().useCount==1);
+        CHECK(state.world.environmentalResidues.all().size()==1);
+        CHECK(state.world.environmentalResidues.all().front().amount<=1.0);
+        CHECK(!state.runtime.at(escortParent).dependentEscort.active());
+    }
+    CHECK(assistanceReceipts==0);
+
     // Keep a real in-flight handoff but put its receiver at the simulated
     // age boundary. The daily clock step (not this fixture) must age the Child.
     const auto alignToTeenBoundary=[&](SimulationStateSnapshot& fixture){
