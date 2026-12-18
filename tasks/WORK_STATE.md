@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-18 21:12 KST — D02~D05/D16 현장 2.5D
+
+- 시작 main [#1537](https://github.com/sjLim91/lifelens-ue/pull/1537) `25c12fd`, `work/field-ground-light` 구현 `879fd28`. 21:09 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 마지막 갱신 18:56 KST. 신규 지시 없음.
+- 재개 시 main·열린 PR·#1179를 다시 확인하고 해당 브랜치의 PR 검사와 병합 여부, Pages 및 외부 검사, 공개 `?view=2.5d`를 순서대로 확인. #1536 누운 주민 선택 및 별도 G02 검토판 제외. 기존 3D 작업 #1537은 Pages·외부 검증 통과.
+
 ## 2026-12-18 20:47 KST — G07/D11 원거리 동물 자세 (Chromium 대조 통과)
 
 - main `d5bf297` → `work/g07-native-far-pose`. 열린 PR 28건 및 [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건 확인(20:39 KST, 마지막 갱신 18:56 KST). 같은 범위 배정 발견 없음.
