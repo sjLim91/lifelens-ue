@@ -103,13 +103,12 @@ function parentingActionCue(
   const withTarget = target
     ? koreanParticle(target, '과', '와')
     : '';
-  const toTarget = target ? `${target}에게` : '';
-
   switch (directive.parentingAction) {
     case 'Feed':
-      return target
-        ? `${toTarget} 먹이를 ${moving ? '주러 이동 중' : '주는 중'}`
-        : `먹이를 ${moving ? '주러 이동 중' : '주는 중'}`;
+      // Feed is a pending care action, not a receipt for nursing, food or water.
+      return moving
+        ? (target ? `${objectTarget} 돌보러 이동 중` : '아이를 돌보러 이동 중')
+        : (target ? `${target} 돌봄 시도 중` : '아이 돌봄 시도 중');
     case 'PutToSleep':
       return `${objectTarget ? `${objectTarget} ` : ''}${moving ? '재우러 이동 중' : '재우는 중'}`;
     case 'Bathe':
