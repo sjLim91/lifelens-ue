@@ -3896,6 +3896,11 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                     result.craft.event.quantity=loaded;
                     result.event=result.craft.event;
                 }else if(decision.facilityAction==FacilityBuildAction::Ignite){
+                    // The charge may have changed while this resident was
+                    // travelling. Do not ignite a different process or credit
+                    // its settlement to the originally issued technique.
+                    if(furnaceTechniqueForOutput(facility->furnaceOutputMaterial)
+                       !=decision.technique) return result;
                     if(!ignitePrimitiveFurnace(world,self,facility->id)) return result;
                     result.executed=true;
                     result.success=true;
