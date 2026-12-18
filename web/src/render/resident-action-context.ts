@@ -201,6 +201,24 @@ export function residentActionCue(
     && directive.contextActionToken === '0') {
     return { text: '제작 기록 학습 완료', phase: 'Interacting' };
   }
+  // Once the token is gone, a storage directive describes the transfer result.
+  // The requested amount on a live token is not the amount actually moved.
+  if (directive.kind === 'Civilization' && directive.contextActionToken === '0'
+    && (directive.civilizationIntent === 'Store' || directive.civilizationIntent === 'Retrieve')
+    && directive.civilizationItem === 'RawMaterial') {
+    const amount = directive.civilizationQuantity;
+    const material = directive.civilizationMaterial;
+    if (visuallyMoving || resident.alive !== true || resident.hasPosition !== true
+      || directive.phase !== 'Interacting' || directive.durationTicks !== 0
+      || !isPositiveObserverId(directive.civilizationStorage) || directive.hasTargetGrid !== true
+      || !Number.isSafeInteger(directive.targetGridX) || !Number.isSafeInteger(directive.targetGridY)
+      || typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0
+      || !material || material === 'Unknown'
+      || !Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, material)) return null;
+    const quantity = `${formatMaterial(material)} ${amount}개`;
+    return { text: directive.civilizationIntent === 'Store'
+      ? `공동 저장소에 ${quantity} 보관함` : `공동 저장소에서 ${quantity} 꺼냄`, phase: 'Interacting' };
+  }
   // A successful pit work contribution leaves a brief Craft receipt at the
   // actual grid, not an active command or proof that the whole pit is done.
   // The pending attempt can still fail if someone else finishes first.

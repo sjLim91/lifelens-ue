@@ -1125,3 +1125,24 @@ testCase('live artifact experiment subtype labels require a pending Core token a
   } });
   assert.equal(residentActionCue(completed, residents)?.text, '제작 기록 학습 완료');
 });
+
+testCase('settled storage transfers name paid quantities without replaying an active job', () => {
+  for (const [intent, paid, pending] of [
+    ['Store', '공동 저장소에 식물성 먹거리 1개 보관함', '공동 저장소에 식물성 먹거리 보관하는 중'],
+    ['Retrieve', '공동 저장소에서 식물성 먹거리 1개 꺼냄', '공동 저장소에서 식물성 먹거리 꺼내는 중'],
+  ]) {
+    const receipt = { active: true, kind: 'Civilization', phase: 'Interacting',
+      civilizationIntent: intent, civilizationMaterial: 'PlantFood', civilizationItem: 'RawMaterial',
+      civilizationQuantity: 1, civilizationStorage: '2', contextActionToken: '0', durationTicks: 0,
+      issuedMinute: 7642, hasTargetGrid: true, targetGridX: 1128, targetGridY: 512 };
+    const actor = (changes = {}) => resident({ alive: true, hasPosition: true, presentation: { ...receipt, ...changes } });
+    assert.equal(residentStatusText(actor(), residents), paid);
+    assert.equal(residentActionCue(actor(), residents, true), null);
+    assert.equal(residentStatusText(actor({ contextActionToken: '294', durationTicks: 3 }), residents), pending);
+    for (const changes of [
+      { civilizationQuantity: 0 }, { civilizationQuantity: -1 }, { civilizationQuantity: 0.5 },
+      { civilizationStorage: '0' }, { durationTicks: 3 }, { hasTargetGrid: false },
+      { civilizationMaterial: 'Unknown' }, { phase: 'Moving' }, { active: false },
+    ]) assert.equal(residentActionCue(actor(changes), residents), null);
+  }
+});
