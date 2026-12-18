@@ -140,8 +140,9 @@ inline std::size_t rememberResidentKnownLocalResources(
                 static_cast<int>(distance),ObservedResourceAbundance::Present});
         }
     }
-    const auto view=observeLocalResourceProximity(world,actor.id,actualPosition,6,4,
-        recheck.empty()?nullptr:&recheck);
+    resident_resource_perception_detail::Positions positions(world);
+    const auto view=resident_resource_perception_detail::observe(
+        world,actor.id,actualPosition,6,4,recheck.empty()?nullptr:&recheck,positions);
     if(view.actor!=actor.id) return 0;
     std::size_t newlyRemembered=0;
     for(const auto& sensed:view.nearbyResources){
@@ -164,13 +165,14 @@ inline std::size_t rememberResidentKnownLocalResources(
         const auto live=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
             [&](const ResourceNode& node){return node.id==sensed.nodeId;});
         if(live==world.resourceNodes.end() ||live->material!=sensed.material
-           ||live->pos.x!=sensed.position.x ||live->pos.y!=sensed.position.y
            ||live->quantity<=0) continue;
+        const GridPos position=positions.position(*live);
+        if(position.x!=sensed.position.x ||position.y!=sensed.position.y) continue;
         const std::string nodeTag="node:"+std::to_string(live->id);
         MemoryRecord observation;
         observation.who=observation.sourceCharacter=actor.id;
         observation.what=ResidentKnownResourceMemoryDescription;
-        observation.where="grid:"+std::to_string(live->pos.x)+","+std::to_string(live->pos.y);
+        observation.where="grid:"+std::to_string(position.x)+","+std::to_string(position.y);
         observation.minute=world.minute;
         observation.source=MemorySource::Inferred;
         observation.witnessed=false;
