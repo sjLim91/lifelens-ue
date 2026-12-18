@@ -3372,12 +3372,15 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
             }
             if(decision.experiment==ExperimentKind::RepairArtifact
                ||decision.experiment==ExperimentKind::RecordArtifact){
+                // A repair may use a different material from the tool's head.
+                // The completed receipt must describe what actually paid.
+                MaterialKind receiptMaterial=decision.material;
                 result.success=decision.experiment==ExperimentKind::RepairArtifact
-                    ?repairArtifact(self,decision.resourceNode,world.minute)
+                    ?repairArtifact(self,decision.resourceNode,world.minute,&receiptMaterial)
                     :artifactSafeToWork(self)&&recordArtifactTechnique(self,decision.resourceNode,world.minute);
                 result.executed=result.success;result.event.actor=self.id;
                 result.event.type=CivilizationEventType::Crafted;
-                result.event.material=decision.material;return result;
+                result.event.material=receiptMaterial;return result;
             }
             ExperimentContext context;
             context.worldSeed=world.seed;
