@@ -301,3 +301,35 @@ for (const ageDays of [0, 900]) for (const bed of [.2, .3]) {
 }
 fishLayer.dispose();
 console.log('PASS juvenile/adult fish fit below actual water and above bed; shallow fish hidden');
+
+{
+  // Regression corresponds to the observed shape Rest position -> local step
+  // (still Rest) -> Flee label without a new position. This is not a new route.
+  const observer = new WildlifeLayer(undefined,null);
+  let last;
+  observer.native.draw = pose => { last=pose; return true; };
+  const h=animals[0];
+  const at=(x,behavior)=>({...terrain,wildlife:{...wildlife,animals:[{...h,gridX:x,behavior}]}});
+  observer.setTerrain(at(h.gridX,'Rest'));
+  observer.setTerrain(at(h.gridX+1,'Rest'));
+  observer.update(.016);
+  assert.equal(last.behavior,'Rest');
+  assert(last.speed>0);
+  const formerSpeed=last.speed;
+  const formerHeading=last.heading;
+  observer.setTerrain(at(h.gridX+1,'Flee'));
+  observer.update(.016);
+  assert.equal(last.behavior,'Rest','a Flee observation without a step cannot relabel the existing segment');
+  assert.equal(last.speed,formerSpeed,'a label-only update cannot accelerate the preceding step');
+  assert.equal(last.heading,formerHeading,'a label-only update cannot turn the animal');
+  observer.setTerrain(at(h.gridX+2,'Flee'));
+  observer.update(.016);
+  assert.equal(last.behavior,'Flee','a new observed local flee step still uses the flee gait');
+  assert(last.speed>formerSpeed);
+  for(let i=0;i<100;i++)observer.update(.032);
+  assert.equal(last.speed,0,'do not keep running on the spot at the authoritative destination');
+  assert.equal(last.behavior,'Flee','once stationary, current Core behavior remains visible to the consumer');
+  observer.dispose();
+  console.log('PASS classic wildlife gait belongs to the observed displacement, not a label-only update');
+}
+
