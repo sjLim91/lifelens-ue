@@ -104,6 +104,10 @@ export interface PreparedSeedReplay {
   readonly snapshotBase64: string;
 }
 
+export interface PreparedExplicitNewWorld extends PreparedSeedReplay {
+  readonly earthOrigin: { latitudeDeg: number; longitudeDeg: number } | null;
+}
+
 export class LifeLensCoreBridge {
   private constructor(
     private readonly client: RuntimeClient,
@@ -235,6 +239,38 @@ export class LifeLensCoreBridge {
         || !Number.isSafeInteger(minute) || minute < 0)
         throw Error('재현한 Core 월드의 시드 또는 시각이 일치하지 않습니다.');
       return { bridge: candidate, worldSeed, minute, snapshotBase64: candidate.saveSnapshotBase64() };
+    } catch (error) {
+      candidate.dispose();
+      throw error;
+    }
+  }
+
+  /** Create a detached Genesis candidate through the current Core's normal
+   * seed or Earth path. Allocation does not grant the candidate save authority. */
+  prepareExplicitNewWorld(
+    worldSeed: string,
+    earthOrigin: PreparedExplicitNewWorld['earthOrigin'],
+  ): PreparedExplicitNewWorld {
+    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient);
+    try {
+      const created = earthOrigin
+        ? candidate.createEarthWorld(worldSeed, earthOrigin.latitudeDeg, earthOrigin.longitudeDeg)
+        : candidate.createWorld(worldSeed);
+      if (!created) throw Error('선택한 조건으로 새 월드를 생성하지 못했습니다.');
+      const overview = candidate.worldOverview();
+      const observedOrigin = candidate.earthScenario(overview);
+      const minute = overview.minute;
+      if (typeof overview.worldSeed !== 'string' || !overview.worldSeed
+        || typeof minute !== 'number' || !Number.isSafeInteger(minute) || minute < 0
+        || (earthOrigin ? (!observedOrigin.available
+          || typeof observedOrigin.latitudeDeg !== 'number' || typeof observedOrigin.longitudeDeg !== 'number'
+          || Math.abs(observedOrigin.latitudeDeg - earthOrigin.latitudeDeg) > 1e-10
+          || Math.abs(observedOrigin.longitudeDeg - earthOrigin.longitudeDeg) > 1e-10)
+          : observedOrigin.available)) throw Error('새 월드의 시드 또는 지구 시작 위치를 확인하지 못했습니다.');
+      return {
+        bridge: candidate, worldSeed: overview.worldSeed, minute,
+        snapshotBase64: candidate.saveSnapshotBase64(), earthOrigin: earthOrigin ? { ...earthOrigin } : null,
+      };
     } catch (error) {
       candidate.dispose();
       throw error;
