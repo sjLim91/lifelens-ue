@@ -126,6 +126,8 @@ export function paintFieldWorld(
     for(const chunk of chunks) {
       const center=screen(chunk.x,chunk.y,chunk.elevation01);
       if(!visible(center.x,center.y,tile*1.7))continue;
+      // Field projection has no horizontal displacement from elevation.
+      if(mesh&&Math.abs(center.x-width*.5)>width*.5+tile*.5+1)continue;
       count++;
       const water=chunk.waterKind==='Ocean';
       const neighbors={
@@ -503,10 +505,9 @@ export function paintFieldWorld(
   // Render shadows together on the ground so a foreground tree can
   // never stamp its shadow across a resident or roof already drawn.
   const light=fieldLightAndWeather(options);
-  const hour=options.environment?.available?options.environment.calendar?.hourOfDay:undefined;
-  const clock=hour??(((options.worldMinute??720)%1440+1440)%1440)/60;
-  const sun=Math.cos((clock-6)*Math.PI/12);
+  const sun=light.direction;
   const strength=light.daylight*(1-.8*light.cloud);
+  art.setFieldLight?.(sun*.51,strength*.30);
   const opacityFor=(item:DrawItem)=>Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item),
     layeredCanopy?.has(item)?canopyOpacity:1);
   if(typeof ctx.createRadialGradient==='function'&&typeof ctx.scale==='function'){
@@ -523,7 +524,7 @@ export function paintFieldWorld(
       }
       ctx.save();
       ctx.globalAlpha*=alpha;
-      const rx=w*(living?.37:tree?.42:.61),ry=w*(living?.104:tree?.14:.21);
+      const rx=w*(living ? .37 : tree ? .42 : .61),ry=w*(living ? .104 : tree ? .14 : .21);
       ctx.translate(x,y-(living?0:h*.075));
       ctx.scale(rx,ry);
       const contact=ctx.createRadialGradient(0,0,0,0,0,1);
@@ -532,6 +533,13 @@ export function paintFieldWorld(
       contact.addColorStop(1,'rgba(31,55,37,0)');
       ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);
       ctx.restore();
+    }
+  }else{
+    // Minimal canvas clients still need a contact cue.
+    for(const item of items){
+      if(item.construction||item.wildlife?.animal.species==='FreshwaterFish')continue;
+      ctx.fillStyle='rgba(30,45,31,.16)';
+      ctx.beginPath();ctx.ellipse(item.x,item.y,item.w*.26,item.w*.055,0,0,Math.PI*2);ctx.fill();
     }
   }
   for(const item of items) {

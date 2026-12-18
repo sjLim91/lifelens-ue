@@ -51,6 +51,7 @@ const wildlifeSheetName: Record<WildlifeSpecies, string> = {
 
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
+  setFieldLight?(direction:number,strength:number):void;
   castShadow?(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
     w:number,h:number,direction:number,strength:number,mirror:boolean):void;
   drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
@@ -190,7 +191,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     tile.width=w;tile.height=h;
     const brush=tile.getContext('2d');
     if(!brush||typeof brush.createLinearGradient!=='function')return;
-    brush.filter=resident?'saturate(.74) brightness(1.28)':'saturate(1.1) contrast(1.04)';
+    brush.filter=resident?'saturate(.76) brightness(1.36) contrast(1.08)':'saturate(1.1) contrast(1.04)';
     brush.drawImage(image,sx,sy,w,h,0,0,w,h);
     brush.filter='none';
     brush.globalCompositeOperation='source-atop';
@@ -205,11 +206,39 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return tile;
   }
 
+  private sunDirection=0;
+  private shadowAlpha=0;
+  setFieldLight(direction:number,strength:number){
+    this.sunDirection=direction;
+    this.shadowAlpha=strength;
+  }
+
+  private readonly rigShadows=new WeakMap<HTMLCanvasElement,HTMLCanvasElement>();
   private paintRig(ctx:CanvasRenderingContext2D,sheet:HTMLImageElement,col:number,row:number,
     female:boolean,width:number,height:number){
     const cell=this.paintedCell(sheet,col*96,row*112,96,112,true);
+    const anchor=(female?95.4:95)/112;
+    if(cell&&this.shadowAlpha>0){
+      let shadow=this.rigShadows.get(cell);
+      if(!shadow){
+        shadow=document.createElement('canvas');
+        shadow.width=96;shadow.height=112;
+        const brush=shadow.getContext('2d')!;
+        brush.filter='blur(1.6px)';
+        brush.drawImage(cell,0,0);
+        brush.globalCompositeOperation='source-in';
+        brush.fillStyle='#132c29';
+        brush.fillRect(0,0,96,112);
+        this.rigShadows.set(cell,shadow);
+      }
+      ctx.save();
+      ctx.globalAlpha*=this.shadowAlpha;
+      ctx.transform(1,0,-this.sunDirection,-.23,0,0);
+      ctx.drawImage(shadow,-width*.5,-height*anchor,width,height);
+      ctx.restore();
+    }
     ctx.drawImage(cell??sheet,cell?0:col*96,cell?0:row*112,96,112,
-      -width*.5,-height*(female?95.4:95)/112,width,height);
+      -width*.5,-height*anchor,width,height);
   }
 
   private loadRigSheet(key: string): HTMLImageElement {
