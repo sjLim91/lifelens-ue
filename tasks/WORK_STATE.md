@@ -2,6 +2,13 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-18 12:00 KST — 공개판 및 재개 위치
+
+- **현재 공개 [G03 #1513](https://github.com/sjLim91/lifelens-ue/pull/1513):** 제품 main `716dd947cc2540f206caeb6d01681813dc5a3867`, Pages `65811dfd55462466097a5dc5e7541aa5f6861079`, Core `0a27f286c4401d5de52209b594ac75b9fa138d42`. [Pages](https://github.com/sjLim91/lifelens-ue/actions/runs/50213241142)·[외부 검증](https://github.com/sjLim91/lifelens-ue/actions/runs/50213247849) 성공. [공개 3D](https://sjlim91.github.io/lifelens-ue/) 390×844 Chromium의 같은 자연 세계와 카메라에서 샘→개울 중심선의 실제 수면 메쉬가 검사점 31곳 중 1→31곳, 마른 제방과 저장 복원은 동일했다. 전체 화면·실기기 성능 판정 아님. [공개 원본](https://chatgpt.com/library?file_id=libfile_e83e7c69bd7c8191bd6bbd7d2a04a08f).
+- **앞선 공개:** [C‑01/K06 #1510](https://github.com/sjLim91/lifelens-ue/pull/1510) 공식 365일 통과, 공개 앱 대형 이력(사망 기록 1,536개) 및 실제 저장 재개 검증. 상세 조회 8.57→0.72초는 같은 대형 이력의 격리 비교 수치다. [G07 #1511](https://github.com/sjLim91/lifelens-ue/pull/1511) 공개 3D에서 실제 이동 없이 도망 상태만 바뀐 토끼의 발동작 가속 제거. [C‑04/K08 #1514](https://github.com/sjLim91/lifelens-ue/pull/1514) 같은 시드 재시작이 확정된 저장 뒤에만 전환; 공개 Chromium 여섯 조건 통과. 정확 선행 저장 경쟁에서 기존 저장 보호·재덮어쓰기 차단까지는 확인, 새 문서 확인은 `TargetClosedError`로 미완료. Safari/BFCache는 미검증.
+- **정확 후보 재개:** [#1512 A‑08/K07](https://github.com/sjLim91/lifelens-ue/pull/1512) `84e1394f…` 아동 자체 배변 뒤 아직 데리러 오지 않은 보호자의 중복 정산 방지, 공식 Core 365일 진행. [#1515 B‑08/E15](https://github.com/sjLim91/lifelens-ue/pull/1515) `75d2be85…` 모호한 야생동물 숫자 ID의 오포획 방지, 공식 CI 진행. 완료 전 병합하지 않는다. [#1504](https://github.com/sjLim91/lifelens-ue/pull/1504) 및 #1497/#1494/#1418의 별도 보류 근거는 유지한다.
+- **ISSUE-SYNC:** 12:00 KST [#1179 최신 인계](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 517개 및 최신 수정 확인, 신규 외부 지시 없음. 승인된 172개 공식 ID·152개 연계·127개 초기 활성·24개 보류 및 역사적 인수 변경 없음. 이번 기록은 새 개발 장부나 작업 건수가 아니다.
+
 ## 2026-12-17 21:56 KST — 공개판 및 재개 위치
 
 - **현재 공개 [D17/G06 #1506](https://github.com/sjLim91/lifelens-ue/pull/1506):** [LifeLens](https://sjlim91.github.io/lifelens-ue/?view=2.5d) main `7c2278423ebcc9181f9d9707051ba105884c8c34`, Pages `48ae74290c94ee84283c4e59c4ec571c92d7aebf`, Web `index-BLC_Hi-D.js`, Core `dda1580c822ea99da010bf1b93779711d276a462`(#1503 이후 동일). [Pages](https://github.com/sjLim91/lifelens-ue/actions/runs/50047801256)·[외부 프로브](https://github.com/sjLim91/lifelens-ue/actions/runs/50047811388) 성공. 21:20 실제 공개 390×844 Chrome 140에서 HTTPS 자원 6개 대조와 시드 4242001 통제 저장 2건을 검증했다. 이동 중 무지급, 정상 채집 3개와 고갈 후 대안에서 실제 획득한 1개 표시, 이전 실패 기억 보존. 새 문서 IndexedDB 복원과 독립 WASM 저장 바이트 일치·오류 0. 원본 Library `libfile_7e2d5de817f08191b9253370c9b6aac8`.
