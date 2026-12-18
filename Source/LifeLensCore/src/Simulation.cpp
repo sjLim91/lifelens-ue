@@ -5019,10 +5019,23 @@ void Simulation::evaluateDailyMortality()
         // this tick. Cancel only the matching custody and escort leg here;
         // an interrupted holder may still be travelling for its own survival.
         for(auto& [holderId,holder]:runtime_){
-            if(holder.dependentEscort.child!=due.id) continue;
+            const bool holdingDependent=holder.dependentEscort.child==due.id;
+            auto& pending=holder.pendingContext;
+            const bool awaitingCare=!holder.dependentEscort.active() && pending.active()
+                && pending.kind==ContextActionKind::Parenting
+                && pending.parentingTarget==due.id;
+            if(!holdingDependent && !awaitingCare) continue;
             const auto* carrier=findFamilyCharacter(world_,holderId);
             if(!carrier || !carrier->alive) continue;
-            auto& pending=holder.pendingContext;
+            if(awaitingCare){
+                // Nothing can settle for this recipient. Free only the
+                // unclaimed approach and never record a care attempt or cost.
+                finishCognitiveStep(holderId,pending.token,
+                    CognitiveStepResult::Cancelled,"dependent-died");
+                pending.clear();
+                if(holder.plan.empty()) clearNavigation(holder);
+                continue;
+            }
             if(pending.kind==ContextActionKind::Parenting
                &&pending.parentingAction==ParentingAction::ToiletAssist
                &&pending.parentingTarget==due.id
