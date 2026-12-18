@@ -1702,6 +1702,8 @@ std::string WebClientBridge::residentsJson() const
     const std::vector<ResidentObservation> residents =
         simulation_->observeAllResidents();
     const World& world = simulation_->world();
+    // Share a read-only genealogy lookup across the full resident projection.
+    const auto genealogy = simulation_->genealogy().readView();
 
     std::ostringstream out;
     out << "{\"available\":true,\"residents\":[";
@@ -1716,7 +1718,9 @@ std::string WebClientBridge::residentsJson() const
         const Character* character =
             findObservedCharacter(world, resident.id);
         const FamilyObservation family =
-            simulation_->observeFamily(resident.id);
+            character == nullptr ? FamilyObservation{} : buildFamilyObservationUsing(
+                world, genealogy, simulation_->romances(), simulation_->households(),
+                simulation_->pregnancies(), *character);
         const ResidentPresentationObservation presentation =
             simulation_->observeResidentPresentation(resident.id);
         const ResidentCivilizationObservation civilization =
