@@ -227,6 +227,70 @@ try {
     assert.deepEqual(bridge.residentRuntime(),runtime);
     assert.deepEqual(bridge.humanTracesWindow(0,0,8),traces);
   });
+  function replayFixture(outcome = 'success') {
+    const seed = '9007199254740999';
+    const oldSnapshot = Buffer.from('original authoritative checkpoint').toString('base64');
+    const newSnapshot = Buffer.from('new detached replay checkpoint').toString('base64');
+    let allocations = 0;
+    const deleted = [];
+    const authority = {
+      worldOverviewJson: () => text({ worldSeed: seed, minute: 623, livingResidents: 4 }),
+      saveSnapshotBase64: () => oldSnapshot,
+      newGame: () => assert.fail('replay must not restart the authoritative client'),
+      delete: () => deleted.push('authority'),
+    };
+    const bridge = new LifeLensCoreBridge(authority, () => {
+      allocations++;
+      return {
+        newGame: (...args) => {
+          assert.deepEqual(args, [seed, '', 4]);
+          if (outcome === 'exception') throw Error('newGame threw');
+          return outcome !== 'creation refused';
+        },
+        worldOverviewJson: () => text({
+          worldSeed: outcome === 'wrong seed' ? '42' : seed,
+          minute: outcome === 'invalid minute' ? -1 : 480,
+          livingResidents: 4,
+        }),
+        saveSnapshotBase64: () => outcome === 'empty save' ? '' : newSnapshot,
+        delete: () => deleted.push('detached'),
+      };
+    });
+    return { bridge, seed, oldSnapshot, newSnapshot, deleted, allocations: () => allocations };
+  }
+
+  await test('same-seed replay stages a second Core client without changing authority', () => {
+    const f = replayFixture();
+    const staged = f.bridge.prepareSameSeedReplay();
+    assert.notEqual(staged.bridge, f.bridge);
+    assert.equal(staged.worldSeed, f.seed);
+    assert.equal(staged.minute, 480);
+    assert.equal(staged.snapshotBase64, f.newSnapshot);
+    assert.equal(f.bridge.worldOverview().minute, 623);
+    assert.equal(f.bridge.saveSnapshotBase64(), f.oldSnapshot);
+    assert.equal(f.allocations(), 1);
+    assert.deepEqual(f.deleted, []);
+    staged.bridge.dispose();
+    assert.deepEqual(f.deleted, ['detached']);
+    assert.equal(f.bridge.saveSnapshotBase64(), f.oldSnapshot);
+  });
+
+  await test('failed replay preparations delete only their detached clients', () => {
+    for (const [outcome, error] of [
+      ['creation refused', /재현에 실패/],
+      ['exception', /newGame threw/],
+      ['wrong seed', /시드 또는 시각/],
+      ['invalid minute', /invalid counts\/time/],
+      ['empty save', /월드 저장에 실패/],
+    ]) {
+      const f = replayFixture(outcome);
+      assert.throws(() => f.bridge.prepareSameSeedReplay(), error);
+      assert.equal(f.allocations(), 1);
+      assert.deepEqual(f.deleted, ['detached']);
+      assert.equal(f.bridge.saveSnapshotBase64(), f.oldSnapshot);
+    }
+  });
+
   await test('lightweight observer endpoints fail back to legacy snapshots', () => {
     const residents={available:true,residents:[{id:'1',name:'주민'}]};
     const terrain={

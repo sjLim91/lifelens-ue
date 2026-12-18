@@ -447,6 +447,30 @@ try {
     });
     console.log('PASS fresh-document restored predecessor CAS, active Web Lock boundary and abort isolation');
 
+    const previousTimeline = await reopened.readPersistedWorld();
+    const detachedReplay = withCoreHeader(previousTimeline, 480, t0, 109);
+    const operation = new AbortController();
+    const observedLease = { ...heldLease, lost: new Promise(() => {}) };
+    await assert.rejects(reopened.writePreparedSameSeedReplay(
+      detachedReplay, previousTimeline, heldLease, operation.signal), /쓰기 권한/);
+    const mismatchedBody = withCoreHeader(previousTimeline, previousTimeline.minute,
+      previousTimeline.savedAtWallMs, 110);
+    await assert.rejects(reopened.writePreparedSameSeedReplay(
+      detachedReplay, mismatchedBody, observedLease, operation.signal), /저장이 달라져/);
+    failNextPut = true;
+    await assert.rejects(reopened.writePreparedSameSeedReplay(
+      detachedReplay, previousTimeline, observedLease, operation.signal), /controlled transaction abort/);
+    assert.deepEqual(await reopened.readPersistedWorld(), previousTimeline);
+    // 'continued' is this document's original request with a backward wall
+    // clock, not a new read of the canonical durable row.
+    const acceptedReplay = await reopened.writePreparedSameSeedReplay(
+      detachedReplay, continued, observedLease, operation.signal);
+    assert.deepEqual(acceptedReplay, { ...detachedReplay, savedAtWallMs: previousTimeline.savedAtWallMs+1 });
+    await assert.rejects(reopened.writePersistedWorld(previousTimeline), /더 오래된/,
+      'replay must not repair the wall clock on an older timeline');
+    assert.deepEqual(await reopened.readPersistedWorld(), acceptedReplay);
+    console.log('PASS explicit replay requires a loss-aware owner and exact predecessor; aborted replay preserves the prior timeline');
+
   } finally {
     if(originalStorage)Object.defineProperty(globalThis,'sessionStorage',originalStorage);
     else delete globalThis.sessionStorage;

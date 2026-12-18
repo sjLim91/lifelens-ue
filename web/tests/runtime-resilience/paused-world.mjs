@@ -36,7 +36,7 @@ const clockStub = {
 };
 const factory = new Function(
   'document', 'Date', 'worldSession', 'simulationClock', 'saveCheckpoint', 'residentAI',
-  `let stopped = false, fastForwardRunning = false, viewNavigationPending = false, authoritativeWorldReady = true;
+  `let stopped = false, fastForwardRunning = false, viewNavigationPending = false, authoritativeWorldReady = true, seedReplayOperation = null;
   ${code}
   return { onWorldVisibility, onWorldPageHide, onWorldPageShow };`,
 );

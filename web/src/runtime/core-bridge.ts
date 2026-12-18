@@ -96,8 +96,19 @@ async function loadBackendRuntime(policy: RuntimeLoadPolicy): Promise<RuntimeByt
   };
 }
 
+/** A detached replay. The caller owns the bridge and must dispose it if not adopted. */
+export interface PreparedSeedReplay {
+  readonly bridge: LifeLensCoreBridge;
+  readonly worldSeed: string;
+  readonly minute: number;
+  readonly snapshotBase64: string;
+}
+
 export class LifeLensCoreBridge {
-  private constructor(private readonly client: RuntimeClient) {}
+  private constructor(
+    private readonly client: RuntimeClient,
+    private readonly allocateClient: () => RuntimeClient,
+  ) {}
 
   static async connect(
     policy: RuntimeLoadPolicy = DEFAULT_RUNTIME_LOAD_POLICY,
@@ -175,15 +186,17 @@ export class LifeLensCoreBridge {
         'LifeLensCore WASM initialization',
       );
 
-      if (!module.LifeLensWebClient) {
+      const Client = module.LifeLensWebClient;
+      if (!Client) {
         throw new Error('LifeLensWebClient binding unavailable');
       }
-      const client = new module.LifeLensWebClient();
+      const allocateClient = () => new Client();
+      const client = allocateClient();
       try {
         for (const method of ['newGame', 'runMinutes', 'worldOverviewJson', 'residentsJson', 'terrainWindowJson'] as const) {
           if (typeof client[method] !== 'function') throw new Error(`Core binding missing: ${method}`);
         }
-        return new LifeLensCoreBridge(client);
+        return new LifeLensCoreBridge(client, allocateClient);
       } catch (error) {
         client.delete?.();
         throw error;
@@ -199,6 +212,33 @@ export class LifeLensCoreBridge {
     generationVersion = 4,
   ): boolean {
     return this.client.newGame(worldSeed, populationSeed, generationVersion);
+  }
+
+  /**
+   * Reuse this WASM module, but leave the current Core client untouched.
+   * The detached client is not authoritative; this method does not persist or adopt it.
+   */
+  prepareSameSeedReplay(): PreparedSeedReplay {
+    const current = this.worldOverview();
+    const worldSeed = current.worldSeed;
+    if (typeof worldSeed !== 'string' || !worldSeed)
+      throw Error('현재 Core 월드 시드가 없습니다.');
+    if (this.earthScenario(current).available)
+      throw Error('지구 시작 위치가 연결된 월드는 이 방식으로 재현할 수 없습니다.');
+
+    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient);
+    try {
+      if (!candidate.createWorld(worldSeed)) throw Error('새 Core 월드 재현에 실패했습니다.');
+      const overview = candidate.worldOverview();
+      const minute = overview.minute;
+      if (overview.worldSeed !== worldSeed || typeof minute !== 'number'
+        || !Number.isSafeInteger(minute) || minute < 0)
+        throw Error('재현한 Core 월드의 시드 또는 시각이 일치하지 않습니다.');
+      return { bridge: candidate, worldSeed, minute, snapshotBase64: candidate.saveSnapshotBase64() };
+    } catch (error) {
+      candidate.dispose();
+      throw error;
+    }
   }
 
   createEarthWorld(
