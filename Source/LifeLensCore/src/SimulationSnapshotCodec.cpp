@@ -26,10 +26,8 @@
 #include <vector>
 
 #define encodeSimulationSnapshot encodeSimulationSnapshotBaseBody
-#define decodeSimulationSnapshot decodeSimulationSnapshotBaseBody
 #include "SimulationSnapshotCodecLegacy.cpp"
 #undef encodeSimulationSnapshot
-#undef decodeSimulationSnapshot
 
 namespace lifelens {
 namespace {
@@ -44,6 +42,13 @@ struct ReadOnlySnapshotPrefix {
     std::size_t size() const { return length; }
     std::uint8_t operator[](std::size_t offset) const { return storage[offset]; }
     ReadOnlySnapshotPrefix prefix(std::size_t count) const { return {storage,count}; }
+    // All boundaries come from this prefix's validated footers/marker ranges.
+    using Cursor=std::vector<std::uint8_t>::const_iterator;
+    Reader reader(Cursor first,Cursor last) const
+    {
+        if(first<begin() || last>end() || first>last) return Reader(storage.data(),0);
+        return Reader(storage.data()+(first-begin()),static_cast<std::size_t>(last-first));
+    }
 };
 
 std::uint32_t readBinaryFormatVersion(const ReadOnlySnapshotPrefix& bytes)
@@ -438,8 +443,7 @@ bool decodeSimulationSnapshotPrefix(
         SimulationStateSnapshot staged;
         if(!decodeSimulationSnapshotPrefix(base,staged,error))return false;
         if(hasProductionPlans(staged)){setError(error,"duplicate production extension");return false;}
-        const std::vector<std::uint8_t> data(bytes.begin()+footer-size,bytes.begin()+footer);
-        Reader reader(data);
+        Reader reader=bytes.reader(bytes.begin()+footer-size,bytes.begin()+footer);
         if(!readProductionPlans(reader,staged) ||!reader.done()) {setError(error,"invalid production extension");return false;}
         outSnapshot=std::move(staged);if(error)error->clear();return true;
     }
@@ -459,8 +463,7 @@ bool decodeSimulationSnapshotPrefix(
         SimulationStateSnapshot staged;
         if(!decodeSimulationSnapshotPrefix(base,staged,error))return false;
         if(hasArtifactState(staged.world)){setError(error,"duplicate artifact extension");return false;}
-        const std::vector<std::uint8_t> data(bytes.begin()+footer-size,bytes.begin()+footer);
-        Reader reader(data);
+        Reader reader=bytes.reader(bytes.begin()+footer-size,bytes.begin()+footer);
         if(!readArtifactState(reader,staged.world)||!reader.done()){
             setError(error,"invalid artifact extension");return false;
         }
@@ -544,12 +547,6 @@ bool decodeSimulationSnapshotPrefix(
         return false;
     }
 
-    std::vector<std::uint8_t> baseBody(bytes.begin(),civilizationMarker);
-    std::vector<std::uint8_t> civilizationBytes(civilizationMarker,socialMarker);
-    std::vector<std::uint8_t> knowledgeBytes(socialMarker,environmentMarker);
-    std::vector<std::uint8_t> environmentBytes(environmentMarker,sanitationMarker);
-    std::vector<std::uint8_t> sanitationBytes(sanitationMarker,worldGenerationMarker);
-    std::vector<std::uint8_t> worldGenerationBytes(worldGenerationMarker,rulesetMarker);
     const auto healthMarker=std::find_end(
         rulesetMarker,finalBodyEnd,
         HealthSnapshotExtensionMagic,
@@ -629,50 +626,27 @@ bool decodeSimulationSnapshotPrefix(
         hasHealthExtension
             ? healthMarker
             : (hasTradeJourneyExtension ? tradeJourneyMarker : extensionEnd);
-    std::vector<std::uint8_t> rulesetBytes(
-        rulesetMarker,rulesetEnd);
-
-    std::vector<std::uint8_t> healthBytes;
-    if(hasHealthExtension){
-        healthBytes.assign(
-            healthMarker,
-            hasTradeJourneyExtension ? tradeJourneyMarker : extensionEnd);
-    }
-
-    std::vector<std::uint8_t> tradeJourneyBytes;
-    if(hasTradeJourneyExtension){
-        tradeJourneyBytes.assign(
-            tradeJourneyMarker,
-            hasCognitionExtension ? cognitionMarker : extensionEnd);
-    }
-
-    std::vector<std::uint8_t> cognitionBytes;
-    if(hasCognitionExtension){
-        cognitionBytes.assign(cognitionMarker,extensionEnd);
-    }
-
     SimulationStateSnapshot decoded;
-    // Same payload and optional tails; only the outer reader capability is
-    // different. The old shared parser never sees a new body layout.
-    if(familyPlanningReaderRequired)
-        writeBinaryFormatVersion(baseBody,SimulationSnapshotBinaryFormatVersion);
-    if(!decodeSimulationSnapshotBaseBody(baseBody,decoded,error)) return false;
+    // The outer decoder has checked the reader capability. v8 and v9 share
+    // this body layout, so validate the actual version without rewriting it.
+    if(!decodeSimulationSnapshotBaseBody(
+           bytes.reader(bytes.begin(),civilizationMarker),version,decoded,error)) return false;
 
-    Reader civilizationReader(civilizationBytes);
+    Reader civilizationReader=bytes.reader(civilizationMarker,socialMarker);
     if(!readCivilizationSnapshotExtension(civilizationReader,decoded.world) || !civilizationReader.done()){
         setError(error,"invalid civilization snapshot extension");
         return false;
     }
     if(!validateCivilizationWorldForCodec(decoded.world,error)) return false;
 
-    Reader knowledgeReader(knowledgeBytes);
+    Reader knowledgeReader=bytes.reader(socialMarker,environmentMarker);
     if(!readSocialKnowledgeSnapshotExtension(knowledgeReader,decoded.socialKnowledge) || !knowledgeReader.done()){
         setError(error,"invalid social knowledge snapshot extension");
         return false;
     }
     if(!validateSocialKnowledgeForCodec(decoded.socialKnowledge,decoded.world,error)) return false;
 
-    Reader environmentReader(environmentBytes);
+    Reader environmentReader=bytes.reader(environmentMarker,sanitationMarker);
     if(!readEnvironmentalResidueSnapshotExtension(environmentReader,decoded.world.environmentalResidues)
        || !environmentReader.done()){
         setError(error,"invalid environmental residue snapshot extension");
@@ -680,7 +654,7 @@ bool decodeSimulationSnapshotPrefix(
     }
     if(!validateEnvironmentalResiduesForCodec(decoded.world,error)) return false;
 
-    Reader sanitationReader(sanitationBytes);
+    Reader sanitationReader=bytes.reader(sanitationMarker,worldGenerationMarker);
     if(!readPrimitiveSanitationSnapshotExtension(
         sanitationReader,decoded.world.primitiveSanitationSites)
        || !sanitationReader.done()){
@@ -689,14 +663,14 @@ bool decodeSimulationSnapshotPrefix(
     }
     if(!validatePrimitiveSanitationSitesForCodec(decoded.world,error)) return false;
 
-    Reader worldGenerationReader(worldGenerationBytes);
+    Reader worldGenerationReader=bytes.reader(worldGenerationMarker,rulesetMarker);
     if(!readWorldGenerationSnapshotExtension(worldGenerationReader,decoded.world)
        || !worldGenerationReader.done()){
         setError(error,"invalid world generation snapshot extension");
         return false;
     }
 
-    Reader rulesetReader(rulesetBytes);
+    Reader rulesetReader=bytes.reader(rulesetMarker,rulesetEnd);
     if(!readSimulationRulesetSnapshotExtension(rulesetReader,decoded.ruleset)
        || !rulesetReader.done()){
         setError(error,"invalid simulation ruleset snapshot extension");
@@ -704,7 +678,7 @@ bool decodeSimulationSnapshotPrefix(
     }
 
     if(hasHealthExtension){
-        Reader healthReader(healthBytes);
+        Reader healthReader=bytes.reader(healthMarker,hasTradeJourneyExtension ? tradeJourneyMarker : extensionEnd);
         if(!readHealthSnapshotExtension(healthReader,decoded.world)
            || !healthReader.done()){
             setError(error,"invalid health snapshot extension");
@@ -714,7 +688,7 @@ bool decodeSimulationSnapshotPrefix(
     }
 
     if(hasTradeJourneyExtension){
-        Reader tradeJourneyReader(tradeJourneyBytes);
+        Reader tradeJourneyReader=bytes.reader(tradeJourneyMarker,hasCognitionExtension ? cognitionMarker : extensionEnd);
         if(!readTradeJourneySnapshotExtension(
                 tradeJourneyReader,decoded)
            || !tradeJourneyReader.done()){
@@ -724,7 +698,7 @@ bool decodeSimulationSnapshotPrefix(
     }
 
     if(hasCognitionExtension){
-        Reader cognitionReader(cognitionBytes);
+        Reader cognitionReader=bytes.reader(cognitionMarker,extensionEnd);
         if(!readCognitiveJournalSnapshotExtension(cognitionReader,decoded)
            || !cognitionReader.done()){
             setError(error,"invalid accepted cognition snapshot extension");
@@ -733,8 +707,7 @@ bool decodeSimulationSnapshotPrefix(
     }
 
     if(hasEarthExtension){
-        const std::vector<std::uint8_t> earthBytes(earthMarker,preEcologyEnd);
-        Reader earthReader(earthBytes);
+        Reader earthReader=bytes.reader(earthMarker,preEcologyEnd);
         if(!readEarthScenarioSnapshot(earthReader,decoded.world)
            ||!earthReader.done()){
             setError(error,"invalid Earth scenario snapshot extension");
@@ -743,16 +716,13 @@ bool decodeSimulationSnapshotPrefix(
     }
 
     if(ecologyMarker!=finalBodyEnd){
-        std::vector<std::uint8_t> ecologyBytes(
-            ecologyMarker,hasGoalExtension ? goalMarker : tailEnd);
-        Reader ecologyReader(ecologyBytes);
+        Reader ecologyReader=bytes.reader(ecologyMarker,hasGoalExtension ? goalMarker : tailEnd);
         if(!readNaturalEcology(ecologyReader,decoded.world) || !ecologyReader.done()){
             setError(error,"invalid natural ecology snapshot extension"); return false;
         }
     }
     if(hasGoalExtension){
-        const std::vector<std::uint8_t> goalBytes(goalMarker,tailEnd);
-        Reader goalReader(goalBytes);
+        Reader goalReader=bytes.reader(goalMarker,tailEnd);
         if(!readAutonomousGoalActionLinkExtension(goalReader,decoded)
            ||!goalReader.done()){
             setError(error,"invalid autonomous goal action link extension");
@@ -760,22 +730,19 @@ bool decodeSimulationSnapshotPrefix(
         }
     }
     if(hasEscortExtension){
-        const std::vector<std::uint8_t> escortBytes(escortMarker,legacyTailEnd);
-        Reader escortReader(escortBytes);
+        Reader escortReader=bytes.reader(escortMarker,legacyTailEnd);
         if(!readDependentEscorts(escortReader,decoded) ||!escortReader.done()){
             setError(error,"invalid dependent escort extension");return false;
         }
     }
     if(hasGatherGoalExtension){
-        const std::vector<std::uint8_t> gatherBytes(gatherGoalMarker,finalTailEnd);
-        Reader gatherReader(gatherBytes);
+        Reader gatherReader=bytes.reader(gatherGoalMarker,finalTailEnd);
         if(!readResidentGatherGoalExtension(gatherReader,decoded) ||!gatherReader.done()){
             setError(error,"invalid resident gather goal extension");return false;
         }
     }
     if(hasCognitiveActionExtension){
-        const std::vector<std::uint8_t> linkBytes(cognitiveActionMarker,finalBodyEnd);
-        Reader linkReader(linkBytes);
+        Reader linkReader=bytes.reader(cognitiveActionMarker,finalBodyEnd);
         if(!readResidentCognitiveActionLinkExtension(linkReader,decoded)
            ||!linkReader.done()){
             setError(error,"invalid resident cognition action link extension");
@@ -783,8 +750,7 @@ bool decodeSimulationSnapshotPrefix(
         }
     }
     if(hasRestExtension){
-        const std::vector<std::uint8_t> restBytes(finalBodyEnd,restEnd);
-        Reader restReader(restBytes);
+        Reader restReader=bytes.reader(finalBodyEnd,restEnd);
         if(!readDependentRests(restReader,decoded) || !restReader.done()){
             setError(error,"invalid dependent rest snapshot extension");return false;
         }
