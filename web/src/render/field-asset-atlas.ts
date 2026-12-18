@@ -75,10 +75,21 @@ export function shadeFieldRigPixels(pixels:Uint8ClampedArray,width:number,tones:
     const upperLeft=(pixels[i-stride+3]??0)+(i%stride?pixels[i-1]:0);
     const lowerRight=(pixels[i+stride+3]??0)+((i+4)%stride?pixels[i+7]:0);
     const rim=(lowerRight-upperLeft)/510;
-    const light=rim>0?rim*53:rim*37;
+    // A warm key on upward planes and umber at the lower contour.
+    // Local contrast follows baked anatomy across every motion cell.
+    const contour=Math.min(1,(1020-upperLeft-lowerRight)/255);
+    let relief=0;
+    if(!contour&&weight>0){
+      const mean=(pixels[i-stride]+pixels[i+stride]+pixels[i-4]+pixels[i+4])*.25;
+      relief=Math.max(-19,Math.min(17,(r-mean)*.62));
+    }
+    const light=relief+(rim>0?rim*76:rim*52)-contour*12;
     for(let c=0;c<3;c++){
       const base=pixels[i+c]*1.38;
-      pixels[i+c]=base+(tone[c]*exposure-base)*weight+light;
+      const local=base+(tone[c]*exposure-base)*weight;
+      // Roll off highlights on pale skin instead of clipping its pigment.
+      const headroom=light>0?unit((255-local)/145):unit(local/85);
+      pixels[i+c]=local+light*headroom*(c===0?1.12:c===1?1:.78);
     }
   }
 }

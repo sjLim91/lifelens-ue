@@ -372,9 +372,41 @@ export function fieldUnderstory(seed:string,chunk:TerrainChunk){
   return patches;
 }
 
+// Small non-interactive groups, anchored just outside the centerline.
+// Space them in world coordinates so a zoom cannot change their order.
+export function fieldBankStones(chunk:TerrainChunk){
+  const stones:{u:number;v:number;size:number;cell:number}[]=[];
+  if(!isVectorFlow(chunk)||!chunk.waterFootprintLinear||!chunk.hasDownstream)return stones;
+  const dx=(chunk.downstreamChunkX??chunk.x)-chunk.x;
+  const dy=(chunk.downstreamChunkY??chunk.y)-chunk.y;
+  const radius=(chunk.waterFootprintRadiusCells??0)/WORLD_GRID_CONTRACT.gridCellsPerChunk;
+  if(!(radius>0)||Math.max(Math.abs(dx),Math.abs(dy))!==1)return stones;
+  const rock=limit(chunk.rockCoverage01??0);
+  if(rock<=0)return stones;
+  const n=Math.hypot(dx,dy);
+  let state=Math.floor(code('banks:'+chunk.x+':'+chunk.y)*4294967296);
+  const next=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+  for(let i=0;i<5+rock*11;i++){
+    const sign=i%2?-1:1;
+    const t=i<2 ? .49:i<4?0:next()*.46;
+    const across=sign*radius*(i<2 ? .40:.75+next()*.22)/n;
+    const u=.5+t*dx-dy*across,v=.5+t*dy+dx*across;
+    if(u<=0||v<=0||u>=1||v>=1)continue;
+    const size=Math.min(.125,radius*(i<4?1.35+next(): .56+next()*.84));
+    const cell=(chunk.grassCoverage01??0)>.12?Math.floor(next()*4):3;
+    stones.push({u,v,size,cell});
+  }
+  return stones;
+}
+
 /** Offscreen textures are created once per changed Core snapshot and reused
  * during zoom, pan and animation. Capped for mobile RAM and Canvas2D budget. */
 export class FieldTerrainCompositor {
+  private stones?:HTMLImageElement;
+  private brook?:HTMLImageElement;
+  private earth?:HTMLImageElement;
+  private readonly reaches:{path:Path2D;a:GroundScreenPoint;b:GroundScreenPoint;width:number;phase:number}[]=[];
+  private readonly channels:Path2D[]=[];
   private plants?:HTMLImageElement;
   private meadow?:HTMLImageElement;
   private readonly elevationKeys=new WeakMap<number[],string>();
@@ -387,7 +419,7 @@ export class FieldTerrainCompositor {
   // draw even when a late texture load invalidates the cached bitmap.
   private offsetX=0;
   private offsetY=0;
-  beginFrame(){this.triangles.length=0;this.offsetX=0;this.offsetY=0;}
+  beginFrame(){this.reaches.length=0;this.channels.length=0;this.triangles.length=0;this.offsetX=0;this.offsetY=0;}
 
   private projectedLayer?: {
     canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number;
@@ -520,6 +552,30 @@ export class FieldTerrainCompositor {
       paintTriangle([a,c,d]);
     }
     if(joined&&joinedCount>0){
+      this.channels.push(joined);
+      // Map the painted reach onto the projected downstream axis and its
+      // perpendicular. The same clipped union used by the fallback owns
+      // every pixel, including diagonal reaches and their rounded heads.
+      if(isLinear&&this.brook?.naturalWidth&&Math.max(Math.abs(dx),Math.abs(dy))===1){
+        const at=(u:number,v:number)=>project(chunk.x+u-.5,chunk.y+v-.5,
+          sampleFieldMeshElevation(elev,chunk.x,chunk.y,u,v));
+        const norm=Math.hypot(dx,dy),extra=Math.min(r*.84,.18);
+        const a=at(.5-extra*dx/norm,.5-extra*dy/norm);
+        const b=at(.5+.5*dx,.5+.5*dy);
+        const u=.5+dx*.22,v=.5+dy*.22;
+        const c=at(u+dy*r/norm,v-dx*r/norm),d=at(u-dy*r/norm,v+dx*r/norm);
+        this.reaches.push({path:joined,a,b,width:Math.hypot(d.x-c.x,d.y-c.y),
+          phase:code('glint:'+chunk.x+':'+chunk.y)});
+        const row=chunk.waterKind==='River'?2:Math.abs(chunk.x*13+chunk.y*7)%3;
+        // Original sheet row bounds, normalized before WebP downsampling.
+        const top=[144,516,897][row],height=[268,263,280][row];
+        ctx.save();
+        ctx.clip(joined);
+        ctx.transform(b.x-a.x,b.y-a.y,d.x-c.x,d.y-c.y,a.x,a.y);
+        ctx.drawImage(this.brook,0,top/1254*900,900,height/1254*900,0,-.67,1,1.34);
+        ctx.restore();
+        return;
+      }
       // Break a flat stripe with a quiet reach-scale, world-anchored
       // pigment variation. Original ground grain remains underneath.
       const midpoint=vertices[2*(meshResolution+1)+2].screen;
@@ -648,25 +704,34 @@ export class FieldTerrainCompositor {
   paintUnderstory(ctx:CanvasRenderingContext2D,seed:string,chunks:TerrainChunk[],
     project:GroundProject,sample:GroundElevation,tile:number){
     const image=this.plants;
-    if(!image?.naturalWidth||tile<80)return;
+    const stones=this.stones;
+    if(tile<80||(!image?.naturalWidth&&!stones?.naturalWidth))return;
     const stamps=[];
     for(const chunk of chunks){
+      if(stones?.naturalWidth)for(const {u,v,size,cell} of fieldBankStones(chunk)){
+        const w=tile*size;
+        if(w<6)continue;
+        const {x,y}=project(chunk.x+u-.5,chunk.y+v-.5,sample(chunk.x,chunk.y,u,v));
+        if(x+w<0||x-w>ctx.canvas.width||y+w<0||y-w>ctx.canvas.height)continue;
+        stamps.push({x,y,w,cell,alpha:1,art:stones,cols:2});
+      }
+      if(!image?.naturalWidth)continue;
       for(const mark of fieldUnderstory(seed,chunk)){
         const {u,v}=mark;
         const w=tile*mark.size;
         if(w<7)continue;
         const {x,y}=project(chunk.x+u-.5,chunk.y+v-.5,sample(chunk.x,chunk.y,u,v));
         if(x+w<0||x-w>ctx.canvas.width||y+w<0||y-w>ctx.canvas.height)continue;
-        stamps.push({x,y,w,cell:mark.cell,alpha:mark.alpha});
+        stamps.push({x,y,w,cell:mark.cell,alpha:mark.alpha,art:image,cols:3});
       }
     }
-    const side=image.naturalWidth/3;
+
     const shade=ctx.createRadialGradient(0,0,0,0,0,1);
     shade.addColorStop(0,'rgba(21,45,25,.68)');
     shade.addColorStop(.55,'rgba(29,62,35,.32)');
     shade.addColorStop(1,'rgba(33,56,29,0)');
     ctx.save();
-    for(const {x,y,w,cell,alpha} of stamps.sort((a,b)=>a.y-b.y)){
+    for(const {x,y,w,cell,alpha,art,cols} of stamps.sort((a,b)=>a.y-b.y)){
       ctx.globalAlpha=alpha;
       if(w>18){
         ctx.save();
@@ -676,10 +741,57 @@ export class FieldTerrainCompositor {
         ctx.fillRect(-1,-1,2,2);
         ctx.restore();
       }
-      const row=Math.floor(cell/3);
+      const side=art.naturalWidth/cols,row=Math.floor(cell/cols);
       // Ground contact lies about 72% down the transparent source square.
-      ctx.drawImage(image,(cell%3)*side,row*side,side,side,x-w*.5,y-w*.74,w,w);
+      ctx.drawImage(art,(cell%cols)*side,row*side,side,side,x-w*.5,y-w*.74,w,w);
     }
+    ctx.restore();
+  }
+
+  // Reuse the projected channel and pause-aware motion clock. No per-frame
+  // mesh work, and no animated highlights outside the observed stream.
+  paintGlints(ctx:CanvasRenderingContext2D,time:number,sun:number){
+    if(sun<=.06||!this.reaches.length)return;
+    ctx.save();
+    ctx.translate(this.offsetX,this.offsetY);
+    ctx.fillStyle='#edfff0';
+    for(const {path,a,b,width,phase} of this.reaches){
+      if(width<6)continue;
+      ctx.save();
+      ctx.clip(path);
+      const w=Math.min(9,width*.16);
+      for(let i=0;i<9;i++){
+        const tick=time*.00031+phase+i*.618034;
+        const progress=tick-Math.floor(tick);
+        const t=.12+.76*progress;
+        const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+        ctx.globalAlpha=sun*.86*Math.sin(progress*Math.PI)**2;
+        ctx.beginPath();
+        ctx.ellipse(x,y,w*(.6+.35*Math.sin(i*7+tick*12)),w*.14,-.13,0,Math.PI*2);
+        ctx.ellipse(x-w*.63,y+w*.3,w*.32,w*.09,-.13,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Apply only beneath completed, observed buildings. Clip against the
+  // displayed channel geometry with the same pan offset used for picking.
+  paintYard(ctx:CanvasRenderingContext2D,x:number,y:number,width:number,stone:boolean){
+    if(!this.earth?.naturalWidth||width<12)return;
+    ctx.save();
+    const w=width*1.45;
+    ctx.translate(this.offsetX,this.offsetY);
+    x-=this.offsetX;y-=this.offsetY;
+    if(this.channels.length){
+      const dry=new Path2D();
+      dry.rect(x-w,y-w,w*2,w*2);
+      for(const channel of this.channels)dry.addPath(channel);
+      ctx.clip(dry,'evenodd');
+    }
+    ctx.globalAlpha*=.69;
+    ctx.drawImage(this.earth,0,stone?320:0,640,320,x-w*.5,y-w*.25,w,w*.42);
     ctx.restore();
   }
 
@@ -694,10 +806,17 @@ export class FieldTerrainCompositor {
       onReady();
     };
     if(this.useV4Terrain){
-      this.plants=new Image();
-      this.plants.fetchPriority='low';
-      this.plants.onload=image.onload;
-      this.plants.src=new URL('field/meadow-plants.webp',document.baseURI).toString();
+      const detail=(name:string)=>{
+        const art=new Image();
+        art.fetchPriority='low';
+        art.onload=image.onload;
+        art.src=new URL('field/'+name,document.baseURI).toString();
+        return art;
+      };
+      this.plants=detail('meadow-plants.webp');
+      this.brook=detail('brook.webp');
+      this.stones=detail('bank-stones.webp');
+      this.earth=detail('packed-earth.webp');
     }
     this.meadow=image;
     image.src=new URL('field/meadow-floor.webp',document.baseURI).toString();
@@ -825,7 +944,7 @@ export class FieldTerrainCompositor {
         const bankShade=Number.isFinite(inset)?1-smooth((Math.abs(inset)-.25)/1.2):0;
         const dry=Number.isFinite(inset)?smooth((-inset-.15)/.65):1;
         if(bankShade>0 && inset<0){
-          const soil=bankShade*.8;
+          const soil=bankShade*(chunk.waterFootprintLinear ? .24:.8);
           d[k]=d[k]*(1-soil)+(156+pigment)*soil;
           d[k+1]=d[k+1]*(1-soil)+(126+pigment)*soil;
           d[k+2]=d[k+2]*(1-soil)+(82+pigment)*soil;
@@ -837,6 +956,17 @@ export class FieldTerrainCompositor {
         d[k]+=cover*(warmth*65-49);
         d[k+1]+=cover*(warmth*52-24);
         d[k+2]+=cover*(warmth*12-5);
+        if(inset>=0&&chunk.waterFootprintLinear&&isVectorFlow(chunk)){
+          // A shallow, pebbly shelf between the hand-painted edge and
+          // Core boundary. Recede into the terrain at the downstream cut.
+          const grain=terrainPigment(gx*53,gy*53,salt^247);
+          const edge=Math.min(u,v,1-u,1-v)*WORLD_GRID_CONTRACT.gridCellsPerChunk;
+          const wet=smooth((inset+grain*.38)/.83)*smooth(edge/1.45);
+          const glint=grain*47+pigment*.67;
+          d[k]=d[k]*(1-wet)+(93+glint)*wet;
+          d[k+1]=d[k+1]*(1-wet)+(123+glint)*wet;
+          d[k+2]=d[k+2]*(1-wet)+(98+glint)*wet;
+        }
         d[k+3]=255*(1-cover*.62);
       }
     }
@@ -1050,7 +1180,9 @@ export class FieldTerrainCompositor {
     return key;
   }
 
-  clear(){this.invalidateProjectedLayer();this.textures.clear();this.textureKeySource=undefined;this.textureKeys=new WeakMap();if(this.meadow)this.meadow.onload=null;if(this.plants)this.plants.onload=null;}
+  clear(){this.invalidateProjectedLayer();this.textures.clear();this.textureKeySource=undefined;this.textureKeys=new WeakMap();
+    for(const art of [this.meadow,this.plants,this.earth,this.brook,this.stones])if(art)art.onload=null;
+  }
 }
 
 /**

@@ -392,6 +392,9 @@ export function paintFieldWorld(
     const size=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
     const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
+    if(mesh&&item&&!facilityArt.groundMark&&['hut','store','workbench','furnace','furnace-off'].includes(name)){
+      terrainPainter?.paintYard(ctx,p.x,p.y,size,name==='furnace'||name==='furnace-off');
+    }
     if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
     if(item && (trace.facilityKind==='FirePit' || trace.facilityKind==='Furnace')
       && options.civilization.available===true){
@@ -514,7 +517,8 @@ export function paintFieldWorld(
   const light=fieldLightAndWeather(options);
   const sun=light.direction;
   const strength=light.daylight*(1-.8*light.cloud);
-  art.setFieldLight?.(sun*.51,strength*.30);
+  if(mesh)terrainPainter?.paintGlints(ctx,nowMs,strength);
+  art.setFieldLight?.(sun*.61,strength*.43);
   const opacityFor=(item:DrawItem)=>Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item),
     layeredCanopy?.has(item)?canopyOpacity:1);
   if(typeof ctx.createRadialGradient==='function'&&typeof ctx.scale==='function'){
@@ -526,7 +530,7 @@ export function paintFieldWorld(
       const tree=name==='oak'||name==='cedar'||name==='pine';
       const alpha=living?1:opacityFor(item);
       if(!living&&name){
-        art.castShadow?.(ctx,name,x,y,w,h,sun*.51,strength*alpha*.30,
+        art.castShadow?.(ctx,name,x,y,w,h,sun*.61,strength*alpha*.40,
           (tree||name==='bush')&&(item.variation??0)>.51);
       }
       ctx.save();

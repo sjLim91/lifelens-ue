@@ -75,6 +75,45 @@ const {FieldTerrainCompositor} = await source('render/field-terrain-compositor.t
     assert.equal(render({...spring,waterFootprintRadiusCells:0}).length,0,'no vector without footprint');
     assert.equal(render(spring,false).length,0,'no-Path2D draws the existing raster fallback');
     console.log('PASS Spring owned vector footprint, stream/dry controls and raster fallback');
+    globalThis.Path2D=RecordedPath;
+    // The loaded artwork, sun reflections and yard exclusion share the
+    // same projected mask. A paused clock must freeze the reflection.
+    const comp=new FieldTerrainCompositor(true);
+    const water={naturalWidth:900},yard={naturalWidth:640};
+    comp.brook=water;
+    comp.earth=yard;
+    const clips=[],draws=[],dots=[];
+    const no=()=>{};
+    RecordedPath.prototype.rect=no;
+    RecordedPath.prototype.addPath=function(path){this.channel=path;};
+    const ctx={canvas:{width:360,height:360},save:no,restore:no,transform:no,
+      beginPath:no,moveTo:no,lineTo:no,closePath:no,fill:no,
+      translate:no,clip:(...args)=>clips.push(args),
+      drawImage:art=>draws.push(art),ellipse:(...args)=>dots.push(args)};
+    const project=(x,y)=>({x:180+(x-spring.x)*320,y:180+(y-spring.y)*320});
+    comp.paint(ctx,'77',spring,()=>spring,project,()=>.5);
+    assert.equal(draws.at(-1),water);
+    const mask=clips.at(-1)[0];
+    assert.deepEqual(mask.points,fills[0].points);
+    comp.paintGlints(ctx,0,0);
+    assert.equal(dots.length,0);
+    comp.paintGlints(ctx,500,1);
+    assert.equal(clips.at(-1)[0],mask);
+    assert(dots.length>0);
+    const first=dots.splice(0);
+    comp.paintGlints(ctx,500,1);
+    assert.deepEqual(dots.splice(0),first);
+    comp.paintGlints(ctx,700,1);
+    assert.notDeepEqual(dots,first);
+    comp.paintYard(ctx,140,140,100,false);
+    assert.equal(draws.at(-1),yard);
+    assert.equal(clips.at(-1)[0].channel,mask);
+    assert.equal(clips.at(-1)[1],'evenodd');
+    comp.clear();
+    dots.length=0;
+    comp.paintGlints(ctx,500,1);
+    assert.equal(dots.length,0);
+    console.log('PASS painted stream clip, clock, darkness, yard exclusion and disposal');
   }finally{
     globalThis.document=savedDocument;
     globalThis.Path2D=savedPath;
