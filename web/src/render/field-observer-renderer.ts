@@ -17,7 +17,7 @@ import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, ty
 import { drawFieldResident, FieldResidentMotion, type FieldResidentFrame } from './field-resident-presentation';
 import { FieldWildlifeMotion, fieldWildlifeSize, type FieldWildlifeFrame } from './field-wildlife-motion';
 import { fieldLifeStageScale } from './field-resident-actions';
-import { paintFieldAtmosphere } from './field-weather-presentation';
+import { fieldLightAndWeather, paintFieldAtmosphere } from './field-weather-presentation';
 import { paintFieldTreeState } from './field-tree-state';
 import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldObservedRockFace,fieldVisualSpriteTile,
@@ -314,6 +314,7 @@ export function paintFieldWorld(
       const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
         :name==='bush'?.055:.105);
       if(!fieldDecorativePositionClear(gx,gy,clearance,radius))return;
+      if(fieldInlandWaterClearance(c,u,v)>=0)return;
       const p=screen(c.x+u-.5,c.y+v-.5,sample(c.x,c.y,u,v));
       // Stable world-position variation only: camera movement never
       // changes species, hue or silhouette for a decorative plant.
@@ -326,7 +327,7 @@ export function paintFieldWorld(
     const canopy=fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
     for(const tree of canopy) {
       const matureHeight=tree.name==='cedar'?4.6:tree.name==='pine'?3.6:3.2;
-      addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48);
+      addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48*(.74+.18*forest));
     }
     if(rock>.2) {
       const count=Math.min(4,Math.floor(rock*3)+1);
@@ -499,13 +500,43 @@ export function paintFieldWorld(
   const canopyLayers=selectedCanopy.length;
   const canopyOpacity=fieldStackedCanopyOpacity(canopyLayers);
   const layeredCanopy=canopyLayers>=2 ? new Set(selectedCanopy) : undefined;
+  // Render shadows together on the ground so a foreground tree can
+  // never stamp its shadow across a resident or roof already drawn.
+  const light=fieldLightAndWeather(options);
+  const hour=options.environment?.available?options.environment.calendar?.hourOfDay:undefined;
+  const clock=hour??(((options.worldMinute??720)%1440+1440)%1440)/60;
+  const sun=Math.cos((clock-6)*Math.PI/12);
+  const strength=light.daylight*(1-.8*light.cloud);
+  const opacityFor=(item:DrawItem)=>Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item),
+    layeredCanopy?.has(item)?canopyOpacity:1);
+  if(typeof ctx.createRadialGradient==='function'&&typeof ctx.scale==='function'){
+    for(const item of items){
+      if(item.construction||item.name==='flowers'||item.name==='flag'
+        ||item.wildlife?.animal.species==='FreshwaterFish')continue;
+      const {x,y,w,h,name}=item;
+      const living=item.resident||item.wildlife;
+      const tree=name==='oak'||name==='cedar'||name==='pine';
+      const alpha=living?1:opacityFor(item);
+      if(!living&&name){
+        art.castShadow?.(ctx,name,x,y,w,h,sun*.51,strength*alpha*.30,
+          (tree||name==='bush')&&(item.variation??0)>.51);
+      }
+      ctx.save();
+      ctx.globalAlpha*=alpha;
+      const rx=w*(living?.37:tree?.42:.61),ry=w*(living?.104:tree?.14:.21);
+      ctx.translate(x,y-(living?0:h*.075));
+      ctx.scale(rx,ry);
+      const contact=ctx.createRadialGradient(0,0,0,0,0,1);
+      contact.addColorStop(0,'rgba(24,32,22,.66)');
+      contact.addColorStop(.47,'rgba(27,41,28,.38)');
+      contact.addColorStop(1,'rgba(31,55,37,0)');
+      ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    }
+  }
   for(const item of items) {
     if(item.wildlife){
       const {animal,frame}=item.wildlife;
-      if(animal.species!=='FreshwaterFish'){
-        ctx.fillStyle='rgba(15, 31, 25, .19)';
-        ctx.beginPath();ctx.ellipse(item.x,item.y,item.w*.24,Math.max(1,item.w*.07),0,0,Math.PI*2);ctx.fill();
-      }
       const painted=art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w);
       if(painted && item.name)result.sprites[item.name]++;
       continue;
@@ -513,18 +544,10 @@ export function paintFieldWorld(
     if(!item.name)continue;
     const left=item.x-item.w*.5,top=item.y-item.h;
     const previousAlpha=ctx.globalAlpha;
-    const opacity=Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item),
-      layeredCanopy?.has(item)?canopyOpacity:1);
+    const opacity=opacityFor(item);
     if(opacity<1)ctx.globalAlpha=opacity;
     if(item.construction){
       paintFieldFacilityGroundMark(ctx,item.x,item.y,item.w,item.construction.state,item.construction.trace);
-    }else if(item.name!=='flowers'&&item.name!=='flag'){
-      // Ground-contact ellipse anchors illustrated sprites to Core ground.
-      // Its footprint is only a visual shadow, never a Core occupancy cell.
-      ctx.fillStyle='rgba(15, 31, 25, .20)';
-      ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
-        item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
-        0,0,Math.PI*2);ctx.fill();
     }
     if(item.selected) {
       ctx.strokeStyle='#f6e9b1';ctx.lineWidth=2.4;ctx.beginPath();
