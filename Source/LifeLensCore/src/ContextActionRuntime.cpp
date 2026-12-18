@@ -179,6 +179,19 @@ bool Simulation::completeContextAction(
         pending.clear();
         return false;
     }
+    SubsistenceAnimalLookup huntTarget;
+    const bool hunting=pending.kind==ContextActionKind::Civilization
+        &&pending.civilization.intent==CivilizationIntent::Hunt;
+    if(hunting){
+        huntTarget=lookupSubsistenceAnimal(world_,pending.civilization.resourceNode);
+        if(huntTarget.ambiguous){
+            finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
+                "ambiguous-hunt-target");
+            pending.clear();
+            clearNavigation(runtime);
+            return false;
+        }
+    }
     if(pending.hasSpatialTarget && !contextActionNearTarget(resolvedPosition,pending.targetPos,1))
         return false;
 
@@ -198,11 +211,9 @@ bool Simulation::completeContextAction(
         if(world_.minute-pending.issuedMinute<duration)return false;
     }
 
-    if(pending.kind==ContextActionKind::Civilization
-       &&pending.civilization.intent==CivilizationIntent::Hunt){
-        const auto* animal=findSubsistenceAnimal(
-            world_,pending.civilization.resourceNode);
-        if(!animal ||!contextActionNearTarget(resolvedPosition,animal->position,1))
+    if(hunting){
+        if(!huntTarget.animal
+           ||!contextActionNearTarget(resolvedPosition,huntTarget.animal->position,1))
             return false;
         // Unlike legacy ACK-only work, hunting pays an explicit Core duration.
         if(world_.minute-pending.issuedMinute<contextActionDurationTicks(pending))
