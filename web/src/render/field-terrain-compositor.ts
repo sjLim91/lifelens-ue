@@ -463,19 +463,74 @@ export class FieldTerrainCompositor {
       tint.addColorStop(1,'rgba(72,125,141,.54)');
       ctx.fillStyle=tint;
       ctx.fill(joined);
+      if(typeof ctx.stroke==='function'){
+        // Clip all water accents to the same union as the observed flow.
+        // Stroking the joined triangles would expose their internal edges.
+        ctx.save();
+        ctx.clip(joined);
+        const side=vertices[meshResolution].screen.x-vertices[0].screen.x;
+        const radius=side*r;
+        const shade=ctx.createLinearGradient(midpoint.x,midpoint.y-radius,midpoint.x,midpoint.y+radius*2);
+        shade.addColorStop(0,'rgba(25,94,111,.58)');
+        shade.addColorStop(.42,'rgba(50,151,155,.61)');
+        shade.addColorStop(1,'rgba(36,120,142,.64)');
+        ctx.fillStyle=shade;
+        ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+        const point=(u:number,v:number)=>project(chunk.x+u-.5,chunk.y+v-.5,
+          sampleFieldMeshElevation(elev,chunk.x,chunk.y,u,v));
+        // Rings only follow the capsule, never the square map boundary.
+        const bank=new Path2D();
+        let pen=false;
+        for(let i=0;i<polygon!.length;i++){
+          const a=polygon![i],b=polygon![(i+1)%polygon!.length];
+          const steps=Math.ceil(Math.hypot(a.u-b.u,a.v-b.v)*48);
+          for(let j=0;j<steps;j++){
+            const u=a.u+(b.u-a.u)*j/steps,v=a.v+(b.v-a.v)*j/steps;
+            if(u<0||u>1||v<0||v>1){pen=false;continue;}
+            const p=point(u,v);
+            if(pen)bank.lineTo(p.x,p.y);else bank.moveTo(p.x,p.y);
+            pen=true;
+          }
+        }
+        ctx.lineCap='round';
+        ctx.lineWidth=Math.max(1,radius*.86);
+        ctx.strokeStyle='rgba(159,207,165,.44)';ctx.stroke(bank);
+        ctx.lineWidth=Math.max(1,radius*.32);
+        ctx.strokeStyle='rgba(235,228,168,.60)';ctx.stroke(bank);
+        let state=(Math.imul(chunk.x,73856093)^Math.imul(chunk.y,19349663))>>>0;
+        const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+        const length=isLinear?Math.hypot(dx,dy):0;
+        for(let i=0;i<Math.min(100,Math.ceil(width*24));i++){
+          const t=length?rand()*.5:0;
+          const u=.5+t*dx+(rand()-.5)*r*2,v=.5+t*dy+(rand()-.5)*r*2;
+          if(fieldInlandWaterClearance(chunk,u,v)<=0)continue;
+          const p=point(u,v),w=side*(.003+rand()*.018);
+          ctx.strokeStyle=rand()<.7?'rgba(217,248,222,.60)':'rgba(13,84,98,.38)';
+          ctx.lineWidth=Math.max(.7,side*.002);
+          ctx.beginPath();ctx.moveTo(p.x-w,p.y);ctx.lineTo(p.x+w,p.y-w*.12);ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
   }
 
   warm(onReady:()=>void){
-    if(this.useV4Terrain || this.meadow || typeof Image==='undefined')return;
+    if(this.meadow || typeof Image==='undefined')return;
     const image=new Image();
-    image.onload=onReady;
+    image.onload=()=>{
+      if(this.useV4Terrain){
+        this.textures.clear();
+        this.invalidateProjectedLayer();
+      }
+      onReady();
+    };
     this.meadow=image;
     image.src=new URL('field/meadow-floor.webp',document.baseURI).toString();
   }
 
   private readonly textures=new Map<string,HTMLCanvasElement>();
-  private readonly limit=112;
+  // At most 25 MiB of RGBA ground tiles at full detail.
+  private readonly limit=64;
   private readonly size=80;
   private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation){
     if(typeof document==='undefined')return null;
@@ -515,6 +570,12 @@ export class FieldTerrainCompositor {
       const dy=elev(chunk.x,chunk.y,u,Math.max(0,v-r))-elev(chunk.x,chunk.y,u,Math.min(1,v+r));
       relief[y*9+x]=limit((dx*.8+dy)*480,-30,30);
     }
+    const detailed=revised && this.meadow?.complete && this.meadow.naturalWidth>0;
+    const cover=(x:number,y:number)=>{
+      const c=lookup(chunk.x+x,chunk.y+y)??chunk;
+      return isWater(c)?0:limit((c.grassCoverage01??0)*1.3+(c.forestCoverage01??0)*.65);
+    };
+    const habitat=detailed?[-1,0,1].flatMap(y=>[-1,0,1].map(x=>cover(x,y))):[];
     const vectorChannels=this.useV4Terrain&&typeof Path2D==='function';
     const grainEdges=vectorChannels&&chunk.waterKind==='None'
       ?protectedGrainEdges(lookup,chunk.x,chunk.y):undefined;
@@ -553,8 +614,40 @@ export class FieldTerrainCompositor {
       d[k+1]=(g+light+pigment*.87)*waterWeight+bankG*silt;
       d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;
       d[k+3]=255;
+      if(detailed){
+        // Interpolate cover at chunk centres. Keep wet pixels free of grass.
+        const a=u<.5?0:1,b=v<.5?0:1,idx=a+3*b;
+        const f=smooth(u+.5-a),gMix=smooth(v+.5-b);
+        const meadow=(habitat[idx]*(1-f)+habitat[idx+1]*f)*(1-gMix)
+          +(habitat[idx+3]*(1-f)+habitat[idx+4]*f)*gMix;
+        const inset=fieldInlandWaterClearance(chunk,u,v);
+        const bankShade=Number.isFinite(inset)?1-smooth((Math.abs(inset)-.25)/1.2):0;
+        const dry=Number.isFinite(inset)?smooth((-inset-.15)/.65):1;
+        if(bankShade>0 && inset<0){
+          const soil=bankShade*.8;
+          d[k]=d[k]*(1-soil)+(156+pigment)*soil;
+          d[k+1]=d[k+1]*(1-soil)+(126+pigment)*soil;
+          d[k+2]=d[k+2]*(1-soil)+(82+pigment)*soil;
+        }
+        d[k+3]=255*(1-meadow*dry*.68);
+      }
     }
     ctx.putImageData(img,0,0);
+    if(detailed&&this.meadow){
+      // Bake the existing painted meadow under the translucent relief.
+      // A world-aligned 2×2 atlas keeps stalks fixed during camera motion.
+      const layer=document.createElement('canvas');
+      layer.width=layer.height=320;
+      const brush=layer.getContext('2d')!;
+      const sx=(chunk.x+salt)&1,sy=(chunk.y+(salt>>>2))&1;
+      brush.drawImage(this.meadow,sx*320,sy*320,320,320,0,0,320,320);
+      brush.globalCompositeOperation='soft-light';
+      brush.fillStyle='#60ad87';
+      brush.fillRect(0,0,320,320);
+      brush.globalCompositeOperation='source-over';
+      brush.drawImage(tex,0,0,320,320);
+      return layer;
+    }
     if(revised)return tex;
     // Authored brushwork stays inside the cached texture, never 80 repeated
     // V-shaped marks floating above the scene. These are purely pigment.
