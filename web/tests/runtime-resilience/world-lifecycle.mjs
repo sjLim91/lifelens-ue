@@ -133,6 +133,7 @@ try {
       firstRestoredPredecessor: null,
       storageNoticeOrder: 0,
       storageWorld: 1,
+      retainedOrdinaryExitGeneration: null,
       storageNotice: null,
       authoritativeWorldReady: ready,
       lastDurableCheckpoint: null,
