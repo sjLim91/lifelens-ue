@@ -357,25 +357,58 @@ export class SeedReplayPredecessorChanged extends Error {}
  * predecessor, and abort its operation on generation change or teardown. An
  * ordinary write, restore, or staged tab-exit save must never call this entry point.
  */
-export async function writePreparedSameSeedReplay(
+export function writePreparedSameSeedReplay(
   record: PersistedWorld,
   predecessor: PersistedWorld,
   lease: ReplayWriterLease,
   operation: AbortSignal,
 ): Promise<PersistedWorld> {
+  return writePreparedWorldReplacement(record, predecessor, lease, operation, 'replay');
+}
+
+/** Explicit user-selected Genesis only. The original row must already be
+ * durable; initial boot, ordinary saves and tab-exit handoffs cannot use it. */
+export function writePreparedExplicitNewWorld(
+  record: PersistedWorld,
+  predecessor: PersistedWorld,
+  lease: ReplayWriterLease,
+  operation: AbortSignal,
+): Promise<PersistedWorld> {
+  return writePreparedWorldReplacement(record, predecessor, lease, operation, 'genesis');
+}
+
+async function writePreparedWorldReplacement(
+  record: PersistedWorld,
+  predecessor: PersistedWorld,
+  lease: ReplayWriterLease,
+  operation: AbortSignal,
+  kind: 'replay' | 'genesis',
+): Promise<PersistedWorld> {
+  const genesis = kind === 'genesis';
+  const action = genesis ? '새 월드 생성' : '월드 재현';
   if (!lease.active || typeof lease.lost?.then !== 'function' || operation.aborted)
-    throw Error('현재 월드 쓰기 권한을 확인하지 못해 재현을 저장하지 않았습니다.');
+    throw Error(genesis ? '현재 월드 쓰기 권한을 확인하지 못해 새 월드를 저장하지 않았습니다.'
+      : '현재 월드 쓰기 권한을 확인하지 못해 재현을 저장하지 않았습니다.');
   const loss = replayLeaseLoss(lease);
   const canWrite = () => lease.active && !loss.aborted && !operation.aborted;
-  const staged = { ...record };
+  const staged = { ...record, earthOrigin: record.earthOrigin && { ...record.earthOrigin } };
   // The observer holds its own last completed request, whose persisted wall
   // timestamp may have been canonicalized by the ordinary store.
-  const expected = { ...(canonicalCommits.get(predecessor) ?? predecessor) };
+  const committedPredecessor = canonicalCommits.get(predecessor) ?? predecessor;
+  const expected = {
+    ...committedPredecessor, earthOrigin: committedPredecessor.earthOrigin && { ...committedPredecessor.earthOrigin },
+  };
   if (!valid(staged) || !valid(expected) || !checkpointMatchesCoreHeader(staged)
-    || !checkpointMatchesCoreHeader(expected) || staged.earthOrigin !== null
-    || expected.earthOrigin !== null || staged.worldSeed !== expected.worldSeed
-    || staged.minute > expected.minute || expected.savedAtWallMs === Number.MAX_SAFE_INTEGER) {
-    throw Error('같은 시드로 재현할 월드의 저장본을 확인할 수 없습니다.');
+    || !checkpointMatchesCoreHeader(expected) || expected.savedAtWallMs === Number.MAX_SAFE_INTEGER
+    || (genesis
+      // Core setupNewGame starts at 08:00 with no pending family contract. Reject an
+      // arbitrary later checkpoint rather than treating it as explicit Genesis.
+      ? (staged.worldSeed === expected.worldSeed || staged.minute !== 8 * 60
+        || checkpointRequiresFamilyPlanningReader(staged))
+      : (staged.earthOrigin !== null || expected.earthOrigin !== null
+        || staged.worldSeed !== expected.worldSeed || staged.minute > expected.minute))) {
+    throw Error(genesis ? '새 월드와 기존 저장본을 확인할 수 없습니다.'
+      : '같은 시드로 재현할 월드의 저장본을 확인할 수 없습니다.');
   }
 
   const next = { ...staged, savedAtWallMs: Math.max(staged.savedAtWallMs, expected.savedAtWallMs + 1) };
@@ -386,7 +419,7 @@ export async function writePreparedSameSeedReplay(
     try { tx?.abort(); } catch { /* IndexedDB has already finished */ }
   };
   try {
-    if (!canWrite()) throw Error('월드 재현이 취소되어 기존 저장을 유지합니다.');
+    if (!canWrite()) throw Error(action + '이 취소되어 기존 저장을 유지합니다.');
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, 'readwrite');
       tx = transaction;
@@ -397,17 +430,18 @@ export async function writePreparedSameSeedReplay(
       // Request errors abort by default. Wait for the transaction's terminal
       // event rather than reporting failure while an abort is still pending.
       transaction.onabort = () => reject(failure ?? (canWrite() ? transaction.error : null)
-        ?? Error('월드 재현 저장이 취소되었습니다.'));
+        ?? Error(action + ' 저장이 취소되었습니다.'));
       const store = transaction.objectStore(STORE_NAME);
       const get = store.get(PRIMARY_KEY);
       get.onsuccess = () => {
         try {
-          if (!canWrite()) throw Error('월드 재현이 취소되어 기존 저장을 유지합니다.');
+          if (!canWrite()) throw Error(action + '이 취소되어 기존 저장을 유지합니다.');
           const current: PersistedWorld | null = get.result ?? null;
           if (!current || current.key !== expected.key || current.schemaVersion !== expected.schemaVersion
             || !matchesExitIdentity(exitIdentity(expected), current)
             || current.snapshotBase64 !== expected.snapshotBase64) {
-            throw new SeedReplayPredecessorChanged('기존 월드 저장이 달라져 재현으로 교체하지 않았습니다.');
+            throw new SeedReplayPredecessorChanged(genesis ? '기존 월드 저장이 달라져 새 월드로 교체하지 않았습니다.'
+              : '기존 월드 저장이 달라져 재현으로 교체하지 않았습니다.');
           }
           store.put(next);
         } catch (error) {
