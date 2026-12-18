@@ -2,10 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
-## 2026-12-18 20:40 KST — G07/D11 원거리 동물 자세 (로컬 착수)
+## 2026-12-18 20:40 KST — G07/D11 원거리 동물 자세 (로컬 회귀 통과)
 
 - main `d5bf297` → `work/g07-native-far-pose`. 열린 PR 28건 및 [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건 확인(20:39 KST, 마지막 갱신 18:56 KST). 같은 범위 배정 발견 없음.
-- 재개 시 main·열린 PR·#1179 변경부터 확인. `web/tests/procedural-environment/native-wildlife.mjs`에서 이동 중 Rest/Forage 자세 재현 → `web/src/render/native-wildlife.ts`의 NativeFar를 wildlifeRigClip에 맞춤 → web에서 `node tests/procedural-environment/native-wildlife.mjs`, `npm run typecheck` 실행. Core·2.5D·호랑이 별도 경로 제외.
+- 20:41 KST 재확인. #1179 신규 없음. 열린 PR 28건에서 구현·검사 파일 중복 없음. PR·배포 전 단계.
+- 다음은 최신 main·PR·#1179 변경 확인 후 실제 WASM 3D에서 같은 개체의 이동→정지와 거리 전환을 캡처하고 같은 시드의 저장을 비교한다. 자연 발생·모바일 검증 미완료. web에서 의존성이 없으면 `npm ci`, 아래 D11의 검사와 `npm run typecheck`로 재검증. Core·2.5D·호랑이 별도 경로는 변경하지 않음.
 
 ## 2026-12-18 12:00 KST — 공개판 및 재개 위치
 
