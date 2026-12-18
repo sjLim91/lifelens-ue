@@ -1476,6 +1476,22 @@ bool Simulation::advancePendingContext(
                     requiresMovement=true;
                 }
             }else{
+                // Comfort can settle when both residents actually meet
+                // before the helper reaches the recipient's former position.
+                // Do not retarget ordinary travel every minute while apart.
+                if(pending.social.intent==SocialIntent::Comfort
+                   && pending.hasSpatialTarget
+                   && !contextActionNearTarget(runtime.pos,pending.targetPos,1)
+                   && contextActionNearTarget(runtime.pos,targetRuntime->second.pos,1)
+                   && !contextActionExpired(pending,world_.minute)){
+                    const Character* recipient=findObservedCharacter(world_,pending.social.target);
+                    if(recipient &&recipient->alive &&recipient->id!=actor.id
+                       &&coreGroundTraversable(world_,runtime.pos)
+                       &&coreGroundTraversable(world_,targetRuntime->second.pos)){
+                        pending.targetPos=targetRuntime->second.pos;
+                        clearNavigation(runtime);
+                    }
+                }
                 if(!pending.hasSpatialTarget
                    ||(pending.social.intent==SocialIntent::FamilyPlanning
                       && !sameGridPos(pending.targetPos,targetRuntime->second.pos))){
