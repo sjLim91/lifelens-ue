@@ -995,6 +995,35 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.ok(selectedRing.length>=1);
   });
 
+  test('D05 field sleep does not keep the empty upper pick area of a standing resident',()=>{
+    const {ctx}=visualContext();
+    const canvas={width:390,height:844,getContext:()=>ctx,
+      getBoundingClientRect:()=>({left:0,top:0,width:390,height:844})};
+    const renderer=new FieldObserverRenderer(canvas,new ResidentContinuity(),()=>{});
+    try {
+      const subject=r('natural-sleep-contact',{sex:'Male',lifeStage:'Baby'});
+      const terrain=windowOf([chunk(0,0,'None',.5)],0,0,'prone-pick-boundary');
+      const options={terrain,civilization:{available:false},centerX:0,centerY:0,zoom:6.1,paused:true};
+      const actualSleep={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Sleep',
+        hasTargetGrid:true,targetGridX:16,targetGridY:16};
+      const observe=presentation=>{
+        renderer.resetMotion();
+        renderer.draw({...options,residents:[{...subject,presentation}]});
+        return renderer.last.markers.find(marker=>marker.kind==='resident');
+      };
+      const awake=observe(undefined);
+      const air=awake.y-awake.bodyHeight*.9-awake.radius*.55;
+      assert.equal(renderer.pickResident(awake.x,air),subject.id);
+      const prone=observe(actualSleep);
+      assert.equal(renderer.pickResident(prone.x,air),null,'a tap above the prone sprite is empty');
+      assert.equal(renderer.pickResident(prone.x,prone.y),subject.id,'keep contact target accessible');
+      assert.equal(prone.x,awake.x);assert.equal(prone.y,awake.y);assert.equal(prone.radius,awake.radius);
+      const approach=observe({...actualSleep,phase:'Moving'});
+      assert.equal(approach.bodyHeight,awake.bodyHeight,'approach is not a lying pose');
+      assert.equal(renderer.pickResident(approach.x,air),subject.id);
+    } finally {renderer.dispose();}
+  });
+
   test('F2a renderer lifecycle resets actor motion on new world and does not change field selection',()=>{
     const {ctx}=visualContext();
     const canvas={

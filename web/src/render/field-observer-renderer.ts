@@ -420,13 +420,17 @@ export function paintFieldWorld(
     const p=projection.gridPoint(pos.x,pos.y,elevation);
     const size=(adultHeight/1.35)
       *fieldLifeStageScale(resident);
-    const marker:FieldMarker={kind:'resident',id:resident.id,
-      x:p.x,y:p.y-6,bodyHeight:size*1.27,radius:15+size*.22};
     const selected=resident.id===options.selectedResidentId;
     const label=selected?formatResidentName(resident.name):undefined;
     const targetId=resident.presentation?.targetResidentId;
     const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
     const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals,options.worldObjects,options.civilization,options.worldMinute,target);
+    // The stage-specific rig sleep cells only paint the lower part of their
+    // padded frame. Do not pick the standing-only air above a confirmed lying
+    // pose. Keep the existing ground point and mobile touch radius.
+    const proneRig=art.rigResidentsEnabled===true&&frame?.pose==='sleep';
+    const marker:FieldMarker={kind:'resident',id:resident.id,
+      x:p.x,y:p.y-6,bodyHeight:size*1.27*(proneRig ? .42 : 1),radius:15+size*.22};
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
       selected,label,
       resident,frame);
