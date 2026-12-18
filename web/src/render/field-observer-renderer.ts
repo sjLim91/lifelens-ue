@@ -113,7 +113,11 @@ export function paintFieldWorld(
     if(!byId.has(cx+':'+cy))return null;
     return sample(cx,cy,gx/span-cx,gy/span-cy);
   };
-  const drawGround=(ctx:CanvasRenderingContext2D)=>{
+  const drawGround=(ctx:CanvasRenderingContext2D,margin=0)=>{
+    const project=margin===0?screen:(x:number,y:number,h:number)=>{
+      const p=screen(x,y,h);
+      return {x:p.x+margin,y:p.y+margin};
+    };
     let count=0;
     const poly=(points:Array<{x:number;y:number}>,fill:string)=>{
       ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
@@ -125,9 +129,9 @@ export function paintFieldWorld(
     const step=tile<100?8:4;
     for(const chunk of chunks) {
       const center=screen(chunk.x,chunk.y,chunk.elevation01);
-      if(!visible(center.x,center.y,tile*1.7))continue;
+      if(!visible(center.x,center.y,tile*1.7+margin))continue;
       // Field projection has no horizontal displacement from elevation.
-      if(mesh&&Math.abs(center.x-width*.5)>width*.5+tile*.5+1)continue;
+      if(mesh&&Math.abs(center.x-width*.5)>width*.5+tile*.5+1+margin)continue;
       count++;
       const water=chunk.waterKind==='Ocean';
       const neighbors={
@@ -137,15 +141,15 @@ export function paintFieldWorld(
         south:byChunk.get(chunk.x+':'+(chunk.y+1)),
       };
       const textured=terrainPainter?.paint(ctx,seed,chunk,
-        (x,y)=>byChunk.get(x+':'+y),screen,coreSample,terrain.chunks)===true;
+        (x,y)=>byChunk.get(x+':'+y),project,coreSample,terrain.chunks)===true;
       if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
         const u=ix/16,v=iy/16,d=step/16;
         const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
         const c=sample(chunk.x,chunk.y,u+d,v+d),e=sample(chunk.x,chunk.y,u,v+d);
-        const q0=screen(chunk.x+u-.5,chunk.y+v-.5,a);
-        const q1=screen(chunk.x+u+d-.5,chunk.y+v-.5,b);
-        const q2=screen(chunk.x+u+d-.5,chunk.y+v+d-.5,c);
-        const q3=screen(chunk.x+u-.5,chunk.y+v+d-.5,e);
+        const q0=project(chunk.x+u-.5,chunk.y+v-.5,a);
+        const q1=project(chunk.x+u+d-.5,chunk.y+v-.5,b);
+        const q2=project(chunk.x+u+d-.5,chunk.y+v+d-.5,c);
+        const q3=project(chunk.x+u-.5,chunk.y+v+d-.5,e);
         const slope=Math.max(-.23,Math.min(.23,
           ((a+e)-(b+c))*1.12+((a+b)-(e+c))*.83));
         // Color continuity is derived from actual adjacent Core chunks.
@@ -179,8 +183,8 @@ export function paintFieldWorld(
         for(let i=0;i<budget;i++){
           const mark=marks[i];
           const elevation=sample(chunk.x,chunk.y,mark.u,mark.v);
-          const p=screen(chunk.x+mark.u-.5,chunk.y+mark.v-.5,elevation+.001);
-          if(!visible(p.x,p.y,9))continue;
+          const p=project(chunk.x+mark.u-.5,chunk.y+mark.v-.5,elevation+.001);
+          if(!visible(p.x-margin,p.y-margin,9+margin))continue;
           const s=Math.min(9,Math.max(1.4,tile*mark.length));
           ctx.lineWidth=mark.kind==='lichen'?1.5:Math.max(.7,s*.16);
           ctx.strokeStyle=mark.kind==='lichen'
@@ -201,7 +205,7 @@ export function paintFieldWorld(
     }
     return count;
   };
-  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
+  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround,projection.project(0,0,.5)):drawGround(ctx);
   // Narrow connected Core water edges; do not draw map-like blue roads.
   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
     const a=screen(edge.from.x,edge.from.y,

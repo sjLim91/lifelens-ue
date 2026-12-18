@@ -74,3 +74,35 @@ try {
   comp.clear();
 } finally { Object.assign(globalThis,saved); }
 console.log('PASS delayed meadow load, dry cover, water mask and unchanged ground picking');
+
+// A drag inside the overscan can reuse the raster, but the inverse mapping
+// must use exactly the displayed offset, including fractional canvas pixels.
+{
+  const original=globalThis.document;
+  const noop=()=>{};
+  const layer={drawImage:noop,save:noop,restore:noop,clip:noop,transform:noop,
+    beginPath:noop,moveTo:noop,lineTo:noop,closePath:noop};
+  globalThis.document={createElement:()=>({getContext(){layer.canvas=this;return layer;}})};
+  try{
+    const comp=new FieldTerrainCompositor(true);
+    comp.create=()=>({});
+    const view={width:360,height:720,centerChunkX:0,centerChunkY:0,zoom:1};
+    const cell={...base,x:0,y:0},terrain={worldSeed:'77',chunks:[cell]};
+    let draws=0;
+    const paint=(x,y,window=terrain)=>comp.paintProjectedLayer(layer,view,window,(ctx,border)=>{
+      draws++;
+      comp.paint(ctx,'77',cell,()=>cell,(u,v)=>({x:x+border+300*u,y:y+border+200*v}),()=>.5);
+      return 1;
+    },{x,y});
+    for(const [x,y] of [[180,360],[157.25,381.125],[229,343]]){
+      paint(x,y);
+      const p=comp.pick(x+30,y-20);
+      assert(Math.abs(p.x-.1)<1e-9 && Math.abs(p.y+.1)<1e-9);
+    }
+    assert.equal(draws,1);
+    paint(80,360);assert.equal(draws,2);
+    paint(80,360,{...terrain,chunks:[cell]});assert.equal(draws,3);
+    comp.clear();assert.equal(comp.pick(80,360),null);
+  }finally{globalThis.document=original;}
+  console.log('PASS pan buffer reuse, fractional picking and invalidation');
+}

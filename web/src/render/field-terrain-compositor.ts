@@ -329,32 +329,49 @@ export class FieldTerrainCompositor {
 
   constructor(readonly useV4Terrain=false) {}
 
-  beginFrame(){this.triangles.length=0;}
+  // Translation of the *displayed* triangle buffer. Keep it until the next
+  // draw even when a late texture load invalidates the cached bitmap.
+  private offsetX=0;
+  private offsetY=0;
+  beginFrame(){this.triangles.length=0;this.offsetX=0;this.offsetY=0;}
 
   private projectedLayer?: {
     canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number;
+    origin?:GroundScreenPoint; margin:number;
   };
 
   paintProjectedLayer(ctx:CanvasRenderingContext2D,view:FieldView,terrain:TerrainWindow,
-    draw:(target:CanvasRenderingContext2D)=>number):number {
+    draw:(target:CanvasRenderingContext2D,margin:number)=>number,origin?:GroundScreenPoint):number {
+    // Only translation-invariant painters supply the projected world origin.
+    // Zoom, dimensions, world and observed chunks must still match exactly.
     const key=JSON.stringify([terrain.worldSeed,view.width,view.height,view.zoom,
-      view.centerChunkX,view.centerChunkY,view.panX,view.panZ]);
+      view.centerChunkX,view.centerChunkY,origin?null:[view.panX,view.panZ]]);
     const previous=this.projectedLayer;
     if(previous?.key===key&&previous.chunks===terrain.chunks){
-      ctx.drawImage(previous.canvas,0,0);
-      return previous.count;
+      const dx=origin&&previous.origin?origin.x-previous.origin.x:0;
+      const dy=origin&&previous.origin?origin.y-previous.origin.y:0;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<=previous.margin){
+        this.offsetX=dx-previous.margin;
+        this.offsetY=dy-previous.margin;
+        ctx.drawImage(previous.canvas,this.offsetX,this.offsetY);
+        return previous.count;
+      }
     }
     this.beginFrame();
     this.projectedLayer=undefined;
-    if(!this.useV4Terrain||typeof document==='undefined'||typeof ctx.drawImage!=='function')return draw(ctx);
+    if(!this.useV4Terrain||typeof document==='undefined'||typeof ctx.drawImage!=='function')return draw(ctx,0);
     const canvas=previous?.canvas??document.createElement('canvas');
-    canvas.width=view.width;
-    canvas.height=view.height;
+    // Cap extra backing memory at about 4 MiB and avoid oversized textures.
+    const margin=origin?Math.max(0,Math.floor(Math.min(160,view.width*.20,view.height*.20,
+      500000/(view.width+view.height+320),(4096-Math.max(view.width,view.height))/2))):0;
+    canvas.width=view.width+2*margin;
+    canvas.height=view.height+2*margin;
     const layer=canvas.getContext('2d');
-    if(!layer)return draw(ctx);
-    const count=draw(layer);
-    this.projectedLayer={canvas,key,chunks:terrain.chunks,count};
-    ctx.drawImage(canvas,0,0);
+    if(!layer)return draw(ctx,0);
+    const count=draw(layer,margin);
+    this.projectedLayer={canvas,key,chunks:terrain.chunks,count,origin,margin};
+    this.offsetX=this.offsetY=-margin;
+    ctx.drawImage(canvas,-margin,-margin);
     return count;
   }
 
@@ -366,6 +383,7 @@ export class FieldTerrainCompositor {
   get hasProjectedMesh(){return this.triangles.length>0;}
 
   pick(x:number,y:number):GroundScreenPoint|null {
+    x-=this.offsetX;y-=this.offsetY;
     for(let i=this.triangles.length-1;i>=0;i--){
       const face=this.triangles[i], [a,b,c]=face.points;
       const dx=x-a.screen.x,dy=y-a.screen.y;
