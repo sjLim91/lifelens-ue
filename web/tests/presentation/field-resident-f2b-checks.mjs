@@ -6,8 +6,21 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
   const {FieldResidentMotion,drawFieldResident}
     =source('render/field-resident-presentation.ts');
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
-  const {fieldGatherClipSlot}=source('render/field-asset-atlas.ts');
+  const {shadeFieldRigPixels,fieldGatherClipSlot}=source('render/field-asset-atlas.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
+
+  test('Rig tones distinguish skin and hair without tinting neutral fabric or changing coverage',()=>{
+    const source=[159,65,39,201, 30,11,8,255, 92,71,55,255, 0,0,0,0];
+    const paint=(skin,hair)=>{
+      const pixels=new Uint8ClampedArray(source);
+      shadeFieldRigPixels(pixels,2,{skin,hair});
+      return Array.from(pixels);
+    };
+    const a=paint('#ad7349','#352514'),b=paint('#efbd8e','#765431');
+    assert.ok(a[0]<b[0]&&a[4]<b[4]);
+    assert.deepEqual(a.slice(8),b.slice(8));
+    for(const sample of [a,b])for(let i=3;i<source.length;i+=4)assert.equal(sample[i],source[i]);
+  });
 
   const p=(overrides={})=>({
     active:true,kind:'Civilization',phase:'Interacting',

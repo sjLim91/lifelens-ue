@@ -479,7 +479,7 @@ export class FieldTerrainCompositor {
       tint.addColorStop(.58,'rgba(91,158,165,.66)');
       tint.addColorStop(.80,'rgba(79,140,151,.59)');
       tint.addColorStop(1,'rgba(72,125,141,.54)');
-      ctx.fillStyle=tint;
+      ctx.fillStyle=isLinear&&typeof ctx.stroke==='function'?'rgba(75,146,136,.19)':tint;
       ctx.fill(joined);
       if(typeof ctx.stroke==='function'){
         // Clip all water accents to the same union as the observed flow.
@@ -492,13 +492,40 @@ export class FieldTerrainCompositor {
         shade.addColorStop(0,'rgba(25,94,111,.58)');
         shade.addColorStop(.42,'rgba(50,151,155,.61)');
         shade.addColorStop(1,'rgba(36,120,142,.64)');
-        ctx.fillStyle=shade;
-        ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+        if(!isLinear){
+          ctx.fillStyle=shade;
+          ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+        }
         const point=(u:number,v:number)=>project(chunk.x+u-.5,chunk.y+v-.5,
           sampleFieldMeshElevation(elev,chunk.x,chunk.y,u,v));
         let state=(Math.imul(chunk.x,73856093)^Math.imul(chunk.y,19349663))>>>0;
         const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
         const length=isLinear?Math.hypot(dx,dy):0;
+        if(length){
+          // Nest three translucent bands inside the observed reach. Vary the
+          // offset in terrain space so highlights stay put during a pan.
+          const phase=rand()*Math.PI*2;
+          const reachEnd=.5/Math.max(Math.abs(dx),Math.abs(dy));
+          for(const scale of [1.14,.95,.72]){
+            ctx.beginPath();
+            for(const sign of [1,-1]){
+              for(let step=0;step<=48;step++){
+                const t=sign===1?step/48:1-step/48;
+                const bend=.22*Math.sin(phase+9*t)+.09*Math.sin(phase+21*t);
+                const taper=Math.sqrt(Math.min(1,t*9,(1-t)*10));
+                const half=(.75+.12*Math.sin(phase+16*t)+.048*Math.cos(phase+63*t))*scale*taper;
+                const offset=(bend+sign*half)*r/length;
+                const along=t*reachEnd;
+                const u=.5+dx*along-dy*offset,v=.5+dy*along+dx*offset;
+                const p=point(Math.min(1,Math.max(0,u)),Math.min(1,Math.max(0,v)));
+                if(sign===1&&!step)ctx.moveTo(p.x,p.y);
+                else ctx.lineTo(p.x,p.y);
+              }
+            }
+            ctx.fillStyle=scale>1?'rgba(91,158,142,.52)':scale>.8?'rgba(66,150,153,.82)':shade;
+            ctx.fill();
+          }
+        }
         // Broken shallows and small stones interrupt the geometric bank.
         // All marks are clipped, including the downstream end of the reach.
         const dab=(x:number,y:number,w:number,h:number,color:string)=>{
@@ -508,7 +535,7 @@ export class FieldTerrainCompositor {
         const count=Math.ceil((length+Math.PI*r*2)*80);
         const fringe:GroundScreenPoint[]=[];
         for(let i=0;i<count;i++){
-          const t=i/count;
+          const t=(i+rand())/count;
           const angle=length&&t<.72?Math.atan2(dy,dx)+(i%2?1:-1)*Math.PI/2
             :length?Math.atan2(dy,dx)+Math.PI*(.5+(t-.72)/.28):t*Math.PI*2;
           const travel=length&&t<.72?t/.72*.5:0;
@@ -516,10 +543,10 @@ export class FieldTerrainCompositor {
           const u=.5+dx*travel+Math.cos(angle)*distance;
           const v=.5+dy*travel+Math.sin(angle)*distance;
           if(u<0||u>1||v<0||v>1)continue;
-          const p=point(u,v),size=Math.min(radius,side*.04)*(.12+.32*rand());
-          if(distance>r&&rand()<.85)fringe.push(p);
-          dab(p.x,p.y,size*1.9,size*1.55,'rgba(150,201,154,.23)');
-          if(rand()<.46)continue;
+          const p=point(u,v),size=Math.min(radius,side*.04)*(.06+.29*rand()**2);
+          if(distance>r&&rand()<.59)fringe.push(p);
+          dab(p.x,p.y,size*2.1,size*1.34,'rgba(150,201,154,.13)');
+          if(rand()<.68)continue;
           dab(p.x,p.y+size*.25,size,size*.71,'rgba(40,63,51,.58)');
           dab(p.x,p.y,size*.92,size*.66,rand()<.5?'#998c6a':'#827f67');
           dab(p.x-size*.16,p.y-size*.28,size*.68,size*.33,'rgba(230,216,162,.7)');
@@ -538,7 +565,8 @@ export class FieldTerrainCompositor {
         if(length){
           const p=point(.5+dx*.5,.5+dy*.5);
           const edge=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius*1.8);
-          edge.addColorStop(0,'rgba(137,150,105,.84)');
+          edge.addColorStop(0,'rgba(124,137,81,.57)');
+          edge.addColorStop(.46,'rgba(127,139,84,.24)');
           edge.addColorStop(1,'rgba(137,150,105,0)');
           ctx.fillStyle=edge;
           ctx.fillRect(p.x-radius*2,p.y-radius*2,4*radius,4*radius);
