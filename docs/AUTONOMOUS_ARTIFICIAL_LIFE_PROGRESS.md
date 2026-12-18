@@ -161,7 +161,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | D08 | G06, D-02, D-06, M10-05 | 보강 | D07, I11, S09 | 실제 채집·제작·농경·도구 작업 모션 |
 | D09 | G06, D-02, M10-05 | 보강 | D07, P11, P02 | 실제 식사·음수·위생·수면 모션 |
 | D10 | G06, D-02, D-05, M10-05 | 보강 | D06, D07, L08, S01 | 돌봄·동행·영아/사회 행동 모션 |
-| D11 | G07, D-03, M10-06, M6-08 | 보강 | D05, E10, E11 | 종별 동물 외형/실제 이동·정지·유영 |
+| D11 | G07, D-03, M10-06, M6-08 | 보강 | D05, E10, E11 | 종별 동물 외형/실제 이동·정지·유영 — 원거리 3D 토끼·사슴·늑대 이동 자세 로컬 회귀 통과. `WildlifeEcology.h`의 Rest/Forage도 이동 가능하므로 `NativeFar.draw`가 근·중거리와 같은 `wildlifeRigClip` 사용. 실제 GLB 통제 검사에서 이동 속도 0.15인 토끼의 RestBody 선택 실패를 재현 후 수정. web에서 `node tests/procedural-environment/native-wildlife.mjs`(12개 모델), `node tests/procedural-environment/grounding-wildlife.mjs`, `node tests/field-wildlife-motion/integration.mjs`, 타입 검사 통과. 공식 WASM d5bf297·시드 77·59→60분 토끼 25:32:1704075738371588097의 Rest 상태 한 칸 이동을 Chromium 390×844 WildlifeLayer에서 대조. 근·중거리 walk → 원거리 Idle+다리 동작 → 도착 Rest. 7단계에서 대조군과 전체 저장 동일, 일시정지 화면 동일. 원거리 확대 관찰이며 전체 앱·실기기 인수 전. |
 | D12 | G07, D-03, M6-08 | 보강 | D11, E12, E17 | 포식·도주·접촉·번식/생애 사건 표현 |
 | D13 | D-10, D-05, G04, G06 | 계약 확장 | D06, D05, S22 | 실제 복식·장신구 재질/구조·착용 합성 |
 | D14 | G08, D-07, D-06 | 보강 | D08, S17, S15 | 시설·공사·작물·실제 기술/생활 흔적 |
