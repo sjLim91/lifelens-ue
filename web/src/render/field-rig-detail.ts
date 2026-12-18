@@ -121,12 +121,15 @@ export function weaveRigCloth(data:Uint8ClampedArray,output:Uint8ClampedArray,cr
     const belt=seam>=28&&seam<31;
     const piping=crown&&((!cloth[k-96]&&v<24)||(!cloth[k+96]&&v>36)||seam>=28&&seam<29);
     const light=(data[i]+data[i+1]) / 183;
-    const fold=crown?1+.09*Math.sin(u*1.48/(1+Math.max(0,v-31)*.04))+.034*((x+y)%2):1;
+    const pleat=u*1.48/(1+Math.max(0,v-31)*.04);
+    const fold=crown?1+.16*Math.sin(pleat)+.06*Math.sin(pleat*2.1+v*.4)+.04*((x+y)%2):1;
+    const hem=cloth[k+96]&&!cloth[k+192]&&v>36;
+    const shade=(!cloth[k-1]||!cloth[k+1]) ? .73:hem ? .67:1;
     for(let c=0;c<3;c++){
       const base=data[i+c]*1.38;
       const pigment=((piping?thread:dye)>>(16-c*8))&255;
-      const dyed=base*.46+pigment*light*.64;
-      output[i+c]=dyed*fold*(piping?1.04:belt ? .56 : 1);
+      const dyed=base*.31+pigment*light*.82;
+      output[i+c]=dyed*fold*shade*(piping?1.13:belt ? .49 : 1);
     }
   }
 }

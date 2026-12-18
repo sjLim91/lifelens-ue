@@ -129,3 +129,19 @@ for(const overrides of [{waterKind:'Coast'},{waterKind:'Ocean'},{waterFootprintR
   assert.deepEqual(fieldUnderstory('77',{...river,...overrides}),[]);
 }
 console.log('PASS deterministic habitat cover and dry margins for lakes and diagonal or axial channels');
+
+const {fieldBankStones}=await source('render/field-terrain-compositor.ts');
+for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+  const chunk={...river,downstreamChunkX:river.x+dx,downstreamChunkY:river.y+dy};
+  const stones=fieldBankStones(chunk);
+  assert.deepEqual(stones,fieldBankStones({...chunk}));
+  assert.equal(stones.length>0,Boolean(dx||dy));
+  for(const {u,v,size,cell} of stones){
+    assert(u>0&&u<1&&v>0&&v<1&&size>0&&cell>=0&&cell<4);
+  }
+}
+for(const override of [{rockCoverage01:0},{hasDownstream:false},{waterKind:'None'},
+  {waterFootprintRadiusCells:0},{waterKind:'Ocean'},{waterFootprintLinear:false}]){
+  assert.deepEqual(fieldBankStones({...river,...override}),[]);
+}
+console.log('PASS bank stones require observed rock and a valid downstream segment');

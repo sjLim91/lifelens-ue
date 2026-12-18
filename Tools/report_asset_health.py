@@ -66,6 +66,9 @@ def field_contract(render):
     files = {f'{name}.{ext}': None for name in still for ext in ('svg','webp')}
     files['meadow-floor.webp'] = None
     files['meadow-plants.webp'] = (756,756)
+    files['brook.webp'] = (900,900)
+    files['bank-stones.webp'] = (512,512)
+    files['packed-earth.webp'] = (640,640)
     files.update({f'motion-{key}.webp': None for key in old})
     for sex in ('female','male'):
         for wrap in ('','-wrap'):
