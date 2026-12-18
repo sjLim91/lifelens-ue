@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-18 20:40 KST — G07/D11 원거리 동물 자세 (로컬 착수)
+
+- main `d5bf297` → `work/g07-native-far-pose`. 열린 PR 28건 및 [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건 확인(20:39 KST, 마지막 갱신 18:56 KST). 같은 범위 배정 발견 없음.
+- 재개 시 main·열린 PR·#1179 변경부터 확인. `web/tests/procedural-environment/native-wildlife.mjs`에서 이동 중 Rest/Forage 자세 재현 → `web/src/render/native-wildlife.ts`의 NativeFar를 wildlifeRigClip에 맞춤 → web에서 `node tests/procedural-environment/native-wildlife.mjs`, `npm run typecheck` 실행. Core·2.5D·호랑이 별도 경로 제외.
+
 ## 2026-12-18 12:00 KST — 공개판 및 재개 위치
 
 - **현재 공개 [G03 #1513](https://github.com/sjLim91/lifelens-ue/pull/1513):** 제품 main `716dd947cc2540f206caeb6d01681813dc5a3867`, Pages `65811dfd55462466097a5dc5e7541aa5f6861079`, Core `0a27f286c4401d5de52209b594ac75b9fa138d42`. [Pages](https://github.com/sjLim91/lifelens-ue/actions/runs/50213241142)·[외부 검증](https://github.com/sjLim91/lifelens-ue/actions/runs/50213247849) 성공. [공개 3D](https://sjlim91.github.io/lifelens-ue/) 390×844 Chromium의 같은 자연 세계와 카메라에서 샘→개울 중심선의 실제 수면 메쉬가 검사점 31곳 중 1→31곳, 마른 제방과 저장 복원은 동일했다. 전체 화면·실기기 성능 판정 아님. [공개 원본](https://chatgpt.com/library?file_id=libfile_e83e7c69bd7c8191bd6bbd7d2a04a08f).
