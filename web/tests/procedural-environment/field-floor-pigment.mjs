@@ -39,3 +39,38 @@ for(let i=0;i<=20;i++){
     'keep projected ground palette continuous at an observed chunk edge');
 }
 console.log('PASS G02 continuous field materials and strong-surface controls');
+
+// A late meadow decode should reuse the elevation raster and leave picking
+// on the displayed frame intact. Covered water stays fully opaque.
+const { FieldTerrainCompositor }=await source('render/field-terrain-compositor.ts');
+const saved={document:globalThis.document,Image:globalThis.Image};
+try {
+  let image,ready=0,created=0;
+  const alpha=[],noop=()=>{};
+  const context={
+    canvas:{width:400,height:400},save:noop,restore:noop,scale:noop,translate:noop,
+    fillRect:noop,drawImage:noop,clip:noop,transform:noop,moveTo:noop,lineTo:noop,
+    closePath:noop,beginPath:noop,
+    createImageData:(w,h)=>{created++;return {data:new Uint8ClampedArray(w*h*4)};},
+    putImageData:({data})=>alpha.push([data[(40*80+40)*4+3],data[3]]),
+  };
+  globalThis.document={baseURI:'https://example.test/',createElement:()=>({getContext:()=>context})};
+  globalThis.Image=class {constructor(){image=this;}naturalWidth=0;complete=false;};
+  const comp=new FieldTerrainCompositor(true);
+  comp.warm(()=>ready++);
+  const lake={...base,x:0,y:0,waterKind:'Lake',waterFootprintRadiusCells:5};
+  const paint=()=>comp.paint(context,'77',lake,(x,y)=>x===0&&y===0?lake:undefined,
+    (x,y)=>({x:200+x*300,y:200+y*300}),()=>.5);
+  assert(paint());assert.deepEqual(alpha,[[255,255]]);
+  const picked=comp.pick(200,200);
+  assert(picked);
+  image.naturalWidth=640;image.complete=true;image.onload();
+  assert.equal(ready,1);
+  assert.deepEqual(comp.pick(200,200),picked);
+  assert(paint());assert(paint());
+  assert.equal(created,1);
+  assert.equal(alpha.length,2);
+  assert.equal(alpha[1][0],255);assert(alpha[1][1]<255);
+  comp.clear();
+} finally { Object.assign(globalThis,saved); }
+console.log('PASS delayed meadow load, dry cover, water mask and unchanged ground picking');

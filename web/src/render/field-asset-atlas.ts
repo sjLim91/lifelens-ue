@@ -51,6 +51,9 @@ const wildlifeSheetName: Record<WildlifeSpecies, string> = {
 
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
+  setFieldLight?(direction:number,strength:number):void;
+  castShadow?(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
+    w:number,h:number,direction:number,strength:number,mirror:boolean):void;
   drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
     frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
@@ -141,11 +144,101 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
         Math.floor(variation*3))));
     if(image.src.endsWith('.webp')){
       const [sx,sy,sw,sh]=artworkBounds[name];
-      ctx.drawImage(variant??image,sx,sy,sw,sh,x,y,width,height);
+      const painted=variation===undefined?this.paintedCell(image,sx,sy,sw,sh,false):undefined;
+      ctx.drawImage(painted??variant??image,painted?0:sx,painted?0:sy,sw,sh,x,y,width,height);
     }else{
       ctx.drawImage(variant??image,x,y,width,height);
     }
     return true;
+  }
+
+  // Small silhouettes shared across poses of the camera and times of day.
+  private readonly silhouettes=new Map<FieldSpriteName,HTMLCanvasElement>();
+  castShadow(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
+    w:number,h:number,direction:number,strength:number,mirror:boolean){
+    const image=this.images.get(name);
+    if(!image?.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
+    let tile=this.silhouettes.get(name);
+    if(!tile){
+      tile=document.createElement('canvas');
+      tile.width=tile.height=128;
+      const brush=tile.getContext('2d');
+      if(!brush)return;
+      brush.filter='blur(2px)';
+      brush.drawImage(image,...artworkBounds[name],5,5,118,118);
+      brush.globalCompositeOperation='source-in';
+      brush.fillStyle='#142e29';
+      brush.fillRect(0,0,128,128);
+      this.silhouettes.set(name,tile);
+    }
+    ctx.save();
+    ctx.globalAlpha*=strength;
+    ctx.translate(x,y-h*.06);
+    ctx.transform(mirror?-1:1,0,-direction,-.23,0,0);
+    ctx.drawImage(tile,-w*.54,-h*1.04,w*1.08,h*1.08);
+    ctx.restore();
+  }
+
+  // Grade just the requested cells. Large action sheets stay in their
+  // original compressed layout and no filter runs on the main canvas.
+  private readonly painted=new Map<string,HTMLCanvasElement>();
+  private paintedCell(image:HTMLImageElement,sx:number,sy:number,w:number,h:number,resident:boolean){
+    if(typeof document==='undefined'||typeof document.createElement!=='function')return;
+    const key=image.src+':'+sx+':'+sy;
+    const cached=this.painted.get(key);
+    if(cached)return cached;
+    const tile=document.createElement('canvas');
+    tile.width=w;tile.height=h;
+    const brush=tile.getContext('2d');
+    if(!brush||typeof brush.createLinearGradient!=='function')return;
+    brush.filter=resident?'saturate(.76) brightness(1.36) contrast(1.08)':'saturate(1.1) contrast(1.04)';
+    brush.drawImage(image,sx,sy,w,h,0,0,w,h);
+    brush.filter='none';
+    brush.globalCompositeOperation='source-atop';
+    const glaze=brush.createLinearGradient(0,0,w*.45,h);
+    glaze.addColorStop(0,resident?'rgba(255,225,158,.28)':'rgba(255,219,139,.13)');
+    glaze.addColorStop(.55,'rgba(247,192,120,.035)');
+    glaze.addColorStop(1,'rgba(34,65,55,.18)');
+    brush.fillStyle=glaze;
+    brush.fillRect(0,0,w,h);
+    if(this.painted.size>=96)this.painted.delete(this.painted.keys().next().value!);
+    this.painted.set(key,tile);
+    return tile;
+  }
+
+  private sunDirection=0;
+  private shadowAlpha=0;
+  setFieldLight(direction:number,strength:number){
+    this.sunDirection=direction;
+    this.shadowAlpha=strength;
+  }
+
+  private readonly rigShadows=new WeakMap<HTMLCanvasElement,HTMLCanvasElement>();
+  private paintRig(ctx:CanvasRenderingContext2D,sheet:HTMLImageElement,col:number,row:number,
+    female:boolean,width:number,height:number){
+    const cell=this.paintedCell(sheet,col*96,row*112,96,112,true);
+    const anchor=(female?95.4:95)/112;
+    if(cell&&this.shadowAlpha>0){
+      let shadow=this.rigShadows.get(cell);
+      if(!shadow){
+        shadow=document.createElement('canvas');
+        shadow.width=96;shadow.height=112;
+        const brush=shadow.getContext('2d')!;
+        brush.filter='blur(1.6px)';
+        brush.drawImage(cell,0,0);
+        brush.globalCompositeOperation='source-in';
+        brush.fillStyle='#132c29';
+        brush.fillRect(0,0,96,112);
+        this.rigShadows.set(cell,shadow);
+      }
+      ctx.save();
+      ctx.globalAlpha*=this.shadowAlpha;
+      ctx.transform(1,0,-this.sunDirection,-.23,0,0);
+      ctx.drawImage(shadow,-width*.5,-height*anchor,width,height);
+      ctx.restore();
+    }
+    ctx.drawImage(cell??sheet,cell?0:col*96,cell?0:row*112,96,112,
+      -width*.5,-height*anchor,width,height);
   }
 
   private loadRigSheet(key: string): HTMLImageElement {
@@ -177,7 +270,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       // Sleep has no active facing. Use the nearest readable side view so
       // a foreshortened head-on pose cannot read as a standing resident.
       const restingRow=fieldSleepSideRows[row];
-      ctx.drawImage(sheet,0,restingRow*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      this.paintRig(ctx,sheet,0,restingRow,female,width,height);
       return true;
     }
     const gatherSlot=pose==='gather' ? fieldGatherClipSlot(gatherMaterial) : undefined;
@@ -185,7 +278,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const sheet=this.loadRigSheet(garment+'-gather');
       if(!sheet.complete||sheet.naturalWidth!==768||sheet.naturalHeight!==896)return false;
       const col=gatherSlot*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
-      ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      this.paintRig(ctx,sheet,col,row,female,width,height);
       return true;
     }
     if(pose!=='walk'&&pose!=='idle'&&pose!=='gather'){
@@ -193,7 +286,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const sheet=this.loadRigSheet(garment+'-actions');
       if(!sheet.complete||sheet.naturalWidth!==96*4*fieldRigActionClips.length||sheet.naturalHeight!==896)return false;
       const col=index*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
-      ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      this.paintRig(ctx,sheet,col,row,female,width,height);
       return true;
     }
     const sheet=this.loadRigSheet(garment);
@@ -201,7 +294,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     const col=pose==='idle'?8:pose==='gather'
       ?9+Math.min(3,Math.max(0,Math.floor(phase*4)))
       :Math.min(7,Math.max(0,Math.floor(phase*8)));
-    ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+    this.paintRig(ctx,sheet,col,row,female,width,height);
     return true;
   }
 
@@ -253,6 +346,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     this.motionSheets.clear();
     this.disposed = true;
     for (const image of this.images.values()) { image.onload = null; image.onerror = null; }
+    this.silhouettes.clear();this.painted.clear();
     this.images.clear();
     this.plantVariants.clear();
   }

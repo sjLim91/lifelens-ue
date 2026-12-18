@@ -463,18 +463,130 @@ export class FieldTerrainCompositor {
       tint.addColorStop(1,'rgba(72,125,141,.54)');
       ctx.fillStyle=tint;
       ctx.fill(joined);
+      if(typeof ctx.stroke==='function'){
+        // Clip all water accents to the same union as the observed flow.
+        // Stroking the joined triangles would expose their internal edges.
+        ctx.save();
+        ctx.clip(joined);
+        const side=vertices[meshResolution].screen.x-vertices[0].screen.x;
+        const radius=side*r;
+        const shade=ctx.createLinearGradient(midpoint.x,midpoint.y-radius,midpoint.x,midpoint.y+radius*2);
+        shade.addColorStop(0,'rgba(25,94,111,.58)');
+        shade.addColorStop(.42,'rgba(50,151,155,.61)');
+        shade.addColorStop(1,'rgba(36,120,142,.64)');
+        ctx.fillStyle=shade;
+        ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+        const point=(u:number,v:number)=>project(chunk.x+u-.5,chunk.y+v-.5,
+          sampleFieldMeshElevation(elev,chunk.x,chunk.y,u,v));
+        let state=(Math.imul(chunk.x,73856093)^Math.imul(chunk.y,19349663))>>>0;
+        const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+        const length=isLinear?Math.hypot(dx,dy):0;
+        // Broken shallows and small stones interrupt the geometric bank.
+        // All marks are clipped, including the downstream end of the reach.
+        const dab=(x:number,y:number,w:number,h:number,color:string)=>{
+          ctx.fillStyle=color;
+          ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
+        };
+        const count=Math.ceil((length+Math.PI*r*2)*80);
+        const fringe:GroundScreenPoint[]=[];
+        for(let i=0;i<count;i++){
+          const t=i/count;
+          const angle=length&&t<.72?Math.atan2(dy,dx)+(i%2?1:-1)*Math.PI/2
+            :length?Math.atan2(dy,dx)+Math.PI*(.5+(t-.72)/.28):t*Math.PI*2;
+          const travel=length&&t<.72?t/.72*.5:0;
+          const distance=r*(.70+rand()*.44);
+          const u=.5+dx*travel+Math.cos(angle)*distance;
+          const v=.5+dy*travel+Math.sin(angle)*distance;
+          if(u<0||u>1||v<0||v>1)continue;
+          const p=point(u,v),size=Math.min(radius,side*.04)*(.12+.32*rand());
+          if(distance>r&&rand()<.85)fringe.push(p);
+          dab(p.x,p.y,size*1.9,size*1.55,'rgba(150,201,154,.23)');
+          if(rand()<.46)continue;
+          dab(p.x,p.y+size*.25,size,size*.71,'rgba(40,63,51,.58)');
+          dab(p.x,p.y,size*.92,size*.66,rand()<.5?'#998c6a':'#827f67');
+          dab(p.x-size*.16,p.y-size*.28,size*.68,size*.33,'rgba(230,216,162,.7)');
+        }
+        ctx.lineCap='round';
+        for(let i=0;i<Math.min(100,Math.ceil(width*24));i++){
+          const t=length?rand()*.5:0;
+          const u=.5+t*dx+(rand()-.5)*r*2,v=.5+t*dy+(rand()-.5)*r*2;
+          if(fieldInlandWaterClearance(chunk,u,v)<=0)continue;
+          const p=point(u,v),w=side*(.002+rand()*.009);
+          ctx.strokeStyle=rand()<.7?'rgba(217,248,222,.60)':'rgba(13,84,98,.38)';
+          ctx.lineWidth=Math.max(.7,side*.002);
+          ctx.beginPath();ctx.moveTo(p.x-w,p.y);ctx.lineTo(p.x+w,p.y-w*.23);ctx.stroke();
+        }
+        // Taper the hard cut where Core's owned half-channel ends.
+        if(length){
+          const p=point(.5+dx*.5,.5+dy*.5);
+          const edge=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius*1.8);
+          edge.addColorStop(0,'rgba(137,150,105,.84)');
+          edge.addColorStop(1,'rgba(137,150,105,0)');
+          ctx.fillStyle=edge;
+          ctx.fillRect(p.x-radius*2,p.y-radius*2,4*radius,4*radius);
+        }
+        ctx.restore();
+        // Tufts are rooted on the dry side and only occur in grass habitat.
+        if((chunk.grassCoverage01??0)>.15&&side>140){
+          for(const p of fringe){
+            const tuft=side*(.009+rand()*.019);
+            for(let i=-3;i<=3;i++){
+              const tip=tuft*(.5+rand()*.6);
+              ctx.fillStyle=i%2?'#617638':'#a5ae58';
+              ctx.beginPath();
+              ctx.moveTo(p.x,p.y);
+              ctx.lineTo(p.x+i*tuft*.28,p.y-tip);
+              ctx.lineTo(p.x+i*tuft*.12+tuft*.16,p.y);
+              ctx.fill();
+            }
+          }
+        }
+      }
     }
   }
 
   warm(onReady:()=>void){
-    if(this.useV4Terrain || this.meadow || typeof Image==='undefined')return;
+    if(this.meadow || typeof Image==='undefined')return;
     const image=new Image();
-    image.onload=onReady;
+    image.onload=()=>{
+      if(this.useV4Terrain){
+        // Keep picking on the displayed mesh until the next paint.
+        this.projectedLayer=undefined;
+      }
+      onReady();
+    };
     this.meadow=image;
     image.src=new URL('field/meadow-floor.webp',document.baseURI).toString();
   }
 
+  private readonly pending=new WeakMap<HTMLCanvasElement,{img:ImageData;alpha:Uint8ClampedArray}>();
+  private composeMeadow(tex:HTMLCanvasElement,chunk:TerrainChunk,salt:number){
+    const meadow=this.meadow;
+    if(!meadow?.naturalWidth)return tex;
+    const layer=document.createElement('canvas');
+    layer.width=layer.height=256;
+    const brush=layer.getContext('2d');
+    if(!brush)return tex;
+    // Reflect every second pair at the edge of the original artwork so
+    // tile boundaries share the same texels, including negative chunks.
+    const x=chunk.x+(salt&3),y=chunk.y+((salt>>>2)&3);
+    const flipX=(x>>1)&1,flipY=(y>>1)&1;
+    const half=meadow.naturalWidth/2;
+    brush.save();
+    brush.translate(flipX*256,flipY*256);
+    brush.scale(flipX?-1:1,flipY?-1:1);
+    brush.drawImage(meadow,((x&1)^flipX)*half,((y&1)^flipY)*half,half,half,0,0,256,256);
+    brush.restore();
+    brush.globalCompositeOperation='soft-light';
+    brush.fillStyle='#60ad87';
+    brush.fillRect(0,0,256,256);
+    brush.globalCompositeOperation='source-over';
+    brush.drawImage(tex,0,0,256,256);
+    return layer;
+  }
+
   private readonly textures=new Map<string,HTMLCanvasElement>();
+  // At most 28 MiB of RGBA ground tiles at full detail.
   private readonly limit=112;
   private readonly size=80;
   private create(seed:string,chunk:TerrainChunk,lookup:FieldTerrainLookup,elev:GroundElevation){
@@ -515,6 +627,12 @@ export class FieldTerrainCompositor {
       const dy=elev(chunk.x,chunk.y,u,Math.max(0,v-r))-elev(chunk.x,chunk.y,u,Math.min(1,v+r));
       relief[y*9+x]=limit((dx*.8+dy)*480,-30,30);
     }
+    const detailed=revised && this.meadow && (!this.meadow.complete||this.meadow.naturalWidth>0);
+    const cover=(x:number,y:number)=>{
+      const c=lookup(chunk.x+x,chunk.y+y)??chunk;
+      return isWater(c)?0:limit((c.grassCoverage01??0)*1.3+(c.forestCoverage01??0)*.65);
+    };
+    const habitat=detailed?[-1,0,1].flatMap(y=>[-1,0,1].map(x=>cover(x,y))):[];
     const vectorChannels=this.useV4Terrain&&typeof Path2D==='function';
     const grainEdges=vectorChannels&&chunk.waterKind==='None'
       ?protectedGrainEdges(lookup,chunk.x,chunk.y):undefined;
@@ -553,8 +671,33 @@ export class FieldTerrainCompositor {
       d[k+1]=(g+light+pigment*.87)*waterWeight+bankG*silt;
       d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;
       d[k+3]=255;
+      if(detailed){
+        // Interpolate cover at chunk centres. Keep wet pixels free of grass.
+        const a=u<.5?0:1,b=v<.5?0:1,idx=a+3*b;
+        const f=smooth(u+.5-a),gMix=smooth(v+.5-b);
+        const meadow=(habitat[idx]*(1-f)+habitat[idx+1]*f)*(1-gMix)
+          +(habitat[idx+3]*(1-f)+habitat[idx+4]*f)*gMix;
+        const inset=fieldInlandWaterClearance(chunk,u,v);
+        const bankShade=Number.isFinite(inset)?1-smooth((Math.abs(inset)-.25)/1.2):0;
+        const dry=Number.isFinite(inset)?smooth((-inset-.15)/.65):1;
+        if(bankShade>0 && inset<0){
+          const soil=bankShade*.8;
+          d[k]=d[k]*(1-soil)+(156+pigment)*soil;
+          d[k+1]=d[k+1]*(1-soil)+(126+pigment)*soil;
+          d[k+2]=d[k+2]*(1-soil)+(82+pigment)*soil;
+        }
+        d[k+3]=255*(1-meadow*dry*.68);
+      }
+    }
+    if(detailed&&!this.meadow?.naturalWidth){
+      // The first draw may beat image decoding. Retain the cover mask so
+      // completion never forces another pass through the elevation sampler.
+      const alpha=new Uint8ClampedArray(this.size*this.size);
+      for(let i=0;i<alpha.length;i++){alpha[i]=d[4*i+3];d[4*i+3]=255;}
+      this.pending.set(tex,{img,alpha});
     }
     ctx.putImageData(img,0,0);
+    if(detailed&&this.meadow?.naturalWidth)return this.composeMeadow(tex,chunk,salt);
     if(revised)return tex;
     // Authored brushwork stays inside the cached texture, never 80 repeated
     // V-shaped marks floating above the scene. These are purely pigment.
@@ -647,6 +790,19 @@ export class FieldTerrainCompositor {
     sourceChunks?:TerrainWindow['chunks'],
   ):boolean {
     if(typeof ctx.drawImage!=='function'||typeof document==='undefined')return false;
+    // Do not bake an expensive detailed texture when every mesh vertex
+    // lies above or below the viewport. Affine triangles stay inside these bounds.
+    if(this.useV4Terrain && ctx.canvas && typeof ctx.transform==='function'){
+      let above=true,below=true;
+      for(let row=0;row<=meshResolution&&(above||below);row++){
+        for(let col=0;col<=meshResolution;col++){
+          const u=col/meshResolution,v=row/meshResolution;
+          const y=project(chunk.x+u-.5,chunk.y+v-.5,elev(chunk.x,chunk.y,u,v)).y;
+          above=above&&y<0;below=below&&y>ctx.canvas.height;
+        }
+      }
+      if(above||below)return true;
+    }
     // WorldSession replaces the static array when the observed land changes.
     // Only the field's immutable observation may memoize neighbor signatures.
     let key:string;
@@ -661,6 +817,17 @@ export class FieldTerrainCompositor {
       if(known===undefined)this.textureKeys.set(chunk,key);
     }else key=this.textureKey(seed,chunk,lookup);
     let image=this.textures.get(key);
+    if(image&&this.meadow?.naturalWidth){
+      const pending=this.pending.get(image);
+      if(pending){
+        const {img,alpha}=pending;
+        for(let i=0;i<alpha.length;i++)img.data[i*4+3]=alpha[i];
+        image.getContext('2d')!.putImageData(img,0,0);
+        this.pending.delete(image);
+        image=this.composeMeadow(image,chunk,Math.floor(code(seed)*2147483647));
+        this.textures.set(key,image);
+      }
+    }
     if(!image) {
       const created=this.create(seed,chunk,lookup,elev);
       if(!created)return false;
