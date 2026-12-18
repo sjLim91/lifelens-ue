@@ -59,7 +59,7 @@ function canonicalBase64(text: string): boolean {
   return pad === 0 || (sextet & (pad === 2 ? 15 : 3)) === 0;
 }
 
-function valid(record: unknown): record is PersistedWorld {
+function valid(record: unknown, validateCanonicalBytes = canonicalBase64): record is PersistedWorld {
   if (!record || typeof record !== 'object') return false;
   const value = record as Partial<PersistedWorld>;
   return value.key === PRIMARY_KEY
@@ -83,7 +83,7 @@ function valid(record: unknown): record is PersistedWorld {
     // A snapshot is stored as canonical base64 bytes, not arbitrary text.
     // Structural damage must fail closed before decode/restore or overwrite.
     && value.snapshotBase64.length % 4 === 0
-    && canonicalBase64(value.snapshotBase64)
+    && validateCanonicalBytes(value.snapshotBase64)
     && (value.earthOrigin === null || (
       typeof value.earthOrigin === 'object'
       && Number.isFinite(value.earthOrigin?.latitudeDeg)
@@ -135,11 +135,12 @@ function assertCheckpointProgressWithCurrentValidator(
   existing: PersistedWorld | null,
   incoming: PersistedWorld,
   validateCurrent: typeof valid,
+  validateIncomingCanonicalBytes = canonicalBase64,
 ): void {
   // This assertion is also exported for direct callers, not just the
   // IndexedDB writer. A malformed candidate is never an admissible Core
   // checkpoint even when there is no previous save to compare against.
-  if (!valid(incoming)) {
+  if (!valid(incoming, validateIncomingCanonicalBytes)) {
     throw Error('유효하지 않은 Core 체크포인트 비교 요청입니다.');
   }
   if (existing === null) return;
@@ -267,7 +268,12 @@ async function commitCheckpoint(
 ): Promise<void> {
   const requiredLease = ordinaryExit?.lease ?? restored?.lease;
   if (requiredLease && !requiredLease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
-  if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
+  let verifiedSnapshotBase64: string | undefined;
+  if (!valid(record, text => {
+    if (!canonicalBase64(text)) return false;
+    verifiedSnapshotBase64 = text;
+    return true;
+  })) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
   try {
     const committed = await new Promise<PersistedWorld>((resolve, reject) => {
@@ -315,7 +321,13 @@ async function commitCheckpoint(
                 record, current, restored ? restored.predecessor : documentCommit, validateCurrent);
           if (restored && next === record)
             throw Error('복원한 월드 저장본의 정확한 후속 체크포인트만 저장할 수 있습니다.');
-          assertCheckpointProgressWithCurrentValidator(current, next, validateCurrent);
+          // A primitive string's canonicality cannot change. Reuse the exact
+          // string validated before the await, never the mutable record's
+          // identity, size, metadata or the separately validated predecessor.
+          assertCheckpointProgressWithCurrentValidator(
+            current, next, validateCurrent,
+            text => text === verifiedSnapshotBase64 || canonicalBase64(text),
+          );
           if (ordinaryExit) ordinaryExit.exactVerified = true;
           stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };
           store.put(stored);
