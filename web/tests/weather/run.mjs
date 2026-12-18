@@ -81,4 +81,40 @@ test('wind streak direction uses the same velocity as particle movement', layer 
   assert.ok(Math.abs((points(layer)[0] - before[0]) / 0.001 - velocity.x) < 0.01);
   assert.ok(Math.abs((points(layer)[1] - before[1]) / 0.001 - velocity.y) < 0.01);
 });
+const atmosphereSource = readFileSync(new URL('../../src/render/atmosphere-layer.ts', import.meta.url), 'utf8');
+const atmosphereCode = ts.transpileModule(atmosphereSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const atmosphereMod = { exports: {} };
+new Function('require', 'module', 'exports', atmosphereCode)(require, atmosphereMod, atmosphereMod.exports);
+const { AtmosphereLayer } = atmosphereMod.exports;
+
+test('classic night direction follows the solar path without changing light energy or sky/fog', () => {
+  const scene = new (require("three").Scene)();
+  const layer = new AtmosphereLayer(scene);
+  const [ambient, sun, moon] = layer.group.children;
+  layer.setEnvironment({ available: true, summary: 'Cloudy',
+    cloudCover01: .643772, visibility01: .914094,
+    precipitationIntensity01: .018754, humidity01: .7395 });
+  const { daylight01 } = layer.setSimulationMinute(1440);
+  assert.equal(daylight01, 0);
+  assert.equal(sun.position.y, -30, 'retain the existing hidden sun floor');
+  assert.equal(moon.position.y, 152, 'the clamped sun is not a low midnight moon');
+  assert(Math.abs(moon.position.z - 96.8) < 1e-9);
+  assert(Math.abs(ambient.intensity - .170429556) < 1e-9);
+  assert(Math.abs(moon.intensity - .32527938) < 1e-9);
+  assert.equal(scene.background.getHexString(), '445152');
+  assert.equal(moon.color.getHexString(), 'a9c5ff');
+  const nightFogDensity = scene.fog.density;
+
+  assert.equal(layer.setSimulationMinute(720).daylight01, 1);
+  assert.equal(moon.position.y, -152, 'daytime light direction is unchanged');
+  assert.equal(moon.intensity, .04);
+  assert(scene.fog.density < nightFogDensity);
+  layer.setSimulationMinute(1100);
+  assert(moon.position.equals(sun.position.clone().multiplyScalar(-.8)),
+    'unclamped low twilight remains unchanged');
+  layer.dispose();
+});
+
 console.log(`${passed} weather regression checks passed`);
