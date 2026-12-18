@@ -27,6 +27,7 @@ const behaviorCode=(name:WildlifeAnimalObservation['behavior'])=>
     :name==='Hunt'?5:name==='Swim'?6:0;
 type Visible = {
   id:string;species:WildlifeSpecies;key:string;behavior:WildlifeAnimalObservation['behavior'];
+  travelBehavior:WildlifeAnimalObservation['behavior'];
   sex:WildlifeAnimalObservation['sex'];
   x:number;z:number;goalX:number;goalZ:number;heading:number;phase:number;
   scale:number;motion:number;speed:number;fish:boolean;
@@ -227,11 +228,14 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
       const goalZ=animal.gridY/grid.gridCellsPerChunk*grid.worldUnitsPerChunk;
       const old=this.animals.get(animal.id);
       const pose:Visible=old&&old.key===key?old:{
-        id:animal.id,species:animal.species,key,behavior:animal.behavior,sex:animal.sex,
+        id:animal.id,species:animal.species,key,behavior:animal.behavior,
+        travelBehavior:animal.behavior,sex:animal.sex,
         x:goalX,z:goalZ,goalX,goalZ,heading:0,phase:stablePhase(animal.id),
         scale,motion:0,speed:0,fish,
       };
       if(pose===old&&(pose.goalX!==goalX||pose.goalZ!==goalZ)){
+        // A behavior-only observation cannot relabel the preceding displacement.
+        pose.travelBehavior=animal.behavior;
         const cell=grid.worldUnitsPerChunk/grid.gridCellsPerChunk;
         // A new authoritative terrestrial position may arrive while frames
         // are paused (day fast-forward). Show the observed cell without making
@@ -271,7 +275,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
         // The only destination is the latest actual Core position. Species
         // locomotion illustrates its Core behavior but cannot invent a chase,
         // collision, attack or a movement beyond the authoritative goal.
-        const gaitSpeed=baseSpeed*wildlifeVisualTravelMultiplier(pose.behavior);
+        const gait=!pose.fish&&pose.behavior!==undefined?pose.travelBehavior:pose.behavior;
+        const gaitSpeed=baseSpeed*wildlifeVisualTravelMultiplier(gait);
         const step=Math.min(distance,dt*gaitSpeed);
         pose.speed=dt>0?step/dt:0;
         pose.x+=dx/distance*step;pose.z+=dz/distance*step;
@@ -323,6 +328,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
       visible.sort((a,b)=>this.renderPriority.get(a.id)!-this.renderPriority.get(b.id)!||a.id.localeCompare(b.id));
     }
     for(const pose of visible){
+      const gait=!pose.fish&&pose.speed>0&&pose.behavior!==undefined?pose.travelBehavior:pose.behavior;
       const x=pose.x-offsetX,z=pose.z-offsetZ;
       let y=this.ground.height(x,z);
       if(y===null)continue;
@@ -356,12 +362,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
       }
       if(pose.species==='Tiger'&&this.tigers.draw({
         id:pose.id,x,y,z,heading:pose.heading,scale:pose.scale,speed:pose.speed,
-        phase:pose.phase,behavior:pose.behavior,
+        phase:pose.phase,behavior:gait,
       },lod,dt,this.groundHeight)){this.renderedIds.add(pose.id);this.instanceCount++;continue;}
       if(pose.species!=='Tiger'&&(!pose.fish||nativeFishY!==null)&&this.native.draw({
         id:pose.id,species:pose.species,sex:pose.sex,
         x,y:pose.fish?nativeFishY!:y,z,heading:pose.heading,scale:pose.scale,speed:pose.speed,
-        phase:pose.phase,behavior:pose.behavior,
+        phase:pose.phase,behavior:gait,
       },lod,dt,this.groundHeight)){this.renderedIds.add(pose.id);this.instanceCount++;continue;}
       if(!fallbackFits)continue;
       this.transform.position.set(x,y,z);
@@ -372,9 +378,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
       const geometry=mesh.geometry;
       (geometry.getAttribute('wildlifePhase') as THREE.InstancedBufferAttribute).setX(i,pose.phase);
       (geometry.getAttribute('wildlifeMotion') as THREE.InstancedBufferAttribute).setX(i,
-        pose.fish?(wildlifeRigClip(pose.species,pose.behavior,pose.speed,pose.scale)==='swim'?.45:0):pose.motion);
+        pose.fish?(wildlifeRigClip(pose.species,gait,pose.speed,pose.scale)==='swim'?.45:0):pose.motion);
       (geometry.getAttribute('wildlifeBehavior') as THREE.InstancedBufferAttribute).setX(i,
-        behaviorCode(pose.behavior));
+        behaviorCode(gait));
       this.scratch.set(mesh.name,i+1);this.renderedIds.add(pose.id);this.instanceCount++;
     }
     this.tigers.end(this.group);
