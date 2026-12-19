@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 
@@ -81,6 +82,42 @@ inline double climateTemporalSpatialNoise(
     return macroLerp(a,b,smooth);
 }
 
+namespace simulation_climate_detail {
+
+inline MacroRegionFacts staticMacroFacts(
+    const WorldGenesisIdentity& identity,ChunkCoord coord)
+{
+    struct Entry {
+        bool valid=false;
+        WorldGenesisIdentity identity{};
+        ChunkCoord coord{};
+        MacroRegionFacts facts{};
+    };
+    struct Cache {
+        std::array<Entry,8> entries{};
+        std::size_t next=0;
+    };
+    static_assert(sizeof(Cache)<=2048,"static climate cache must remain small");
+
+    // Only immutable genesis facts are reused. Check every key field so
+    // switching worlds on one thread cannot reuse another world's terrain.
+    // Minute-dependent weather still evaluates below on every call.
+    static thread_local Cache cache{};
+    for(const auto& entry:cache.entries){
+        if(entry.valid && entry.coord==coord
+           && entry.identity.worldSeed==identity.worldSeed
+           && entry.identity.populationSeed==identity.populationSeed
+           && entry.identity.generationVersion==identity.generationVersion)
+            return entry.facts;
+    }
+    const MacroRegionFacts facts=deriveMacroRegionFacts(identity,coord);
+    cache.entries[cache.next]={true,identity,coord,facts};
+    cache.next=(cache.next+1)%cache.entries.size();
+    return facts;
+}
+
+} // namespace simulation_climate_detail
+
 inline DynamicEnvironmentObservation deriveDynamicEnvironment(
     const WorldGenesisIdentity& identity,
     ChunkCoord coord,
@@ -97,7 +134,7 @@ inline DynamicEnvironmentObservation deriveDynamicEnvironment(
     result.simulationMinute=std::max<std::int64_t>(0,simulationMinute);
     result.coord=coord;
 
-    const MacroRegionFacts region=deriveMacroRegionFacts(identity,coord);
+    const MacroRegionFacts region=simulation_climate_detail::staticMacroFacts(identity,coord);
     const SimulationCalendarObservation calendar=deriveSimulationCalendar(result.simulationMinute);
     result.baselineTemperature01=region.temperature;
     result.baselineMoisture01=region.moisture;

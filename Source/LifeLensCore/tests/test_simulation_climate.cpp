@@ -1,11 +1,39 @@
+#include <array>
 #include <cassert>
 #include <cmath>
+#include <cstring>
+#ifndef __EMSCRIPTEN__
+#include <thread>
+#endif
 
 #include "lifelens/SimulationCalendar.h"
 #include "lifelens/SimulationClimate.h"
 #include "lifelens/WorldGenesis.h"
 
 using namespace lifelens;
+
+static bool sameDoubleBits(double a,double b)
+{
+    return std::memcmp(&a,&b,sizeof(double))==0;
+}
+
+static bool sameEnvironmentBits(const DynamicEnvironmentObservation& a,
+                                const DynamicEnvironmentObservation& b)
+{
+    return a.simulationMinute==b.simulationMinute && a.coord==b.coord
+        && a.precipitationType==b.precipitationType && a.summary==b.summary
+        && sameDoubleBits(a.baselineTemperature01,b.baselineTemperature01)
+        && sameDoubleBits(a.baselineMoisture01,b.baselineMoisture01)
+        && sameDoubleBits(a.airTemperatureC,b.airTemperatureC)
+        && sameDoubleBits(a.seasonalTemperatureModifierC,b.seasonalTemperatureModifierC)
+        && sameDoubleBits(a.dailyTemperatureModifierC,b.dailyTemperatureModifierC)
+        && sameDoubleBits(a.precipitationIntensity01,b.precipitationIntensity01)
+        && sameDoubleBits(a.cloudCover01,b.cloudCover01)
+        && sameDoubleBits(a.windIntensity01,b.windIntensity01)
+        && sameDoubleBits(a.humidity01,b.humidity01)
+        && sameDoubleBits(a.visibility01,b.visibility01)
+        && sameDoubleBits(a.surfaceWetness01,b.surfaceWetness01);
+}
 
 int main()
 {
@@ -70,6 +98,49 @@ int main()
 
     const DynamicEnvironmentObservation negative=deriveDynamicEnvironment(identity,coord,-100);
     assert(negative.simulationMinute==0);
+
+    // Repeated, interleaved identities/coordinates and evictions must not
+    // substitute a different static baseline or freeze a temporal field.
+    auto anotherWorld=identity;
+    ++anotherWorld.worldSeed;
+    auto anotherGeneration=identity;
+    anotherGeneration.generationVersion=1;
+    const std::array<WorldGenesisIdentity,4> worlds={
+        identity,otherPopulation,anotherWorld,anotherGeneration};
+    const std::array<ChunkCoord,4> cells={coord,{-3,2},{3,2},{-3,-2}};
+    const std::array<std::int64_t,4> times={-1,359,360,minute};
+    std::array<std::array<std::array<DynamicEnvironmentObservation,4>,4>,4> expected{};
+    for(std::size_t i=0;i<worlds.size();++i){
+        for(std::size_t j=0;j<cells.size();++j){
+            const auto direct=deriveMacroRegionFacts(worlds[i],cells[j]);
+            for(std::size_t k=0;k<times.size();++k){
+                auto& observation=expected[i][j][k];
+                observation=deriveDynamicEnvironment(worlds[i],cells[j],times[k]);
+                assert(sameDoubleBits(observation.baselineTemperature01,direct.temperature));
+                assert(sameDoubleBits(observation.baselineMoisture01,direct.moisture));
+            }
+        }
+    }
+    const auto compare=[&](std::size_t shift){
+        for(std::size_t pass=0;pass<16;++pass){
+            for(std::size_t j=0;j<cells.size();++j){
+                for(std::size_t i=0;i<worlds.size();++i){
+                    const auto w=(i+shift)%worlds.size();
+                    const auto c=(j+pass)%cells.size();
+                    for(std::size_t k=times.size();k>0;--k)
+                        assert(sameEnvironmentBits(expected[w][c][k-1],
+                            deriveDynamicEnvironment(worlds[w],cells[c],times[k-1])));
+                }
+            }
+        }
+    };
+#ifndef __EMSCRIPTEN__
+    std::thread otherThread([&]{compare(1);});
+#endif
+    compare(0);
+#ifndef __EMSCRIPTEN__
+    otherThread.join();
+#endif
 
     return 0;
 }
