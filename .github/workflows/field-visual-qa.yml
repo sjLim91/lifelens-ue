@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   real-field-browser:
+    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/validation/d17-shelter-1553-sandboxed-oracle'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -113,5 +114,156 @@ jobs:
             artifacts/lifelens-field-v3-mobile.png
             artifacts/lifelens-field-v3-mobile.png.trace.json
             artifacts/field-baseline-provenance.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  sandboxed-d17-shelter:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/validation/d17-shelter-1553-sandboxed-oracle'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    env:
+      PRODUCT_SHA: 60fb0029fe801d62f8d693cfe818c5fca99be0ef
+      CORE_SHA: e06f573cb96dead3933f35f837320498b9898cfd
+      PAGES_SHA: d10bf008bf4da73caff749f5f76521e04496abbe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Keep exact candidate product tree and record provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/d17-shelter
+          printf 'STOPPED: D17 browser evidence not complete.\n' > artifacts/d17-shelter/status.txt
+          test "$(git rev-parse HEAD^)" = "$PRODUCT_SHA"
+          diff -u <(printf '%s\n' \
+            '.github/workflows/field-visual-qa.yml' \
+            'Tools/generate_lifelens_shelter_fixture.mjs' \
+            'Tools/probe_lifelens_shelter_browser.mjs') <(git diff --no-renames --name-only "$PRODUCT_SHA" HEAD)
+          test "$(git rev-parse "$PRODUCT_SHA:web")" = "$(git rev-parse HEAD:web)"
+          test "$(git hash-object web/src/render/field-scene-clarity.ts)" = b75f355217b7724c125eaee90e908cb01c53efdb
+          test "$(git hash-object web/tests/presentation/field-clarity-f1b-checks.mjs)" = 693ec6689ff87d0b492ff71b74394eb3493dd973
+          test "$(git hash-object web/package-lock.json)" = d8558ced896547ca6e77ce67ba192af647483289
+          printf 'validation=%s\nproduct=%s\nproduct_web_tree=%s\ncore=%s\npages=%s\n' \
+            "$(git rev-parse HEAD)" "$PRODUCT_SHA" "$(git rev-parse HEAD:web)" "$CORE_SHA" "$PAGES_SHA" \
+            > artifacts/d17-shelter/provenance.txt
+      - name: Check out immutable Pages runtime separately without retained credentials
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ env.PAGES_SHA }}
+          path: .d17-immutable-pages
+          fetch-depth: 1
+          sparse-checkout: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Install existing locked Web dependencies
+        working-directory: web
+        run: bash scripts/install-ci-dependencies.sh
+      - name: Stage exact public Core and build the candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e web/public/runtime
+          mkdir -p web/public/runtime
+          pages_path=.d17-immutable-pages
+          test "$(git -C "$pages_path" rev-parse HEAD)" = "$PAGES_SHA"
+          for checkout in . "$pages_path"; do
+            if git -C "$checkout" config --local --get-regexp '^http[.].*[.]extraheader$' >/dev/null 2>&1; then
+              printf 'STOPPED: a checkout retained request credentials.\n' >&2
+              exit 1
+            fi
+          done
+          for file in RUNTIME_COMMIT.txt lifelens_core.js lifelens_core.wasm; do
+            test -s "$pages_path/runtime/$file"
+            cp -- "$pages_path/runtime/$file" "web/public/runtime/$file"
+          done
+          test "$(cat web/public/runtime/RUNTIME_COMMIT.txt)" = "$CORE_SHA"
+          printf '%s\n' \
+            'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' \
+            '9e8f092ee492ce66b5a76f6afad1af9b2237589a9c86afce49f6cce06a314c79  lifelens_core.wasm' \
+            > artifacts/d17-shelter/runtime.sha256
+          (cd web/public/runtime && sha256sum --strict --check ../../../artifacts/d17-shelter/runtime.sha256)
+          npm --prefix web run build
+      - name: Generate both natural shelter saves in runner temporary storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/d17-shelter
+          node --check Tools/generate_lifelens_shelter_fixture.mjs
+          timeout 25s node Tools/generate_lifelens_shelter_fixture.mjs \
+            web/dist/runtime "$RUNNER_TEMP/d17-natural-shelter" > artifacts/d17-shelter/natural-fixtures.json
+      - name: Capture both natural shelter states and verify genuine touch selection in sandboxed Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          browser=$(command -v google-chrome)
+          test -x "$browser"
+          node --check Tools/probe_lifelens_shelter_browser.mjs
+          node Tools/probe_lifelens_shelter_browser.mjs --self-test
+          (
+            . /etc/os-release
+            test "$ID" = ubuntu && test "$VERSION_ID" = 26.04
+            printf 'os=%s version=%s\n' "$ID" "$VERSION_ID"
+          ) > artifacts/d17-shelter/font-runner.txt
+          font_stage=
+          preview_pid=
+          cleanup() {
+            if [[ -n "$preview_pid" ]]; then
+              kill "$preview_pid" 2>/dev/null || true
+              wait "$preview_pid" 2>/dev/null || true
+            fi
+            if [[ -n "$font_stage" ]]; then rm -rf -- "$font_stage"; fi
+          }
+          trap cleanup EXIT
+          test -x "$(command -v fc-list)"
+          if node Tools/probe_lifelens_shelter_browser.mjs --inventory-preflight > artifacts/d17-shelter/fontconfig-before.json; then
+            printf 'Original runner font covers the scoped Hangul labels.\n' > artifacts/d17-shelter/font-source.txt
+          else
+            # Same Ubuntu package version and bytes as the successful P15 runner.
+            font_stage=$(mktemp -d "$RUNNER_TEMP/d17-font.XXXXXX")
+            (
+              cd "$font_stage"
+              version='1:20240730+repack1-1build1'
+              apt-get download "fonts-noto-cjk=$version"
+              set -- ./*.deb
+              test "$#" -eq 1
+              test "$(dpkg-deb -f "$1" Package)" = fonts-noto-cjk
+              test "$(dpkg-deb -f "$1" Version)" = "$version"
+              printf '%s  %s\n' be378a571b8f49b4b9146f7d13b31990950d35ee3e0bf1999f554c3ed5670dc0 "$1" | sha256sum --strict --check
+              dpkg-deb -x "$1" unpacked
+            ) > artifacts/d17-shelter/font-source.txt
+            export D17_ISOLATED_FONT_ROOT="$font_stage"
+            export XDG_DATA_HOME="$font_stage/unpacked/usr/share"
+            export XDG_CACHE_HOME="$font_stage/cache"
+            mkdir -p "$XDG_CACHE_HOME"
+            test -d "$XDG_DATA_HOME/fonts"
+            fc-cache -f "$XDG_DATA_HOME/fonts"
+          fi
+          node Tools/probe_lifelens_shelter_browser.mjs --inventory-preflight > artifacts/d17-shelter/fontconfig-effective.json
+          (cd web && exec node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4194 --strictPort) \
+            > artifacts/d17-shelter/preview.log 2>&1 &
+          preview_pid=$!
+          for n in {1..15}; do
+            kill -0 "$preview_pid"
+            if curl --fail --silent --max-time 2 http://127.0.0.1:4194/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent --max-time 2 http://127.0.0.1:4194/ >/dev/null
+          timeout --kill-after=10s 146s node Tools/probe_lifelens_shelter_browser.mjs \
+            "$browser" "$RUNNER_TEMP/d17-natural-shelter" web/dist artifacts/d17-shelter
+          printf 'PASS: sandboxed canvas, real touch and verified platform Hangul coverage; review both PNGs.\n' > artifacts/d17-shelter/status.txt
+      - name: Preserve this run's validation proof, never the inputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandboxed-d17-shelter-${{ github.run_id }}
+          path: artifacts/d17-shelter/
           if-no-files-found: warn
           retention-days: 14
