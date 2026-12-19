@@ -195,6 +195,9 @@ test('Korean descriptions report actual quantities, sources and facility states'
   assert.equal(describeHumanTrace(resource({ quantity: 0 })).status, '소진');
   assert.match(describeHumanTrace(resource()).detail, /4 \/ 처음 10/);
   assert.match(describeHumanTrace(residue(), [{ id: '1', name: '하늘' }]).detail, /하늘/);
+  const upgrading=facility({facilityKind:'Shelter',state:'Operational',active:true,
+    buildingGrade:0,improvementStep:1,shelterCapacity:4,nextComponentMaterial:'Wood',nextComponentUnits:2});
+  assert.match(describeHumanTrace(upgrading).detail,/정원 4명 · 증축 1\/4 · 다음 작업 보강 · .*2개 필요/);
   assert.equal(describeHumanTrace(facility()).status, '건설 25%');
   assert.equal(describeHumanTrace(facility({ state: 'Ruined' })).status, '무너짐');
   const panel = renderToStaticMarkup(createElement(HumanTracePanel, { terrain: windowOf([resource(), facility()]), selectedId: null, onFocus() {} }));

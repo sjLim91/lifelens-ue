@@ -2,6 +2,19 @@ import type { HumanTrace, Resident, TerrainWindow } from '../runtime/core-types'
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { formatFacilityKind, formatMaterial, formatResidentName } from '../localization/korean';
 
+import type { BuildingProgress } from '../runtime/core-types';
+
+export function buildingStatus(kind:string,record:BuildingProgress):string {
+  if(record.buildingGrade===undefined||!['Shelter','SleepingPlace','PrimitiveStorage','WorkSurface'].includes(kind))return '';
+  const capacity=record.shelterCapacity ? ' · 정원 '+record.shelterCapacity+'명':'';
+  const label=kind==='Shelter'?'증축':'개축';
+  const stage=record.improvementStep??0;
+  const progress=stage>0 ? ' · '+label+' '+stage+'/4 · 다음 작업 '+['','보강','결속','마감'][stage]:'';
+  const material=stage>0 && record.nextComponentUnits
+    ? ' · '+formatMaterial(record.nextComponentMaterial)+' '+record.nextComponentUnits+'개 필요':'';
+  return '건축 '+(record.buildingGrade+1)+'단계'+capacity+progress+material;
+}
+
 export const MAX_VISIBLE_HUMAN_TRACES = 64;
 
 export function visibleHumanTraces(terrain: TerrainWindow | null): HumanTrace[] {
@@ -69,7 +82,7 @@ export function describeHumanTrace(trace: HumanTrace, residents: Resident[] = []
       : '건설 작업이 기록된 장소입니다.';
   return {
     title: formatFacilityKind(trace.facilityKind), status,
-    detail: `모인 자재 ${trace.deliveredMaterialUnits} / 필요 ${trace.requiredMaterialUnits}`,
+    detail: (trace.state==='Operational' && buildingStatus(trace.facilityKind,trace)) || `모인 자재 ${trace.deliveredMaterialUnits} / 필요 ${trace.requiredMaterialUnits}`,
     note,
   };
 }

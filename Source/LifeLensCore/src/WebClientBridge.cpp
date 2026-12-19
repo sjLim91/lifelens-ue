@@ -567,7 +567,12 @@ void appendHumanTraces(std::ostringstream& out, const HumanTraceWindowObservatio
                 << ",\"facilityKind\":\"" << traceFacilityName(trace.facilityKind)
                 << "\",\"state\":\"" << traceFacilityStateName(trace.facilityState) << "\""
                 << ",\"progress01\":"; appendDouble(out, trace.progress01);
-            out << ",\"deliveredMaterialUnits\":" << trace.deliveredMaterialUnits
+            out << ",";
+            out << "\"buildingGrade\":" << trace.buildingGrade << ",";
+            out << "\"improvementStep\":" << trace.improvementStep << ",";
+            out << "\"shelterCapacity\":" << trace.shelterCapacity << ",";
+            out << "\"nextComponentMaterial\":\"" << traceMaterialName(trace.nextComponent.material) << "\",\"nextComponentUnits\":" << trace.nextComponent.required << ",";
+            out << "\"deliveredMaterialUnits\":" << trace.deliveredMaterialUnits
                 << ",\"requiredMaterialUnits\":" << trace.requiredMaterialUnits
                 << ",\"active\":" << (trace.active ? "true" : "false")
                 << ",\"lit\":" << (trace.lit ? "true" : "false")
@@ -1213,6 +1218,10 @@ std::string civilizationWorldObservationJson(
         out << "\"initiatedBy\":\"" << facility.initiatedBy << "\",";
         out << "\"lastWorkedBy\":\"" << facility.lastWorkedBy << "\",";
         out << "\"startedMinute\":" << facility.startedMinute << ",";
+        out << "\"buildingGrade\":" << facility.buildingGrade << ",";
+        out << "\"improvementStep\":" << facility.improvementStep << ",";
+        out << "\"shelterCapacity\":" << facility.shelterCapacity << ",";
+        out << "\"nextComponentMaterial\":\"" << traceMaterialName(facility.nextComponent.material) << "\",\"nextComponentUnits\":" << facility.nextComponent.required << ",";
         out << "\"completedMinute\":" << facility.completedMinute << ",";
         out << "\"constructionWork\":"; appendDouble(out, facility.constructionWork); out << ",";
         out << "\"requiredWork\":"; appendDouble(out, facility.requiredWork); out << ",";

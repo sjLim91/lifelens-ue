@@ -4,6 +4,7 @@ type Rect = readonly [number,number,number,number];
 // Transparent bounds in each 768px sheet, with a two-pixel sampling gutter.
 // Row order is shelter / store / workbench / bedding, or paired state views.
 const bounds:Record<string,readonly Rect[]> = {
+  upgrade:[[18,94,343,185],[384,124,378,149],[21,398,343,346],[384,434,384,250]],
   early:[[23,25,343,316],[414,118,308,209],[16,440,354,284],[399,432,355,291]],
   settler:[[19,22,342,333],[446,41,238,312],[12,454,365,287],[388,436,373,296]],
   agrarian:[[9,25,360,308],[422,15,302,332],[16,448,360,261],[390,466,365,231]],
@@ -27,10 +28,15 @@ export interface FieldBuilding {
 }
 export type LoadedBuilding = FieldBuilding & {image:HTMLImageElement};
 
-// The current observed era selects a visual vocabulary only. Never infer
-// construction, ignition, crop presence or availability from elapsed time.
-export function fieldBuilding(art:FieldFacilityArt,era?:string):FieldBuilding|undefined {
-  const style=eras.get(era??'')??'early';
+// Construction grades belong to individual buildings. An older observer
+// without the new field may still use the historical presentation fallback.
+export function fieldImprovement(step:number):FieldBuilding|undefined {
+  if(!Number.isInteger(step)||step<1||step>3)return;
+  return {sheet:'upgrade',rect:bounds.upgrade[step-1],height:1};
+}
+export function fieldBuilding(art:FieldFacilityArt,era?:string,grade?:number):FieldBuilding|undefined {
+  const style=grade===undefined ? eras.get(era??'')??'early'
+    : ['early','settler','agrarian','copper','bronze'][grade]??'early';
   const frame=(sheet:string,index:number,height:number)=>({sheet,rect:bounds[sheet][index],height});
   switch(art.groundMark){
     case 'UnlitFirePit': return frame('hearth',1,.47);

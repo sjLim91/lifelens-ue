@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
   const {fieldFacilityArt,fieldCoreClearances,fieldDecorativePositionClear,
     fieldCanopyCoversResident,fieldStackedCanopyOpacity,fieldSpriteVisualOcclusion,fieldVisualUnit}=source('render/field-scene-clarity.ts');
-  const {paintFieldWorld}=source('render/field-observer-renderer.ts');
+  const {paintFieldWorld,FieldObserverRenderer}=source('render/field-observer-renderer.ts');
   const {FIELD_SPRITES}=source('render/field-asset-atlas.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
   const physical=['PrimitiveStorage','WorkSurface','SleepingPlace','FirePit',
@@ -30,8 +30,9 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       forestCoverage01:coverage,rockCoverage01:coverage,
       shrubCoverage01:coverage,grassCoverage01:coverage,
     })],0,0,'clarity-seed'),humanTraces:{total:traces.length,entries:traces}});
-  const makeScene=(window,selectedResidentId=null,civilization={available:false})=>{
-    const ops=[],strokeColors=[],ctx={globalAlpha:1};
+  const makeScene=(window,selectedResidentId=null,civilization={available:false},
+    {width=700,height=450,residentCloseup=false,authored=null}={})=>{
+    const ops=[],strokeColors=[],buildingDraws=[],ctx={globalAlpha:1};
     for(const name of ['clearRect','fillRect','fillText','strokeText',
       'beginPath','moveTo','lineTo','closePath','fill','stroke','arc',
       'ellipse','strokeRect','quadraticCurveTo']) {
@@ -46,13 +47,19 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       ops.push({name:'sprite',sprite:name,alpha:ctx.globalAlpha});
       return true;
     }};
+  const mesh=authored===null?undefined:{useV4Terrain:true,paint:()=>false,
+    paintProjectedLayer:(surface,_view,_terrain,draw)=>draw(surface),paintUnderstory(){},paintGlints(){},paintYard(){}};
+    if(mesh){
+      painter.building=frame=>authored?{...frame,image:{sheet:frame.sheet}}:undefined;
+      ctx.drawImage=(image,...rect)=>buildingDraws.push({sheet:image.sheet,src:rect.slice(0,4),dst:rect.slice(4)});
+    }
     const result=paintFieldWorld(ctx,{
-      width:700,height:450,zoom:1,centerChunkX:0,centerChunkY:0,
+      width,height,zoom:1,centerChunkX:0,centerChunkY:0,
     },{
       terrain:window,residents:[resident],civilization,centerX:0,centerY:0,zoom:1,
-      selectedResidentId,
-    },new ResidentContinuity(),painter);
-    return {ops,sprites,result,strokeColors};
+      selectedResidentId,residentCloseup,
+    },new ResidentContinuity(),painter,undefined,0,mesh);
+    return {ops,sprites,result,strokeColors,buildingDraws};
   };
 
   test('F1b nearby seeded canopy positions are genuinely dispersed, deterministic and local',()=>{
@@ -85,6 +92,10 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       }
     }
     assert.equal(sheets.size,5);
+    const hut=fieldFacilityArt(facility('Shelter'));
+    assert.equal(fieldBuilding(hut,'BronzeTechnology',0).sheet,'early');
+    assert.equal(fieldBuilding(hut,'NaturalSurvival',4).sheet,'bronze');
+    assert.equal(fieldBuilding(hut,'BronzeTechnology',1).sheet,'settler');
     assert.equal(pick('Shelter',{},'unknown').sheet,'early');
     assert.equal(pick('Shelter',{state:'Planned'}),undefined);
     assert.equal(pick('WorkSurface',{state:'UnderConstruction'}),undefined);
@@ -95,7 +106,7 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       assert.deepEqual(pick(kind,{lit:undefined}),pick(kind,{lit:false}));
     }
     assert.equal(pick('CultivatedPlot',{cropPlanted:undefined}),undefined);
-    assert.notDeepEqual(pick('CultivatedPlot',{cropPlanted:true}),pick('CultivatedPlot'));
+    assert.notDeepEqual(pick('CultivatedPlot',{cropPlanted:true,cropGrowth01:.45}),pick('CultivatedPlot'));
   });
 
   test('F1b every operational Core facility kind has truthful different art, only Shelter is hut',()=>{
@@ -141,7 +152,7 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
 
   test('G08 an operational unplanted plot keeps its anchor without drawing the crop atlas',()=>{
     const empty=facility('CultivatedPlot','field');
-    const planted={...empty,cropPlanted:true};
+    const planted={...empty,cropPlanted:true,cropGrowth01:.45};
     assert.equal(fieldFacilityArt(empty).groundMark,'BareCultivatedPlot');
     assert.deepEqual(fieldFacilityArt(planted),{sprite:'farm',size:.34,clearance:.18});
     const absent={...empty};
@@ -164,6 +175,61 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.ok(before.ops.some(op=>op.name==='closePath'),'bare plot needs a painted footprint');
     assert.ok(before.ops.filter(op=>op.name==='fill').length>
       makeScene(terrain([])).ops.filter(op=>op.name==='fill').length);
+  });
+
+  test('G06 observed newly sown plot uses the bare atlas cell and the same fallback soil',()=>{
+    const empty=facility('CultivatedPlot','seed-bed');
+    const seeded={...empty,cropPlanted:true};
+    const growing={...seeded,cropGrowth01:.315943};
+    const ripe={...seeded,cropGrowth01:1,cropHarvestUnits:7};
+    const establishedOnly=[growing,ripe,{...seeded,cropGrowth01:undefined},
+      {...seeded,cropHarvestUnits:undefined},{...seeded,cropHarvestUnits:1}];
+    const display=(plot,authored)=>makeScene(terrain([plot]),null,{available:false},{authored});
+    const bareCell=[406,54,341,252],cropCell=[24,52,337,253];
+    const land=scene=>scene.buildingDraws.filter(x=>x.sheet==='land');
+    const farm=scene=>scene.sprites.filter(x=>x.name==='farm');
+    assert.deepEqual(land(display(seeded,true)).map(x=>x.src),[bareCell],'0/0 sowing must not paint visible leaves');
+    assert.deepEqual(land(display(empty,true)).map(x=>x.src),[bareCell]);
+    assert.deepEqual(farm(display(seeded,false)),[]);
+    assert.deepEqual(display(seeded,false).ops,display(empty,false).ops,'same bare soil when sheet is unavailable');
+    for(const trace of establishedOnly){
+      assert.deepEqual(land(display(trace,true)).map(x=>x.src),[cropCell]);
+      assert.equal(farm(display(trace,false)).length,1);
+    }
+    assert.equal(fieldFacilityArt({...seeded,active:false}).groundMark,'Unknown');
+    assert.equal(fieldFacilityArt({...seeded,state:'Ruined'}).groundMark,'Ruined');
+  });
+
+  test('G06 newly sown art preserves the existing farm pick width, ground contact and other trace fallback',()=>{
+    const width=390,height=844;
+    const seeded=facility('CultivatedPlot','pick-seed-bed',16,16,{cropPlanted:true});
+    const established={...seeded,cropGrowth01:.315943};
+    const view=(trace,authored,residentCloseup)=>makeScene(terrain([trace]),null,{available:false},{width,height,authored,residentCloseup});
+    const markerFrom=scene=>scene.result.markers.find(m=>m.id===seeded.id);
+    for(const close of [true,false]){
+      const original=markerFrom(view(established,true,close));
+      const y=Math.round(original.y);
+      const pick=(items,x)=>Object.assign(Object.create(FieldObserverRenderer.prototype),{
+        canvas:{width,height,getBoundingClientRect:()=>({left:0,top:0,width,height})},
+        last:{markers:items},
+      }).pickHumanTrace(x,y);
+      const inside=original.x+Math.floor(original.radius)-1,outside=original.x+Math.floor(original.radius)+1;
+      const other={...original,id:'facility:other',x:outside+60,radius:65};
+      assert.equal(pick([original],inside),seeded.id);
+      assert.equal(pick([original],outside),null);
+      for(const ready of [true,false]){
+        const scene=view(seeded,ready,close),marker=markerFrom(scene);
+        assert.equal(pick([marker],inside),seeded.id);
+        assert.equal(pick([marker],outside),null);
+        assert.equal(pick([marker,other],outside),other.id);
+        assert.deepEqual(marker,original);
+        if(ready){
+          const [x,y,w,h]=scene.buildingDraws.find(item=>item.sheet==='land').dst;
+          assert.ok(Math.abs(x+w/2-marker.x)<1e-10);
+          assert.ok(Math.abs(y+h-marker.y)<1e-10);
+        }
+      }
+    }
   });
 
   test('G08 material delivery alone does not draw assembled workbench parts',()=>{
@@ -213,7 +279,7 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     // The atlas sample is a plot with known planted crops. The separate
     // bare/unknown test covers operational plots that cannot show this art.
     const traces=physical.map((kind,i)=>facility(kind,String(i),4+i*3,8+(i%3)*6,
-      kind==='CultivatedPlot'?{cropPlanted:true}:['FirePit','Furnace'].includes(kind)?{lit:true}:{}));
+      kind==='CultivatedPlot'?{cropPlanted:true,cropGrowth01:.45}:['FirePit','Furnace'].includes(kind)?{lit:true}:{}));
     const world=terrain(traces,.2);
     const town={available:true,settlements:[{
       id:'real-town',active:true,gridX:23,gridY:26,

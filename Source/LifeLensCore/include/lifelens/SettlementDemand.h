@@ -24,6 +24,12 @@ inline int settlementPlanningCapacity(FacilityKind kind)
     }
 }
 
+inline int settlementCapacity(const ConstructedFacility& facility)
+{
+    return settlementPlanningCapacity(facility.kind)
+        +(facility.kind==FacilityKind::Shelter ? facility.buildingGrade : 0);
+}
+
 inline constexpr int SettlementServiceRadiusGrid = WorldChunkSpanGridCells * 2;
 // Durable settlement planning uses a tighter lived-core radius. If planning
 // references stay inside one core, their maximum mutual distance remains within
@@ -78,8 +84,12 @@ inline SettlementFacilityDemand observeSettlementFacilityDemand(
            || manhattan(facility.pos, anchor) > SettlementServiceRadiusGrid
            || !settlementSleepFacilityGroundUsable(world,facility)) continue;
         if(facilityOperationalAndActive(facility)){
-            result.operationalCapacity += capacity;
-            result.committedCapacity += capacity;
+            result.operationalCapacity += settlementCapacity(facility);
+            result.committedCapacity += settlementCapacity(facility);
+            if(kind==FacilityKind::Shelter && facility.improvementStep>0){
+                ++result.committedCapacity;
+                ++result.pendingProjects;
+            }
         }else if(facility.state == FacilityState::Planned
                  || facility.state == FacilityState::UnderConstruction){
             result.committedCapacity += capacity;

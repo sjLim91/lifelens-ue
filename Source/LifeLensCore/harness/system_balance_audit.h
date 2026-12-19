@@ -143,7 +143,7 @@ class SystemBalanceAudit {
             case PresentationActionKind::Trade:return 16;
             case PresentationActionKind::Civilization:
                 switch(p.facilityAction){
-                    case FacilityBuildAction::Plan:case FacilityBuildAction::DeliverMaterial:case FacilityBuildAction::Work:return 3;
+                    case FacilityBuildAction::Plan:case FacilityBuildAction::DeliverMaterial:case FacilityBuildAction::Work:case FacilityBuildAction::Improve:return 3;
                     case FacilityBuildAction::Repair:return 4;
                     case FacilityBuildAction::Plant:case FacilityBuildAction::Water:case FacilityBuildAction::Tend:case FacilityBuildAction::Harvest:return 6;
                     case FacilityBuildAction::Fuel:case FacilityBuildAction::Ignite:case FacilityBuildAction::CollectCharcoal:

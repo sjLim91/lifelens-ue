@@ -27,6 +27,8 @@ export interface FieldFacilityArt {
   /** Visual-only space to keep residents/items readable. In Core chunks. */
   clearance: number;
   groundMark?: FieldFacilityGroundMark;
+  /** Keep the existing sprite-based pick width when only this drawing changes. */
+  preserveSpritePickWidth?: true;
 }
 
 /** Never describe a storage/worksite/sleeping mat as a completed house. */
@@ -47,6 +49,10 @@ export function fieldFacilityArt(trace: FacilityTrace): FieldFacilityArt {
     if(trace.active!==true || typeof trace.cropPlanted!=='boolean')
       return {...art,groundMark:'Unknown'};
     if(!trace.cropPlanted)return {...art,groundMark:'BareCultivatedPlot'};
+    // Sowing alone does not make a visible crop. Missing growth or yield
+    // observations must not opt older snapshots into this state.
+    if(trace.cropGrowth01===0 && trace.cropHarvestUnits===0)
+      return {...art,groundMark:'BareCultivatedPlot',preserveSpritePickWidth:true};
   }
   if (trace.state === 'Operational' && trace.facilityKind === 'FirePit'
     && (trace.active !== true || trace.lit !== true)) {

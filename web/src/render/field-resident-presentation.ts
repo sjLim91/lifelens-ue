@@ -53,14 +53,15 @@ function fieldConstructionHeading(
   const p=resident.presentation,token=p?.contextActionToken;
   if(resident.hasPosition!==true||!finite(resident.gridX)||!finite(resident.gridY)
     ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
-    ||p.civilizationIntent!=='Craft'||p.facilityAction!=='Work'
+    ||p.civilizationIntent!=='Craft'||(p.facilityAction!=='Work'&&p.facilityAction!=='Improve')
     ||typeof token!=='string'||!/^[1-9]\d{0,19}$/.test(token)
     ||!finite(p.durationTicks)||p.durationTicks<=0
     ||!p.facilityId||p.facilityId==='0'||!p.facilityKind||p.hasTargetGrid!==true
     ||!finite(p.targetGridX)||!finite(p.targetGridY)||world?.available!==true)return null;
   const facility=world.facilities?.find(f=>f.id===p.facilityId);
   if(!facility||facility.kind!==p.facilityKind
-    ||(facility.state!=='UnderConstruction'&&facility.state!=='Planned')
+    ||(p.facilityAction==='Improve' ? facility.state!=='Operational'||!facility.active
+      : facility.state!=='UnderConstruction'&&facility.state!=='Planned')
     ||facility.gridX!==p.targetGridX||facility.gridY!==p.targetGridY)return null;
   const cell=WORLD_GRID_CONTRACT.worldUnitsPerChunk/WORLD_GRID_CONTRACT.gridCellsPerChunk;
   const reach=WORLD_PRESENTATION.production.interactionDistance/cell;
@@ -231,7 +232,7 @@ export class FieldResidentMotion {
     // A verified construction action can begin after the last measured step.
     // Keep true same-sample displacement, but do not let a lingering walk
     // pulse mask work once the observed footpoint is stationary.
-    const constructionFacing=p?.facilityAction==='Work'?fieldConstructionHeading(r,x,y,world):null;
+    const constructionFacing=p?.facilityAction==='Work'||p?.facilityAction==='Improve'?fieldConstructionHeading(r,x,y,world):null;
     const stationaryWorkContact=constructionFacing!==null&&r.alive!==false
       &&r.gridX===x&&r.gridY===y&&prev?.x===x&&prev?.y===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
