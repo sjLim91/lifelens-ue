@@ -68,13 +68,17 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
     for(let i=-1;i<=1;i++)oval(footX+i*.97*cos-sin*2.9,footY+1.12*cos,.54,.65,skin);
     oval(footX,footY+1.73,2.8+Math.abs(sin)*2,.68,'#36211757');
   }
-  function arm(l:typeof near){
-    const {shoulder,elbow,hand:wrist}=l;
+  function upperArm(l:typeof near){
+    const {shoulder,elbow}=l;
     segment(shoulder,elbow,3.16,2.34,skin,.8);
     sleeve(shoulder,elbow);
+  }
+  function forearm(l:typeof near){
+    const {elbow,hand:wrist}=l;
     segment(elbow,wrist,2.45,1.54,skin,1.03);
     hand(wrist,Math.atan2(elbow[0]-wrist[0],wrist[1]-elbow[1]));
   }
+  function arm(l:typeof near){upperArm(l);forearm(l);}
   const front=cos>.01,profile=Math.abs(cos)<.01;
   const behind=!front||s.pose==='idle'||s.pose==='walk'&&!s.carry;
   const rear=cos<-.9&&s.pose!=='walk'&&s.pose!=='idle';
@@ -98,9 +102,12 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
   };
   if(!front&&!profile){if(!rear)arm(near);face();}
   else{
+    // At a low three-quarter reach the far sleeve passes behind the jaw.
+    // Only the forearm may cross the face, e.g. while eating or washing.
+    if(!behind)upperArm(far);
+    upperArm(near);
     face();
-    if(!behind)arm(far);
-    arm(near);
+    if(!behind)forearm(far);
+    forearm(near);
   }
-
 }
