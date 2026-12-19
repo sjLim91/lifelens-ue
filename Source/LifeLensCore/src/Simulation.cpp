@@ -1279,6 +1279,16 @@ bool Simulation::advancePendingContext(
     PendingContextAction& pending=runtime.pendingContext;
     if(!pending.active()) return false;
 
+    // An expired ordinary lesson cannot keep moving toward a learner.
+    // Reuse the existing expiry settlement without touching artifact lessons.
+    if(pending.kind==ContextActionKind::KnowledgeTeaching
+       &&pending.knowledgeTeachingTechnique!=TechniqueId::None
+       &&contextActionExpired(pending,world_.minute)){
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
+        clearNavigation(runtime);
+        return false;
+    }
+
     // Artifact teaching stores minutes of native close demonstration in the
     // otherwise unused quantity of this exact teaching payload. A fresh or
     // legacy native lesson starts at zero; issuedMinute still owns expiry.
