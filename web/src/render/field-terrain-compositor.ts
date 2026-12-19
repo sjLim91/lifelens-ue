@@ -22,6 +22,14 @@ const isWater=(c:TerrainChunk)=>c.waterKind==='Ocean';
 // Core-confirmed narrow springs need the same inscribed water path as rivers.
 const isVectorFlow=(c:TerrainChunk)=>
   c.waterKind==='Spring'||c.waterKind==='Stream'||c.waterKind==='River';
+// Two lake paintings, a reed-filled wetland and a stony spring. A valid
+// downstream segment always uses the flowing-water renderer instead.
+export function fieldPoolCell(chunk:TerrainChunk){
+  if(chunk.waterKind==='Wetland')return 2;
+  if(chunk.waterKind==='Lake')return Math.floor(code('pool:'+chunk.x+':'+chunk.y)*2);
+  return 3;
+}
+
 const code=(seed:string)=>{
   let h=2166136261>>>0;
   for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619)>>>0;
@@ -403,9 +411,11 @@ export function fieldBankStones(chunk:TerrainChunk){
  * during zoom, pan and animation. Capped for mobile RAM and Canvas2D budget. */
 export class FieldTerrainCompositor {
   private stones?:HTMLImageElement;
+  private ponds?:HTMLImageElement;
+  private sea?:HTMLImageElement;
   private brook?:HTMLImageElement;
   private earth?:HTMLImageElement;
-  private readonly reaches:{path:Path2D;a:GroundScreenPoint;b:GroundScreenPoint;width:number;phase:number}[]=[];
+  private readonly reaches:{path:Path2D;a:GroundScreenPoint;b:GroundScreenPoint;width:number;phase:number;pool?:boolean}[]=[];
   private readonly channels:Path2D[]=[];
   private plants?:HTMLImageElement;
   private meadow?:HTMLImageElement;
@@ -497,7 +507,8 @@ export class FieldTerrainCompositor {
     const isLinear=chunk.waterFootprintLinear&&chunk.hasDownstream&&(dx!==0||dy!==0);
     const r=width/span,cx=.5,cy=.5,ex=isLinear?cx+dx:cx,ey=isLinear?cy+dy:cy;
     const lowU=Math.min(cx,ex)-r,highU=Math.max(cx,ex)+r,lowV=Math.min(cy,ey)-r,highV=Math.max(cy,ey)+r;
-    const hasShape=isVectorFlow(chunk)&&width>0&&Number.isFinite(width)&&typeof Path2D==='function';
+    const pool=(chunk.waterKind==='Lake'||chunk.waterKind==='Wetland')&&this.ponds?.naturalWidth;
+    const hasShape=(isVectorFlow(chunk)||pool)&&width>0&&Number.isFinite(width)&&typeof Path2D==='function';
     const polygon=hasShape?waterOutline(cx,cy,ex,ey,r):null;
     const joined=polygon?new Path2D():null;
     let joinedCount=0;
@@ -553,6 +564,27 @@ export class FieldTerrainCompositor {
     }
     if(joined&&joinedCount>0){
       this.channels.push(joined);
+      if(!isLinear&&this.ponds?.naturalWidth){
+        // Fit the painted pool to the projected water diameter. The triangle
+        // union is authoritative even if a steep bank tilts the artwork.
+        const point=(u:number,v:number)=>project(chunk.x+u-.5,chunk.y+v-.5,
+          sampleFieldMeshElevation(elev,chunk.x,chunk.y,u,v));
+        const extent=Math.min(.5,r);
+        const left=point(.5-extent,.5),right=point(.5+extent,.5);
+        const top=point(.5,.5-extent),bottom=point(.5,.5+extent);
+        const center=point(.5,.5),w=right.x-left.x,h=bottom.y-top.y;
+        const phase=code('pool:'+chunk.x+':'+chunk.y);
+        const cell=fieldPoolCell(chunk);
+        const half=this.ponds.naturalWidth/2;
+        ctx.save();
+        ctx.clip(joined);
+        ctx.transform(w,right.y-left.y,0,h,center.x,center.y);
+        ctx.drawImage(this.ponds,(cell%2)*half,Math.floor(cell/2)*half,
+          half,half,-.5,-.5,1,1);
+        ctx.restore();
+        this.reaches.push({path:joined,a:left,b:right,width:w,phase,pool:true});
+        return;
+      }
       // Map the painted reach onto the projected downstream axis and its
       // perpendicular. The same clipped union used by the fallback owns
       // every pixel, including diagonal reaches and their rounded heads.
@@ -708,6 +740,23 @@ export class FieldTerrainCompositor {
     if(tile<80||(!image?.naturalWidth&&!stones?.naturalWidth))return;
     const stamps=[];
     for(const chunk of chunks){
+      const radius=(chunk.waterFootprintRadiusCells??0)/WORLD_GRID_CONTRACT.gridCellsPerChunk;
+      if(radius>0&&this.ponds?.naturalWidth&&(chunk.waterKind==='Lake'||chunk.waterKind==='Wetland')){
+        const wetland=chunk.waterKind==='Wetland';
+        const key=seed+':bank:'+chunk.x+':'+chunk.y;
+        for(let i=0;i<19;i++){
+          const a=code((i>>2)+':arc'+key)*Math.PI*2+(i%4)*.21;
+          const r=radius*(.95+code(i+':r'+key)*.19);
+          const u=.5+r*Math.cos(a),v=.5+r*Math.sin(a);
+          if(u<=0||u>=1||v<=0||v>=1)continue;
+          const grass=code(i+':g'+key)<(wetland ? .82 : .48);
+          const art=grass?image:stones;
+          const w=tile*radius*(.21+.36*code(i+':w'+key));
+          if(!art?.naturalWidth||w<6)continue;
+          const {x,y}=project(chunk.x+u-.5,chunk.y+v-.5,sample(chunk.x,chunk.y,u,v));
+          stamps.push({x,y,w,cell:i%(grass?3:4),alpha:1,art,cols:grass?3:2});
+        }
+      }
       if(stones?.naturalWidth)for(const {u,v,size,cell} of fieldBankStones(chunk)){
         const w=tile*size;
         if(w<6)continue;
@@ -755,7 +804,7 @@ export class FieldTerrainCompositor {
     ctx.save();
     ctx.translate(this.offsetX,this.offsetY);
     ctx.fillStyle='#edfff0';
-    for(const {path,a,b,width,phase} of this.reaches){
+    for(const {path,a,b,width,phase,pool} of this.reaches){
       if(width<6)continue;
       ctx.save();
       ctx.clip(path);
@@ -763,8 +812,9 @@ export class FieldTerrainCompositor {
       for(let i=0;i<9;i++){
         const tick=time*.00031+phase+i*.618034;
         const progress=tick-Math.floor(tick);
-        const t=.12+.76*progress;
-        const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+        const t=pool ? .5+.23*Math.sin(i*23+phase*7)+.035*(progress-.5):.12+.76*progress;
+        const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t
+          +(pool?width*.19*Math.cos(i*15+phase*11):0);
         ctx.globalAlpha=sun*.86*Math.sin(progress*Math.PI)**2;
         ctx.beginPath();
         ctx.ellipse(x,y,w*(.6+.35*Math.sin(i*7+tick*12)),w*.14,-.13,0,Math.PI*2);
@@ -815,6 +865,8 @@ export class FieldTerrainCompositor {
       };
       this.plants=detail('meadow-plants.webp');
       this.brook=detail('brook.webp');
+      this.ponds=detail('ponds.webp');
+      this.sea=detail('open-sea.webp');
       this.stones=detail('bank-stones.webp');
       this.earth=detail('packed-earth.webp');
     }
@@ -824,7 +876,8 @@ export class FieldTerrainCompositor {
 
   private readonly pending=new WeakMap<HTMLCanvasElement,{img:ImageData;alpha:Uint8ClampedArray}>();
   private composeMeadow(tex:HTMLCanvasElement,chunk:TerrainChunk,salt:number){
-    const meadow=this.meadow;
+    const marine=isWater(chunk);
+    const meadow=marine?this.sea:this.meadow;
     if(!meadow?.naturalWidth)return tex;
     const layer=document.createElement('canvas');
     layer.width=layer.height=256;
@@ -841,7 +894,7 @@ export class FieldTerrainCompositor {
     brush.drawImage(meadow,((x&1)^flipX)*half,((y&1)^flipY)*half,half,half,0,0,256,256);
     brush.restore();
     brush.globalCompositeOperation='soft-light';
-    brush.fillStyle='#60ad87';
+    brush.fillStyle=marine?'#699aaa':'#60ad87';
     brush.fillRect(0,0,256,256);
     brush.globalCompositeOperation='source-over';
     brush.drawImage(tex,0,0,256,256);
@@ -876,6 +929,7 @@ export class FieldTerrainCompositor {
       const neighbor=lookup(chunk.x+dx,chunk.y+dy);
       return Boolean(neighbor&&!isWater(neighbor));
     }):[];
+    const marine=water&&this.useV4Terrain&&this.sea?.naturalWidth;
     const shore=bank.some(Boolean);
     const landTiles=shore?offsets.filter((_,index)=>bank[index]):[];
     const salt=Math.floor(code(seed)*2147483647);
@@ -934,6 +988,23 @@ export class FieldTerrainCompositor {
       d[k+1]=(g+light+pigment*.87)*waterWeight+bankG*silt;
       d[k+2]=(b+light*.8+pigment*.65)*waterWeight+bankB*silt;
       d[k+3]=255;
+      if(marine){
+        // Use the existing coast-distance field for the beach, broken
+        // foam bands, shallow shelf and the open-water texture mask.
+        const fleck=terrainPigment(gx*42,gy*42,salt^37);
+        const sand=terrainPigment(gx*15,gy*15,salt^3)*26+fleck*34;
+        const coast=fieldShoreDistance(u,v,bank);
+        const beach=smooth((coast+.01+fleck*.05)/.115)*(1-smooth(depth/.58));
+        const foam=limit(1-Math.abs(depth-.45+fleck*.4)*5)*(.68+fleck*.55);
+        const shelf=depth*(1-smooth((depth-.79)/.21));
+        const sea=[51,186,180],ochre=[201,179,123];
+        for(let c=0;c<3;c++){
+          let value=(d[k+c]+sand*.6-12*(1-beach))*(1-beach)+(ochre[c]+sand)*beach;
+          value=value*(1-shelf)+(sea[c]+sand)*shelf;
+          d[k+c]=value*(1-foam)+235*foam;
+        }
+        d[k+3]=255*(1-.88*smooth((depth-.58)/.42));
+      }
       if(detailed){
         // Interpolate cover at chunk centres. Keep wet pixels free of grass.
         const a=u<.5?0:1,b=v<.5?0:1,idx=a+3*b;
@@ -944,7 +1015,7 @@ export class FieldTerrainCompositor {
         const bankShade=Number.isFinite(inset)?1-smooth((Math.abs(inset)-.25)/1.2):0;
         const dry=Number.isFinite(inset)?smooth((-inset-.15)/.65):1;
         if(bankShade>0 && inset<0){
-          const soil=bankShade*(chunk.waterFootprintLinear ? .24:.8);
+          const soil=bankShade*(chunk.waterFootprintLinear ? .24:.35);
           d[k]=d[k]*(1-soil)+(156+pigment)*soil;
           d[k+1]=d[k+1]*(1-soil)+(126+pigment)*soil;
           d[k+2]=d[k+2]*(1-soil)+(82+pigment)*soil;
@@ -956,6 +1027,13 @@ export class FieldTerrainCompositor {
         d[k]+=cover*(warmth*65-49);
         d[k+1]+=cover*(warmth*52-24);
         d[k+2]+=cover*(warmth*12-5);
+        if(inset>=0&&vectorChannels&&this.ponds?.naturalWidth&&!chunk.waterFootprintLinear
+          &&(isVectorFlow(chunk)||chunk.waterKind==='Lake'||chunk.waterKind==='Wetland')){
+          const grain=terrainPigment(gx*53,gy*53,salt^247)*53+pigment;
+          d[k]=103+grain;
+          d[k+1]=116+grain;
+          d[k+2]=67+grain;
+        }
         if(inset>=0&&chunk.waterFootprintLinear&&isVectorFlow(chunk)){
           // A shallow, pebbly shelf between the hand-painted edge and
           // Core boundary. Recede into the terrain at the downstream cut.
@@ -978,7 +1056,28 @@ export class FieldTerrainCompositor {
       this.pending.set(tex,{img,alpha});
     }
     ctx.putImageData(img,0,0);
-    if(detailed&&this.meadow?.naturalWidth)return this.composeMeadow(tex,chunk,salt);
+    if(marine&&shore){
+      const layer=this.composeMeadow(tex,chunk,salt);
+      const brush=layer.getContext('2d');
+      if(!brush)return layer;
+      // Fine sand and broken wave crests on the cached high-resolution
+      // layer, registered to the same depth field as the shelf.
+      let state=(salt^Math.imul(chunk.x,73856093)^Math.imul(chunk.y,19349663))>>>0;
+      const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+      for(let i=0;i<11000;i++){
+        const u=rand(),v=rand();
+        const coast=fieldShoreDistance(u,v,bank);
+        if(coast>.32)continue;
+        const gx=chunk.x+u-.5,gy=chunk.y+v-.5;
+        const depth=fieldOceanShoreDepth(u,v,bank,terrainPigment(gx*3,gy*3,salt^791));
+        if(depth>.9)continue;
+        const crest=Math.abs(depth-.47+terrainPigment(gx*26,gy*26,salt)*.37)<.14;
+        brush.fillStyle=crest?'rgba(244,255,238,.76)':rand()<.5?'rgba(73,62,43,.21)':'rgba(255,242,197,.32)';
+        brush.fillRect(u*256,v*256,.4+rand()*(crest?2.8:1.3),.45+rand());
+      }
+      return layer;
+    }
+    if(marine||(detailed&&this.meadow?.naturalWidth))return this.composeMeadow(tex,chunk,salt);
     if(revised)return tex;
     // Authored brushwork stays inside the cached texture, never 80 repeated
     // V-shaped marks floating above the scene. These are purely pigment.
@@ -1097,6 +1196,9 @@ export class FieldTerrainCompositor {
       key=known??this.textureKey(seed,chunk,lookup);
       if(known===undefined)this.textureKeys.set(chunk,key);
     }else key=this.textureKey(seed,chunk,lookup);
+    // A decoded sea tile replaces its low-detail fallback on the next draw.
+    if(isWater(chunk)&&this.sea?.naturalWidth)key+=':sea';
+    if(this.ponds?.naturalWidth&&!chunk.waterFootprintLinear&&chunk.waterFootprintRadiusCells)key+=':pool';
     let image=this.textures.get(key);
     if(image&&this.meadow?.naturalWidth){
       const pending=this.pending.get(image);
@@ -1120,6 +1222,33 @@ export class FieldTerrainCompositor {
     }
     if(this.useV4Terrain&&typeof ctx.transform==='function'){
       this.paintMesh(ctx,image,chunk,project,elev);
+      if(isWater(chunk)&&this.sea?.naturalWidth&&typeof Path2D==='function'){
+        const bank=grainNeighbors.map(([dx,dy])=>{
+          const neighbor=lookup(chunk.x+dx,chunk.y+dy);
+          return Boolean(neighbor&&!isWater(neighbor));
+        });
+        const point=(u:number,v:number)=>project(chunk.x+u-.5,chunk.y+v-.5,
+          sampleFieldMeshElevation(elev,chunk.x,chunk.y,u,v));
+        const key=seed+':surf:'+chunk.x+':'+chunk.y;
+        const a=point(.36,.5),b=point(.64,.5),width=b.x-a.x;
+        if(width>20){
+          // The central patch is beyond even the widest observed shelf.
+          const path=new Path2D();
+          path.rect(a.x,a.y-width*.24,width,width*.48);
+          this.reaches.push({path,a,b,width,phase:code(key),pool:true});
+        }
+        const stones=this.stones;
+        if(stones?.naturalWidth&&width>24&&bank.some(Boolean)){
+          for(let i=0;i<128;i++){
+            const u=code(key+':u'+(i*391)),v=code(key+':v'+(i*739));
+            const d=fieldShoreDistance(u,v,bank);
+            if(d<.053||d>.21||Math.min(u,v,1-u,1-v)<.05)continue;
+            const {x,y}=point(u,v);
+            const w=width*(.07+.24*code(i+':w'+key)),side=stones.naturalWidth/2;
+            ctx.drawImage(stones,i%2*side,((i>>1)%2)*side,side,side,x-w*.5,y-w*.72,w,w);
+          }
+        }
+      }
       return true;
     }
     // The ground atlas is one continuous illustrated surface. Previously
@@ -1181,7 +1310,7 @@ export class FieldTerrainCompositor {
   }
 
   clear(){this.invalidateProjectedLayer();this.textures.clear();this.textureKeySource=undefined;this.textureKeys=new WeakMap();
-    for(const art of [this.meadow,this.plants,this.earth,this.brook,this.stones])if(art)art.onload=null;
+    for(const art of [this.meadow,this.plants,this.earth,this.brook,this.stones,this.ponds,this.sea])if(art)art.onload=null;
   }
 }
 
