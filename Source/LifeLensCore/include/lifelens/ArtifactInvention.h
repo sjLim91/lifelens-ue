@@ -226,6 +226,35 @@ inline void rememberArtifactUse(Character& c,std::uint64_t id,int minute,double 
             id,artifactDesignId(a.design),0,minute,rawUnits,work,effect});return;
     }
 }
+// The first verified external acquisition owns the source of a learned
+// recipe. A failed self-authored hypothesis is not such an acquisition.
+inline void completeArtifactExternalLearning(
+    Character& learner,ArtifactTechnique& t,std::uint64_t design,int minute)
+{
+    const ArtifactEvent* first=nullptr;
+    if(t.provenance==ArtifactKnowledgeSource::Experiment && t.source==learner.id
+        && t.trials>0 && t.successes==0 && t.demonstrations==1){
+        for(const auto& e:learner.civilization.invention.ledger){
+            if(e.kind!=ArtifactEventKind::Taught || e.design!=design) continue;
+            // With exactly one previous learning exposure, a retained
+            // unique receipt must match the last learning time. Never guess
+            // a source when the receipt is missing or ambiguous.
+            if(first || !e.other || e.other==learner.id || e.minute!=t.learnedMinute){
+                first=nullptr;
+                break;
+            }
+            first=&e;
+        }
+    }
+    ++t.demonstrations;t.learnedMinute=minute;t.confidence=std::min(1.0,t.confidence+0.2);
+    if(first && t.reproducible()){
+        t.source=first->other;
+        // A read credits the record's author, not its physical carrier.
+        // Preserve the original hypothesis origin and all action receipts.
+        t.provenance=first->artifact
+            ? ArtifactKnowledgeSource::Demonstration : ArtifactKnowledgeSource::Record;
+    }
+}
 // A demonstration transfers only an actually held, used design. Two successful
 // paid meetings are needed to reproduce it; personal rejection remains possible.
 inline bool demonstrateArtifact(Character& teacher,Character& learner,int minute,double trust,std::uint64_t expected=0) {
@@ -242,7 +271,7 @@ inline bool demonstrateArtifact(Character& teacher,Character& learner,int minute
         }
         auto* t=rememberArtifactDesign(learner,a.design,minute,a.creator,teacher.id,ArtifactKnowledgeSource::Demonstration);
         if(!t)return false;
-        ++t->demonstrations;t->learnedMinute=minute;t->confidence=std::min(1.0,t->confidence+0.2);
+        completeArtifactExternalLearning(learner,*t,id,minute);
         learner.civilization.invention.record({ArtifactEventKind::Taught,a.id,id,teacher.id,minute,0,4,t->confidence});
         teacher.needs.sleep=std::min(1.0,teacher.needs.sleep+0.002);
         learner.needs.sleep=std::min(1.0,learner.needs.sleep+0.002);return true;
@@ -257,7 +286,7 @@ inline bool readArtifactRecord(Character& c,int minute,std::uint64_t expected=0)
         if(t &&(t->reproducible() ||minute<t->learnedMinute+60))continue;
         t=rememberArtifactDesign(c,record.design,minute,record.author,record.author,ArtifactKnowledgeSource::Record);
         if(!t)return false;
-        ++t->demonstrations;t->learnedMinute=minute;t->confidence=std::min(1.0,t->confidence+0.2);
+        completeArtifactExternalLearning(c,*t,id,minute);
         c.civilization.invention.record({ArtifactEventKind::Taught,0,id,record.author,minute,0,4,t->confidence});
         c.needs.sleep=std::min(1.0,c.needs.sleep+0.002);return true;
     }return false;
