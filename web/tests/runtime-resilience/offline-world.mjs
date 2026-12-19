@@ -364,6 +364,14 @@ try {
     assert.deepEqual(await readPersistedWorld(),committedRequest,
       'an incoming mutation after the initial check cannot reach put');
 
+    const mutableMetadata = { ...forwardClock };
+    const pendingMetadata = writePersistedWorld(mutableMetadata, committedRequest);
+    // Unchanged canonical bytes do not authorize invalid metadata during the await.
+    mutableMetadata.minute = -1;
+    await assert.rejects(pendingMetadata,/유효하지 않은 Core 체크포인트 비교/);
+    assert.deepEqual(await readPersistedWorld(),committedRequest,
+      'reusing the same canonical bytes must still revalidate mutable metadata');
+
     const otherBytes = withCoreHeader(committedRequest,2000,t0+5000,77);
     persistent.set('active-world',otherBytes);
     assert.equal(stageTabExitCheckpoint(backwardClock,otherBytes),false);
