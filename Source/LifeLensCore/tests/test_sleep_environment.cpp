@@ -214,6 +214,44 @@ int main()
     assert(capacity.restoreSnapshot(crowded,&error));
     assert(capacity.settlementSleepTarget(requester,target,targetId) && targetId==99202);
 
+    // Two single-slot beds: preserve a true sleeper and a reservation from
+    // another tile, but not a walker crossing to a different destination.
+    enum class BedDemand {Reserved,Arrived,TargetlessHere,TargetlessAway,Passing};
+    for(const auto demand:{BedDemand::Reserved,BedDemand::Arrived,
+            BedDemand::TargetlessHere,BedDemand::TargetlessAway,BedDemand::Passing}){
+        auto crossing=crowded;
+        crossing.world.minute=weatherMinute(crossing.world,home,false);
+        crossing.world.facilities={facility(99203,FacilityKind::SleepingPlace,firstRoof),
+            facility(99204,FacilityKind::SleepingPlace,secondRoof)};
+        for(std::size_t i=1;i<crossing.world.characters.size();++i){
+            auto& r=crossing.runtime.at(crossing.world.characters[i].id);
+            r.goal=Goal::Idle; r.plan.clear(); r.actionIndex=0;
+            r.navigationHasTarget=false; r.navigationArrived=false;
+            r.navigationTarget={}; r.navigationArrivalRadius=0;
+            r.navigationRoute.clear(); r.navigationRouteIndex=0;
+            r.navigationRouteFailed=false; r.pendingContext.clear();
+        }
+        assert(capacity.restoreSnapshot(crossing,&error));
+        assert(capacity.settlementSleepTarget(requester,target,targetId) && targetId==99203);
+
+        auto& other=crossing.runtime.at(crossing.world.characters[1].id);
+        other.goal=Goal::Sleep; other.plan={{ActionType::EmergencyUse,0,100}};
+        other.pos=demand==BedDemand::Reserved || demand==BedDemand::TargetlessAway
+            ? home : firstRoof;
+        other.navigationHasTarget=demand==BedDemand::Reserved || demand==BedDemand::Arrived
+            || demand==BedDemand::Passing;
+        other.navigationTarget=demand==BedDemand::Passing ? secondRoof
+            : other.navigationHasTarget ? firstRoof : GridPos{};
+        other.navigationArrived=demand==BedDemand::Arrived;
+        assert(capacity.restoreSnapshot(crossing,&error));
+        const bool needsSecondBed=demand==BedDemand::Reserved || demand==BedDemand::Arrived
+            || demand==BedDemand::TargetlessHere;
+        // In the passing case, the second bed is already explicitly
+        // reserved. The first one must not be blocked as well.
+        assert(capacity.settlementSleepTarget(requester,target,targetId));
+        assert(targetId==(needsSecondBed ? 99204 : 99203));
+    }
+
     // Clear-to-storm transition: existing exposed interaction replans at a
     // bounded checkpoint and walks, then stays committed to the roof.
     Simulation transitionSim(2); transitionSim.setupNewGame();

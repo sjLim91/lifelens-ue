@@ -2360,7 +2360,9 @@ bool Simulation::sleepFacilityHasCapacityFor(
            && sameGridPos(other.navigationTarget,facility.pos)){
             targetsFacility=true;
         }else if(
-            sameGridPos(other.pos,facility.pos)
+            // An unfinished approach to a different destination is not bed use.
+            (!other.navigationHasTarget || other.navigationArrived)
+            && sameGridPos(other.pos,facility.pos)
             && other.plan[other.actionIndex].type==ActionType::EmergencyUse){
             targetsFacility=true;
         }
