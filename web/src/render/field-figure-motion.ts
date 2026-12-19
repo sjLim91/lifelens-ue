@@ -1,8 +1,10 @@
+import {sampleGesture,startingDrop,type Gesture} from './field-figure-gesture';
 import type { FieldActionPose } from './field-resident-presentation';
 import type { LifeVisualStage } from './resident-life-presentation';
 
 export type Point=[number,number];
 export type FigureCondition={
+  gesture?:Gesture; cut?:number; worn?:boolean; fine?:boolean;
   belly?:number; unwell?:boolean; expression?:'smile'|'frown';
 };
 export type FigureState=FigureCondition & {
@@ -25,23 +27,25 @@ export function figureMotion(s:FigureState){
   const idle=p==='idle',low=p==='restLow',watch=p==='huntWatch';
   const picking=p==='gather',high=picking&&s.gather===0;
   const mining=picking&&s.gather===1;
-  const crouch=low?19:p==='tend'?14+3*pulse:picking&&!high?11+4*pulse:p==='care'?7+3*pulse:watch?6:0;
-  const lean=picking&&!high?9+7*pulse:p==='tend'?12+5*pulse:p==='wash'?4+6*(1-pulse):
+  const key=s.gesture?sampleGesture(s.gesture,phase):undefined;
+  const crouch=key?key[0]:low?19:p==='tend'?14+3*pulse:picking&&!high?11+4*pulse:p==='care'?7+3*pulse:watch?6:0;
+  const lean=key?key[1]:picking&&!high?9+7*pulse:p==='tend'?12+5*pulse:p==='wash'?4+6*(1-pulse):
     p==='work'?6+6*pulse:p==='build'?3+7*pulse:p==='care'?8:p==='craft'?4:watch?6:
     p==='drink'?-2*pulse:walking?3:s.unwell?5:elder?3:0;
   const seat=36-crouch+beat*1.85-(stage==='Toddler'?6:small?4:stage==='Teen'?1.5:0);
-  const sway=walking?1.55*Math.cos(t):idle?1.17+.6*wave:0;
+  const sway=key?(key[5]-key[2])*.095:walking?1.55*Math.cos(t):idle?1.17+.6*wave:0;
   const chest=seat+22-lean*lean*.021+(idle?.85*wave:0);
-  const twist=walking?-2.6*wave:p==='build'?2*wave:0;
+  const twist=key?(key[3]-key[6])*.18:walking?-2.6*wave:p==='build'?2*wave:0;
   const breadth=small?7.5:stage==='Teen'?8:s.female?8.4:10;
   const hip=project(sway,0,seat);
   const neck=project(sway,lean,chest);
   const nod=s.unwell&&idle?-1.6:p==='talk'||p==='teach'?1.3*Math.sin(t*2):idle?.42*wave:0;
   const head=project(sway,lean*1.26,chest+9+nod);
+  const baseDrop=s.gesture?startingDrop(s.gesture):crouch;
   function limb(side:number){
     const lift=walking?Math.max(0,Math.cos(t)*side)**1.5*(elder?4:7):0;
-    const stance=side*(4.6+crouch*.14+(idle?1.45:0));
-    const reach=stride*side+(idle?side*2.7:0)-(crouch?crouch*.32:0);
+    const stance=side*(4.6+baseDrop*.14+(idle?1.45:0));
+    const reach=stride*side+(idle?side*2.7:0)-(baseDrop?baseDrop*.32:0);
     const foot=project(stance,reach,2+lift);
     const knee=project(stance+sway*.5,2+(idle&&side<0?2.6:0)+reach*.48+lift*1.1+crouch*.89,seat*.53+lift*.8);
     const thigh=project(sway+side*4.4,0,seat);
@@ -67,6 +71,10 @@ export function figureMotion(s:FigureState){
       case 'teach':u=main?12:6;v=main?17:10;h=main?-7+18*pulse:-12;break;
       case 'care':u=5;v=14+3*pulse;h=-14+side*3*wave;break;
       case 'huntWatch':case 'restLow':u=7;v=9;h=-21;break;
+    }
+    if(key){
+      const i=main?2:5;
+      u=key[i];v=key[i+1];h=key[i+2];
     }
     const hand=project(sway+side*u,lean+v,chest+h);
     if(picking&&!high&&main){
