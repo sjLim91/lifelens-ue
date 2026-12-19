@@ -2356,9 +2356,10 @@ bool Simulation::sleepFacilityHasCapacityFor(
         }
 
         bool targetsFacility=false;
-        if(other.navigationHasTarget
-           && sameGridPos(other.navigationTarget,facility.pos)){
-            targetsFacility=true;
+        if(other.navigationHasTarget){
+            // An approach reserves its own destination, not any sleep site
+            // crossed on the way. Targetless existing rest may occupy its cell.
+            targetsFacility=sameGridPos(other.navigationTarget,facility.pos);
         }else if(
             sameGridPos(other.pos,facility.pos)
             && other.plan[other.actionIndex].type==ActionType::EmergencyUse){

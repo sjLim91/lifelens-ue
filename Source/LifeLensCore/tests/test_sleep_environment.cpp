@@ -132,9 +132,95 @@ static void inspectActualSleepVision(){
  }
 }
 
+static void inspectTravellingSleeperDoesNotOccupyAnotherSite()
+{
+    Simulation live(42);
+    live.setupNewGame();
+    auto setup=live.captureSnapshot();
+    assert(setup.world.objects.empty());
+    const auto actor=setup.world.characters[0].id;
+    const auto traveller=setup.world.characters[1].id;
+    const auto next=setup.world.characters[2].id;
+    const GridPos occupied{-184,549}, destination{-196,549};
+    const GridPos walkStart{-181,549}, nextStart{-184,548};
+    setup.world.facilities={
+        facility(99101,FacilityKind::SleepingPlace,occupied),
+        facility(99102,FacilityKind::SleepingPlace,destination)
+    };
+    assert(settlementPlanningCapacity(FacilityKind::SleepingPlace)==1);
+    assert(!facilityFootprintsConflict(
+        FacilityKind::SleepingPlace,occupied,FacilityKind::SleepingPlace,destination));
+    assert(settlementSleepFacilityGroundUsable(setup.world,setup.world.facilities[0]));
+    assert(settlementSleepFacilityGroundUsable(setup.world,setup.world.facilities[1]));
+    std::vector<GridPos> route;
+    assert(buildCoreGroundRoute(setup.world,walkStart,destination,0,route));
+    assert(std::any_of(route.begin(),route.end(),
+        [&](GridPos part){return sameGridPos(part,occupied);}));
+    for(auto& resident:setup.world.characters){
+        resident.needs={0.05,0.05,resident.id==actor ? 0.88
+                              : resident.id==traveller ? 0.90 : 0.05,0.05,0.05};
+    }
+    setup.runtime.at(actor).pos=occupied;
+    setup.runtime.at(traveller).pos=walkStart;
+    setup.runtime.at(next).pos=nextStart;
+    assert(live.restoreSnapshot(setup));
+    bool crossings=false;
+    for(int i=0;i<20 && !crossings;++i){
+        live.step();
+        const auto incumbent=live.observeSleepRuntimeDiagnostic(actor);
+        const auto passing=live.observeSleepRuntimeDiagnostic(traveller);
+        assert(incumbent.goal==Goal::Sleep && incumbent.arrived
+            && sameGridPos(incumbent.target,occupied));
+        assert(passing.goal==Goal::Sleep && passing.hasTarget && !passing.arrived
+            && sameGridPos(passing.target,destination));
+        crossings=sameGridPos(passing.position,occupied);
+    }
+    assert(crossings);
+    const auto shared=live.captureSnapshot();
+    assert(shared.world.characters[0].needs.sleep<0.88);
+    GridPos offer{};
+    FacilityId site=0;
+    assert(!live.settlementSleepTarget(next,offer,site)); // both real places already claimed
+
+    for(const bool wake:{false,true}){
+        auto checkpoint=shared;
+        // The ordinary physiological threshold stays in the actual runtime;
+        // this control differs only in the incumbent's bladder pressure.
+        if(wake) checkpoint.world.characters[0].needs.bladder=0.99;
+        const auto before=checkpoint.world.characters[0].needs.sleep;
+        Simulation direct(2),replay(3);
+        assert(direct.restoreSnapshot(checkpoint));
+        SimulationStateSnapshot decoded;
+        assert(decodeSimulationSnapshot(bytes(direct),decoded)&&replay.restoreSnapshot(decoded));
+        direct.enableSleepDiagnostics(true);
+        direct.step();
+        replay.step();
+        assert(bytes(direct)==bytes(replay));
+        const auto resting=direct.observeSleepRuntimeDiagnostic(actor);
+        const auto passing=direct.observeSleepRuntimeDiagnostic(traveller);
+        assert(sameGridPos(passing.target,destination)&&!passing.arrived);
+        assert(resting.counters.failedPlansByGoal[static_cast<std::size_t>(Goal::Sleep)]==0);
+        assert(direct.world().facilities[0].usageCount==0);
+        assert(direct.world().facilities[0].durability==1.0);
+        if(wake){
+            assert(!resting.hasAction && !resting.hasTarget);
+            assert(direct.world().characters[0].needs.sleep>=before);
+            assert(direct.settlementSleepTarget(next,offer,site)
+                && site==99101 && sameGridPos(offer,occupied));
+        }else{
+            assert(resting.goal==Goal::Sleep && resting.hasAction
+                && resting.arrived && sameGridPos(resting.position,occupied));
+            assert(direct.world().characters[0].needs.sleep<before);
+            assert(!direct.settlementSleepTarget(next,offer,site));
+        }
+    }
+}
+
+
 int main()
 {
     inspectActualSleepVision();
+    inspectTravellingSleeperDoesNotOccupyAnotherSite();
     DynamicEnvironmentObservation clear; clear.airTemperatureC=19;
     auto dry=evaluateSleepEnvironment(clear,deriveEnvironmentalConsequences(clear),false);
     assert(!dry.weatherProtectionPreferred && dry.recoveryMultiplier01==1.0);
