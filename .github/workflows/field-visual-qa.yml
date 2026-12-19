@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   real-field-browser:
+    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/validation/c01-1563-field-duration-20261219'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -115,3 +116,100 @@ jobs:
             artifacts/field-baseline-provenance.txt
           if-no-files-found: warn
           retention-days: 14
+
+  sandboxed-c01-field-600s:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/validation/c01-1563-field-duration-20261219'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 32
+    env:
+      QA_BASE: cb5cc314f1f3e5024551555df4701418eafca7fa
+      BEFORE_PAGES: d10bf008bf4da73caff749f5f76521e04496abbe
+      AFTER_PAGES: f5f4df9af40fc980369edb6681ac25c093f8b392
+      CORE_SHA: e06f573cb96dead3933f35f837320498b9898cfd
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Keep the exact isolated validation boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/validation/c01-1563-field-duration-20261219
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$QA_BASE"
+          mapfile -t paths < <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "${#paths[@]}" -eq 3
+          test "${paths[0]}" = .github/workflows/field-visual-qa.yml
+          test "${paths[1]}" = Tools/c01-1563-field-duration-recorder.mjs
+          test "${paths[2]}" = Tools/probe_c01_field_release_pair.mjs
+      - name: Mount immutable baseline Pages without retained credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d10bf008bf4da73caff749f5f76521e04496abbe
+          path: c01-pages-before
+          persist-credentials: false
+      - name: Mount immutable candidate Pages without retained credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f5f4df9af40fc980369edb6681ac25c093f8b392
+          path: c01-pages-after
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify both exact releases and create a new isolated seed2 test save
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C c01-pages-before rev-parse HEAD)" = "$BEFORE_PAGES"
+          test "$(git -C c01-pages-after rev-parse HEAD)" = "$AFTER_PAGES"
+          mkdir -p "$RUNNER_TEMP/c01-1563-evidence"
+          for root in c01-pages-before c01-pages-after; do
+            test "$(cat "$root/runtime/RUNTIME_COMMIT.txt")" = "$CORE_SHA"
+            (
+              cd "$root/runtime"
+              printf '%s\n' \
+                'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' \
+                '9e8f092ee492ce66b5a76f6afad1af9b2237589a9c86afce49f6cce06a314c79  lifelens_core.wasm' | sha256sum --strict --check -
+            )
+          done
+          command -v google-chrome
+          node --check Tools/c01-1563-field-duration-recorder.mjs
+          node --check Tools/probe_c01_field_release_pair.mjs
+          node Tools/c01-1563-field-duration-recorder.mjs --self-test
+          node Tools/probe_c01_field_release_pair.mjs --self-test
+          node Tools/g00_seed_checkpoint.mjs "$RUNNER_TEMP/c01-1563-fixture.json" "$GITHUB_WORKSPACE/c01-pages-before/runtime" \
+            | tee "$RUNNER_TEMP/c01-1563-evidence/fixture-receipt.txt"
+      - name: Time baseline on the foreground normal-sandbox browser for 600 seconds
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --kill-after=22s 700s node Tools/probe_c01_field_release_pair.mjs before \
+            "$GITHUB_WORKSPACE/c01-pages-before" "$RUNNER_TEMP/c01-1563-fixture.json" \
+            "$RUNNER_TEMP/c01-1563-evidence" "$(command -v google-chrome)"
+      - name: Time candidate on the same runner in a new normal-sandbox browser for 600 seconds
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --kill-after=22s 700s node Tools/probe_c01_field_release_pair.mjs after \
+            "$GITHUB_WORKSPACE/c01-pages-after" "$RUNNER_TEMP/c01-1563-fixture.json" \
+            "$RUNNER_TEMP/c01-1563-evidence" "$(command -v google-chrome)"
+      - name: Compare pinned raw timing only, with RSS and GPU explicitly unmeasured
+        shell: bash
+        run: node Tools/probe_c01_field_release_pair.mjs pair "$RUNNER_TEMP/c01-1563-evidence"
+      - name: Preserve isolated results, never the test save
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c01-1563-partial-timing-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/c01-1563-evidence/*.json
+            ${{ runner.temp }}/c01-1563-evidence/*.png
+            ${{ runner.temp }}/c01-1563-evidence/fixture-receipt.txt
+          if-no-files-found: warn
+          retention-days: 7
