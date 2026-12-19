@@ -80,6 +80,16 @@ function groupTechnologyDiscoveries(
     .sort((a, b) => b.firstMinute - a.firstMinute);
 }
 
+function currentKnowledgeCount(value: number | undefined): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value : null;
+}
+
+function formatKnowledgePopulation(count: number | null, living: number | null): string {
+  if (count === null || (living !== null && count > living)) return '미확인';
+  return living !== null && living > 0 ? `${count}/${living}명` : `${count}명`;
+}
+
 function facilitySort(a: CivilizationWorldFacility, b: CivilizationWorldFacility): number {
   const priority = (facility: CivilizationWorldFacility): number => {
     if (facility.state === 'UnderConstruction') return 3;
@@ -137,9 +147,9 @@ export function WorldActivityPanel({
   const technologySummaries = groupTechnologyDiscoveries(
     civilization.recentDiscoveries ?? [],
   ).slice(0, 6);
-  const livingResidentCount = residents.filter(
-    resident => resident.alive !== false,
-  ).length;
+  // A filtered resident list is not a population total. Only Core supplies
+  // the denominator; legacy snapshots can show a count without one.
+  const livingResidentCount = currentKnowledgeCount(civilization.society?.livingResidentCount);
   const pressuredResources = [...(civilization.resources ?? [])]
     .filter(resource => (
       Number(resource.maxQuantity) > 0
@@ -425,13 +435,20 @@ export function WorldActivityPanel({
             const discovererName = technology.firstDiscovererName
               || names.get(technology.firstDiscovererId)
               || '알 수 없음';
-            const knownCount = technology.livingKnowerCount;
-            const countLabel = knownCount === null ? '미확인'
-              : livingResidentCount > 0 ? `${knownCount}/${livingResidentCount}명` : `${knownCount}명`;
-            const diffusionState = knownCount === null ? '전파 상태 미확인'
-              : knownCount === 0 ? '생존 보유자 없음'
-                : livingResidentCount > 0 && knownCount >= livingResidentCount ? '전체 전파 완료'
-                  : knownCount > 1 ? '전파 중' : '개인 지식';
+            const population = civilization.technologyPopulation?.find(
+              status => status.technology === technology.technique,
+            );
+            // Observation and unproven hypotheses count as knowledge records,
+            // not as evidence of transmission or ability to reproduce.
+            const knownCount = currentKnowledgeCount(population?.livingKnowerCount)
+              ?? technology.livingKnowerCount;
+            const countLabel = formatKnowledgePopulation(knownCount, livingResidentCount);
+            const reproducibleCount = currentKnowledgeCount(population?.reproducibleKnowerCount);
+            const reproducibleLabel = formatKnowledgePopulation(
+              reproducibleCount !== null && knownCount !== null && reproducibleCount > knownCount
+                ? null : reproducibleCount,
+              livingResidentCount,
+            );
 
             return (
               <div
@@ -442,9 +459,10 @@ export function WorldActivityPanel({
                 <span className="observation-event-detail">
                   최초 발견 {formatResidentName(discovererName)}
                   {' · '}
-                  현재 보유 {countLabel}
-                  {' · '}
-                  {diffusionState}
+                  현재 지식 기록 {countLabel}
+                  {countLabel !== '미확인' && knownCount !== null && knownCount > 0
+                    && ' (관찰이나 가설 포함)'}
+                  {' · 재현 가능 '}{reproducibleLabel}
                 </span>
               </div>
             );
