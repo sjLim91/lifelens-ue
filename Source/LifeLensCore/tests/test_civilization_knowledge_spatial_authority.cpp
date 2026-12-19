@@ -1,12 +1,16 @@
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <utility>
 
 #include "lifelens/CivilizationKnowledgeTransmission.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/ResidentMind.h"
 #include "lifelens/SimulationSnapshotCodec.h"
+#include "lifelens/PrimitiveFireProgression.h"
+#include "lifelens/ResidentCivilizationOutcomeLearning.h"
 
 using namespace lifelens;
 
@@ -117,8 +121,138 @@ static int testAmbientCraftWitness()
     return 0;
 }
 
+static int testFirePitStoneDeliveryDoesNotDemonstrateFireMaking()
+{
+    constexpr int minute=480;
+    constexpr CharacterId makerId=1, observerId=2;
+    constexpr auto technique=TechniqueId::FireMaking;
+    WorldSeed seed=0;
+    GridPos position{};
+    SimulationStateSnapshot checkpoint;
+    // Make a legitimate nearby observer eligible for the existing witness
+    // roll and select an ordinary dry setting, without seeding a receipt.
+    for(WorldSeed candidate=1;candidate<64;++candidate){
+        const auto fact=civilizationTechniqueFactId(
+            candidate,makerId,technique,minute,CivilizationEventType::Crafted);
+        if(deterministicKnowledgeUnit(candidate+7919ULL,fact,makerId,
+               observerId,minute/15)>=.45) continue;
+        Simulation setup(candidate);
+        setup.setupNewGame();
+        auto state=setup.captureSnapshot();
+        const auto site=choosePrimitiveFirePitSite(
+            state.world,makerId,state.runtime.at(makerId).pos);
+        if(!site.available || !coreGroundTraversable(state.world,site.pos)
+           || !residentHasLineOfSight(state.world,site.pos,site.pos)
+           || deriveDynamicEnvironment(state.world.genesisIdentity(),
+                chunkCoordForGrid(site.pos),minute).precipitationIntensity01>=.65){
+            continue;
+        }
+        seed=candidate;
+        position=site.pos;
+        checkpoint=std::move(state);
+        break;
+    }
+    CHECK(seed!=0 && checkpoint.world.minute==minute);
+    auto& maker=checkpoint.world.characters[0];
+    auto& observer=checkpoint.world.characters[1];
+    CHECK(maker.id==makerId && observer.id==observerId);
+    maker.civilization.knowledge.learn(technique,KnowledgeLevel::Reproducible,.8);
+    maker.civilization.inventory=Inventory{};
+    maker.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,5,.5,1});
+    maker.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Wood,4,.5,1});
+    observer.personality.curiosity=observer.personality.sociability=.95;
+    checkpoint.runtime.at(makerId).pos=position;
+    checkpoint.runtime.at(observerId).pos=position;
+    const auto* created=establishPrimitiveFirePitProject(checkpoint.world,maker,position);
+    CHECK(created!=nullptr);
+    const FacilityId facilityId=created->id;
+    const auto factId=civilizationTechniqueFactId(
+        seed,makerId,technique,minute,CivilizationEventType::Crafted);
+    CHECK(!checkpoint.socialKnowledge.findFact(factId));
+    CHECK(!observer.civilization.knowledge.knowsAtLeast(technique,KnowledgeLevel::Observed));
+    const auto stock=[](const Character& c,MaterialKind material){
+        return c.civilization.inventory.count(ItemKind::RawMaterial,material);
+    };
+
+    for(const bool ignite:{true,false}){
+        auto input=checkpoint;
+        auto& resident=input.world.characters[0];
+        auto* pit=primitiveFirePitProject(input.world);
+        CHECK(pit && pit->id==facilityId && !pit->lit);
+        if(ignite){
+            CHECK(deliverFacilityMaterial(*pit,resident.civilization.inventory,
+                MaterialKind::Stone,5)==5);
+            CHECK(deliverFacilityMaterial(*pit,resident.civilization.inventory,
+                MaterialKind::Wood,2)==2);
+            CHECK(workOnPrimitiveFirePit(input.world,resident,facilityId,30).completed);
+            CHECK(fuelPrimitiveFirePit(input.world,resident,facilityId,2)==2);
+            CHECK(pit->active && !pit->lit && pit->fuelUnits==2);
+        }
+        auto& pending=input.runtime.at(makerId).pendingContext;
+        pending.clear();
+        const auto token=input.nextContextActionToken++;
+        pending.token=token;
+        pending.kind=ContextActionKind::Civilization;
+        pending.issuedMinute=minute;
+        pending.hasSpatialTarget=true;
+        pending.targetPos=position;
+        auto& order=pending.civilization;
+        order.intent=CivilizationIntent::Craft;
+        order.technique=technique;
+        order.facility=facilityId;
+        order.facilityKind=FacilityKind::FirePit;
+        order.facilityAction=ignite ? FacilityBuildAction::Ignite
+                                    : FacilityBuildAction::DeliverMaterial;
+        order.hasFacilityTarget=true;
+        order.facilityTargetPos=position;
+        order.item=ItemKind::RawMaterial;
+        order.material=ignite ? MaterialKind::Unknown : MaterialKind::Stone;
+        order.quantity=ignite ? 0 : 2;
+        const std::string actionKey=civilizationActionExperienceKey(order);
+
+        Simulation sim(1);
+        std::string error;
+        CHECK(sim.restoreSnapshot(input,&error));
+        sim.setExternalPhysicalExecution(true);
+        CHECK(sim.completeExternalContextAction(makerId,token,position));
+        CHECK(!sim.observePendingContextAction(makerId).active);
+        CHECK(!sim.completeExternalContextAction(makerId,token,position));
+        const auto& actualMaker=sim.world().characters[0];
+        const auto* actualPit=primitiveFirePitProject(sim.world());
+        CHECK(actualPit && actualPit->id==facilityId);
+        CHECK(std::count_if(actualMaker.memory.entries.begin(),actualMaker.memory.entries.end(),
+            [&](const auto& memory){
+                return memory.minute==minute && memory.sourceCharacter==makerId
+                    && memory.tags.size()==3 && memory.tags[0]=="action_experience"
+                    && memory.tags[1]==actionKey && memory.tags[2]=="success";
+            })==1);
+        const auto* learnerReceipt=sim.socialKnowledge().findReceipt(observerId,factId);
+        if(ignite){
+            CHECK(actualPit->active && actualPit->lit && actualPit->fuelUnits==2);
+            CHECK(actualPit->lastFireMinute==minute);
+            CHECK(stock(actualMaker,MaterialKind::Stone)==0);
+            CHECK(stock(actualMaker,MaterialKind::Wood)==0);
+            CHECK(learnerReceipt && learnerReceipt->source==MemorySource::DirectWitness);
+        }else{
+            CHECK(!actualPit->active && !actualPit->lit && actualPit->fuelUnits==0);
+            CHECK(actualPit->state==FacilityState::UnderConstruction);
+            CHECK(actualPit->lastFireMinute==-1 && stock(actualMaker,MaterialKind::Stone)==3);
+            CHECK(stock(actualMaker,MaterialKind::Wood)==4);
+            CHECK(facilityMissingMaterial(*actualPit,MaterialKind::Stone)==3);
+            CHECK(!learnerReceipt);
+        }
+        CHECK((sim.socialKnowledge().findFact(factId)!=nullptr)==ignite);
+        CHECK((sim.socialKnowledge().findReceipt(makerId,factId)!=nullptr)==ignite);
+        CHECK(sim.world().characters[1].civilization.knowledge.knowsAtLeast(
+            technique,KnowledgeLevel::Observed)==ignite);
+    }
+    return 0;
+}
+
+
 int main()
 {
+    CHECK(testFirePitStoneDeliveryDoesNotDemonstrateFireMaking()==0);
     CHECK(testAmbientCraftWitness()==0);
     constexpr std::uint64_t seed=626262;
     Simulation sim(seed);

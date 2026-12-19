@@ -540,7 +540,16 @@ bool Simulation::completeContextAction(
                 }
             }
 
-            processCivilizationKnowledgeEvent(actor,result.event);
+            // Building with stone is a paid construction action, not a
+            // demonstration of actually making fire.
+            const bool firePitStoneDelivery =
+                result.facilityKind==FacilityKind::FirePit
+                && result.facilityAction==FacilityBuildAction::DeliverMaterial
+                && result.event.technique==TechniqueId::FireMaking
+                && result.event.material==MaterialKind::Stone;
+            if(!firePitStoneDelivery){
+                processCivilizationKnowledgeEvent(actor,result.event);
+            }
             if(result.event.type==CivilizationEventType::Stored
                && result.event.material!=MaterialKind::Unknown
                && result.event.quantity>0
