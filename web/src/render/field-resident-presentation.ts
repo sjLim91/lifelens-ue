@@ -379,7 +379,7 @@ export function drawFieldResident(
   ctx.translate(x,y);
   ctx.scale(width/80*(left?-1:1),height/118*a.height);
   // Ground point never moves: shadow, feet and selection all share Core xy.
-  ellipse(ctx,0,-1,sleep?36:26,sleep?7:5.5,'rgba(19,42,30,.22)');
+  if(sleep)ellipse(ctx,0,-1,36,7,'rgba(19,42,30,.16)');
   // A lowered, attentive stance, not a strike or a prey outcome. Reuse the
   // same unarmed facing/wardrobe sprite; shear about its fixed footpoint.
   const huntWatch=frame.pose==='huntWatch';
@@ -399,10 +399,10 @@ export function drawFieldResident(
     ctx.save();
     if(left)ctx.scale(-1,1); // The rig sheets contain all eight headings.
     const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,frame.step,100*a.build,153,lifeStage,
-      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined);
+      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a);
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){
       // Preserve the same wardrobe and heading while an action sheet loads.
-      art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage);
+      art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage,undefined,a);
     }
     ctx.restore();
     if(painted && frame.pose==='gather' && frame.tool)drawFieldArtifact(ctx,frame.tool);

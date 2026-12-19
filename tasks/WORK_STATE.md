@@ -2,6 +2,48 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-19 10:49 KST — D05 2.5D 시대별 시설
+
+- main [#1529](https://github.com/sjLim91/lifelens-ue/pull/1529) `13ca8d1` → `work/field-architecture` 구현 `ab92934`. 10:49 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 518개, 최신 수정 10:45 KST, 마지막 댓글 7836939114. 별도 Core 작업 확인, 충돌 없음.
+- LifeLens용 OpenAI 이미지 생성 원화 28점. 외부 자료 없이 제작해 ImageMagick으로 투명 WebP 7장(각 768×768)으로 묶음. dwell-early/settler/agrarian/copper/bronze는 관측 시대에 맞춘 주거·저장·작업·침상 외형, dwell-hearth/land는 점화·파종·시공·주거 폐허 상태. 기존 그림은 로딩·실패·구형 모드 대체 경로로 유지. 시설의 건축 당시 시대, 개축이나 물량을 추정하지 않음.
+- Chromium 390×780 시드 77 지형의 통제 8장면, 선택 위치·반경 56개 일치. 재개 시 #1179·main·PR·검사 확인 후 병합, Pages·외부 검사 및 공개 웹 자산 대조. 실기기·실제 장기 월드 전환 별도.
+
+## 2026-12-19 10:18 KST — D03 2.5D 호수·습지·바다
+
+- main [#1542](https://github.com/sjLim91/lifelens-ue/pull/1542) `2591938` → `work/field-lake-sea` 구현 `1d173d5`. 10:17 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 최근 갱신 12월 18일 18:56 KST. 신규 지시 없음.
+- 이번 작업에서 OpenAI 이미지 생성으로 제작한 호수 2종·습지·샘 원화와 바다 타일을 ponds.webp와 open-sea.webp로 변환. 시드 77 전후 8장면, 지면 좌표 144점 일치. 재개 시 #1179·main·열린 PR 대조 후 검사·병합·Pages·외부 검증 및 공개 `?view=2.5d` 확인. Core와 3D는 변경하지 않음.
+
+## 2026-12-18 22:41 KST — D03/D05 2.5D 물가와 마을
+
+- main [#1541](https://github.com/sjLim91/lifelens-ue/pull/1541) `e7fe933` → `work/field-brook` 구현 `0f744ba`. 22:40 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 최근 갱신 18:56 KST. 변경 지시 없음.
+- 재개 시 #1179·main·열린 PR 대조 후 검사·병합·Pages·외부 검증 및 공개 `?view=2.5d` 확인. 3D와 Core 변경 제외. 이번 작업에서 OpenAI 이미지 생성으로 제작한 물길 3종, 수변석 4종, 마당 2종을 각각 brook.webp, bank-stones.webp, packed-earth.webp로 변환. 실제 수계 경계 밖으로 물길을 연장하지 않음.
+
+## 2026-12-18 22:13 KST — D04 2.5D 초지와 숲
+
+- main [#1540](https://github.com/sjLim91/lifelens-ue/pull/1540) `4869601` → `work/field-understory` 구현 `7ecb294`. 22:13 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 최근 갱신 18:56 KST. 변경 지시 없음.
+- 재개 시 #1179·main·열린 PR 대조 후 검사·병합·Pages·외부 검증 및 공개 `?view=2.5d`에서 `meadow-plants.webp` 로드 확인. 3D 변경 제외. 새 원화는 이번 작업에서 OpenAI 이미지 생성으로 만든 투명 3×3 식생 시트를 756×756 WebP로 변환한 것임.
+
+## 2026-12-18 21:50 KST — D05 주민 근경 세부 묘사
+
+- main [#1539](https://github.com/sjLim91/lifelens-ue/pull/1539) `973dfae` → `work/resident-head-detail` 구현 `847e801`. 21:49 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 최근 갱신 18:56 KST. 변경 지시 없음.
+- 재개 시 #1179·main·열린 PR 대조, 해당 PR 검사·병합·Pages·외부 검사·공개 `?view=2.5d` 확인. #1536 누운 주민 선택과 원본 3D 리그 변경 제외. 가림이 있는 자세는 기존 머리 표현 유지.
+
+## 2026-12-18 21:30 KST — D05 현장 근경과 이동
+
+- main [#1538](https://github.com/sjLim91/lifelens-ue/pull/1538) `4a49c27`에서 `work/field-detail-pan`의 `41d618d` 지면 재사용, `2ac7c51` 주민 및 수계 색조 작업. 21:29 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 최근 갱신 18:56 KST. 변경 지시 없음.
+- 재개 시 #1179·main·열린 PR과 검사 결과 대조 후 병합 여부, Pages 및 외부 검사, 공개 `?view=2.5d`를 확인. #1536과 G02 검토판 제외. 후속 검증은 장거리 이동·확대 전환 및 실제 기기.
+
+## 2026-12-18 21:12 KST — D02~D05/D16 현장 2.5D
+
+- 시작 main [#1537](https://github.com/sjLim91/lifelens-ue/pull/1537) `25c12fd`, `work/field-ground-light` 구현 `879fd28`. 21:09 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 마지막 갱신 18:56 KST. 신규 지시 없음.
+- 재개 시 main·열린 PR·#1179를 다시 확인하고 해당 브랜치의 PR 검사와 병합 여부, Pages 및 외부 검사, 공개 `?view=2.5d`를 순서대로 확인. #1536 누운 주민 선택 및 별도 G02 검토판 제외. 기존 3D 작업 #1537은 Pages·외부 검증 통과.
+
+## 2026-12-18 20:47 KST — G07/D11 원거리 동물 자세 (Chromium 대조 통과)
+
+- main `d5bf297` → `work/g07-native-far-pose`. 열린 PR 28건 및 [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건 확인(20:39 KST, 마지막 갱신 18:56 KST). 같은 범위 배정 발견 없음.
+- 20:47 KST main 동일, #1179 댓글 518건 갱신·신규 없음. 열린 PR 28건에서 구현·검사 파일 중복 없음. 구현 `51c05d5`, 검증 자료는 작업 세션의 `G07-D11-evidence.zip`.
+- 재개 시 main·PR·#1179와 Pages·외부 검증 이력을 조회해 마지막 성공 단계부터 진행. 실제 앱 기본 시야각과 실기기 인수는 남았다. 배포 후 공개 번들 확인 필요. Core·2.5D·호랑이 별도 경로 변경 없음.
+
 ## 2026-12-18 12:00 KST — 공개판 및 재개 위치
 
 - **현재 공개 [G03 #1513](https://github.com/sjLim91/lifelens-ue/pull/1513):** 제품 main `716dd947cc2540f206caeb6d01681813dc5a3867`, Pages `65811dfd55462466097a5dc5e7541aa5f6861079`, Core `0a27f286c4401d5de52209b594ac75b9fa138d42`. [Pages](https://github.com/sjLim91/lifelens-ue/actions/runs/50213241142)·[외부 검증](https://github.com/sjLim91/lifelens-ue/actions/runs/50213247849) 성공. [공개 3D](https://sjlim91.github.io/lifelens-ue/) 390×844 Chromium의 같은 자연 세계와 카메라에서 샘→개울 중심선의 실제 수면 메쉬가 검사점 31곳 중 1→31곳, 마른 제방과 저장 복원은 동일했다. 전체 화면·실기기 성능 판정 아님. [공개 원본](https://chatgpt.com/library?file_id=libfile_e83e7c69bd7c8191bd6bbd7d2a04a08f).
