@@ -1,7 +1,7 @@
 import type { Resident, WorldObjectsPayload } from '../runtime/core-types';
 import { reservedConsumptionStage } from '../render/field-resident-actions';
 import { residentActionCue } from '../render/resident-action-context';
-import { formatActivity } from './observer-format';
+import { formatActivity, formatLifeEvent } from './observer-format';
 import { isGatheringPlantFood } from './resident-experiences';
 
 export function residentStatusText(
@@ -9,6 +9,7 @@ export function residentStatusText(
   residents: Resident[],
   worldObjects?: WorldObjectsPayload,
 ): string {
+  if (resident.alive === false) return formatLifeEvent('Death');
   const directive = resident.presentation;
   // A Sink can enter Interacting before debit. Where the object clock is
   // unavailable describe an attempt, never infer payment from inventory.

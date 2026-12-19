@@ -198,7 +198,18 @@ testCase('settled foundation delivery distinguishes payment from a pending or ge
   const transport = { ...result, phase: 'Moving', facilityAction: 'DeliverMaterial',
     facilityId: '2', facilityKind: 'SleepingPlace', contextActionToken: '53', durationTicks: 4 };
   assert.match(cue(transport), /나무 자재를 .*운반 중/u);
-  assert.match(cue({ ...transport, phase: 'Interacting' }), /자재 전달 중/u);
+  const onSite = { ...transport, phase: 'Interacting' };
+  assert.match(cue(onSite), /납품 지점 근처 · 나무 자재/u);
+  assert.match(residentStatusText(model(onSite), []), /납품 지점 근처 · 나무 자재/u);
+  assert.match(cue(onSite, true), /나무 자재를 .*운반 중/u);
+  for (const input of [
+    { targetGridX: 1105 },
+    { hasTargetGrid: false },
+    { targetGridX: undefined },
+    { targetGridY: 248.5 },
+  ]) assert.match(cue({ ...onSite, ...input }), /자재 납품 시도 중/u);
+  assert.match(cue(onSite, false, { hasPosition: false }), /자재 납품 시도 중/u);
+  assert.equal(cue({ ...onSite, active: false, phase: 'Idle', contextActionToken: '0' }), undefined);
   for (const input of [
     // Expired/restored Idle has no receipt; an artifact trial with otherwise
     // identical fields (including spatial target) still owns its design ID.
@@ -292,6 +303,21 @@ testCase('resident list status falls back to legacy activity only when presentat
     presentation: { active: false },
   });
   assert.equal(residentStatusText(waiting, [waiting]), '대기');
+});
+
+testCase('explicit Core death is not a live action or idle status', () => {
+  const idle = resident({ id: '5', alive: true, activityLabel: 'Idle', presentation: { active: false } });
+  assert.equal(residentStatusText(idle, [idle]), '대기');
+  assert.equal(residentStatusText({ ...idle, alive: undefined }, []), '대기');
+  assert.equal(residentStatusText({ ...idle, alive: null }, []), '대기');
+  assert.equal(residentStatusText({ ...idle, alive: false }, []), '사망');
+  assert.equal(residentStatusText({
+    ...idle,
+    alive: false,
+    presentation: { active: true, kind: 'Physical', phase: 'Interacting', physicalGoal: 'Sleep' },
+  }, []), '사망');
+  const historicalAction = { id: '5', activityLabel: 'Sleep' };
+  assert.equal(residentStatusText(historicalAction, []), '수면');
 });
 
 testCase('designated care text requires observed offsite transport, preserves true site and legacy', () => {
