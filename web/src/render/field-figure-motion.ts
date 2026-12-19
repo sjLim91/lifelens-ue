@@ -21,35 +21,37 @@ export function figureMotion(s:FigureState){
   const beat=walking?Math.cos(t)**2:0;
   const idle=p==='idle',low=p==='restLow',watch=p==='huntWatch';
   const picking=p==='gather',high=picking&&s.gather===0;
-  const crouch=low?19:p==='tend'?14+3*pulse:picking&&!high?13+5*pulse:p==='care'?7+3*pulse:watch?6:0;
-  const lean=picking&&!high?11+10*pulse:p==='tend'?12+5*pulse:p==='wash'?4+6*(1-pulse):
+  const mining=picking&&s.gather===1;
+  const crouch=low?19:p==='tend'?14+3*pulse:picking&&!high?11+4*pulse:p==='care'?7+3*pulse:watch?6:0;
+  const lean=picking&&!high?9+7*pulse:p==='tend'?12+5*pulse:p==='wash'?4+6*(1-pulse):
     p==='work'?6+6*pulse:p==='build'?3+7*pulse:p==='care'?8:p==='craft'?4:watch?6:
     p==='drink'?-2*pulse:walking?3:elder?3:0;
-  const seat=36-crouch+beat*1.85-(small?4:0);
-  const sway=walking?1.55*Math.cos(t):idle?.75*wave:0;
-  const chest=seat+22-lean*lean*.027+(idle?.85*wave:0);
+  const seat=36-crouch+beat*1.85-(stage==='Toddler'?6:small?4:stage==='Teen'?1.5:0);
+  const sway=walking?1.55*Math.cos(t):idle?1.17+.6*wave:0;
+  const chest=seat+22-lean*lean*.021+(idle?.85*wave:0);
   const twist=walking?-2.6*wave:p==='build'?2*wave:0;
-  const breadth=small?7.5:s.female?8.4:10;
+  const breadth=small?7.5:stage==='Teen'?8:s.female?8.4:10;
   const hip=project(sway,0,seat);
   const neck=project(sway,lean,chest);
   const nod=p==='talk'||p==='teach'?1.3*Math.sin(t*2):idle?.42*wave:0;
   const head=project(sway,lean*1.26,chest+9+nod);
   function limb(side:number){
     const lift=walking?Math.max(0,Math.cos(t)*side)**1.5*(elder?4:7):0;
-    const stance=side*(4.6+crouch*.14);
-    const reach=stride*side-(crouch?crouch*.32:0);
+    const stance=side*(4.6+crouch*.14+(idle?1.45:0));
+    const reach=stride*side+(idle?side*2.7:0)-(crouch?crouch*.32:0);
     const foot=project(stance,reach,2+lift);
-    const knee=project(stance+sway*.5,2+reach*.48+lift*1.1+crouch*.89,seat*.53+lift*.8);
+    const knee=project(stance+sway*.5,2+(idle&&side<0?2.6:0)+reach*.48+lift*1.1+crouch*.89,seat*.53+lift*.8);
     const thigh=project(sway+side*4.4,0,seat);
     const shoulder=project(sway+side*breadth,lean+side*twist,chest-3);
     // Pose targets are local to the shoulder girdle, without inventory guesses.
     const main=side===-1;
-    let u=breadth+1.6,v=-stride*side*.94+(idle?wave:0),h=-26+Math.abs(stride)*.32;
+    let u=breadth+1.9,v=-stride*side*.94+(idle?wave:0),h=-26+Math.abs(stride)*.32;
     switch(p){
+      case 'idle': v=side<0?4+wave:-1;h+=side<0?2.6:0;break;
       case 'walk': if(s.carry){u=7;v=11;h=-14;}break;
       case 'gather':
         if(high){u=5;v=13+7*pulse;h=main?-10+14*pulse:-13;}
-        else{u=main?4:9;v=main?6+pulse*3:-4;h=main?-24:-17;}
+        else{u=main?4:9;v=main?7+pulse*3:-4;h=main?(mining?-9-15*pulse:-21-3*pulse):-17;}
         break;
       case 'tend':u=6+side*3*wave;v=7+side*6*wave;h=-22+side*2*wave;break;
       case 'build':u=4;v=main?11+8*pulse:15;h=main?6-23*pulse:-13;break;
@@ -64,6 +66,11 @@ export function figureMotion(s:FigureState){
       case 'huntWatch':case 'restLow':u=7;v=9;h=-21;break;
     }
     const hand=project(sway+side*u,lean+v,chest+h);
+    if(picking&&!high&&main){
+      // Complete a ground reach at the projected contact point, including the
+      // foreshortened front/back views. Do not extend the feet towards it.
+      hand[1]+=pulse*(project(sway+side*u,lean+v,2)[1]-hand[1]);
+    }
     const fold=Math.max(0,1-(v*v+(h+3)**2+(u-breadth)**2)/570);
     const elbow=project(sway+side*((u+breadth)*.5+1.25+fold*4),lean+(v+side*twist)*.5-3-fold*3,
       chest+(h-3)*.5-1-fold*8);

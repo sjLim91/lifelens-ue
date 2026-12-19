@@ -57,6 +57,11 @@ export function portrait(b:Brushes,t:RigTones,row:number,elder:boolean,young:boo
     oval(knotX,-8,style===1?4.8:3.4,3.8,glow(knotX-1,-10,6,shine,hair,outline));
     path(`M${knotX-3} -8 q3 -5 6 -1 M${knotX-2} -6 q3 -5 4 -5`,undefined,'#ffdeac55',.46);
   }
+  if(style===1&&female&&angle>0){
+    const x=angle===4?0:6;
+    for(let i=0;i<6;i++)oval(x+i*.54,2+i*2.2,3.3-i*.34,3.08,
+      glow(x+i*.54-1,1+i*2.2,4,shine,hair,outline),-.35);
+  }
   oval(0,-.9,8.05,8.65,locks);
   if(!back){
     const ear=profile?1.1:turn?5.1:7;
@@ -96,10 +101,20 @@ export function portrait(b:Brushes,t:RigTones,row:number,elder:boolean,young:boo
     if(angle===3)oval(-6,2,1.13,2.3,light);
     oval(.5,0,7.4,7.68,locks);
   }
-  for(let i=-4;i<=4;i++){
-    const x=i*1.72;
-    path(`M${i*.56} -8.7 Q${x} -6 ${x} ${back?5-Math.abs(i):i===0?-4:-3} Q${x-1.4} -6 ${i*.56} -8.7`,'#ffebbc35');
+  // Broken locks, temples and directional glints keep the hairline irregular.
+  if(style===0||style===2){
+    for(let i=-3;i<=3;i++){
+      const x=i*2.04,y=-8.82+i*i*.31+(i%2)*.47;
+      oval(x,y,2.12,1.74,glow(x-.36,y-1.4,3.7,shine,hair,shade(hair,.88)));
+    }
   }
+  for(let i=-4;i<=4;i++){
+    const x=i*1.72+Math.sin(i*2.7)*.49;
+    path(`M${i*.56} -8.7 Q${x} -6 ${x} ${back?5-Math.abs(i):i===0?-4:-3} Q${x-1.4} -6 ${i*.56} -8.7`,'#ffebbc24');
+  }
+  if(!back&&style!==2)path('M6 -5 Q9 -2 6 4 Q7 0 5 -2Z',hair);
+  if(!back&&style===3)path('M-4 -7 Q-5 -1 -2 0 Q-3 -2 1 -6Z',hair);
+  if(!back&&style===0)path('M-6 -6 Q-4 -1 -1 -1 L-2 -4 2 -3 -1 -7Z',hair);
   if(back&&topknot)oval(knotX*.68,2,3.45,3.6,glow(-1,0,6,shine,hair,outline));
   c.restore();
 }

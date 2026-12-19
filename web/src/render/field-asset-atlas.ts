@@ -1,3 +1,4 @@
+import { figureMotion, type Point } from './field-figure-motion';
 import { FigureCache, samplePhase } from './field-figure-cache';
 import type {FieldBuilding,LoadedBuilding} from './field-architecture';
 import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
@@ -96,6 +97,11 @@ export function shadeFieldRigPixels(pixels:Uint8ClampedArray,width:number,tones:
   }
 }
 
+export interface FigureDetails {
+  stance?:'restLow'|'huntWatch';
+  carry?:boolean;
+  grip?: (point:Point)=>void;
+}
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
   setFieldLight?(direction:number,strength:number):void;
@@ -105,7 +111,7 @@ export interface FieldSpritePainter {
   drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
     frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
-    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string,tones?:RigTones,carry?:boolean):boolean;
+    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string,tones?:RigTones,detail?:FigureDetails):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
@@ -132,7 +138,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     if (this.started || this.disposed || typeof Image === 'undefined'
       || typeof document === 'undefined') return;
     this.started = true;
-    if (this.rigResidentsEnabled) {
+    if (this.rigResidentsEnabled && typeof Path2D==='undefined') {
       this.loadRigSheet('female');
       this.loadRigSheet('male');
     }
@@ -348,15 +354,24 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return sheet;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string,tones?:RigTones,carry?:boolean):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string,tones?:RigTones,detail?:FigureDetails):boolean {
     if (!this.rigResidentsEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
     if(tones&&typeof document!=='undefined'&&typeof Path2D!=='undefined'){
+      const action=detail?.stance??pose;
       const state={female,wrap:wrapped,row:pose==='sleep'?fieldSleepSideRows[row]:row,
-        stage:sleepStage,pose,phase:samplePhase(pose,phase),carry,
+        stage:sleepStage,pose:action,phase:samplePhase(action,phase),carry:detail?.carry,
         gather:pose==='gather'?fieldGatherClipSlot(gatherMaterial):undefined};
-      if(this.figures.draw(ctx,tones,state,width,height,this.sunDirection,this.shadowAlpha))return true;
+      if(this.figures.draw(ctx,tones,state,width,height,this.sunDirection,this.shadowAlpha)){
+        if(detail?.grip){
+          const {near,far}=figureMotion(state);
+          const [x,y]=detail.carry?[(near.hand[0]+far.hand[0])/2,(near.hand[1]+far.hand[1])/2]:
+            near.side===-1?near.hand:far.hand;
+          detail.grip([x*width/96,y*height/112]);
+        }
+        return true;
+      }
     }
     const key=female?'female':'male';
     const garment=wrapped?key+'-wrap':key;

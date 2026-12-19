@@ -399,15 +399,31 @@ export function drawFieldResident(
     const female=r.sex==='Female';
     ctx.save();
     if(left)ctx.scale(-1,1); // The rig sheets contain all eight headings.
-    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,frame.pose==='idle'?frame.breath??0:frame.step,100*a.build,153,lifeStage,
-      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,frame.woodCargo);
+    const stance=frame.pose==='huntWatch'||frame.pose==='restLow'?frame.pose:undefined;
+    const phase=frame.pose==='idle'?((frame.breath??0)+fieldVisualUnit(r.id,0,0,117))%1:frame.step;
+    let grip:[number,number]|undefined;
+    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,
+      frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
+      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,{
+        stance,carry:frame.woodCargo,
+        grip:frame.tool||frame.woodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
+      });
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){
       // Preserve the same wardrobe and heading while an action sheet loads.
       art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage,undefined,a);
     }
     ctx.restore();
-    if(painted && frame.pose==='gather' && frame.tool)drawFieldArtifact(ctx,frame.tool);
-    if(painted && frame.pose==='walk' && frame.woodCargo)drawFieldWoodCargo(ctx,frame.step,side);
+    if(painted && frame.pose==='gather' && frame.tool){
+      ctx.save();
+      if(grip){
+        ctx.translate(grip[0],grip[1]);
+        ctx.rotate(.48+.47*Math.cos(phase*2*Math.PI));ctx.scale(.51,.51);
+        ctx.translate(-26,56);
+      }
+      drawFieldArtifact(ctx,frame.tool);
+      ctx.restore();
+    }
+    if(painted && frame.pose==='walk' && frame.woodCargo)drawFieldWoodCargo(ctx,frame.step,side,grip);
     if(painted && frame.pose==='walk' && frame.copperChargeCargo)drawFieldCopperChargeCargo(ctx,frame.step);
     // Until the matching base sheet is ready, keep the ground contact only.
     // Loading and failed requests must never switch to the old character.

@@ -41,23 +41,26 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
   }
   function leg(l:typeof near){
     const {foot,knee,thigh,lift}=l;
-    const footX=foot[0]-sin*2,footY=foot[1]+cos*.74;
+    const footX=foot[0]-sin*2+l.side*.56,footY=foot[1]+cos*.74;
     segment(thigh,knee,4.8,3.38,shadow,1.17);
-    segment(knee,foot,3.34,1.98,skin,1.72);
-    oval(knee[0],knee[1]-.5,2.75,2.08,glow(knee[0]-.9,knee[1]-1,4,shade(skin,1.12),skin,shadow));
-    oval(footX,footY,3+Math.abs(sin)*2.65,2.48,
+    segment(knee,foot,3.03,1.66,skin,1.92);
+    oval(knee[0],knee[1]-.5,2.41,1.8,glow(knee[0]-.9,knee[1]-1,4,shade(skin,1.12),skin,shadow));
+    oval(footX,footY,2.75+Math.abs(sin)*2.67,2.17,
       glow(footX-.55,footY-1.4,5,skin,shadow,shade(skin,.48)),lift*sin*.038);
+    for(let i=-1;i<=1;i++)oval(footX+i*.97*cos-sin*2.9,footY+1.12*cos,.54,.65,skin);
     oval(footX,footY+1.73,2.8+Math.abs(sin)*2,.68,'#36211757');
   }
   function arm(l:typeof near){
     const {shoulder,elbow,hand:wrist}=l;
-    segment(shoulder,elbow,3.26,2.48,skin,.82);
+    segment(shoulder,elbow,3.16,2.34,skin,.8);
     sleeve(shoulder,elbow);
-    segment(elbow,wrist,2.62,1.74,skin,.88);
+    segment(elbow,wrist,2.45,1.54,skin,1.03);
     hand(wrist);
   }
   const front=cos>.01,profile=Math.abs(cos)<.01;
   const behind=!front||s.pose==='idle'||s.pose==='walk'&&!s.carry;
+  const rear=cos<-.9&&s.pose!=='walk'&&s.pose!=='idle';
+  if(rear)arm(near);
   if(behind)arm(far);
   const legs=[far,near].sort((a,b)=>a.foot[1]+a.lift-b.foot[1]-b.lift);
   legs.forEach(leg);
@@ -68,17 +71,17 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
     c.save();c.translate(...head);
     c.rotate(-Math.sign(sin)*lean*.015);
     if(small)c.scale(1.22,1.22);
+    if(lean>9&&front)c.scale(1,.91);
     oval(0,5,8,5,'#30171040');
     portrait(b,t,s.row,elder,small,s.female,s.pose==='idle'&&s.phase===.75,
       (s.pose==='talk'||s.pose==='teach')&&wave>.22);
     c.restore();
   };
-  if(!front&&!profile){arm(near);face();}
+  if(!front&&!profile){if(!rear)arm(near);face();}
   else{
     face();
     if(!behind)arm(far);
     arm(near);
   }
-  // A low gathering stance may hide the legs, never the hands.
-  if(s.pose==='gather'&&front)hand(near.hand);
+
 }

@@ -16,6 +16,15 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
     oval(half*.45,y+1.3,1.18,1.06,'#d8ab63');
     oval(half*.45-.3,y+.95,.5,.31,'#ffeeaf');
   };
+  // Thread runs with the cut of each panel rather than screen coordinates.
+  function weave(w:number,top:number,bottom:number){
+    for(let i=-w;i<=w;i++){
+      const x=i+.23*Math.sin(i*4);
+      path(`M${x} ${top} Q${x-.95} ${(bottom+top)/2} ${x*.93} ${bottom}`,
+        undefined,i%2?'#391c183d':'#fff3d647',.32);
+    }
+    for(let i=top;i<bottom;i+=1.32)path(`M${-w} ${i} q${w} 2 ${w*2} 0`,undefined,'#43201132',.35);
+  }
   function tunic(neck:Point,hip:Point,side:number,front:boolean){
     const width=(s.female?9.8:11.4)-Math.abs(side)*3.6;
     c.save();c.translate(...hip);
@@ -25,10 +34,14 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
     path('M-4 -23 Q-9 -23 -11 -18 L-7 -6 -8 1 Q0 3 8 1 L7 -6 11 -18 Q9 -23 4 -23Z',linen,outline);
     path('M-8 -18 Q-7 -12 -2 -9 L-6 -10 -5 -5 -8 -10 Z M7 -17 L1 -7 5 -10 3 -6 7 -7Z','#2b171534');
     path('M-7 -13 Q-4 -10 1 -10 Q-5 -9 -7 -13 M-2 -20 L-3 -13 -4 -16Z','#fff3c337');
+    weave(7,-19,-6);
+    path('M-8 -17 L-6 -10 -2 -8 -7 -9Z M8 -17 Q4 -10 0 -8 L6 -10Z','#37221c36');
     if(front){
       path('M-5 -22 L0 -13 5 -22Z',t.skinShadow??t.skin);
       path('M-5 -22 L0 -13 5 -22 M0 -13 L0 -9',undefined,dark,2.35);
       path('M-5 -22 L0 -13 5 -22 M0 -13 L0 -9',undefined,edge,.83);
+      for(let j=0;j<3;j++)path(`M-1 ${-14+j*1.6} l2 -1`,undefined,'#e7c18a',.58);
+      path('M-7 -9 Q-5 -6 -3 -7 M1 -7 Q5 -8 6 -11',undefined,'#fee0a645',.85);
     }
     if(s.wrap){
       path('M-12 -20 Q-9 -25 -4 -24 Q0 -15 10 -13 L8 -6 Q-3 -8 -12 -20Z',
@@ -51,6 +64,11 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
       path(`M${x*.66} -4 Q${x*.68} 6 ${x-1.5} 11 L${x+.2} 11Z`,'#32171338');
       path(`M${x*.6} -3 Q${x*.83} 6 ${x+.7} 10 L${x+1.3} 10Z`,'#ffeab328');
     }
+    weave(8,0,9);
+    for(let j=-4;j<=4;j++){
+      const y=8.35-j*j*.12;
+      path(`M${j*2.39} ${y} l.9 1.2 .9 -1.2`,undefined,edge,.54);
+    }
     if(s.wrap)path('M-9 -3 L-5 13 3 11 8 -3Z',gradient(-8,0,12,0,'#824331','#c8945f','#8d5636'),outline);
     c.translate(0,-1.32);path(bottom,undefined,edge,.93);c.translate(0,1.32);
     band(8.22,-4);
@@ -65,5 +83,5 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
     path('M-3.8 -.9 Q0 1.2 3.8 -.9',undefined,edge,1.03);
     c.restore();
   }
-  return {tunic,hem,sleeve,cloth};
+  return {tunic,hem,sleeve};
 }
