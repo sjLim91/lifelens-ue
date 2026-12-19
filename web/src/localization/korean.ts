@@ -559,6 +559,12 @@ export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
   positive_interaction: '좋은상호작용',
   help: '도움',
   comfort: '위로',
+  // Core-confirmed injury support records transfer, not use or recovery.
+  injury_care_provision: '부상 주민 물품 지원',
+  plant_food: KOREAN_MATERIAL_LABELS.PlantFood,
+  portable_water: '휴대한 물',
+  given: '전달함',
+  received: '받음',
   conflict: '갈등',
   betrayal: '배신',
   rejection: '거절',
