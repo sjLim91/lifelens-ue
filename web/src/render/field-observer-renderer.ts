@@ -393,14 +393,16 @@ export function paintFieldWorld(
     const facilityArt=fieldFacilityArt(trace);
     const name=facilityArt.sprite;
     const hasWideGroundMark=facilityArt.groundMark && facilityArt.groundMark!=='UnlitFirePit';
-    const fallbackHeight=adultHeight*(hasWideGroundMark ? .48 : facilityHeight[name==='furnace-off'?'furnace':name]??1);
+    const spriteHeight=adultHeight*(facilityHeight[name==='furnace-off'?'furnace':name]??1);
+    const fallbackHeight=hasWideGroundMark ? adultHeight*.48 : spriteHeight;
     const fallbackSize=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,fallbackHeight);
+    const pickWidth=facilityArt.preserveSpritePickWidth ? fieldArtworkWidth(name,spriteHeight) : fallbackSize;
     const frame=mesh&&(facilityArt.groundMark!=='Ruined'||trace.facilityKind==='Shelter')?fieldBuilding(facilityArt,options.civilization.available
       ?options.civilization.era?.currentEra?.id:undefined):undefined;
     const building=frame&&visible(p.x,p.y,adultHeight*3)?art.building?.(frame):undefined;
     const height=building?adultHeight*building.height:fallbackHeight;
     const size=building?height*building.rect[2]/building.rect[3]:fallbackSize;
-    const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,fallbackSize*.36)};
+    const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,pickWidth*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
     if(mesh&&item&&!facilityArt.groundMark&&['hut','store','workbench','furnace','furnace-off'].includes(name)){
       terrainPainter?.paintYard(ctx,p.x,p.y,size,name==='furnace'||name==='furnace-off');
