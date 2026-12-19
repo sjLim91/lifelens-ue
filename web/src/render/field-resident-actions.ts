@@ -154,7 +154,7 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
   }
   if(p.civilizationIntent==='Craft'||p.civilizationIntent==='Experiment') {
     const action=p.facilityAction;
-    if((action==='Work'||action==='Repair')&&proximate
+    if((action==='Work'||action==='Repair'||(action==='Improve'&&p.contextActionToken!=='0'))&&proximate
       &&p.facilityId&&p.facilityId!=='0')return {pose:'build',tool:null};
     if(['Plant','Water','Tend','Harvest'].includes(action??'')
       &&proximate&&p.facilityKind==='CultivatedPlot'

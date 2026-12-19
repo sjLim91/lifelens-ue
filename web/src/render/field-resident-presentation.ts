@@ -53,14 +53,15 @@ function fieldConstructionHeading(
   const p=resident.presentation,token=p?.contextActionToken;
   if(resident.hasPosition!==true||!finite(resident.gridX)||!finite(resident.gridY)
     ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
-    ||p.civilizationIntent!=='Craft'||p.facilityAction!=='Work'
+    ||p.civilizationIntent!=='Craft'||(p.facilityAction!=='Work'&&p.facilityAction!=='Improve')
     ||typeof token!=='string'||!/^[1-9]\d{0,19}$/.test(token)
     ||!finite(p.durationTicks)||p.durationTicks<=0
     ||!p.facilityId||p.facilityId==='0'||!p.facilityKind||p.hasTargetGrid!==true
     ||!finite(p.targetGridX)||!finite(p.targetGridY)||world?.available!==true)return null;
   const facility=world.facilities?.find(f=>f.id===p.facilityId);
   if(!facility||facility.kind!==p.facilityKind
-    ||(facility.state!=='UnderConstruction'&&facility.state!=='Planned')
+    ||(p.facilityAction==='Improve' ? facility.state!=='Operational'||!facility.active
+      : facility.state!=='UnderConstruction'&&facility.state!=='Planned')
     ||facility.gridX!==p.targetGridX||facility.gridY!==p.targetGridY)return null;
   const cell=WORLD_GRID_CONTRACT.worldUnitsPerChunk/WORLD_GRID_CONTRACT.gridCellsPerChunk;
   const reach=WORLD_PRESENTATION.production.interactionDistance/cell;
@@ -231,7 +232,7 @@ export class FieldResidentMotion {
     // A verified construction action can begin after the last measured step.
     // Keep true same-sample displacement, but do not let a lingering walk
     // pulse mask work once the observed footpoint is stationary.
-    const constructionFacing=p?.facilityAction==='Work'?fieldConstructionHeading(r,x,y,world):null;
+    const constructionFacing=p?.facilityAction==='Work'||p?.facilityAction==='Improve'?fieldConstructionHeading(r,x,y,world):null;
     const stationaryWorkContact=constructionFacing!==null&&r.alive!==false
       &&r.gridX===x&&r.gridY===y&&prev?.x===x&&prev?.y===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
@@ -356,11 +357,12 @@ const residentFrames:Record<FieldActionPose,readonly number[]>={
   talk:[4],teach:[4],care:[4],huntWatch:[4],restLow:[4],
 };
 
+// True only when the authored prone sleep rig was actually painted.
 export function drawFieldResident(
   ctx:CanvasRenderingContext2D,
   r:Resident,x:number,y:number,width:number,height:number,
   frame:FieldResidentFrame,art?:FieldSpritePainter,
-):void {
+):boolean {
   const a=fieldResidentPalette(r);
   const back=frame.facing==='N'||frame.facing==='NE'||frame.facing==='NW';
   const side=frame.facing==='E'||frame.facing==='W';
@@ -379,7 +381,7 @@ export function drawFieldResident(
   ctx.translate(x,y);
   ctx.scale(width/80*(left?-1:1),height/118*a.height);
   // Ground point never moves: shadow, feet and selection all share Core xy.
-  ellipse(ctx,0,-1,sleep?36:26,sleep?7:5.5,'rgba(19,42,30,.22)');
+  if(sleep)ellipse(ctx,0,-1,36,7,'rgba(19,42,30,.16)');
   // A lowered, attentive stance, not a strike or a prey outcome. Reuse the
   // same unarmed facing/wardrobe sprite; shear about its fixed footpoint.
   const huntWatch=frame.pose==='huntWatch';
@@ -399,10 +401,10 @@ export function drawFieldResident(
     ctx.save();
     if(left)ctx.scale(-1,1); // The rig sheets contain all eight headings.
     const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,frame.step,100*a.build,153,lifeStage,
-      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined);
+      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a);
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){
       // Preserve the same wardrobe and heading while an action sheet loads.
-      art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage);
+      art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage,undefined,a);
     }
     ctx.restore();
     if(painted && frame.pose==='gather' && frame.tool)drawFieldArtifact(ctx,frame.tool);
@@ -411,7 +413,7 @@ export function drawFieldResident(
     // Until the matching base sheet is ready, keep the ground contact only.
     // Loading and failed requests must never switch to the old character.
     ctx.restore();
-    return;
+    return sleep&&painted;
   }
   if(art?.drawResidentFrame){
     const keys=residentFrames[frame.pose];
@@ -421,7 +423,7 @@ export function drawFieldResident(
     if(painted){
       if(frame.pose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
       ctx.restore();
-      return;
+      return false;
     }
   }
   if(sleep){
@@ -574,4 +576,5 @@ export function drawFieldResident(
   ctx.quadraticCurveTo(0,-68,8,-74);ctx.stroke();
   if(frame.pose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
   ctx.restore();
+  return false;
 }

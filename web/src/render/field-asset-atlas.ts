@@ -1,3 +1,5 @@
+import type {FieldBuilding,LoadedBuilding} from './field-architecture';
+import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 import { FIELD_WILDLIFE_ATLAS, FIELD_WILDLIFE_CLIPS, FIELD_WILDLIFE_FISH_CLIPS, type FieldWildlifeFrame } from './field-wildlife-motion';
 import type { LifeVisualStage } from './resident-life-presentation';
@@ -49,12 +51,60 @@ const wildlifeSheetName: Record<WildlifeSpecies, string> = {
   Deer: 'deer', Hare: 'hare', Wolf: 'wolf', Tiger: 'tiger', FreshwaterFish: 'freshwater-fish',
 };
 
+
+// The existing baked rig uses warm red skin, very dark hair and a more
+// neutral brown cloth. Blend only confident matches, preserving the
+// authored light and silhouette across headings, poses and garments.
+export function shadeFieldRigPixels(pixels:Uint8ClampedArray,width:number,tones:RigTones){
+  const rgb=(hex:string)=>{
+    const c=Number.parseInt(hex.slice(1),16);
+    return [c>>16,(c>>8)&255,c&255];
+  };
+  const skin=rgb(tones.skin),hair=rgb(tones.hair);
+  const unit=(v:number)=>Math.max(0,Math.min(1,v));
+  const stride=width*4;
+  for(let i=0;i<pixels.length;i+=4){
+    if(!pixels[i+3])continue;
+    const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+    const skinWeight=unit((r-1.73*g)/18)*unit((r-55)/31)*unit((g-b)/12);
+    const hairWeight=unit((50-r)/19)*unit((22-g)/10)*unit((r-b-6)/9);
+    const tone=hairWeight>0?hair:skin;
+    const weight=hairWeight>0?hairWeight:skinWeight;
+    const exposure=hairWeight>0 ? .25+r/54 : .18+r/173;
+    // A narrow lit edge and opposing shade help separate limbs from
+    // textured terrain without expanding the original alpha mask.
+    const upperLeft=(pixels[i-stride+3]??0)+(i%stride?pixels[i-1]:0);
+    const lowerRight=(pixels[i+stride+3]??0)+((i+4)%stride?pixels[i+7]:0);
+    const rim=(lowerRight-upperLeft)/510;
+    // A warm key on upward planes and umber at the lower contour.
+    // Local contrast follows baked anatomy across every motion cell.
+    const contour=Math.min(1,(1020-upperLeft-lowerRight)/255);
+    let relief=0;
+    if(!contour&&weight>0){
+      const mean=(pixels[i-stride]+pixels[i+stride]+pixels[i-4]+pixels[i+4])*.25;
+      relief=Math.max(-19,Math.min(17,(r-mean)*.62));
+    }
+    const light=relief+(rim>0?rim*76:rim*52)-contour*12;
+    for(let c=0;c<3;c++){
+      const base=pixels[i+c]*1.38;
+      const local=base+(tone[c]*exposure-base)*weight;
+      // Roll off highlights on pale skin instead of clipping its pigment.
+      const headroom=light>0?unit((255-local)/145):unit(local/85);
+      pixels[i+c]=local+light*headroom*(c===0?1.12:c===1?1:.78);
+    }
+  }
+}
+
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
+  setFieldLight?(direction:number,strength:number):void;
+  building?(frame:FieldBuilding):LoadedBuilding|undefined;
+  castShadow?(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
+    w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding):void;
   drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
     frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
-    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string):boolean;
+    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string,tones?:RigTones):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
@@ -141,11 +191,142 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
         Math.floor(variation*3))));
     if(image.src.endsWith('.webp')){
       const [sx,sy,sw,sh]=artworkBounds[name];
-      ctx.drawImage(variant??image,sx,sy,sw,sh,x,y,width,height);
+      const painted=variation===undefined?this.paintedCell(image,sx,sy,sw,sh,false):undefined;
+      ctx.drawImage(painted??variant??image,painted?0:sx,painted?0:sy,sw,sh,x,y,width,height);
     }else{
       ctx.drawImage(variant??image,x,y,width,height);
     }
     return true;
+  }
+
+  private readonly buildings=new Map<string,HTMLImageElement>();
+  building(frame:FieldBuilding):LoadedBuilding|undefined {
+    if(this.disposed||typeof Image==='undefined'||typeof document==='undefined')return;
+    let image=this.buildings.get(frame.sheet);
+    if(!image){
+      image=new Image();
+      this.buildings.set(frame.sheet,image);
+      image.onload=()=>{if(!this.disposed)this.onReady();};
+      image.src=new URL('field/dwell-'+frame.sheet+'.webp',document.baseURI).toString();
+    }
+    return image.complete&&image.naturalWidth===768&&image.naturalHeight===768
+      ?{...frame,image}:undefined;
+  }
+
+  // Small silhouettes shared across poses of the camera and times of day.
+  private readonly silhouettes=new Map<string,HTMLCanvasElement>();
+  castShadow(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
+    w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding){
+    const image=building?.image??this.images.get(name);
+    if(!image?.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
+    const key=building?building.sheet+':'+building.rect.join(','):name;
+    let tile=this.silhouettes.get(key);
+    if(!tile){
+      tile=document.createElement('canvas');
+      tile.width=tile.height=128;
+      const brush=tile.getContext('2d');
+      if(!brush)return;
+      brush.filter='blur(2px)';
+      brush.drawImage(image,...(building?.rect??artworkBounds[name]),5,5,118,118);
+      brush.globalCompositeOperation='source-in';
+      brush.fillStyle='#142e29';
+      brush.fillRect(0,0,128,128);
+      this.silhouettes.set(key,tile);
+    }
+    ctx.save();
+    ctx.globalAlpha*=strength;
+    const flat=building&&(name==='sleeping'||name==='farm'||name==='fire');
+    ctx.translate(x,y-h*(building ? .15 : .06));
+    ctx.transform(mirror?-1:1,0,-direction*(flat ? .18 : 1),flat?-.08:-.23,0,0);
+    ctx.drawImage(tile,-w*.54,-h*1.04,w*1.08,h*1.08);
+    ctx.restore();
+  }
+
+  // Grade just the requested cells. Large action sheets stay in their
+  // original compressed layout and no filter runs on the main canvas.
+  private readonly headDetails=new WeakMap<HTMLCanvasElement,{image:HTMLCanvasElement;x:number;y:number}>();
+  private readonly painted=new Map<string,HTMLCanvasElement>();
+  private paintedCell(image:HTMLImageElement,sx:number,sy:number,w:number,h:number,resident:boolean,tones?:RigTones,upright=false){
+    if(typeof document==='undefined'||typeof document.createElement!=='function')return;
+    const palette=tones?[tones.skin,tones.hair,tones.hairStyle,tones.hairLight,
+      tones.skinShadow,tones.outfit,tones.trim,upright].join(':'):'';
+    const key=[image.src,sx,sy,palette].join(':');
+    const cached=this.painted.get(key);
+    if(cached)return cached;
+    const tile=document.createElement('canvas');
+    tile.width=w;tile.height=h;
+    const brush=tile.getContext('2d',{willReadFrequently:!!tones});
+    if(!brush||typeof brush.createLinearGradient!=='function')return;
+    const shade=tones&&typeof brush.getImageData==='function';
+    brush.filter=shade?'none':resident?'saturate(.76) brightness(1.36) contrast(1.08)':'saturate(1.1) contrast(1.04)';
+    brush.drawImage(image,sx,sy,w,h,0,0,w,h);
+    brush.filter='none';
+    if(shade){
+      const cell=brush.getImageData(0,0,w,h);
+      const original=cell.data.slice();
+      const crown=upright?uprightCrown(original):undefined;
+      shadeFieldRigPixels(cell.data,w,tones);
+      weaveRigCloth(original,cell.data,crown,tones);
+      if(crown&&typeof Path2D!=='undefined'){
+        const image=document.createElement('canvas');
+        image.width=64;image.height=80;
+        const detail=image.getContext('2d');
+        if(detail){
+          detail.setTransform(4,0,0,4,32,20);
+          paintUprightHead(detail,sy/h,tones);
+          this.headDetails.set(tile,{image,x:crown.x-8,y:crown.y-5});
+        }
+      }
+      brush.putImageData(cell,0,0);
+    }
+    brush.globalCompositeOperation='source-atop';
+    const glaze=brush.createLinearGradient(0,0,w*.45,h);
+    glaze.addColorStop(0,resident?'rgba(255,225,158,.28)':'rgba(255,219,139,.13)');
+    glaze.addColorStop(.55,'rgba(247,192,120,.035)');
+    glaze.addColorStop(1,'rgba(34,65,55,.18)');
+    brush.fillStyle=glaze;
+    brush.fillRect(0,0,w,h);
+    if(this.painted.size>=96)this.painted.delete(this.painted.keys().next().value!);
+    this.painted.set(key,tile);
+    return tile;
+  }
+
+  private sunDirection=0;
+  private shadowAlpha=0;
+  setFieldLight(direction:number,strength:number){
+    this.sunDirection=direction;
+    this.shadowAlpha=strength;
+  }
+
+  private readonly rigShadows=new WeakMap<HTMLCanvasElement,HTMLCanvasElement>();
+  private paintRig(ctx:CanvasRenderingContext2D,sheet:HTMLImageElement,col:number,row:number,
+    female:boolean,width:number,height:number,tones?:RigTones,upright=false){
+    const cell=this.paintedCell(sheet,col*96,row*112,96,112,true,tones,upright);
+    const anchor=(female?95.4:95)/112;
+    if(cell&&this.shadowAlpha>0){
+      let shadow=this.rigShadows.get(cell);
+      if(!shadow){
+        shadow=document.createElement('canvas');
+        shadow.width=96;shadow.height=112;
+        const brush=shadow.getContext('2d')!;
+        brush.filter='blur(1.6px)';
+        brush.drawImage(cell,0,0);
+        brush.globalCompositeOperation='source-in';
+        brush.fillStyle='#132c29';
+        brush.fillRect(0,0,96,112);
+        this.rigShadows.set(cell,shadow);
+      }
+      ctx.save();
+      ctx.globalAlpha*=this.shadowAlpha;
+      ctx.transform(1,0,-this.sunDirection,-.23,0,0);
+      ctx.drawImage(shadow,-width*.5,-height*anchor,width,height);
+      ctx.restore();
+    }
+    ctx.drawImage(cell??sheet,cell?0:col*96,cell?0:row*112,96,112,
+      -width*.5,-height*anchor,width,height);
+    const head=cell&&this.headDetails.get(cell);
+    if(head)ctx.drawImage(head.image,width*(head.x/96-.5),height*(head.y/112-anchor),
+      width*16/96,height*20/112);
   }
 
   private loadRigSheet(key: string): HTMLImageElement {
@@ -165,7 +346,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return sheet;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string,tones?:RigTones):boolean {
     if (!this.rigResidentsEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
@@ -177,7 +358,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       // Sleep has no active facing. Use the nearest readable side view so
       // a foreshortened head-on pose cannot read as a standing resident.
       const restingRow=fieldSleepSideRows[row];
-      ctx.drawImage(sheet,0,restingRow*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      this.paintRig(ctx,sheet,0,restingRow,female,width,height,tones);
       return true;
     }
     const gatherSlot=pose==='gather' ? fieldGatherClipSlot(gatherMaterial) : undefined;
@@ -185,7 +366,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const sheet=this.loadRigSheet(garment+'-gather');
       if(!sheet.complete||sheet.naturalWidth!==768||sheet.naturalHeight!==896)return false;
       const col=gatherSlot*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
-      ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      this.paintRig(ctx,sheet,col,row,female,width,height,tones);
       return true;
     }
     if(pose!=='walk'&&pose!=='idle'&&pose!=='gather'){
@@ -193,7 +374,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const sheet=this.loadRigSheet(garment+'-actions');
       if(!sheet.complete||sheet.naturalWidth!==96*4*fieldRigActionClips.length||sheet.naturalHeight!==896)return false;
       const col=index*4+Math.min(3,Math.max(0,Math.floor(phase*4)));
-      ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+      this.paintRig(ctx,sheet,col,row,female,width,height,tones,pose==='talk'||pose==='teach');
       return true;
     }
     const sheet=this.loadRigSheet(garment);
@@ -201,7 +382,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     const col=pose==='idle'?8:pose==='gather'
       ?9+Math.min(3,Math.max(0,Math.floor(phase*4)))
       :Math.min(7,Math.max(0,Math.floor(phase*8)));
-    ctx.drawImage(sheet,col*96,row*112,96,112,-width*.5,-height*(female?95.4:95)/112,width,height);
+    this.paintRig(ctx,sheet,col,row,female,width,height,tones,pose==='walk'||pose==='idle');
     return true;
   }
 
@@ -253,6 +434,9 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     this.motionSheets.clear();
     this.disposed = true;
     for (const image of this.images.values()) { image.onload = null; image.onerror = null; }
+    this.silhouettes.clear();this.painted.clear();
+    for(const sheet of this.buildings.values())sheet.onload=null;
+    this.buildings.clear();
     this.images.clear();
     this.plantVariants.clear();
   }

@@ -110,6 +110,7 @@ export const KOREAN_FACILITY_ACTION_LABELS: Record<string, string> = {
   DeliverMaterial: '자재 운반',
   Work: '건설 작업',
   Repair: '수리',
+  Improve: '증축·개축',
   Fuel: '연료 넣기',
   Ignite: '불 붙이기',
   CollectCharcoal: '숯 회수',
@@ -819,6 +820,11 @@ export function formatLocationText(value: string | undefined): string {
   if (/[가-힣]/.test(text)) return text;
   const actionToken = text.match(/^personal-goal-token:([1-9]\d*)$/);
   if (actionToken) return `실제 행동 #${actionToken[1]}`;
+  // Core stores resource node IDs as unsigned 64-bit integers.
+  const resourceNode = text.match(/^resource-node:([1-9][0-9]{0,19})$/);
+  if (resourceNode && BigInt(resourceNode[1]) <= 18446744073709551615n) {
+    return '자원 지점 #' + resourceNode[1];
+  }
   const grid = text.match(/^grid\s*[:(]?\s*(-?\d+)\s*[,/]\s*(-?\d+)\s*\)?$/i);
   if (grid) return `좌표 ${grid[1]}, ${grid[2]}`;
   const known: Record<string, string> = {

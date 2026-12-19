@@ -13,7 +13,7 @@
 namespace lifelens {
 
 constexpr char CivilizationSnapshotExtensionMagic[]={'L','L','C','I','V','0','0','1'};
-constexpr std::uint32_t CivilizationSnapshotExtensionVersion=8;
+constexpr std::uint32_t CivilizationSnapshotExtensionVersion=9;
 constexpr std::uint32_t CivilizationSnapshotExtensionFurnaceIdentityVersion=8;
 constexpr std::uint32_t CivilizationSnapshotExtensionFacilityUsageVersion=7;
 constexpr std::uint32_t CivilizationSnapshotExtensionCultivationRuntimeVersion=6;
@@ -360,6 +360,8 @@ void writeConstructedFacility(WriterT& w,const ConstructedFacility& facility)
     w.enumeration(facility.furnaceChargeMaterial);
     w.enumeration(facility.furnaceOutputMaterial);
     w.i32(facility.furnaceOutputPerCharge);
+    w.i32(facility.buildingGrade);
+    w.i32(facility.improvementStep);
 }
 
 template<typename ReaderT>
@@ -463,6 +465,12 @@ bool readConstructedFacility(
         facility.furnaceOutputMaterial=MaterialKind::Unknown;
         facility.furnaceOutputPerCharge=1;
     }
+    // Historical saves did not record a building's origin era. Do not
+    // award free capacity or erase any previously earned wear or stock.
+    facility.buildingGrade=0;
+    facility.improvementStep=0;
+    if(version>=9 && (!r.i32(facility.buildingGrade)
+                   || !r.i32(facility.improvementStep))) return false;
     return validConstructedFacility(facility);
 }
 
@@ -505,6 +513,7 @@ bool readCivilizationSnapshotExtension(
            && version!=CivilizationSnapshotExtensionMetalRuntimeVersion
            && version!=CivilizationSnapshotExtensionCultivationRuntimeVersion
            && version!=CivilizationSnapshotExtensionFacilityUsageVersion
+           && version!=CivilizationSnapshotExtensionFurnaceIdentityVersion
            && version!=CivilizationSnapshotExtensionVersion)) return false;
     if(outVersion) *outVersion=version;
 

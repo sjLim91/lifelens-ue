@@ -109,6 +109,41 @@ void checkFurnaceProtectsLegacyResourceFootprints()
     assert(node.quantity==0 && world.facilities.size()==2);
 }
 
+// Branch from the paid copper output; the original test and its save stay unchanged.
+void checkCollectionAfterReplacement(World world,FacilityId id,GridPos pos)
+{
+    Character& collector=world.characters.front();
+    Character& other=world.characters.at(1);
+    const auto issued=bestPrimitiveFurnaceDecision(world,collector,pos);
+    assert(issued.facilityAction==FacilityBuildAction::CollectMetal
+        && issued.technique==TechniqueId::CopperSmelting
+        && issued.material==MaterialKind::CopperMetal && issued.quantity==2);
+    const int collectorTin=collector.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::TinMetal);
+    const double skill=collector.civilization.craftingSkill;
+    assert(collectPrimitiveFurnaceCopper(world,other,id,2)==2);
+    learnPrerequisites(other);
+    other.civilization.knowledge.learn(TechniqueId::TinSmelting,KnowledgeLevel::Reproducible,0.90);
+    other.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::TinOre,1,0.5,1.0});
+    other.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Charcoal,1,0.5,1.0});
+    assert(loadPrimitiveFurnaceTinCharge(world,other,id,1)==1);
+    assert(ignitePrimitiveFurnace(world,other,id));
+    for(int i=0;i<PrimitiveFurnaceSmeltMinutesPerCopperUnit;++i){
+        ++world.minute;
+        advancePrimitiveFurnaceOneMinute(world);
+    }
+    auto* furnace=findCivilizationFacility(world,id);
+    assert(furnace && furnace->metalUnits==1);
+    const auto stale=executeCivilizationDecisionAtPosition(world,collector,issued,pos);
+    assert(!stale.executed && !stale.success && furnace->metalUnits==1);
+    assert(collector.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::TinMetal)==collectorTin);
+    assert(collector.civilization.craftingSkill==skill);
+    const auto retry=bestPrimitiveFurnaceDecision(world,other,pos);
+    assert(retry.facilityAction==FacilityBuildAction::CollectMetal && retry.technique==TechniqueId::TinSmelting);
+    const auto paid=executeCivilizationDecisionAtPosition(world,other,retry,pos);
+    assert(paid.executed && paid.success && paid.event.technique==TechniqueId::TinSmelting
+        && paid.event.material==MaterialKind::TinMetal && paid.event.quantity==1 && furnace->metalUnits==0);
+}
+
 } // namespace
 
 int main()
@@ -216,6 +251,7 @@ int main()
     assert(furnace->metalUnits==2);
     assert(furnace->oreUnits==0 && furnace->fuelUnits==0);
     assert(!furnace->lit);
+    checkCollectionAfterReplacement(simulation.world(),furnaceId,furnace->pos);
     assert(collectPrimitiveFurnaceCopper(simulation.world(),builder,furnaceId,2)==2);
     assert(builder.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::CopperMetal)==copperBefore+2);
