@@ -34,6 +34,7 @@ concurrency:
 
 jobs:
   core-tests:
+    if: ${{ github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/dot/c04-1550-paid-browser-validation-candidate-1564-combined' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -156,8 +157,8 @@ jobs:
 
   c04-paid-fixture-manual:
     name: C04 paid-fixture synthetic proof (manual)
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dot/c04-1550-paid-fixture-validation' }}
-    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dot/c04-1550-paid-browser-validation-candidate-1564-combined' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 35
     permissions:
       contents: read
@@ -173,14 +174,14 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = workflow_dispatch
           test "$GITHUB_REF_TYPE" = branch
-          test "$GITHUB_REF" = refs/heads/dot/c04-1550-paid-fixture-validation
+          test "$GITHUB_REF" = refs/heads/dot/c04-1550-paid-browser-validation-candidate-1564-combined
           test "$GITHUB_REPOSITORY" = sjLim91/lifelens-ue
           test "$(id -u)" -gt 0
       - name: Checkout reviewed validation-only patch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           path: c04_paid_plan
       - name: Checkout immutable e06 Core
@@ -190,7 +191,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
           path: c04_paid_core
-      - name: Checkout immutable accepted Pages runtime
+      - name: Checkout original immutable Pages for native fixture proof
         uses: actions/checkout@v4
         with:
           ref: d10bf008bf4da73caff749f5f76521e04496abbe
@@ -217,21 +218,47 @@ jobs:
         run: |
           set -euo pipefail
           bash "$GITHUB_WORKSPACE/c04_paid_plan/.github/c04-paid-fixture-1550/run-proof.sh"
-      # A future approved same-job browser stage may be inserted here with
-      # success() && steps.proof.outputs.paid_fixture_valid == 'true'.
-      # It can read only $C04_PAID_TMP/equivalent-paid-arm.bin. Do not add a
-      # workflow or artifact output containing that path or its raw contents.
+      - name: Checkout newly published #1563 Pages for asset and Core reuse
+        if: ${{ success() && steps.proof.outputs.paid_fixture_valid == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          ref: f5f4df9af40fc980369edb6681ac25c093f8b392
+          fetch-depth: 1
+          persist-credentials: false
+          path: c04_candidate_pages
+      - name: Checkout exact combined #1564 candidate Web source
+        if: ${{ success() && steps.proof.outputs.paid_fixture_valid == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          ref: 2936225a67f8d71d5cc5714c798f370ffbf86a4f
+          fetch-depth: 2
+          persist-credentials: false
+          path: c04_candidate_source
+      - name: Verify exact #1564 candidate paid shelter in normally sandboxed browser
+        if: ${{ success() && steps.proof.outputs.paid_fixture_valid == 'true' }}
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/c04_paid_plan/.github/c04-paid-fixture-1550/run-browser.sh"
       - name: Archive synthetic proof summaries only
         if: ${{ always() && steps.isolated.outputs.report != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: c04-paid-fixture-proof-${{ github.run_id }}
+          name: c04-paid-fixture-combined-1564-${{ github.run_id }}
           path: |
             ${{ steps.isolated.outputs.report }}/status.json
             ${{ steps.isolated.outputs.report }}/provenance.txt
             ${{ steps.isolated.outputs.report }}/build.log
             ${{ steps.isolated.outputs.report }}/native-verification.log
             ${{ steps.isolated.outputs.report }}/wasm-verification.json
+            ${{ steps.isolated.outputs.report }}/browser/reviewed-input.json
+            ${{ steps.isolated.outputs.report }}/browser/candidate-build.log
+            ${{ steps.isolated.outputs.report }}/browser/candidate-build.json
+            ${{ steps.isolated.outputs.report }}/browser/font-source.log
+            ${{ steps.isolated.outputs.report }}/browser/font-inventory.log
+            ${{ steps.isolated.outputs.report }}/browser/loopback.log
+            ${{ steps.isolated.outputs.report }}/browser/c04-browser-driver.json
+            ${{ steps.isolated.outputs.report }}/browser/c04-e06-paid-actual-reload.json
+            ${{ steps.isolated.outputs.report }}/browser/c04-e06-paid-before-reload.png
+            ${{ steps.isolated.outputs.report }}/browser/c04-e06-paid-after-reload.png
           if-no-files-found: error
           retention-days: 7
       - name: Remove this run's isolated data
