@@ -72,6 +72,32 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.notEqual(fieldVisualUnit(seed,0,0,1000),fieldVisualUnit('other-seed',0,0,1000));
   });
 
+  test('D05 five observed eras select distinct living facilities, and only observed state authorizes fire or crops',()=>{
+    const {fieldBuilding}=source('render/field-architecture.ts');
+    const pick=(kind,more={},era)=>fieldBuilding(fieldFacilityArt(facility(kind,'x',16,16,more)),era);
+    const sheets=new Set();
+    for(const era of ['NaturalSurvival','EarlySettlement','AgrarianSettlement','CopperMetallurgy','BronzeTechnology']){
+      const cells=['Shelter','PrimitiveStorage','WorkSurface','SleepingPlace'].map(k=>pick(k,{},era));
+      assert.equal(new Set(cells.map(c=>c.rect.join(','))).size,4);
+      for(const {sheet,rect:[x,y,w,h]} of cells){
+        sheets.add(sheet);
+        assert(x>=0&&y>=0&&x+w<=768&&y+h<=768);
+      }
+    }
+    assert.equal(sheets.size,5);
+    assert.equal(pick('Shelter',{},'unknown').sheet,'early');
+    assert.equal(pick('Shelter',{state:'Planned'}),undefined);
+    assert.equal(pick('WorkSurface',{state:'UnderConstruction'}),undefined);
+    assert.notDeepEqual(pick('Shelter',{state:'UnderConstruction'}),pick('Shelter',{state:'Ruined'}));
+    for(const kind of ['FirePit','Furnace']){
+      assert.equal(pick(kind,{lit:true}).emitsLight,true);
+      assert(!pick(kind,{lit:true,active:false}).emitsLight);
+      assert.deepEqual(pick(kind,{lit:undefined}),pick(kind,{lit:false}));
+    }
+    assert.equal(pick('CultivatedPlot',{cropPlanted:undefined}),undefined);
+    assert.notDeepEqual(pick('CultivatedPlot',{cropPlanted:true}),pick('CultivatedPlot'));
+  });
+
   test('F1b every operational Core facility kind has truthful different art, only Shelter is hut',()=>{
     assert.deepEqual(physical.map(kind=>fieldFacilityArt(facility(kind,'one',16,16,
       kind==='Furnace'?{lit:true}:{})).sprite),expected);
