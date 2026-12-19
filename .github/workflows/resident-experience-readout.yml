@@ -38,16 +38,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 7
+          fetch-depth: 9
       - name: Verify exact product and verification branch boundaries
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts/p15
           printf 'STOPPED: sandboxed P15 app verification did not complete.\n' > artifacts/p15/status.txt
-          test "$(git rev-parse HEAD^)" = 018db70b949a78da861b8b5624b3854a21fb4e58
-          test "$(git rev-parse HEAD~4)" = 2f3032e0eeb6bc869ea25bfac909be819cb0802b
-          test "$(git rev-parse HEAD~6)" = "$CLEAN_PR_SHA"
+          test "$(git rev-parse HEAD^)" = 483028db797d143048321f605b085eb48bce5d7e
+          test "$(git rev-parse HEAD~2)" = 255096059d20cfd25cf3ab78a35cd7930bb55a08
+          test "$(git rev-parse HEAD~6)" = 2f3032e0eeb6bc869ea25bfac909be819cb0802b
+          test "$(git rev-parse HEAD~8)" = "$CLEAN_PR_SHA"
           mapfile -t changed < <(git diff --no-renames --name-only "$CLEAN_PR_SHA" HEAD)
           test "${#changed[@]}" -eq 3
           test "${changed[0]}" = .github/workflows/resident-experience-readout.yml
@@ -58,7 +59,7 @@ jobs:
           test "$(git hash-object .github/workflows/web-checks.yml)" = 2effbac5033e9c717af0038aad7fa61736102ade
           test "$(git hash-object web/package-lock.json)" = d8558ced896547ca6e77ce67ba192af647483289
           test "$(git hash-object web/scripts/install-ci-dependencies.sh)" = c99efb0d278948e9850c50c2747dd8f68e86761d
-          test "$(git hash-object Tools/probe_lifelens_resident_readout.mjs)" = 2818f5e6c44bdf8889931a71f60eedc714599c73
+          test "$(git hash-object Tools/probe_lifelens_resident_readout.mjs)" = 7a656b2a444a3bf4bf717f61b94f0b5241dea437
           test "$(git hash-object Tools/p15-korean-font-probe.mjs)" = da27c7d4e7be8681fc2e729c7f4b58b456285a9d
           printf 'verification=%s\nproduct=%s\nbase_and_core=%s\nimmutable_pages=%s\n' \
             "$(git rev-parse HEAD)" "$CLEAN_PR_SHA" "$BASE_CORE_SHA" "$PAGES_SHA" > artifacts/p15/provenance.txt
@@ -110,6 +111,7 @@ jobs:
               sha256sum "$1"
               dpkg-deb -x "$1" unpacked
             ) > artifacts/p15/font-source.txt
+            export P15_ISOLATED_FONT_ROOT="$root"
             export XDG_DATA_HOME="$root/unpacked/usr/share"
             export XDG_CACHE_HOME="$root/cache"
             mkdir -p "$XDG_CACHE_HOME"
