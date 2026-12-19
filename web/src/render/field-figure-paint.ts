@@ -105,10 +105,14 @@ export function portrait(b:Brushes,t:RigTones,row:number,elder:boolean,young:boo
     oval(.5,0,7.4,7.68,locks);
   }
   // Broken locks, temples and directional glints keep the hairline irregular.
-  if(style===0||style===2){
+  if(style===2){
+    path('M-8 -2 Q-10 -10 -2 -9 L1 -11 2 -9 Q9 -10 8 1 L6 -2 4 -4 3 -2 1 -4 -2 -3 -1 -5 -5 -3 -5 -5Z',locks);
+    path('M-5 -5 Q-2 -8 3 -8 M-6 -6 Q-3 -9 0 -9',undefined,'#ffebbc55',.48);
+  }
+  if(style===0){
     for(let i=-3;i<=3;i++){
       const x=i*2.04,y=-8.82+i*i*.31+(i%2)*.47;
-      oval(x,y,2.12,1.74,glow(x-.36,y-1.4,3.7,shine,hair,shade(hair,.88)));
+      oval(x,y+.5,2.21,1.58,glow(x-.36,y-1.4,3.7,shine,hair,shade(hair,.88)));
     }
   }
   for(let i=-4;i<=4;i++){
@@ -118,6 +122,12 @@ export function portrait(b:Brushes,t:RigTones,row:number,elder:boolean,young:boo
   if(!back&&style!==2)path('M6 -5 Q9 -2 6 4 Q7 0 5 -2Z',hair);
   if(!back&&style===3)path('M-4 -7 Q-5 -1 -2 0 Q-3 -2 1 -6Z',hair);
   if(!back&&style===0)path('M-6 -6 Q-4 -1 -1 -1 L-2 -4 2 -3 -1 -7Z',hair);
+  if(back){
+    for(let i=-2;i<=2;i++){
+      const x=i*2.55;
+      path(`M${x-1} 1 Q${x-2} 6 ${x+1} ${8-Math.abs(i)} L${x+1} 4Z`,hair);
+    }
+  }
   if(back&&topknot)oval(knotX*.68,2,3.45,3.6,glow(-1,0,6,shine,hair,outline));
   c.restore();
 }
