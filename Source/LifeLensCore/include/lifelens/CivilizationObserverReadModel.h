@@ -12,6 +12,7 @@
 #include "CivilizationProgression.h"
 #include "CivilizationEraObservation.h"
 #include "CivilizationSpatial.h"
+#include "SettlementDemand.h"
 #include "ObserverReadModel.h"
 #include "World.h"
 
@@ -133,6 +134,10 @@ struct CivilizationFacilityObservation {
     int cropHarvestUnits=0;
     int lastCultivationMinute=-1;
     std::vector<CivilizationFacilityRequirementObservation> requirements;
+    int buildingGrade=0;
+    int improvementStep=0;
+    int shelterCapacity=0;
+    FacilityMaterialRequirement nextComponent{};
 };
 
 struct CivilizationDiscoveryObservation {
@@ -398,6 +403,11 @@ inline CivilizationFacilityObservation makeCivilizationFacilityObservation(
     dto.completedMinute=facility.completedMinute;
     dto.constructionWork=facility.constructionWork;
     dto.requiredWork=facility.requiredWork;
+    dto.buildingGrade=facility.buildingGrade;
+    dto.improvementStep=facility.improvementStep;
+    dto.nextComponent=improvementCost(facility);
+    dto.shelterCapacity=facility.kind==FacilityKind::Shelter && facilityOperationalAndActive(facility)
+        ? settlementCapacity(facility) : 0;
     dto.workProgress=facility.requiredWork>0.0
         ? std::max(0.0,std::min(1.0,facility.constructionWork/facility.requiredWork))
         : 0.0;

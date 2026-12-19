@@ -216,7 +216,7 @@ inline double settlementSleepRecoveryPerTick(
     // Simulation::step is one simulation minute. Recovery is intentionally
     // minute-scale so fatigue falls with actual time asleep rather than because
     // a one-shot "Sleep" action completed.
-    const double effectiveness=facilityEffectiveness01(facility);
+    const double effectiveness=facilityEffectiveness01(facility)*(1.0+0.10*facility.buildingGrade);
     if(facility.kind==FacilityKind::SleepingPlace){
         return DefaultPhysiologyBalance.sleepingPlaceRecoveryBasePerMinute
             +DefaultPhysiologyBalance.sleepingPlaceRecoveryEffectivenessBonus
@@ -238,7 +238,8 @@ inline double settlementShelterProtection01(
         operationalSettlementFacilityNear(
             world,FacilityKind::Shelter,pos,0);
     if(shelter==nullptr) return 0.0;
-    return std::clamp(0.68*facilityEffectiveness01(*shelter),0.0,0.68);
+    return std::clamp((0.68+0.055*shelter->buildingGrade)
+        *facilityEffectiveness01(*shelter),0.0,0.90);
 }
 
 inline double sleepRecoveryPerMinuteAt(
@@ -273,7 +274,7 @@ inline double settlementWorkSurfaceSkillBonus(
 {
     if(!facilityOperationalAndActive(facility)
        || !facilitySupportsCrafting(facility.kind)) return 0.0;
-    return 0.06+0.16*facilityEffectiveness01(facility);
+    return 0.06+(0.16+0.02*facility.buildingGrade)*facilityEffectiveness01(facility);
 }
 
 inline bool settlementFacilityNeedsMaintenance(
@@ -367,6 +368,8 @@ inline int settlementConstructionMissingMaterial(
 {
     int missing=0;
     for(const auto& facility:world.facilities){
+        const auto part=improvementCost(facility);
+        if(part.material==material) missing+=part.required;
         if(!isSettlementFoundationFacility(facility.kind)
            || facility.state==FacilityState::Operational
            || facility.state==FacilityState::Ruined) continue;
