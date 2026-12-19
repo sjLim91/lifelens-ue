@@ -16,7 +16,25 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
     c.restore();
   };
   c.lineJoin='round';c.lineCap='round';
-  if(s.pose==='sleep'||s.stage==='Baby'){
+  if(s.stage==='Baby'&&s.pose!=='sleep'){
+    // Awake infants are seated. Passive changes in grid position never
+    // animate a standing or walking cycle.
+    const seated:Point=[0,-12],collar:Point=[0,-32+wave*.45];
+    const back=cos<-.01;
+    for(const side of [-1,1]){
+      const toe:Point=[side*10-sin*7,-4+side*sin*2];
+      segment(seated,toe,5,3,skin);oval(...toe,3.5,3,skin);
+    }
+    tunic(collar,seated,sin,!back);hem(seated,sin,0,4);
+    for(const side of [-1,1]){
+      const arm:Point=[8*side,-29],wrist:Point=[10*side-sin*5,-12+wave*side];
+      segment(arm,wrist,3.35,2.18,skin);sleeve(arm,wrist);hand(wrist);
+    }
+    c.save();c.translate(0,-40+wave*.45);c.scale(1.42,1.42);
+    portrait(b,t,s.row,false,true,s.female,false,false,s.expression);c.restore();
+    return;
+  }
+  if(s.pose==='sleep'){
     // Maintain the sleeping selection footprint. Infants never perform an
     // independent adult stride; a quiet, fully clothed curled pose instead.
     const infant=s.stage==='Baby';
@@ -74,7 +92,7 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
     if(lean>9&&front)c.scale(1,.91);
     oval(0,5,8,5,'#30171040');
     portrait(b,t,s.row,elder,small,s.female,s.pose==='idle'&&s.phase===.75,
-      (s.pose==='talk'||s.pose==='teach')&&wave>.22);
+      (s.pose==='talk'||s.pose==='teach')&&wave>.22,s.expression);
     c.restore();
   };
   if(!front&&!profile){if(!rear)arm(near);face();}

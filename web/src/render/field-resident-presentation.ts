@@ -1,3 +1,4 @@
+import type { FigureCondition } from './field-figure-motion';
 import type { FieldSpritePainter } from './field-asset-atlas';
 import { drawFieldWoodCargo, fieldWoodStoreToken } from './field-wood-cargo';
 import { drawFieldCopperChargeCargo, fieldCopperChargeKey } from './field-copper-charge-cargo';
@@ -101,6 +102,15 @@ export function fieldResidentPalette(r:Resident):FieldResidentPalette {
     build:.9+safe01(g.buildPotential,h(115))*.25,
     height:.92+safe01(g.heightPotential,h(116))*.19,
   };
+}
+// Do not infer mood or illness from the task, inventory or appearance.
+export function fieldFigureCondition(r:Resident):FigureCondition {
+  const {belly}=deriveResidentLifeVisualState(r);
+  const stage=r.health?.stage;
+  const unwell=stage==='Ill'||stage==='Critical'||stage==='Injured';
+  const valence=r.emotion?.valence;
+  const mood=typeof valence==='number'&&Number.isFinite(valence)&&Math.abs(valence)<=1?valence:0;
+  return {belly,unwell,expression:unwell||mood<-.4?'frown':mood>.4?'smile':undefined};
 }
 interface CoreMotionSample {
   minute:number; x:number; y:number; token:string; still:boolean;
@@ -405,7 +415,7 @@ export function drawFieldResident(
     const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,
       frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
       frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,{
-        stance,carry:frame.woodCargo,
+        ...fieldFigureCondition(r),stance,carry:frame.woodCargo,
         grip:frame.tool||frame.woodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
       });
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){

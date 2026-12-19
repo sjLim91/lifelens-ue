@@ -1,4 +1,4 @@
-import { figureMotion, type Point } from './field-figure-motion';
+import { figureMotion, type FigureCondition, type Point } from './field-figure-motion';
 import { FigureCache, samplePhase } from './field-figure-cache';
 import type {FieldBuilding,LoadedBuilding} from './field-architecture';
 import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
@@ -97,7 +97,7 @@ export function shadeFieldRigPixels(pixels:Uint8ClampedArray,width:number,tones:
   }
 }
 
-export interface FigureDetails {
+export interface FigureDetails extends FigureCondition {
   stance?:'restLow'|'huntWatch';
   carry?:boolean;
   grip?: (point:Point)=>void;
@@ -360,7 +360,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     if(row<0||!Number.isFinite(phase))return false;
     if(tones&&typeof document!=='undefined'&&typeof Path2D!=='undefined'){
       const action=detail?.stance??pose;
-      const state={female,wrap:wrapped,row:pose==='sleep'?fieldSleepSideRows[row]:row,
+      const state={belly:detail?.belly,unwell:detail?.unwell,expression:detail?.expression,
+        female,wrap:wrapped,row:pose==='sleep'?fieldSleepSideRows[row]:row,
         stage:sleepStage,pose:action,phase:samplePhase(action,phase),carry:detail?.carry,
         gather:pose==='gather'?fieldGatherClipSlot(gatherMaterial):undefined};
       if(this.figures.draw(ctx,tones,state,width,height,this.sunDirection,this.shadowAlpha)){

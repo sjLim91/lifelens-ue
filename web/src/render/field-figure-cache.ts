@@ -4,7 +4,7 @@ import type { RigTones } from './field-rig-detail';
 
 type Cell={body:HTMLCanvasElement;shadow:HTMLCanvasElement};
 export function figureKey(t:RigTones,s:FigureState){
-  return [s.row,s.stage,s.female,s.wrap,s.pose,s.phase,s.gather,s.carry,t.skin,t.skinShadow,
+  return [s.row,s.stage,s.female,s.wrap,s.pose,s.phase,s.gather,s.carry,s.belly,s.unwell,s.expression,t.skin,t.skinShadow,
     t.hair,t.hairLight,t.hairStyle,t.outfit,t.trim].join('/');
 }
 export function samplePhase(p:FigureState['pose'],phase:number){

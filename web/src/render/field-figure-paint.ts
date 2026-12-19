@@ -41,7 +41,7 @@ export type Brushes=ReturnType<typeof brushes>;
 // Painted at the same resolution as the body. The head lives on the neck
 // joint even when bending; no silhouette search through hands or clothing.
 export function portrait(b:Brushes,t:RigTones,row:number,elder:boolean,young:boolean,
-  female:boolean,blink:boolean,speaking:boolean){
+  female:boolean,blink:boolean,speaking:boolean,expression?:'smile'|'frown'){
   const {c,glow,path,oval}=b;
   const angle=Math.min(row,8-row),profile=angle===2,turn=angle===1,back=angle>2;
   const flip=row>4?-1:1;
@@ -88,7 +88,10 @@ export function portrait(b:Brushes,t:RigTones,row:number,elder:boolean,young:boo
     const nose=profile?-8.1:turn?-4.2:0;
     oval(nose,3.6,.84,.43,'#6d322987');oval(nose-.1,3,.62,.43,'#fff1c88c');
     const mouth=profile?-7:turn?-3.7:0;
-    oval(mouth,5.32,profile?.71:1.45,speaking?.77:.38,'#6d332b');
+    if(expression&&!profile&&!speaking){
+      const f=expression==='smile'?1:-1;
+      path(`M${mouth-1.67} ${5.3-f*.44} q1.67 ${1.78*f} 3.34 0`,undefined,'#682f27',.71);
+    }else oval(mouth,5.32,profile?.71:1.45,speaking?.77:.38,'#6d332b');
     if(!young&&!female&&style===2){
       path(profile?'M-7 5 Q-4 7 -1 2 Q-1 7 -6 8Z':turn?'M-6 5 Q-2 9 4 2 Q2 8 -3 9Z':
         'M-6 2 Q0 10 6 2 Q5 8 0 9 Q-5 8 -6 2Z',shade(hair,.82));

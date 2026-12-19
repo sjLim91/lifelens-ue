@@ -2,7 +2,10 @@ import type { FieldActionPose } from './field-resident-presentation';
 import type { LifeVisualStage } from './resident-life-presentation';
 
 export type Point=[number,number];
-export type FigureState={
+export type FigureCondition={
+  belly?:number; unwell?:boolean; expression?:'smile'|'frown';
+};
+export type FigureState=FigureCondition & {
   pose:FieldActionPose; row:number; stage:LifeVisualStage; female:boolean;
   wrap:boolean; phase:number; gather?:number; carry?:boolean;
 };
@@ -25,7 +28,7 @@ export function figureMotion(s:FigureState){
   const crouch=low?19:p==='tend'?14+3*pulse:picking&&!high?11+4*pulse:p==='care'?7+3*pulse:watch?6:0;
   const lean=picking&&!high?9+7*pulse:p==='tend'?12+5*pulse:p==='wash'?4+6*(1-pulse):
     p==='work'?6+6*pulse:p==='build'?3+7*pulse:p==='care'?8:p==='craft'?4:watch?6:
-    p==='drink'?-2*pulse:walking?3:elder?3:0;
+    p==='drink'?-2*pulse:walking?3:s.unwell?5:elder?3:0;
   const seat=36-crouch+beat*1.85-(stage==='Toddler'?6:small?4:stage==='Teen'?1.5:0);
   const sway=walking?1.55*Math.cos(t):idle?1.17+.6*wave:0;
   const chest=seat+22-lean*lean*.021+(idle?.85*wave:0);
@@ -33,7 +36,7 @@ export function figureMotion(s:FigureState){
   const breadth=small?7.5:stage==='Teen'?8:s.female?8.4:10;
   const hip=project(sway,0,seat);
   const neck=project(sway,lean,chest);
-  const nod=p==='talk'||p==='teach'?1.3*Math.sin(t*2):idle?.42*wave:0;
+  const nod=s.unwell&&idle?-1.6:p==='talk'||p==='teach'?1.3*Math.sin(t*2):idle?.42*wave:0;
   const head=project(sway,lean*1.26,chest+9+nod);
   function limb(side:number){
     const lift=walking?Math.max(0,Math.cos(t)*side)**1.5*(elder?4:7):0;

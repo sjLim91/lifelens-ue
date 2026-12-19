@@ -28,8 +28,13 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
   function tunic(neck:Point,hip:Point,side:number,front:boolean){
     const width=(s.female?9.8:11.4)-Math.abs(side)*3.6;
     c.save();c.translate(...hip);
+    // Only the reported gestational stage can change the garment contour.
+    const fullness=s.belly??0;
+    c.scale(1+fullness*2.1,1);
     c.rotate(Math.atan2(neck[0]-hip[0],hip[1]-neck[1]));
     c.scale(width/10,Math.hypot(neck[0]-hip[0],neck[1]-hip[1])/22);
+    c.translate(-side*fullness*29,0);
+    c.transform(1,0,-side*fullness*1.25,1,0,0);
     const linen=gradient(-10,-12,20,1,deep,cloth,sun,cloth,deep,dark);
     path('M-4 -23 Q-9 -23 -11 -18 L-7 -6 -8 1 Q0 3 8 1 L7 -6 11 -18 Q9 -23 4 -23Z',linen,outline);
     path('M-8 -18 Q-7 -12 -2 -9 L-6 -10 -5 -5 -8 -10 Z M7 -17 L1 -7 5 -10 3 -6 7 -7Z','#2b171534');
@@ -55,6 +60,9 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
     const wide=s.female?13:10.7;
     const height=(s.female?14:9)+Number(s.wrap)*3-lift;
     c.save();c.translate(...hip);
+    // Only the reported gestational stage can change the garment contour.
+    const fullness=s.belly??0;
+    c.scale(1+fullness*2.1,1);
     c.scale((wide-Math.abs(sin)*2)/12,height/12);
     const bottom='M-12 10 Q-6 14 0 12 Q7 14 12 10';
     c.transform(1,0,swing*.14,1,0,0);
