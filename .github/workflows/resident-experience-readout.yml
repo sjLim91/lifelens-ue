@@ -38,15 +38,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 6
+          fetch-depth: 7
       - name: Verify exact product and verification branch boundaries
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts/p15
           printf 'STOPPED: sandboxed P15 app verification did not complete.\n' > artifacts/p15/status.txt
-          test "$(git rev-parse HEAD^)" = bb1c3f6bb4791188b457297126f238a1572a0051
-          test "$(git rev-parse HEAD~5)" = "$CLEAN_PR_SHA"
+          test "$(git rev-parse HEAD^)" = 018db70b949a78da861b8b5624b3854a21fb4e58
+          test "$(git rev-parse HEAD~4)" = 2f3032e0eeb6bc869ea25bfac909be819cb0802b
+          test "$(git rev-parse HEAD~6)" = "$CLEAN_PR_SHA"
           mapfile -t changed < <(git diff --no-renames --name-only "$CLEAN_PR_SHA" HEAD)
           test "${#changed[@]}" -eq 3
           test "${changed[0]}" = .github/workflows/resident-experience-readout.yml
