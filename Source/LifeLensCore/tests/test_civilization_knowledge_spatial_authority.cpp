@@ -121,7 +121,7 @@ static int testAmbientCraftWitness()
     return 0;
 }
 
-static int testFirePitStoneDeliveryDoesNotDemonstrateFireMaking()
+static int testFirePitPreparationDoesNotDemonstrateFireMaking()
 {
     constexpr int minute=480;
     constexpr CharacterId makerId=1, observerId=2;
@@ -163,9 +163,6 @@ static int testFirePitStoneDeliveryDoesNotDemonstrateFireMaking()
     observer.personality.curiosity=observer.personality.sociability=.95;
     checkpoint.runtime.at(makerId).pos=position;
     checkpoint.runtime.at(observerId).pos=position;
-    const auto* created=establishPrimitiveFirePitProject(checkpoint.world,maker,position);
-    CHECK(created!=nullptr);
-    const FacilityId facilityId=created->id;
     const auto factId=civilizationTechniqueFactId(
         seed,makerId,technique,minute,CivilizationEventType::Crafted);
     CHECK(!checkpoint.socialKnowledge.findFact(factId));
@@ -173,20 +170,28 @@ static int testFirePitStoneDeliveryDoesNotDemonstrateFireMaking()
     const auto stock=[](const Character& c,MaterialKind material){
         return c.civilization.inventory.count(ItemKind::RawMaterial,material);
     };
-
-    for(const bool ignite:{true,false}){
+    enum class Scenario { Ignite, Plan, Stone, Wood, Fuel };
+    bool evidenceCorrect=true;
+    for(const auto scenario:{Scenario::Ignite,Scenario::Plan,Scenario::Stone,
+                              Scenario::Wood,Scenario::Fuel}){
         auto input=checkpoint;
         auto& resident=input.world.characters[0];
-        auto* pit=primitiveFirePitProject(input.world);
-        CHECK(pit && pit->id==facilityId && !pit->lit);
-        if(ignite){
-            CHECK(deliverFacilityMaterial(*pit,resident.civilization.inventory,
-                MaterialKind::Stone,5)==5);
-            CHECK(deliverFacilityMaterial(*pit,resident.civilization.inventory,
-                MaterialKind::Wood,2)==2);
-            CHECK(workOnPrimitiveFirePit(input.world,resident,facilityId,30).completed);
-            CHECK(fuelPrimitiveFirePit(input.world,resident,facilityId,2)==2);
-            CHECK(pit->active && !pit->lit && pit->fuelUnits==2);
+        const bool ignite=scenario==Scenario::Ignite;
+        const bool plan=scenario==Scenario::Plan;
+        const bool fuel=scenario==Scenario::Fuel;
+        const auto facilityId=nextFacilityId(input.world.facilities);
+        if(!plan){
+            auto* pit=establishPrimitiveFirePitProject(input.world,resident,position);
+            CHECK(pit && pit->id==facilityId && !pit->lit);
+            if(ignite||fuel){
+                CHECK(deliverFacilityMaterial(*pit,resident.civilization.inventory,
+                    MaterialKind::Stone,5)==5);
+                CHECK(deliverFacilityMaterial(*pit,resident.civilization.inventory,
+                    MaterialKind::Wood,2)==2);
+                CHECK(workOnPrimitiveFirePit(input.world,resident,facilityId,30).completed);
+                CHECK(pit->active && !pit->lit && pit->fuelUnits==0 && pit->lastFireMinute==-1);
+                if(ignite) CHECK(fuelPrimitiveFirePit(input.world,resident,facilityId,2)==2);
+            }
         }
         auto& pending=input.runtime.at(makerId).pendingContext;
         pending.clear();
@@ -199,15 +204,17 @@ static int testFirePitStoneDeliveryDoesNotDemonstrateFireMaking()
         auto& order=pending.civilization;
         order.intent=CivilizationIntent::Craft;
         order.technique=technique;
-        order.facility=facilityId;
+        order.facility=plan ? 0 : facilityId;
         order.facilityKind=FacilityKind::FirePit;
         order.facilityAction=ignite ? FacilityBuildAction::Ignite
-                                    : FacilityBuildAction::DeliverMaterial;
+            : plan ? FacilityBuildAction::Plan
+            : fuel ? FacilityBuildAction::Fuel : FacilityBuildAction::DeliverMaterial;
         order.hasFacilityTarget=true;
         order.facilityTargetPos=position;
         order.item=ItemKind::RawMaterial;
-        order.material=ignite ? MaterialKind::Unknown : MaterialKind::Stone;
-        order.quantity=ignite ? 0 : 2;
+        order.material=(ignite||plan) ? MaterialKind::Unknown
+            : scenario==Scenario::Stone ? MaterialKind::Stone : MaterialKind::Wood;
+        order.quantity=(ignite||plan) ? 0 : 2;
         const std::string actionKey=civilizationActionExperienceKey(order);
 
         Simulation sim(1);
@@ -226,33 +233,48 @@ static int testFirePitStoneDeliveryDoesNotDemonstrateFireMaking()
                     && memory.tags.size()==3 && memory.tags[0]=="action_experience"
                     && memory.tags[1]==actionKey && memory.tags[2]=="success";
             })==1);
-        const auto* learnerReceipt=sim.socialKnowledge().findReceipt(observerId,factId);
-        if(ignite){
-            CHECK(actualPit->active && actualPit->lit && actualPit->fuelUnits==2);
-            CHECK(actualPit->lastFireMinute==minute);
+
+        CHECK(actualPit->lit==ignite);
+        CHECK(actualPit->lastFireMinute==(ignite ? minute : -1));
+        CHECK(actualPit->fuelUnits==((ignite||fuel) ? 2 : 0));
+        if(ignite||fuel){
+            CHECK(actualPit->active && facilityMaterialsComplete(*actualPit));
             CHECK(stock(actualMaker,MaterialKind::Stone)==0);
             CHECK(stock(actualMaker,MaterialKind::Wood)==0);
-            CHECK(learnerReceipt && learnerReceipt->source==MemorySource::DirectWitness);
         }else{
-            CHECK(!actualPit->active && !actualPit->lit && actualPit->fuelUnits==0);
-            CHECK(actualPit->state==FacilityState::UnderConstruction);
-            CHECK(actualPit->lastFireMinute==-1 && stock(actualMaker,MaterialKind::Stone)==3);
-            CHECK(stock(actualMaker,MaterialKind::Wood)==4);
-            CHECK(facilityMissingMaterial(*actualPit,MaterialKind::Stone)==3);
-            CHECK(!learnerReceipt);
+            CHECK(!actualPit->active);
+            CHECK(actualPit->state==(plan ? FacilityState::Planned : FacilityState::UnderConstruction));
+            CHECK(facilityMissingMaterial(*actualPit,MaterialKind::Stone)==
+                (scenario==Scenario::Stone ? 3 : 5));
+            CHECK(facilityMissingMaterial(*actualPit,MaterialKind::Wood)==
+                (scenario==Scenario::Wood ? 0 : 2));
+            CHECK(stock(actualMaker,MaterialKind::Stone)==(scenario==Scenario::Stone ? 3 : 5));
+            CHECK(stock(actualMaker,MaterialKind::Wood)==(scenario==Scenario::Wood ? 2 : 4));
         }
-        CHECK((sim.socialKnowledge().findFact(factId)!=nullptr)==ignite);
-        CHECK((sim.socialKnowledge().findReceipt(makerId,factId)!=nullptr)==ignite);
-        CHECK(sim.world().characters[1].civilization.knowledge.knowsAtLeast(
-            technique,KnowledgeLevel::Observed)==ignite);
+        const auto* witness=sim.socialKnowledge().findReceipt(observerId,factId);
+        const bool factFound=sim.socialKnowledge().findFact(factId)!=nullptr;
+        const bool originFound=sim.socialKnowledge().findReceipt(makerId,factId)!=nullptr;
+        const bool observerLearned=sim.world().characters[1].civilization.knowledge.knowsAtLeast(
+            technique,KnowledgeLevel::Observed);
+        const bool correct=factFound==ignite && originFound==ignite
+            && (witness!=nullptr)==ignite && observerLearned==ignite
+            && (!witness || witness->source==MemorySource::DirectWitness);
+        if(!correct){
+            std::cerr << "FirePit demonstration mismatch: " << actionKey << ' '
+                      << materialName(order.material) << " fact=" << factFound
+                      << " origin=" << originFound << " witness=" << (witness!=nullptr)
+                      << " learned=" << observerLearned << '\n';
+            evidenceCorrect=false;
+        }
     }
+    CHECK(evidenceCorrect);
     return 0;
 }
 
 
 int main()
 {
-    CHECK(testFirePitStoneDeliveryDoesNotDemonstrateFireMaking()==0);
+    CHECK(testFirePitPreparationDoesNotDemonstrateFireMaking()==0);
     CHECK(testAmbientCraftWitness()==0);
     constexpr std::uint64_t seed=626262;
     Simulation sim(seed);

@@ -540,14 +540,22 @@ bool Simulation::completeContextAction(
                 }
             }
 
-            // Building with stone is a paid construction action, not a
-            // demonstration of actually making fire.
-            const bool firePitStoneDelivery =
-                result.facilityKind==FacilityKind::FirePit
-                && result.facilityAction==FacilityBuildAction::DeliverMaterial
+            // These committed steps prepare a fire pit; none starts a fire.
+            // Keep their ordinary action receipts separate from a technique demonstration.
+            const bool paidFirePitPreparation = result.event.quantity>0
+                && ((result.facilityAction==FacilityBuildAction::DeliverMaterial
+                     && (result.event.material==MaterialKind::Stone
+                         || result.event.material==MaterialKind::Wood))
+                    || (result.facilityAction==FacilityBuildAction::Fuel
+                        && result.event.material==MaterialKind::Wood));
+            const bool firePitPreparation =
+                result.success && decision.intent==CivilizationIntent::Craft
+                && result.facilityKind==FacilityKind::FirePit
+                && result.event.type==CivilizationEventType::Crafted
                 && result.event.technique==TechniqueId::FireMaking
-                && result.event.material==MaterialKind::Stone;
-            if(!firePitStoneDelivery){
+                && (result.facilityAction==FacilityBuildAction::Plan
+                    || paidFirePitPreparation);
+            if(!firePitPreparation){
                 processCivilizationKnowledgeEvent(actor,result.event);
             }
             if(result.event.type==CivilizationEventType::Stored
