@@ -3910,6 +3910,10 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                 }else if(decision.facilityAction==FacilityBuildAction::CollectMetal){
                     const MaterialKind outputMaterial=
                         facility->furnaceOutputMaterial;
+                    // A paid replacement batch does not fulfill a collection
+                    // decision issued for another process.
+                    if(furnaceTechniqueForOutput(outputMaterial)!=decision.technique)
+                        return result;
                     const int collected=collectPrimitiveFurnaceMetal(
                         world,self,facility->id,std::max(1,decision.quantity));
                     if(collected<=0) return result;
