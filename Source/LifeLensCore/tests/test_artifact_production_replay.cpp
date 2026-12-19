@@ -32,7 +32,7 @@ static void arm(SimulationStateSnapshot& state,CharacterId id,PendingContextActi
     pending.issuedMinute=state.world.minute;
     r.pendingContext=pending;
 }
-static void requireFailedPrototypeDoesNotOwnTaughtSkill(){
+static void requireFailedPrototypeDoesNotOwnTaughtSkill(bool firstReceiptRetained){
     SimulationRuleset rules=DefaultSimulationRuleset;
     rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
     rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
@@ -120,9 +120,17 @@ static void requireFailedPrototypeDoesNotOwnTaughtSkill(){
     assert(clayLeft!=sim.world().resourceNodes.end() && clayHeld>2 && clayHeld==20-clayLeft->quantity);
     std::cout<<"actual clay gathered="<<clayHeld<<" stock="<<clayLeft->quantity<<std::endl;
     assert(actor(sim,teacher).civilization.invention.ledger.back().kind==ArtifactEventKind::Used);
+    const auto beforeLessons=sim.captureSnapshot();
     for(int lesson=0;lesson<2;++lesson){
         auto plan=sim.captureSnapshot();
         plan.world.minute=600+60*lesson; // isolated spacing, not an offline simulation.
+        if(lesson==1 &&!firstReceiptRetained){
+            // Represents an older compacted history, not a natural eviction run.
+            auto& ledger=actor(plan,learner).civilization.invention.ledger;
+            assert(ledger.size()==2 &&ledger.back().kind==ArtifactEventKind::Taught);
+            ledger.pop_back();
+        }
+        const auto previousReceipts=actor(plan,learner).civilization.invention.ledger.size();
         plan.runtime.at(learner).pos=pos;
         plan.runtime.at(learner).plan={{ActionType::Idle,0,120}};
         plan.runtime.at(learner).actionIndex=0;
@@ -139,12 +147,12 @@ static void requireFailedPrototypeDoesNotOwnTaughtSkill(){
         const int ticks=contextActionDurationTicks(show);
         assert(ticks==6);
         steps(ticks);
-        assert(actor(sim,learner).civilization.invention.ledger.size()==static_cast<std::size_t>(lesson+1));
+        assert(actor(sim,learner).civilization.invention.ledger.size()==previousReceipts);
         steps(1);
         const auto& c=actor(sim,learner).civilization;
         const auto& learned=c.invention.techniques.front();
         const auto& receipt=c.invention.ledger.back();
-        assert(c.invention.techniques.size()==1 && c.invention.ledger.size()==static_cast<std::size_t>(lesson+2));
+        assert(c.invention.techniques.size()==1 && c.invention.ledger.size()==previousReceipts+1);
         assert(receipt.kind==ArtifactEventKind::Taught && receipt.other==teacher && receipt.artifact==creation.artifact);
         assert(receipt.design==designId && receipt.minute==plan.world.minute+ticks);
         assert(learned.trials==1 && learned.successes==0 && learned.demonstrations==lesson+1);
@@ -154,9 +162,9 @@ static void requireFailedPrototypeDoesNotOwnTaughtSkill(){
         assert(c.invention.ledger.front().kind==ArtifactEventKind::Failed
             && c.invention.ledger.front().minute==failure.minute
             && c.invention.ledger.front().rawUnits==failure.rawUnits);
-        if(lesson==0){
-            // One genuine lesson does not replace the paid hypothesis or
-            // establish a reproducible technique.
+        if(lesson==0 ||!firstReceiptRetained){
+            // Do not replace the paid hypothesis when the first lesson
+            // has not established reproducibility or its proof was lost.
             assert(learned.source==learner
                 && learned.provenance==ArtifactKnowledgeSource::Experiment);
         }else{
@@ -168,9 +176,71 @@ static void requireFailedPrototypeDoesNotOwnTaughtSkill(){
         }
     }
     std::cout<<"continuous/restore byte equal "<<compared<<"/"<<compared<<" (paid failure then two verified lessons)"<<std::endl;
+    if(!firstReceiptRetained) return;
+
+    // Distinct native production path: the first actual physical lesson
+    // also transfers a physically written record. Reading is the second
+    // evidence, but its medium must not overwrite the first acquisition.
+    auto write=beforeLessons;
+    auto& pile=actor(write,teacher).civilization.inventory;
+    pile.add({ItemKind::RecordTablet,MaterialKind::Clay,1,.6,1});
+    PendingContextAction document;
+    document.kind=ContextActionKind::Civilization;
+    document.civilization.intent=CivilizationIntent::Experiment;
+    document.civilization.experiment=ExperimentKind::RecordArtifact;
+    document.civilization.resourceNode=designId;
+    document.civilization.material=MaterialKind::Stone;
+    arm(write,teacher,document);
+    load(write);
+    steps(contextActionDurationTicks(document)+1);
+    const auto& inventory=actor(sim,teacher).civilization.inventory;
+    assert(inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)==0
+        &&inventory.artifactRecords.size()==1
+        &&inventory.artifactRecords.front().author==teacher);
+    assert(actor(sim,teacher).civilization.invention.ledger.back().kind==ArtifactEventKind::Recorded);
+
+    auto teach=sim.captureSnapshot();
+    teach.world.minute=600;
+    teach.runtime.at(learner).pos=pos;
+    teach.runtime.at(teacher).pos=pos;
+    teach.runtime.at(learner).plan={{ActionType::Idle,0,120}};
+    teach.runtime.at(learner).actionIndex=0;
+    teach.runtime.at(learner).pendingContext.clear();
+    PendingContextAction show;
+    show.kind=ContextActionKind::KnowledgeTeaching;
+    show.knowledgeTeachingTarget=learner;
+    show.civilization.experiment=ExperimentKind::ComposeMaterials;
+    show.civilization.resourceNode=creation.artifact;
+    show.hasSpatialTarget=true;show.targetPos=pos;
+    arm(teach,teacher,show);
+    load(teach);
+    steps(contextActionDurationTicks(show)+1);
+    const auto& afterLesson=actor(sim,learner).civilization;
+    assert(afterLesson.inventory.artifactRecords.size()==1
+        &&actor(sim,teacher).civilization.inventory.artifactRecords.empty());
+    assert(afterLesson.invention.ledger.back().artifact==creation.artifact
+        &&!afterLesson.invention.techniques.front().reproducible());
+
+    auto read=sim.captureSnapshot();
+    read.world.minute=660;
+    document.civilization.experiment=ExperimentKind::ReadArtifactRecord;
+    arm(read,learner,document);
+    load(read);
+    steps(contextActionDurationTicks(document)+1);
+    const auto& result=actor(sim,learner).civilization;
+    assert(sim.observeResidentPresentation(learner).civilizationExperiment==ExperimentKind::ReadArtifactRecord);
+    const auto& receipt=result.invention.ledger.back();
+    const auto& learned=result.invention.techniques.front();
+    assert(receipt.kind==ArtifactEventKind::Taught &&receipt.artifact==0 &&receipt.other==teacher);
+    assert(learned.reproducible() &&learned.trials==1 &&learned.successes==0 &&learned.origin==learner);
+    assert(learned.source==teacher &&learned.provenance==ArtifactKnowledgeSource::Demonstration);
+    assert(result.inventory.artifacts.empty() &&result.inventory.artifactRecords.size()==1);
+    std::cout<<"PASS actual paid writing, physical transfer and read preserve the first verified learning source; total replay "
+        <<compared<<"/"<<compared<<std::endl;
 }
 int main(){
-    requireFailedPrototypeDoesNotOwnTaughtSkill();
+    requireFailedPrototypeDoesNotOwnTaughtSkill(true);
+    requireFailedPrototypeDoesNotOwnTaughtSkill(false);
     SimulationRuleset rules=DefaultSimulationRuleset;
     rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
     rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
