@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -161,6 +161,19 @@ async function main() {
   };
   let initialSettled = false, sandboxAttested = false, applicationTimer;
   const env = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL'].filter(k => process.env[k]).map(k => [k, process.env[k]]));
+  // The host probe and the browser must see the same verification-only font location.
+  // Do not pass a general environment, credentials, or persistent paths.
+  if (process.env.P15_ISOLATED_FONT_ROOT) {
+    assert(process.env.RUNNER_TEMP, 'Missing runner temporary root');
+    const root = resolve(process.env.P15_ISOLATED_FONT_ROOT);
+    const parent = resolve(process.env.RUNNER_TEMP);
+    assert(dirname(root) === parent && /^p15-font\.[A-Za-z0-9]+$/.test(basename(root)), 'Unexpected isolated font root');
+    for (const [key, expected] of [['XDG_DATA_HOME', join(root, 'unpacked/usr/share')], ['XDG_CACHE_HOME', join(root, 'cache')]]) {
+      assert.equal(process.env[key], expected, 'Unexpected font directory');
+      env[key] = expected;
+    }
+    evidence.fontEnvironment = 'isolated runner scope';
+  }
   const child = spawn(browser, ['--headless=new', '--lang=en-US', '--no-first-run',
     '--remote-debugging-pipe', '--user-data-dir=' + dir, 'about:blank'], {
     env, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'],
