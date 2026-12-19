@@ -813,7 +813,17 @@ function exactCivilizationEvents(
     } else {
       const durabilityBefore = clamp01(before.durability);
       const durabilityAfter = clamp01(facility.durability);
-      if (
+      if(facility.state==='Operational' && before.buildingGrade!==undefined
+        && facility.buildingGrade!==undefined && facility.buildingGrade>before.buildingGrade){
+        events.push({
+          id:`facility:improve:${facility.id}:${minute}:${facility.buildingGrade}`,
+          kind:'facility',minute,focusGridX:facility.gridX,focusGridY:facility.gridY,
+          summary:`${formatFacilityKind(facility.kind)} ${facility.kind==='Shelter'?'증축':'개축'} 완료`,
+          detail:`건축 ${before.buildingGrade+1} → ${facility.buildingGrade+1}단계`
+            +(facility.shelterCapacity?` · 정원 ${facility.shelterCapacity}명`:''),
+          importance:'high',
+        });
+      }else if (
         facility.state === 'Operational'
         && durabilityAfter - durabilityBefore >= 0.05
       ) {
@@ -1100,6 +1110,12 @@ function civilizationLogisticsMilestoneEvent(
           ? `${residentDisplayName(resident.name)}: ${facilityLabel} 작업지로 이동 중`
           : `${residentDisplayName(resident.name)}: ${facilityLabel} 건설 작업 중`;
         importance = 'medium';
+        break;
+      case 'Improve':
+        summary = moving
+          ? `${residentDisplayName(resident.name)}: ${facilityLabel} 공사 현장으로 이동 중`
+          : `${residentDisplayName(resident.name)}: ${facilityLabel} ${presentation.facilityKind==='Shelter'?'증축':'개축'} 작업 중`;
+        importance='medium';
         break;
       case 'Repair':
         summary = moving
