@@ -600,8 +600,13 @@ export function paintFieldWorld(
     const vectorResident=Boolean(item.resident&&item.frame
       &&typeof ctx.save==='function' &&typeof ctx.translate==='function'
       &&typeof ctx.scale==='function');
-    if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
+    const paintedProneRig=vectorResident&&drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
+    // The sleep sheet may still be loading while an upright idle rig is visible.
+    // Use the existing prone height only when this exact frame painted that rig.
+    if(paintedProneRig&&item.marker?.kind==='resident'&&item.marker.bodyHeight!==undefined){
+      item.marker.bodyHeight*=.42;
+    }
     if(item.building){
       ctx.drawImage(item.building.image,...item.building.rect,left,top,item.w,item.h);
       if(item.improvement){

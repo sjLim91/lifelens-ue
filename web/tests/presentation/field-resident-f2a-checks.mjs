@@ -995,6 +995,65 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.ok(selectedRing.length>=1);
   });
 
+  test('D05 field sleep uses prone picking only after the sleep rig paints',()=>{
+    const {ctx}=visualContext();
+    const canvas={width:390,height:844,getContext:()=>ctx,
+      getBoundingClientRect:()=>({left:0,top:0,width:390,height:844})};
+    const renderer=new FieldObserverRenderer(canvas,new ResidentContinuity(),()=>{});
+    try {
+      const resident=r('sleep-atlas-contact',{name:'Hayun',sex:'Male',lifeStage:'Adult',
+        genetics:{heightPotential:1}});
+      const neighbor=r('same-cell-neighbor',{name:'Yerin',sex:'Female',lifeStage:'Adult'});
+      const terrain=windowOf([chunk(0,0,'None',.5)],0,0,'sleep-rig-fallback');
+      const options={terrain,civilization:{available:false},centerX:0,centerY:0,zoom:6.1,
+        paused:true,residentCloseup:true,selectedResidentId:resident.id};
+      const sleep={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Sleep',
+        hasTargetGrid:true,targetGridX:16,targetGridY:16};
+      const poses=[];
+      let sleepReady=false;
+      renderer.atlas.drawRigResident=(_ctx,female,_wrapped,facing,pose)=>{
+        if(!female)poses.push([pose,facing]);
+        return pose==='idle'||(pose==='sleep'&&sleepReady);
+      };
+      const show=(presentation, others=[])=>{
+        poses.length=0;
+        renderer.resetMotion();
+        renderer.draw({...options,residents:[{...resident,presentation},...others]});
+        return renderer.last.markers.find(marker=>marker.id===resident.id);
+      };
+      const standing=show(undefined);
+      const palette=fieldResidentPalette(resident);
+      // An opaque pixel in the unwrapped male S idle cell (44, 24),
+      // mapped by the same sprite transform as the real renderer.
+      const idleTop=[
+        standing.x+(standing.bodyHeight/1.27/80)*(100*palette.build)*(44/96-.5),
+        standing.y+6+(standing.bodyHeight/118)*palette.height*153*(24-95)/112,
+      ];
+      assert.equal(renderer.pickResident(...idleTop),resident.id);
+      const fallback=show(sleep,[neighbor]);
+      assert.deepEqual(poses,[['sleep','S'],['idle','S']]);
+      assert.equal(renderer.pickResident(...idleTop),resident.id,
+        'a visibly standing fallback must not hand the tap to a same-cell neighbor');
+      assert.equal(fallback.bodyHeight,standing.bodyHeight);
+      assert.equal(renderer.pickResident(fallback.x,fallback.y),resident.id);
+
+      sleepReady=true;
+      const prone=show(sleep);
+      assert.deepEqual(poses,[['sleep','S']]);
+      assert.equal(renderer.pickResident(...idleTop),null,'space above the painted prone rig is empty');
+      assert.equal(renderer.pickResident(prone.x,prone.y),resident.id,'ground contact is still selectable');
+      assert.equal(prone.x,standing.x);
+      assert.equal(prone.y,standing.y);
+      assert.equal(prone.radius,standing.radius);
+      assert.equal(prone.bodyHeight,standing.bodyHeight*.42);
+      show(sleep,[neighbor]);
+      assert.equal(renderer.pickResident(...idleTop),neighbor.id,
+        'a standing neighbor now owns the tap above the actual lying resident');
+      const approach=show({...sleep,phase:'Moving'});
+      assert.equal(approach.bodyHeight,standing.bodyHeight,'approach is not a lying pose');
+    } finally {renderer.dispose();}
+  });
+
   test('F2a renderer lifecycle resets actor motion on new world and does not change field selection',()=>{
     const {ctx}=visualContext();
     const canvas={

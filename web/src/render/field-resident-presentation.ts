@@ -372,11 +372,12 @@ const residentFrames:Record<FieldActionPose,readonly number[]>={
   talk:[4],teach:[4],care:[4],huntWatch:[4],restLow:[4],
 };
 
+// True only when the authored prone sleep rig was actually painted.
 export function drawFieldResident(
   ctx:CanvasRenderingContext2D,
   r:Resident,x:number,y:number,width:number,height:number,
   frame:FieldResidentFrame,art?:FieldSpritePainter,
-):void {
+):boolean {
   const a=fieldResidentPalette(r);
   const back=frame.facing==='N'||frame.facing==='NE'||frame.facing==='NW';
   const side=frame.facing==='E'||frame.facing==='W';
@@ -443,7 +444,7 @@ export function drawFieldResident(
     // Until the matching base sheet is ready, keep the ground contact only.
     // Loading and failed requests must never switch to the old character.
     ctx.restore();
-    return;
+    return sleep&&painted;
   }
   if(art?.drawResidentFrame){
     const keys=residentFrames[frame.pose];
@@ -453,7 +454,7 @@ export function drawFieldResident(
     if(painted){
       if(frame.pose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
       ctx.restore();
-      return;
+      return false;
     }
   }
   if(sleep){
@@ -606,4 +607,5 @@ export function drawFieldResident(
   ctx.quadraticCurveTo(0,-68,8,-74);ctx.stroke();
   if(frame.pose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
   ctx.restore();
+  return false;
 }
