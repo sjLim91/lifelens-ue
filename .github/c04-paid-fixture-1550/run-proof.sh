@@ -12,7 +12,7 @@ readonly plan="$GITHUB_WORKSPACE/c04_paid_plan"
 readonly probe_plan="$plan/.github/c04-paid-fixture-1550"
 test "$GITHUB_EVENT_NAME" = workflow_dispatch
 test "$GITHUB_REF_TYPE" = branch
-test "$GITHUB_REF" = refs/heads/dot/c04-1550-paid-fixture-validation
+test "$GITHUB_REF" = refs/heads/dot/c04-1550-paid-browser-validation-detail
 test "$GITHUB_REPOSITORY" = sjLim91/lifelens-ue
 test "$(id -u)" -gt 0
 case "$C04_PAID_TMP" in
@@ -25,7 +25,8 @@ test -d "$C04_PAID_TMP/report" && test ! -L "$C04_PAID_TMP/report"
 readonly report="$C04_PAID_TMP/report"
 
 test "$(git -C "$plan" rev-parse HEAD)" = "$GITHUB_SHA"
-test "$(git -C "$plan" rev-parse HEAD^)" = "$base"
+test "$(git -C "$plan" rev-parse HEAD^)" = b3a597ecd8ad6bdc491d91425ed4fb7f5ace1d93
+test "$(git -C "$plan" rev-parse HEAD~2)" = "$base"
 test "$(git -C "$plan" rev-list --parents -n 1 HEAD | wc -w)" -eq 2
 test "$(git -C "$plan" rev-parse HEAD:Source/LifeLensCore)" = "$core_tree"
 test "$(git -C "$stock" rev-parse HEAD)" = "$base"
@@ -36,9 +37,11 @@ import subprocess,sys
 root,base=sys.argv[1:]
 found=set(subprocess.check_output(["git","-C",root,"diff","--name-only","-z",base,"HEAD"]).split(b"\0"))-{b""}
 needed={b".github/workflows/core-tests.yml",b".github/c04-paid-fixture-1550/generator.patch",
-        b".github/c04-paid-fixture-1550/run-proof.sh",b".github/c04-paid-fixture-1550/verify-paid-wasm.mjs"}
+        b".github/c04-paid-fixture-1550/run-proof.sh",b".github/c04-paid-fixture-1550/verify-paid-wasm.mjs",b".github/c04-paid-fixture-1550/run-browser.sh",
+        b".github/c04-paid-fixture-1550/launch-paid-ui.mjs",b".github/c04-paid-fixture-1550/probe-paid-ui.mjs"}
 if found != needed: raise SystemExit("unexpected files in isolated validation commit")
 PY
+git -C "$plan" diff --exit-code HEAD^ HEAD -- .github/c04-paid-fixture-1550/generator.patch .github/c04-paid-fixture-1550/verify-paid-wasm.mjs
 test "$(git -C "$stock" hash-object Source/LifeLensCore/tests/test_settlement_facility_effects.cpp)" = "$fixture_blob"
 (
   cd "$probe_plan"
