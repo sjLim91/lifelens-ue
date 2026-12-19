@@ -35,6 +35,11 @@ const {
   '../../src/state/observation-feed.ts',
 ));
 
+const { formatLocationText } = load(resolve(
+  import.meta.dirname,
+  '../../src/localization/korean.ts',
+));
+
 const world = (minute, majorLifeEvents = 0, worldSeed = '42') => ({
   worldSeed,
   minute,
@@ -709,6 +714,52 @@ testCase('settlement repair milestone is factual and unchanged phase does not sp
     ).length,
     0,
   );
+});
+
+testCase('resource-node memory location preserves valid uint64 IDs without translation errors', () => {
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...args) => errors.push(args.join(' '));
+  try {
+    const event = deriveObservationEvents(
+      world(1433), [resident()],
+      world(1434), [resident({ memories: [{
+        minute: 1433, source: 'DirectWitness', importance: 0.65,
+        who: '1', sourceCharacter: '2', what: '자원 가용성 [v1] 98002 / 목재',
+        where: 'resource-node:98002',
+      }] })],
+    ).find(candidate => candidate.kind === 'memory');
+    assert.ok(event);
+    assert.equal(event.detail, '자원 가용성 [v1] 98002 / 목재 · 자원 지점 #98002');
+    assert.equal(formatLocationText('resource-node:1'), '자원 지점 #1');
+    assert.equal(formatLocationText('resource-node:18446744073709551615'), '자원 지점 #18446744073709551615');
+    assert.deepEqual(errors, []);
+  } finally {
+    console.error = originalError;
+  }
+});
+
+testCase('resource-node locations do not reclassify invalid IDs or existing location schemes', () => {
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...args) => errors.push(args.join(' '));
+  try {
+    const invalid = [
+      'resource-node:0', 'resource-node:-7', 'resource-node:018', 'resource-node:',
+      'resource-node:18446744073709551616', 'resource-node:1.5', 'resource-node:1x',
+    ];
+    for (const label of invalid) {
+      assert.equal(formatLocationText(label), '장소 정보 확인 중');
+    }
+    assert.deepEqual(errors, invalid.map(label => '[LifeLens 한글 UI] 번역 등록 누락: 장소:' + label));
+    assert.equal(formatLocationText('personal-goal-token:5'), '실제 행동 #5');
+    assert.equal(formatLocationText('grid(-18,4)'), '좌표 -18, 4');
+    assert.equal(formatLocationText('home'), '거주지');
+    assert.equal(formatLocationText('시냇가'), '시냇가');
+    assert.equal(formatLocationText(undefined), '');
+  } finally {
+    console.error = originalError;
+  }
 });
 
 testCase('important newly reported memory becomes an observation', () => {

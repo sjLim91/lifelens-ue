@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-19 10:49 KST — D05 2.5D 시대별 시설
+
+- main [#1529](https://github.com/sjLim91/lifelens-ue/pull/1529) `13ca8d1` → `work/field-architecture` 구현 `ab92934`. 10:49 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 518개, 최신 수정 10:45 KST, 마지막 댓글 7836939114. 별도 Core 작업 확인, 충돌 없음.
+- LifeLens용 OpenAI 이미지 생성 원화 28점. 외부 자료 없이 제작해 ImageMagick으로 투명 WebP 7장(각 768×768)으로 묶음. dwell-early/settler/agrarian/copper/bronze는 관측 시대에 맞춘 주거·저장·작업·침상 외형, dwell-hearth/land는 점화·파종·시공·주거 폐허 상태. 기존 그림은 로딩·실패·구형 모드 대체 경로로 유지. 시설의 건축 당시 시대, 개축이나 물량을 추정하지 않음.
+- Chromium 390×780 시드 77 지형의 통제 8장면, 선택 위치·반경 56개 일치. 재개 시 #1179·main·PR·검사 확인 후 병합, Pages·외부 검사 및 공개 웹 자산 대조. 실기기·실제 장기 월드 전환 별도.
+
 ## 2026-12-19 10:18 KST — D03 2.5D 호수·습지·바다
 
 - main [#1542](https://github.com/sjLim91/lifelens-ue/pull/1542) `2591938` → `work/field-lake-sea` 구현 `1d173d5`. 10:17 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7836939114) 518건, 최근 갱신 12월 18일 18:56 KST. 신규 지시 없음.
