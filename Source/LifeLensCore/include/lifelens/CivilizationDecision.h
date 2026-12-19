@@ -21,6 +21,7 @@
 #include "ResourceExploration.h"
 #include "MigrationPressure.h"
 #include "SettlementProgression.h"
+#include "BuildingImprovement.h"
 #include "SettlementProduction.h"
 #include "SocietyEconomy.h"
 #include "World.h"
@@ -59,7 +60,8 @@ enum class FacilityBuildAction {
     Plant,
     Water,
     Tend,
-    Harvest
+    Harvest,
+    Improve
 };
 
 inline const char* civilizationIntentName(CivilizationIntent intent)
@@ -92,6 +94,7 @@ inline const char* facilityBuildActionName(FacilityBuildAction action)
         case FacilityBuildAction::Water: return "Water";
         case FacilityBuildAction::Tend: return "Tend";
         case FacilityBuildAction::Harvest: return "Harvest";
+        case FacilityBuildAction::Improve: return "Improve";
         case FacilityBuildAction::None:
         default: return "None";
     }
@@ -296,6 +299,8 @@ inline int settlementRepairMaterialDemandNear(
             facility.pos,authoritativePosition)>std::max(0,maxDistance)){
             continue;
         }
+        const auto cost=improvementCost(facility);
+        if(cost.material==material) demand+=cost.required;
         if(settlementFacilityNeedsMaintenance(facility)){
             if(facilityRepairMaterial(facility.kind)==material) ++demand;
             continue;
@@ -1660,6 +1665,49 @@ inline double settlementFacilityNeedPressure(
         world,self,authoritativePosition,kind,demand);
 }
 
+inline CivilizationUtilityDecision buildingImprovementDecision(
+    const World& world,const Character& actor,const ConstructedFacility& f,
+    GridPos pos,const SettlementPopulation* population)
+{
+    CivilizationUtilityDecision d;
+    if(manhattan(pos,f.pos)>SettlementServiceRadiusGrid
+       || !buildingNeedsImprovement(world,f,actor,population)) return d;
+    const auto cost=improvementCost(f);
+    if(cost.required && actor.civilization.inventory.count(
+        ItemKind::RawMaterial,cost.material)<cost.required) return d;
+    d.intent=CivilizationIntent::Craft;
+    d.facilityAction=FacilityBuildAction::Improve;
+    d.facilityKind=f.kind;
+    d.facility=f.id;
+    d.hasFacilityTarget=true;
+    d.facilityTargetPos=f.pos;
+    d.item=ItemKind::RawMaterial;
+    d.material=cost.material;
+    d.quantity=cost.required;
+    // A persisted work ordinal rejects stale jobs after concurrent progress.
+    d.facilityWork=1+f.buildingGrade*BuildingImprovementSteps+f.improvementStep;
+    d.utility=clampCivilization01((f.improvementStep ? 0.85 : 0.73)
+        +0.07*actor.civilization.craftingSkill+0.06*(1.0-f.durability));
+    return d;
+}
+
+inline bool matchesBuildingImprovement(const World& world,const Character& actor,
+    const CivilizationUtilityDecision& d,GridPos pos,const SettlementPopulation* population)
+{
+    if(!d.hasFacilityTarget || d.facilityAction!=FacilityBuildAction::Improve
+       || d.intent!=CivilizationIntent::Craft || d.item!=ItemKind::RawMaterial
+       || d.technique!=TechniqueId::None) return false;
+    for(const auto& f:world.facilities){
+        if(f.id!=d.facility) continue;
+        const auto expected=buildingImprovementDecision(world,actor,f,pos,population);
+        return expected.facilityAction==d.facilityAction && f.kind==d.facilityKind
+            && f.pos.x==d.facilityTargetPos.x && f.pos.y==d.facilityTargetPos.y
+            && d.facilityWork==expected.facilityWork && d.material==expected.material
+            && d.quantity==expected.quantity;
+    }
+    return false;
+}
+
 inline CivilizationUtilityDecision bestSettlementFoundationDecision(
     const World& world,
     const Character& self,
@@ -1667,6 +1715,11 @@ inline CivilizationUtilityDecision bestSettlementFoundationDecision(
     const SettlementPopulation* population=nullptr)
 {
     CivilizationUtilityDecision best;
+    for(const auto& f:world.facilities){
+        if(f.kind==FacilityKind::PrimitiveStorage)
+            considerCivilizationDecision(best,buildingImprovementDecision(
+                world,self,f,authoritativePosition,population));
+    }
     constexpr std::array<FacilityKind,3> kinds={
         FacilityKind::SleepingPlace,
         FacilityKind::Shelter,
@@ -1682,6 +1735,7 @@ inline CivilizationUtilityDecision bestSettlementFoundationDecision(
             world,self.id,kind,authoritativePosition,population);
         const bool restoreNeeded=demand.unmet();
         bool hasRestorableRuin=false;
+        bool extending=false;
 
         for(const auto& facility:world.facilities){
             if(facility.kind!=kind
@@ -1730,6 +1784,13 @@ inline CivilizationUtilityDecision bestSettlementFoundationDecision(
                 continue;
             }
 
+            const auto upgrade=buildingImprovementDecision(
+                world,self,facility,authoritativePosition,population);
+            if(upgrade.facilityAction==FacilityBuildAction::Improve){
+                considerCivilizationDecision(best,upgrade);
+                if(kind==FacilityKind::Shelter) extending=true;
+                continue;
+            }
             if(!settlementFacilityNeedsMaintenance(facility)) continue;
 
             const MaterialKind repairMaterial=facilityRepairMaterial(kind);
@@ -1773,7 +1834,7 @@ inline CivilizationUtilityDecision bestSettlementFoundationDecision(
             // A recoverable local structure owns the demand until residents
             // either restore it or discover/gather its cheaper repair package.
             // Do not create a replacement beside reusable ruins.
-            if(hasRestorableRuin) continue;
+            if(hasRestorableRuin || extending) continue;
 
             const SettlementFacilitySiteOpportunity site=
                 chooseSettlementFacilitySiteFromDemand(
@@ -3423,6 +3484,36 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
             return result;
         }
         case CivilizationIntent::Craft: {
+            if(decision.facilityAction==FacilityBuildAction::Improve){
+                if(!matchesBuildingImprovement(world,self,decision,authoritativePosition,population))
+                    return result;
+                auto* f=findCivilizationFacility(world,decision.facility);
+                if(!f || (decision.quantity>0 && !self.civilization.inventory.remove(
+                    ItemKind::RawMaterial,decision.material,decision.quantity))) return result;
+                result.facilityId=f->id;
+                result.facilityKind=f->kind;
+                result.facilityAction=decision.facilityAction;
+                result.facilityPos=f->pos;
+                result.facilityDurabilityBefore=f->durability;
+                result.facilityWorkBefore=f->improvementStep;
+                f->lastWorkedBy=self.id;
+                result.facilityWorkAfter=++f->improvementStep;
+                if(f->improvementStep==BuildingImprovementSteps){
+                    ++f->buildingGrade;
+                    f->improvementStep=0;
+                    f->durability=1.0;
+                    result.facilityCompleted=true;
+                }
+                result.facilityDurabilityAfter=f->durability;
+                result.executed=result.success=result.craft.success=true;
+                result.craft.event.actor=self.id;
+                result.craft.event.type=CivilizationEventType::Crafted;
+                result.craft.event.material=decision.material;
+                result.craft.event.quantity=decision.quantity;
+                result.event=result.craft.event;
+                self.civilization.craftingSkill=clampCivilization01(self.civilization.craftingSkill+0.003);
+                return result;
+            }
             if(isSettlementFoundationFacility(decision.facilityKind)
                && decision.facilityAction!=FacilityBuildAction::None){
                 result.facilityKind=decision.facilityKind;
@@ -3910,6 +4001,10 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                 }else if(decision.facilityAction==FacilityBuildAction::CollectMetal){
                     const MaterialKind outputMaterial=
                         facility->furnaceOutputMaterial;
+                    // A paid replacement batch does not fulfill a collection
+                    // decision issued for another process.
+                    if(furnaceTechniqueForOutput(outputMaterial)!=decision.technique)
+                        return result;
                     const int collected=collectPrimitiveFurnaceMetal(
                         world,self,facility->id,std::max(1,decision.quantity));
                     if(collected<=0) return result;

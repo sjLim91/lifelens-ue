@@ -1,3 +1,4 @@
+import {fieldBuilding,fieldImprovement,type LoadedBuilding} from './field-architecture';
 import { fieldStaticTerrain } from './field-static-terrain';
 import {fieldSceneryMayReach} from './field-scenery-visibility';
 import { formatResidentName } from '../localization/korean';
@@ -290,6 +291,8 @@ export function paintFieldWorld(
   paintFieldCampGround(ctx,campAnchors,tile);
   type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number;h:number;
     marker?:FieldMarker;selected?:boolean;label?:string;
+    building?:LoadedBuilding;
+    improvement?:LoadedBuilding;
     wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
     resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
@@ -391,14 +394,27 @@ export function paintFieldWorld(
     const facilityArt=fieldFacilityArt(trace);
     const name=facilityArt.sprite;
     const hasWideGroundMark=facilityArt.groundMark && facilityArt.groundMark!=='UnlitFirePit';
-    const height=adultHeight*(hasWideGroundMark ? .48 : facilityHeight[name==='furnace-off'?'furnace':name]??1);
-    const size=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
-    const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
+    const spriteHeight=adultHeight*(facilityHeight[name==='furnace-off'?'furnace':name]??1);
+    const fallbackHeight=hasWideGroundMark ? adultHeight*.48 : spriteHeight;
+    const fallbackSize=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,fallbackHeight);
+    const pickWidth=facilityArt.preserveSpritePickWidth ? fieldArtworkWidth(name,spriteHeight) : fallbackSize;
+    const frame=mesh&&(facilityArt.groundMark!=='Ruined'||trace.facilityKind==='Shelter')?fieldBuilding(facilityArt,options.civilization.available
+      ?options.civilization.era?.currentEra?.id:undefined,trace.buildingGrade):undefined;
+    const building=frame&&visible(p.x,p.y,adultHeight*3)?art.building?.(frame):undefined;
+    const height=building?adultHeight*building.height:fallbackHeight;
+    const size=building?height*building.rect[2]/building.rect[3]:fallbackSize;
+    const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,pickWidth*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
     if(mesh&&item&&!facilityArt.groundMark&&['hut','store','workbench','furnace','furnace-off'].includes(name)){
       terrainPainter?.paintYard(ctx,p.x,p.y,size,name==='furnace'||name==='furnace-off');
     }
-    if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
+    if(item && building){
+      item.building=building;
+      const stage=fieldImprovement(trace.improvementStep??0);
+      if(stage && trace.state==='Operational' && trace.active)
+        item.improvement=art.building?.(stage);
+    }
+    else if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
     if(item && (trace.facilityKind==='FirePit' || trace.facilityKind==='Furnace')
       && options.civilization.available===true){
       const id=trace.id.startsWith('facility:')?trace.id.slice(9):'';
@@ -498,9 +514,15 @@ export function paintFieldWorld(
   const aquaticStrength=Math.min(1,Math.max(0,(view.zoom-1.30)/.35));
   const aquaticAnchors=aquaticStrength>0
     ? items.filter(it=>it.wildlife?.animal.species==='FreshwaterFish') : [];
+  const buildings=items.filter(it=>it.building);
   const plantOpacity=(item:DrawItem)=>{
-    if(!aquaticAnchors.length||!(item.name==='pine'||item.name==='cedar'
+    if(!(item.name==='pine'||item.name==='cedar'
       ||item.name==='oak'||item.name==='bush'))return 1;
+    for(const target of buildings){
+      if(item.depth<=target.depth||Math.abs(item.x-target.x)>item.w*.40+target.w*.28)continue;
+      if(target.y-target.h*.22<item.y-item.h)continue;
+      return 1-(target.selected ? .86 : .67)*aquaticStrength;
+    }
     for(const target of aquaticAnchors){
       if(item.depth<=target.depth || Math.abs(item.x-target.x)>item.w*.46+target.w*.22)continue;
       if(target.y-target.h*.36>item.y+2 || target.y+target.h*.28<item.y-item.h)continue;
@@ -534,7 +556,7 @@ export function paintFieldWorld(
       const alpha=living?1:opacityFor(item);
       if(!living&&name){
         art.castShadow?.(ctx,name,x,y,w,h,sun*.61,strength*alpha*.40,
-          (tree||name==='bush')&&(item.variation??0)>.51);
+          (tree||name==='bush')&&(item.variation??0)>.51,item.building);
       }
       ctx.save();
       ctx.globalAlpha*=alpha;
@@ -580,7 +602,32 @@ export function paintFieldWorld(
       &&typeof ctx.scale==='function');
     if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
-    let drawn=vectorResident||Boolean(item.construction);
+    if(item.building){
+      ctx.drawImage(item.building.image,...item.building.rect,left,top,item.w,item.h);
+      if(item.improvement){
+        const part=item.improvement;
+        const w=item.w*.59,h=w*part.rect[3]/part.rect[2];
+        ctx.drawImage(part.image,...part.rect,item.x-item.w*.06,item.y-h+item.w*.05,w,h);
+      }
+      // Only the two explicitly burning cells emit light. Use the same
+      // pause-aware clock as the water reflections, never the wall clock.
+      if(item.building.emitsLight){
+        const pit=item.name==='fire';
+        const x=item.x-(pit?0:item.w*.12),y=item.y-item.h*(pit ? .46 : .22);
+        const radius=item.w*(pit?1.20:.87);
+        const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
+        glow.addColorStop(0,'rgba(255,202,80,.82)');
+        glow.addColorStop(.32,'rgba(255,125,30,.48)');
+        glow.addColorStop(1,'rgba(245,95,12,0)');
+        ctx.save();
+        ctx.globalCompositeOperation='screen';
+        ctx.globalAlpha*=(.86-.66*strength)*(.88+.08*Math.sin(nowMs*.013+(pit?1:0))+.04*Math.sin(nowMs*.023));
+        ctx.fillStyle=glow;
+        ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+        ctx.restore();
+      }
+    }
+    let drawn=vectorResident||Boolean(item.construction||item.building);
     const varyPlant=item.variation!==undefined
       &&['pine','cedar','oak','bush'].includes(item.name)
       &&typeof ctx.save==='function'&&typeof ctx.restore==='function'

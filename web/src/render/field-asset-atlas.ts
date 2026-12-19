@@ -1,3 +1,4 @@
+import type {FieldBuilding,LoadedBuilding} from './field-architecture';
 import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 import { FIELD_WILDLIFE_ATLAS, FIELD_WILDLIFE_CLIPS, FIELD_WILDLIFE_FISH_CLIPS, type FieldWildlifeFrame } from './field-wildlife-motion';
@@ -97,8 +98,9 @@ export function shadeFieldRigPixels(pixels:Uint8ClampedArray,width:number,tones:
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
   setFieldLight?(direction:number,strength:number):void;
+  building?(frame:FieldBuilding):LoadedBuilding|undefined;
   castShadow?(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
-    w:number,h:number,direction:number,strength:number,mirror:boolean):void;
+    w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding):void;
   drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
     frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
@@ -197,29 +199,45 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return true;
   }
 
+  private readonly buildings=new Map<string,HTMLImageElement>();
+  building(frame:FieldBuilding):LoadedBuilding|undefined {
+    if(this.disposed||typeof Image==='undefined'||typeof document==='undefined')return;
+    let image=this.buildings.get(frame.sheet);
+    if(!image){
+      image=new Image();
+      this.buildings.set(frame.sheet,image);
+      image.onload=()=>{if(!this.disposed)this.onReady();};
+      image.src=new URL('field/dwell-'+frame.sheet+'.webp',document.baseURI).toString();
+    }
+    return image.complete&&image.naturalWidth===768&&image.naturalHeight===768
+      ?{...frame,image}:undefined;
+  }
+
   // Small silhouettes shared across poses of the camera and times of day.
-  private readonly silhouettes=new Map<FieldSpriteName,HTMLCanvasElement>();
+  private readonly silhouettes=new Map<string,HTMLCanvasElement>();
   castShadow(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
-    w:number,h:number,direction:number,strength:number,mirror:boolean){
-    const image=this.images.get(name);
+    w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding){
+    const image=building?.image??this.images.get(name);
     if(!image?.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
-    let tile=this.silhouettes.get(name);
+    const key=building?building.sheet+':'+building.rect.join(','):name;
+    let tile=this.silhouettes.get(key);
     if(!tile){
       tile=document.createElement('canvas');
       tile.width=tile.height=128;
       const brush=tile.getContext('2d');
       if(!brush)return;
       brush.filter='blur(2px)';
-      brush.drawImage(image,...artworkBounds[name],5,5,118,118);
+      brush.drawImage(image,...(building?.rect??artworkBounds[name]),5,5,118,118);
       brush.globalCompositeOperation='source-in';
       brush.fillStyle='#142e29';
       brush.fillRect(0,0,128,128);
-      this.silhouettes.set(name,tile);
+      this.silhouettes.set(key,tile);
     }
     ctx.save();
     ctx.globalAlpha*=strength;
-    ctx.translate(x,y-h*.06);
-    ctx.transform(mirror?-1:1,0,-direction,-.23,0,0);
+    const flat=building&&(name==='sleeping'||name==='farm'||name==='fire');
+    ctx.translate(x,y-h*(building ? .15 : .06));
+    ctx.transform(mirror?-1:1,0,-direction*(flat ? .18 : 1),flat?-.08:-.23,0,0);
     ctx.drawImage(tile,-w*.54,-h*1.04,w*1.08,h*1.08);
     ctx.restore();
   }
@@ -417,6 +435,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     this.disposed = true;
     for (const image of this.images.values()) { image.onload = null; image.onerror = null; }
     this.silhouettes.clear();this.painted.clear();
+    for(const sheet of this.buildings.values())sheet.onload=null;
+    this.buildings.clear();
     this.images.clear();
     this.plantVariants.clear();
   }
