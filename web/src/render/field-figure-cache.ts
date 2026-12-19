@@ -31,6 +31,9 @@ export class FigureCache {
       if(!brush||!mask)return false;
       brush.scale(2,2);brush.translate(48,95);
       drawFigure(brush,t,s);
+      // Source identity for canvas capture, analogous to the old sheet URL.
+      // Only the body carries this metadata, never its projected shadow.
+      body.dataset.figureSource=s.female?'female':'male';
       mask.drawImage(body,0,0,96,112);
       mask.globalCompositeOperation='source-in';
       mask.fillStyle='#132c29';mask.fillRect(0,0,96,112);
