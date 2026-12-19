@@ -163,18 +163,40 @@ const validOrdinary = { ...guarded, snapshotBase64: binary(8, 5) };
 assert.equal(offline.checkpointRequiresFamilyPlanningReader(base), false);
 assert.equal(offline.checkpointRequiresFamilyPlanningReader(guarded), true);
 
+const resetWorldCode = engine.slice(engine.indexOf('function resetAfterWorldCreated('),
+  engine.indexOf('function selectResident('));
+const adoptWorldCode = engine.slice(engine.indexOf('function adoptCommittedWorld('),
+  engine.indexOf('function startExplicitNewWorld('));
+const captureCode = engine.slice(engine.indexOf('function saveCheckpoint('),
+  engine.indexOf('async function navigateAfterViewCheckpoint('));
 const bootFactory = new Function('x', `
   const { acquireWorldWriterLease, initializePresentation, readPersistedWorld, LifeLensCoreBridge,
     restoreDurableRuntime, checkpointRequiresFamilyPlanningReader, readTabExitCheckpoint,
     clearTabExitCheckpoint, writePersistedWorld, WorldSession, residentContinuity, shadowObserver,
     OrdinaryExitPromotionFailure, promoteOrdinaryExitCheckpoint, readHeldOrdinaryExitCheckpoint,
     retainOrdinaryExitCheckpoint, samePersistedCheckpoint, storageStatus,
-    residentAI, observerStore, document, resetAfterWorldCreated, createWorld, startSimulationClock,
-    drawWorld, console } = x;
+    residentAI, observerStore, document, createWorld, startSimulationClock,
+    stageTabExitCheckpoint, writeRestoredCheckpointAfterClockRollback, drawWorld, console } = x;
+  const fieldRenderer = null, characterLayer = null, simulationClock = null, threeWorldRenderer = null;
+  let closeupResident, centerX, centerY, followResidents, localPanX, localPanZ, residentSnapshot, terrain;
+  let pendingSaves = Promise.resolve(), storageNoticeOrder=0, storageNotice=null, seedReplayOperation=null;
+  function refresh() {}
   let stopped = false, authoritativeWorldReady = false, storageWorld=0, retainedOrdinaryExitGeneration=null, worldWriterLease, ownedCore,
-    worldSession, lastDurableCheckpoint, activeEarthOrigin;
+    worldSession, lastDurableCheckpoint, activeEarthOrigin, firstRestoredPredecessor;
+  ${captureCode}
+  ${resetWorldCode}
+  ${adoptWorldCode}
   ${boot.slice(0, boot.indexOf("document.addEventListener"))}
-  return async () => { await boot(); return { authoritativeWorldReady, lastDurableCheckpoint }; };
+  return async () => {
+    await boot();
+    return { authoritativeWorldReady, lastDurableCheckpoint,
+      capture(record, leaving = true) {
+        if (!ownedCore.restoreSnapshotBase64(record.snapshotBase64)) throw Error('fixture checkpoint missing');
+        return saveCheckpoint(record.savedAtWallMs, leaving);
+      },
+      adoptReplay(core, record) { adoptCommittedWorld(ownedCore, core, record, true, () => {}); }
+    };
+  };
 `);
 const snapshotMap = new Map();
 const oldStorage = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
@@ -192,11 +214,13 @@ function setStorage(value) {
 }
 async function bootWith(order, held = base, failCAS = false, ordinaryFailure = null) {
   const events = [], writes = [], clients = [];
+  let durable = held;
   const wasmHeader = Uint8Array.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]).buffer;
   const lease = { active: true, release() { this.active = false; events.push('release'); } };
   const createClient = name => {
     let current = null;
     const c = {
+      captureBytes: () => current.snapshotBase64,
       worldOverview: () => ({ worldSeed: current?.worldSeed, minute: current?.minute }),
       earthScenario: () => ({ available: false }),
       dispose: () => events.push('dispose:' + name),
@@ -215,7 +239,7 @@ async function bootWith(order, held = base, failCAS = false, ordinaryFailure = n
   const bootState = await bootFactory({
     acquireWorldWriterLease: async () => { events.push('lease'); return lease; },
     initializePresentation: async () => {},
-    readPersistedWorld: async () => held,
+    readPersistedWorld: async () => durable,
     LifeLensCoreBridge: { connect(_policy, accept) {
       return loading.connectRuntimeSources(order.map(name => ({ name, load: async () => ({
         js: name, wasmBuffer: wasmHeader,
@@ -229,32 +253,46 @@ async function bootWith(order, held = base, failCAS = false, ordinaryFailure = n
     retainOrdinaryExitCheckpoint: offline.retainOrdinaryExitCheckpoint,
     samePersistedCheckpoint: offline.samePersistedCheckpoint,
     storageStatus(message) { events.push("notice:" + message); },
+    stageTabExitCheckpoint: offline.stageTabExitCheckpoint,
+    writeRestoredCheckpointAfterClockRollback() { throw Error('unexpected fixture clock rollback'); },
     promoteOrdinaryExitCheckpoint: async (record, expected, holder) => {
       assert.equal(expected, held);
       assert.equal(holder, lease);
       events.push("ordinary-promotion");
       if (ordinaryFailure) throw ordinaryFailure;
       writes.push(record);
+      durable = record;
     },
     clearTabExitCheckpoint: () => { events.push('clear'); offline.clearTabExitCheckpoint(); },
     writePersistedWorld: async (record, expected) => {
-      assert.equal(expected, held, 'selected writer must pass exact durable CAS base');
-      if (failCAS) throw Error('test CAS rejection');
+      if (expected !== undefined) {
+        assert.equal(expected, held, 'selected writer must pass exact durable CAS base');
+        if (failCAS) throw Error('test CAS rejection');
+      }
       writes.push(record);
+      durable = record;
     },
-    WorldSession: class { constructor(core) { events.push('session:' + core.worldOverview().minute); } },
+    WorldSession: class {
+      constructor(core) { this.core=core; events.push('session:' + core.worldOverview().minute); }
+      saveWorld() { return this.core.captureBytes(); }
+    },
     residentContinuity: {},
-    shadowObserver: { attach() { events.push('attach'); } },
-    residentAI: { attach() {}, suspend() {}, startAutomatically() {} },
-    observerStore: { setRuntime(mode) { events.push('status:' + mode); } },
+    shadowObserver: { attach() { events.push('attach'); }, resetWorld() {} },
+    residentAI: { attach() {}, suspend() {}, startAutomatically() {}, resetWorld() {} },
+    observerStore: { setRuntime(mode) { events.push('status:' + mode); },
+      resetWorld() {}, getSnapshot() { return { simulationSpeed: 1 }; } },
     document: { visibilityState: 'visible' },
-    resetAfterWorldCreated() {},
     createWorld() { throw Error('a saved world may never create a replacement'); },
     startSimulationClock: () => events.push('ticks'),
     drawWorld() {},
     console: { error() {} },
   })();
-  return { bootState, events, writes, clients };
+  function makeClientWith(record) {
+    const core = createClient('replacement');
+    assert(core.restoreSnapshotBase64(record.snapshotBase64));
+    return core;
+  }
+  return { bootState, events, writes, clients, getDurable: () => durable, makeClientWith };
 }
 try {
   setStorage(fakeStore);
@@ -338,6 +376,64 @@ try {
   const noRetry=await bootWith(['new']);
   assert(!noRetry.events.includes('ordinary-promotion')&&noRetry.events.includes('session:480'));
   assert.deepEqual(offline.readHeldOrdinaryExitCheckpoint(),validOrdinary);
+  {
+    const sample = (minute, wallDelta, byte) => {
+      const value = { ...base, minute, savedAtWallMs:base.savedAtWallMs+wallDelta,
+        snapshotBase64:binary(8,byte) };
+      snapshotMap.set(value.snapshotBase64,value);
+      return value;
+    };
+    const early = sample(481,500,9);
+    const newer = sample(484,1200,10);
+    const evenLater = sample(485,1300,11);
+    const replay = sample(480,2000,12);
+    const replayNext = sample(481,2050,13);
+
+    const retained = backing.get(key);
+    // Run the real reset and save capture in the first fallback document
+    // and in a new document reopening the already-held recovery.
+    for (const [label, observed] of [['first fallback',noProof],['same-tab reopen',noRetry]]) {
+      const write = observed.bootState.capture(early);
+      const next = offline.readHeldOrdinaryExitCheckpoint()?.minute ?? null;
+      console.log('held-save-capture',label,JSON.stringify({ expected:validOrdinary.minute,
+        actual:next, replacement:offline.readTabExitCheckpoint(base)?.minute ?? null }));
+      assert.equal(backing.get(key),retained,label+' cannot replace the unproven newer recovery with an earlier exit');
+      assert(await write,label+' retains ordinary durable saves');
+      assert.deepEqual(observed.getDurable(),early);
+      assert.deepEqual(offline.readHeldOrdinaryExitCheckpoint(),validOrdinary);
+    }
+
+    const laterDocument=await bootWith(['new'],newer);
+    assert(laterDocument.events.includes('session:484'));
+    assert(!laterDocument.events.includes('ordinary-promotion'));
+    assert.deepEqual(laterDocument.getDurable(),newer,'older sidecar cannot replace newer durable bytes');
+    assert(await laterDocument.bootState.capture(evenLater));
+    assert.deepEqual(laterDocument.getDurable(),evenLater,'protected sidecar does not block normal newer progress');
+    assert.equal(backing.get(key),retained,'the held bytes are not repurposed for a different recovery');
+
+    // Exercise adoption after an intentional committed same-seed restart,
+    // not the separately-tested replacement CAS itself.
+    laterDocument.bootState.adoptReplay(laterDocument.makeClientWith(replay),replay);
+    assert.equal(backing.has(key),false);
+    const replayWrite=laterDocument.bootState.capture(replayNext);
+    assert.deepEqual(offline.readTabExitCheckpoint(replay),replayNext,'new generation can stage after explicit replay');
+    assert(await replayWrite);
+
+    backing.delete(key);
+    const normalDocument=await bootWith(['new']);
+    const normalWrite=normalDocument.bootState.capture(early);
+    assert.deepEqual(offline.readTabExitCheckpoint(base),early,'normal restore stages the next checkpoint');
+    assert(await normalWrite);
+
+    backing.delete(key);
+    assert(offline.stageTabExitCheckpoint(validOrdinary,base));
+    const promoted=await bootWith(['new']);
+    assert.deepEqual(promoted.writes,[validOrdinary]);
+    const postPromotion=promoted.bootState.capture(newer);
+    assert.deepEqual(offline.readTabExitCheckpoint(validOrdinary),newer);
+    assert(await postPromotion);
+    console.log('PASS held ordinary recovery never regresses on exit; later saves, intentional replay and normal handoff are unchanged');
+  }
   setStorage(fakeStore);
   backing.delete(key);
   console.log('PASS ordinary v8 promotion, exact retry, changed predecessor refusal and compact quota hold');
