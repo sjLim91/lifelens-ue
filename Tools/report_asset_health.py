@@ -67,7 +67,7 @@ def field_contract(render):
     files['meadow-floor.webp'] = None
     files['meadow-plants.webp'] = (756,756)
     files['brook.webp'] = (900,900)
-    for style in ('early','settler','agrarian','copper','bronze','hearth','land'):
+    for style in ('early','settler','agrarian','copper','bronze','hearth','land','upgrade'):
         files[f'dwell-{style}.webp'] = (768,768)
     files['ponds.webp'] = (1024,1024)
     files['open-sea.webp'] = (768,768)

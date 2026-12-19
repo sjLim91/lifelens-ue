@@ -1,4 +1,4 @@
-import {fieldBuilding,type LoadedBuilding} from './field-architecture';
+import {fieldBuilding,fieldImprovement,type LoadedBuilding} from './field-architecture';
 import { fieldStaticTerrain } from './field-static-terrain';
 import {fieldSceneryMayReach} from './field-scenery-visibility';
 import { formatResidentName } from '../localization/korean';
@@ -292,6 +292,7 @@ export function paintFieldWorld(
   type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number;h:number;
     marker?:FieldMarker;selected?:boolean;label?:string;
     building?:LoadedBuilding;
+    improvement?:LoadedBuilding;
     wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
     resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
@@ -398,7 +399,7 @@ export function paintFieldWorld(
     const fallbackSize=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,fallbackHeight);
     const pickWidth=facilityArt.preserveSpritePickWidth ? fieldArtworkWidth(name,spriteHeight) : fallbackSize;
     const frame=mesh&&(facilityArt.groundMark!=='Ruined'||trace.facilityKind==='Shelter')?fieldBuilding(facilityArt,options.civilization.available
-      ?options.civilization.era?.currentEra?.id:undefined):undefined;
+      ?options.civilization.era?.currentEra?.id:undefined,trace.buildingGrade):undefined;
     const building=frame&&visible(p.x,p.y,adultHeight*3)?art.building?.(frame):undefined;
     const height=building?adultHeight*building.height:fallbackHeight;
     const size=building?height*building.rect[2]/building.rect[3]:fallbackSize;
@@ -407,7 +408,12 @@ export function paintFieldWorld(
     if(mesh&&item&&!facilityArt.groundMark&&['hut','store','workbench','furnace','furnace-off'].includes(name)){
       terrainPainter?.paintYard(ctx,p.x,p.y,size,name==='furnace'||name==='furnace-off');
     }
-    if(item && building)item.building=building;
+    if(item && building){
+      item.building=building;
+      const stage=fieldImprovement(trace.improvementStep??0);
+      if(stage && trace.state==='Operational' && trace.active)
+        item.improvement=art.building?.(stage);
+    }
     else if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
     if(item && (trace.facilityKind==='FirePit' || trace.facilityKind==='Furnace')
       && options.civilization.available===true){
@@ -598,6 +604,11 @@ export function paintFieldWorld(
       item.w,item.h,item.frame!,art);
     if(item.building){
       ctx.drawImage(item.building.image,...item.building.rect,left,top,item.w,item.h);
+      if(item.improvement){
+        const part=item.improvement;
+        const w=item.w*.59,h=w*part.rect[3]/part.rect[2];
+        ctx.drawImage(part.image,...part.rect,item.x-item.w*.06,item.y-h+item.w*.05,w,h);
+      }
       // Only the two explicitly burning cells emit light. Use the same
       // pause-aware clock as the water reflections, never the wall clock.
       if(item.building.emitsLight){

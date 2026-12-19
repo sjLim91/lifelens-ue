@@ -92,6 +92,10 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       }
     }
     assert.equal(sheets.size,5);
+    const hut=fieldFacilityArt(facility('Shelter'));
+    assert.equal(fieldBuilding(hut,'BronzeTechnology',0).sheet,'early');
+    assert.equal(fieldBuilding(hut,'NaturalSurvival',4).sheet,'bronze');
+    assert.equal(fieldBuilding(hut,'BronzeTechnology',1).sheet,'settler');
     assert.equal(pick('Shelter',{},'unknown').sheet,'early');
     assert.equal(pick('Shelter',{state:'Planned'}),undefined);
     assert.equal(pick('WorkSurface',{state:'UnderConstruction'}),undefined);

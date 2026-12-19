@@ -110,6 +110,7 @@ export const KOREAN_FACILITY_ACTION_LABELS: Record<string, string> = {
   DeliverMaterial: '자재 운반',
   Work: '건설 작업',
   Repair: '수리',
+  Improve: '증축·개축',
   Fuel: '연료 넣기',
   Ignite: '불 붙이기',
   CollectCharcoal: '숯 회수',

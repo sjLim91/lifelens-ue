@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-19 11:24 KST — AS8/A-23 개별 시설 증개축
+
+- main [#1544](https://github.com/sjLim91/lifelens-ue/pull/1544) `37a817b` → `work/individual-building` 구현 `68b97aa`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 11:24 KST 518개, 최근 수정 11:24, 마지막 댓글 7836939114. 별도 제련 수거 수정 반영.
+- 건물별 0~4등급, 조사·보강·결속·마감. 문명 저장 확장 9, 과거 시설은 기본 등급·미착수. 2.5D 공사 표식 dwell-upgrade.webp는 이번 작업의 OpenAI 이미지 생성 원화. 시드 820042에서 노후 주거와 기술·자재를 설정한 뒤 두 주민이 자율 시공, m525 조사에서 m557 완공. 신규 세계의 무개입 발생률은 별도.
+- 재개 시 #1179·main·열린 PR·검사 비교. 최신 Core 빌드와 CTest, 장기 검증, WASM 및 웹 검사를 대조 후 병합, Pages·외부 검사·공개 실행 확인. A-23 전체 인수와 구분.
+
 ## 2026-12-19 10:49 KST — D05 2.5D 시대별 시설
 
 - main [#1529](https://github.com/sjLim91/lifelens-ue/pull/1529) `13ca8d1` → `work/field-architecture` 구현 `ab92934`. 10:49 KST [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 518개, 최신 수정 10:45 KST, 마지막 댓글 7836939114. 별도 Core 작업 확인, 충돌 없음.

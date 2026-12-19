@@ -368,7 +368,8 @@ inline double civilizationCandidateDispositionAffinity(
             +0.10*experience);
     }
 
-    if(candidate.facilityAction==FacilityBuildAction::Repair
+    if(candidate.facilityAction==FacilityBuildAction::Improve
+       || candidate.facilityAction==FacilityBuildAction::Repair
        || candidate.facilityAction==FacilityBuildAction::DeliverMaterial
        || candidate.facilityAction==FacilityBuildAction::Work
        || candidate.facilityAction==FacilityBuildAction::Plan){
@@ -409,6 +410,7 @@ inline CivilizationUtilityDecision applyCivilizationDispositionBias(
             candidate.technique==TechniqueId::Cultivation
             || candidate.technique==TechniqueId::FireMaking
             || candidate.technique==TechniqueId::CopperSmelting
+            || candidate.facilityAction==FacilityBuildAction::Improve
             || candidate.facilityAction==FacilityBuildAction::Repair
             || candidate.facilityAction==FacilityBuildAction::DeliverMaterial
             || candidate.facilityAction==FacilityBuildAction::Work
