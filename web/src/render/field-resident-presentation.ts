@@ -1,3 +1,4 @@
+import { gestureFor } from './field-figure-gesture';
 import type { FigureCondition } from './field-figure-motion';
 import type { FieldSpritePainter } from './field-asset-atlas';
 import { drawFieldWoodCargo, fieldWoodStoreToken } from './field-wood-cargo';
@@ -110,7 +111,11 @@ export function fieldFigureCondition(r:Resident):FigureCondition {
   const unwell=stage==='Ill'||stage==='Critical'||stage==='Injured';
   const valence=r.emotion?.valence;
   const mood=typeof valence==='number'&&Number.isFinite(valence)&&Math.abs(valence)<=1?valence:0;
-  return {belly,unwell,expression:unwell||mood<-.4?'frown':mood>.4?'smile':undefined};
+  const garment=r.civilization?.wornGarment;
+  const worn=validWornPrimitiveWrap(garment);
+  return {cut:Math.floor(fieldVisualUnit(r.id,0,0,123)*4),
+    worn:worn&&garment.durability!<.35,fine:worn&&garment.quality!>=.7,
+    belly,unwell,expression:unwell||mood<-.4?'frown':mood>.4?'smile':undefined};
 }
 interface CoreMotionSample {
   minute:number; x:number; y:number; token:string; still:boolean;
@@ -416,7 +421,7 @@ export function drawFieldResident(
     const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,
       frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
       frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,{
-        ...fieldFigureCondition(r),stance,carry:frame.woodCargo,
+        ...fieldFigureCondition(r),gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo,
         grip:frame.tool||frame.woodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
       });
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){

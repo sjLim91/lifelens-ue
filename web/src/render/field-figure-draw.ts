@@ -8,8 +8,8 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
   const {hip,neck,head,near,far,cos,sin,small,elder,lean,wave}=figureMotion(s);
   const {tunic,hem,sleeve}=wardrobe(b,t,s);
   const skin=t.skin,shadow=t.skinShadow??t.skin;
-  const hand=(at:Point)=>{
-    c.save();c.translate(...at);
+  const hand=(at:Point,angle=0)=>{
+    c.save();c.translate(...at);c.rotate(angle);
     oval(0,0,2.45,3.22,glow(-1,-1,4,shade(skin,1.2),skin,shadow,shade(skin,.48)));
     oval(-1.88,-.6,1.15,1.87,skin,.29);
     path('M-.9 2.6 L-.9 1 M.4 2.8 L.4 1.3',undefined,'#6137256b',.34);
@@ -68,13 +68,17 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
     for(let i=-1;i<=1;i++)oval(footX+i*.97*cos-sin*2.9,footY+1.12*cos,.54,.65,skin);
     oval(footX,footY+1.73,2.8+Math.abs(sin)*2,.68,'#36211757');
   }
-  function arm(l:typeof near){
-    const {shoulder,elbow,hand:wrist}=l;
+  function upperArm(l:typeof near){
+    const {shoulder,elbow}=l;
     segment(shoulder,elbow,3.16,2.34,skin,.8);
     sleeve(shoulder,elbow);
-    segment(elbow,wrist,2.45,1.54,skin,1.03);
-    hand(wrist);
   }
+  function forearm(l:typeof near){
+    const {elbow,hand:wrist}=l;
+    segment(elbow,wrist,2.45,1.54,skin,1.03);
+    hand(wrist,Math.atan2(elbow[0]-wrist[0],wrist[1]-elbow[1]));
+  }
+  function arm(l:typeof near){upperArm(l);forearm(l);}
   const front=cos>.01,profile=Math.abs(cos)<.01;
   const behind=!front||s.pose==='idle'||s.pose==='walk'&&!s.carry;
   const rear=cos<-.9&&s.pose!=='walk'&&s.pose!=='idle';
@@ -84,10 +88,11 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
   legs.forEach(leg);
   segment(neck,head,4.1,3.8,shadow);
   tunic(neck,hip,sin,front);
-  hem(hip,sin,s.pose==='walk'?wave:0,Math.max(0,(36+hip[1])*.22));
+  hem(hip,sin,s.pose==='walk'?Math.sin(s.phase*Math.PI*2-.34):s.gesture?wave*.23:0,Math.max(0,(36+hip[1])*.22));
   const face=()=>{
     c.save();c.translate(...head);
-    c.rotate(-Math.sign(sin)*lean*.015);
+    const nod=s.gesture?Math.sin(s.phase*Math.PI*2-.6)*.055:s.pose==='idle'?.038*wave:0;
+    c.rotate(-Math.sign(sin)*lean*.015+nod);
     if(small)c.scale(1.22,1.22);
     if(lean>9&&front)c.scale(1,.91);
     oval(0,5,8,5,'#30171040');
@@ -97,9 +102,12 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
   };
   if(!front&&!profile){if(!rear)arm(near);face();}
   else{
+    // At a low three-quarter reach the far sleeve passes behind the jaw.
+    // Only the forearm may cross the face, e.g. while eating or washing.
+    if(!behind)upperArm(far);
+    upperArm(near);
     face();
-    if(!behind)arm(far);
-    arm(near);
+    if(!behind)forearm(far);
+    forearm(near);
   }
-
 }
