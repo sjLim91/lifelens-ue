@@ -875,8 +875,7 @@ export class FieldTerrainCompositor {
   }
 
   private readonly pending=new WeakMap<HTMLCanvasElement,{img:ImageData;alpha:Uint8ClampedArray}>();
-  private composeMeadow(tex:HTMLCanvasElement,chunk:TerrainChunk,salt:number){
-    const marine=isWater(chunk);
+  private composeMeadow(tex:HTMLCanvasElement,chunk:TerrainChunk,salt:number,marine=isWater(chunk)){
     const meadow=marine?this.sea:this.meadow;
     if(!meadow?.naturalWidth)return tex;
     const layer=document.createElement('canvas');
@@ -949,7 +948,8 @@ export class FieldTerrainCompositor {
       const c=lookup(chunk.x+x,chunk.y+y)??chunk;
       return isWater(c)?0:limit((c.grassCoverage01??0)*1.3+(c.forestCoverage01??0)*.65);
     };
-    const habitat=detailed?[-1,0,1].flatMap(y=>[-1,0,1].map(x=>cover(x,y))):[];
+    const fringe=marine&&shore&&this.meadow?.naturalWidth?ctx.createImageData(this.size,this.size):null;
+    const habitat=detailed||fringe?[-1,0,1].flatMap(y=>[-1,0,1].map(x=>cover(x,y))):[];
     const vectorChannels=this.useV4Terrain&&typeof Path2D==='function';
     const grainEdges=vectorChannels&&chunk.waterKind==='None'
       ?protectedGrainEdges(lookup,chunk.x,chunk.y):undefined;
@@ -963,7 +963,7 @@ export class FieldTerrainCompositor {
       const light=(relief[n]*(1-fx)+relief[n+1]*fx)*(1-fy)
         +(relief[n+9]*(1-fx)+relief[n+10]*fx)*fy;
       const gx=chunk.x+u-.5,gy=chunk.y+v-.5;
-      const pigment=revised
+      const pigment=revised||(marine&&shore)
         ? 23*terrainPigment(gx*2.6,gy*2.6,salt)
           +15*terrainPigment(gx*10,gy*10,salt^117)
           +8*terrainPigment(gx*41,gy*41,salt^901)
@@ -994,14 +994,28 @@ export class FieldTerrainCompositor {
         const fleck=terrainPigment(gx*42,gy*42,salt^37);
         const sand=terrainPigment(gx*15,gy*15,salt^3)*26+fleck*34;
         const coast=fieldShoreDistance(u,v,bank);
-        const beach=smooth((coast+.01+fleck*.05)/.115)*(1-smooth(depth/.58));
+        const beach=smooth((coast+fleck*.08)/.115)*(1-smooth(depth/.58));
         const foam=limit(1-Math.abs(depth-.45+fleck*.4)*5)*(.68+fleck*.55);
         const shelf=depth*(1-smooth((depth-.79)/.21));
         const sea=[51,186,180],ochre=[201,179,123];
         for(let c=0;c<3;c++){
-          let value=(d[k+c]+sand*.6-12*(1-beach))*(1-beach)+(ochre[c]+sand)*beach;
+          // Carry the adjacent dry tile's world-space grain through the
+          // grassy edge. Fade in sand detail away from the tile boundary.
+          const grain=depth===0?pigment*(c===2 ? .65 : 1):0;
+          let value=(d[k+c]+grain-10*(1-depth))*(1-beach)+(ochre[c]+sand)*beach;
           value=value*(1-shelf)+(sea[c]+sand)*shelf;
           d[k+c]=value*(1-foam)+235*foam;
+        }
+        if(fringe&&coast<.115){
+          const a=u<.5?0:1,b=v<.5?0:1,idx=a+3*b;
+          const f=smooth(u+.5-a),gMix=smooth(v+.5-b);
+          const coverage=(habitat[idx]*(1-f)+habitat[idx+1]*f)*(1-gMix)
+            +(habitat[idx+3]*(1-f)+habitat[idx+4]*f)*gMix;
+          const warmth=limit((pigment+8)/17);
+          fringe.data[k]=d[k]+10+coverage*(warmth*65-49);
+          fringe.data[k+1]=d[k+1]+10+coverage*(warmth*52-24);
+          fringe.data[k+2]=d[k+2]+10+coverage*(warmth*12-5);
+          fringe.data[k+3]=255*(1-coverage*.62);
         }
         d[k+3]=255*(1-.88*smooth((depth-.58)/.42));
       }
@@ -1060,6 +1074,20 @@ export class FieldTerrainCompositor {
       const layer=this.composeMeadow(tex,chunk,salt);
       const brush=layer.getContext('2d');
       if(!brush)return layer;
+      if(fringe){
+        // Continue the same mirrored meadow across the land tile seam.
+        ctx.putImageData(fringe,0,0);
+        const grass=this.composeMeadow(tex,chunk,salt,false);
+        for(let j=0;j<this.size;j++)for(let i=0;i<this.size;i++){
+          const u=(i+.5)/this.size,v=(j+.5)/this.size;
+          fringe.data[(j*this.size+i)*4+3]=255*(1-smooth(fieldShoreDistance(u,v,bank)/.105));
+        }
+        ctx.putImageData(fringe,0,0);
+        const mask=grass.getContext('2d')!;
+        mask.globalCompositeOperation='destination-in';
+        mask.drawImage(tex,0,0,256,256);
+        brush.drawImage(grass,0,0);
+      }
       // Fine sand and broken wave crests on the cached high-resolution
       // layer, registered to the same depth field as the shelf.
       let state=(salt^Math.imul(chunk.x,73856093)^Math.imul(chunk.y,19349663))>>>0;
@@ -1067,7 +1095,7 @@ export class FieldTerrainCompositor {
       for(let i=0;i<11000;i++){
         const u=rand(),v=rand();
         const coast=fieldShoreDistance(u,v,bank);
-        if(coast>.32)continue;
+        if(coast>.32||coast<rand()*.10)continue;
         const gx=chunk.x+u-.5,gy=chunk.y+v-.5;
         const depth=fieldOceanShoreDepth(u,v,bank,terrainPigment(gx*3,gy*3,salt^791));
         if(depth>.9)continue;
@@ -1197,7 +1225,7 @@ export class FieldTerrainCompositor {
       if(known===undefined)this.textureKeys.set(chunk,key);
     }else key=this.textureKey(seed,chunk,lookup);
     // A decoded sea tile replaces its low-detail fallback on the next draw.
-    if(isWater(chunk)&&this.sea?.naturalWidth)key+=':sea';
+    if(isWater(chunk)&&this.sea?.naturalWidth)key+=this.meadow?.naturalWidth?':sea-grass':':sea';
     if(this.ponds?.naturalWidth&&!chunk.waterFootprintLinear&&chunk.waterFootprintRadiusCells)key+=':pool';
     let image=this.textures.get(key);
     if(image&&this.meadow?.naturalWidth){
