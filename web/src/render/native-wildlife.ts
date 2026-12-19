@@ -109,15 +109,16 @@ ${asset.contract.species === 'FreshwaterFish'
   begin(): void { this.count = 0; this.ids.length = 0; for (const b of this.batches) b.count = 0; }
   draw(pose: NativeWildlifePose, time: number): boolean {
     if (this.count >= 128) return false;
-    const key = pose.behavior === 'Rest' ? 'Rest' : pose.behavior === 'Forage' || pose.behavior === 'Drink' ? 'Forage' : 'Idle';
+    // Core can move even during Rest or Forage. Animate the upright mesh
+    // until arrival, using the same movement threshold as the rigged tiers.
+    const clip = wildlifeRigClip(pose.species, pose.behavior, pose.speed, pose.scale);
+    const key = clip === 'rest' ? 'Rest' : clip === 'forage' || clip === 'drink' ? 'Forage' : 'Idle';
+    const moving = clip === 'walk' || clip === 'run' || clip === 'hunt' || clip === 'swim';
     this.transform.position.set(pose.x, pose.y, pose.z); this.transform.rotation.set(0, pose.heading, 0);
     this.transform.scale.setScalar(pose.scale); this.transform.updateMatrix();
     for (const b of this.batches) if (b.pose === key && (!b.antlers || pose.sex === 'Male')) {
       b.mesh.setMatrixAt(b.count, this.transform.matrix);
       (b.mesh.geometry.getAttribute('llNativePhase') as THREE.InstancedBufferAttribute).setX(b.count, time * 8 + pose.phase);
-      const moving = pose.species === 'FreshwaterFish'
-        ? wildlifeRigClip(pose.species, pose.behavior, pose.speed, pose.scale) === 'swim'
-        : pose.speed > .005 || pose.behavior === 'Swim';
       (b.mesh.geometry.getAttribute('llNativeMotion') as THREE.InstancedBufferAttribute).setX(b.count, moving ? 1 : 0);
       b.count++;
     }

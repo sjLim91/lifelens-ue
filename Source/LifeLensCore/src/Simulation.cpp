@@ -317,8 +317,13 @@ void advanceFoodSpoilageOneDay(World& world)
             CarriedFreshnessLossPerDay);
     }
     for(auto& storage:world.storageSites){
+        int grade=0;
+        for(const auto& f:world.facilities){
+            if(f.kind==FacilityKind::PrimitiveStorage && f.linkedStorage==storage.id
+               && facilityOperationalAndActive(f)){ grade=f.buildingGrade; break; }
+        }
         storage.inventory.agePlantFoodOneDay(
-            StoredFreshnessLossPerDay);
+            StoredFreshnessLossPerDay*(1.0-0.10*grade));
     }
 }
 
@@ -2355,7 +2360,7 @@ bool Simulation::sleepFacilityHasCapacityFor(
     }
 
     const int capacity=std::max(
-        1,settlementPlanningCapacity(facility.kind));
+        1,settlementCapacity(facility));
     int reservations=0;
 
     for(const auto& entry:runtime_){

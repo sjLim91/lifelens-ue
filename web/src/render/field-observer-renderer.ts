@@ -1,7 +1,8 @@
+import {fieldBuilding,fieldImprovement,type LoadedBuilding} from './field-architecture';
 import { fieldStaticTerrain } from './field-static-terrain';
 import {fieldSceneryMayReach} from './field-scenery-visibility';
 import { formatResidentName } from '../localization/korean';
-import type { DynamicEnvironment, Resident, TerrainWindow, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
+import type { DynamicEnvironment, Resident, TerrainChunk, TerrainWindow, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { ResidentContinuity } from '../runtime/resident-continuity';
 import { runtimeDiagnostics } from '../runtime/runtime-diagnostics';
@@ -17,7 +18,7 @@ import { fieldCoreClearances, fieldDecorativePositionClear, fieldFacilityArt, ty
 import { drawFieldResident, FieldResidentMotion, type FieldResidentFrame } from './field-resident-presentation';
 import { FieldWildlifeMotion, fieldWildlifeSize, type FieldWildlifeFrame } from './field-wildlife-motion';
 import { fieldLifeStageScale } from './field-resident-actions';
-import { paintFieldAtmosphere } from './field-weather-presentation';
+import { fieldLightAndWeather, paintFieldAtmosphere } from './field-weather-presentation';
 import { paintFieldTreeState } from './field-tree-state';
 import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldObservedRockFace,fieldVisualSpriteTile,
@@ -113,7 +114,12 @@ export function paintFieldWorld(
     if(!byId.has(cx+':'+cy))return null;
     return sample(cx,cy,gx/span-cx,gy/span-cy);
   };
-  const drawGround=(ctx:CanvasRenderingContext2D)=>{
+  const drawGround=(ctx:CanvasRenderingContext2D,margin=0)=>{
+    const project=margin===0?screen:(x:number,y:number,h:number)=>{
+      const p=screen(x,y,h);
+      return {x:p.x+margin,y:p.y+margin};
+    };
+    const dryChunks:TerrainChunk[]=[];
     let count=0;
     const poly=(points:Array<{x:number;y:number}>,fill:string)=>{
       ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
@@ -125,7 +131,9 @@ export function paintFieldWorld(
     const step=tile<100?8:4;
     for(const chunk of chunks) {
       const center=screen(chunk.x,chunk.y,chunk.elevation01);
-      if(!visible(center.x,center.y,tile*1.7))continue;
+      if(!visible(center.x,center.y,tile*1.7+margin))continue;
+      // Field projection has no horizontal displacement from elevation.
+      if(mesh&&Math.abs(center.x-width*.5)>width*.5+tile*.5+1+margin)continue;
       count++;
       const water=chunk.waterKind==='Ocean';
       const neighbors={
@@ -135,15 +143,16 @@ export function paintFieldWorld(
         south:byChunk.get(chunk.x+':'+(chunk.y+1)),
       };
       const textured=terrainPainter?.paint(ctx,seed,chunk,
-        (x,y)=>byChunk.get(x+':'+y),screen,coreSample,terrain.chunks)===true;
+        (x,y)=>byChunk.get(x+':'+y),project,coreSample,terrain.chunks)===true;
+      if(textured&&mesh&&!water)dryChunks.push(chunk);
       if(!textured)for(let iy=0;iy<16;iy+=step)for(let ix=0;ix<16;ix+=step) {
         const u=ix/16,v=iy/16,d=step/16;
         const a=sample(chunk.x,chunk.y,u,v),b=sample(chunk.x,chunk.y,u+d,v);
         const c=sample(chunk.x,chunk.y,u+d,v+d),e=sample(chunk.x,chunk.y,u,v+d);
-        const q0=screen(chunk.x+u-.5,chunk.y+v-.5,a);
-        const q1=screen(chunk.x+u+d-.5,chunk.y+v-.5,b);
-        const q2=screen(chunk.x+u+d-.5,chunk.y+v+d-.5,c);
-        const q3=screen(chunk.x+u-.5,chunk.y+v+d-.5,e);
+        const q0=project(chunk.x+u-.5,chunk.y+v-.5,a);
+        const q1=project(chunk.x+u+d-.5,chunk.y+v-.5,b);
+        const q2=project(chunk.x+u+d-.5,chunk.y+v+d-.5,c);
+        const q3=project(chunk.x+u-.5,chunk.y+v+d-.5,e);
         const slope=Math.max(-.23,Math.min(.23,
           ((a+e)-(b+c))*1.12+((a+b)-(e+c))*.83));
         // Color continuity is derived from actual adjacent Core chunks.
@@ -177,8 +186,8 @@ export function paintFieldWorld(
         for(let i=0;i<budget;i++){
           const mark=marks[i];
           const elevation=sample(chunk.x,chunk.y,mark.u,mark.v);
-          const p=screen(chunk.x+mark.u-.5,chunk.y+mark.v-.5,elevation+.001);
-          if(!visible(p.x,p.y,9))continue;
+          const p=project(chunk.x+mark.u-.5,chunk.y+mark.v-.5,elevation+.001);
+          if(!visible(p.x-margin,p.y-margin,9+margin))continue;
           const s=Math.min(9,Math.max(1.4,tile*mark.length));
           ctx.lineWidth=mark.kind==='lichen'?1.5:Math.max(.7,s*.16);
           ctx.strokeStyle=mark.kind==='lichen'
@@ -197,9 +206,10 @@ export function paintFieldWorld(
         }
       }
     }
+    if(mesh)terrainPainter?.paintUnderstory(ctx,seed,dryChunks,project,sample,tile);
     return count;
   };
-  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround):drawGround(ctx);
+  result.chunks=terrainPainter?terrainPainter.paintProjectedLayer(ctx,view,terrain,drawGround,projection.project(0,0,.5)):drawGround(ctx);
   // Narrow connected Core water edges; do not draw map-like blue roads.
   if(!mesh)for(const edge of observedRiverLinks(terrain)) {
     const a=screen(edge.from.x,edge.from.y,
@@ -281,6 +291,8 @@ export function paintFieldWorld(
   paintFieldCampGround(ctx,campAnchors,tile);
   type DrawItem={depth:number;name:FieldSpriteName|null;x:number;y:number;w:number;h:number;
     marker?:FieldMarker;selected?:boolean;label?:string;
+    building?:LoadedBuilding;
+    improvement?:LoadedBuilding;
     wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
     resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
@@ -314,6 +326,7 @@ export function paintFieldWorld(
       const radius=(name==='cliff'?.15:name==='rock'?.075:name==='flowers'?.025
         :name==='bush'?.055:.105);
       if(!fieldDecorativePositionClear(gx,gy,clearance,radius))return;
+      if(fieldInlandWaterClearance(c,u,v)>=0)return;
       const p=screen(c.x+u-.5,c.y+v-.5,sample(c.x,c.y,u,v));
       // Stable world-position variation only: camera movement never
       // changes species, hue or silhouette for a decorative plant.
@@ -326,7 +339,10 @@ export function paintFieldWorld(
     const canopy=fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
     for(const tree of canopy) {
       const matureHeight=tree.name==='cedar'?4.6:tree.name==='pine'?3.6:3.2;
-      addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48);
+      // Low growth at the near bank keeps the open wetland visible.
+      const bankScale=c.waterKind==='Wetland'&&tree.v>.42
+        &&fieldInlandWaterClearance(c,tree.u,tree.v)>-8 ? .40 : 1;
+      addScenery(tree.name,tree.u,tree.v,bankScale*adultHeight*matureHeight*tree.sizeFactor/.48*(.74+.18*forest));
     }
     if(rock>.2) {
       const count=Math.min(4,Math.floor(rock*3)+1);
@@ -378,11 +394,27 @@ export function paintFieldWorld(
     const facilityArt=fieldFacilityArt(trace);
     const name=facilityArt.sprite;
     const hasWideGroundMark=facilityArt.groundMark && facilityArt.groundMark!=='UnlitFirePit';
-    const height=adultHeight*(hasWideGroundMark ? .48 : facilityHeight[name==='furnace-off'?'furnace':name]??1);
-    const size=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,height);
-    const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,size*.36)};
+    const spriteHeight=adultHeight*(facilityHeight[name==='furnace-off'?'furnace':name]??1);
+    const fallbackHeight=hasWideGroundMark ? adultHeight*.48 : spriteHeight;
+    const fallbackSize=hasWideGroundMark ? adultHeight*1.15 : fieldArtworkWidth(name,fallbackHeight);
+    const pickWidth=facilityArt.preserveSpritePickWidth ? fieldArtworkWidth(name,spriteHeight) : fallbackSize;
+    const frame=mesh&&(facilityArt.groundMark!=='Ruined'||trace.facilityKind==='Shelter')?fieldBuilding(facilityArt,options.civilization.available
+      ?options.civilization.era?.currentEra?.id:undefined,trace.buildingGrade):undefined;
+    const building=frame&&visible(p.x,p.y,adultHeight*3)?art.building?.(frame):undefined;
+    const height=building?adultHeight*building.height:fallbackHeight;
+    const size=building?height*building.rect[2]/building.rect[3]:fallbackSize;
+    const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,pickWidth*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
-    if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
+    if(mesh&&item&&!facilityArt.groundMark&&['hut','store','workbench','furnace','furnace-off'].includes(name)){
+      terrainPainter?.paintYard(ctx,p.x,p.y,size,name==='furnace'||name==='furnace-off');
+    }
+    if(item && building){
+      item.building=building;
+      const stage=fieldImprovement(trace.improvementStep??0);
+      if(stage && trace.state==='Operational' && trace.active)
+        item.improvement=art.building?.(stage);
+    }
+    else if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
     if(item && (trace.facilityKind==='FirePit' || trace.facilityKind==='Furnace')
       && options.civilization.available===true){
       const id=trace.id.startsWith('facility:')?trace.id.slice(9):'';
@@ -482,9 +514,15 @@ export function paintFieldWorld(
   const aquaticStrength=Math.min(1,Math.max(0,(view.zoom-1.30)/.35));
   const aquaticAnchors=aquaticStrength>0
     ? items.filter(it=>it.wildlife?.animal.species==='FreshwaterFish') : [];
+  const buildings=items.filter(it=>it.building);
   const plantOpacity=(item:DrawItem)=>{
-    if(!aquaticAnchors.length||!(item.name==='pine'||item.name==='cedar'
+    if(!(item.name==='pine'||item.name==='cedar'
       ||item.name==='oak'||item.name==='bush'))return 1;
+    for(const target of buildings){
+      if(item.depth<=target.depth||Math.abs(item.x-target.x)>item.w*.40+target.w*.28)continue;
+      if(target.y-target.h*.22<item.y-item.h)continue;
+      return 1-(target.selected ? .86 : .67)*aquaticStrength;
+    }
     for(const target of aquaticAnchors){
       if(item.depth<=target.depth || Math.abs(item.x-target.x)>item.w*.46+target.w*.22)continue;
       if(target.y-target.h*.36>item.y+2 || target.y+target.h*.28<item.y-item.h)continue;
@@ -499,13 +537,50 @@ export function paintFieldWorld(
   const canopyLayers=selectedCanopy.length;
   const canopyOpacity=fieldStackedCanopyOpacity(canopyLayers);
   const layeredCanopy=canopyLayers>=2 ? new Set(selectedCanopy) : undefined;
+  // Render shadows together on the ground so a foreground tree can
+  // never stamp its shadow across a resident or roof already drawn.
+  const light=fieldLightAndWeather(options);
+  const sun=light.direction;
+  const strength=light.daylight*(1-.8*light.cloud);
+  if(mesh)terrainPainter?.paintGlints(ctx,nowMs,strength);
+  art.setFieldLight?.(sun*.61,strength*.43);
+  const opacityFor=(item:DrawItem)=>Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item),
+    layeredCanopy?.has(item)?canopyOpacity:1);
+  if(typeof ctx.createRadialGradient==='function'&&typeof ctx.scale==='function'){
+    for(const item of items){
+      if(item.construction||item.name==='flowers'||item.name==='flag'
+        ||item.wildlife?.animal.species==='FreshwaterFish')continue;
+      const {x,y,w,h,name}=item;
+      const living=item.resident||item.wildlife;
+      const tree=name==='oak'||name==='cedar'||name==='pine';
+      const alpha=living?1:opacityFor(item);
+      if(!living&&name){
+        art.castShadow?.(ctx,name,x,y,w,h,sun*.61,strength*alpha*.40,
+          (tree||name==='bush')&&(item.variation??0)>.51,item.building);
+      }
+      ctx.save();
+      ctx.globalAlpha*=alpha;
+      const rx=w*(living ? .37 : tree ? .42 : .61),ry=w*(living ? .104 : tree ? .14 : .21);
+      ctx.translate(x,y-(living?0:h*.075));
+      ctx.scale(rx,ry);
+      const contact=ctx.createRadialGradient(0,0,0,0,0,1);
+      contact.addColorStop(0,'rgba(24,32,22,.66)');
+      contact.addColorStop(.47,'rgba(27,41,28,.38)');
+      contact.addColorStop(1,'rgba(31,55,37,0)');
+      ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    }
+  }else{
+    // Minimal canvas clients still need a contact cue.
+    for(const item of items){
+      if(item.construction||item.wildlife?.animal.species==='FreshwaterFish')continue;
+      ctx.fillStyle='rgba(30,45,31,.16)';
+      ctx.beginPath();ctx.ellipse(item.x,item.y,item.w*.26,item.w*.055,0,0,Math.PI*2);ctx.fill();
+    }
+  }
   for(const item of items) {
     if(item.wildlife){
       const {animal,frame}=item.wildlife;
-      if(animal.species!=='FreshwaterFish'){
-        ctx.fillStyle='rgba(15, 31, 25, .19)';
-        ctx.beginPath();ctx.ellipse(item.x,item.y,item.w*.24,Math.max(1,item.w*.07),0,0,Math.PI*2);ctx.fill();
-      }
       const painted=art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w);
       if(painted && item.name)result.sprites[item.name]++;
       continue;
@@ -513,18 +588,10 @@ export function paintFieldWorld(
     if(!item.name)continue;
     const left=item.x-item.w*.5,top=item.y-item.h;
     const previousAlpha=ctx.globalAlpha;
-    const opacity=Math.min(fieldSpriteVisualOcclusion(item,people),plantOpacity(item),
-      layeredCanopy?.has(item)?canopyOpacity:1);
+    const opacity=opacityFor(item);
     if(opacity<1)ctx.globalAlpha=opacity;
     if(item.construction){
       paintFieldFacilityGroundMark(ctx,item.x,item.y,item.w,item.construction.state,item.construction.trace);
-    }else if(item.name!=='flowers'&&item.name!=='flag'){
-      // Ground-contact ellipse anchors illustrated sprites to Core ground.
-      // Its footprint is only a visual shadow, never a Core occupancy cell.
-      ctx.fillStyle='rgba(15, 31, 25, .20)';
-      ctx.beginPath();ctx.ellipse(item.x+item.w*.07,item.y+item.w*.025,
-        item.w*(item.resident?.22:.32),Math.max(2,item.w*.075),
-        0,0,Math.PI*2);ctx.fill();
     }
     if(item.selected) {
       ctx.strokeStyle='#f6e9b1';ctx.lineWidth=2.4;ctx.beginPath();
@@ -535,7 +602,32 @@ export function paintFieldWorld(
       &&typeof ctx.scale==='function');
     if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
-    let drawn=vectorResident||Boolean(item.construction);
+    if(item.building){
+      ctx.drawImage(item.building.image,...item.building.rect,left,top,item.w,item.h);
+      if(item.improvement){
+        const part=item.improvement;
+        const w=item.w*.59,h=w*part.rect[3]/part.rect[2];
+        ctx.drawImage(part.image,...part.rect,item.x-item.w*.06,item.y-h+item.w*.05,w,h);
+      }
+      // Only the two explicitly burning cells emit light. Use the same
+      // pause-aware clock as the water reflections, never the wall clock.
+      if(item.building.emitsLight){
+        const pit=item.name==='fire';
+        const x=item.x-(pit?0:item.w*.12),y=item.y-item.h*(pit ? .46 : .22);
+        const radius=item.w*(pit?1.20:.87);
+        const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
+        glow.addColorStop(0,'rgba(255,202,80,.82)');
+        glow.addColorStop(.32,'rgba(255,125,30,.48)');
+        glow.addColorStop(1,'rgba(245,95,12,0)');
+        ctx.save();
+        ctx.globalCompositeOperation='screen';
+        ctx.globalAlpha*=(.86-.66*strength)*(.88+.08*Math.sin(nowMs*.013+(pit?1:0))+.04*Math.sin(nowMs*.023));
+        ctx.fillStyle=glow;
+        ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+        ctx.restore();
+      }
+    }
+    let drawn=vectorResident||Boolean(item.construction||item.building);
     const varyPlant=item.variation!==undefined
       &&['pine','cedar','oak','bush'].includes(item.name)
       &&typeof ctx.save==='function'&&typeof ctx.restore==='function'

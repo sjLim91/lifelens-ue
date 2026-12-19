@@ -482,6 +482,44 @@ try {
       'replay must not repair the wall clock on an older timeline');
     assert.deepEqual(await reopened.readPersistedWorld(), acceptedReplay);
     console.log('PASS explicit replay requires a loss-aware owner and exact predecessor; aborted replay preserves the prior timeline');
+    const oldGenesis = acceptedReplay;
+    const candidateGenesis = withCoreHeader({ ...oldGenesis, worldSeed: '4242001' }, 480, t0, 125);
+    const thirdGenesis = withCoreHeader(oldGenesis, oldGenesis.minute, oldGenesis.savedAtWallMs, 126);
+    for (const notFresh of [acceptedReplay, withCoreHeader(candidateGenesis,481,t0,125),
+      withCoreHeader(candidateGenesis,480,t0,125,9)]) {
+      await assert.rejects(reopened.writePreparedExplicitNewWorld(
+        notFresh, oldGenesis, observedLease, operation.signal), /새 월드와 기존 저장본/);
+    }
+    await assert.rejects(reopened.writePreparedSameSeedReplay(
+      candidateGenesis, oldGenesis, observedLease, operation.signal), /같은 시드/);
+    await assert.rejects(reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, heldLease, operation.signal), /쓰기 권한/);
+    persistent.set('active-world',thirdGenesis);
+    await assert.rejects(reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, observedLease, operation.signal), /기존 월드 저장이 달라져/);
+    assert.deepEqual(await reopened.readPersistedWorld(), thirdGenesis);
+    persistent.set('active-world',oldGenesis);
+    failNextPut = true;
+    await assert.rejects(reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, observedLease, operation.signal), /controlled transaction abort/);
+    assert.deepEqual(await reopened.readPersistedWorld(), oldGenesis);
+    const cancelled = new AbortController();
+    cancelled.abort();
+    await assert.rejects(reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, observedLease, cancelled.signal), /쓰기 권한/);
+    assert.deepEqual(await reopened.readPersistedWorld(), oldGenesis);
+    const acceptedGenesis = await reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, observedLease, operation.signal);
+    assert.deepEqual(acceptedGenesis, { ...candidateGenesis, savedAtWallMs:oldGenesis.savedAtWallMs+1 });
+    assert.deepEqual(await reopened.readPersistedWorld(), acceptedGenesis);
+    const earthGenesis = { ...withCoreHeader({ ...acceptedGenesis, worldSeed:'777' },480,t0,127),
+      earthOrigin:{latitudeDeg:40.4,longitudeDeg:-3.7} };
+    const earthCommit = await reopened.writePreparedExplicitNewWorld(
+      earthGenesis, acceptedGenesis, observedLease, operation.signal);
+    assert.deepEqual(earthCommit.earthOrigin, earthGenesis.earthOrigin);
+    assert.deepEqual(await reopened.readPersistedWorld(), earthCommit);
+    console.log('PASS explicit Genesis uses the strict loss-aware exact predecessor transaction without relaxing replay, abort or v9');
+
 
   } finally {
     if(originalStorage)Object.defineProperty(globalThis,'sessionStorage',originalStorage);

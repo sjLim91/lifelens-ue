@@ -53,3 +53,12 @@ assert.equal(frame(rain(0),2).strokes.length,0);
 assert.equal(frame({...rain(1),available:false},2).strokes.length,0);
 assert.deepEqual(frame(undefined,2,412,915,1990,720),{strokes:[],flakes:[],tints:[]});
 console.log('PASS Core rain/snow shapes, caps, and lighting are CSS-identical at DPR 1/1.5/2');
+
+const { fieldLightAndWeather }=await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
+const lightAt=h=>fieldLightAndWeather({worldMinute:h*60});
+assert(lightAt(8).direction>0 && lightAt(16).direction<0);
+assert(Math.abs(lightAt(12).direction)<1e-9);
+assert.equal(lightAt(0).daylight,0);
+assert(fieldLightAndWeather({worldMinute:480,environment:{available:true,
+  calendar:{hourOfDay:16,daylight01:.6}}}).direction<0);
+console.log('PASS field shadow direction follows the observed Core calendar');

@@ -1,3 +1,4 @@
+import { buildingStatus } from '../state/human-traces';
 import type {
   CivilizationDiscovery,
   CivilizationWorldFacility,
@@ -343,6 +344,7 @@ export function WorldActivityPanel({
           <h3>시설 현황</h3>
           {facilities.map(facility => {
             // Core seeds lastWorkedBy with the planner before any labor.
+            const improvement=facility.state==='Operational' && buildingStatus(facility.kind,facility);
             const work = facility.constructionWork;
             const workerName = Number.isFinite(work) && work > 0 && facility.lastWorkedBy !== '0'
               ? names.get(facility.lastWorkedBy) : undefined;
@@ -359,8 +361,8 @@ export function WorldActivityPanel({
                   {formatFacilityKind(facility.kind)} · {formatFacilityState(facility.state)}
                 </strong>
                 <span className="observation-event-detail">
-                  진행 {formatPercent(facility.workProgress)}
-                  {facility.requiredMaterialUnits > 0
+                  {improvement || `진행 ${formatPercent(facility.workProgress)}`}
+                  {!improvement && facility.requiredMaterialUnits > 0
                     ? ` · 재료 ${facility.deliveredMaterialUnits}/${facility.requiredMaterialUnits}`
                     : ''}
                   {workerName ? ` · 최근 작업 ${workerName}` : plannerName ? ` · 계획한 주민 ${plannerName}` : ''}
