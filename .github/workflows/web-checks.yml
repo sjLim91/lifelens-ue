@@ -77,3 +77,69 @@ jobs:
         continue-on-error: true
         shell: bash
         run: node Tools/validate_web_source_health_advisory.mjs | sed 's/^/Web source health | /'
+      # Temporary C-07 trial on #1552 only; remove from the merge candidate.
+      # It must not become a permanent, hardcoded main check.
+      - name: Verify P15 with the installed Chrome sandbox
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1552
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PAGES_SHA: d10bf008bf4da73caff749f5f76521e04496abbe
+          CORE_SHA: e06f573cb96dead3933f35f837320498b9898cfd
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/p15
+          printf 'STOPPED: sandboxed P15 verification did not complete.\n' > artifacts/p15/status.txt
+          test "$(id -u)" -ne 0
+          browser=$(command -v google-chrome)
+          test -x "$browser"
+          test "$BASE_SHA" = "$CORE_SHA"
+          test "$(git hash-object web/src/ui/observer-readout.tsx)" = 376913ad9c7ec9a15dbbd5ecf09fbd29d60a4021
+          test "$(git hash-object web/tests/resident-experiences/run.mjs)" = 8d441829c0dc0579aad970c2807d665f76d6f5e7
+          test ! -e web/dist/runtime
+          runtime=$(mktemp -d "$RUNNER_TEMP/lifelens-p15-runtime.XXXXXX")
+          preview_pid=
+          cleanup() {
+            if [[ -n "$preview_pid" ]]; then
+              kill "$preview_pid" 2>/dev/null || true
+              wait "$preview_pid" 2>/dev/null || true
+            fi
+            rm -rf -- "$runtime"
+          }
+          trap cleanup EXIT
+          git fetch --no-tags --depth=1 origin "$PAGES_SHA"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$PAGES_SHA"
+          for file in lifelens_core.js lifelens_core.wasm RUNTIME_COMMIT.txt; do
+            git show "$PAGES_SHA:runtime/$file" > "$runtime/$file"
+          done
+          test "$(cat "$runtime/RUNTIME_COMMIT.txt")" = "$CORE_SHA"
+          (
+            cd "$runtime"
+            printf '%s\n' \
+              'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' \
+              '9e8f092ee492ce66b5a76f6afad1af9b2237589a9c86afce49f6cce06a314c79  lifelens_core.wasm' |
+              sha256sum --strict --check
+          ) | tee artifacts/p15/runtime-sha256.txt
+          mv -- "$runtime" web/dist/runtime
+          printf 'tested_checkout=%s\nexpected_product_change=6800ac451025a54bda68b3ee0016a2a3b97e9ce4\npages_archive=%s\ncore_source=%s\n' \
+            "$(git rev-parse HEAD)" "$PAGES_SHA" "$CORE_SHA" > artifacts/p15/provenance.txt
+          (cd web; exec node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4192 --strictPort) \
+            > artifacts/p15/preview.log 2>&1 &
+          preview_pid=$!
+          for n in {1..15}; do
+            kill -0 "$preview_pid"
+            if curl --fail --silent --max-time 2 http://127.0.0.1:4192/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent --max-time 2 http://127.0.0.1:4192/ >/dev/null
+          timeout --kill-after=10s 100s node Tools/probe_lifelens_resident_readout.mjs \
+            'http://127.0.0.1:4192/?view=2.5d' "$browser" artifacts/p15
+          printf 'PASS: sandboxed P15 verification completed.\n' > artifacts/p15/status.txt
+      - name: Keep P15 sandbox and browser evidence
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 1552
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-p15-sandboxed-${{ github.run_id }}
+          path: artifacts/p15/
+          if-no-files-found: warn
+          retention-days: 14
