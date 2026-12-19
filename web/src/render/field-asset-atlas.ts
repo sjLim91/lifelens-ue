@@ -1,3 +1,4 @@
+import { FigureCache, samplePhase } from './field-figure-cache';
 import type {FieldBuilding,LoadedBuilding} from './field-architecture';
 import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
@@ -104,7 +105,7 @@ export interface FieldSpritePainter {
   drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
     frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
-    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string,tones?:RigTones):boolean;
+    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string,tones?:RigTones,carry?:boolean):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
@@ -298,6 +299,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     this.shadowAlpha=strength;
   }
 
+  private readonly figures=new FigureCache();
   private readonly rigShadows=new WeakMap<HTMLCanvasElement,HTMLCanvasElement>();
   private paintRig(ctx:CanvasRenderingContext2D,sheet:HTMLImageElement,col:number,row:number,
     female:boolean,width:number,height:number,tones?:RigTones,upright=false){
@@ -346,10 +348,16 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return sheet;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string,tones?:RigTones):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string,tones?:RigTones,carry?:boolean):boolean {
     if (!this.rigResidentsEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
+    if(tones&&typeof document!=='undefined'&&typeof Path2D!=='undefined'){
+      const state={female,wrap:wrapped,row:pose==='sleep'?fieldSleepSideRows[row]:row,
+        stage:sleepStage,pose,phase:samplePhase(pose,phase),carry,
+        gather:pose==='gather'?fieldGatherClipSlot(gatherMaterial):undefined};
+      if(this.figures.draw(ctx,tones,state,width,height,this.sunDirection,this.shadowAlpha))return true;
+    }
     const key=female?'female':'male';
     const garment=wrapped?key+'-wrap':key;
     if(pose==='sleep'){
@@ -429,7 +437,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     for (const sheet of this.wildlifeSheets.values()) sheet.onload = null;
     this.wildlifeSheets.clear();
     for(const sheet of this.rigSheets.values())sheet.onload=null;
-    this.rigSheets.clear();
+    this.rigSheets.clear();this.figures.clear();
     for(const sheet of this.motionSheets.values())sheet.onload=null;
     this.motionSheets.clear();
     this.disposed = true;

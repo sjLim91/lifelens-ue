@@ -399,8 +399,8 @@ export function drawFieldResident(
     const female=r.sex==='Female';
     ctx.save();
     if(left)ctx.scale(-1,1); // The rig sheets contain all eight headings.
-    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,frame.step,100*a.build,153,lifeStage,
-      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a);
+    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,frame.pose==='idle'?frame.breath??0:frame.step,100*a.build,153,lifeStage,
+      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,frame.woodCargo);
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){
       // Preserve the same wardrobe and heading while an action sheet loads.
       art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage,undefined,a);
