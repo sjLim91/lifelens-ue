@@ -153,3 +153,96 @@ jobs:
             sleep-longrun-metrics.json
             longrun-lane-logs/
           if-no-files-found: ignore
+
+  c04-paid-fixture-manual:
+    name: C04 paid-fixture synthetic proof (manual)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dot/c04-1550-paid-fixture-validation' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    outputs:
+      paid_fixture_valid: ${{ steps.proof.outputs.paid_fixture_valid }}
+      raw_sha256: ${{ steps.proof.outputs.raw_sha256 }}
+      canonical_sha256: ${{ steps.proof.outputs.canonical_sha256 }}
+    steps:
+      - name: Fail closed before checkout or execution
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF_TYPE" = branch
+          test "$GITHUB_REF" = refs/heads/dot/c04-1550-paid-fixture-validation
+          test "$GITHUB_REPOSITORY" = sjLim91/lifelens-ue
+          test "$(id -u)" -gt 0
+      - name: Checkout reviewed validation-only patch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          path: c04_paid_plan
+      - name: Checkout immutable e06 Core
+        uses: actions/checkout@v4
+        with:
+          ref: e06f573cb96dead3933f35f837320498b9898cfd
+          fetch-depth: 1
+          persist-credentials: false
+          path: c04_paid_core
+      - name: Checkout immutable accepted Pages runtime
+        uses: actions/checkout@v4
+        with:
+          ref: d10bf008bf4da73caff749f5f76521e04496abbe
+          fetch-depth: 1
+          persist-credentials: false
+          path: c04_paid_pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Allocate private runner scratch
+        id: isolated
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch="$(mktemp -d "$RUNNER_TEMP/lifelens-c04-paid.XXXXXXXX")"
+          mkdir "$scratch/report"
+          printf '%s\n' '{"outcome":"STOPPED","browser":"NOT_RUN"}' > "$scratch/report/status.json"
+          printf 'C04_PAID_TMP=%s\n' "$scratch" >> "$GITHUB_ENV"
+          printf 'report=%s\n' "$scratch/report" >> "$GITHUB_OUTPUT"
+      - name: Build and verify a separate synthetic arm
+        id: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/c04_paid_plan/.github/c04-paid-fixture-1550/run-proof.sh"
+      # A future approved same-job browser stage may be inserted here with
+      # success() && steps.proof.outputs.paid_fixture_valid == 'true'.
+      # It can read only $C04_PAID_TMP/equivalent-paid-arm.bin. Do not add a
+      # workflow or artifact output containing that path or its raw contents.
+      - name: Archive synthetic proof summaries only
+        if: ${{ always() && steps.isolated.outputs.report != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: c04-paid-fixture-proof-${{ github.run_id }}
+          path: |
+            ${{ steps.isolated.outputs.report }}/status.json
+            ${{ steps.isolated.outputs.report }}/provenance.txt
+            ${{ steps.isolated.outputs.report }}/build.log
+            ${{ steps.isolated.outputs.report }}/native-verification.log
+            ${{ steps.isolated.outputs.report }}/wasm-verification.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove this run's isolated data
+        if: ${{ always() && steps.isolated.outputs.report != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$C04_PAID_TMP" in
+            "$RUNNER_TEMP"/lifelens-c04-paid.[A-Za-z0-9]*) ;;
+            *) echo 'Unexpected isolated directory; no cleanup' >&2; exit 1 ;;
+          esac
+          test "$(dirname "$C04_PAID_TMP")" = "$RUNNER_TEMP"
+          test ! -L "$C04_PAID_TMP"
+          rm -rf -- "$C04_PAID_TMP"

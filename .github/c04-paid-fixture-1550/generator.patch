@@ -1,0 +1,72 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -1,5 +1,8 @@
+ #include <algorithm>
+ #include <array>
++#include <cstdlib>
++#include <fstream>
++#include <iomanip>
+ #include <cmath>
+ #include <iostream>
+ #include <string>
+@@ -249,6 +252,60 @@
+     CHECK(settlementCapacity(*f)==5 && settlementShelterProtection01(world,pos)>before);
+     CHECK(!canImproveBuilding(actor,*f));
+     CHECK(applyFacilityWear(*f,0.1) && f->durability>0.9);
++
++    // C04 fixture export only. Stock building execution performs every grade
++    // and step transition; age/learning and initial inventory are controlled.
++    actor.civilization.knowledge.learn(TechniqueId::Cultivation,KnowledgeLevel::Reproducible,0.9);
++    actor.civilization.knowledge.learn(TechniqueId::StoneHammer,KnowledgeLevel::Reproducible,0.9);
++    CHECK(applyFacilityWear(*f,0.36));
++    CHECK(f->durability>0.0 && f->durability<0.72 && buildingNeedsImprovement(world,*f,actor,nullptr));
++    const auto secondSurvey=buildingImprovementDecision(world,actor,*f,pos,nullptr);
++    CHECK(secondSurvey.facilityAction==FacilityBuildAction::Improve && secondSurvey.facility==id && secondSurvey.quantity==0);
++    auto surveyReceipt=executeCivilizationDecisionAtPosition(world,actor,secondSurvey,pos);
++    CHECK(surveyReceipt.success && !surveyReceipt.facilityCompleted && f->buildingGrade==1 && f->improvementStep==1);
++    const auto wood=improvementCost(*f);
++    CHECK(wood.material==MaterialKind::Wood && wood.required==2);
++    const auto trackedCount=[&](){return actor.civilization.inventory.count(ItemKind::RawMaterial,wood.material);};
++    const int wood0=trackedCount();
++    actor.civilization.inventory.add({ItemKind::RawMaterial,wood.material,wood.required,0.5,1.0});
++    const int woodBefore=trackedCount();
++    CHECK(woodBefore==wood0+2);
++    const auto reinforcement=buildingImprovementDecision(world,actor,*f,pos,nullptr);
++    CHECK(reinforcement.facilityAction==FacilityBuildAction::Improve && reinforcement.facility==id
++        && reinforcement.material==wood.material && reinforcement.quantity==2);
++    const auto receipt=executeCivilizationDecisionAtPosition(world,actor,reinforcement,pos);
++    CHECK(receipt.success && !receipt.facilityCompleted && receipt.event.quantity==2 && trackedCount()==wood0);
++    CHECK(f->id==id && f->state==FacilityState::Operational && f->buildingGrade==1 && f->improvementStep==2);
++    CHECK(validConstructedFacility(*f) && settlementCapacity(*f)==5);
++    const auto next=improvementCost(*f);
++    CHECK(next.material==MaterialKind::Fiber && next.required==1);
++    CHECK(!executeCivilizationDecisionAtPosition(world,actor,reinforcement,pos).success);
++    CHECK(f->buildingGrade==1 && f->improvementStep==2 && trackedCount()==wood0);
++    std::vector<std::uint8_t> persisted;
++    std::string exportError;
++    SimulationStateSnapshot exported;
++    CHECK(encodeSimulationSnapshot(simulation.captureSnapshot(),persisted,&exportError));
++    CHECK(decodeSimulationSnapshot(persisted,exported,&exportError));
++    const auto* actual=findCivilizationFacility(exported.world,id);
++    CHECK(actual && actual->buildingGrade==1 && actual->improvementStep==2 && actual->durability==f->durability);
++    CHECK(actual->id==id && actual->pos.x==pos.x && actual->pos.y==pos.y && settlementCapacity(*actual)==5);
++    const char* outPath=std::getenv("LIFELENS_C04_FIXTURE");
++    CHECK(outPath!=nullptr);
++    std::ofstream output(outPath,std::ios::binary|std::ios::out);
++    CHECK(output.good());
++    output.write(reinterpret_cast<const char*>(persisted.data()),static_cast<std::streamsize>(persisted.size()));
++    output.close();
++    CHECK(output.good());
++    std::cout << std::setprecision(17)
++      << "{\"status\":\"NATIVE_STOCK_CONTROLLED_FIXTURE\",\"phase\":\"grade1-paid-reinforcement-step2\","
++      << "\"seed\":\"" << world.seed << "\",\"minute\":" << world.minute
++      << ",\"facility\":\"" << id << "\",\"actor\":\"" << actor.id
++      << "\",\"x\":" << pos.x << ",\"y\":" << pos.y << ",\"grade\":" << f->buildingGrade
++      << ",\"step\":" << f->improvementStep << ",\"capacity\":" << settlementCapacity(*f)
++      << ",\"durability\":" << f->durability << ",\"woodBefore\":" << woodBefore
++      << ",\"woodAfter\":" << trackedCount() << ",\"next\":\"Fiber\",\"nextUnits\":" << next.required
++      << ",\"bytes\":" << persisted.size() << "}\n";
++
+     auto broken=*f;
+     broken.improvementStep=BuildingImprovementSteps;
+     CHECK(!validConstructedFacility(broken));
