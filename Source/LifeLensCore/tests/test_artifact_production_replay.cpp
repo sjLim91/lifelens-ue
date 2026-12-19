@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include <cstdlib>
 #include <filesystem>
@@ -14,7 +15,162 @@ static std::vector<std::uint8_t> encode(const Simulation& s){
     if(!encodeSimulationSnapshot(s.captureSnapshot(),b,&error))std::cerr<<error<<'\n';
     assert(!b.empty());return b;
 }
+static Character& actor(SimulationStateSnapshot& s,CharacterId id){
+    for(auto& c:s.world.characters)if(c.id==id)return c;
+    std::abort();
+}
+static const Character& actor(const Simulation& s,CharacterId id){
+    for(const auto& c:s.world().characters)if(c.id==id)return c;
+    std::abort();
+}
+static void arm(SimulationStateSnapshot& state,CharacterId id,PendingContextAction pending){
+    auto& r=state.runtime.at(id);
+    r.plan.clear();r.actionIndex=0;r.goal=Goal::Idle;r.gatherProspect={};
+    r.navigationRoute.clear();r.navigationRouteIndex=0;
+    r.navigationHasTarget=false;r.navigationArrived=false;r.navigationRouteFailed=false;
+    pending.token=state.nextContextActionToken++;
+    pending.issuedMinute=state.world.minute;
+    r.pendingContext=pending;
+}
+static void requireFailedPrototypeDoesNotOwnTaughtSkill(){
+    SimulationRuleset rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation sim(18,0,CurrentWorldGenerationVersion,rules);sim.setupNewGame();
+    Simulation restored(1,0,CurrentWorldGenerationVersion,rules);
+    auto state=sim.captureSnapshot();
+    constexpr CharacterId learner=1,teacher=2;
+    const auto pos=state.runtime.at(learner).pos;
+    for(auto& c:state.world.characters){
+        c.needs={.02,.02,.02,.02,.02};
+        auto& r=state.runtime.at(c.id);
+        r.plan={{ActionType::Idle,0,120}};r.actionIndex=0;r.pendingContext.clear();
+        r.gatherProspect={};r.navigationRoute.clear();r.navigationRouteIndex=0;
+        r.navigationHasTarget=false;r.navigationArrived=false;r.navigationRouteFailed=false;
+    }
+    for(const auto id:{learner,teacher}){
+        auto& c=actor(state,id);
+        c.civilization.inventory=Inventory{};
+        c.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,2,.6,1});
+        c.personality.curiosity=.95;c.personality.openness=.95;
+        c.civilization.craftingSkill=.9;
+        state.runtime.at(id).pos=pos;
+    }
+    auto& relation=state.relationships.getOrCreate(learner,teacher);
+    relation.trust=relation.respect=relation.familiarity=relation.comfort=.97;
+    const auto design=proposeArtifact(actor(state,learner));
+    assert(design && artifactRawCost(design->design)==1);
+    const auto designId=artifactDesignId(design->design);
+    assert(artifactDesignId(proposeArtifact(actor(state,teacher))->design)==designId);
+    PendingContextAction trial;trial.kind=ContextActionKind::Civilization;
+    trial.civilization.intent=CivilizationIntent::Experiment;
+    trial.civilization.experiment=ExperimentKind::ComposeMaterials;
+    trial.civilization.resourceNode=designId;
+    trial.civilization.material=MaterialKind::Stone;
+    trial.civilization.quantity=static_cast<int>(std::ceil(measureArtifact(design->design).work));
+    arm(state,learner,trial);arm(state,teacher,trial);
+    std::string error;
+    const auto load=[&](const SimulationStateSnapshot& s){
+        assert(sim.restoreSnapshot(s,&error));
+        SimulationStateSnapshot decoded;
+        assert(decodeSimulationSnapshot(encode(sim),decoded,&error));
+        assert(restored.restoreSnapshot(decoded,&error));
+    };
+    std::size_t compared=0;
+    const auto steps=[&](int count){
+        for(int i=0;i<count;++i){
+            sim.step();restored.step();
+            assert(encode(sim)==encode(restored));++compared;
+        }
+    };
+    load(state);
+    steps(contextActionDurationTicks(trial)+1);
+    const auto& failed=actor(sim,learner).civilization;
+    const auto& made=actor(sim,teacher).civilization;
+    assert(failed.invention.ledger.size()==1&&made.invention.ledger.size()==1);
+    const auto failure=failed.invention.ledger.front();
+    const auto creation=made.invention.ledger.front();
+    std::cout<<"trial learner="<<learner<<" kind="<<static_cast<int>(failure.kind)
+             <<" teacher="<<teacher<<" kind="<<static_cast<int>(creation.kind)
+             <<" design="<<designId<<" artifact="<<creation.artifact<<" at="<<sim.world().minute<<std::endl;
+    assert(failure.kind==ArtifactEventKind::Failed && failure.rawUnits==1 && !failure.artifact);
+    assert(failed.invention.techniques.size()==1 && !failed.invention.techniques.front().reproducible());
+    assert(failed.invention.techniques.front().trials==1 && failed.invention.techniques.front().successes==0);
+    assert(failed.inventory.artifacts.empty() &&
+           failed.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==1);
+    assert(creation.kind==ArtifactEventKind::Created && creation.rawUnits==1 && creation.artifact);
+    assert(made.inventory.artifacts.size()==1 && made.inventory.artifacts.front().creator==teacher);
+    assert(made.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==1);
+    assert(made.invention.techniques.front().reproducible()
+           && made.invention.techniques.front().source==teacher
+           && made.invention.techniques.front().provenance==ArtifactKnowledgeSource::Experiment);
+    auto gather=sim.captureSnapshot();
+    ResourceNode clay{};clay.id=9009001;clay.material=MaterialKind::Clay;clay.quantity=20;clay.maxQuantity=20;clay.pos=pos;
+    gather.world.resourceNodes.push_back(clay);
+    PendingContextAction harvest;harvest.kind=ContextActionKind::Civilization;
+    harvest.civilization.intent=CivilizationIntent::Gather;harvest.civilization.material=MaterialKind::Clay;
+    harvest.civilization.resourceNode=clay.id;harvest.civilization.quantity=2;
+    arm(gather,teacher,harvest);
+    load(gather);
+    steps(1);
+    assert(actor(sim,teacher).civilization.inventory.artifacts.front().uses==1);
+    const auto clayLeft=std::find_if(sim.world().resourceNodes.begin(),sim.world().resourceNodes.end(),
+        [&](const ResourceNode& node){return node.id==clay.id;});
+    const int clayHeld=actor(sim,teacher).civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Clay);
+    assert(clayLeft!=sim.world().resourceNodes.end() && clayHeld>2 && clayHeld==20-clayLeft->quantity);
+    std::cout<<"actual clay gathered="<<clayHeld<<" stock="<<clayLeft->quantity<<std::endl;
+    assert(actor(sim,teacher).civilization.invention.ledger.back().kind==ArtifactEventKind::Used);
+    for(int lesson=0;lesson<2;++lesson){
+        auto plan=sim.captureSnapshot();
+        plan.world.minute=600+60*lesson; // isolated spacing, not an offline simulation.
+        plan.runtime.at(learner).pos=pos;
+        plan.runtime.at(learner).plan={{ActionType::Idle,0,120}};
+        plan.runtime.at(learner).actionIndex=0;
+        plan.runtime.at(learner).pendingContext.clear();
+        plan.runtime.at(teacher).pos=pos;
+        PendingContextAction show;show.kind=ContextActionKind::KnowledgeTeaching;
+        show.knowledgeTeachingTarget=learner;
+        show.civilization.experiment=ExperimentKind::ComposeMaterials;
+        show.civilization.resourceNode=creation.artifact;
+        show.hasSpatialTarget=true;show.targetPos=pos;
+        arm(plan,teacher,show);
+        const auto stoneBefore=actor(plan,learner).civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone);
+        load(plan);
+        const int ticks=contextActionDurationTicks(show);
+        assert(ticks==6);
+        steps(ticks);
+        assert(actor(sim,learner).civilization.invention.ledger.size()==static_cast<std::size_t>(lesson+1));
+        steps(1);
+        const auto& c=actor(sim,learner).civilization;
+        const auto& learned=c.invention.techniques.front();
+        const auto& receipt=c.invention.ledger.back();
+        assert(c.invention.techniques.size()==1 && c.invention.ledger.size()==static_cast<std::size_t>(lesson+2));
+        assert(receipt.kind==ArtifactEventKind::Taught && receipt.other==teacher && receipt.artifact==creation.artifact);
+        assert(receipt.design==designId && receipt.minute==plan.world.minute+ticks);
+        assert(learned.trials==1 && learned.successes==0 && learned.demonstrations==lesson+1);
+        assert(learned.reproducible()==(lesson==1));
+        assert(c.inventory.artifacts.empty() && c.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==stoneBefore);
+        assert(learned.origin==learner);
+        assert(c.invention.ledger.front().kind==ArtifactEventKind::Failed
+            && c.invention.ledger.front().minute==failure.minute
+            && c.invention.ledger.front().rawUnits==failure.rawUnits);
+        if(lesson==0){
+            // One genuine lesson does not replace the paid hypothesis or
+            // establish a reproducible technique.
+            assert(learned.source==learner
+                && learned.provenance==ArtifactKnowledgeSource::Experiment);
+        }else{
+            std::cout<<"paid trial m"<<failure.minute<<"; teaching m"<<receipt.minute
+                <<" actor "<<receipt.other<<"; source "<<learned.source
+                <<"; provenance "<<static_cast<int>(learned.provenance)<<std::endl;
+            assert(learned.source==teacher
+                && learned.provenance==ArtifactKnowledgeSource::Demonstration);
+        }
+    }
+    std::cout<<"continuous/restore byte equal "<<compared<<"/"<<compared<<" (paid failure then two verified lessons)"<<std::endl;
+}
 int main(){
+    requireFailedPrototypeDoesNotOwnTaughtSkill();
     SimulationRuleset rules=DefaultSimulationRuleset;
     rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
     rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
@@ -219,6 +375,8 @@ int main(){
         assert(learned.size()==1&&learned.front().demonstrations==meeting+1);
         assert(learned.front().learnedMinute>=lessonMinute+6);
         assert(learned.front().reproducible()==(meeting==1));
+        assert(learned.front().origin==actorId && learned.front().source==actorId
+            && learned.front().provenance==ArtifactKnowledgeSource::Demonstration);
     }
     assert(hasSocietyApprenticeship(original.captureSnapshot().socialKnowledge,actorId,learnerId));
     std::cout<<"PASS actual production gather use and two timed saved demonstrations -> apprenticeship\n";

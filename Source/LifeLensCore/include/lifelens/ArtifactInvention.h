@@ -242,7 +242,25 @@ inline bool demonstrateArtifact(Character& teacher,Character& learner,int minute
         }
         auto* t=rememberArtifactDesign(learner,a.design,minute,a.creator,teacher.id,ArtifactKnowledgeSource::Demonstration);
         if(!t)return false;
+        const auto& ledger=learner.civilization.invention.ledger;
+        // A paid failed prototype explains the learner's original hypothesis,
+        // not how they actually became able to reproduce it. Require the
+        // retained first physical lesson; do not infer it from the count
+        // alone (a record can also contribute to that count).
+        const bool failedHypothesisReproducedByLessons=
+            t->provenance==ArtifactKnowledgeSource::Experiment
+            && t->trials>0 && t->successes==0 && t->demonstrations==1
+            && std::any_of(ledger.rbegin(),ledger.rend(),[&](const ArtifactEvent& e){
+                return e.kind==ArtifactEventKind::Taught && e.design==id
+                    && e.artifact!=0 && e.other!=0 && e.minute==t->learnedMinute;
+            });
         ++t->demonstrations;t->learnedMinute=minute;t->confidence=std::min(1.0,t->confidence+0.2);
+        if(failedHypothesisReproducedByLessons && t->reproducible()){
+            // Keep the original self-origin and paid-failure ledger. The
+            // verified teacher of this lesson is the reproducibility source.
+            t->source=teacher.id;
+            t->provenance=ArtifactKnowledgeSource::Demonstration;
+        }
         learner.civilization.invention.record({ArtifactEventKind::Taught,a.id,id,teacher.id,minute,0,4,t->confidence});
         teacher.needs.sleep=std::min(1.0,teacher.needs.sleep+0.002);
         learner.needs.sleep=std::min(1.0,learner.needs.sleep+0.002);return true;
