@@ -38,14 +38,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Verify exact product and verification branch boundaries
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts/p15
           printf 'STOPPED: sandboxed P15 app verification did not complete.\n' > artifacts/p15/status.txt
-          test "$(git rev-parse HEAD^)" = "$CLEAN_PR_SHA"
+          test "$(git rev-parse HEAD^)" = bb1c3f6bb4791188b457297126f238a1572a0051
+          test "$(git rev-parse HEAD~2)" = "$CLEAN_PR_SHA"
           mapfile -t changed < <(git diff --no-renames --name-only "$CLEAN_PR_SHA" HEAD)
           test "${#changed[@]}" -eq 2
           test "${changed[0]}" = .github/workflows/resident-experience-readout.yml
@@ -55,7 +56,7 @@ jobs:
           test "$(git hash-object .github/workflows/web-checks.yml)" = 2effbac5033e9c717af0038aad7fa61736102ade
           test "$(git hash-object web/package-lock.json)" = d8558ced896547ca6e77ce67ba192af647483289
           test "$(git hash-object web/scripts/install-ci-dependencies.sh)" = c99efb0d278948e9850c50c2747dd8f68e86761d
-          test "$(git hash-object Tools/probe_lifelens_resident_readout.mjs)" = 4e1b75d55fae33ad821d1460c96106d350d3fbaa
+          test "$(git hash-object Tools/probe_lifelens_resident_readout.mjs)" = df8d7050fe20e2c605b12dceecbb6abeb5f465a2
           printf 'verification=%s\nproduct=%s\nbase_and_core=%s\nimmutable_pages=%s\n' \
             "$(git rev-parse HEAD)" "$CLEAN_PR_SHA" "$BASE_CORE_SHA" "$PAGES_SHA" > artifacts/p15/provenance.txt
       - uses: actions/setup-node@v4
@@ -110,7 +111,7 @@ jobs:
             sleep 1
           done
           curl --fail --silent --max-time 2 http://127.0.0.1:4192/ >/dev/null
-          timeout --kill-after=10s 100s node Tools/probe_lifelens_resident_readout.mjs \
+          timeout --kill-after=10s 121s node Tools/probe_lifelens_resident_readout.mjs \
             'http://127.0.0.1:4192/?view=2.5d' "$browser" artifacts/p15
           printf 'PASS: sandboxed P15 app verification completed.\n' > artifacts/p15/status.txt
       - name: Keep only this verification run's evidence

@@ -11,6 +11,15 @@ import { setTimeout as delay } from 'node:timers/promises';
 const NOTE = '이동 지표는 생애 상태를 나타내며, 실제 이동 속도가 아닙니다.';
 const SEED = '874213954';
 const PROFILES = /^(?:yes)$/i;
+const FIRST_HANDSHAKE_MS = 30000;
+const COMMAND_MS = 9000;
+const ORIGINAL_PROBE_WALL_MS = 100000;
+function remainingApplicationMs(firstMs) {
+  return ORIGINAL_PROBE_WALL_MS - Math.min(COMMAND_MS, Math.max(0, firstMs));
+}
+function explicitChromeRefusal(stderr) {
+  return /no usable sandbox|running as root without --no-sandbox|remote debugging (?:is )?(?:not allowed|disabled|disallowed) by (?:enterprise )?policy|remote debugging requires a non-default data directory/i.test(stderr);
+}
 const clean = text => String(text ?? '').replace(/\s+/g, ' ').trim();
 function readFrames(onFrame) {
   const decoder = new StringDecoder('utf8');
@@ -113,6 +122,10 @@ function checkReadout(r) {
 
 function selfTest() {
   geometrySelfTest();
+  assert.deepEqual([0, 5200, 9000, 30000].map(remainingApplicationMs), [100000, 94800, 91000, 91000]);
+  assert.equal(explicitChromeRefusal('No usable sandbox!'), true);
+  assert.equal(explicitChromeRefusal('DevTools remote debugging is disabled by policy'), true);
+  assert.equal(explicitChromeRefusal('Failed to connect to the bus; SSL handshake failed; net_error -3'), false);
   const msgs = [];
   const read = readFrames(x => msgs.push(x));
   const input = Buffer.from('{"id":7,"result":{"value":"주민"}}\0{"method":"Runtime.exceptionThrown"}\0');
@@ -138,6 +151,14 @@ async function main() {
   const dir = mkdtempSync(join(tmpdir(), 'lifelens-sandboxed-resident-'));
   mkdirSync(out, { recursive: true });
   const evidence = { outcome: 'STOPPED', app: app.href, viewport: [390, 844], runtime: {}, errors: [] };
+  const launchedAt = performance.now();
+  const sinceLaunch = () => Math.round(performance.now() - launchedAt);
+  const initial = evidence.initialPipe = {
+    budgetMs: FIRST_HANDSHAKE_MS, spawnMs: null, fd3QueuedMs: null, fd3WriteCallbackMs: null,
+    fd3Bytes: 0, fd4FirstByteMs: null, fd4Bytes: 0, fd4FirstFrameMs: null, fd4Frames: 0,
+    fd4EndMs: null, firstStderrMs: null, lastStderrMs: null, deadlineMs: null, resultMs: null, failureMs: null,
+  };
+  let initialSettled = false, sandboxAttested = false, applicationTimer;
   const env = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL'].filter(k => process.env[k]).map(k => [k, process.env[k]]));
   const child = spawn(browser, ['--headless=new', '--lang=en-US', '--no-first-run',
     '--remote-debugging-pipe', '--user-data-dir=' + dir, 'about:blank'], {
@@ -155,23 +176,53 @@ async function main() {
   }
   const onTerm = () => stop(new Error('Runner probe timeout'));
   process.once('SIGTERM', onTerm);
+  child.once('spawn', () => { initial.spawnMs = sinceLaunch(); });
   child.on('error', stop);
-  child.on('exit', (code, signal) => stop(new Error('Chrome exited (' + code + '/' + signal + ')')));
-  child.stderr?.setEncoding('utf8').on('data', text => { stderr = (stderr + text).slice(-4000); });
+  child.on('exit', (code, signal) => {
+    evidence.chromeExit = {ms:sinceLaunch(),code,signal};
+    stop(new Error('Chrome exited (' + code + '/' + signal + ')'));
+  });
+  child.stderr?.setEncoding('utf8').on('data', text => {
+    stderr = (stderr + text).slice(-4000);
+    if (!initialSettled) {
+      initial.firstStderrMs ??= sinceLaunch();
+      initial.lastStderrMs = sinceLaunch();
+    }
+    if (!sandboxAttested && explicitChromeRefusal(stderr)) stop(new Error('Chrome explicitly refused sandboxed startup or DevTools; no fallback'));
+  });
   child.stdio[3].on('error', stop);
   child.stdio[4].on('error', stop);
+  child.stdio[4].once('end', () => {
+    initial.fd4EndMs = sinceLaunch();
+    if (!initialSettled) stop(new Error('Chrome closed fd4 before the first CDP response'));
+  });
   function send(method, params = {}, session) {
     if (failure) return Promise.reject(failure);
     const id = next++;
+    const first = id === 1 && method === 'Browser.getVersion';
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        pending.delete(id); reject(new Error('Timed out: ' + method));
-      }, 9000);
+        pending.delete(id);
+        if (first) initial.deadlineMs = sinceLaunch();
+        reject(new Error('Timed out: ' + method));
+      }, first ? FIRST_HANDSHAKE_MS : COMMAND_MS);
       pending.set(id, { resolve(x) { clearTimeout(timer); resolve(x); }, reject(e) { clearTimeout(timer); reject(e); } });
-      child.stdio[3].write(JSON.stringify({ id, method, params, ...(session ? { sessionId: session } : {}) }) + '\0');
+      const wire = JSON.stringify({ id, method, params, ...(session ? { sessionId: session } : {}) }) + '\0';
+      if (first) {
+        initial.fd3QueuedMs = sinceLaunch();
+        initial.fd3Bytes = Buffer.byteLength(wire);
+        initial.fd3WriteAccepted = child.stdio[3].write(wire, error => {
+          initial.fd3WriteCallbackMs = sinceLaunch();
+          if (error) stop(error);
+        });
+      } else child.stdio[3].write(wire);
     });
   }
   const receive = readFrames(message => {
+    if (!initialSettled) {
+      initial.fd4FirstFrameMs ??= sinceLaunch();
+      initial.fd4Frames++;
+    }
     if (message.id) {
       const p = pending.get(message.id);
       pending.delete(message.id);
@@ -200,7 +251,13 @@ async function main() {
         .then(() => { confirmedSeed = true; }, stop);
     }
   });
-  child.stdio[4].on('data', chunk => { try { receive(chunk); } catch (error) { stop(error); } });
+  child.stdio[4].on('data', chunk => {
+    if (!initialSettled) {
+      initial.fd4FirstByteMs ??= sinceLaunch();
+      initial.fd4Bytes += chunk.length;
+    }
+    try { receive(chunk); } catch (error) { stop(error); }
+  });
   const js = async expression => {
     const result = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
     assert(!result.exceptionDetails, 'Evaluation failed: ' + result.exceptionDetails?.text);
@@ -226,7 +283,15 @@ async function main() {
     await until(label ?? selector, expression);
   };
   try {
-    evidence.browser = (await send('Browser.getVersion')).product;
+    try {
+      evidence.browser = (await send('Browser.getVersion')).product;
+      initial.resultMs = sinceLaunch();
+    } catch (error) {
+      initial.failureMs = sinceLaunch();
+      throw error;
+    } finally { initialSettled = true; }
+    evidence.applicationBudgetMs = remainingApplicationMs(sinceLaunch());
+    applicationTimer = setTimeout(() => stop(new Error('Original post-handshake verification wall budget reached')), evidence.applicationBudgetMs);
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     ({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }));
     await send('Page.enable', {}, sessionId);
@@ -238,6 +303,7 @@ async function main() {
       return rows.length ? {body:document.body.innerText,rows} : false;
     })()`);
     checkSandbox(evidence.sandbox);
+    sandboxAttested = true;
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
     await send('Network.enable', {}, sessionId);
     const navigate = await send('Page.navigate', { url: app.href }, sessionId);
@@ -312,6 +378,7 @@ async function main() {
     evidence.failure = error.message;
     throw error;
   } finally {
+    clearTimeout(applicationTimer);
     if (!browserClosed) {
       void send('Browser.close').catch(() => {});
       await Promise.race([closed, delay(1800)]);
