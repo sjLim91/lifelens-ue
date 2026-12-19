@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-19 18:11 KST — D05~D08 현장 주민
+
+- `art/resident-atelier` 구현 `7c68524`, 기준 `e06f573`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 18:10 확인 519건, 최근 수정 18:08. #1536 수면 선택 영역과 Core 무변경.
+- [변경 범위와 검증](../docs/graphics-v4/PROGRESS.md). 화면 회귀 226건 통과. 재개 시 현재 main과 PR 검사, 실제 모바일 크기 비교, Pages와 외부 확인 순으로 진행.
+
 ## 2026-12-19 11:24 KST — AS8/A-23 개별 시설 증개축
 
 - main [#1544](https://github.com/sjLim91/lifelens-ue/pull/1544) `37a817b` → `work/individual-building` 구현 `68b97aa`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 11:24 KST 518개, 최근 수정 11:24, 마지막 댓글 7836939114. 별도 제련 수거 수정 반영.
