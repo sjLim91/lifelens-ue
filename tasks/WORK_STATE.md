@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-19 18:36 KST — D06~D08 2.5D 생활 동작
+
+- 기준 `363f703`, `art/field-craft` 구현 `1b5c633`·회귀 `4596bad`·캐시 `a808395`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 18:34 KST 519개 확인. #1564 모바일 가림 수정 보존.
+- [동작별 범위와 검증](../docs/graphics-v4/PROGRESS.md). 시드 77 자료 재생 11종, 화면 회귀 229건. 재개 시 최신 main과 검사·공개 브라우저·실제 성능 대조. Core와 3D·선택 영역은 변경하지 않는다.
+
 ## 2026-12-19 18:11 KST — D05~D08 현장 주민
 
 - `art/resident-atelier` 구현 `7c68524`, 기준 `e06f573`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 18:10 확인 519건, 최근 수정 18:08. #1536 수면 선택 영역과 Core 무변경.
