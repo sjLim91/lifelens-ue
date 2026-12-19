@@ -24,3 +24,151 @@ jobs:
       - name: Typecheck readout
         run: cd web && npm run typecheck
 
+  # One-off readout verification. This controlled branch is not a merge candidate.
+  sandboxed-p15-app-verification:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/validation/p15-readout-1552-eca1978'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      CLEAN_PR_SHA: eca1978eb9095069c4ba3b3f1e230cd50d0ed3f5
+      CLEAN_PR_TREE: 1962a7828273563682b7d013e70ea2e4524bcfe0
+      PREVIOUS_PR_SHA: 64b5c02cc7ec9f889006ac45a320861fa3d6bc2c
+      RELEASE_MAIN_SHA: 3b59a3d7e5f8afc55c0a4f4b9470be9d508c0e0d
+      BASE_CORE_SHA: e06f573cb96dead3933f35f837320498b9898cfd
+      PAGES_SHA: 74da36d84e6a50855e52877d6adb707d722e67d8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact product and verification branch boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/p15
+          printf 'STOPPED: sandboxed P15 app verification did not complete.\n' > artifacts/p15/status.txt
+          # Exactly one validation-only commit above the already combined product.
+          test "$(git show -s --format=%P HEAD)" = "$CLEAN_PR_SHA"
+          test "$(git show -s --format=%P "$CLEAN_PR_SHA")" = "$PREVIOUS_PR_SHA $RELEASE_MAIN_SHA"
+          test "$(git rev-parse "$CLEAN_PR_SHA^{tree}")" = "$CLEAN_PR_TREE"
+          product_web_tree=$(git rev-parse "$CLEAN_PR_SHA:web")
+          test "$(git rev-parse HEAD:web)" = "$product_web_tree"
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = "$(git rev-parse "$RELEASE_MAIN_SHA:Source/LifeLensCore")"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          mapfile -t product_paths < <(git diff --no-renames --name-only "$RELEASE_MAIN_SHA" "$CLEAN_PR_SHA")
+          test "${#product_paths[@]}" -eq 2
+          test "${product_paths[0]}" = web/src/ui/observer-readout.tsx
+          test "${product_paths[1]}" = web/tests/resident-experiences/run.mjs
+          mapfile -t changed < <(git diff --no-renames --name-only "$CLEAN_PR_SHA" HEAD)
+          test "${#changed[@]}" -eq 3
+          test "${changed[0]}" = .github/workflows/resident-experience-readout.yml
+          test "${changed[1]}" = Tools/p15-korean-font-probe.mjs
+          test "${changed[2]}" = Tools/probe_lifelens_resident_readout.mjs
+          test "$(git hash-object web/src/ui/observer-readout.tsx)" = 376913ad9c7ec9a15dbbd5ecf09fbd29d60a4021
+          test "$(git hash-object web/tests/resident-experiences/run.mjs)" = 8d441829c0dc0579aad970c2807d665f76d6f5e7
+          test "$(git hash-object .github/workflows/web-checks.yml)" = 2effbac5033e9c717af0038aad7fa61736102ade
+          test "$(git hash-object web/package-lock.json)" = d8558ced896547ca6e77ce67ba192af647483289
+          test "$(git hash-object web/scripts/install-ci-dependencies.sh)" = c99efb0d278948e9850c50c2747dd8f68e86761d
+          test "$(git hash-object Tools/probe_lifelens_resident_readout.mjs)" = 7a656b2a444a3bf4bf717f61b94f0b5241dea437
+          test "$(git hash-object Tools/p15-korean-font-probe.mjs)" = da27c7d4e7be8681fc2e729c7f4b58b456285a9d
+          printf 'verification=%s\nproduct=%s\nproduct_tree=%s\nweb_tree=%s\nprevious_product=%s\nrelease_main=%s\ncore=%s\nimmutable_pages=%s\n' \
+            "$(git rev-parse HEAD)" "$CLEAN_PR_SHA" "$CLEAN_PR_TREE" "$product_web_tree" \
+            "$PREVIOUS_PR_SHA" "$RELEASE_MAIN_SHA" "$BASE_CORE_SHA" "$PAGES_SHA" > artifacts/p15/provenance.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Install official lockfile and verify the platform packages
+        working-directory: web
+        run: bash scripts/install-ci-dependencies.sh
+      - name: Stage immutable e06 Core and record its checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e web/public/runtime
+          runtime=$(mktemp -d web/public/.p15-runtime.XXXXXX)
+          trap 'rm -rf -- "$runtime"' EXIT
+          git fetch --no-tags --depth=1 origin "$PAGES_SHA"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$PAGES_SHA"
+          test "$(git show -s --format=%s "$PAGES_SHA")" = "preview: $RELEASE_MAIN_SHA $RELEASE_MAIN_SHA"
+          for file in RUNTIME_COMMIT.txt lifelens_core.js lifelens_core.wasm; do
+            git show "$PAGES_SHA:runtime/$file" > "$runtime/$file"
+          done
+          test "$(cat "$runtime/RUNTIME_COMMIT.txt")" = "$BASE_CORE_SHA"
+          printf '%s\n' \
+            'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' \
+            '9e8f092ee492ce66b5a76f6afad1af9b2237589a9c86afce49f6cce06a314c79  lifelens_core.wasm' > artifacts/p15/runtime-sha256.txt
+          git show "$PAGES_SHA:runtime/SHA256SUMS.txt" | cmp - artifacts/p15/runtime-sha256.txt
+          (cd "$runtime" && sha256sum --strict --check "../../../artifacts/p15/runtime-sha256.txt")
+          mv -- "$runtime" web/public/runtime
+      - name: Build the exact Web app once
+        working-directory: web
+        run: npm run build
+      - name: Record built Web entry provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t entries < <(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' web/dist/index.html | LC_ALL=C sort -u)
+          test "${#entries[@]}" -eq 1
+          (cd web/dist && sha256sum index.html "${entries[0]}") > artifacts/p15/web-entry-sha256.txt
+      - name: Verify the readout in the runner's normally sandboxed Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          # Capture the host inventory before providing a free test-only OS font.
+          if node Tools/p15-korean-font-probe.mjs --inventory-preflight > artifacts/p15/fontconfig-before.json; then
+            printf 'Original system font covers required Hangul.\n' > artifacts/p15/font-source.txt
+          else
+            root=$(mktemp -d "$RUNNER_TEMP/p15-font.XXXXXX")
+            version='1:20240730+repack1-1build1'
+            (
+              cd "$root"
+              apt-get download "fonts-noto-cjk=$version"
+              set -- ./*.deb
+              test "$#" -eq 1
+              test "$(dpkg-deb -f "$1" Package)" = fonts-noto-cjk
+              test "$(dpkg-deb -f "$1" Version)" = "$version"
+              sha256sum "$1"
+              dpkg-deb -x "$1" unpacked
+            ) > artifacts/p15/font-source.txt
+            export P15_ISOLATED_FONT_ROOT="$root"
+            export XDG_DATA_HOME="$root/unpacked/usr/share"
+            export XDG_CACHE_HOME="$root/cache"
+            mkdir -p "$XDG_CACHE_HOME"
+            test -d "$XDG_DATA_HOME/fonts"
+            fc-cache -f "$XDG_DATA_HOME/fonts"
+          fi
+          node Tools/p15-korean-font-probe.mjs --inventory-preflight > artifacts/p15/fontconfig-effective.json
+          browser=$(command -v google-chrome)
+          test -x "$browser"
+          test "$(cat web/dist/runtime/RUNTIME_COMMIT.txt)" = "$BASE_CORE_SHA"
+          (cd web/dist/runtime && sha256sum --strict --check "../../../artifacts/p15/runtime-sha256.txt")
+          node --check Tools/probe_lifelens_resident_readout.mjs
+          node Tools/probe_lifelens_resident_readout.mjs --self-test
+          (cd web; exec node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4192 --strictPort) \
+            > artifacts/p15/preview.log 2>&1 &
+          preview_pid=$!
+          cleanup() {
+            kill "$preview_pid" 2>/dev/null || true
+            wait "$preview_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for n in {1..15}; do
+            kill -0 "$preview_pid"
+            if curl --fail --silent --max-time 2 http://127.0.0.1:4192/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent --max-time 2 http://127.0.0.1:4192/ >/dev/null
+          timeout --kill-after=10s 121s node Tools/probe_lifelens_resident_readout.mjs \
+            'http://127.0.0.1:4192/?view=2.5d' "$browser" artifacts/p15
+          printf 'PASS: app and traceable platform font coverage; visually inspect the PNG.\n' > artifacts/p15/status.txt
+      - name: Keep only this verification run's evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p15-sandboxed-resident-readout-${{ github.run_id }}
+          path: artifacts/p15/
+          if-no-files-found: warn
+          retention-days: 14
