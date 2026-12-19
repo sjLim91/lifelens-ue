@@ -67,6 +67,8 @@ def field_contract(render):
     files['meadow-floor.webp'] = None
     files['meadow-plants.webp'] = (756,756)
     files['brook.webp'] = (900,900)
+    files['ponds.webp'] = (1024,1024)
+    files['open-sea.webp'] = (768,768)
     files['bank-stones.webp'] = (512,512)
     files['packed-earth.webp'] = (640,640)
     files.update({f'motion-{key}.webp': None for key in old})

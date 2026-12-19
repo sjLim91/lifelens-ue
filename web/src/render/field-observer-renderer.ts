@@ -336,7 +336,10 @@ export function paintFieldWorld(
     const canopy=fieldForestDisplayClusters(seed,c.x,c.y,forest,biome);
     for(const tree of canopy) {
       const matureHeight=tree.name==='cedar'?4.6:tree.name==='pine'?3.6:3.2;
-      addScenery(tree.name,tree.u,tree.v,adultHeight*matureHeight*tree.sizeFactor/.48*(.74+.18*forest));
+      // Low growth at the near bank keeps the open wetland visible.
+      const bankScale=c.waterKind==='Wetland'&&tree.v>.42
+        &&fieldInlandWaterClearance(c,tree.u,tree.v)>-8 ? .40 : 1;
+      addScenery(tree.name,tree.u,tree.v,bankScale*adultHeight*matureHeight*tree.sizeFactor/.48*(.74+.18*forest));
     }
     if(rock>.2) {
       const count=Math.min(4,Math.floor(rock*3)+1);
