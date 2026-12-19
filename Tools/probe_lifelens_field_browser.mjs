@@ -83,6 +83,29 @@ try{
         if(this.canvas.id==='worldCanvas' && image instanceof HTMLCanvasElement && args.length===4){
           const trace=window.fieldBaselineTrace;
           trace.canvasDraws++;
+          const sex=image.dataset.figureSource;
+          if(!legacyResidents && image.width===192 && image.height===224
+            && (sex==='female'||sex==='male') && !window.paintedResidentSexes.has(sex)
+            && this.globalAlpha>0 && args[2]>0 && args[3]>0){
+            // Verify painted body pixels actually within the visible world.
+            // An empty/offscreen cell, shadow or an asset request cannot pass.
+            const data=image.getContext('2d').getImageData(0,0,192,224).data;
+            const transform=this.getTransform(),colors=new Set();
+            let visible=0;
+            for(let y=1;y<224;y+=3)for(let x=1;x<192;x+=3){
+              const k=(y*192+x)*4;
+              if(data[k+3]<192)continue;
+              const point=transform.transformPoint({
+                x:args[0]+(x+.5)*args[2]/192,y:args[1]+(y+.5)*args[3]/224
+              });
+              if(point.x<0||point.y<0||point.x>=this.canvas.width||point.y>=this.canvas.height)continue;
+              colors.add((data[k]<<16)|(data[k+1]<<8)|data[k+2]);visible++;
+            }
+            if(visible>=80 && colors.size>=24){
+              window.paintedResidentSheets.add('field-figure-'+sex);
+              window.paintedResidentSexes.add(sex);
+            }
+          }
           if(trace.rectSamples.length<128)trace.rectSamples.push({
             sourceWidth:image.width,sourceHeight:image.height,destination:args,
             transform:[this.getTransform().a,this.getTransform().b,this.getTransform().c,
