@@ -24,3 +24,100 @@ jobs:
       - name: Typecheck readout
         run: cd web && npm run typecheck
 
+  # One-off readout verification. This controlled branch is not a merge candidate.
+  sandboxed-p15-app-verification:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/validation/p15-sandboxed-readout-20261219'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLEAN_PR_SHA: 89f75a2c8b8f7cfcf078171b015f42b1b6fa3a40
+      BASE_CORE_SHA: e06f573cb96dead3933f35f837320498b9898cfd
+      PAGES_SHA: d10bf008bf4da73caff749f5f76521e04496abbe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify exact product and verification branch boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/p15
+          printf 'STOPPED: sandboxed P15 app verification did not complete.\n' > artifacts/p15/status.txt
+          test "$(git rev-parse HEAD^)" = "$CLEAN_PR_SHA"
+          mapfile -t changed < <(git diff --no-renames --name-only "$CLEAN_PR_SHA" HEAD)
+          test "${#changed[@]}" -eq 2
+          test "${changed[0]}" = .github/workflows/resident-experience-readout.yml
+          test "${changed[1]}" = Tools/probe_lifelens_resident_readout.mjs
+          test "$(git hash-object web/src/ui/observer-readout.tsx)" = 376913ad9c7ec9a15dbbd5ecf09fbd29d60a4021
+          test "$(git hash-object web/tests/resident-experiences/run.mjs)" = 8d441829c0dc0579aad970c2807d665f76d6f5e7
+          test "$(git hash-object .github/workflows/web-checks.yml)" = 2effbac5033e9c717af0038aad7fa61736102ade
+          test "$(git hash-object web/package-lock.json)" = d8558ced896547ca6e77ce67ba192af647483289
+          test "$(git hash-object web/scripts/install-ci-dependencies.sh)" = c99efb0d278948e9850c50c2747dd8f68e86761d
+          test "$(git hash-object Tools/probe_lifelens_resident_readout.mjs)" = 4e1b75d55fae33ad821d1460c96106d350d3fbaa
+          printf 'verification=%s\nproduct=%s\nbase_and_core=%s\nimmutable_pages=%s\n' \
+            "$(git rev-parse HEAD)" "$CLEAN_PR_SHA" "$BASE_CORE_SHA" "$PAGES_SHA" > artifacts/p15/provenance.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Install official lockfile and verify the platform packages
+        working-directory: web
+        run: bash scripts/install-ci-dependencies.sh
+      - name: Stage immutable e06 Core and record its checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e web/public/runtime
+          runtime=$(mktemp -d web/public/.p15-runtime.XXXXXX)
+          trap 'rm -rf -- "$runtime"' EXIT
+          git fetch --no-tags --depth=1 origin "$PAGES_SHA"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$PAGES_SHA"
+          for file in RUNTIME_COMMIT.txt lifelens_core.js lifelens_core.wasm; do
+            git show "$PAGES_SHA:runtime/$file" > "$runtime/$file"
+          done
+          test "$(cat "$runtime/RUNTIME_COMMIT.txt")" = "$BASE_CORE_SHA"
+          printf '%s\n' \
+            'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' \
+            '9e8f092ee492ce66b5a76f6afad1af9b2237589a9c86afce49f6cce06a314c79  lifelens_core.wasm' > artifacts/p15/runtime-sha256.txt
+          (cd "$runtime" && sha256sum --strict --check "../../../artifacts/p15/runtime-sha256.txt")
+          mv -- "$runtime" web/public/runtime
+      - name: Build the exact Web app once
+        working-directory: web
+        run: npm run build
+      - name: Verify the readout in the runner's normally sandboxed Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          browser=$(command -v google-chrome)
+          test -x "$browser"
+          test "$(cat web/dist/runtime/RUNTIME_COMMIT.txt)" = "$BASE_CORE_SHA"
+          (cd web/dist/runtime && sha256sum --strict --check "../../../artifacts/p15/runtime-sha256.txt")
+          node --check Tools/probe_lifelens_resident_readout.mjs
+          node Tools/probe_lifelens_resident_readout.mjs --self-test
+          (cd web; exec node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4192 --strictPort) \
+            > artifacts/p15/preview.log 2>&1 &
+          preview_pid=$!
+          cleanup() {
+            kill "$preview_pid" 2>/dev/null || true
+            wait "$preview_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for n in {1..15}; do
+            kill -0 "$preview_pid"
+            if curl --fail --silent --max-time 2 http://127.0.0.1:4192/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent --max-time 2 http://127.0.0.1:4192/ >/dev/null
+          timeout --kill-after=10s 100s node Tools/probe_lifelens_resident_readout.mjs \
+            'http://127.0.0.1:4192/?view=2.5d' "$browser" artifacts/p15
+          printf 'PASS: sandboxed P15 app verification completed.\n' > artifacts/p15/status.txt
+      - name: Keep only this verification run's evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p15-sandboxed-resident-readout-${{ github.run_id }}
+          path: artifacts/p15/
+          if-no-files-found: warn
+          retention-days: 14
