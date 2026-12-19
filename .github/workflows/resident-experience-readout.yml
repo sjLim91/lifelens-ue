@@ -29,7 +29,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/validation/p15-sandboxed-readout-20261219'
     permissions:
       contents: read
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
       CLEAN_PR_SHA: 89f75a2c8b8f7cfcf078171b015f42b1b6fa3a40
@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 6
       - name: Verify exact product and verification branch boundaries
         shell: bash
         run: |
@@ -46,17 +46,19 @@ jobs:
           mkdir -p artifacts/p15
           printf 'STOPPED: sandboxed P15 app verification did not complete.\n' > artifacts/p15/status.txt
           test "$(git rev-parse HEAD^)" = bb1c3f6bb4791188b457297126f238a1572a0051
-          test "$(git rev-parse HEAD~2)" = "$CLEAN_PR_SHA"
+          test "$(git rev-parse HEAD~5)" = "$CLEAN_PR_SHA"
           mapfile -t changed < <(git diff --no-renames --name-only "$CLEAN_PR_SHA" HEAD)
-          test "${#changed[@]}" -eq 2
+          test "${#changed[@]}" -eq 3
           test "${changed[0]}" = .github/workflows/resident-experience-readout.yml
-          test "${changed[1]}" = Tools/probe_lifelens_resident_readout.mjs
+          test "${changed[1]}" = Tools/p15-korean-font-probe.mjs
+          test "${changed[2]}" = Tools/probe_lifelens_resident_readout.mjs
           test "$(git hash-object web/src/ui/observer-readout.tsx)" = 376913ad9c7ec9a15dbbd5ecf09fbd29d60a4021
           test "$(git hash-object web/tests/resident-experiences/run.mjs)" = 8d441829c0dc0579aad970c2807d665f76d6f5e7
           test "$(git hash-object .github/workflows/web-checks.yml)" = 2effbac5033e9c717af0038aad7fa61736102ade
           test "$(git hash-object web/package-lock.json)" = d8558ced896547ca6e77ce67ba192af647483289
           test "$(git hash-object web/scripts/install-ci-dependencies.sh)" = c99efb0d278948e9850c50c2747dd8f68e86761d
-          test "$(git hash-object Tools/probe_lifelens_resident_readout.mjs)" = df8d7050fe20e2c605b12dceecbb6abeb5f465a2
+          test "$(git hash-object Tools/probe_lifelens_resident_readout.mjs)" = 2818f5e6c44bdf8889931a71f60eedc714599c73
+          test "$(git hash-object Tools/p15-korean-font-probe.mjs)" = da27c7d4e7be8681fc2e729c7f4b58b456285a9d
           printf 'verification=%s\nproduct=%s\nbase_and_core=%s\nimmutable_pages=%s\n' \
             "$(git rev-parse HEAD)" "$CLEAN_PR_SHA" "$BASE_CORE_SHA" "$PAGES_SHA" > artifacts/p15/provenance.txt
       - uses: actions/setup-node@v4
@@ -91,6 +93,29 @@ jobs:
         run: |
           set -euo pipefail
           test "$(id -u)" -ne 0
+          # Capture the host inventory before providing a free test-only OS font.
+          if node Tools/p15-korean-font-probe.mjs --inventory-preflight > artifacts/p15/fontconfig-before.json; then
+            printf 'Original system font covers required Hangul.\n' > artifacts/p15/font-source.txt
+          else
+            root=$(mktemp -d "$RUNNER_TEMP/p15-font.XXXXXX")
+            version='1:20240730+repack1-1build1'
+            (
+              cd "$root"
+              apt-get download "fonts-noto-cjk=$version"
+              set -- ./*.deb
+              test "$#" -eq 1
+              test "$(dpkg-deb -f "$1" Package)" = fonts-noto-cjk
+              test "$(dpkg-deb -f "$1" Version)" = "$version"
+              sha256sum "$1"
+              dpkg-deb -x "$1" unpacked
+            ) > artifacts/p15/font-source.txt
+            export XDG_DATA_HOME="$root/unpacked/usr/share"
+            export XDG_CACHE_HOME="$root/cache"
+            mkdir -p "$XDG_CACHE_HOME"
+            test -d "$XDG_DATA_HOME/fonts"
+            fc-cache -f "$XDG_DATA_HOME/fonts"
+          fi
+          node Tools/p15-korean-font-probe.mjs --inventory-preflight > artifacts/p15/fontconfig-effective.json
           browser=$(command -v google-chrome)
           test -x "$browser"
           test "$(cat web/dist/runtime/RUNTIME_COMMIT.txt)" = "$BASE_CORE_SHA"
@@ -113,7 +138,7 @@ jobs:
           curl --fail --silent --max-time 2 http://127.0.0.1:4192/ >/dev/null
           timeout --kill-after=10s 121s node Tools/probe_lifelens_resident_readout.mjs \
             'http://127.0.0.1:4192/?view=2.5d' "$browser" artifacts/p15
-          printf 'PASS: sandboxed P15 app verification completed.\n' > artifacts/p15/status.txt
+          printf 'PASS: app and traceable platform font coverage; visually inspect the PNG.\n' > artifacts/p15/status.txt
       - name: Keep only this verification run's evidence
         if: always()
         uses: actions/upload-artifact@v4
