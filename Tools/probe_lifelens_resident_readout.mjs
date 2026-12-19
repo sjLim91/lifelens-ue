@@ -1,5 +1,6 @@
 
 import assert from 'node:assert/strict';
+import { collectKoreanFontEvidence } from './p15-korean-font-probe.mjs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -373,6 +374,8 @@ async function main() {
     assert(png.length > 1000 && png.readUInt32BE(16) === 390 && png.readUInt32BE(20) === 844, 'Wrong PNG viewport');
     writeFileSync(join(out, 'resident-390x844.png'), png);
     evidence.screenshotSHA256 = createHash('sha256').update(png).digest('hex');
+    evidence.koreanFonts = await collectKoreanFontEvidence(send, sessionId, evidence.readout);
+    assert(Object.values(evidence.koreanFonts).every(row => row.outcome === 'FONT_EVIDENCE_ONLY'), 'Actual used font coverage not established');
     evidence.outcome = 'PASS';
   } catch (error) {
     evidence.failure = error.message;
