@@ -244,10 +244,25 @@ inline int storageCountForMaterialNear(
     return total;
 }
 
+// Legacy stockpiles need not have a supporting facility. But a linked
+// stockpile cannot accept new deposits if its only facilities are ruined.
+inline bool settlementStorageAcceptsNewDeposits(const World& world,StorageId storageId)
+{
+    if(storageId==0) return false;
+    bool facilityLinked=false;
+    for(const auto& facility:world.facilities){
+        if(facility.linkedStorage!=storageId || !facilityProvidesStorage(facility.kind)) continue;
+        facilityLinked=true;
+        if(facility.state!=FacilityState::Ruined) return true;
+    }
+    return !facilityLinked;
+}
+
 inline const StorageSite* nearestSettlementStorage(
     const World& world,
     GridPos authoritativePosition,
-    int maxDistance=SettlementServiceRadiusGrid)
+    int maxDistance=SettlementServiceRadiusGrid,
+    bool requireNewDepositAuthority=false)
 {
     const StorageSite* best=nullptr;
     int bestDistance=std::max(0,maxDistance)+1;
@@ -255,11 +270,12 @@ inline const StorageSite* nearestSettlementStorage(
         if(!settlementStorageServesPosition(
             storage,authoritativePosition,maxDistance)) continue;
         const int distance=manhattan(storage.pos,authoritativePosition);
-        if(best==nullptr || distance<bestDistance
-           || (distance==bestDistance && storage.id<best->id)){
-            best=&storage;
-            bestDistance=distance;
-        }
+        if(best!=nullptr && (distance>bestDistance
+           || (distance==bestDistance && storage.id>=best->id))) continue;
+        if(requireNewDepositAuthority
+           && !settlementStorageAcceptsNewDeposits(world,storage.id)) continue;
+        best=&storage;
+        bestDistance=distance;
     }
     return best;
 }
@@ -2895,8 +2911,9 @@ inline CivilizationUtilityDecision bestStoreDecisionAtPosition(
     GridPos authoritativePosition)
 {
     CivilizationUtilityDecision best;
-    const StorageSite* targetStoragePtr=
-        nearestSettlementStorage(world,authoritativePosition);
+    const StorageSite* targetStoragePtr=nearestSettlementStorage(
+        world,authoritativePosition,SettlementServiceRadiusGrid,
+        /*requireNewDepositAuthority=*/true);
     if(targetStoragePtr==nullptr) return best;
 
     // Storage is settlement-local infrastructure. Residents choose the nearest
@@ -3370,7 +3387,7 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
         case CivilizationIntent::Store: {
             StorageSite* storage=findCivilizationStorage(world,decision.storage);
             GridPos storageTarget{};
-            if(!storage
+            if(!storage || !settlementStorageAcceptsNewDeposits(world,storage->id)
                || !resolveCivilizationStorageGridPosition(
                    world,decision.storage,storageTarget)
                || !civilizationExecutionNearTarget(
