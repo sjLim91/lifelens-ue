@@ -114,7 +114,12 @@ def runtime(r,uid,want):
     need((r/"RUNTIME_COMMIT.txt").read_text().strip()==uid,"runtime source pin mismatch")
     need(sha((r/"lifelens_core.js").read_bytes())==LOADER and sha((r/"lifelens_core.wasm").read_bytes())==want,"runtime byte pin mismatch")
 def pins(tree,index):
-    need(git(tree,"rev-parse","HEAD")==[BASE,CANDIDATE][index] and not git(tree,"status","--porcelain"),"checkout must be clean and at exact head")
+    need(git(tree,"rev-parse","HEAD")==[BASE,CANDIDATE][index] and not git(tree,"status","--porcelain","--untracked-files=no"),"tracked checkout must be clean and at exact head")
+    staged = {f"web/public/{root}/{name}" for root in ("runtime", f"runtime-compat/{FLOOR}")
+              for name in ("RUNTIME_COMMIT.txt", "SHA256SUMS.txt", "lifelens_core.js", "lifelens_core.wasm")}
+    staged.update({"web/public/vendor/characters/character.glb", "web/public/vendor/characters/ual1.glb", "web/public/vendor/characters/ual2.glb"})
+    untracked = set(git(tree,"ls-files","--others","--exclude-standard").splitlines())
+    need(not (untracked-staged), "unexpected untracked path: "+str(sorted(untracked-staged)))
     for p,blobs in FILES.items():
         need(git(tree,"hash-object","--",p)==blobs[index],"source blob mismatch: "+p)
     if index:

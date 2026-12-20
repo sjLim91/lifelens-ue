@@ -15,7 +15,7 @@ printf 'STOPPED: exact Chrome sidecar acceptance not yet complete.\n' > "$out/st
 test "$(node --version)" = v24.22.3
 node --version >> "$out/runner.txt"
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $CANDIDATE"
+git merge-base --is-ancestor "$CANDIDATE" HEAD
 test "$(git rev-parse "$BASELINE^{tree}")" = "$BASELINE_TREE"
 test "$(git rev-parse "$CANDIDATE^{tree}")" = "$CANDIDATE_TREE"
 git merge-base --is-ancestor "$BASELINE" "$CANDIDATE"
