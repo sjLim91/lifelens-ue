@@ -1,0 +1,57 @@
+name: LifeLens Native Wildlife Contact QA
+
+on:
+  push:
+    branches: [validation/c01-native-contact-1547]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifelens-c01-native-contact-1547
+  cancel-in-progress: false
+
+jobs:
+  native-contact:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c01-native-contact-1547' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 19
+    steps:
+      - name: Check out exact validation-only ref without saved credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 16
+          persist-credentials: false
+      - name: Check out immutable public Core and expected reference assets
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: sjLim91/lifelens-ue
+          ref: 2752aefe36da4dc6e332e9288717dbf73337d3b0
+          path: .c01-immutable-pages
+          fetch-depth: 1
+          sparse-checkout: |
+            runtime
+            runtime-compat/4543e71b3aad26444b0b3567ebfe2b60e49ee177
+            vendor/characters
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Prepare pinned normal-Chrome driver without a browser download
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/c01-1547-py"
+          "$RUNNER_TEMP/c01-1547-py/bin/pip" --disable-pip-version-check --no-input install --only-binary=:all: --no-deps --index-url https://pypi.org/simple playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5 typing_extensions==4.16.0
+      - name: Validate exact one-file A/B, identical natural endpoints, and normal Chromium
+        shell: bash
+        run: C01_PY="$RUNNER_TEMP/c01-1547-py/bin/python" bash Tools/qa-c01-1547/run-c01-1547.sh
+      - name: Preserve native contact evidence even when the gate is blocked
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c01-native-contact-1547-${{ github.run_id }}
+          path: artifacts/c01-native-contact-1547/
+          if-no-files-found: warn
+          retention-days: 14
