@@ -95,6 +95,44 @@ addition=r'''        {
                     info<<m<<','<<c.id<<','<<static_cast<int>(p.kind)<<','<<p.token<<','<<p.issuedMinute<<','
                         <<static_cast<int>(p.civilization.intent)<<','<<static_cast<int>(p.civilization.experiment)<<','
                         <<static_cast<int>(p.civilization.technique)<<','<<present.contextActionToken<<'\n';
+                    static GridPos frozenTarget{};
+                    static bool capturedTarget=false;
+                    if(m==84046){
+                        if(p.token!=2159 || !p.hasSpatialTarget || p.kind!=ContextActionKind::Civilization
+                           || p.civilization.intent!=CivilizationIntent::Craft
+                           || p.civilization.technique!=TechniqueId::DesignatedSanitationArea) return 1;
+                        frozenTarget=p.targetPos;
+                        capturedTarget=true;
+                    }
+                    if(!capturedTarget) return 1;
+                    const auto& sites=state.world.primitiveSanitationSites;
+                    const auto* global=activePrimitiveSanitationSite(sites);
+                    const auto* local=activePrimitiveSanitationSiteNear(sites,frozenTarget,SettlementServiceRadiusGrid);
+                    SanitationSiteId matchedId=0;
+                    int matches=0;
+                    for(const auto& site:sites){
+                        if(site.kind==PrimitiveSanitationSiteKind::DesignatedArea
+                           && site.pos.x==frozenTarget.x && site.pos.y==frozenTarget.y
+                           && site.establishedBy==2 && site.establishedMinute==84047){
+                            ++matches;
+                            if(matchedId==0 || site.id<matchedId) matchedId=site.id;
+                        }
+                    }
+                    int uses=-1;
+                    for(const auto& knowledge:c.civilization.knowledge.all()){
+                        if(knowledge.technique!=TechniqueId::DesignatedSanitationArea) continue;
+                        uses=knowledge.successfulUses; break;
+                    }
+                    const auto id=[](const PrimitiveSanitationSite* site){return site ? site->id : SanitationSiteId{};};
+                    const auto distance=[&](const PrimitiveSanitationSite* site){
+                        return site ? manhattan(site->pos,frozenTarget) : -1;
+                    };
+                    std::ofstream installation(snapshotDirectory+"/installation2.csv",std::ios::app);
+                    installation<<m<<','<<c.id<<','<<sites.size()<<','<<int(SettlementServiceRadiusGrid)<<','
+                        <<id(global)<<','<<distance(global)<<','<<id(local)<<','<<distance(local)<<','
+                        <<matches<<','<<matchedId<<','<<uses<<'\n';
+                    installation.close();
+                    if(!installation) return 1;
                 }
                 info.close();
                 if(!info) return 1;
@@ -131,6 +169,13 @@ for p in folder:
     rows=[list(map(int,x.split(","))) for x in (p/"pending2.csv").read_text().splitlines()]
     assert [r[0] for r in rows]==[84046,84047,84048] and all(len(r)==len(rowkeys) and r[1]==2 for r in rows)
     actor.append([dict(zip(rowkeys,r)) for r in rows])
+sitekeys="minute actor site_count radius active_global_id active_global_distance active_local_id active_local_distance installed_count installed_id successful_uses".split()
+install=[]
+for p in folder:
+    rows=[list(map(int,x.split(","))) for x in (p/"installation2.csv").read_text().splitlines()]
+    assert [r[0] for r in rows]==[84046,84047,84048] and all(len(r)==len(sitekeys) and r[1]==2 for r in rows)
+    install.append([dict(zip(sitekeys,r)) for r in rows])
+print(json.dumps({"same_snapshot_stage_site_record":install,"authoritative_installed_site_does_not_prove_guard_return":True},sort_keys=True))
 print(json.dumps({"exact_minute_store_and_candidate":ob,"stock_and_candidate_pending_2":actor,
                   "installation_guard_return_observed":False,"cause_proven":False},sort_keys=True))
 PY
