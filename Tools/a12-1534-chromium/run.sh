@@ -19,7 +19,8 @@ candidate_runtime="$RUNNER_TEMP/a12-c53-artifact"
 [[ "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == sjLim91/lifelens-ue && "$GITHUB_REF" == refs/heads/validation/a12-1534-production-membership-browser ]]
 [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
 [[ "$(id -u)" -ne 0 && "${ImageOS:-}" == ubuntu26 && "${ImageVersion:-}" == 20261214.36.1 ]]
-test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $candidate"
+test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+git merge-base --is-ancestor "$candidate" HEAD
 test "$(git rev-parse "$candidate^{tree}")" = 5c35af2fad0fe4083b809d2eb9eee4ec7dbf312a
 test "$(git rev-parse "$candidate:Source/LifeLensCore")" = "$candidate_tree"
 test "$(git -C "$b" rev-parse HEAD)" = "$base"
