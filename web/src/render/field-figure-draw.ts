@@ -82,7 +82,7 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
   }
   function arm(l:typeof near){upperArm(l);forearm(l);}
   const front=cos>.01,profile=Math.abs(cos)<.01;
-  const behind=!front||s.pose==='idle'||s.pose==='walk'&&!s.carry;
+  const behind=(!front&&!(profile&&s.gesture==='pottery'))||s.pose==='idle'||s.pose==='walk'&&!s.carry;
   const rear=cos<-.9&&s.pose!=='walk'&&s.pose!=='idle';
   if(rear)arm(near);
   if(behind)arm(far);
