@@ -4,8 +4,8 @@
 
 ## 2026-12-20 12:33 KST — A-03/S11 실사용에 따른 개량
 
-- 기준 `4a48118`, `core/practiced-refinement` 구현 `0b299d7`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 12:30 KST 댓글 519건과 수정분 확인, 같은 작업의 신규 지시 없음. 출처 보존과 수리 기록은 별도 작업이다.
-- [개량 검증](../docs/OPEN_ENDED_INVENTION_v1.md) 신규 CTest `test_practiced_refinement` 및 관련 4건 통과. 다음 확인은 자연 연속 개량·후속 전수와 장기 생존, 기존 Core 배포 절차다.
+- 기준 `4a48118`, `core/practiced-refinement` 구현 `0b299d7`, 재시도 비용 수정 `f9502c5` (#1569). [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 12:30 KST 댓글 519건과 수정분 확인, 같은 작업의 신규 지시 없음. 출처 보존과 수리 기록은 별도 작업이다.
+- [개량 검증](../docs/OPEN_ENDED_INVENTION_v1.md) 신규 CTest `test_practiced_refinement` 및 이전에 실패한 기억·채집 3건 포함 8건 통과. 다음 확인은 자연 연속 개량·후속 전수와 장기 생존, 기존 Core 배포 절차다.
 
 ## 2026-12-20 11:40 KST — D07 확대 및 급회전 검수
 
