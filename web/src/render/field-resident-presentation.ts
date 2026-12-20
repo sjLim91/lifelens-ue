@@ -1,3 +1,5 @@
+import {cycleDistance,travel,type Crossing} from './field-walk';
+import { gestureFor } from './field-figure-gesture';
 import type { FigureCondition } from './field-figure-motion';
 import type { FieldSpritePainter } from './field-asset-atlas';
 import { drawFieldWoodCargo, fieldWoodStoreToken } from './field-wood-cargo';
@@ -17,6 +19,7 @@ export interface FieldResidentFrame {
   pose:FieldActionPose;
   /** 0..1, only active immediately after a real observed Core displacement. */
   step:number;
+  ground?:{x:number;y:number};
   breath?:number;
   tool?:PhysicalArtifact|null;
   woodCargo?:true;
@@ -110,7 +113,11 @@ export function fieldFigureCondition(r:Resident):FigureCondition {
   const unwell=stage==='Ill'||stage==='Critical'||stage==='Injured';
   const valence=r.emotion?.valence;
   const mood=typeof valence==='number'&&Number.isFinite(valence)&&Math.abs(valence)<=1?valence:0;
-  return {belly,unwell,expression:unwell||mood<-.4?'frown':mood>.4?'smile':undefined};
+  const garment=r.civilization?.wornGarment;
+  const worn=validWornPrimitiveWrap(garment);
+  return {cut:Math.floor(fieldVisualUnit(r.id,0,0,123)*4),
+    worn:worn&&garment.durability!<.35,fine:worn&&garment.quality!>=.7,
+    belly,unwell,expression:unwell||mood<-.4?'frown':mood>.4?'smile':undefined};
 }
 interface CoreMotionSample {
   minute:number; x:number; y:number; token:string; still:boolean;
@@ -168,6 +175,7 @@ function fieldTendHeading(
   return fieldHeading(plot.gridX-x,plot.gridY-y);
 }
 interface MotionMemory {
+  path?:Crossing;
   coreSample?:CoreMotionSample;
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
   woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
@@ -181,7 +189,7 @@ interface MotionMemory {
 export class FieldResidentMotion {
   private readonly positions=new Map<string,MotionMemory>();
   constructor(private readonly bridgeObservedWalk=false){}
-  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload,world?:CivilizationWorldPayload,worldMinute?:number,authoritativeTarget?:Resident):FieldResidentFrame {
+  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload,world?:CivilizationWorldPayload,worldMinute?:number,authoritativeTarget?:Resident,cellToSize?:number):FieldResidentFrame {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
     const p=r.presentation;
@@ -264,6 +272,7 @@ export class FieldResidentMotion {
       &&p.phase==='Moving'&&Math.hypot(p.targetGridX!-x,p.targetGridY!-y)>.05?550:330;
     let facing=prev?.facing??goal??'S';
     let movementAt=prev?.movementAt??Number.NEGATIVE_INFINITY;
+    let path=prev?.path;
     let walkStarted=prev?.walkStarted??nowMs;
     if(validPosition) {
       if(prev) {
@@ -271,6 +280,19 @@ export class FieldResidentMotion {
         if(dist>.025 && dist<=3 && nowMs-prev.lastSeenAt<=5000) {
           facing=fieldHeading(dx,dy)??facing;
           if(nowMs-movementAt>walkingWindow)walkStarted=nowMs;
+          if(cellToSize&&r.hasPosition===true&&x===r.gridX&&y===r.gridY){
+            const dt=nowMs-movementAt;
+            const last=path&&dt>=0&&dt<=600?travel(path,prev,dt):undefined;
+            const from=last?.ground??{x:prev.x,y:prev.y};
+            const palette=fieldResidentPalette(r);
+            // Match the canvas transforms below and the .77 field depth.
+            const sx=100*palette.build/96/80;
+            const sy=1.27*153*palette.height/112/118;
+            const length=cellToSize*Math.hypot((x-from.x)/sx,(y-from.y)*.77/(sy*.57));
+            const cycles=length/cycleDistance(deriveResidentLifeVisualState(r).stage);
+            path={from,start:last?.step??.25,cycles:Math.min(cycles,walkingWindow/645),
+              duration:Math.min(500,walkingWindow)};
+          }else path=undefined;
           movementAt=nowMs;
           woodMotionToken=woodStoreToken===prev.woodStoreToken?woodStoreToken:undefined;
           // A render-space step must also be from a newer exact Core position
@@ -295,14 +317,14 @@ export class FieldResidentMotion {
         woodMotionToken=undefined;
         copperChargeMotion=undefined;
       }
-      this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample,
+      this.positions.set(r.id,{x,y,facing,path:Number.isFinite(movementAt)?path:undefined,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample,
         copperChargeKey,copperChargeMotion,copperChargeMinute});
     }
     const recentMove=validPosition&&r.hasPosition!==false
       &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
     if(recentMove) return {
       facing,pose:'walk',
-      step:((nowMs-walkStarted)%560)/560,
+      ...(path?travel(path,{x,y},nowMs-movementAt):{step:((nowMs-walkStarted)%560)/560}),
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
       ...(copperChargeMotion ? {copperChargeCargo:true as const} : {}),
     };
@@ -415,7 +437,7 @@ export function drawFieldResident(
     const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,
       frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
       frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,{
-        ...fieldFigureCondition(r),stance,carry:frame.woodCargo,
+        ...fieldFigureCondition(r),gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo,
         grip:frame.tool||frame.woodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
       });
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){

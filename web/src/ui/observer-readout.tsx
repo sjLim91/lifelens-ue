@@ -430,10 +430,13 @@ export function SelectedResidentReadout({
           <div className="focused-life-chips">
             {conditionEntries.map(([key, value]) => (
               <span key={key}>
-                {formatLifeCondition(key)} <b>{formatPercent(value)}</b>
+                {key === 'movementCapacity' ? '이동 지표' : formatLifeCondition(key)} <b>{formatPercent(value)}</b>
               </span>
             ))}
           </div>
+          {typeof resident.lifeCondition?.movementCapacity === 'number' ? (
+            <p>이동 지표는 생애 상태를 나타내며, 실제 이동 속도가 아닙니다.</p>
+          ) : null}
         </div>
       ) : null}
 

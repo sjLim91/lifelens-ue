@@ -23,6 +23,114 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
   });
   const {figureKey,samplePhase}=source('render/field-figure-cache.ts');
   const figure={pose:'idle',row:0,phase:0,stage:'Adult',female:false,wrap:false};
+  const {gestureFor,sampleGesture}=source('render/field-figure-gesture.ts');
+  test('D08 work details never outlive contact, receipt or the accepted action family',()=>{
+    const p={kind:'Civilization',active:true,phase:'Interacting',civilizationIntent:'Craft',
+      facilityAction:'Harvest',facilityId:'1',facilityKind:'CultivatedPlot',contextActionToken:'77'};
+    assert.equal(gestureFor('tend',p),'reap');
+    for(const change of [{phase:'Moving'},{active:false},{contextActionToken:'0'},
+      {contextActionToken:undefined},{contextActionToken:2},{facilityKind:'Shelter'}])
+      assert.equal(gestureFor('tend',{...p,...change}),undefined);
+    for(const pose of ['idle','walk','care','sleep','work'])assert.equal(gestureFor(pose,p),undefined);
+    const legacy={...p,facilityAction:'None',civilizationIntent:'Experiment',civilizationTechnique:'SharpFlake'};
+    assert.equal(gestureFor('craft',legacy),undefined);
+    assert.equal(gestureFor('craft',{...legacy,civilizationExperiment:'ShapeClay'}),'shape');
+    assert.equal(gestureFor('craft',{...legacy,civilizationIntent:'Craft'}),'knap');
+  });
+  test('D08 each specialized track closes, keeps both feet planted and changes hand positions',()=>{
+    const base={kind:'Civilization',active:true,phase:'Interacting',civilizationIntent:'Craft',
+      facilityId:'1',facilityKind:'CultivatedPlot',contextActionToken:'17'};
+    const gestures=[];
+    for(const [pose,actions] of Object.entries({
+      tend:['Plant','Water','Harvest','Tend'],build:['Work','Repair','Improve'],
+      work:['DeliverMaterial','CollectMetal','LoadSmeltCharge','Fuel','Ignite']
+    }))for(const facilityAction of actions)gestures.push([pose,gestureFor(pose,{...base,facilityAction})]);
+    for(const civilizationIntent of ['Store','Retrieve'])gestures.push(['work',gestureFor('work',{...base,civilizationIntent})]);
+    for(const civilizationExperiment of ['TwistFiber','WeavePrimitiveWrap','ShapeClay','HaftSharpFlake',
+      'OrganizeStockpile','FrictionWood','ShapeDiggingStick','StrikeStone','RepairArtifact']){
+      const pose=civilizationExperiment==='RepairArtifact'?'work':'craft';
+      gestures.push([pose,gestureFor(pose,{...base,civilizationIntent:'Experiment',civilizationExperiment})]);
+    }
+    for(const parentingAction of ['Feed','Bathe','Comfort','Play']){
+      const pose=parentingAction==='Feed'||parentingAction==='Bathe'?'care':'talk';
+      gestures.push([pose,gestureFor(pose,{...base,kind:'Parenting',targetResidentId:'2',parentingAction})]);
+    }
+    const paths=new Set();
+    for(const [pose,gesture] of gestures){
+      assert.ok(gesture);
+      assert.deepEqual(sampleGesture(gesture,0),sampleGesture(gesture,1));
+      const path=[];
+      for(let row=0;row<8;row++){
+        const joints=phase=>figureMotion({...figure,row,pose,gesture,phase});
+        const start=joints(0);
+        for(let i=0;i<28;i++){
+          const frame=joints(i/28);
+          for(const side of ['near','far']){
+            assert.deepEqual(frame[side].foot,start[side].foot);
+            assert.ok(frame[side].hand.every(Number.isFinite));
+            path.push(...frame[side].hand);
+          }
+        }
+      }
+      paths.add(JSON.stringify(path));
+    }
+    assert.equal(paths.size,27);
+  });
+  test('D06 only actual worn fiber changes weave and wear, never an inventory item',()=>{
+    const garment={item:'PrimitiveWrap',material:'Fiber',quantity:1,durability:.3,quality:.85};
+    const observe=g=>fieldFigureCondition({id:'1',civilization:{inventory:[garment],wornGarment:g}});
+    for(const invalid of [undefined,{...garment,durability:0},{...garment,material:'Stone'}]){
+      assert.equal(observe(invalid).fine,false);
+      assert.equal(observe(invalid).worn,false);
+    }
+    const fine=observe(garment);
+    assert.ok(fine.fine&&fine.worn);
+    assert.equal(fine.cut,observe(undefined).cut);
+    const key=s=>figureKey({skin:'#b98766',hair:'#39302b'},{...figure,...s});
+    assert.notEqual(key(fine),key({...fine,worn:false}));
+    assert.notEqual(key(fine),key({...fine,fine:false}));
+    assert.notEqual(key({gesture:'shape'}),key({gesture:'twist'}));
+  });
+  test('D07 walk bridges measured half-second samples without predicting destinations',()=>{
+    const tracker=new FieldResidentMotion(true);
+    const at=(x,y,t,patch={})=>{
+      const r={id:'1',alive:true,hasPosition:true,gridX:x,gridY:y,lifeStage:'Adult',
+        presentation:{active:true,phase:'Moving',hasTargetGrid:true,targetGridX:25,targetGridY:10},...patch};
+      return tracker.frame(r,x,y,t,undefined,[],undefined,undefined,undefined,undefined,.14);
+    };
+    assert.equal(at(10,10,0).pose,'idle');
+    const start=at(12,10,500),mid=at(12,10,750),late=at(12,10,985);
+    assert.deepEqual(start.ground,{x:10,y:10});
+    assert.deepEqual(mid.ground,{x:11,y:10});
+    assert.deepEqual(mid,at(12,10,750),'pause');
+    assert.ok(late.step>mid.step&&mid.step>start.step);
+    const turn=at(12,12,985);
+    assert.deepEqual(turn.ground,late.ground);
+    assert.equal(turn.step,late.step);
+    assert.equal(turn.facing,'S');
+    assert.deepEqual(at(12,12,1485).ground,{x:12,y:12});
+    assert.equal(at(12,12,1550).pose,'idle');
+    assert.equal(at(22,12,1600).ground,undefined);
+    assert.equal(at(23,12,1700,{lifeStage:'Baby'}).ground,undefined);
+    tracker.reset();
+    assert.equal(at(24,12,1800).pose,'idle');
+  });
+  test('D07 stance cancels forward motion, with alternating toe lift and heel landing',()=>{
+    const {footfall,cycleDistance}=source('render/field-walk.ts');
+    for(const stage of ['Child','Adult','Elderly']){
+      const d=cycleDistance(stage);
+      for(const side of [-1,1]){
+        const foot=t=>footfall((t+(side===1?0:.5)+1)%1,side,d);
+        for(let i=23;i<=77;i++){
+          const t=i/100;
+          assert.equal(foot(t).lift,0);
+          assert.ok(Math.abs(foot(t).reach+d*t-d*.5)<1e-10);
+        }
+        assert.ok(foot(-.1).pitch>0&&foot(.15).pitch<0);
+        assert.ok(foot(-.1).lift>foot(.1).lift);
+      }
+    }
+  });
   test('D05 articulated figures keep two grounded stance points and alternate the lifted foot',()=>{
     for(let row=0;row<8;row++){
       for(const stage of ['Toddler','Child','Teen','Adult','Elderly']){
