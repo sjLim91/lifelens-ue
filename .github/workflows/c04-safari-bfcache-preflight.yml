@@ -1,0 +1,52 @@
+name: LifeLens C04 Safari native BFCache preflight
+
+# Approval needed before remote registration. This branch does not build or
+# inspect the LifeLens product. Only one standard free public macOS VM per run.
+on:
+  push:
+    branches: [validation/c04-1494-safari-bfcache-sentinel]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifelens-c04-1494-safari-native-preflight
+  cancel-in-progress: false
+
+jobs:
+  native-safari-sentinel:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.event.repository.private == false && github.ref == 'refs/heads/validation/c04-1494-safari-bfcache-sentinel' && github.event_name == 'push' && github.event.created == true
+    runs-on: macos-15
+    timeout-minutes: 4
+    steps:
+      - name: Check out the single synthetic sentinel source only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: /Tools/lifelens_1494_safari_bfcache_preflight.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Run only the installed and already authorized native SafariDriver
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/c04-1494-safari-preflight"
+          mkdir -m 700 -- "$dir"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          file=Tools/lifelens_1494_safari_bfcache_preflight.py
+          printf '%s  %s\n' d82edc3b7ac650ea8cca78b61900a30ad249943af6325ea6fb3903f7bd76d088 "$file" | shasum -a 256 --check --strict
+          printf 'validation=%s\nrunner=%s\nimage_version=%s\n' "$GITHUB_SHA" "${ImageOS:-unknown}" "${ImageVersion:-unknown}" > "$dir/source.txt"
+          # No driver setup, privilege escalation, settings change, browser
+          # replacement, paid service, web engine fallback, or product visit.
+          python3 -I "$file" --output "$dir/native-events.jsonl"
+      - name: Preserve native prerequisite receipt, including a stopped run
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c04-1494-safari-prerequisite-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/c04-1494-safari-preflight/source.txt
+            ${{ runner.temp }}/c04-1494-safari-preflight/native-events.jsonl
+          if-no-files-found: warn
+          retention-days: 7
