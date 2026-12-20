@@ -1,4 +1,5 @@
 import { sleepContextActionText } from '../localization/sleep-context';
+import { primitiveStorageDeliveryReceiptMinute, primitiveStorageDeliveryWitness } from '../runtime/primitive-storage-delivery-evidence';
 import type {
   Resident,
   ResidentPresentationDirective,
@@ -260,14 +261,18 @@ export function residentActionCue(
     && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)) {
     return visuallyMoving ? null : { text: '구리 광석을 제련로에 넣음', phase: 'Interacting' };
   }
-  // The no-technique foundation result carries a positive quantity only
-  // after deliverFacilityMaterial paid it. A similar artifact trial result
-  // carries its nonzero design ID as civilizationResourceNode instead.
+  // Old foundation receipts carry no technique; a technique-bearing storage
+  // result needs the executor’s same-action Core witness as well as the live
+  // paid quantity. Artifact trials retain their own design/result identity.
   const deliveryMaterial = directive.civilizationMaterial;
+  const primitiveStorageReceiptMinute = primitiveStorageDeliveryReceiptMinute(resident);
+  const witnessedStorageDelivery = primitiveStorageReceiptMinute !== undefined
+    && primitiveStorageDeliveryWitness(resident, primitiveStorageReceiptMinute) !== undefined;
   if (resident.alive === true && resident.hasPosition === true
     && directive.kind === 'Civilization' && directive.phase === 'Interacting'
     && directive.civilizationIntent === 'Craft'
-    && directive.civilizationTechnique === 'None' && directive.civilizationItem === 'RawMaterial'
+    && (directive.civilizationTechnique === 'None' || witnessedStorageDelivery)
+    && directive.civilizationItem === 'RawMaterial'
     && typeof deliveryMaterial === 'string' && deliveryMaterial !== 'Unknown'
     && Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, deliveryMaterial)
     && typeof directive.civilizationQuantity === 'number'
