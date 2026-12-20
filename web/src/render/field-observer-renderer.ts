@@ -89,7 +89,7 @@ export function paintFieldWorld(
     ctx.fillText('현장 관찰 정보를 불러오는 중…',width*.5,height*.5);
     return result;
   }
-  const projection=createFieldProjection(view),{tile}=projection;
+  const {tile}=createFieldProjection(view);
   // Illustration assets should not balloon with a close observer camera.
   // Ground/picking always use the unmodified authoritative projection tile.
   const spriteTile=fieldVisualSpriteTile(tile,width,height);
@@ -99,6 +99,28 @@ export function paintFieldWorld(
     ? Math.min(width*.33,146*ratio)
     : Math.min(86*ratio,spriteTile*.31);
   result.tile=tile;
+  const livingResidents=new Map(options.residents.filter(resident=>resident.alive!==false)
+    .map(resident=>[resident.id,resident]));
+  const animals=terrain.wildlife?.available?terrain.wildlife.animals:[];
+  const sampleMotion=(resident:typeof options.residents[number])=>{
+    const pos=continuity.positionFor(resident);
+    if(!pos||!motion)return;
+    const size=adultHeight/1.35*fieldLifeStageScale(resident);
+    const targetId=resident.presentation?.targetResidentId;
+    const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
+    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals,options.worldObjects,options.civilization,options.worldMinute,target,tile/WORLD_GRID_CONTRACT.gridCellsPerChunk/size);
+    return frame;
+  };
+  // Selection, depth, shadow and close camera follow the same displayed point.
+  // Action and contact gates above only see unmodified Core observations.
+  const focus=options.residentCloseup?livingResidents.get(options.selectedResidentId??''):undefined;
+  const focusFrame=focus&&sampleMotion(focus);
+  if(focusFrame?.ground){
+    const {gridCellsPerChunk:span,worldUnitsPerChunk:units}=WORLD_GRID_CONTRACT;
+    view.panX=(focusFrame.ground.x/span-view.centerChunkX-.5)*units;
+    view.panZ=(focusFrame.ground.y/span-view.centerChunkY-.5)*units;
+  }
+  const projection=createFieldProjection(view);
   const {coreSample,chunks,byChunk,byId}=fieldStaticTerrain(terrain);
   const mesh=terrainPainter?.useV4Terrain===true;
   const sample=mesh
@@ -439,13 +461,9 @@ export function paintFieldWorld(
       kind:'settlement',id:settlement.id,x:p.x,y:p.y,radius:Math.max(18,size*.65)};
     put('flag',p,size,height,marker,settlement.id===options.selectedSettlementId);
   }
-  // The resident's drawn footpoint and click selection both use the same
-  // continuity position, not a decorative/random offset or future target.
-  const livingResidents=new Map(options.residents.filter(resident=>resident.alive!==false)
-    .map(resident=>[resident.id,resident]));
-  const animals=terrain.wildlife?.available?terrain.wildlife.animals:[];
   for(const resident of options.residents) {
-    const pos=continuity.positionFor(resident);
+    const frame=resident.id===focus?.id?focusFrame:sampleMotion(resident);
+    const pos=frame?.ground??continuity.positionFor(resident);
     if(!pos)continue;
     const elevation=sampleGrid(pos.x,pos.y);
     if(elevation===null)continue;
@@ -456,9 +474,6 @@ export function paintFieldWorld(
       x:p.x,y:p.y-6,bodyHeight:size*1.27,radius:15+size*.22};
     const selected=resident.id===options.selectedResidentId;
     const label=selected?formatResidentName(resident.name):undefined;
-    const targetId=resident.presentation?.targetResidentId;
-    const target=targetId&&targetId!==resident.id?livingResidents.get(targetId):undefined;
-    const frame=motion?.frame(resident,pos.x,pos.y,nowMs,target?continuity.positionFor(target)??undefined:undefined,animals,options.worldObjects,options.civilization,options.worldMinute,target);
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
       selected,label,
       resident,frame);
@@ -695,8 +710,7 @@ export function paintFieldWorld(
 export class FieldObserverRenderer {
   private readonly ctx:CanvasRenderingContext2D;
   private readonly atlas:FieldSpriteAtlas;
-  private readonly motion=new FieldResidentMotion(
-    new URLSearchParams(globalThis.location?.search).get('g04walk')==='bridge');
+  private readonly motion=new FieldResidentMotion(true);
   private readonly terrainPainter=new FieldTerrainCompositor(
     new URLSearchParams(globalThis.location?.search).get('terrain')!=='legacy');
   private readonly wildlifeMotion=new FieldWildlifeMotion();
