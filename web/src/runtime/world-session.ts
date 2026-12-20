@@ -9,11 +9,13 @@ import type {
   DynamicEnvironment,
   RecentSocialEventsPayload,
   Resident,
+  ResidentMemory,
   TerrainWindow,
   WorldObjectsPayload,
   WorldOverview,
 } from './core-types';
 import type { ResidentContinuity } from './resident-continuity';
+import { primitiveStorageDeliveryReceiptMinute, primitiveStorageDeliveryWitness } from './primitive-storage-delivery-evidence';
 import type { CoreEarthScenarioObservation } from '../earth/core-earth-scenario';
 import type { CoreEarthSolarObservation } from '../earth/core-earth-solar';
 
@@ -47,6 +49,7 @@ export class WorldSession {
   private residentDetailRefreshCountdown = 0;
   private residentDetailSnapshot: Resident[] = [];
   private readonly observedWrapProduction = new Map<string, number>();
+  private readonly observedStorageDelivery = new Map<string, { minute: number; witness?: ResidentMemory }>();
   private worldActivityRefreshCountdown = 0;
   private worldActivityWindowKey: string | null = null;
   private civilizationSnapshot: CivilizationWorldPayload = {
@@ -130,6 +133,7 @@ export class WorldSession {
     this.residentDetailRefreshCountdown = 0;
     this.residentDetailSnapshot = [];
     this.observedWrapProduction.clear();
+    this.observedStorageDelivery.clear();
     this.worldActivityRefreshCountdown = 0;
     this.worldActivityWindowKey = null;
     this.civilizationSnapshot = {
@@ -206,13 +210,23 @@ export class WorldSession {
         || this.residentDetailRefreshCountdown <= 0
         || identityChanged);
     const newlyObservedWraps = new Set<string>();
+    const newStorageReceipts = new Map<string, number>();
     const observedMinute = overview.minute;
     if (residentRuntimePayload.available !== false && typeof observedMinute === 'number'
       && Number.isSafeInteger(observedMinute)) {
       for (const id of this.observedWrapProduction.keys()) {
         if (!runtimeIds.has(id)) this.observedWrapProduction.delete(id);
       }
+      for (const id of this.observedStorageDelivery.keys()) {
+        if (!runtimeIds.has(id)) this.observedStorageDelivery.delete(id);
+      }
       for (const resident of runtimeResidents) {
+        const receiptMinute = primitiveStorageDeliveryReceiptMinute(resident);
+        if (receiptMinute !== undefined && receiptMinute < observedMinute
+          && receiptMinute > (this.observedStorageDelivery.get(resident.id)?.minute ?? -1)) {
+          this.observedStorageDelivery.set(resident.id, { minute: receiptMinute });
+          newStorageReceipts.set(resident.id, receiptMinute);
+        }
         const action = resident.presentation;
         const minute = action?.issuedMinute;
         // The compact post-execution event has zero token and duration. A
@@ -230,6 +244,16 @@ export class WorldSession {
         newlyObservedWraps.add(resident.id);
       }
     }
+
+    const captureDeliveryWitnesses = (details: Resident[]): void => {
+      if (!newStorageReceipts.size) return;
+      for (const detail of details) {
+        const minute = newStorageReceipts.get(detail.id);
+        if (minute === undefined) continue;
+        const witness = primitiveStorageDeliveryWitness(detail, minute);
+        if (witness) this.observedStorageDelivery.set(detail.id, { minute, witness });
+      }
+    };
 
     if (scheduledDetailRead) {
       const detailPayload = this.core.residents();
@@ -250,6 +274,7 @@ export class WorldSession {
           }
         }
         this.residentDetailSnapshot = detailPayload.residents;
+        captureDeliveryWitnesses(detailPayload.residents);
         freshResidentDetails = true;
         this.residentDetailRefreshCountdown = Math.max(
           0,
@@ -258,9 +283,12 @@ export class WorldSession {
       }
     } else {
       if (this.residentDetailRefreshCountdown > 0) this.residentDetailRefreshCountdown -= 1;
-      if (newlyObservedWraps.size > 0) {
+      if (newlyObservedWraps.size > 0 || newStorageReceipts.size > 0) {
+        // Share a single detail read, at most once per newly observed receipt.
+        // Only its actual witness is used; the ordinary detail cadence is unchanged.
         const detailPayload = this.core.residents();
         if (detailPayload.available !== false && Array.isArray(detailPayload.residents)) {
+          captureDeliveryWitnesses(detailPayload.residents);
           const fittedGarments = new Map(detailPayload.residents.flatMap((resident) => {
             const wornGarment = resident.civilization?.wornGarment;
             return newlyObservedWraps.has(resident.id) && wornGarment !== undefined
@@ -268,7 +296,7 @@ export class WorldSession {
           }));
           // Only the producer's authoritative garment is advanced. Other
           // residents and all nongarment detail keep their original cadence.
-          this.residentDetailSnapshot = this.residentDetailSnapshot.map((resident) => {
+          if (fittedGarments.size > 0) this.residentDetailSnapshot = this.residentDetailSnapshot.map((resident) => {
             const wornGarment = fittedGarments.get(resident.id);
             return resident.civilization && wornGarment !== undefined
               ? { ...resident, civilization: { ...resident.civilization, wornGarment } }
@@ -290,9 +318,16 @@ export class WorldSession {
     const mergedResidents = runtimeResidents.map((runtimeResident) => {
       const detail = detailsById.get(runtimeResident.id);
       if (!detail) return runtimeResident;
+      const observedDelivery = this.observedStorageDelivery.get(runtimeResident.id);
+      const receiptMinute = primitiveStorageDeliveryReceiptMinute(runtimeResident);
+      const receiptWitness = receiptMinute !== undefined && observedDelivery?.minute === receiptMinute
+        && !primitiveStorageDeliveryWitness(detail, receiptMinute) ? observedDelivery.witness : undefined;
       return {
         ...detail,
         ...runtimeResident,
+        // Never append this evidence after the live receipt ends. The full
+        // Core detail record and all durable memory stay unmodified.
+        ...(receiptWitness ? { memories: [...(detail.memories ?? []), receiptWitness] } : {}),
         emotion: {
           ...detail.emotion,
           ...runtimeResident.emotion,
