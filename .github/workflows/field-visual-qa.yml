@@ -1,117 +1,100 @@
-name: LifeLens Field Visual QA
+name: LifeLens D05 Natural Prone Resident Touch QA
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'docs/graphics-v4/**'
-      - 'web/src/render/field-*.ts'
-      - 'web/public/field/**'
-      - 'web/tests/presentation/**'
-      - 'Tools/probe_lifelens_field_browser.mjs'
-      - '.github/workflows/field-visual-qa.yml'
-  workflow_dispatch:
+  push:
+    branches: [validation/d05-prone-natural-touch-1536]
 
 permissions:
   contents: read
 
 concurrency:
-  group: lifelens-field-visual-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: lifelens-d05-prone-natural-touch-1536
+  cancel-in-progress: false
 
 jobs:
-  real-field-browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  d05-prone-touch:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/d05-prone-natural-touch-1536' && github.event_name == 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 19
     env:
-      GH_TOKEN: ${{ github.token }}
+      D05_PUBLIC_PAGES_SHA: 46f4c9e4aca2749edf385b7a79624e2304e113bd
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out exact validation ref without saved credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          node-version: '24'
-      - name: Install Web dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
-        working-directory: web
-      - name: Stage the exact publicly served LifeLensCore WASM
+          ref: ${{ github.sha }}
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Check out latest immutable public Pages runtime and art without saved credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: sjLim91/lifelens-ue
+          ref: ${{ env.D05_PUBLIC_PAGES_SHA }}
+          path: .d05-immutable-pages
+          fetch-depth: 1
+          sparse-checkout: |
+            runtime
+            runtime-compat/4543e71b3aad26444b0b3567ebfe2b60e49ee177
+            vendor/characters
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Prepare vetted locked dependencies and normal Chromium driver
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p web/public artifacts
-          stage=$(mktemp -d web/public/.field-runtime.XXXXXX)
-          trap 'rm -rf -- "$stage"' EXIT
-          commit_pattern='^[0-9a-f]{40}$'
-          js_record='^[0-9a-f]{64}  lifelens_core\.js$'
-          wasm_record='^[0-9a-f]{64}  lifelens_core\.wasm$'
-          pages_sha=
-          core_sha=
-
-          download_verified_package() {
-            local name candidate
-            local -a checksums
-            for name in RUNTIME_COMMIT.txt SHA256SUMS.txt lifelens_core.js lifelens_core.wasm; do
-              git show "$pages_sha:runtime/$name" > "$stage/$name" || return 1
-              test -s "$stage/$name" || return 1
-            done
-            candidate=$(cat "$stage/RUNTIME_COMMIT.txt") || return 1
-            [[ $candidate =~ $commit_pattern ]] || return 1
-            mapfile -t checksums < "$stage/SHA256SUMS.txt" || return 1
-            [[ ${#checksums[@]} -eq 2 ]] || return 1
-            [[ ${checksums[0]} =~ $js_record && ${checksums[1]} =~ $wasm_record ]] || return 1
-            (cd "$stage" && sha256sum --strict --check SHA256SUMS.txt) || return 1
-            core_sha=$candidate
+          mkdir -p artifacts
+          python3 -m venv "$RUNNER_TEMP/d05-probe-venv"
+          "$RUNNER_TEMP/d05-probe-venv/bin/pip" --disable-pip-version-check --no-input install --only-binary=:all: --no-deps --index-url https://pypi.org/simple playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5 typing_extensions==4.16.0 > artifacts/d05-python-lock.log 2>&1
+          test "$(git hash-object web/package-lock.json)" = d8558ced896547ca6e77ce67ba192af647483289
+          test "$(git hash-object web/scripts/install-ci-dependencies.sh)" = c99efb0d278948e9850c50c2747dd8f68e86761d
+          (
+            cd web
+            node --input-type=module <<'LOCK'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const e=Object.values(JSON.parse(readFileSync('package-lock.json','utf8')).packages).filter(x=>x.resolved);
+          assert.equal(e.length,194);
+          for(const p of e) {
+            const u=new URL(p.resolved);
+            assert.equal(u.origin,'https://registry.npmjs.org');
+            assert(!u.username&&!u.password&&/^sha512-/.test(p.integrity??''));
           }
-
-          # Resolve Pages once; do not switch runtime sources mid-job during a publication.
-          for attempt in 1 2 3; do
-            if [[ -z $pages_sha ]]; then
-              if timeout 55s git fetch --no-tags --depth=1 origin refs/heads/gh-pages; then
-                resolved=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || resolved=
-                if [[ $resolved =~ $commit_pattern ]]; then pages_sha=$resolved; fi
-              fi
-            fi
-            if [[ -n $pages_sha ]] && download_verified_package; then break; fi
-            echo "Public Pages runtime package verification failed (attempt $attempt/3)." >&2
-            if [[ $attempt -lt 3 ]]; then sleep "$((attempt * 2))"; fi
-          done
-
-          [[ -n $core_sha ]] || exit 1
-          test ! -e web/public/runtime
-          mv -- "$stage" web/public/runtime
-          {
-            printf 'checkout=%s\npages_archive=%s\ncore_source=%s\n' \
-              "$(git rev-parse HEAD)" "$pages_sha" "$core_sha"
-            cat web/public/runtime/SHA256SUMS.txt
-            node --version
-          } | tee artifacts/field-baseline-provenance.txt
-      - name: Build exact PR field
-        run: npm run build
-        working-directory: web
-      - name: Start local preview
+          LOCK
+            : > "$RUNNER_TEMP/d05-npm-user.rc"
+            : > "$RUNNER_TEMP/d05-npm-global.rc"
+            npm_config_registry=https://registry.npmjs.org npm_config_userconfig="$RUNNER_TEMP/d05-npm-user.rc" npm_config_globalconfig="$RUNNER_TEMP/d05-npm-global.rc" bash scripts/install-ci-dependencies.sh
+          ) > artifacts/d05-npm-lock.log 2>&1
+      - name: Verify Korean font and run actual trusted mobile taps in normal sandbox
+        shell: bash
         run: |
-          nohup npm --prefix web run preview -- --host 127.0.0.1 --port 4173 \
-            >/tmp/lifelens-field-preview.log 2>&1 &
-          for i in 1 2 3 4 5 6 7 8 9 10; do
-            curl -fsS http://127.0.0.1:4173/ >/dev/null && exit 0
-            sleep 2
-          done
-          cat /tmp/lifelens-field-preview.log
-          exit 1
-      - name: Verify V3 field Canvas with a real Core world and take screenshot
-        run: |
-          browser=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)
-          test -n "$browser"
-          node Tools/probe_lifelens_field_browser.mjs \
-            "http://127.0.0.1:4173/?view=2.5d" "$browser" \
-            "artifacts/lifelens-field-v3-mobile.png"
-      - name: Publish mobile visual evidence
+          set -euo pipefail
+          if ! fc-list :lang=ko family | grep -Fi 'Noto Sans CJK KR' > artifacts/d05-font.txt; then
+            dir="$RUNNER_TEMP/d05-fonts"
+            mkdir -p "$dir"
+            (cd "$dir"; apt-get download 'fonts-noto-cjk=1:20240730+repack1-1build1') > artifacts/d05-font-install.log 2>&1
+            deb=$(find "$dir" -maxdepth 1 -name 'fonts-noto-cjk_*.deb' -type f)
+            printf '%s  %s\n' be378a571b8f49b4b9146f7d13b31990950d35ee3e0bf1999f554c3ed5670dc0 "$deb" | sha256sum --strict --check >> artifacts/d05-font-install.log
+            dpkg-deb -x "$deb" "$dir/extracted"
+            export XDG_DATA_HOME="$dir/extracted/usr/share"
+            fc-cache -f "$XDG_DATA_HOME/fonts"
+            fc-list :lang=ko family | grep -Fi 'Noto Sans CJK KR' > artifacts/d05-font.txt
+          fi
+          chrome=$(command -v google-chrome)
+          test -x "$chrome"
+          bash Tools/d05-1536/run-d05-exact-local-chromium.sh "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.d05-immutable-pages" "$GITHUB_WORKSPACE/web/node_modules" "$RUNNER_TEMP/d05-probe-venv/bin/python" "$chrome" "$GITHUB_WORKSPACE/artifacts/d05-touch"
+      - name: Preserve observed screenshots and failure evidence without save files
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: lifelens-field-v3-mobile-${{ github.run_id }}
+          name: d05-prone-touch-1536-${{ github.run_id }}
           path: |
-            artifacts/lifelens-field-v3-mobile.png
-            artifacts/lifelens-field-v3-mobile.png.trace.json
-            artifacts/field-baseline-provenance.txt
+            artifacts/d05-*.log
+            artifacts/d05-font.txt
+            artifacts/d05-touch/
+            !artifacts/**/*.llsave
           if-no-files-found: warn
           retention-days: 14
