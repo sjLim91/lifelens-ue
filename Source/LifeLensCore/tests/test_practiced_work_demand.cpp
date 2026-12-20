@@ -103,8 +103,14 @@ static void naturalUpgrade() {
     assert(event.kind==ArtifactEventKind::Created && event.design==id && event.artifact);
     assert(event.rawUnits==3 && clay(result)==stock-3);
     assert(event.minute==pending.issuedMinute+static_cast<int>(std::ceil(event.work)));
+    const auto improved=event.artifact;
+    assert(inspectGatherTool(result.civilization.inventory,MaterialKind::Water).artifactId==improved);
     std::cout<<"seed 2041 actor "<<actor<<" issued "<<pending.issuedMinute
              <<" completed "<<event.minute<<" clay "<<stock<<" -> "<<clay(result)<<'\n';
+    sim.runMinutes(4249-sim.world().minute);
+    const auto& used=sim.world().characters.at(1).civilization.invention.ledger.back();
+    assert(used.kind==ArtifactEventKind::Used && used.artifact==improved && used.design==id);
+    std::cout<<"improved vessel "<<used.artifact<<" used at "<<used.minute<<'\n';
 }
 
 int main(){workloadGate();naturalUpgrade();}
