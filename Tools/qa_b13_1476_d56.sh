@@ -68,6 +68,72 @@ for side in stock candidate; do
   test "$(grep -c "^CHECKPOINT seed=$seed day=3 minute=85440 " "$work/$side-short.log")" -eq 1
   cmp -s "$work/$side-short/day-2.llsave" "$work/$side-end/day-2.llsave"
 done
+stage=first-state-recorder
+test "$(sha256sum "$work/stock-end/day-2.llsave" | cut -d ' ' -f 1)" = af11c589da65ebea253b9e70b1898d7cea2478ba0358ee7b276af0c228d1394b
+python3 - "$work/trace.cpp" <<'PY'
+import pathlib,sys
+src=pathlib.Path(".b13-stock/Source/LifeLensCore/harness/balance_audit.cpp").read_text()
+anchor="        for(Character& resident:sim.world().characters){\n            ResidentMetrics& item="
+assert src.count(anchor)==1
+addition=r'''        {
+            const int m=sim.world().minute;
+            if(m>=84046 && m<=84048){
+                const auto state=sim.captureSnapshot();
+                std::vector<std::uint8_t> bytes; std::string error;
+                if(!encodeSimulationSnapshot(state,bytes,&error)) return 1;
+                std::ofstream snap(snapshotDirectory+"/minute-"+std::to_string(m)+".llsave",std::ios::binary);
+                snap.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
+                snap.close();
+                if(!snap) return 1;
+                std::ofstream info(snapshotDirectory+"/pending2.csv",std::ios::app);
+                for(const auto& c:state.world.characters){
+                    if(c.id!=2 || !c.alive) continue;
+                    const auto it=state.runtime.find(c.id);
+                    if(it==state.runtime.end()) return 1;
+                    const auto& p=it->second.pendingContext;
+                    const auto present=sim.observeResidentPresentation(c.id);
+                    info<<m<<','<<c.id<<','<<static_cast<int>(p.kind)<<','<<p.token<<','<<p.issuedMinute<<','
+                        <<static_cast<int>(p.civilization.intent)<<','<<static_cast<int>(p.civilization.experiment)<<','
+                        <<static_cast<int>(p.civilization.technique)<<','<<present.contextActionToken<<'\n';
+                }
+                info.close();
+                if(!info) return 1;
+            }
+        }
+'''
+pathlib.Path(sys.argv[1]).write_text(src.replace(anchor, addition+anchor,1))
+PY
+for side in stock candidate; do
+  stage="$side-record-build"
+  core=".b13-$side/Source/LifeLensCore"
+  mkdir "$work/$side-recorded"
+  timeout 180s /usr/bin/c++ -std=c++17 -O3 -DNDEBUG -ffp-contract=off \
+    -I"$core/include" -I"$core/harness" "$work/trace.cpp" "$work/$side-build/liblifelens_core.a" \
+    -o "$work/$side-recorded/trace" > "$work/$side-record-build.log" 2>&1
+  stage="$side-record-three-minutes"
+  timeout 180s "$work/$side-recorded/trace" --seed "$seed" --days 3 --checkpoints 2,3 --load-snapshot "$input" --sleep-diagnostics --snapshot-directory "$work/$side-recorded" > "$work/$side-record.log" 2>&1
+  cmp -s "$work/$side-recorded/day-2.llsave" "$work/$side-short/day-2.llsave"
+  cmp -s "$work/$side-recorded/day-3.llsave" "$work/$side-short/day-3.llsave"
+done
+stage=three_minute_summary
+python3 - "$work" <<'PY' >> "$out"
+import hashlib,json,pathlib,sys
+root=pathlib.Path(sys.argv[1])
+folder=[root/f"{side}-recorded" for side in ("stock","candidate")]
+ob={}
+for m in (84046,84047,84048):
+    a,b=[(p/f"minute-{m}.llsave").read_bytes() for p in folder]
+    assert a and b
+    ob[m]={"same":a==b,"digest":[hashlib.sha256(a).hexdigest(),hashlib.sha256(b).hexdigest()]}
+rowkeys="minute actor pending_kind token issued_minute intent experiment technique presentation_token".split()
+actor=[]
+for p in folder:
+    rows=[list(map(int,x.split(","))) for x in (p/"pending2.csv").read_text().splitlines()]
+    assert [r[0] for r in rows]==[84046,84047,84048] and all(len(r)==len(rowkeys) and r[1]==2 for r in rows)
+    actor.append([dict(zip(rowkeys,r)) for r in rows])
+print(json.dumps({"exact_minute_store_and_candidate":ob,"stock_and_candidate_pending_2":actor,
+                  "installation_guard_return_observed":False,"cause_proven":False},sort_keys=True))
+PY
 stage=focused_summary
 python3 - "$work" <<'PY' >> "$out"
 import csv,json,pathlib,sys
