@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-20 11:19 KST — D07 현장 보행
+
+- 기준 `3f65b4f`, `art/field-gait` 구현 `17a0001`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 11:18 KST 519건, 마지막 수정 11:06, 관련 신규 지시 없음.
+- [보행 검증](../docs/graphics-v4/PROGRESS.md) 화면 234건, 복원 24건, 빠른 진행, 타입과 빌드 통과. 다음은 공개판의 연속 이동 확인과 실제 기기 검수.
+
 ## 2026-12-20 10:48 KST — D07 2.5D 주민 화면 갱신
 
 - 기준 `ba9c1b4`, `art/field-cadence` 구현 `636f896`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 10:47 KST 519건, 최근 수정 12월 19일 19:30. #1147의 선택형 지형 시험과 분리된 기본 2.5D 화면 갱신이다.
