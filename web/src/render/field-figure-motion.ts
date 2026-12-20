@@ -1,3 +1,4 @@
+import {cycleDistance,footfall} from './field-walk';
 import {sampleGesture,startingDrop,type Gesture} from './field-figure-gesture';
 import type { FieldActionPose } from './field-resident-presentation';
 import type { LifeVisualStage } from './resident-life-presentation';
@@ -12,17 +13,18 @@ export type FigureState=FigureCondition & {
   wrap:boolean; phase:number; gather?:number; carry?:boolean;
 };
 export const cycleFrames=(pose:FieldActionPose)=>
-  pose==='restLow'?1:pose==='idle'||pose==='sleep'?16:pose==='walk'?20:28;
+  pose==='restLow'?1:pose==='idle'||pose==='sleep'?16:pose==='walk'?32:28;
 
 // Local lateral, forward and height axes. World translation belongs to Core.
-// A negative forward swing is the planted half of each foot's cycle.
+// Ground travel is sampled separately from the articulated pose.
 export function figureMotion(s:FigureState){
   const {pose:p,stage,phase}=s;
   const angle=s.row*Math.PI/4,cos=Math.cos(angle),sin=Math.sin(angle);
   const project=(u:number,v:number,h:number):Point=>[cos*u-sin*v,(sin*u+cos*v)*.32-h];
   const t=phase*Math.PI*2,wave=Math.sin(t),pulse=(1-Math.cos(t))/2;
   const walking=p==='walk',elder=stage==='Elderly',small=stage==='Child'||stage==='Toddler'||stage==='Baby';
-  const stride=walking?wave*(elder?8:small?10:13):0;
+  const distance=cycleDistance(stage);
+  const stride=walking?Math.sin(t-.16)*distance*(s.carry?.09:.26):0;
   const beat=walking?Math.cos(t)**2:0;
   const idle=p==='idle',low=p==='restLow',watch=p==='huntWatch';
   const picking=p==='gather',high=picking&&s.gather===0;
@@ -32,10 +34,10 @@ export function figureMotion(s:FigureState){
   const lean=key?key[1]:picking&&!high?9+7*pulse:p==='tend'?12+5*pulse:p==='wash'?4+6*(1-pulse):
     p==='work'?6+6*pulse:p==='build'?3+7*pulse:p==='care'?8:p==='craft'?4:watch?6:
     p==='drink'?-2*pulse:walking?3:s.unwell?5:elder?3:0;
-  const seat=36-crouch+beat*1.85-(stage==='Toddler'?6:small?4:stage==='Teen'?1.5:0);
-  const sway=key?(key[5]-key[2])*.095:walking?1.55*Math.cos(t):idle?1.17+.6*wave:0;
+  const seat=36-crouch+(walking?beat*1.68-1.05:0)-(stage==='Toddler'?6:small?4:stage==='Teen'?1.5:0);
+  const sway=key?(key[5]-key[2])*.095:walking?-1.48*Math.cos(t-.1):idle?1.17+.6*wave:0;
   const chest=seat+22-lean*lean*.021+(idle?.85*wave:0);
-  const twist=key?(key[3]-key[6])*.18:walking?-2.6*wave:p==='build'?2*wave:0;
+  const twist=key?(key[3]-key[6])*.18:walking?-2.1*Math.sin(t-.12):p==='build'?2*wave:0;
   const breadth=small?7.5:stage==='Teen'?8:s.female?8.4:10;
   const hip=project(sway,0,seat);
   const neck=project(sway,lean,chest);
@@ -43,16 +45,30 @@ export function figureMotion(s:FigureState){
   const head=project(sway,lean*1.26,chest+9+nod);
   const baseDrop=s.gesture?startingDrop(s.gesture):crouch;
   function limb(side:number){
-    const lift=walking?Math.max(0,Math.cos(t)*side)**1.5*(elder?4:7):0;
-    const stance=side*(4.6+baseDrop*.14+(idle?1.45:0));
-    const reach=stride*side+(idle?side*2.7:0)-(baseDrop?baseDrop*.32:0);
+    const gait=walking?footfall(phase,side,distance):undefined;
+    const lift=gait?.lift??0;
+    const stance=side*((walking?3.35:4.6)+baseDrop*.14+(idle?1.45:0));
+    const reach=(gait?.reach??0)+(idle?side*2.7:0)-(baseDrop?baseDrop*.32:0);
     const foot=project(stance,reach,2+lift);
     const knee=project(stance+sway*.5,2+(idle&&side<0?2.6:0)+reach*.48+lift*1.1+crouch*.89,seat*.53+lift*.8);
-    const thigh=project(sway+side*4.4,0,seat);
+    const rotation=walking?side*wave*1.55:0;
+    const thigh=project(sway+side*4.4,rotation,seat);
+    if(walking){
+      // Two equal leg links. Bend the knee forward as the heel rises.
+      const span=reach-rotation,rise=seat-2-lift;
+      const length=Math.hypot(span,rise);
+      const bend=Math.sqrt(Math.max(0,((seat-beat*1.68+.08)**2-length**2)/4));
+      const forward=(reach+rotation)*.5+rise*bend/length;
+      const height=(seat+2+lift)*.5+span*bend/length;
+      const joint=project((stance+sway+side*4.4)*.5,forward,height);
+      knee[0]=joint[0];
+      knee[1]=joint[1]+cos*forward*.25;
+      foot[1]+=cos*reach*.25;
+    }
     const shoulder=project(sway+side*breadth,lean+side*twist,chest-3);
     // Pose targets are local to the shoulder girdle, without inventory guesses.
     const main=side===-1;
-    let u=breadth+1.9,v=-stride*side*.94+(idle?wave:0),h=-26+Math.abs(stride)*.32;
+    let u=breadth+1.9,v=-stride*side*.94+(idle?wave:0),h=-26+(walking?stride*stride*.038:0);
     switch(p){
       case 'idle': v=side<0?4+wave:-1;h+=side<0?2.6:0;break;
       case 'walk': if(s.carry){u=7;v=11;h=-14;}break;
@@ -85,7 +101,7 @@ export function figureMotion(s:FigureState){
     const fold=Math.max(0,1-(v*v+(h+3)**2+(u-breadth)**2)/570);
     const elbow=project(sway+side*((u+breadth)*.5+1.25+fold*4),lean+(v+side*twist)*.5-3-fold*3,
       chest+(h-3)*.5-1-fold*8);
-    return {side,foot,knee,thigh,shoulder,elbow,hand,lift};
+    return {side,foot,knee,thigh,shoulder,elbow,hand,lift,pitch:gait?.pitch??0};
   }
   const near=limb(sin<0?-1:1),far=limb(-near.side);
   return {head,neck,hip,near,far,sin,cos,small,elder,lean,beat,breadth,wave};

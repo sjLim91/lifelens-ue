@@ -91,6 +91,46 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     assert.notEqual(key(fine),key({...fine,fine:false}));
     assert.notEqual(key({gesture:'shape'}),key({gesture:'twist'}));
   });
+  test('D07 walk bridges measured half-second samples without predicting destinations',()=>{
+    const tracker=new FieldResidentMotion(true);
+    const at=(x,y,t,patch={})=>{
+      const r={id:'1',alive:true,hasPosition:true,gridX:x,gridY:y,lifeStage:'Adult',
+        presentation:{active:true,phase:'Moving',hasTargetGrid:true,targetGridX:25,targetGridY:10},...patch};
+      return tracker.frame(r,x,y,t,undefined,[],undefined,undefined,undefined,undefined,.14);
+    };
+    assert.equal(at(10,10,0).pose,'idle');
+    const start=at(12,10,500),mid=at(12,10,750),late=at(12,10,985);
+    assert.deepEqual(start.ground,{x:10,y:10});
+    assert.deepEqual(mid.ground,{x:11,y:10});
+    assert.deepEqual(mid,at(12,10,750),'pause');
+    assert.ok(late.step>mid.step&&mid.step>start.step);
+    const turn=at(12,12,985);
+    assert.deepEqual(turn.ground,late.ground);
+    assert.equal(turn.step,late.step);
+    assert.equal(turn.facing,'S');
+    assert.deepEqual(at(12,12,1485).ground,{x:12,y:12});
+    assert.equal(at(12,12,1550).pose,'idle');
+    assert.equal(at(22,12,1600).ground,undefined);
+    assert.equal(at(23,12,1700,{lifeStage:'Baby'}).ground,undefined);
+    tracker.reset();
+    assert.equal(at(24,12,1800).pose,'idle');
+  });
+  test('D07 stance cancels forward motion, with alternating toe lift and heel landing',()=>{
+    const {footfall,cycleDistance}=source('render/field-walk.ts');
+    for(const stage of ['Child','Adult','Elderly']){
+      const d=cycleDistance(stage);
+      for(const side of [-1,1]){
+        const foot=t=>footfall((t+(side===1?0:.5)+1)%1,side,d);
+        for(let i=23;i<=77;i++){
+          const t=i/100;
+          assert.equal(foot(t).lift,0);
+          assert.ok(Math.abs(foot(t).reach+d*t-d*.5)<1e-10);
+        }
+        assert.ok(foot(-.1).pitch>0&&foot(.15).pitch<0);
+        assert.ok(foot(-.1).lift>foot(.1).lift);
+      }
+    }
+  });
   test('D05 articulated figures keep two grounded stance points and alternate the lifted foot',()=>{
     for(let row=0;row<8;row++){
       for(const stage of ['Toddler','Child','Teen','Adult','Elderly']){
