@@ -1442,9 +1442,18 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
             const auto id=artifactDesignId(record.design);
             const auto& known=self.civilization.invention.techniques;
             const auto t=std::find_if(known.begin(),known.end(),[&](const ArtifactTechnique& t){return artifactDesignId(t.design)==id;});
+            if(t==known.end() && known.size()>=64)continue;
             if(t!=known.end()&&(t->reproducible()||world.minute<t->learnedMinute+60))continue;
             candidate.experiment=ExperimentKind::ReadArtifactRecord;candidate.resourceNode=id;
-            candidate.material=record.design.parts.front().material;candidate.utility=0.38;
+            candidate.material=record.design.parts.front().material;
+            // Another maker's notes are a finite learning opportunity.
+            // Only possession and personal experience inform this choice.
+            candidate.utility=0.38;
+            if(record.author!=self.id){
+                candidate.utility+=0.22+0.10*self.personality.curiosity
+                    +0.10*self.civilization.learningSkill;
+                if(t!=known.end() && t->demonstrations>0)candidate.utility+=0.08;
+            }
             considerCivilizationDecision(best,candidate);break;
         }
         const auto proposal=proposeArtifact(self);
