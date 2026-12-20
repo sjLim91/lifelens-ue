@@ -184,6 +184,93 @@ def verify_chrome_sandbox(browser):
         return rows
     finally: page.close()
 
+# Diagnostic-only: the pinned minute is encoder/restoration evidence;
+# UI time is the exact current Core-derived presentation, not a direct live
+# Core API read. The renderer's true canvas visibility is checked separately.
+FIELD_PREFLIGHT = r"""expected => {
+ const q = new URLSearchParams(location.search), count = s => document.querySelectorAll(s).length;
+ const el = document.querySelector('.field-observer-world'), c = el?.querySelector('#worldCanvas');
+ const label = document.querySelector('.world-overlay #timeLabel');
+ const status = document.querySelector('#status');
+ const show = node => {
+   if (!node?.getClientRects().length) return false;
+   const style = getComputedStyle(node), rect = node.getBoundingClientRect();
+   return style.visibility === 'visible' && style.display !== 'none' &&
+     Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 &&
+     (typeof node.checkVisibility !== 'function' ||
+       node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}));
+ };
+ const viewButton = el?.querySelector('button.isometric-view-switch');
+ const hits=window.__save1535?.reads;
+ const expectedRead = Array.isArray(hits) && hits.some(r =>
+   r?.key === expected.key && r.schemaVersion === expected.schemaVersion &&
+   r.worldSeed === expected.worldSeed && r.minute === expected.minute &&
+   r.savedAtWallMs === expected.savedAtWallMs && r.earthOrigin === null &&
+   r.snapshotBase64 === expected.snapshotBase64);
+ return {viewParams:q.getAll('view'), safeMode:q.get('safe')==='1',
+  visibility:document.visibilityState, runtimeReady:status?.classList.contains('ready')===true,
+  runtimeErrorVisible:show(document.querySelector('#errorCard:not(.hidden) #errorText')),
+  bootstrapVisible:show(document.querySelector('#lifelens-bootstrap')),
+  fieldCount:count('.field-observer-world'), fieldCssVisible:show(el),
+  canvasCssVisible:show(c), canvasBackingReady:Boolean(c?.width && c?.height),
+  fallbackReported:!!document.querySelector('.render-fallback-banner'),
+  timeLabels:count('.world-overlay #timeLabel'), timeLabelVisible:show(label),
+  text:label?.innerText.trim()??null,
+  exactTrustedFixtureRead:expectedRead, fixtureReadonlyCount:hits?.length??0,
+  mapButtonVisible:show(viewButton),
+  mapButtonExpected:viewButton?.getAttribute('aria-label')==='지역 2.5D 지도 열기',
+  // No raw checkpoint, URL, save record, or arbitrary page content in receipt.
+  pageAgeMs:Math.round(performance.now())};
+}"""
+
+class FieldPreflightError(RuntimeError):
+    def __init__(self, reason, observation):
+        super().__init__(reason)
+        self.observation = observation
+
+def clock_minute(text):
+    if not isinstance(text,str):
+        return None
+    clock=re.fullmatch(r"([1-9][0-9]*)일차 · ([01][0-9]|2[0-3]):([0-5][0-9])",text)
+    if clock is None:
+        return None
+    day,hour,minute=map(int,clock.groups())
+    return (day-1)*1440+hour*60+minute
+
+def read_field_preflight(page, expected, label, arm_name, version, phase,
+                         page_errors, console_errors, denied, pause_confirmed):
+    d=page.evaluate(FIELD_PREFLIGHT,expected)
+    raw_text=d.pop("text")
+    observed=clock_minute(raw_text)
+    exact_label=raw_text==label
+    return {**d,"arm":arm_name,"recordVersion":version,"phase":phase,
+            "pinCoreSnapshotMinute":expected["minute"],"displayCoreProjectionMinute":observed,
+            "displayExpectedText":exact_label,"liveCoreApiReadDirect":False,
+            "pauseConfirmed":pause_confirmed,"pageErrorCount":len(page_errors),
+            "consoleErrorCount":len(console_errors),"externalRequestCount":len(denied)}
+
+def field_preflight_gate(d):
+    # Deliberately compute every boundary first: all data is retained even if
+    # both view and time are wrong. No post-failure retry and no widened time.
+    problems=[]
+    if d["runtimeErrorVisible"] or d["pageErrorCount"] or d["consoleErrorCount"] or d["externalRequestCount"]:
+        problems.append("APPLICATION_ERROR_OR_REQUEST")
+    if not d["runtimeReady"] or d["bootstrapVisible"]:
+        problems.append("BOOT_READY_MISSING")
+    if not d["pauseConfirmed"]:
+        problems.append("PAUSE_NOT_CONFIRMED")
+    if not (d["viewParams"]==["2.5d"] and not d["safeMode"] and d["visibility"]=="visible"
+            and d["fieldCount"]==1 and d["fieldCssVisible"] and d["canvasCssVisible"]
+            and d["canvasBackingReady"] and d["mapButtonVisible"] and d["mapButtonExpected"]
+            and not d["fallbackReported"]):
+        problems.append("2_5D_VIEW_NOT_VISIBLE")
+    if not d["exactTrustedFixtureRead"]:
+        problems.append("PINNED_FIXTURE_READ_NOT_OBSERVED")
+    if not (d["timeLabels"]==1 and d["timeLabelVisible"] and d["displayExpectedText"]
+            and d["displayCoreProjectionMinute"]==d["pinCoreSnapshotMinute"]):
+        problems.append("PINNED_PRESENTATION_MINUTE_MISMATCH")
+    return problems
+
 def arm(browser, pair, data, version, candidate, corrupt=False):
     dist,entry,digest,symbol=pair
     minute,size,fixture_sha=INPUTS[version]
@@ -199,7 +286,7 @@ def arm(browser, pair, data, version, candidate, corrupt=False):
     if corrupt: encoded="!"+encoded[1:]
     expected={"key":"active-world","schemaVersion":1,"worldSeed":SEED,"minute":minute,
               "savedAtWallMs":int(time.time()*1000)-120000,"snapshotBase64":encoded,"earthOrigin":None}
-    errors, denied, seen=[], [], {}
+    errors, console_errors, denied, seen=[], [], [], {}
     ctx=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,device_scale_factor=1,locale="ko-KR",service_workers="block")
     try:
         def route(r):
@@ -217,6 +304,7 @@ def arm(browser, pair, data, version, candidate, corrupt=False):
             return r.fulfill(status=200,content_type="application/wasm" if name.endswith(".wasm") else mimetypes.guess_type(name)[0] or "application/octet-stream",body=content)
         ctx.route("**/*",route); ctx.add_init_script(INIT)
         p=ctx.new_page(); p.on("pageerror",lambda e:errors.append(str(e)))
+        p.on("console",lambda e:console_errors.append(True) if e.type=="error" else None)
         p.goto(PRIME,wait_until="domcontentloaded")
         need(p.evaluate("indexedDB.databases()")==[],"profile is not empty")
         need(p.evaluate(IDB,expected) is True,"fixture native insert incomplete")
@@ -233,9 +321,31 @@ def arm(browser, pair, data, version, candidate, corrupt=False):
             need(any(r==expected for r in before_get["reads"]),"no trusted product read of the corrupt row")
             return {"corruptWebGrammarRejected":True,"trustedCommit":0,
                     "preservedExactCorruptRow":True,"notAValidSave":True}
-        p.locator("#status.ready").wait_for(timeout=8500)
-        pause(p)
-        need(p.locator(".field-observer-world").count()==1 and p.locator(".world-overlay #timeLabel").inner_text(timeout=2200).strip()==label, "not at the pinned 2.5D minute")
+        # Presence of ready/pause alone is not proof of a visible field view
+        # or an unchanged pinned minute. Keep the same actual UI steps and
+        # existing time requirement, logging the boundaries independently.
+        from playwright.sync_api import Error as PlaywrightError
+        arm_name="candidate" if candidate else "baseline"
+        phase="waiting-ready"
+        pause_confirmed=False
+        try:
+            p.locator("#status.ready").wait_for(timeout=8500)
+            phase="waiting-pause"
+            pause(p)
+            pause_confirmed=True
+            phase="paused-pre-click"
+        except (PlaywrightError,RuntimeError) as error:
+            observation=read_field_preflight(p,expected,label,arm_name,version,phase,
+                                             errors,console_errors,denied,pause_confirmed)
+            observation["driverErrorType"]=type(error).__name__
+            observation["problems"]=field_preflight_gate(observation)
+            raise FieldPreflightError("ready or pause prerequisite not met",observation) from error
+
+        observation=read_field_preflight(p,expected,label,arm_name,version,phase,
+                                         errors,console_errors,denied,pause_confirmed)
+        observation["problems"]=field_preflight_gate(observation)
+        if observation["problems"]:
+            raise FieldPreflightError("first field preflight prerequisite not met",observation)
         need(p.evaluate(IDB,None)==expected and p.evaluate("performance.now()")<11500 and
              p.evaluate("window.__save1535.writes.length")==0,"checkpoint changed/timed autosave may overlap")
         p.evaluate("o=>{window.__save1535.armed=o}",{"text":encoded,"symbol":symbol,"entryUrl":ORIGIN+PREFIX+entry})
@@ -251,7 +361,7 @@ def arm(browser, pair, data, version, candidate, corrupt=False):
              p.locator(".world-overlay #timeLabel").inner_text(timeout=2200).strip()==label,
              "new app document advanced or wrote before verification")
         need(not errors and not denied and seen=={entry:digest,"runtime/lifelens_core.js":LOADER,"runtime/lifelens_core.wasm":WASM}, "unexpected browser error, request, or runtime")
-        return {**stats,"recordVersion":version,"recordBytes":size,"recordSha256":fixture_sha,
+        return {**stats,"fieldPreflight":observation,"recordVersion":version,"recordBytes":size,"recordSha256":fixture_sha,
                 "seed":SEED,"minute":minute,"wasm":WASM,"entry":digest}
     finally: ctx.close()
 
@@ -287,7 +397,7 @@ def main():
     for key in ("v9","v8","base-tree","candidate-tree","chrome"):
         ap.add_argument("--"+key,type=Path)
     a=ap.parse_args()
-    for js in (INIT,"("+IDB+")"):
+    for js in (INIT,"("+IDB+")","("+FIELD_PREFLIGHT+")"):
         subprocess.run(["node","--check"],input=js,text=True,check=True)
     if a.check_source:
         need(not any((a.v9,a.v8,a.base_tree,a.candidate_tree,a.chrome)),"source-only mode precludes inputs")
@@ -321,5 +431,10 @@ if __name__ == "__main__":
     try: main()
     except Exception as error:
         # Driver errors could include arguments. No raw checkpoint logging.
-        print(json.dumps({"stage":"STOPPED","type":type(error).__name__,"reason":str(error) if type(error) is RuntimeError else "generated input, runtime or browser precondition failed; no acceptance"}),flush=True)
+        row={"stage":"STOPPED","type":type(error).__name__,
+             "reason":str(error) if type(error) is RuntimeError or isinstance(error,FieldPreflightError)
+                else "generated input, runtime or browser precondition failed; no acceptance"}
+        if isinstance(error,FieldPreflightError):
+            row["fieldPreflight"]=error.observation
+        print(json.dumps(row),flush=True)
         raise SystemExit(1)

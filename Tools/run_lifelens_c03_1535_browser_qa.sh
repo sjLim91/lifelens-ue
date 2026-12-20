@@ -49,7 +49,7 @@ done
 
 probe="$root/Tools/lifelens-1535-controlled-v9-browser.py"
 py="$RUNNER_TEMP/c03-1535-probe-venv/bin/python"
-printf '%s  %s\n' 315f762dbbcfa40f85a02bf223ce9dd97de3bde69a4c48f6ae051da143874ad0 "$probe" | sha256sum --strict --check
+printf '%s  %s\n' 351ba99f571caf59b082f79aba2326ec050152fc6e6d9f1775753466f5c3a82c "$probe" | sha256sum --strict --check
 generator="$root/Tools/lifelens-1535-generate-v9.mjs"
 setup="$root/Tools/lifelens-1535-dating-setup.cpp"
 printf '%s  %s\n' 280e3c31e35c4009203821ab46af190b003d525813a2b20e49babd1fa1026632 "$generator" 524b98a17d9cceec69c18ac2486e986e5a2e878fbe0c6455c42c87ffe2096f51 "$setup" | sha256sum --strict --check
