@@ -3,9 +3,15 @@ on:
   # Automatic checks are consolidated in web-checks.yml / core-tests.yml.
   # Keep this focused manual replay available for diagnostics.
   workflow_dispatch:
+  push:
+    branches: [validation/e21-1533-runtime-native]
+    paths:
+      - '.github/workflows/production-logistics-check.yml'
+      - 'Tools/qa_e21_runtime_store.cpp'
 
 jobs:
   presentation:
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/validation/e21-1533-runtime-native'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,5 +47,82 @@ jobs:
           name: production-logistics-review
           path: web/tests/production-logistics/review/
 
-
-
+  e21-runtime-native:
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.repository == 'sjLim91/lifelens-ue' &&
+      github.ref == 'refs/heads/validation/e21-1533-runtime-native'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: qa
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: cf272e17056080a56f663bfa8dbd3611fc1f13f5
+          path: core-source
+          persist-credentials: false
+      - name: 기존 창고 통제 설정의 실제 Store 발급만 검증
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C TZ=UTC
+          unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CMAKE_GENERATOR CMAKE_TOOLCHAIN_FILE CMAKE_PREFIX_PATH
+          ref=cf272e17056080a56f663bfa8dbd3611fc1f13f5
+          out="$RUNNER_TEMP/e21-runtime-native-summary.txt"
+          stage=provenance
+          trap 'rc=$?; printf "stage=%s exit=%s\n" "$stage" "$rc" >> "$out"' EXIT
+          printf 'candidate=%s validation=%s max_minutes=240 controlled_setup=original_storage_progression\n' "$ref" "$GITHUB_SHA" > "$out"
+          test "$(git -C qa rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C core-source rev-parse HEAD)" = "$ref"
+          test "$(git -C core-source rev-parse HEAD^{tree})" = b67ad5e966f054c0538620d3aece8373d27c0b17
+          test "$(git -C core-source rev-parse HEAD:Source/LifeLensCore/tests/test_primitive_storage_progression.cpp)" = 76ff7fee2f96605856192fc804408ab76535e935
+          test -z "$(git -C core-source status --porcelain -- Source/LifeLensCore)"
+          if git -C core-source config --local --get-regexp '^http[.].*[.]extraheader$' >/dev/null; then exit 2; fi
+          test "$(sha256sum qa/Tools/qa_e21_runtime_store.cpp | cut -d ' ' -f 1)" = 1cde559dcdc91d60311d7d11bc7bd6d7b77f1739d9b1d2eb29fedbdcda24536e
+          (. /etc/os-release; [[ "$ID" == ubuntu && "$VERSION_ID" == 26.04 ]])
+          test "$(/usr/bin/c++ -dumpfullversion)" = 15.2.0
+          echo 'compiler=GNU15.2.0 runner=ubuntu-26.04' >> "$out"
+          stage=setup_and_build
+          private=$(mktemp -d "$RUNNER_TEMP/e21-native.XXXXXX")
+          python3 - "$private/gate.cpp" <<'PY'
+          import pathlib,sys
+          source=pathlib.Path("core-source/Source/LifeLensCore/tests/test_primitive_storage_progression.cpp").read_text()
+          wrapper=pathlib.Path("qa/Tools/qa_e21_runtime_store.cpp").resolve()
+          start="int main()\n{"
+          stop="    CHECK(world.facilities[0].pos.y==world.storageSites[0].pos.y);\n"
+          assert source.count(start)==1 and source.count(stop)==1
+          prefix,body=source.split(start,1)
+          setup=body.split(stop,1)[0]+stop
+          call="    return verifyE21NativeStore(simulation,resident.id,world.facilities.front().id,world.storageSites.front().id);\n}\n"
+          pathlib.Path(sys.argv[1]).write_text(prefix+'#include "'+str(wrapper)+'"\n'+start+setup+call)
+          PY
+          timeout 60s cmake -S core-source/Source/LifeLensCore -B "$private/build" \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=/usr/bin/c++ > "$private/config.log" 2>&1
+          timeout 600s cmake --build "$private/build" --target lifelens_core -j2 > "$private/build.log" 2>&1
+          timeout 180s /usr/bin/c++ -std=c++17 -O3 -DNDEBUG -UNDEBUG -ffp-contract=off \
+            -Icore-source/Source/LifeLensCore/include "$private/gate.cpp" \
+            "$private/build/liblifelens_core.a" -o "$private/gate" > "$private/link.log" 2>&1
+          stage=bounded_real_issuance
+          rc=0
+          timeout 120s "$private/gate" > "$private/run.log" 2>&1 || rc=$?
+          if [[ "$rc" == 13 ]]; then
+            grep -Fx 'E21_NATIVE_STOP no_verified_issued_pair' "$private/run.log" >> "$out"
+            exit 13
+          fi
+          test "$rc" = 0
+          test "$(grep -Ec '^E21_NATIVE_ARM operational actor=[1-9][0-9]* token=[1-9][0-9]* minute=[0-9]+ held=3->2 banked=1->2 completion_count=1$' "$private/run.log")" = 1
+          test "$(grep -Ec '^E21_NATIVE_ARM ruined actor=[1-9][0-9]* token=[1-9][0-9]* minute=[0-9]+ held=3->3 banked=1->1 completion_count=0$' "$private/run.log")" = 1
+          grep -E '^E21_NATIVE_ARM (operational|ruined) actor=[1-9][0-9]* token=[1-9][0-9]* minute=[0-9]+ held=3->[23] banked=1->[12] completion_count=[01]$' "$private/run.log" >> "$out"
+          stage=completed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: e21-runtime-native-summary
+          path: ${{ runner.temp }}/e21-runtime-native-summary.txt
+          if-no-files-found: warn
+          retention-days: 7
