@@ -4414,20 +4414,29 @@ void Simulation::advanceDependentCare()
 
         const double otherPhysicalNeed=std::max({
             sleepForCare,child.needs.bladder,child.needs.hygiene});
-        const bool thirstDominant=
-            child.needs.thirst>=ruleset_.utilityAI.urgentThreshold
-            && child.needs.thirst>=child.needs.hunger
-            && child.needs.thirst>=otherPhysicalNeed;
-        const bool hungerDominant=
-            child.needs.hunger>=ruleset_.utilityAI.urgentThreshold
-            && child.needs.hunger>child.needs.thirst
-            && child.needs.hunger>=otherPhysicalNeed;
-
-        // At physical contact, address a critical nutrition/hydration
-        // deficit when only hygiene is numerically higher. Do not change
-        // routing, provision acquisition, or unrelated priority comparisons.
-        const bool waterFirst=child.needs.thirst>=child.needs.hunger;
+        // A dependent cannot fetch their own drink. Use the health model's
+        // existing danger band, independent of the time of the daily roll.
+        // Sleep/hygiene may both be saturated while intake is already lethal.
+        DailyHealthInputs intake;
+        intake.thirst01=child.needs.thirst;
+        const double thirstRisk=deprivationFatalChance(intake);
+        intake.thirst01=0;
+        intake.hunger01=child.needs.hunger;
+        const double hungerRisk=deprivationFatalChance(intake);
+        const bool deprivationRisk=criticalDirectCare && (thirstRisk>0 || hungerRisk>0);
+        const bool waterFirst=deprivationRisk ? thirstRisk>=hungerRisk
+            : child.needs.thirst>=child.needs.hunger;
         const double criticalIntakeNeed=waterFirst ? child.needs.thirst : child.needs.hunger;
+        // Toddlers cannot nurse. Leave time for a physical round trip to
+        // a food/water source once intake crosses the survival threshold.
+        const bool urgentDelivery=deprivationRisk || (criticalDirectCare
+            && child.lifeStage==LifeStage::Toddler
+            && criticalIntakeNeed>=CriticalSurvivalPreemptThreshold);
+        const bool dominantIntake=urgentDelivery
+            || (criticalIntakeNeed>=ruleset_.utilityAI.urgentThreshold
+                && criticalIntakeNeed>=otherPhysicalNeed);
+        const bool thirstDominant=waterFirst && dominantIntake;
+        const bool hungerDominant=!waterFirst && dominantIntake;
         const bool hygieneMasksCriticalIntake=criticalDirectCare
             &&criticalIntakeNeed>=CriticalSurvivalPreemptThreshold
             &&child.needs.hygiene>criticalIntakeNeed
@@ -4435,6 +4444,7 @@ void Simulation::advanceDependentCare()
 
         Character* chosenCaregiver=nullptr;
         bool chosenCriticalIntake=false;
+        int chosenIntakeDistance=0;
         ParentingDecision chosenDecision;
         ParentingContext chosenContext;
         chosenDecision.utility=-1.0;
@@ -4588,11 +4598,12 @@ void Simulation::advanceDependentCare()
                     }
                 }
 
-                const bool physicalCriticalIntake=hygieneMasksCriticalIntake
-                    &&childPosition!=runtime_.end()
-                    &&contextActionNearTarget(
-                        caregiverRuntime->second.pos,childPosition->second.pos,1)
-                    &&(waterFirst ? context.waterAvailable : context.foodAvailable);
+                const int distance=childPosition==runtime_.end() ? -1
+                    : manhattan(caregiverRuntime->second.pos,childPosition->second.pos);
+                const bool physicalCriticalIntake=distance>=0
+                    && (urgentDelivery || (hygieneMasksCriticalIntake && contextActionNearTarget(
+                        caregiverRuntime->second.pos,childPosition->second.pos,1)))
+                    && (waterFirst ? context.waterAvailable : context.foodAvailable);
                 ParentingDecision decision;
                 if(physicalCriticalIntake){
                     decision.action=ParentingAction::Feed;
@@ -4623,8 +4634,14 @@ void Simulation::advanceDependentCare()
                     +residentCognitiveCarePreference(
                         world_,acceptedCognitiveDecisions_,
                         *caregiver,child);
+                // Prefer the shortest real handoff for emergency provision.
+                // The existing parenting command still travels and pays at contact.
+                const bool preferCloser=urgentDelivery && physicalCriticalIntake
+                    && chosenCriticalIntake && distance!=chosenIntakeDistance;
                 if((physicalCriticalIntake && !chosenCriticalIntake)
-                   ||(physicalCriticalIntake==chosenCriticalIntake && rank>chosenCareRank)){
+                   ||(physicalCriticalIntake==chosenCriticalIntake
+                      && (preferCloser ? distance<chosenIntakeDistance : rank>chosenCareRank))){
+                    chosenIntakeDistance=distance;
                     chosenCareRank=rank;
                     chosenCriticalIntake=physicalCriticalIntake;
                     chosenCaregiver=caregiver;
