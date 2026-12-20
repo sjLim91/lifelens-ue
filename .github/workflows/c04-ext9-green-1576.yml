@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   exact-candidate:
-    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c04-ext9-green-1576' && github.event_name == 'push' && github.event.created == true
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c04-ext9-green-1576' && github.event_name == 'push' && github.event.created == false && github.event.before == 'e747be3773dce395e6762894b90a3440ded27255'
     runs-on: ubuntu-26.04
     timeout-minutes: 16
     steps:
@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: "Read only the exact #1576 candidate"
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -58,7 +58,7 @@ jobs:
         run: bash Tools/run_c04_ext9_green_1576.sh
       - name: Preserve production-build metadata and observations only
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b490449e92b4886f43607fa02
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: c04-ext9-green-1576-${{ github.run_id }}
           path: artifacts/c04-ext9-green-1576/
