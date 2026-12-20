@@ -1,0 +1,50 @@
+{
+  "sourceMain": "3930e399ba382917799cf55b2709518bb4694708",
+  "core": "e79ea98dc8fe2aeced74cd89995a214d728b18d9",
+  "pages": "46f4c9e4aca2749edf385b7a79624e2304e113bd",
+  "seed": "2",
+  "inputSaveSha": "05a37413126b128392917fcbd907c64a6f2fb3cde607a0bacde03bd2f84f8ece",
+  "inputSaveBytes": 17317,
+  "outputSaveSha": "4cd8b351de41c568b5757cc100873ae8517b4e13865c71e168182cdda606847f",
+  "outputSaveBytes": 221881,
+  "begin": {
+    "minute": 480,
+    "center": [
+      18,
+      35,
+      10
+    ],
+    "shaByQuery": {
+      "worldOverview": "d92978814ceb87dd6daf93579d4de9f6aa62923ae89baa99f933c6e58a2daec7",
+      "earthScenario": "9c9729d235cfd4897778afaf5651db6b7e91ca68f8c5d052d66de5e09734d668",
+      "earthSolar": "9c9729d235cfd4897778afaf5651db6b7e91ca68f8c5d052d66de5e09734d668",
+      "residentRuntime": "48e9d728d5d91d42ddba0bd0778e33c442c0afbb078d628a45d6c72eead0f16a",
+      "residents": "afd131c35ed2444642facfa7cfdc99900faa2d4ed26f84fb4b80e91911398f7b",
+      "stableTerrainTraceWildlife": "4aadac35816a05f836fe11006f6eeb880ecd8b1a37437f89c3008c1d8c0dec41",
+      "dynamicEnvironment": "9f38906e346d52ccba6d2ec7513ec4a9a7c453e2b393fa0d467b86558d4e2362",
+      "recentSocial": "d42ddc0dbab01e61fb0a0d8d67c68399bd05e183a9d845e9e8f79e3aa39e32cf",
+      "civilization": "6e645197027024487808dc973b380ea343af33b3b25c6a6836723ce18b459e7a",
+      "worldObjects": "415db84890d946649d15518ccc59d093456636799c49c1e2ddfdbcd9427c2053"
+    }
+  },
+  "end": {
+    "minute": 3360,
+    "center": [
+      17,
+      35,
+      10
+    ],
+    "shaByQuery": {
+      "worldOverview": "3e84d08e22c47884dee59d6a0253f55040d614433a29f6faefce32ff5aad5c9c",
+      "earthScenario": "9c9729d235cfd4897778afaf5651db6b7e91ca68f8c5d052d66de5e09734d668",
+      "earthSolar": "9c9729d235cfd4897778afaf5651db6b7e91ca68f8c5d052d66de5e09734d668",
+      "residentRuntime": "847a0925a6450f6df9f1e393761f6ce37a15a9fc8c6c7ee7f0a0583bf3f42c2f",
+      "residents": "c65fd336733e296e30a6007ec63b8a9ee517258a5b1a3ab2e111cb95bd0c428c",
+      "stableTerrainTraceWildlife": "30f016b35b178c196fd2754caf1622804852b216f128eed28ecff205290c5070",
+      "dynamicEnvironment": "3ff17138eda70f7f52c06a1c7598a77c59a3dfecaf2192c46fc0a3ef76e6b42b",
+      "recentSocial": "d42ddc0dbab01e61fb0a0d8d67c68399bd05e183a9d845e9e8f79e3aa39e32cf",
+      "civilization": "4bd95564a2a3cdd407047e41f2f922b496972042b153043973c641c441c5b11f",
+      "worldObjects": "415db84890d946649d15518ccc59d093456636799c49c1e2ddfdbcd9427c2053"
+    }
+  }
+}

@@ -1,0 +1,107 @@
+name: LifeLens C01 exact e79 fast-forward CPU symbol evidence
+on:
+  push:
+    branches: [validation/c01-e79-fast-forward-symbol-profile-20261220]
+permissions:
+  contents: read
+concurrency:
+  group: lifelens-c01-e79-fast-forward-symbol-profile-20261220
+  cancel-in-progress: false
+jobs:
+  exact-wasm-cpu-profile:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.event_name == 'push' && github.ref == 'refs/heads/validation/c01-e79-fast-forward-symbol-profile-20261220'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out only the validation ref
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact historical parent and four-file validation scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=e79ea98dc8fe2aeced74cd89995a214d728b18d9
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $base"
+          git diff --check "$base" HEAD
+          diff -u <(printf '%s\n' .github/workflows/c01-e79-fast-forward-symbol-profile.yml Tools/qa-c01-e79-profile/expected.json Tools/qa-c01-e79-profile/probe.mjs Tools/qa-c01-e79-profile/symbols-only.cmake) <(git diff --name-only --no-renames "$base" HEAD)
+          test "$(git rev-parse HEAD:Source)" = "$(git rev-parse "$base:Source")"
+          test "$(git rev-parse HEAD:web)" = "$(git rev-parse "$base:web")"
+          mkdir "$RUNNER_TEMP/c01-e79-symbol-evidence"
+          sha256sum .github/workflows/c01-e79-fast-forward-symbol-profile.yml Tools/qa-c01-e79-profile/* > "$RUNNER_TEMP/c01-e79-symbol-evidence/source.sha256"
+      - name: Mount the archived GitHub Pages bytes
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 46f4c9e4aca2749edf385b7a79624e2304e113bd
+          path: c01-profile-pages
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install the exact existing official WASM compiler package
+        shell: bash
+        run: |
+          set -euo pipefail
+          (. /etc/os-release; test "$ID $VERSION_ID" = 'ubuntu 26.04')
+          test "$(id -u)" -ne 0
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends emscripten=3.1.69+dfsg-4
+          test "$(dpkg-query -W -f='${Version}' emscripten)" = '3.1.69+dfsg-4'
+          { emcc --version; dpkg-query -W emscripten; cmake --version; } > "$RUNNER_TEMP/c01-e79-symbol-evidence/compiler.txt"
+      - name: Recreate Release linker output with the symbol sidecar alone
+        shell: bash
+        run: |
+          set -euo pipefail
+          pinned="$GITHUB_WORKSPACE/c01-profile-pages"
+          q="$GITHUB_WORKSPACE/Tools/qa-c01-e79-profile"
+          evidence="$RUNNER_TEMP/c01-e79-symbol-evidence"
+          build="$RUNNER_TEMP/c01-e79-exact-symbol-build"
+          test "$(git -C "$pinned" rev-parse HEAD)" = 46f4c9e4aca2749edf385b7a79624e2304e113bd
+          test "$(git -C "$pinned" rev-parse HEAD^{tree})" = 7322d8b07b9a891a1430c52baf0d1abf62ea7117
+          test "$(cat "$pinned/runtime/RUNTIME_COMMIT.txt")" = e79ea98dc8fe2aeced74cd89995a214d728b18d9
+          (
+            cd "$pinned/runtime"
+            printf '%s\n' 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' \
+              '5a21656c426345d0fb33a432672470a3a385989d6c6ef88f309446bf4418f2a7  lifelens_core.wasm' | sha256sum --strict --check -
+          ) | tee "$evidence/release-pins.log"
+          emcmake cmake -S Source/LifeLensCore -B "$build" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PROJECT_INCLUDE="$q/symbols-only.cmake" 2>&1 | tee "$evidence/configure.log"
+          cmake --build "$build" --target lifelens_web_core --verbose -j 2>&1 | tee "$evidence/build.log"
+          grep -F -- --emit-symbol-map "$evidence/build.log" | grep -F -- -sENVIRONMENT=web > "$evidence/effective-link.log"
+          test "$(wc -l < "$evidence/effective-link.log")" = 1
+          test -s "$build/web/lifelens_core.js.symbols"
+          sha256sum "$pinned/runtime/lifelens_core.js" "$pinned/runtime/lifelens_core.wasm" \
+            "$build/web/lifelens_core.js" "$build/web/lifelens_core.wasm" "$build/web/lifelens_core.js.symbols" > "$evidence/binaries.sha256"
+          cmp "$pinned/runtime/lifelens_core.js" "$build/web/lifelens_core.js"
+          cmp "$pinned/runtime/lifelens_core.wasm" "$build/web/lifelens_core.wasm"
+          cp "$build/web/lifelens_core.js.symbols" "$evidence/symbols.txt"
+          cp "$pinned/runtime/lifelens_core.js" "$RUNNER_TEMP/c01-e79-profile-public-loader.mjs"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Capture five independent processes with exact seed2 semantics
+        shell: bash
+        run: |
+          set -euo pipefail
+          q="$GITHUB_WORKSPACE/Tools/qa-c01-e79-profile"
+          e="$RUNNER_TEMP/c01-e79-symbol-evidence"
+          test "$(node -p process.version)" = v24.22.3
+          node --check "$q/probe.mjs"
+          node "$q/probe.mjs" self-test | tee "$e/self-test.log"
+          i=0
+          for mode in fresh restore fresh restore fresh; do
+            i=$((i+1))
+            timeout --kill-after=2s 15s node "$q/probe.mjs" "$mode" "$RUNNER_TEMP/c01-e79-profile-public-loader.mjs" \
+              "$GITHUB_WORKSPACE/c01-profile-pages/runtime/lifelens_core.wasm" "$q/expected.json" "$e/arm-$i" "$e/symbols.txt" \
+              | tee "$e/arm-$i.log"
+          done
+          node "$q/probe.mjs" aggregate "$e/decision.json" "$q/expected.json" "$e"/arm-?.json | tee "$e/decision.log"
+          cp "$q/expected.json" "$e/expected.json"
+      - name: Preserve bounded CPU findings or exact failure without any save/runtime file
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c01-e79-cpu-symbols-${{ github.run_id }}
+          path: ${{ runner.temp }}/c01-e79-symbol-evidence/
+          if-no-files-found: warn
+          retention-days: 14
