@@ -24,6 +24,8 @@ export interface WorldSessionSnapshot {
   earthScenario: CoreEarthScenarioObservation;
   earthSolar: CoreEarthSolarObservation;
   residents: Resident[];
+  // Exact compact Core death rows from the last observation interval; never live residents.
+  confirmedResidentDeaths: Resident[];
   // Full Core records, including deceased residents, for explicit captures.
   // The render-facing list above remains filtered by ResidentContinuity.
   residentDetails: Resident[];
@@ -48,6 +50,7 @@ export class WorldSession {
   private recenterRequested = false;
   private residentDetailRefreshCountdown = 0;
   private residentDetailSnapshot: Resident[] = [];
+  private lastCompleteResidentMinute: { seed: string; minute: number } | null = null;
   private readonly observedWrapProduction = new Map<string, number>();
   private readonly observedStorageDelivery = new Map<string, { minute: number; witness?: ResidentMemory }>();
   private worldActivityRefreshCountdown = 0;
@@ -132,6 +135,7 @@ export class WorldSession {
     this.recenterRequested = true;
     this.residentDetailRefreshCountdown = 0;
     this.residentDetailSnapshot = [];
+    this.lastCompleteResidentMinute = null;
     this.observedWrapProduction.clear();
     this.observedStorageDelivery.clear();
     this.worldActivityRefreshCountdown = 0;
@@ -212,6 +216,19 @@ export class WorldSession {
     const newlyObservedWraps = new Set<string>();
     const newStorageReceipts = new Map<string, number>();
     const observedMinute = overview.minute;
+    const confirmedResidentDeaths: Resident[] = [];
+    const worldSeed = overview.worldSeed;
+    const nextCompleteResidentMinute = typeof worldSeed !== 'undefined'
+      && residentRuntimePayload.available !== false && Array.isArray(residentRuntimePayload.residents)
+      && typeof observedMinute === 'number' && Number.isSafeInteger(observedMinute) && observedMinute >= 0
+      && typeof overview.totalResidents === 'number' && Number.isSafeInteger(overview.totalResidents)
+      && runtimeIds.size === runtimeResidents.length && runtimeIds.size === overview.totalResidents
+      ? { seed: String(worldSeed), minute: observedMinute } : null;
+    const previousCompleteResidentMinute = this.lastCompleteResidentMinute;
+    const deathWindowStart = nextCompleteResidentMinute && previousCompleteResidentMinute
+      && previousCompleteResidentMinute.seed === nextCompleteResidentMinute.seed
+      && previousCompleteResidentMinute.minute < nextCompleteResidentMinute.minute
+      ? previousCompleteResidentMinute.minute : undefined;
     if (residentRuntimePayload.available !== false && typeof observedMinute === 'number'
       && Number.isSafeInteger(observedMinute)) {
       for (const id of this.observedWrapProduction.keys()) {
@@ -221,6 +238,11 @@ export class WorldSession {
         if (!runtimeIds.has(id)) this.observedStorageDelivery.delete(id);
       }
       for (const resident of runtimeResidents) {
+        const deathMinute = resident.deathMinute;
+        if (deathWindowStart !== undefined && resident.alive === false && typeof deathMinute === 'number'
+          && Number.isSafeInteger(deathMinute) && deathMinute > deathWindowStart && deathMinute <= observedMinute) {
+          confirmedResidentDeaths.push(resident);
+        }
         const receiptMinute = primitiveStorageDeliveryReceiptMinute(resident);
         if (receiptMinute !== undefined && receiptMinute < observedMinute
           && receiptMinute > (this.observedStorageDelivery.get(resident.id)?.minute ?? -1)) {
@@ -498,11 +520,15 @@ export class WorldSession {
       throw new Error('최신 문명·시설 기록을 읽지 못해 고속 진행 요약을 만들 수 없습니다.');
     }
 
+    // Move the cursor only after a complete successful read. An unavailable
+    // or partial payload never supplies death facts or hides later exact facts.
+    if (nextCompleteResidentMinute) this.lastCompleteResidentMinute = nextCompleteResidentMinute;
     return {
       overview,
       earthScenario,
       earthSolar,
       residents,
+      confirmedResidentDeaths,
       residentDetails: this.residentDetailSnapshot,
       terrain,
       terrainStaticChanged,
