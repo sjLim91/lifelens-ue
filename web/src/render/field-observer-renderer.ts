@@ -483,7 +483,7 @@ export function paintFieldWorld(
     const cx=Math.floor(x/span),cy=Math.floor(y/span);
     const chunk=byChunk.get(cx+':'+cy);
     if(!chunk||!(chunk.waterKind==='River'||chunk.waterKind==='Lake'
-      ||chunk.waterKind==='Stream'||chunk.waterKind==='Wetland'))return false;
+      ||chunk.waterKind==='Stream'||chunk.waterKind==='Wetland'||chunk.waterKind==='Spring'))return false;
     return fieldInlandWaterClearance(chunk,x/span-cx,y/span-cy)>=-1e-9;
   };
   wildlifeMotion?.retain(animals);

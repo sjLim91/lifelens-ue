@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import ts from 'typescript';
+import {source as compileProduct} from '../procedural-environment/compile.mjs';
 
 const options={compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}};
 const source=async name=>ts.transpileModule(
@@ -87,3 +88,46 @@ assert.deepEqual([continued.clip,continued.direction,continued.gridX,continued.g
 const atNewTarget=reversal.frame(hare(-978,-912,'Flee'),900);
 assert.deepEqual([atNewTarget.clip,atNewTarget.gridX,atNewTarget.gridY],['idle',-978,-912]);
 console.log('PASS G07 real stationary Flee cannot relabel an already observed travel segment');
+
+// Unedited fish observations from the public Core's normal seed 8/v4 New Game,
+// minute 480, terrainWindowJson(-14,-14,0). Keep only render-relevant fields.
+const spring={x:-14,y:-14,elevation01:0.544086,waterKind:"Spring",waterFootprintRadiusCells:0.658123,waterFootprintLinear:true,salinity:"Fresh",waterAvailability:0.783819,hasDownstream:true,downstreamChunkX:-14,downstreamChunkY:-15,grassCoverage01:0.473892,forestCoverage01:0.372099,wetlandCoverage01:0.14863,rockCoverage01:0.495572};
+const springFish=[
+  ['-14:-14:9490469219700047881',-432,-438,110,'Female'],
+  ['-14:-14:9490469219700047882',-432,-434,111,'Male'],
+  ['-14:-14:9490469219700047883',-432,-443,79,'Female'],
+  ['-14:-14:9490469219700047884',-432,-432,76,'Female'],
+  ['-14:-14:9490469219700047885',-432,-444,79,'Male'],
+  ['-14:-14:9490469219700047886',-432,-441,101,'Male'],
+  ['-14:-14:9490469219700047887',-432,-448,93,'Male'],
+].map(([id,gridX,gridY,ageDays,sex])=>({id,gridX,gridY,ageDays,sex,
+  species:'FreshwaterFish',behavior:'Swim'}));
+const {paintFieldWorld}=await compileProduct('render/field-observer-renderer.ts');
+const paintedFish=(chunk,animals)=>{
+  const noop=()=>{};
+  const ctx={globalAlpha:1,...Object.fromEntries([
+    'clearRect','fillRect','beginPath','closePath','moveTo','lineTo','ellipse','fill',
+    'stroke','save','restore','translate','scale','rotate','arc','fillText','strokeText',
+  ].map(name=>[name,noop]))};
+  const actual=[];
+  const painter={draw:()=>false,rect:()=>null,image:()=>null,building:()=>null,
+    drawWildlife:(_,animal)=>{actual.push(animal.id);return true;}};
+  const view={width:390,height:844,zoom:3.6,centerChunkX:chunk.x,centerChunkY:chunk.y,
+    panX:0,panZ:0};
+  paintFieldWorld(ctx,view,{terrain:{available:true,worldSeed:'8',chunks:[chunk],
+    wildlife:{available:true,animals}},residents:[],civilization:{available:false},
+    centerX:chunk.x,centerY:chunk.y,worldMinute:480,paused:true},
+    {positionFor:()=>null},painter,undefined,0,undefined,new FieldWildlifeMotion());
+  return actual.sort();
+};
+assert.deepEqual(paintedFish(spring,springFish),springFish.map(a=>a.id).sort(),
+  'actual Spring fish all reach the 2.5D draw path');
+assert.deepEqual(paintedFish(spring,[
+  {...springFish[0],gridX:springFish[0].gridX+1},
+  {...springFish[1],gridY:springFish[1].gridY-32},
+]),[],'dry bank and missing owner chunk remain excluded');
+assert.deepEqual(paintedFish({...spring,waterKind:'Coast'},springFish),[],
+  'a non-freshwater surface remains excluded');
+assert.deepEqual(paintedFish({...spring,waterFootprintRadiusCells:0},springFish),[],
+  'a Spring label alone is not a wet footprint');
+console.log('PASS E11 actual v4 Spring fish reach the 2.5D painter; negative controls remain excluded');
