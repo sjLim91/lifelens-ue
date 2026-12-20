@@ -1263,7 +1263,14 @@ export function startObserverEngine(): () => void {
           restoreDurableRuntime(core, handoff);
           ordinaryValid = true;
         } catch {
-          // Do not preserve/retry an invalid or unsupported ordinary record.
+          if (core.usesCompatibilityFloor) {
+            // The floor cannot distinguish a newer format from damaged bytes.
+            // Keep the exact handoff and its durable predecessor unchanged.
+            // Running A here could autosave and strand the newer handoff.
+            ownedCore = null;
+            core.dispose();
+            throw Error('호환 모드에서 더 최신 기록을 열 수 없습니다. 기존 저장과 최신 기록은 그대로 보관했습니다. 이 탭을 새로고침해 다시 시도해 주세요.');
+          }
           restoreDurableRuntime(core, durable);
         }
         if (ordinaryValid) {
