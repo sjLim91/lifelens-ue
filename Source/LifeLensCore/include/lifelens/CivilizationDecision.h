@@ -1388,6 +1388,45 @@ inline constexpr std::array<ExperimentKind,17> CivilizationExperimentCatalog={{
     ExperimentKind::CastBronzePick,ExperimentKind::WeavePrimitiveWrap
 }};
 
+// Parents and apprentices who have reproduced what they learned can
+// preserve a practiced design directly on spare material.
+// This produces one personal record, never a society fact or an extra tablet.
+inline bool personalRecordMotivation(const World& world,const Character& self,
+    const ArtifactTechnique& technique)
+{
+    if(!technique.successes || technique.uses<2)return false;
+    if(technique.demonstrations>=2)return true;
+    if(self.childrenIds.empty())return false;
+    for(const auto& child:world.characters){
+        if(child.alive && std::find(self.childrenIds.begin(),self.childrenIds.end(),child.id)
+                           !=self.childrenIds.end())return true;
+    }
+    return false;
+}
+
+inline bool spareRecordMaterial(const Character& self,MaterialKind medium){
+    return (medium==MaterialKind::Clay || medium==MaterialKind::Wood)
+        && self.civilization.inventory.count(ItemKind::RawMaterial,medium)
+           >residentExchangeReserve(self,medium);
+}
+
+inline bool inscribePersonalRecord(const World& world,Character& self,
+    const CivilizationUtilityDecision& decision)
+{
+    auto& inv=self.civilization.inventory;
+    const auto* t=self.civilization.invention.find(decision.resourceNode);
+    if(!t || !artifactSafeToWork(self) || !artifactRecordSlotAvailable(inv)
+       || !personalRecordMotivation(world,self,*t) || decision.quantity!=1
+       || !spareRecordMaterial(self,decision.material))return false;
+    for(const auto& r:inv.artifactRecords)
+        if(artifactDesignId(r.design)==decision.resourceNode)return false;
+    if(!inv.remove(ItemKind::RawMaterial,decision.material,1))return false;
+    inv.artifactRecords.push_back({t->design,self.id,world.minute});
+    self.civilization.invention.record({ArtifactEventKind::Recorded,0,decision.resourceNode,
+        0,world.minute,1,7,1});
+    return true;
+}
+
 inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
     const World& world,
     const Character& self,
@@ -1468,8 +1507,8 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
                 +artifactPracticePriority(self,proposal->design));
             considerCivilizationDecision(best,candidate);
         }
-        if(artifactRecordSlotAvailable(self.civilization.inventory)
-           &&self.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)>0){
+        if(artifactRecordSlotAvailable(self.civilization.inventory)){
+            const bool tablet=self.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)>0;
             for(const auto& t:self.civilization.invention.techniques){
                 if(!t.reproducible())continue;
                 const auto id=artifactDesignId(t.design);
@@ -1477,9 +1516,23 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
                 for(const auto& r:self.civilization.inventory.artifactRecords)
                     recorded|=artifactDesignId(r.design)==id;
                 if(recorded)continue;
-                candidate.experiment=ExperimentKind::RecordArtifact;candidate.resourceNode=id;
-                candidate.material=t.design.parts.front().material;candidate.utility=0.32;
-                considerCivilizationDecision(best,candidate);break;
+                const bool motivated=personalRecordMotivation(world,self,t);
+                if(!tablet && !motivated)continue;
+                CivilizationUtilityDecision writing;
+                writing.intent=CivilizationIntent::Experiment;
+                writing.experiment=ExperimentKind::RecordArtifact;
+                writing.resourceNode=id;
+                writing.material=t.design.parts.front().material;
+                if(!tablet){
+                    writing.item=ItemKind::RecordTablet;
+                    writing.quantity=1;
+                    writing.material=spareRecordMaterial(self,MaterialKind::Clay)
+                        ?MaterialKind::Clay:MaterialKind::Wood;
+                    if(!spareRecordMaterial(self,writing.material))continue;
+                }
+                writing.utility=motivated ? 0.55+0.20*std::min(1.0,t.uses/20.0)+0.12*self.personality.conscientiousness
+                    +0.08*self.civilization.learningSkill : 0.32;
+                considerCivilizationDecision(best,writing);
             }
         }
     }
@@ -3454,7 +3507,9 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                ||decision.experiment==ExperimentKind::RecordArtifact){
                 result.success=decision.experiment==ExperimentKind::RepairArtifact
                     ?repairArtifact(self,decision.resourceNode,world.minute)
-                    :artifactSafeToWork(self)&&recordArtifactTechnique(self,decision.resourceNode,world.minute);
+                    :decision.item==ItemKind::RecordTablet
+                        ?inscribePersonalRecord(world,self,decision)
+                        :artifactSafeToWork(self)&&recordArtifactTechnique(self,decision.resourceNode,world.minute);
                 result.executed=result.success;result.event.actor=self.id;
                 result.event.type=CivilizationEventType::Crafted;
                 result.event.material=decision.material;return result;
