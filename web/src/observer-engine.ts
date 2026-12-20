@@ -693,7 +693,17 @@ export function startObserverEngine(): () => void {
         // Only this world's already-restored/committed lineage can authorize
         // replacement. Merely reading the latest slot could adopt another writer's row.
         const predecessor = lastDurableCheckpoint;
-        if (!predecessor || previousCore.worldOverview().worldSeed !== worldSeed)
+        if (!predecessor) {
+          // A failed first autosave left a live world, not a confirmed checkpoint.
+          // A rejected replay must not replace that document's save warning.
+          const failure = storageNotice?.failedSave;
+          if (!failure || failure.generation !== generation || failure.seed !== worldSeed) {
+            storageStatus('현재 월드의 저장본을 확인하지 못해 시드 재현을 시작하지 않았습니다. 저장이 확인되기 전에는 탭을 닫지 마세요.',
+              undefined, { seed: worldSeed, generation });
+          }
+          return false;
+        }
+        if (previousCore.worldOverview().worldSeed !== worldSeed)
           throw Error('재현하기 전 현재 시드의 저장본을 확인하지 못했습니다.');
         if (predecessor.worldSeed !== worldSeed || predecessor.earthOrigin !== null)
           throw new SeedReplayPredecessorChanged('기존 월드 저장이 달라져 재현으로 교체하지 않았습니다.');

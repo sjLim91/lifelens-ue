@@ -115,6 +115,50 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     tracker.reset();
     assert.equal(at(24,12,1800).pose,'idle');
   });
+  test('D07 destination cannot pull the body off its path before the next sample',()=>{
+    const m=new FieldResidentMotion(true);
+    const view=(x,y,t)=>m.frame({id:'2',alive:true,hasPosition:true,gridX:x,gridY:y,
+      lifeStage:'Adult',presentation:{active:true,phase:'Moving',hasTargetGrid:true,
+        targetGridX:3,targetGridY:7}},x,y,t,undefined,[],undefined,undefined,undefined,undefined,.342);
+    view(0,0,0);
+    view(3,0,500);
+    assert.equal(view(3,0,930).facing,'E');
+    const last=view(3,0,1000);
+    const first=view(0,0,1000);
+    assert.equal(first.facing,'W');
+    assert.equal(first.displayFacing,'E');
+    assert.equal(first.step,last.step);
+    assert.deepEqual(first.ground,last.ground);
+    assert.deepEqual([40,80,120,160].map(dt=>view(0,0,1000+dt).displayFacing),['NE','N','NW','W']);
+    const sole=f=>{
+      const rig=figureMotion({...figure,pose:'walk',phase:samplePhase('walk',f.step),
+        row:6,track:f.track});
+      const leg=rig.near.lift?rig.far:rig.near;
+      return [leg.foot[0]-2*leg.footSin,leg.foot[1]+.74*leg.footCos];
+    };
+    const a=sole(last),b=sole(first);
+    assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<.001);
+    assert.notEqual(figureKey({},first),figureKey({},last));
+  });
+  test('D07 close zoom scales stride and matches oblique ground displacement within the cadence limit',()=>{
+    const {stridePlan,travel}=source('render/field-walk.ts');
+    for(const [dx,dy] of [[60,0],[0,-57],[27,49],[-32,-21]]){
+      const path={from:{x:0,y:0},start:.25,...stridePlan(dx,dy,500,'Adult')};
+      assert.ok(path.cycles<=500/380&&path.track.distance<=58);
+      const at=u=>{
+        const f=travel(path,{x:dx,y:dy},500*u);
+        const rig=figureMotion({...figure,pose:'walk',phase:f.step,track:f.track});
+        return [rig.near,rig.far].map(l=>[l.foot[0]+u*dx,l.foot[1]+u*dy*.57,l.lift]);
+      };
+      let p=at(0);
+      for(let i=1;i<=60;i++){
+        const next=at(i/60);
+        for(let j=0;j<2;j++)if(!next[j][2]&&!p[j][2])
+          assert.ok(Math.hypot(next[j][0]-p[j][0],next[j][1]-p[j][1])<.001);
+        p=next;
+      }
+    }
+  });
   test('D07 stance cancels forward motion, with alternating toe lift and heel landing',()=>{
     const {footfall,cycleDistance}=source('render/field-walk.ts');
     for(const stage of ['Child','Adult','Elderly']){

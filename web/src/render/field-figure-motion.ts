@@ -1,11 +1,11 @@
-import {cycleDistance,footfall} from './field-walk';
+import {cycleDistance,footfall,plant,walkFrames,type FootTrack} from './field-walk';
 import {sampleGesture,startingDrop,type Gesture} from './field-figure-gesture';
 import type { FieldActionPose } from './field-resident-presentation';
 import type { LifeVisualStage } from './resident-life-presentation';
 
 export type Point=[number,number];
 export type FigureCondition={
-  gesture?:Gesture; cut?:number; worn?:boolean; fine?:boolean;
+  track?:FootTrack; gesture?:Gesture; cut?:number; worn?:boolean; fine?:boolean;
   belly?:number; unwell?:boolean; expression?:'smile'|'frown';
 };
 export type FigureState=FigureCondition & {
@@ -13,7 +13,7 @@ export type FigureState=FigureCondition & {
   wrap:boolean; phase:number; gather?:number; carry?:boolean;
 };
 export const cycleFrames=(pose:FieldActionPose)=>
-  pose==='restLow'?1:pose==='idle'||pose==='sleep'?16:pose==='walk'?32:28;
+  pose==='restLow'?1:pose==='idle'||pose==='sleep'?16:pose==='walk'?walkFrames:28;
 
 // Local lateral, forward and height axes. World translation belongs to Core.
 // Ground travel is sampled separately from the articulated pose.
@@ -24,6 +24,8 @@ export function figureMotion(s:FigureState){
   const t=phase*Math.PI*2,wave=Math.sin(t),pulse=(1-Math.cos(t))/2;
   const walking=p==='walk',elder=stage==='Elderly',small=stage==='Child'||stage==='Toddler'||stage==='Baby';
   const distance=cycleDistance(stage);
+  const track=walking?s.track:undefined;
+  const footSin=track?Math.sin(track.angle):sin,footCos=track?Math.cos(track.angle):cos;
   const stride=walking?Math.sin(t-.16)*distance*(s.carry?.09:.26):0;
   const beat=walking?Math.cos(t)**2:0;
   const idle=p==='idle',low=p==='restLow',watch=p==='huntWatch';
@@ -48,7 +50,7 @@ export function figureMotion(s:FigureState){
     const gait=walking?footfall(phase,side,distance):undefined;
     const lift=gait?.lift??0;
     const stance=side*((walking?3.35:4.6)+baseDrop*.14+(idle?1.45:0));
-    const reach=(gait?.reach??0)+(idle?side*2.7:0)-(baseDrop?baseDrop*.32:0);
+    const reach=(gait?.reach??0)*((track?.distance??distance)/distance)+(idle?side*2.7:0)-(baseDrop?baseDrop*.32:0);
     const foot=project(stance,reach,2+lift);
     const knee=project(stance+sway*.5,2+(idle&&side<0?2.6:0)+reach*.48+lift*1.1+crouch*.89,seat*.53+lift*.8);
     const rotation=walking?side*wave*1.55:0;
@@ -60,10 +62,17 @@ export function figureMotion(s:FigureState){
       const bend=Math.sqrt(Math.max(0,((seat-beat*1.68+.08)**2-length**2)/4));
       const forward=(reach+rotation)*.5+rise*bend/length;
       const height=(seat+2+lift)*.5+span*bend/length;
-      const joint=project((stance+sway+side*4.4)*.5,forward,height);
-      knee[0]=joint[0];
-      knee[1]=joint[1]+cos*forward*.25;
-      foot[1]+=cos*reach*.25;
+      // Feet follow the measured direction between the eight torso views.
+      foot[0]=footCos*stance-footSin*reach;
+      foot[1]=footSin*stance*.32+footCos*reach*.57-2-lift;
+      if(track?.pivot){
+        foot[1]+=lift;
+        plant(track,side,foot);
+        foot[1]-=lift;
+      }
+      const bendForward=forward-(reach+rotation)*.5;
+      knee[0]=(thigh[0]+foot[0])*.5-footSin*bendForward;
+      knee[1]=(sin*(sway+side*4.4)*.32+foot[1]+2+lift-footCos*reach*.57)*.5+footCos*forward*.57-height;
     }
     const shoulder=project(sway+side*breadth,lean+side*twist,chest-3);
     // Pose targets are local to the shoulder girdle, without inventory guesses.
@@ -101,7 +110,7 @@ export function figureMotion(s:FigureState){
     const fold=Math.max(0,1-(v*v+(h+3)**2+(u-breadth)**2)/570);
     const elbow=project(sway+side*((u+breadth)*.5+1.25+fold*4),lean+(v+side*twist)*.5-3-fold*3,
       chest+(h-3)*.5-1-fold*8);
-    return {side,foot,knee,thigh,shoulder,elbow,hand,lift,pitch:gait?.pitch??0};
+    return {side,foot,footSin,footCos,knee,thigh,shoulder,elbow,hand,lift,pitch:gait?.pitch??0};
   }
   const near=limb(sin<0?-1:1),far=limb(-near.side);
   return {head,neck,hip,near,far,sin,cos,small,elder,lean,beat,breadth,wave};

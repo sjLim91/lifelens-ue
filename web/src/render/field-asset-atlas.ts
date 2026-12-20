@@ -360,7 +360,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     if(row<0||!Number.isFinite(phase))return false;
     if(tones&&typeof document!=='undefined'&&typeof Path2D!=='undefined'){
       const action=detail?.stance??pose;
-      const state={gesture:detail?.gesture,cut:detail?.cut,worn:detail?.worn,fine:detail?.fine,
+      const state={track:detail?.track,gesture:detail?.gesture,cut:detail?.cut,worn:detail?.worn,fine:detail?.fine,
         belly:detail?.belly,unwell:detail?.unwell,expression:detail?.expression,
         female,wrap:wrapped,row:pose==='sleep'?fieldSleepSideRows[row]:row,
         stage:sleepStage,pose:action,phase:samplePhase(action,phase),carry:detail?.carry,
