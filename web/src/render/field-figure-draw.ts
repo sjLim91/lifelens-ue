@@ -58,7 +58,7 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
     c.restore();return;
   }
   function leg(l:typeof near){
-    const {foot,knee,thigh}=l;
+    const {foot,knee,thigh,footSin:sin,footCos:cos}=l;
     const footX=foot[0]-sin*2+l.side*.56,footY=foot[1]+cos*.74;
     segment(thigh,knee,4.8,3.38,shadow,1.17);
     segment(knee,foot,3.03,1.66,skin,1.92);
