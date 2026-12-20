@@ -40,7 +40,18 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
   test('D08 each specialized track closes, keeps both feet planted and changes hand positions',()=>{
     const base={kind:'Civilization',active:true,phase:'Interacting',civilizationIntent:'Craft',
       facilityId:'1',facilityKind:'CultivatedPlot',contextActionToken:'17'};
-    const gestures=[];
+    const clay={...base,civilizationIntent:'Experiment',civilizationExperiment:'ComposeMaterials',
+      civilizationMaterial:'Clay',formingClayBowl:true,hasTargetGrid:false,facilityAction:'None',
+      facilityId:'0',civilizationResourceNode:'15171401966717868459'};
+    assert.equal(gestureFor('craft',clay),'pottery');
+    assert.equal(fieldResidentAction({alive:true,presentation:clay},0,0).pose,'craft');
+    for(const missing of [{formingClayBowl:undefined},{civilizationMaterial:'Stone'},
+      {phase:'Moving'},{active:false},{contextActionToken:'0'},{civilizationResourceNode:'0'},
+      {hasTargetGrid:true},{kind:'KnowledgeTeaching'}]){
+      assert.notEqual(gestureFor('craft',{...clay,...missing}),'pottery');
+      assert.notEqual(fieldResidentAction({alive:true,presentation:{...clay,...missing}},0,0).pose,'craft');
+    }
+    const gestures=[['craft','pottery']];
     for(const [pose,actions] of Object.entries({
       tend:['Plant','Water','Harvest','Tend'],build:['Work','Repair','Improve'],
       work:['DeliverMaterial','CollectMetal','LoadSmeltCharge','Fuel','Ignite']
@@ -74,7 +85,7 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       }
       paths.add(JSON.stringify(path));
     }
-    assert.equal(paths.size,27);
+    assert.equal(paths.size,28);
   });
   test('D06 only actual worn fiber changes weave and wear, never an inventory item',()=>{
     const garment={item:'PrimitiveWrap',material:'Fiber',quantity:1,durability:.3,quality:.85};

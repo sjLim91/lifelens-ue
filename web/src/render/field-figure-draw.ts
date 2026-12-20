@@ -91,6 +91,22 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
   segment(neck,head,4.1,3.8,shadow);
   tunic(neck,hip,sin,front);
   hem(hip,sin,s.pose==='walk'?Math.sin(s.phase*Math.PI*2-.34):s.gesture?wave*.23:0,Math.max(0,(36+hip[1])*.22));
+  // A clay workpiece, not an equipped or already fired vessel. Anchor the
+  // base to the supporting palm. Back views occlude it behind the tunic.
+  if(s.gesture==='pottery' && (front||profile)){
+    const support=near.side===1?near.hand:far.hand;
+    const press=(1-Math.cos(s.phase*2*Math.PI))*.5;
+    const x=support[0]-cos*5.5, y=support[1]-1.2-sin*1.7;
+    c.save();c.translate(x,y);c.scale(.93+.09*press,1-.10*press);
+    oval(0,1,6,1.6,'#3c140c55');
+    path('M-8 -6 Q-7 1 0 1 Q7 1 8 -6Z',
+      b.gradient(-8,0,15,0,'#6f3325','#d78652','#ba6238','#713421'),'#542a1d',.6);
+    path('M-6 -3 Q0 0 6 -3',undefined,'#854025',.55);
+    oval(0,-6,8.2,3.2,'#e99d65');
+    oval(0,-6,6.8,2.25,glow(1,-5,7,'#713322','#55231b','#9e482e'));
+    path('M-7 -7 Q-4 -9 1 -8.8',undefined,'#ffd3a0',.8);
+    c.restore();
+  }
   const face=()=>{
     c.save();c.translate(...head);
     const nod=s.gesture?Math.sin(s.phase*Math.PI*2-.6)*.055:s.pose==='idle'?.038*wave:0;
