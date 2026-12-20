@@ -27,3 +27,32 @@ export function residentPortableRepair(resident: Resident,
     && Array.isArray(instance.parts) && instance.parts.length > 0
     && instance.parts[0]?.material === p.civilizationMaterial;
 }
+
+/** Core can retain the completed local repair as a short Craft presentation.
+ * Only its own same-minute paid ledger row makes it safe to hide the stale
+ * live cue. The observer's existing repair history owns the outcome text. */
+export function hasSettledPortableRepair(resident: Resident,
+  p: ResidentPresentationDirective): boolean {
+  if (resident.alive !== true || resident.hasPosition !== true || p.active !== true
+    || p.kind !== 'Civilization' || p.phase !== 'Interacting' || p.civilizationIntent !== 'Craft'
+    || p.civilizationExperiment !== undefined || p.civilizationTechnique !== 'None'
+    || p.civilizationItem !== 'RawMaterial' || p.civilizationQuantity !== 0
+    || p.contextActionToken !== '0' || p.durationTicks !== 0
+    || p.hasTargetGrid !== false || p.hasObjectTarget !== false
+    || p.facilityId !== '0' || p.facilityAction !== 'None' || p.civilizationStorage !== '0'
+    || !positiveUint64(p.civilizationResourceNode)
+    || typeof p.issuedMinute !== 'number' || !Number.isSafeInteger(p.issuedMinute) || p.issuedMinute < 0) return false;
+  const { events, artifacts } = resident.civilization?.invention ?? {};
+  if (!Array.isArray(events) || !Array.isArray(artifacts)) return false;
+  const paid = events.filter(event => event?.kind === 4 /* Core ArtifactEventKind::Repaired */
+    && event.artifactId === p.civilizationResourceNode && positiveUint64(event.designId)
+    && event.minute === p.issuedMinute && event.otherId === '0'
+    && Number.isSafeInteger(event.rawUnits) && event.rawUnits > 0
+    && Number.isFinite(event.work) && event.work > 0
+    && Number.isFinite(event.effect) && event.effect > 0 && event.effect <= 1);
+  if (paid.length !== 1) return false;
+  const receipt = paid[0];
+  return artifacts.some(artifact => artifact?.id === receipt.artifactId && artifact.designId === receipt.designId
+    && Number.isSafeInteger(artifact.createdMinute) && artifact.createdMinute >= 0 && artifact.createdMinute <= receipt.minute
+    && Number.isSafeInteger(artifact.repairs) && artifact.repairs > 0);
+}
