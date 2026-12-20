@@ -169,8 +169,8 @@ try {
   const repairMarkup = renderRepair([receipt]);
   assert.match(repairMarkup, /resident-repair-outcome[^>]*>최근 수리 완료.*수리 직후 내구도 40%/);
   assert.doesNotMatch(renderRepair([]), /resident-repair-outcome|최근 수리 완료/);
-  const render = health => {
-    const resident = { id: '3', name: '가람', alive: true, lifeStage: 'Baby', needs: { thirst: 1 }, health };
+  const render = (health, lifeCondition) => {
+    const resident = { id: '3', name: '가람', alive: true, lifeStage: 'Baby', needs: { thirst: 1 }, health, lifeCondition };
     return renderToStaticMarkup(createElement(SelectedResidentReadout, {
       resident, residents: [resident], minute: 912239, onClear: () => {},
     }));
@@ -184,6 +184,22 @@ try {
   }
   assert.match(render({ stage: 'Injured' }), /질병·부상 단계 <b>부상<\/b>/);
   console.log('resident health readout preserves core phase and independent need facts');
+
+  const movementNote = '이동 지표는 생애 상태를 나타내며, 실제 이동 속도가 아닙니다.';
+  const independentlyMeasuredHealth = { stage: 'Well', functionalCapacity: .995333 };
+  const withObservedLifeCondition = render(independentlyMeasuredHealth, { movementCapacity: .60, workCapacity: 0 });
+  assert.match(withObservedLifeCondition, /이동 지표 <b>60%<\/b>/);
+  assert.ok(withObservedLifeCondition.includes(`<p>${movementNote}</p>`));
+  assert.doesNotMatch(withObservedLifeCondition, /이동 능력 <b>60%<\/b>/);
+  assert.match(withObservedLifeCondition, /활동 능력 <b>100%<\/b>/);
+  assert.match(withObservedLifeCondition, /작업 능력 <b>0%<\/b>/);
+  assert.match(render(independentlyMeasuredHealth, { movementCapacity: 0 }), /이동 지표 <b>0%<\/b>/);
+  for (const withoutMovement of [undefined, {}, { workCapacity: 0 }]) {
+    const missingMovement = render(independentlyMeasuredHealth, withoutMovement);
+    assert.doesNotMatch(missingMovement, /이동 지표/);
+    assert.match(missingMovement, /활동 능력 <b>100%<\/b>/);
+  }
+  console.log('resident life-stage movement indicator remains distinct from actual speed and health');
 
   // Actual node: resident #3, seed 874213954 at minute 1920. Canonical
   // subject 0 is an impersonal experience, not an unrecognized resident.

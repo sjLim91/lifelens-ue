@@ -1,3 +1,6 @@
+import { figureMotion, type FigureCondition, type Point } from './field-figure-motion';
+import { FigureCache, samplePhase } from './field-figure-cache';
+import type {FieldBuilding,LoadedBuilding} from './field-architecture';
 import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 import { FIELD_WILDLIFE_ATLAS, FIELD_WILDLIFE_CLIPS, FIELD_WILDLIFE_FISH_CLIPS, type FieldWildlifeFrame } from './field-wildlife-motion';
@@ -94,15 +97,21 @@ export function shadeFieldRigPixels(pixels:Uint8ClampedArray,width:number,tones:
   }
 }
 
+export interface FigureDetails extends FigureCondition {
+  stance?:'restLow'|'huntWatch';
+  carry?:boolean;
+  grip?: (point:Point)=>void;
+}
 export interface FieldSpritePainter {
   readonly rigResidentsEnabled?: boolean;
   setFieldLight?(direction:number,strength:number):void;
+  building?(frame:FieldBuilding):LoadedBuilding|undefined;
   castShadow?(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
-    w:number,h:number,direction:number,strength:number,mirror:boolean):void;
+    w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding):void;
   drawWildlife?(ctx: CanvasRenderingContext2D, animal: WildlifeAnimalObservation,
     frame: FieldWildlifeFrame, x: number, y: number, size: number): boolean;
   drawRigResident?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean, facing:string, pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose, phase:number,
-    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string,tones?:RigTones):boolean;
+    width:number,height:number,sleepStage?:LifeVisualStage,gatherMaterial?:string,tones?:RigTones,detail?:FigureDetails):boolean;
   drawResidentFrame?(ctx:CanvasRenderingContext2D, female:boolean, wrapped:boolean,
     frame:number, width:number, height:number):boolean;
   /** Coordinates specify an image rectangle, not Core/object positions. */
@@ -129,7 +138,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     if (this.started || this.disposed || typeof Image === 'undefined'
       || typeof document === 'undefined') return;
     this.started = true;
-    if (this.rigResidentsEnabled) {
+    if (this.rigResidentsEnabled && typeof Path2D==='undefined') {
       this.loadRigSheet('female');
       this.loadRigSheet('male');
     }
@@ -197,29 +206,45 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return true;
   }
 
+  private readonly buildings=new Map<string,HTMLImageElement>();
+  building(frame:FieldBuilding):LoadedBuilding|undefined {
+    if(this.disposed||typeof Image==='undefined'||typeof document==='undefined')return;
+    let image=this.buildings.get(frame.sheet);
+    if(!image){
+      image=new Image();
+      this.buildings.set(frame.sheet,image);
+      image.onload=()=>{if(!this.disposed)this.onReady();};
+      image.src=new URL('field/dwell-'+frame.sheet+'.webp',document.baseURI).toString();
+    }
+    return image.complete&&image.naturalWidth===768&&image.naturalHeight===768
+      ?{...frame,image}:undefined;
+  }
+
   // Small silhouettes shared across poses of the camera and times of day.
-  private readonly silhouettes=new Map<FieldSpriteName,HTMLCanvasElement>();
+  private readonly silhouettes=new Map<string,HTMLCanvasElement>();
   castShadow(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
-    w:number,h:number,direction:number,strength:number,mirror:boolean){
-    const image=this.images.get(name);
+    w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding){
+    const image=building?.image??this.images.get(name);
     if(!image?.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
-    let tile=this.silhouettes.get(name);
+    const key=building?building.sheet+':'+building.rect.join(','):name;
+    let tile=this.silhouettes.get(key);
     if(!tile){
       tile=document.createElement('canvas');
       tile.width=tile.height=128;
       const brush=tile.getContext('2d');
       if(!brush)return;
       brush.filter='blur(2px)';
-      brush.drawImage(image,...artworkBounds[name],5,5,118,118);
+      brush.drawImage(image,...(building?.rect??artworkBounds[name]),5,5,118,118);
       brush.globalCompositeOperation='source-in';
       brush.fillStyle='#142e29';
       brush.fillRect(0,0,128,128);
-      this.silhouettes.set(name,tile);
+      this.silhouettes.set(key,tile);
     }
     ctx.save();
     ctx.globalAlpha*=strength;
-    ctx.translate(x,y-h*.06);
-    ctx.transform(mirror?-1:1,0,-direction,-.23,0,0);
+    const flat=building&&(name==='sleeping'||name==='farm'||name==='fire');
+    ctx.translate(x,y-h*(building ? .15 : .06));
+    ctx.transform(mirror?-1:1,0,-direction*(flat ? .18 : 1),flat?-.08:-.23,0,0);
     ctx.drawImage(tile,-w*.54,-h*1.04,w*1.08,h*1.08);
     ctx.restore();
   }
@@ -280,6 +305,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     this.shadowAlpha=strength;
   }
 
+  private readonly figures=new FigureCache();
   private readonly rigShadows=new WeakMap<HTMLCanvasElement,HTMLCanvasElement>();
   private paintRig(ctx:CanvasRenderingContext2D,sheet:HTMLImageElement,col:number,row:number,
     female:boolean,width:number,height:number,tones?:RigTones,upright=false){
@@ -328,10 +354,27 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     return sheet;
   }
 
-  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string,tones?:RigTones):boolean {
+  drawRigResident(ctx:CanvasRenderingContext2D,female:boolean,wrapped:boolean,facing:string,pose:'walk'|'idle'|'gather'|'sleep'|FieldRigActionPose,phase:number,width:number,height:number,sleepStage:LifeVisualStage='Adult',gatherMaterial?:string,tones?:RigTones,detail?:FigureDetails):boolean {
     if (!this.rigResidentsEnabled || !this.started || this.disposed) return false;
     const row=['S','SW','W','NW','N','NE','E','SE'].indexOf(facing);
     if(row<0||!Number.isFinite(phase))return false;
+    if(tones&&typeof document!=='undefined'&&typeof Path2D!=='undefined'){
+      const action=detail?.stance??pose;
+      const state={track:detail?.track,gesture:detail?.gesture,cut:detail?.cut,worn:detail?.worn,fine:detail?.fine,
+        belly:detail?.belly,unwell:detail?.unwell,expression:detail?.expression,
+        female,wrap:wrapped,row:pose==='sleep'?fieldSleepSideRows[row]:row,
+        stage:sleepStage,pose:action,phase:samplePhase(action,phase),carry:detail?.carry,
+        gather:pose==='gather'?fieldGatherClipSlot(gatherMaterial):undefined};
+      if(this.figures.draw(ctx,tones,state,width,height,this.sunDirection,this.shadowAlpha)){
+        if(detail?.grip){
+          const {near,far}=figureMotion(state);
+          const [x,y]=detail.carry?[(near.hand[0]+far.hand[0])/2,(near.hand[1]+far.hand[1])/2]:
+            near.side===-1?near.hand:far.hand;
+          detail.grip([x*width/96,y*height/112]);
+        }
+        return true;
+      }
+    }
     const key=female?'female':'male';
     const garment=wrapped?key+'-wrap':key;
     if(pose==='sleep'){
@@ -411,12 +454,14 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     for (const sheet of this.wildlifeSheets.values()) sheet.onload = null;
     this.wildlifeSheets.clear();
     for(const sheet of this.rigSheets.values())sheet.onload=null;
-    this.rigSheets.clear();
+    this.rigSheets.clear();this.figures.clear();
     for(const sheet of this.motionSheets.values())sheet.onload=null;
     this.motionSheets.clear();
     this.disposed = true;
     for (const image of this.images.values()) { image.onload = null; image.onerror = null; }
     this.silhouettes.clear();this.painted.clear();
+    for(const sheet of this.buildings.values())sheet.onload=null;
+    this.buildings.clear();
     this.images.clear();
     this.plantVariants.clear();
   }

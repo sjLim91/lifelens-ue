@@ -186,10 +186,21 @@ const bootFactory = new Function('x', `
   ${captureCode}
   ${resetWorldCode}
   ${adoptWorldCode}
+  ${code}
+  let fastForwardRunning = false, viewNavigationPending = false;
   ${boot.slice(0, boot.indexOf("document.addEventListener"))}
   return async () => {
     await boot();
     return { authoritativeWorldReady, lastDurableCheckpoint,
+      dispatch(record, type) {
+        if (!ownedCore.restoreSnapshotBase64(record.snapshotBase64)) throw Error('fixture checkpoint missing');
+        document.visibilityState = 'hidden';
+        const realNow = Date.now;
+        Date.now = () => record.savedAtWallMs;
+        try { if (type === 'pagehide') onWorldPageHide(); else onWorldVisibility(); }
+        finally { Date.now = realNow; }
+        return pendingSaves;
+      },
       capture(record, leaving = true) {
         if (!ownedCore.restoreSnapshotBase64(record.snapshotBase64)) throw Error('fixture checkpoint missing');
         return saveCheckpoint(record.savedAtWallMs, leaving);
@@ -212,7 +223,7 @@ const fakeStore = {
 function setStorage(value) {
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value });
 }
-async function bootWith(order, held = base, failCAS = false, ordinaryFailure = null) {
+async function bootWith(order, held = base, failCAS = false, ordinaryFailure = null, hooks = {}) {
   const events = [], writes = [], clients = [];
   let durable = held;
   const wasmHeader = Uint8Array.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]).buffer;
@@ -259,6 +270,7 @@ async function bootWith(order, held = base, failCAS = false, ordinaryFailure = n
       assert.equal(expected, held);
       assert.equal(holder, lease);
       events.push("ordinary-promotion");
+      if (hooks.promotion) await hooks.promotion();
       if (ordinaryFailure) throw ordinaryFailure;
       writes.push(record);
       durable = record;
@@ -269,6 +281,7 @@ async function bootWith(order, held = base, failCAS = false, ordinaryFailure = n
         assert.equal(expected, held, 'selected writer must pass exact durable CAS base');
         if (failCAS) throw Error('test CAS rejection');
       }
+      if (hooks.write) await hooks.write(record);
       writes.push(record);
       durable = record;
     },
@@ -348,6 +361,69 @@ try {
 
   assert(offline.stageTabExitCheckpoint(validOrdinary,base));
   const abortAfterA=new offline.OrdinaryExitPromotionFailure(Error('transaction abort'),true,false);
+
+  // Real production boot/lifecycle functions, controlled IO promises, not a native IDB test.
+  for (const delayedCase of ['first','reopen']) {
+    function deferred() {
+      let release;
+      const until = new Promise(resolve => { release = resolve; });
+      return { release, until };
+    }
+    const record = (minute, salt) => {
+      const r = {...base, minute, savedAtWallMs:base.savedAtWallMs+minute-480, snapshotBase64:binary(8,salt)};
+      snapshotMap.set(r.snapshotBase64,r);
+      return r;
+    };
+    const visibility=record(481,41), exit=record(482,42);
+    const promotionEntered=deferred(), abortPromotion=deferred(), writeEntered=deferred(), allowCommit=deferred();
+    const trace=[];
+    const hook=async r=>{
+      trace.push('begin:'+r.minute);
+      if(r.minute===481){writeEntered.release();await allowCommit.until;}
+      trace.push('complete:'+r.minute);
+    };
+    try {
+      const initial=backing.get(key);
+      setStorage({...fakeStore,setItem(k,v){
+        if(v.includes('baseSnapshotBase64'))throw new DOMException('simulated quota','QuotaExceededError');
+        fakeStore.setItem(k,v);
+      }});
+      const booting=bootWith(['new'],base,false,abortAfterA,{
+        async promotion(){trace.push('promotion:start');promotionEntered.release();await abortPromotion.until;trace.push('promotion:abort');},
+        write:hook,
+      });
+      await promotionEntered.until;
+      assert.equal(backing.get(key),initial);
+      abortPromotion.release();
+      let doc=await booting;
+      const held=backing.get(key);
+      assert.equal(offline.readHeldOrdinaryExitCheckpoint()?.minute,483);
+      assert.equal(doc.getDurable().minute,480);
+      if(delayedCase==='reopen'){
+        doc=await bootWith(['new'],base,false,null,{write:hook});
+        assert(!doc.events.includes('ordinary-promotion'));
+      }
+      const v=doc.bootState.dispatch(visibility,'visibilitychange');
+      await writeEntered.until;
+      const e=doc.bootState.dispatch(exit,'pagehide');
+      assert.deepEqual(trace,['promotion:start','promotion:abort','begin:481']);
+      assert.equal(doc.getDurable().minute,480);
+      console.log('DELAYED_EXIT '+JSON.stringify({case:delayedCase,
+        durable:480,pending:481,exit:482,held:offline.readHeldOrdinaryExitCheckpoint()?.minute??null,
+        replacement:offline.readTabExitCheckpoint(base)?.minute??null}));
+      assert.equal(backing.get(key),held,'pagehide must not replace the held checkpoint before pending commit');
+      allowCommit.release();
+      await Promise.all([v,e]);
+      assert.deepEqual(trace,['promotion:start','promotion:abort','begin:481','complete:481','begin:482','complete:482']);
+      assert.deepEqual(doc.getDurable(),exit);
+      assert.equal(backing.get(key),held);
+      console.log('DELAYED_PASS '+delayedCase+' '+trace.join(','));
+    } finally {
+      abortPromotion.release();allowCommit.release();
+      backing.delete(key);setStorage(fakeStore);
+    }
+    assert(offline.stageTabExitCheckpoint(validOrdinary,base));
+  }
   const interrupted=await bootWith(['new'],base,false,abortAfterA);
   assert(!interrupted.events.includes('ticks')&&!interrupted.events.includes('clear'));
   assert(interrupted.events.includes('status:error')&&interrupted.events.includes('release'));
