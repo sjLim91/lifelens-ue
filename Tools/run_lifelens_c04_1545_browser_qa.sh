@@ -153,46 +153,72 @@ stage_and_build "$tmp/candidate" candidate "$CANDIDATE"
 
 # No public page, live Vite server, browser download, private profile, seed ZIP,
 # or preflight fixture rerun. Chrome serves the twins through the probe's
-# isolated local interception only. First case is the intentionally narrow gate.
+# isolated local interception only. Both first and reopen are required.
+probe_exit=0
 timeout --kill-after=10s 120s "$py" "$probe" \
-  --base "$tmp/baseline" --candidate "$tmp/candidate" --chrome "$browser" \
-  2> "$out/browser-stderr.log" | tee "$out/browser.jsonl"
+  --base "$tmp/baseline" --candidate "$tmp/candidate" --chrome "$browser" --include-reopen \
+  2> "$out/browser-stderr.log" | tee "$out/browser.jsonl" || probe_exit=$?
 
-"$py" - "$out" <<'SCOPE'
+"$py" - "$out" "$probe_exit" <<'SCOPE'
 import json
 import pathlib
 import sys
 
 root = pathlib.Path(sys.argv[1])
+probe_exit = int(sys.argv[2])
 rows = [json.loads(line) for line in (root / "browser.jsonl").read_text().splitlines() if line]
-expected = ["SOURCE_CHECK_PASS", "NORMAL_SANDBOX", "REPLACED_OLDER", "PRESERVED", "BROWSER_GATE_PASS"]
-assert [r["stage"] for r in rows] == expected
-source, sandbox, baseline, candidate, end = rows
-assert sandbox.get("browser") and end["publicSite"] is False
-assert baseline["case"] == candidate["case"] == "first" and baseline["setup"] == candidate["setup"]
-a, b = (baseline["setup"][label] for label in ("a", "b"))
-for arm in (baseline, candidate):
-    assert a["minute"] < arm["observedBeforeExit"] < b["minute"]
-    assert any(e["kind"] == "browser-pagehide" for e in arm["eventsAfterPreExitRead"])
-assert a["minute"] < baseline["sidecarAfter"]["minute"] < b["minute"]
-assert baseline["sidecarAfter"]["sha"] != b["sha"]
-assert candidate["sidecarAfter"] == b
+cases = ("first", "reopen")
+stages = {"baseline": "REPLACED_OLDER", "candidate": "PRESERVED"}
+expected = [("SOURCE_CHECK_PASS", None), ("NORMAL_SANDBOX", None)]
+expected.extend((stage, case) for case in cases for stage in stages.values())
+expected.append(("BROWSER_GATE_PASS", None))
+sequence = [(row["stage"], row.get("case")) for row in rows]
+sandbox = next((r for r in rows if r["stage"] == "NORMAL_SANDBOX"), {})
+terminal = next((r for r in rows if r["stage"] == "BROWSER_GATE_PASS"), {})
+accepted = probe_exit == 0 and sequence == expected and bool(sandbox.get("browser")) and terminal.get("publicSite") is False
+outcomes = {}
+for case in cases:
+    arms = {}
+    for name, stage in stages.items():
+        matches = [r for r in rows if r["stage"] == stage and r.get("case") == case]
+        outcome = {"state": "not-reached" if not matches else "invalid"}
+        if len(matches) == 1:
+            row = matches[0]
+            a, b = (row["setup"][label] for label in ("a", "b"))
+            slot = row["sidecarAfter"]
+            observed = row["observedBeforeExit"]
+            events = row["eventsAfterPreExitRead"]
+            correct_sidecar = (
+                a["minute"] < slot["minute"] < b["minute"]
+                and slot["seed"] == b["seed"] and slot["sha"] != b["sha"]
+            ) if name == "baseline" else (slot == b)
+            pagehide = any(e["kind"] == "browser-pagehide" for e in events)
+            valid = pagehide and a["minute"] < observed < b["minute"] and correct_sidecar
+            outcome = {
+                "state": "expected-observed" if valid else "invalid",
+                "setup": row["setup"], "observedBeforeExit": observed, "sidecarAfter": slot,
+                "durableObservedAfter": row["durableObservedAfter"], "trustedPagehide": pagehide,
+                "unforcedWriteEvents": [e for e in events if e["kind"].startswith("unforced-")],
+            }
+        arms[name] = outcome
+    both_valid = all(o["state"] == "expected-observed" for o in arms.values())
+    same_setup = both_valid and arms["baseline"]["setup"] == arms["candidate"]["setup"]
+    outcomes[case] = {"arms": arms, "matchedSetup": same_setup, "passed": both_valid and same_setup}
+    accepted = accepted and outcomes[case]["passed"]
 print(json.dumps({
-    "result": "PASS_CONTROLLED_NATIVE_CHROME_SIDECAR_FIRST",
-    "sandbox": {"verifiedByProbe": True, "chrome": sandbox["browser"]},
-    "route": {"publicSite": False, "sameTab": True, "firstCaseOnly": True,
-              "baselineEarlierMinute": baseline["observedBeforeExit"],
-              "candidateEarlierMinute": candidate["observedBeforeExit"]},
-    "setup": {"controlledPublicSeedGeneratedAB": baseline["setup"],
-              "productStageTabExitCheckpointUsedByProbe": True,
-              "nativeProductPromotionPutAndTrustedAbortRequiredByProbe": True,
-              "quotaInjectedForExactProofOnly": True},
-    "witness": {"baselineLostBHandoff": True, "candidatePreservedExactBytes": True,
-                "unforcedWriteEvents": {name:[e for e in row["eventsAfterPreExitRead"]
-                    if e["kind"].startswith("unforced-")] for name,row in (("baseline",baseline),("candidate",candidate))}},
+    "result": "PASS_CONTROLLED_NATIVE_CHROME_SIDECAR_FIRST_AND_REOPEN" if accepted else "FAIL_CONTROLLED_NATIVE_CHROME_SIDECAR",
+    "probeExit": probe_exit, "sandbox": {"verifiedByProbe": bool(sandbox.get("browser")), "chrome": sandbox.get("browser")},
+    "route": {"publicSite": False, "sameTab": True, "requiredCases": cases},
+    "cases": outcomes,
+    "stopped": [r.get("reason") for r in rows if r["stage"] == "STOPPED"],
+    "setupScope": {"controlledPublicSeedGeneratedAB": True,
+                   "productStageTabExitCheckpointUsedByProbe": True,
+                   "nativeProductPromotionPutAndTrustedAbortRequiredByProbe": True,
+                   "quotaInjectedForExactProofOnly": True},
     "notClaimed": ["naturally occurring storage quota or promotion abort",
                    "a put, abort, or commit after exit when not observed",
-                   "reopen, real phone, Safari/BFCache, production Pages interaction"]
-}, ensure_ascii=False))
+                   "real phone, Safari/BFCache, or production Pages interaction"]
+}, ensure_ascii=False), flush=True)
+raise SystemExit(0 if accepted else 1)
 SCOPE
-printf 'PASS: first controlled native Chromium case only; exact held sidecar preserved after actual trusted pagehide.\n' > "$out/status.txt"
+printf 'PASS: first and reopen controlled native Chromium cases; exact held sidecar preserved after actual trusted pagehide in both.\n' > "$out/status.txt"
