@@ -1,15 +1,29 @@
 // Passive probe only: calls original app methods; no fixture/core/camera/DOM mutations.
-export async function installD05Probe() {
+export async function installD05Probe(observedModules) {
   if (window.__d05) throw Error("probe already installed");
-  const fromApp=path=>new URL(path,document.baseURI).href;
-  const modules=[
-    fromApp("src/render/field-observer-renderer.ts"),
-    fromApp("src/render/field-asset-atlas.ts"),
-    fromApp("src/state/observer-store.ts"),
+  const exactPaths=[
+    "/src/render/field-observer-renderer.ts",
+    "/src/render/field-asset-atlas.ts",
+    "/src/state/observer-store.ts",
   ];
-  const loaded=new Set(performance.getEntriesByType("resource").map(p=>p.name));
-  if(!modules.every(x=>loaded.has(x)))throw Error("This verification needs the actual local Vite source application modules");
+  if (!Array.isArray(observedModules) || observedModules.length!==exactPaths.length) {
+    throw Error("No complete actual browser source response proof");
+  }
+  const modules=observedModules.map((row,i)=>{
+    const u=new URL(row.url);
+    if (u.origin!==location.origin || u.pathname!==exactPaths[i] || u.hash
+        || row.path!==exactPaths[i] || row.status!==200 || row.resourceType!=="script"
+        || !/^[0-9a-f]{64}$/.test(row.sha256) || !(row.bytes>0)) {
+      throw Error("Refusing nonidentical Vite module observation: "+exactPaths[i]);
+    }
+    // Preserve the exact served URL, including its existing query. Stripping
+    // a Vite cache key would create a different module object/prototype.
+    return u.href;
+  });
   const [{FieldObserverRenderer},{FieldSpriteAtlas},{observerStore}]=await Promise.all(modules.map(x=>import(x)));
+  if(typeof FieldObserverRenderer?.prototype.draw!=="function" ||
+     typeof FieldSpriteAtlas?.prototype.drawRigResident!=="function" ||
+     typeof observerStore?.getSnapshot!=="function") throw Error("Unexpected observed product exports");
   let armed=null,snapshot=null,batch=null,atlasFrame=null,seq=0,pickSeq=0,picks=[],touches=[];
   const originalDraw=FieldObserverRenderer.prototype.draw;
   const originalPick=FieldObserverRenderer.prototype.pickResident;

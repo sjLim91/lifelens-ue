@@ -210,6 +210,37 @@ def pause(page,expect,s):
  modal.get_by_role("button",name="팝업 닫기",exact=True).tap()
  expect(tick).to_have_text(clock_label(s['minute']))
 
+VITE_EXACT_MODULE_PATHS=(
+ '/src/render/field-observer-renderer.ts',
+ '/src/render/field-asset-atlas.ts',
+ '/src/state/observer-store.ts',
+)
+def actual_source_module_responses(root,responses):
+ observed=[]
+ for path in VITE_EXACT_MODULE_PATHS:
+  options={}
+  for response in responses:
+   item=urlsplit(response.url)
+   if origin(response.url)!=origin(root) or item.path!=path or item.fragment:
+    continue
+   if response.status!=200 or response.request.resource_type!='script':
+    continue
+   content_type=response.headers.get('content-type','')
+   if not re.match(r'(?:application|text)/(?:x-)?javascript(?:;|$)',content_type,re.I):
+    continue
+   body=response.body()
+   check(body,f'No served bytes for actual product module {path}')
+   row={'url':response.url,'path':path,'status':response.status,
+        'resourceType':response.request.resource_type,'contentType':content_type,
+        'bytes':len(body),'sha256':digest(body)}
+   check(response.url not in options or options[response.url]==row,'same module URL presented different response bytes')
+   options[response.url]=row
+  if len(options)!=1:
+   seen=sorted({urlsplit(r.url).path for r in responses if origin(r.url)==origin(root) and '/src/' in urlsplit(r.url).path})
+   raise AssertionError(f'expected one exact actual app script URL for {path}; found {len(options)}; same-origin source paths {seen[:80]}')
+  observed.append(next(iter(options.values())))
+ return observed
+
 def trial(browser,expect,root,out,scope,arm,s,hook,prior,raws,diagnostics):
  legacy=scope=='legacy'
  ctx=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,is_mobile=True,has_touch=True,
@@ -235,7 +266,13 @@ def trial(browser,expect,root,out,scope,arm,s,hook,prior,raws,diagnostics):
   response=page.goto(root+"?view=2.5d"+("&residentWalk=legacy" if legacy else ""),wait_until="domcontentloaded")
   check(response and response.ok,"actual LifeLens app unavailable")
   pause(page,expect,s)
-  check(page.evaluate(hook),"read-only observation could not attach to actual app source modules")
+  module_evidence=actual_source_module_responses(root,pages)
+  before_import=len(pages)
+  check(page.evaluate(hook,module_evidence),"read-only observation could not attach to actual app source modules")
+  exact_urls={e['url'] for e in module_evidence}
+  check(not any(r.url in exact_urls for r in pages[before_import:]),
+        'passive inspection created a new module request instead of joining the actual app module instance')
+  (out/f"{arm}-{scope}-module-sources.json").write_text(json.dumps(module_evidence,indent=2))
   cdp=ctx.new_cdp_session(page)
   cdp.send("DOM.enable");cdp.send("CSS.enable")
   before=readonly_check(page,s)
@@ -305,8 +342,8 @@ def main():
  check(origin(roots['reference'])!=origin(roots['candidate']),'test worlds must be independent')
  for rt in roots.values():
   u=urlsplit(rt);check(u.scheme=='http' and u.hostname=='127.0.0.1' and not u.query and not u.username and not u.fragment,'only exact disposable local validation origins')
- source=a.hook.read_text().replace('export async function installD05Probe()', 'async function installD05Probe()',1)
- hook=f"async () => {{{source}\n return await installD05Probe(); }}"
+ source=a.hook.read_text().replace('export async function installD05Probe(observedModules)', 'async function installD05Probe(observedModules)',1)
+ hook=f"async (observedModules) => {{{source}\n return await installD05Probe(observedModules); }}"
  a.out.mkdir()
  from playwright.sync_api import sync_playwright, expect
  results=[]; failures=[];console=[]

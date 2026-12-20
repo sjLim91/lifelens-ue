@@ -16,7 +16,11 @@ test "${GITHUB_REPOSITORY:-}" = sjLim91/lifelens-ue
 test "${GITHUB_REF:-}" = refs/heads/validation/d05-prone-natural-touch-1536
 test "${GITHUB_EVENT_NAME:-}" = push
 test "$(git -C "$checkout" rev-parse HEAD)" = "$GITHUB_SHA"
-test "$(git -C "$checkout" rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $base"
+prior_validation=22cfdd32ccf1b09b074c38186f8baefbf3c82862
+test "$(git -C "$checkout" rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $prior_validation"
+test "$(git -C "$checkout" rev-list --parents -n 1 "$prior_validation")" = "$prior_validation $base"
+diff -u <(printf '%s\n' Tools/d05-1536/d05-passive-client.mjs Tools/d05-1536/probe-d05-mobile.py Tools/d05-1536/run-d05-exact-local-chromium.sh) \
+  <(git -C "$checkout" diff --no-renames --name-only "$prior_validation" HEAD)
 for x in web Source; do
  test "$(git -C "$checkout" rev-parse "HEAD:$x")" = "$(git -C "$checkout" rev-parse "$base:$x")"
 done
