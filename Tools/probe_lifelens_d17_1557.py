@@ -2,11 +2,13 @@
 """LifeLens #1557, normal local Chromium against exact source builds, no save uploads."""
 import argparse
 import base64
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
 import re
+from time import monotonic, sleep
 from urllib.parse import urljoin, urlsplit
 
 
@@ -49,6 +51,7 @@ FIXED_WALL_TIME = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
 # Source clock: 8 real min / baseline 4 / 1440 = 83 1/3 ms at 1x.
 # One wall-time step while the actual 1x control is pressed; not a Core call.
 ONE_SIM_MINUTE_WALL_MS = 84
+KOREAN_DIAGNOSTIC_PREFIX = "[LifeLens 한글 UI] 번역 등록 누락:"
 
 
 def check(condition, message):
@@ -158,16 +161,65 @@ el => {
 """
 
 
-def readonly_check(page, fixture):
-    row = page.evaluate(READ)
+def check_saved_row(row, fixture, stage):
+    safe_metadata = None if row is None else {
+        key: row.get(key) for key in ("schemaVersion", "key", "earthOrigin", "worldSeed", "minute", "savedAtWallMs")
+    }
     check(row and row["schemaVersion"] == 1 and row["key"] == "active-world"
           and row["earthOrigin"] is None and row["worldSeed"] == fixture["seed"]
-          and row["minute"] == fixture["minute"], "wrong IDB metadata")
+          and row["minute"] == fixture["minute"],
+          f"{stage}: wrong IDB metadata expected seed={fixture['seed']} minute={fixture['minute']}: {safe_metadata}")
     data = base64.b64decode(row["snapshotBase64"], validate=True)
-    check((len(data), digest(data)) == (fixture["bytes"], fixture["sha256"]),
-          "actual IndexedDB bytes differ")
-    return {"seed": row["worldSeed"], "minute": row["minute"], "sha256": digest(data),
+    sha = digest(data)
+    check((len(data), sha) == (fixture["bytes"], fixture["sha256"]),
+          f"{stage}: actual IndexedDB bytes differ: bytes={len(data)} sha256={sha}")
+    return {"seed": row["worldSeed"], "minute": row["minute"], "sha256": sha,
             "bytes": len(data), "savedAtWallMs": row["savedAtWallMs"]}
+
+
+def readonly_check(page, fixture):
+    return check_saved_row(page.evaluate(READ), fixture, "visible UI checkpoint")
+
+
+BOUNDED_READ = """
+async milliseconds => {
+  let timer;
+  try {
+    return await Promise.race([
+      (""" + READ + """)(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('Readonly IDB poll deadline')), milliseconds);
+      }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+"""
+
+
+def wait_for_durable_payment(page, pending, paid, initial_save):
+    # Playwright 1.62 wait_for_function treats the Promise object from an
+    # async predicate as truthy before the IDB request result is known.
+    # Await actual row clones, using a monotonic wall deadline.
+    start = monotonic()
+    deadline = start + 32.0
+    polls = 0
+    last_minute = None
+    while (remaining := deadline - monotonic()) > 0:
+        row = page.evaluate(BOUNDED_READ, max(1, int(remaining * 1000)))
+        polls += 1
+        last_minute = row.get("minute") if row else None
+        if monotonic() >= deadline:
+            break
+        if last_minute == paid["minute"]:
+            result = check_saved_row(row, paid, "first observed durable paid checkpoint")
+            check(result["savedAtWallMs"] > initial_save["savedAtWallMs"],
+                  "paid row did not prove a later durable write")
+            return result, {"reads":polls, "elapsedMs":round((monotonic()-start)*1000),
+                            "budgetMs":32000, "firstObservedPaidWrite":True}
+        check_saved_row(row, pending, "pre-payment durable checkpoint while polling")
+        sleep(max(0.0, min(0.45, deadline - monotonic())))
+    raise AssertionError(f"durable paid IDB checkpoint absent after 32s; expected m{paid['minute']}, "
+                         f"last read minute={last_minute}, readonly reads={polls}")
 
 
 def glyph_check(cdp, selector):
@@ -278,19 +330,37 @@ def step_paid_once(page, expect, pending, paid):
     expect(pause).to_have_attribute("aria-pressed", "true")
     opened.get_by_role("button", name="팝업 닫기", exact=True).tap()
     # Wait for the existing app's 15s autosave. No manual IDB writes.
-    page.wait_for_function("async minute => (await (" + READ + ")())?.minute === minute",
-                           arg=paid["minute"], polling=450, timeout=32000)
-    settled_save = readonly_check(page, paid)
+    settled_save, poll = wait_for_durable_payment(page, pending, paid, initial_save)
     expect(clock).to_have_text(clock_label(paid["minute"]))
     return {"pending":initial_save, "savedPaid":settled_save, "observedAdvanceMinutes":1,
-            "paidSnapshotMatchesExactLedger":True}
+            "paidSnapshotMatchesExactLedger":True, "durablePoll":poll}
 
 
-def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out, all_fixtures):
+def compare_localization_by_arm(console):
+    cases = sorted({v["tag"] for v in console})
+    comparisons = {}
+    for tag in cases:
+        sides = {}
+        stages = {}
+        for arm in ("reference", "candidate"):
+            found = [v for v in console if v["arm"] == arm and v["tag"] == tag
+                     and v["translationDiagnostic"]]
+            signatures = Counter((v["level"], v["text"]) for v in found)
+            sides[arm] = [{"level":level, "text":value, "count":count}
+                          for (level,value),count in sorted(signatures.items())]
+            stages[arm] = dict(Counter(v["stage"] for v in found))
+        comparisons[tag] = {"reference":sides["reference"],"candidate":sides["candidate"],
+                            "exactMessagesAndCountsEqual":sides["reference"]==sides["candidate"],
+                            "observedStages":stages}
+    return comparisons
+
+
+def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out, all_fixtures, console):
     context = chrome.new_context(viewport={"width":390,"height":844}, device_scale_factor=1,
                                  is_mobile=True, has_touch=True, locale="ko-KR",
                                  timezone_id="Asia/Seoul", service_workers="block")
-    errors, bad_network, denied, resources = [], [], [], []
+    errors, bad_network, denied, resources, localized = [], [], [], [], []
+    active_stage = "setup"
     try:
         context.set_default_timeout(13_000)
         bootstrap = urljoin(app_base, "__lifelens_fixture_bootstrap__.html")
@@ -307,7 +377,27 @@ def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out, 
         context.route("**/*", route_request)
         page = context.new_page()
         page.on("pageerror", lambda exc: errors.append("pageerror:" + str(exc)[:400]))
-        page.on("console", lambda msg: errors.append("console:" + msg.text[:400]) if msg.type == "error" else None)
+        def log_console(msg):
+            if msg.type not in ("error", "warning"):
+                return
+            where = msg.location or {}
+            url = str(where.get("url",""))
+            loc = urlsplit(url)
+            localized_message = msg.text.startswith(KOREAN_DIAGNOSTIC_PREFIX)
+            item = {"arm":arm,"tag":spec["tag"],"stage":active_stage,
+                    "level":msg.type,"text":msg.text,
+                    "receivedAtUtc":datetime.now(timezone.utc).isoformat(),
+                    "script":loc._replace(query="",fragment="").geturl() if url else None,
+                    "lineZeroBased":where.get("lineNumber"),"columnZeroBased":where.get("columnNumber"),
+                    "translationDiagnostic":localized_message}
+            console.append(item)
+            if localized_message:
+                # Observe the remaining browser stages, but this is still a
+                # failing language gate, even when both builds report it.
+                localized.append(item)
+            elif msg.type == "error":
+                errors.append("console:" + msg.text[:400])
+        page.on("console", log_console)
         page.on("requestfailed", lambda req: bad_network.append(
             (urlsplit(req.url).path, req.failure)) if origin(req.url) == base_origin else None)
         page.on("response", lambda res: resources.append(res))
@@ -330,9 +420,10 @@ def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out, 
         prior_count = len(resources)
         app_url = app_base + "?view=2.5d"
         for stage in ("fresh","reload"):
+            proof_stage = "live-from-pending" if paid_case and stage == "fresh" else stage
+            active_stage = proof_stage
             response = page.goto(app_url, wait_until="domcontentloaded") if stage == "fresh" else page.reload(wait_until="domcontentloaded")
             entries = check_entry(page, response, entry_hash)
-            proof_stage = "live-from-pending" if paid_case and stage == "fresh" else stage
             if proof_stage == "live-from-pending":
                 transition = step_paid_once(page, expect, input_spec, spec)
             shot = out / f"{arm}-{spec['tag']}-{proof_stage}.png"
@@ -363,7 +454,8 @@ def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out, 
             captures.append({"stage":proof_stage, "appAsset":urlsplit(verified_entry[0]).path,
                              "entrySha256":entry_hash, "runtime":observed, **evidence})
             prior_count = len(resources)
-        return {"arm":arm, "tag":spec["tag"], "cases":captures}
+        return {"arm":arm, "tag":spec["tag"], "cases":captures,
+                "translationGatePassed":not localized,"translationDiagnostics":len(localized)}
     finally:
         context.close()
 
@@ -397,7 +489,7 @@ def main():
     check(args.browser.is_file(), "browser binary does not exist")
     args.out.mkdir()
     from playwright.sync_api import sync_playwright, expect
-    all_results, failures = [], []
+    all_results, failures, observed_but_failed, console = [], [], [], []
     with sync_playwright() as automation:
         browser = automation.chromium.launch(executable_path=str(args.browser), chromium_sandbox=True, headless=True)
         try:
@@ -423,8 +515,14 @@ def main():
                         continue
                     try:
                         current = run_case(browser,expect,urls[arm],entries[arm],arm,files[tag],
-                                           args.manifest.parent,args.out,files)
-                        all_results.append(current)
+                                           args.manifest.parent,args.out,files,console)
+                        if current["translationGatePassed"]:
+                            all_results.append(current)
+                        else:
+                            observed_but_failed.append(current)
+                            failures.append({"arm":arm,"tag":tag,"failure":
+                                "LifeLens Korean translation gate failed: "
+                                +str(current["translationDiagnostics"])+" observed diagnostic(s); see consoleDiagnostics"})
                     except Exception as problem:
                         failures.append({"arm":arm,"tag":tag,"failure":str(problem)})
             version = browser.version
@@ -433,7 +531,10 @@ def main():
     report = {"scope":"actual local Chromium viewport/real UI/readonly IDB, not physical device",
               "chrome":version, "viewport":[390,844], "pins":PINS, "usedWallClockFreeze":True,
               "controlScope":"all" if set(TERMINAL)<=set(files) else "death-unverified",
-              "results":all_results,"failed":failures}
+              "results":all_results,"failed":failures,
+              "observedButTranslationGateFailed":observed_but_failed,
+              "consoleDiagnostics":console,
+              "localizationCompare":compare_localization_by_arm(console)}
     (args.out/"probe-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print(json.dumps({"passes":len(all_results),"failures":len(failures),
                       "controlScope":report["controlScope"]}, ensure_ascii=False))
