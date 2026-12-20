@@ -38,7 +38,7 @@ done
 
 probe="$root/Tools/lifelens-1545-generated-v8-pagehide.py"
 py="$RUNNER_TEMP/c04-1545-probe-venv/bin/python"
-printf '%s  %s\n' 6ddde15dc697cf6e7161ef29df4535e91024fa092fd11d3df16dd9e4a4b6a87c "$probe" | sha256sum --strict --check
+printf '%s  %s\n' 032f7195a0e7c39ff6b8f71d197b39b5dab0286b7e0bc69590255f14fda81ce1 "$probe" | sha256sum --strict --check
 # Same executable discovery as #1557. The probe requires chromium_sandbox=True and
 # verifies real chrome://sandbox namespace and seccomp rows; no fallback is allowed.
 browser=$(command -v google-chrome)
