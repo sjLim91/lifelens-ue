@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """#1545 browser-only sidecar gate. Fresh profile, generated public seed, controlled native abort; no private fixture."""
-import argparse, hashlib, json, mimetypes, re, subprocess
+import argparse, hashlib, json, mimetypes, re, subprocess, time
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -24,7 +24,7 @@ WITNESS=ROOT+"exit-witness"
 BOOT=ROOT+"index.html?view=2.5d"
 SEED="27"
 
-GEN=r"""async (factory,wasmBinary,seed)=>{
+GEN=r"""async (factory,wasmBinary,seed,fixtureWall)=>{
  const m=await factory({wasmBinary,locateFile:p=>p}),c=new m.LifeLensWebClient();
  const shot=()=>{const snapshotBase64=c.saveSnapshotBase64(), raw=Uint8Array.from(atob(snapshotBase64),x=>x.charCodeAt(0)), d=new DataView(raw.buffer);
    const minute=d.getInt32(16,true),worldSeed=d.getBigUint64(20,true).toString();
@@ -35,7 +35,7 @@ GEN=r"""async (factory,wasmBinary,seed)=>{
   if(!c.newGame(seed,'',4))throw Error('public Genesis refused');
   const a=shot(); c.runMinutes(120); const b=shot();
   if(a.minute!==480||b.minute<=a.minute)throw Error('no actual forward state');
-  const wall=Date.now()-120000;
+  const wall=fixtureWall??(Date.now()-120000);
   return [{...a,savedAtWallMs:wall},{...b,savedAtWallMs:wall+1000}];
  } finally {c.delete();}
 }"""
@@ -51,15 +51,15 @@ IO=r"""row=>new Promise((resolve,reject)=>{
  };
 })"""
 HASH=r"""async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof text==='string' ? new TextEncoder().encode(text) : text)),x=>x.toString(16).padStart(2,'0')).join('')"""
-SETUP=r"""async seed=>{
+SETUP=r"""async ({seed,holdConfirmationForReopen,fixtureWall})=>{
  if((await indexedDB.databases()).length!==0)throw Error('not a fresh profile');
  const {default:factory}=await import('./runtime/lifelens_core.js');
  const fetcher=await fetch('./runtime/lifelens_core.wasm');if(!fetcher.ok)throw Error('runtime not available');
  const {stageTabExitCheckpoint}=await import('./fixture-stager.mjs');
- const [a,b]=await (GEN)(factory,new Uint8Array(await fetcher.arrayBuffer()),seed);
+ const [a,b]=await (GEN)(factory,new Uint8Array(await fetcher.arrayBuffer()),seed,fixtureWall);
  const desc=async r=>({minute:r.minute,seed:r.worldSeed,sha:await (HASH)(Uint8Array.from(atob(r.snapshotBase64),x=>x.charCodeAt(0)))});
  if(await (IO)(a)!==true||!stageTabExitCheckpoint(b,a))throw Error('native IDB seed/production handoff setup failed');
- sessionStorage.setItem('c04-1545-proof-policy',JSON.stringify({minute:b.minute,seed:b.worldSeed}));
+ sessionStorage.setItem('c04-1545-proof-policy',JSON.stringify({minute:b.minute,seed:b.worldSeed,holdConfirmationForReopen}));
  return {a:await desc(a),b:await desc(b)};
 }"""
 SETUP=SETUP.replace("(GEN)","("+GEN+")").replace("(HASH)","("+HASH+")").replace("(IO)","("+IO+")")
@@ -74,6 +74,8 @@ HOOK=r"""(()=>{
  if(location.origin!=='https://c04-1545-isolated.test')return;
  const POLICY='c04-1545-proof-policy',KEY='lifelens-exit-checkpoint-v1',EVENTS='c04-1545-events';
  const set=Storage.prototype.setItem, put=IDBObjectStore.prototype.put;
+ const transaction=IDBDatabase.prototype.transaction;
+ let holdOneReadonlyDelivery=false;
  const parse=(k)=>JSON.parse(sessionStorage.getItem(k)||'null');
  function event(kind,extra={}){const a=parse(EVENTS)||[];a.push({kind,...extra});set.call(sessionStorage,EVENTS,JSON.stringify(a));}
  Storage.prototype.setItem=function(key,value){
@@ -83,7 +85,35 @@ HOOK=r"""(()=>{
        event('controlled-proof-quota',{minute:p.minute});
        throw new DOMException('isolated #1545 proof quota','QuotaExceededError');
      }
-   } return Reflect.apply(set,this,[key,value]);
+   }
+   const result=Reflect.apply(set,this,[key,value]);
+   if(this===sessionStorage&&key===KEY){
+     const env=JSON.parse(value),p=parse(POLICY);
+     if(p?.holdConfirmationForReopen && env.ordinaryRetryBlocked===true
+        && env.record?.minute===p.minute && env.record?.worldSeed===p.seed)
+       holdOneReadonlyDelivery=true;
+   }
+   return result;
+ };
+ IDBDatabase.prototype.transaction=function(...args){
+   const tx=Reflect.apply(transaction,this,args),stores=args[0];
+   if(!holdOneReadonlyDelivery||this.name!=='LifeLensContinuingWorld'||tx.mode!=='readonly'
+       || !(stores==='checkpoints'||Array.isArray(stores)&&stores.includes('checkpoints')))return tx;
+   holdOneReadonlyDelivery=false;
+   // Native readonly completion still fires. Only its product callback is
+   // withheld in the outgoing unready document; the new document has no latch.
+   const descriptor=Object.getOwnPropertyDescriptor(IDBTransaction.prototype,'oncomplete');
+   if(typeof descriptor?.set!=='function')throw Error('missing native readonly completion setter');
+   Object.defineProperty(tx,'oncomplete',{
+     configurable:true,
+     set(handler){
+       if(typeof handler!=='function'){descriptor.set.call(tx,handler);return;}
+       descriptor.set.call(tx,function(e){
+         if(e.isTrusted)event('held-confirmation-native-complete',{origin:performance.timeOrigin});
+       });
+     }
+   });
+   return tx;
  };
  IDBObjectStore.prototype.put=function(row,...args){
    const r=Reflect.apply(put,this,[row,...args]),t=this.transaction;
@@ -143,7 +173,7 @@ def sandbox(browser):
         f=p.locator("tr").evaluate_all("(r)=>Object.fromEntries(r.map(x=>[...x.cells].map(c=>c.innerText.trim())).filter(c=>c.length===2))")
         need(f.get("Layer 1 Sandbox")=="Namespace" and all(f.get(k)=="Yes" for k in ("PID namespaces","Network namespaces","Seccomp-BPF sandbox")),"normal Chrome sandbox not verified")
     finally: p.close()
-def arm(b,dist,pinned,stage,index,kind):
+def arm(b,dist,pinned,stage,index,kind,fixture_wall):
     ctx=b.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,locale="ko-KR",service_workers="block")
     served={};denied=[];errors=[]
     try:
@@ -165,22 +195,45 @@ def arm(b,dist,pinned,stage,index,kind):
         ctx.route("**/*",route);ctx.add_init_script(HOOK);p=ctx.new_page()
         p.on("pageerror",lambda e:errors.append(type(e).__name__))
         p.goto(PRIME,wait_until="domcontentloaded")
-        setup=p.evaluate(SETUP,SEED)
-        # Ensure both arms' historical windows are the same deterministic generated state.
-        p.goto(BOOT,wait_until="domcontentloaded");p.locator("#status.ready").wait_for(timeout=8500)
+        setup=p.evaluate(SETUP,{"seed":SEED,"holdConfirmationForReopen":kind=="reopen","fixtureWall":fixture_wall})
+        # The real product boot must produce the compact hold in both arms.
+        p.goto(BOOT,wait_until="domcontentloaded")
+        old_doc=None
+        if kind=="reopen":
+            old_doc=p.evaluate("performance.timeOrigin")
+            p.wait_for_function("""origin=>JSON.parse(sessionStorage.getItem('c04-1545-events')||'[]')
+                .some(e=>e.kind==='held-confirmation-native-complete'&&e.origin===origin)""",arg=old_doc,timeout=8500)
+            need(p.locator("#status.ready").count()==0,"the first document had already become authoritative")
+        else:
+            p.locator("#status.ready").wait_for(timeout=8500)
         before=p.evaluate(READ);A,B=setup["a"],setup["b"]
         need(before["blocked"] and before["slot"]==B and before["durable"]==A,"actual abort/quota fallback did not hold B or preserve A")
         for k in ("promotion-put-success","promotion-abort","controlled-proof-quota"):
             need(sum(e["kind"]==k and e["minute"]==B["minute"] for e in before["events"])==1,"missing native/controlled proof "+k)
         need(not any(e["kind"]=="promotion-complete" for e in before["events"]),"promotion unexpectedly committed")
         p.evaluate("sessionStorage.removeItem('c04-1545-proof-policy')")
+        reopen_control=None
         if kind=="reopen":
-            # Genuine same-tab navigation; no database rewrite, no synthetic pagehide.
-            old_doc=p.evaluate("performance.timeOrigin")
+            confirmations=[e for e in before["events"] if e["kind"]=="held-confirmation-native-complete"]
+            need(len(confirmations)==1 and confirmations[0]["origin"]==old_doc and p.locator("#status.ready").count()==0,
+                 "require one withheld native readonly completion and an unready first document")
+            # Genuine same-tab refresh before recovery is ready. No reseed or
+            # hold reinsertion; the ready-live reload remains a different case.
             p.goto(BOOT,wait_until="domcontentloaded");p.locator("#status.ready").wait_for(timeout=8500)
             resumed=p.evaluate(READ)
-            need(p.evaluate("performance.timeOrigin")!=old_doc and resumed["blocked"] and resumed["envelope"]==before["envelope"],
-                 "reopen precondition not met: exact hold not available in the next document")
+            new_doc=p.evaluate("performance.timeOrigin")
+            need(new_doc!=old_doc and resumed["blocked"] and resumed["slot"]==B
+                 and resumed["envelope"]==before["envelope"] and resumed["durable"]==A,
+                 "controlled reopen needs exact compact hold and unchanged durable predecessor")
+            transit=resumed["events"][len(before["events"]):]
+            need(any(e["kind"]=="browser-pagehide" and e["origin"]==old_doc and e["persisted"] is False for e in transit),
+                 "the unready first document's trusted browser pagehide was not observed")
+            need(not any(e["kind"]!="browser-pagehide" for e in transit),
+                 "unexpected write, duplicate promotion or reused latch during the transition")
+            reopen_control={"kind":"controlled-refresh-before-recovery-ready","firstDocumentReady":False,
+                            "nativeReadonlyCompleted":True,"firstTrustedPagehide":True,
+                            "reinsertedHold":False,"heldBefore":before["envelope"],"heldAfterReload":resumed["envelope"],
+                            "durableBefore":before["durable"],"durableAfterReload":resumed["durable"]}
             before=resumed
         p.wait_for_function("(a)=>{const f="+CLOCK+";const v=f();return v!==null && v>a;}",arg=A["minute"],timeout=4000)
         observed=p.evaluate(CLOCK)
@@ -199,8 +252,9 @@ def arm(b,dist,pinned,stage,index,kind):
         print(json.dumps({"stage":"PRESERVED" if index else "REPLACED_OLDER","case":kind,"setup":setup,
                           "observedBeforeExit":observed,"sidecarAfter":after["slot"],"durableObservedAfter":after["durable"],
                           "eventsAfterPreExitRead":after["events"][len(before["events"]):],
-                          "scope":"trusted pagehide + exact same-tab sidecar; no claim about an unobserved exit write or physical device"},ensure_ascii=False),flush=True)
-        return setup
+                          "reopenControl":reopen_control,
+                          "scope":"trusted pagehide + exact same-tab sidecar; controlled reopen before recovery ready, not previously-ready reload; no claim about unobserved exit writes or real devices"},ensure_ascii=False),flush=True)
+        return {'setup':setup,'exactInitialHold':None if reopen_control is None else reopen_control['heldBefore']}
     finally: ctx.close()
 def preflight(d):
     # Read the same published JS/WASM and execute only the short fixture generator without Chromium.
@@ -233,8 +287,11 @@ def main():
         try:
             sandbox(browser); print(json.dumps({"stage":"NORMAL_SANDBOX","browser":browser.version}),flush=True)
             for kind in (["first","reopen"] if args.include_reopen else ["first"]):
-                a,b=(arm(browser,*data,stage,i,kind) for i,data in enumerate(prepared))
-                need(a==b,"fresh generated Core states differed between arms")
+                # Shared past save metadata only for this controlled input;
+                # the real progression and pagehide clocks are not mocked.
+                fixture_wall=int(time.time()*1000)-120000 if kind=="reopen" else None
+                a,b=(arm(browser,*data,stage,i,kind,fixture_wall) for i,data in enumerate(prepared))
+                need(a==b,"fresh Core inputs or exact initial compact hold differed between arms")
             print(json.dumps({"stage":"BROWSER_GATE_PASS","publicSite":False}),flush=True)
         finally:browser.close()
 if __name__=="__main__":

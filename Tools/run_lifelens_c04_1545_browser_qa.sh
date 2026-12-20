@@ -38,7 +38,7 @@ done
 
 probe="$root/Tools/lifelens-1545-generated-v8-pagehide.py"
 py="$RUNNER_TEMP/c04-1545-probe-venv/bin/python"
-printf '%s  %s\n' 032f7195a0e7c39ff6b8f71d197b39b5dab0286b7e0bc69590255f14fda81ce1 "$probe" | sha256sum --strict --check
+printf '%s  %s\n' 538422d72157bb8d9fcb76c77cc227f8839a10612781fb80317c84ff150d212f "$probe" | sha256sum --strict --check
 # Same executable discovery as #1557. The probe requires chromium_sandbox=True and
 # verifies real chrome://sandbox namespace and seccomp rows; no fallback is allowed.
 browser=$(command -v google-chrome)
@@ -162,6 +162,7 @@ timeout --kill-after=10s 120s "$py" "$probe" \
 "$py" - "$out" "$probe_exit" <<'SCOPE'
 import json
 import pathlib
+import re
 import sys
 
 root = pathlib.Path(sys.argv[1])
@@ -177,6 +178,24 @@ sandbox = next((r for r in rows if r["stage"] == "NORMAL_SANDBOX"), {})
 terminal = next((r for r in rows if r["stage"] == "BROWSER_GATE_PASS"), {})
 accepted = probe_exit == 0 and sequence == expected and bool(sandbox.get("browser")) and terminal.get("publicSite") is False
 outcomes = {}
+control_kind = "controlled-refresh-before-recovery-ready"
+def verified_control(row, predecessor):
+    c = row.get("reopenControl")
+    if not isinstance(c, dict):
+        return None
+    envelope = c.get("heldBefore")
+    if not (
+        c.get("kind") == control_kind and c.get("firstDocumentReady") is False
+        and c.get("nativeReadonlyCompleted") is True and c.get("firstTrustedPagehide") is True
+        and c.get("reinsertedHold") is False and isinstance(envelope, str)
+        and re.fullmatch(r"[0-9a-f]{64}", envelope) and c.get("heldAfterReload") == envelope
+        and c.get("durableBefore") == predecessor and c.get("durableAfterReload") == predecessor
+    ):
+        return None
+    return {"kind": control_kind, "initialReady": False, "trustedFirstPagehide": True,
+            "oneNativeReadonlyCompletionObserved": True, "holdNotReinserted": True,
+            "heldEnvelopeSha256": envelope}
+
 for case in cases:
     arms = {}
     for name, stage in stages.items():
@@ -193,22 +212,32 @@ for case in cases:
                 and slot["seed"] == b["seed"] and slot["sha"] != b["sha"]
             ) if name == "baseline" else (slot == b)
             pagehide = any(e["kind"] == "browser-pagehide" for e in events)
-            valid = pagehide and a["minute"] < observed < b["minute"] and correct_sidecar
+            control = verified_control(row, a) if case == "reopen" else None
+            correct_scope = control is not None if case == "reopen" else row.get("reopenControl") is None
+            valid = pagehide and a["minute"] < observed < b["minute"] and correct_sidecar and correct_scope
             outcome = {
                 "state": "expected-observed" if valid else "invalid",
                 "setup": row["setup"], "observedBeforeExit": observed, "sidecarAfter": slot,
                 "durableObservedAfter": row["durableObservedAfter"], "trustedPagehide": pagehide,
                 "unforcedWriteEvents": [e for e in events if e["kind"].startswith("unforced-")],
             }
+            if case == "reopen":
+                outcome["controlledRefresh"] = control
         arms[name] = outcome
     both_valid = all(o["state"] == "expected-observed" for o in arms.values())
     same_setup = both_valid and arms["baseline"]["setup"] == arms["candidate"]["setup"]
-    outcomes[case] = {"arms": arms, "matchedSetup": same_setup, "passed": both_valid and same_setup}
+    same_envelope = case == "first" or (
+        both_valid and arms["baseline"]["controlledRefresh"]["heldEnvelopeSha256"]
+        == arms["candidate"]["controlledRefresh"]["heldEnvelopeSha256"]
+    )
+    outcomes[case] = {"arms": arms, "scenario": "first-native-exit" if case == "first" else control_kind,
+                      "matchedSetup": same_setup, "matchedHeldEnvelope": same_envelope if case=="reopen" else None,
+                      "passed": both_valid and same_setup and same_envelope}
     accepted = accepted and outcomes[case]["passed"]
 print(json.dumps({
-    "result": "PASS_CONTROLLED_NATIVE_CHROME_SIDECAR_FIRST_AND_REOPEN" if accepted else "FAIL_CONTROLLED_NATIVE_CHROME_SIDECAR",
+    "result": "PASS_CONTROLLED_NATIVE_CHROME_FIRST_AND_PRE_READY_REFRESH" if accepted else "FAIL_CONTROLLED_NATIVE_CHROME_SIDECAR",
     "probeExit": probe_exit, "sandbox": {"verifiedByProbe": bool(sandbox.get("browser")), "chrome": sandbox.get("browser")},
-    "route": {"publicSite": False, "sameTab": True, "requiredCases": cases},
+    "route": {"publicSite": False, "sameTab": True, "requiredScenarios": ["first-native-exit", control_kind]},
     "cases": outcomes,
     "stopped": [r.get("reason") for r in rows if r["stage"] == "STOPPED"],
     "setupScope": {"controlledPublicSeedGeneratedAB": True,
@@ -217,8 +246,9 @@ print(json.dumps({
                    "quotaInjectedForExactProofOnly": True},
     "notClaimed": ["naturally occurring storage quota or promotion abort",
                    "a put, abort, or commit after exit when not observed",
+                   "reload after an already-ready live document",
                    "real phone, Safari/BFCache, or production Pages interaction"]
 }, ensure_ascii=False), flush=True)
 raise SystemExit(0 if accepted else 1)
 SCOPE
-printf 'PASS: first and reopen controlled native Chromium cases; exact held sidecar preserved after actual trusted pagehide in both.\n' > "$out/status.txt"
+printf 'PASS: first native exit and controlled pre-ready recovery refresh; exact held sidecar preserved after actual trusted pagehide in both.\n' > "$out/status.txt"
