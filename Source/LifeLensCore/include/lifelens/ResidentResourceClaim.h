@@ -186,7 +186,10 @@ inline bool recordResourceClaimDepletion(
     if(key.empty()) return false;
     for(auto it=actor.memory.entries.rbegin();it!=actor.memory.entries.rend();++it){
         const auto* receipt=receivedClaim(book,actor,*it,key,minute);
-        if(!receipt ||receipt->learnedMinute>=minute) continue;
+        // Same-minute actions still settle in order. A delivered report
+        // must already precede this firsthand outcome in local memory.
+        if(!receipt ||receipt->learnedMinute>minute
+           ||(receipt->learnedMinute==minute && it.base()>matching)) continue;
         const auto id=contradictionId(receipt->factId,actor.id,seed);
         if(book.hasReceipt(actor.id,id)) continue;
         SocialFact fact;

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {source} from './compile.mjs';
 const H=await source('render/facility-construction-presentation.ts');
+const groundSampler=await source('render/terrain-geometry.ts');
 const {FacilityLayer}=await source('render/facility-layer.ts');
 const {WORLD_PRESENTATION:C}=await source('render/world-presentation-config.ts');
 export const kinds=['PrimitiveStorage','FirePit','WorkSurface','SleepingPlace','Shelter','Furnace','CultivatedPlot','FutureFacility'];
@@ -97,4 +98,39 @@ test('repair does not restore geometry until Core condition changes, site and di
  const afterMats=new Set(),afterGeos=new Set();root.traverse(o=>{if(o.geometry)afterGeos.add(o.geometry);if(o.material)afterMats.add(o.material)});
  assert.deepEqual(afterMats,mats);assert.deepEqual(afterGeos,geos);l.dispose();
 });
+test('complete primitive workbench fits real rotated supports only on an observed slope',()=>{
+ const {createTerrainElevationSampler}=groundSampler;
+ const t=trace({facilityKind:'WorkSurface',state:'Operational',progress01:1,active:true});
+ const d=detail({kind:'WorkSurface',state:'Operational',durability:1,active:true});
+ const l=new FacilityLayer();
+ const world={available:true,facilities:[d]};
+ const make=(t,ax=0,ay=0,center=0)=>({
+  ...terrain([t]),centerChunkX:center,
+  chunks:[{x:center,y:0,elevation01:.2,waterKind:'None',
+    elevationSamples:Array.from({length:289},(_,i)=>.2+ax*(i%17-8)+ay*(Math.floor(i/17)-8))}],
+ });
+ const slope=make(t,.002,.0015), flat=make(t);
+ const rootFor=w=>{l.setCivilization(world,w);l.group.updateMatrixWorld(true);return l.structures.get(t.id).group;};
+ const cap=(m,end)=>m.localToWorld(new THREE.Vector3(0,end,0));
+ const feet=g=>g.children.filter(o=>/^WorkSurface-6[0-3]$/.test(o.name));
+ const table=g=>g.getObjectByName('WorkSurface-65').getWorldPosition(new THREE.Vector3()).toArray();
+ const fl=rootFor(flat), oldTable=table(fl), oldParts=fl.children.slice(), oldTop=feet(fl).map(f=>cap(f,.5).toArray());
+ const sl=rootFor(slope); assert.equal(sl,fl);assert.deepEqual(table(sl),oldTable);
+ assert(feet(sl).some(f=>Math.abs((cap(f,.5).y-cap(f,-.5).y)-.68*.96)>.03));
+ const sampler=createTerrainElevationSampler(slope);
+ const bb=feet(sl).map(f=>cap(f,-.5).toArray());
+ for(const [i,f] of feet(sl).entries()){
+  assert(cap(f,.5).distanceTo(new THREE.Vector3(...oldTop[i]))<1e-8);
+  const [x,y,z]=cap(f,-.5).toArray();
+  assert(Math.abs(y-sampler(0,0,x/8+.5,z/8+.5)*48)<1e-8,'post approaches its own terrain, not the center');
+  assert.equal(f,oldParts[i]);
+ }
+ assert.equal(rootFor(slope),sl);assert.deepEqual(feet(sl).map(f=>cap(f,-.5).toArray()),bb);
+ rootFor(flat); assert(feet(fl).every(f=>Math.abs(f.scale.y-.68*.96)<1e-8));
+ const ruined={...t,state:'Ruined',active:false};
+ l.setCivilization({available:true,facilities:[{...d,state:'Ruined',active:false,durability:.05}]},make(ruined,.002,.0015));
+ assert.equal(feet(l.structures.get(t.id).group).length,0,'ruined workbench is not rebuilt for grounding');
+ l.dispose();
+});
+
 console.log(`Facility construction: ${passed} tests passed`);

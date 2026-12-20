@@ -25,7 +25,7 @@ console.log('PASS exact Field freshwater footprint preserves downstream, dry and
 
 // Actual Core seed-77 common-world spring (1,-2), flowing south toward the coast.
 // Exercise the modern mesh draw path without requiring a browser GPU.
-const {FieldTerrainCompositor} = await source('render/field-terrain-compositor.ts');
+const {FieldTerrainCompositor,fieldPoolCell} = await source('render/field-terrain-compositor.ts');
 {
   const savedDocument=globalThis.document,savedPath=globalThis.Path2D;
   class RecordedPath {
@@ -75,6 +75,66 @@ const {FieldTerrainCompositor} = await source('render/field-terrain-compositor.t
     assert.equal(render({...spring,waterFootprintRadiusCells:0}).length,0,'no vector without footprint');
     assert.equal(render(spring,false).length,0,'no-Path2D draws the existing raster fallback');
     console.log('PASS Spring owned vector footprint, stream/dry controls and raster fallback');
+    globalThis.Path2D=RecordedPath;
+    // The loaded artwork, sun reflections and yard exclusion share the
+    // same projected mask. A paused clock must freeze the reflection.
+    const comp=new FieldTerrainCompositor(true);
+    const water={naturalWidth:900},yard={naturalWidth:640};
+    comp.brook=water;
+    comp.earth=yard;
+    const clips=[],draws=[],dots=[];
+    const no=()=>{};
+    RecordedPath.prototype.rect=no;
+    RecordedPath.prototype.addPath=function(path){this.channel=path;};
+    const ctx={canvas:{width:360,height:360},save:no,restore:no,transform:no,
+      beginPath:no,moveTo:no,lineTo:no,closePath:no,fill:no,
+      translate:no,clip:(...args)=>clips.push(args),
+      drawImage:art=>draws.push(art),ellipse:(...args)=>dots.push(args)};
+    const project=(x,y)=>({x:180+(x-spring.x)*320,y:180+(y-spring.y)*320});
+    comp.paint(ctx,'77',spring,()=>spring,project,()=>.5);
+    assert.equal(draws.at(-1),water);
+    const mask=clips.at(-1)[0];
+    assert.deepEqual(mask.points,fills[0].points);
+    comp.paintGlints(ctx,0,0);
+    assert.equal(dots.length,0);
+    comp.paintGlints(ctx,500,1);
+    assert.equal(clips.at(-1)[0],mask);
+    assert(dots.length>0);
+    const first=dots.splice(0);
+    comp.paintGlints(ctx,500,1);
+    assert.deepEqual(dots.splice(0),first);
+    comp.paintGlints(ctx,700,1);
+    assert.notDeepEqual(dots,first);
+    comp.paintYard(ctx,140,140,100,false);
+    assert.equal(draws.at(-1),yard);
+    assert.equal(clips.at(-1)[0].channel,mask);
+    assert.equal(clips.at(-1)[1],'evenodd');
+    comp.clear();
+    dots.length=0;
+    comp.paintGlints(ctx,500,1);
+    assert.equal(dots.length,0);
+    const ponds={naturalWidth:1024};
+    for(const waterKind of ['Lake','Wetland','Spring','Stream','River']){
+      const pool={...spring,...lake,waterKind,x:spring.x,y:spring.y,hasDownstream:false};
+      const painter=new FieldTerrainCompositor(true);
+      painter.ponds=ponds;
+      const cell=fieldPoolCell(pool);
+      assert(waterKind==='Lake'?cell===0||cell===1:cell===(waterKind==='Wetland'?2:3));
+      painter.paint(ctx,'77',pool,()=>pool,project,()=>.5);
+      assert.equal(draws.at(-1),ponds);
+      const rim=clips.at(-1)[0];
+      assert(rim.points.length>12);
+      for(const [x,y] of rim.points)assert(Math.hypot(x-180,y-180)<=lake.waterFootprintRadiusCells*10+1e-5);
+      painter.paintGlints(ctx,500,1);
+      assert.equal(clips.at(-1)[0],rim);
+      const snapshot=dots.splice(0);
+      assert(snapshot.length>0);
+      painter.paintGlints(ctx,500,1);
+      assert.deepEqual(dots.splice(0),snapshot);
+      painter.clear();
+    }
+    console.log('PASS lake, wetland and round flow variants share the physical clip and pause clock');
+    console.log('PASS painted stream clip, clock, darkness, yard exclusion and disposal');
   }finally{
     globalThis.document=savedDocument;
     globalThis.Path2D=savedPath;

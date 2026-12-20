@@ -2,6 +2,7 @@
 
 #include <optional>
 #include "World.h"
+#include "PracticedArtifactRefinement.h"
 
 namespace lifelens {
 inline bool artifactSafeToWork(const Character& c) {
@@ -67,7 +68,7 @@ inline std::optional<ArtifactHypothesis> proposeArtifact(const Character& c) {
     for(int i=0;i<4;++i)ownedFunctions[i]=artifactOwnedFunction(inv,static_cast<ArtifactFunction>(i));
     const bool knowsFire=c.civilization.knowledge.knowsAtLeast(TechniqueId::FireMaking,KnowledgeLevel::Reproducible);
     std::optional<ArtifactHypothesis> best;
-    const auto consider=[&](ArtifactDesign d){
+    const auto consider=[&](ArtifactDesign d,bool practicedBase=false){
         if(!validArtifactDesign(d))return;
         std::array<int,static_cast<int>(MaterialKind::Bronze)+1> required{};
         for(const auto& part:d.parts)required[static_cast<int>(part.material)]+=part.size;
@@ -86,18 +87,22 @@ inline std::optional<ArtifactHypothesis> proposeArtifact(const Character& c) {
         if(utility<=0)return; // Familiarity cannot make an identical fresh tool an improvement.
         utility-=0.025*artifactRawCost(d);
         const auto id=artifactDesignId(d);
-        if(learning.techniques.size()>=64 &&std::none_of(learning.techniques.begin(),learning.techniques.end(),
-            [&](const ArtifactTechnique& t){return artifactDesignId(t.design)==id;}))return;
-        for(const auto& t:learning.techniques)if(artifactDesignId(t.design)==id){
-            utility+=t.reproducible()?0.12:0;
-            utility-=0.09*(t.trials-t.successes);
-        }
+        const auto known=std::find_if(learning.techniques.begin(),learning.techniques.end(),
+            [&](const ArtifactTechnique& t){return artifactDesignId(t.design)==id;});
+        if(learning.techniques.size()>=64 && known==learning.techniques.end())return;
+        // Familiarity changes selection once. Risk and past failures
+        // still belong to the exact design, not its parent.
+        if(practicedBase || (known!=learning.techniques.end() && known->reproducible()))utility+=0.12;
+        if(known!=learning.techniques.end())utility-=0.09*(known->trials-known->successes);
         if(utility>0 &&(!best ||utility>best->score+1e-12
             ||(std::abs(utility-best->score)<1e-12 &&id<artifactDesignId(best->design))))
             best=ArtifactHypothesis{std::move(d),utility};
     };
     // Known designs are compressed records of actual previous experiments/demos.
-    for(const auto& t:learning.techniques)if(t.reproducible())consider(t.design);
+    for(const auto& t:learning.techniques)if(t.reproducible()){
+        consider(t.design);
+        offerPracticedRefinements(t,[&](const ArtifactDesign& d){consider(d,true);});
+    }
     if(c.personality.curiosity<0.55)return best;
     for(int m=1;m<=static_cast<int>(MaterialKind::Bronze);++m){
         const auto material=static_cast<MaterialKind>(m);
@@ -125,6 +130,14 @@ inline std::optional<ArtifactHypothesis> proposeArtifact(const Character& c) {
                 }
             }
         }
+    }
+    // The score ranks the opportunity. An inexperienced maker may first
+    // test it at smaller scale. Work, materials, rolls and receipts always
+    // use the identity of the actual prototype below.
+    if(best && !simpleContainerCount(inv)){
+        const auto material=best->design.parts.front().material;
+        budgetFirstVessel(best->design,learning,rawCounts[static_cast<int>(material)],
+            c.civilization.craftingSkill,c.personality.riskTolerance);
     }
     return best;
 }
