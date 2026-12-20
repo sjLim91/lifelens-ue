@@ -1,14 +1,16 @@
-name: LifeLens B13 bounded d56 comparison
+name: LifeLens B13 bounded d58 boundary
 on:
+  push:
+    branches: [validation/b13-1476-d58-boundary]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: lifelens-b13-1476-d56-exact
+  group: lifelens-b13-1476-d58-boundary
   cancel-in-progress: false
 jobs:
   b13-d56:
-    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/b13-1476-d56-exact' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/b13-1476-d58-boundary' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-26.04
     timeout-minutes: 42
     steps:
@@ -26,12 +28,12 @@ jobs:
           ref: 942a79b50de80e3be029df5fbbca702fbf3790e6
           path: .b13-candidate
           persist-credentials: false
-      - name: Compare exact d56 checkpoints, then trace only if identical
+      - name: Compare exact d58 checkpoints, with a conditional 61-minute window
         run: bash Tools/qa_b13_1476_d56.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: b13-d56-sanitized-${{ github.run_id }}
+          name: b13-d58-sanitized-${{ github.run_id }}
           path: ${{ runner.temp }}/b13-d56-summary.txt
           if-no-files-found: warn
           retention-days: 14
