@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {analyzeWalkReplay,requireWalkReplay,SAMPLE_SECONDS,SAMPLE_COUNT} from './contact-verdict.mjs';
 const [a,b,manifestPath,output,chrome]=process.argv.slice(2);
 assert(a&&b&&manifestPath&&output&&chrome&&process.env.C01_PLAYWRIGHT_PACKAGE);
 const driver=createRequire(import.meta.url)(process.env.C01_PLAYWRIGHT_PACKAGE);
@@ -64,9 +65,10 @@ try{
      };
      window.contactQA=Promise.all([import('/src/state/observer-store.ts'),import('/src/state/observer-actions.ts'),
       import('/src/render/world-renderer.ts'),import('/src/render/world-scene.ts'),import('/src/render/native-wildlife-contact.ts'),
-      import('/src/runtime/world-session.ts'),import('/src/render/render-performance.ts')]).then(([{observerStore:s},{observerActions:a},
-       {WorldRenderer:R},{WorldScene:W},{NativeWildlifeContact:C},{WorldSession:S},{renderPerformance:P}])=>{
-        const qa={s,a,P,renderer:null,session:null,target:null,sampleContact:false,latest:null,identity,expected};
+      import('/src/runtime/world-session.ts'),import('/src/render/render-performance.ts'),import('/src/runtime/simulation-clock.ts')]).then(([{observerStore:s},{observerActions:a},
+       {WorldRenderer:R},{WorldScene:W},{NativeWildlifeContact:C},{WorldSession:S},{renderPerformance:P},{SimulationClock:Clock}])=>{
+        const qa={s,a,P,renderer:null,session:null,clock:null,target:null,sampleContact:false,latest:null,identity,expected};
+        const speed=Clock.prototype.setSpeed;Clock.prototype.setSpeed=function(v){qa.clock=this;return speed.call(this,v);};
         const refresh=S.prototype.refresh;S.prototype.refresh=function(...v){qa.session=this;return refresh.apply(this,v);};
         const setCamera=R.prototype.setCamera;R.prototype.setCamera=function(v){qa.renderer=this;return setCamera.call(this,v);};
         const camera=W.prototype.applyCamera;W.prototype.applyCamera=function(v){
@@ -95,7 +97,7 @@ try{
          return result;
         };
         const pause=()=>{if(s.getSnapshot().runtime.status==='ready'&&s.getSnapshot().simulationSpeed!==0)a.setSimulationSpeed(0);};
-        s.subscribe(pause);pause();window.contactSync=qa;return qa;
+        qa.stopBootPause=s.subscribe(pause);pause();window.contactSync=qa;return qa;
       });
     },{js:plan.jsSha,wasm:plan.wasmSha});
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
@@ -105,7 +107,7 @@ try{
       && !!q.renderer && !!q.session && q.identity.reads.js===q.expected.js && q.identity.reads.wasm===q.expected.wasm&&!q.identity.fallback;
     },{seed:preset.seed,minute:preset.beforeMinute},{timeout:45000});
     const input={id:preset.id,species:preset.species,tier,center:preset.center,start:preset.beforeMinute,end:preset.afterMinute,
-      from:preset.initial,to:preset.destination,behavior:preset.behavior};
+      from:preset.initial,to:preset.destination,behavior:preset.behavior,sampleSeconds:SAMPLE_SECONDS,sampleCount:SAMPLE_COUNT};
     const boot=await page.evaluate(async input=>{
      const q=await window.contactQA,w=q.s.getSnapshot();
      q.target=input;q.renderer.stop();
@@ -122,14 +124,18 @@ try{
     const replay=await page.evaluate(async(input)=>{
      const q=await window.contactQA,r=q.renderer.renderer,w=q.renderer.world,gl=r.getContext(),c=r.domElement;
      const ok=()=>{if(gl.isContextLost()||c.id!=='threeWorldCanvas'||c.getClientRects().length===0)throw Error('Actual visible WebGL Observer required');};
-     const read=()=>{
+     const read=(stage,sequence=-1,dt=0,submitted=false)=>{
       const snapshot=q.s.getSnapshot(),d=snapshot.terrain?.wildlife?.animals.find(a=>a.id===input.id);
       const actor=w.scene.getObjectByName('LifeLensNativeAnimal:'+input.id);
-      if(!d||actor?.userData.tier!==input.tier||!q.latest)throw Error('Native source rig or selected LOD lost');
-      return {minute:snapshot.world.minute,grid:[d.gridX,d.gridY],behavior:d.behavior,
-       tier:actor.userData.tier,position:actor.position.toArray(),clip:actor.userData.clip,contact:q.latest};
+      if(!d||actor?.userData.tier!==input.tier||!q.latest)throw Error('Native source rig/contact or selected LOD lost: '+stage+':'+sequence);
+      const p=actor.position.clone();p.y+=.25;p.project(w.camera);
+      const projected=p.toArray();
+      const visible=actor.visible&&projected.every(Number.isFinite)&&Math.max(Math.abs(p.x),Math.abs(p.y))<.9&&Math.abs(p.z)<=1;
+      return {stage,sequence,dt,submitted,minute:snapshot.world.minute,speed:snapshot.simulationSpeed,
+       layerSpeed:w.wildlifeLayer.simulationSpeed,grid:[d.gridX,d.gridY],behavior:d.behavior,
+       tier:actor.userData.tier,position:actor.position.toArray(),projected,visible,clip:actor.userData.clip,contact:q.latest};
      };
-     const body=async()=>{
+     const body=()=>{
       const pix=()=>{
        r.render(w.scene,w.camera);const a=new Uint8Array(c.width*c.height*4);
        gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,a);return a;
@@ -149,36 +155,65 @@ try{
        const x=(j/4)%c.width,y=Math.floor(j/4/c.width);
        if(Math.abs(x-u)<42&&Math.abs(y-v)<42&&Math.max(Math.abs(A[j]-B[j]),Math.abs(A[j+1]-B[j+1]),Math.abs(A[j+2]-B[j+2]))>=8)changed++;
       }
-      const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',A)),x=>x.toString(16).padStart(2,'0')).join('');
-      return {png,sha,changed,unstable,width:c.width,height:c.height};
+      return {png,rgba:A,changed,unstable,width:c.width,height:c.height};
      };
-     ok(); w.update(0); const before=read(),start=await body();
-     q.session.runMinutes(input.end-input.start);q.a.setSimulationSpeed(0);
-     // Presentation interpolation only; the Web Core remains paused at the next actual observation.
-     w.wildlifeLayer.setSimulationSpeed(1);
-     const steps=[];
-     for(let k=0;k<72;k++){w.update(1/30);const s=read();steps.push(s);}
-     w.wildlifeLayer.setSimulationSpeed(0);ok();
-     const finish=await body();
-     const ext=gl.getExtension('WEBGL_debug_renderer_info');
-     return {boot:q.identity.id,before,steps,start,finish,gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)};
+     const result={boot:q.identity.id,viewportVisible:false,markers:[],steps:[]};
+     const images={};
+     try{
+      ok();result.viewportVisible=true;
+      q.latest=null;w.update(0);result.before=read('restored');
+      images.start=body();
+      q.stopBootPause();
+      // From here through afterRefresh/last frame stay in one JS task at actual 1×.
+      // No RAF/interval can slip in an extra Core advance through this explicit window.
+      // Reset just the normal clock's elapsed-wall accumulator before a speed call
+      // (setSpeed itself ticks), not any Core, state, movement, or contact policy.
+      q.a.setSimulationSpeed(1);
+      if(!q.clock)throw Error('normal simulation clock unavailable');
+      q.latest=null;w.update(0);result.markers.push(read('beforeCore'));
+      if(result.markers[0].speed!==1||result.markers[0].layerSpeed!==1)throw Error('normal 1× not set before Core step');
+      q.session.runMinutes(input.end-input.start);
+      result.markers.push(read('afterCoreBeforeRefresh'));
+      q.clock.resetAccumulator();q.a.setSimulationSpeed(1);
+      q.latest=null;w.update(0);result.markers.push(read('afterRefreshBeforeStep'));
+      for(let k=0;k<input.sampleCount;k++){
+       const dt=input.sampleSeconds;
+       ok();q.latest=null;w.update(dt);w.updateReflections(r);r.render(w.scene,w.camera);
+       result.steps.push(read('submitted',k,dt,true));
+      }
+      ok();images.finish=body();
+      const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      result.gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+     }catch(error){result.diagnosticError=String(error);}
+     finally{
+      if(q.s.getSnapshot().simulationSpeed!==0){
+       try{
+        if(!q.clock)throw Error('normal clock unavailable while ending capture');
+        q.clock.resetAccumulator();q.a.setSimulationSpeed(0);
+        const snapshot=q.s.getSnapshot(),d=snapshot.terrain?.wildlife?.animals.find(a=>a.id===input.id);
+        result.afterPause={minute:snapshot.world.minute,grid:d?[d.gridX,d.gridY]:null};
+       }catch(error){result.diagnosticError??=String(error);}
+      }
+     }
+     for(const [key,value] of Object.entries(images)){
+      const {rgba,...rest}=value;
+      try{
+       const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',rgba)),x=>x.toString(16).padStart(2,'0')).join('');
+       result[key]={...rest,sha};
+      }catch(error){result.diagnosticError??=String(error);}
+     }
+     return result;
     },input);
-    assert.equal(replay.boot,boot);
-    assert.equal(replay.before.minute,preset.beforeMinute);assert.deepEqual(replay.before.grid,preset.initial);
-    assert(replay.steps.every(s=>s.minute===preset.afterMinute&&s.tier===tier&&JSON.stringify(s.grid)===JSON.stringify(preset.destination)));
-    assert.deepEqual([replay.before.behavior,replay.steps.at(-1).behavior],preset.behavior);
-    const last=replay.steps.at(-1),first=replay.before.position,final=last.position;
-    const target=[(preset.destination[0]/32-preset.center[0]-.5)*8,(preset.destination[1]/32-preset.center[1]-.5)*8];
-    const distance=p=>Math.hypot(p[0]-target[0],p[2]-target[1]);
-    assert(distance(final)<distance(first)-1e-3,'anchor did not travel toward actual Core destination');
-    const touch=replay.steps.filter(x=>x.contact.slope>.004&&x.contact.feet.some(f=>f.planted&&Number.isFinite(f.soleGap)));
-    assert(touch.length>0,'natural sloped stance was not reached');
-    assert(new Set(touch.map(x=>JSON.stringify(x.contact.feet.map(f=>[f.planted,f.anchor])))).size>=2,'no observable foot-anchor transition');
-    for (const shot of ['start','finish']){
-     await writeFile(resolve(output,name+'-'+shot+'.png'),Buffer.from(replay[shot].png,'base64'),{flag:'wx'});
-     delete replay[shot].png;
-     assert(replay[shot].unstable===0&&replay[shot].changed>=12,'subject did not produce stable in-frame pixels');
+    const pngs={};
+    for(const shot of ['start','finish']){
+     if(replay[shot]?.png){pngs[shot]=replay[shot].png;delete replay[shot].png;}
     }
+    const gate=analyzeWalkReplay(input,replay);
+    // Preserve observations, including non-walk and partial/error frames, BEFORE
+    // running any per-arm gate (an inadequate specimen is still a failed gate).
+    await writeFile(resolve(output,name+'-raw.json'),JSON.stringify({input,replay,gate,traffic,errs},null,2)+'\n',{flag:'wx'});
+    for(const [shot,png] of Object.entries(pngs))await writeFile(resolve(output,name+'-'+shot+'.png'),Buffer.from(png,'base64'),{flag:'wx'});
+    requireWalkReplay(input,replay,boot,gate);
     // Short healthy delivered-frame sample only, isolated from the manual contact/pixel loop.
     const perf=await page.evaluate(async()=>{
      const q=await window.contactQA;
@@ -192,12 +227,12 @@ try{
     assert.deepEqual(errs,[]);
     delete replay.boot;captures.push({input,replay});
    }catch(error){
-    await writeFile(resolve(output,name+'-failure.json'),JSON.stringify({name,error:String(error),errs,traffic},null,2),{flag:'wx'});
+    await writeFile(resolve(output,name+'-failure.json'),JSON.stringify({name,error:String(error),code:error?.code??null,errs,traffic},null,2),{flag:'wx'});
     throw error;
    }finally{await context.close();}
   }
   all.push(captures);
  }
  for(const q of [0,1,2,3])assert.deepEqual(all[1][q],all[0][q],'contact, pixel coverage, or renderer backend differs for matched natural replay');
- console.log('PASS paired natural near/mid contact diagnostics; manually inspect actual canvases. Frame interval logs are short controlled samples, not 10-minute, physical hardware, or speedup evidence.');
+ console.log('PASS supplemental m839→840 paired near/mid 1× gait contact diagnostic. A/B pixels remain exact. The original m535→540 failure remains on record. Short held-scene interval logs are not 10-minute, physical hardware or speedup evidence.');
 }finally{await browser.close();}

@@ -11,7 +11,6 @@ assert.equal(sha(wasmBinary),'5a21656c426345d0fb33a432672470a3a385989d6c6ef88f30
 globalThis.window=globalThis;globalThis.document={currentScript:null};
 const {default:init}=await import('data:text/javascript;base64,'+js.toString('base64'));
 const M=await init({wasmBinary,locateFile:p=>p});
-const tracks=new Map(), result=[];
 function sample(w,gx,gy) {
  const x=Math.floor(gx/32),y=Math.floor(gy/32);
  const c=w.chunks.find(c=>c.x===x&&c.y===y);
@@ -24,40 +23,39 @@ function groundRange(w,a) {
  const hs=[[-.6,0],[.6,0],[0,-.6],[0,.6]].map(([dx,dy])=>sample(w,a.gridX+dx,a.gridY+dy));
  return hs.every(x=>x!==null)?Math.max(...hs)-Math.min(...hs):null;
 }
-for (const [seed,cx,cy] of [['77',27,32],['58',-5,-7]]) {
- const core=new M.LifeLensWebClient();
- try{
-  assert(core.newGame(seed,'',4));
-  const overview=()=>JSON.parse(core.worldOverviewJson());
-  const terrain=()=>JSON.parse(core.terrainWindowJson(cx,cy,2));
-  let before=terrain(),start=overview().minute;
-  for(let m=0;m<36&&result.length<2;m++){
-   const snapshotBase64=core.saveSnapshotBase64();
-   core.runMinutes(5);let after=terrain(),stop=overview().minute;
-   assert.equal(stop-start,5);assert.equal(before.worldSeed,seed);assert.equal(after.worldSeed,seed);
-   for(const a of before.wildlife?.animals??[]){
-    if(!['Hare','Deer'].includes(a.species)||tracks.has(a.species))continue;
-    const b=after.wildlife?.animals.find(v=>v.id===a.id&&v.species===a.species);
-    if(!b)continue;
-    const distance=Math.hypot(a.gridX-b.gridX,a.gridY-b.gridY);
-    const slope=groundRange(before,a),nextSlope=groundRange(after,b);
-    if(distance<=0||distance>4||!(slope>.004)||!(nextSlope>.004))continue;
-    const record={species:a.species,id:a.id,seed,center:[cx,cy],beforeMinute:start,afterMinute:stop,
-      initial:[a.gridX,a.gridY],destination:[b.gridX,b.gridY],behavior:[a.behavior,b.behavior],slope:[slope,nextSlope],
-      snapshotBase64,snapshotSha:sha(Buffer.from(snapshotBase64,'base64'))};
-    const test=new M.LifeLensWebClient();
-    try{
-     assert(test.restoreSnapshotBase64(snapshotBase64));
-     assert.equal(test.saveSnapshotBase64(),snapshotBase64);
-     test.runMinutes(5);assert.equal(test.saveSnapshotBase64(),core.saveSnapshotBase64());
-    }finally{test.delete();}
-    result.push(record);tracks.set(a.species,true);
-   }
-   before=after;start=stop;
-  }
- }finally{core.delete();}
- if(result.length===2)break;
-}
-writeFileSync(out,JSON.stringify({jsSha:sha(js),wasmSha:sha(wasmBinary),cases:result},null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify(result.map(({snapshotBase64,...head})=>head)));
-assert.equal(result.length,2,'both species require a naturally observed short sloped move; stop if insufficient');
+const seed='77',center=[27,32],beforeMinute=839,afterMinute=840;
+const snapshotSha='4608ae66ac28857d3d18b627c07d903df2dcbda895199cd7b382f52b10df4229';
+const afterSnapshotSha='68e134cb3a3013a559ee8301e2b10e13b37f2cb5defa0c0ead6dbcd5723929ee';
+const scoped=[
+ {id:'25:32:1704075738371588097',species:'Hare',ageDays:40,initial:[823,1032],destination:[822,1031]},
+ {id:'25:32:1704075738371588102',species:'Deer',ageDays:446,initial:[814,1043],destination:[812,1045]},
+];
+const core=new M.LifeLensWebClient(),restored=new M.LifeLensWebClient();
+try{
+ assert(core.newGame(seed,'',4));
+ const overview=()=>JSON.parse(core.worldOverviewJson()), terrain=()=>JSON.parse(core.terrainWindowJson(...center,2));
+ assert.equal(overview().minute,480);
+ core.runMinutes(beforeMinute-480);assert.equal(overview().minute,beforeMinute);
+ const before=terrain(),snapshotBase64=core.saveSnapshotBase64();
+ assert.equal(sha(Buffer.from(snapshotBase64,'base64')),snapshotSha);
+ core.runMinutes(afterMinute-beforeMinute);assert.equal(overview().minute,afterMinute);
+ const after=terrain(),afterSnapshot=core.saveSnapshotBase64();
+ assert.equal(sha(Buffer.from(afterSnapshot,'base64')),afterSnapshotSha);
+ assert.equal(before.worldSeed,seed);assert.equal(after.worldSeed,seed);
+ assert(restored.restoreSnapshotBase64(snapshotBase64));assert.equal(restored.saveSnapshotBase64(),snapshotBase64);
+ restored.runMinutes(afterMinute-beforeMinute);assert.equal(restored.saveSnapshotBase64(),afterSnapshot);
+ const cases=scoped.map(expected=>{
+  const lookup=w=>w.wildlife.animals.find(a=>a.id===expected.id&&a.species===expected.species);
+  const a=lookup(before),b=lookup(after);assert(a&&b);
+  const {id,species,ageDays,initial,destination}=expected;
+  assert.equal(a.ageDays,ageDays);
+  assert.deepEqual([a.gridX,a.gridY],initial);assert.deepEqual([b.gridX,b.gridY],destination);
+  const behavior=[a.behavior,b.behavior];assert.deepEqual(behavior,['Flee','Rest']);
+  const slope=[groundRange(before,a),groundRange(after,b)];assert(slope.every(h=>h>.004));
+  const gridDistance=Math.hypot(a.gridX-b.gridX,a.gridY-b.gridY);assert(gridDistance>1&&gridDistance<=3);
+  return {id,species,ageDays,seed,center,beforeMinute,afterMinute,initial,destination,behavior,gridDistance,slope,snapshotBase64,snapshotSha,afterSnapshotSha};
+ });
+ const result={source:'Exact e79 public Core natural supplemental m839→840; does not replace m535→540 failure',jsSha:sha(js),wasmSha:sha(wasmBinary),cases};
+ writeFileSync(out,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+ console.log(JSON.stringify(cases.map(({snapshotBase64,...head})=>head)));
+}finally{restored.delete();core.delete();}

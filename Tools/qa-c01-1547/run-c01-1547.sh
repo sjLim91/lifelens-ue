@@ -11,7 +11,7 @@ cd "$repo"
 out="$repo/artifacts/c01-native-contact-1547"
 mkdir -p "$repo/artifacts"
 mkdir "$out"
-printf 'STOPPED: no exact scoped native contact acceptance yet.\n' > "$out/status.txt"
+printf 'STOPPED: the supplemental m839-to-m840 diagnostic has not passed. Original official m535-to-m540 run 50587458370 remains failed.\n' > "$out/status.txt"
 (. /etc/os-release; [[ "$ID" == ubuntu && "$VERSION_ID" == 26.04 ]]; printf '%s %s\n' "$ID" "$VERSION_ID") > "$out/runner.txt"
 [[ "$(node -p 'process.version')" == v24.22.3 ]]
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -19,7 +19,9 @@ test -z "$(git status --porcelain --untracked-files=no)"
 qa_dir="$repo/Tools/qa-c01-1547"
 probe="$qa_dir/probe.mjs"
 gen="$qa_dir/find-natural.mjs"
-test -s "$probe"; test -s "$gen"
+verdict="$qa_dir/contact-verdict.mjs"
+selftest="$qa_dir/contact-verdict.test.mjs"
+test -s "$probe"; test -s "$gen"; test -s "$verdict"; test -s "$selftest"
 pages="$repo/.c01-immutable-pages"
 base=6b4faf5949f4298e1c22b488a7ccf01e284bbacd
 base_tree=d68c5ee5bbcfa5e47ae9aed5bcfedd267433f7bd
@@ -81,7 +83,7 @@ runtime_check "$pages" > "$out/pages-runtime.log"
 {
   printf 'qa_commit=%s\nbaseline=%s\nbaseline_tree=%s\ncandidate=%s\ncandidate_tree=%s\npr_original_parent=%s\nintegration_parent=%s\nproduct_blob=%s\npages=%s\ncore=%s\nfield_tree=%s\n' \
     "$GITHUB_SHA" "$base" "$base_tree" "$cand" "$cand_tree" "$pr_original" "$base" "$contact_blob" "$pages_pin" "$core" "$field_tree"
-  sha256sum "$probe" "$gen" "$0"
+  sha256sum "$probe" "$gen" "$verdict" "$selftest" "$0"
 } > "$out/source-provenance.txt"
 chrome=$(command -v google-chrome)
 test -x "$chrome"
@@ -97,8 +99,9 @@ export C01_PLAYWRIGHT_PACKAGE
 node --input-type=commonjs -e 'const p=process.env.C01_PLAYWRIGHT_PACKAGE;if(require(p+"/package.json").version!=="1.62.0" || typeof require(p).chromium.launch!=="function")process.exit(1)' >> "$out/runner.txt"
 node --check "$probe"
 node --check "$gen"
+node --test "$selftest" > "$out/walk-verdict-selftest.log"
 node "$gen" "$pages/runtime" "$out/natural-manifest.json" > "$out/natural-fixture.log"
-printf '%s  %s\n' cd99fc2f85ec66f973df36ee3ff666d647477ef36e5c409d17a8bd4760ae077c "$out/natural-manifest.json" | sha256sum --strict --check > "$out/natural-fixture-pin.log"
+printf '%s  %s\n' 2a74defb4682f0415cf139514c77091872c1eb6b16e2a25fd08b99dfd4dbfd7e "$out/natural-manifest.json" | sha256sum --strict --check > "$out/natural-fixture-pin.log"
 tmp=$(mktemp -d "$RUNNER_TEMP/lifelens-c01-1547.XXXXXX")
 pids=()
 cleanup(){
@@ -192,8 +195,8 @@ for arm in baseline candidate; do
   curl --noproxy '*' --silent --fail --max-time 2 "$endpoint" > /dev/null
 done
 if node "$probe" http://127.0.0.1:4173/ http://127.0.0.1:4174/ "$out/natural-manifest.json" "$out/chromium-vite" "$chrome" > "$out/probe-summary.log" 2>&1; then
-  printf 'PASS: immutable production builds; paired natural Core movement and native WebGL contact in normal Chromium Vite (near/mid). Short held-scene frame records only; no 10-min/physical-device/production visual acceptance.\n' > "$out/status.txt"
+  printf 'PASS: supplemental m839-to-m840 natural 1x walk/contact diagnostic and strict paired pixels in normal Chromium Vite (near/mid). Original m535-to-m540 record unchanged. Short held-scene frame records only; no 10-min/physical-device/production visual acceptance.\n' > "$out/status.txt"
 else
-  printf 'FAIL OR BLOCKED: native WebGL scene/grounding/asset/browser gate. Inspect probe and any collected PNGs. Do not relax native LOD, pose or pixel stability.\n' > "$out/status.txt"
+  printf 'FAIL OR BLOCKED: supplemental natural walk/contact Chromium gate. Inspect raw.json before failure.json; retain original official m535-to-m540 failure. Do not relax gait, native LOD, pose, exact A/B equality or pixel stability.\n' > "$out/status.txt"
   exit 1
 fi
