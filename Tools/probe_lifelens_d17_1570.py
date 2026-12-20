@@ -343,6 +343,25 @@ def localization_comparison(console, known):
     return both
 
 
+# These four exact errors were confirmed only on the reference build in
+# official run 50590686860, artifact 17351237839. Define positive RED
+# expectations by scenario and document lifecycle; these are not exclusions.
+REFERENCE_PLAN_RED = (
+    ("error","[LifeLens 한글 UI] 번역 등록 누락: 기억태그:civilization:craft:primitive_storage:plan"),
+    ("error","[LifeLens 한글 UI] 번역 등록 누락: 기억태그:civilization:gather:flint"),
+    ("error","[LifeLens 한글 UI] 번역 등록 누락: 기억태그:civilization:gather:clay"),
+)
+REFERENCE_PAID_RED = (
+    ("error","[LifeLens 한글 UI] 번역 등록 누락: 믿음:experienced_action_outcome:civilization:craft:primitive_storage:deliver_material"),
+)
+REFERENCE_ADDITIONAL_RED = {
+    ("ordinary-plan","live"): REFERENCE_PLAN_RED,
+    ("ordinary-plan","reload"): REFERENCE_PLAN_RED,
+    ("delivery-paid","live"): REFERENCE_PAID_RED,
+    ("delivery-paid","reload"): REFERENCE_PAID_RED,
+}
+
+
 def assess_browser_console(console, known):
     # Baseline RED is a required experimental observation, never a clean baseline.
     # It has an exact (level, text) roster taken from original official source evidence.
@@ -353,9 +372,22 @@ def assess_browser_console(console, known):
                           and v["tag"]=="delivery-paid" and v["stage"]=="predecessor")
     expected = Counter({signature:1 for signature in known})
     historic = [v for v in console if historic_reference(v)]
-    unexpected_reference = [v for v in console if v["arm"]=="reference" and not historic_reference(v)]
+    def scoped_reference(v):
+        return (v["arm"]=="reference" and v["translationDiagnostic"]
+                and (v["level"],v["text"]) in REFERENCE_ADDITIONAL_RED.get((v["tag"],v["stage"]),()))
+    additional = [v for v in console if scoped_reference(v)]
+    unexpected_reference = [v for v in console if v["arm"]=="reference"
+                            and not historic_reference(v) and not scoped_reference(v)]
     candidate = [v for v in console if v["arm"]=="candidate"]  # zero tolerated, no allowlist
     failures = []
+    additional_counts = {}
+    for (tag,stage),messages in REFERENCE_ADDITIONAL_RED.items():
+        expected_extra = Counter(messages)
+        observed_extra = signatures(v for v in additional if v["tag"]==tag and v["stage"]==stage)
+        additional_counts[f"{tag}/{stage}"] = (expected_extra, observed_extra)
+        if expected_extra != observed_extra:
+            failures.append({"arm":"reference","tag":tag,"stage":stage,
+                             "failure":"required scoped reference-only RED count differs from original run 50590686860"})
     if observed != expected:
         failures.append({"arm":"reference","tag":"delivery-paid",
                          "failure":"required original m841 six-message Korean RED was not reproduced exactly"})
@@ -368,6 +400,11 @@ def assess_browser_console(console, known):
         return [{"level":level,"text":msg,"count":count} for (level,msg),count in sorted(rows.items())]
     return {"requiredReferenceRED":census(expected),"actualReferenceRED":census(observed),
             "referenceREDExact":observed==expected,"referenceHistoricalRaw":historic,
+            "referenceAdditionalREDExact":all(want==got for want,got in additional_counts.values()),
+            "referenceAdditionalREDByStage":{
+                key:{"required":census(want),"observed":census(got)}
+                for key,(want,got) in additional_counts.items()},
+            "referenceAdditionalRaw":additional,
             "referenceUnexpectedRaw":unexpected_reference,"candidateRaw":candidate,
             "candidateZeroWarningsAndErrors":not candidate,"failures":failures}
 

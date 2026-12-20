@@ -13,7 +13,11 @@ printf 'STOPPED: exact browser acceptance not yet complete.\n' > "$out/status.tx
 [[ "$(id -u)" -ne 0 ]]
 (. /etc/os-release; [[ "$ID" == ubuntu && "$VERSION_ID" == 26.04 ]]; printf '%s %s\n' "$ID" "$VERSION_ID") > "$out/runner.txt"
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $CANDIDATE"
+previous_validation=50e3b46281f6591e4b2f1fda24fd0852fbbb7820
+test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $previous_validation"
+test "$(git rev-list --parents -n 1 "$previous_validation")" = "$previous_validation $CANDIDATE"
+diff -u <(printf '%s\n' Tools/probe_lifelens_d17_1570.py Tools/run_lifelens_d17_1570.sh) \
+  <(git diff --no-renames --name-only "$previous_validation" HEAD)
 test "$(git rev-parse "$BASELINE^{tree}")" = "$BASELINE_TREE"
 test "$(git rev-parse "$CANDIDATE^{tree}")" = "$CANDIDATE_TREE"
 git merge-base --is-ancestor "$BASELINE" "$CANDIDATE"
