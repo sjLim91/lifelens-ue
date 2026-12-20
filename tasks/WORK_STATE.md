@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-20 11:40 KST — D07 확대 및 급회전 검수
+
+- 기준 `1ff705f`, `art/field-footing` 구현 `d09c101`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 11:39 KST 519건, 마지막 수정 11:35 KST, 관련 신규 지시 없음.
+- [직진·회전 회귀](../docs/graphics-v4/PROGRESS.md) 화면 236건, 복원 24건, 빠른 진행, 타입 및 빌드 성공. 재개 시 배포본의 화면 갱신과 실제 휴대전화 검수를 구분한다.
+
 ## 2026-12-20 11:19 KST — D07 현장 보행
 
 - 기준 `3f65b4f`, `art/field-gait` 구현 `17a0001`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 11:18 KST 519건, 마지막 수정 11:06, 관련 신규 지시 없음.
