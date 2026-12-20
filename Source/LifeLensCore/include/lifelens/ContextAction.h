@@ -267,6 +267,7 @@ inline int contextActionDurationTicks(const PendingContextAction& action)
                     case FacilityBuildAction::DeliverMaterial: return 4;
                     case FacilityBuildAction::Work: return 8;
                     case FacilityBuildAction::Repair: return 7;
+                    case FacilityBuildAction::Improve: return 10;
                     case FacilityBuildAction::Fuel: return 4;
                     case FacilityBuildAction::Ignite: return 6;
                     case FacilityBuildAction::CollectCharcoal: return 4;
@@ -394,6 +395,11 @@ inline bool resolveCivilizationContextTarget(
             }
             return false;
         case CivilizationIntent::Craft:
+            if(decision.facilityAction==FacilityBuildAction::Improve){
+                if(!matchesBuildingImprovement(world,actor,decision,authoritativePosition,population)) return false;
+                outTarget=decision.facilityTargetPos;
+                return true;
+            }
             if(decision.facilityKind==FacilityKind::WorkSurface
                && decision.facilityAction==FacilityBuildAction::None
                && decision.facility!=0
@@ -616,7 +622,8 @@ inline bool civilizationContextRequiresSpatialTarget(const CivilizationUtilityDe
             || decision.experiment==ExperimentKind::SmeltCopperOre;
     }
     if(decision.intent==CivilizationIntent::Craft){
-        return (decision.facilityKind==FacilityKind::WorkSurface
+        return decision.facilityAction==FacilityBuildAction::Improve
+            || (decision.facilityKind==FacilityKind::WorkSurface
                 && decision.facilityAction==FacilityBuildAction::None
                 && decision.facility!=0
                 && decision.hasFacilityTarget)

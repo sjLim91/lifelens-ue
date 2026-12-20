@@ -180,6 +180,9 @@ try {
   // A view must never leave before the commit or on a failed write.
   const saveBegin = engine.indexOf('function saveCheckpoint(');
   const saveEnd = engine.indexOf('let angle =', saveBegin);
+  const replayBegin = engine.indexOf('function replayCurrentSeed(');
+  const replayEnd = engine.indexOf('function createWorld(', replayBegin);
+  assert(replayBegin >= 0 && replayEnd > replayBegin);
   const intervalBegin = engine.indexOf('const checkpointTimer = window.setInterval(');
   const periodicGuard = engine.indexOf('let periodicCheckpointPending');
   const timerBegin = periodicGuard >= 0 ? periodicGuard : intervalBegin;
@@ -205,6 +208,7 @@ try {
       storageWorld: 1,
       retainedOrdinaryExitGeneration: null,
       storageNotice: null,
+      SeedReplayPredecessorChanged: class extends Error {},
       authoritativeWorldReady: ready,
       lastDurableCheckpoint: null,
       stageTabExitCheckpoint: () => calls.push('stage-exit'),
@@ -221,9 +225,13 @@ try {
       },
       document: { visibilityState: 'visible' },
     };
-    const api = new Function(...Object.keys(deps), engine.slice(saveBegin, saveEnd)
+    const api = new Function(...Object.keys(deps),
+      'const reportStorage = storageStatus; storageStatus = (message, order, failedSave) => {'
+      + 'storageNotice = message === null ? null : { order, failedSave }; reportStorage(message); };\n'
+      + engine.slice(saveBegin, saveEnd)
+      + engine.slice(replayBegin, replayEnd)
       + engine.slice(timerBegin, timerEnd)
-      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow};')(...Object.values(deps));
+      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow,saveCheckpoint,replayCurrentSeed};')(...Object.values(deps));
     return { ...api, calls, finish, reject, tickCheckpoint, setMinute: value => { minute = value; } };
   }
   const nav = navigationFixture();
@@ -293,6 +301,23 @@ try {
   await settle();
   assert(periodicFailure.calls.some(call => Array.isArray(call) && call[0] === 'write' && call[2] === 630),
     'an aborted write must not permanently suppress ordinary autosaves');
+  const noDurable = navigationFixture();
+  const firstSave = noDurable.saveCheckpoint(1000);
+  await settle();
+  noDurable.reject(new DOMException('test quota', 'QuotaExceededError'));
+  assert.equal(await firstSave, false);
+  const noticeHistory = () => noDurable.calls.filter(call => Array.isArray(call) && call[0] === 'error');
+  const beforeReplay = noticeHistory();
+  assert.deepEqual(beforeReplay, [['error', '월드 저장 실패: 저장 공간이 부족합니다.']]);
+  assert.equal(await noDurable.replayCurrentSeed('12345'), false);
+  assert.deepEqual(noticeHistory(), beforeReplay, 'a refused replay must not hide the first save failure');
+  assert.equal(noDurable.calls.filter(call => Array.isArray(call) && call[0] === 'write').length, 1);
+
+  const unconfirmed = navigationFixture();
+  assert.equal(await unconfirmed.replayCurrentSeed('12345'), false);
+  assert(unconfirmed.calls.some(call => Array.isArray(call) && call[0] === 'error'
+    && call[1].includes('저장본을 확인하지 못해') && !call[1].includes('저장본은 유지했습니다')));
+  assert(!unconfirmed.calls.some(call => Array.isArray(call) && call[0] === 'write'));
   console.log('PASS periodic saves bound snapshot captures under backpressure; lifecycle saves and retry survive');
   console.log('PASS view navigation waits for a durable world checkpoint and retains the view on error');
   console.log('PASS world lifecycle: selection reset, clock/render speed alignment, wildlife reset, fast-forward isolation');

@@ -92,7 +92,45 @@ struct ConstructedFacility {
     MaterialKind furnaceChargeMaterial = MaterialKind::Unknown;
     MaterialKind furnaceOutputMaterial = MaterialKind::Unknown;
     int furnaceOutputPerCharge = 1;
+
+    // Paid structural improvements. Preserve the original work ledger and
+    // linked storage while occupants continue using the finished portion.
+    int buildingGrade = 0;
+    int improvementStep = 0;
 };
+
+constexpr int MaximumBuildingGrade=4;
+constexpr int BuildingImprovementSteps=4;
+
+inline bool improvableBuilding(FacilityKind kind)
+{
+    return kind==FacilityKind::Shelter || kind==FacilityKind::SleepingPlace
+        || kind==FacilityKind::WorkSurface || kind==FacilityKind::PrimitiveStorage;
+}
+
+inline bool validBuildingProgress(const ConstructedFacility& f)
+{
+    if(f.buildingGrade==0 && f.improvementStep==0) return true;
+    return improvableBuilding(f.kind) && f.buildingGrade>=0
+        && f.buildingGrade<=MaximumBuildingGrade
+        && f.improvementStep>=0 && f.improvementStep<BuildingImprovementSteps
+        && (f.state==FacilityState::Operational || f.state==FacilityState::Ruined)
+        && (!f.improvementStep || (f.buildingGrade<MaximumBuildingGrade
+            && f.state==FacilityState::Operational));
+}
+
+// Survey, reinforce, bind, finish. One physical job, one atomic debit.
+// Completed components stay installed even if a different worker continues.
+inline FacilityMaterialRequirement improvementCost(const ConstructedFacility& f)
+{
+    switch(f.improvementStep){
+        case 1: return {f.kind==FacilityKind::SleepingPlace ? MaterialKind::Fiber : MaterialKind::Wood,2,0};
+        case 2: return {MaterialKind::Fiber,1+f.buildingGrade/2,0};
+        case 3: return {f.kind==FacilityKind::SleepingPlace || f.buildingGrade==0
+            ? MaterialKind::Wood : MaterialKind::Stone,1+f.buildingGrade/2,0};
+        default: return {};
+    }
+}
 
 inline bool validFacilityKind(FacilityKind kind)
 {
@@ -245,6 +283,7 @@ inline bool ruinConstructedFacility(ConstructedFacility& facility)
     if(facility.id==0 || facility.state!=FacilityState::Operational) return false;
     facility.durability=0.0;
     facility.state=FacilityState::Ruined;
+    facility.improvementStep=0;
     facility.active=false;
     facility.lit=false;
     facility.heatLevel=0.0;
@@ -255,7 +294,7 @@ inline bool ruinConstructedFacility(ConstructedFacility& facility)
 inline bool applyFacilityWear(ConstructedFacility& facility,double amount)
 {
     if(!facilityOperationalAndActive(facility) || amount<=0.0) return false;
-    facility.durability=std::max(0.0,facility.durability-amount);
+    facility.durability=std::max(0.0,facility.durability-amount/(1.0+0.20*facility.buildingGrade));
     if(facility.durability<=1e-9) ruinConstructedFacility(facility);
     return true;
 }
@@ -890,6 +929,7 @@ inline int collectFurnaceBronze(
 
 inline bool validConstructedFacility(const ConstructedFacility& facility)
 {
+    if(!validBuildingProgress(facility)) return false;
     if(facility.id == 0 || !validFacilityKind(facility.kind) || !validFacilityState(facility.state)
        || facility.initiatedBy == 0 || facility.startedMinute < 0
        || facility.requiredWork <= 0.0 || facility.constructionWork < 0.0
