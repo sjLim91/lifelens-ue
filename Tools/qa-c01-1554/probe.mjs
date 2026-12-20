@@ -81,19 +81,18 @@ try{
       const req=new URL(route.request().url());
       return req.origin===url.origin ? route.continue() : route.abort();
     });
-    const page=await context.newPage(), errors=[],loaded={},fallbackRuntime=[];
-    page.on('request',request=>{
-      const r=new URL(request.url());
-      if(r.pathname.startsWith('/runtime-compat/') || r.pathname==='/api/runtime/core' ||
-        (r.origin!==url.origin && /lifelens_core\.(?:js|wasm)$/.test(r.pathname))) fallbackRuntime.push(r.pathname);
-    });
+    const page=await context.newPage(), errors=[],wire=[],documents=[];
+    const label=i?'candidate':'baseline';
+    const track=(event,value,status)=>{
+      const u=new URL(value);
+      if(u.pathname.includes('lifelens_core')||u.pathname.includes('runtime-compat')||u.pathname==='/api/runtime/core')
+        wire.push({event,origin:u.origin,path:u.pathname,status});
+    };
+    page.on('framenavigated',frame=>{if(frame===page.mainFrame())documents.push({event:'navigation',url:frame.url()});});
+    page.on('request',request=>track('request',request.url()));
+    page.on('response',response=>track('response',response.url(),response.status()));
     page.on('pageerror',e=>errors.push(e.message));
-    page.on('response',response=>{
-      const req=new URL(response.url());
-      const m=/^\/runtime\/lifelens_core\.(js|wasm)$/.exec(req.pathname);
-      if(m&&req.origin===url.origin&&response.ok())
-        loaded[m[1]]=response.body().then(hash).catch(()=>null);
-    });
+    await page.exposeBinding('c01Record',(_source,row)=>documents.push(row));
     const bootstrap=new URL('/__c01_isolated_test_profile__.html',url).href;
     await page.route(bootstrap,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Isolated scene setup</title>'}));
     await page.goto(bootstrap);
@@ -112,6 +111,41 @@ try{
     // The app and browser hooks share module identity; production bundles are not this harness.
     await page.addInitScript(() => {
       if(location.pathname!=='/')return;
+      const generation=crypto.randomUUID(), navigation=performance.getEntriesByType('navigation')[0]?.type??'unknown';
+      const trace=window.c01CoreTrace={generation,navigation,rows:[]};
+      const report=(kind,row={})=>{if(typeof window.c01Record==='function')void window.c01Record({event:kind,generation,navigation,...row}).catch(()=>{});};
+      report('product-document');
+      const originalFetch=window.fetch;
+      window.fetch=function(input,...extras){
+        const raw=typeof input==='string'||input instanceof URL?input:input.url;
+        if(raw===undefined)return Reflect.apply(originalFetch,this,[input,...extras]);
+        const request=new URL(raw,document.baseURI);
+        if(!/\/lifelens_core\.(js|wasm)$/.test(request.pathname)&&!request.pathname.startsWith('/runtime-compat/')&&request.pathname!=='/api/runtime/core')
+          return Reflect.apply(originalFetch,this,[input,...extras]);
+        const row={origin:request.origin,path:request.pathname,scope:request.origin===location.origin
+          && /^\/runtime\/lifelens_core\.(js|wasm)$/.test(request.pathname)?'primary':'fallback'};
+        trace.rows.push(row);report('core-fetch',row);
+        return Reflect.apply(originalFetch,this,[input,...extras]).then(response=>{
+          row.status=response.status;
+          if(response.url){const got=new URL(response.url);row.responded=got.pathname;row.respondedOrigin=got.origin;}
+          report('core-response',row);
+          if(row.scope==='primary'&&response.ok){
+            // Clone raw bytes for the digest; do not replace what the app receives.
+            // Independently record fulfillment of the app's own body consumption.
+            response.clone().arrayBuffer().then(b=>crypto.subtle.digest('SHA-256',b))
+              .then(b=>{row.digest=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');report('core-bytes',row);})
+              .catch(e=>{row.digestError=String(e);report('core-bytes-error',row);});
+            const method=request.pathname.endsWith('.js')?'text':'arrayBuffer', read=response[method];
+            Object.defineProperty(response,method,{configurable:true,writable:true,value:function(...args){
+              const pending=Reflect.apply(read,this,args);
+              if(this===response) void pending.then(()=>{row.consumed=method;report('core-body-consumed',row);})
+                .catch(e=>{row.readError=String(e);report('core-read-error',row);});
+              return pending;
+            }});
+          }
+          return response;
+        },e=>{row.fetchError=String(e);report('core-fetch-error',row);throw e;});
+      };
       window.c01QA=Promise.all([
         import('/src/state/observer-store.ts'),
         import('/src/state/observer-actions.ts'),
@@ -150,20 +184,37 @@ try{
         return qa;
       });
     });
-    await page.goto(url.href);
-    await page.waitForFunction(async()=>{
-      const q=await window.c01QA;
-      return q?.options && q.store.getSnapshot().runtime.status==='ready'
-        && q.store.getSnapshot().simulationSpeed===0 && q.options.paused
-        && q.options.terrain?.available && document.querySelector('.field-observer-world #worldCanvas')===q.renderer.canvas;
-    },null,{timeout:30000});
+    let boot;
+    try{
+      await page.goto(url.href,{waitUntil:'domcontentloaded'});
+      const arrived=await page.waitForFunction(async ({seed,minute})=>{
+        const t=window.c01CoreTrace,q=await window.c01QA;
+        if(!t || !q?.options || q.store.getSnapshot().runtime.status!=='ready'
+           || q.store.getSnapshot().simulationSpeed!==0 || !q.options.paused
+           || !q.options.terrain?.available || document.querySelector('.field-observer-world #worldCanvas')!==q.renderer.canvas) return false;
+        if(q.options.terrain.worldSeed!==seed || q.options.worldMinute!==minute) return false;
+        const both=[['/runtime/lifelens_core.js','text'],['/runtime/lifelens_core.wasm','arrayBuffer']].map(([path,method])=>
+          t.rows.find(row=>row.scope==='primary'&&row.path===path&&row.consumed===method&&typeof row.digest==='string'));
+        if(both.some(row=>!row))return false;
+        return {generation:t.generation,navigation:t.navigation,rows:t.rows,both};
+      },{seed:fixture.worldSeed,minute:fixture.minute},{timeout:45000});
+      boot=await arrived.jsonValue();await arrived.dispose();
+    }finally{
+      const activeDocument=await page.evaluate(()=>window.c01CoreTrace??null).catch(()=>null);
+      await writeFile(resolve(out,label+'-boot-network.json'),JSON.stringify({boot,activeDocument,documents,wire,errors},null,2)+'\n',{flag:'wx'});
+    }
+    assert(boot.generation,'Core boot document identity missing');
+    assert.equal(boot.both[0].digest,hash(js),'active document consumed different Core JS');
+    assert.equal(boot.both[1].digest,hash(wasmBinary),'active document consumed different Core WASM');
+    for(const item of boot.both){
+      assert.equal(item.status,200);
+      assert.equal(item.responded,item.path);assert.equal(item.respondedOrigin,url.origin);
+    }
+    assert(boot.rows.every(row=>row.scope==='primary'),'active document tried Core fallback');
     const move=()=>page.evaluate(async([x,y])=>{
       const q=await window.c01QA,v=q.store.getSnapshot().camera;
       q.actions.moveObserver(x-v.centerChunkX,y-v.centerChunkY);
     },center);
-    assert.equal(await loaded.js,hash(js),'actual app Core JS differs from the drawn fixture runtime');
-    assert.equal(await loaded.wasm,hash(wasmBinary),'actual app Core WASM differs from the drawn fixture runtime');
-    assert.deepEqual(fallbackRuntime,[],'core fallback attempted');
     await move();
     const before=await page.evaluate(async()=> (await window.c01QA).renderer.last.view.zoom);
     assert(Math.abs(before-zoom)>0.01,'trusted wheel must change zoom');
@@ -191,7 +242,7 @@ try{
       } finally{q.mode=null;r.draw(o);a2=rgba();view=r.last.view;}
       const delta=pixelDelta(a,b,c.width,c.height,box);
       const w=q.store.getSnapshot();
-      return {seed:o.terrain.worldSeed,minute:o.worldMinute,living:w.residents.filter(r=>r.alive!==false).length,paused:o.paused,
+      return {generation:window.c01CoreTrace.generation,seed:o.terrain.worldSeed,minute:o.worldMinute,living:w.residents.filter(r=>r.alive!==false).length,paused:o.paused,
         view,positiveCell:o.terrain.chunks.some(z=>z.x===27 && z.y===32 && z.rockCoverage01>=1/3 && !['Ocean','Lake'].includes(z.waterKind)),
         terrainSha:await digest(new TextEncoder().encode(JSON.stringify(o.terrain.chunks))),rockDraws:box,delta,
         normal:await digest(a),normalRepeat:await digest(a2),muted:await digest(b),png:[orig,muted]};
@@ -203,9 +254,9 @@ try{
       if(got.rockDraws.length>=2&&got.delta.meaningful>=8&&got.delta.outside===0&&got.normal===got.normalRepeat)break;
       await page.waitForTimeout(250); // bounded atlas convergence, not a timing sample
     }
-    const {png,...data}=got;
-    const label=i?'candidate':'baseline';
-    await writeFile(resolve(out,label+'.json'),JSON.stringify({data,errors,fallbackRuntime},null,2)+'\n',{flag:'wx'});
+    const {png,generation,...data}=got;
+    await writeFile(resolve(out,label+'.json'),JSON.stringify({data,generation,boot,documents,wire,errors},null,2)+'\n',{flag:'wx'});
+    assert.equal(generation,boot.generation,'document reloaded after Core proof; no cross-document evidence');
     for(const [j,p] of png.entries())
       await writeFile(resolve(out,label+(j?'-without-rock.png':'-normal.png')),Buffer.from(p,'base64'),{flag:'wx'});
     assert.equal(data.seed,'77'); assert.equal(data.minute,fixture.minute,'unexpected simulation advancement');
@@ -215,7 +266,7 @@ try{
     assert(data.rockDraws.length>=2,'fewer than two in-frame rock/cliff draw calls');
     assert(data.delta.meaningful>=8 && data.delta.outside===0,'no isolated rock pixel contribution');
     assert.equal(data.normal,data.normalRepeat,'A/B/A normal repeat differed');
-    assert.deepEqual(errors,[],'page error'); assert.deepEqual(fallbackRuntime,[],'core fallback attempted'); arms.push(data);
+    assert.deepEqual(errors,[],'page error'); arms.push(data);
     await context.close();
   }
   const evidence={refSha,candSha,browser:browser.version(),sandbox,seed:'77',minute:fixture.minute,
