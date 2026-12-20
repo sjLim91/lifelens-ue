@@ -3569,6 +3569,24 @@ void Simulation::beginPlan(Character& c,Runtime& r){
         return;
     }
 
+    // An idle listener can stay for the demonstration without a second
+    // command or saved reservation. Never wait for a travelling teacher,
+    // interrupt a commitment, or make the lesson itself grant knowledge.
+    if(planningAllowed && !hasUrgentPhysicalNeed && artifactSafeToLearn(c)
+       && c.personality.openness>=.2 && !r.dependentEscort.active()
+       && !r.tradeJourney.active && !r.gatherProspect.active() && !r.productionPlan.id){
+        for(const auto& entry:runtime_){
+            const auto& lesson=entry.second.pendingContext;
+            if(lesson.kind==ContextActionKind::KnowledgeTeaching
+               && lesson.knowledgeTeachingTechnique==TechniqueId::None
+               && lesson.civilization.experiment==ExperimentKind::ComposeMaterials
+               && lesson.civilization.resourceNode && lesson.knowledgeTeachingTarget==c.id
+               && world_.minute-lesson.issuedMinute<12
+               && contextActionNearTarget(r.pos,entry.second.pos,1)
+               && learnerTrustInTeacher(relationships_,c.id,entry.first)>=.35)return;
+        }
+    }
+
     // At the regular 15-minute context cadence, Civilization and Social used
     // to evaluate the exact same unified utility graph independently when the
     // first probe did not choose Civilization. Cache that pure result once.

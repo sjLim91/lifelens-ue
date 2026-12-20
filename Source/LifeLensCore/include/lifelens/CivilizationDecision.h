@@ -30,6 +30,7 @@
 #include "CoreNavigation.h"
 #include "ArtifactInvention.h"
 #include "PracticedWorkDemand.h"
+#include "ArtifactApprenticeship.h"
 
 namespace lifelens {
 
@@ -1161,6 +1162,7 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
         double maintenanceDemand=0.0;
         double preference=0.0;
         double waterTransportBoost=0.0;
+        int practiceTarget=0;
     };
 
     // Generated resource nodes repeat the same small material set across every
@@ -1241,6 +1243,8 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
                 self.civilization.inventory,
                 techniqueRecipe(
                     TechniqueId::SimpleContainer).inputs);
+        if(requestedMaterial==MaterialKind::Unknown)
+            evaluation.practiceTarget=artifactPracticeTarget(self,material);
         evaluation.waterTransportBoost=
             material==MaterialKind::Clay && !containerInputsReady
                 ? 0.22*std::max(
@@ -1325,6 +1329,7 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
             +0.07*evaluation->preference
             +localBonus
             +evaluation->waterTransportBoost
+            +(evaluation->practiceTarget>0 ? .28 : 0.0)
             -distancePenalty
             +(evaluation->provision && !world.storageSites.empty()
                 ? 0.12*clampCivilization01(
@@ -1354,6 +1359,8 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
                     self.civilization.gatheringSkill));
         if(evaluation->personalTarget>evaluation->held)
             candidate.gatherGoalTarget=evaluation->personalTarget;
+        if(evaluation->practiceTarget>0)candidate.gatherGoalTarget=std::max(
+            candidate.gatherGoalTarget,evaluation->practiceTarget);
         considerCivilizationDecision(best,candidate);
     }
     return best;
@@ -1448,7 +1455,8 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
             candidate.quantity=static_cast<int>(std::ceil(measureArtifact(proposal->design).work));
             candidate.material=proposal->design.parts.front().material;
             candidate.utility=clampCivilization01(0.20+0.22*proposal->score+0.10*self.personality.curiosity
-                +practicedWorkDemand(self,proposal->design,world.minute));
+                +practicedWorkDemand(self,proposal->design,world.minute)
+                +artifactPracticePriority(self,proposal->design));
             considerCivilizationDecision(best,candidate);
         }
         if(artifactRecordSlotAvailable(self.civilization.inventory)
