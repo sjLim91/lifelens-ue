@@ -128,7 +128,7 @@ def candidate_arm(browser, dist, pinned, entry, stage, a, b, mode):
             return r.fulfill(status=200,content_type="application/wasm" if name.endswith(".wasm")
                              else mimetypes.guess_type(name)[0] or "application/octet-stream",body=payload)
         ctx.route("**/*",route)
-        ctx.add_init_script(stock.INIT+"\n"+TRACK)
+        ctx.add_init_script(stock.INIT+";\n"+TRACK)
         page=ctx.new_page()
         page.on("pageerror",lambda e:errors[phase["name"]].append("unexpected-page-error"))
         def notice(e):

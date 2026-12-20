@@ -11,8 +11,9 @@ printf 'STOPPED: candidate actual Chrome evidence not complete.\n' > "$out/statu
 (. /etc/os-release; [[ "$ID" == ubuntu && "$VERSION_ID" == 26.04 ]])
 test "$(node --version)" = v24.22.3
 candidate=7db82ebd73d94bcdbcc844af5057c1d365054d26
-prior_attempt=e747be3773dce395e6762894b90a3440ded27255
-prior_tree=df68a472f9d44d0e25c9477e946b8bcfe493b405
+prior_attempt=21de3287699434552787b8649f087b701bba260a
+prior_tree=8a6dc75ffa4aa857eee9fbb5c5e1cb0c1826f928
+first_attempt=e747be3773dce395e6762894b90a3440ded27255
 candidate_tree=00740c416183dae8e70c157f4360d625789471bc
 published=53cc1484aa649c374b4f729d0d416c1bd241bc2e
 published_tree=d77e09552e202afd0d6984690a745a3e9cfc54b0
@@ -25,9 +26,10 @@ prior="$root/.c04-stock-proof"
 helper="$prior/Tools/c04-ext9-fallback-browser.py"
 input="$prior/Tools/c04-ext9-fallback-input.mjs"
 probe="$root/Tools/c04-ext9-green-1576.py"
-[[ "$(git rev-parse HEAD^)" == "$prior_attempt" && "$(git rev-parse "$prior_attempt^")" == "$candidate" &&
+[[ "$(git rev-parse HEAD^)" == "$prior_attempt" && "$(git rev-parse "$prior_attempt^")" == "$first_attempt" &&
+   "$(git rev-parse "$first_attempt^")" == "$candidate" &&
    "$(git rev-parse "$prior_attempt^{tree}")" == "$prior_tree" ]]
-diff -u <(printf '%s\n' '.github/workflows/c04-ext9-green-1576.yml' 'Tools/run_c04_ext9_green_1576.sh') \
+diff -u <(printf '%s\n' '.github/workflows/c04-ext9-green-1576.yml' 'Tools/c04-ext9-green-1576.py' 'Tools/run_c04_ext9_green_1576.sh') \
   <(git diff --no-renames --name-only "$prior_attempt" HEAD)
 diff -u <(printf '%s\n' '.github/workflows/c04-ext9-green-1576.yml' 'Tools/c04-ext9-green-1576.py' \
           'Tools/run_c04_ext9_green_1576.sh') <(git diff --no-renames --name-only "$candidate" HEAD)
@@ -50,7 +52,7 @@ check_live() {
 check_live
 printf '%s  %s\n' a38ffee4db70e15410ade4ada1c3a7e651f74d9f3b4438703013f614c5555371 "$helper" \
   87170399f7124b9805bbf22deb781ba75847ec5f051fa5bf71b047f64dbdc261 "$input" \
-  2126a22f048fc481aaa3db384b273a2899631314b83e09a596c1a3514db9be21 "$probe" | sha256sum --strict --check
+  5bd9245f0bed12907a07cdf2b67278684cd41c8d79bff3992f97e0e7ec4c38f4 "$probe" | sha256sum --strict --check
 [[ "$(git -C "$prod" rev-parse "HEAD:web/package-lock.json")" == d8558ced896547ca6e77ce67ba192af647483289 &&
    "$(git -C "$prod" rev-parse "HEAD:web/src/runtime/offline-world-store.ts")" == 871e48abd8cdf9b13b7934037f9f1620c23f8072 ]]
 [[ -z "$(git -C "$prod" ls-files web/public/runtime web/public/runtime-compat)" ]]
