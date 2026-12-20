@@ -121,7 +121,8 @@ assert.equal(observeWash({ ...sinkWash, hasObjectTarget: false, directNaturalWat
 assert.equal(observeWash({ ...sinkWash, active: false, phase: 'Idle' }), '대기');
 
 // Official mobile #1557 exposed these in a natural same-Core memory/belief
-// (seed 874213954, actor 2, world m841). No work outcome is invented.
+// (seed 874213954, actor 2, m581/m841/m842). These label a plan,
+// resource-gathering attempts, and personal evidence separately, not work or payment.
 const gatherAssessment = {
   who: '2', sourceCharacter: '2', source: 'DirectWitness', witnessed: true, minute: 490,
   what: '자원 목표 재평가: local-competition', where: 'resource-node:5878014388788031927',
@@ -134,6 +135,9 @@ try {
     ['Civilization:Experiment:PrimitiveStorage', '원시 저장소 실험', '원시 저장소 실험'],
     ['Civilization:Craft:PrimitiveStorage:DeliverMaterial', '원시 저장소 자재 운반', '원시 저장소 자재 운반'],
     ['Civilization:Gather:Wood', '나무 채집', '나무 채집'],
+    ['Civilization:Craft:PrimitiveStorage:Plan', '원시 저장소 제작 계획', '원시 저장소 제작 계획'],
+    ['Civilization:Gather:Flint', '부싯돌 채집', '부싯돌 채집'],
+    ['Civilization:Gather:Clay', '점토 채집', '점토 채집'],
   ]) {
     assert.equal(formatMemoryTag(raw), tag);
     assert.equal(formatMemoryText('실제 문명 행동 ' + raw + ' 수행에 성공했다'), action + ' · 성공');
@@ -141,6 +145,10 @@ try {
   }
   const belief = 'experienced-action-outcome:Civilization:Experiment:PrimitiveStorage';
   assert.equal(formatBelief(belief), '원시 저장소 실험에서 얻은 경험');
+  assert.equal(formatBelief('experienced-action-outcome:Civilization:Craft:PrimitiveStorage:DeliverMaterial'),
+    '원시 저장소 자재 운반 시도에서 얻은 경험');
+  assert.equal(formatBelief('experienced-action-outcome:Civilization:Craft:None:DeliverMaterial'),
+    '시설 자재 운반 시도에서 얻은 경험');
   assert.equal(formatMemoryText(gatherAssessment.what), '자원 목표 재평가: 다른 주민과 자원 경쟁');
   assert.deepEqual(summarizeResidentMemories([gatherAssessment])[0].tags, ['채집 목표 재평가']);
   assert.deepEqual(summarizeResidentMemories([gatherAssessment, {
@@ -149,8 +157,18 @@ try {
     'separate evidence records are not grouped just because their label is the same');
   assert.deepEqual(reported, [], 'only verified Core tags/what/belief are readable without warnings');
 
-  const unsupported = 'Civilization:Craft:PrimitiveStorage:UnknownAction';
-  assert.equal(formatMemoryTag(unsupported), '미등록 태그(' + unsupported + ')');
+  for (const unsupported of ['Civilization:Craft:PrimitiveStorage:UnknownAction',
+    'Civilization:Craft:PrimitiveStorage:Work', 'Civilization:Gather:Unknown']) {
+    assert.equal(formatMemoryTag(unsupported), '미등록 태그(' + unsupported + ')');
+    const rawMemory = '실제 문명 행동 ' + unsupported + ' 수행에 성공했다';
+    assert.equal(formatMemoryText(rawMemory), rawMemory, 'unsupported action must not claim known semantics');
+  }
+  for (const unprovenBelief of ['experienced-action-outcome:Civilization:Craft:PrimitiveStorage:Work',
+    'experienced-action-outcome:Civilization:Craft:PrimitiveStorage:DeliverMaterial:Other']) {
+    assert.equal(formatBelief(unprovenBelief), '미등록 믿음(' + unprovenBelief + ')');
+  }
+  assert(reported.some(text => text.includes('civilization:craft:primitive_storage:work')));
+  assert(reported.some(text => text.includes('experienced_action_outcome:civilization:craft:primitive_storage:deliver_material:other')));
   for (const tags of [
     [gatherAssessment.tags[0], '2 2 5878014388788031927 5 600 114 1 1'], // prediction is not a confirmed failure
     [gatherAssessment.tags[0], '2 2 18446744073709551616 5 600 114 0 1'], // beyond u64

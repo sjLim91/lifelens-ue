@@ -534,7 +534,10 @@ export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
   gather_assessment_v1: '채집 목표 재평가',
   'civilization:experiment:primitive_storage': '원시 저장소 실험',
   'civilization:craft:primitive_storage:deliver_material': '원시 저장소 자재 운반',
+  'civilization:craft:primitive_storage:plan': '원시 저장소 제작 계획',
   'civilization:gather:wood': '나무 채집',
+  'civilization:gather:flint': '부싯돌 채집',
+  'civilization:gather:clay': '점토 채집',
   person: '사람',
   resource: '자원',
   action_experience: '실제 행동 경험',
@@ -905,7 +908,7 @@ export function formatMemoryText(value: string | undefined): string {
     const cause = gatherAssessmentCauses.find(([name]) => text === gatherAssessmentPrefix + name);
     if (cause) return gatherAssessmentPrefix + cause[1];
   }
-  const action = text.match(/^실제 문명 행동 (Civilization:Experiment:PrimitiveStorage|Civilization:Craft:PrimitiveStorage:DeliverMaterial|Civilization:Gather:Wood) (수행에 성공했다|수행을 시도했지만 실패했다)$/);
+  const action = text.match(/^실제 문명 행동 (Civilization:Experiment:PrimitiveStorage|Civilization:Craft:PrimitiveStorage:(?:DeliverMaterial|Plan)|Civilization:Gather:(?:Wood|Flint|Clay)) (수행에 성공했다|수행을 시도했지만 실패했다)$/);
   if (action) {
     return `${KOREAN_MEMORY_TAG_LABELS[normalizeObserverToken(action[1])]} · ${action[2] === '수행에 성공했다' ? '성공' : '시도 실패'}`;
   }
@@ -991,6 +994,9 @@ export function formatBelief(value: string | undefined): string {
   // Core learns from the delivery attempt, independently of facility work or construction.
   if (text === 'experienced-action-outcome:Civilization:Craft:None:DeliverMaterial') {
     return '시설 자재 운반 시도에서 얻은 경험';
+  }
+  if (text === 'experienced-action-outcome:Civilization:Craft:PrimitiveStorage:DeliverMaterial') {
+    return '원시 저장소 자재 운반 시도에서 얻은 경험';
   }
 
   if (text === 'experienced-action-outcome:Civilization:Craft:None:Work') {
