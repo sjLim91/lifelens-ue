@@ -286,4 +286,3 @@ export async function recordReleasedFieldArm({send,sessionId,getLauncherErrors,p
   const result=finalize(raw,samples,heapComplete);
   return {...pin,browser:{...browser,sandbox:{pidNamespace:true,seccompBpf:true}},speed:pin.attestedSpeed,...result};
 }
-

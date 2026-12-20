@@ -17,18 +17,19 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: Verify scope without checking out any different product candidate
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA 3930e399ba382917799cf55b2709518bb4694708"
-          diff -u <(printf '%s\n' .github/workflows/d07-3930-field-duration.yml Tools/qa-d07-3930/fixture.mjs Tools/qa-d07-3930/probe.mjs Tools/qa-d07-3930/released-field-analysis.mjs Tools/qa-d07-3930/released-field-analysis.test.mjs Tools/qa-d07-3930/released-field-recorder.mjs) <(git diff --name-only --no-renames HEAD^ HEAD)
-          git diff --check HEAD^ HEAD
-          test "$(git rev-parse HEAD:web)" = "$(git rev-parse HEAD^:web)"
-          test "$(git rev-parse HEAD:Source)" = "$(git rev-parse HEAD^:Source)"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA 0917d1b4e90566312c8d2dfb606a9aab3f428137"
+          test "$(git rev-list --parents -n 1 HEAD^)" = "0917d1b4e90566312c8d2dfb606a9aab3f428137 3930e399ba382917799cf55b2709518bb4694708"
+          diff -u <(printf '%s\n' .github/workflows/d07-3930-field-duration.yml Tools/qa-d07-3930/fixture.mjs Tools/qa-d07-3930/probe.mjs Tools/qa-d07-3930/released-field-analysis.mjs Tools/qa-d07-3930/released-field-analysis.test.mjs Tools/qa-d07-3930/released-field-recorder.mjs) <(git diff --name-only --no-renames 3930e399ba382917799cf55b2709518bb4694708 HEAD)
+          git diff --check 3930e399ba382917799cf55b2709518bb4694708 HEAD
+          test "$(git rev-parse HEAD:web)" = "$(git rev-parse 3930e399ba382917799cf55b2709518bb4694708:web)"
+          test "$(git rev-parse HEAD:Source)" = "$(git rev-parse 3930e399ba382917799cf55b2709518bb4694708:Source)"
       - name: Mount the exact previously public Pages archive without retaining any token
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
