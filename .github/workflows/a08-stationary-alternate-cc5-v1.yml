@@ -1,0 +1,308 @@
+# Detached, test-only historical compare; no product or registered test changes.
+name: A08 historical cc5 native two-parent one-minute comparison
+on:
+  push:
+    branches: ['validation/a08-stationary-alternate-cc5-v1']
+    paths: ['.github/workflows/a08-stationary-alternate-cc5-v1.yml']
+permissions:
+  contents: read
+concurrency:
+  group: a08-stationary-alternate-cc5-v1
+  cancel-in-progress: false
+jobs:
+  historical-focused-native-same-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify provenance and run one exact stock CTest and one bounded native pair
+        shell: bash
+        run: |
+          set -euo pipefail
+          pack=$(mktemp -d "$RUNNER_TEMP/a08-stationary-source-XXXXXXXX")
+          logs="$RUNNER_TEMP/a08-stationary-evidence"
+          mkdir -p "$logs"
+          cat > "$pack/a08-alternate-care-stationary.cpp" <<'A08_PINNED_CPP'
+          // Source-only isolated derivative of cognitiveCareChoiceTests at stock blob
+          // 72c2eebf5b6346e043d4a8f5adc71147ea755c70; not a new registered test.
+          #include <cstdint>
+          #include <cstdlib>
+          #include <iomanip>
+          #include <iostream>
+          #include <stdexcept>
+          #include <string>
+          #include <vector>
+          #include "lifelens/Simulation.h"
+          #include "lifelens/SimulationSnapshotCodec.h"
+          #include "lifelens/CoreNavigation.h"
+          
+          using namespace lifelens;
+          namespace {
+          constexpr std::uint64_t Seed=909090;
+          constexpr CharacterId Child=998877;
+          constexpr int Start=30;
+          
+          void check(bool ok,const char* what){
+              if(!ok)throw std::runtime_error(what);
+          }
+          const Character& resident(const Simulation& sim,CharacterId id){
+              for(const auto& c:sim.world().characters)if(c.id==id)return c;
+              throw std::runtime_error("missing controlled resident");
+          }
+          struct Readout {
+              double thirst=0,sleep=0,bladder=0,hygiene=0,stress=0;
+              int water=0,empty=0;
+          };
+          Readout read(const Simulation& sim,CharacterId id){
+              const auto& r=resident(sim,id);
+              return {r.needs.thirst,r.needs.sleep,r.needs.bladder,r.needs.hygiene,
+                  r.development.stress,portableWaterCount(r.civilization.inventory),
+                  emptySimpleContainerCount(r.civilization.inventory)};
+          }
+          std::vector<std::uint8_t> bytes(const Simulation& sim){
+              std::vector<std::uint8_t> result;
+              check(encodeSimulationSnapshot(sim.captureSnapshot(),result),"normal snapshot encoder");
+              return result;
+          }
+          struct Pair {
+              SimulationStateSnapshot input;
+              CharacterId primary=0,second=0;
+              GridPos home{};
+          };
+          Pair existingFixture(){
+              Simulation seed(Seed);
+              seed.setupNewGame();
+              Pair fixture;
+              fixture.input=seed.captureSnapshot();
+              auto& w=fixture.input.world;
+              auto& state=fixture.input;
+              auto& a=w.characters.at(0);
+              auto& b=w.characters.at(1);
+              fixture.primary=a.id;fixture.second=b.id;
+              fixture.home=state.runtime.at(a.id).pos;
+              check(a.alive && b.alive && lifeStageProfile(a.lifeStage).canParent
+                  &&lifeStageProfile(b.lifeStage).canParent,"both original adults eligible");
+              check(coreGroundTraversable(w,fixture.home),"existing original dry home position");
+              // Same symmetry and parent order as the registered authority fixture.
+              b.personality=a.personality;b.development=a.development;
+              a.needs={.02,.02,.02,.02,.02};b.needs=a.needs;
+              a.civilization.inventory=Inventory{};
+              a.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+              a.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+              b.civilization.inventory=a.civilization.inventory;
+              for(const auto id:{fixture.primary,fixture.second}){
+                  auto& rt=state.runtime.at(id);
+                  check(rt.plan.empty()&&!rt.pendingContext.active()&&!rt.dependentEscort.active(),
+                      "no pre-issued action or held escort");
+                  rt.pos=fixture.home;
+                  auto& bond=state.relationships.getOrCreate(id,Child);
+                  bond.affection=.9;bond.commitment=.8;bond.comfort=.9;bond.trust=.9;
+              }
+              Character child;
+              child.id=Child;child.name="DependentChoice";child.sex=Sex::Female;
+              child.alive=true;child.lifeStage=LifeStage::Toddler;child.hasBirthMinute=true;child.birthMinute=0;
+              child.parentIds={fixture.primary,fixture.second};child.civilization.character=Child;
+              applyLifeStageProfile(child,LifeStage::Toddler);
+              child.needs={.10,.96,.10,.10,.10};child.development.health=1.0;
+              child.development.attachment=1.0;child.development.socialSkill=1.0;
+              child.development.confidence=1.0;child.development.learningSupport=1.0;
+              child.development.disciplineInternalization=1.0;
+              w.characters.push_back(child);
+              SimulationRuntimeSnapshot childRt;childRt.pos=fixture.home;
+              check(state.runtime.emplace(Child,childRt).second,"original fixture child id unused");
+              check(state.genealogy.registerBirth(Child,fixture.primary,fixture.second),"existing two-parent relationship");
+              w.minute=Start;
+              check(!w.externalPhysicalExecution && state.acceptedCognitiveDecisions.empty(),
+                  "ordinary native initial state; no accepted proposal/ACK");
+              return fixture;
+          }
+          bool stationary(const Simulation& sim,CharacterId id,GridPos home){
+              GridPos p{};return sim.runtimePosition(id,p)&&sameGridPos(p,home);
+          }
+          struct Report {
+              std::uint64_t actualFeedToken=0;
+              CharacterId actor=0;
+              int processed=-1;
+              double childBefore=0,childAfter=0;
+              Readout a0,a1,b0,b1;
+          };
+          Report run(const Pair& fixture,bool selfPressure){
+              auto input=fixture.input;
+              // The single difference between the two equal controlled initial states.
+              input.world.characters.at(0).needs.thirst=selfPressure?.92:.02;
+              Simulation live(Seed), replay(Seed);
+              check(live.restoreSnapshot(input),"normal restore of source-only controlled fixture");
+              const auto opening=bytes(live);
+              SimulationStateSnapshot decoded;
+              check(decodeSimulationSnapshot(opening,decoded)&&replay.restoreSnapshot(decoded)
+                  &&bytes(replay)==opening,"normal opening write/read and unchanged bytes");
+              const auto primary=fixture.primary, second=fixture.second;
+              for(auto id:{primary,second})
+                  check(!nursingCareAvailable(live.births(),resident(live,id),resident(live,Child),Start),
+                      "the existing Toddler cannot be paid by simulated nursing");
+              Report report;report.a0=read(live,primary);report.b0=read(live,second);
+              report.childBefore=resident(live,Child).needs.thirst;
+              check(report.a0.water==1&&report.b0.water==1&&report.a0.empty==0&&report.b0.empty==0,
+                  "each eligible adult owns exactly one carried water unit before any action");
+          
+              int matchingReceipts=0;
+              bool ownDrinkPlanObserved=false;
+              const std::string drinkPrefix=resident(live,primary).name+" -> Drink (need ";
+              live.onEvent([&](const std::string& line){
+                  const auto separator=line.find("] ");
+                  if(separator!=std::string::npos &&
+                     line.compare(separator+2,drinkPrefix.size(),drinkPrefix)==0)
+                      ownDrinkPlanObserved=true;
+              });
+              live.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+                  if(e.target!=Child||e.kind!=ContextActionKind::Parenting
+                      ||e.code!=CoreContextOutcomeCode::ParentingPerformed)return;
+                  const auto pending=live.observePendingContextAction(e.actor);
+                  if(!pending.active||pending.token!=e.token||pending.parentingAction!=ParentingAction::Feed)
+                      return;
+                  ++matchingReceipts;report.actualFeedToken=e.token;report.actor=e.actor;report.processed=e.minute;
+                  check(stationary(live,e.actor,fixture.home)&&stationary(live,Child,fixture.home),
+                      "actual receipt at existing same physical position, no external movement");
+              });
+              live.step();replay.step();
+              check(live.world().minute==Start+1&&bytes(live)==bytes(replay),
+                  "one real minute; continuous/restored bytes equal");
+              report.a1=read(live,primary);report.b1=read(live,second);
+              report.childAfter=resident(live,Child).needs.thirst;
+              check(stationary(live,primary,fixture.home)&&stationary(live,second,fixture.home)
+                  &&stationary(live,Child,fixture.home),"all three stayed at their existing contact position");
+              check(matchingReceipts==1&&report.actualFeedToken!=0&&report.processed==Start
+                  &&report.childBefore-report.childAfter>.30,"one native water Feed receipt and actual child relief");
+              if(selfPressure){
+                  check(report.actor==second && report.b1.water==0&&report.b1.empty==1,
+                      "secondary caregiver selected and physically paid its own water unit");
+                  check(ownDrinkPlanObserved&&report.a1.water==0&&report.a1.empty==1
+                      &&report.a0.thirst-report.a1.thirst>.30,
+                      "primary actually drank its separate unit, no babysitting substitute");
+              }else{
+                  check(report.actor==primary && report.a1.water==0&&report.a1.empty==1,
+                      "original first parent selected and paid in equal control");
+                  check(!ownDrinkPlanObserved&&report.b1.water==1&&report.b1.empty==0,
+                      "unselected second adult does not contribute free water");
+              }
+              // The per-minute costs below include ordinary drift; do not claim that
+              // their exact magnitudes are the isolated net caregiver surcharges.
+              std::cout<<std::setprecision(11)
+                <<(selfPressure?"pressure":"control")<<" child="<<Child
+                <<" actors="<<primary<<','<<second<<" contact="<<fixture.home.x<<','<<fixture.home.y
+                <<" processed="<<report.processed<<" observed="<<live.world().minute
+                <<" feedActor="<<report.actor<<" feedToken="<<report.actualFeedToken
+                <<" childThirst="<<report.childBefore<<"->"<<report.childAfter
+                <<" primaryWater="<<report.a0.water<<"->"<<report.a1.water
+                <<" secondaryWater="<<report.b0.water<<"->"<<report.b1.water
+                <<" primaryThirst="<<report.a0.thirst<<"->"<<report.a1.thirst
+                <<" secondarySleep="<<report.b0.sleep<<"->"<<report.b1.sleep
+                <<" secondaryBladder="<<report.b0.bladder<<"->"<<report.b1.bladder
+                <<" secondaryHygiene="<<report.b0.hygiene<<"->"<<report.b1.hygiene
+                <<" secondaryStress="<<report.b0.stress<<"->"<<report.b1.stress<<"\n";
+              return report;
+          }
+          }
+          int main(){
+              try{
+                  const auto base=existingFixture();
+                  const auto ordinary=run(base,false);
+                  const auto pressured=run(base,true);
+                  check(ordinary.actor!=pressured.actor,"real actor identity changed with one controlled input");
+              }catch(const std::exception& e){
+                  std::cerr<<"NOT VERIFIED: "<<e.what()<<'\n';
+                  return EXIT_FAILURE;
+              }
+          }
+          A08_PINNED_CPP
+          cat > "$pack/run-a08-stationary-alternate-cc5.sh" <<'A08_PINNED_RUNNER'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+          proof="$script_dir/a08-alternate-care-stationary.cpp"
+          candidate_sha=e64f1b03429afb641f19a71b543853ba3114b981cc1133d38a3f1b99f4877e63
+          base=cc5b3a0d6725eb95e682e8c06fdd16294e380c82
+          core=06678d441a61b2e6ba218c637aa9b72f3c7da141
+          stock_test=72c2eebf5b6346e043d4a8f5adc71147ea755c70
+          test_path=Source/LifeLensCore/tests/test_dependent_care_priority.cpp
+          work_path=.github/workflows/a08-stationary-alternate-cc5-v1.yml
+          branch=validation/a08-stationary-alternate-cc5-v1
+          
+          printf '%s  %s\n' "$candidate_sha" "$proof" | sha256sum -c -
+          if [[ "$#" == 1 && "$1" == --verify-source-only ]]; then
+              printf 'SOURCE_ONLY_MATCH; native test not run\n'
+              exit 0
+          fi
+          [[ "$#" == 3 && "$1" == --validated-workflow ]] || {
+              printf 'Usage: %s --verify-source-only | --validated-workflow REPO LOG_DIR\n' "$0" >&2
+              exit 64
+          }
+          
+          repo=$(CDPATH= cd -- "$2" && pwd)
+          mkdir -p -- "$3"
+          logs=$(CDPATH= cd -- "$3" && pwd)
+          head=$(git -C "$repo" rev-parse HEAD)
+          {
+              printf '%s\n' "validation_head=$head" "base=$base" "core=$core" "stock_test=$stock_test"
+              printf 'candidate_sha256=%s\n' "$candidate_sha"
+              printf 'scope=one stock CTest and one independent two-lane one-minute native proof\n'
+              git --version
+              cmake --version | sed -n '1p'
+              g++ --version | sed -n '1p'
+          } | tee "$logs/provenance.txt"
+          [[ "$(git -C "$repo" rev-parse HEAD^)" == "$base" ]]
+          [[ "$(git -C "$repo" rev-parse "$base:Source/LifeLensCore")" == "$core" ]]
+          [[ "$(git -C "$repo" rev-parse "$base:$test_path")" == "$stock_test" ]]
+          [[ "$(git -C "$repo" diff-tree --no-commit-id --name-only -r HEAD)" == "$work_path" ]]
+          [[ "$(git -C "$repo" rev-parse HEAD:Source/LifeLensCore)" == "$core" ]]
+          [[ "$GITHUB_REF_NAME" == "$branch" && "$GITHUB_SHA" == "$head" ]]
+          
+          work=$(mktemp -d "$RUNNER_TEMP/a08-native-alternate-work-XXXXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          git -C "$repo" archive --format=tar "$base" Source/LifeLensCore | tar -xf - -C "$work"
+          s="$work/Source/LifeLensCore"
+          b="$work/native"
+          [[ "$(git hash-object "$s/tests/test_dependent_care_priority.cpp")" == "$stock_test" ]]
+          grep -Fxq 'lifelens_add_test(test_dependent_care_priority)' "$s/CMakeLists.txt"
+          
+          {
+              printf 'CONFIGURE command: cmake -S Core -B native -DCMAKE_BUILD_TYPE=Release\n'
+              cmake -S "$s" -B "$b" -DCMAKE_BUILD_TYPE=Release
+              printf 'BUILD command: cmake --build native --target test_dependent_care_priority --parallel 2\n'
+              timeout 630s cmake --build "$b" --target test_dependent_care_priority --parallel 2
+          } 2>&1 | tee "$logs/native-build.txt"
+          
+          {
+              printf 'STOCK command: ctest --test-dir native -R ^test_dependent_care_priority$ --no-tests=error --timeout 90 --output-on-failure\n'
+              ctest --test-dir "$b" -R '^test_dependent_care_priority$' --no-tests=error --timeout 90 --output-on-failure
+          } 2>&1 | tee "$logs/stock-ctest.txt"
+          
+          {
+              printf '%s\n' 'CANDIDATE compile: g++ -std=c++17 -O3 -g0 -ffp-contract=off -UNDEBUG -I Core/include source.cpp native/liblifelens_core.a'
+              timeout 65s g++ -std=c++17 -O3 -g0 -ffp-contract=off -UNDEBUG -I"$s/include" "$proof" \
+                   "$b/liblifelens_core.a" -o "$work/observe-a08-alternate"
+          } 2>&1 | tee "$logs/observation-compile.txt"
+          
+          {
+              printf '%s\n' 'CANDIDATE run: bounded 45s, one step each for two controlled lanes, no file inputs'
+              timeout 45s "$work/observe-a08-alternate"
+          } 2>&1 | tee "$logs/native-pair.txt"
+          [[ "$(grep -c '^control child=998877 ' "$logs/native-pair.txt")" == 1 ]]
+          [[ "$(grep -c '^pressure child=998877 ' "$logs/native-pair.txt")" == 1 ]]
+          printf '%s\n' 'A08_TWO_PARENT_PAIR_OK: stock one registered CTest + two actual stationary native arms' | tee "$logs/status.txt"
+          A08_PINNED_RUNNER
+          printf '%s  %s\n' 'e60113f7c75a95a8cb4720e0bb6de954532201b712c429877e09732e19f0ca61' "$pack/run-a08-stationary-alternate-cc5.sh" | sha256sum -c -
+          bash -n "$pack/run-a08-stationary-alternate-cc5.sh"
+          bash "$pack/run-a08-stationary-alternate-cc5.sh" --validated-workflow "$GITHUB_WORKSPACE" "$logs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a08-stationary-alternate-cc5-source-only-logs
+          path: ${{ runner.temp }}/a08-stationary-evidence/*.txt
+          if-no-files-found: warn
+          retention-days: 30
