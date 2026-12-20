@@ -275,6 +275,55 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       ['hut','sleeping','workbench']);
   });
 
+  test('G08 missing work evidence does not bypass the existing facility trace filter',()=>{
+    const unknown=facility('Shelter','unknown-work',16,16,{
+      state:'UnderConstruction',active:false,progress01:undefined,
+      deliveredMaterialUnits:1,requiredMaterialUnits:13,
+    });
+    for(const authored of [false,true]){
+      const scene=makeScene(terrain([unknown]),null,{available:false},{width:390,height:844,authored});
+      assert.equal(scene.result.markers.some(m=>m.id===unknown.id),false);
+      assert.equal(scene.buildingDraws.some(d=>d.sheet==='land'),false);
+      assert.equal(scene.sprites.some(s=>s.name==='site'),false);
+    }
+  });
+
+  test('G08 shelter delivery is not scaffolding until actual construction work',()=>{
+    const width=390,height=844;
+    const shelter=facility('Shelter','material-only',16,16,{
+      state:'UnderConstruction',active:false,progress01:0,
+      deliveredMaterialUnits:1,requiredMaterialUnits:13,
+    });
+    const withAllMaterials={...shelter,deliveredMaterialUnits:13};
+    const worked={...withAllMaterials,progress01:.125};
+    const markOf=scene=>scene.result.markers.find(m=>m.kind==='trace'&&m.id===shelter.id);
+    for(const authored of [true,false]){
+      const render=trace=>makeScene(terrain([trace]),null,{available:false},{width,height,authored});
+      const showWorks=render(worked), original=markOf(showWorks);
+      assert.ok(original&&Number.isFinite(original.x)&&Number.isFinite(original.y)&&original.radius>0,
+        'valid work creates the existing finite shelter trace target');
+      assert.equal(showWorks.buildingDraws.some(d=>d.sheet==='land'),authored);
+      assert.equal(showWorks.sprites.some(s=>s.name==='site'),!authored);
+      for(const trace of [shelter,withAllMaterials]){
+        const ground=render(trace);
+        assert.equal(ground.buildingDraws.some(d=>d.sheet==='land'),false,
+          'materials-only drawing must not blit the authored scaffold');
+        assert.equal(ground.sprites.some(s=>s.name==='site'),false,
+          'materials-only drawing must not paint the fallback scaffold');
+        assert.deepEqual(markOf(ground),original,'materials-only drawing cannot move or resize the trace target');
+        assert.equal(fieldFacilityArt(trace).groundMark,'UnderConstruction');
+      }
+      const operational=render({...worked,state:'Operational',active:true,progress01:1});
+      assert.equal(operational.sprites.some(s=>s.name==='hut'),!authored);
+      assert.equal(operational.buildingDraws.some(d=>d.sheet==='early'),authored);
+      const ruined=render({...worked,state:'Ruined'});
+      assert.equal(fieldFacilityArt({...worked,state:'Ruined'}).groundMark,'Ruined');
+      assert.equal(ruined.buildingDraws.some(d=>d.sheet==='land'),authored);
+    }
+    // The pure selector must also be conservative if directly called before validation.
+    assert.equal(fieldFacilityArt({...shelter,progress01:undefined}).groundMark,'UnderConstruction');
+  });
+
   test('F1b village renders different actual work sites without duplicating fictional houses',()=>{
     // The atlas sample is a plot with known planted crops. The separate
     // bare/unknown test covers operational plots that cannot show this art.

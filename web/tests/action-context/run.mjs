@@ -1154,7 +1154,7 @@ testCase('live artifact experiment subtype labels require a pending Core token a
 
 testCase('settled storage transfers name paid quantities without replaying an active job', () => {
   for (const [intent, paid, pending] of [
-    ['Store', '공동 저장소에 식물성 먹거리 1개 보관함', '공동 저장소에 식물성 먹거리 보관하는 중'],
+    ['Store', '공동 저장소에 식물성 먹거리 1개 보관함', '공동 저장소에 식물성 먹거리 보관 시도 중'],
     ['Retrieve', '공동 저장소에서 식물성 먹거리 1개 꺼냄', '공동 저장소에서 식물성 먹거리 꺼내는 중'],
   ]) {
     const receipt = { active: true, kind: 'Civilization', phase: 'Interacting',
@@ -1165,6 +1165,17 @@ testCase('settled storage transfers name paid quantities without replaying an ac
     assert.equal(residentStatusText(actor(), residents), paid);
     assert.equal(residentActionCue(actor(), residents, true), null);
     assert.equal(residentStatusText(actor({ contextActionToken: '294', durationTicks: 3 }), residents), pending);
+    if (intent === 'Store') {
+      const live = { contextActionToken: '202', durationTicks: 3 };
+      const moving = { text: '공동 저장소에 식물성 먹거리 보관하러 이동 중', phase: 'Moving' };
+      assert.deepEqual(residentActionCue(actor({ ...live, phase: 'Moving' }), residents), moving);
+      assert.deepEqual(residentActionCue(actor(live), residents, true), moving);
+      for (const unknown of [{ contextActionToken: undefined }, { contextActionToken: 'invalid' },
+        { durationTicks: 0 }]) {
+        assert.equal(residentActionCue(actor({ ...live, ...unknown }), residents)?.text,
+          '공동 저장소에 식물성 먹거리 보관하는 중');
+      }
+    }
     for (const changes of [
       { civilizationQuantity: 0 }, { civilizationQuantity: -1 }, { civilizationQuantity: 0.5 },
       { civilizationStorage: '0' }, { durationTicks: 3 }, { hasTargetGrid: false },

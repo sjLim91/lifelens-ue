@@ -69,7 +69,10 @@ export function fieldFacilityArt(trace: FacilityTrace): FieldFacilityArt {
     return kinds[trace.facilityKind];
   }
   if (trace.facilityKind === 'Shelter' && trace.state === 'UnderConstruction') {
-    return {sprite:'site',size:.34,clearance:.18};
+    const site={sprite:'site',size:.34,clearance:.18} as const;
+    // Delivery alone puts a project UnderConstruction, before a beam is built.
+    return Number.isFinite(trace.progress01)&&trace.progress01>0 ? site
+      : {...site,groundMark:'UnderConstruction',preserveSpritePickWidth:true};
   }
   const groundMark = trace.state === 'Planned' || trace.state === 'UnderConstruction'
     || trace.state === 'Ruined' ? trace.state : 'Unknown';
