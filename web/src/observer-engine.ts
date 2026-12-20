@@ -1287,9 +1287,7 @@ export function startObserverEngine(): () => void {
           }
         }
       }
-      if (retainedOrdinaryExit) {
-        if (!heldOrdinary || heldOrdinary.worldSeed === saved?.worldSeed) retainedOrdinaryExitGeneration = storageWorld;
-      } else clearTabExitCheckpoint();
+      if (!retainedOrdinaryExit) clearTabExitCheckpoint();
       if (stopped) return;
       worldSession = new WorldSession(core, residentContinuity, Boolean(saved));
       shadowObserver.attach(core);
@@ -1303,6 +1301,10 @@ export function startObserverEngine(): () => void {
         // Old wall timestamps only order saves; never imply skipped Core minutes.
         activeEarthOrigin = saved.earthOrigin;
         resetAfterWorldCreated(false);
+        // Bind to the generation assigned by the restore reset, not pre-boot.
+        if (retainedOrdinaryExit && (!heldOrdinary || heldOrdinary.worldSeed === saved.worldSeed)) {
+          retainedOrdinaryExitGeneration = storageWorld;
+        }
       } else {
         createWorld('', true);
       }
