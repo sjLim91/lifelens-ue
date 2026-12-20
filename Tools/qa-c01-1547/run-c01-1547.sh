@@ -2,10 +2,15 @@
 set -euo pipefail
 # C-01 / #1547. Invoke only inside an authorized GitHub QA-only workflow.
 [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == sjLim91/lifelens-ue ]]
-[[ "${GITHUB_REF:-}" == refs/heads/validation/c01-native-contact-1547 ]]
-[[ "${GITHUB_EVENT_NAME:-}" == push || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
 [[ "$(id -u)" -ne 0 ]]
 : "${RUNNER_TEMP:?}" "${GITHUB_SHA:?}" "${C01_PY:?}"
+export C01_1547_COMPARE_MODE="${C01_1547_COMPARE_MODE:-ab}"
+if [[ "$C01_1547_COMPARE_MODE" == aa-only ]]; then
+  [[ "${GITHUB_REF:-}" == refs/heads/validation/c01-native-contact-1547-aa && "${GITHUB_EVENT_NAME:-}" == push ]]
+else
+  [[ "$C01_1547_COMPARE_MODE" == ab && "${GITHUB_REF:-}" == refs/heads/validation/c01-native-contact-1547 ]]
+  [[ "${GITHUB_EVENT_NAME:-}" == push || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
+fi
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
 out="$repo/artifacts/c01-native-contact-1547"
@@ -16,12 +21,22 @@ printf 'STOPPED: the supplemental m839-to-m840 diagnostic has not passed. Origin
 [[ "$(node -p 'process.version')" == v24.22.3 ]]
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 test -z "$(git status --porcelain --untracked-files=no)"
+qa_parent=497a96ddd6ddac7234a69cbdb6221eb727752075
+if [[ "$C01_1547_COMPARE_MODE" == aa-only ]]; then
+  test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $qa_parent"
+  diff -u <(printf '%s\n' .github/workflows/c01-native-contact-1547-aa.yml Tools/qa-c01-1547/aa-raster.mjs \
+      Tools/qa-c01-1547/aa-raster.test.mjs Tools/qa-c01-1547/probe.mjs Tools/qa-c01-1547/run-c01-1547.sh) \
+    <(git diff --name-only --no-renames "$qa_parent" HEAD)
+  git diff --check "$qa_parent" HEAD
+fi
 qa_dir="$repo/Tools/qa-c01-1547"
 probe="$qa_dir/probe.mjs"
 gen="$qa_dir/find-natural.mjs"
 verdict="$qa_dir/contact-verdict.mjs"
 selftest="$qa_dir/contact-verdict.test.mjs"
-test -s "$probe"; test -s "$gen"; test -s "$verdict"; test -s "$selftest"
+aa_raster="$qa_dir/aa-raster.mjs"
+aa_tests="$qa_dir/aa-raster.test.mjs"
+test -s "$probe"; test -s "$gen"; test -s "$verdict"; test -s "$selftest"; test -s "$aa_raster"; test -s "$aa_tests"
 pages="$repo/.c01-immutable-pages"
 base=6b4faf5949f4298e1c22b488a7ccf01e284bbacd
 base_tree=d68c5ee5bbcfa5e47ae9aed5bcfedd267433f7bd
@@ -83,7 +98,8 @@ runtime_check "$pages" > "$out/pages-runtime.log"
 {
   printf 'qa_commit=%s\nbaseline=%s\nbaseline_tree=%s\ncandidate=%s\ncandidate_tree=%s\npr_original_parent=%s\nintegration_parent=%s\nproduct_blob=%s\npages=%s\ncore=%s\nfield_tree=%s\n' \
     "$GITHUB_SHA" "$base" "$base_tree" "$cand" "$cand_tree" "$pr_original" "$base" "$contact_blob" "$pages_pin" "$core" "$field_tree"
-  sha256sum "$probe" "$gen" "$verdict" "$selftest" "$0"
+  printf 'comparison_mode=%s\nqa_parent=%s\n' "$C01_1547_COMPARE_MODE" "$qa_parent"
+  sha256sum "$probe" "$gen" "$verdict" "$selftest" "$aa_raster" "$aa_tests" "$0"
 } > "$out/source-provenance.txt"
 chrome=$(command -v google-chrome)
 test -x "$chrome"
@@ -99,7 +115,7 @@ export C01_PLAYWRIGHT_PACKAGE
 node --input-type=commonjs -e 'const p=process.env.C01_PLAYWRIGHT_PACKAGE;if(require(p+"/package.json").version!=="1.62.0" || typeof require(p).chromium.launch!=="function")process.exit(1)' >> "$out/runner.txt"
 node --check "$probe"
 node --check "$gen"
-node --test "$selftest" > "$out/walk-verdict-selftest.log"
+node --test "$selftest" "$aa_tests" > "$out/walk-verdict-selftest.log"
 node "$gen" "$pages/runtime" "$out/natural-manifest.json" > "$out/natural-fixture.log"
 printf '%s  %s\n' 2a74defb4682f0415cf139514c77091872c1eb6b16e2a25fd08b99dfd4dbfd7e "$out/natural-manifest.json" | sha256sum --strict --check > "$out/natural-fixture-pin.log"
 tmp=$(mktemp -d "$RUNNER_TEMP/lifelens-c01-1547.XXXXXX")
@@ -109,8 +125,15 @@ cleanup(){
   for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; wait "$p" 2>/dev/null || true; done
 }
 trap cleanup EXIT
+if [[ "$C01_1547_COMPARE_MODE" == aa-only ]]; then
+  second="$base"
+  printf 'A/A same baseline twice: %s\noriginal A/B run 50589198021 remains failed.\n' "$base" > "$out/aa-scope.txt"
+  printf 'STOPPED: A/A diagnostic only; original A/B is not accepted.\n' > "$out/status.txt"
+else
+  second="$cand"
+fi
 git -c advice.detachedHead=false worktree add --detach "$tmp/baseline" "$base"
-git -c advice.detachedHead=false worktree add --detach "$tmp/candidate" "$cand"
+git -c advice.detachedHead=false worktree add --detach "$tmp/candidate" "$second"
 : > "$tmp/npm-user.rc"
 : > "$tmp/npm-global.rc"
 vendor_pins=(b3fd79533fdb9fcedd077744f7e120920eb6cc97:character.glb
@@ -180,9 +203,15 @@ ENTRY
   for pin in "${vendor_pins[@]}"; do check_blob "$dir/web/dist/vendor/characters/${pin#*:}" "${pin%%:*}"; done
 }
 stage_and_build baseline "$base"
-stage_and_build candidate "$cand"
+stage_and_build candidate "$second"
 cmp "$out/baseline-dist-assets.sha256" "$out/candidate-dist-assets.sha256"
-printf 'BUILD AND NATURAL FIXTURE PASS for immutable refs; awaiting normal Chromium native contact.\n' > "$out/status.txt"
+if [[ "$C01_1547_COMPARE_MODE" == aa-only ]]; then
+  cmp "$out/baseline-dist-bundle.sha256" "$out/candidate-dist-bundle.sha256"
+  cmp "$out/baseline-production-entry.sha256" "$out/candidate-production-entry.sha256"
+  printf 'A/A two independent source roots for the same baseline built; awaiting normal Chromium. Original A/B remains failed.\n' > "$out/status.txt"
+else
+  printf 'BUILD AND NATURAL FIXTURE PASS for immutable refs; awaiting normal Chromium native contact.\n' > "$out/status.txt"
+fi
 # The probe needs actual module identity for the observer and native contact layer. Preview
 # only serves bundles, so use each exact unmodified source Vite server for
 # the pixel gate. Built dist manifests above remain independent evidence.
@@ -195,8 +224,16 @@ for arm in baseline candidate; do
   curl --noproxy '*' --silent --fail --max-time 2 "$endpoint" > /dev/null
 done
 if node "$probe" http://127.0.0.1:4173/ http://127.0.0.1:4174/ "$out/natural-manifest.json" "$out/chromium-vite" "$chrome" > "$out/probe-summary.log" 2>&1; then
-  printf 'PASS: supplemental m839-to-m840 natural 1x walk/contact diagnostic and strict paired pixels in normal Chromium Vite (near/mid). Original m535-to-m540 record unchanged. Short held-scene frame records only; no 10-min/physical-device/production visual acceptance.\n' > "$out/status.txt"
+  if [[ "$C01_1547_COMPARE_MODE" == aa-only ]]; then
+    printf 'A/A REPEATED EXACT in the two scoped scenes, diagnostic only; original A/B 50589198021 remains failed. Not candidate acceptance, merge, deployment or performance evidence.\n' > "$out/status.txt"
+  else
+    printf 'PASS: supplemental m839-to-m840 natural 1x walk/contact diagnostic and strict paired pixels in normal Chromium Vite (near/mid). Original m535-to-m540 record unchanged. Short held-scene frame records only; no 10-min/physical-device/production visual acceptance.\n' > "$out/status.txt"
+  fi
 else
-  printf 'FAIL OR BLOCKED: supplemental natural walk/contact Chromium gate. Inspect raw.json before failure.json; retain original official m535-to-m540 failure. Do not relax gait, native LOD, pose, exact A/B equality or pixel stability.\n' > "$out/status.txt"
+  if [[ "$C01_1547_COMPARE_MODE" == aa-only ]]; then
+    printf 'A/A FAILED OR BLOCKED, diagnostic only; inspect aa-raster-exact.json and raw capture. Original A/B remains failed. No gate exception.\n' > "$out/status.txt"
+  else
+    printf 'FAIL OR BLOCKED: supplemental natural walk/contact Chromium gate. Inspect raw.json before failure.json; retain original official m535-to-m540 failure. Do not relax gait, native LOD, pose, exact A/B equality or pixel stability.\n' > "$out/status.txt"
+  fi
   exit 1
 fi

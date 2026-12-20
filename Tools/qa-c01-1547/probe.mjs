@@ -4,8 +4,12 @@ import {createRequire} from 'node:module';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {analyzeWalkReplay,requireWalkReplay,SAMPLE_SECONDS,SAMPLE_COUNT} from './contact-verdict.mjs';
+import {compareAARaster,decodeMeasuredRGBA,ORIGINAL_COORDS} from './aa-raster.mjs';
 const [a,b,manifestPath,output,chrome]=process.argv.slice(2);
 assert(a&&b&&manifestPath&&output&&chrome&&process.env.C01_PLAYWRIGHT_PACKAGE);
+const mode=process.env.C01_1547_COMPARE_MODE??'ab';
+assert(['ab','aa-only'].includes(mode),'invalid verification scope');
+const aa=mode==='aa-only';
 const driver=createRequire(import.meta.url)(process.env.C01_PLAYWRIGHT_PACKAGE);
 const urls=[a,b].map(s=>new URL(s));
 assert(urls.every(u=>u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.port&&u.pathname==='/'&&!u.search&&!u.hash));
@@ -13,18 +17,39 @@ assert.notEqual(urls[0].origin,urls[1].origin);
 const plan=JSON.parse(await readFile(manifestPath,'utf8'));
 assert.deepEqual(plan.cases.map(c=>c.species).sort(),['Deer','Hare']);
 await mkdir(output);
-const browser=await driver.chromium.launch({executablePath:resolve(chrome),chromiumSandbox:true});
-const all=[];
+const all=[],activeBrowsers=new Set(),browserProcesses=[];
+async function launchNormalChrome(arm){
+ const browser=await driver.chromium.launch({executablePath:resolve(chrome),chromiumSandbox:true});
+ activeBrowsers.add(browser);
+ const sec=await browser.newPage();
+ try{
+  await sec.goto('chrome://sandbox');
+  const sandbox=await sec.locator('body').innerText();
+  await writeFile(resolve(output,aa?'sandbox-'+arm+'.txt':'sandbox.txt'),sandbox,{flag:'wx'});
+  assert(/PID namespaces\s+Yes\b/i.test(sandbox)&&/Seccomp-BPF sandbox\s+Yes\b/i.test(sandbox)&&/You are adequately sandboxed/i.test(sandbox));
+ }finally{await sec.close();}
+ if(aa){
+  const session=await browser.newBrowserCDPSession();
+  try{
+   const {processInfo}=await session.send('SystemInfo.getProcessInfo');
+   const main=processInfo.filter(p=>p.type.toLowerCase()==='browser');
+   assert(main.length===1&&Number.isInteger(main[0].id)&&main[0].id>0,'need one actual browser PID per isolated arm');
+   const version=await session.send('Browser.getVersion');
+   const row={arm,browserPid:main[0].id,product:version.product,protocolVersion:version.protocolVersion};
+   await writeFile(resolve(output,'browser-process-'+arm+'.json'),JSON.stringify(row,null,2)+'\n',{flag:'wx'});
+   browserProcesses.push(row);
+  }finally{await session.detach();}
+ }
+ return browser;
+}
 try{
- const sec=await browser.newPage();await sec.goto('chrome://sandbox');
- const sandbox=await sec.locator('body').innerText();
- await writeFile(resolve(output,'sandbox.txt'),sandbox);
- assert(/PID namespaces\s+Yes\b/i.test(sandbox)&&/Seccomp-BPF sandbox\s+Yes\b/i.test(sandbox)&&/You are adequately sandboxed/i.test(sandbox));
- await sec.close();
+ const shared=aa?null:await launchNormalChrome('ab-shared');
  for(const [i,url] of urls.entries()){
+  const browser=aa?await launchNormalChrome(i?'a2':'a1'):shared;
   const captures=[];
   for(const preset of plan.cases)for(const tier of ['near','mid']){
-   const name=[i?'candidate':'baseline',preset.species,tier].join('-');
+   if(aa&&!((preset.species==='Hare'&&tier==='near')||(preset.species==='Deer'&&tier==='mid')))continue;
+   const name=[aa?(i?'aa-a2':'aa-a1'):(i?'candidate':'baseline'),preset.species,tier].join('-');
    const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
    await context.route('**/*',route=>new URL(route.request().url()).origin===url.origin?route.continue():route.abort());
    const page=await context.newPage(), errs=[], traffic=[];
@@ -108,6 +133,7 @@ try{
     },{seed:preset.seed,minute:preset.beforeMinute},{timeout:45000});
     const input={id:preset.id,species:preset.species,tier,center:preset.center,start:preset.beforeMinute,end:preset.afterMinute,
       from:preset.initial,to:preset.destination,behavior:preset.behavior,sampleSeconds:SAMPLE_SECONDS,sampleCount:SAMPLE_COUNT};
+    if(aa)input.rawRasterForAA=true;
     const boot=await page.evaluate(async input=>{
      const q=await window.contactQA,w=q.s.getSnapshot();
      q.target=input;q.renderer.stop();
@@ -200,13 +226,20 @@ try{
       try{
        const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',rgba)),x=>x.toString(16).padStart(2,'0')).join('');
        result[key]={...rest,sha};
+       if(input.rawRasterForAA){
+        // The same readPixels buffer as the official SHA/PNG; no extra drawing.
+        let binary='';
+        for(let from=0;from<rgba.length;from+=8192)binary+=String.fromCharCode(...rgba.subarray(from,from+8192));
+        result[key].rgbaB64=btoa(binary);
+       }
       }catch(error){result.diagnosticError??=String(error);}
      }
      return result;
     },input);
-    const pngs={};
+    const pngs={},encoded={},rasters={};
     for(const shot of ['start','finish']){
      if(replay[shot]?.png){pngs[shot]=replay[shot].png;delete replay[shot].png;}
+     if(replay[shot]?.rgbaB64){encoded[shot]=replay[shot].rgbaB64;delete replay[shot].rgbaB64;}
     }
     const gate=analyzeWalkReplay(input,replay);
     // Preserve observations, including non-walk and partial/error frames, BEFORE
@@ -214,6 +247,7 @@ try{
     await writeFile(resolve(output,name+'-raw.json'),JSON.stringify({input,replay,gate,traffic,errs},null,2)+'\n',{flag:'wx'});
     for(const [shot,png] of Object.entries(pngs))await writeFile(resolve(output,name+'-'+shot+'.png'),Buffer.from(png,'base64'),{flag:'wx'});
     requireWalkReplay(input,replay,boot,gate);
+    if(aa)for(const shot of ['start','finish'])rasters[shot]=decodeMeasuredRGBA(encoded[shot],replay[shot]);
     // Short healthy delivered-frame sample only, isolated from the manual contact/pixel loop.
     const perf=await page.evaluate(async()=>{
      const q=await window.contactQA;
@@ -226,13 +260,39 @@ try{
     assert(perf.sampledFrames>10&&perf.frameIntervalP95Ms!==null);
     assert.deepEqual(errs,[]);
     delete replay.boot;captures.push({input,replay});
+    if(aa)captures.at(-1).rasters=rasters;
    }catch(error){
     await writeFile(resolve(output,name+'-failure.json'),JSON.stringify({name,error:String(error),code:error?.code??null,errs,traffic},null,2),{flag:'wx'});
     throw error;
    }finally{await context.close();}
   }
   all.push(captures);
+  if(aa){await browser.close();activeBrowsers.delete(browser);}
  }
- for(const q of [0,1,2,3])assert.deepEqual(all[1][q],all[0][q],'contact, pixel coverage, or renderer backend differs for matched natural replay');
- console.log('PASS supplemental m839→840 paired near/mid 1× gait contact diagnostic. A/B pixels remain exact. The original m535→540 failure remains on record. Short held-scene interval logs are not 10-minute, physical hardware or speedup evidence.');
-}finally{await browser.close();}
+ if(aa){
+  assert.equal(new Set(browserProcesses.map(p=>p.browserPid)).size,2,'need two independent Chrome browser processes');
+  assert.equal(new Set(browserProcesses.map(p=>p.product)).size,1,'both arms must use same browser version');
+  assert.deepEqual(all.map(c=>c.map(v=>v.input.species+'-'+v.input.tier)),[['Hare-near','Deer-mid'],['Hare-near','Deer-mid']]);
+  const report={originalFailedRun:50589198021,mode:'baseline-A1-versus-the-same-baseline-A2',browserProcesses,pairs:[]};
+  for(let q=0;q<2;q++){
+   const [left,right]=all.map(arms=>arms[q]);
+   for(const shot of ['start','finish']){
+    const {width,height}=left.replay[shot];
+    const key=[left.input.species,left.input.tier,shot].join('-');
+    const stats=compareAARaster(left.rasters[shot],right.rasters[shot],width,height,ORIGINAL_COORDS[key]??[]);
+    report.pairs.push({key,...stats,webglShaA1:left.replay[shot].sha,webglShaA2:right.replay[shot].sha});
+   }
+  }
+  await writeFile(resolve(output,'aa-raster-exact.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+  // Exact full-raster and all frozen numeric fields still matter, even outside
+  // the 11 predesignated coordinates. This result never accepts a candidate.
+  assert(report.pairs.every(p=>p.rasterExact),'A/A full-raster mismatch on identical baseline; original A/B is still failed');
+  for(const q of [0,1]){delete all[0][q].rasters;delete all[1][q].rasters;
+   assert.deepEqual(all[1][q],all[0][q],'A/A exact contact, pixel coverage, or backend mismatch');
+  }
+  console.log('A/A diagnostic only: same baseline raster observed on two origins and fresh contexts. A/B 50589198021 remains failed; no product acceptance.');
+ }else{
+  for(const q of [0,1,2,3])assert.deepEqual(all[1][q],all[0][q],'contact, pixel coverage, or renderer backend differs for matched natural replay');
+  console.log('PASS supplemental m839→840 paired near/mid 1× gait contact diagnostic. A/B pixels remain exact. The original m535→540 failure remains on record. Short held-scene interval logs are not 10-minute, physical hardware or speedup evidence.');
+ }
+}finally{await Promise.all([...activeBrowsers].map(browser=>browser.close()));}
