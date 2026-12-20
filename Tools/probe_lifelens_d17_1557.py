@@ -2,7 +2,7 @@
 """LifeLens #1557, normal local Chromium against exact source builds, no save uploads."""
 import argparse
 import base64
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -45,6 +45,10 @@ EXPECTED = {
     "deceased": {"reference": "대기", "candidate": "사망", "historyDeath": True},
 }
 ASSET_NAMES = {"lifelens_core.js": "loader", "lifelens_core.wasm": "wasm"}
+FIXED_WALL_TIME = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
+# Source clock: 8 real min / baseline 4 / 1440 = 83 1/3 ms at 1x.
+# One wall-time step while the actual 1x control is pressed; not a Core call.
+ONE_SIM_MINUTE_WALL_MS = 84
 
 
 def check(condition, message):
@@ -188,10 +192,12 @@ def check_entry(page, response, required_hash):
     return entries
 
 
-def inspect_ui(page, expect, cdp, spec, arm, screenshot):
+def inspect_ui(page, expect, cdp, spec, arm, screenshot, stage):
     tag, minute = spec["tag"], spec["minute"]
     _, _, name = FIXTURE_TABLE[tag]
-    label = expected(tag, arm)
+    # A payment receipt is an in-memory observer cue, not durable state.
+    restored_payment = tag.endswith("-paid") and stage == "reload"
+    label = "대기" if restored_payment else expected(tag, arm)
     clock = page.locator("#timeLabel")
     expect(clock).to_have_text(clock_label(minute))
     expect(page.locator("section.field-observer-world")).to_be_visible()
@@ -239,17 +245,48 @@ def inspect_ui(page, expect, cdp, spec, arm, screenshot):
         expect(detail.get_by_role("meter", name="수면 필요")).to_have_attribute(
             "aria-valuenow", "100" if tag == "deceased" else "83")
         expect(detail.get_by_text("질병·부상 단계 일반", exact=True)).to_have_count(1)
-    audit = detail.locator("details.resident-ai-session-audit")
-    audit.locator("summary").tap()
-    expect(audit.locator("p").filter(has_text=re.compile(r"^현재 실제 행동:")).locator("b")).to_have_text(label)
+    cognition = detail.locator("details.cognitive-shadow-panel")
+    cognition.locator(":scope > summary").tap()
+    action = cognition.locator(":scope > p").filter(has_text=re.compile(r"^현재 실제 행동:")).locator("b")
+    expect(action).to_be_visible()
+    expect(action).to_have_text(label)
     expect(clock).to_have_text(clock_label(minute))
     after = readonly_check(page, spec)
     check(after["sha256"] == before["sha256"], "IDB changed during UI observations")
-    return {"case": tag, "label": label, "realUiPause": True, "fonts": fonts,
+    return {"case": tag, "label": label, "realUiPause": True, "receiptAfterRestore": False if restored_payment else None, "fonts": fonts,
             "world": after, "pngSha256": digest(screenshot.read_bytes())}
 
 
-def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out):
+def step_paid_once(page, expect, pending, paid):
+    # Confirm a real pending save. No direct WASM calls, app state writes
+    # or forced DOM during this episode.
+    check(pending["minute"] + 1 == paid["minute"], "paid transition must be exactly one minute")
+    clock = page.locator("#timeLabel")
+    expect(clock).to_have_text(clock_label(pending["minute"]))
+    initial_save = readonly_check(page, pending)
+    nav = page.get_by_role("navigation", name="주요 관찰 메뉴")
+    opened = page.locator("dialog.mobile-modal-backdrop[open]")
+    nav.get_by_role("button", name="메뉴", exact=True).tap()
+    opened.locator(".mobile-menu-grid button").filter(has_text="월드 설정").tap()
+    one = opened.locator('button[title="관찰"]')
+    one.tap()
+    expect(one).to_have_attribute("aria-pressed", "true")
+    page.clock.set_fixed_time(FIXED_WALL_TIME + timedelta(milliseconds=ONE_SIM_MINUTE_WALL_MS))
+    expect(clock).to_have_text(clock_label(paid["minute"]))
+    pause = opened.locator('button[title="일시정지"]')
+    pause.tap()
+    expect(pause).to_have_attribute("aria-pressed", "true")
+    opened.get_by_role("button", name="팝업 닫기", exact=True).tap()
+    # Wait for the existing app's 15s autosave. No manual IDB writes.
+    page.wait_for_function("async minute => (await (" + READ + ")())?.minute === minute",
+                           arg=paid["minute"], polling=450, timeout=32000)
+    settled_save = readonly_check(page, paid)
+    expect(clock).to_have_text(clock_label(paid["minute"]))
+    return {"pending":initial_save, "savedPaid":settled_save, "observedAdvanceMinutes":1,
+            "paidSnapshotMatchesExactLedger":True}
+
+
+def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out, all_fixtures):
     context = chrome.new_context(viewport={"width":390,"height":844}, device_scale_factor=1,
                                  is_mobile=True, has_touch=True, locale="ko-KR",
                                  timezone_id="Asia/Seoul", service_workers="block")
@@ -281,10 +318,12 @@ def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out):
         cdp.send("Network.setCacheDisabled", {"cacheDisabled": True})
         # Keep wall-clock Date constant without stopping real RAF, animation,
         # DOM events, setTimeout or network. Do NOT change Core, app timers or text.
-        page.clock.set_fixed_time(datetime(2026, 12, 20, 12, tzinfo=timezone.utc))
+        page.clock.set_fixed_time(FIXED_WALL_TIME)
         check(page.goto(bootstrap, wait_until="load").ok, "empty IDB setup document failed")
-        encoded = base64.b64encode((fixture_dir / spec["file"]).read_bytes()).decode("ascii")
-        check(page.evaluate(PRIME, {"snapshotBase64":encoded, "seed":spec["seed"], "minute":spec["minute"]}),
+        paid_case = spec["tag"].endswith("-paid")
+        input_spec = all_fixtures[spec["tag"].removesuffix("-paid") + "-pending"] if paid_case else spec
+        encoded = base64.b64encode((fixture_dir / input_spec["file"]).read_bytes()).decode("ascii")
+        check(page.evaluate(PRIME, {"snapshotBase64":encoded, "seed":input_spec["seed"], "minute":input_spec["minute"]}),
               "isolated fixture setup failed")
         del encoded
         captures = []
@@ -293,8 +332,13 @@ def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out):
         for stage in ("fresh","reload"):
             response = page.goto(app_url, wait_until="domcontentloaded") if stage == "fresh" else page.reload(wait_until="domcontentloaded")
             entries = check_entry(page, response, entry_hash)
-            shot = out / f"{arm}-{spec['tag']}-{stage}.png"
-            evidence = inspect_ui(page, expect, cdp, spec, arm, shot)
+            proof_stage = "live-from-pending" if paid_case and stage == "fresh" else stage
+            if proof_stage == "live-from-pending":
+                transition = step_paid_once(page, expect, input_spec, spec)
+            shot = out / f"{arm}-{spec['tag']}-{proof_stage}.png"
+            evidence = inspect_ui(page, expect, cdp, spec, arm, shot, proof_stage)
+            if proof_stage == "live-from-pending":
+                evidence["actualTransition"] = transition
             observed = {}
             verified_entry = []
             used = resources[prior_count:]
@@ -316,7 +360,7 @@ def run_case(chrome, expect, app_base, entry_hash, arm, spec, fixture_dir, out):
             check(len(set(verified_entry)) == 1, "wrong build entry asset or ambiguous navigation")
             check(not errors and not bad_network and not denied,
                   f"browser errors={errors}; failed requests={bad_network}; denied origins={len(denied)}")
-            captures.append({"stage":stage, "appAsset":urlsplit(verified_entry[0]).path,
+            captures.append({"stage":proof_stage, "appAsset":urlsplit(verified_entry[0]).path,
                              "entrySha256":entry_hash, "runtime":observed, **evidence})
             prior_count = len(resources)
         return {"arm":arm, "tag":spec["tag"], "cases":captures}
@@ -379,7 +423,7 @@ def main():
                         continue
                     try:
                         current = run_case(browser,expect,urls[arm],entries[arm],arm,files[tag],
-                                           args.manifest.parent,args.out)
+                                           args.manifest.parent,args.out,files)
                         all_results.append(current)
                     except Exception as problem:
                         failures.append({"arm":arm,"tag":tag,"failure":str(problem)})
