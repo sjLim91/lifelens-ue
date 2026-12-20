@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-20 12:33 KST — A-03/S11 실사용에 따른 개량
+
+- 기준 `4a48118`, `core/practiced-refinement` 구현 `0b299d7`, 재시도 비용 수정 `f9502c5` (#1569). [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 12:30 KST 댓글 519건과 수정분 확인, 같은 작업의 신규 지시 없음. 출처 보존과 수리 기록은 별도 작업이다.
+- [개량 검증](../docs/OPEN_ENDED_INVENTION_v1.md) 신규 CTest `test_practiced_refinement` 및 이전에 실패한 기억·채집 3건 포함 8건 통과. 다음 확인은 자연 연속 개량·후속 전수와 장기 생존, 기존 Core 배포 절차다.
+
 ## 2026-12-20 11:40 KST — D07 확대 및 급회전 검수
 
 - 기준 `1ff705f`, `art/field-footing` 구현 `d09c101`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 11:39 KST 519건, 마지막 수정 11:35 KST, 관련 신규 지시 없음.
