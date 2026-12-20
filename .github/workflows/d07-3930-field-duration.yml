@@ -1,0 +1,80 @@
+name: LifeLens D07 exact Pages 3930 continuous field baseline
+on:
+  push:
+    branches: [validation/d07-field-duration-3930-20261220]
+permissions:
+  contents: read
+concurrency:
+  group: lifelens-d07-field-duration-3930-20261220
+  cancel-in-progress: false
+jobs:
+  field-duration:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.event_name == 'push' && github.ref == 'refs/heads/validation/d07-field-duration-3930-20261220'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 16
+    steps:
+      - name: Check out only the isolated validation ref
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify scope without checking out any different product candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA 3930e399ba382917799cf55b2709518bb4694708"
+          diff -u <(printf '%s\n' .github/workflows/d07-3930-field-duration.yml Tools/qa-d07-3930/fixture.mjs Tools/qa-d07-3930/probe.mjs Tools/qa-d07-3930/released-field-analysis.mjs Tools/qa-d07-3930/released-field-analysis.test.mjs Tools/qa-d07-3930/released-field-recorder.mjs) <(git diff --name-only --no-renames HEAD^ HEAD)
+          git diff --check HEAD^ HEAD
+          test "$(git rev-parse HEAD:web)" = "$(git rev-parse HEAD^:web)"
+          test "$(git rev-parse HEAD:Source)" = "$(git rev-parse HEAD^:Source)"
+      - name: Mount the exact previously public Pages archive without retaining any token
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 46f4c9e4aca2749edf385b7a79624e2304e113bd
+          path: d07-pages-only
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify pinned read-only Pages content and new synthetic-profile checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          (. /etc/os-release; test "$ID $VERSION_ID" = 'ubuntu 26.04')
+          test "$(node -p process.version)" = v24.22.3
+          test "$(git -C d07-pages-only rev-parse HEAD)" = 46f4c9e4aca2749edf385b7a79624e2304e113bd
+          test "$(git -C d07-pages-only rev-parse HEAD^{tree})" = 7322d8b07b9a891a1430c52baf0d1abf62ea7117
+          test "$(cat d07-pages-only/runtime/RUNTIME_COMMIT.txt)" = e79ea98dc8fe2aeced74cd89995a214d728b18d9
+          mkdir "$RUNNER_TEMP/d07-3930-evidence"
+          sha256sum Tools/qa-d07-3930/*.mjs > "$RUNNER_TEMP/d07-3930-evidence/source.sha256"
+          (cd d07-pages-only
+            printf '%s\n' '4c507f4992b241badd71e44fef854ac656585fd8078601a0f971b46e2890f2b7  index.html' \
+              '82cfa61f6c548510d4d5b15051f78d2d65fe76a8711b3aaa9b87c652809d6d18  assets/index-CLIP2NQJ.js' \
+              'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  runtime/lifelens_core.js' \
+              '5a21656c426345d0fb33a432672470a3a385989d6c6ef88f309446bf4418f2a7  runtime/lifelens_core.wasm' | sha256sum --strict --check -
+          ) | tee "$RUNNER_TEMP/d07-3930-evidence/release-pins.log"
+          node --check Tools/qa-d07-3930/released-field-recorder.mjs
+          node Tools/qa-d07-3930/probe.mjs --self-test
+          node --test Tools/qa-d07-3930/released-field-analysis.test.mjs
+          node Tools/qa-d07-3930/fixture.mjs "$RUNNER_TEMP/d07-3930-fixture.json" "$GITHUB_WORKSPACE/d07-pages-only/runtime" \
+            | tee "$RUNNER_TEMP/d07-3930-evidence/fixture-receipt.txt"
+      - name: Measure this one archived deployed release for 600 real visible seconds
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v google-chrome
+          timeout --kill-after=22s 750s node Tools/qa-d07-3930/probe.mjs current \
+            "$GITHUB_WORKSPACE/d07-pages-only" "$RUNNER_TEMP/d07-3930-fixture.json" \
+            "$RUNNER_TEMP/d07-3930-evidence" "$(command -v google-chrome)"
+      - name: Preserve original current-only observations and partial evidence without uploaded save
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: d07-3930-field-600s-${{ github.run_id }}
+          path: ${{ runner.temp }}/d07-3930-evidence/
+          if-no-files-found: warn
+          retention-days: 14
