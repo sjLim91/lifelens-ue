@@ -184,10 +184,33 @@ try{
         return qa;
       });
     });
+    // Playwright 1.62 treats the unresolved Promise from an async predicate
+    // as truthy. Keep polling outside the page, on a monotonic deadline.
+    const waitForResolved=async(evaluate,description,timeoutMs)=>{
+      const deadline=performance.now()+timeoutMs;
+      const fail=()=>new Error(description+' timeout after '+timeoutMs+' ms');
+      while(performance.now()<deadline){
+        let timer,result;
+        try{
+          result=await Promise.race([
+            Promise.resolve().then(evaluate),
+            new Promise((_,reject)=>{timer=setTimeout(()=>reject(fail()),Math.max(1,Math.ceil(deadline-performance.now())));}),
+          ]);
+        }catch(error){
+          // Only re-observe an actual Vite document replacement.
+          if(!/Execution context was destroyed|Cannot find context with specified id/i.test(String(error)))throw error;
+        }finally{clearTimeout(timer);}
+        if(performance.now()>=deadline)throw fail();
+        if(result===true)return true;
+        if(result?.ready===true)return result.proof;
+        await new Promise(resolve=>setTimeout(resolve,Math.min(75,Math.max(1,Math.ceil(deadline-performance.now())))));
+      }
+      throw fail();
+    };
     let boot;
     try{
       await page.goto(url.href,{waitUntil:'domcontentloaded'});
-      const arrived=await page.waitForFunction(async ({seed,minute})=>{
+      boot=await waitForResolved(()=>page.evaluate(async ({seed,minute})=>{
         const t=window.c01CoreTrace,q=await window.c01QA;
         if(!t || !q?.options || q.store.getSnapshot().runtime.status!=='ready'
            || q.store.getSnapshot().simulationSpeed!==0 || !q.options.paused
@@ -196,9 +219,8 @@ try{
         const both=[['/runtime/lifelens_core.js','text'],['/runtime/lifelens_core.wasm','arrayBuffer']].map(([path,method])=>
           t.rows.find(row=>row.scope==='primary'&&row.path===path&&row.consumed===method&&typeof row.digest==='string'));
         if(both.some(row=>!row))return false;
-        return {generation:t.generation,navigation:t.navigation,rows:t.rows,both};
-      },{seed:fixture.worldSeed,minute:fixture.minute},{timeout:45000});
-      boot=await arrived.jsonValue();await arrived.dispose();
+        return {ready:true,proof:{generation:t.generation,navigation:t.navigation,rows:t.rows,both}};
+      },{seed:fixture.worldSeed,minute:fixture.minute}),'same-document Core ready',45000);
     }finally{
       const activeDocument=await page.evaluate(()=>window.c01CoreTrace??null).catch(()=>null);
       await writeFile(resolve(out,label+'-boot-network.json'),JSON.stringify({boot,activeDocument,documents,wire,errors},null,2)+'\n',{flag:'wx'});
@@ -222,13 +244,13 @@ try{
     await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
     // Uses the actual canvas wheel handler, not an assignment to renderer state.
     await page.mouse.wheel(0,Math.round(Math.log(before/zoom)/0.001));
-    await page.waitForFunction(async z=>Math.abs((await window.c01QA).renderer.last.view.zoom-z)<.002,zoom);
+    await waitForResolved(()=>page.evaluate(async z=>Math.abs((await window.c01QA).renderer.last.view.zoom-z)<.002,zoom),'trusted wheel zoom',30000);
     await move(); // Production camera command also clears fractional pan from wheel anchoring.
-    await page.waitForFunction(async([x,y])=>{
+    await waitForResolved(()=>page.evaluate(async([x,y])=>{
       const q=await window.c01QA,v=q.renderer.last?.view;
       return v?.centerChunkX===x && v.centerChunkY===y && q.options.terrain.centerChunkX===x
         && q.options.terrain.centerChunkY===y && (v.panX??0)===0 && (v.panZ??0)===0;
-    },center);
+    },center),'camera and terrain center',30000);
     const capturePage=async pixelDelta=>{
       const q=await window.c01QA,o=q.options,r=q.renderer,c=r.canvas, ctx=c.getContext('2d');
       const rgba=()=>ctx.getImageData(0,0,c.width,c.height).data;
