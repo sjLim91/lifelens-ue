@@ -58,15 +58,17 @@ export function drawFigure(c:CanvasRenderingContext2D,t:RigTones,s:FigureState){
     c.restore();return;
   }
   function leg(l:typeof near){
-    const {foot,knee,thigh,lift}=l;
+    const {foot,knee,thigh}=l;
     const footX=foot[0]-sin*2+l.side*.56,footY=foot[1]+cos*.74;
     segment(thigh,knee,4.8,3.38,shadow,1.17);
     segment(knee,foot,3.03,1.66,skin,1.92);
     oval(knee[0],knee[1]-.5,2.41,1.8,glow(knee[0]-.9,knee[1]-1,4,shade(skin,1.12),skin,shadow));
+    c.save();c.translate(...foot);c.rotate(-sin*l.pitch);c.translate(-foot[0],-foot[1]);
     oval(footX,footY,2.75+Math.abs(sin)*2.67,2.17,
-      glow(footX-.55,footY-1.4,5,skin,shadow,shade(skin,.48)),lift*sin*.038);
+      glow(footX-.55,footY-1.4,5,skin,shadow,shade(skin,.48)),0);
     for(let i=-1;i<=1;i++)oval(footX+i*.97*cos-sin*2.9,footY+1.12*cos,.54,.65,skin);
     oval(footX,footY+1.73,2.8+Math.abs(sin)*2,.68,'#36211757');
+    c.restore();
   }
   function upperArm(l:typeof near){
     const {shoulder,elbow}=l;
