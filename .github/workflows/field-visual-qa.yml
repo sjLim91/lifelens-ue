@@ -1,117 +1,69 @@
-name: LifeLens Field Visual QA
+name: LifeLens C04 Held Exit Browser QA
 
+# Validation branch only. Intended path on that branch: .github/workflows/field-visual-qa.yml.
+# Trigger is scoped to this validation ref only; no release or deployment.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'docs/graphics-v4/**'
-      - 'web/src/render/field-*.ts'
-      - 'web/public/field/**'
-      - 'web/tests/presentation/**'
-      - 'Tools/probe_lifelens_field_browser.mjs'
-      - '.github/workflows/field-visual-qa.yml'
+  push:
+    branches: [validation/c04-held-exit-1545-e58a6799]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: lifelens-field-visual-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: lifelens-c04-held-exit-1545-e58a6799
+  cancel-in-progress: false
 
 jobs:
-  real-field-browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  c04-held-exit:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c04-held-exit-1545-e58a6799' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 19
     env:
-      GH_TOKEN: ${{ github.token }}
+      BASELINE: 6b4faf5949f4298e1c22b488a7ccf01e284bbacd
+      BASELINE_TREE: d68c5ee5bbcfa5e47ae9aed5bcfedd267433f7bd
+      CANDIDATE: e58a6799ec79e829d15454d9dee26a8e69d02f1b
+      CANDIDATE_TREE: 70a4cd5cb62e3f674e448e89a922bff8aa5f7dc0
+      PAGES_SHA: 2752aefe36da4dc6e332e9288717dbf73337d3b0
+      CORE_SHA: e79ea98dc8fe2aeced74cd89995a214d728b18d9
+      VITE_LIFELENS_RUNTIME_FLOOR: 4543e71b3aad26444b0b3567ebfe2b60e49ee177
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out exact validation-only ref without saved credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          node-version: '24'
-      - name: Install Web dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
-        working-directory: web
-      - name: Stage the exact publicly served LifeLensCore WASM
+          ref: ${{ github.sha }}
+          fetch-depth: 6
+          persist-credentials: false
+      - name: Check out immutable Pages runtime and staged asset sources
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: sjLim91/lifelens-ue
+          ref: ${{ env.PAGES_SHA }}
+          path: .c04-1545-immutable-pages
+          fetch-depth: 1
+          sparse-checkout: |
+            runtime
+            runtime-compat/4543e71b3aad26444b0b3567ebfe2b60e49ee177
+            vendor/characters
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Prepare the #1557 pinned Python browser driver without downloading a browser
         shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p web/public artifacts
-          stage=$(mktemp -d web/public/.field-runtime.XXXXXX)
-          trap 'rm -rf -- "$stage"' EXIT
-          commit_pattern='^[0-9a-f]{40}$'
-          js_record='^[0-9a-f]{64}  lifelens_core\.js$'
-          wasm_record='^[0-9a-f]{64}  lifelens_core\.wasm$'
-          pages_sha=
-          core_sha=
-
-          download_verified_package() {
-            local name candidate
-            local -a checksums
-            for name in RUNTIME_COMMIT.txt SHA256SUMS.txt lifelens_core.js lifelens_core.wasm; do
-              git show "$pages_sha:runtime/$name" > "$stage/$name" || return 1
-              test -s "$stage/$name" || return 1
-            done
-            candidate=$(cat "$stage/RUNTIME_COMMIT.txt") || return 1
-            [[ $candidate =~ $commit_pattern ]] || return 1
-            mapfile -t checksums < "$stage/SHA256SUMS.txt" || return 1
-            [[ ${#checksums[@]} -eq 2 ]] || return 1
-            [[ ${checksums[0]} =~ $js_record && ${checksums[1]} =~ $wasm_record ]] || return 1
-            (cd "$stage" && sha256sum --strict --check SHA256SUMS.txt) || return 1
-            core_sha=$candidate
-          }
-
-          # Resolve Pages once; do not switch runtime sources mid-job during a publication.
-          for attempt in 1 2 3; do
-            if [[ -z $pages_sha ]]; then
-              if timeout 55s git fetch --no-tags --depth=1 origin refs/heads/gh-pages; then
-                resolved=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || resolved=
-                if [[ $resolved =~ $commit_pattern ]]; then pages_sha=$resolved; fi
-              fi
-            fi
-            if [[ -n $pages_sha ]] && download_verified_package; then break; fi
-            echo "Public Pages runtime package verification failed (attempt $attempt/3)." >&2
-            if [[ $attempt -lt 3 ]]; then sleep "$((attempt * 2))"; fi
-          done
-
-          [[ -n $core_sha ]] || exit 1
-          test ! -e web/public/runtime
-          mv -- "$stage" web/public/runtime
-          {
-            printf 'checkout=%s\npages_archive=%s\ncore_source=%s\n' \
-              "$(git rev-parse HEAD)" "$pages_sha" "$core_sha"
-            cat web/public/runtime/SHA256SUMS.txt
-            node --version
-          } | tee artifacts/field-baseline-provenance.txt
-      - name: Build exact PR field
-        run: npm run build
-        working-directory: web
-      - name: Start local preview
-        run: |
-          nohup npm --prefix web run preview -- --host 127.0.0.1 --port 4173 \
-            >/tmp/lifelens-field-preview.log 2>&1 &
-          for i in 1 2 3 4 5 6 7 8 9 10; do
-            curl -fsS http://127.0.0.1:4173/ >/dev/null && exit 0
-            sleep 2
-          done
-          cat /tmp/lifelens-field-preview.log
-          exit 1
-      - name: Verify V3 field Canvas with a real Core world and take screenshot
-        run: |
-          browser=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)
-          test -n "$browser"
-          node Tools/probe_lifelens_field_browser.mjs \
-            "http://127.0.0.1:4173/?view=2.5d" "$browser" \
-            "artifacts/lifelens-field-v3-mobile.png"
-      - name: Publish mobile visual evidence
+          python3 -m venv "$RUNNER_TEMP/c04-1545-probe-venv"
+          "$RUNNER_TEMP/c04-1545-probe-venv/bin/pip" --disable-pip-version-check --no-input install --only-binary=:all: --no-deps --index-url https://pypi.org/simple playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5 typing_extensions==4.16.0
+      - name: Build immutable twins and run normal sandbox Chrome in a fresh isolated context
+        shell: bash
+        run: bash Tools/run_lifelens_c04_1545_browser_qa.sh
+      - name: Preserve scoped evidence even if a gate failed
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: lifelens-field-v3-mobile-${{ github.run_id }}
-          path: |
-            artifacts/lifelens-field-v3-mobile.png
-            artifacts/lifelens-field-v3-mobile.png.trace.json
-            artifacts/field-baseline-provenance.txt
+          name: c04-held-exit-1545-${{ github.run_id }}
+          path: artifacts/c04-held-exit-1545/
           if-no-files-found: warn
           retention-days: 14
