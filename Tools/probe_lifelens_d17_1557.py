@@ -359,13 +359,15 @@ def main():
         try:
             api = browser.new_browser_cdp_session()
             try:
-                args_seen = api.send("Browser.getBrowserCommandLine")["arguments"]
+                ids = [int(item["id"]) for item in api.send("SystemInfo.getProcessInfo")["processInfo"] if item["type"] == "browser"]
+                check(len(ids) == 1 and ids[0] > 1, "one pinned local browser process required")
+                args_seen = (Path("/proc") / str(ids[0]) / "cmdline").read_bytes().decode("utf-8").split("\x00")
                 check(not any(x == "--no-sandbox" or x == "--disable-setuid-sandbox" or x == "--disable-namespace-sandbox" or x == "--disable-seccomp-filter-sandbox" for x in args_seen), "Chromium security sandbox flags disabled")
                 security = browser.new_page()
                 try:
                     security.goto("chrome://sandbox", wait_until="load")
                     table = security.locator("body").inner_text()
-                    check("adequately sandboxed" in table.lower(), "Chrome sandbox status was not verified")
+                    check(any(line.strip() == "You are adequately sandboxed." for line in table.splitlines()), "Chrome sandbox status was not verified")
                     (args.out/"sandbox-status.txt").write_text(table)
                 finally:
                     security.close()
