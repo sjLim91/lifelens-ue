@@ -1,0 +1,117 @@
+# Validation-only #669: single current baseline, not an M0-04 closeout.
+name: 'LifeLens #669 memory baseline (30 days)'
+on:
+  push:
+    branches: [validation/c03-669-d30-8924]
+    paths: ['.github/workflows/validation-c03-669-d30-8924.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  memory-d30:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      BASE: 8924f14207a1a6386f217d4d7440fb44e400797f
+      BASE_TREE: ddc156d7a07b17ffa042704618fc056b647780d8
+      CORE_TREE: fbb88dac5386232ee593bdeeed389cd549f6a7d1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 8924f14207a1a6386f217d4d7440fb44e400797f
+          persist-credentials: false
+      - name: Compile only the official native audit target
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$BASE_TREE"
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = "$CORE_TREE"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf 'source=%s core_tree=%s\n' "$BASE" "$CORE_TREE"
+          cmake --version
+          c++ --version
+          timeout --kill-after=10s 2m cmake -S Source/LifeLensCore -B "$RUNNER_TEMP/c03-669-build" -DCMAKE_BUILD_TYPE=Release
+          timeout --kill-after=15s 8m cmake --build "$RUNNER_TEMP/c03-669-build" --target ll_balance_audit --parallel 2
+      - name: Measure one fresh seed and publish only checkpoint counts and sizes
+        shell: bash
+        run: |
+          work="$(mktemp -d "$RUNNER_TEMP/c03-669-raw.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+
+          # The existing harness encodes/restores in memory; no raw save files.
+          if timeout --kill-after=15s 6m "$RUNNER_TEMP/c03-669-build/ll_balance_audit" \
+            --seed 4242001 --days 30 --checkpoints 30 --audit-directory "$work" >"$work/simulation.log" 2>&1; then
+            grep -Fxq 'AUDIT_COMPLETE seed=4242001 days=30 checkpoints=1' "$work/simulation.log"
+          else
+            status=$?
+            printf 'Native audit did not complete (exit %s); no checkpoint accepted.\n' "$status" >&2
+            exit "$status"
+          fi
+          test -z "$(find "$work" -type f -name '*.llsave' -print -quit)"
+
+          python3 - "$work/metrics.jsonl" "$RUNNER_TEMP/c03-669-report.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          def require(ok, label):
+              if not ok:
+                  raise SystemExit(f"#669 gate failed: {label}")
+
+          def count(value):
+              require(type(value) is int and value >= 0, "nonnegative count/size")
+              return value
+
+          snap = complete = None
+          residents = {}
+          for line in Path(sys.argv[1]).open(encoding="utf-8"):
+              row = json.loads(line)
+              require(row.get("seed") == "4242001", "exact seed")
+              kind = row["type"]
+              require(complete is None and kind != "invariant_failure", "clean native invariants and end")
+              if kind == "checkpoint":
+                  require(snap is None and row["day"] == 30 and row["elapsed_day"] == 30
+                          and row["minute"] == 43680, "sole d30 checkpoint")
+                  snap = row
+              elif kind == "resident" and snap is not None:
+                  require(row["day"] == 30 and row["minute"] == snap["minute"]
+                          and row["id"] not in residents, "d30 resident attribution identity")
+                  residents[row["id"]] = row["memory_attribution"]
+              elif kind == "complete":
+                  complete = row
+          require(snap is not None and complete is not None and complete["invariant_failed"] == 0
+                  and complete["minute"] == snap["minute"], "native completion")
+          require(len(residents) == count(snap["total"]) > 0, "checkpoint populations")
+
+          source_keys = ("direct_witness_entries", "told_by_other_entries", "inferred_entries")
+          measure_keys = ("entries", "utf8_text_bytes", *source_keys)
+          projection = dict.fromkeys(measure_keys, 0)
+          tags = projection["primary_tags"] = {}
+          for memory in residents.values():
+              require(sum(count(memory[k]) for k in source_keys) == count(memory["entries"]),
+                      "source counts partition")
+              groups = memory["primary_tags"]
+              for key in ("entries", "utf8_text_bytes"):
+                  require(sum(count(bucket[key]) for bucket in groups.values()) == count(memory[key]),
+                          "tag counts/text bytes partition")
+              for key in measure_keys:
+                  projection[key] += count(memory[key])
+              for label, bucket in groups.items():
+                  totals = tags.setdefault(label, {"entries": 0, "utf8_text_bytes": 0})
+                  for key in totals:
+                      totals[key] += count(bucket[key])
+          require(projection["entries"] == count(snap["memory_entries"]), "whole-world memory total")
+          require(count(snap["snapshot_bytes"]) > 0, "real native snapshot size")
+          report = {k: snap[k] for k in ("type", "seed", "day", "minute", "memory_entries", "snapshot_bytes")}
+          report["memory_attribution"] = projection
+          Path(sys.argv[2]).write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                                       encoding="utf-8")
+          PY
+          cat "$RUNNER_TEMP/c03-669-report.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c03-669-d30-seed4242001-8924-counts-only
+          path: ${{ runner.temp }}/c03-669-report.json
+          if-no-files-found: error
+          retention-days: 14
