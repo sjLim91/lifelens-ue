@@ -29,6 +29,7 @@
 #include "WildlifeSubsistence.h"
 #include "CoreNavigation.h"
 #include "ArtifactInvention.h"
+#include "PracticedWorkDemand.h"
 
 namespace lifelens {
 
@@ -1446,7 +1447,8 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
             candidate.resourceNode=artifactDesignId(proposal->design);
             candidate.quantity=static_cast<int>(std::ceil(measureArtifact(proposal->design).work));
             candidate.material=proposal->design.parts.front().material;
-            candidate.utility=clampCivilization01(0.20+0.22*proposal->score+0.10*self.personality.curiosity);
+            candidate.utility=clampCivilization01(0.20+0.22*proposal->score+0.10*self.personality.curiosity
+                +practicedWorkDemand(self,proposal->design,world.minute));
             considerCivilizationDecision(best,candidate);
         }
         if(artifactRecordSlotAvailable(self.civilization.inventory)

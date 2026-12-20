@@ -1,6 +1,7 @@
 import type { Resident, WorldObjectsPayload } from '../runtime/core-types';
 import { reservedConsumptionStage } from '../render/field-resident-actions';
 import { residentActionCue } from '../render/resident-action-context';
+import { hasSettledPortableRepair } from '../render/resident-portable-repair';
 import { formatActivity } from './observer-format';
 import { isGatheringPlantFood } from './resident-experiences';
 
@@ -33,7 +34,12 @@ export function residentStatusText(
     ? worldObjects.sanitationSites?.find(candidate => candidate.id === siteId)
     : undefined;
   const cue = residentActionCue(resident, residents, false, site);
-  return cue?.text ?? formatActivity(resident.activityLabel);
+  if (cue) return cue.text;
+  // Full detail uses Idle while the compact runtime retains Craft after
+  // settlement. Both describe the same paid, tokenless repair presentation.
+  if (directive && (resident.activityLabel === 'Idle' || resident.activityLabel === 'Craft')
+    && hasSettledPortableRepair(resident, directive)) return '수리 작업 종료';
+  return formatActivity(resident.activityLabel);
 }
 
 export function residentGatherReason(resident: Resident): string | null {

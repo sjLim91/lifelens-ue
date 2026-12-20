@@ -306,10 +306,20 @@ testCase('a tokenless owned repair settlement is not an ongoing craft', () => {
   });
   assert.equal(residentActionCue(view(), []), null);
   assert.equal(residentActionCue(view(), [], true), null);
-  assert.equal(residentStatusText(view(), []), '대기');
+  const settledLabel = '수리 작업 종료';
+  // The detail endpoint returns Idle, but the mobile's spread of runtime
+  // data overwrites it with Craft for the exact same actor and receipt.
+  const full = view();
+  const runtime = { id: full.id, activityLabel: 'Craft', presentation: full.presentation };
+  const merged = { ...full, ...runtime };
+  for (const projection of [full, merged]) {
+    assert.equal(residentStatusText(projection, []), settledLabel);
+    assert.equal(residentActionCue(projection, []), null);
+  }
+  assert.equal(residentStatusText({ ...full, activityLabel: 'Drink' }, []), '물 마시기');
   // Old Core's material label is unreliable. The owned payment still stops
   // the false running cue; do not convert that label into evidence of debit.
-  assert.equal(residentStatusText(view({ ...after, civilizationMaterial: 'Flint' }), []), '대기');
+  assert.equal(residentStatusText({ ...merged, presentation: { ...after, civilizationMaterial: 'Flint' } }, []), settledLabel);
   const unrelated = [
     view(after, []), view(after, [paid, paid]), view(after, [{ ...paid, rawUnits: 0 }]),
     view(after, [{ ...paid, kind: 7 }]), view(after, [{ ...paid, otherId: '3' }]),
@@ -324,7 +334,10 @@ testCase('a tokenless owned repair settlement is not an ongoing craft', () => {
     view({ ...after, hasTargetGrid: true, targetGridX: 1, targetGridY: 2 }),
     view({ ...after, facilityId: '2' }), view({ ...after, civilizationStorage: '3' }),
   ];
-  for (const subject of unrelated) assert.notEqual(residentActionCue(subject, []), null);
+  for (const subject of unrelated) {
+    assert.notEqual(residentActionCue(subject, []), null);
+    assert.notEqual(residentStatusText({ ...subject, activityLabel: 'Craft' }, []), settledLabel);
+  }
   const live = { ...after, civilizationIntent: 'Experiment', civilizationExperiment: 'RepairArtifact',
     issuedMinute: 488, contextActionToken: '3', durationTicks: 7 };
   assert.equal(residentActionCue(view(live), [])?.text, '제작품 수리 시도 · 준비 중');
