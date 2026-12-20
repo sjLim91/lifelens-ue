@@ -247,6 +247,7 @@ lifelens_add_test(test_primitive_storage_progression)
 
 lifelens_add_test(test_tool_effectiveness)
 lifelens_add_test(test_emergent_artifacts)
+lifelens_add_test(test_practiced_refinement)
 lifelens_add_test(test_artifact_production_replay)
 lifelens_add_test(test_presentation_experiment)
 
