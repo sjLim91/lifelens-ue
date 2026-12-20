@@ -1,3 +1,4 @@
+import { FieldFrameLoop } from './render/field-frame-loop';
 import { restoreDurableRuntime } from './runtime/durable-runtime-restore';
 import { shadowObserver } from './cognition/shadow-observer';
 import { residentAI } from './cognition/live-resident-ai';
@@ -548,6 +549,7 @@ export function startObserverEngine(): () => void {
           selectedHumanTraceId: selected.selectedHumanTraceId,
           selectedSettlementId: selected.selectedSettlementId,
         });
+        fieldFrames.wake();
       } catch (error) {
         enterCanvasFailover('현장 관찰 화면을 안전한 2D 화면으로 전환합니다.', error);
       }
@@ -1327,14 +1329,14 @@ export function startObserverEngine(): () => void {
     }
   }, 15000);
 
-  // Interpolate presentation between authoritative half-second Core reads.
-  const fieldMotionTimer=window.setInterval(()=>{
-    if(fieldRenderer && worldSession && !fastForwardRunning
-      && observerStore.getSnapshot().simulationSpeed>0)drawWorld();
-  },100);
+  const fieldFrames=new FieldFrameLoop(
+    ()=>!!fieldRenderer&&!!worldSession&&!stopped&&!fastForwardRunning
+      &&!worldViewOccluded&&!document.hidden&&observerStore.getSnapshot().simulationSpeed>0,
+    drawWorld,
+  );
   void boot();
   return () => {
-    window.clearInterval(fieldMotionTimer);
+    fieldFrames.dispose();
     window.clearInterval(checkpointTimer);
     document.removeEventListener('visibilitychange', onWorldVisibility);
     window.removeEventListener('pagehide', onWorldPageHide);
