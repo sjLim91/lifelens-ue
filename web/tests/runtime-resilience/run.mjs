@@ -227,6 +227,110 @@ try {
     assert.deepEqual(bridge.residentRuntime(),runtime);
     assert.deepEqual(bridge.humanTracesWindow(0,0,8),traces);
   });
+  function replayFixture(outcome = 'success') {
+    const seed = '9007199254740999';
+    const oldSnapshot = Buffer.from('original authoritative checkpoint').toString('base64');
+    const newSnapshot = Buffer.from('new detached replay checkpoint').toString('base64');
+    let allocations = 0;
+    const deleted = [];
+    const authority = {
+      worldOverviewJson: () => text({ worldSeed: seed, minute: 623, livingResidents: 4 }),
+      saveSnapshotBase64: () => oldSnapshot,
+      newGame: () => assert.fail('replay must not restart the authoritative client'),
+      delete: () => deleted.push('authority'),
+    };
+    const bridge = new LifeLensCoreBridge(authority, () => {
+      allocations++;
+      return {
+        newGame: (...args) => {
+          assert.deepEqual(args, [seed, '', 4]);
+          if (outcome === 'exception') throw Error('newGame threw');
+          return outcome !== 'creation refused';
+        },
+        worldOverviewJson: () => text({
+          worldSeed: outcome === 'wrong seed' ? '42' : seed,
+          minute: outcome === 'invalid minute' ? -1 : 480,
+          livingResidents: 4,
+        }),
+        saveSnapshotBase64: () => outcome === 'empty save' ? '' : newSnapshot,
+        delete: () => deleted.push('detached'),
+      };
+    });
+    return { bridge, seed, oldSnapshot, newSnapshot, deleted, allocations: () => allocations };
+  }
+
+  await test('same-seed replay stages a second Core client without changing authority', () => {
+    const f = replayFixture();
+    const staged = f.bridge.prepareSameSeedReplay();
+    assert.notEqual(staged.bridge, f.bridge);
+    assert.equal(staged.worldSeed, f.seed);
+    assert.equal(staged.minute, 480);
+    assert.equal(staged.snapshotBase64, f.newSnapshot);
+    assert.equal(f.bridge.worldOverview().minute, 623);
+    assert.equal(f.bridge.saveSnapshotBase64(), f.oldSnapshot);
+    assert.equal(f.allocations(), 1);
+    assert.deepEqual(f.deleted, []);
+    staged.bridge.dispose();
+    assert.deepEqual(f.deleted, ['detached']);
+    assert.equal(f.bridge.saveSnapshotBase64(), f.oldSnapshot);
+  });
+
+  await test('failed replay preparations delete only their detached clients', () => {
+    for (const [outcome, error] of [
+      ['creation refused', /재현에 실패/],
+      ['exception', /newGame threw/],
+      ['wrong seed', /시드 또는 시각/],
+      ['invalid minute', /invalid counts\/time/],
+      ['empty save', /월드 저장에 실패/],
+    ]) {
+      const f = replayFixture(outcome);
+      assert.throws(() => f.bridge.prepareSameSeedReplay(), error);
+      assert.equal(f.allocations(), 1);
+      assert.deepEqual(f.deleted, ['detached']);
+      assert.equal(f.bridge.saveSnapshotBase64(), f.oldSnapshot);
+    }
+  });
+
+  await test('explicit Genesis detaches both ordinary and validated Earth Core clients', () => {
+    const originalSeed = '88', requestedSeed = '00042', coreSeed = '42';
+    const oldSave = Buffer.from('original checkpoint A').toString('base64');
+    const newSave = Buffer.from('detached Genesis B').toString('base64');
+    const origin = {latitudeDeg:40.4,longitudeDeg:-3.7};
+    const disposed = [];
+    function fixture(form) {
+      const prior = { worldOverviewJson:()=>text({worldSeed:originalSeed,minute:486,livingResidents:4}),
+        saveSnapshotBase64:()=>oldSave, delete:()=>assert.fail('original authority touched') };
+      return new LifeLensCoreBridge(prior, () => ({
+        newGame: (...args) => { assert.deepEqual(args,[requestedSeed,'',4]); return true; },
+        newEarthGame: (...args) => {
+          assert.deepEqual(args,[requestedSeed,origin.latitudeDeg,origin.longitudeDeg,4]);
+          return form!=='rejected';
+        },
+        worldOverviewJson:()=>text({worldSeed:coreSeed,minute:480,livingResidents:4,generationVersion:4}),
+        earthScenarioJson:()=>text(form==='ordinary'?{available:false}:{
+          available:true,worldSeed:coreSeed,generationVersion:4,source:'CoreEarthScenario',regionId:'44',
+          latitudeDeg:origin.latitudeDeg,longitudeDeg:form==='wrong geo'?3.7:origin.longitudeDeg,
+          originGridX:500,originGridY:600,earthDataVersion:'real-mask-v1',singleOrigin:true,
+          terrainGeographicallyConditioned:false,metricScaleProvisional:true,snapshotPersistence:true,
+        }),
+        saveSnapshotBase64:()=>newSave, delete:()=>disposed.push(form),
+      }));
+    }
+    for (const form of ['ordinary','Earth']) {
+      const prior=fixture(form);
+      const prepared=prior.prepareExplicitNewWorld(requestedSeed,form==='ordinary'?null:origin);
+      assert.equal(prepared.worldSeed,coreSeed,'seed normalization belongs to Core, not the Web form');
+      assert.equal(prepared.minute,480);
+      assert.equal(prepared.snapshotBase64,newSave);
+      assert.equal(prior.saveSnapshotBase64(),oldSave);
+      assert.deepEqual(prepared.earthOrigin,form==='ordinary'?null:origin);
+      prepared.bridge.dispose();
+    }
+    assert.throws(()=>fixture('rejected').prepareExplicitNewWorld(requestedSeed,origin),/선택한 조건/);
+    assert.throws(()=>fixture('wrong geo').prepareExplicitNewWorld(requestedSeed,origin),/지구 시작 위치/);
+    assert.deepEqual(disposed,['ordinary','Earth','rejected','wrong geo']);
+  });
+
   await test('lightweight observer endpoints fail back to legacy snapshots', () => {
     const residents={available:true,residents:[{id:'1',name:'주민'}]};
     const terrain={

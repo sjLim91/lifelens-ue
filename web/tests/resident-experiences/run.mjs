@@ -86,6 +86,27 @@ const legacyPlantGather = {
 assert.equal(recentResidentGatherAndMealOutcome(activePlantGather, 519), '');
 assert.equal(recentResidentGatherAndMealOutcome(legacyPlantGather, 519), '');
 
+// A gather from depleted node A fails at 490. The fallback B paid at 494;
+// the compact result arrives before the detailed memory list refreshes.
+const depleted = { ...gather(490, 'failure'), where: 'resource-node:9908101' };
+const paidB = { ...plantGatherPresentation, phase: 'Interacting', contextActionToken: '0',
+  durationTicks: 0, issuedMinute: 494, civilizationResourceNode: '9908102', civilizationQuantity: 1 };
+const observeB = (change = {}, memories = [depleted]) => recentResidentGatherAndMealOutcome({
+  ...selected(memories), alive: true, presentation: { ...paidB, ...change },
+}, 495);
+assert.equal(observeB(), '식물성 먹거리 1개 획득');
+assert.equal(observeB({ contextActionToken: '5', phase: 'Moving', durationTicks: 5 }), '');
+assert.equal(observeB({ contextActionToken: '5' }), '');
+assert.equal(observeB({ contextActionToken: undefined }), '');
+for (const change of [{ durationTicks: 1 }, { civilizationResourceNode: '0' },
+  { civilizationQuantity: 0 }, { civilizationMaterial: 'Unknown' }, { issuedMinute: 496 },
+  { issuedMinute: undefined }, { issuedMinute: 465 }]) {
+  assert.equal(observeB(change, []), '');
+}
+assert.equal(observeB({}, [depleted, gather(494, 'failure')]), '식물성 먹거리 채집 실패');
+assert.equal(observeB({}, [gather(495, 'failure'), depleted]), '식물성 먹거리 채집 실패');
+assert.equal(observeB({}, [gather(485, 'success'), depleted, gather(494, 'failure')]), '식물성 먹거리 채집 실패');
+
 // Actual controlled Core repair receipt (Web #1415), targeting #64003.
 const receipt = { kind: 4, artifactId: '64003', designId: '185180895884857141',
   otherId: '0', minute: 487, rawUnits: 1, work: 8, effect: .4 };
@@ -148,8 +169,8 @@ try {
   const repairMarkup = renderRepair([receipt]);
   assert.match(repairMarkup, /resident-repair-outcome[^>]*>최근 수리 완료.*수리 직후 내구도 40%/);
   assert.doesNotMatch(renderRepair([]), /resident-repair-outcome|최근 수리 완료/);
-  const render = health => {
-    const resident = { id: '3', name: '가람', alive: true, lifeStage: 'Baby', needs: { thirst: 1 }, health };
+  const render = (health, lifeCondition) => {
+    const resident = { id: '3', name: '가람', alive: true, lifeStage: 'Baby', needs: { thirst: 1 }, health, lifeCondition };
     return renderToStaticMarkup(createElement(SelectedResidentReadout, {
       resident, residents: [resident], minute: 912239, onClear: () => {},
     }));
@@ -163,6 +184,22 @@ try {
   }
   assert.match(render({ stage: 'Injured' }), /질병·부상 단계 <b>부상<\/b>/);
   console.log('resident health readout preserves core phase and independent need facts');
+
+  const movementNote = '이동 지표는 생애 상태를 나타내며, 실제 이동 속도가 아닙니다.';
+  const independentlyMeasuredHealth = { stage: 'Well', functionalCapacity: .995333 };
+  const withObservedLifeCondition = render(independentlyMeasuredHealth, { movementCapacity: .60, workCapacity: 0 });
+  assert.match(withObservedLifeCondition, /이동 지표 <b>60%<\/b>/);
+  assert.ok(withObservedLifeCondition.includes(`<p>${movementNote}</p>`));
+  assert.doesNotMatch(withObservedLifeCondition, /이동 능력 <b>60%<\/b>/);
+  assert.match(withObservedLifeCondition, /활동 능력 <b>100%<\/b>/);
+  assert.match(withObservedLifeCondition, /작업 능력 <b>0%<\/b>/);
+  assert.match(render(independentlyMeasuredHealth, { movementCapacity: 0 }), /이동 지표 <b>0%<\/b>/);
+  for (const withoutMovement of [undefined, {}, { workCapacity: 0 }]) {
+    const missingMovement = render(independentlyMeasuredHealth, withoutMovement);
+    assert.doesNotMatch(missingMovement, /이동 지표/);
+    assert.match(missingMovement, /활동 능력 <b>100%<\/b>/);
+  }
+  console.log('resident life-stage movement indicator remains distinct from actual speed and health');
 
   // Actual node: resident #3, seed 874213954 at minute 1920. Canonical
   // subject 0 is an impersonal experience, not an unrecognized resident.

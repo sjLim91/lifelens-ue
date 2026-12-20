@@ -82,8 +82,8 @@ export class FieldWildlifeMotion {
       const distance = Math.hypot(dx, dy);
       // Discontinuities, including jumps after a hidden tab or fast forward,
       // rebase instead of inventing a trip across the terrain.
-      const continuous = wildlifeVisualStepContinuous(gridX - track.targetX, gridY - track.targetY)
-        && wildlifeVisualStepContinuous(dx, dy);
+      const continuous = wildlifeVisualStepContinuous(gridX - track.targetX, gridY - track.targetY, 1, species)
+        && wildlifeVisualStepContinuous(dx, dy, 1, species);
       track.fromX = continuous ? current.gridX : gridX;
       track.fromY = continuous ? current.gridY : gridY;
       track.targetX = gridX;

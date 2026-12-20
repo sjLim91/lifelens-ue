@@ -32,12 +32,7 @@ const PrimitiveSanitationSite* siteById(
 }
 
 
-bool sameTestTile(GridPos a,GridPos b)
-{
-    return a.x==b.x && a.y==b.y;
-}
-
-std::vector<std::uint8_t> sanitationSnapshotBytes(const Simulation& simulation)
+std::vector<std::uint8_t> encodeSanitationCheckpoint(const Simulation& simulation)
 {
     std::vector<std::uint8_t> bytes;
     std::string error;
@@ -45,14 +40,14 @@ std::vector<std::uint8_t> sanitationSnapshotBytes(const Simulation& simulation)
     return bytes;
 }
 
-void verifyRemoteSiteDoesNotBlockNativeDesignation()
+void verifyNativeDesignationUsesLocalServiceRadius()
 {
-    Simulation simulation(8080);
-    simulation.setupNewGame();
-    auto& world=simulation.world();
+    Simulation live(8080);
+    live.setupNewGame();
+    auto& world=live.world();
     world.minute=600;
     auto& builder=world.characters.front();
-    const auto actor=builder.id;
+    const CharacterId actor=builder.id;
     for(auto& resident:world.characters){
         resident.needs={0.01,0.01,0.01,0.01,0.01};
         if(resident.id!=actor) resident.alive=false;
@@ -62,84 +57,81 @@ void verifyRemoteSiteDoesNotBlockNativeDesignation()
     builder.personality.orderliness=1.0;
     builder.civilization.knowledge.learn(
         TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Reproducible,0.86);
+
     GridPos origin{};
-    assert(simulation.runtimePosition(actor,origin));
-    const GridPos distant{origin.x+3*SettlementServiceRadiusGrid,origin.y};
+    assert(live.runtimePosition(actor,origin));
+    const GridPos far{origin.x+3*SettlementServiceRadiusGrid,origin.y};
     world.primitiveSanitationSites.push_back({
-        81,PrimitiveSanitationSiteKind::DesignatedArea,distant,actor,599,true,0});
+        81,PrimitiveSanitationSiteKind::DesignatedArea,far,actor,599,true,0});
+    live.runMinutes(1);
+    const auto plan=live.observePendingContextAction(actor);
+    assert(plan.active && plan.hasSpatialTarget && plan.token!=0);
+    assert(plan.kind==ContextActionKind::Civilization);
+    assert(plan.civilizationIntent==CivilizationIntent::Craft);
+    assert(plan.technique==TechniqueId::DesignatedSanitationArea);
+    assert(plan.quantity==0 && world.primitiveSanitationSites.size()==1);
+    assert(manhattan(plan.targetPos,origin)>0);
+    assert(manhattan(plan.targetPos,far)>SettlementServiceRadiusGrid);
 
-    simulation.runMinutes(1);
-    const auto issued=simulation.observePendingContextAction(actor);
-    assert(issued.active && issued.hasSpatialTarget);
-    assert(issued.kind==ContextActionKind::Civilization);
-    assert(issued.civilizationIntent==CivilizationIntent::Craft);
-    assert(issued.technique==TechniqueId::DesignatedSanitationArea);
-    assert(issued.quantity==0); // Designation has no material debit.
-    assert(!sameTestTile(issued.targetPos,origin));
-    assert(manhattan(issued.targetPos,distant)>SettlementServiceRadiusGrid);
-    assert(world.primitiveSanitationSites.size()==1); // Admission did not materialize it.
-
-    const auto checkpoint=sanitationSnapshotBytes(simulation);
+    const auto checkpoint=encodeSanitationCheckpoint(live);
     SimulationStateSnapshot decoded;
     std::string error;
     assert(decodeSimulationSnapshot(checkpoint,decoded,&error));
     Simulation replay(1);
     assert(replay.restoreSnapshot(decoded,&error));
-    assert(sanitationSnapshotBytes(replay)==checkpoint);
+    assert(encodeSanitationCheckpoint(replay)==checkpoint);
 
-    // Another builder completes an active site while this actor's token is
-    // already en route. It belongs to the target service area and must block
-    // the pending duplicate without retargeting it or recording new use.
-    auto occupied=decoded;
-    const GridPos competingSite{issued.targetPos.x+2,issued.targetPos.y};
-    occupied.world.primitiveSanitationSites.push_back({
-        82,PrimitiveSanitationSiteKind::DesignatedArea,competingSite,
+    // Existing nearby service appears after issuance, not before planning.
+    const GridPos near{plan.targetPos.x+2,plan.targetPos.y};
+    assert(manhattan(near,plan.targetPos)<SettlementServiceRadiusGrid);
+    decoded.world.primitiveSanitationSites.push_back({
+        82,PrimitiveSanitationSiteKind::DesignatedArea,near,
         world.characters.back().id,600,true,0});
-    Simulation duplicate(1);
-    assert(duplicate.restoreSnapshot(occupied,&error));
-    assert(duplicate.observePendingContextAction(actor).token==issued.token);
+    Simulation blocked(1);
+    assert(blocked.restoreSnapshot(decoded,&error));
+    assert(blocked.observePendingContextAction(actor).token==plan.token);
 
-    bool physicallyMoved=false;
-    bool settled=false;
+    bool moved=false;
+    bool installed=false;
     for(int i=0;i<40;++i){
-        simulation.runMinutes(1);
+        live.runMinutes(1);
         replay.runMinutes(1);
-        assert(sanitationSnapshotBytes(replay)==sanitationSnapshotBytes(simulation));
+        assert(encodeSanitationCheckpoint(replay)==encodeSanitationCheckpoint(live));
         GridPos current{};
-        assert(simulation.runtimePosition(actor,current));
-        physicallyMoved=physicallyMoved||!sameTestTile(current,origin);
-        const auto next=simulation.observePendingContextAction(actor);
-        if(next.token==issued.token) assert(sameTestTile(next.targetPos,issued.targetPos));
-        if(world.primitiveSanitationSites.size()==2){
+        assert(live.runtimePosition(actor,current));
+        moved=moved||manhattan(current,origin)>0;
+        const auto next=live.observePendingContextAction(actor);
+        if(next.token==plan.token) assert(manhattan(next.targetPos,plan.targetPos)==0);
+        if(world.primitiveSanitationSites.size()>1){
+            assert(world.primitiveSanitationSites.size()==2);
             const auto& local=world.primitiveSanitationSites.back();
-            assert(physicallyMoved);
-            assert(gridWithinRadius(current,issued.targetPos,1)); // Existing native access radius.
-            assert(sameTestTile(local.pos,issued.targetPos));
+            assert(moved && gridWithinRadius(current,plan.targetPos,1));
+            assert(manhattan(local.pos,plan.targetPos)==0);
             assert(local.id!=81 && local.establishedBy==actor && local.useCount==0);
-            assert(local.establishedMinute>=issued.issuedMinute);
-            assert(next.token!=issued.token);
-            settled=true;
+            assert(local.active && local.kind==PrimitiveSanitationSiteKind::DesignatedArea);
+            assert(local.establishedMinute>=plan.issuedMinute && next.token!=plan.token);
+            installed=true;
             break;
         }
-        if(next.token!=issued.token) break;
+        if(next.token!=plan.token) break;
     }
-    assert(settled);
-    const auto* remote=siteById(world,81);
-    assert(remote && remote->active && remote->useCount==0 && sameTestTile(remote->pos,distant));
-    for(int i=0;i<40&&duplicate.observePendingContextAction(actor).token==issued.token;++i)
-        duplicate.runMinutes(1);
-    assert(duplicate.observePendingContextAction(actor).token!=issued.token);
-    assert(duplicate.world().primitiveSanitationSites.size()==2);
-    const auto* existing=siteById(duplicate.world(),82);
-    assert(existing && existing->active && existing->useCount==0
-        && sameTestTile(existing->pos,competingSite));
+    assert(installed);
+    const auto* farSite=siteById(world,81);
+    assert(farSite && farSite->active && farSite->useCount==0 && manhattan(farSite->pos,far)==0);
+
+    for(int i=0;i<40 && blocked.observePendingContextAction(actor).token==plan.token;++i)
+        blocked.runMinutes(1);
+    assert(blocked.observePendingContextAction(actor).token!=plan.token);
+    assert(blocked.world().primitiveSanitationSites.size()==2);
+    const auto* nearSite=siteById(blocked.world(),82);
+    assert(nearSite && nearSite->active && nearSite->useCount==0 && manhattan(nearSite->pos,near)==0);
 }
 
 } // namespace
 
 int main()
 {
-    verifyRemoteSiteDoesNotBlockNativeDesignation();
+    verifyNativeDesignationUsesLocalServiceRadius();
     // Reproducible personal knowledge makes site establishment a real Craft
     // candidate. Knowledge itself still does not mutate World state.
     World world(8080);

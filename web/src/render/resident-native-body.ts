@@ -28,6 +28,34 @@ function smoothUVSeams(geometry: THREE.BufferGeometry): void {
   normals.needsUpdate = true;
 }
 
+/** Fit the authored fringe below the rest head joint without changing the scalp fit or rig. */
+function fitNativeHairLength(mesh: THREE.SkinnedMesh, headIndex: number | undefined, lengthScale: number): void {
+  if (headIndex === undefined || !(lengthScale > 0 && lengthScale < 1)) return;
+  const restHead = mesh.bindMatrix.clone().invert()
+    .multiply(mesh.skeleton.boneInverses[headIndex].clone().invert()).elements[13];
+  const positions = mesh.geometry.getAttribute('position'), normals = mesh.geometry.getAttribute('normal');
+  if (!positions || !Number.isFinite(restHead)) return;
+  const normal = new THREE.Vector3();
+  let changed = false;
+  for (let i = 0; i < positions.count; i++) {
+    const y = positions.getY(i);
+    if (y >= restHead) continue;
+    positions.setY(i, restHead + (y - restHead) * lengthScale);
+    if (normals) {
+      normal.fromBufferAttribute(normals, i);
+      normal.y /= lengthScale; // Inverse transpose of the vertical fit.
+      normal.normalize();
+      normals.setXYZ(i, normal.x, normal.y, normal.z);
+    }
+    changed = true;
+  }
+  if (!changed) return;
+  positions.needsUpdate = true;
+  if (normals) normals.needsUpdate = true;
+  if (mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  if (mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+}
+
 /** Load verified, locally published assets once. An unavailable asset retains
  * the established resident presentation; it never replaces Core observations. */
 export function loadNativeResidentTemplates(loader: GLTFLoader): Promise<void> {
@@ -81,6 +109,7 @@ export function syncNativeResidentBody(model: THREE.Group, profile: ResidentAppe
   const group = new THREE.Group(); group.name = GROUP;
   donor.parent.add(group);
   const donorIndices = new Map(donor.skeleton.bones.map((bone, i) => [bone.name, i]));
+  const headIndex = donorIndices.get('Head') ?? donorIndices.get('head');
   try {
     for (const tier of ['near', 'mid', 'far']) {
       const gltf = templates.get(sex + '/' + tier);
@@ -131,6 +160,7 @@ export function syncNativeResidentBody(model: THREE.Group, profile: ResidentAppe
         const phenotype = { ...profile, shoulderScale: 1 + (profile.shoulderScale - (sex === 'male' ? 1.10 : .90)) * .5,
           hipScale: 1 + (profile.hipScale - (sex === 'female' ? 1.14 : .98)) * .5, breastVolume: 0, waistScale: 1 };
         applyBodyProportions(mesh, phenotype, model.matrixWorld.clone().invert(), model);
+        if (source.name === 'NativeResidentHair') fitNativeHairLength(mesh, headIndex, profile.hairLengthScale);
         smoothUVSeams(mesh.geometry);
         if (isBody) {
           installResidentBasicClothing(mesh, profile);

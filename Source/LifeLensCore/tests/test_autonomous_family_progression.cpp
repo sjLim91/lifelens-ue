@@ -233,6 +233,41 @@ static bool runFamilyScenario(std::uint64_t seed,ScenarioResult& result)
 
 int main()
 {
+    // A daily family decision must not create empty links to dead residents.
+    // Existing ancestry, memories and past relationships remain authoritative.
+    // Exercise both direct and indexed genealogy on a validated snapshot.
+    for(const int historyCount:{3,33}){
+        Simulation history(777331);
+        history.setupNewGame();
+        auto state=history.captureSnapshot();
+        state.world.minute=FamilyProgressionDecisionMinuteOfDay-1;
+        constexpr CharacterId firstDead=1000000;
+        const auto living=state.world.characters.front().id;
+        for(int i=0;i<historyCount;++i){
+            Character c;
+            c.id=firstDead+i;
+            c.civilization.character=c.id;
+            c.name="History"+std::to_string(i);
+            c.alive=false;
+            c.deathMinute=state.world.minute-1;
+            state.world.characters.push_back(c);
+            state.runtime.emplace(c.id,SimulationRuntimeSnapshot{});
+        }
+        for(int i=0;i<historyCount;i+=3){
+            CHECK(state.genealogy.registerBirth(firstDead+i+2,firstDead+i,firstDead+i+1));
+        }
+        state.relationships.getOrCreate(firstDead,living).trust=0.625;
+        const auto before=state.relationships.size();
+        CHECK(history.restoreSnapshot(state));
+        history.step();
+        CHECK(history.world().minute==FamilyProgressionDecisionMinuteOfDay);
+        const auto* past=history.relationships().find(firstDead,living);
+        CHECK(past && past->trust==0.625);
+        CHECK(history.relationships().find(living,firstDead)==nullptr);
+        CHECK(history.relationships().size()==before);
+    }
+
+
     // Formal New Game still starts with no forced couple/family state.
     Simulation untouched(8811);
     untouched.setupNewGame();

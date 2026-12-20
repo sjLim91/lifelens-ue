@@ -100,8 +100,71 @@ static void routesDugPitWorkToItsLocalSite()
     assert(!resolveCivilizationContextTarget(world,worker,craft,route.back(),target,id));
 }
 
+#include <cstdio>
+static void restoredDigSettlesOnlyAtItsIssuedSite(bool alreadyDug)
+{
+    Simulation original(5050);
+    original.setupNewGame();
+    Character& resident=original.world().characters.front();
+    const auto id=resident.id;
+    resident.civilization.knowledge.learn(TechniqueId::DugSanitationPit,KnowledgeLevel::Reproducible,0);
+    auto state=original.captureSnapshot();
+    auto& actor=state.runtime.at(id);
+    const GridPos reached=actor.pos;
+    const GridPos left{reached.x-1,reached.y};
+    const GridPos right{reached.x+1,reached.y};
+    PrimitiveSanitationSite a,b;
+    a.id=1; a.kind=PrimitiveSanitationSiteKind::DesignatedArea; a.pos=left; a.establishedBy=id;
+    b=a; b.id=2; b.pos=right;
+    if(alreadyDug){
+        b.kind=PrimitiveSanitationSiteKind::DugPit;
+        b.improvementWork=DugSanitationPitWorkRequired;
+        b.improvedBy=id;
+        b.improvedMinute=state.world.minute;
+    }
+    state.world.primitiveSanitationSites={a,b};
+    actor.pendingContext.clear();
+    auto& pending=actor.pendingContext;
+    pending.kind=ContextActionKind::Civilization;
+    pending.token=state.nextContextActionToken++;
+    const auto token=pending.token;
+    pending.issuedMinute=state.world.minute;
+    pending.hasSpatialTarget=true;
+    pending.targetPos=right;
+    pending.sanitationSiteId=2;
+    pending.civilization.intent=CivilizationIntent::Craft;
+    pending.civilization.technique=TechniqueId::DugSanitationPit;
+    std::string error;
+    std::vector<std::uint8_t> bytes;
+    assert(encodeSimulationSnapshot(state,bytes,&error));
+    SimulationStateSnapshot decoded;
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    Simulation restored(5050);
+    assert(restored.restoreSnapshot(decoded,&error));
+    assert(restored.observePendingContextAction(id).token==token);
+    Simulation replay(5050);
+    assert(replay.restoreSnapshot(state,&error));
+    restored.step();
+    replay.step();
+    std::vector<std::uint8_t> restoredBytes,replayBytes;
+    assert(encodeSimulationSnapshot(restored.captureSnapshot(),restoredBytes,&error));
+    assert(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes,&error));
+    assert(restoredBytes==replayBytes);
+    const auto& sites=restored.world().primitiveSanitationSites;
+    const auto work1=findPrimitiveSanitationSite(sites,1)->improvementWork;
+    const auto work2=findPrimitiveSanitationSite(sites,2)->improvementWork;
+    std::fprintf(stderr,"input=%zu midpoint=(%d,%d) issued=2 settled_work_1=%.3f settled_work_2=%.3f\n",
+        bytes.size(),reached.x,reached.y,work1,work2);
+    assert(work1==0.0);
+    if(alreadyDug) assert(work2==DugSanitationPitWorkRequired);
+    else assert(work2>0.0);
+}
+
+
 int main()
 {
+    restoredDigSettlesOnlyAtItsIssuedSite(false);
+    restoredDigSettlesOnlyAtItsIssuedSite(true);
     routesDugPitWorkToItsLocalSite();
     // No lived/recognized sanitation problem means no sanitation experiment.
     World cleanWorld(77);

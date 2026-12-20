@@ -317,8 +317,13 @@ void advanceFoodSpoilageOneDay(World& world)
             CarriedFreshnessLossPerDay);
     }
     for(auto& storage:world.storageSites){
+        int grade=0;
+        for(const auto& f:world.facilities){
+            if(f.kind==FacilityKind::PrimitiveStorage && f.linkedStorage==storage.id
+               && facilityOperationalAndActive(f)){ grade=f.buildingGrade; break; }
+        }
         storage.inventory.agePlantFoodOneDay(
-            StoredFreshnessLossPerDay);
+            StoredFreshnessLossPerDay*(1.0-0.10*grade));
     }
 }
 
@@ -1425,7 +1430,15 @@ bool Simulation::advancePendingContext(
         return false;
     }
 
-    if(pending.gatherGoal.active() &&contextActionExpired(pending,world_.minute)){
+    const bool ordinaryRetrieve=pending.kind==ContextActionKind::Civilization
+        &&pending.civilization.intent==CivilizationIntent::Retrieve;
+    const bool materialDelivery=pending.kind==ContextActionKind::Civilization
+        &&pending.civilization.intent==CivilizationIntent::Craft
+        &&pending.civilization.facilityAction==FacilityBuildAction::DeliverMaterial;
+    // Expired resource trips cannot keep travelling. Settle the original
+    // token before navigation, without delivering or debiting material.
+    if((pending.gatherGoal.active() || ordinaryRetrieve || materialDelivery)
+       &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
         clearNavigation(runtime);
         return false;
@@ -2331,7 +2344,7 @@ bool Simulation::sleepFacilityHasCapacityFor(
     }
 
     const int capacity=std::max(
-        1,settlementPlanningCapacity(facility.kind));
+        1,settlementCapacity(facility));
     int reservations=0;
 
     for(const auto& entry:runtime_){
@@ -4158,6 +4171,26 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                         residueRadius);
                     c.needs.hygiene=Needs::clamp01(
                         c.needs.hygiene+hygieneBurden);
+                    // A school-age resident has physically settled their own
+                    // relief. Close a queued, unclaimed aid for that same need
+                    // only if the remaining pressure is below ordinary
+                    // autonomous action utility. This creates no care result.
+                    if(c.lifeStage==LifeStage::Child
+                       && utilityCurve(c.needs.bladder,ruleset_.utilityAI)
+                          <=ruleset_.utilityAI.idleScore){
+                        for(auto& [caregiverId,caregiver]:runtime_){
+                            if(caregiverId==c.id || caregiver.dependentEscort.active()) continue;
+                            auto& care=caregiver.pendingContext;
+                            if(care.active() && care.kind==ContextActionKind::Parenting
+                               && care.parentingAction==ParentingAction::ToiletAssist
+                               && care.parentingTarget==c.id && care.sanitationSiteId==0){
+                                finishCognitiveStep(caregiverId,care.token,
+                                    CognitiveStepResult::Cancelled,"dependent-already-relieved");
+                                care.clear();
+                                clearNavigation(caregiver);
+                            }
+                        }
+                    }
                     std::ostringstream consequence;
                     consequence<<c.name<<" left sanitation residue id="<<residue.id
                                <<" at ("<<r.pos.x<<","<<r.pos.y<<") amount="
@@ -4991,10 +5024,23 @@ void Simulation::evaluateDailyMortality()
         // this tick. Cancel only the matching custody and escort leg here;
         // an interrupted holder may still be travelling for its own survival.
         for(auto& [holderId,holder]:runtime_){
-            if(holder.dependentEscort.child!=due.id) continue;
+            const bool holdingDependent=holder.dependentEscort.child==due.id;
+            auto& pending=holder.pendingContext;
+            const bool awaitingCare=!holder.dependentEscort.active() && pending.active()
+                && pending.kind==ContextActionKind::Parenting
+                && pending.parentingTarget==due.id;
+            if(!holdingDependent && !awaitingCare) continue;
             const auto* carrier=findFamilyCharacter(world_,holderId);
             if(!carrier || !carrier->alive) continue;
-            auto& pending=holder.pendingContext;
+            if(awaitingCare){
+                // Nothing can settle for this recipient. Free only the
+                // unclaimed approach and never record a care attempt or cost.
+                finishCognitiveStep(holderId,pending.token,
+                    CognitiveStepResult::Cancelled,"dependent-died");
+                pending.clear();
+                if(holder.plan.empty()) clearNavigation(holder);
+                continue;
+            }
             if(pending.kind==ContextActionKind::Parenting
                &&pending.parentingAction==ParentingAction::ToiletAssist
                &&pending.parentingTarget==due.id
@@ -5056,6 +5102,8 @@ void Simulation::evaluateDailyFamilyTransitions()
             for(std::size_t j=i+1;j<world_.characters.size();++j){
                 Character& first=world_.characters[i];
                 Character& second=world_.characters[j];
+                // Never create an empty relationship with a deceased resident.
+                if(!first.alive || !second.alive) continue;
                 if(isRomanceProhibitedKinship(genealogy.relationBetween(first.id,second.id))) continue;
                 Relationship& firstToSecond=relationships_.getOrCreate(first.id,second.id);
                 Relationship& secondToFirst=relationships_.getOrCreate(second.id,first.id);

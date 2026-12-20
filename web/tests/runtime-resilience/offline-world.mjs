@@ -12,6 +12,7 @@ const js = ts.transpileModule(source, {
 }).outputText;
 const persistent = new Map();
 let failNextPut = false;
+let abortRequestBeforeTransaction = false;
 let abortNextReadonly = false;
 const oldDB = globalThis.indexedDB;
 globalThis.indexedDB = {
@@ -49,6 +50,12 @@ globalThis.indexedDB = {
                 assert.equal(mode, 'readwrite');
                 queueMicrotask(() => {
                   if (tx.aborted) return;
+                  if (abortRequestBeforeTransaction) {
+                    abortRequestBeforeTransaction = false;
+                    tx.onerror?.({target:{error:new DOMException('request aborted','AbortError')}});
+                    tx.abort();
+                    return;
+                  }
                   if (failNextPut) {
                     failNextPut = false;
                     tx.error = Error('controlled transaction abort');
@@ -261,6 +268,11 @@ try {
     'corrupt checkpoint cannot be silently overwritten by reading');
   persistent.set('active-world',record);
   const recoveryNext={...record,minute:record.minute+10,savedAtWallMs:t0+1000};
+  abortRequestBeforeTransaction=true;
+  await assert.rejects(exports.promoteOrdinaryExitCheckpoint(recoveryNext,record,{active:true}), error =>
+    error instanceof exports.OrdinaryExitPromotionFailure && error.canRetryExactly && !error.conflict,
+    'an aborted request before transaction.error exists must keep exact retry provenance');
+  assert.deepEqual(await readPersistedWorld(),record);
   const sameMetadataDifferentBytes={...record,snapshotBase64:'AAAAAAAAAAAAAAAA'};
   persistent.set('active-world',sameMetadataDifferentBytes);
   await assert.rejects(writePersistedWorld(recoveryNext,record),/원래 월드 저장본이 달라져/,
@@ -447,6 +459,68 @@ try {
     });
     console.log('PASS fresh-document restored predecessor CAS, active Web Lock boundary and abort isolation');
 
+    const previousTimeline = await reopened.readPersistedWorld();
+    const detachedReplay = withCoreHeader(previousTimeline, 480, t0, 109);
+    const operation = new AbortController();
+    const observedLease = { ...heldLease, lost: new Promise(() => {}) };
+    await assert.rejects(reopened.writePreparedSameSeedReplay(
+      detachedReplay, previousTimeline, heldLease, operation.signal), /쓰기 권한/);
+    const mismatchedBody = withCoreHeader(previousTimeline, previousTimeline.minute,
+      previousTimeline.savedAtWallMs, 110);
+    await assert.rejects(reopened.writePreparedSameSeedReplay(
+      detachedReplay, mismatchedBody, observedLease, operation.signal), /저장이 달라져/);
+    failNextPut = true;
+    await assert.rejects(reopened.writePreparedSameSeedReplay(
+      detachedReplay, previousTimeline, observedLease, operation.signal), /controlled transaction abort/);
+    assert.deepEqual(await reopened.readPersistedWorld(), previousTimeline);
+    // 'continued' is this document's original request with a backward wall
+    // clock, not a new read of the canonical durable row.
+    const acceptedReplay = await reopened.writePreparedSameSeedReplay(
+      detachedReplay, continued, observedLease, operation.signal);
+    assert.deepEqual(acceptedReplay, { ...detachedReplay, savedAtWallMs: previousTimeline.savedAtWallMs+1 });
+    await assert.rejects(reopened.writePersistedWorld(previousTimeline), /더 오래된/,
+      'replay must not repair the wall clock on an older timeline');
+    assert.deepEqual(await reopened.readPersistedWorld(), acceptedReplay);
+    console.log('PASS explicit replay requires a loss-aware owner and exact predecessor; aborted replay preserves the prior timeline');
+    const oldGenesis = acceptedReplay;
+    const candidateGenesis = withCoreHeader({ ...oldGenesis, worldSeed: '4242001' }, 480, t0, 125);
+    const thirdGenesis = withCoreHeader(oldGenesis, oldGenesis.minute, oldGenesis.savedAtWallMs, 126);
+    for (const notFresh of [acceptedReplay, withCoreHeader(candidateGenesis,481,t0,125),
+      withCoreHeader(candidateGenesis,480,t0,125,9)]) {
+      await assert.rejects(reopened.writePreparedExplicitNewWorld(
+        notFresh, oldGenesis, observedLease, operation.signal), /새 월드와 기존 저장본/);
+    }
+    await assert.rejects(reopened.writePreparedSameSeedReplay(
+      candidateGenesis, oldGenesis, observedLease, operation.signal), /같은 시드/);
+    await assert.rejects(reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, heldLease, operation.signal), /쓰기 권한/);
+    persistent.set('active-world',thirdGenesis);
+    await assert.rejects(reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, observedLease, operation.signal), /기존 월드 저장이 달라져/);
+    assert.deepEqual(await reopened.readPersistedWorld(), thirdGenesis);
+    persistent.set('active-world',oldGenesis);
+    failNextPut = true;
+    await assert.rejects(reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, observedLease, operation.signal), /controlled transaction abort/);
+    assert.deepEqual(await reopened.readPersistedWorld(), oldGenesis);
+    const cancelled = new AbortController();
+    cancelled.abort();
+    await assert.rejects(reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, observedLease, cancelled.signal), /쓰기 권한/);
+    assert.deepEqual(await reopened.readPersistedWorld(), oldGenesis);
+    const acceptedGenesis = await reopened.writePreparedExplicitNewWorld(
+      candidateGenesis, oldGenesis, observedLease, operation.signal);
+    assert.deepEqual(acceptedGenesis, { ...candidateGenesis, savedAtWallMs:oldGenesis.savedAtWallMs+1 });
+    assert.deepEqual(await reopened.readPersistedWorld(), acceptedGenesis);
+    const earthGenesis = { ...withCoreHeader({ ...acceptedGenesis, worldSeed:'777' },480,t0,127),
+      earthOrigin:{latitudeDeg:40.4,longitudeDeg:-3.7} };
+    const earthCommit = await reopened.writePreparedExplicitNewWorld(
+      earthGenesis, acceptedGenesis, observedLease, operation.signal);
+    assert.deepEqual(earthCommit.earthOrigin, earthGenesis.earthOrigin);
+    assert.deepEqual(await reopened.readPersistedWorld(), earthCommit);
+    console.log('PASS explicit Genesis uses the strict loss-aware exact predecessor transaction without relaxing replay, abort or v9');
+
+
   } finally {
     if(originalStorage)Object.defineProperty(globalThis,'sessionStorage',originalStorage);
     else delete globalThis.sessionStorage;
@@ -464,7 +538,7 @@ try {
   const end = observer.indexOf('  async function navigateAfterViewCheckpoint',begin);
   assert(begin>=0 && end>begin);
   const scope = [
-    'const {canvas,document,ownedCore,worldSession,writePersistedWorld} = fx;',
+    'const {canvas,document,observerStore,ownedCore,worldSession,writePersistedWorld} = fx;',
     'const stopped=false, authoritativeWorldReady=true, activeEarthOrigin=null;',
     'let firstRestoredPredecessor=null, lastDurableCheckpoint=null, pendingSaves=Promise.resolve();',
     'const stageTabExitCheckpoint=()=>assertNever(), writeRestoredCheckpointAfterClockRollback=()=>assertNever();',
@@ -475,16 +549,25 @@ try {
   const loadStatus = new Function('fx', ts.transpileModule(scope,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText);
   function fixture() {
     const writes=[];
+    const notices=[];
     let node=null, seed='123', captureFails=false;
     const api=loadStatus({
       document:{createElement:()=>({textContent:'',setAttribute(){},remove(){node=null;}})},
       canvas:{parentElement:{appendChild(element){node=element;}}},
+      observerStore:{setWorldStorageNotice(message){notices.push(message);}},
       ownedCore:{worldOverview:()=>({worldSeed:seed,minute:20})},
       worldSession:{saveWorld(){if(captureFails)throw Error('capture fault');return 'snapshot';}},
       writePersistedWorld:()=>new Promise((resolve,reject)=>writes.push({resolve,reject})),
     });
     return {
-      api, banner:()=>node?.textContent??null, setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;}, recoverCapture:()=>{captureFails=false;},
+      api,
+      notices:()=>notices.slice(),
+      banner() {
+        const message=node?.textContent??null;
+        assert.equal(notices.at(-1)??null,message,'mobile notice must mirror the accepted banner');
+        return message;
+      },
+      setSeed:v=>{seed=v;}, failCapture:()=>{captureFails=true;}, recoverCapture:()=>{captureFails=false;},
       async next() {
         const result=api.saveCheckpoint(5000);
         for(let i=0;i<4&&!writes.length;i++) await Promise.resolve();
@@ -494,9 +577,29 @@ try {
       },
     };
   }
+  const quota=fixture();
+  const blocked=await quota.next();
+  blocked.reject(new DOMException('', 'QuotaExceededError'));
+  assert.equal(await blocked.result,false);
+  assert.equal(quota.banner(),'월드 저장 실패: 저장 공간이 부족합니다.');
+  const afterQuota=await quota.next();
+  assert.equal(quota.banner(),'월드 저장 실패: 저장 공간이 부족합니다.',
+    'restored space alone does not clear a failed save');
+  afterQuota.resolve();
+  assert.equal(await afterQuota.result,true);
+  assert.equal(quota.banner(),null);
+  assert.deepEqual(quota.notices(), ['월드 저장 실패: 저장 공간이 부족합니다.', null]);
+
+  const aborted=fixture();
+  const cancelled=await aborted.next();
+  cancelled.reject(Error('월드 저장이 취소됐습니다.'));
+  assert.equal(await cancelled.result,false);
+  assert.equal(aborted.banner(),'월드 저장 실패: 저장이 취소됐습니다.');
+
   const same=fixture();
   const failed=await same.next(); failed.reject(Error('actual write failure'));
   assert.equal(await failed.result,false);
+  assert.equal(same.banner(),'월드 저장 실패: Error: actual write failure');
   const retry=await same.next();
   assert.match(same.banner(),/actual write failure/,'enqueueing a retry is not durability');
   retry.resolve();
@@ -520,6 +623,7 @@ try {
     else old.resolve();
     assert.equal(await old.result,!oldFailure);
     assert.match(race.banner(),/capture fault/,'old write cannot displace a newer warning');
+    assert.equal(race.notices().length, 1, 'stale result cannot publish or clear a mobile notice');
   }
   const captureRecovery=fixture();
   const completed=await captureRecovery.next(); completed.resolve();

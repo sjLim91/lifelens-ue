@@ -350,15 +350,18 @@ inline DugSanitationPitWorkResult workOnDugSanitationPit(
     std::vector<PrimitiveSanitationSite>& sites,
     int currentMinute,
     GridPos referencePosition={},
-    int maxSiteDistance=std::numeric_limits<int>::max())
+    int maxSiteDistance=std::numeric_limits<int>::max(),
+    SanitationSiteId issuedSite=0)
 {
     DugSanitationPitWorkResult result;
-    if(!canWorkOnDugSanitationPit(
-        character,sites,referencePosition,maxSiteDistance)) return result;
-
-    PrimitiveSanitationSite* site=activePrimitiveSanitationSiteNear(
-        sites,referencePosition,maxSiteDistance);
-    if(site==nullptr || site->kind!=PrimitiveSanitationSiteKind::DesignatedArea) return result;
+    PrimitiveSanitationSite* site=issuedSite!=0
+        ? findPrimitiveSanitationSite(sites,issuedSite)
+        : activePrimitiveSanitationSiteNear(sites,referencePosition,maxSiteDistance);
+    if(site==nullptr || !site->active
+       || site->kind!=PrimitiveSanitationSiteKind::DesignatedArea
+       || (issuedSite!=0 && manhattan(site->pos,referencePosition)>maxSiteDistance)
+       || !character.civilization.knowledge.knowsAtLeast(
+           TechniqueId::DugSanitationPit,KnowledgeLevel::Reproducible)) return result;
 
     result.worked=true;
     result.siteId=site->id;

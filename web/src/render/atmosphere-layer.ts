@@ -86,12 +86,18 @@ export class AtmosphereLayer {
     );
 
     const sunDistance = 220;
+    const solarHeight = solar * 190;
+    const hiddenSunFloor = -30;
     this.sun.position.set(
       Math.cos(dayAngle) * sunDistance,
-      Math.max(-30, solar * 190),
+      Math.max(hiddenSunFloor, solarHeight),
       Math.sin(dayAngle) * sunDistance * 0.55,
     );
     this.moon.position.copy(this.sun.position).multiplyScalar(-0.8);
+    // The hidden sun's display vector has a below-horizon clamp. Do not
+    // mirror that clamp into an artificially low moon all night. Keep the
+    // existing night colors and energies; only restore its opposed elevation.
+    if (solarHeight < hiddenSunFloor) this.moon.position.y = -solarHeight * 0.8;
 
     const cloudLightLoss = 1 - (cloud * 0.48 + precipitation * 0.24);
     this.sun.intensity = (0.08 + daylight01 * 2.15)
