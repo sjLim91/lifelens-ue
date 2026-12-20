@@ -29,13 +29,15 @@ try {
     let history = [];
     let unavailable = false;
     let dead = false;
+    let deathMinute;
+    let compactAvailable = true;
     let detailsEmpty = false;
     let activityUnavailable = false;
     const calls = { detail: 0, terrain: 0, traces: 0, civilization: 0, objects: 0 };
-    const resident = () => ({ id: '18446744073709551615', name: '주민', alive: !dead, hasPosition: !dead, gridX: 0, gridY: 0 });
+    const resident = () => ({ id: '18446744073709551615', name: '주민', alive: !dead, deathMinute, hasPosition: !dead, gridX: 0, gridY: 0 });
     const core = {
-      worldOverview: () => ({ minute, totalResidents: 1, livingResidents: dead ? 0 : 1 }),
-      residentRuntime: () => ({ available: true, residents: [resident()] }),
+      worldOverview: () => ({ minute, worldSeed: String(seed), totalResidents: 1, livingResidents: dead ? 0 : 1 }),
+      residentRuntime: () => ({ available: compactAvailable, residents: compactAvailable ? [resident()] : [] }),
       residents: () => {
         calls.detail++;
         return unavailable ? { available: false, residents: [] } : {
@@ -79,7 +81,9 @@ try {
       setUnavailable: value => { unavailable = value; },
       setDetailsEmpty: value => { detailsEmpty = value; },
       setActivityUnavailable: value => { activityUnavailable = value; },
-      die: () => { dead = true; history = [{ type: 'Death', minute }]; },
+      die: () => { dead = true; deathMinute = minute; history = [{ type: 'Death', minute }]; },
+      setCompactAvailable: value => { compactAvailable = value; },
+
     };
   }
   function capture(snapshot) {
@@ -94,6 +98,31 @@ try {
     session.refresh();
     assert.equal(calls.detail, 2);
     assert.equal(calls.terrain, 1, 'ordinary refresh reuses static terrain');
+  }
+  {
+    const { session, calls, die, setCompactAvailable, setUnavailable } = fixture();
+    const prepared = session.refresh();
+    assert.deepEqual(prepared.confirmedResidentDeaths, []);
+    session.runMinutes(1);
+    die();
+    setCompactAvailable(false);
+    setUnavailable(true);
+    const missing = session.refresh();
+    assert.deepEqual(missing.confirmedResidentDeaths, [], 'a missing observation must not invent death');
+    // A delayed first authoritative compact observation must still report the
+    // actual prior minute, without spending another resident detail read.
+    session.runMinutes(1);
+    setCompactAvailable(true);
+    setUnavailable(false);
+    const detailReads = calls.detail;
+    const confirmed = session.refresh();
+    assert.deepEqual(confirmed.confirmedResidentDeaths.map(r => [r.id, r.deathMinute]),
+      [['18446744073709551615', 481]]);
+    assert.equal(calls.detail, detailReads);
+    assert.deepEqual(confirmed.residents, []);
+    assert.deepEqual(session.refresh().confirmedResidentDeaths, [], 'no duplicate at the same minute');
+    assert.equal(session.restoreWorld('fixture'), true);
+    assert.deepEqual(session.refresh().confirmedResidentDeaths, [], 'no historical replay after restore');
   }
   {
     // Exact shape of the actual natural seed818188 production receipt,

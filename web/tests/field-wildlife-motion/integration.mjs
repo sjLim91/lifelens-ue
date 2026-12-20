@@ -102,32 +102,92 @@ const springFish=[
   ['-14:-14:9490469219700047887',-432,-448,93,'Male'],
 ].map(([id,gridX,gridY,ageDays,sex])=>({id,gridX,gridY,ageDays,sex,
   species:'FreshwaterFish',behavior:'Swim'}));
+
 const {paintFieldWorld}=await compileProduct('render/field-observer-renderer.ts');
-const paintedFish=(chunk,animals)=>{
-  const noop=()=>{};
-  const ctx={globalAlpha:1,...Object.fromEntries([
-    'clearRect','fillRect','beginPath','closePath','moveTo','lineTo','ellipse','fill',
-    'stroke','save','restore','translate','scale','rotate','arc','fillText','strokeText',
-  ].map(name=>[name,noop]))};
-  const actual=[];
-  const painter={draw:()=>false,rect:()=>null,image:()=>null,building:()=>null,
-    drawWildlife:(_,animal)=>{actual.push(animal.id);return true;}};
-  const view={width:390,height:844,zoom:3.6,centerChunkX:chunk.x,centerChunkY:chunk.y,
-    panX:0,panZ:0};
-  paintFieldWorld(ctx,view,{terrain:{available:true,worldSeed:'8',chunks:[chunk],
-    wildlife:{available:true,animals}},residents:[],civilization:{available:false},
-    centerX:chunk.x,centerY:chunk.y,worldMinute:480,paused:true},
-    {positionFor:()=>null},painter,undefined,0,undefined,new FieldWildlifeMotion());
-  return actual.sort();
-};
-assert.deepEqual(paintedFish(spring,springFish),springFish.map(a=>a.id).sort(),
-  'actual Spring fish all reach the 2.5D draw path');
-assert.deepEqual(paintedFish(spring,[
-  {...springFish[0],gridX:springFish[0].gridX+1},
-  {...springFish[1],gridY:springFish[1].gridY-32},
-]),[],'dry bank and missing owner chunk remain excluded');
-assert.deepEqual(paintedFish({...spring,waterKind:'Coast'},springFish),[],
-  'a non-freshwater surface remains excluded');
-assert.deepEqual(paintedFish({...spring,waterFootprintRadiusCells:0},springFish),[],
-  'a Spring label alone is not a wet footprint');
-console.log('PASS E11 actual v4 Spring fish reach the 2.5D painter; negative controls remain excluded');
+const {FieldTerrainCompositor}=await compileProduct('render/field-terrain-compositor.ts');
+const {WORLD_GRID_CONTRACT}=await compileProduct('runtime/lifelens-contract.ts');
+const previous={document:globalThis.document,Path2D:globalThis.Path2D};
+class RecordedPath{
+  polygons=[];
+  moveTo(x,y){this.polygons.push([[x,y]]);}
+  lineTo(x,y){this.polygons.at(-1).push([x,y]);}
+  closePath(){}
+  rect(x,y,w,h){this.polygons.push([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);}
+  addPath(path){this.polygons.push(...path.polygons);}
+}
+function clipContains(clip,x,y){
+  if(!clip)return false;
+  return clip.path.polygons.some(poly=>{
+    let inside=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const [x0,y0]=poly[i], [x1,y1]=poly[j], hx=x-clip.x,hy=y-clip.y;
+      if((y0>hy)!==(y1>hy)&&hx<(x1-x0)*(hy-y0)/(y1-y0)+x0)inside=!inside;
+    }
+    return inside;
+  });
+}
+const noop=()=>{},gradient=()=>({addColorStop:noop});
+function canvas(width,height){
+  const paper={width,height};
+  const ctx={canvas:paper,x:0,y:0,clipped:null,globalAlpha:1,createLinearGradient:gradient,createRadialGradient:gradient,
+    translate(x,y){this.x+=x;this.y+=y;},
+    save(){stack.push([this.x,this.y,this.clipped,this.globalAlpha]);},
+    restore(){[this.x,this.y,this.clipped,this.globalAlpha]=stack.pop();},
+    clip(path){if(path instanceof RecordedPath)this.clipped={path,x:this.x,y:this.y};},
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:noop,
+  };
+  const stack=[];
+  for(const name of ['drawImage','clearRect','fillRect','strokeRect','transform','scale','rotate','beginPath','closePath',
+    'moveTo','lineTo','arc','ellipse','bezierCurveTo','quadraticCurveTo','stroke','fill','fillText','strokeText','setLineDash'])
+    ctx[name]=noop;
+  paper.getContext=()=>ctx;return paper;
+}
+try{
+  globalThis.document={createElement:()=>canvas(0,0)};
+  globalThis.Path2D=RecordedPath;
+  const terrain=(chunks,animals)=>({available:true,worldSeed:'8',chunks,wildlife:{available:true,animals}});
+  const springView=terrain([spring],springFish);
+  const paintedFish=(t,compositor,panX=0)=>{
+    const view={width:390,height:844,zoom:2.7868421890192705,centerChunkX:spring.x,centerChunkY:spring.y,panX,panZ:0};
+    const ctx=canvas(view.width,view.height).getContext('2d'),actual=[];
+    const painter={draw:()=>false,rect:()=>null,image:()=>null,building:()=>null,
+      drawWildlife:(ctx,animal,frame,x,y)=>{
+        actual.push({id:animal.id,x,y,clip:ctx.clipped,tx:ctx.x,ty:ctx.y});return true;
+      }};
+    const result=paintFieldWorld(ctx,view,{terrain:t,residents:[],civilization:{available:false},
+      centerX:spring.x,centerY:spring.y,worldMinute:480,paused:true},
+      {positionFor:()=>null},painter,undefined,0,compositor,new FieldWildlifeMotion());
+    assert.equal(ctx.clipped,null,'actor clip never leaks to later rendering');
+    return {actual,marks:result.markers.filter(r=>r.kind==='animal')};
+  };
+  const comp=new FieldTerrainCompositor(true);
+  const ordinary=paintedFish(springView,comp);
+  assert.deepEqual(ordinary.actual.map(r=>r.id).sort(),springFish.map(a=>a.id).sort());
+  assert(ordinary.actual.every(r=>r.clip&&r.tx===0&&r.ty===0),'Spring fish use the real owner path without moving sprite coordinates');
+  const edge=ordinary.actual.find(r=>r.id.endsWith('7887'));
+  assert(clipContains(edge.clip,edge.x,edge.y+2),'retain visible water just inside this edge anchor');
+  assert(!clipContains(edge.clip,edge.x,edge.y-2),'clip beyond the Core owner edge');
+  assert(!clipContains(edge.clip,edge.x+13,edge.y+2),'no bounding-box substitute for the projected channel');
+  const shifted=paintedFish(springView,comp,WORLD_GRID_CONTRACT.worldUnitsPerChunk*.01).actual.find(r=>r.id===edge.id);
+  assert.equal(shifted.clip.path,edge.clip.path,'pan reuses exact projected mask');
+  assert(Math.abs((shifted.x-edge.x)-(shifted.clip.x-edge.clip.x))<1e-8,'mask tracks cached pan');
+  assert.equal(shifted.tx,0);
+  const missing=paintedFish(springView,undefined);
+  assert.deepEqual([missing.actual,missing.marks],[[],[]],'no valid mask means no new legacy fish or marker');
+  globalThis.Path2D=undefined;
+  const unsupported=paintedFish(springView,new FieldTerrainCompositor(true));
+  assert.deepEqual([unsupported.actual,unsupported.marks],[[],[]],'unsupported Path2D stays on old safe path');
+  globalThis.Path2D=RecordedPath;
+  const wrong=paintedFish(terrain([{...spring,waterKind:'Coast'}],springFish),comp);
+  assert.deepEqual([wrong.actual,wrong.marks],[[],[]]);
+  assert(!comp.hasSpringFishMask(spring.x,spring.y),'previous-world mask cleared by the next terrain frame');
+  const dry=paintedFish(terrain([spring],[{...springFish[0],gridX:springFish[0].gridX+1},
+    {...springFish[1],gridY:springFish[1].gridY-32}]),comp);
+  assert.deepEqual([dry.actual,dry.marks],[[],[]],'dry bank and unknown owner remain excluded');
+  const empty=paintedFish(terrain([{...spring,waterFootprintRadiusCells:0}],springFish),comp);
+  assert.deepEqual([empty.actual,empty.marks],[[],[]],'no wet footprint exists for an empty Spring');
+  const other=paintedFish(terrain([{...spring,waterKind:'Stream'}],springFish),new FieldTerrainCompositor(true));
+  assert.equal(other.actual.length,7);
+  assert(other.actual.every(r=>!r.clip),'non-Spring fish use the original unclipped sprite path');
+  console.log('PASS E11 owner-only projected mask, edge clipping, exact pan lifetime, safe fallback and non-Spring parity');
+}finally{Object.assign(globalThis,previous);}

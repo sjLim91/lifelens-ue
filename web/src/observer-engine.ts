@@ -607,7 +607,7 @@ export function startObserverEngine(): () => void {
       socialEvents: snapshot.socialEvents,
       civilization: snapshot.civilization,
       worldObjects: snapshot.worldObjects,
-    });
+    }, snapshot.confirmedResidentDeaths);
     observerStore.updateCamera({
       centerChunkX: centerX,
       centerChunkY: centerY,
