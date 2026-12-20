@@ -1,0 +1,76 @@
+name: LifeLens D07 exact cc5 short trusted selected follow
+on:
+  push:
+    branches: [validation/d07-cc5-selected-follow-20261220]
+permissions:
+  contents: read
+concurrency:
+  group: lifelens-d07-cc5-selected-follow-20261220
+  cancel-in-progress: false
+jobs:
+  selected-follow:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.event_name == 'push' && github.ref == 'refs/heads/validation/d07-cc5-selected-follow-20261220'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the verification branch only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify three new files and unchanged historical published product
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=cc5b3a0d6725eb95e682e8c06fdd16294e380c82
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $base"
+          diff -u <(printf '%s\n' .github/workflows/d07-cc5-selected-follow.yml Tools/qa-d07-cc5-follow/follow-evidence.mjs Tools/qa-d07-cc5-follow/runner.mjs) <(git diff --name-only --no-renames "$base" HEAD)
+          git diff --check "$base" HEAD
+          test "$(git rev-parse HEAD:Source)" = "$(git rev-parse "$base:Source")"
+          test "$(git rev-parse HEAD:web)" = "$(git rev-parse "$base:web")"
+          test "$(id -u)" -ne 0
+          (. /etc/os-release; test "$ID $VERSION_ID" = 'ubuntu 26.04')
+          mkdir "$RUNNER_TEMP/d07-cc5-short-evidence"
+          sha256sum .github/workflows/d07-cc5-selected-follow.yml Tools/qa-d07-cc5-follow/*.mjs > "$RUNNER_TEMP/d07-cc5-short-evidence/source.sha256"
+      - name: Mount the exact archived Pages bytes
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 53cc1484aa649c374b4f729d0d416c1bd241bc2e
+          path: cc5-pages-archive
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify exact active bundle and bounded trusted mobile harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$GITHUB_WORKSPACE/cc5-pages-archive"
+          e="$RUNNER_TEMP/d07-cc5-short-evidence"
+          test "$(git -C "$archive" rev-parse HEAD)" = 53cc1484aa649c374b4f729d0d416c1bd241bc2e
+          test "$(git -C "$archive" rev-parse HEAD^{tree})" = d77e09552e202afd0d6984690a745a3e9cfc54b0
+          test "$(git -C "$archive" hash-object index.html)" = 8ff97fb52ab536ab09f096e048674677b017ea97
+          test "$(git -C "$archive" hash-object assets/index-BApYeMU4.js)" = 7d6dee05d4f005deac1ea999e50e46a437204c16
+          test "$(tr -d '\n' < "$archive/runtime/RUNTIME_COMMIT.txt")" = e79ea98dc8fe2aeced74cd89995a214d728b18d9
+          (cd "$archive/runtime"; printf '%s\n' 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' \
+            '5a21656c426345d0fb33a432672470a3a385989d6c6ef88f309446bf4418f2a7  lifelens_core.wasm' | sha256sum --strict --check -) | tee "$e/runtime-pins.log"
+          node --check Tools/qa-d07-cc5-follow/follow-evidence.mjs
+          node --check Tools/qa-d07-cc5-follow/runner.mjs
+          node Tools/qa-d07-cc5-follow/runner.mjs --self-test | tee "$e/source-controls.log"
+      - name: Measure actual trusted mobile selection and twelve seconds of existing follow behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome)"
+          timeout --kill-after=12s 115s node Tools/qa-d07-cc5-follow/runner.mjs selected \
+            "$GITHUB_WORKSPACE/cc5-pages-archive" "$RUNNER_TEMP/d07-cc5-short-evidence" "$chrome"
+      - name: Preserve original short diagnostic or honest failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: d07-cc5-trusted-follow-12s-${{ github.run_id }}
+          path: ${{ runner.temp }}/d07-cc5-short-evidence/
+          if-no-files-found: warn
+          retention-days: 14
