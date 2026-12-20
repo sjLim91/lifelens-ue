@@ -925,7 +925,11 @@ export default function App() {
         onView={setMobileModal}
         onClose={() => setMobileModal(null)}
       />
-      <SettlementDetail snapshot={snapshot} />
+      {/* On mobile, the chosen place already opens its own detail. Do not
+          cover it with the implicitly selected settlement. */}
+      {(!mobileViewport || !snapshot.selectedHumanTraceId) && (
+        <SettlementDetail snapshot={snapshot} />
+      )}
       {showRegionMap && (
         <RegionMapPreview
           returnFocusTo={regionMapOpener.current}

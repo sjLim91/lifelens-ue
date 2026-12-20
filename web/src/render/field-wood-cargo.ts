@@ -41,9 +41,10 @@ export function fieldWoodStoreToken(resident:Resident,world?:CivilizationWorldPa
 
 /** Small time-varying load silhouette, anchored relative to the existing
  * painted body. It conveys material, not item count or a new skeleton. */
-export function drawFieldWoodCargo(ctx:CanvasRenderingContext2D,step:number,narrow:boolean):void {
+export function drawFieldWoodCargo(ctx:CanvasRenderingContext2D,step:number,narrow:boolean,grip?:[number,number]):void {
   ctx.save();
-  ctx.translate(narrow?11:0,-55+Math.sin(step*Math.PI*4)*1.2);
+  if(grip)ctx.translate(...grip);
+  else ctx.translate(narrow?11:0,-55+Math.sin(step*Math.PI*4)*1.2);
   ctx.rotate(narrow?-.29:-.16);
   const half=narrow?13:22;
   ctx.fillStyle='#684733';ctx.strokeStyle='#48342b';ctx.lineWidth=1.2;

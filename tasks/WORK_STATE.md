@@ -2,6 +2,27 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-20 11:19 KST — D07 현장 보행
+
+- 기준 `3f65b4f`, `art/field-gait` 구현 `17a0001`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 11:18 KST 519건, 마지막 수정 11:06, 관련 신규 지시 없음.
+- [보행 검증](../docs/graphics-v4/PROGRESS.md) 화면 234건, 복원 24건, 빠른 진행, 타입과 빌드 통과. 다음은 공개판의 연속 이동 확인과 실제 기기 검수.
+
+## 2026-12-20 10:48 KST — D07 2.5D 주민 화면 갱신
+
+- 기준 `ba9c1b4`, `art/field-cadence` 구현 `636f896`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 10:47 KST 519건, 최근 수정 12월 19일 19:30. #1147의 선택형 지형 시험과 분리된 기본 2.5D 화면 갱신이다.
+- 3b59a3d 공개 Chromium 390×844 DPR 2에서 10분 동안 주민이 관측된 프레임 간격 p95 100.1ms. 기존 Core를 사용한 로컬 20초 33.4ms는 예비값이다. 화면 밖에 있는 주민의 동작·실기기 성능은 판정하지 않는다.
+- 재개 시 실제 main·PR 검사와 Pages 버전 대조 후 공개 실행에서 브라우저 콜백과 주민 그리기 간격을 따로 확인한다. 일시정지·가림·빠른 진행에서 추가 그리기 중단, Core 시간·위치·저장 불변.
+
+## 2026-12-19 18:36 KST — D06~D08 2.5D 생활 동작
+
+- 기준 `363f703`, `art/field-craft` 구현 `1b5c633`·회귀 `4596bad`·캐시 `a808395`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 18:34 KST 519개 확인. #1564 모바일 가림 수정 보존.
+- [동작별 범위와 검증](../docs/graphics-v4/PROGRESS.md). 시드 77 자료 재생 11종, 화면 회귀 229건. 재개 시 최신 main과 검사·공개 브라우저·실제 성능 대조. Core와 3D·선택 영역은 변경하지 않는다.
+
+## 2026-12-19 18:11 KST — D05~D08 현장 주민
+
+- `art/resident-atelier` 구현 `7c68524`, 기준 `e06f573`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 18:10 확인 519건, 최근 수정 18:08. #1536 수면 선택 영역과 Core 무변경.
+- [변경 범위와 검증](../docs/graphics-v4/PROGRESS.md). 화면 회귀 226건 통과. 재개 시 현재 main과 PR 검사, 실제 모바일 크기 비교, Pages와 외부 확인 순으로 진행.
+
 ## 2026-12-19 11:24 KST — AS8/A-23 개별 시설 증개축
 
 - main [#1544](https://github.com/sjLim91/lifelens-ue/pull/1544) `37a817b` → `work/individual-building` 구현 `68b97aa`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 11:24 KST 518개, 최근 수정 11:24, 마지막 댓글 7836939114. 별도 제련 수거 수정 반영.
