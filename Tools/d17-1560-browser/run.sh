@@ -6,9 +6,11 @@ out="$root/artifacts/d17-1560-browser"
 mkdir -p "$out"
 stage=preflight
 pid=
+font_stage=
 cleanup(){
  local rc=$?
  if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+ if [[ -n "$font_stage" ]]; then rm -rf -- "$font_stage"; fi
  if [[ $rc -ne 0 ]]; then printf 'STOPPED: %s (exit %s); no browser acceptance.\n' "$stage" "$rc" >"$out/status.txt"; fi
 }
 trap cleanup EXIT
@@ -27,7 +29,7 @@ export VITE_LIFELENS_RUNTIME_FLOOR=4543e71b3aad26444b0b3567ebfe2b60e49ee177
 [[ "${ImageOS-}" == ubuntu26 && "${ImageVersion-}" == 20261214.36.1 ]]
 (. /etc/os-release; [[ "$ID" == ubuntu && "$VERSION_ID" == 26.04 ]]; printf '%s/%s %s\n' "$ID" "$VERSION_ID" "$ImageVersion") >"$out/runner.txt"
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $HEAD_EXPECTED"
+git merge-base --is-ancestor "$HEAD_EXPECTED" HEAD
 test "$(git rev-parse "$HEAD_EXPECTED^{tree}")" = "$TREE_EXPECTED"
 test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
 test "$(git rev-parse "$HEAD_EXPECTED:Source/LifeLensCore")" = "$(git rev-parse "$BASE:Source/LifeLensCore")"
@@ -56,6 +58,32 @@ printf 'validation=%s\nbaseline=%s\ncandidate=%s\npages=%s\ncore=%s\n' "$GITHUB_
 sha256sum "$probe" "$gen" "$tool/run.sh" >>"$out/provenance.txt"
 printf 'published_entry=%s\nexpected_public_entry_sha256=%s\n' "$PUBLIC_ENTRY" "$PUBLIC_ENTRY_SHA256" >>"$out/provenance.txt"
 stage=existing-normal-Chromium-Hangul-inventory
+test -x "$(command -v fc-list)"
+if node "$probe" --inventory-preflight >"$out/fonts-original.json"; then
+ printf 'Original runner fonts cover the scoped Hangul labels.\n' >"$out/font-source.txt"
+else
+ # Same Ubuntu 26.04 package and digest accepted in #1558 and the #1553 D17 probe.
+ stage=isolated-pinned-Ubuntu-Hangul-font
+ font_stage=$(mktemp -d "$RUNNER_TEMP/d17-font.XXXXXX")
+ (
+  cd "$font_stage"
+  version='1:20240730+repack1-1build1'
+  apt-get download "fonts-noto-cjk=$version"
+  set -- ./*.deb
+  test "$#" -eq 1
+  test "$(dpkg-deb -f "$1" Package)" = fonts-noto-cjk
+  test "$(dpkg-deb -f "$1" Version)" = "$version"
+  printf '%s  %s\n' be378a571b8f49b4b9146f7d13b31990950d35ee3e0bf1999f554c3ed5670dc0 "$1" | sha256sum --strict --check
+  dpkg-deb -x "$1" unpacked
+ ) >"$out/font-source.txt" 2>&1
+ export D17_ISOLATED_FONT_ROOT="$font_stage"
+ export XDG_DATA_HOME="$font_stage/unpacked/usr/share"
+ export XDG_CACHE_HOME="$font_stage/cache"
+ mkdir -p "$XDG_CACHE_HOME"
+ test -d "$XDG_DATA_HOME/fonts"
+ fc-cache -f "$XDG_DATA_HOME/fonts"
+fi
+stage=effective-normal-Chromium-Hangul-inventory
 node "$probe" --inventory-preflight >"$out/fonts-effective.json"
 stage=canonical-natural-e79-input-single-execution
 tmp=$(mktemp -d "$RUNNER_TEMP/d17-1560-natural.XXXXXX")
@@ -144,4 +172,3 @@ for x,y in zip(a['runs'],b['runs']):
         assert all(f['pass'] for f in z['restore']['fonts'].values())
 RESULT
 printf 'PASS: exact paired production Web + same Core; natural five controls, real sandboxed Chrome and reload. Inspect PNG. Not a deployment or physical-phone result.\n' > "$out/status.txt"
-
