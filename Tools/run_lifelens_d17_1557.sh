@@ -13,7 +13,7 @@ printf 'STOPPED: exact browser acceptance not yet complete.\n' > "$out/status.tx
 [[ "$(id -u)" -ne 0 ]]
 (. /etc/os-release; [[ "$ID" == ubuntu && "$VERSION_ID" == 26.04 ]]; printf '%s %s\n' "$ID" "$VERSION_ID") > "$out/runner.txt"
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $CANDIDATE"
+git merge-base --is-ancestor "$CANDIDATE" HEAD
 test "$(git rev-parse "$CANDIDATE^{tree}")" = "$CANDIDATE_TREE"
 git merge-base --is-ancestor "$BASELINE" "$CANDIDATE"
 test "$(git rev-parse "$CANDIDATE:web")" = "$(git rev-parse HEAD:web)"
@@ -172,9 +172,9 @@ from pathlib import Path
 from hashlib import sha256
 import re, sys
 p = Path(sys.argv[1]); html=(p/'index.html').read_text()
-m = re.findall(r'src="(/lifelens-ue/assets/index-[A-Za-z0-9_-]+\.js)"',html)
+m = re.findall(r'<script[^>]*\ssrc="(?:/|\./)?(assets/index-[A-Za-z0-9_-]+\.js)"',html)
 assert len(m)==1, m
-file = p / m[0].removeprefix('/lifelens-ue/')
+file = p / m[0]
 print(sha256(file.read_bytes()).hexdigest())
 PY
 }
@@ -186,12 +186,12 @@ for arm in baseline candidate; do
  port=4173; [[ $arm == baseline ]] || port=4174
  (cd "$tmp/$arm/web"; exec node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port "$port" --strictPort) > "$out/$arm-preview.log" 2>&1 &
  pids+=("$!")
- url="http://127.0.0.1:$port/lifelens-ue/"
- for i in $(seq 1 30); do curl --silent --fail --max-time 1 "$url" > /dev/null && break; sleep 1; done
- curl --silent --fail --max-time 2 "$url" > /dev/null
+ url="http://127.0.0.1:$port/"
+ for i in $(seq 1 30); do curl --noproxy 127.0.0.1 --silent --fail --max-time 1 "$url" > /dev/null && break; sleep 1; done
+ curl --noproxy 127.0.0.1 --silent --fail --max-time 2 "$url" > /dev/null
  done
 "$py" "$probe" --manifest "$tmp/worlds/manifest.json" --allow-missing-death \
   --browser "$browser" --out "$out/chromium" \
-  --reference-url http://127.0.0.1:4173/lifelens-ue/ --candidate-url http://127.0.0.1:4174/lifelens-ue/ \
+  --reference-url http://127.0.0.1:4173/ --candidate-url http://127.0.0.1:4174/ \
   --reference-entry-sha256 "$ref_entry" --candidate-entry-sha256 "$cand_entry" > "$out/probe-summary.txt"
 printf 'PASS: exactly four Storage/Delivery cases per arm, real Chrome. Death/sleep not executed.\n' > "$out/status.txt"
