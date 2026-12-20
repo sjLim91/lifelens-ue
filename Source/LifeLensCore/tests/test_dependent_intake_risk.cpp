@@ -6,8 +6,8 @@ using namespace lifelens;
 
 int main(){
     // Both parents have a provision. The first parent is farther away.
-    for(int lane=0;lane<6;++lane){
-        const bool hunger=lane==1;
+    for(int lane=0;lane<7;++lane){
+        const bool hunger=lane==1 || lane==6;
         const bool absent=lane==2;
         const bool distant=lane==3;
         Simulation sim(707070,0,4);
@@ -31,10 +31,11 @@ int main(){
         child.id=9091;child.name="Dependent";child.alive=true;
         child.parentIds={a,b};
         child.hasBirthMinute=true;
-        child.birthMinute=s.world.minute-3*LifeMinutesPerYear;
+        const auto stage=lane==6 ? LifeStage::Child : LifeStage::Toddler;
+        child.birthMinute=s.world.minute-(lane==6?6:3)*LifeMinutesPerYear;
         child.civilization.character=child.id;
-        applyLifeStageProfile(child,LifeStage::Toddler);
-        child.lifeStage=LifeStage::Toddler;
+        applyLifeStageProfile(child,stage);
+        child.lifeStage=stage;
         child.needs={hunger?1.0:lane==4?.98:.4,hunger?.3:lane==4?.975:lane==5?.91:1.0,1,.20,1};
         child.development.health=1;
         people.push_back(child);
