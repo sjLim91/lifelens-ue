@@ -1,4 +1,4 @@
-import {cycleDistance,travel,type Crossing} from './field-walk';
+import {stridePlan,travel,type Crossing,type FootTrack} from './field-walk';
 import { gestureFor } from './field-figure-gesture';
 import type { FigureCondition } from './field-figure-motion';
 import type { FieldSpritePainter } from './field-asset-atlas';
@@ -16,9 +16,11 @@ export type FieldFacing = 'E'|'SE'|'S'|'SW'|'W'|'NW'|'N'|'NE';
 export type FieldActionPose = FieldInteractionPose | 'walk';
 export interface FieldResidentFrame {
   facing:FieldFacing;
+  displayFacing?:FieldFacing;
   pose:FieldActionPose;
   /** 0..1, only active immediately after a real observed Core displacement. */
   step:number;
+  track?:FootTrack;
   ground?:{x:number;y:number};
   breath?:number;
   tool?:PhysicalArtifact|null;
@@ -43,6 +45,14 @@ const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
 const safe01=(v:unknown,defaultValue=.5)=>finite(v)?Math.max(0,Math.min(1,v)):defaultValue;
 const choose=<T>(list:readonly T[],unit:number)=>list[Math.min(list.length-1,Math.floor(unit*list.length))];
 /** Sprite direction is discrete; Core movement and target remain untouched. */
+// Rotate through the existing eight views, leaving the measured heading
+// untouched for action selection. One sector takes roughly one field frame.
+function turnView(from:FieldFacing,to:FieldFacing,elapsed:number):FieldFacing{
+  const start=dirs.indexOf(from);
+  const delta=(dirs.indexOf(to)-start+12)%8-4;
+  const steps=Math.min(Math.abs(delta),Math.round(Math.max(0,elapsed)/40));
+  return dirs[(start+Math.sign(delta)*steps+8)%8];
+}
 export function fieldHeading(dx:number,dy:number):FieldFacing|null {
   if(!finite(dx)||!finite(dy)||Math.hypot(dx,dy)<.0001)return null;
   const sector=(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8;
@@ -175,7 +185,7 @@ function fieldTendHeading(
   return fieldHeading(plot.gridX-x,plot.gridY-y);
 }
 interface MotionMemory {
-  path?:Crossing;
+  path?:Crossing & {heading?:FieldFacing};
   coreSample?:CoreMotionSample;
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
   woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
@@ -288,10 +298,9 @@ export class FieldResidentMotion {
             // Match the canvas transforms below and the .77 field depth.
             const sx=100*palette.build/96/80;
             const sy=1.27*153*palette.height/112/118;
-            const length=cellToSize*Math.hypot((x-from.x)/sx,(y-from.y)*.77/(sy*.57));
-            const cycles=length/cycleDistance(deriveResidentLifeVisualState(r).stage);
-            path={from,start:last?.step??.25,cycles:Math.min(cycles,walkingWindow/645),
-              duration:Math.min(500,walkingWindow)};
+            const plan=stridePlan(cellToSize*(x-from.x)/sx,cellToSize*(y-from.y)*.77/(sy*.57),
+              Math.min(500,walkingWindow),deriveResidentLifeVisualState(r).stage);
+            path={from,start:last?.step??.25,previous:last?.track,heading:last?prev.facing:undefined,...plan};
           }else path=undefined;
           movementAt=nowMs;
           woodMotionToken=woodStoreToken===prev.woodStoreToken?woodStoreToken:undefined;
@@ -305,7 +314,7 @@ export class FieldResidentMotion {
           woodMotionToken=undefined;
           copperChargeMotion=undefined;
           facing=goal??facing;
-        } else if(goal && nowMs-movementAt>360) facing=goal;
+        } else if(goal && nowMs-movementAt>Math.max(360,walkingWindow)) facing=goal;
       }
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
@@ -324,6 +333,7 @@ export class FieldResidentMotion {
       &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
     if(recentMove) return {
       facing,pose:'walk',
+      ...(path?.heading?{displayFacing:turnView(path.heading,facing,nowMs-movementAt)}:{}),
       ...(path?travel(path,{x,y},nowMs-movementAt):{step:((nowMs-walkStarted)%560)/560}),
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
       ...(copperChargeMotion ? {copperChargeCargo:true as const} : {}),
@@ -394,6 +404,7 @@ export function drawFieldResident(
   r:Resident,x:number,y:number,width:number,height:number,
   frame:FieldResidentFrame,art?:FieldSpritePainter,
 ):void {
+  if(frame.pose==='walk'&&frame.displayFacing)frame={...frame,facing:frame.displayFacing};
   const a=fieldResidentPalette(r);
   const back=frame.facing==='N'||frame.facing==='NE'||frame.facing==='NW';
   const side=frame.facing==='E'||frame.facing==='W';
@@ -437,7 +448,7 @@ export function drawFieldResident(
     const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,
       frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
       frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,{
-        ...fieldFigureCondition(r),gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo,
+        ...fieldFigureCondition(r),track:frame.track,gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo,
         grip:frame.tool||frame.woodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
       });
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){
