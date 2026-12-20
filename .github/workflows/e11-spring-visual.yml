@@ -1,0 +1,47 @@
+name: LifeLens E11 same-app Spring clip proof
+on:
+  push:
+    branches: [validation/e11-spring-same-app-mask-proof]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lifelens-e11-spring-same-app-mask-proof
+  cancel-in-progress: false
+jobs:
+  spring:
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/e11-spring-same-app-mask-proof'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 46f4c9e4aca2749edf385b7a79624e2304e113bd
+          path: .e11-immutable-pages
+          sparse-checkout: |
+            runtime
+            runtime-compat/4543e71b3aad26444b0b3567ebfe2b60e49ee177
+            vendor/characters
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Run same-app normal Chromium and legacy control
+        run: bash Tools/e11-spring-browser/run.sh
+      - name: Save visual evidence only, never browser profiles or saves
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: e11-spring-browser-${{ github.run_id }}
+          path: |
+            artifacts/e11-spring-browser/**/*.png
+            artifacts/e11-spring-browser/**/*.json
+            artifacts/e11-spring-browser/**/*.txt
+            artifacts/e11-spring-browser/**/*.log
+          if-no-files-found: warn
+          retention-days: 14
