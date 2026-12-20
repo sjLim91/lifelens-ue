@@ -1,0 +1,228 @@
+#!/usr/bin/env node
+// C01 / #1554: scene acceptance only. Hooks an isolated Vite app, never a public profile.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+const require = createRequire(process.cwd() + '/package.json');
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const center = [27,32], zoom = 1;
+function pixelDelta(a,b,w,h,rocks) {
+  if(a.length!==w*h*4 || b.length!==a.length) throw Error('RGBA dimensions differ');
+  let changed=0, outside=0, meaningful=0;
+  for(let i=0;i<a.length;i+=4) {
+    const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]),Math.abs(a[i+3]-b[i+3]));
+    if(!d) continue;
+    const x=(i/4)%w,y=Math.floor(i/4/w);
+    if(!rocks.some(r=>x>=r.left && x<r.right && y>=r.top && y<r.bottom)) outside++;
+    else if(d>=6) meaningful++;
+    changed++;
+  }
+  return {changed,outside,meaningful};
+}
+function sandboxOkay(t) {
+  return /PID namespaces[ \t\n]+Yes\b/i.test(t)
+    && /Seccomp-BPF sandbox[ \t\n]+Yes\b/i.test(t) && /You are adequately sandboxed/i.test(t)
+    && !/not adequately sandboxed/i.test(t);
+}
+if(process.argv.includes('--self-test')){
+  const a=new Uint8Array(4*3*4), b=a.slice(), box=[{left:1,top:1,right:3,bottom:2}];
+  assert.deepEqual(pixelDelta(a,b,4,3,box),{changed:0,outside:0,meaningful:0});
+  b[(1*4+1)*4]=8; b[(1*4+2)*4]=1; b[8]=9;
+  assert.deepEqual(pixelDelta(a,b,4,3,box),{changed:3,outside:1,meaningful:1});
+  assert.throws(()=>pixelDelta(a,b.slice(1),4,3,box),/dimensions/);
+  assert(sandboxOkay('PID namespaces\tYes\nSeccomp-BPF sandbox\tYes\nYou are adequately sandboxed.'));
+  assert(!sandboxOkay('PID namespaces\tNo\nSeccomp-BPF sandbox\tYes\nYou are adequately sandboxed.'));
+  assert(!sandboxOkay('PID namespaces\tYes\nSeccomp-BPF sandbox\tYes\nnot adequately sandboxed'));
+  console.log('PASS: pixel controls (none / subtle / contributing / outside / size) and normal-sandbox controls. No Chromium used.');
+  process.exit(0);
+}
+const [refURL,candURL,runtime,out,chrome,refSha,candSha]=process.argv.slice(2);
+assert(refURL&&candURL&&runtime&&out&&chrome&&refSha&&candSha,
+  'usage: node probe.mjs REF_DEV_URL CAND_DEV_URL RUNTIME_DIR EMPTY_OUTPUT_DIR CHROMIUM REF_SHA CANDIDATE_SHA');
+assert.match(refSha,/^[a-f0-9]{40}$/); assert.match(candSha,/^[a-f0-9]{40}$/); assert.notEqual(refSha,candSha);
+function isolatedURL(str) {
+  const u=new URL(str);
+  assert(u.protocol==='http:' && u.hostname==='127.0.0.1' && u.port && u.pathname==='/' && !u.search && !u.hash,
+    'Only test-owned loopback Vite roots; no deployed site or personal browser');
+  return u;
+}
+const urls=[isolatedURL(refURL),isolatedURL(candURL)];
+assert.notEqual(urls[0].port,urls[1].port,'two exact checkouts on distinct origins');
+await access(resolve(chrome),1); // no download, launcher fallback, or sandbox relaxation
+const driver=process.env.C01_PLAYWRIGHT_PACKAGE;
+const {chromium}=require(driver ? resolve(driver) : 'playwright'), js=await readFile(resolve(runtime,'lifelens_core.js')),
+  wasmBinary=await readFile(resolve(runtime,'lifelens_core.wasm'));
+globalThis.window=globalThis; globalThis.document={currentScript:null};
+const {default:create}=await import('data:text/javascript;base64,'+js.toString('base64'));
+const core=new (await create({wasmBinary,locateFile:p=>p})).LifeLensWebClient();
+let fixture;
+try {
+  assert(core.newGame('77','',4)); const w=JSON.parse(core.worldOverviewJson());
+  assert.equal(w.worldSeed,'77'); assert.equal(w.livingResidents,4); assert(Number.isInteger(w.minute));
+  fixture={key:'active-world',schemaVersion:1,worldSeed:'77',minute:w.minute,
+    savedAtWallMs:Date.now(),snapshotBase64:core.saveSnapshotBase64(),earthOrigin:null};
+  assert(fixture.snapshotBase64.length>0);
+} finally{core.delete();}
+await mkdir(out);
+const browser=await chromium.launch({executablePath:resolve(chrome),chromiumSandbox:true});
+try{
+  const safety=await browser.newPage();
+  await safety.goto('chrome://sandbox');
+  const sandbox=await safety.locator('body').innerText();
+  await writeFile(resolve(out,'sandbox-status.txt'),sandbox+'\n',{flag:'wx'});
+  assert(sandboxOkay(sandbox),'missing verified namespace, Seccomp-BPF or adequacy confirmation');
+  await safety.close();
+  const arms=[];
+  for (const [i,url] of urls.entries()) {
+    const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
+    await context.route('**/*',route=>{
+      const req=new URL(route.request().url());
+      return req.origin===url.origin ? route.continue() : route.abort();
+    });
+    const page=await context.newPage(), errors=[],loaded={},fallbackRuntime=[];
+    page.on('request',request=>{
+      const r=new URL(request.url());
+      if(r.pathname.startsWith('/runtime-compat/') || r.pathname==='/api/runtime/core' ||
+        (r.origin!==url.origin && /lifelens_core\.(?:js|wasm)$/.test(r.pathname))) fallbackRuntime.push(r.pathname);
+    });
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('response',response=>{
+      const req=new URL(response.url());
+      const m=/^\/runtime\/lifelens_core\.(js|wasm)$/.exec(req.pathname);
+      if(m&&req.origin===url.origin&&response.ok())
+        loaded[m[1]]=response.body().then(hash).catch(()=>null);
+    });
+    const bootstrap=new URL('/__c01_isolated_test_profile__.html',url).href;
+    await page.route(bootstrap,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Isolated scene setup</title>'}));
+    await page.goto(bootstrap);
+    await page.evaluate(record=>new Promise((done,fail)=>{
+      localStorage.setItem('lifelens.web.renderMode','field-canvas');
+      const req=indexedDB.open('LifeLensContinuingWorld',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('checkpoints',{keyPath:'key'});
+      req.onerror=()=>fail(req.error); req.onsuccess=()=>{
+        const db=req.result,tx=db.transaction('checkpoints','readwrite');
+        tx.onabort=()=>fail(tx.error);
+        tx.oncomplete=()=>{db.close();done(true);};
+        tx.objectStore('checkpoints').put(record);
+      };
+    }),fixture);
+    // Dynamic import attaches only to the authenticated local Vite QA process.
+    // The app and browser hooks share module identity; production bundles are not this harness.
+    await page.addInitScript(() => {
+      if(location.pathname!=='/')return;
+      window.c01QA=Promise.all([
+        import('/src/state/observer-store.ts'),
+        import('/src/state/observer-actions.ts'),
+        import('/src/render/field-observer-renderer.ts'),
+        import('/src/render/field-asset-atlas.ts'),
+      ]).then(([{observerStore:s},{observerActions:a},{FieldObserverRenderer:F},{FieldSpriteAtlas:A}])=>{
+        const original=F.prototype.draw, paint=A.prototype.draw;
+        const qa={store:s,actions:a,options:null,renderer:null,mode:null,draws:[]};
+        F.prototype.draw=function(o){
+          const result=original.call(this,o);
+          if(this.canvas.id==='worldCanvas'){qa.options=o;qa.renderer=this;}
+          return result;
+        };
+        A.prototype.draw=function(ctx,name,x,y,w,h,variation){
+          if(ctx.canvas!==qa.renderer?.canvas || (name!=='rock'&&name!=='cliff') || qa.mode===null)
+            return paint.call(this,ctx,name,x,y,w,h,variation);
+          const alpha=ctx.globalAlpha,t=ctx.getTransform();
+          if(qa.mode==='silence') return true;
+          const drawn=paint.call(this,ctx,name,x,y,w,h,variation);
+          if(drawn && alpha>0){
+            const ps=[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(([x,y])=>t.transformPoint({x,y}));
+            const W=ctx.canvas.width,H=ctx.canvas.height;
+            const left=Math.max(0,Math.floor(Math.min(...ps.map(p=>p.x)))-1),
+              right=Math.min(W,Math.ceil(Math.max(...ps.map(p=>p.x)))+1),
+              top=Math.max(0,Math.floor(Math.min(...ps.map(p=>p.y)))-1),
+              bottom=Math.min(H,Math.ceil(Math.max(...ps.map(p=>p.y)))+1);
+            if(right>left&&bottom>top)qa.draws.push({name,left,right,top,bottom});
+          }
+          return drawn;
+        };
+        const pause=()=>{
+          if(s.getSnapshot().runtime.status==='ready'&&s.getSnapshot().simulationSpeed!==0)
+            a.setSimulationSpeed(0);
+        };
+        s.subscribe(pause); pause();
+        return qa;
+      });
+    });
+    await page.goto(url.href);
+    await page.waitForFunction(async()=>{
+      const q=await window.c01QA;
+      return q?.options && q.store.getSnapshot().runtime.status==='ready'
+        && q.store.getSnapshot().simulationSpeed===0 && q.options.paused
+        && q.options.terrain?.available && document.querySelector('.field-observer-world #worldCanvas')===q.renderer.canvas;
+    },null,{timeout:30000});
+    const move=()=>page.evaluate(async([x,y])=>{
+      const q=await window.c01QA,v=q.store.getSnapshot().camera;
+      q.actions.moveObserver(x-v.centerChunkX,y-v.centerChunkY);
+    },center);
+    assert.equal(await loaded.js,hash(js),'actual app Core JS differs from the drawn fixture runtime');
+    assert.equal(await loaded.wasm,hash(wasmBinary),'actual app Core WASM differs from the drawn fixture runtime');
+    assert.deepEqual(fallbackRuntime,[],'core fallback attempted');
+    await move();
+    const before=await page.evaluate(async()=> (await window.c01QA).renderer.last.view.zoom);
+    assert(Math.abs(before-zoom)>0.01,'trusted wheel must change zoom');
+    const box=await page.locator('#worldCanvas').boundingBox(); assert(box);
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    // Uses the actual canvas wheel handler, not an assignment to renderer state.
+    await page.mouse.wheel(0,Math.round(Math.log(before/zoom)/0.001));
+    await page.waitForFunction(async z=>Math.abs((await window.c01QA).renderer.last.view.zoom-z)<.002,zoom);
+    await move(); // Production camera command also clears fractional pan from wheel anchoring.
+    await page.waitForFunction(async([x,y])=>{
+      const q=await window.c01QA,v=q.renderer.last?.view;
+      return v?.centerChunkX===x && v.centerChunkY===y && q.options.terrain.centerChunkX===x
+        && q.options.terrain.centerChunkY===y && (v.panX??0)===0 && (v.panZ??0)===0;
+    },center);
+    const capturePage=async pixelDelta=>{
+      const q=await window.c01QA,o=q.options,r=q.renderer,c=r.canvas, ctx=c.getContext('2d');
+      const rgba=()=>ctx.getImageData(0,0,c.width,c.height).data;
+      const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
+      const png=()=>c.toDataURL('image/png').split(',')[1];
+      // No await between redraws: no tick, input, or image arrival can interleave.
+      let a,b,a2,orig,muted,box,view;
+      try{
+        q.mode='record';q.draws=[];r.draw(o); a=rgba();orig=png();box=q.draws.slice();
+        q.mode='silence';r.draw(o); b=rgba();muted=png();
+      } finally{q.mode=null;r.draw(o);a2=rgba();view=r.last.view;}
+      const delta=pixelDelta(a,b,c.width,c.height,box);
+      const w=q.store.getSnapshot();
+      return {seed:o.terrain.worldSeed,minute:o.worldMinute,living:w.residents.filter(r=>r.alive!==false).length,paused:o.paused,
+        view,positiveCell:o.terrain.chunks.some(z=>z.x===27 && z.y===32 && z.rockCoverage01>=1/3 && !['Ocean','Lake'].includes(z.waterKind)),
+        terrainSha:await digest(new TextEncoder().encode(JSON.stringify(o.terrain.chunks))),rockDraws:box,delta,
+        normal:await digest(a),normalRepeat:await digest(a2),muted:await digest(b),png:[orig,muted]};
+    };
+    const capture=()=>page.evaluate('('+capturePage.toString()+')('+pixelDelta.toString()+')');
+    let got;
+    for(let attempt=0;attempt<12;attempt++){
+      got=await capture();
+      if(got.rockDraws.length>=2&&got.delta.meaningful>=8&&got.delta.outside===0&&got.normal===got.normalRepeat)break;
+      await page.waitForTimeout(250); // bounded atlas convergence, not a timing sample
+    }
+    const {png,...data}=got;
+    const label=i?'candidate':'baseline';
+    await writeFile(resolve(out,label+'.json'),JSON.stringify({data,errors,fallbackRuntime},null,2)+'\n',{flag:'wx'});
+    for(const [j,p] of png.entries())
+      await writeFile(resolve(out,label+(j?'-without-rock.png':'-normal.png')),Buffer.from(p,'base64'),{flag:'wx'});
+    assert.equal(data.seed,'77'); assert.equal(data.minute,fixture.minute,'unexpected simulation advancement');
+    assert.equal(data.living,4); assert(data.paused); assert(data.positiveCell,'fixture lacks a multi-rock center cell');
+    assert.deepEqual([data.view.centerChunkX,data.view.centerChunkY],center);
+    assert(Math.abs(data.view.zoom-zoom)<.002); assert.deepEqual([data.view.panX??0,data.view.panZ??0],[0,0]);
+    assert(data.rockDraws.length>=2,'fewer than two in-frame rock/cliff draw calls');
+    assert(data.delta.meaningful>=8 && data.delta.outside===0,'no isolated rock pixel contribution');
+    assert.equal(data.normal,data.normalRepeat,'A/B/A normal repeat differed');
+    assert.deepEqual(errors,[],'page error'); assert.deepEqual(fallbackRuntime,[],'core fallback attempted'); arms.push(data);
+    await context.close();
+  }
+  const evidence={refSha,candSha,browser:browser.version(),sandbox,seed:'77',minute:fixture.minute,
+    fixtureSha:hash(Buffer.from(fixture.snapshotBase64,'base64')),coreJS:hash(js),coreWasm:hash(wasmBinary),
+    scope:'Vite QA product path, frozen Core, 390x844 DPR1 emulation, no mobile device or timing claim',arms};
+  // Keep the captured pair even when the A/B equality gate fails.
+  await writeFile(resolve(out,'result.json'),JSON.stringify(evidence,null,2)+'\n',{flag:'wx'});
+  assert.deepEqual(arms[1],arms[0],'current vs candidate changed raw canvas, painted bounds, or Core state');
+  console.log('#1554 exact controlled visual pair passed; this does not measure performance.');
+}finally{await browser.close();}
