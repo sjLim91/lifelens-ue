@@ -251,6 +251,7 @@ lifelens_add_test(test_practiced_refinement)
 lifelens_add_test(test_practiced_work_demand)
 lifelens_add_test(test_artifact_apprenticeship)
 lifelens_add_test(test_record_inheritance)
+lifelens_add_test(test_family_record_production)
 lifelens_add_test(test_artifact_production_replay)
 lifelens_add_test(test_presentation_experiment)
 
