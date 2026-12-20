@@ -27,13 +27,14 @@ inline void offerPracticedRefinements(const ArtifactTechnique& technique,Offer o
 }
 
 // Test the same material and shape one size smaller only if it still
-// transports a whole unit. A second attempt must otherwise be unaffordable.
+// transports a whole unit and frees enough material for a real second try.
 // A taught, attempted or practiced design is no longer a first prototype.
 inline void budgetFirstVessel(ArtifactDesign& design,const ArtifactLearning& learning,
     int available,double skill,double riskTolerance) {
     if(design.parts.size()!=1)return;
     auto& part=design.parts.front();
-    if(part.shape!=ArtifactShape::Bowl || part.size<=1 || available>=2*part.size)return;
+    if(part.shape!=ArtifactShape::Bowl || part.size<=1)return;
+    if(available>=2*part.size || available<2*(part.size-1))return;
     const auto chance=std::clamp(0.2+0.35*skill+0.3*measureArtifact(design).durability,0.0,0.95);
     if(riskTolerance>=1.0-chance)return;
     for(const auto& t:learning.techniques){

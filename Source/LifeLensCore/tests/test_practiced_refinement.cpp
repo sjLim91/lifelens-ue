@@ -150,17 +150,40 @@ static void requirePrototypeBudget() {
     c.personality.riskTolerance=.1;
     auto& stock=c.civilization.inventory;
     stock.add({ItemKind::RawMaterial,MaterialKind::Clay,3,.6,1});
+    // Reducing three inputs to two would leave just one, not a retry.
+    const auto single=proposeArtifact(c);
+    assert(single && artifactRawCost(single->design)==3);
+    stock.add({ItemKind::RawMaterial,MaterialKind::Clay,1,.6,1});
     const auto small=proposeArtifact(c);
     assert(small && artifactRawCost(small->design)==2);
-    assert(stock.count(ItemKind::RawMaterial,MaterialKind::Clay)==3);
+    assert(stock.count(ItemKind::RawMaterial,MaterialKind::Clay)==4);
+    int retried=0;
+    for(int seed=1;seed<=20;++seed){
+        World w(seed);
+        w.characters={c};
+        auto& actor=w.characters.front();
+        w.minute=480;
+        const auto prototype=artifactDesignId(small->design);
+        const auto first=executeArtifactTrial(w,actor,prototype);
+        assert(first.attempted);
+        assert(actor.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Clay)==2);
+        if(first.success)continue;
+        assert(!executeArtifactTrial(w,actor,prototype).attempted);
+        w.minute+=60;
+        assert(executeArtifactTrial(w,actor,prototype).attempted);
+        assert(!actor.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Clay));
+        ++retried;
+    }
+    assert(retried>0);
+    std::cout<<"paid retries after first prototype failure="<<retried<<'\n';
     auto bold=c;
     bold.personality.riskTolerance=.95;
     const auto full=proposeArtifact(bold);
     assert(full && artifactRawCost(full->design)==3);
-    stock.add({ItemKind::RawMaterial,MaterialKind::Clay,3,.6,1});
+    stock.add({ItemKind::RawMaterial,MaterialKind::Clay,2,.6,1});
     const auto large=proposeArtifact(c);
     assert(large && artifactRawCost(large->design)==3);
-    assert(stock.remove(ItemKind::RawMaterial,MaterialKind::Clay,3));
+    assert(stock.remove(ItemKind::RawMaterial,MaterialKind::Clay,2));
     auto* taught=rememberArtifactDesign(c,large->design,480,2,2,ArtifactKnowledgeSource::Demonstration);
     taught->demonstrations=2;
     const auto informed=proposeArtifact(c);
