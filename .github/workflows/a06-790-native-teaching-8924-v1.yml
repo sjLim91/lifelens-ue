@@ -1,0 +1,301 @@
+name: "A06 #790 stock native teaching chronology (isolated, historical exact 8924)"
+on:
+  push:
+    branches: ["validation/a06-790-native-teaching-8924-v1"]
+    paths: [".github/workflows/a06-790-native-teaching-8924-v1.yml"]
+permissions:
+  contents: read
+jobs:
+  native-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the single validation commit and its base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          path: original-checkout
+      - name: Stage pinned source-only diagnostics and run them once
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/a06-790-native-teaching-8924-v1-blobs.tsv" <<'A06_790_EXACT_BLOBS'
+          97e4d30a0b4c10255efdd54e50e7be1833c393bc	Source/LifeLensCore/CMakeLists.txt
+          8f5b131bd296b77588b0ac55eef6f0e8ef33dce0	Source/LifeLensCore/tests/test_civilization_knowledge_spatial_authority.cpp
+          77ee906256830dac6d1d8836d688b3c148c24d9e	Source/LifeLensCore/tests/test_knowledge_teaching_budget.cpp
+          a5ecbf1895e51f30a0848364b78f53ca44117654	Source/LifeLensCore/src/Simulation.cpp
+          22392016f2acd266e5907b2fd886c496f75ca1ee	Source/LifeLensCore/src/CivilizationKnowledgeTransmission.cpp
+          3885d7858b1f00b34468d6044d3bca929d135c2b	Source/LifeLensCore/src/ContextActionRuntime.cpp
+          2608f9994cace72a30fc9767fbad85fe6c8838d5	Source/LifeLensCore/include/lifelens/Civilization.h
+          0ded7d8a8e0e730813f007da28ed32840ef02fb4	Source/LifeLensCore/include/lifelens/CivilizationKnowledgeTransmission.h
+          420e4c83d0418779846782b4bbf51d0e14550146	Source/LifeLensCore/include/lifelens/CivilizationDecision.h
+          498631c5783d2cf79ec241f7ef2c96b7c2a282ab	Source/LifeLensCore/include/lifelens/ContextAction.h
+          840b37c0a32a017fc2c69d56fae5d9eca388e0c3	Source/LifeLensCore/include/lifelens/CoreContextOutcomeEvidence.h
+          da4d7cab8ed26233da84fb9c38b3d52d5237f9c7	Source/LifeLensCore/include/lifelens/ResidentContextOutcomeLearning.h
+          A06_790_EXACT_BLOBS
+          cat > "$RUNNER_TEMP/teaching-after-independent-learning.cpp" <<'A06_790_EXACT_CPP'
+          // A06/K09 #790 isolated native proposal; no product-file change.
+          // Link exact 8924f142 lifelens_core with usual -UNDEBUG -ffp-contract=off.
+          // Historical fact/initial conditions from #116/#117; no synthetic token,
+          // external execution, edited save, or post-start knowledge/stock mutation.
+          #include <cmath>
+          #include <cstdint>
+          #include <iostream>
+          #include <string>
+          #include <vector>
+          #include "lifelens/CoreNavigation.h"
+          #include "lifelens/ResidentMind.h"
+          #include "lifelens/Simulation.h"
+          #include "lifelens/SimulationSnapshotCodec.h"
+          
+          using namespace lifelens;
+          #define CHECK(x) do { if (!(x)) { std::cerr << "NOT VERIFIED: " #x << " at line " << __LINE__ << '\n'; return false; } } while (false)
+          
+          static constexpr WorldSeed Seed=818188;
+          static constexpr TechniqueId Technique=TechniqueId::SharpFlake;
+          static constexpr int Start=KnowledgeTeachingDecisionIntervalMinutes-1;
+          static constexpr int ObservationBudget=30;
+          
+          static const Character& resident(const Simulation& sim,CharacterId id) {
+              return sim.world().characters.at(static_cast<std::size_t>(id-1));
+          }
+          static int count(const Simulation& sim,CharacterId id,ItemKind kind) {
+              return resident(sim,id).civilization.inventory.count(kind,MaterialKind::Flint);
+          }
+          
+          static bool coreBytes(const Simulation& sim,std::vector<std::uint8_t>& out) {
+              return encodeSimulationSnapshot(sim.captureSnapshot(),out);
+          }
+          
+          static bool citeExperiment(const Simulation& sim,int minute) {
+              const auto id1=civilizationTechniqueFactId(Seed,2,Technique,minute,CivilizationEventType::Discovered);
+              const auto id2=civilizationTechniqueFactId(Seed,2,Technique,minute,CivilizationEventType::Rediscovered);
+              for (const auto id:{id1,id2}) {
+                  const auto* fact=sim.socialKnowledge().findFact(id);
+                  const auto* receipt=sim.socialKnowledge().findReceipt(2,id);
+                  if (fact && fact->subject==2 && receipt && receipt->source==MemorySource::DirectWitness) return true;
+              }
+              return false;
+          }
+          
+          static bool runArm(const SimulationStateSnapshot& common,
+                             SimulationRuleset rules,SocialFactId teacherFact,bool trial) {
+              auto initial=common;
+              initial.world.characters[1].civilization.inventory.add(
+                  {ItemKind::RawMaterial,MaterialKind::Flint,trial?2:1,.55,1.0});
+              Simulation sim(Seed,0,CurrentWorldGenerationVersion,rules);
+              CHECK(sim.restoreSnapshot(initial));
+              CHECK(!sim.world().externalPhysicalExecution);
+              sim.step();
+              const auto pending=sim.observePendingContextAction(1);
+              CHECK(pending.active && pending.token!=0 && pending.kind==ContextActionKind::KnowledgeTeaching);
+              CHECK(pending.targetResident==2 && pending.technique==Technique && sim.world().minute==Start+1);
+              CHECK(resident(sim,2).civilization.knowledge.level(Technique)==KnowledgeLevel::Understood);
+              CHECK(sim.socialKnowledge().findReceipt(2,teacherFact)==nullptr);
+              std::vector<std::uint8_t> checkpoint,continuous,restored;
+              CHECK(coreBytes(sim,checkpoint));
+              SimulationStateSnapshot decoded;
+              CHECK(decodeSimulationSnapshot(checkpoint,decoded));
+              Simulation replay(Seed,0,CurrentWorldGenerationVersion,rules);
+              CHECK(replay.restoreSnapshot(decoded));
+              CHECK(replay.observePendingContextAction(1).token==pending.token);
+              std::vector<CoreContextOutcomeEvent> ev,rev;
+              sim.onCoreContextOutcome([&](const auto& event){ if(event.token==pending.token) ev.push_back(event); });
+              replay.onCoreContextOutcome([&](const auto& event){ if(event.token==pending.token) rev.push_back(event); });
+          
+              const auto proposition=actionExperienceProposition("CoreContext:Teaching");
+              const auto contradiction=[&](const Simulation& s) {
+                  const auto* b=resident(s,1).beliefs.find(0,proposition);
+                  return b ? b->contradictionCount : 0;
+              };
+              const auto beforeContradiction=contradiction(sim);
+              GridPos initialTeacher{};
+              CHECK(sim.runtimePosition(1,initialTeacher));
+              bool teacherMoved=false;
+              int experimentMinute=-1;
+              std::uint64_t experimentToken=0;
+              for(int tick=0;tick<ObservationBudget && ev.empty();++tick) {
+                  const auto pre=sim.captureSnapshot();
+                  const int processed=sim.world().minute;
+                  const auto& action=pre.runtime.at(2).pendingContext;
+                  const auto prior=resident(sim,2).civilization.knowledge.level(Technique);
+                  const auto flint=count(sim,2,ItemKind::RawMaterial);
+                  const auto flake=count(sim,2,ItemKind::SharpFlake);
+                  sim.step();
+                  replay.step();
+                  GridPos p{};
+                  CHECK(sim.runtimePosition(1,p));
+                  teacherMoved|=!sameGridPos(p,initialTeacher);
+                  CHECK(coreBytes(sim,continuous) && coreBytes(replay,restored) && continuous==restored);
+                  if(prior==KnowledgeLevel::Understood && resident(sim,2).civilization.knowledge.knowsAtLeast(Technique,KnowledgeLevel::Reproducible) && ev.empty()) {
+                      CHECK(trial && experimentMinute<0);
+                      CHECK(action.active() && action.kind==ContextActionKind::Civilization
+                            && action.civilization.intent==CivilizationIntent::Experiment
+                            && action.civilization.experiment==ExperimentKind::StrikeStone
+                            && action.civilization.material==MaterialKind::Flint);
+                      CHECK(action.token!=pending.token);
+                      CHECK(flint-count(sim,2,ItemKind::RawMaterial)==2);
+                      CHECK(count(sim,2,ItemKind::SharpFlake)-flake==1);
+                      CHECK(citeExperiment(sim,processed));
+                      CHECK(sim.observePendingContextAction(1).token==pending.token);
+                      CHECK(sim.socialKnowledge().findReceipt(2,teacherFact)==nullptr);
+                      experimentMinute=processed;
+                      experimentToken=action.token;
+                  }
+              }
+              CHECK(ev.size()==1 && rev.size()==1 && teacherMoved);
+              const auto event=ev.front();
+              CHECK(event.actor==1 && event.target==2 && event.token==pending.token
+                    && event.kind==ContextActionKind::KnowledgeTeaching);
+              CHECK(event.actor==rev.front().actor && event.target==rev.front().target
+                    && event.minute==rev.front().minute && event.code==rev.front().code);
+              CHECK(!sim.observePendingContextAction(1).active);
+              const auto tags=std::vector<std::string>{"action_experience","CoreContext:Teaching",trial?"failure":"success"};
+              int tokenMemories=0;
+              for(const auto& m:resident(sim,1).memory.entries)
+                  if(m.where=="core-context-token:"+std::to_string(pending.token)
+                     && m.source==MemorySource::DirectWitness && m.witnessed
+                     && m.sourceCharacter==1 && m.who==2 && m.tags==tags) ++tokenMemories;
+              CHECK(tokenMemories==1);
+              CHECK(resident(sim,2).civilization.knowledge.knowsAtLeast(Technique,KnowledgeLevel::Reproducible));
+              if (trial) {
+                  CHECK(experimentMinute>=0 && experimentMinute<event.minute && experimentToken!=0);
+                  CHECK(event.code==CoreContextOutcomeCode::TeachingRejected);
+                  CHECK(sim.socialKnowledge().findReceipt(2,teacherFact)==nullptr);
+                  CHECK(contradiction(sim)==beforeContradiction+1);
+              } else {
+                  CHECK(experimentMinute<0 && event.code==CoreContextOutcomeCode::TeachingAdvanced);
+                  CHECK(sim.socialKnowledge().findReceipt(2,teacherFact)!=nullptr);
+                  CHECK(contradiction(sim)==beforeContradiction);
+              }
+              sim.step();
+              replay.step();
+              CHECK(coreBytes(sim,continuous) && coreBytes(replay,restored) && continuous==restored);
+              std::cout << (trial?"paid-own-experiment-before-teacher":"original-actual-teaching")
+                        << " seed=" << Seed << " teaching-token=" << pending.token
+                        << " experiment-token=" << experimentToken << " experiment-minute=" << experimentMinute
+                        << " teacher-settle-minute=" << event.minute
+                        << " result=" << coreContextOutcomeCodeName(event.code) << " memory-count=" << tokenMemories
+                        << " contradiction=" << beforeContradiction << "->" << contradiction(sim) << '\n';
+              return true;
+          }
+          
+          static bool probe() {
+              auto rules=DefaultSimulationRuleset;
+              rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+              rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+              Simulation setup(Seed,0,CurrentWorldGenerationVersion,rules);
+              setup.setupNewGame();
+              auto st=setup.captureSnapshot();
+              CHECK(st.world.characters.size()>=2);
+              auto& teacher=st.world.characters.at(0);
+              auto& learner=st.world.characters.at(1);
+              CHECK(teacher.id==1 && learner.id==2);
+              for (std::size_t i=2;i<st.world.characters.size();++i) st.world.characters[i].alive=false;
+              for (Character* c:{&teacher,&learner}) {
+                  c->needs={.04,.04,.04,.04,.04};
+                  c->civilization.inventory=Inventory{};
+                  c->civilization.knowledge=KnowledgeState{};
+                  c->civilization.learningSkill=1;
+                  c->personality.curiosity=c->personality.openness=c->personality.patience=1;
+              }
+              teacher.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Flint,2,.55,1.0});
+              teacher.civilization.knowledge.learn(Technique,KnowledgeLevel::Mastered,.99);
+              learner.civilization.knowledge.learn(Technique,KnowledgeLevel::Understood,.72);
+              st.world.minute=Start;
+              const auto home=st.runtime.at(1).pos;
+              CHECK(coreGroundTraversable(st.world,home));
+              GridPos destination{};
+              bool found=false;
+              for(int d=9;d<=12 && !found;++d) {
+                  for(const auto delta:{GridPos{d,0},GridPos{-d,0},GridPos{0,d},GridPos{0,-d}}) {
+                      GridPos p{home.x+delta.x,home.y+delta.y};
+                      std::vector<GridPos> route;
+                      if(coreGroundTraversable(st.world,p) && buildCoreGroundRoute(st.world,home,p,1,route)
+                         && route.size()>=8 && route.size()<=19) { destination=p;found=true;break; }
+                  }
+              }
+              CHECK(found);
+              st.runtime.at(2).pos=destination;
+              CHECK(st.runtime.at(1).plan.empty() && st.runtime.at(2).plan.empty());
+              CHECK(!st.runtime.at(1).pendingContext.active() && !st.runtime.at(2).pendingContext.active());
+              CHECK(setup.restoreSnapshot(st));
+              auto& r=setup.relationships().getOrCreate(2,1);
+              r.trust=r.respect=r.familiarity=r.comfort=1;
+              const auto* origin=registerTechniqueOrigin(setup.socialKnowledge(),setup.world().characters.at(0),
+                                                         Technique,Start,CivilizationEventType::Crafted,Seed);
+              CHECK(origin!=nullptr);
+              const auto teacherFact=origin->factId;
+              const auto common=setup.captureSnapshot();
+              CHECK(runArm(common,rules,teacherFact,false));
+              CHECK(runArm(common,rules,teacherFact,true));
+              return true;
+          }
+          
+          int main(){ return probe()?0:1; }
+          A06_790_EXACT_CPP
+          cat > "$RUNNER_TEMP/run-a06-790-native-teaching-8924-v1.sh" <<'A06_790_EXACT_SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          readonly base=8924f14207a1a6386f217d4d7440fb44e400797f
+          readonly artifact="$RUNNER_TEMP/a06-790-native-teaching-8924-v1-results"
+          readonly probe="$RUNNER_TEMP/teaching-after-independent-learning.cpp"
+          readonly build="$RUNNER_TEMP/a06-790-native-teaching-8924-v1-build"
+          readonly workflow=".github/workflows/a06-790-native-teaching-8924-v1.yml"
+          readonly gitsource="$GITHUB_WORKSPACE/original-checkout"
+          mkdir -p "$artifact"
+          trap 's=$?; printf "exit_status=%s\n" "$s" > "$artifact/status.txt"' EXIT
+          test "$(git -C "$gitsource" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C "$gitsource" rev-parse HEAD^)" = "$base"
+          test "$(git -C "$gitsource" diff --name-only "$base" HEAD)" = "$workflow"
+          test "$(git -C "$gitsource" diff --diff-filter=A --name-only "$base" HEAD)" = "$workflow"
+          git -C "$gitsource" switch --detach "$base"
+          test "$(git -C "$gitsource" rev-parse HEAD)" = "$base"
+          {
+              printf 'workflow_head=%s\nbase=%s\n' "$GITHUB_SHA" "$base"
+              printf 'exact_core_tree='
+              git -C "$gitsource" rev-parse HEAD:Source/LifeLensCore
+              g++ --version | sed -n '1p'
+              cmake --version | sed -n '1p'
+              ctest --version | sed -n '1p'
+              printf 'probe_source_sha256=%s\n' 'f9d9fc5dcb489796dd50a32e2d7e01133283493dad685de61970e8ecb4d6194a'
+          } | tee "$artifact/provenance.txt"
+          
+          while IFS=$'\t' read -r blob path; do
+              test -n "$blob" && test -n "$path"
+              test "$(git -C "$gitsource" hash-object "$path")" = "$blob"
+              printf '%s %s\n' "$blob" "$path"
+          done < "$RUNNER_TEMP/a06-790-native-teaching-8924-v1-blobs.tsv" | tee "$artifact/source-files.txt"
+          printf '%s  %s\n' 'f9d9fc5dcb489796dd50a32e2d7e01133283493dad685de61970e8ecb4d6194a' "$probe" | sha256sum --check --strict
+          
+          cmake -S "$gitsource/Source/LifeLensCore" -B "$build" -DCMAKE_BUILD_TYPE=Release \
+              2>&1 | tee "$artifact/configure.log"
+          cmake --build "$build" --target test_civilization_knowledge_spatial_authority -j2 \
+              2>&1 | tee "$artifact/build.log"
+          test -s "$build/liblifelens_core.a"
+          ctest --test-dir "$build" --no-tests=error --output-on-failure \
+              -R '^test_civilization_knowledge_spatial_authority$' \
+              2>&1 | tee "$artifact/original-stock-117.log"
+          
+          g++ -std=c++17 -O3 -UNDEBUG -ffp-contract=off \
+              -I"$gitsource/Source/LifeLensCore/include" \
+              "$probe" "$build/liblifelens_core.a" -o "$RUNNER_TEMP/a06-790-native-teaching-8924-v1" \
+              2>&1 | tee "$artifact/probe-build.log"
+          timeout 45 "$RUNNER_TEMP/a06-790-native-teaching-8924-v1" 2>&1 | tee "$artifact/native-probe.log"
+          grep -E '^original-actual-teaching .*result=teaching-advanced memory-count=1' "$artifact/native-probe.log" >/dev/null
+          grep -E '^paid-own-experiment-before-teacher .*result=teaching-core-rejected memory-count=1' "$artifact/native-probe.log" >/dev/null
+          printf 'authenticated controlled evidence only; no natural frequency or product acceptance\n' | tee "$artifact/scope.txt"
+          A06_790_EXACT_SH
+          bash "$RUNNER_TEMP/run-a06-790-native-teaching-8924-v1.sh"
+      - name: Preserve text-only logs even when a case is not reproduced
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a06-790-native-teaching-8924-v1-evidence
+          path: |
+            ${{ runner.temp }}/a06-790-native-teaching-8924-v1-results/*.txt
+            ${{ runner.temp }}/a06-790-native-teaching-8924-v1-results/*.log
+          if-no-files-found: error
+          retention-days: 7
