@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, '../..');
 const temporary = mkdtempSync(join(tmpdir(), 'lifelens-session-'));
 try {
   writeFileSync(join(temporary, 'package.json'), '{"type":"module"}');
-  for (const name of ['world-session', 'terrain-window-edge', 'resident-continuity', 'lifelens-contract', 'generated-core-contract', 'fast-forward']) {
+  for (const name of ['world-session', 'terrain-window-edge', 'resident-continuity', 'primitive-storage-delivery-evidence', 'lifelens-contract', 'generated-core-contract', 'fast-forward']) {
     const folder = name === 'fast-forward' ? 'state' : 'runtime';
     const source = readFileSync(join(root, `src/${folder}/${name}.ts`), 'utf8');
     const output = stripTypeScriptTypes(source, { mode: 'transform' })
@@ -150,6 +150,55 @@ try {
     session.refresh(); session.refresh();
     assert.equal(calls.detail, 6, 'read recovers on ordinary cadence without retrying the same production every frame');
   }
+  {
+    // Core's exact seed874213954 settle shape, using the fixture clock. The
+    // runtime does not carry memory; fresh authoritative detail is read once.
+    const { session, core, calls } = fixture();
+    const originalRuntime = core.residentRuntime, originalDetails = core.residents;
+    const id = originalRuntime().residents[0].id;
+    const outcome = { active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+      civilizationTechnique: 'PrimitiveStorage', civilizationItem: 'RawMaterial', civilizationMaterial: 'Wood',
+      facilityKind: 'PrimitiveStorage', facilityAction: 'None', facilityId: '0', civilizationQuantity: 1,
+      civilizationResourceNode: '0', civilizationStorage: '0', sanitationSiteId: '0',
+      contextActionToken: '0', durationTicks: 0, issuedMinute: 480,
+      hasTargetGrid: true, targetGridX: 1, targetGridY: 0 };
+    const witness = { who: id, sourceCharacter: id, source: 'DirectWitness', witnessed: true, minute: 480,
+      tags: ['action_experience', 'Civilization:Craft:PrimitiveStorage:DeliverMaterial', 'success'] };
+    let action, proof = [], ordinaryValue = 0;
+    core.residentRuntime = () => {
+      const a = originalRuntime().residents[0];
+      return { available: true, residents: [{ ...a, presentation: action }, { ...a, id: '3' }] };
+    };
+    core.residents = () => {
+      const a = originalDetails().residents[0];
+      return { available: true, residents: [
+        { ...a, civilization: { totalInventoryUnits: ordinaryValue }, memories: proof },
+        { ...a, id: '3', civilization: { totalInventoryUnits: ordinaryValue }, memories: [] },
+      ] };
+    };
+    const before = session.refresh();
+    assert.deepEqual(before.residents[0].memories, []);
+    assert.equal(calls.detail, 1);
+    session.runMinutes(1);
+    action = { ...outcome, contextActionToken: '41' };
+    assert.deepEqual(session.refresh().residents[0].memories, []);
+    assert.equal(calls.detail, 1, 'pending does not bypass ordinary detail cadence');
+    action = outcome; proof = [witness]; ordinaryValue = 9;
+    const paid = session.refresh();
+    assert.deepEqual(paid.residents[0].memories, [witness], 'actual same-minute witness survives detail cadence');
+    assert.deepEqual(paid.residentDetails[0].memories, [], 'observer did not mutate the ordinary cached detail');
+    assert.equal(paid.residents[1].civilization.totalInventoryUnits, 0);
+    assert.equal(calls.detail, 2, 'one current Core detail read');
+    const repeat = session.refresh();
+    assert.deepEqual(repeat.residents[0].memories, [witness]);
+    assert.equal(calls.detail, 2, 'same active receipt never costs extra reads');
+    action = undefined;
+    const idle = session.refresh();
+    assert.equal(idle.residents[0].presentation, undefined);
+    assert.deepEqual(idle.residents[0].memories, [witness], 'historical memory remains in the ordinary details');
+    assert.equal(calls.detail, 3, 'only the ordinary scheduled refresh runs after the receipt');
+  }
+
   {
     const { session, calls } = fixture();
     session.refresh();

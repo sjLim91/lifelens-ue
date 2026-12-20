@@ -531,6 +531,13 @@ export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
   family: '가족',
   mind_perception_v1: '주변 감지',
   resource_observation_v1: '과거 자원 관찰',
+  gather_assessment_v1: '채집 목표 재평가',
+  'civilization:experiment:primitive_storage': '원시 저장소 실험',
+  'civilization:craft:primitive_storage:deliver_material': '원시 저장소 자재 운반',
+  'civilization:craft:primitive_storage:plan': '원시 저장소 제작 계획',
+  'civilization:gather:wood': '나무 채집',
+  'civilization:gather:flint': '부싯돌 채집',
+  'civilization:gather:clay': '점토 채집',
   person: '사람',
   resource: '자원',
   action_experience: '실제 행동 경험',
@@ -859,12 +866,52 @@ function societyExchangeText(text: string): string | null {
   return first && second ? `물자 교환: ${first} ↔ ${second}` : null;
 }
 
+// ResidentGatherAssessment.h owns the persisted reason names and their order.
+const gatherAssessmentCauses = [
+  ['source-exhausted', '자원 고갈'],
+  ['source-removed', '자원 지점 사라짐'],
+  ['access-unavailable', '자원 지점에 접근할 수 없음'],
+  ['route-blocked', '이동 경로 막힘'],
+  ['deadline-insufficient', '남은 시간 부족'],
+  ['local-competition', '다른 주민과 자원 경쟁'],
+  ['survival-priority', '생존 행동이 우선'],
+  ['container-missing', '필요한 용기가 없음'],
+  ['unspecified-failure', '원인 미확인'],
+  ['progress', '진행 상황 확인'],
+] as const;
+const gatherAssessmentPrefix = '자원 목표 재평가: ';
+
+// Return a recognized internal key for grouping only, never as a visible tag.
+export function gatherAssessmentPayload(
+  what: string | undefined, where: string | undefined, minute: number | undefined, tags: string[],
+): string | null {
+  if (tags.length !== 2 || tags[0] !== 'gather_assessment_v1' || minute === undefined
+    || !Number.isSafeInteger(minute) || minute < 0) return null;
+  const fields = tags[1].match(/^([1-9]\d{0,19}) ([1-9]\d{0,19}) ([1-9]\d{0,19}) ([0-9]) (0|-?[1-9]\d{0,9}) (0|[1-9]\d{0,9}) ([01]) ([01])$/);
+  if (!fields) return null;
+  const [, goal, token, node, cause, deadline, quantity, failed] = fields;
+  if (![goal, token, node].every(isObservedId) || Number(quantity) > 2147483647
+    || Number(deadline) < -2147483648 || Number(deadline) > 2147483647
+    || Math.abs(Number(deadline) - minute) > 120
+    || (failed === '1' && ['4', '5', '6', '9'].includes(cause))) return null;
+  return what === gatherAssessmentPrefix + gatherAssessmentCauses[Number(cause)][0]
+    && where === 'resource-node:' + node ? tags[1] : null;
+}
+
 export function formatMemoryText(value: string | undefined): string {
   const text = value?.trim();
   if (!text) return '기억 내용 미확인';
   // This exact Core receipt records successful care, not which kind of care.
   const careTarget = text.match(/^실제 행동 CoreContext:Parenting 대상 ([1-9]\d*) 결과: parenting-performed$/)?.[1];
   if (careTarget && isObservedId(careTarget)) return `실제 돌봄 행동 · 대상 #${careTarget} · 수행 완료`;
+  if (text.startsWith(gatherAssessmentPrefix)) {
+    const cause = gatherAssessmentCauses.find(([name]) => text === gatherAssessmentPrefix + name);
+    if (cause) return gatherAssessmentPrefix + cause[1];
+  }
+  const action = text.match(/^실제 문명 행동 (Civilization:Experiment:PrimitiveStorage|Civilization:Craft:PrimitiveStorage:(?:DeliverMaterial|Plan)|Civilization:Gather:(?:Wood|Flint|Clay)) (수행에 성공했다|수행을 시도했지만 실패했다)$/);
+  if (action) {
+    return `${KOREAN_MEMORY_TAG_LABELS[normalizeObserverToken(action[1])]} · ${action[2] === '수행에 성공했다' ? '성공' : '시도 실패'}`;
+  }
   if (/[가-힣]/.test(text)) return text;
   const exchange = societyExchangeText(text);
   if (exchange) return exchange;
@@ -948,12 +995,19 @@ export function formatBelief(value: string | undefined): string {
   if (text === 'experienced-action-outcome:Civilization:Craft:None:DeliverMaterial') {
     return '시설 자재 운반 시도에서 얻은 경험';
   }
+  if (text === 'experienced-action-outcome:Civilization:Craft:PrimitiveStorage:DeliverMaterial') {
+    return '원시 저장소 자재 운반 시도에서 얻은 경험';
+  }
 
   if (text === 'experienced-action-outcome:Civilization:Craft:None:Work') {
     return '시설 공사 시도에서 얻은 경험';
   }
   const artifactRead = text.match(/^experienced-action-outcome:Civilization:Experiment:Artifact:21:(.+)$/)?.[1];
   if (artifactRead && artifactRead !== '0' && isObservedId(artifactRead)) return '제작 기록 읽기 시도에서 얻은 경험';
+
+  if (text === 'experienced-action-outcome:Civilization:Experiment:PrimitiveStorage') {
+    return '원시 저장소 실험에서 얻은 경험';
+  }
 
   if (text === 'experienced-action-outcome:Civilization:Experiment:SimpleContainer') {
     return '단순 용기 만들기 실험에서 얻은 경험';

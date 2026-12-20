@@ -66,9 +66,13 @@ export function describeHumanTrace(trace: HumanTrace, residents: Resident[] = []
       note: '시간에 따라 옅어지며 주변 위생에 영향을 줍니다.',
     };
   }
+  const waitingForWork = trace.state === 'UnderConstruction' && trace.active === false
+    && trace.progress01 === 0 && Number.isSafeInteger(trace.requiredMaterialUnits)
+    && trace.requiredMaterialUnits > 0 && trace.deliveredMaterialUnits === trace.requiredMaterialUnits;
   const status = trace.state === 'Ruined' ? '무너짐'
     : trace.state === 'Operational' ? (trace.active ? (trace.lit ? '불이 켜짐' : '사용 가능') : '사용 중지')
-      : trace.progress01 > 0 ? `건설 ${Math.round(trace.progress01 * 100)}%` : '자재 모으는 중';
+      : trace.progress01 > 0 ? `건설 ${Math.round(trace.progress01 * 100)}%`
+        : waitingForWork ? '자재 납품 완료 · 시공 전' : '자재 모으는 중';
   const building = trace.state === 'Planned' || trace.state === 'UnderConstruction';
   const workRecorded = Number.isFinite(trace.progress01) && trace.progress01 > 0;
   // Core seeds lastWorkedBy with the planner; delivery alone does not update it.

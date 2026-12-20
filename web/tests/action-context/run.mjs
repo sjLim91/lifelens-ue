@@ -286,6 +286,45 @@ testCase('resident list status trusts presentation over legacy activityLabel', (
   );
 });
 
+testCase('real technique-bearing storage deliveries require their own same-minute positive Core witness', () => {
+  // Exact public e79 seed874213954 #2: m841 live #36 with wood still
+  // held, m842 settled with 1 wood actually charged to facility #1.
+  const after = {
+    active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+    civilizationTechnique: 'PrimitiveStorage', civilizationItem: 'RawMaterial',
+    civilizationMaterial: 'Wood', civilizationQuantity: 1,
+    civilizationResourceNode: '0', civilizationStorage: '0', facilityAction: 'None',
+    facilityId: '0', facilityKind: 'PrimitiveStorage', contextActionToken: '0', durationTicks: 0,
+    issuedMinute: 841, hasTargetGrid: true, targetGridX: 976, targetGridY: -1139, sanitationSiteId: '0',
+  };
+  const witness = {
+    who: '2', sourceCharacter: '2', source: 'DirectWitness', witnessed: true, minute: 841,
+    tags: ['action_experience', 'Civilization:Craft:PrimitiveStorage:DeliverMaterial', 'success'],
+  };
+  const actor = (presentation = after, memories = [witness], extra = {}) => resident({
+    id: '2', alive: true, hasPosition: true, gridX: 977, gridY: -1140, activityLabel: 'Craft',
+    presentation, memories, ...extra,
+  });
+  const paid = '건설 자재 납품 완료 · 나무 1개';
+  assert.equal(residentStatusText(actor(), []), paid);
+  assert.equal(residentActionCue(actor(), [], true), null, 'no settled caption for an interpolating actor');
+  const notPaid = x => assert.doesNotMatch(residentStatusText(x, []), /건설 자재 납품 완료/);
+  notPaid(actor({ ...after, facilityAction: 'DeliverMaterial', facilityId: '1', contextActionToken: '36', durationTicks: 4, issuedMinute: 840 },
+    [{ ...witness, minute: 830 }]));
+  notPaid(actor(after, []));
+  notPaid(actor(after, [{ ...witness, minute: 830 }]));
+  notPaid(actor(after, [{ ...witness, tags: ['action_experience','Civilization:Craft:PrimitiveStorage:Work','success'] }]));
+  notPaid(actor(after, [{ ...witness, tags: ['action_experience','Civilization:Craft:PrimitiveStorage:DeliverMaterial','failure'] }]));
+  notPaid(actor(after, [{ ...witness, sourceCharacter: '3' }]));
+  notPaid(actor(after, [{ ...witness, who: '3' }]));
+  notPaid(actor(after, [{ ...witness, source: 'ToldByOther' }]));
+  notPaid(actor(after, [{ ...witness, witnessed: false }]));
+  notPaid(actor({ ...after, civilizationQuantity: 0 }));
+  notPaid(actor({ ...after, contextActionToken: '37' }));
+  notPaid(actor({ ...after, active: false, kind: 'None', phase: 'Idle' }));
+  notPaid(actor(after, [witness], { gridX: 981 }));
+});
+
 testCase('resident list status falls back to legacy activity only when presentation is inactive', () => {
   const waiting = resident({
     activityLabel: 'Idle',
