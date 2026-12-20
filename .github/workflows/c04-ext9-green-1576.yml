@@ -1,0 +1,66 @@
+name: "LifeLens C04 #1576 exact compatibility save recovery QA"
+
+on:
+  push:
+    branches: [validation/c04-ext9-green-1576]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifelens-c04-ext9-green-1576
+  cancel-in-progress: false
+
+jobs:
+  exact-candidate:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c04-ext9-green-1576' && github.event_name == 'push' && github.event.created == true
+    runs-on: ubuntu-26.04
+    timeout-minutes: 16
+    steps:
+      - name: Read only the exact new QA ref
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: "Read only the exact #1576 candidate"
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 7db82ebd73d94bcdbcc844af5057c1d365054d26
+          path: .c04-exact-product
+          persist-credentials: false
+      - name: Read only the immutable published stock
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 53cc1484aa649c374b4f729d0d416c1bd241bc2e
+          path: .c04-published
+          persist-credentials: false
+      - name: Read only the validated fixture and prior proof source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 312d6c74bce1b01e3b299238a4175169a11d3380
+          path: .c04-stock-proof
+          sparse-checkout: |
+            Tools/c04-ext9-fallback-browser.py
+            Tools/c04-ext9-fallback-input.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Select existing Node pin
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Install the prior official Python bindings, not a browser
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/c04-ext9-green-venv"
+          "$RUNNER_TEMP/c04-ext9-green-venv/bin/pip" --disable-pip-version-check --no-input install --only-binary=:all: --no-deps --index-url https://pypi.org/simple playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5 typing_extensions==4.16.0
+      - name: "Build exact #1576 and observe same-tab protection and recovery"
+        run: bash Tools/run_c04_ext9_green_1576.sh
+      - name: Preserve production-build metadata and observations only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b490449e92b4886f43607fa02
+        with:
+          name: c04-ext9-green-1576-${{ github.run_id }}
+          path: artifacts/c04-ext9-green-1576/
+          if-no-files-found: warn
+          retention-days: 14
