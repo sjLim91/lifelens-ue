@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include "Character.h"
 #include "CivilizationProgression.h"
@@ -69,9 +70,12 @@ inline const char* techniqueFactToken(TechniqueId technique)
     }
 }
 
+inline constexpr std::string_view TechniqueFactPropositionPrefix =
+    "demonstrated civilization technique:";
+
 inline std::string techniqueFactProposition(TechniqueId technique)
 {
-    return std::string("demonstrated civilization technique:")+techniqueFactToken(technique);
+    return std::string(TechniqueFactPropositionPrefix)+techniqueFactToken(technique);
 }
 
 inline SocialFactId civilizationTechniqueFactId(
@@ -115,7 +119,14 @@ inline SocialFact makeCivilizationTechniqueFact(
 
 inline bool factRepresentsTechnique(const SocialFact& fact,TechniqueId technique)
 {
-    return technique!=TechniqueId::None && fact.proposition==techniqueFactProposition(technique);
+    if(technique==TechniqueId::None) return false;
+    // Compare the existing saved bytes without rebuilding a temporary key
+    // for every fact or every registry entry. The text contract is unchanged.
+    const std::string_view proposition=fact.proposition;
+    return proposition.compare(0,TechniqueFactPropositionPrefix.size(),
+               TechniqueFactPropositionPrefix)==0
+        && proposition.substr(TechniqueFactPropositionPrefix.size())
+            ==techniqueFactToken(technique);
 }
 
 inline bool techniqueHasHistoricalDiscovery(
