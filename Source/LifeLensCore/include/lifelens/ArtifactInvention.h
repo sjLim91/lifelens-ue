@@ -205,7 +205,9 @@ inline ExperimentResult executeArtifactTrial(World& world,Character& c,std::uint
     c.civilization.craftingSkill=std::min(1.0,c.civilization.craftingSkill+(r.success?0.003:0.001));
     return r;
 }
-inline bool repairArtifact(Character& c,std::uint64_t id,int minute) {
+inline bool repairArtifact(
+    Character& c,std::uint64_t id,int minute,MaterialKind* consumedMaterial=nullptr)
+{
     if(!artifactSafeToWork(c))return false;
     auto& inv=c.civilization.inventory;
     for(auto& a:inv.artifacts){
@@ -215,6 +217,7 @@ inline bool repairArtifact(Character& c,std::uint64_t id,int minute) {
         if(!inv.remove(ItemKind::RawMaterial,input,1))return false;
         a.durability=std::min(p.durability,a.durability+0.25);++a.repairs;
         c.civilization.invention.record({ArtifactEventKind::Repaired,a.id,artifactDesignId(a.design),0,minute,1,8,a.durability});
+        if(consumedMaterial) *consumedMaterial=input;
         c.needs.sleep=std::min(1.0,c.needs.sleep+0.002);return true;
     }return false;
 }
