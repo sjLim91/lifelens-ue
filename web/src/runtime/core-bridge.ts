@@ -104,10 +104,15 @@ export interface PreparedSeedReplay {
   readonly snapshotBase64: string;
 }
 
+export interface PreparedExplicitNewWorld extends PreparedSeedReplay {
+  readonly earthOrigin: { latitudeDeg: number; longitudeDeg: number } | null;
+}
+
 export class LifeLensCoreBridge {
   private constructor(
     private readonly client: RuntimeClient,
     private readonly allocateClient: () => RuntimeClient,
+    readonly usesCompatibilityFloor: boolean,
   ) {}
 
   static async connect(
@@ -117,17 +122,25 @@ export class LifeLensCoreBridge {
     const base = import.meta.env.BASE_URL || './';
     const floor = runtimeCompatibilityBase(base, typeof __LIFELENS_RUNTIME_READER_FLOOR__ === 'string'
       ? __LIFELENS_RUNTIME_READER_FLOOR__ : undefined);
+    // Identify the selected source itself, not a URL or metadata in its payload.
+    const compatibility = floor
+      ? { name: 'compatible-reader', load: () => loadRuntimeFromDirectory(floor, policy) }
+      : null;
     return connectRuntimeSources([
       { name: 'same-origin', load: () => loadRuntimeFromDirectory(`${base}runtime/`, policy) },
       // A release-built, immutable reader on the canonical Pages origin.
       // Keep it lazy: a healthy primary makes no extra network requests.
-      ...(floor ? [{ name: 'compatible-reader', load: () => loadRuntimeFromDirectory(floor, policy) }] : []),
+      ...(compatibility ? [compatibility] : []),
       { name: 'github-raw', load: () => loadRuntimeFromDirectory(`${RAW_GITHUB_RUNTIME_BASE}runtime/`, policy) },
       { name: 'backend', load: () => loadBackendRuntime(policy) },
-    ], async payload => verifyRuntimeCandidate(await this.initialize(payload, policy), accept));
+    ], async (payload, source) => verifyRuntimeCandidate(
+      await this.initialize(payload, policy, source === compatibility), accept,
+    ));
   }
 
-  private static async initialize(payload: RuntimeBytes, policy: RuntimeLoadPolicy): Promise<LifeLensCoreBridge> {
+  private static async initialize(
+    payload: RuntimeBytes, policy: RuntimeLoadPolicy, usesCompatibilityFloor: boolean,
+  ): Promise<LifeLensCoreBridge> {
     // Emscripten accepts an existing Uint8Array as wasmBinary. Supplying the
     // exact validated download avoids a SECOND fetch(blob:...) which can fail
     // in Android in-app browsers / restricted WebViews. It also prevents
@@ -196,7 +209,7 @@ export class LifeLensCoreBridge {
         for (const method of ['newGame', 'runMinutes', 'worldOverviewJson', 'residentsJson', 'terrainWindowJson'] as const) {
           if (typeof client[method] !== 'function') throw new Error(`Core binding missing: ${method}`);
         }
-        return new LifeLensCoreBridge(client, allocateClient);
+        return new LifeLensCoreBridge(client, allocateClient, usesCompatibilityFloor);
       } catch (error) {
         client.delete?.();
         throw error;
@@ -226,7 +239,7 @@ export class LifeLensCoreBridge {
     if (this.earthScenario(current).available)
       throw Error('지구 시작 위치가 연결된 월드는 이 방식으로 재현할 수 없습니다.');
 
-    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient);
+    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient, this.usesCompatibilityFloor);
     try {
       if (!candidate.createWorld(worldSeed)) throw Error('새 Core 월드 재현에 실패했습니다.');
       const overview = candidate.worldOverview();
@@ -235,6 +248,38 @@ export class LifeLensCoreBridge {
         || !Number.isSafeInteger(minute) || minute < 0)
         throw Error('재현한 Core 월드의 시드 또는 시각이 일치하지 않습니다.');
       return { bridge: candidate, worldSeed, minute, snapshotBase64: candidate.saveSnapshotBase64() };
+    } catch (error) {
+      candidate.dispose();
+      throw error;
+    }
+  }
+
+  /** Create a detached Genesis candidate through the current Core's normal
+   * seed or Earth path. Allocation does not grant the candidate save authority. */
+  prepareExplicitNewWorld(
+    worldSeed: string,
+    earthOrigin: PreparedExplicitNewWorld['earthOrigin'],
+  ): PreparedExplicitNewWorld {
+    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient, this.usesCompatibilityFloor);
+    try {
+      const created = earthOrigin
+        ? candidate.createEarthWorld(worldSeed, earthOrigin.latitudeDeg, earthOrigin.longitudeDeg)
+        : candidate.createWorld(worldSeed);
+      if (!created) throw Error('선택한 조건으로 새 월드를 생성하지 못했습니다.');
+      const overview = candidate.worldOverview();
+      const observedOrigin = candidate.earthScenario(overview);
+      const minute = overview.minute;
+      if (typeof overview.worldSeed !== 'string' || !overview.worldSeed
+        || typeof minute !== 'number' || !Number.isSafeInteger(minute) || minute < 0
+        || (earthOrigin ? (!observedOrigin.available
+          || typeof observedOrigin.latitudeDeg !== 'number' || typeof observedOrigin.longitudeDeg !== 'number'
+          || Math.abs(observedOrigin.latitudeDeg - earthOrigin.latitudeDeg) > 1e-10
+          || Math.abs(observedOrigin.longitudeDeg - earthOrigin.longitudeDeg) > 1e-10)
+          : observedOrigin.available)) throw Error('새 월드의 시드 또는 지구 시작 위치를 확인하지 못했습니다.');
+      return {
+        bridge: candidate, worldSeed: overview.worldSeed, minute,
+        snapshotBase64: candidate.saveSnapshotBase64(), earthOrigin: earthOrigin ? { ...earthOrigin } : null,
+      };
     } catch (error) {
       candidate.dispose();
       throw error;

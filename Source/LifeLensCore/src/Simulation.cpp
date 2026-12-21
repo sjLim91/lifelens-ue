@@ -317,8 +317,13 @@ void advanceFoodSpoilageOneDay(World& world)
             CarriedFreshnessLossPerDay);
     }
     for(auto& storage:world.storageSites){
+        int grade=0;
+        for(const auto& f:world.facilities){
+            if(f.kind==FacilityKind::PrimitiveStorage && f.linkedStorage==storage.id
+               && facilityOperationalAndActive(f)){ grade=f.buildingGrade; break; }
+        }
         storage.inventory.agePlantFoodOneDay(
-            StoredFreshnessLossPerDay);
+            StoredFreshnessLossPerDay*(1.0-0.10*grade));
     }
 }
 
@@ -1476,6 +1481,22 @@ bool Simulation::advancePendingContext(
                     requiresMovement=true;
                 }
             }else{
+                // Comfort can settle when both residents actually meet
+                // before the helper reaches the recipient's former position.
+                // Do not retarget ordinary travel every minute while apart.
+                if(pending.social.intent==SocialIntent::Comfort
+                   && pending.hasSpatialTarget
+                   && !contextActionNearTarget(runtime.pos,pending.targetPos,1)
+                   && contextActionNearTarget(runtime.pos,targetRuntime->second.pos,1)
+                   && !contextActionExpired(pending,world_.minute)){
+                    const Character* recipient=findObservedCharacter(world_,pending.social.target);
+                    if(recipient &&recipient->alive &&recipient->id!=actor.id
+                       &&coreGroundTraversable(world_,runtime.pos)
+                       &&coreGroundTraversable(world_,targetRuntime->second.pos)){
+                        pending.targetPos=targetRuntime->second.pos;
+                        clearNavigation(runtime);
+                    }
+                }
                 if(!pending.hasSpatialTarget
                    ||(pending.social.intent==SocialIntent::FamilyPlanning
                       && !sameGridPos(pending.targetPos,targetRuntime->second.pos))){
@@ -2339,7 +2360,7 @@ bool Simulation::sleepFacilityHasCapacityFor(
     }
 
     const int capacity=std::max(
-        1,settlementPlanningCapacity(facility.kind));
+        1,settlementCapacity(facility));
     int reservations=0;
 
     for(const auto& entry:runtime_){
@@ -3562,6 +3583,24 @@ void Simulation::beginPlan(Character& c,Runtime& r){
     if(r.dependentEscort.active() &&r.dependentEscort.returning
        &&urgentPhysicalGoal==Goal::Idle &&resumeDependentEscort(c,r)){
         return;
+    }
+
+    // An idle listener can stay for the demonstration without a second
+    // command or saved reservation. Never wait for a travelling teacher,
+    // interrupt a commitment, or make the lesson itself grant knowledge.
+    if(planningAllowed && !hasUrgentPhysicalNeed && artifactSafeToLearn(c)
+       && c.personality.openness>=.2 && !r.dependentEscort.active()
+       && !r.tradeJourney.active && !r.gatherProspect.active() && !r.productionPlan.id){
+        for(const auto& entry:runtime_){
+            const auto& lesson=entry.second.pendingContext;
+            if(lesson.kind==ContextActionKind::KnowledgeTeaching
+               && lesson.knowledgeTeachingTechnique==TechniqueId::None
+               && lesson.civilization.experiment==ExperimentKind::ComposeMaterials
+               && lesson.civilization.resourceNode && lesson.knowledgeTeachingTarget==c.id
+               && world_.minute-lesson.issuedMinute<12
+               && contextActionNearTarget(r.pos,entry.second.pos,1)
+               && learnerTrustInTeacher(relationships_,c.id,entry.first)>=.35)return;
+        }
     }
 
     // At the regular 15-minute context cadence, Civilization and Social used
@@ -5019,10 +5058,23 @@ void Simulation::evaluateDailyMortality()
         // this tick. Cancel only the matching custody and escort leg here;
         // an interrupted holder may still be travelling for its own survival.
         for(auto& [holderId,holder]:runtime_){
-            if(holder.dependentEscort.child!=due.id) continue;
+            const bool holdingDependent=holder.dependentEscort.child==due.id;
+            auto& pending=holder.pendingContext;
+            const bool awaitingCare=!holder.dependentEscort.active() && pending.active()
+                && pending.kind==ContextActionKind::Parenting
+                && pending.parentingTarget==due.id;
+            if(!holdingDependent && !awaitingCare) continue;
             const auto* carrier=findFamilyCharacter(world_,holderId);
             if(!carrier || !carrier->alive) continue;
-            auto& pending=holder.pendingContext;
+            if(awaitingCare){
+                // Nothing can settle for this recipient. Free only the
+                // unclaimed approach and never record a care attempt or cost.
+                finishCognitiveStep(holderId,pending.token,
+                    CognitiveStepResult::Cancelled,"dependent-died");
+                pending.clear();
+                if(holder.plan.empty()) clearNavigation(holder);
+                continue;
+            }
             if(pending.kind==ContextActionKind::Parenting
                &&pending.parentingAction==ParentingAction::ToiletAssist
                &&pending.parentingTarget==due.id
@@ -5057,6 +5109,41 @@ void Simulation::evaluateDailyMortality()
         }
         if(pregnancyEnded){
             emit("pregnancy ended because gestational parent "+deceasedName+" died");
+        }
+    }
+
+    // Settle only after all deaths in this batch. A tablet changes custody
+    // once, never through another dying resident. Reading remains paid work.
+    for(const auto& due:dueDeaths){
+        auto* owner=findFamilyCharacter(world_,due.id);
+        if(!owner || owner->alive || owner->deathMinute!=world_.minute)continue;
+        auto& records=owner->civilization.inventory.artifactRecords;
+        const auto origin=runtime_.find(owner->id);
+        if(records.empty() || origin==runtime_.end())continue;
+        for(auto it=records.begin();it!=records.end();){
+            const auto design=artifactDesignId(it->design);
+            Character* heir=nullptr;
+            int bestDistance=0;
+            for(auto& child:world_.characters){
+                if(!artifactSafeToLearn(child))continue;
+                const auto here=runtime_.find(child.id);
+                if(here==runtime_.end())continue;
+                const int distance=manhattan(origin->second.pos,here->second.pos);
+                if(distance>2 || genealogy_.relationBetween(owner->id,child.id)!=KinshipType::Parent)continue;
+                auto& inv=child.civilization.inventory;
+                const auto* known=child.civilization.invention.find(design);
+                if(!known && child.civilization.invention.techniques.size()>=64)continue;
+                if((known && known->reproducible()) || !artifactRecordSlotAvailable(inv)
+                   || std::any_of(inv.artifactRecords.begin(),inv.artifactRecords.end(),
+                        [design](const ArtifactRecord& r){return artifactDesignId(r.design)==design;}))continue;
+                if(!heir || distance<bestDistance || (distance==bestDistance && child.id<heir->id)){
+                    heir=&child;
+                    bestDistance=distance;
+                }
+            }
+            if(!heir){++it;continue;}
+            heir->civilization.inventory.artifactRecords.push_back(std::move(*it));
+            it=records.erase(it);
         }
     }
 

@@ -79,12 +79,20 @@ export interface WildlifeObservation {
   animals: WildlifeAnimalObservation[];
 }
 
+export interface BuildingProgress {
+  buildingGrade?: number;
+  improvementStep?: number;
+  shelterCapacity?: number;
+  nextComponentMaterial?: string;
+  nextComponentUnits?: number;
+}
+
 export type HumanTrace = HumanTracePosition & (
   | { kind: 'ResourceUse'; material: string; quantity: number;
       baselineQuantity: number; renewable: boolean }
   | { kind: 'Residue'; sourceResidentId: string; amount: number;
       intensity: number; radiusTiles: number }
-  | { kind: 'Facility'; sourceResidentId: string; facilityKind: string;
+  | BuildingProgress & { kind: 'Facility'; sourceResidentId: string; facilityKind: string;
       state: string; progress01: number; deliveredMaterialUnits: number;
       requiredMaterialUnits: number; active: boolean; lit: boolean;
       cropPlanted: boolean; cropGrowth01: number; cropMoisture01: number;
@@ -389,6 +397,8 @@ export interface ResidentPresentationDirective {
   civilizationIntent?: string;
   // Older runtimes omit this; absence does not identify an experiment subtype.
   civilizationExperiment?: ResidentPresentationExperiment;
+  /** Only emitted for a revalidated clay bowl in the active production slot. */
+  formingClayBowl?: boolean;
   gatherHungerAtSelection?: number;
   civilizationMaterial?: string;
   civilizationItem?: string;
@@ -805,7 +815,7 @@ export interface CivilizationFacilityRequirement {
   delivered: number;
 }
 
-export interface CivilizationWorldFacility {
+export interface CivilizationWorldFacility extends BuildingProgress {
   id: string;
   kind: string;
   state: string;

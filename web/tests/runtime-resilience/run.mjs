@@ -291,6 +291,46 @@ try {
     }
   });
 
+  await test('explicit Genesis detaches both ordinary and validated Earth Core clients', () => {
+    const originalSeed = '88', requestedSeed = '00042', coreSeed = '42';
+    const oldSave = Buffer.from('original checkpoint A').toString('base64');
+    const newSave = Buffer.from('detached Genesis B').toString('base64');
+    const origin = {latitudeDeg:40.4,longitudeDeg:-3.7};
+    const disposed = [];
+    function fixture(form) {
+      const prior = { worldOverviewJson:()=>text({worldSeed:originalSeed,minute:486,livingResidents:4}),
+        saveSnapshotBase64:()=>oldSave, delete:()=>assert.fail('original authority touched') };
+      return new LifeLensCoreBridge(prior, () => ({
+        newGame: (...args) => { assert.deepEqual(args,[requestedSeed,'',4]); return true; },
+        newEarthGame: (...args) => {
+          assert.deepEqual(args,[requestedSeed,origin.latitudeDeg,origin.longitudeDeg,4]);
+          return form!=='rejected';
+        },
+        worldOverviewJson:()=>text({worldSeed:coreSeed,minute:480,livingResidents:4,generationVersion:4}),
+        earthScenarioJson:()=>text(form==='ordinary'?{available:false}:{
+          available:true,worldSeed:coreSeed,generationVersion:4,source:'CoreEarthScenario',regionId:'44',
+          latitudeDeg:origin.latitudeDeg,longitudeDeg:form==='wrong geo'?3.7:origin.longitudeDeg,
+          originGridX:500,originGridY:600,earthDataVersion:'real-mask-v1',singleOrigin:true,
+          terrainGeographicallyConditioned:false,metricScaleProvisional:true,snapshotPersistence:true,
+        }),
+        saveSnapshotBase64:()=>newSave, delete:()=>disposed.push(form),
+      }));
+    }
+    for (const form of ['ordinary','Earth']) {
+      const prior=fixture(form);
+      const prepared=prior.prepareExplicitNewWorld(requestedSeed,form==='ordinary'?null:origin);
+      assert.equal(prepared.worldSeed,coreSeed,'seed normalization belongs to Core, not the Web form');
+      assert.equal(prepared.minute,480);
+      assert.equal(prepared.snapshotBase64,newSave);
+      assert.equal(prior.saveSnapshotBase64(),oldSave);
+      assert.deepEqual(prepared.earthOrigin,form==='ordinary'?null:origin);
+      prepared.bridge.dispose();
+    }
+    assert.throws(()=>fixture('rejected').prepareExplicitNewWorld(requestedSeed,origin),/선택한 조건/);
+    assert.throws(()=>fixture('wrong geo').prepareExplicitNewWorld(requestedSeed,origin),/지구 시작 위치/);
+    assert.deepEqual(disposed,['ordinary','Earth','rejected','wrong geo']);
+  });
+
   await test('lightweight observer endpoints fail back to legacy snapshots', () => {
     const residents={available:true,residents:[{id:'1',name:'주민'}]};
     const terrain={

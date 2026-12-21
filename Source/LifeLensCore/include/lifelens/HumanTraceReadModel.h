@@ -4,6 +4,7 @@
 #include <string>
 #include <unordered_map>
 #include "CivilizationSpatial.h"
+#include "SettlementDemand.h"
 
 namespace lifelens {
 
@@ -34,6 +35,10 @@ struct HumanTraceObservation {
     double cropMoisture01 = 0.0;
     double cropCare01 = 0.0;
     int cropHarvestUnits = 0;
+    int buildingGrade=0;
+    int improvementStep=0;
+    int shelterCapacity=0;
+    FacilityMaterialRequirement nextComponent{};
 };
 
 struct HumanTraceWindowObservation {
@@ -118,6 +123,11 @@ inline HumanTraceWindowObservation buildHumanTraceWindowObservation(
         trace.pos = facility.pos;
         trace.sourceCharacter = facility.lastWorkedBy;
         trace.facilityKind = facility.kind;
+        trace.buildingGrade=facility.buildingGrade;
+        trace.improvementStep=facility.improvementStep;
+        trace.nextComponent=improvementCost(facility);
+        trace.shelterCapacity=facility.kind==FacilityKind::Shelter && facilityOperationalAndActive(facility)
+            ? settlementCapacity(facility) : 0;
         trace.facilityState = facility.state;
         trace.progress01 = facility.requiredWork > 0.0
             ? std::clamp(facility.constructionWork / facility.requiredWork, 0.0, 1.0) : 0.0;

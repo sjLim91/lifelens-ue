@@ -158,6 +158,94 @@ int main()
     assert(rechecked.size()==4 &&std::none_of(rechecked.begin(),rechecked.end(),
         [](const auto& memory){return memory.nodeId==600;}));
 
+    // Generated v4 source authority also applies when the supported v1
+    // civilization extension did not carry the live position. Sparse fixture
+    // limits observations without changing a generated patch's identity.
+    World legacy(4242001,0,4);
+    legacy.minute=240;
+    legacy.resourceNodes.clear(); // replace constructor compatibility stock, as setupNewGame does
+    const auto start=legacy.establishInitialStartRegion();
+    legacy.materializeNaturalChunk(start.region.coord);
+    const auto generatedFood=std::find_if(
+        legacy.resourceNodes.begin(),legacy.resourceNodes.end(),
+        [](const ResourceNode& candidate){
+            return candidate.material==MaterialKind::PlantFood
+                &&candidate.renewable &&candidate.quantity>0;
+        });
+    assert(generatedFood!=legacy.resourceNodes.end());
+    const ResourceNode authority=*generatedFood;
+    const auto patchPosition=authority.pos;
+    assert(perceptionGridDistance(patchPosition,{0,0})>8);
+    legacy.characters={Character{}};
+    auto& legacyActor=legacy.characters.front();
+    legacyActor.id=1;
+    const auto quantity=authority.quantity;
+    legacy.resourceNodes={authority,node(4242,{0,0})};
+    const auto observedAt=[&](GridPos position,ResourceNodeId id){
+        const auto view=observeLocalResourceProximity(legacy,legacyActor.id,position);
+        return std::any_of(view.nearbyResources.begin(),view.nearbyResources.end(),
+            [&](const auto& fact){return fact.nodeId==id;});
+    };
+    assert(observedAt(patchPosition,authority.id));
+    legacy.resourceNodes.front().pos={}; // omitted by v1 reader, not a movement
+    assert(observedAt(patchPosition,authority.id));
+    assert(!observedAt({patchPosition.x+9,patchPosition.y},authority.id));
+    assert(!observedAt({0,0},authority.id));
+    assert(observedAt({0,0},4242)); // unrelated real origin remains visible
+    // Radius and true occlusion are measured at the recovered patch, not
+    // at the origin. Use an existing opaque operational shelter in the ray.
+    bool testedOcclusion=false;
+    for(const GridPos direction:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+        GridPos near{patchPosition.x+2*direction.x,patchPosition.y+2*direction.y};
+        if(!observedAt(near,authority.id)) continue;
+        ConstructedFacility wall;
+        wall.id=201; wall.kind=FacilityKind::Shelter;
+        wall.state=FacilityState::Operational; wall.active=true;
+        wall.pos={patchPosition.x+direction.x,patchPosition.y+direction.y};
+        legacy.facilities.push_back(wall);
+        assert(!residentHasLineOfSight(legacy,near,patchPosition));
+        assert(!observedAt(near,authority.id));
+        assert(observedAt(patchPosition,authority.id));
+        legacy.facilities.clear();
+        testedOcclusion=true;
+        break;
+    }
+    assert(testedOcclusion);
+    assert(rememberResidentKnownLocalResources(legacy,legacyActor,patchPosition)==1);
+    auto recovered=residentKnownResources(legacyActor,legacy.minute);
+    assert(recovered.size()==1 &&recovered.front().nodeId==authority.id
+        &&recovered.front().position.x==patchPosition.x
+        &&recovered.front().position.y==patchPosition.y
+        &&recovered.front().observedQuantity==quantity);
+    assert(legacy.resourceNodes.front().quantity==quantity
+        &&legacy.resourceNodes.front().pos.x==0 &&legacy.resourceNodes.front().pos.y==0);
+    legacy.resourceNodes.front().quantity=0;
+    ++legacy.minute;
+    assert(rememberResidentKnownLocalResources(legacy,legacyActor,patchPosition)==0);
+    assert(residentKnownResources(legacyActor,legacy.minute).empty());
+    legacy.resourceNodes.front().regenerateDay();
+    assert(legacy.resourceNodes.front().quantity>0);
+    ++legacy.minute;
+    assert(rememberResidentKnownLocalResources(legacy,legacyActor,patchPosition)==1);
+    assert(residentKnownResources(legacyActor,legacy.minute).front().observedQuantity
+        ==legacy.resourceNodes.front().quantity);
+
+    // Neither a wrong ID nor copied/mismatched metadata grants another
+    // node the generated patch's remote position. Non-sentinel positions
+    // use the same observation path as before even in a generated chunk.
+    legacy.resourceNodes.front().id=4243;
+    assert(!observedAt(patchPosition,4243));
+    assert(observedAt({0,0},4243));
+    legacy.resourceNodes.front().id=authority.id;
+    legacy.resourceNodes.front().material=MaterialKind::Fiber;
+    assert(!observedAt(patchPosition,authority.id));
+    assert(observedAt({0,0},authority.id));
+    legacy.resourceNodes.front()=authority;
+    GridPos nonSentinel{0,1};
+    legacy.resourceNodes.front().pos=nonSentinel;
+    assert(observedAt(nonSentinel,authority.id));
+    assert(!observedAt(patchPosition,authority.id));
+
     // This schema uses the existing validated MemoryRecord codec; no binary
     // format, legacy record interpretation or persistent Core field changes.
     Simulation simulation(42);

@@ -21,6 +21,7 @@
 #include "ResourceExploration.h"
 #include "MigrationPressure.h"
 #include "SettlementProgression.h"
+#include "BuildingImprovement.h"
 #include "SettlementProduction.h"
 #include "SocietyEconomy.h"
 #include "World.h"
@@ -28,6 +29,8 @@
 #include "WildlifeSubsistence.h"
 #include "CoreNavigation.h"
 #include "ArtifactInvention.h"
+#include "PracticedWorkDemand.h"
+#include "ArtifactApprenticeship.h"
 
 namespace lifelens {
 
@@ -59,7 +62,8 @@ enum class FacilityBuildAction {
     Plant,
     Water,
     Tend,
-    Harvest
+    Harvest,
+    Improve
 };
 
 inline const char* civilizationIntentName(CivilizationIntent intent)
@@ -92,6 +96,7 @@ inline const char* facilityBuildActionName(FacilityBuildAction action)
         case FacilityBuildAction::Water: return "Water";
         case FacilityBuildAction::Tend: return "Tend";
         case FacilityBuildAction::Harvest: return "Harvest";
+        case FacilityBuildAction::Improve: return "Improve";
         case FacilityBuildAction::None:
         default: return "None";
     }
@@ -241,10 +246,25 @@ inline int storageCountForMaterialNear(
     return total;
 }
 
+// Legacy stockpiles need not have a supporting facility. But a linked
+// stockpile cannot accept new deposits if its only facilities are ruined.
+inline bool settlementStorageAcceptsNewDeposits(const World& world,StorageId storageId)
+{
+    if(storageId==0) return false;
+    bool facilityLinked=false;
+    for(const auto& facility:world.facilities){
+        if(facility.linkedStorage!=storageId || !facilityProvidesStorage(facility.kind)) continue;
+        facilityLinked=true;
+        if(facility.state!=FacilityState::Ruined) return true;
+    }
+    return !facilityLinked;
+}
+
 inline const StorageSite* nearestSettlementStorage(
     const World& world,
     GridPos authoritativePosition,
-    int maxDistance=SettlementServiceRadiusGrid)
+    int maxDistance=SettlementServiceRadiusGrid,
+    bool requireNewDepositAuthority=false)
 {
     const StorageSite* best=nullptr;
     int bestDistance=std::max(0,maxDistance)+1;
@@ -252,11 +272,12 @@ inline const StorageSite* nearestSettlementStorage(
         if(!settlementStorageServesPosition(
             storage,authoritativePosition,maxDistance)) continue;
         const int distance=manhattan(storage.pos,authoritativePosition);
-        if(best==nullptr || distance<bestDistance
-           || (distance==bestDistance && storage.id<best->id)){
-            best=&storage;
-            bestDistance=distance;
-        }
+        if(best!=nullptr && (distance>bestDistance
+           || (distance==bestDistance && storage.id>=best->id))) continue;
+        if(requireNewDepositAuthority
+           && !settlementStorageAcceptsNewDeposits(world,storage.id)) continue;
+        best=&storage;
+        bestDistance=distance;
     }
     return best;
 }
@@ -296,6 +317,8 @@ inline int settlementRepairMaterialDemandNear(
             facility.pos,authoritativePosition)>std::max(0,maxDistance)){
             continue;
         }
+        const auto cost=improvementCost(facility);
+        if(cost.material==material) demand+=cost.required;
         if(settlementFacilityNeedsMaintenance(facility)){
             if(facilityRepairMaterial(facility.kind)==material) ++demand;
             continue;
@@ -1155,6 +1178,7 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
         double maintenanceDemand=0.0;
         double preference=0.0;
         double waterTransportBoost=0.0;
+        int practiceTarget=0;
     };
 
     // Generated resource nodes repeat the same small material set across every
@@ -1235,6 +1259,8 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
                 self.civilization.inventory,
                 techniqueRecipe(
                     TechniqueId::SimpleContainer).inputs);
+        if(requestedMaterial==MaterialKind::Unknown)
+            evaluation.practiceTarget=artifactPracticeTarget(self,material);
         evaluation.waterTransportBoost=
             material==MaterialKind::Clay && !containerInputsReady
                 ? 0.22*std::max(
@@ -1319,6 +1345,7 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
             +0.07*evaluation->preference
             +localBonus
             +evaluation->waterTransportBoost
+            +(evaluation->practiceTarget>0 ? .28 : 0.0)
             -distancePenalty
             +(evaluation->provision && !world.storageSites.empty()
                 ? 0.12*clampCivilization01(
@@ -1348,6 +1375,8 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
                     self.civilization.gatheringSkill));
         if(evaluation->personalTarget>evaluation->held)
             candidate.gatherGoalTarget=evaluation->personalTarget;
+        if(evaluation->practiceTarget>0)candidate.gatherGoalTarget=std::max(
+            candidate.gatherGoalTarget,evaluation->practiceTarget);
         considerCivilizationDecision(best,candidate);
     }
     return best;
@@ -1374,6 +1403,45 @@ inline constexpr std::array<ExperimentKind,17> CivilizationExperimentCatalog={{
     ExperimentKind::AlloyBronze,ExperimentKind::CastBronzeAxe,
     ExperimentKind::CastBronzePick,ExperimentKind::WeavePrimitiveWrap
 }};
+
+// Parents and apprentices who have reproduced what they learned can
+// preserve a practiced design directly on spare material.
+// This produces one personal record, never a society fact or an extra tablet.
+inline bool personalRecordMotivation(const World& world,const Character& self,
+    const ArtifactTechnique& technique)
+{
+    if(!technique.successes || technique.uses<2)return false;
+    if(technique.demonstrations>=2)return true;
+    if(self.childrenIds.empty())return false;
+    for(const auto& child:world.characters){
+        if(child.alive && std::find(self.childrenIds.begin(),self.childrenIds.end(),child.id)
+                           !=self.childrenIds.end())return true;
+    }
+    return false;
+}
+
+inline bool spareRecordMaterial(const Character& self,MaterialKind medium){
+    return (medium==MaterialKind::Clay || medium==MaterialKind::Wood)
+        && self.civilization.inventory.count(ItemKind::RawMaterial,medium)
+           >residentExchangeReserve(self,medium);
+}
+
+inline bool inscribePersonalRecord(const World& world,Character& self,
+    const CivilizationUtilityDecision& decision)
+{
+    auto& inv=self.civilization.inventory;
+    const auto* t=self.civilization.invention.find(decision.resourceNode);
+    if(!t || !artifactSafeToWork(self) || !artifactRecordSlotAvailable(inv)
+       || !personalRecordMotivation(world,self,*t) || decision.quantity!=1
+       || !spareRecordMaterial(self,decision.material))return false;
+    for(const auto& r:inv.artifactRecords)
+        if(artifactDesignId(r.design)==decision.resourceNode)return false;
+    if(!inv.remove(ItemKind::RawMaterial,decision.material,1))return false;
+    inv.artifactRecords.push_back({t->design,self.id,world.minute});
+    self.civilization.invention.record({ArtifactEventKind::Recorded,0,decision.resourceNode,
+        0,world.minute,1,7,1});
+    return true;
+}
 
 inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
     const World& world,
@@ -1429,9 +1497,18 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
             const auto id=artifactDesignId(record.design);
             const auto& known=self.civilization.invention.techniques;
             const auto t=std::find_if(known.begin(),known.end(),[&](const ArtifactTechnique& t){return artifactDesignId(t.design)==id;});
+            if(t==known.end() && known.size()>=64)continue;
             if(t!=known.end()&&(t->reproducible()||world.minute<t->learnedMinute+60))continue;
             candidate.experiment=ExperimentKind::ReadArtifactRecord;candidate.resourceNode=id;
-            candidate.material=record.design.parts.front().material;candidate.utility=0.38;
+            candidate.material=record.design.parts.front().material;
+            // Another maker's notes are a finite learning opportunity.
+            // Only possession and personal experience inform this choice.
+            candidate.utility=0.38;
+            if(record.author!=self.id){
+                candidate.utility+=0.22+0.10*self.personality.curiosity
+                    +0.10*self.civilization.learningSkill;
+                if(t!=known.end() && t->demonstrations>0)candidate.utility+=0.08;
+            }
             considerCivilizationDecision(best,candidate);break;
         }
         const auto proposal=proposeArtifact(self);
@@ -1441,11 +1518,13 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
             candidate.resourceNode=artifactDesignId(proposal->design);
             candidate.quantity=static_cast<int>(std::ceil(measureArtifact(proposal->design).work));
             candidate.material=proposal->design.parts.front().material;
-            candidate.utility=clampCivilization01(0.20+0.22*proposal->score+0.10*self.personality.curiosity);
+            candidate.utility=clampCivilization01(0.20+0.22*proposal->score+0.10*self.personality.curiosity
+                +practicedWorkDemand(self,proposal->design,world.minute)
+                +artifactPracticePriority(self,proposal->design));
             considerCivilizationDecision(best,candidate);
         }
-        if(artifactRecordSlotAvailable(self.civilization.inventory)
-           &&self.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)>0){
+        if(artifactRecordSlotAvailable(self.civilization.inventory)){
+            const bool tablet=self.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)>0;
             for(const auto& t:self.civilization.invention.techniques){
                 if(!t.reproducible())continue;
                 const auto id=artifactDesignId(t.design);
@@ -1453,9 +1532,23 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
                 for(const auto& r:self.civilization.inventory.artifactRecords)
                     recorded|=artifactDesignId(r.design)==id;
                 if(recorded)continue;
-                candidate.experiment=ExperimentKind::RecordArtifact;candidate.resourceNode=id;
-                candidate.material=t.design.parts.front().material;candidate.utility=0.32;
-                considerCivilizationDecision(best,candidate);break;
+                const bool motivated=personalRecordMotivation(world,self,t);
+                if(!tablet && !motivated)continue;
+                CivilizationUtilityDecision writing;
+                writing.intent=CivilizationIntent::Experiment;
+                writing.experiment=ExperimentKind::RecordArtifact;
+                writing.resourceNode=id;
+                writing.material=t.design.parts.front().material;
+                if(!tablet){
+                    writing.item=ItemKind::RecordTablet;
+                    writing.quantity=1;
+                    writing.material=spareRecordMaterial(self,MaterialKind::Clay)
+                        ?MaterialKind::Clay:MaterialKind::Wood;
+                    if(!spareRecordMaterial(self,writing.material))continue;
+                }
+                writing.utility=motivated ? 0.55+0.20*std::min(1.0,t.uses/20.0)+0.12*self.personality.conscientiousness
+                    +0.08*self.civilization.learningSkill : 0.32;
+                considerCivilizationDecision(best,writing);
             }
         }
     }
@@ -1660,6 +1753,49 @@ inline double settlementFacilityNeedPressure(
         world,self,authoritativePosition,kind,demand);
 }
 
+inline CivilizationUtilityDecision buildingImprovementDecision(
+    const World& world,const Character& actor,const ConstructedFacility& f,
+    GridPos pos,const SettlementPopulation* population)
+{
+    CivilizationUtilityDecision d;
+    if(manhattan(pos,f.pos)>SettlementServiceRadiusGrid
+       || !buildingNeedsImprovement(world,f,actor,population)) return d;
+    const auto cost=improvementCost(f);
+    if(cost.required && actor.civilization.inventory.count(
+        ItemKind::RawMaterial,cost.material)<cost.required) return d;
+    d.intent=CivilizationIntent::Craft;
+    d.facilityAction=FacilityBuildAction::Improve;
+    d.facilityKind=f.kind;
+    d.facility=f.id;
+    d.hasFacilityTarget=true;
+    d.facilityTargetPos=f.pos;
+    d.item=ItemKind::RawMaterial;
+    d.material=cost.material;
+    d.quantity=cost.required;
+    // A persisted work ordinal rejects stale jobs after concurrent progress.
+    d.facilityWork=1+f.buildingGrade*BuildingImprovementSteps+f.improvementStep;
+    d.utility=clampCivilization01((f.improvementStep ? 0.85 : 0.73)
+        +0.07*actor.civilization.craftingSkill+0.06*(1.0-f.durability));
+    return d;
+}
+
+inline bool matchesBuildingImprovement(const World& world,const Character& actor,
+    const CivilizationUtilityDecision& d,GridPos pos,const SettlementPopulation* population)
+{
+    if(!d.hasFacilityTarget || d.facilityAction!=FacilityBuildAction::Improve
+       || d.intent!=CivilizationIntent::Craft || d.item!=ItemKind::RawMaterial
+       || d.technique!=TechniqueId::None) return false;
+    for(const auto& f:world.facilities){
+        if(f.id!=d.facility) continue;
+        const auto expected=buildingImprovementDecision(world,actor,f,pos,population);
+        return expected.facilityAction==d.facilityAction && f.kind==d.facilityKind
+            && f.pos.x==d.facilityTargetPos.x && f.pos.y==d.facilityTargetPos.y
+            && d.facilityWork==expected.facilityWork && d.material==expected.material
+            && d.quantity==expected.quantity;
+    }
+    return false;
+}
+
 inline CivilizationUtilityDecision bestSettlementFoundationDecision(
     const World& world,
     const Character& self,
@@ -1667,6 +1803,11 @@ inline CivilizationUtilityDecision bestSettlementFoundationDecision(
     const SettlementPopulation* population=nullptr)
 {
     CivilizationUtilityDecision best;
+    for(const auto& f:world.facilities){
+        if(f.kind==FacilityKind::PrimitiveStorage)
+            considerCivilizationDecision(best,buildingImprovementDecision(
+                world,self,f,authoritativePosition,population));
+    }
     constexpr std::array<FacilityKind,3> kinds={
         FacilityKind::SleepingPlace,
         FacilityKind::Shelter,
@@ -1682,6 +1823,7 @@ inline CivilizationUtilityDecision bestSettlementFoundationDecision(
             world,self.id,kind,authoritativePosition,population);
         const bool restoreNeeded=demand.unmet();
         bool hasRestorableRuin=false;
+        bool extending=false;
 
         for(const auto& facility:world.facilities){
             if(facility.kind!=kind
@@ -1730,6 +1872,13 @@ inline CivilizationUtilityDecision bestSettlementFoundationDecision(
                 continue;
             }
 
+            const auto upgrade=buildingImprovementDecision(
+                world,self,facility,authoritativePosition,population);
+            if(upgrade.facilityAction==FacilityBuildAction::Improve){
+                considerCivilizationDecision(best,upgrade);
+                if(kind==FacilityKind::Shelter) extending=true;
+                continue;
+            }
             if(!settlementFacilityNeedsMaintenance(facility)) continue;
 
             const MaterialKind repairMaterial=facilityRepairMaterial(kind);
@@ -1773,7 +1922,7 @@ inline CivilizationUtilityDecision bestSettlementFoundationDecision(
             // A recoverable local structure owns the demand until residents
             // either restore it or discover/gather its cheaper repair package.
             // Do not create a replacement beside reusable ruins.
-            if(hasRestorableRuin) continue;
+            if(hasRestorableRuin || extending) continue;
 
             const SettlementFacilitySiteOpportunity site=
                 chooseSettlementFacilitySiteFromDemand(
@@ -2834,8 +2983,9 @@ inline CivilizationUtilityDecision bestStoreDecisionAtPosition(
     GridPos authoritativePosition)
 {
     CivilizationUtilityDecision best;
-    const StorageSite* targetStoragePtr=
-        nearestSettlementStorage(world,authoritativePosition);
+    const StorageSite* targetStoragePtr=nearestSettlementStorage(
+        world,authoritativePosition,SettlementServiceRadiusGrid,
+        /*requireNewDepositAuthority=*/true);
     if(targetStoragePtr==nullptr) return best;
 
     // Storage is settlement-local infrastructure. Residents choose the nearest
@@ -3309,7 +3459,7 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
         case CivilizationIntent::Store: {
             StorageSite* storage=findCivilizationStorage(world,decision.storage);
             GridPos storageTarget{};
-            if(!storage
+            if(!storage || !settlementStorageAcceptsNewDeposits(world,storage->id)
                || !resolveCivilizationStorageGridPosition(
                    world,decision.storage,storageTarget)
                || !civilizationExecutionNearTarget(
@@ -3372,12 +3522,15 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
             }
             if(decision.experiment==ExperimentKind::RepairArtifact
                ||decision.experiment==ExperimentKind::RecordArtifact){
+                MaterialKind receiptMaterial=decision.material;
                 result.success=decision.experiment==ExperimentKind::RepairArtifact
-                    ?repairArtifact(self,decision.resourceNode,world.minute)
-                    :artifactSafeToWork(self)&&recordArtifactTechnique(self,decision.resourceNode,world.minute);
+                    ?repairArtifact(self,decision.resourceNode,world.minute,&receiptMaterial)
+                    :decision.item==ItemKind::RecordTablet
+                        ?inscribePersonalRecord(world,self,decision)
+                        :artifactSafeToWork(self)&&recordArtifactTechnique(self,decision.resourceNode,world.minute);
                 result.executed=result.success;result.event.actor=self.id;
                 result.event.type=CivilizationEventType::Crafted;
-                result.event.material=decision.material;return result;
+                result.event.material=receiptMaterial;return result;
             }
             ExperimentContext context;
             context.worldSeed=world.seed;
@@ -3423,6 +3576,36 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
             return result;
         }
         case CivilizationIntent::Craft: {
+            if(decision.facilityAction==FacilityBuildAction::Improve){
+                if(!matchesBuildingImprovement(world,self,decision,authoritativePosition,population))
+                    return result;
+                auto* f=findCivilizationFacility(world,decision.facility);
+                if(!f || (decision.quantity>0 && !self.civilization.inventory.remove(
+                    ItemKind::RawMaterial,decision.material,decision.quantity))) return result;
+                result.facilityId=f->id;
+                result.facilityKind=f->kind;
+                result.facilityAction=decision.facilityAction;
+                result.facilityPos=f->pos;
+                result.facilityDurabilityBefore=f->durability;
+                result.facilityWorkBefore=f->improvementStep;
+                f->lastWorkedBy=self.id;
+                result.facilityWorkAfter=++f->improvementStep;
+                if(f->improvementStep==BuildingImprovementSteps){
+                    ++f->buildingGrade;
+                    f->improvementStep=0;
+                    f->durability=1.0;
+                    result.facilityCompleted=true;
+                }
+                result.facilityDurabilityAfter=f->durability;
+                result.executed=result.success=result.craft.success=true;
+                result.craft.event.actor=self.id;
+                result.craft.event.type=CivilizationEventType::Crafted;
+                result.craft.event.material=decision.material;
+                result.craft.event.quantity=decision.quantity;
+                result.event=result.craft.event;
+                self.civilization.craftingSkill=clampCivilization01(self.civilization.craftingSkill+0.003);
+                return result;
+            }
             if(isSettlementFoundationFacility(decision.facilityKind)
                && decision.facilityAction!=FacilityBuildAction::None){
                 result.facilityKind=decision.facilityKind;
@@ -3896,6 +4079,11 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                     result.craft.event.quantity=loaded;
                     result.event=result.craft.event;
                 }else if(decision.facilityAction==FacilityBuildAction::Ignite){
+                    // The charge may have changed while this resident was
+                    // travelling. Do not ignite a different process or credit
+                    // its settlement to the originally issued technique.
+                    if(furnaceTechniqueForOutput(facility->furnaceOutputMaterial)
+                       !=decision.technique) return result;
                     if(!ignitePrimitiveFurnace(world,self,facility->id)) return result;
                     result.executed=true;
                     result.success=true;
@@ -3905,6 +4093,10 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                 }else if(decision.facilityAction==FacilityBuildAction::CollectMetal){
                     const MaterialKind outputMaterial=
                         facility->furnaceOutputMaterial;
+                    // A paid replacement batch does not fulfill a collection
+                    // decision issued for another process.
+                    if(furnaceTechniqueForOutput(outputMaterial)!=decision.technique)
+                        return result;
                     const int collected=collectPrimitiveFurnaceMetal(
                         world,self,facility->id,std::max(1,decision.quantity));
                     if(collected<=0) return result;
