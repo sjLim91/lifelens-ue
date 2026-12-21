@@ -4045,11 +4045,25 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                     }
                     --water->quantity;
                     if(r.goal==Goal::Drink){
-                        recordContaminatedWaterExposure(
-                            c.health,
-                            world_.environmentalResidues.exposureAt(
-                                r.navigationTarget),
-                            world_.minute);
+                        const double exposure=world_.environmentalResidues.exposureAt(r.navigationTarget);
+                        recordContaminatedWaterExposure(c.health,exposure,world_.minute);
+                        // Custody excludes deliveries by other caregivers. At a
+                        // real bank only, spend a second unit on the same tick
+                        // as the carrier's drink. Never repeat during recovery.
+                        if(r.dependentEscort.active() && water->quantity>0){
+                            const auto id=r.dependentEscort.child;
+                            auto* child=findFamilyCharacter(world_,id);
+                            const auto held=runtime_.find(id);
+                            if(child && child->alive && requiresDirectCare(child->lifeStage)
+                               && child->needs.thirst>ParentingFeedNeedThreshold
+                               && child->needs.thirst>=ruleset_.utilityAI.urgentThreshold
+                               && held!=runtime_.end() && sameGridPos(held->second.pos,r.pos)){
+                                --water->quantity;
+                                child->needs.apply({0,-ParentingWaterRelief,0,0,0});
+                                recordContaminatedWaterExposure(child->health,exposure,world_.minute);
+                                emit(c.name+" gave "+child->name+" water at the source");
+                            }
+                        }
                     }
                 }else if(!consumePortableWater(
                     c.civilization.inventory,1)){
