@@ -9,6 +9,31 @@ export function fieldQuarterViewF2cChecks({test,source,chunk,windowOf}){
     =source('render/field-weather-presentation.ts');
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
+  const {FieldFrameLoop}=source('render/field-frame-loop.ts');
+  test('D07 frame cadence is display-independent with one queued callback and no burst after a stall',()=>{
+    for(const rate of [30,60,90,120,144]){
+      const queue=new Map();let id=0,draws=0,enabled=true;
+      const host={
+        requestAnimationFrame(fn){queue.set(++id,fn);return id;},
+        cancelAnimationFrame(n){queue.delete(n);},
+      };
+      const loop=new FieldFrameLoop(()=>enabled,()=>{draws++;loop.wake();},host);
+      const step=now=>{
+        assert.equal(queue.size,1);
+        const fn=[...queue.values()][0];queue.clear();fn(now);
+      };
+      loop.wake();loop.wake();
+      for(let tick=0;tick<rate*3;tick++)step(10+tick*1000/rate);
+      assert.equal(draws,90);
+      step(9000);step(9001);assert.equal(draws,91);
+      enabled=false;step(9100);loop.wake();
+      assert.equal(queue.size,0);assert.equal(draws,91);
+      enabled=true;loop.wake();step(9800);assert.equal(draws,92);
+      const late=[...queue.values()][0];
+      loop.dispose();late(9900);loop.wake();
+      assert.equal(queue.size,0);assert.equal(draws,92);
+    }
+  });
 
   test('F2d reference field avoids giant diamond tiles and preserves invertible Core height',()=>{
     for(const view of [

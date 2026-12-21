@@ -1568,6 +1568,7 @@ export function deriveObservationEvents(
   nextCivilization?: CivilizationWorldPayload,
   previousWorldObjects?: WorldObjectsPayload,
   nextWorldObjects?: WorldObjectsPayload,
+  confirmedResidentDeaths: readonly Resident[] = [],
 ): ObservationEvent[] {
   if (!sameWorld(previousWorld, nextWorld)) {
     return [];
@@ -1578,6 +1579,20 @@ export function deriveObservationEvents(
     previousResidents.map((resident) => [resident.id, resident]),
   );
   const events: ObservationEvent[] = [];
+  const emittedDeaths = new Set<string>();
+  for (const resident of confirmedResidentDeaths) {
+    const at = resident.deathMinute;
+    if (resident.alive !== false || typeof at !== 'number' || !Number.isSafeInteger(at) || at < 0 || at > minute) continue;
+    const event: ResidentLifeEvent = { type: 'Death', minute: at };
+    const id = `life:${lifeEventCanonicalKey(resident.id, event)}`;
+    if (emittedDeaths.has(id)) continue;
+    emittedDeaths.add(id);
+    events.push({
+      id, kind: 'life', minute: at, residentId: resident.id,
+      residentName: residentDisplayName(resident.name), ...residentFocus(resident),
+      summary: lifeSummary(resident, event), importance: lifeImportance('Death'),
+    });
+  }
 
   const exactSocial = exactSocialEvents(
     previousSocialEvents,

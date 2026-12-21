@@ -1,3 +1,4 @@
+import { FieldFrameLoop } from './render/field-frame-loop';
 import { restoreDurableRuntime } from './runtime/durable-runtime-restore';
 import { shadowObserver } from './cognition/shadow-observer';
 import { residentAI } from './cognition/live-resident-ai';
@@ -548,6 +549,7 @@ export function startObserverEngine(): () => void {
           selectedHumanTraceId: selected.selectedHumanTraceId,
           selectedSettlementId: selected.selectedSettlementId,
         });
+        fieldFrames.wake();
       } catch (error) {
         enterCanvasFailover('현장 관찰 화면을 안전한 2D 화면으로 전환합니다.', error);
       }
@@ -605,7 +607,7 @@ export function startObserverEngine(): () => void {
       socialEvents: snapshot.socialEvents,
       civilization: snapshot.civilization,
       worldObjects: snapshot.worldObjects,
-    });
+    }, snapshot.confirmedResidentDeaths);
     observerStore.updateCamera({
       centerChunkX: centerX,
       centerChunkY: centerY,
@@ -691,7 +693,17 @@ export function startObserverEngine(): () => void {
         // Only this world's already-restored/committed lineage can authorize
         // replacement. Merely reading the latest slot could adopt another writer's row.
         const predecessor = lastDurableCheckpoint;
-        if (!predecessor || previousCore.worldOverview().worldSeed !== worldSeed)
+        if (!predecessor) {
+          // A failed first autosave left a live world, not a confirmed checkpoint.
+          // A rejected replay must not replace that document's save warning.
+          const failure = storageNotice?.failedSave;
+          if (!failure || failure.generation !== generation || failure.seed !== worldSeed) {
+            storageStatus('현재 월드의 저장본을 확인하지 못해 시드 재현을 시작하지 않았습니다. 저장이 확인되기 전에는 탭을 닫지 마세요.',
+              undefined, { seed: worldSeed, generation });
+          }
+          return false;
+        }
+        if (previousCore.worldOverview().worldSeed !== worldSeed)
           throw Error('재현하기 전 현재 시드의 저장본을 확인하지 못했습니다.');
         if (predecessor.worldSeed !== worldSeed || predecessor.earthOrigin !== null)
           throw new SeedReplayPredecessorChanged('기존 월드 저장이 달라져 재현으로 교체하지 않았습니다.');
@@ -1251,7 +1263,14 @@ export function startObserverEngine(): () => void {
           restoreDurableRuntime(core, handoff);
           ordinaryValid = true;
         } catch {
-          // Do not preserve/retry an invalid or unsupported ordinary record.
+          if (core.usesCompatibilityFloor) {
+            // The floor cannot distinguish a newer format from damaged bytes.
+            // Keep the exact handoff and its durable predecessor unchanged.
+            // Running A here could autosave and strand the newer handoff.
+            ownedCore = null;
+            core.dispose();
+            throw Error('호환 모드에서 더 최신 기록을 열 수 없습니다. 기존 저장과 최신 기록은 그대로 보관했습니다. 이 탭을 새로고침해 다시 시도해 주세요.');
+          }
           restoreDurableRuntime(core, durable);
         }
         if (ordinaryValid) {
@@ -1275,9 +1294,7 @@ export function startObserverEngine(): () => void {
           }
         }
       }
-      if (retainedOrdinaryExit) {
-        if (!heldOrdinary || heldOrdinary.worldSeed === saved?.worldSeed) retainedOrdinaryExitGeneration = storageWorld;
-      } else clearTabExitCheckpoint();
+      if (!retainedOrdinaryExit) clearTabExitCheckpoint();
       if (stopped) return;
       worldSession = new WorldSession(core, residentContinuity, Boolean(saved));
       shadowObserver.attach(core);
@@ -1291,6 +1308,10 @@ export function startObserverEngine(): () => void {
         // Old wall timestamps only order saves; never imply skipped Core minutes.
         activeEarthOrigin = saved.earthOrigin;
         resetAfterWorldCreated(false);
+        // Bind to the generation assigned by the restore reset, not pre-boot.
+        if (retainedOrdinaryExit && (!heldOrdinary || heldOrdinary.worldSeed === saved.worldSeed)) {
+          retainedOrdinaryExitGeneration = storageWorld;
+        }
       } else {
         createWorld('', true);
       }
@@ -1327,14 +1348,14 @@ export function startObserverEngine(): () => void {
     }
   }, 15000);
 
-  // Interpolate presentation between authoritative half-second Core reads.
-  const fieldMotionTimer=window.setInterval(()=>{
-    if(fieldRenderer && worldSession && !fastForwardRunning
-      && observerStore.getSnapshot().simulationSpeed>0)drawWorld();
-  },100);
+  const fieldFrames=new FieldFrameLoop(
+    ()=>!!fieldRenderer&&!!worldSession&&!stopped&&!fastForwardRunning
+      &&!worldViewOccluded&&!document.hidden&&observerStore.getSnapshot().simulationSpeed>0,
+    drawWorld,
+  );
   void boot();
   return () => {
-    window.clearInterval(fieldMotionTimer);
+    fieldFrames.dispose();
     window.clearInterval(checkpointTimer);
     document.removeEventListener('visibilitychange', onWorldVisibility);
     window.removeEventListener('pagehide', onWorldPageHide);

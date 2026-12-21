@@ -2,6 +2,57 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-21 01:37 KST — S13 개인 설계 기록
+
+- 기준 77053dd, core/practiced-family-record 구현 68c8c22. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323) 01:37 KST 520개, 신규 없음.
+- [기록 생산 근거](../docs/OPEN_ENDED_INVENTION_v1.md). test_family_record_production 및 시드 20 새 게임 120일. 다음은 공개 WASM에서 112972분 작성 재현과 L07 아동 물자 공급 별도 검증.
+
+## 2026-12-20 23:48 KST — S13·S14 실물 기록의 상속과 재현
+
+- 기준 `9db6e70`, `core/record-inheritance` 구현 `32f5778`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323) 23:48 KST 댓글 520개, 신규 없음.
+- [통제 실험과 자연 관측 분리](../docs/OPEN_ENDED_INVENTION_v1.md). `test_record_inheritance` 인계 후 두 번 판독·제작·사용. 후속은 `ll_invention_audit <seed> 2500 4`에서 자연 출생·학습 연령·부모 접촉과 실제 전승 대조. 공개판은 배포 후 719분 저장본으로 재검증.
+
+## 2026-12-20 19:45 KST — A-03/S12 D08 실물 전수와 도예
+
+- 기준 `87d516e`, `core/apprentice-relay` 전수 `326f60a`, 현장 표현 `1951729`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323) 19:44 KST 520건 확인, 최신 19:28:35 수정. 추가 지시 없음.
+- [새 게임과 통제 실험 구분](../docs/OPEN_ENDED_INVENTION_v1.md). 로컬 CTest 14개, 반복 실행, 웹 표시 검사 236개, 타입·빌드 통과. 시드 2041 제작 중 3892분·완료 후 3900분을 비교했다. 재개 시 공식 검사·공개 런타임에서 시드 20과 2041 대조.
+
+## 2026-12-20 17:47 KST — A-03/S11 작업량과 실제 개량 행동
+
+- 기준 `cc5b3a0`, `core/practiced-need` 구현 `9e404d2`, 동률 운반구 선택 `2233886`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 17:47 KST 519건 확인, 최신 17:03:10 수정, 추가 지시 없음.
+- [사용 경험과 행동 선택](../docs/OPEN_ENDED_INVENTION_v1.md) 시드 2041 주민 2의 3885분 실험 명령, 3892분 저장, 3899분 점토 3단위 정산과 제작, 4248분 동일 실물 사용. 재개 시 `test_practiced_work_demand`, 공식 Core·웹 검사와 실제 배포 런타임을 확인한다. 전승·장기 보급률은 별도다.
+
+## 2026-12-20 12:33 KST — A-03/S11 실사용에 따른 개량
+
+- 기준 `4a48118`, `core/practiced-refinement` 구현 `0b299d7`, 재시도 비용 수정 `f9502c5` (#1569). [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 12:30 KST 댓글 519건과 수정분 확인, 같은 작업의 신규 지시 없음. 출처 보존과 수리 기록은 별도 작업이다.
+- [개량 검증](../docs/OPEN_ENDED_INVENTION_v1.md) 신규 CTest `test_practiced_refinement` 및 이전에 실패한 기억·채집 3건 포함 8건 통과. 다음 확인은 자연 연속 개량·후속 전수와 장기 생존, 기존 Core 배포 절차다.
+
+## 2026-12-20 11:40 KST — D07 확대 및 급회전 검수
+
+- 기준 `1ff705f`, `art/field-footing` 구현 `d09c101`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 11:39 KST 519건, 마지막 수정 11:35 KST, 관련 신규 지시 없음.
+- [직진·회전 회귀](../docs/graphics-v4/PROGRESS.md) 화면 236건, 복원 24건, 빠른 진행, 타입 및 빌드 성공. 재개 시 배포본의 화면 갱신과 실제 휴대전화 검수를 구분한다.
+
+## 2026-12-20 11:19 KST — D07 현장 보행
+
+- 기준 `3f65b4f`, `art/field-gait` 구현 `17a0001`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 11:18 KST 519건, 마지막 수정 11:06, 관련 신규 지시 없음.
+- [보행 검증](../docs/graphics-v4/PROGRESS.md) 화면 234건, 복원 24건, 빠른 진행, 타입과 빌드 통과. 다음은 공개판의 연속 이동 확인과 실제 기기 검수.
+
+## 2026-12-20 10:48 KST — D07 2.5D 주민 화면 갱신
+
+- 기준 `ba9c1b4`, `art/field-cadence` 구현 `636f896`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 10:47 KST 519건, 최근 수정 12월 19일 19:30. #1147의 선택형 지형 시험과 분리된 기본 2.5D 화면 갱신이다.
+- 3b59a3d 공개 Chromium 390×844 DPR 2에서 10분 동안 주민이 관측된 프레임 간격 p95 100.1ms. 기존 Core를 사용한 로컬 20초 33.4ms는 예비값이다. 화면 밖에 있는 주민의 동작·실기기 성능은 판정하지 않는다.
+- 재개 시 실제 main·PR 검사와 Pages 버전 대조 후 공개 실행에서 브라우저 콜백과 주민 그리기 간격을 따로 확인한다. 일시정지·가림·빠른 진행에서 추가 그리기 중단, Core 시간·위치·저장 불변.
+
+## 2026-12-19 18:36 KST — D06~D08 2.5D 생활 동작
+
+- 기준 `363f703`, `art/field-craft` 구현 `1b5c633`·회귀 `4596bad`·캐시 `a808395`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 18:34 KST 519개 확인. #1564 모바일 가림 수정 보존.
+- [동작별 범위와 검증](../docs/graphics-v4/PROGRESS.md). 시드 77 자료 재생 11종, 화면 회귀 229건. 재개 시 최신 main과 검사·공개 브라우저·실제 성능 대조. Core와 3D·선택 영역은 변경하지 않는다.
+
+## 2026-12-19 18:11 KST — D05~D08 현장 주민
+
+- `art/resident-atelier` 구현 `7c68524`, 기준 `e06f573`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7861159982) 18:10 확인 519건, 최근 수정 18:08. #1536 수면 선택 영역과 Core 무변경.
+- [변경 범위와 검증](../docs/graphics-v4/PROGRESS.md). 화면 회귀 226건 통과. 재개 시 현재 main과 PR 검사, 실제 모바일 크기 비교, Pages와 외부 확인 순으로 진행.
+
 ## 2026-12-19 11:24 KST — AS8/A-23 개별 시설 증개축
 
 - main [#1544](https://github.com/sjLim91/lifelens-ue/pull/1544) `37a817b` → `work/individual-building` 구현 `68b97aa`. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 11:24 KST 518개, 최근 수정 11:24, 마지막 댓글 7836939114. 별도 제련 수거 수정 반영.

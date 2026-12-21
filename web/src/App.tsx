@@ -234,6 +234,7 @@ function ObserverPanel({
   }, [snapshot.selectedResidentId]);
 
   const createWorld = (): void => {
+    if (controlsDisabled || !window.confirm('현재 세계를 종료하고 새 월드를 생성할까요?')) return;
     setSeedError(false);
     observerActions.createWorld('');
   };
@@ -245,6 +246,7 @@ function ObserverPanel({
       return;
     }
 
+    if (controlsDisabled || !window.confirm(`현재 세계를 종료하고 시드 #${trimmed}로 다시 시작할까요?`)) return;
     setSeedError(false);
     observerActions.createWorld(trimmed);
   };
@@ -925,7 +927,11 @@ export default function App() {
         onView={setMobileModal}
         onClose={() => setMobileModal(null)}
       />
-      <SettlementDetail snapshot={snapshot} />
+      {/* On mobile, the chosen place already opens its own detail. Do not
+          cover it with the implicitly selected settlement. */}
+      {(!mobileViewport || !snapshot.selectedHumanTraceId) && (
+        <SettlementDetail snapshot={snapshot} />
+      )}
       {showRegionMap && (
         <RegionMapPreview
           returnFocusTo={regionMapOpener.current}

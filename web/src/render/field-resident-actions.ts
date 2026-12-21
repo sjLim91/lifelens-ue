@@ -1,5 +1,6 @@
 import { resolveResidentSemanticMotion } from './resident-semantic-motion';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+import { formingPottery } from './field-figure-gesture';
 import { residentPortableRepair } from './resident-portable-repair';
 import { residentLifeStageForAge } from './resident-life-presentation';
 import { residentHuntPrey } from './resident-hunt-presentation';
@@ -133,6 +134,7 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
       return {pose:'talk',tool:null};
     return none;
   }
+  if(formingPottery(p))return {pose:'craft',tool:null};
   if (p.civilizationIntent==='Hunt') {
     const prey=residentHuntPrey(resident,animals,x,y);
     return prey ? {pose:'huntWatch',tool:null,prey} : none;
