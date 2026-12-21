@@ -191,5 +191,24 @@ int main()
         }
         assert(settled);
     }
+    // The first material alone must never spawn a clay workpiece.
+    Simulation pottery(2041,0,4);
+    pottery.setupNewGame();
+    pottery.runMinutes(3892-pottery.world().minute);
+    auto mid=pottery.captureSnapshot();
+    const auto hasClay=[](const SimulationStateSnapshot& state){
+        WebClientBridge bridge;
+        const auto before=encode(state);
+        assert(bridge.restoreSnapshotBase64(before));
+        const auto json=bridge.residentsJson();
+        assert(bridge.saveSnapshotBase64()==before);
+        return json.find("\"formingClayBowl\":true")!=std::string::npos;
+    };
+    assert(hasClay(mid));
+    auto& command=mid.runtime.at(2).pendingContext;
+    ++command.civilization.resourceNode;
+    assert(!hasClay(mid));
+    pottery.runMinutes(8);
+    assert(!hasClay(pottery.captureSnapshot()));
     std::cout<<"PASS exact pending experiment subtype; no inactive, unrelated or coarse event subtype; same snapshot bytes\n";
 }

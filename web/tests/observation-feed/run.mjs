@@ -1618,4 +1618,25 @@ testCase('heat-capable construction completion does not imply ignition', () => {
   const restored = lookup('Furnace', { active: true, lit: false, durability: .6 }, { state: 'Ruined', durability: .2 });
   assert.match(restored?.summary ?? '', /복구되어 다시 사용 가능해짐/);
 });
+testCase('render only confirmed recent Core death; absence or stale action does not establish death', () => {
+  const actual = { ...resident(), id: '2', name: 'Hyunwoo', alive: false, deathMinute: 51,
+    hasPosition: true, gridX: 542, gridY: 1134,
+    presentation: {active: true, kind: 'Physical', physicalGoal: 'Drink', phase: 'Interacting'} };
+  const next = [resident()];
+  const previous = [resident(), { ...actual, alive: true, deathMinute: undefined }];
+  const derive = (explicit, later=world(52)) => deriveObservationEvents(
+    world(50), previous, later, next,
+    undefined, undefined, undefined, undefined, undefined, undefined, explicit,
+  ).filter(event => event.residentId === '2' && event.summary.includes('사망'));
+  assert.equal(derive([]).length, 0);
+  for (const bad of [{ ...actual, alive: undefined }, { ...actual, alive: true },
+    { ...actual, deathMinute: undefined }, { ...actual, deathMinute: 50.5 },
+    { ...actual, deathMinute: 53 }]) assert.equal(derive([bad]).length, 0);
+  assert.equal(derive([actual], world(52, 0, 'different')).length, 0);
+  const fresh = derive([actual]);
+  assert.equal(fresh.length, 1);
+  assert.equal(fresh[0].summary, '현우가 사망함');
+  assert.equal(fresh[0].minute, 51);
+  assert.deepEqual([fresh[0].focusGridX, fresh[0].focusGridY], [542, 1134]);
+});
 console.log(passed + ' observation-feed regression checks passed');
