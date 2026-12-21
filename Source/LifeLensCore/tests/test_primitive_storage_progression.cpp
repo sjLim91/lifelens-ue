@@ -374,6 +374,36 @@ int main()
     CHECK(decoded.world.characters[0].civilization.knowledge.knowsAtLeast(
         TechniqueId::PrimitiveStorage,KnowledgeLevel::Reproducible));
 
+    // Stock still exists after a collapse, but a new deposit must not use
+    // the ruin. A decision made before the collapse cannot settle either.
+    auto& storage=world.storageSites.front();
+    auto& facility=world.facilities.front();
+    const GridPos storagePosition=storage.pos;
+    auto initialDeposit=store;
+    initialDeposit.quantity=1;
+    const auto deposited=executeCivilizationDecisionAtPosition(
+        world,resident,initialDeposit,storagePosition);
+    CHECK(deposited.success && deposited.event.quantity==1);
+    const int heldBefore=resident.civilization.inventory.count(store.item,store.material);
+    CHECK(applyFacilityWear(facility,facility.durability));
+    CHECK(facility.state==FacilityState::Ruined);
+    CHECK(bestStoreDecisionAtPosition(world,resident,storagePosition).intent
+        !=CivilizationIntent::Store);
+    const auto rejected=executeCivilizationDecisionAtPosition(
+        world,resident,store,storagePosition);
+    CHECK(!rejected.executed && !rejected.success && rejected.event.quantity==0);
+    CHECK(resident.civilization.inventory.count(store.item,store.material)==heldBefore);
+    CHECK(storage.inventory.count(store.item,store.material)==1);
+
+    auto retrieve=store;
+    retrieve.intent=CivilizationIntent::Retrieve;
+    retrieve.quantity=1;
+    const auto recovered=executeCivilizationDecisionAtPosition(
+        world,resident,retrieve,storagePosition);
+    CHECK(recovered.success && recovered.event.quantity==1);
+    CHECK(resident.civilization.inventory.count(store.item,store.material)==heldBefore+1);
+    CHECK(storage.inventory.count(store.item,store.material)==0);
+
     std::cout << "primitive storage progression passed\n";
     return 0;
 }
