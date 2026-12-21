@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-21 15:36 KST — 열린 PR 우선 처리와 장부 연결
+
+- 실제 기준 `8ab34d7a`, 공개 Pages `8a000ac5`. [#1179 520개 및 최신 인계](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323) 대조, 새 외부 지시 없음. 공개·부분 인수와 남은 하위 작업은 [기존 통합 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#2026-12-10--승인된-통합-재설계-실행-연결)의 각 행에 연결했다.
+- 우선 점검한 36개 중 5개 공개(#1533/#1536/#1531/#1557/#1527), 중복 5개 및 별도 증거 보존 #1146 종료(브랜치 삭제 없음). 당시 25개 열림. 이후 #1551은 정확 공식 Core·Chrome 검증과 공개 부팅 통과(main `e5cd2044`, Pages `03dcf164`); [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/50745679172). 다음은 #1522의 새 정확 Core 조회·저장 검증. #1575는 테스트 전용 불필요 재배포를 막고, #1572는 상세 조회·저장 재열기 전까지 보류한다. 127개 승인 초기 범위와 24개 보류 및 과거 인수 집계는 변경하지 않는다.
+
 ## 2026-12-21 01:37 KST — S13 개인 설계 기록
 
 - 기준 77053dd, core/practiced-family-record 구현 68c8c22. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323) 01:37 KST 520개, 신규 없음.
