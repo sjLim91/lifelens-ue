@@ -397,6 +397,8 @@ export interface ResidentPresentationDirective {
   civilizationIntent?: string;
   // Older runtimes omit this; absence does not identify an experiment subtype.
   civilizationExperiment?: ResidentPresentationExperiment;
+  /** Only emitted for a revalidated clay bowl in the active production slot. */
+  formingClayBowl?: boolean;
   gatherHungerAtSelection?: number;
   civilizationMaterial?: string;
   civilizationItem?: string;

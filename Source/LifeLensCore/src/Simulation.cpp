@@ -3585,6 +3585,24 @@ void Simulation::beginPlan(Character& c,Runtime& r){
         return;
     }
 
+    // An idle listener can stay for the demonstration without a second
+    // command or saved reservation. Never wait for a travelling teacher,
+    // interrupt a commitment, or make the lesson itself grant knowledge.
+    if(planningAllowed && !hasUrgentPhysicalNeed && artifactSafeToLearn(c)
+       && c.personality.openness>=.2 && !r.dependentEscort.active()
+       && !r.tradeJourney.active && !r.gatherProspect.active() && !r.productionPlan.id){
+        for(const auto& entry:runtime_){
+            const auto& lesson=entry.second.pendingContext;
+            if(lesson.kind==ContextActionKind::KnowledgeTeaching
+               && lesson.knowledgeTeachingTechnique==TechniqueId::None
+               && lesson.civilization.experiment==ExperimentKind::ComposeMaterials
+               && lesson.civilization.resourceNode && lesson.knowledgeTeachingTarget==c.id
+               && world_.minute-lesson.issuedMinute<12
+               && contextActionNearTarget(r.pos,entry.second.pos,1)
+               && learnerTrustInTeacher(relationships_,c.id,entry.first)>=.35)return;
+        }
+    }
+
     // At the regular 15-minute context cadence, Civilization and Social used
     // to evaluate the exact same unified utility graph independently when the
     // first probe did not choose Civilization. Cache that pure result once.
@@ -5091,6 +5109,41 @@ void Simulation::evaluateDailyMortality()
         }
         if(pregnancyEnded){
             emit("pregnancy ended because gestational parent "+deceasedName+" died");
+        }
+    }
+
+    // Settle only after all deaths in this batch. A tablet changes custody
+    // once, never through another dying resident. Reading remains paid work.
+    for(const auto& due:dueDeaths){
+        auto* owner=findFamilyCharacter(world_,due.id);
+        if(!owner || owner->alive || owner->deathMinute!=world_.minute)continue;
+        auto& records=owner->civilization.inventory.artifactRecords;
+        const auto origin=runtime_.find(owner->id);
+        if(records.empty() || origin==runtime_.end())continue;
+        for(auto it=records.begin();it!=records.end();){
+            const auto design=artifactDesignId(it->design);
+            Character* heir=nullptr;
+            int bestDistance=0;
+            for(auto& child:world_.characters){
+                if(!artifactSafeToLearn(child))continue;
+                const auto here=runtime_.find(child.id);
+                if(here==runtime_.end())continue;
+                const int distance=manhattan(origin->second.pos,here->second.pos);
+                if(distance>2 || genealogy_.relationBetween(owner->id,child.id)!=KinshipType::Parent)continue;
+                auto& inv=child.civilization.inventory;
+                const auto* known=child.civilization.invention.find(design);
+                if(!known && child.civilization.invention.techniques.size()>=64)continue;
+                if((known && known->reproducible()) || !artifactRecordSlotAvailable(inv)
+                   || std::any_of(inv.artifactRecords.begin(),inv.artifactRecords.end(),
+                        [design](const ArtifactRecord& r){return artifactDesignId(r.design)==design;}))continue;
+                if(!heir || distance<bestDistance || (distance==bestDistance && child.id<heir->id)){
+                    heir=&child;
+                    bestDistance=distance;
+                }
+            }
+            if(!heir){++it;continue;}
+            heir->civilization.inventory.artifactRecords.push_back(std::move(*it));
+            it=records.erase(it);
         }
     }
 
