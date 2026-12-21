@@ -82,7 +82,7 @@ async function build(dir,label,vite){
   const check=label==='stock'?baseTree:candidateTree;
   assert.equal(git('-C',dir,'rev-parse','HEAD^{tree}'),check);
   const s=await vite.createServer({root:web,configFile:join(web,'vite.config.ts'),cacheDir:join(temp,label+'-vite-cache'),
-    server:{host:'127.0.0.1',port:0,strictPort:true,hmr:false},clearScreen:false});
+    server:{host:'127.0.0.1',port:label==='stock'?4173:4174,strictPort:true,hmr:false},clearScreen:false});
   servers.push(s);await s.listen();
   const address=s.httpServer.address(),origin='http://127.0.0.1:'+address.port;
   for(const [name,digest] of Object.entries(pins)){
@@ -207,6 +207,7 @@ try{
   await caseRun('stock',a);await caseRun('candidate',b);
   note('status.txt','PASS: exact stock red and candidate green in normal Chromium input pipeline; not physical device');
 }catch(e){
+  console.error('D01 first failure:',e.stack??e.message);
   note('status.txt','STOPPED: '+e.message+'\nNormal Chromium gate not satisfied.');
   process.exitCode=1;
 }finally{
