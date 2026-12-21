@@ -399,11 +399,14 @@ const residentFrames:Record<FieldActionPose,readonly number[]>={
   talk:[4],teach:[4],care:[4],huntWatch:[4],restLow:[4],
 };
 
+type FieldResidentSleepPaint = 'prone' | 'ground-only';
+
+// Sleep selection follows what the active rig actually painted on this frame.
 export function drawFieldResident(
   ctx:CanvasRenderingContext2D,
   r:Resident,x:number,y:number,width:number,height:number,
   frame:FieldResidentFrame,art?:FieldSpritePainter,
-):void {
+):FieldResidentSleepPaint|undefined {
   if(frame.pose==='walk'&&frame.displayFacing)frame={...frame,facing:frame.displayFacing};
   const a=fieldResidentPalette(r);
   const back=frame.facing==='N'||frame.facing==='NE'||frame.facing==='NW';
@@ -451,7 +454,8 @@ export function drawFieldResident(
         ...fieldFigureCondition(r),track:frame.track,gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo,
         grip:frame.tool||frame.woodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
       });
-    if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){
+    // Never substitute a standing body for confirmed sleep while its sheet loads.
+    if(!painted && frame.pose!=='idle' && frame.pose!=='restLow' && !sleep){
       // Preserve the same wardrobe and heading while an action sheet loads.
       art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage,undefined,a);
     }
@@ -471,7 +475,7 @@ export function drawFieldResident(
     // Until the matching base sheet is ready, keep the ground contact only.
     // Loading and failed requests must never switch to the old character.
     ctx.restore();
-    return;
+    return sleep?(painted?'prone':'ground-only'):undefined;
   }
   if(art?.drawResidentFrame){
     const keys=residentFrames[frame.pose];
@@ -481,7 +485,7 @@ export function drawFieldResident(
     if(painted){
       if(frame.pose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
       ctx.restore();
-      return;
+      return undefined;
     }
   }
   if(sleep){
@@ -634,4 +638,5 @@ export function drawFieldResident(
   ctx.quadraticCurveTo(0,-68,8,-74);ctx.stroke();
   if(frame.pose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
   ctx.restore();
+  return undefined;
 }
