@@ -55,7 +55,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | L04 | A-08, M4-05 | 계약 확장 | L03 | 임신 상태→태아 성장·손실·출산 결과 |
 | L05 | A-08, M4-05 | 계약 확장 | L03, L04 | 산후 생리 회복과 재번식 적격·의사 |
 | L06 | A-08, A-20, M5-04 | 계약 확장 | L04, L05, P05, P08 | 수유 모체 비용·아동 실제 섭취·자격 |
-| L07 | A-08, M5-04 | 보강 | K07, L06 | 돌봄 공급·접촉 및 보호자 자격의 경합 [#1575](https://github.com/sjLim91/lifelens-ue/pull/1575) 자정 이후 실제 급수·식품 부패·복원 회귀 테스트 후보는 직전 Core에서 집중 통과, 최신 합본 테스트 미실행·미병합. |
+| L07 | A-08, M5-04 | 보강 | K07, L06 | 돌봄 공급·접촉 및 보호자 자격의 경합 [#1575](https://github.com/sjLim91/lifelens-ue/pull/1575) 자정 이후 실제 급수·식품 부패·복원 회귀 테스트 후보는 직전 Core에서 집중 통과, 최신 합본 테스트 미실행·미병합. [12/21 실제 인수 증거와 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323): 기존 자연 저장의 공개 Core 90분에서 보호자 식사·화장실 동행 뒤 아동 돌봄과 허기·갈증 완화, 같은 WASM 복원 일치. 별개 90분 자연 입력에서 보호자가 본인 물 1단위를 마신 분에 돌봄이 접촉 전에 중단되고 아이 지급은 0, 같은 WASM 재열기 동일. 중단의 직접 원인 기록은 이전 동일 사건의 무수정 Core 로그로만 확인. 직접 수유 영수증·장기 인수는 별도. |
 | L08 | A-08, M4-05 | 보강 | L07, P11 | 영유아 수면·배설·이동/동행·시간 경계 |
 | L09 | A-08, A-07, M5-04 | 보강 | L06, L07, L08, P12 | 보호자 자기 생존과 돌봄 귀환의 경쟁 |
 | L10 | A-08, M5-04 | 보강 | L07, L09 | 보호자 사망·불가와 후견/상속 이관 |
@@ -70,7 +70,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | E07 | B-01, B-07, B-12 | 보강 | E06 | 나무/식물의 채취·사망·재생·천이 |
 | E08 | B-02, B-12, M6-05 | 계약 확장 | E05, E06, P06 | 사체·부패·분해 및 영양분 환원 |
 | E09 | B-08, M6-02, B-04 | 보강 | E06, E07, K07 | 동물별 실제 지각·목표·피로/에너지·위험 |
-| E10 | B-08, B-04, M6-02 | 계약 확장 | E09, K06 | 육상동물 개체별 행동 시점·실제 이동 |
+| E10 | B-08, B-04, M6-02 | 계약 확장 | E09, K06 | 육상동물 개체별 행동 시점·실제 이동 [12/21 실제 인수 증거와 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323): 실제 공개 Core 자연 시드77/25청크에서 120분 동안 토끼·사슴의 좌표 변경 18건은 두 정각에만 관측(고유 10마리), 복원 동일. 실제 원인은 일반 정각의 개체군 Core 배치(표시 연출이 아님). 개체별 이동 시점 인수 미충족, 육상동물 격리 시험만 시행. |
 | E11 | B-03, M6-02 | 계약 확장 | E03, E09, K06 | 어류 실제 수역별 생성·위치/유영 |
 | E12 | M6-01, M6-03, B-08 | 보강 | E09, E10, E07 | 포식·접촉·회피와 실제 에너지/부상 |
 | E13 | M6-04, B-04 | 보강 | E10, E12, P15 | 주민·야생동물 실제 접촉·위험 판단 |
@@ -113,8 +113,8 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | S10 | R2, A-02, M8-03 | 보강 | I06, I09, S09 | 개인 필요→자율 조합·실물 실험 |
 | S11 | A-03, M8-04, M8-05, R2 | 보강 | S09, S10 | 실물 기능 측정·사용·마모·수리·개량. [실사용에 따른 실험 선택과 개량품 사용](OPEN_ENDED_INVENTION_v1.md) 새 게임 시드 2041 재현, 자연 전승 인수 대기 [#1527](https://github.com/sjLim91/lifelens-ue/pull/1527) 실제 돌 사용을 부싯돌로 잘못 표기하던 수리 기록 수정. 재고·내구도·복원 유지, [공식 365일](https://github.com/sjLim91/lifelens-ue/actions/runs/50740359361) 및 [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/50743033389) 확인. |
 | S12 | A-04, A-13, M5-05, M8-06, R3 | 보강 | S01, S10, S11, I12 | 관찰·도제·교육의 실제 지식/능력 변화. [시범 후 재현과 후속 교습](OPEN_ENDED_INVENTION_v1.md) 새 게임·통제 검증 구분 [#1555](https://github.com/sjLim91/lifelens-ue/pull/1555) 실제 관찰·기록으로 배운 기술의 최초 출처를 보존해 실제 시범과 직접 실험을 구분, [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/50729308229) 확인. [#1551](https://github.com/sjLim91/lifelens-ue/pull/1551) 정상 화덕 연료 보급과 새 점화 시범을 구분. 장작·연료·열과 복원 보존, 거짓 시범 메모만 차단(격리 실제 Chromium); [공식 365일](https://github.com/sjLim91/lifelens-ue/actions/runs/50742682490) 및 [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/50745679172) 확인. 기존 기억의 소급 삭제·자연 전승 인수 아님. |
-| S13 | A-13, M5-05, M8-06 | 보강 | S09, S12 | 실물 기록·보관·해독·손상/재발견. [개인 기록 생산과 가까운 자녀의 원본 인계·판독·재현 검사](OPEN_ENDED_INVENTION_v1.md) |
-| S14 | R3, A-04, A-13, M8-08 | 검증·계측 | L12, S12, S13 | 자연 세대 지식 전승·독립 발명·소실. [출생·학습 연령·부모 근접 계측](OPEN_ENDED_INVENTION_v1.md) |
+| S13 | A-13, M5-05, M8-06 | 보강 | S09, S12 | 실물 기록·보관·해독·손상/재발견. [개인 기록 생산과 가까운 자녀의 원본 인계·판독·재현 검사](OPEN_ENDED_INVENTION_v1.md) [12/21 실제 인수 증거와 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323): 공개 Core와 같은 정상 Chromium, 시드20의 자연 저장 재생에서 실제 나무 1개로 개인 기록 1개 작성 및 저장 복원 일치. 자연 빈도와 타인 인계는 미확인. |
+| S14 | R3, A-04, A-13, M8-08 | 검증·계측 | L12, S12, S13 | 자연 세대 지식 전승·독립 발명·소실. [출생·학습 연령·부모 근접 계측](OPEN_ENDED_INVENTION_v1.md) [12/21 실제 인수 증거와 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323): 통제 입력에서 타인의 기록 첫 판독 1회, 실제 시간비용·출처·복원 확인. 재현 가능 지식·복제품 및 자연 세대 전승은 미확인. |
 | S15 | A-14, M8-07, M8-08, R2, R3 | 검증·계측 | S04, S07, S10, S11, S12 | 지식·능력·기술·사회 변화 통합 인수 |
 | S16 | A-23, M4-03 | 계약 확장 | E01, S09, S02 | 건축 부지·실제 구조·공간·출입·접근 |
 | S17 | A-23, M8-05 | 보강 | S16, S09 | 건설 진행·재료·노동·내구·수리·해체 |
@@ -136,9 +136,9 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | S33 | A-16 | 보류 | S32, S31 | 미래 정보·자동화·우주 등 장기 확장 |
 | C01 | C-02, M11-02 | 보강 | K06, K08 | 정확한 deterministic trace 및 RNG/순서 회귀 |
 | C02 | C-03, M9-01, M9-02, M9-05 | 보강 | K08, K07 | 단일 쓰기·탭 경쟁·저장 원자성·실패 복구 [#1581](https://github.com/sjLim91/lifelens-ue/pull/1581) 데스크톱 새 월드 교체 전에 실제 확인창 표시; 취소 시 기존 저장 유지, [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/50722795818) 확인. 전체 저장·마이그레이션 계약 인수 아님. |
-| C03 | C-03, M9-02, M9-05 | 보강 | C02 | 주소 직접 이동·pagehide/crash·미저장 손실 경계 |
+| C03 | C-03, M9-02, M9-05 | 보강 | C02 | 주소 직접 이동·pagehide/crash·미저장 손실 경계 [별도 실제 입증 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323): 주소 이동과 최신 복구 기록 순서 수정 [#1545](https://github.com/sjLim91/lifelens-ue/pull/1545)의 계약은 최신 소스에 유지. Safari BFCache 검증과 다르며 새 재현·변경 없음. |
 | C04 | C-03, C-04 | 보강 | C02 | 대용량 인코딩·자동저장 backpressure·복구; [#1498](https://github.com/sjLim91/lifelens-ue/pull/1498) 정오 판정 중 사망자 빈 관계의 신규 생성만 방지. 기존 관계·저장 포맷·한도를 보존하고 [공개 대형 통제 저장의 1일 실행·재진입](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 확인. [#1500](https://github.com/sjLim91/lifelens-ue/pull/1500) 모바일 설정에 실제 저장 실패를 표시하고 실제 저장 복구 후만 해제; [공개 브라우저 및 원본](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812) 확인. 두 증거 모두 전체 C04 또는 C-03/C-04 인수 아님. |
-| C05 | C-04, C-01, M11-06 | 보강 | K06, C01 | 공간/경로·정적 기후 캐시·무효화와 성능 [#1522](https://github.com/sjLim91/lifelens-ue/pull/1522) 동일 큰 저장의 격리 WASM 문명창 조회 A/B에서 조회 중앙값 2.462→1.890ms(5bf3bf9a 기준), 출력과 저장 복원 동일. 전체 시뮬레이션·모바일·최신 Core 공식 인수 아님. |
+| C05 | C-04, C-01, M11-06 | 보강 | K06, C01 | 공간/경로·정적 기후 캐시·무효화와 성능 [#1522](https://github.com/sjLim91/lifelens-ue/pull/1522) 동일 큰 저장의 격리 WASM 문명창 조회 A/B에서 조회 중앙값 2.462→1.890ms(5bf3bf9a 기준), 출력과 저장 복원 동일. 전체 시뮬레이션·모바일·최신 Core 공식 인수 아님. 최신 e5cd 소스의 별도 로컬 동일 큰 입력에서 조회 중앙 2.775→2.063ms(8쌍 중 7쌍 개선); [12/21 실제 인수 증거와 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323)의 정확 공식 WASM은 공개판과 관찰 출력·복원 바이트 일치. [#1522](https://github.com/sjLim91/lifelens-ue/pull/1522) 공식 365일과 [공개 Chromium 부팅](https://github.com/sjLim91/lifelens-ue/actions/runs/50749911244) 인수; 전체 게임 속도·모바일 성능은 미검증. |
 | C06 | C-01, M9-03, M11-06 | 보강 | C01, C05 | 고속 계산·정확한 batch/관측 분리 |
 | C07 | C-04, M0-04, M11-06 | 보강 | I02, C04, C05 | 상주/피크 메모리·장기 기억/역사·저장 성장 |
 | C08 | C-05, M9-03, M11-06 | 보류 | E21, C06, C07 | 원거리 집계·활성 지역·재진입 |
@@ -158,7 +158,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | D05 | G04, D-09 | 보강 | K03, D01 | 통일 아트·재질·무료 자산 라이선스. D02~D05/D16 현장 공통 검증 — 기존 초지 원화와 Core 피복·수변, 수목·시설 실루엣, 주민 색조와 일광을 결합. 공식 WASM d5bf297 시드 77 생성 4, 390×780 Chromium에서 동일 관측 3곳과 별도 통제 시설 장면 대조. 지면 지연 로드·수면 마스크·관측 시각·선택 회귀 통과. 후속으로 주민별 피부·머리색과 물길의 깊이별 색 변화 적용. 작은 카메라 이동 중 지면을 재사용해 3장면 144점 선택 좌표 최대 차이 5.7×10⁻¹⁴. 2.5D 주민별 옷감과 8방향 얼굴·머리 표현 추가. 대기·보행·대화·가르치기 원화 544칸에서 머리 기준점 검출, 표현 회귀 219건 통과. 2.5D 시설 7종의 5시대·상태 원화 28점과 점화 조명 적용. 통제 8장면의 선택 위치·반경 56개 일치, 표현 회귀 220건 통과. 장거리 이동·확대 전환 비용, 장기 저장과 실기기 인수는 별도. |
 | D06 | G06, D-05, M10-04 | 보강 | D05, L11, P17 | 주민 실제 성별·나이·체형·생애별 실루엣. D05~D08 [현장 전신 원화와 손·발 동작](graphics-v4/PROGRESS.md) 보강. 공통 동작 안의 직업별 차이와 실기기 인수는 남음. |
 | D07 | G06, D-01, M10-05 | 보강 | D01, K03 | 주민 이동·정지·접지·보행 전환. 2.5D 작업 중 발점 유지 회귀 추가. [관측 구간 보행과 확대·급회전 발 디딤](graphics-v4/PROGRESS.md) 적용. 화면 동작은 30Hz 목표로 활성 프레임에서만 다시 그린다. [검증 범위](../tasks/WORK_STATE.md). |
-| D08 | G06, D-02, D-06, M10-05 | 보강 | D07, I11, S09 | 실제 채집·제작·농경·도구 작업 모션. [점토 그릇 성형](OPEN_ENDED_INVENTION_v1.md) 추가. [D06~D08 세부 동작 27종](graphics-v4/PROGRESS.md), 새 게임 관측 자료 11종과 통제 조합 구분. |
+| D08 | G06, D-02, D-06, M10-05 | 보강 | D07, I11, S09 | 실제 채집·제작·농경·도구 작업 모션. [점토 그릇 성형](OPEN_ENDED_INVENTION_v1.md) 추가. [D06~D08 세부 동작 27종](graphics-v4/PROGRESS.md), 새 게임 관측 자료 11종과 통제 조합 구분. [별도 실제 입증 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323): 실제 2.5D 수아의 기록 제작 준비 문구는 표시되지만 캐릭터는 대기, 전용 동작 및 도구 표시 없음. |
 | D09 | G06, D-02, M10-05 | 보강 | D07, P11, P02 | 실제 식사·음수·위생·수면 모션 |
 | D10 | G06, D-02, D-05, M10-05 | 보강 | D06, D07, L08, S01 | 돌봄·동행·영아/사회 행동 모션 |
 | D11 | G07, D-03, M10-06, M6-08 | 보강 | D05, E10, E11 | 종별 동물 외형/실제 이동·정지·유영 — 원거리 3D 토끼·사슴·늑대 이동 자세 로컬 회귀 통과. `WildlifeEcology.h`의 Rest/Forage도 이동 가능하므로 `NativeFar.draw`가 근·중거리와 같은 `wildlifeRigClip` 사용. 실제 GLB 통제 검사에서 이동 속도 0.15인 토끼의 RestBody 선택 실패를 재현 후 수정. web에서 `node tests/procedural-environment/native-wildlife.mjs`(12개 모델), `node tests/procedural-environment/grounding-wildlife.mjs`, `node tests/field-wildlife-motion/integration.mjs`, 타입 검사 통과. 공식 WASM d5bf297·시드 77·59→60분 토끼 25:32:1704075738371588097의 Rest 상태 한 칸 이동을 Chromium 390×844 WildlifeLayer에서 대조. 근·중거리 walk → 원거리 Idle+다리 동작 → 도착 Rest. 7단계에서 대조군과 전체 저장 동일, 일시정지 화면 동일. 원거리 확대 관찰이며 전체 앱·실기기 인수 전. |
@@ -169,7 +169,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | D16 | G09, M10-07 | 보강 | D02, E02, E04 | 광원·날씨·계절·밤/가독성 |
 | D17 | G10, D-08, M10-01, M10-02 | 보강 | D01 | 한국어 관찰 UI·선택·이름표·줌·상태; [#1354](https://github.com/sjLim91/lifelens-ue/pull/1354) 기억·믿음 한국어, [#1357](https://github.com/sjLim91/lifelens-ue/pull/1357) 실제 보관 완료 표시 공개. 전체 D17 인수 아님. Web-only [#1505](https://github.com/sjLim91/lifelens-ue/pull/1505) 실제 지급의 일회성 납품 표시, [#1506](https://github.com/sjLim91/lifelens-ue/pull/1506) 채집 재선정 후 실제 지급 표시를 [공개 Chromium](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7756387812)에서 좁게 확인; Core·저장·모션 불변. [#1536](https://github.com/sjLim91/lifelens-ue/pull/1536) 잠든 주민의 빈 위쪽 공간이 옆 주민 선택을 막지 않음, 누운 몸·바닥 선택은 유지(모바일 크기 4탭), [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/50736620610) 확인. [#1557](https://github.com/sjLim91/lifelens-ue/pull/1557) 실제 지급 전에 납품 지점 근처를 구분하고 지급 뒤 완료를 표시, 물량·저장 동일, [공개 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/50740261967) 확인. [#1572](https://github.com/sjLim91/lifelens-ue/pull/1572) 수리 즉시 완료 화면은 격리 부분 확인, 상세 조회·재열기 인수 전. 각각 좁은 회귀로 전체 D17 인수 아님. |
 | D18 | D-08, M10-03, M11-04 | 보강 | I11, C10, D17 | 실제 인과 타임라인·계보·생태/기술 관찰 |
-| D19 | D-04, G06, G07, D-09 | 검증·계측 | K03, D07, D08, D09, D10, D11, D12 | Core 행동별 모션 지원·회귀 매트릭스 |
+| D19 | D-04, G06, G07, D-09 | 검증·계측 | K03, D07, D08, D09, D10, D11, D12 | Core 행동별 모션 지원·회귀 매트릭스 [별도 실제 입증 범위](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323): 실제 `RecordArtifact` 시드20의 정산 전후를 390×844에서 대조. 전용 모션 미지원, 정산 뒤 일반 ‘제작 진행 중’이 남고 실제 상세 영수증을 신선하게 전달하기 전 완료를 추정하지 않음. |
 | D20 | G11, D-09, M11-06 | 보강 | D05, D07, C06, C07 | 렌더 LOD·자산 수명·모바일 브라우저 성능 |
 | D21 | G10, G11, D-08, C-04 | 보강 | D01, C03, C04 | 2D 비상 복구·실제 장기 저장 전환 |
 | D22 | G12, D-09, M6-08 | 검증·계측 | D13, D14, D15, D16, D18, D19, D20, D21, C13 | 통합 그래픽·행동/자산·브라우저 최종 인수 |
