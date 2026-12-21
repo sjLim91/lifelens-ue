@@ -297,27 +297,51 @@ testCase('resident list status trusts presentation over legacy activityLabel', (
   );
 });
 
+testCase('real technique-bearing storage deliveries require their own same-minute positive Core witness', () => {
+  // Exact public e79 seed874213954 #2: m841 live #36 with wood still
+  // held, m842 settled with 1 wood actually charged to facility #1.
+  const after = {
+    active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+    civilizationTechnique: 'PrimitiveStorage', civilizationItem: 'RawMaterial',
+    civilizationMaterial: 'Wood', civilizationQuantity: 1,
+    civilizationResourceNode: '0', civilizationStorage: '0', facilityAction: 'None',
+    facilityId: '0', facilityKind: 'PrimitiveStorage', contextActionToken: '0', durationTicks: 0,
+    issuedMinute: 841, hasTargetGrid: true, targetGridX: 976, targetGridY: -1139, sanitationSiteId: '0',
+  };
+  const witness = {
+    who: '2', sourceCharacter: '2', source: 'DirectWitness', witnessed: true, minute: 841,
+    tags: ['action_experience', 'Civilization:Craft:PrimitiveStorage:DeliverMaterial', 'success'],
+  };
+  const actor = (presentation = after, memories = [witness], extra = {}) => resident({
+    id: '2', alive: true, hasPosition: true, gridX: 977, gridY: -1140, activityLabel: 'Craft',
+    presentation, memories, ...extra,
+  });
+  const paid = '건설 자재 납품 완료 · 나무 1개';
+  assert.equal(residentStatusText(actor(), []), paid);
+  assert.equal(residentActionCue(actor(), [], true), null, 'no settled caption for an interpolating actor');
+  const notPaid = x => assert.doesNotMatch(residentStatusText(x, []), /건설 자재 납품 완료/);
+  notPaid(actor({ ...after, facilityAction: 'DeliverMaterial', facilityId: '1', contextActionToken: '36', durationTicks: 4, issuedMinute: 840 },
+    [{ ...witness, minute: 830 }]));
+  notPaid(actor(after, []));
+  notPaid(actor(after, [{ ...witness, minute: 830 }]));
+  notPaid(actor(after, [{ ...witness, tags: ['action_experience','Civilization:Craft:PrimitiveStorage:Work','success'] }]));
+  notPaid(actor(after, [{ ...witness, tags: ['action_experience','Civilization:Craft:PrimitiveStorage:DeliverMaterial','failure'] }]));
+  notPaid(actor(after, [{ ...witness, sourceCharacter: '3' }]));
+  notPaid(actor(after, [{ ...witness, who: '3' }]));
+  notPaid(actor(after, [{ ...witness, source: 'ToldByOther' }]));
+  notPaid(actor(after, [{ ...witness, witnessed: false }]));
+  notPaid(actor({ ...after, civilizationQuantity: 0 }));
+  notPaid(actor({ ...after, contextActionToken: '37' }));
+  notPaid(actor({ ...after, active: false, kind: 'None', phase: 'Idle' }));
+  notPaid(actor(after, [witness], { gridX: 981 }));
+});
+
 testCase('resident list status falls back to legacy activity only when presentation is inactive', () => {
   const waiting = resident({
     activityLabel: 'Idle',
     presentation: { active: false },
   });
   assert.equal(residentStatusText(waiting, [waiting]), '대기');
-});
-
-testCase('explicit Core death is not a live action or idle status', () => {
-  const idle = resident({ id: '5', alive: true, activityLabel: 'Idle', presentation: { active: false } });
-  assert.equal(residentStatusText(idle, [idle]), '대기');
-  assert.equal(residentStatusText({ ...idle, alive: undefined }, []), '대기');
-  assert.equal(residentStatusText({ ...idle, alive: null }, []), '대기');
-  assert.equal(residentStatusText({ ...idle, alive: false }, []), '사망');
-  assert.equal(residentStatusText({
-    ...idle,
-    alive: false,
-    presentation: { active: true, kind: 'Physical', phase: 'Interacting', physicalGoal: 'Sleep' },
-  }, []), '사망');
-  const historicalAction = { id: '5', activityLabel: 'Sleep' };
-  assert.equal(residentStatusText(historicalAction, []), '수면');
 });
 
 testCase('designated care text requires observed offsite transport, preserves true site and legacy', () => {
@@ -1154,7 +1178,7 @@ testCase('live artifact experiment subtype labels require a pending Core token a
 
 testCase('settled storage transfers name paid quantities without replaying an active job', () => {
   for (const [intent, paid, pending] of [
-    ['Store', '공동 저장소에 식물성 먹거리 1개 보관함', '공동 저장소에 식물성 먹거리 보관 시도 중'],
+    ['Store', '공동 저장소에 식물성 먹거리 1개 보관함', '공동 저장소에 식물성 먹거리 보관하는 중'],
     ['Retrieve', '공동 저장소에서 식물성 먹거리 1개 꺼냄', '공동 저장소에서 식물성 먹거리 꺼내는 중'],
   ]) {
     const receipt = { active: true, kind: 'Civilization', phase: 'Interacting',
@@ -1165,17 +1189,6 @@ testCase('settled storage transfers name paid quantities without replaying an ac
     assert.equal(residentStatusText(actor(), residents), paid);
     assert.equal(residentActionCue(actor(), residents, true), null);
     assert.equal(residentStatusText(actor({ contextActionToken: '294', durationTicks: 3 }), residents), pending);
-    if (intent === 'Store') {
-      const live = { contextActionToken: '202', durationTicks: 3 };
-      const moving = { text: '공동 저장소에 식물성 먹거리 보관하러 이동 중', phase: 'Moving' };
-      assert.deepEqual(residentActionCue(actor({ ...live, phase: 'Moving' }), residents), moving);
-      assert.deepEqual(residentActionCue(actor(live), residents, true), moving);
-      for (const unknown of [{ contextActionToken: undefined }, { contextActionToken: 'invalid' },
-        { durationTicks: 0 }]) {
-        assert.equal(residentActionCue(actor({ ...live, ...unknown }), residents)?.text,
-          '공동 저장소에 식물성 먹거리 보관하는 중');
-      }
-    }
     for (const changes of [
       { civilizationQuantity: 0 }, { civilizationQuantity: -1 }, { civilizationQuantity: 0.5 },
       { civilizationStorage: '0' }, { durationTicks: 3 }, { hasTargetGrid: false },

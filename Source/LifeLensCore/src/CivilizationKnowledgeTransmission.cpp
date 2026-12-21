@@ -10,6 +10,7 @@
 #include <iomanip>
 #include <sstream>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace lifelens {
 namespace {
@@ -94,10 +95,8 @@ void Simulation::processCivilizationKnowledgeEvent(
 
 void Simulation::advanceCivilizationKnowledgeTeaching()
 {
-    if(world_.minute<=0
-       || world_.minute%KnowledgeTeachingDecisionIntervalMinutes!=0){
-        return;
-    }
+    if(world_.minute<=0 || world_.minute%15!=0)return;
+    const bool schoolWindow=world_.minute%KnowledgeTeachingDecisionIntervalMinutes==0;
 
     // Custody survives interruption of the current physical action. An
     // empty plan/command does not free the caregiver for optional teaching.
@@ -108,35 +107,64 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
             && runtime.plan.empty();
     };
 
-    // Tagged reuse of the existing teaching payload keeps old saves readable.
-    // A design demonstration owns the same travel/time/survival action slot.
+    // Local encounters use an actual worn-in object and an existing
+    // teaching slot. Never let two teachers book the same listener.
+    std::unordered_set<CharacterId> listening;
+    for(const auto& entry:runtime_){
+        const auto& action=entry.second.pendingContext;
+        if(action.kind==ContextActionKind::KnowledgeTeaching)
+            listening.insert(action.knowledgeTeachingTarget);
+    }
     for(auto& teacher:world_.characters){
+        if(teacher.civilization.inventory.artifacts.empty() || listening.count(teacher.id))continue;
         auto tr=runtime_.find(teacher.id);
-        if(tr==runtime_.end() ||!teacherSlotAvailable(tr->second)
-           ||!artifactSafeToWork(teacher))continue;
-        bool scheduled=false;
+        if(tr==runtime_.end() || !teacherSlotAvailable(tr->second)
+           || tr->second.tradeJourney.active || !artifactSafeToWork(teacher))continue;
+        CharacterId recipient=0;
+        std::uint64_t object=0;
+        double bestRank=-1;
         for(const auto& a:teacher.civilization.inventory.artifacts){
-            if(a.uses<1 ||a.durability<=0.02)continue;
+            if(a.uses<1 || a.durability<=0.02)continue;
+            const auto id=artifactDesignId(a.design);
+            const auto* mastery=teacher.civilization.invention.find(id);
+            const bool practiced=mastery && mastery->reproducible() && a.uses>=2;
+            if(!schoolWindow && !practiced)continue;
             for(auto& learner:world_.characters){
                 auto lr=runtime_.find(learner.id);
-                if(teacher.id==learner.id ||lr==runtime_.end() ||!artifactSafeToLearn(learner)
-                   ||lr->second.pendingContext.active() ||lr->second.gatherProspect.active() ||!lr->second.plan.empty()
-                   ||manhattan(tr->second.pos,lr->second.pos)>2)continue;
-                auto* known=learner.civilization.invention.find(artifactDesignId(a.design));
-                if(known &&(known->reproducible() ||world_.minute<known->learnedMinute+60))continue;
-                PendingContextAction pending;
-                pending.token=issueContextActionToken();pending.kind=ContextActionKind::KnowledgeTeaching;
-                pending.issuedMinute=world_.minute;pending.knowledgeTeachingTarget=learner.id;
-                pending.civilization.experiment=ExperimentKind::ComposeMaterials;
-                pending.civilization.resourceNode=a.id;
-                pending.civilization.quantity=0; // native lesson contact minutes
-                pending.hasSpatialTarget=true;pending.targetPos=lr->second.pos;
-                tr->second.pendingContext=pending;clearNavigation(tr->second);
-                scheduled=true;break;
+                if(teacher.id==learner.id ||lr==runtime_.end() || !artifactSafeToLearn(learner)
+                   || !teacherSlotAvailable(lr->second) || lr->second.tradeJourney.active
+                   || listening.count(learner.id))continue;
+                const int distance=manhattan(tr->second.pos,lr->second.pos);
+                if(distance>(practiced?6:2))continue;
+                const auto* known=learner.civilization.invention.find(id);
+                if(known && (known->reproducible() || world_.minute<known->learnedMinute+60))continue;
+                if(!known && learner.civilization.invention.techniques.size()>=64)continue;
+                const auto trust=learnerTrustInTeacher(relationships_,learner.id,teacher.id);
+                const bool willing=trust>=.35 && learner.personality.openness>=.2;
+                if(!willing && (!schoolWindow || distance>2))continue;
+                const bool child=genealogy_.relationBetween(teacher.id,learner.id)==KinshipType::Parent;
+                const double rank=(willing?8:0)+(known && known->demonstrations==1?4:0)
+                    +(child?2:0)+trust-.08*distance;
+                if(rank<=bestRank)continue;
+                if(distance>1){
+                    std::vector<GridPos> route;
+                    if(!buildCoreGroundRoute(world_,tr->second.pos,lr->second.pos,1,route))continue;
+                }
+                bestRank=rank;recipient=learner.id;object=a.id;
             }
-            if(scheduled)break;
         }
+        if(!recipient)continue;
+        PendingContextAction pending;
+        pending.token=issueContextActionToken();pending.kind=ContextActionKind::KnowledgeTeaching;
+        pending.issuedMinute=world_.minute;pending.knowledgeTeachingTarget=recipient;
+        pending.civilization.experiment=ExperimentKind::ComposeMaterials;
+        pending.civilization.resourceNode=object;
+        pending.civilization.quantity=0;
+        pending.hasSpatialTarget=true;pending.targetPos=runtime_.at(recipient).pos;
+        tr->second.pendingContext=pending;clearNavigation(tr->second);
+        listening.insert(recipient);
     }
+    if(!schoolWindow)return;
 
     struct Candidate {
         CharacterId teacher=0;
@@ -156,7 +184,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
 
     std::vector<GridPos> teachingRoute;
     for(const Character& teacher:world_.characters){
-        if(!societyCanTeachTechnique(teacher)) continue;
+        if(listening.count(teacher.id) || !societyCanTeachTechnique(teacher)) continue;
         const auto teacherRuntime=runtime_.find(teacher.id);
         if(teacherRuntime==runtime_.end()
            || !teacherSlotAvailable(teacherRuntime->second)){
@@ -169,7 +197,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
         for(const TechniqueKnowledge& record:teacher.civilization.knowledge.all()){
             if(static_cast<int>(record.level)<static_cast<int>(KnowledgeLevel::Reproducible)) continue;
             for(const Character& learner:world_.characters){
-                if(!societyCanLearnTechnique(learner)
+                if(listening.count(learner.id) || !societyCanLearnTechnique(learner)
                    || learner.id==teacher.id) continue;
                 const auto learnerRuntime=runtime_.find(learner.id);
                 if(learnerRuntime==runtime_.end()

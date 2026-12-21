@@ -78,6 +78,32 @@ try {
   ]).map(({ repeatCount }) => repeatCount), [2, 1], 'tag order must not change grouping or hide distinct subjects');
   assert.deepEqual(missing, []);
 
+  // Actual Comfort receipts use precisely these distinct gift and direction tags.
+  for (const [tag, label] of [
+    ['injury_care_provision', '부상 주민 물품 지원'],
+    ['PlantFood', '식물성 먹거리'],
+    ['PortableWater', '휴대한 물'],
+    ['given', '전달함'],
+    ['received', '받음'],
+  ]) assert.equal(formatMemoryTag(tag), label);
+  const give = {
+    who: '1', sourceCharacter: '1', source: 'DirectWitness', witnessed: true, minute: 433,
+    what: '다친 주민에게 실제 보유한 생존 물품을 직접 전달했다',
+    tags: ['injury_care_provision', 'PlantFood', 'given'],
+  };
+  const receive = {
+    ...give, who: '2', sourceCharacter: '2',
+    what: '다른 주민이 실제 보유한 생존 물품을 나에게 전달했다',
+    tags: ['injury_care_provision', 'PlantFood', 'received'],
+  };
+  for (const [memory, direction] of [[give, '전달함'], [receive, '받음']]) {
+    const [visible] = summarizeResidentMemories([memory], 3);
+    assert.deepEqual(visible.memory, memory, 'display must not rewrite the stored firsthand receipt');
+    assert.deepEqual(new Set(visible.tags), new Set(['부상 주민 물품 지원', '식물성 먹거리', direction]));
+    assert.equal(formatMemoryText(visible.memory.what), memory.what);
+  }
+  assert.deepEqual(missing, [], 'actual aid tag codes must not produce unregistered-token diagnostics');
+
   // Do not silently treat malformed payloads or a different event as an exchange.
   for (const token of ['exchange:0:3', 'exchange:2:2', 'exchange:02:3', 'exchange:17:3',
     'exchange:2:3:1', 'exchange:2:', 'exchange:9007199254740993:3', 'intersettlement-exchange:2:3']) {
@@ -119,3 +145,70 @@ assert.equal(observeWash({ ...sinkWash, hasObjectTarget: false }), '소지한 �
 assert.equal(observeWash({ ...sinkWash, objectKind: 'Chair' }), '소지한 물로 씻는 중');
 assert.equal(observeWash({ ...sinkWash, hasObjectTarget: false, directNaturalWaterSource: true }), '물가에서 씻는 중');
 assert.equal(observeWash({ ...sinkWash, active: false, phase: 'Idle' }), '대기');
+
+// Official mobile #1557 exposed these in a natural same-Core memory/belief
+// (seed 874213954, actor 2, m581/m841/m842). These label a plan,
+// resource-gathering attempts, and personal evidence separately, not work or payment.
+const gatherAssessment = {
+  who: '2', sourceCharacter: '2', source: 'DirectWitness', witnessed: true, minute: 490,
+  what: '자원 목표 재평가: local-competition', where: 'resource-node:5878014388788031927',
+  tags: ['gather_assessment_v1', '2 2 5878014388788031927 5 600 114 0 1'],
+};
+const reported = [];
+console.error = message => reported.push(message);
+try {
+  for (const [raw, tag, action] of [
+    ['Civilization:Experiment:PrimitiveStorage', '원시 저장소 실험', '원시 저장소 실험'],
+    ['Civilization:Craft:PrimitiveStorage:DeliverMaterial', '원시 저장소 자재 운반', '원시 저장소 자재 운반'],
+    ['Civilization:Gather:Wood', '나무 채집', '나무 채집'],
+    ['Civilization:Craft:PrimitiveStorage:Plan', '원시 저장소 제작 계획', '원시 저장소 제작 계획'],
+    ['Civilization:Gather:Flint', '부싯돌 채집', '부싯돌 채집'],
+    ['Civilization:Gather:Clay', '점토 채집', '점토 채집'],
+  ]) {
+    assert.equal(formatMemoryTag(raw), tag);
+    assert.equal(formatMemoryText('실제 문명 행동 ' + raw + ' 수행에 성공했다'), action + ' · 성공');
+    assert.equal(formatMemoryText('실제 문명 행동 ' + raw + ' 수행을 시도했지만 실패했다'), action + ' · 시도 실패');
+  }
+  const belief = 'experienced-action-outcome:Civilization:Experiment:PrimitiveStorage';
+  assert.equal(formatBelief(belief), '원시 저장소 실험에서 얻은 경험');
+  assert.equal(formatBelief('experienced-action-outcome:Civilization:Craft:PrimitiveStorage:DeliverMaterial'),
+    '원시 저장소 자재 운반 시도에서 얻은 경험');
+  assert.equal(formatBelief('experienced-action-outcome:Civilization:Craft:None:DeliverMaterial'),
+    '시설 자재 운반 시도에서 얻은 경험');
+  assert.equal(formatMemoryText(gatherAssessment.what), '자원 목표 재평가: 다른 주민과 자원 경쟁');
+  assert.deepEqual(summarizeResidentMemories([gatherAssessment])[0].tags, ['채집 목표 재평가']);
+  assert.deepEqual(summarizeResidentMemories([gatherAssessment, {
+    ...gatherAssessment, tags: ['gather_assessment_v1', '2 3 5878014388788031927 5 600 114 0 1'],
+  }, gatherAssessment]).map(row => row.repeatCount), [2, 1],
+    'separate evidence records are not grouped just because their label is the same');
+  assert.deepEqual(reported, [], 'only verified Core tags/what/belief are readable without warnings');
+
+  for (const unsupported of ['Civilization:Craft:PrimitiveStorage:UnknownAction',
+    'Civilization:Craft:PrimitiveStorage:Work', 'Civilization:Gather:Unknown']) {
+    assert.equal(formatMemoryTag(unsupported), '미등록 태그(' + unsupported + ')');
+    const rawMemory = '실제 문명 행동 ' + unsupported + ' 수행에 성공했다';
+    assert.equal(formatMemoryText(rawMemory), rawMemory, 'unsupported action must not claim known semantics');
+  }
+  for (const unprovenBelief of ['experienced-action-outcome:Civilization:Craft:PrimitiveStorage:Work',
+    'experienced-action-outcome:Civilization:Craft:PrimitiveStorage:DeliverMaterial:Other']) {
+    assert.equal(formatBelief(unprovenBelief), '미등록 믿음(' + unprovenBelief + ')');
+  }
+  assert(reported.some(text => text.includes('civilization:craft:primitive_storage:work')));
+  assert(reported.some(text => text.includes('experienced_action_outcome:civilization:craft:primitive_storage:deliver_material:other')));
+  for (const tags of [
+    [gatherAssessment.tags[0], '2 2 5878014388788031927 5 600 114 1 1'], // prediction is not a confirmed failure
+    [gatherAssessment.tags[0], '2 2 18446744073709551616 5 600 114 0 1'], // beyond u64
+    [gatherAssessment.tags[0], '2 2 5878014388788031927 4 600 114 0 1'], // note disagrees with reason code
+  ]) {
+    assert(summarizeResidentMemories([{ ...gatherAssessment, tags }])[0].tags.some(tag => tag.startsWith('미등록 태그(')));
+  }
+  for (const unproven of [
+    { ...gatherAssessment, source: 'ToldByOther' },
+    { ...gatherAssessment, where: 'resource-node:5878014388788031928' },
+    { ...gatherAssessment, tags: ['action_experience', gatherAssessment.tags[1]] },
+  ]) {
+    assert(summarizeResidentMemories([unproven])[0].tags.includes('미등록 태그(' + gatherAssessment.tags[1] + ')'));
+  }
+  assert(reported.some(text => text.includes('2_2_5878014388788031927_5_600_114_0_1')));
+} finally { console.error = originalError; }
+console.log('PASS natural Core storage experiment, delivery, wood, and typed gather-assessment observation localization');
