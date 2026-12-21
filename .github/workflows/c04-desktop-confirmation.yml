@@ -1,0 +1,47 @@
+name: LifeLens C04 #1581 desktop confirmation receipt
+on:
+  push:
+    branches: [validation/c04-1581-desktop-confirmation-locator]
+permissions:
+  contents: read
+concurrency:
+  group: c04-1581-desktop-confirmation
+  cancel-in-progress: false
+jobs:
+  confirmation:
+    if: github.event_name == 'push' && github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c04-1581-desktop-confirmation-locator'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 5
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 3d53198214ab9b16fc87620c6c1f4cdaac7b334e
+          path: .c04-immutable-pages
+          sparse-checkout: |
+            runtime
+            runtime-compat/4543e71b3aad26444b0b3567ebfe2b60e49ee177
+            vendor/characters
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Exact two builds, native dialog, true IndexedDB, normal Chromium
+        run: node Tools/c04-desktop-confirmation.mjs
+      - name: Save diagnostics, never binary saves or profiles
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c04-1581-desktop-confirmation-${{ github.run_id }}
+          path: |
+            artifacts/c04-desktop-confirmation/*.txt
+            artifacts/c04-desktop-confirmation/*.log
+            artifacts/c04-desktop-confirmation/*.json
+            artifacts/c04-desktop-confirmation/*.jsonl
+            artifacts/c04-desktop-confirmation/*.png
+          retention-days: 14
+          if-no-files-found: error
