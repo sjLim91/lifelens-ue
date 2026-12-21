@@ -1,0 +1,39 @@
+{
+  "scope": "REVIEW-ONLY 63363: isolated production Web baseline and separately pinned 4560 Core; no branch, workflow run, build, browser or release authorized by this package",
+  "base": "63363a924626b7245169239ea8a2d27eaf3c4291",
+  "tree": "f1abaac3e224cd3bfae22f09dc706096c2a58f78",
+  "coreTree": "715371ec208a2ad7e1197e6a836487f6348bf04f",
+  "activeCore": "4560d0d2e4b10063d1dbff0e7189324f753062a0",
+  "pagesRef": "056d0da3ce6b4734b51d22ab13138ec09ff521b9",
+  "readerFloor": "4543e71b3aad26444b0b3567ebfe2b60e49ee177",
+  "runtimeTree": "c735be6a979b1e6faee46e23f58adb368c6d952a",
+  "runnerImage": "20261214.36.1",
+  "os": "ubuntu-26.04",
+  "node": "v24.22.3",
+  "chrome": "Google Chrome 159.0.8154.58",
+  "lockfileSha256": "595623755eb5e54e02c5131252ccf855c35e75538e279d0fde800c95873d84a4",
+  "loaderSha256": "d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642",
+  "wasmSha256": "d742db5c675cacbaf52280d1b2a6be6b31a86e30d4f1ee745bca0698ec6d236b",
+  "browserScriptSha256": "6cfa73cb0622646c1f8888b6e4424962c0489205c8824bbb644d6b30bd139aca",
+  "sourceRelative": "web/src/observer-engine.ts",
+  "stockBlob": "624a1a70892c31af0f788773c43cbe9d645c731f",
+  "candidateBlob": "e7e4014a89da6167cf481fa0f8aa6f59941361f7",
+  "stockHookSha256": "6b171389f977b54df6b8d307523feec64f63bb5f66783b1630de30157bec5ac9",
+  "candidateHookSha256": "d5bd23f129c6900a01505e6c88d050e8d6e769af38918a9c76ed59a41afe6f77",
+  "patchSha256": "dd5182e35a29246bec77614e8d547d47c5d5000260dce544a7150bc4129ebe97",
+  "assetBlobs": {
+    "character.glb": "b3fd79533fdb9fcedd077744f7e120920eb6cc97",
+    "ual1.glb": "4fccf561b9b2ef73f611efe21981ef8739080065",
+    "ual2.glb": "dc684c2a664927964307e8eb7b27b0000ebf6a18"
+  },
+  "fixture": {
+    "synthetic": true,
+    "worldSeed": "874213954",
+    "minute": 615,
+    "inputSource": "pinned unchanged Core; same fresh A shared by both browser arms",
+    "marker": "C04-QA synthetic pre-seed observation fault",
+    "expectedFaultWrites": 0,
+    "expectedLaterNativeCommits": 2
+  },
+  "candidatePatch": "diff --git a/web/src/observer-engine.ts b/web/src/observer-engine.ts\nindex 624a1a70892c31af0f788773c43cbe9d645c731f..e7e4014a89da6167cf481fa0f8aa6f59941361f7 100644\n--- a/web/src/observer-engine.ts\n+++ b/web/src/observer-engine.ts\n@@ -207,7 +207,7 @@\n   let storageWorld = 0;\n   let retainedOrdinaryExitGeneration: number | null = null;\n   let seedReplayOperation: AbortController | null = null;\n-  type FailedSaveWorld = { seed: string; generation: number };\n+  type FailedSaveWorld = { seed: string | undefined; generation: number };\n   let storageNotice: { order: number; failedSave?: FailedSaveWorld } | null = null;\n   let worldWriterLease: WorldWriterLease | null = null;\n \n@@ -255,9 +255,9 @@\n         earthOrigin: activeEarthOrigin,\n       };\n     } catch (error) {\n-      storageStatus('자동 저장 실패: ' + String(error), saveOrder, captureSeed\n-        ? { seed: captureSeed, generation: saveGeneration }\n-        : undefined);\n+      storageStatus('자동 저장 실패: ' + String(error), saveOrder, {\n+        seed: captureSeed, generation: saveGeneration,\n+      });\n       return Promise.resolve(false);\n     }\n     // pagehide cannot wait for IndexedDB's asynchronous open/read/write.\n@@ -282,7 +282,8 @@\n       // A durable commit only clears an older save failure for this world.\n       const failure = storageNotice?.failedSave;\n       if (saveGeneration === storageWorld\n-          && failure?.generation === saveGeneration && failure.seed === checkpoint.worldSeed) {\n+          && failure?.generation === saveGeneration\n+          && (failure.seed === undefined || failure.seed === checkpoint.worldSeed)) {\n         storageStatus(null, saveOrder);\n       }\n       return true;\n@@ -697,7 +698,8 @@\n           // A failed first autosave left a live world, not a confirmed checkpoint.\n           // A rejected replay must not replace that document's save warning.\n           const failure = storageNotice?.failedSave;\n-          if (!failure || failure.generation !== generation || failure.seed !== worldSeed) {\n+          if (!failure || failure.generation !== generation\n+              || (failure.seed !== undefined && failure.seed !== worldSeed)) {\n             storageStatus('현재 월드의 저장본을 확인하지 못해 시드 재현을 시작하지 않았습니다. 저장이 확인되기 전에는 탭을 닫지 마세요.',\n               undefined, { seed: worldSeed, generation });\n           }\n"
+}
