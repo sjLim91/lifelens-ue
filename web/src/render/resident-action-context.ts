@@ -1,4 +1,5 @@
 import { sleepContextActionText } from '../localization/sleep-context';
+import { primitiveStorageDeliveryReceiptMinute, primitiveStorageDeliveryWitness } from '../runtime/primitive-storage-delivery-evidence';
 import type {
   Resident,
   ResidentPresentationDirective,
@@ -260,14 +261,18 @@ export function residentActionCue(
     && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)) {
     return visuallyMoving ? null : { text: '구리 광석을 제련로에 넣음', phase: 'Interacting' };
   }
-  // The no-technique foundation result carries a positive quantity only
-  // after deliverFacilityMaterial paid it. A similar artifact trial result
-  // carries its nonzero design ID as civilizationResourceNode instead.
+  // Old foundation receipts carry no technique; a technique-bearing storage
+  // result needs the executor’s same-action Core witness as well as the live
+  // paid quantity. Artifact trials retain their own design/result identity.
   const deliveryMaterial = directive.civilizationMaterial;
+  const primitiveStorageReceiptMinute = primitiveStorageDeliveryReceiptMinute(resident);
+  const witnessedStorageDelivery = primitiveStorageReceiptMinute !== undefined
+    && primitiveStorageDeliveryWitness(resident, primitiveStorageReceiptMinute) !== undefined;
   if (resident.alive === true && resident.hasPosition === true
     && directive.kind === 'Civilization' && directive.phase === 'Interacting'
     && directive.civilizationIntent === 'Craft'
-    && directive.civilizationTechnique === 'None' && directive.civilizationItem === 'RawMaterial'
+    && (directive.civilizationTechnique === 'None' || witnessedStorageDelivery)
+    && directive.civilizationItem === 'RawMaterial'
     && typeof deliveryMaterial === 'string' && deliveryMaterial !== 'Unknown'
     && Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, deliveryMaterial)
     && typeof directive.civilizationQuantity === 'number'
@@ -425,7 +430,10 @@ export function residentActionCue(
         return {
           text: phase === 'Moving'
             ? `공동 저장소에 ${materialLabel} 보관하러 이동 중`
-            : `공동 저장소에 ${materialLabel} 보관하는 중`,
+            : isPositiveObserverId(directive.contextActionToken) && resident.alive !== false
+              && typeof directive.durationTicks === 'number' && directive.durationTicks > 0
+              ? `공동 저장소에 ${materialLabel} 보관 시도 중`
+              : `공동 저장소에 ${materialLabel} 보관하는 중`,
           phase,
         };
       }
@@ -467,15 +475,29 @@ export function residentActionCue(
                 : `${facilityLabel} 건설 계획 중`,
               phase,
             };
-          case 'DeliverMaterial':
-            return {
-              text: materialLabel
-                ? (phase === 'Moving'
-                  ? `${materialLabel} 자재를 ${facilityLabel} 작업지로 운반 중`
-                  : `${facilityLabel}에 ${materialLabel} 자재 전달 중`)
-                : `${facilityLabel} 자재 ${phase === 'Moving' ? '운반 중' : '전달 중'}`,
+          case 'DeliverMaterial': {
+            if (phase === 'Moving') return {
+              text: materialLabel ? `${materialLabel} 자재를 ${facilityLabel} 작업지로 운반 중`
+                : `${facilityLabel} 자재 운반 중`,
               phase,
             };
+            // Being in Core's contact radius does not establish a paid delivery.
+            // Also allow older or incomplete observations without trusting their position.
+            const near = resident.hasPosition === true && directive.hasTargetGrid === true
+              && typeof resident.gridX === 'number' && Number.isSafeInteger(resident.gridX)
+              && typeof resident.gridY === 'number' && Number.isSafeInteger(resident.gridY)
+              && typeof directive.targetGridX === 'number' && Number.isSafeInteger(directive.targetGridX)
+              && typeof directive.targetGridY === 'number' && Number.isSafeInteger(directive.targetGridY)
+              && Math.abs(resident.gridX - directive.targetGridX) <= 1
+              && Math.abs(resident.gridY - directive.targetGridY) <= 1;
+            return {
+              text: near
+                ? `${facilityLabel} 납품 지점 근처${materialLabel ? ` · ${materialLabel} 자재` : ''}`
+                : materialLabel ? `${facilityLabel}에 ${materialLabel} 자재 납품 시도 중`
+                  : `${facilityLabel} 자재 납품 시도 중`,
+              phase,
+            };
+          }
           case 'Work':
             return {
               text: phase === 'Moving'

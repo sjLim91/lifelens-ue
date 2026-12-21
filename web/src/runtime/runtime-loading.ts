@@ -114,12 +114,12 @@ export function verifyRuntimeCandidate<T extends { dispose(): void }>(
 /** A source succeeds only after initialization and caller acceptance. */
 export async function connectRuntimeSources<T>(
   sources: readonly RuntimeSource[],
-  initialize: (payload: RuntimeBytes) => Promise<T>,
+  initialize: (payload: RuntimeBytes, source: RuntimeSource) => Promise<T>,
 ): Promise<T> {
   const failures: string[] = [];
   for (const source of sources) {
     try {
-      return await initialize(validateRuntimeBytes(await source.load()));
+      return await initialize(validateRuntimeBytes(await source.load()), source);
     } catch (error) {
       failures.push(`${source.name}: ${error instanceof Error ? error.message : String(error)}`);
     }

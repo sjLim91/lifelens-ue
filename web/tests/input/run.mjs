@@ -133,3 +133,78 @@ test('near-coincident fingers rebase their pinch span and recover without a zoom
     assert.equal(events.size,0,'disposing input removes window and document listeners');
   } finally { delete globalThis.window; delete globalThis.document; }
 }
+
+{
+  // A cancel can arrive between the two touch moves coalesced for one frame.
+  // Don't commit that partial frame; keep the last rendered zoom and recover.
+  const frames = new Map();
+  let serial = 0, blur, visibility;
+  globalThis.requestAnimationFrame = cb => { const id = ++serial; frames.set(id, cb); return id; };
+  globalThis.cancelAnimationFrame = id => frames.delete(id);
+  globalThis.window = {
+    addEventListener: (name, cb) => { if (name === 'blur') blur = cb; },
+    removeEventListener: () => {},
+  };
+  globalThis.document = {
+    visibilityState: 'visible',
+    addEventListener: (name, cb) => { if (name === 'visibilitychange') visibility = cb; },
+    removeEventListener: () => {},
+  };
+  const flush = () => {
+    const pending = [...frames.values()];
+    frames.clear();
+    for (const frame of pending) frame(16);
+  };
+  for (const touchDragMode of ['pan', 'orbit']) {
+    for (const stop of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur', 'hidden']) {
+      const canvas = new Canvas(), changes = [], pans = [], taps = [];
+      const input = new CameraInput(canvas, {initialAngle:0, initialElevation:.6, initialZoom:2,
+        touchDragMode, onChange: (state,anchor) => changes.push({state,anchor}),
+        onPan: (x,y,anchor) => pans.push({x,y,anchor}), onTap: (...v) => taps.push(v)});
+      try {
+        canvas.fire('pointerdown', 1, 100, 420); canvas.fire('pointerdown', 2, 200, 420);
+        canvas.fire('pointermove', 2, 220, 420); flush();
+        assert.equal(input.snapshot().zoom, 2.4, 'previously rendered pinch is retained');
+        changes.length = 0; pans.length = 0;
+        canvas.fire('pointermove', 1, 120, 430);
+        assert.equal(frames.size, 1);
+        if (stop === 'blur') blur();
+        else if (stop === 'hidden') {
+          document.visibilityState = 'hidden'; visibility(); document.visibilityState = 'visible';
+        } else canvas.fire(stop, 2, 220, 420);
+        assert.equal(frames.size, 0);
+        if (stop === 'pointerup') {
+          assert.ok(Math.abs(input.snapshot().zoom - 2 * Math.hypot(100,10)/100)<1e-10);
+          assert.deepEqual(pans, [{x:10,y:5,anchor:{x:160,y:420}}]);
+          assert.equal(changes.length, 1, 'normal release commits its last pending frame');
+          canvas.fire('lostpointercapture', 2, 220, 420);
+          assert.equal(changes.length, 1, 'normal automatic capture release is not a duplicate');
+        } else {
+          assert.equal(input.snapshot().zoom, 2.4, stop + ' drops only the unpainted frame');
+          assert.deepEqual(changes, []);
+          assert.deepEqual(pans, []);
+        }
+        const afterStop = input.snapshot();
+        changes.length = 0; pans.length = 0;
+        canvas.fire('pointermove', 1, 130, 440); flush();
+        assert.deepEqual(input.snapshot(), afterStop, 'stranded finger cannot restart camera');
+        assert.deepEqual(pans, []); assert.deepEqual(taps, []);
+        if (stop !== 'blur' && stop !== 'hidden') {
+          canvas.fire('pointerdown', 4, 230, 440);
+          canvas.fire('pointermove', 1, 140, 440);
+          canvas.fire('pointermove', 4, 240, 440); flush();
+          assert.deepEqual(input.snapshot(), afterStop, 'continuing two-finger pan must not zoom');
+          assert.deepEqual(pans, [{x:10,y:0,anchor:{x:180,y:440}}]);
+          canvas.fire('pointerup', 4, 240, 440);
+        }
+        canvas.fire('pointerup', 1, 140, 440);
+        canvas.fire('pointerdown', 5, 120, 430); canvas.fire('pointerup', 5, 120, 430);
+        assert.deepEqual(taps, [[120,430]], 'a new real tap is the only selection callback');
+        assert.equal(frames.size, 0); assert.equal(changes.length, 0);
+        console.log('PASS pending gesture ' + touchDragMode + ' ' + stop);
+      } finally { input.dispose(); }
+    }
+  }
+  delete globalThis.requestAnimationFrame; delete globalThis.cancelAnimationFrame;
+  delete globalThis.window; delete globalThis.document;
+}
