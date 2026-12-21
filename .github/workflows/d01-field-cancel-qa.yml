@@ -1,0 +1,44 @@
+name: LifeLens D01 normal Chromium touch cancellation
+on:
+  push:
+    branches: [validation/d01-4f41dc1b-sandbox]
+permissions:
+  contents: read
+concurrency:
+  group: d01-4f41dc1b-sandbox
+  cancel-in-progress: false
+jobs:
+  validation:
+    if: github.event_name == 'push' && github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/d01-4f41dc1b-sandbox'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 7c5cd14666d7887630515f9c74cedc0dc19d7967
+          path: .d01-pinned-pages
+          sparse-checkout: |
+            runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Exact A/B sandboxed Chromium, no deployment
+        run: node Tools/d01-field-cancel-ci.mjs
+      - name: Preserve browser diagnostics, never profiles or world saves
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lifelens-d01-field-cancel-${{ github.run_id }}
+          path: |
+            artifacts/d01-field-cancel/*.txt
+            artifacts/d01-field-cancel/*.log
+            artifacts/d01-field-cancel/*.json
+            artifacts/d01-field-cancel/*.png
+          if-no-files-found: error
+          retention-days: 14
