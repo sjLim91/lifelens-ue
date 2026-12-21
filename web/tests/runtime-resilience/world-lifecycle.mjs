@@ -177,6 +177,77 @@ try {
   assert(!noPrior.calls.some(x=>Array.isArray(x)&&x[0]==='stage'),'explicit Genesis may not replace an uncommitted A');
   console.log('PASS further Genesis leaves A visible until the durable commit and retains the original early Earth rejection');
 
+
+  // Desktop buttons and Enter use the same real React callbacks. Exercise
+  // those callbacks through the existing staged-save fixture.
+  const app = readFileSync(join(root, 'App.tsx'), 'utf8');
+  const panelBegin = app.indexOf('function ObserverPanel(');
+  const panelEnd = app.indexOf('\nfunction ', panelBegin + 1);
+  const desktopPanel = app.slice(panelBegin, panelEnd);
+  assert(panelBegin >= 0 && panelEnd > panelBegin);
+  assert(app.includes('{mobileViewport ? null : <ObserverPanel'));
+  assert(desktopPanel.includes('onClick={createWorld}'));
+  assert(desktopPanel.includes('onClick={createWorldFromSeed}'));
+  assert(desktopPanel.includes("if (event.key === 'Enter') createWorldFromSeed();"));
+  const desktopBegin = desktopPanel.indexOf('  const createWorld =');
+  const desktopEnd = desktopPanel.indexOf('\n  return (', desktopBegin);
+  assert(desktopBegin >= 0 && desktopEnd > desktopBegin);
+  const desktopHandlers = new Function('observerActions', 'window', 'seed', 'setSeedError', 'controlsDisabled',
+    stripTypeScriptTypes(desktopPanel.slice(desktopBegin, desktopEnd), { mode: 'transform' })
+    + '\nreturn {createWorld,createWorldFromSeed};');
+  const { observerActions } = await import(pathToFileURL(compile('state/observer-actions.ts')));
+  function desktopRequest(f, action, input, approve, repeat = 1, controlsDisabled = false) {
+    const confirmation = [], errors = [];
+    const unbind = observerActions.bind(f);
+    try {
+      const handlers = desktopHandlers(observerActions, {
+        confirm(message) { confirmation.push(message); return approve; },
+      }, input, value => errors.push(value), controlsDisabled);
+      for (let n = 0; n < repeat; ++n) handlers[action]();
+    } finally { unbind(); }
+    return { confirmation, errors };
+  }
+
+  const blank = fixture(1);
+  assert.deepEqual(desktopRequest(blank, 'createWorldFromSeed', '  ', true), { confirmation: [], errors: [true] });
+  assert.deepEqual(blank.calls, []);
+  for (const [action, input, seed] of [
+    ['createWorld', '', '123'],
+    ['createWorldFromSeed', ' 42 ', '42'],
+    ['createWorldFromSeed', '88', '88'],
+  ]) {
+    const declined = fixture(1);
+    const denied = desktopRequest(declined, action, input, false);
+    assert.equal(denied.confirmation.length, 1);
+    assert.deepEqual(denied.errors, []);
+    assert.deepEqual(declined.calls, [], 'Cancel must not prepare or write a replacement');
+    assert.equal(declined.ownedSeed(), '88');
+    assert.equal(declined.storageWorld(), 0);
+
+    const accepted = fixture(1);
+    const affirm = desktopRequest(accepted, action, input, true, seed === '88' ? 1 : 2);
+    assert.equal(affirm.confirmation.length, seed === '88' ? 1 : 2);
+    if (seed === '88') {
+      assert.deepEqual(accepted.calls, [['existing-replay', '88']]);
+      continue;
+    }
+    const row = await accepted.captured;
+    assert.equal(row.worldSeed, seed);
+    assert.equal(accepted.ownedSeed(), '88', 'A remains visible before committing B');
+    assert(!accepted.calls.includes('adopt-B'));
+    assert.equal(accepted.calls.filter(call => call === 'write-explicit').length, 1);
+    assert.equal(accepted.calls.filter(call => Array.isArray(call) && call[0] === 'stage').length, 1);
+    accepted.acceptWrite(row);
+    await accepted.flush();
+    assert(accepted.calls.indexOf('write-explicit') < accepted.calls.indexOf('adopt-B'));
+    assert(!accepted.calls.includes('save-world'), 'approval commits only the replacement');
+  }
+  const disabled = fixture(1);
+  assert.deepEqual(desktopRequest(disabled, 'createWorldFromSeed', '42', true, 1, true),
+    { confirmation: [], errors: [] });
+  assert.deepEqual(disabled.calls, []);
+  console.log('PASS desktop confirmation gates world replacement, rejects empty seeds and preserves the committed save on cancel');
+
   // A view must never leave before the commit or on a failed write.
   const saveBegin = engine.indexOf('function saveCheckpoint(');
   const saveEnd = engine.indexOf('let angle =', saveBegin);
