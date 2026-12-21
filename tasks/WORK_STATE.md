@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-21 — D17 공동 보관 표시 공개
+
+- [#1586](https://github.com/sjLim91/lifelens-ue/pull/1586) 제품 main `cc2b87a7`, Pages `92100c84`, Core WASM `5240a50f…` 유지. 공식 4/4, [공개 Chromium 부팅](https://github.com/sjLim91/lifelens-ue/actions/runs/50756120065/job/156624036960) 확인. Store #232 후보 장면과 새 Core의 m6030~6033 재고·토큰·저장 4/4는 별도 검증이며 공개 장면을 재실행하지 않았다.
+- D17 전체 인수나 127개 활성 범위의 완료 건수는 바꾸지 않는다. 남은 제품 PR의 검증·보류 근거는 [공식 협업 이슈](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323)를 따른다.
+
 ## 2026-12-21 16:35 KST — K09/L07 직접 기록의 읽기 경계
 
 - [공개 당시 v8 원본의 읽기 전용 확인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323). 보존한 공개 e5cd 자연 저장 두 개의 v8 로그/기억을 기존 코덱으로 읽어 수유와 보호자 생존 선점·음수의 직접 근거를 확인했다. 확인은 시간 진행 0분, 현재 0ab12115 공개판에서 자연 실험 재실행하지 않음. 화면 DTO의 부재 및 장기·다세대 인수는 별개다.
