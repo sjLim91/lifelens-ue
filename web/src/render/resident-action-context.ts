@@ -430,7 +430,10 @@ export function residentActionCue(
         return {
           text: phase === 'Moving'
             ? `공동 저장소에 ${materialLabel} 보관하러 이동 중`
-            : `공동 저장소에 ${materialLabel} 보관하는 중`,
+            : isPositiveObserverId(directive.contextActionToken) && resident.alive !== false
+              && typeof directive.durationTicks === 'number' && directive.durationTicks > 0
+              ? `공동 저장소에 ${materialLabel} 보관 시도 중`
+              : `공동 저장소에 ${materialLabel} 보관하는 중`,
           phase,
         };
       }
