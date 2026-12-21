@@ -1,0 +1,211 @@
+name: LifeLens C04 pre-seed warning native Chrome evidence
+on:
+  push:
+    branches: [validation/c04-preseed-warning-native-63363-trim]
+permissions:
+  contents: read
+concurrency:
+  group: c04-preseed-warning-native-evidence
+  cancel-in-progress: false
+jobs:
+  isolated:
+    if: github.event_name == 'push' && github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c04-preseed-warning-native-63363-trim'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 24
+    steps:
+      - name: Initialize explicit blocked receipt
+        shell: bash
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/c04-preseed-diagnostics"
+          printf '%s\n' 'NOT RUN: setup or exact environment gate not yet completed' > "$RUNNER_TEMP/c04-preseed-diagnostics/status.txt"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 056d0da3ce6b4734b51d22ab13138ec09ff521b9
+          path: .c04-preseed-immutable-pages
+          sparse-checkout: |
+            runtime
+            vendor/characters
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Build exact two isolated Web candidates, then measure native IndexedDB and the pre-seed warning
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          root=$PWD
+          out=$RUNNER_TEMP/c04-preseed-diagnostics
+          manifests=Tools/validation/c04-preseed-native-chromium.json
+          probe=Tools/validation/c04-preseed-native-chromium.mjs
+          flow=.github/workflows/c04-preseed-native-chromium.yml
+          pinned=$root/.c04-preseed-immutable-pages
+          status() { printf '%s\n' "$1" > "$out/status.txt"; }
+          m() { jq -er "$1" "$root/$manifests"; }
+          digest() { sha256sum "$1" | cut -d ' ' -f 1; }
+          status 'BLOCKED: exact source, assets and environment not yet established'
+          expected_base=63363a924626b7245169239ea8a2d27eaf3c4291
+          test "$(m .base)" = "$expected_base"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $expected_base"
+          test "$(git diff --diff-filter=A --name-only HEAD^ HEAD)" = "$(printf '%s\n' "$flow" "$manifests" "$probe" | LC_ALL=C sort)"
+          test "$(git diff --no-renames --name-only HEAD^ HEAD)" = "$(printf '%s\n' "$flow" "$manifests" "$probe" | LC_ALL=C sort)"
+          ! git config --local --name-only --get-regexp '^(http\..*\.extraheader|credential\..*)$'
+          ! git -C "$pinned" config --local --name-only --get-regexp '^(http\..*\.extraheader|credential\..*)$'
+          test "$(git rev-parse "$expected_base^{tree}")" = "$(m .tree)"
+          test "$(git rev-parse "$expected_base:Source/LifeLensCore")" = "$(m .coreTree)"
+          test "$(git -C "$pinned" rev-parse HEAD)" = "$(m .pagesRef)"
+          test "$(git -C "$pinned" rev-parse HEAD:runtime)" = "$(m .runtimeTree)"
+          test "$(digest "$root/$probe")" = "$(m .browserScriptSha256)"
+          node --check "$root/$probe"
+          chrome_raw=$(/usr/bin/google-chrome --version)
+          chrome=$(printf '%s' "$chrome_raw" | sed 's/[[:blank:]\r]*$//')
+          node_ver=$(node --version)
+          image=$(printenv ImageVersion || true)
+          . /etc/os-release
+          jq -n --arg base "$expected_base" --arg qa "$GITHUB_SHA" --arg image "$image" --arg os "$ID-$VERSION_ID" \
+            --arg chrome "$chrome" --arg chromeRaw "$chrome_raw" --arg node "$node_ver" --arg npm "$(npm --version)" \
+            --arg manifest "$(digest "$root/$manifests")" --arg workflow "$(digest "$root/$flow")" \
+            --arg standalone "$(digest "$root/$probe")" \
+            '{base:$base,qaHead:$qa,runnerImage:$image,os:$os,chrome:$chrome,chromeRaw:$chromeRaw,node:$node,npm:$npm,manifestSHA256:$manifest,workflowSHA256:$workflow,scriptSHA256:$standalone}' \
+            > "$out/environment.json"
+          test "$ID-$VERSION_ID" = "$(m .os)"
+          test "$image" = "$(m .runnerImage)"
+          test "$chrome" = "$(m .chrome)"
+          test "$node_ver" = "$(m .node)"
+          work=$(mktemp -d "$RUNNER_TEMP/c04-preseed.XXXXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir "$work/home"
+          export HOME=$work/home
+          runtime=$pinned/runtime
+          test "$(cat "$runtime/RUNTIME_COMMIT.txt")" = "$(m .activeCore)"
+          test "$(digest "$runtime/lifelens_core.js")" = "$(m .loaderSha256)"
+          test "$(digest "$runtime/lifelens_core.wasm")" = "$(m .wasmSha256)"
+          (cd "$runtime" && sha256sum --strict --check SHA256SUMS.txt)
+          target=$(m .sourceRelative)
+          test "$target" = 'web/src/observer-engine.ts'
+          jq -j .candidatePatch "$root/$manifests" > "$work/candidate.patch"
+          test "$(digest "$work/candidate.patch")" = "$(m .patchSha256)"
+          test "$(git apply --numstat "$work/candidate.patch")" = "$(printf '8\t6\t%s' "$target")"
+          status 'BLOCKED: exact synthetic application builds not yet qualified'
+          for arm in stock candidate; do
+            temp=$work/$arm
+            mkdir "$temp"
+            git archive "$expected_base" | tar -x -C "$temp"
+            unit=$temp/$target
+            test "$(git hash-object "$unit")" = "$(m .stockBlob)"
+            if test "$arm" = candidate; then
+              (cd "$temp" && git apply --check --whitespace=error-all "$work/candidate.patch" && git apply --whitespace=error-all "$work/candidate.patch")
+              test "$(git hash-object "$unit")" = "$(m .candidateBlob)"
+            fi
+            precise_source=$(git hash-object "$unit")
+            node "$root/$probe" instrument "$unit" > "$work/$arm.instrumented.ts"
+            test "$(digest "$work/$arm.instrumented.ts")" = "$(m ".${arm}HookSha256")"
+            mv "$work/$arm.instrumented.ts" "$unit"
+            lock=$temp/web/package-lock.json
+            test "$(digest "$lock")" = "$(m .lockfileSha256)"
+            node - "$lock" <<'NODE'
+          const p = JSON.parse(require('fs').readFileSync(process.argv[2]));
+          for(const x of Object.values(p.packages).filter(x=>x.resolved)){
+            const u=new URL(x.resolved);
+            if(u.origin!=='https://registry.npmjs.org'||u.username||u.password||!/^sha512-/.test(x.integrity??''))throw Error('unpinned dependency');
+          }
+          NODE
+            test ! -e "$temp/web/public/runtime"
+            cp -a "$runtime" "$temp/web/public/runtime"
+            # Only the pinned full Core is served. No alternative /runtime-compat or /api payload.
+            test ! -e "$temp/web/public/runtime-compat"
+            mkdir -p "$temp/web/public/vendor/characters" "$work/$arm-npm"
+            : > "$work/$arm-npm/user.rc"
+            : > "$work/$arm-npm/global.rc"
+            for f in character.glb ual1.glb ual2.glb; do
+              file=$pinned/vendor/characters/$f
+              test "$(git hash-object "$file")" = "$(jq -er --arg k "$f" '.assetBlobs[$k]' "$root/$manifests")"
+              cp "$file" "$temp/web/public/vendor/characters/$f"
+            done
+            (
+              cd "$temp/web"
+              env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 CI=true \
+                RUNNER_TEMP="$work/$arm-npm" npm_config_registry=https://registry.npmjs.org \
+                npm_config_userconfig="$work/$arm-npm/user.rc" npm_config_globalconfig="$work/$arm-npm/global.rc" \
+                VITE_LIFELENS_RUNTIME_FLOOR="$(m .readerFloor)" \
+                bash -euo pipefail -c 'bash scripts/install-ci-dependencies.sh; npm run build'
+            ) > "$out/build-$arm.log" 2>&1
+            test "$(digest "$unit")" = "$(m ".${arm}HookSha256")"
+            test "$(digest "$lock")" = "$(m .lockfileSha256)"
+            test ! -e "$temp/web/dist/runtime-compat"
+            test ! -e "$temp/web/dist/api"
+            test "$(digest "$temp/web/dist/runtime/lifelens_core.js")" = "$(m .loaderSha256)"
+            test "$(digest "$temp/web/dist/runtime/lifelens_core.wasm")" = "$(m .wasmSha256)"
+            jq -n --arg name "$arm" --arg blob "$precise_source" --arg hooksha "$(digest "$unit")" \
+              --arg locksha "$(digest "$lock")" \
+              --arg pages "$(m .pagesRef)" --arg runtime "$(m .activeCore)" \
+              '{arm:$name,sourceBlob:$blob,instrumentedSourceSHA256:$hooksha,npmLockSHA256:$locksha,sourcePages:$pages,runtime:$runtime}' \
+              > "$out/source-$arm.json"
+          done
+          status 'BLOCKED: both builds checked; native Chrome sandbox or behavior not yet proven'
+          # Runtime assertion diagnostics can echo the synthetic row; never upload undigested stdout/stderr.
+          run_status=0
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 RUNNER_TEMP="$work" \
+            timeout 190s node "$root/$probe" run "$work/stock/web/dist" "$work/candidate/web/dist" \
+            > "$work/headless-stdout.private" 2> "$work/headless-stderr.private" || run_status=$?
+          stage=controlled-browser
+          if grep -Eiq 'sandbox|could not find Chrome|ENOENT' "$work/headless-stderr.private"; then stage=sandbox-or-launch; fi
+          if test "$run_status" -eq 124; then stage=deadline; fi
+          jq -n --argjson exit "$run_status" --arg stage "$stage" \
+            --arg stdoutSHA256 "$(digest "$work/headless-stdout.private")" --arg stderrSHA256 "$(digest "$work/headless-stderr.private")" \
+            '{exit:$exit,stage:$stage,stdoutSHA256:$stdoutSHA256,stderrSHA256:$stderrSHA256,rawOutputPublished:false}' > "$out/chromium.log"
+          if test "$run_status" -ne 0; then
+            status "BLOCKED: $stage exited $run_status; no synthetic checkpoint bytes published"
+            exit "$run_status"
+          fi
+          jq -e 'def view: {seed,minute,savedAt,bytes,sha256};
+            def snapshot:
+              (.seed=="874213954") and (.minute|type=="number") and (.savedAt|type=="number")
+              and (.bytes|type=="number") and (.sha256|test("^[0-9a-f]{64}$"));
+            def warning: contains("C04-QA synthetic pre-seed observation fault");
+            select(.normalSandbox==true and .synthetic==true and .injectedBeforeSeedRead==true
+              and ([.outcomes[].arm]==["stock","candidate"])
+              and all(.outcomes[]; (.faultWrites==0) and (.afterFault==.original)
+                and (.original|snapshot) and (.original.minute==615) and (.injected|warning)
+                and (.rounds|length==2) and all(.rounds[]; (.durable|snapshot))))
+            | {base,stockBlob,candidateBlob,core,loader,wasm,chrome,normalSandbox,synthetic,injectedBeforeSeedRead,
+                outcomes:[.outcomes[] | {arm,entrySha,hookSha,frozen,faultWrites,
+                  original:(.original|view),afterFault:(.afterFault|view),faultWarningShown:(.injected|warning),
+                  rounds:[.rounds[] | {durable:(.durable|view),nativeStatus:.before.status,
+                    warningAtPut:(.before.notice|warning),warningAfterCommit:(.after|warning)}]}]}' \
+            "$work/headless-stdout.private" > "$out/behavior.json"
+          status 'PASS: controlled before-seed fault; synthetic A intact; two later native commits; stock retains and candidate clears warning'
+      - name: Hash allowlisted diagnostic files only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/c04-preseed-diagnostics"
+          rm -f SHA256SUMS.txt
+          for x in status.txt environment.json source-stock.json source-candidate.json build-stock.log build-candidate.log behavior.json chromium.log; do
+            if test -f "$x"; then sha256sum "$x"; fi
+          done > SHA256SUMS.txt
+      - name: Save narrow evidence; never raw saves, profiles or instrumented products
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c04-preseed-warning-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/c04-preseed-diagnostics/status.txt
+            ${{ runner.temp }}/c04-preseed-diagnostics/environment.json
+            ${{ runner.temp }}/c04-preseed-diagnostics/source-stock.json
+            ${{ runner.temp }}/c04-preseed-diagnostics/source-candidate.json
+            ${{ runner.temp }}/c04-preseed-diagnostics/build-stock.log
+            ${{ runner.temp }}/c04-preseed-diagnostics/build-candidate.log
+            ${{ runner.temp }}/c04-preseed-diagnostics/behavior.json
+            ${{ runner.temp }}/c04-preseed-diagnostics/chromium.log
+            ${{ runner.temp }}/c04-preseed-diagnostics/SHA256SUMS.txt
+          retention-days: 14
+          if-no-files-found: error
