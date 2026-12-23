@@ -2,6 +2,7 @@
 #include <iostream>
 #include <vector>
 #include "lifelens/Simulation.h"
+#include "lifelens/CivilizationDecision.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/CoreNavigation.h"
 using namespace lifelens;
@@ -803,6 +804,50 @@ int main(){
         thirstFirst.step();
     CHECK(portableWaterCount(findCharacter(thirstFirst,escortParent)->civilization.inventory)==0);
     CHECK(findCharacter(thirstFirst,escortParent)->needs.thirst<.80);
+
+    // Keep the genuine custody state and start both residents at a real
+    // bank. One remaining unit belongs to the carrier. A second can serve
+    // a thirsty dependent exactly once without ending the return obligation.
+    for(int units:{1,2,3}){
+        auto bank=crisis;
+        ResourceNodeId source=0;
+        for(auto& node:bank.world.resourceNodes){
+            if(node.material!=MaterialKind::Water)continue;
+            node.quantity=0;
+            GridPos access{};
+            if(source || !resolveCivilizationResourceAccessGridPosition(bank.world,node.id,access))continue;
+            source=node.id;
+            node.quantity=units;
+            bank.runtime.at(escortParent).pos=bank.runtime.at(escortedChild.id).pos=access;
+        }
+        CHECK(source!=0);
+        for(auto& person:bank.world.characters){
+            if(person.id==escortParent)person.civilization.inventory=Inventory{};
+            if(person.id==escortedChild.id)person.needs.thirst=.96;
+        }
+        Simulation pair(50505),restored(50505);
+        CHECK(pair.restoreSnapshot(bank));
+        bool paid=false;
+        for(int step=0;step<12 && !paid;++step){
+            pair.step();
+            for(const auto& node:pair.world().resourceNodes){
+                if(node.id!=source || node.quantity==units)continue;
+                CHECK(node.quantity==std::max(0,units-2));
+                CHECK((findCharacter(pair,escortedChild.id)->needs.thirst<.7)==(units>1));
+                paid=true;
+            }
+        }
+        CHECK(paid);
+        CHECK(pair.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        CHECK(encodeSimulationSnapshot(pair.captureSnapshot(),bytes));
+        CHECK(decodeSimulationSnapshot(bytes,decoded) && restored.restoreSnapshot(decoded));
+        pair.step();restored.step();
+        for(const auto& node:pair.world().resourceNodes)
+            if(node.id==source)CHECK(node.quantity==std::max(0,units-2));
+        CHECK(encodeSimulationSnapshot(pair.captureSnapshot(),bytes));
+        CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),replayBytes));
+        CHECK(bytes==replayBytes);
+    }
 
     CHECK(encodeSimulationSnapshot(returning,bytes));
     CHECK(decodeSimulationSnapshot(bytes,decoded));
