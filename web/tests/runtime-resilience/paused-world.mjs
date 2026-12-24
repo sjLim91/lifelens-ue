@@ -169,6 +169,11 @@ const adoptWorldCode = engine.slice(engine.indexOf('function adoptCommittedWorld
   engine.indexOf('function startExplicitNewWorld('));
 const captureCode = engine.slice(engine.indexOf('function saveCheckpoint('),
   engine.indexOf('async function navigateAfterViewCheckpoint('));
+// Keep the production lease-settlement boundary, not a hand-coded copy.
+const teardownStart = engine.indexOf('stopped = true;', engine.indexOf('void boot();'));
+const teardownEnd = engine.indexOf('shadowObserver.dispose();', teardownStart);
+assert(teardownStart !== -1 && teardownEnd > teardownStart);
+const teardownCode = engine.slice(teardownStart, teardownEnd);
 const bootFactory = new Function('x', `
   const { acquireWorldWriterLease, initializePresentation, readPersistedWorld, LifeLensCoreBridge,
     restoreDurableRuntime, checkpointRequiresFamilyPlanningReader, readTabExitCheckpoint,
@@ -192,6 +197,7 @@ const bootFactory = new Function('x', `
   return async () => {
     await boot();
     return { authoritativeWorldReady, lastDurableCheckpoint,
+      teardown() { ${teardownCode} },
       dispatch(record, type) {
         if (!ownedCore.restoreSnapshotBase64(record.snapshotBase64)) throw Error('fixture checkpoint missing');
         document.visibilityState = 'hidden';
@@ -313,6 +319,31 @@ try {
   snapshotMap.set(guarded.snapshotBase64, guarded);
   snapshotMap.set(corruptOrdinary.snapshotBase64, corruptOrdinary);
   snapshotMap.set(validOrdinary.snapshotBase64, validOrdinary);
+
+  // A failing implementation produces an unhandled rejection and fails this
+  // Node process. Exercise successful release timing on the same path as well.
+  for (const abort of [false, true]) {
+    let entered, settle;
+    const writing = new Promise(resolve => { entered = resolve; });
+    const gate = new Promise(resolve => { settle = resolve; });
+    const doc = await bootWith(['new'], base, false, null, { async write() {
+      entered();
+      await gate;
+      if (abort) throw new DOMException('controlled write abort', 'AbortError');
+    } });
+    const capture = doc.bootState.capture(validOrdinary, false);
+    await writing;
+    doc.bootState.teardown();
+    assert.equal(doc.events.filter(e => e === 'release').length, 0);
+    assert.equal(await doc.bootState.capture(validOrdinary, false), false, 'no writes after teardown');
+    settle();
+    assert.equal(await capture, !abort);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(doc.events.filter(e => e === 'release').length, 1);
+    assert.equal(doc.writes.length, abort ? 0 : 1);
+    assert.deepEqual(doc.getDurable(), abort ? base : validOrdinary);
+  }
+  console.log('PASS teardown releases once after successful or aborted checkpoint');
   assert(offline.stageTabExitCheckpoint(guarded, base));
   const changedBase = { ...base, snapshotBase64: binary(8, 4) };
   assert.equal(offline.readTabExitCheckpoint(changedBase), null,
