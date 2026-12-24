@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read
       actions: read # preserve same-repository historical failure artifact
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out isolated QA source without saved credentials
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: sjLim91/lifelens-ue
-          ref: c6d2979017d3adede36a30d87f33fb3e6b79e82a
+          ref: 8fabbbc6a78b92c3de3580a419d0e2b9615ec3ee
           path: .d07-immutable-pages
           fetch-depth: 1
           sparse-checkout: |
@@ -58,12 +58,12 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$GITHUB_REPOSITORY" == sjLim91/lifelens-ue ]]
-          pending="$RUNNER_TEMP/d07-first-51571708936.zip"
-          gh api repos/sjLim91/lifelens-ue/actions/artifacts/17762725284/zip > "$pending"
-          printf '%s  %s\n' ec70adb220f61576e732e10d078e6ba64bf37d838fed7b6396f48fbeea693cdc "$pending" | sha256sum --strict -c -
+          pending="$RUNNER_TEMP/d07-qa2-51573089028.zip"
+          gh api repos/sjLim91/lifelens-ue/actions/artifacts/17762841613/zip > "$pending"
+          printf '%s  %s\n' 60ecf3f46b0b79ff1e1cdb240c856c8b1a9bba4b5b0d26664545c4949cad7968 "$pending" | sha256sum --strict -c -
           mkdir -p artifacts/d07-paused-sleep
-          mv -- "$pending" artifacts/d07-paused-sleep/historical-51571708936.zip
-          printf '%s\n' 'Historical actual FAILED run 51571708936; baseline both captured; candidate startup context destroyed during Vite reload.' > artifacts/d07-paused-sleep/historical-failure.txt
+          mv -- "$pending" artifacts/d07-paused-sleep/historical-51573089028.zip
+          printf '%s\n' 'Historical failed run 51573089028 primary runtime fallback; includes exact previous run 51571708936 and its two baseline real PNG captures. Neither failure is overwritten.' > artifacts/d07-paused-sleep/historical-failure.txt
       - name: Preserve actual browser evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

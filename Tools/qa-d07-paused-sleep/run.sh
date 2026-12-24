@@ -14,21 +14,21 @@ printf 'STOPPED: actual paired paused native sleep browser gate incomplete.\n' >
 [[ "$(node -p 'process.version')" == v24.22.3 ]]
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 test -z "$(git status --porcelain --untracked-files=no)"
-base=60c3cf38bc6bc608436e2603e82c9e841e2f7dc3
-base_tree=1028c65c38b63ceec66ca7c6e638289a448e1ab6
-cand=b5233272d33860d9fda5c1f5f5513e533043350c
-cand_tree=4b9658eb7417212459c408cf971b9ea8a658bdc3
-pages_pin=c6d2979017d3adede36a30d87f33fb3e6b79e82a
-core=16cee69fa15d1eeeeb73e67c001a90659d934374
+base=d33daf8ae7f56c029696f8e79b7f11cd8901f099
+base_tree=c5c026f434d1ca908e018c944cd2513b50b4de82
+cand=983ff6f5073b8fc9817119612d415054aa9c7afc
+cand_tree=856eb38a30100520225bd7c2dc77a34289ecbc01
+pages_pin=8fabbbc6a78b92c3de3580a419d0e2b9615ec3ee
+core=d33daf8ae7f56c029696f8e79b7f11cd8901f099
 export VITE_LIFELENS_RUNTIME_FLOOR=4543e71b3aad26444b0b3567ebfe2b60e49ee177
 compat="runtime-compat/$VITE_LIFELENS_RUNTIME_FLOOR"
 pages="$repo/.d07-immutable-pages"
 qa="$repo/Tools/qa-d07-paused-sleep"
 probe="$qa/probe.mjs"
 paths=(web/src/render/resident-sleep-motion.ts web/src/render/resident-world-layer.ts web/tests/resident-motion/run.mjs)
-qa_previous=a17e4b754eaeefeb2171637e1b263bac36268df1
+qa_previous=48a2bebf2453a84b353fadcc86057867353d63bb
 test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $qa_previous"
-test "$(git rev-parse "$qa_previous^{tree}")" = 1527a45b570890a82e2d49b1113d224be04e76c6
+test "$(git rev-parse "$qa_previous^{tree}")" = ab4457e988c732b889599b87a940e38c8c6b9d37
 diff -u <(printf '%s\n' .github/workflows/d07-paused-sleep-browser.yml Tools/qa-d07-paused-sleep/probe.mjs Tools/qa-d07-paused-sleep/run.sh) <(git diff --name-only "$qa_previous" HEAD)
 git diff --check "$qa_previous" HEAD
 for checkout in "$repo" "$pages"; do
@@ -43,13 +43,13 @@ if ! git cat-file -e "$cand^{commit}"; then
 fi
 test "$(git rev-parse "$base^{tree}")" = "$base_tree"
 test "$(git rev-parse "$cand^{tree}")" = "$cand_tree"
-previous_product=9bf85aa44befd252d545f4bd184b0d4385ae2b06
+previous_product=b5233272d33860d9fda5c1f5f5513e533043350c
 test "$(git rev-list --parents -n 1 "$cand")" = "$cand $previous_product $base"
 diff -u <(printf '%s\n' "${paths[@]}") <(git diff --name-only --no-renames "$base" "$cand")
 git diff --check "$base" "$cand"
 test "$(git rev-parse HEAD:web)" = "$(git rev-parse "$qa_previous:web")"
-test "$(git rev-parse HEAD:Source)" = "$(git rev-parse "$base:Source")"
-test "$(git rev-parse "$base:Source")" = 34df7b6d84cb41a0ba8dd36aa3c00621288d4e5f
+test "$(git rev-parse HEAD:Source)" = "$(git rev-parse "$qa_previous:Source")"
+test "$(git rev-parse "$base:Source")" = fb483ee2b45b365909fca3f027f0150f2b5f4076
 for specimen in "$base" "$cand"; do
   test "$(git rev-parse "$specimen:web/src/observer-engine.ts")" = 74c9cdc916ef129fe0e7b594c0c71b4829d80d91
   test "$(git rev-parse "$specimen:web/src/runtime/offline-world-store.ts")" = be64f0bff7d86b7f71df12679293bf386991a54e
@@ -67,15 +67,15 @@ runtime_check(){
   local public="$1"
   test "$(cat "$public/runtime/RUNTIME_COMMIT.txt")" = "$core"
   test "$(cat "$public/$compat/RUNTIME_COMMIT.txt")" = "$VITE_LIFELENS_RUNTIME_FLOOR"
-  check_blob "$public/runtime/RUNTIME_COMMIT.txt" f1b0d5ec38cbe349e9d81c7680a9dc564c56d9ec
-  check_blob "$public/runtime/SHA256SUMS.txt" 7183ff8fbecf4948cf9a6058162f8eef4a725a4c
+  check_blob "$public/runtime/RUNTIME_COMMIT.txt" 15606527d19c1737488ebc7df000c38c05cc90f7
+  check_blob "$public/runtime/SHA256SUMS.txt" 582d4682f5582a556986366252bfd56dd99975b9
   check_blob "$public/$compat/SHA256SUMS.txt" 34a63ae237310e280cbcba50dcc9753e1b2d513f
   (cd "$public/runtime"; sha256sum --strict --check "$out/runtime-expected.sha256")
   (cd "$public/$compat"; sha256sum --strict --check SHA256SUMS.txt)
 }
 cat > "$out/runtime-expected.sha256" <<'HASHES'
 d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js
-65a4a8682cfbbf99c6c144f81df1d8973e1920ef2e6aaff3d8989505112c9121  lifelens_core.wasm
+2fc52dd8d4c88ecc64a3dc2b2f19d538bfcb1064ae259104b94a8a05674c259c  lifelens_core.wasm
 HASHES
 runtime_check "$pages" > "$out/pages-runtime.log"
 {
@@ -98,6 +98,8 @@ for arm in baseline candidate; do
   check_blob "$dir/web/package-lock.json" d8558ced896547ca6e77ce67ba192af647483289
   check_blob "$dir/web/vite.config.ts" 902dcc913712a2d4c5d00ad77bbb740fe7d17028
   check_blob "$dir/web/scripts/install-ci-dependencies.sh" c99efb0d278948e9850c50c2747dd8f68e86761d
+  check_blob "$dir/web/tests/native-resident/vite.config.mjs" 528dd18d851c30c0020e2f40fe648f8717bfc3df
+  check_blob "$dir/web/tests/native-resident/observer-bridge.mjs" d55dcf2bc389cfa34115fca369a39a5a2c97be5f
   for content in runtime "$compat"; do
     test ! -e "$dir/web/public/$content";mkdir -p "$dir/web/public/$content"
     for file in RUNTIME_COMMIT.txt SHA256SUMS.txt lifelens_core.js lifelens_core.wasm; do
@@ -111,33 +113,55 @@ for arm in baseline candidate; do
   done
   runtime_check "$dir/web/public" > "$out/$arm-runtime.log"
 done
-# Both exact source roots use the same checked lockfile. One isolated dependency
-# install; no repetitive bundle builds. Normal Web/production-build CI remains
-# a separate mandatory product check.
+# Reuse one pinned dependency install. Each immutable checkout receives
+# exactly one sequential test-instrumented product bundle, using the existing
+# official native-resident QA Vite config. No dev optimizer or source reload.
 : > "$tmp/npm-user.rc";: > "$tmp/npm-global.rc"
 (cd "$tmp/baseline/web"; npm_config_registry=https://registry.npmjs.org npm_config_userconfig="$tmp/npm-user.rc" npm_config_globalconfig="$tmp/npm-global.rc" bash scripts/install-ci-dependencies.sh) > "$out/dependency-install.log" 2>&1
 ln -s "$tmp/baseline/web/node_modules" "$tmp/candidate/web/node_modules"
 for arm in baseline candidate; do
   dir="$tmp/$arm";test -z "$(git -C "$dir" status --porcelain --untracked-files=no)"
+  (cd "$dir/web";node node_modules/vite/bin/vite.js build --config tests/native-resident/vite.config.mjs --outDir "$tmp/$arm-dist") > "$out/$arm-build.log" 2>&1
+  runtime_check "$tmp/$arm-dist" > "$out/$arm-dist-runtime.log"
+  test -s "$tmp/$arm-dist/index.html"
+  # Confirm that the existing test bridge is actually in the built bundle.
+  grep -l '__nativeResidentObserver' "$tmp/$arm-dist"/assets/*.js > "$out/$arm-observer-bridge-entry.txt"
+  (cd "$tmp/$arm-dist";find ./assets ./vendor/characters -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum;sha256sum index.html) > "$out/$arm-dist-artifacts.sha256"
+  test -z "$(git -C "$dir" status --porcelain --untracked-files=no)"
+done
+for arm in baseline candidate; do
   port=4173;[[ "$arm" == baseline ]]||port=4174
-  # Preserve the actual source/config; independent optimizer cache prevents a
-  # concurrent dependency optimizer from rewriting the other arm's entries.
-  (cd "$dir/web";exec node --input-type=module - "$port" <<'VITE'
-import {createServer} from 'vite';
-import {resolve} from 'node:path';
-const root=process.cwd();
-const server=await createServer({root,cacheDir:resolve(root,'.d07-vite-cache'),
-  // The actual original Vite logs reported these exact late dependencies
-  // and reloads. Restrict optimizer scanning to the real product entry rather
-  // than unrelated old HTML test fixtures; include only observed product deps.
-  optimizeDeps:{entries:['index.html'],include:['react-dom/client','three','@mlc-ai/web-llm','three/addons/loaders/GLTFLoader.js','three/addons/utils/SkeletonUtils.js']},
-  server:{host:'127.0.0.1',port:Number(process.argv[2]),strictPort:true}});
-await server.listen();server.printUrls();
-VITE
-  ) > "$out/$arm-vite.log" 2>&1 &
+  # Serve exact compiled static product assets. Like the normal production
+  # probe, never synthesize missing runtime files or return a SPA fallback for
+  # a missing WASM/JS. No development server's optimizer involved.
+  (exec node --input-type=module - "$tmp/$arm-dist" "$port" <<'SERVER'
+import http from 'node:http';
+import {createReadStream} from 'node:fs';
+import {stat} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+const root=resolve(process.argv[2]),port=Number(process.argv[3]);
+const type={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.wasm':'application/wasm','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.txt':'text/plain'};
+http.createServer(async(req,res)=>{
+ const path=new URL(req.url,'http://127.0.0.1').pathname;
+ if(path==='/favicon.ico'){res.writeHead(204);res.end();return;}
+ const f=resolve(root,'.'+(path==='/'?'/index.html':path));
+ if(!f.startsWith(root+'/')){res.writeHead(403);res.end();return;}
+ try{
+  const st=await stat(f);if(!st.isFile())throw Error('not a file');
+  res.writeHead(200,{'Content-Type':type[extname(f)]??'application/octet-stream','Content-Length':st.size,'Cache-Control':'no-store'});
+  createReadStream(f).pipe(res);
+ }catch{res.writeHead(404);res.end();}
+}).listen(port,'127.0.0.1');
+SERVER
+  ) > "$out/$arm-http.log" 2>&1 &
   pids+=("$!");endpoint="http://127.0.0.1:$port/"
   for _ in $(seq 1 45);do curl --noproxy '*' --silent --fail --max-time 2 "$endpoint" >/dev/null&&break;sleep 1;done
   curl --noproxy '*' --silent --fail --max-time 2 "$endpoint" >/dev/null
+  # Exact actual HTTP primary route proof BEFORE the normal browser is booted.
+  curl --noproxy '*' --silent --fail "$endpoint"runtime/lifelens_core.js | sha256sum > "$out/$arm-http-js.sha256"
+  curl --noproxy '*' --silent --fail "$endpoint"runtime/lifelens_core.wasm | sha256sum > "$out/$arm-http-wasm.sha256"
+  grep -q '^d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 ' "$out/$arm-http-js.sha256"
+  grep -q '^2fc52dd8d4c88ecc64a3dc2b2f19d538bfcb1064ae259104b94a8a05674c259c ' "$out/$arm-http-wasm.sha256"
 done
 if node "$probe" http://127.0.0.1:4173/ http://127.0.0.1:4174/ "$pages/runtime" "$out/chromium-vite" "$chrome" "$base" "$cand" > "$out/probe-summary.log" 2>&1;then
   printf 'PASS scoped actual D07 first native sleep observation. No physical-device/10-min/performance/production-visual claim. Exact product CI remains separate.\n' > "$out/status.txt"

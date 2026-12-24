@@ -16,7 +16,7 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 const js=await readFile(resolve(runtime,'lifelens_core.js')),wasmBinary=await readFile(resolve(runtime,'lifelens_core.wasm'));
 const jsSha=hash(js),wasmSha=hash(wasmBinary);
 assert.equal(jsSha,'d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642');
-assert.equal(wasmSha,'65a4a8682cfbbf99c6c144f81df1d8973e1920ef2e6aaff3d8989505112c9121');
+assert.equal(wasmSha,'2fc52dd8d4c88ecc64a3dc2b2f19d538bfcb1064ae259104b94a8a05674c259c');
 const expected={770:'613415e5803059802e84a24d7dc074acbbaa2faa854ef9baf58dfca792ca5d44',771:'40cf3daa3b085992bf469789702420275ad3e2e70820e93bc265cbb59926a1fd'};
 globalThis.window=globalThis;globalThis.document={currentScript:null};
 const {default:init}=await import('data:text/javascript;base64,'+js.toString('base64'));
@@ -50,7 +50,7 @@ try{
   assert(/PID namespaces\s+Yes\b/i.test(s)&&/Seccomp-BPF sandbox\s+Yes\b/i.test(s)&&/You are adequately sandboxed/i.test(s));
  }finally{await security.close();}
  for(const [arm,url] of urls.entries())for(const fixture of fixtures){
-  const label=[arm?'candidate':'baseline',fixture.record.minute].join('-'),errors=[],failed=[],assetRequests=[],assetResponses=[],navigations=[],startupReloads=[];
+  const label=[arm?'candidate':'baseline',fixture.record.minute].join('-'),errors=[],failed=[],assetRequests=[],assetResponses=[],navigations=[],startupReloads=[],wire=[];
   let release;const held=new Promise(r=>release=r);
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
   await context.route('**/*',async route=>{
@@ -61,6 +61,10 @@ try{
   });
   const page=await context.newPage();
   page.on('framenavigated',f=>{if(f===page.mainFrame())navigations.push(f.url());});
+  const isRuntime=u=>/\/runtime(?:-compat)?\/|\/api\/runtime\/core/.test(new URL(u).pathname);
+  page.on('request',r=>{if(isRuntime(r.url()))wire.push({event:'request',url:r.url()});});
+  page.on('response',r=>{if(isRuntime(r.url()))wire.push({event:'response',url:r.url(),status:r.status()});});
+  page.on('requestfailed',r=>{if(isRuntime(r.url()))wire.push({event:'failed',url:r.url(),reason:r.failure()?.errorText??null});});
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{const p=new URL(r.url()).pathname;if(r.status()>=400)failed.push([p,r.status()]);if(p.startsWith('/vendor/characters/')&&p.endsWith('.glb'))assetResponses.push([p,r.status()]);});
   const wait=async(fn,arg,name,ms=60000,allowStartupNavigation=false)=>{
    const end=performance.now()+ms;
@@ -91,33 +95,48 @@ try{
    }),fixture.record);
    await page.addInitScript(expected=>{
     if(location.pathname!=='/')return;
-    const identity={id:crypto.randomUUID(),reads:{},fallback:false};window.d07Identity=identity;
+    const identity={id:crypto.randomUUID(),reads:{},fallback:false,rows:[]};window.d07Identity=identity;
     const fetch=window.fetch;
     window.fetch=function(input,...args){
      const u=new URL(typeof input==='string'||input instanceof URL?input:input.url,document.baseURI);
-     if(u.pathname.startsWith('/runtime-compat/')||u.pathname==='/api/runtime/core')identity.fallback=true;
      const type=/^\/runtime\/lifelens_core\.(js|wasm)$/.exec(u.pathname)?.[1];
+     const fallback=u.pathname.startsWith('/runtime-compat/')||u.pathname==='/api/runtime/core'||(u.origin!==location.origin&&/lifelens_core\.(?:js|wasm)$/.test(u.pathname));
+     if(fallback)identity.fallback=true;
      const pending=Reflect.apply(fetch,this,[input,...args]);
-     if(type&&u.origin===location.origin)void pending.then(async r=>{
-      if(!r.ok||r.url!==u.href)return;
-      const bytes=await r.clone().arrayBuffer();identity.reads[type]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
-     }).catch(()=>{});
-     return pending;
+     if(!type&&!fallback)return pending;
+     const row={url:u.href,type,fallback};identity.rows.push(row);
+     // Hash the actual bytes/text consumed by the product itself, without a
+     // second clone/read stream that can compete with the runtime deadline.
+     return pending.then(response=>{
+      row.status=response.status;row.response=response.url;
+      if(!type||u.origin!==location.origin||!response.ok||response.url!==u.href)return response;
+      const method=type==='js'?'text':'arrayBuffer',read=response[method];
+      Object.defineProperty(response,method,{configurable:true,writable:true,value:function(...readArgs){
+       const body=Reflect.apply(read,this,readArgs);
+       if(this===response)void body.then(async value=>{
+        const bytes=typeof value==='string'?new TextEncoder().encode(value):value;
+        const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+        row.consumed=method;row.digest=sha;identity.reads[type]=sha;
+       }).catch(e=>{row.readError=String(e);});
+       return body;
+      }});
+      return response;
+     },error=>{row.fetchError=String(error);throw error;});
     };
-    Promise.all([import('/src/state/observer-store.ts'),import('/src/state/observer-actions.ts'),import('/src/render/world-renderer.ts'),import('/src/render/world-scene.ts')])
-    .then(([{observerStore:s},{observerActions:a},{WorldRenderer:R},{WorldScene:W}])=>{
-     const q=window.d07QA={s,a,expected,identity,renderer:null,world:null,focused:false};
-     const set=R.prototype.setCamera;R.prototype.setCamera=function(v){q.renderer=this;return set.call(this,v);};
-     const camera=W.prototype.applyCamera;W.prototype.applyCamera=function(v){
-      const ret=camera.call(this,v);q.world=this;
-      if(!q.focused)return ret;
-      const actor=this.residentLayer.actors.get('1');if(!actor)return ret;
-      const p=actor.root.position,h=actor.root.scale.y;
-      this.camera.position.set(p.x+h*2.5,p.y+h*.65,p.z);
-      this.camera.lookAt(p.x,p.y+h*.5,p.z);this.camera.updateMatrixWorld(true);return ret;
-     };
-     const pause=()=>{if(s.getSnapshot().runtime.status==='ready'&&s.getSnapshot().simulationSpeed!==0)a.setSimulationSpeed(0);};
-     s.subscribe(pause);pause();
+    // Use the EXISTING repository's test-built-in native resident observer
+    // bridge (no Vite dev module imports, optimizer or alternate product
+    // renderer). Subscribe before the real Core becomes ready.
+    let actualObserver;
+    Object.defineProperty(window,'__nativeResidentObserver',{
+     configurable:true,enumerable:true,get:()=>actualObserver,
+     set(v){
+      actualObserver=v;
+      const q=window.d07QA={s:v.store,a:v.actions,expected,identity,
+       get renderer(){return v.renderer;},get world(){return v.world;},
+       get focused(){return v.focusId==='1';},set focused(value){v.focusId=value?'1':null;v.view='side';}};
+      const pause=()=>{if(q.s.getSnapshot().runtime.status==='ready'&&q.s.getSnapshot().simulationSpeed!==0)q.a.setSimulationSpeed(0);};
+      q.s.subscribe(pause);pause();
+     }
     });
    },{js:jsSha,wasm:wasmSha});
    await page.goto(url.href+'?view=3d',{waitUntil:'domcontentloaded'});
@@ -181,14 +200,14 @@ try{
    const {metrics,images}=captured;
    for(const [i,img] of images.entries())await writeFile(resolve(out,label+['-normal.png','-without-resident.png','-repeat.png'][i]),Buffer.from(img,'base64'),{flag:'wx'});
    await page.screenshot({path:resolve(out,label+'-screen.png'),fullPage:false});
-   await writeFile(resolve(out,label+'.json'),JSON.stringify({metrics,boot,prerelease,assetRequests,assetResponses,errors,failed,navigations,startupReloads,fixture:fixture.receipt},null,2)+'\n',{flag:'wx'});
+   await writeFile(resolve(out,label+'.json'),JSON.stringify({metrics,boot,prerelease,assetRequests,assetResponses,errors,failed,navigations,startupReloads,wire,fixture:fixture.receipt},null,2)+'\n',{flag:'wx'});
    assert.equal(metrics.generation,boot.identity.id);assert.equal(metrics.minute,fixture.record.minute);assert.equal(metrics.speed,0);
    assert.deepEqual(metrics.grid,[-375,1133]);assert.equal(metrics.goal,fixture.record.minute===770?'Idle':'Sleep');assert(metrics.colors>32&&metrics.visibilityContribution>0);
    assert.equal(metrics.repeatChanged,0);assert.equal(metrics.normal,metrics.repeat);assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
    assert(assetResponses.some(([p,status])=>p.endsWith('.glb')&&status===200));receipts.push({arm,label,metrics});
   }catch(error){
-   const identity=await page.evaluate(()=>window.d07Identity??null).catch(()=>null);
-   await writeFile(resolve(out,label+'-failure.json'),JSON.stringify({error:String(error),navigations,startupReloads,identity,assetRequests,assetResponses,errors,failed},null,2)+'\n',{flag:'wx'});
+   const state=await page.evaluate(()=>({identity:window.d07Identity??null,runtime:window.d07QA?.s.getSnapshot().runtime??null,minute:window.d07QA?.s.getSnapshot().world.minute??null,text:document.body.innerText.slice(0,400)})).catch(()=>null);
+   await writeFile(resolve(out,label+'-failure.json'),JSON.stringify({error:String(error),navigations,startupReloads,state,wire,assetRequests,assetResponses,errors,failed},null,2)+'\n',{flag:'wx'});
    throw error;
   }finally{release();await context.close();}
  }
