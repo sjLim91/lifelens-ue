@@ -59,6 +59,17 @@ void Simulation::processCivilizationKnowledgeEvent(
             continue;
         }
 
+        // This receipt is visual, not a report or sound. An already-started
+        // stationary sleep action cannot witness the maker. Waiting for sleep,
+        // walking to bedding and a wake already settled in this tick can.
+        const auto& r=observerRuntime->second;
+        if(r.goal==Goal::Sleep && r.announced && !r.pendingContext.active()
+           && !r.socialActive && r.actionIndex<r.plan.size()){
+            const auto type=r.plan[r.actionIndex].type;
+            if(type==ActionType::Use || (type==ActionType::EmergencyUse
+                    && (!r.navigationHasTarget || r.navigationArrived))) continue;
+        }
+
         const Relationship* relation=relationships_.find(observer.id,actor.id);
         const double familiarity=relation ? relation->familiarity : 0.0;
         const double trust=relation ? relation->trust : 0.0;
