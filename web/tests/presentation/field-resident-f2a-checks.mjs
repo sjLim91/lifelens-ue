@@ -103,6 +103,87 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(pose(actor(),{gridX:17}),'eat','do not use timing from a different contact');
   });
 
+  test('G06 field drinking waits for the reserved Sink debit, not the stock count',()=>{
+    // Controlled Core seed 874213954 m483: dry and paid reservations have the
+    // same visible contact. The last water disappears only in the paid m484 arm.
+    const p={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Drink',
+      hasObjectTarget:true,objectKind:'Sink',objectId:'501',hasTargetGrid:true,
+      targetGridX:970,targetGridY:-1130,durationTicks:4,directNaturalWaterSource:false};
+    const sink={id:'501',kind:'Sink',reservedById:'3',gridX:970,gridY:-1130,useDurationTicks:4};
+    const actor=(change={},inventory=[])=>r('3',{gridX:970,gridY:-1130,
+      presentation:{...p,...change},civilization:{inventory}});
+    const view=(a,change={},available=true)=>new FieldResidentMotion().frame(a,970,-1130,1000,
+      undefined,undefined,{available,smartObjects:[{...sink,...change}]});
+    assert.equal(view(actor()).pose,'idle','dry attempt has not drunk');
+    assert.equal(view(actor({},[{item:'RawMaterial',material:'Water',quantity:1}])).pose,'idle');
+    const paid=view(actor({durationTicks:3}));
+    assert.equal(paid.pose,'drink','last unit consumed, valid ongoing use');
+    assert.equal(paid.tool,null);
+    assert.equal(view(actor({phase:'Idle',active:false})).pose,'idle');
+    assert.equal(view(actor({phase:'Moving'})).pose,'idle');
+    assert.equal(view(actor({durationTicks:undefined})).pose,'drink','unknown legacy timing');
+    assert.equal(view(actor({hasObjectTarget:false,directNaturalWaterSource:true})).pose,'drink');
+    assert.equal(view(actor({hasObjectTarget:false,emergencyFallback:true})).pose,'drink');
+    for(const patch of [{id:'7'},{kind:'Fridge'},{gridX:969},{reservedById:'4'},{useDurationTicks:0}])
+      assert.equal(view(actor(),patch).pose,'drink','do not infer first use from unrelated facts');
+    assert.equal(view(actor(),{},false).pose,'drink');
+    // One payment boundary drives both the rig and the resident card.
+    const {residentStatusText}=source('ui/resident-status.ts');
+    const label=(a,obj=sink)=>residentStatusText(a,[a],{available:true,smartObjects:[obj]});
+    const first='세면대에서 물 마시기 시도 중';
+    assert.equal(label(actor()),first);
+    assert.equal(label(actor({},[{item:'RawMaterial',material:'Water',quantity:1}])),first);
+    assert.equal(label(actor({phase:'Moving'})),'세면대로 물 마시러 이동 중');
+    const ongoing=actor({durationTicks:3});
+    assert.equal(label(ongoing),'세면대에서 물 마시는 중');
+    assert.equal(label(ongoing,{...sink,reservedById:'2'}),first);
+    assert.equal(label(ongoing,{...sink,gridY:-1129}),first);
+    assert.equal(label(actor({durationTicks:undefined})),first);
+    assert.equal(residentStatusText(ongoing,[ongoing]),first);
+    assert.equal(label(actor({physicalGoal:'Wash'})),'세면대에서 씻기 시도 중');
+    assert.equal(label(actor({hasObjectTarget:false,directNaturalWaterSource:true})),'물가에서 마시는 중');
+    assert.equal(label(actor({hasObjectTarget:false,emergencyFallback:true})),'소지한 물을 마시는 중');
+    assert.equal(label(actor({objectId:'0'})),'소지한 물을 마시는 중');
+  });
+
+  test('G06 field Sink wash waits for first debit and starts motion at paid contact',()=>{
+    // Retained control on seed 874213954: actor #3, Sink #500, m483–484.
+    const p={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Wash',
+      hasObjectTarget:true,objectKind:'Sink',objectId:'500',hasTargetGrid:true,
+      targetGridX:1135,targetGridY:561,durationTicks:8,directNaturalWaterSource:false};
+    const sink={id:'500',kind:'Sink',reservedById:'3',gridX:1135,gridY:561,useDurationTicks:8};
+    const actor=(change={},inventory=[],y=561)=>r('3',{gridX:1135,gridY:y,
+      presentation:{...p,...change},civilization:{inventory}});
+    const view=(motion,a,t,change={},available=true)=>motion.frame(a,1135,a.gridY,t,
+      undefined,undefined,{available,smartObjects:[{...sink,...change}]});
+    const start=()=>new FieldResidentMotion(true);
+    const dry=start(),wet=start();
+    const water=[{item:'RawMaterial',material:'Water',quantity:1}];
+    // Arriving and reserving a Sink is not the paid physical interaction.
+    const approach=actor({phase:'Moving'},water,562);
+    view(wet,approach,1000);
+    assert.equal(view(wet,actor({},water),1070).pose,'idle');
+    assert.equal(view(wet,actor({},water),1360).pose,'idle');
+    assert.equal(view(dry,actor(),1070).pose,'idle');
+    assert.equal(view(dry,actor({phase:'Idle',active:false}),1420,{reservedById:'0'}).pose,'idle');
+    const paid=actor({durationTicks:7});
+    const first=view(wet,paid,1420);
+    assert.deepEqual({pose:first.pose,step:first.step,facing:first.facing},
+      {pose:'wash',step:0,facing:'N'});
+    assert.equal(view(wet,actor({durationTicks:6}),1650).step,230/1150);
+    assert.equal(view(start(),paid,1950).step,0,'restored use starts where observation starts');
+    assert.equal(view(wet,actor({phase:'Idle',active:false}),2000,{reservedById:'0'}).pose,'idle');
+
+    // No inference from different/missing objects or unreported legacy clocks;
+    // existing non-Sink motions are unaffected.
+    for(const patch of [{id:'99'},{kind:'Fridge'},{gridX:1136},{reservedById:'4'},{useDurationTicks:0}])
+      assert.equal(view(start(),actor(),1420,patch).pose,'wash');
+    assert.equal(view(start(),actor({durationTicks:undefined}),1420).pose,'wash');
+    assert.equal(view(start(),actor(),1420,{},false).pose,'wash');
+    assert.equal(view(start(),actor({hasObjectTarget:false,directNaturalWaterSource:true}),1420).pose,'wash');
+    assert.equal(view(start(),actor({hasObjectTarget:false,emergencyFallback:true}),1420).pose,'wash');
+  });
+
   test('F2a eight compass facings follow actual grid-space vectors without changing Core coordinates',()=>{
     const points=[[1,0,'E'],[1,1,'SE'],[0,1,'S'],[-1,1,'SW'],
       [-1,0,'W'],[-1,-1,'NW'],[0,-1,'N'],[1,-1,'NE']];
@@ -444,6 +525,50 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(tracker.frame(absent,5,5,100).pose,'idle');
     tracker.prune([sleep]);
     assert.equal(tracker.size,1);
+  });
+
+  test('G06 active FirePit ignition faces only its in-range Core target',()=>{
+    // Natural seed 42: #1 m12571, token 441, operational FirePit #11
+    // lies NW of the actor. m12572 settles/ignites and has no active pose.
+    const p={active:true,kind:'Civilization',phase:'Interacting',
+      civilizationIntent:'Craft',civilizationTechnique:'FireMaking',
+      facilityAction:'Ignite',facilityId:'11',facilityKind:'FirePit',
+      hasTargetGrid:true,targetGridX:-583,targetGridY:-1043,
+      contextActionToken:'441',issuedMinute:12570,durationTicks:6};
+    const pit={id:'11',kind:'FirePit',state:'Operational',active:true,
+      lit:false,fuelUnits:2,gridX:-583,gridY:-1043};
+    const actor=(change={},pos={})=>r('1',{gridX:-582,gridY:-1042,
+      ...pos,presentation:{...p,...change}});
+    const draw=(motion,resident,at=1000,world={available:true,minute:12571,facilities:[pit]},
+      minute=12571,x=resident.gridX,y=resident.gridY)=>motion.frame(resident,x,y,at,
+      undefined,undefined,undefined,world,minute);
+    const start=()=>new FieldResidentMotion(true);
+    const m=start();
+    assert.deepEqual(draw(m,actor()),{facing:'NW',pose:'work',step:1000/1400,tool:null});
+    for(const invalid of [
+      {id:'12'},{kind:'Furnace'},{gridY:-1044},{state:'Planned'},
+      {active:false},{lit:true},{fuelUnits:0},
+    ]) {
+      assert.equal(draw(start(),actor(),1000,{available:true,minute:12571,
+        facilities:[{...pit,...invalid}]}).facing,'S');
+    }
+    for(const invalid of [
+      {contextActionToken:'0'},{contextActionToken:undefined},{issuedMinute:12451},
+      {facilityAction:'Fuel'},{civilizationTechnique:'CopperSmelting'},
+    ]) assert.equal(draw(start(),actor(invalid)).facing,'S');
+    assert.equal(draw(start(),actor({},{gridX:-581})).facing,'S','authoritative actor out of range');
+    assert.equal(draw(start(),actor(),1000,undefined,12571,-581,-1042).facing,'S','drawn footpoint out of range');
+    assert.equal(draw(start(),actor(),1000,{available:true,minute:12569,facilities:[pit]}).facing,'S');
+    assert.equal(draw(start(),actor(),1000,{available:false,minute:12571,facilities:[pit]}).facing,'S');
+    const approach=start();
+    draw(approach,actor({phase:'Moving'},{gridX:-580}),930);
+    const backStep=draw(approach,actor({phase:'Moving'},{gridX:-579}),1000);
+    assert.equal(backStep.pose,'walk');
+    assert.equal(backStep.facing,'E','actual walking still wins over target direction');
+    const done=draw(m,actor({facilityAction:'None',contextActionToken:'0',durationTicks:0}),1060,
+      {available:true,minute:12572,facilities:[{...pit,lit:true}]},12572);
+    assert.equal(done.pose,'idle');
+    assert.equal(done.facing,'S','completion does not resume the temporary work direction');
   });
 
   test('G06 Hunt posture requires live exact nearby prey and a pending interaction',()=>{
@@ -868,6 +993,73 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(JSON.stringify(options),before,'field motion mutated Core observation');
     const selectedRing=calls.filter(c=>c.name==='stroke');
     assert.ok(selectedRing.length>=1);
+  });
+
+  test('D05 field sleep separates a ground-only sleeper, painted prone rig and a same-cell standing resident',()=>{
+    const {ctx}=visualContext();
+    const canvas={width:390,height:844,getContext:()=>ctx,
+      getBoundingClientRect:()=>({left:0,top:0,width:390,height:844})};
+    const renderer=new FieldObserverRenderer(canvas,new ResidentContinuity(),()=>{});
+    try {
+      const resident=r('sleep-atlas-contact',{name:'Hayun',sex:'Male',lifeStage:'Adult',
+        genetics:{heightPotential:1}});
+      const neighbor=r('same-cell-neighbor',{name:'Yerin',sex:'Female',lifeStage:'Adult'});
+      const terrain=windowOf([chunk(0,0,'None',.5)],0,0,'sleep-rig-fallback');
+      const options={terrain,civilization:{available:false},centerX:0,centerY:0,zoom:6.1,
+        paused:true,residentCloseup:true,selectedResidentId:resident.id};
+      const sleep={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Sleep',
+        hasTargetGrid:true,targetGridX:16,targetGridY:16};
+      const poses=[];
+      let sleepReady=false;
+      renderer.atlas.drawRigResident=(_ctx,female,_wrapped,facing,pose)=>{
+        if(!female)poses.push([pose,facing]);
+        return pose==='idle'||(pose==='sleep'&&sleepReady);
+      };
+      const show=(presentation, others=[])=>{
+        poses.length=0;
+        renderer.resetMotion();
+        renderer.draw({...options,residents:[{...resident,presentation},...others]});
+        return renderer.last.markers.find(marker=>marker.id===resident.id);
+      };
+      const standing=show(undefined);
+      const palette=fieldResidentPalette(resident);
+      // An opaque pixel in the unwrapped male S idle cell (44, 24),
+      // mapped by the same sprite transform as the real renderer.
+      const idleTop=[
+        standing.x+(standing.bodyHeight/1.27/80)*(100*palette.build)*(44/96-.5),
+        standing.y+6+(standing.bodyHeight/118)*palette.height*153*(24-95)/112,
+      ];
+      assert.equal(renderer.pickResident(...idleTop),resident.id);
+      const fallback=show(sleep);
+      assert.deepEqual(poses,[['sleep','S']],'never draw upright for a known sleeper');
+      assert.equal(fallback.bodyHeight,0,'missing sleep body has only ground selection');
+      assert.deepEqual([fallback.x,fallback.y,fallback.radius],[standing.x,standing.y,standing.radius]);
+      assert.equal(renderer.pickResident(...idleTop),null,'no invisible upper-body target');
+      assert.equal(renderer.pickResident(fallback.x,fallback.y),resident.id,'ground remains selectable');
+      show(sleep,[neighbor]);
+      const neighborMarker=renderer.last.markers.find(marker=>marker.id===neighbor.id);
+      assert.deepEqual([neighborMarker.x,neighborMarker.y],[fallback.x,fallback.y],'both residents occupy the same observed tile');
+      assert.ok(neighborMarker.bodyHeight>0,'unrelated awake body keeps its height');
+      assert.equal(renderer.pickResident(...idleTop),neighbor.id,'do not give the awake neighbor upper-body tap to the invisible sleeper');
+      assert.equal(renderer.pickResident(fallback.x,fallback.y),resident.id,'same-cell ground tie keeps its existing order');
+
+      sleepReady=true;
+      const prone=show(sleep);
+      assert.deepEqual(poses,[['sleep','S']]);
+      assert.equal(renderer.pickResident(...idleTop),null,'space above the painted prone rig is empty');
+      assert.equal(renderer.pickResident(prone.x,prone.y),resident.id,'ground contact is still selectable');
+      assert.equal(prone.x,standing.x);
+      assert.equal(prone.y,standing.y);
+      assert.equal(prone.radius,standing.radius);
+      assert.equal(prone.bodyHeight,standing.bodyHeight*.42,'0.42 applies only after prone art was actually painted');
+      const low=[prone.x,prone.y-prone.radius-6];
+      assert.equal(renderer.pickResident(...low),resident.id,'painted lower posture is selectable above the ground-only radius');
+      show(sleep,[neighbor]);
+      assert.equal(renderer.pickResident(...idleTop),neighbor.id,
+        'a standing neighbor now owns the tap above the actual lying resident');
+      const approach=show({...sleep,phase:'Moving'});
+      assert.equal(approach.bodyHeight,standing.bodyHeight,'approach is not a lying pose');
+    } finally {renderer.dispose();}
   });
 
   test('F2a renderer lifecycle resets actor motion on new world and does not change field selection',()=>{

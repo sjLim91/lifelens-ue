@@ -31,7 +31,8 @@ export function fieldLightAndWeather(state:FieldAtmosphere) {
   const intensity=clamp01(env?.precipitationIntensity01,
     (raining||snowing) ? .4 : 0);
   const cloud=clamp01(env?.cloudCover01);
-  return {daylight,nightOpacity,raining,snowing,intensity,cloud};
+  const direction=Math.cos((clockHour-6)*Math.PI/12);
+  return {daylight,nightOpacity,raining,snowing,intensity,cloud,direction};
 }
 
 /**
@@ -44,6 +45,17 @@ export function paintFieldAtmosphere(
   state:FieldAtmosphere,nowMs=0,pixelRatio=1,
 ):void {
   const v=fieldLightAndWeather(state);
+  // Warm low-angle light fades under cloud cover and at night.
+  if(v.daylight>0&&typeof ctx.createLinearGradient==='function'){
+    const clear=v.daylight*(1-v.cloud);
+    const warmth=clear*(.045+.25*(1-v.daylight));
+    const west=v.direction<0;
+    const wash=ctx.createLinearGradient(west?width:0,0,west?0:width,height);
+    wash.addColorStop(0,`rgba(255,212,127,${warmth})`);
+    wash.addColorStop(.55,`rgba(249,212,128,${warmth*.24})`);
+    wash.addColorStop(1,`rgba(45,90,98,${clear*.06})`);
+    ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
+  }
   if(v.cloud>.5 && v.nightOpacity<.4){
     ctx.fillStyle=`rgba(63, 77, 88, ${((v.cloud-.5)*.16).toFixed(3)})`;
     ctx.fillRect(0,0,width,height);

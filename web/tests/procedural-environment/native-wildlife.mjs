@@ -81,6 +81,28 @@ for(const tier of ['near','mid','far'])for(const species of Object.keys(pins)){
  pool.begin(0);assert.equal(pool.draw(p,tier,0,()=>0),false);pool.end(parent);assert.equal(parent.children.length,0);
  await settle();pool.begin(0);assert.equal(pool.draw(p,tier,0,()=>0),true,species+' '+tier+' was rejected');pool.end(parent);
  assert.equal(calls,1);assert.equal(parent.children.length,1);
+ if(tier==='far'&&species!=='FreshwaterFish'){
+  const far=pool.group.getObjectByName('LifeLensNativeFar:'+species);
+  const bodies=far.children.filter(mesh=>mesh.name.endsWith('Body'));
+  function checkPose(behavior,speed,key,motion,dt=.05){
+   pool.begin(dt);assert(pool.draw({...p,behavior,speed,sex:'Male'},tier,dt));pool.end(parent);
+   const label=species+' '+behavior+' speed='+speed;
+   assert.deepEqual(bodies.filter(mesh=>mesh.count).map(mesh=>mesh.name),['LifeLensNativeFar'+key+'Body'],label);
+   for(const mesh of far.children.filter(mesh=>mesh.count)){
+    assert(mesh.name.startsWith('LifeLensNativeFar'+key),label);
+    assert.equal(mesh.geometry.getAttribute('llNativeMotion').getX(0),motion,label);
+   }
+  }
+  for(const behavior of ['Rest','Forage','Drink']){
+   const stopped=behavior==='Rest'?'Rest':'Forage';
+   checkPose(behavior,0,stopped,0);
+   checkPose(behavior,.15,'Idle',1);
+   checkPose(behavior,.15,'Idle',1,0);
+   checkPose(behavior,.005,stopped,0);
+  }
+  checkPose('Flee',0,'Idle',0);
+  checkPose('Roam',Infinity,'Idle',0);
+ }
  if(tier==='far'&&species==='FreshwaterFish'){
   const fishMotion=()=>{
    const fish=pool.group.getObjectByName('LifeLensNativeFar:FreshwaterFish');assert(fish);

@@ -56,9 +56,12 @@ function FastForwardWorldStatus() {
   );
 }
 
-function LiveFastForwardControl({ disabled }: { disabled: boolean }) {
+function LiveFastForwardControl({ disabled, showStorageNotice }: {
+  disabled: boolean;
+  showStorageNotice?: boolean;
+}) {
   const state = useFastForwardSnapshot();
-  return <FastForwardControl state={state} disabled={disabled} />;
+  return <FastForwardControl state={state} disabled={disabled} showStorageNotice={showStorageNotice} />;
 }
 
 function Topbar({ onOpenGlobe, globeOpen, onOpenRegion, regionOpen }: {
@@ -231,6 +234,7 @@ function ObserverPanel({
   }, [snapshot.selectedResidentId]);
 
   const createWorld = (): void => {
+    if (controlsDisabled || !window.confirm('현재 세계를 종료하고 새 월드를 생성할까요?')) return;
     setSeedError(false);
     observerActions.createWorld('');
   };
@@ -242,6 +246,7 @@ function ObserverPanel({
       return;
     }
 
+    if (controlsDisabled || !window.confirm(`현재 세계를 종료하고 시드 #${trimmed}로 다시 시작할까요?`)) return;
     setSeedError(false);
     observerActions.createWorld(trimmed);
   };
@@ -433,6 +438,8 @@ function MobileObserverModal({
   const [seed, setSeed] = useState('');
   const [seedError, setSeedError] = useState(false);
   const [seedCopied, setSeedCopied] = useState(false);
+  const [seedReplaying, setSeedReplaying] = useState(false);
+  const [seedReplayFailed, setSeedReplayFailed] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -490,14 +497,22 @@ function MobileObserverModal({
     onClose();
   };
 
-  const replayCurrentSeed = (): void => {
-    if (currentSeed === undefined || currentSeed === null) return;
+  const replayCurrentSeed = async (): Promise<void> => {
+    if (seedReplaying || currentSeed === undefined || currentSeed === null) return;
     const value = String(currentSeed);
     if (!window.confirm(`현재 세계를 종료하고 시드 #${value}로 처음부터 재현할까요?`)) {
       return;
     }
-    observerActions.createWorld(value);
-    onClose();
+    setSeedReplaying(true);
+    setSeedReplayFailed(false);
+    try {
+      if (await observerActions.replayCurrentSeed(value)) onClose();
+      else setSeedReplayFailed(true);
+    } catch {
+      setSeedReplayFailed(true);
+    } finally {
+      setSeedReplaying(false);
+    }
   };
 
   const copyCurrentSeed = async (): Promise<void> => {
@@ -660,16 +675,18 @@ function MobileObserverModal({
                 </button>
                 <button
                   type="button"
-                  onClick={replayCurrentSeed}
+                  onClick={() => void replayCurrentSeed()}
+                  aria-busy={seedReplaying}
                   disabled={
-                    controlsDisabled
+                    controlsDisabled || seedReplaying
                     || currentSeed === undefined
                     || currentSeed === null
                   }
                 >
-                  이 시드로 재현
+                  {seedReplaying ? '재현 저장 중…' : '이 시드로 재현'}
                 </button>
               </div>
+              {seedReplayFailed && <p role="alert">재현을 저장하지 못했습니다. 기존 월드를 교체하지 않았습니다.</p>}
             </div>
           )}
 
@@ -737,7 +754,7 @@ function MobileObserverModal({
                   ))}
                 </div>
                 <p className="hint">{simulationTimeHint()}</p>
-                <LiveFastForwardControl disabled={snapshot.runtime.status !== 'ready'} />
+                <LiveFastForwardControl disabled={snapshot.runtime.status !== 'ready'} showStorageNotice />
               </section>
 
               <section>
@@ -910,7 +927,11 @@ export default function App() {
         onView={setMobileModal}
         onClose={() => setMobileModal(null)}
       />
-      <SettlementDetail snapshot={snapshot} />
+      {/* On mobile, the chosen place already opens its own detail. Do not
+          cover it with the implicitly selected settlement. */}
+      {(!mobileViewport || !snapshot.selectedHumanTraceId) && (
+        <SettlementDetail snapshot={snapshot} />
+      )}
       {showRegionMap && (
         <RegionMapPreview
           returnFocusTo={regionMapOpener.current}

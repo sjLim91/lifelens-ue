@@ -15,6 +15,11 @@ import { ResidentProductionTargets } from './resident-production-context';
 import { deriveFacilityVisualState, constructionMaterialPiles, facilityPresentationTraces, facilityActivitySites, partReveal } from './facility-construction-presentation';
 type FacilityTrace = Extract<HumanTrace, { kind: 'Facility' }>;
 const CONSTRUCTION = WORLD_PRESENTATION.construction;
+const FACILITY_GROUND_LIFT = 0.025;
+const WORK_SURFACE_LEG_HEIGHT = 0.96;
+const WORK_SURFACE_LEGS = [
+  [-0.84, -0.42], [0.84, -0.42], [-0.84, 0.42], [0.84, 0.42],
+] as const;
 
 export interface FacilityPresentationFootprint {
   traceId: string;
@@ -362,23 +367,48 @@ export class FacilityLayer {
     const sampleElevation = createTerrainElevationSampler(window);
     const { gridCellsPerChunk: span, worldUnitsPerChunk: size, elevationScale } =
       WORLD_GRID_CONTRACT;
-    const facilityGroundHeight = (trace: FacilityTrace): number => {
-      const chunkX = Math.floor(trace.gridX / span);
-      const chunkY = Math.floor(trace.gridY / span);
-      return sampleElevation(
-        chunkX, chunkY,
-        trace.gridX / span - chunkX,
-        trace.gridY / span - chunkY,
-      ) * elevationScale;
+    const groundAtGrid = (gx: number, gy: number): number => {
+      const chunkX = Math.floor(gx / span);
+      const chunkY = Math.floor(gy / span);
+      return sampleElevation(chunkX, chunkY, gx / span - chunkX, gy / span - chunkY) * elevationScale;
     };
-    // Only the ground heights at *observed facility sites* affect the
-    // placement. Include detailed Core 17x17 terrain samples implicitly via
-    // these heights, without serializing the whole terrain window per tick.
+    let loadedChunks: ReadonlySet<string> | undefined;
+    const placements = facilities.map(trace => {
+      const groundY = groundAtGrid(trace.gridX, trace.gridY);
+      let yaw: number | undefined;
+      const facility = this.facility(trace);
+      let feet: number[] | undefined;
+      if (trace.facilityKind === 'WorkSurface' && trace.state === 'Operational' && trace.active
+        && facility?.state === trace.state && facility.active && Number.isFinite(facility.durability)
+        && deriveFacilityVisualState(trace, facility).durabilityBand === 0) {
+        yaw = hash01(`${window.worldSeed ?? '0'}:${trace.id}:yaw`) * Math.PI * 2;
+        const available = loadedChunks ??= new Set(window.chunks.map(chunk => `${chunk.x}:${chunk.y}`));
+        const cos = Math.cos(yaw), sin = Math.sin(yaw), scale = span / size;
+        const gridFeet = WORK_SURFACE_LEGS.map(([x, z]) => [
+          trace.gridX + (x * cos + z * sin) * scale,
+          trace.gridY + (z * cos - x * sin) * scale,
+        ]);
+        if (gridFeet.every(([x, z]) => available.has(`${Math.floor(x / span)}:${Math.floor(z / span)}`))) {
+          const heights = gridFeet.map(([x, z]) => groundAtGrid(x, z));
+          const authoredHeight = WORK_SURFACE_LEG_HEIGHT * WORLD_PRESENTATION.production.workSurfaceHeightRatio;
+          const offsets = heights.map(height => height - groundY - FACILITY_GROUND_LIFT);
+          // Reuse the original flat pose; also leave any unsupported extreme
+          // geometry as-is rather than drawing long invented supports.
+          if (Math.max(...heights) - Math.min(...heights) > 2 * FACILITY_GROUND_LIFT
+            && offsets.every(offset => Number.isFinite(offset) && Math.abs(offset) <= authoredHeight / 2)) {
+            feet = offsets;
+          }
+        }
+      }
+      return { trace, facility, groundY, yaw, feet };
+    });
+    // Refit retained legs only when their observed terrain changes; a slope
+    // change does not invalidate shared facility geometry/material resources.
     const signature = JSON.stringify([
       window.worldSeed,
       window.centerChunkX,
       window.centerChunkY,
-      facilities.map(trace => [this.visualSignature(trace), facilityGroundHeight(trace)]),
+      placements.map(({ trace, groundY, feet }) => [this.visualSignature(trace), groundY, feet]),
     ]);
     if (signature === this.signature) return;
     this.signature = signature;
@@ -393,7 +423,7 @@ export class FacilityLayer {
     }
 
     const nextStructures = new Map<string, { signature: string; group: THREE.Group }>();
-    for (const trace of facilities) {
+    for (const { trace, facility, groundY, yaw, feet } of placements) {
       const worldX = (
         trace.gridX / span
         - window.centerChunkX
@@ -404,13 +434,11 @@ export class FacilityLayer {
         - window.centerChunkY
         - 0.5
       ) * size;
-      const groundY = facilityGroundHeight(trace);
-
-      const facility = this.facility(trace);
       const structureSignature = JSON.stringify([window.worldSeed, this.visualSignature(trace)]);
       const cached = this.structures.get(trace.id);
       if (cached?.signature === structureSignature) {
-        cached.group.position.set(worldX, groundY + 0.025, worldZ);
+        cached.group.position.set(worldX, groundY + FACILITY_GROUND_LIFT, worldZ);
+        if (feet || cached.group.userData.workSurfaceFeetFitted) this.fitWorkSurfaceFeet(cached.group, feet);
         this.group.add(cached.group);
         nextStructures.set(trace.id, cached);
         continue;
@@ -420,10 +448,9 @@ export class FacilityLayer {
       structure.userData.visualState = deriveFacilityVisualState(trace, facility);
       structure.name = `facility-${trace.id}`;
       structure.userData.traceId = trace.id;
-      structure.position.set(worldX, groundY + 0.025, worldZ);
-      structure.rotation.y =
-        hash01(`${window.worldSeed ?? '0'}:${trace.id}:yaw`)
-        * Math.PI * 2;
+      structure.position.set(worldX, groundY + FACILITY_GROUND_LIFT, worldZ);
+      structure.rotation.y = yaw ?? hash01(`${window.worldSeed ?? '0'}:${trace.id}:yaw`) * Math.PI * 2;
+      structure.userData.workSurfaceFeetFitted = false;
 
       this.buildFacility(
         structure,
@@ -435,6 +462,7 @@ export class FacilityLayer {
         && trace.active && facility?.state === trace.state ? facility.linkedStorage : undefined;
       structure.userData.productionStocks = facility?.state === trace.state ? facilityProductionStocks(facility) : [];
       this.applyCondition(structure, trace);
+      if (feet) this.fitWorkSurfaceFeet(structure, feet);
       this.group.add(structure);
       nextStructures.set(trace.id, { signature: structureSignature, group: structure });
     }
@@ -868,27 +896,35 @@ export class FacilityLayer {
     }
   }
 
+  private fitWorkSurfaceFeet(group: THREE.Group, offsets?: readonly number[]): void {
+    const top = WORK_SURFACE_LEG_HEIGHT * WORLD_PRESENTATION.production.workSurfaceHeightRatio;
+    for (let i = 0; i < WORK_SURFACE_LEGS.length; i++) {
+      const leg = group.getObjectByName(`WorkSurface-${60 + i}`);
+      if (!leg) continue;
+      const bottom = offsets?.[i] ?? 0;
+      // The existing cap stays attached at the top. Only length and vertical
+      // center of the authored support change, without new parts.
+      leg.scale.y = top - bottom;
+      leg.position.y = (top + bottom) / 2;
+    }
+    group.userData.workSurfaceFeetFitted = offsets !== undefined;
+  }
+
   private buildWorkSurface(
     group: THREE.Group,
     trace: FacilityTrace,
     progress: number,
   ): void {
     const firstPart = group.children.length;
-    const legs = [
-      [-0.84, -0.42],
-      [0.84, -0.42],
-      [-0.84, 0.42],
-      [0.84, 0.42],
-    ] as const;
-    legs.forEach(([x, z], index) => {
+    WORK_SURFACE_LEGS.forEach(([x, z], index) => {
       this.addCylinderAtProgress(
         group,
         trace,
         progress,
         0.06 + index * 0.04,
         this.woodMaterial,
-        [x, 0.48, z],
-        [0.09, 0.96, 0.09],
+        [x, WORK_SURFACE_LEG_HEIGHT / 2, z],
+        [0.09, WORK_SURFACE_LEG_HEIGHT, 0.09],
         [0, 0, 0],
         60 + index,
       );

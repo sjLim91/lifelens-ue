@@ -5,7 +5,7 @@
 #include <iterator>
 #include <vector>
 
-#include "World.h"
+#include "CivilizationSpatial.h"
 #include "ResidentMind.h"
 
 namespace lifelens {
@@ -46,10 +46,46 @@ inline std::int64_t perceptionGridDistance(GridPos a,GridPos b)
     return (dx<0?-dx:dx)+(dy<0?-dy:dy);
 }
 
-inline ResidentLocalPerception observeLocalResourceProximity(
+namespace resident_resource_perception_detail {
+
+// The civilization v1 extension did not carry live node coordinates. Only
+// an agreeing immutable generated patch supplies that missing position; an
+// unpaired node at the true origin stays there. No stock or state is changed.
+class Positions {
+public:
+    explicit Positions(const World& world):world_(world){}
+
+    GridPos position(const ResourceNode& node)
+    {
+        if(!needsGeneratedResourceCompatibilityPosition(node)
+           ||world_.generatedNaturalChunks.empty()) return node.pos;
+        if(!initialized_){
+            findGeneratedResourceCompatibilityPositions(world_,legacy_,
+                [](const ResourceNode& candidate){
+                    return candidate.material!=MaterialKind::Unknown
+                        &&candidate.quantity>=0;
+                });
+            initialized_=true;
+        }
+        const auto match=legacy_.find(node.id);
+        if(match==legacy_.end() ||match->second==nullptr) return node.pos;
+        const auto& patch=*match->second;
+        if(patch.material!=node.material ||patch.maxQuantity!=node.maxQuantity
+           ||patch.renewable!=node.renewable) return node.pos;
+        // The live regeneration rate can differ from the baseline (weather).
+        return patch.pos;
+    }
+
+private:
+    const World& world_;
+    GeneratedResourceCompatibilityPositions legacy_;
+    bool initialized_=false;
+};
+
+inline ResidentLocalPerception observe(
     const World& world,CharacterId actor,GridPos actualPosition,
-    int requestedRadius=6,std::size_t maxFacts=ResidentLocalPerceptionMaxFacts,
-    const std::vector<ObservedLocalResource>* knownSources=nullptr)
+    int requestedRadius,std::size_t maxFacts,
+    const std::vector<ObservedLocalResource>* knownSources,Positions& positions)
 {
     ResidentLocalPerception view;
     if(actor==0 ||world.minute<0 ||requestedRadius<1 ||maxFacts==0)
@@ -84,31 +120,32 @@ inline ResidentLocalPerception observeLocalResourceProximity(
         if(node.id==0 ||node.material==MaterialKind::Unknown
            ||node.quantity<0 ||(node.quantity==0 &&knownSources==nullptr))
             continue;
-        const auto distance=perceptionGridDistance(actualPosition,node.pos);
+        const GridPos position=positions.position(node);
+        const auto distance=perceptionGridDistance(actualPosition,position);
         if(distance>view.radiusCells) continue;
         if(node.quantity==0 &&std::none_of(knownSources->begin(),knownSources->end(),
             [&](const auto& known){
                 return known.nodeId==node.id &&known.material==node.material
-                    &&known.position.x==node.pos.x &&known.position.y==node.pos.y;
+                    &&known.position.x==position.x &&known.position.y==position.y;
             })) continue;
-        if(!residentHasLineOfSight(world,actualPosition,node.pos)) continue;
+        if(!residentHasLineOfSight(world,actualPosition,position)) continue;
         ObservedLocalResource candidate{
-            node.id,node.material,node.pos,static_cast<int>(distance),
+            node.id,node.material,position,static_cast<int>(distance),
             node.quantity==0 ?ObservedResourceAbundance::DepletedKnown
                 :node.quantity<3 ?ObservedResourceAbundance::Scarce
                 :ObservedResourceAbundance::Present
         };
         // The ordering within each class remains distance first, then immutable Core
         // node ID. Equal keys preserve their original scan order.
-        auto position=std::upper_bound(
+        auto insertion=std::upper_bound(
             view.nearbyResources.begin(),view.nearbyResources.end(),
             candidate,[&](const auto& value,const auto& prior){
                 return closer(value,prior);
             });
         if(view.nearbyResources.size()==cap
-           &&position==view.nearbyResources.end()) continue;
+           &&insertion==view.nearbyResources.end()) continue;
         const auto insertAt=std::distance(
-            view.nearbyResources.begin(),position);
+            view.nearbyResources.begin(),insertion);
         // Discard the farthest BEFORE insertion, otherwise a full list
         // temporarily allocates cap+1 facts and defeats the memory bound.
         if(view.nearbyResources.size()==cap)
@@ -117,6 +154,18 @@ inline ResidentLocalPerception observeLocalResourceProximity(
             view.nearbyResources.begin()+insertAt,std::move(candidate));
     }
     return view;
+}
+
+} // namespace resident_resource_perception_detail
+
+inline ResidentLocalPerception observeLocalResourceProximity(
+    const World& world,CharacterId actor,GridPos actualPosition,
+    int requestedRadius=6,std::size_t maxFacts=ResidentLocalPerceptionMaxFacts,
+    const std::vector<ObservedLocalResource>* knownSources=nullptr)
+{
+    resident_resource_perception_detail::Positions positions(world);
+    return resident_resource_perception_detail::observe(
+        world,actor,actualPosition,requestedRadius,maxFacts,knownSources,positions);
 }
 
 } // namespace lifelens

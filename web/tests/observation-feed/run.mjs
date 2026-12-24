@@ -35,6 +35,11 @@ const {
   '../../src/state/observation-feed.ts',
 ));
 
+const { formatLocationText } = load(resolve(
+  import.meta.dirname,
+  '../../src/localization/korean.ts',
+));
+
 const world = (minute, majorLifeEvents = 0, worldSeed = '42') => ({
   worldSeed,
   minute,
@@ -709,6 +714,52 @@ testCase('settlement repair milestone is factual and unchanged phase does not sp
     ).length,
     0,
   );
+});
+
+testCase('resource-node memory location preserves valid uint64 IDs without translation errors', () => {
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...args) => errors.push(args.join(' '));
+  try {
+    const event = deriveObservationEvents(
+      world(1433), [resident()],
+      world(1434), [resident({ memories: [{
+        minute: 1433, source: 'DirectWitness', importance: 0.65,
+        who: '1', sourceCharacter: '2', what: '자원 가용성 [v1] 98002 / 목재',
+        where: 'resource-node:98002',
+      }] })],
+    ).find(candidate => candidate.kind === 'memory');
+    assert.ok(event);
+    assert.equal(event.detail, '자원 가용성 [v1] 98002 / 목재 · 자원 지점 #98002');
+    assert.equal(formatLocationText('resource-node:1'), '자원 지점 #1');
+    assert.equal(formatLocationText('resource-node:18446744073709551615'), '자원 지점 #18446744073709551615');
+    assert.deepEqual(errors, []);
+  } finally {
+    console.error = originalError;
+  }
+});
+
+testCase('resource-node locations do not reclassify invalid IDs or existing location schemes', () => {
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...args) => errors.push(args.join(' '));
+  try {
+    const invalid = [
+      'resource-node:0', 'resource-node:-7', 'resource-node:018', 'resource-node:',
+      'resource-node:18446744073709551616', 'resource-node:1.5', 'resource-node:1x',
+    ];
+    for (const label of invalid) {
+      assert.equal(formatLocationText(label), '장소 정보 확인 중');
+    }
+    assert.deepEqual(errors, invalid.map(label => '[LifeLens 한글 UI] 번역 등록 누락: 장소:' + label));
+    assert.equal(formatLocationText('personal-goal-token:5'), '실제 행동 #5');
+    assert.equal(formatLocationText('grid(-18,4)'), '좌표 -18, 4');
+    assert.equal(formatLocationText('home'), '거주지');
+    assert.equal(formatLocationText('시냇가'), '시냇가');
+    assert.equal(formatLocationText(undefined), '');
+  } finally {
+    console.error = originalError;
+  }
 });
 
 testCase('important newly reported memory becomes an observation', () => {
@@ -1566,5 +1617,26 @@ testCase('heat-capable construction completion does not imply ignition', () => {
   assert.equal(lookup('FirePit', { active: false, lit: true })?.detail, undefined);
   const restored = lookup('Furnace', { active: true, lit: false, durability: .6 }, { state: 'Ruined', durability: .2 });
   assert.match(restored?.summary ?? '', /복구되어 다시 사용 가능해짐/);
+});
+testCase('render only confirmed recent Core death; absence or stale action does not establish death', () => {
+  const actual = { ...resident(), id: '2', name: 'Hyunwoo', alive: false, deathMinute: 51,
+    hasPosition: true, gridX: 542, gridY: 1134,
+    presentation: {active: true, kind: 'Physical', physicalGoal: 'Drink', phase: 'Interacting'} };
+  const next = [resident()];
+  const previous = [resident(), { ...actual, alive: true, deathMinute: undefined }];
+  const derive = (explicit, later=world(52)) => deriveObservationEvents(
+    world(50), previous, later, next,
+    undefined, undefined, undefined, undefined, undefined, undefined, explicit,
+  ).filter(event => event.residentId === '2' && event.summary.includes('사망'));
+  assert.equal(derive([]).length, 0);
+  for (const bad of [{ ...actual, alive: undefined }, { ...actual, alive: true },
+    { ...actual, deathMinute: undefined }, { ...actual, deathMinute: 50.5 },
+    { ...actual, deathMinute: 53 }]) assert.equal(derive([bad]).length, 0);
+  assert.equal(derive([actual], world(52, 0, 'different')).length, 0);
+  const fresh = derive([actual]);
+  assert.equal(fresh.length, 1);
+  assert.equal(fresh[0].summary, '현우가 사망함');
+  assert.equal(fresh[0].minute, 51);
+  assert.deepEqual([fresh[0].focusGridX, fresh[0].focusGridY], [542, 1134]);
 });
 console.log(passed + ' observation-feed regression checks passed');

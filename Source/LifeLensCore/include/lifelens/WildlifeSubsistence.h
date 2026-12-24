@@ -8,14 +8,32 @@ namespace lifelens {
 
 // Food is consumed at the kill site in this first subsistence loop. There is
 // no invented PlantFood/meat stack, remote slaughter or carcass save state.
+struct SubsistenceAnimalLookup {
+    const WildlifeAnimal* animal=nullptr;
+    bool ambiguous=false;
+};
+
+inline SubsistenceAnimalLookup lookupSubsistenceAnimal(
+    const World& world,std::uint64_t id)
+{
+    if(!world.wildlifeEnabled ||id==0) return {};
+    const WildlifeAnimal* selected=nullptr;
+    for(const auto& population:world.wildlifePopulations){
+        for(const auto& animal:population.animals){
+            if(animal.id!=id ||!animal.alive) continue;
+            // The serialized hunt reference carries only a numeric ID.
+            // An ID collision across owning chunks cannot identify prey.
+            if(selected) return {nullptr,true};
+            selected=&animal;
+        }
+    }
+    return {selected,false};
+}
+
 inline const WildlifeAnimal* findSubsistenceAnimal(
     const World& world,std::uint64_t id)
 {
-    if(!world.wildlifeEnabled ||id==0) return nullptr;
-    for(const auto& population:world.wildlifePopulations)
-        for(const auto& animal:population.animals)
-            if(animal.id==id &&animal.alive) return &animal;
-    return nullptr;
+    return lookupSubsistenceAnimal(world,id).animal;
 }
 
 inline bool residentCanHuntSpecies(const Character& actor,WildlifeSpecies species)

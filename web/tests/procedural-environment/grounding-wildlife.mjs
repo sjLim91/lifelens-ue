@@ -25,7 +25,7 @@ console.log('PASS exact Field freshwater footprint preserves downstream, dry and
 
 // Actual Core seed-77 common-world spring (1,-2), flowing south toward the coast.
 // Exercise the modern mesh draw path without requiring a browser GPU.
-const {FieldTerrainCompositor} = await source('render/field-terrain-compositor.ts');
+const {FieldTerrainCompositor,fieldPoolCell} = await source('render/field-terrain-compositor.ts');
 {
   const savedDocument=globalThis.document,savedPath=globalThis.Path2D;
   class RecordedPath {
@@ -75,6 +75,66 @@ const {FieldTerrainCompositor} = await source('render/field-terrain-compositor.t
     assert.equal(render({...spring,waterFootprintRadiusCells:0}).length,0,'no vector without footprint');
     assert.equal(render(spring,false).length,0,'no-Path2D draws the existing raster fallback');
     console.log('PASS Spring owned vector footprint, stream/dry controls and raster fallback');
+    globalThis.Path2D=RecordedPath;
+    // The loaded artwork, sun reflections and yard exclusion share the
+    // same projected mask. A paused clock must freeze the reflection.
+    const comp=new FieldTerrainCompositor(true);
+    const water={naturalWidth:900},yard={naturalWidth:640};
+    comp.brook=water;
+    comp.earth=yard;
+    const clips=[],draws=[],dots=[];
+    const no=()=>{};
+    RecordedPath.prototype.rect=no;
+    RecordedPath.prototype.addPath=function(path){this.channel=path;};
+    const ctx={canvas:{width:360,height:360},save:no,restore:no,transform:no,
+      beginPath:no,moveTo:no,lineTo:no,closePath:no,fill:no,
+      translate:no,clip:(...args)=>clips.push(args),
+      drawImage:art=>draws.push(art),ellipse:(...args)=>dots.push(args)};
+    const project=(x,y)=>({x:180+(x-spring.x)*320,y:180+(y-spring.y)*320});
+    comp.paint(ctx,'77',spring,()=>spring,project,()=>.5);
+    assert.equal(draws.at(-1),water);
+    const mask=clips.at(-1)[0];
+    assert.deepEqual(mask.points,fills[0].points);
+    comp.paintGlints(ctx,0,0);
+    assert.equal(dots.length,0);
+    comp.paintGlints(ctx,500,1);
+    assert.equal(clips.at(-1)[0],mask);
+    assert(dots.length>0);
+    const first=dots.splice(0);
+    comp.paintGlints(ctx,500,1);
+    assert.deepEqual(dots.splice(0),first);
+    comp.paintGlints(ctx,700,1);
+    assert.notDeepEqual(dots,first);
+    comp.paintYard(ctx,140,140,100,false);
+    assert.equal(draws.at(-1),yard);
+    assert.equal(clips.at(-1)[0].channel,mask);
+    assert.equal(clips.at(-1)[1],'evenodd');
+    comp.clear();
+    dots.length=0;
+    comp.paintGlints(ctx,500,1);
+    assert.equal(dots.length,0);
+    const ponds={naturalWidth:1024};
+    for(const waterKind of ['Lake','Wetland','Spring','Stream','River']){
+      const pool={...spring,...lake,waterKind,x:spring.x,y:spring.y,hasDownstream:false};
+      const painter=new FieldTerrainCompositor(true);
+      painter.ponds=ponds;
+      const cell=fieldPoolCell(pool);
+      assert(waterKind==='Lake'?cell===0||cell===1:cell===(waterKind==='Wetland'?2:3));
+      painter.paint(ctx,'77',pool,()=>pool,project,()=>.5);
+      assert.equal(draws.at(-1),ponds);
+      const rim=clips.at(-1)[0];
+      assert(rim.points.length>12);
+      for(const [x,y] of rim.points)assert(Math.hypot(x-180,y-180)<=lake.waterFootprintRadiusCells*10+1e-5);
+      painter.paintGlints(ctx,500,1);
+      assert.equal(clips.at(-1)[0],rim);
+      const snapshot=dots.splice(0);
+      assert(snapshot.length>0);
+      painter.paintGlints(ctx,500,1);
+      assert.deepEqual(dots.splice(0),snapshot);
+      painter.clear();
+    }
+    console.log('PASS lake, wetland and round flow variants share the physical clip and pause clock');
+    console.log('PASS painted stream clip, clock, darkness, yard exclusion and disposal');
   }finally{
     globalThis.document=savedDocument;
     globalThis.Path2D=savedPath;
@@ -301,3 +361,35 @@ for (const ageDays of [0, 900]) for (const bed of [.2, .3]) {
 }
 fishLayer.dispose();
 console.log('PASS juvenile/adult fish fit below actual water and above bed; shallow fish hidden');
+
+{
+  // Regression corresponds to the observed shape Rest position -> local step
+  // (still Rest) -> Flee label without a new position. This is not a new route.
+  const observer = new WildlifeLayer(undefined,null);
+  let last;
+  observer.native.draw = pose => { last=pose; return true; };
+  const h=animals[0];
+  const at=(x,behavior)=>({...terrain,wildlife:{...wildlife,animals:[{...h,gridX:x,behavior}]}});
+  observer.setTerrain(at(h.gridX,'Rest'));
+  observer.setTerrain(at(h.gridX+1,'Rest'));
+  observer.update(.016);
+  assert.equal(last.behavior,'Rest');
+  assert(last.speed>0);
+  const formerSpeed=last.speed;
+  const formerHeading=last.heading;
+  observer.setTerrain(at(h.gridX+1,'Flee'));
+  observer.update(.016);
+  assert.equal(last.behavior,'Rest','a Flee observation without a step cannot relabel the existing segment');
+  assert.equal(last.speed,formerSpeed,'a label-only update cannot accelerate the preceding step');
+  assert.equal(last.heading,formerHeading,'a label-only update cannot turn the animal');
+  observer.setTerrain(at(h.gridX+2,'Flee'));
+  observer.update(.016);
+  assert.equal(last.behavior,'Flee','a new observed local flee step still uses the flee gait');
+  assert(last.speed>formerSpeed);
+  for(let i=0;i<100;i++)observer.update(.032);
+  assert.equal(last.speed,0,'do not keep running on the spot at the authoritative destination');
+  assert.equal(last.behavior,'Flee','once stationary, current Core behavior remains visible to the consumer');
+  observer.dispose();
+  console.log('PASS classic wildlife gait belongs to the observed displacement, not a label-only update');
+}
+

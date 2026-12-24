@@ -175,6 +175,64 @@ testCase('settled copper furnace charge does not read as ongoing fabrication', (
   assert.notEqual(cue(result, false, {hasPosition: false}), complete);
 });
 
+testCase('settled foundation delivery distinguishes payment from a pending or generic Craft', () => {
+  // Actual seed4242001 #53, m971: sleeping-place wood was paid at m970.
+  const result = { active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Craft', civilizationTechnique: 'None',
+    civilizationMaterial: 'Wood', civilizationItem: 'RawMaterial', civilizationQuantity: 2,
+    civilizationResourceNode: '0', civilizationStorage: '0',
+    facilityAction: 'None', facilityId: '0', facilityKind: 'PrimitiveStorage',
+    contextActionToken: '0', durationTicks: 0, issuedMinute: 970,
+    hasTargetGrid: true, targetGridX: 1106, targetGridY: 248, sanitationSiteId: '0' };
+  const model = (presentation, extra = {}) => resident({
+    alive: true, hasPosition: true, gridX: 1107, gridY: 247,
+    activityLabel: presentation.active ? 'Craft' : 'Idle', presentation, ...extra,
+  });
+  const cue = (presentation, moving = false, extra = {}) =>
+    residentActionCue(model(presentation, extra), [], moving)?.text;
+  const settled = '건설 자재 납품 완료 · 나무 2개';
+  const isDelivery = text => /건설 자재 납품 완료/u.test(text ?? '');
+  assert.equal(cue(result), settled);
+  assert.equal(residentStatusText(model(result), []), settled);
+  assert.equal(cue(result, true), undefined);
+  const transport = { ...result, phase: 'Moving', facilityAction: 'DeliverMaterial',
+    facilityId: '2', facilityKind: 'SleepingPlace', contextActionToken: '53', durationTicks: 4 };
+  assert.match(cue(transport), /나무 자재를 .*운반 중/u);
+  const onSite = { ...transport, phase: 'Interacting' };
+  assert.match(cue(onSite), /납품 지점 근처 · 나무 자재/u);
+  assert.match(residentStatusText(model(onSite), []), /납품 지점 근처 · 나무 자재/u);
+  assert.match(cue(onSite, true), /나무 자재를 .*운반 중/u);
+  for (const input of [
+    { targetGridX: 1105 },
+    { hasTargetGrid: false },
+    { targetGridX: undefined },
+    { targetGridY: 248.5 },
+  ]) assert.match(cue({ ...onSite, ...input }), /자재 납품 시도 중/u);
+  assert.match(cue(onSite, false, { hasPosition: false }), /자재 납품 시도 중/u);
+  assert.equal(cue({ ...onSite, active: false, phase: 'Idle', contextActionToken: '0' }), undefined);
+  for (const input of [
+    // Expired/restored Idle has no receipt; an artifact trial with otherwise
+    // identical fields (including spatial target) still owns its design ID.
+    { active: false }, { phase: 'Idle' },
+    { civilizationQuantity: 1, civilizationResourceNode: '8759165338751549465' },
+    { civilizationQuantity: 1, civilizationResourceNode: undefined },
+    { civilizationQuantity: 1, civilizationResourceNode: '1' },
+    { civilizationTechnique: 'FireMaking' }, { civilizationTechnique: 'PrimitiveStorage' },
+    { civilizationTechnique: 'SimpleContainer', civilizationItem: 'Container' },
+    { civilizationTechnique: undefined }, { civilizationQuantity: 0 },
+    { civilizationQuantity: -1 }, { civilizationQuantity: 2.5 },
+    { civilizationQuantity: undefined }, { civilizationQuantity: Infinity },
+    { civilizationMaterial: 'Unknown' }, { civilizationStorage: '1' },
+    { civilizationStorage: undefined }, { facilityAction: 'Work' }, { facilityId: '2' },
+    { contextActionToken: '57' }, { contextActionToken: undefined }, { durationTicks: 4 },
+    { issuedMinute: -1 }, { issuedMinute: NaN }, { sanitationSiteId: '1' },
+    { hasTargetGrid: false }, { targetGridY: Number.MAX_SAFE_INTEGER + 1 },
+  ]) assert.equal(isDelivery(cue({ ...result, ...input })), false, JSON.stringify(input));
+  assert.equal(isDelivery(cue(result, false, { alive: false })), false);
+  assert.equal(isDelivery(cue(result, false, { hasPosition: false })), false);
+  assert.equal(residentStatusText(model({ ...result, active: false }), []), '대기');
+});
+
 testCase('live actual field tending uses the farm action rather than generic manufacturing', () => {
   const live = { active: true, kind: 'Civilization', phase: 'Moving', civilizationIntent: 'Craft',
     facilityAction: 'Tend', facilityKind: 'CultivatedPlot', facilityId: '8', civilizationTechnique: 'Cultivation',
@@ -237,6 +295,45 @@ testCase('resident list status trusts presentation over legacy activityLabel', (
     residentStatusText(resourceSearch, [resourceSearch]),
     '식물성 먹거리 탐색 지역으로 이동 중',
   );
+});
+
+testCase('real technique-bearing storage deliveries require their own same-minute positive Core witness', () => {
+  // Exact public e79 seed874213954 #2: m841 live #36 with wood still
+  // held, m842 settled with 1 wood actually charged to facility #1.
+  const after = {
+    active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+    civilizationTechnique: 'PrimitiveStorage', civilizationItem: 'RawMaterial',
+    civilizationMaterial: 'Wood', civilizationQuantity: 1,
+    civilizationResourceNode: '0', civilizationStorage: '0', facilityAction: 'None',
+    facilityId: '0', facilityKind: 'PrimitiveStorage', contextActionToken: '0', durationTicks: 0,
+    issuedMinute: 841, hasTargetGrid: true, targetGridX: 976, targetGridY: -1139, sanitationSiteId: '0',
+  };
+  const witness = {
+    who: '2', sourceCharacter: '2', source: 'DirectWitness', witnessed: true, minute: 841,
+    tags: ['action_experience', 'Civilization:Craft:PrimitiveStorage:DeliverMaterial', 'success'],
+  };
+  const actor = (presentation = after, memories = [witness], extra = {}) => resident({
+    id: '2', alive: true, hasPosition: true, gridX: 977, gridY: -1140, activityLabel: 'Craft',
+    presentation, memories, ...extra,
+  });
+  const paid = '건설 자재 납품 완료 · 나무 1개';
+  assert.equal(residentStatusText(actor(), []), paid);
+  assert.equal(residentActionCue(actor(), [], true), null, 'no settled caption for an interpolating actor');
+  const notPaid = x => assert.doesNotMatch(residentStatusText(x, []), /건설 자재 납품 완료/);
+  notPaid(actor({ ...after, facilityAction: 'DeliverMaterial', facilityId: '1', contextActionToken: '36', durationTicks: 4, issuedMinute: 840 },
+    [{ ...witness, minute: 830 }]));
+  notPaid(actor(after, []));
+  notPaid(actor(after, [{ ...witness, minute: 830 }]));
+  notPaid(actor(after, [{ ...witness, tags: ['action_experience','Civilization:Craft:PrimitiveStorage:Work','success'] }]));
+  notPaid(actor(after, [{ ...witness, tags: ['action_experience','Civilization:Craft:PrimitiveStorage:DeliverMaterial','failure'] }]));
+  notPaid(actor(after, [{ ...witness, sourceCharacter: '3' }]));
+  notPaid(actor(after, [{ ...witness, who: '3' }]));
+  notPaid(actor(after, [{ ...witness, source: 'ToldByOther' }]));
+  notPaid(actor(after, [{ ...witness, witnessed: false }]));
+  notPaid(actor({ ...after, civilizationQuantity: 0 }));
+  notPaid(actor({ ...after, contextActionToken: '37' }));
+  notPaid(actor({ ...after, active: false, kind: 'None', phase: 'Idle' }));
+  notPaid(actor(after, [witness], { gridX: 981 }));
 });
 
 testCase('resident list status falls back to legacy activity only when presentation is inactive', () => {
@@ -516,7 +613,7 @@ testCase('knowledge teaching names the real technique and target', () => {
 
 testCase('parenting cue states the concrete authoritative care action', () => {
   const actions = [
-    ['Feed', '하린에게 먹이를 주는 중'],
+    ['Feed', '하린 돌봄 시도 중'],
     ['PutToSleep', '하린을 재우는 중'],
     ['Bathe', '하린을 씻겨주는 중'],
     ['ToiletAssist', '하린의 용변을 돕는 중'],
@@ -1077,4 +1174,52 @@ testCase('live artifact experiment subtype labels require a pending Core token a
     contextActionToken: '0',
   } });
   assert.equal(residentActionCue(completed, residents)?.text, '제작 기록 학습 완료');
+});
+
+testCase('settled storage transfers name paid quantities without replaying an active job', () => {
+  for (const [intent, paid, pending] of [
+    ['Store', '공동 저장소에 식물성 먹거리 1개 보관함', '공동 저장소에 식물성 먹거리 보관 시도 중'],
+    ['Retrieve', '공동 저장소에서 식물성 먹거리 1개 꺼냄', '공동 저장소에서 식물성 먹거리 꺼내는 중'],
+  ]) {
+    const receipt = { active: true, kind: 'Civilization', phase: 'Interacting',
+      civilizationIntent: intent, civilizationMaterial: 'PlantFood', civilizationItem: 'RawMaterial',
+      civilizationQuantity: 1, civilizationStorage: '2', contextActionToken: '0', durationTicks: 0,
+      issuedMinute: 7642, hasTargetGrid: true, targetGridX: 1128, targetGridY: 512 };
+    const actor = (changes = {}) => resident({ alive: true, hasPosition: true, presentation: { ...receipt, ...changes } });
+    assert.equal(residentStatusText(actor(), residents), paid);
+    assert.equal(residentActionCue(actor(), residents, true), null);
+    assert.equal(residentStatusText(actor({ contextActionToken: '294', durationTicks: 3 }), residents), pending);
+    if (intent === 'Store') {
+      const live = { contextActionToken: '202', durationTicks: 3 };
+      const moving = { text: '공동 저장소에 식물성 먹거리 보관하러 이동 중', phase: 'Moving' };
+      assert.deepEqual(residentActionCue(actor({ ...live, phase: 'Moving' }), residents), moving);
+      assert.deepEqual(residentActionCue(actor(live), residents, true), moving);
+      for (const unknown of [{ contextActionToken: undefined }, { contextActionToken: 'invalid' },
+        { durationTicks: 0 }]) {
+        assert.equal(residentActionCue(actor({ ...live, ...unknown }), residents)?.text,
+          '공동 저장소에 식물성 먹거리 보관하는 중');
+      }
+    }
+    for (const changes of [
+      { civilizationQuantity: 0 }, { civilizationQuantity: -1 }, { civilizationQuantity: 0.5 },
+      { civilizationStorage: '0' }, { durationTicks: 3 }, { hasTargetGrid: false },
+      { civilizationMaterial: 'Unknown' }, { phase: 'Moving' }, { active: false },
+    ]) assert.equal(residentActionCue(actor(changes), residents), null);
+  }
+});
+
+testCase('Feed labels show an attempt, not a food, water or nursing result', () => {
+  const directive = {
+    active: true, kind: 'Parenting', phase: 'Interacting', parentingAction: 'Feed',
+    targetResidentId: 'b', contextActionToken: '14879',
+  };
+  const actor = changes => resident({ activityLabel: 'Idle', presentation: { ...directive, ...changes } });
+  assert.equal(residentStatusText(actor(), residents), '하린 돌봄 시도 중');
+  assert.equal(residentStatusText(actor({ contextActionToken: '25535' }), residents), '하린 돌봄 시도 중');
+  assert.equal(residentStatusText(actor({ phase: 'Moving' }), residents), '하린을 돌보러 이동 중');
+  assert.equal(residentActionCue(actor(), residents, true)?.text, '하린을 돌보러 이동 중');
+  assert.equal(residentStatusText(actor({ targetResidentId: '30' }), residents), '아이 돌봄 시도 중');
+  assert.equal(residentStatusText(actor({ phase: 'Moving', targetResidentId: '30' }), residents), '아이를 돌보러 이동 중');
+  assert.equal(residentActionCue(actor({ active: false, contextActionToken: '0' }), residents), null);
+  assert.equal(residentActionCue(actor({ phase: 'Idle', contextActionToken: '0' }), residents), null);
 });

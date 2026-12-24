@@ -4,6 +4,7 @@
 #include "lifelens/ResidentInjuryProvisionCare.h"
 #include "lifelens/SocialUtility.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/CoreNavigation.h"
 
 using namespace lifelens;
 
@@ -233,5 +234,50 @@ int main()
     assert(witnessedCare && "live Social Comfort must physically transfer food");
     assert(live.world().characters[0].civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood)<=2);
+
+    // The actual recipient can walk back into reach before the helper reaches
+    // the previous waypoint. Reuse the original autonomously issued token; a
+    // new decision, synthetic contact, or a direct gift call cannot prove this.
+    Simulation meeting(777);
+    meeting.setupSocialDemo();
+    meeting.world().characters[0].civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::PlantFood,3,0.7,0.95});
+    auto& initialPatient=meeting.world().characters[1];
+    initialPatient.health.injurySeverity=0.75;
+    initialPatient.needs.hunger=0.56;
+    initialPatient.emotion.sadness=0.98;
+    initialPatient.emotion.refreshSummary();
+    meeting.step();
+    auto separated=meeting.captureSnapshot();
+    const auto& issued=separated.runtime.at(1).pendingContext;
+    assert(issued.active() && issued.kind==ContextActionKind::Social
+        && issued.social.intent==SocialIntent::Comfort && issued.social.target==2);
+    const std::uint64_t token=issued.token;
+    const GridPos departed{10,0};
+    assert(coreGroundTraversable(separated.world,departed));
+    separated.runtime.at(2).pos=departed;
+    assert(meeting.restoreSnapshot(separated));
+    meeting.runMinutes(12);
+    const auto beforeContact=meeting.captureSnapshot();
+    const auto& movingHelper=beforeContact.runtime.at(1);
+    const auto& movingPatient=beforeContact.runtime.at(2);
+    assert(movingHelper.pendingContext.token==token
+        && sameGridPos(movingHelper.pendingContext.targetPos,departed)
+        && sameGridPos(movingHelper.pos,movingPatient.pos)
+        && !contextActionNearTarget(movingHelper.pos,departed,1));
+    const double oldInjury=meeting.world().characters[1].health.injurySeverity;
+    const double oldHunger=meeting.world().characters[1].needs.hunger;
+    const auto rawFood=ItemKind::RawMaterial;
+    const auto plantFood=MaterialKind::PlantFood;
+    assert(meeting.world().characters[0].civilization.inventory.count(rawFood,plantFood)==3);
+    assert(meeting.world().characters[1].civilization.inventory.count(rawFood,plantFood)==0);
+    meeting.step();
+    assert(meeting.observePendingContextAction(1).token!=token);
+    assert(meeting.world().characters[0].civilization.inventory.count(rawFood,plantFood)==2);
+    assert(meeting.world().characters[1].civilization.inventory.count(rawFood,plantFood)==1);
+    assert(meeting.world().characters[1].health.injurySeverity==oldInjury);
+    assert(meeting.world().characters[1].needs.hunger>=oldHunger);
+    verifyActualGiftMemory(meeting.world().characters[0],true,"PlantFood");
+    verifyActualGiftMemory(meeting.world().characters[1],false,"PlantFood");
     return 0;
 }

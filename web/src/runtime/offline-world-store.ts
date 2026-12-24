@@ -210,12 +210,45 @@ function clockKeyFromExactPredecessor(
   return record;
 }
 
-export function writePersistedWorld(
-  record: PersistedWorld,
-  expectedBase?: PersistedWorld,
-  lease?: WorldWriterLease,
+type CheckpointWriter = { lease: WorldWriterLease; restoredPredecessor?: PersistedWorld };
+
+type OrdinaryExitPromotion = {
+  lease: WorldWriterLease;
+  exactVerified: boolean;
+  conflict: boolean;
+};
+
+export class OrdinaryExitPromotionFailure extends Error {
+  constructor(
+    readonly original: unknown,
+    readonly canRetryExactly: boolean,
+    readonly conflict: boolean,
+  ) {
+    super(original instanceof Error ? original.message : String(original));
+  }
+}
+
+export async function promoteOrdinaryExitCheckpoint(
+  record: PersistedWorld, expectedBase: PersistedWorld, lease: WorldWriterLease,
 ): Promise<void> {
-  return commitCheckpoint(record, expectedBase, lease);
+  const promotion = { lease, exactVerified: false, conflict: false };
+  try {
+    await commitCheckpoint(record, expectedBase, undefined, promotion);
+  } catch (error) {
+    const transient = (typeof DOMException !== 'undefined' && error instanceof DOMException
+      && (error.name === 'AbortError' || error.name === 'QuotaExceededError'))
+      || (error instanceof Error && error.message === '월드 저장이 취소됐습니다.');
+    throw new OrdinaryExitPromotionFailure(
+      error, transient && promotion.exactVerified && lease.active, promotion.conflict,
+    );
+  }
+}
+
+
+export function writePersistedWorld(
+  record: PersistedWorld, expectedBase?: PersistedWorld, lease?: WorldWriterLease,
+): Promise<void> {
+  return commitCheckpoint(record, expectedBase, lease && { lease });
 }
 
 // A new document has no prior commit of its own. Only the current Web Lock
@@ -225,31 +258,62 @@ export function writeRestoredCheckpointAfterClockRollback(
   predecessor: PersistedWorld,
   lease: WorldWriterLease,
 ): Promise<void> {
-  return commitCheckpoint(record, undefined, lease, predecessor);
+  return commitCheckpoint(record, undefined, { restoredPredecessor: predecessor, lease });
 }
 
 async function commitCheckpoint(
   record: PersistedWorld,
   expectedBase?: PersistedWorld,
-  lease?: WorldWriterLease,
-  restoredPredecessor?: PersistedWorld,
+  writer?: CheckpointWriter,
+  ordinaryExit?: OrdinaryExitPromotion,
 ): Promise<void> {
-  if (lease && !lease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
+  const requiredLease = ordinaryExit?.lease ?? writer?.lease;
+  if (requiredLease && !requiredLease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
   if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
   try {
     const committed = await new Promise<PersistedWorld>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
       let stored: PersistedWorld;
-      tx.oncomplete = () => resolve(stored);
-      tx.onabort = () => reject(tx.error ?? Error('월드 저장이 취소됐습니다.'));
-      tx.onerror = () => reject(tx.error ?? Error('월드 저장에 실패했습니다.'));
-      const get = store.get(PRIMARY_KEY);
+      let ordinaryRequestError: DOMException | null = null;
+      let failure: unknown;
+      let failed = false;
+      // An IDB request error precedes the transaction's actual abort event.
+      // Keep the first failure but do not settle the write (or release its
+      // exclusive writer lock via teardown) until the browser settles the tx.
+      const rememberFailure = (error: unknown) => {
+        if (!failed) { failed = true; failure = error; }
+      };
+      tx.oncomplete = () => { if (failed) reject(failure); else resolve(stored); };
+      tx.onabort = () => reject(failed ? failure
+        : tx.error ?? ordinaryRequestError ?? Error('월드 저장이 취소됐습니다.'));
+      tx.onerror = event => {
+        if (ordinaryExit) {
+          // An aborted put can report AbortError on the request before
+          // transaction.error is populated. Wait for the actual abort.
+          ordinaryRequestError ??= (event.target as IDBRequest | null)?.error ?? null;
+        } else rememberFailure(tx.error ?? Error('월드 저장에 실패했습니다.'));
+      };
+      const abortAfterFailure = (error: unknown) => {
+        rememberFailure(error);
+        try { tx.abort(); } catch (abortError) {
+          // Native InvalidStateError is already committing/finished. Terminal
+          // callbacks were registered before making requests, so a pending
+          // transaction will still settle, or it has already settled.
+          if (abortError instanceof DOMException && abortError.name === 'InvalidStateError') return;
+          reject(failure);
+        }
+      };
+      let store: IDBObjectStore;
+      let get: IDBRequest;
+      try {
+        store = tx.objectStore(STORE_NAME);
+        get = store.get(PRIMARY_KEY);
+      } catch (error) { abortAfterFailure(error); return; }
       get.onerror = () => {
         // Unhandled IndexedDB request errors abort the transaction by default.
         // If the request failed because it was already aborted, abort() throws.
-        reject(get.error ?? Error('기존 월드 기록을 확인하지 못했습니다.'));
+        rememberFailure(get.error ?? Error('기존 월드 기록을 확인하지 못했습니다.'));
       };
       get.onsuccess = () => {
         try {
@@ -264,29 +328,161 @@ async function commitCheckpoint(
           if (expectedBase && (record.worldSeed !== expectedBase.worldSeed || !validateCurrent(current)
             || !matchesExitIdentity(exitIdentity(expectedBase),current)
             || current.snapshotBase64 !== expectedBase.snapshotBase64)) {
+            if (ordinaryExit) ordinaryExit.conflict = true;
             throw Error('복구하는 동안 원래 월드 저장본이 달라져 교체하지 않았습니다.');
           }
-          // The writer may have lost ownership while opening/reading this
-          // transaction. Reject before put; never roll back a durable commit.
-          if (lease && !lease.active)
+          // Restore alone supplies no write authority. Recheck the held
+          // lock and the complete durable predecessor inside this transaction.
+          if (requiredLease && !requiredLease.active)
             throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
           const next = expectedBase ? record
             : clockKeyFromExactPredecessor(
-                record, current, restoredPredecessor ?? documentCommit, validateCurrent);
-          if (restoredPredecessor && next === record)
+                record, current, writer?.restoredPredecessor ?? documentCommit, validateCurrent);
+          if (writer?.restoredPredecessor && next === record)
             throw Error('복원한 월드 저장본의 정확한 후속 체크포인트만 저장할 수 있습니다.');
           assertCheckpointProgressWithCurrentValidator(current, next, validateCurrent);
+          if (ordinaryExit) ordinaryExit.exactVerified = true;
           stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };
           store.put(stored);
         } catch (error) {
-          reject(error);
-          tx.abort();
+          abortAfterFailure(error);
         }
       };
     });
     documentCommit = committed;
     canonicalCommits.set(record,committed);
   } finally {
+    db.close();
+  }
+}
+
+// A plain active flag cannot prove that the browser still holds the lock.
+export interface ReplayWriterLease extends WorldWriterLease {
+  readonly lost: Promise<unknown>;
+}
+
+const replayLeaseLosses = new WeakMap<ReplayWriterLease, AbortSignal>();
+
+function replayLeaseLoss(lease: ReplayWriterLease): AbortSignal {
+  const existing = replayLeaseLosses.get(lease);
+  if (existing) return existing;
+  const loss = new AbortController();
+  const revoke = () => loss.abort();
+  void lease.lost.then(revoke, revoke);
+  replayLeaseLosses.set(lease, loss.signal);
+  return loss.signal;
+}
+
+export class SeedReplayPredecessorChanged extends Error {}
+
+/**
+ * Replace a verified ordinary-world checkpoint only for an explicit same-seed replay.
+ * The caller must freeze captures, drain its existing queue, read the exact durable
+ * predecessor, and abort its operation on generation change or teardown. An
+ * ordinary write, restore, or staged tab-exit save must never call this entry point.
+ */
+export function writePreparedSameSeedReplay(
+  record: PersistedWorld,
+  predecessor: PersistedWorld,
+  lease: ReplayWriterLease,
+  operation: AbortSignal,
+): Promise<PersistedWorld> {
+  return writePreparedWorldReplacement(record, predecessor, lease, operation, 'replay');
+}
+
+/** Explicit user-selected Genesis only. The original row must already be
+ * durable; initial boot, ordinary saves and tab-exit handoffs cannot use it. */
+export function writePreparedExplicitNewWorld(
+  record: PersistedWorld,
+  predecessor: PersistedWorld,
+  lease: ReplayWriterLease,
+  operation: AbortSignal,
+): Promise<PersistedWorld> {
+  return writePreparedWorldReplacement(record, predecessor, lease, operation, 'genesis');
+}
+
+async function writePreparedWorldReplacement(
+  record: PersistedWorld,
+  predecessor: PersistedWorld,
+  lease: ReplayWriterLease,
+  operation: AbortSignal,
+  kind: 'replay' | 'genesis',
+): Promise<PersistedWorld> {
+  const genesis = kind === 'genesis';
+  const action = genesis ? '새 월드 생성' : '월드 재현';
+  if (!lease.active || typeof lease.lost?.then !== 'function' || operation.aborted)
+    throw Error(genesis ? '현재 월드 쓰기 권한을 확인하지 못해 새 월드를 저장하지 않았습니다.'
+      : '현재 월드 쓰기 권한을 확인하지 못해 재현을 저장하지 않았습니다.');
+  const loss = replayLeaseLoss(lease);
+  const canWrite = () => lease.active && !loss.aborted && !operation.aborted;
+  const staged = { ...record, earthOrigin: record.earthOrigin && { ...record.earthOrigin } };
+  // The observer holds its own last completed request, whose persisted wall
+  // timestamp may have been canonicalized by the ordinary store.
+  const committedPredecessor = canonicalCommits.get(predecessor) ?? predecessor;
+  const expected = {
+    ...committedPredecessor, earthOrigin: committedPredecessor.earthOrigin && { ...committedPredecessor.earthOrigin },
+  };
+  if (!valid(staged) || !valid(expected) || !checkpointMatchesCoreHeader(staged)
+    || !checkpointMatchesCoreHeader(expected) || expected.savedAtWallMs === Number.MAX_SAFE_INTEGER
+    || (genesis
+      // Core setupNewGame starts at 08:00 with no pending family contract. Reject an
+      // arbitrary later checkpoint rather than treating it as explicit Genesis.
+      ? (staged.worldSeed === expected.worldSeed || staged.minute !== 8 * 60
+        || checkpointRequiresFamilyPlanningReader(staged))
+      : (staged.earthOrigin !== null || expected.earthOrigin !== null
+        || staged.worldSeed !== expected.worldSeed || staged.minute > expected.minute))) {
+    throw Error(genesis ? '새 월드와 기존 저장본을 확인할 수 없습니다.'
+      : '같은 시드로 재현할 월드의 저장본을 확인할 수 없습니다.');
+  }
+
+  const next = { ...staged, savedAtWallMs: Math.max(staged.savedAtWallMs, expected.savedAtWallMs + 1) };
+  const db = await database();
+  let tx: IDBTransaction | undefined;
+  const abort = () => {
+    // Once committed, a cancellation cannot undo the durable row.
+    try { tx?.abort(); } catch { /* IndexedDB has already finished */ }
+  };
+  try {
+    if (!canWrite()) throw Error(action + '이 취소되어 기존 저장을 유지합니다.');
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, 'readwrite');
+      tx = transaction;
+      operation.addEventListener('abort', abort, { once: true });
+      loss.addEventListener('abort', abort, { once: true });
+      let failure: unknown;
+      transaction.oncomplete = () => resolve();
+      // Request errors abort by default. Wait for the transaction's terminal
+      // event rather than reporting failure while an abort is still pending.
+      transaction.onabort = () => reject(failure ?? (canWrite() ? transaction.error : null)
+        ?? Error(action + ' 저장이 취소되었습니다.'));
+      const store = transaction.objectStore(STORE_NAME);
+      const get = store.get(PRIMARY_KEY);
+      get.onsuccess = () => {
+        try {
+          if (!canWrite()) throw Error(action + '이 취소되어 기존 저장을 유지합니다.');
+          const current: PersistedWorld | null = get.result ?? null;
+          if (!current || current.key !== expected.key || current.schemaVersion !== expected.schemaVersion
+            || !matchesExitIdentity(exitIdentity(expected), current)
+            || current.snapshotBase64 !== expected.snapshotBase64) {
+            throw new SeedReplayPredecessorChanged(genesis ? '기존 월드 저장이 달라져 새 월드로 교체하지 않았습니다.'
+              : '기존 월드 저장이 달라져 재현으로 교체하지 않았습니다.');
+          }
+          store.put(next);
+        } catch (error) {
+          failure = error;
+          abort();
+        }
+      };
+    });
+
+    // A replacement starts a new timeline, not a clock rollback. Do not
+    // give an older captured snapshot authority to repair its timestamp.
+    documentCommit = null;
+    canonicalCommits.set(record, next);
+    return next;
+  } finally {
+    operation.removeEventListener('abort', abort);
+    loss.removeEventListener('abort', abort);
     db.close();
   }
 }
@@ -366,6 +562,45 @@ export function readTabExitCheckpoint(base:PersistedWorld|null): PersistedWorld|
     assertCheckpointProgress(base,value.record);
     return value.record;
   } catch { return null; }
+}
+
+// A B already accepted by Core must survive an unsuccessful promotion. Bind
+// retry only when the failed transaction proved its exact original A. A compact
+// blocked envelope fits in place of the ordinary legacy metadata envelope and
+// has no predecessor, so older/current readers cannot promote it by accident.
+export function retainOrdinaryExitCheckpoint(
+  record: PersistedWorld, base: PersistedWorld, canRetryExactly: boolean,
+): 'exact' | 'blocked' | 'unchanged' {
+  const original = readTabExitCheckpoint(base);
+  if (!original || !samePersistedCheckpoint(original, record)
+    || checkpointRequiresFamilyPlanningReader(record)) return 'unchanged';
+  if (canRetryExactly && base.snapshotBase64.length <= MAX_EXIT_BASE64) {
+    try {
+      sessionStorage.setItem(EXIT_RECOVERY_KEY, JSON.stringify({
+        base: exitIdentity(base), record, baseSnapshotBase64: base.snapshotBase64,
+      }));
+      return 'exact';
+    } catch { /* Retain the bytes, without authorizing automatic promotion. */ }
+  }
+  try {
+    sessionStorage.setItem(EXIT_RECOVERY_KEY, JSON.stringify({ ordinaryRetryBlocked: true, record }));
+    return 'blocked';
+  } catch { return 'unchanged'; } // Do not clear the only copy on storage errors.
+}
+
+export function readHeldOrdinaryExitCheckpoint(): PersistedWorld | null {
+  try {
+    const raw = sessionStorage.getItem(EXIT_RECOVERY_KEY);
+    if (!raw?.startsWith('{"ordinaryRetryBlocked":true,') || raw.length > MAX_EXIT_BASE64+1024) return null;
+    const value = JSON.parse(raw) as { ordinaryRetryBlocked?: unknown; record?: unknown };
+    return value.ordinaryRetryBlocked === true && valid(value.record)
+      && value.record.snapshotBase64.length <= MAX_EXIT_BASE64
+      && !checkpointRequiresFamilyPlanningReader(value.record) ? value.record : null;
+  } catch { return null; }
+}
+
+export function samePersistedCheckpoint(a: PersistedWorld | null, b: PersistedWorld): boolean {
+  return a !== null && matchesExitIdentity(exitIdentity(a), b) && a.snapshotBase64 === b.snapshotBase64;
 }
 
 export function clearTabExitCheckpoint(): void {

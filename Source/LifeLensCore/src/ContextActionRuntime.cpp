@@ -179,6 +179,19 @@ bool Simulation::completeContextAction(
         pending.clear();
         return false;
     }
+    SubsistenceAnimalLookup huntTarget;
+    const bool hunting=pending.kind==ContextActionKind::Civilization
+        &&pending.civilization.intent==CivilizationIntent::Hunt;
+    if(hunting){
+        huntTarget=lookupSubsistenceAnimal(world_,pending.civilization.resourceNode);
+        if(huntTarget.ambiguous){
+            finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
+                "ambiguous-hunt-target");
+            pending.clear();
+            clearNavigation(runtime);
+            return false;
+        }
+    }
     if(pending.hasSpatialTarget && !contextActionNearTarget(resolvedPosition,pending.targetPos,1))
         return false;
 
@@ -198,11 +211,9 @@ bool Simulation::completeContextAction(
         if(world_.minute-pending.issuedMinute<duration)return false;
     }
 
-    if(pending.kind==ContextActionKind::Civilization
-       &&pending.civilization.intent==CivilizationIntent::Hunt){
-        const auto* animal=findSubsistenceAnimal(
-            world_,pending.civilization.resourceNode);
-        if(!animal ||!contextActionNearTarget(resolvedPosition,animal->position,1))
+    if(hunting){
+        if(!huntTarget.animal
+           ||!contextActionNearTarget(resolvedPosition,huntTarget.animal->position,1))
             return false;
         // Unlike legacy ACK-only work, hunting pays an explicit Core duration.
         if(world_.minute-pending.issuedMinute<contextActionDurationTicks(pending))
@@ -529,7 +540,24 @@ bool Simulation::completeContextAction(
                 }
             }
 
-            processCivilizationKnowledgeEvent(actor,result.event);
+            // These committed steps prepare a fire pit; none starts a fire.
+            // Keep their ordinary action receipts separate from a technique demonstration.
+            const bool paidFirePitPreparation = result.event.quantity>0
+                && ((result.facilityAction==FacilityBuildAction::DeliverMaterial
+                     && (result.event.material==MaterialKind::Stone
+                         || result.event.material==MaterialKind::Wood))
+                    || (result.facilityAction==FacilityBuildAction::Fuel
+                        && result.event.material==MaterialKind::Wood));
+            const bool firePitPreparation =
+                result.success && decision.intent==CivilizationIntent::Craft
+                && result.facilityKind==FacilityKind::FirePit
+                && result.event.type==CivilizationEventType::Crafted
+                && result.event.technique==TechniqueId::FireMaking
+                && (result.facilityAction==FacilityBuildAction::Plan
+                    || paidFirePitPreparation);
+            if(!firePitPreparation){
+                processCivilizationKnowledgeEvent(actor,result.event);
+            }
             if(result.event.type==CivilizationEventType::Stored
                && result.event.material!=MaterialKind::Unknown
                && result.event.quantity>0
@@ -1043,9 +1071,26 @@ bool Simulation::completeContextAction(
                 actor.civilization.inventory.remove(
                     ItemKind::RawMaterial,MaterialKind::PlantFood,1);
             }
-            if(consumeWater){
-                consumePortableWater(
-                    actor.civilization.inventory,1);
+            const bool paidWater=consumeWater
+                && consumePortableWater(actor.civilization.inventory,1);
+            auto& childActivity=childRuntime->second;
+            // An independent child may already be walking to water. Actual
+            // carried hydration, not another kind of caregiving, can make
+            // that still-unpaid Drink obsolete without cancelling other work.
+            if(paidWater && !requiresDirectCare(child->lifeStage)
+               && child->needs.thirst<=ParentingFeedNeedThreshold
+               && childActivity.goal==Goal::Drink
+               && !childActivity.pendingContext.active()
+               && childActivity.plan.size()==1 && childActivity.actionIndex==0
+               && childActivity.plan.front().type==ActionType::EmergencyUse
+               && childActivity.plan.front().remainingTicks==emergencyUseDurationTicks(Goal::Drink)
+               && childActivity.navigationHasTarget && !childActivity.navigationArrived
+               && !childActivity.navigationRouteFailed){
+                childActivity.plan.clear();
+                childActivity.actionIndex=0;
+                childActivity.goal=Goal::Idle;
+                childActivity.announced=false;
+                clearNavigation(childActivity);
             }
             if(nursing){
                 // Nursing resolves the infant's feed without inventing a food

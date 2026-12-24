@@ -1,5 +1,6 @@
 #include "lifelens/ResidentProductionObservation.h"
 #include "lifelens/ArtifactObservation.h"
+#include "lifelens/ArtifactInvention.h"
 #include "lifelens/ToolEffectiveness.h"
 #include "lifelens/NaturalEcologyLifecycle.h"
 #include "lifelens/WildlifeObservation.h"
@@ -567,7 +568,12 @@ void appendHumanTraces(std::ostringstream& out, const HumanTraceWindowObservatio
                 << ",\"facilityKind\":\"" << traceFacilityName(trace.facilityKind)
                 << "\",\"state\":\"" << traceFacilityStateName(trace.facilityState) << "\""
                 << ",\"progress01\":"; appendDouble(out, trace.progress01);
-            out << ",\"deliveredMaterialUnits\":" << trace.deliveredMaterialUnits
+            out << ",";
+            out << "\"buildingGrade\":" << trace.buildingGrade << ",";
+            out << "\"improvementStep\":" << trace.improvementStep << ",";
+            out << "\"shelterCapacity\":" << trace.shelterCapacity << ",";
+            out << "\"nextComponentMaterial\":\"" << traceMaterialName(trace.nextComponent.material) << "\",\"nextComponentUnits\":" << trace.nextComponent.required << ",";
+            out << "\"deliveredMaterialUnits\":" << trace.deliveredMaterialUnits
                 << ",\"requiredMaterialUnits\":" << trace.requiredMaterialUnits
                 << ",\"active\":" << (trace.active ? "true" : "false")
                 << ",\"lit\":" << (trace.lit ? "true" : "false")
@@ -885,6 +891,21 @@ void appendResidentPresentationJson(
        && presentation.civilizationExperiment){
         if(const char* name=presentationExperimentName(*presentation.civilizationExperiment))
             out << "\"civilizationExperiment\":\"" << name << "\",";
+    }
+    // The first material alone cannot tell a clay bowl from a heat plate.
+    // Revalidate the live proposal without inventing an equipped item.
+    if(character && presentation.active && presentation.contextActionToken
+       && presentation.kind==PresentationActionKind::Civilization
+       && presentation.phase==PresentationActionPhase::Interacting
+       && presentation.civilizationIntent==CivilizationIntent::Experiment
+       && presentation.civilizationExperiment==ExperimentKind::ComposeMaterials
+       && presentation.civilizationMaterial==MaterialKind::Clay){
+        const auto proposal=proposeArtifact(*character);
+        if(proposal && proposal->design.parts.size()==1
+           && artifactDesignId(proposal->design)==presentation.civilizationResourceNode
+           && proposal->design.parts.front().shape==ArtifactShape::Bowl
+           && proposal->design.parts.front().material==MaterialKind::Clay)
+            out << "\"formingClayBowl\":true,";
     }
     out << "\"civilizationMaterial\":\"" << materialName(presentation.civilizationMaterial) << "\",";
     out << "\"civilizationItem\":\"" << itemKindName(presentation.civilizationItem) << "\",";
@@ -1213,6 +1234,10 @@ std::string civilizationWorldObservationJson(
         out << "\"initiatedBy\":\"" << facility.initiatedBy << "\",";
         out << "\"lastWorkedBy\":\"" << facility.lastWorkedBy << "\",";
         out << "\"startedMinute\":" << facility.startedMinute << ",";
+        out << "\"buildingGrade\":" << facility.buildingGrade << ",";
+        out << "\"improvementStep\":" << facility.improvementStep << ",";
+        out << "\"shelterCapacity\":" << facility.shelterCapacity << ",";
+        out << "\"nextComponentMaterial\":\"" << traceMaterialName(facility.nextComponent.material) << "\",\"nextComponentUnits\":" << facility.nextComponent.required << ",";
         out << "\"completedMinute\":" << facility.completedMinute << ",";
         out << "\"constructionWork\":"; appendDouble(out, facility.constructionWork); out << ",";
         out << "\"requiredWork\":"; appendDouble(out, facility.requiredWork); out << ",";
@@ -1443,12 +1468,16 @@ std::string WebClientBridge::saveSnapshotBase64() const
 
 bool WebClientBridge::restoreSnapshotBase64(const std::string& encoded)
 {
-    std::vector<std::uint8_t> bytes;
-    if(!decodeBase64(encoded,bytes)) return false;
     SimulationStateSnapshot snapshot;
     std::string restoreError;
-    if(!decodeSimulationSnapshot(bytes,snapshot,&restoreError)){
-        std::cerr<<"Core checkpoint decode failed: "<<restoreError<<"\n";return false;
+    {
+        // The snapshot owns the decoded state. Do not keep its input bytes
+        // allocated while the new Simulation validates and copies the state.
+        std::vector<std::uint8_t> bytes;
+        if(!decodeBase64(encoded,bytes)) return false;
+        if(!decodeSimulationSnapshot(bytes,snapshot,&restoreError)){
+            std::cerr<<"Core checkpoint decode failed: "<<restoreError<<"\n";return false;
+        }
     }
     auto candidate=std::make_unique<Simulation>(
         snapshot.world.seed,snapshot.world.populationSeed,
@@ -1702,6 +1731,8 @@ std::string WebClientBridge::residentsJson() const
     const std::vector<ResidentObservation> residents =
         simulation_->observeAllResidents();
     const World& world = simulation_->world();
+    // Share a read-only genealogy lookup across the full resident projection.
+    const auto genealogy = simulation_->genealogy().readView();
 
     std::ostringstream out;
     out << "{\"available\":true,\"residents\":[";
@@ -1716,7 +1747,9 @@ std::string WebClientBridge::residentsJson() const
         const Character* character =
             findObservedCharacter(world, resident.id);
         const FamilyObservation family =
-            simulation_->observeFamily(resident.id);
+            character == nullptr ? FamilyObservation{} : buildFamilyObservationUsing(
+                world, genealogy, simulation_->romances(), simulation_->households(),
+                simulation_->pregnancies(), *character);
         const ResidentPresentationObservation presentation =
             simulation_->observeResidentPresentation(resident.id);
         const ResidentCivilizationObservation civilization =

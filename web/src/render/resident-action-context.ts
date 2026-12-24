@@ -1,10 +1,12 @@
 import { sleepContextActionText } from '../localization/sleep-context';
+import { primitiveStorageDeliveryReceiptMinute, primitiveStorageDeliveryWitness } from '../runtime/primitive-storage-delivery-evidence';
 import type {
   Resident,
   ResidentPresentationDirective,
   WorldObjectsPayload,
 } from '../runtime/core-types';
 import {
+  KOREAN_MATERIAL_LABELS,
   formatCivilizationIntent,
   formatFacilityKind,
   formatMaterial,
@@ -102,13 +104,12 @@ function parentingActionCue(
   const withTarget = target
     ? koreanParticle(target, '과', '와')
     : '';
-  const toTarget = target ? `${target}에게` : '';
-
   switch (directive.parentingAction) {
     case 'Feed':
-      return target
-        ? `${toTarget} 먹이를 ${moving ? '주러 이동 중' : '주는 중'}`
-        : `먹이를 ${moving ? '주러 이동 중' : '주는 중'}`;
+      // Feed is a pending care action, not a receipt for nursing, food or water.
+      return moving
+        ? (target ? `${objectTarget} 돌보러 이동 중` : '아이를 돌보러 이동 중')
+        : (target ? `${target} 돌봄 시도 중` : '아이 돌봄 시도 중');
     case 'PutToSleep':
       return `${objectTarget ? `${objectTarget} ` : ''}${moving ? '재우러 이동 중' : '재우는 중'}`;
     case 'Bathe':
@@ -200,6 +201,24 @@ export function residentActionCue(
     && directive.contextActionToken === '0') {
     return { text: '제작 기록 학습 완료', phase: 'Interacting' };
   }
+  // Once the token is gone, a storage directive describes the transfer result.
+  // The requested amount on a live token is not the amount actually moved.
+  if (directive.kind === 'Civilization' && directive.contextActionToken === '0'
+    && (directive.civilizationIntent === 'Store' || directive.civilizationIntent === 'Retrieve')
+    && directive.civilizationItem === 'RawMaterial') {
+    const amount = directive.civilizationQuantity;
+    const material = directive.civilizationMaterial;
+    if (visuallyMoving || resident.alive !== true || resident.hasPosition !== true
+      || directive.phase !== 'Interacting' || directive.durationTicks !== 0
+      || !isPositiveObserverId(directive.civilizationStorage) || directive.hasTargetGrid !== true
+      || !Number.isSafeInteger(directive.targetGridX) || !Number.isSafeInteger(directive.targetGridY)
+      || typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0
+      || !material || material === 'Unknown'
+      || !Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, material)) return null;
+    const quantity = `${formatMaterial(material)} ${amount}개`;
+    return { text: directive.civilizationIntent === 'Store'
+      ? `공동 저장소에 ${quantity} 보관함` : `공동 저장소에서 ${quantity} 꺼냄`, phase: 'Interacting' };
+  }
   // A successful pit work contribution leaves a brief Craft receipt at the
   // actual grid, not an active command or proof that the whole pit is done.
   // The pending attempt can still fail if someone else finishes first.
@@ -241,6 +260,35 @@ export function residentActionCue(
     && directive.hasTargetGrid === true
     && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)) {
     return visuallyMoving ? null : { text: '구리 광석을 제련로에 넣음', phase: 'Interacting' };
+  }
+  // Old foundation receipts carry no technique; a technique-bearing storage
+  // result needs the executor’s same-action Core witness as well as the live
+  // paid quantity. Artifact trials retain their own design/result identity.
+  const deliveryMaterial = directive.civilizationMaterial;
+  const primitiveStorageReceiptMinute = primitiveStorageDeliveryReceiptMinute(resident);
+  const witnessedStorageDelivery = primitiveStorageReceiptMinute !== undefined
+    && primitiveStorageDeliveryWitness(resident, primitiveStorageReceiptMinute) !== undefined;
+  if (resident.alive === true && resident.hasPosition === true
+    && directive.kind === 'Civilization' && directive.phase === 'Interacting'
+    && directive.civilizationIntent === 'Craft'
+    && (directive.civilizationTechnique === 'None' || witnessedStorageDelivery)
+    && directive.civilizationItem === 'RawMaterial'
+    && typeof deliveryMaterial === 'string' && deliveryMaterial !== 'Unknown'
+    && Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, deliveryMaterial)
+    && typeof directive.civilizationQuantity === 'number'
+    && Number.isSafeInteger(directive.civilizationQuantity) && directive.civilizationQuantity > 0
+    && directive.civilizationResourceNode === '0' && directive.civilizationStorage === '0'
+    && directive.facilityAction === 'None' && directive.facilityId === '0'
+    && directive.contextActionToken === '0' && directive.durationTicks === 0
+    && typeof directive.issuedMinute === 'number'
+    && Number.isSafeInteger(directive.issuedMinute) && directive.issuedMinute >= 0
+    && directive.hasTargetGrid === true
+    && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)
+    && directive.sanitationSiteId === '0') {
+    return visuallyMoving ? null : {
+      text: `건설 자재 납품 완료 · ${formatMaterial(deliveryMaterial)} ${directive.civilizationQuantity}개`,
+      phase: 'Interacting',
+    };
   }
   // A completed Gather may retain an Interacting-shaped result for observers.
   // That record does not authorize a live action cue.
@@ -382,7 +430,10 @@ export function residentActionCue(
         return {
           text: phase === 'Moving'
             ? `공동 저장소에 ${materialLabel} 보관하러 이동 중`
-            : `공동 저장소에 ${materialLabel} 보관하는 중`,
+            : isPositiveObserverId(directive.contextActionToken) && resident.alive !== false
+              && typeof directive.durationTicks === 'number' && directive.durationTicks > 0
+              ? `공동 저장소에 ${materialLabel} 보관 시도 중`
+              : `공동 저장소에 ${materialLabel} 보관하는 중`,
           phase,
         };
       }
@@ -424,15 +475,29 @@ export function residentActionCue(
                 : `${facilityLabel} 건설 계획 중`,
               phase,
             };
-          case 'DeliverMaterial':
-            return {
-              text: materialLabel
-                ? (phase === 'Moving'
-                  ? `${materialLabel} 자재를 ${facilityLabel} 작업지로 운반 중`
-                  : `${facilityLabel}에 ${materialLabel} 자재 전달 중`)
-                : `${facilityLabel} 자재 ${phase === 'Moving' ? '운반 중' : '전달 중'}`,
+          case 'DeliverMaterial': {
+            if (phase === 'Moving') return {
+              text: materialLabel ? `${materialLabel} 자재를 ${facilityLabel} 작업지로 운반 중`
+                : `${facilityLabel} 자재 운반 중`,
               phase,
             };
+            // Being in Core's contact radius does not establish a paid delivery.
+            // Also allow older or incomplete observations without trusting their position.
+            const near = resident.hasPosition === true && directive.hasTargetGrid === true
+              && typeof resident.gridX === 'number' && Number.isSafeInteger(resident.gridX)
+              && typeof resident.gridY === 'number' && Number.isSafeInteger(resident.gridY)
+              && typeof directive.targetGridX === 'number' && Number.isSafeInteger(directive.targetGridX)
+              && typeof directive.targetGridY === 'number' && Number.isSafeInteger(directive.targetGridY)
+              && Math.abs(resident.gridX - directive.targetGridX) <= 1
+              && Math.abs(resident.gridY - directive.targetGridY) <= 1;
+            return {
+              text: near
+                ? `${facilityLabel} 납품 지점 근처${materialLabel ? ` · ${materialLabel} 자재` : ''}`
+                : materialLabel ? `${facilityLabel}에 ${materialLabel} 자재 납품 시도 중`
+                  : `${facilityLabel} 자재 납품 시도 중`,
+              phase,
+            };
+          }
           case 'Work':
             return {
               text: phase === 'Moving'
