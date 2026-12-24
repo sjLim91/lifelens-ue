@@ -69,9 +69,27 @@ export function resolveResidentSemanticMotion(
       if (presentation.physicalGoal === 'UseToilet' && (presentation.designatedSanitationSite === true
         || (presentation.emergencyFallback === true && presentation.hasTargetGrid === true)
         || (presentation.hasObjectTarget === true && presentation.objectKind === 'Toilet'))) return 'crouch';
-      if (presentation.physicalGoal === 'Wash' && (localPaidWash(presentation)
-        || (presentation.hasObjectTarget === true && presentation.objectKind === 'Sink')
-        || (presentation.hasTargetGrid === true && presentation.directNaturalWaterSource === true))) return 'wash';
+      if (presentation.physicalGoal === 'Wash') {
+        if (localPaidWash(presentation)
+          || (presentation.hasTargetGrid === true && presentation.directNaturalWaterSource === true)) return 'wash';
+        const sink = presentation.hasObjectTarget === true && presentation.objectKind === 'Sink';
+        if (sink) {
+          const id = presentation.objectId;
+          // The semantic resolver alone cannot prove a payment. Require the
+          // complete reported Use target before selecting Wash; the actual
+          // ResidentPhysicalTargets gate separately verifies site reservation,
+          // arrival and remaining paid duration. Preserve the old generic
+          // interaction for incomplete or unknown Sink directives.
+          if (typeof id === 'string' && /^[1-9]\d{0,19}$/.test(id)
+            && (id.length < 20 || id <= '18446744073709551615')
+            && presentation.hasTargetGrid === true
+            && Number.isSafeInteger(presentation.targetGridX) && Number.isSafeInteger(presentation.targetGridY)
+            && typeof presentation.durationTicks === 'number'
+            && Number.isSafeInteger(presentation.durationTicks) && presentation.durationTicks > 0) return 'wash';
+          return 'interact';
+        }
+        if (presentation.hasTargetGrid === true) return 'interact';
+      }
       return 'idle';
     case 'Civilization':
       if (presentation.civilizationIntent === 'Hunt') return context.nearbyHuntPrey ? 'huntWatch' : 'idle';

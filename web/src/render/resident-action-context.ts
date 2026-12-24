@@ -1,5 +1,6 @@
 import { sleepContextActionText } from '../localization/sleep-context';
 import { primitiveStorageDeliveryReceiptMinute, primitiveStorageDeliveryWitness } from '../runtime/primitive-storage-delivery-evidence';
+import { hasSettledPortableRepair } from './resident-portable-repair';
 import type {
   Resident,
   ResidentPresentationDirective,
@@ -195,6 +196,7 @@ export function residentActionCue(
 ): ResidentActionCue | null {
   const directive = resident.presentation;
   if (!directive?.active) return null;
+  if (hasSettledPortableRepair(resident, directive)) return null;
   if (directive.kind === 'Civilization' && directive.phase === 'Interacting'
     && directive.civilizationIntent === 'Experiment'
     && directive.civilizationExperiment === 'ReadArtifactRecord'

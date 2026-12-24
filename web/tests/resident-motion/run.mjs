@@ -67,6 +67,18 @@ test('G06 3D shows paid local and Sink washing, never an unpaid reserved Sink',(
  assert(!at(d),'unpaid first Use at reservation');
  assert.equal(motion({...d,durationTicks:7},c),'wash');
  assert(at({...d,durationTicks:7}),'paid Sink continues with empty Water');
+ // Preserve the shared semantic API's safe unknown-target contract; the
+ // existing action-context incomplete Sink test must keep its old result.
+ for(const incomplete of [
+   {...d,durationTicks:7,objectId:undefined}, {...d,durationTicks:7,objectId:'0'},
+   {...d,durationTicks:7,objectId:'18446744073709551616'},
+   {...d,durationTicks:7,hasTargetGrid:false}, {...d,durationTicks:7,targetGridX:undefined},
+   {...d,durationTicks:7,targetGridY:16.5}, {...d,durationTicks:undefined}, {...d,durationTicks:0},
+ ]) {
+   assert.equal(motion(incomplete,c),'interact');
+   assert(!at(incomplete),'incomplete Sink must not render a paid wash');
+ }
+ assert.equal(motion({active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Wash',hasObjectTarget:true,objectKind:'Sink'},c),'interact');
  assert(at({...d,durationTicks:1}));
  assert(!at({...d,durationTicks:0}));
  assert(!at({...d,durationTicks:7},{...r,gridX:15}));
