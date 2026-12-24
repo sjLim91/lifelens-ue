@@ -26,7 +26,14 @@ pages="$repo/.g06-immutable-pages"
 qa="$repo/Tools/qa-g06-paid-wash"
 probe="$qa/probe.mjs"
 paths=(web/src/render/resident-interaction-context.ts web/src/render/resident-semantic-motion.ts web/tests/resident-motion/run.mjs)
-test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $base"
+# The previous validation head is an exact history-preserving merge of
+# old QA and the current product baseline; keep it as the sole parent.
+qa_previous=15a38c7dd24d861450df30401d7af0995a32cd75
+test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $qa_previous"
+test "$(git rev-parse "$qa_previous^{tree}")" = 4dadb697c66e40d940277ec634ed9173fc09258b
+test "$(git rev-list --parents -n 1 "$qa_previous")" = "$qa_previous 1e57fefedb2a313a5303f1265a052a93580e0c41 $base"
+git merge-base --is-ancestor "$base" "$qa_previous"
+test "$(git diff --name-only "$qa_previous" HEAD)" = Tools/qa-g06-paid-wash/run.sh
 diff -u <(printf '%s\n' .github/workflows/g06-paid-wash-browser.yml Tools/qa-g06-paid-wash/fixture.mjs Tools/qa-g06-paid-wash/probe.mjs Tools/qa-g06-paid-wash/run.sh Tools/qa-g06-paid-wash/synthetic-sink-480.gz.b64) <(git diff --name-only "$base" HEAD)
 git diff --check "$base" HEAD
 for checkout in "$repo" "$pages"; do
@@ -81,7 +88,7 @@ HASHES
 runtime_check "$pages" > "$out/pages-runtime.log"
 {
   printf 'qa=%s\nbaseline=%s\nbaseline_tree=%s\ncandidate=%s\ncandidate_tree=%s\npages=%s\ncore=%s\n' "$GITHUB_SHA" "$base" "$base_tree" "$cand" "$cand_tree" "$pages_pin" "$core"
-  printf 'prior_scoped_run=51577296908\nprior_artifact_sha256=2e437e46122e59138637f62ca29a633a6b11eec7746f2cc6327edb94ae0e405a\nprior_artifact_limit=original side camera obscures natural resident; supplementary normal orbit captures are separate\n'
+  printf 'prior_scoped_run=51577296908\nprior_artifact_sha256=2e437e46122e59138637f62ca29a633a6b11eec7746f2cc6327edb94ae0e405a\nprior_artifact_limit=original side camera obscures natural resident; supplementary normal orbit captures are separate\nprior_preflight_failure_run=51579478917\nprior_preflight_failure_sha256=abf3edb36c8e1148589200d16062eff785e72b0b9e0c4b79ab4a2935c2f4a891\nprior_preflight_failure_reason=old single-parent validation check rejected exact history-preserving merge; no product/browser stage ran\n'
   sha256sum "$probe" "$0"
 } > "$out/source-provenance.txt"
 chrome=$(command -v google-chrome);test -x "$chrome"
