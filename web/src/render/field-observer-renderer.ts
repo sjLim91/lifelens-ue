@@ -374,13 +374,12 @@ export function paintFieldWorld(
         const size=adultHeight*(.38+rock*.30);
         // A rock-rich flat plain cannot pretend to be a sheer mountain.
         // Inspect the real surface around this visual rock placement.
-        const slopeSamples=[
+        const steep=i===0&&fieldObservedRockFace([
           sample(c.x,c.y,Math.max(0,u-.1),Math.max(0,v-.1)),
           sample(c.x,c.y,Math.min(1,u+.1),Math.max(0,v-.1)),
           sample(c.x,c.y,Math.max(0,u-.1),Math.min(1,v+.1)),
           sample(c.x,c.y,Math.min(1,u+.1),Math.min(1,v+.1)),
-        ];
-        const steep=i===0&&fieldObservedRockFace(slopeSamples,rock);
+        ],rock);
         addScenery(steep?'cliff':'rock',u,v,
           steep?size*3.8:size);
       }
