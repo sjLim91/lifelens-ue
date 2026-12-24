@@ -7,7 +7,7 @@ assert(runtime&&out,'usage: node find-natural.mjs RUNTIME_DIR MANIFEST.json');
 const wasmBinary=readFileSync(process.env.C01_PUBLIC_CORE_WASM||resolve(runtime,'lifelens_core.wasm')),js=readFileSync(process.env.C01_PUBLIC_CORE_JS||resolve(runtime,'lifelens_core.js'));
 const sha=x=>createHash('sha256').update(x).digest('hex');
 assert.equal(sha(js),'d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642');
-assert.equal(sha(wasmBinary),'65a4a8682cfbbf99c6c144f81df1d8973e1920ef2e6aaff3d8989505112c9121');
+assert.equal(sha(wasmBinary),'ceffc7cf849f92f05d99c2fefef4c68da40767265a0817616cf92552f7f811d9');
 globalThis.window=globalThis;globalThis.document={currentScript:null};
 const {default:init}=await import('data:text/javascript;base64,'+js.toString('base64'));
 const M=await init({wasmBinary,locateFile:p=>p});
@@ -55,7 +55,7 @@ try{
   const gridDistance=Math.hypot(a.gridX-b.gridX,a.gridY-b.gridY);assert(gridDistance>1&&gridDistance<=3);
   return {id,species,ageDays,seed,center,beforeMinute,afterMinute,initial,destination,behavior,gridDistance,slope,snapshotBase64,snapshotSha,afterSnapshotSha};
  });
- const result={source:'Exact 16cee69fa15d1eeeeb73e67c001a90659d934374 public Core natural supplemental m839→840; does not replace m535→540 failure',jsSha:sha(js),wasmSha:sha(wasmBinary),cases};
+ const result={source:'Exact e8ed2ff16df642d608dc5c1a61f7c50e3144432c public Core natural supplemental m839→840; does not replace m535→540 failure',jsSha:sha(js),wasmSha:sha(wasmBinary),cases};
  writeFileSync(out,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  console.log(JSON.stringify(cases.map(({snapshotBase64,...head})=>head)));
 }finally{restored.delete();core.delete();}

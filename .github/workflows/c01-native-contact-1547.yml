@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       verification:
-        description: 'Targeted reflection diagnostic (no acceptance) or original full strict A/B'
+        description: 'Full equal-reflection strict comparison, original strict or targeted diagnostic'
         type: choice
-        options: [diagnostic, strict]
-        default: diagnostic
+        options: [equal-reflection, strict, diagnostic]
+        default: equal-reflection
 
 permissions:
   contents: read
@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: sjLim91/lifelens-ue
-          ref: 9f78709ca80e902f909edcf2c4418c4d260938b7
+          ref: 9971b2e0e88eacb4209e80123a34aeb6dc9b1142
           path: .c01-immutable-pages
           fetch-depth: 1
           sparse-checkout: |
@@ -53,13 +53,14 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/c01-1547-py"
           "$RUNNER_TEMP/c01-1547-py/bin/pip" --disable-pip-version-check --no-input install --only-binary=:all: --no-deps --index-url https://pypi.org/simple playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5 typing_extensions==4.16.0
-      - name: Validate current one-file A/B, same natural endpoints and targeted normal-Chromium reflection diagnostic
+      - name: Validate current one-file A/B, same natural endpoints and full equal-reflection normal-Chromium strict comparisons
         shell: bash
         env:
           INPUT_VERIFICATION: ${{ inputs.verification }}
         run: |
-          export C01_1547_REFLECTION_DIAG=1
-          if [[ "$INPUT_VERIFICATION" == strict ]]; then export C01_1547_REFLECTION_DIAG=0; fi
+          export C01_1547_REFLECTION_DIAG=0 C01_1547_EQ_REFLECTION=1
+          if [[ "$INPUT_VERIFICATION" == strict ]]; then export C01_1547_EQ_REFLECTION=0; fi
+          if [[ "$INPUT_VERIFICATION" == diagnostic ]]; then export C01_1547_EQ_REFLECTION=0 C01_1547_REFLECTION_DIAG=1; fi
           C01_PY="$RUNNER_TEMP/c01-1547-py/bin/python" bash Tools/qa-c01-1547/run-c01-1547.sh
       - name: Preserve exact historical failed gait and pixel artifacts
         if: always()
@@ -77,10 +78,8 @@ jobs:
             printf '%s  %s\n' "$sha" "$pending" | sha256sum --strict -c -
             mv -- "$pending" "$out/historical-$run.zip"
           }
-          preserve 50587458370 17350277384 4acc9b940d32d47a13f69d3937b2340cc9eb66256df22b40261080e2f7fdc8bc
-          preserve 50589198021 17351118230 fba880aa52d7e6ed33c3fa48218ff14b818734811be149a6436ca77b44406e8b
-          preserve 50591938089 17352481289 0902b812eb59b06f6611e60eb7368cbd65eab533d52d772ba362205cd12ff4ff
-          printf '%s\n' 'Historical gait failure 50587458370, strict A/B failure 50589198021 (11 pixels), and same-baseline A/A failure 50591938089 (9447 pixels) remain distinct and are not superseded by this diagnostic.' > "$out/historical-failures.txt"
+          preserve 51569958026 17761743564 c5281936fb657892138f5fa6bf2ea079526b8f8c877d21e540f23c0a61061c18
+          printf '%s\n' 'Historical run 51569958026 is targeted reflection diagnostic only; its exact archive contains original gait, A/B and A/A failed artifacts. A successful equal-state full comparison does not erase their prior unnormalized results.' > "$out/historical-failures.txt"
       - name: Preserve native contact evidence even when the gate is blocked
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
