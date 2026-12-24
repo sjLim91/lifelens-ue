@@ -13,6 +13,9 @@ import './paused-world.mjs';
 import './world-writer-lease.mjs';
 import './render-failover.mjs';
 import './pinned-reader-package.mjs';
+// This fixture overrides browser globals while exercising async lock loss.
+// Run it after the existing static-import fixtures have restored theirs.
+await import('./writer-advance-loss.mjs');
 
 const root = resolve(import.meta.dirname, '../..');
 const temporary = mkdtempSync(join(tmpdir(), 'lifelens-runtime-'));

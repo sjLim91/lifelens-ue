@@ -5,27 +5,27 @@ q=$(realpath "$(dirname "$0")"); root=$(pwd); out="$root/evidence-a08-1575";mkdi
 stage=provenance
 server=
 trap 'rc=$?; if [[ -n "$server" ]]; then kill "$server" 2>/dev/null||true; wait "$server" 2>/dev/null||true;fi; echo "stage=$stage exit=$rc" >"$out/status.txt"' EXIT
-test "$(git -C pages rev-parse HEAD)" = 8fabbbc6a78b92c3de3580a419d0e2b9615ec3ee
-test "$(git -C pages rev-parse HEAD:index.html)" = d47eb7514bb9b52a6b56a581dce83e1ff3f805d2
-test "$(cat pages/runtime/RUNTIME_COMMIT.txt)" = d33daf8ae7f56c029696f8e79b7f11cd8901f099
+test "$(git -C pages rev-parse HEAD)" = cef1cafdc007a4fe68a753d6e441f3dcb679a9de
+test "$(git -C pages rev-parse HEAD:index.html)" = 988d62b90bb8faf10c89d87b216314993a59c53d
+test "$(cat pages/runtime/RUNTIME_COMMIT.txt)" = d7458412b8a49c208b30017070ffde05a2eb902d
 test -z "$(git -C pages status --porcelain)"
-test "$(git -C candidate rev-parse HEAD)" = 3fe1956693d0d56f8b5747eb4306c99131f1a418
-test "$(git -C candidate rev-parse HEAD^{tree})" = 7762caf563fd75c0042c2fa99ba42224f657cf30
-test "$(git -C candidate rev-parse HEAD:Source/LifeLensCore)" = c440731fe9c298fc586c0bde037259a0b22ec4e5
-test "$(git -C candidate rev-parse HEAD:web)" = b94b28e0864e457d6e0981076d2c3d43b278ab2c
+test "$(git -C candidate rev-parse HEAD)" = 9a870c8b9b43cf7fd50a620944326887ea60f42b
+test "$(git -C candidate rev-parse HEAD^{tree})" = 2f5a7617490eac8a6c8baf48fcda70fdd9767a00
+test "$(git -C candidate rev-parse HEAD:Source/LifeLensCore)" = 704eb2284e5733a9ef3f3d1b563a5fee8ca5c2fb
+test "$(git -C candidate rev-parse HEAD:web)" = b178ec7abefb31f5bdd70d1b202b56575fab88e7
 test -z "$(git -C candidate status --porcelain)"
-test "$(git -C stock-source rev-parse HEAD)" = d33daf8ae7f56c029696f8e79b7f11cd8901f099
-test "$(git -C stock-source rev-parse HEAD^{tree})" = c5c026f434d1ca908e018c944cd2513b50b4de82
-test "$(git -C stock-source rev-parse HEAD:web)" = b94b28e0864e457d6e0981076d2c3d43b278ab2c
-test "$(git -C stock-source rev-parse HEAD:Source/LifeLensCore)" = e240fcf847566fa018e0a2cf87b129f1acb03596
+test "$(git -C stock-source rev-parse HEAD)" = d7458412b8a49c208b30017070ffde05a2eb902d
+test "$(git -C stock-source rev-parse HEAD^{tree})" = 386c6cc2f4b7fcc4bb9c226e7f0234c8d136fb90
+test "$(git -C stock-source rev-parse HEAD:web)" = b178ec7abefb31f5bdd70d1b202b56575fab88e7
+test "$(git -C stock-source rev-parse HEAD:Source/LifeLensCore)" = f0a167da296b91354fbb6ccad487062634c1b1ea
 test -z "$(git -C stock-source status --porcelain)"
-test "$(git -C pages log -1 --format=%s)" = "preview: d33daf8ae7f56c029696f8e79b7f11cd8901f099 d33daf8ae7f56c029696f8e79b7f11cd8901f099"
+test "$(git -C pages log -1 --format=%s)" = "preview: d7458412b8a49c208b30017070ffde05a2eb902d d7458412b8a49c208b30017070ffde05a2eb902d"
 python "$q/check-source.py" "$root/stock-source" "$root/candidate" > "$out/exact-combined-source.json" 
-gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17762269391" > "$out/artifact.json"
-gh api "repos/$GITHUB_REPOSITORY/actions/runs/51574104978" > "$out/runtime-run.json"
-node -e 'const fs=require("fs"),a=JSON.parse(fs.readFileSync(process.argv[1])),r=JSON.parse(fs.readFileSync(process.argv[2]));require("assert").deepStrictEqual([a.id,a.name,a.workflow_run.head_sha,a.workflow_run.id,a.expired,a.digest,r.head_sha,r.conclusion],[17762269391,"lifelens-web-runtime","3fe1956693d0d56f8b5747eb4306c99131f1a418",51574104978,false,"sha256:03915c9e5612777828c8988a836cc783eb2a9ea850c3121cd78d69e063fc58db","3fe1956693d0d56f8b5747eb4306c99131f1a418","success"])' "$out/artifact.json" "$out/runtime-run.json"
-gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17762269391/zip" > "$out/candidate-runtime.zip"
-printf '%s  %s\n' 03915c9e5612777828c8988a836cc783eb2a9ea850c3121cd78d69e063fc58db "$out/candidate-runtime.zip"|sha256sum --strict -c -
+gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17764523500" > "$out/artifact.json"
+gh api "repos/$GITHUB_REPOSITORY/actions/runs/51579060835" > "$out/runtime-run.json"
+node -e 'const fs=require("fs"),a=JSON.parse(fs.readFileSync(process.argv[1])),r=JSON.parse(fs.readFileSync(process.argv[2]));require("assert").deepStrictEqual([a.id,a.name,a.workflow_run.head_sha,a.workflow_run.id,a.expired,a.digest,r.head_sha,r.conclusion],[17764523500,"lifelens-web-runtime","9a870c8b9b43cf7fd50a620944326887ea60f42b",51579060835,false,"sha256:838b547584cbf5a4b8a258c146db7440ec2de6a8210e22df7141fbaf61f7eb1a","9a870c8b9b43cf7fd50a620944326887ea60f42b","success"])' "$out/artifact.json" "$out/runtime-run.json"
+gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17764523500/zip" > "$out/candidate-runtime.zip"
+printf '%s  %s\n' 838b547584cbf5a4b8a258c146db7440ec2de6a8210e22df7141fbaf61f7eb1a "$out/candidate-runtime.zip"|sha256sum --strict -c -
 mkdir -p candidate-runtime
 python -c 'import zipfile,sys,pathlib; z=zipfile.ZipFile(sys.argv[1]); assert sorted(z.namelist())==["lifelens_core.js","lifelens_core.wasm"]; [pathlib.Path(sys.argv[2],f).write_bytes(z.read(f)) for f in z.namelist()]' "$out/candidate-runtime.zip" "$root/candidate-runtime"
 unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_RUNTIME_URL ACTIONS_RESULTS_URL
