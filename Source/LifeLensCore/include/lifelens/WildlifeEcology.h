@@ -251,6 +251,28 @@ inline bool wildlifeLeaveLegacyWater(const GroundWaterAdmission& land,WildlifeAn
     return true;
 }
 
+// Reuse the same bounded dry step and fixed tie order for a physical
+// escape. An occupied exit is never an improvement over a shared cell.
+inline GridPos wildlifeRetreatStep(const GroundWaterAdmission& land,GridPos current,
+    const std::vector<GridPos>& threats)
+{
+    const GridPos origin=chunkOriginGrid(land.coord);
+    GridPos best=current;
+    auto bestDistance=wildlifeNearestResidentDistance(current,threats);
+    for(int dx=-1;dx<=1;++dx){
+        for(int dy=-1;dy<=1;++dy){
+            const GridPos candidate{
+                std::clamp(current.x+dx,origin.x,origin.x+WildlifeCellsPerChunk-1),
+                std::clamp(current.y+dy,origin.y,origin.y+WildlifeCellsPerChunk-1)
+            };
+            if(!wildlifeLandStepAllowed(land,current,candidate)) continue;
+            const auto distance=wildlifeNearestResidentDistance(candidate,threats);
+            if(distance>bestDistance){best=candidate;bestDistance=distance;}
+        }
+    }
+    return best;
+}
+
 // An already close animal moves away in bounded *single-grid* steps, never
 // teleports, never enters a neighbouring unmaterialized chunk, never invents
 // an attack or changes the human's position/health. Returns "danger detected"
@@ -261,29 +283,9 @@ inline bool wildlifeRetreatFromResidents(
     const GroundWaterAdmission& land)
 {
     if(!wildlifeResidentClose(animal,residents)) return false;
-    const GridPos origin=chunkOriginGrid(population.habitat.coord);
     for(int i=0;i<std::max(0,steps);++i){
         const GridPos current=animal.position;
-        GridPos best=current;
-        std::int64_t bestDistance=wildlifeNearestResidentDistance(
-            current,residents);
-        for(int dx=-1;dx<=1;++dx){
-            for(int dy=-1;dy<=1;++dy){
-                const GridPos candidate{
-                    std::clamp(current.x+dx,origin.x,
-                               origin.x+WildlifeCellsPerChunk-1),
-                    std::clamp(current.y+dy,origin.y,
-                               origin.y+WildlifeCellsPerChunk-1)
-                };
-                if(!wildlifeLandStepAllowed(land,current,candidate))continue;
-                const auto distance=wildlifeNearestResidentDistance(
-                    candidate,residents);
-                if(distance>bestDistance){
-                    best=candidate;
-                    bestDistance=distance;
-                }
-            }
-        }
+        const auto best=wildlifeRetreatStep(land,current,residents);
         if(best.x==current.x &&best.y==current.y) break;
         animal.position=best;
         if(!wildlifeResidentClose(animal,residents)) break;
@@ -1094,6 +1096,22 @@ inline int stepWildlifeHour(
             }
         }
         const int range=behavior==WildlifeBehavior::Flee?2:1;
+        if(behavior==WildlifeBehavior::Flee && nearest==0){
+            // The sign away from a co-located predator is (0,0), even in
+            // an open field. Resolve only this ambiguity using real threats.
+            std::vector<GridPos> threats;
+            for(const auto& other:population.animals){
+                if(other.alive && (other.species==WildlifeSpecies::Wolf
+                    ||other.species==WildlifeSpecies::Tiger)) threats.push_back(other.position);
+            }
+            for(int step=0;step<range;++step){
+                const auto next=wildlifeRetreatStep(land,animal.position,threats);
+                if(next.x==animal.position.x && next.y==animal.position.y) break;
+                animal.position=next;
+            }
+            if(before.x!=animal.position.x ||before.y!=animal.position.y) ++moved;
+            continue;
+        }
         if(wildlifeLandAdvance(land,animal,dx,dy,range)>0)++moved;
     }
     return moved;
