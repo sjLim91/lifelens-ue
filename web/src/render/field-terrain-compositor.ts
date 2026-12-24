@@ -417,6 +417,7 @@ export class FieldTerrainCompositor {
   private earth?:HTMLImageElement;
   private readonly reaches:{path:Path2D;a:GroundScreenPoint;b:GroundScreenPoint;width:number;phase:number;pool?:boolean}[]=[];
   private readonly channels:Path2D[]=[];
+  private readonly springFishMasks=new Map<string,Path2D>();
   private plants?:HTMLImageElement;
   private meadow?:HTMLImageElement;
   private readonly elevationKeys=new WeakMap<number[],string>();
@@ -429,7 +430,7 @@ export class FieldTerrainCompositor {
   // draw even when a late texture load invalidates the cached bitmap.
   private offsetX=0;
   private offsetY=0;
-  beginFrame(){this.reaches.length=0;this.channels.length=0;this.triangles.length=0;this.offsetX=0;this.offsetY=0;}
+  beginFrame(){this.reaches.length=0;this.channels.length=0;this.springFishMasks.clear();this.triangles.length=0;this.offsetX=0;this.offsetY=0;}
 
   private projectedLayer?: {
     canvas:HTMLCanvasElement; key:string; chunks:TerrainWindow['chunks']; count:number;
@@ -564,6 +565,7 @@ export class FieldTerrainCompositor {
     }
     if(joined&&joinedCount>0){
       this.channels.push(joined);
+      if(chunk.waterKind==='Spring')this.springFishMasks.set(chunk.x+':'+chunk.y,joined);
       if(!isLinear&&this.ponds?.naturalWidth){
         // Fit the painted pool to the projected water diameter. The triangle
         // union is authoritative even if a steep bank tilts the artwork.
@@ -795,6 +797,27 @@ export class FieldTerrainCompositor {
       ctx.drawImage(art,(cell%cols)*side,row*side,side,side,x-w*.5,y-w*.74,w,w);
     }
     ctx.restore();
+  }
+
+  hasSpringFishMask(x:number,y:number):boolean {
+    return this.springFishMasks.has(x+':'+y);
+  }
+
+  // Reuse the displayed, owner-specific projected water mesh. The clip is
+  // fixed in Canvas coordinates before returning to the sprite's own transform.
+  paintSpringFish(ctx:CanvasRenderingContext2D,x:number,y:number,paint:()=>boolean):boolean {
+    const mask=this.springFishMasks.get(x+':'+y);
+    if(!mask)return false;
+    const ox=this.offsetX,oy=this.offsetY;
+    ctx.save();
+    try {
+      ctx.translate(ox,oy);
+      ctx.clip(mask);
+      ctx.translate(-ox,-oy);
+      return paint();
+    } finally {
+      ctx.restore();
+    }
   }
 
   // Reuse the projected channel and pause-aware motion clock. No per-frame

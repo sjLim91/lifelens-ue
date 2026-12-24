@@ -15,7 +15,9 @@ world_scene = (root / "web/src/render/world-scene.ts").read_text(encoding="utf-8
 for token in (
     "residentDetailRefreshCountdown",
     "residentDetailSnapshot",
-    "this.core.residentRuntime()",
+    "this.core.residentRuntime(readFullFallback)",
+    "if (scheduledDetailRead)",
+    "const detailPayload = fallbackDetail ?? this.core.residents();",
     "terrainStaticChanged",
     "this.core.humanTracesWindow(",
     "worldActivityRefreshCountdown",

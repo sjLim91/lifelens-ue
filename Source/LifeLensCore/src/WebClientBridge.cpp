@@ -1,5 +1,6 @@
 #include "lifelens/ResidentProductionObservation.h"
 #include "lifelens/ArtifactObservation.h"
+#include "lifelens/ArtifactInvention.h"
 #include "lifelens/ToolEffectiveness.h"
 #include "lifelens/NaturalEcologyLifecycle.h"
 #include "lifelens/WildlifeObservation.h"
@@ -890,6 +891,21 @@ void appendResidentPresentationJson(
        && presentation.civilizationExperiment){
         if(const char* name=presentationExperimentName(*presentation.civilizationExperiment))
             out << "\"civilizationExperiment\":\"" << name << "\",";
+    }
+    // The first material alone cannot tell a clay bowl from a heat plate.
+    // Revalidate the live proposal without inventing an equipped item.
+    if(character && presentation.active && presentation.contextActionToken
+       && presentation.kind==PresentationActionKind::Civilization
+       && presentation.phase==PresentationActionPhase::Interacting
+       && presentation.civilizationIntent==CivilizationIntent::Experiment
+       && presentation.civilizationExperiment==ExperimentKind::ComposeMaterials
+       && presentation.civilizationMaterial==MaterialKind::Clay){
+        const auto proposal=proposeArtifact(*character);
+        if(proposal && proposal->design.parts.size()==1
+           && artifactDesignId(proposal->design)==presentation.civilizationResourceNode
+           && proposal->design.parts.front().shape==ArtifactShape::Bowl
+           && proposal->design.parts.front().material==MaterialKind::Clay)
+            out << "\"formingClayBowl\":true,";
     }
     out << "\"civilizationMaterial\":\"" << materialName(presentation.civilizationMaterial) << "\",";
     out << "\"civilizationItem\":\"" << itemKindName(presentation.civilizationItem) << "\",";

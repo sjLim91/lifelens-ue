@@ -8,6 +8,225 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
   const {shadeFieldRigPixels,fieldGatherClipSlot}=source('render/field-asset-atlas.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
+  const {figureMotion,cycleFrames}=source('render/field-figure-motion.ts');
+  const {fieldFigureCondition}=source('render/field-resident-presentation.ts');
+  test('D05 visual condition follows only observed mood, health and gestational parent stage',()=>{
+    const r={alive:true,lifeStage:'Adult',emotion:{valence:.65},
+      pregnancy:{role:'GestationalParent',stage:'ThirdTrimester'}};
+    assert.equal(fieldFigureCondition(r).expression,'smile');
+    assert.ok(fieldFigureCondition(r).belly>0);
+    assert.equal(fieldFigureCondition({...r,alive:false}).belly,0);
+    assert.equal(fieldFigureCondition({...r,pregnancy:{...r.pregnancy,role:'Other'}}).belly,0);
+    assert.equal(fieldFigureCondition({...r,health:{stage:'Injured'}}).expression,'frown');
+    assert.equal(fieldFigureCondition({emotion:{valence:NaN}}).expression,undefined);
+    assert.equal(fieldFigureCondition({}).unwell,false);
+  });
+  const {figureKey,samplePhase}=source('render/field-figure-cache.ts');
+  const figure={pose:'idle',row:0,phase:0,stage:'Adult',female:false,wrap:false};
+  const {gestureFor,sampleGesture}=source('render/field-figure-gesture.ts');
+  test('D08 work details never outlive contact, receipt or the accepted action family',()=>{
+    const p={kind:'Civilization',active:true,phase:'Interacting',civilizationIntent:'Craft',
+      facilityAction:'Harvest',facilityId:'1',facilityKind:'CultivatedPlot',contextActionToken:'77'};
+    assert.equal(gestureFor('tend',p),'reap');
+    for(const change of [{phase:'Moving'},{active:false},{contextActionToken:'0'},
+      {contextActionToken:undefined},{contextActionToken:2},{facilityKind:'Shelter'}])
+      assert.equal(gestureFor('tend',{...p,...change}),undefined);
+    for(const pose of ['idle','walk','care','sleep','work'])assert.equal(gestureFor(pose,p),undefined);
+    const legacy={...p,facilityAction:'None',civilizationIntent:'Experiment',civilizationTechnique:'SharpFlake'};
+    assert.equal(gestureFor('craft',legacy),undefined);
+    assert.equal(gestureFor('craft',{...legacy,civilizationExperiment:'ShapeClay'}),'shape');
+    assert.equal(gestureFor('craft',{...legacy,civilizationIntent:'Craft'}),'knap');
+  });
+  test('D08 each specialized track closes, keeps both feet planted and changes hand positions',()=>{
+    const base={kind:'Civilization',active:true,phase:'Interacting',civilizationIntent:'Craft',
+      facilityId:'1',facilityKind:'CultivatedPlot',contextActionToken:'17'};
+    const clay={...base,civilizationIntent:'Experiment',civilizationExperiment:'ComposeMaterials',
+      civilizationMaterial:'Clay',formingClayBowl:true,hasTargetGrid:false,facilityAction:'None',
+      facilityId:'0',civilizationResourceNode:'15171401966717868459'};
+    assert.equal(gestureFor('craft',clay),'pottery');
+    assert.equal(fieldResidentAction({alive:true,presentation:clay},0,0).pose,'craft');
+    for(const missing of [{formingClayBowl:undefined},{civilizationMaterial:'Stone'},
+      {phase:'Moving'},{active:false},{contextActionToken:'0'},{civilizationResourceNode:'0'},
+      {hasTargetGrid:true},{kind:'KnowledgeTeaching'}]){
+      assert.notEqual(gestureFor('craft',{...clay,...missing}),'pottery');
+      assert.notEqual(fieldResidentAction({alive:true,presentation:{...clay,...missing}},0,0).pose,'craft');
+    }
+    const gestures=[['craft','pottery']];
+    for(const [pose,actions] of Object.entries({
+      tend:['Plant','Water','Harvest','Tend'],build:['Work','Repair','Improve'],
+      work:['DeliverMaterial','CollectMetal','LoadSmeltCharge','Fuel','Ignite']
+    }))for(const facilityAction of actions)gestures.push([pose,gestureFor(pose,{...base,facilityAction})]);
+    for(const civilizationIntent of ['Store','Retrieve'])gestures.push(['work',gestureFor('work',{...base,civilizationIntent})]);
+    for(const civilizationExperiment of ['TwistFiber','WeavePrimitiveWrap','ShapeClay','HaftSharpFlake',
+      'OrganizeStockpile','FrictionWood','ShapeDiggingStick','StrikeStone','RepairArtifact']){
+      const pose=civilizationExperiment==='RepairArtifact'?'work':'craft';
+      gestures.push([pose,gestureFor(pose,{...base,civilizationIntent:'Experiment',civilizationExperiment})]);
+    }
+    for(const parentingAction of ['Feed','Bathe','Comfort','Play']){
+      const pose=parentingAction==='Feed'||parentingAction==='Bathe'?'care':'talk';
+      gestures.push([pose,gestureFor(pose,{...base,kind:'Parenting',targetResidentId:'2',parentingAction})]);
+    }
+    const paths=new Set();
+    for(const [pose,gesture] of gestures){
+      assert.ok(gesture);
+      assert.deepEqual(sampleGesture(gesture,0),sampleGesture(gesture,1));
+      const path=[];
+      for(let row=0;row<8;row++){
+        const joints=phase=>figureMotion({...figure,row,pose,gesture,phase});
+        const start=joints(0);
+        for(let i=0;i<28;i++){
+          const frame=joints(i/28);
+          for(const side of ['near','far']){
+            assert.deepEqual(frame[side].foot,start[side].foot);
+            assert.ok(frame[side].hand.every(Number.isFinite));
+            path.push(...frame[side].hand);
+          }
+        }
+      }
+      paths.add(JSON.stringify(path));
+    }
+    assert.equal(paths.size,28);
+  });
+  test('D06 only actual worn fiber changes weave and wear, never an inventory item',()=>{
+    const garment={item:'PrimitiveWrap',material:'Fiber',quantity:1,durability:.3,quality:.85};
+    const observe=g=>fieldFigureCondition({id:'1',civilization:{inventory:[garment],wornGarment:g}});
+    for(const invalid of [undefined,{...garment,durability:0},{...garment,material:'Stone'}]){
+      assert.equal(observe(invalid).fine,false);
+      assert.equal(observe(invalid).worn,false);
+    }
+    const fine=observe(garment);
+    assert.ok(fine.fine&&fine.worn);
+    assert.equal(fine.cut,observe(undefined).cut);
+    const key=s=>figureKey({skin:'#b98766',hair:'#39302b'},{...figure,...s});
+    assert.notEqual(key(fine),key({...fine,worn:false}));
+    assert.notEqual(key(fine),key({...fine,fine:false}));
+    assert.notEqual(key({gesture:'shape'}),key({gesture:'twist'}));
+  });
+  test('D07 walk bridges measured half-second samples without predicting destinations',()=>{
+    const tracker=new FieldResidentMotion(true);
+    const at=(x,y,t,patch={})=>{
+      const r={id:'1',alive:true,hasPosition:true,gridX:x,gridY:y,lifeStage:'Adult',
+        presentation:{active:true,phase:'Moving',hasTargetGrid:true,targetGridX:25,targetGridY:10},...patch};
+      return tracker.frame(r,x,y,t,undefined,[],undefined,undefined,undefined,undefined,.14);
+    };
+    assert.equal(at(10,10,0).pose,'idle');
+    const start=at(12,10,500),mid=at(12,10,750),late=at(12,10,985);
+    assert.deepEqual(start.ground,{x:10,y:10});
+    assert.deepEqual(mid.ground,{x:11,y:10});
+    assert.deepEqual(mid,at(12,10,750),'pause');
+    assert.ok(late.step>mid.step&&mid.step>start.step);
+    const turn=at(12,12,985);
+    assert.deepEqual(turn.ground,late.ground);
+    assert.equal(turn.step,late.step);
+    assert.equal(turn.facing,'S');
+    assert.deepEqual(at(12,12,1485).ground,{x:12,y:12});
+    assert.equal(at(12,12,1550).pose,'idle');
+    assert.equal(at(22,12,1600).ground,undefined);
+    assert.equal(at(23,12,1700,{lifeStage:'Baby'}).ground,undefined);
+    tracker.reset();
+    assert.equal(at(24,12,1800).pose,'idle');
+  });
+  test('D07 destination cannot pull the body off its path before the next sample',()=>{
+    const m=new FieldResidentMotion(true);
+    const view=(x,y,t)=>m.frame({id:'2',alive:true,hasPosition:true,gridX:x,gridY:y,
+      lifeStage:'Adult',presentation:{active:true,phase:'Moving',hasTargetGrid:true,
+        targetGridX:3,targetGridY:7}},x,y,t,undefined,[],undefined,undefined,undefined,undefined,.342);
+    view(0,0,0);
+    view(3,0,500);
+    assert.equal(view(3,0,930).facing,'E');
+    const last=view(3,0,1000);
+    const first=view(0,0,1000);
+    assert.equal(first.facing,'W');
+    assert.equal(first.displayFacing,'E');
+    assert.equal(first.step,last.step);
+    assert.deepEqual(first.ground,last.ground);
+    assert.deepEqual([40,80,120,160].map(dt=>view(0,0,1000+dt).displayFacing),['NE','N','NW','W']);
+    const sole=f=>{
+      const rig=figureMotion({...figure,pose:'walk',phase:samplePhase('walk',f.step),
+        row:6,track:f.track});
+      const leg=rig.near.lift?rig.far:rig.near;
+      return [leg.foot[0]-2*leg.footSin,leg.foot[1]+.74*leg.footCos];
+    };
+    const a=sole(last),b=sole(first);
+    assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<.001);
+    assert.notEqual(figureKey({},first),figureKey({},last));
+  });
+  test('D07 close zoom scales stride and matches oblique ground displacement within the cadence limit',()=>{
+    const {stridePlan,travel}=source('render/field-walk.ts');
+    for(const [dx,dy] of [[60,0],[0,-57],[27,49],[-32,-21]]){
+      const path={from:{x:0,y:0},start:.25,...stridePlan(dx,dy,500,'Adult')};
+      assert.ok(path.cycles<=500/380&&path.track.distance<=58);
+      const at=u=>{
+        const f=travel(path,{x:dx,y:dy},500*u);
+        const rig=figureMotion({...figure,pose:'walk',phase:f.step,track:f.track});
+        return [rig.near,rig.far].map(l=>[l.foot[0]+u*dx,l.foot[1]+u*dy*.57,l.lift]);
+      };
+      let p=at(0);
+      for(let i=1;i<=60;i++){
+        const next=at(i/60);
+        for(let j=0;j<2;j++)if(!next[j][2]&&!p[j][2])
+          assert.ok(Math.hypot(next[j][0]-p[j][0],next[j][1]-p[j][1])<.001);
+        p=next;
+      }
+    }
+  });
+  test('D07 stance cancels forward motion, with alternating toe lift and heel landing',()=>{
+    const {footfall,cycleDistance}=source('render/field-walk.ts');
+    for(const stage of ['Child','Adult','Elderly']){
+      const d=cycleDistance(stage);
+      for(const side of [-1,1]){
+        const foot=t=>footfall((t+(side===1?0:.5)+1)%1,side,d);
+        for(let i=23;i<=77;i++){
+          const t=i/100;
+          assert.equal(foot(t).lift,0);
+          assert.ok(Math.abs(foot(t).reach+d*t-d*.5)<1e-10);
+        }
+        assert.ok(foot(-.1).pitch>0&&foot(.15).pitch<0);
+        assert.ok(foot(-.1).lift>foot(.1).lift);
+      }
+    }
+  });
+  test('D05 articulated figures keep two grounded stance points and alternate the lifted foot',()=>{
+    for(let row=0;row<8;row++){
+      for(const stage of ['Toddler','Child','Teen','Adult','Elderly']){
+        const pose=phase=>figureMotion({...figure,row,stage,phase,pose:'walk'});
+        const start=pose(0),half=pose(.5);
+        assert.ok(start.near.lift+start.far.lift>0);
+        assert.equal(start.near.lift,half.far.lift);
+        assert.equal(start.far.lift,half.near.lift);
+        for(let i=0;i<20;i++){
+          const {near,far}=pose(i/20);
+          assert.equal(Math.min(near.lift,far.lift),0);
+          for(const leg of [near,far])assert.ok(leg.foot.every(Number.isFinite));
+        }
+      }
+    }
+  });
+  test('G06 working, personal care and social gestures have distinct joint tracks in every view',()=>{
+    const poses=['drink','eat','wash','work','build','tend','craft','care','talk','teach','gather'];
+    for(let row=0;row<8;row++){
+      const paths=poses.map(pose=>JSON.stringify(Array.from({length:cycleFrames(pose)},(_,i)=>{
+        const {near,far,head}=figureMotion({...figure,pose,row,phase:i/cycleFrames(pose)});
+        return [near.hand,far.hand,head].flat().map(v=>v.toFixed(2));
+      })));
+      assert.equal(new Set(paths).size,poses.length);
+      const reach=gather=>figureMotion({...figure,row,pose:'gather',phase:.25,gather});
+      assert.notDeepEqual(reach(0),reach(1));
+      assert.notDeepEqual(reach(1),reach(undefined));
+    }
+  });
+  test('D05 cached artwork is keyed by worn layer, material motion, life stage and palette',()=>{
+    const palette={skin:'#b98766',hair:'#39302b',trim:'#e1cd98'};
+    const base=figureKey(palette,figure);
+    for(const change of [{stage:'Elderly'},{row:7},{phase:.5},{pose:'drink'},{wrap:true},
+      {gather:0},{carry:true},{female:true}])assert.notEqual(base,figureKey(palette,{...figure,...change}));
+    assert.notEqual(base,figureKey({...palette,hairStyle:1},figure));
+    for(const pose of ['idle','walk','eat','restLow']){
+      assert.equal(samplePhase(pose,-1),0);
+      assert.ok(samplePhase(pose,1)<1);
+    }
+    assert.equal(samplePhase('restLow',.9),0);
+  });
 
   test('Rig tones distinguish skin and hair without tinting neutral fabric or changing coverage',()=>{
     const source=[159,65,39,201, 30,11,8,255, 92,71,55,255, 0,0,0,0];
@@ -205,7 +424,7 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       for(const civilizationMaterial of ['Fiber','PlantFood','Stone']){
         const person=r(p({civilizationMaterial}),{lifeStage});
         for(const pose of poses){
-          const {ctx}=canvas();
+          const {ctx,calls}=canvas();
           const attempted=[];
           drawFieldResident(ctx,person,80,120,65,95,{facing:'SW',pose,step:.26},{
             rigResidentsEnabled:true,
@@ -215,7 +434,9 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
             },
             drawResidentFrame:()=>assert.fail('old character artwork appeared'),
           });
-          const expected=pose==='idle'?['idle']:[pose,'idle'];
+          const expected=pose==='idle'||pose==='sleep'?[pose]:[pose,'idle'];
+          if(pose==='sleep')assert.ok(calls.some(c=>c.method==='ellipse'&&c.args[0]===0&&c.args[1]===-1),
+            'confirmed sleep keeps ground contact, never a standing idle fallback');
           assert.deepEqual(attempted,expected.map(action=>[true,false,'SW',action,lifeStage]));
         }
       }

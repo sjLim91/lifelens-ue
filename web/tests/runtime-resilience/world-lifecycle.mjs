@@ -177,9 +177,83 @@ try {
   assert(!noPrior.calls.some(x=>Array.isArray(x)&&x[0]==='stage'),'explicit Genesis may not replace an uncommitted A');
   console.log('PASS further Genesis leaves A visible until the durable commit and retains the original early Earth rejection');
 
+
+  // Desktop buttons and Enter use the same real React callbacks. Exercise
+  // those callbacks through the existing staged-save fixture.
+  const app = readFileSync(join(root, 'App.tsx'), 'utf8');
+  const panelBegin = app.indexOf('function ObserverPanel(');
+  const panelEnd = app.indexOf('\nfunction ', panelBegin + 1);
+  const desktopPanel = app.slice(panelBegin, panelEnd);
+  assert(panelBegin >= 0 && panelEnd > panelBegin);
+  assert(app.includes('{mobileViewport ? null : <ObserverPanel'));
+  assert(desktopPanel.includes('onClick={createWorld}'));
+  assert(desktopPanel.includes('onClick={createWorldFromSeed}'));
+  assert(desktopPanel.includes("if (event.key === 'Enter') createWorldFromSeed();"));
+  const desktopBegin = desktopPanel.indexOf('  const createWorld =');
+  const desktopEnd = desktopPanel.indexOf('\n  return (', desktopBegin);
+  assert(desktopBegin >= 0 && desktopEnd > desktopBegin);
+  const desktopHandlers = new Function('observerActions', 'window', 'seed', 'setSeedError', 'controlsDisabled',
+    stripTypeScriptTypes(desktopPanel.slice(desktopBegin, desktopEnd), { mode: 'transform' })
+    + '\nreturn {createWorld,createWorldFromSeed};');
+  const { observerActions } = await import(pathToFileURL(compile('state/observer-actions.ts')));
+  function desktopRequest(f, action, input, approve, repeat = 1, controlsDisabled = false) {
+    const confirmation = [], errors = [];
+    const unbind = observerActions.bind(f);
+    try {
+      const handlers = desktopHandlers(observerActions, {
+        confirm(message) { confirmation.push(message); return approve; },
+      }, input, value => errors.push(value), controlsDisabled);
+      for (let n = 0; n < repeat; ++n) handlers[action]();
+    } finally { unbind(); }
+    return { confirmation, errors };
+  }
+
+  const blank = fixture(1);
+  assert.deepEqual(desktopRequest(blank, 'createWorldFromSeed', '  ', true), { confirmation: [], errors: [true] });
+  assert.deepEqual(blank.calls, []);
+  for (const [action, input, seed] of [
+    ['createWorld', '', '123'],
+    ['createWorldFromSeed', ' 42 ', '42'],
+    ['createWorldFromSeed', '88', '88'],
+  ]) {
+    const declined = fixture(1);
+    const denied = desktopRequest(declined, action, input, false);
+    assert.equal(denied.confirmation.length, 1);
+    assert.deepEqual(denied.errors, []);
+    assert.deepEqual(declined.calls, [], 'Cancel must not prepare or write a replacement');
+    assert.equal(declined.ownedSeed(), '88');
+    assert.equal(declined.storageWorld(), 0);
+
+    const accepted = fixture(1);
+    const affirm = desktopRequest(accepted, action, input, true, seed === '88' ? 1 : 2);
+    assert.equal(affirm.confirmation.length, seed === '88' ? 1 : 2);
+    if (seed === '88') {
+      assert.deepEqual(accepted.calls, [['existing-replay', '88']]);
+      continue;
+    }
+    const row = await accepted.captured;
+    assert.equal(row.worldSeed, seed);
+    assert.equal(accepted.ownedSeed(), '88', 'A remains visible before committing B');
+    assert(!accepted.calls.includes('adopt-B'));
+    assert.equal(accepted.calls.filter(call => call === 'write-explicit').length, 1);
+    assert.equal(accepted.calls.filter(call => Array.isArray(call) && call[0] === 'stage').length, 1);
+    accepted.acceptWrite(row);
+    await accepted.flush();
+    assert(accepted.calls.indexOf('write-explicit') < accepted.calls.indexOf('adopt-B'));
+    assert(!accepted.calls.includes('save-world'), 'approval commits only the replacement');
+  }
+  const disabled = fixture(1);
+  assert.deepEqual(desktopRequest(disabled, 'createWorldFromSeed', '42', true, 1, true),
+    { confirmation: [], errors: [] });
+  assert.deepEqual(disabled.calls, []);
+  console.log('PASS desktop confirmation gates world replacement, rejects empty seeds and preserves the committed save on cancel');
+
   // A view must never leave before the commit or on a failed write.
   const saveBegin = engine.indexOf('function saveCheckpoint(');
   const saveEnd = engine.indexOf('let angle =', saveBegin);
+  const replayBegin = engine.indexOf('function replayCurrentSeed(');
+  const replayEnd = engine.indexOf('function createWorld(', replayBegin);
+  assert(replayBegin >= 0 && replayEnd > replayBegin);
   const intervalBegin = engine.indexOf('const checkpointTimer = window.setInterval(');
   const periodicGuard = engine.indexOf('let periodicCheckpointPending');
   const timerBegin = periodicGuard >= 0 ? periodicGuard : intervalBegin;
@@ -205,6 +279,7 @@ try {
       storageWorld: 1,
       retainedOrdinaryExitGeneration: null,
       storageNotice: null,
+      SeedReplayPredecessorChanged: class extends Error {},
       authoritativeWorldReady: ready,
       lastDurableCheckpoint: null,
       stageTabExitCheckpoint: () => calls.push('stage-exit'),
@@ -221,10 +296,15 @@ try {
       },
       document: { visibilityState: 'visible' },
     };
-    const api = new Function(...Object.keys(deps), engine.slice(saveBegin, saveEnd)
+    const api = new Function(...Object.keys(deps),
+      'const reportStorage = storageStatus; storageStatus = (message, order, failedSave) => {'
+      + 'storageNotice = message === null ? null : { order, failedSave }; reportStorage(message); };\n'
+      + engine.slice(saveBegin, saveEnd)
+      + engine.slice(replayBegin, replayEnd)
       + engine.slice(timerBegin, timerEnd)
-      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow};')(...Object.values(deps));
-    return { ...api, calls, finish, reject, tickCheckpoint, setMinute: value => { minute = value; } };
+      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow,saveCheckpoint,replayCurrentSeed};')(...Object.values(deps));
+    return { ...api, calls, finish, reject, tickCheckpoint, revoke: () => { deps.worldWriterLease.active = false; },
+      setMinute: value => { minute = value; } };
   }
   const nav = navigationFixture();
   const switchView = nav.navigateAfterViewCheckpoint(() => nav.calls.push('navigate'));
@@ -283,6 +363,28 @@ try {
   await settle();
   assert.deepEqual(periodic.calls.at(-1), ['write', '12345', 602],
     'periodic autosave must restart when the backlog clears');
+  const lostWriter = navigationFixture();
+  const admitted = lostWriter.saveCheckpoint(5000);
+  await settle();
+  lostWriter.setMinute(592);
+  const queued = lostWriter.saveCheckpoint(5001);
+  lostWriter.revoke();
+  lostWriter.finish();
+  assert.equal(await admitted, true, 'a write which already passed put is not rolled back');
+  assert.equal(await queued, false, 'the previously queued capture cannot start a revoked write');
+  assert.deepEqual(lostWriter.calls.filter(c => Array.isArray(c) && c[0] === 'write'),
+    [['write', '12345', 591]]);
+  const lostNavigation = navigationFixture();
+  const alreadyWriting = lostNavigation.tickCheckpoint();
+  await settle();
+  lostNavigation.setMinute(603);
+  const deferredView = lostNavigation.navigateAfterViewCheckpoint(() => lostNavigation.calls.push('must-not-navigate'));
+  lostNavigation.revoke();
+  lostNavigation.finish();
+  await Promise.all([alreadyWriting, deferredView]);
+  assert.deepEqual(lostNavigation.calls.filter(c => Array.isArray(c) && c[0] === 'write'), [['write','12345',591]]);
+  assert(!lostNavigation.calls.includes('must-not-navigate'), 'revoked observer cannot navigate even after the prior accepted commit');
+
   const periodicFailure = navigationFixture();
   periodicFailure.tickCheckpoint();
   await settle();
@@ -293,6 +395,167 @@ try {
   await settle();
   assert(periodicFailure.calls.some(call => Array.isArray(call) && call[0] === 'write' && call[2] === 630),
     'an aborted write must not permanently suppress ordinary autosaves');
+  const noDurable = navigationFixture();
+  const firstSave = noDurable.saveCheckpoint(1000);
+  await settle();
+  noDurable.reject(new DOMException('test quota', 'QuotaExceededError'));
+  assert.equal(await firstSave, false);
+  const noticeHistory = () => noDurable.calls.filter(call => Array.isArray(call) && call[0] === 'error');
+  const beforeReplay = noticeHistory();
+  assert.deepEqual(beforeReplay, [['error', '월드 저장 실패: 저장 공간이 부족합니다.']]);
+  assert.equal(await noDurable.replayCurrentSeed('12345'), false);
+  assert.deepEqual(noticeHistory(), beforeReplay, 'a refused replay must not hide the first save failure');
+  assert.equal(noDurable.calls.filter(call => Array.isArray(call) && call[0] === 'write').length, 1);
+
+  const unconfirmed = navigationFixture();
+  assert.equal(await unconfirmed.replayCurrentSeed('12345'), false);
+  assert(unconfirmed.calls.some(call => Array.isArray(call) && call[0] === 'error'
+    && call[1].includes('저장본을 확인하지 못해') && !call[1].includes('저장본은 유지했습니다')));
+  assert(!unconfirmed.calls.some(call => Array.isArray(call) && call[0] === 'write'));
+
+  // Verify provenance comes from the source selected by the loader, not
+  // from a value in another source's payload.
+  const runtimeLoading = await import(pathToFileURL(compile('runtime/runtime-loading.ts')));
+  const bridgeSource = stripTypeScriptTypes(readFileSync(join(root,'runtime/core-bridge.ts'),'utf8'),{mode:'transform'});
+  const connectBegin = bridgeSource.indexOf('static async connect(');
+  const connectEnd = bridgeSource.indexOf('static async initialize(',connectBegin);
+  assert(connectBegin >= 0 && connectEnd > connectBegin);
+  const dir = '/app/runtime-compat/reviewed-floor/';
+  const bytes = { js:'export default () => {};', wasmBuffer:Uint8Array.from([0,97,115,109,1,0,0,0]).buffer };
+  for (const primaryUnavailable of [false,true]) {
+    const loads = [];
+    const connect = new Function('connectRuntimeSources','verifyRuntimeCandidate','loadRuntimeFromDirectory',
+      'runtimeCompatibilityBase','DEFAULT_RUNTIME_LOAD_POLICY','RAW_GITHUB_RUNTIME_BASE','__LIFELENS_RUNTIME_READER_FLOOR__',
+      'return class {' + bridgeSource.slice(connectBegin,connectEnd).replace('import.meta.env.BASE_URL', '"/app/"')
+      + 'static initialize(payload,policy,usesCompatibilityFloor) { return {usesCompatibilityFloor}; } }')(
+      runtimeLoading.connectRuntimeSources,runtimeLoading.verifyRuntimeCandidate,
+      async url => {
+        loads.push(url);
+        if (primaryUnavailable && url === '/app/runtime/') throw Error('test primary unavailable');
+        return {...bytes,moduleUrl:dir+'lifelens_core.js'};
+      }, () => dir, {}, '/ignored/', 'reviewed-floor');
+    const result = await connect.connect();
+    assert.equal(result.usesCompatibilityFloor,primaryUnavailable,
+      'only the actual selected packaged source establishes compatibility mode, even with the same module URL');
+    assert.deepEqual(loads,primaryUnavailable ? ['/app/runtime/',dir] : ['/app/runtime/']);
+  }
+
+  // Exercise the real boot and ordinary-exit envelope logic. The real WASM
+  // decoder/IndexedDB fallback is verified separately in a genuine browser.
+  const recovery = await import(pathToFileURL(compile('runtime/offline-world-store.ts')));
+  const bootBegin = engine.indexOf('async function boot()');
+  const bootEnd = engine.indexOf("document.addEventListener('visibilitychange'", bootBegin);
+  assert(bootBegin >= 0 && bootEnd > bootBegin);
+  const exitKey = 'lifelens-exit-checkpoint-v1';
+  const A = Object.freeze({ key:'active-world', schemaVersion:1, worldSeed:'42', minute:480,
+    snapshotBase64:'QUJDREVGR0hJSktMTU5PUA==', earthOrigin:null, savedAtWallMs:1000 });
+  const B = Object.freeze({ ...A, minute:481, snapshotBase64:'U1RVVldYWVpbXF1eX2BhYg==', savedAtWallMs:1001 });
+  function bootFixture(input, { floor, canRestore, store = new Map() }) {
+    const calls = [], status = [];
+    let durable = A, active = false, ready = false, promoted = 0;
+    if (input !== undefined) store.set(exitKey,input);
+    const restore = (client, record) => {
+      calls.push(['restore', record.minute]);
+      if (record !== A && !canRestore) throw Error('Core rejected B');
+    };
+    const core = { usesCompatibilityFloor:floor, dispose: () => calls.push(['dispose']) };
+    const lease = { get active() { return active; }, lost: new Promise(() => {}), release() { active=false; calls.push(['release']); } };
+    const handlers = {
+      observerStore: { setRuntime: (...args) => status.push(args) },
+      acquireWorldWriterLease: async () => { assert(!active); active=true; return lease; },
+      initializePresentation: async () => {},
+      readPersistedWorld: async () => durable,
+      readTabExitCheckpoint: recovery.readTabExitCheckpoint,
+      checkpointRequiresFamilyPlanningReader: recovery.checkpointRequiresFamilyPlanningReader,
+      LifeLensCoreBridge: { async connect(policy, accept) { accept(core); return core; } },
+      restoreDurableRuntime: restore,
+      readHeldOrdinaryExitCheckpoint: recovery.readHeldOrdinaryExitCheckpoint,
+      writePersistedWorld: () => assert.fail('ordinary handoff must use exactly one predecessor-verified write'),
+      async promoteOrdinaryExitCheckpoint(next, predecessor, held) {
+        assert.equal(active,true);
+        assert.equal(held,lease);
+        assert.equal(predecessor,A);
+        assert.deepEqual(next,B);
+        assert.equal(store.get(exitKey),earlier, 'handoff survives until durable commit');
+        promoted++;
+        durable=next;
+        calls.push(['commit',next.minute]);
+      },
+      clearTabExitCheckpoint() { recovery.clearTabExitCheckpoint(); calls.push(['clear']); },
+      WorldSession: class { constructor(value) { assert.equal(value,core); calls.push(['attach']); } },
+      shadowObserver: { attach() {} },
+      residentAI: { attach() {}, suspend() {}, startAutomatically() {} },
+      document: { visibilityState:'visible' },
+      resetAfterWorldCreated() {},
+      startSimulationClock() { ready=true; calls.push(['run']); },
+      drawWorld() {},
+      console: { error() {} },
+    };
+    const earlier = store.get(exitKey);
+    const fn = new Function(...Object.keys(handlers),
+      'let stopped=false, worldWriterLease=null, ownedCore=null, worldSession=null, residentContinuity=null, authoritativeWorldReady=false, lastDurableCheckpoint=null, firstRestoredPredecessor=null, activeEarthOrigin=null, storageWorld=0, retainedOrdinaryExitGeneration=null;\n'
+      + engine.slice(bootBegin,bootEnd) + '\nreturn boot;')(...Object.values(handlers));
+    return { calls,status,store,fn, get durable() { return durable; }, get active() { return active; },
+      get ready() { return ready; }, get promoted() { return promoted; } };
+  }
+  const savedSessionStorage = Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  const expose = store => Object.defineProperty(globalThis,'sessionStorage',{
+    configurable:true, value:{
+      getItem:key => store.get(key) ?? null,
+      setItem:(key,value) => store.set(key,value),
+      removeItem:key => store.delete(key),
+    },
+  });
+  try {
+    const seedStore = new Map();
+    expose(seedStore);
+    assert.equal(recovery.stageTabExitCheckpoint(B,A),true);
+    const exactEnvelope = seedStore.get(exitKey);
+    const rejected = bootFixture(exactEnvelope,{ floor:true,canRestore:false });
+    expose(rejected.store);
+    await rejected.fn();
+    assert.equal(rejected.status.at(-1)[0],'error','an older reader must not restart from older A');
+    assert.match(rejected.status.at(-1)[1], /이 탭을 새로고침/);
+    assert.equal(rejected.store.get(exitKey),exactEnvelope,'unsupported incoming B kept byte-for-byte');
+    assert.deepEqual(rejected.durable,A);
+    assert.equal(rejected.promoted,0);
+    assert.equal(rejected.ready,false);
+    assert.equal(rejected.active,false);
+    assert.deepEqual(rejected.calls,[['restore',480],['restore',481],['dispose'],['release']]);
+    const resumed = bootFixture(undefined,{ floor:false,canRestore:true,store:rejected.store });
+    expose(resumed.store);
+    // The original exact envelope remains the input on the next attempt.
+    await resumed.fn();
+    assert.deepEqual(resumed.durable,B);
+    assert.equal(resumed.promoted,1);
+    assert(!resumed.store.has(exitKey));
+    assert.deepEqual(resumed.calls,[['restore',480],['restore',481],['commit',481],['clear'],['attach'],['run']]);
+    for (const unrelated of [
+      undefined, '{',
+      JSON.stringify({ ...JSON.parse(exactEnvelope),record:{ ...B,worldSeed:'43' } }),
+      JSON.stringify({ ...JSON.parse(exactEnvelope),record:{ ...B,minute:A.minute } }),
+    ]) {
+      const harmless = bootFixture(unrelated,{ floor:true,canRestore:false });
+      expose(harmless.store);
+      await harmless.fn();
+      assert.equal(harmless.ready,true,'A-only or unrelated input keeps ordinary fallback available');
+      assert.equal(harmless.promoted,0);
+      assert.deepEqual(harmless.durable,A);
+      assert(!harmless.store.has(exitKey));
+      assert.deepEqual(harmless.calls,[['restore',480],['clear'],['attach'],['run']]);
+    }
+    const unreadable = bootFixture(exactEnvelope,{ floor:false,canRestore:false });
+    expose(unreadable.store);
+    await unreadable.fn();
+    assert(unreadable.ready && !unreadable.store.has(exitKey),'full reader retains existing invalid-input handling');
+    assert.equal(unreadable.promoted,0);
+    assert.deepEqual(unreadable.durable,A);
+    console.log('PASS selected compatibility floor blocks boot without writing or losing the exact newer same-tab handoff');
+  } finally {
+    if (savedSessionStorage) Object.defineProperty(globalThis,'sessionStorage',savedSessionStorage);
+    else delete globalThis.sessionStorage;
+  }
+
   console.log('PASS periodic saves bound snapshot captures under backpressure; lifecycle saves and retry survive');
   console.log('PASS view navigation waits for a durable world checkpoint and retains the view on error');
   console.log('PASS world lifecycle: selection reset, clock/render speed alignment, wildlife reset, fast-forward isolation');
