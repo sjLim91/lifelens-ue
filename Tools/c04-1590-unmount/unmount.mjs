@@ -116,7 +116,7 @@ try{
  }
  checkGroup(rows);
 }finally{
- writeFileSync(join(out,'result.json'),JSON.stringify({scope:'CONTROLLED fixture, actual production App and React root.unmount; real Chromium IDB and lock. Live normal product headers reproduced. Controlled Date.now only. NOT normal main.tsx user flow, strict CSP acceptance, natural world/phone or product deployed.',pins,rows,failures},null,2)+'\n');
+ writeFileSync(join(out,'result.json'),JSON.stringify({scope:'CONTROLLED fixture, exact previously observed stock-ABORT RED, three strict GREEN controls; actual production App and React root.unmount; real Chromium IDB and lock. Live normal product headers reproduced. Controlled Date.now only. NOT normal main.tsx user flow, strict CSP acceptance, natural world/phone or product deployed.',pins,rows,failures},null,2)+'\n');
  writeFileSync(join(out,'chrome-stderr.txt'),stderr);try{await send('Browser.close');}catch{}await Promise.race([end,delay(4000).then(()=>chromeProcess.kill())]);rmSync(profile,{recursive:true,force:true});
 }
 assert.deepEqual(failures,[]);assert.equal(rows.length,4);

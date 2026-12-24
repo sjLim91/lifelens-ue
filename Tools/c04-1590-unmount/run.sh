@@ -5,16 +5,16 @@ q=$(realpath "$(dirname "$0")"); root=$(pwd); out="$root/evidence-unmount";mkdir
 stage=provenance
 server=
 trap 'rc=$?; if [[ -n "$server" ]]; then kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true;fi;echo "stage=$stage exit=$rc" >"$out/status.txt"' EXIT
-test "$(git -C pages rev-parse HEAD)" = 9f78709ca80e902f909edcf2c4418c4d260938b7
-test "$(git -C pages rev-parse HEAD:index.html)" = bc328aadc0cbff37060954637b6ada0c246a6fde
+test "$(git -C pages rev-parse HEAD)" = 3890c998fad6cb708f3c8eab2ff9ac991fa972a3
+test "$(git -C pages rev-parse HEAD:index.html)" = 111c401300135e50a3bf3bf4c5f13f7c3ad80a8a
 test "$(cat pages/runtime/RUNTIME_COMMIT.txt)" = 16cee69fa15d1eeeeb73e67c001a90659d934374
 unset GITHUB_TOKEN GH_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_RUNTIME_URL ACTIONS_RESULTS_URL
 (cd pages/runtime;printf '%s\n' 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' '65a4a8682cfbbf99c6c144f81df1d8973e1920ef2e6aaff3d8989505112c9121  lifelens_core.wasm'|sha256sum --strict -c -)
 node --test "$q/check.test.mjs" >"$out/oracle-selftest.log"
 stage=fixture_build_only
 for arm in stock candidate;do
- sha=16cee69fa15d1eeeeb73e67c001a90659d934374;tree=eee4dcaf4ce294ae3d430375fc4e125fd5ad8194;flag=true;blob=624a1a70892c31af0f788773c43cbe9d645c731f
- if [[ "$arm" == candidate ]];then sha=d79ff086086620f553287433936e210093eab203;tree=b3130ae8971dfdd9c91dbc073450642aee2a3498;flag=false;blob=74c9cdc916ef129fe0e7b594c0c71b4829d80d91;fi
+ sha=4133cf67db71cc913f172357420b62619dbdbc4f;tree=39c2c70089de1b6e2b344ae3a4b9b6ddda7628a6;flag=true;blob=624a1a70892c31af0f788773c43cbe9d645c731f
+ if [[ "$arm" == candidate ]];then sha=f5565e51f6b04063daa6f8bbd97a747fda9e3ea6;tree=1028c65c38b63ceec66ca7c6e638289a448e1ab6;flag=false;blob=74c9cdc916ef129fe0e7b594c0c71b4829d80d91;fi
  test "$(git -C "$arm" rev-parse HEAD)" = "$sha";test "$(git -C "$arm" rev-parse HEAD^{tree})" = "$tree"
  test -z "$(git -C "$arm" status --porcelain)";test "$(git -C "$arm" rev-parse HEAD:web/src/observer-engine.ts)" = "$blob";test "$(git -C "$arm" rev-parse HEAD:web/package-lock.json)" = d8558ced896547ca6e77ce67ba192af647483289
  dest="$arm/web/public";cp -a pages/runtime "$dest/runtime";cp -a pages/runtime-compat "$dest/runtime-compat"
@@ -31,7 +31,7 @@ for arm in stock candidate;do
  git diff --exit-code HEAD -- src/
  npx --no-install vite build --config c04.vite.config.mjs
  ) >"$out/$arm-fixture-build.log" 2>&1
- printf '{"commit":"%s","pages":"%s","engineBlob":"%s"}\n' "$sha" 9f78709ca80e902f909edcf2c4418c4d260938b7 "$blob" >"$arm/c04-dist/c04-identity.json"
+ printf '{"commit":"%s","pages":"%s","engineBlob":"%s"}\n' "$sha" 3890c998fad6cb708f3c8eab2ff9ac991fa972a3 "$blob" >"$arm/c04-dist/c04-identity.json"
  (cd "$arm/c04-dist";find . -type f -print0|sort -z|xargs -0 sha256sum) >"$out/$arm-fixture-build.sha256"
 done
 stage=actual_normal_product_headers
