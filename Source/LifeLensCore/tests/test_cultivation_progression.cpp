@@ -22,6 +22,54 @@ using namespace lifelens;
     } \
 } while(false)
 
+static int verifyEachCommittedPlotIsCounted()
+{
+    // Two real projects can serve the same neighbourhood. Finishing one
+    // must not first make its already committed capacity visible.
+    World w{26092841,0,3};
+    const auto center=w.initialStartRegionCenterGrid();
+    w.characters.resize(8);
+    for(std::size_t i=0;i<w.characters.size();++i){
+        w.characters[i].id=i+1;
+        w.characters[i].alive=true;
+    }
+    auto& farmer=w.characters.front();
+    farmer.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,32,0.8,1.0});
+    CHECK(observeCultivationDemand(w,center).committedPlots==0);
+    for(int i=0;i<2;++i){
+        const auto site=chooseCultivatedPlotSite(w,farmer.id,center);
+        CHECK(site.available && manhattan(site.pos,center)<=CultivationServiceRadiusGrid);
+        CHECK(establishCultivatedPlotProject(w,farmer.id,site.pos)!=nullptr);
+    }
+    auto& second=w.facilities.back();
+    const auto mat=second.requirements.front().material;
+    farmer.civilization.inventory.add({ItemKind::RawMaterial,mat,1,0.8,1.0});
+    CHECK(deliverFacilityMaterial(second,farmer.civilization.inventory,mat,1)==1);
+    CHECK(w.facilities.front().state==FacilityState::Planned && second.state==FacilityState::UnderConstruction);
+    const auto demand=observeCultivationDemand(w,center);
+    CHECK(demand.desiredPlots==2 && demand.localFoodUnits==32 && demand.foodPressure==0.0);
+    CHECK(demand.committedPlots==2 && demand.capacityPressure==0.0 && !demand.unmet());
+    // Genuine payment and work convert one project to an active plot, not a third commitment.
+    for(const auto& req:second.requirements){
+        const int left=facilityMissingMaterial(second,req.material);
+        if(left<=0) continue;
+        farmer.civilization.inventory.add({ItemKind::RawMaterial,req.material,left,0.8,1.0});
+        CHECK(deliverFacilityMaterial(second,farmer.civilization.inventory,req.material,left)==left);
+    }
+    CHECK(workOnCultivatedPlot(w,farmer,second.id,second.requiredWork).completed);
+    CHECK(observeCultivationDemand(w,center).committedPlots==2);
+    CHECK(farmer.civilization.inventory.remove(ItemKind::RawMaterial,MaterialKind::PlantFood,32));
+    CHECK(observeCultivationDemand(w,center).foodPressure==1.0);
+    second.active=false;
+    CHECK(observeCultivationDemand(w,center).committedPlots==1);
+    w.facilities.front().pos={center.x+CultivationServiceRadiusGrid+1,center.y};
+    CHECK(observeCultivationDemand(w,center).committedPlots==0);
+    w.facilities.front().pos=center;
+    w.facilities.front().state=FacilityState::Ruined;
+    CHECK(observeCultivationDemand(w,center).committedPlots==0);
+    return 0;
+}
+
 static int verifyTypedCropRecharge()
 {
     constexpr ChunkCoord region{-18,-33};
@@ -178,8 +226,66 @@ static int verifyLegacyCultivationResourceFootprint()
     return 0;
 }
 
+// Queued care jobs must not pay a success receipt after other residents have
+// already filled the plot's care. A final partial improvement still counts.
+static int verifyQueuedTendingSettlement()
+{
+    World world{42,0,4};
+    constexpr GridPos pos{0,0};
+    auto plot=makeFacilityConstructionSite(1,FacilityKind::CultivatedPlot,pos,1,world.minute);
+    plot.state=FacilityState::Operational;
+    plot.active=true;
+    plot.cropPlanted=true;
+    plot.cropCare01=0.24;
+    plot.cropMoisture01=1.0;
+    world.facilities.push_back(plot);
+    std::array<CivilizationUtilityDecision,4> queued;
+    for(std::size_t i=0;i<queued.size();++i){
+        Character worker{};
+        worker.id=i+1;
+        worker.alive=true;
+        worker.civilization.character=worker.id;
+        worker.civilization.knowledge.learn(
+            TechniqueId::Cultivation,KnowledgeLevel::Reproducible,0.80);
+        worker.civilization.inventory.add({
+            ItemKind::DiggingStick,MaterialKind::Wood,1,0.8,1.0});
+        world.characters.push_back(worker);
+    }
+    for(std::size_t i=0;i<queued.size();++i){
+        queued[i]=bestCultivationDecision(world,world.characters[i],pos);
+        CHECK(queued[i].facilityAction==FacilityBuildAction::Tend && queued[i].facility==1);
+    }
+    auto& target=world.facilities.front();
+    for(std::size_t i=0;i+1<queued.size();++i){
+        ++world.minute;
+        const double before=target.cropCare01;
+        const auto worked=executeCivilizationDecisionAtPosition(
+            world,world.characters[i],queued[i],pos);
+        CHECK(worked.executed && worked.success && target.cropCare01>before);
+    }
+    CHECK(target.cropCare01==1.0);
+    const auto lastWorker=target.lastWorkedBy;
+    const auto lastMinute=target.lastCultivationMinute;
+    auto& late=world.characters.back();
+    const double confidence=late.civilization.knowledge.confidence(TechniqueId::Cultivation);
+    ++world.minute;
+    const auto stale=executeCivilizationDecisionAtPosition(world,late,queued.back(),pos);
+    std::cout<<"saturated_tend executed="<<stale.executed<<" success="<<stale.success
+        <<" care="<<target.cropCare01<<" worker="<<target.lastWorkedBy
+        <<" lastMinute="<<target.lastCultivationMinute
+        <<" confidence="<<late.civilization.knowledge.confidence(TechniqueId::Cultivation)<<'\n';
+    CHECK(!stale.executed && !stale.success && !stale.craft.success);
+    CHECK(target.cropCare01==1.0 && target.lastWorkedBy==lastWorker
+        && target.lastCultivationMinute==lastMinute);
+    CHECK(late.civilization.knowledge.confidence(TechniqueId::Cultivation)==confidence);
+    for(const auto& record:late.civilization.knowledge.all())
+        if(record.technique==TechniqueId::Cultivation) CHECK(record.successfulUses==0);
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyQueuedTendingSettlement()==0);
     CHECK(verifyLegacyCultivationResourceFootprint()==0);
     if(verifyTypedCropRecharge()!=0) return 1;
     Simulation simulation(26092841,0,3);
@@ -418,6 +524,7 @@ int main()
     CHECK(demand.localResidents==9);
     CHECK(demand.desiredPlots==3);
     CHECK(demand.unmet());
+    CHECK(verifyEachCommittedPlotIsCounted()==0);
 
     // Production civilization decisions must follow the resident's lived
     // position, not the NEW GAME entry coordinate. Put a thirsty crop and a

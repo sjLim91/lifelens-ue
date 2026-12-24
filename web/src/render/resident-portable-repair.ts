@@ -1,10 +1,8 @@
 import type { Resident, ResidentPresentationDirective } from '../runtime/core-types';
 import { knownProductionMaterial } from './production-material-presentation';
 
-function positiveUint64(value: unknown): value is string {
-  return typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value)
-    && (value.length < 20 || value <= '18446744073709551615');
-}
+import { isPortableRepairId } from '../runtime/portable-repair-evidence';
+export { hasSettledPortableRepair } from '../runtime/portable-repair-evidence';
 
 /** A local repair token references a physical instance. A Compose/record
  * design ID never identifies an owned object or an equipped tool. */
@@ -18,7 +16,7 @@ export function residentPortableRepair(resident: Resident,
     || (p.facilityId !== undefined && p.facilityId !== '0')
     || (p.facilityAction !== undefined && p.facilityAction !== 'None')
     || !knownProductionMaterial(p.civilizationMaterial)
-    || !positiveUint64(p.contextActionToken) || !positiveUint64(p.civilizationResourceNode)) return false;
+    || !isPortableRepairId(p.contextActionToken) || !isPortableRepairId(p.civilizationResourceNode)) return false;
   const owned = resident.civilization?.invention?.artifacts;
   if (!Array.isArray(owned)) return false;
   const instance = owned.find(a => a?.id === p.civilizationResourceNode);
