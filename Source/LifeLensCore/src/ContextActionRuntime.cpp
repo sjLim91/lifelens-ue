@@ -80,7 +80,7 @@ bool hasLivingBiologicalParent(
 
 bool validatePendingSanitationSite(const World& world,const PendingContextAction& pending)
 {
-    if(pending.sanitationSiteId==0) return false;
+    if(!pending.hasSpatialTarget || pending.sanitationSiteId==0) return false;
     const PrimitiveSanitationSite* site=findPrimitiveSanitationSite(
         world.primitiveSanitationSites,pending.sanitationSiteId);
     return site!=nullptr && site->active && sameGridPosition(site->pos,pending.targetPos);
