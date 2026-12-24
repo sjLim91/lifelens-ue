@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 9a870c8b9b43cf7fd50a620944326887ea60f42b
+          ref: c311ed423c01b8d9b36a47ce3129b126ec1c3878
           path: candidate
           sparse-checkout: |
             Source/LifeLensCore
@@ -31,12 +31,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: cef1cafdc007a4fe68a753d6e441f3dcb679a9de
+          ref: 85379756b9ab3377e3b9288ab059ff86fa0d4ab8
           path: pages
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: d7458412b8a49c208b30017070ffde05a2eb902d
+          ref: d532f5bf00e4801d2996ce60831d7c14ab8f77c9
           path: stock-source
           sparse-checkout: |
             Source/LifeLensCore
