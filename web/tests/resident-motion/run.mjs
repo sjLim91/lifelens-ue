@@ -158,6 +158,28 @@ test('designated dependent escort cannot pose as care away from its reported act
  assert.equal(pose({...care,active:false},63), 'idle', 'interruption clears the pose');
 });
 careLayer.dispose();
+const pausedLayer=await layer();
+test('first paused sleep observation uses the resting clip endpoint without advancing a running transition',()=>{
+ const r=resident('paused-sleeper'); const facts=JSON.stringify(r);
+ pausedLayer.setSimulationSpeed(0);pausedLayer.setResidents([r],terrain,0,0);
+ const actor=pausedLayer.actors.get(r.id); const gridAnchor=actor.root.position.clone();
+ pausedLayer.update(0);
+ assert(actor.sleepMotion.resting,'confirmed sleep must not restore in a standing pose');
+ assert(bodyBounds(actor).getSize(new THREE.Vector3()).y<.65);
+ assert(actor.root.position.equals(gridAnchor));assert.equal(JSON.stringify(r),facts);
+ const atRest=bodyBounds(actor).clone();pausedLayer.update(1/60);
+ assert(bodyBounds(actor).equals(atRest));
+ pausedLayer.setSimulationSpeed(1);const live=resident('live-sleeper');
+ pausedLayer.setResidents([live],terrain,0,0);const active=pausedLayer.actors.get(live.id);
+ pausedLayer.update(0);assert(active.sleepMotion.active&&!active.sleepMotion.resting);
+ pausedLayer.update(1/60);const during=bodyBounds(active).clone();
+ pausedLayer.setSimulationSpeed(0);pausedLayer.update(1/60);
+ assert(bodyBounds(active).equals(during),'pausing an existing transition must freeze, not snap');
+ const walking=resident('not-resting',p({kind:'Physical',physicalGoal:'Sleep',phase:'Moving'}));
+ pausedLayer.setResidents([walking],terrain,0,0);pausedLayer.update(0);
+ assert(!pausedLayer.actors.get(walking.id).sleepMotion.active);
+});
+pausedLayer.dispose();
 const l=await layer();
 for(const [name,support,window] of [['ground',0,terrain],['bedding',.14,{...terrain,humanTraces:{entries:[{id:'bed',kind:'Facility',facilityKind:'SleepingPlace',state:'Operational',gridX:64,gridY:64}]}}]]){
  test('native sleep enter/rest/wake stays above '+name,()=>{
