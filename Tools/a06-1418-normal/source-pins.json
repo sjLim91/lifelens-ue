@@ -1,0 +1,31 @@
+{
+  "stock": {
+    "commit": "e8ed2ff16df642d608dc5c1a61f7c50e3144432c",
+    "tree": "b97f0b5c35c46a8c8379f666c2987a33a7e17bc9",
+    "webTree": "aaa09310ac89d940e98b39f33d40a4e986bd5dcb",
+    "simulationBlob": "0618151e91defee281090ec15d97358acbaf5dc3",
+    "testBlob": "77ee906256830dac6d1d8836d688b3c148c24d9e",
+    "artifactId": 17765412857,
+    "runId": 51578683952,
+    "artifactHead": "abc034801782e7a8ab5608774c897ab39704d638",
+    "zipSHA": "8f377b3358cd7a6e3d570946f3f0851198e03e2c1db8b4e439e6110a3ff3ea80"
+  },
+  "candidate": {
+    "commit": "ca83d04227c7daf85a1ae65cf147bd80aa42a30c",
+    "tree": "6d56ab427d5ed0484c4ec53cddf7632d95751e72",
+    "webTree": "aaa09310ac89d940e98b39f33d40a4e986bd5dcb",
+    "simulationBlob": "dede08e8d0d944070e2459bfb9c70644c7092907",
+    "testBlob": "bb42ef3140151e831dd50ef37d22b6533ea62177",
+    "artifactId": 17766777987,
+    "runId": 51581975578,
+    "artifactHead": "ca83d04227c7daf85a1ae65cf147bd80aa42a30c",
+    "zipSHA": "8c5ca89413d8b89272f8e497631f5a5094ecf991bab082bb8e0a89c7916f1263"
+  },
+  "pages": {
+    "commit": "a9c7c38a326412a0d1d875e4cca4917c8f13b651",
+    "indexBlob": "408b391a7674746b6ee2324713f033bdc62f25e4",
+    "runtimeCommit": "e8ed2ff16df642d608dc5c1a61f7c50e3144432c",
+    "runtimeJsBlob": "fb0954eb00575ffa7a63f574eac3495aeecee626",
+    "runtimeWasmBlob": "2bd32fe8fbc4bc6e3dc4a05142de29d4acd16e20"
+  }
+}

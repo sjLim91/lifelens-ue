@@ -1,0 +1,219 @@
+{
+  "stage": "1418",
+  "scope": "Exact selected observation subset of actual official head-specific WASM runtime comparison; full raw proof SHA linked for provenance. Not synthetic expected output.",
+  "fullActualGateSHA256": "3cf10d30d6091651c04b44363bc457cf02d5705890091a3334c1801b8559d4be",
+  "arms": {
+    "stock": {
+      "artifactZipSHA": "8f377b3358cd7a6e3d570946f3f0851198e03e2c1db8b4e439e6110a3ff3ea80",
+      "jsSHA": "d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642",
+      "wasmSHA": "ceffc7cf849f92f05d99c2fefef4c68da40767265a0817616cf92552f7f811d9",
+      "measurements": {
+        "live-contact": {
+          "inputSHA": "8e01ddb4f74931defcb1d44802948ad3bf37808ff4c7b2644cb4fd75eb443b2d",
+          "canonicalInputSHA": "9c73c8577dbe75be2fd02dd88018bf2b228be54584f009926e4ecdaec9a93373",
+          "wasmRoundtripSHA": [
+            "4c935e4ba2429a2a4cc8001c8a29abd10d439c93b5e82dc494f58aa329b8d574",
+            "20a7a3acf6510198c87eb25affa027618f811b792b62fc750d48e611f0f9affe"
+          ],
+          "earlyFailedTeachingEventOccurrences": [
+            0,
+            0,
+            0
+          ],
+          "snapshots": [
+            {
+              "minute": 141926,
+              "position": [
+                1128,
+                509
+              ],
+              "presentation": {
+                "artifactTool": null,
+                "active": true,
+                "kind": "KnowledgeTeaching",
+                "phase": "Interacting",
+                "physicalGoal": "Idle",
+                "socialIntent": "None",
+                "civilizationIntent": "None",
+                "civilizationMaterial": "Unknown",
+                "civilizationItem": "RawMaterial",
+                "civilizationTechnique": "None",
+                "civilizationQuantity": 0,
+                "civilizationResourceNode": "0",
+                "civilizationStorage": "0",
+                "facilityAction": "None",
+                "facilityId": "0",
+                "facilityKind": "PrimitiveStorage",
+                "parentingAction": "Comfort",
+                "knowledgeTeachingTechnique": "CopperSmelting",
+                "issuedMinute": 141840,
+                "targetResidentId": "3",
+                "hasTargetGrid": true,
+                "targetGridX": 1129,
+                "targetGridY": 510,
+                "hasObjectTarget": false,
+                "objectId": "0",
+                "objectKind": "Chair",
+                "sleepContext": "None",
+                "emergencyFallback": false,
+                "directNaturalWaterSource": false,
+                "designatedSanitationSite": false,
+                "sanitationSiteId": "0",
+                "contextActionToken": "3804",
+                "durationTicks": 6
+              }
+            },
+            {
+              "minute": 141927,
+              "position": [
+                1128,
+                508
+              ],
+              "presentation": {
+                "artifactTool": null,
+                "active": true,
+                "kind": "KnowledgeTeaching",
+                "phase": "Moving",
+                "physicalGoal": "Idle",
+                "socialIntent": "None",
+                "civilizationIntent": "None",
+                "civilizationMaterial": "Unknown",
+                "civilizationItem": "RawMaterial",
+                "civilizationTechnique": "None",
+                "civilizationQuantity": 0,
+                "civilizationResourceNode": "0",
+                "civilizationStorage": "0",
+                "facilityAction": "None",
+                "facilityId": "0",
+                "facilityKind": "PrimitiveStorage",
+                "parentingAction": "Comfort",
+                "knowledgeTeachingTechnique": "CopperSmelting",
+                "issuedMinute": 141840,
+                "targetResidentId": "3",
+                "hasTargetGrid": true,
+                "targetGridX": 1129,
+                "targetGridY": 510,
+                "hasObjectTarget": false,
+                "objectId": "0",
+                "objectKind": "Chair",
+                "sleepContext": "None",
+                "emergencyFallback": false,
+                "directNaturalWaterSource": false,
+                "designatedSanitationSite": false,
+                "sanitationSiteId": "0",
+                "contextActionToken": "3804",
+                "durationTicks": 6
+              }
+            }
+          ]
+        }
+      }
+    },
+    "candidate": {
+      "artifactZipSHA": "8c5ca89413d8b89272f8e497631f5a5094ecf991bab082bb8e0a89c7916f1263",
+      "jsSHA": "d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642",
+      "wasmSHA": "b218a264ffdcf987f03b5570c231690c9dc5f0f927565a4e7a3c3a8971ae7f7f",
+      "measurements": {
+        "live-contact": {
+          "inputSHA": "8e01ddb4f74931defcb1d44802948ad3bf37808ff4c7b2644cb4fd75eb443b2d",
+          "canonicalInputSHA": "9c73c8577dbe75be2fd02dd88018bf2b228be54584f009926e4ecdaec9a93373",
+          "wasmRoundtripSHA": [
+            "bfcbcd8dc43fa8964d392859a73f52c57d4749a7172bdcf9e3a6c932c40b2561",
+            "280170ddb8f75a278f50a048e2458e2c8de4576f8b310f95170b1407e0ce12d1"
+          ],
+          "earlyFailedTeachingEventOccurrences": [
+            0,
+            1,
+            1
+          ],
+          "snapshots": [
+            {
+              "minute": 141926,
+              "position": [
+                1128,
+                509
+              ],
+              "presentation": {
+                "artifactTool": null,
+                "active": true,
+                "kind": "KnowledgeTeaching",
+                "phase": "Interacting",
+                "physicalGoal": "Idle",
+                "socialIntent": "None",
+                "civilizationIntent": "None",
+                "civilizationMaterial": "Unknown",
+                "civilizationItem": "RawMaterial",
+                "civilizationTechnique": "None",
+                "civilizationQuantity": 0,
+                "civilizationResourceNode": "0",
+                "civilizationStorage": "0",
+                "facilityAction": "None",
+                "facilityId": "0",
+                "facilityKind": "PrimitiveStorage",
+                "parentingAction": "Comfort",
+                "knowledgeTeachingTechnique": "CopperSmelting",
+                "issuedMinute": 141840,
+                "targetResidentId": "3",
+                "hasTargetGrid": true,
+                "targetGridX": 1129,
+                "targetGridY": 510,
+                "hasObjectTarget": false,
+                "objectId": "0",
+                "objectKind": "Chair",
+                "sleepContext": "None",
+                "emergencyFallback": false,
+                "directNaturalWaterSource": false,
+                "designatedSanitationSite": false,
+                "sanitationSiteId": "0",
+                "contextActionToken": "3804",
+                "durationTicks": 6
+              }
+            },
+            {
+              "minute": 141927,
+              "position": [
+                1128,
+                509
+              ],
+              "presentation": {
+                "artifactTool": null,
+                "active": false,
+                "kind": "None",
+                "phase": "Idle",
+                "physicalGoal": "Idle",
+                "socialIntent": "None",
+                "civilizationIntent": "None",
+                "civilizationMaterial": "Unknown",
+                "civilizationItem": "RawMaterial",
+                "civilizationTechnique": "None",
+                "civilizationQuantity": 0,
+                "civilizationResourceNode": "0",
+                "civilizationStorage": "0",
+                "facilityAction": "None",
+                "facilityId": "0",
+                "facilityKind": "PrimitiveStorage",
+                "parentingAction": "Comfort",
+                "knowledgeTeachingTechnique": "None",
+                "issuedMinute": -1,
+                "targetResidentId": "0",
+                "hasTargetGrid": false,
+                "targetGridX": 0,
+                "targetGridY": 0,
+                "hasObjectTarget": false,
+                "objectId": "0",
+                "objectKind": "Chair",
+                "sleepContext": "None",
+                "emergencyFallback": false,
+                "directNaturalWaterSource": false,
+                "designatedSanitationSite": false,
+                "sanitationSiteId": "0",
+                "contextActionToken": "0",
+                "durationTicks": 0
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

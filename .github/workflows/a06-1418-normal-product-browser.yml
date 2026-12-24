@@ -1,0 +1,61 @@
+name: "LifeLens A06 #1418 actual normal mobile resident-contact browser QA"
+on:
+  push:
+    branches: [validation/a06-1418-normal-product-browser]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: lifelens-a06-1418-normal-product-browser
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/a06-1418-normal-product-browser' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: validation
+          sparse-checkout: Tools/a06-1418-normal
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: e8ed2ff16df642d608dc5c1a61f7c50e3144432c
+          path: stock-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            Source/LifeLensCore/src/Simulation.cpp
+            Source/LifeLensCore/tests/test_knowledge_teaching_budget.cpp
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ca83d04227c7daf85a1ae65cf147bd80aa42a30c
+          path: candidate-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            Source/LifeLensCore/src/Simulation.cpp
+            Source/LifeLensCore/tests/test_knowledge_teaching_budget.cpp
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a9c7c38a326412a0d1d875e4cca4917c8f13b651
+          path: pages
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Exact product Web assets, official paired Core runtimes, actual Chromium observation and save
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash validation/Tools/a06-1418-normal/run.sh
+      - name: Preserve actual raw test observations and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a06-1418-normal-product-${{ github.run_id }}
+          path: evidence-a06-1418/
+          if-no-files-found: warn
+          retention-days: 7
