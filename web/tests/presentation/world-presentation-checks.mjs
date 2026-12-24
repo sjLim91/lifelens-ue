@@ -67,6 +67,7 @@ export function worldPresentationChecks({ test, source, flatWindow }) {
     const snapshots = [];
     Date.now = () => now;
     globalThis.window = {
+      performance: { now: () => now },
       setInterval(callback, interval) { const key = ++id; timers.set(key, { callback, interval, due: now + interval }); return key; },
       clearInterval(key) { timers.delete(key); },
     };

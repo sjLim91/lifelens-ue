@@ -81,7 +81,7 @@ const oldDocument = globalThis.document;
 const oldWindow = globalThis.window;
 const oldNow = Date.now;
 const events = new Map(), timers = new Map();
-let id = 0, advanced = 0;
+let id = 0, advanced = 0, calendarSkew = 0;
 try {
   globalThis.document = {
     visibilityState: 'visible',
@@ -89,10 +89,11 @@ try {
     removeEventListener(name) { events.delete(name); },
   };
   globalThis.window = {
+    performance: { now: () => now },
     setInterval(callback) { const n = ++id; timers.set(n, callback); return n; },
     clearInterval(n) { timers.delete(n); },
   };
-  Date.now = () => now;
+  Date.now = () => now + calendarSkew;
   const exports = {};
   new Function('require', 'exports', source)(name => {
     assert.equal(name, './lifelens-contract');
@@ -115,17 +116,22 @@ try {
   now += 1000;
   tick();
   assert.equal(advanced, 10, 'foreground should advance Core normally');
+  // Manual clock correction / NTP must not spend unelapsed minutes.
+  calendarSkew += 3600000; tick();
+  assert.equal(advanced, 10, 'forward calendar correction is not elapsed time');
+  calendarSkew -= 7200000; now += 200; tick();
+  assert.equal(advanced, 12, 'backward calendar correction must not discard elapsed time');
   globalThis.document.visibilityState = 'hidden';
   now += 30 * 86400000;
   tick();
-  assert.equal(advanced, 10, 'hidden timer callbacks must not advance Core');
+  assert.equal(advanced, 12, 'hidden timer callbacks must not advance Core');
   globalThis.document.visibilityState = 'visible';
   events.get('visibilitychange')?.();
   tick();
-  assert.equal(advanced, 10, 'reopening must drop all prior wall time');
+  assert.equal(advanced, 12, 'reopening must drop all prior wall time');
   now += 500;
   tick();
-  assert.equal(advanced, 15, 'subsequent foreground ticks run normally');
+  assert.equal(advanced, 17, 'subsequent foreground ticks run normally');
   clock.stop();
   assert.equal(timers.size, 0);
 } finally {
