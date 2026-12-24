@@ -131,6 +131,18 @@ try {
     'a successful get is not a completed read transaction');
   assert.deepEqual(await readPersistedWorld(), record,
     'standalone read abort does not change the durable record');
+  const revokedSuccessor = { ...record, minute: record.minute + 1, savedAtWallMs: t0 + 1 };
+  for (const base of [undefined, record]) {
+    for (const activeAtEntry of [false, true]) {
+      let checks = 0;
+      const lease = { get active() { return ++checks === 1 && activeAtEntry; } };
+      await assert.rejects(writePersistedWorld(revokedSuccessor, base, lease), /쓰기 잠금이 해제/);
+      assert.equal(checks, activeAtEntry ? 2 : 1);
+      assert.deepEqual(await readPersistedWorld(), record);
+    }
+  }
+  await writePersistedWorld(revokedSuccessor, undefined, { active: true });
+  assert.deepEqual(await readPersistedWorld(), revokedSuccessor);
   persistent.clear(); // Reset this additional fixture before existing cases.
   console.log('PASS readonly commit boundary: abort after empty or populated get rejects; retry preserves the record');
   // Reproduce the real Chromium ordering: IDB error, then a delayed
