@@ -1,9 +1,11 @@
+#include <array>
 #include <cstdint>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #include "lifelens/CivilizationKnowledgeTransmission.h"
+#include "lifelens/CoreNavigation.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/SocialKnowledgeSnapshotCodec.h"
@@ -54,8 +56,133 @@ static Character makeLearner(CharacterId id)
     return c;
 }
 
+static int verifyNativeLessonExpiryBeforeMovement()
+{
+    constexpr WorldSeed seed=626262;
+    constexpr CharacterId teacher=1, learner=2;
+    constexpr TechniqueId technique=TechniqueId::SharpFlake;
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    struct Trial { bool near; int age; bool moves; bool learns; };
+    const std::array<Trial,5> trials{{
+        {true,179,false,true}, {false,178,true,false}, {true,180,false,false},
+        {false,180,false,false}, {false,181,false,false},
+    }};
+    for(const auto& trial:trials){
+        Simulation origin(seed,0,CurrentWorldGenerationVersion,rules);
+        origin.setupNewGame();
+        auto state=origin.captureSnapshot();
+        state.world.minute=359;
+        const GridPos start=state.runtime.at(teacher).pos;
+        bool found=false;
+        for(int distance:(trial.near?std::array<int,3>{1,1,1}:std::array<int,3>{14,12,8})){
+            const std::array<GridPos,4> targets{{
+                {start.x+distance,start.y},{start.x-distance,start.y},
+                {start.x,start.y+distance},{start.x,start.y-distance}}};
+            for(const auto target:targets){
+                std::vector<GridPos> route;
+                if(coreGroundTraversable(state.world,target)
+                   &&buildCoreGroundRoute(state.world,start,target,1,route)){
+                    state.runtime.at(learner).pos=target;
+                    found=true;
+                    break;
+                }
+            }
+            if(found) break;
+        }
+        CHECK(found);
+        for(auto& c:state.world.characters){
+            if(c.id>learner){c.alive=false;c.deathMinute=350;continue;}
+            c.needs={.02,.02,.02,.02,.02};
+            c.civilization.inventory=Inventory{};
+            auto& rt=state.runtime.at(c.id);
+            rt.goal=Goal::Idle;
+            rt.plan={{ActionType::Idle,0,1}};
+            rt.actionIndex=0;
+            rt.pendingContext.clear();
+        }
+        auto& maker=state.world.characters[0];
+        auto& student=state.world.characters[1];
+        CHECK(maker.id==teacher && student.id==learner);
+        maker.civilization.knowledge.learn(technique,KnowledgeLevel::Mastered,.99);
+        student.civilization.knowledge.learn(technique,KnowledgeLevel::Understood,.72);
+        student.civilization.learningSkill=1;
+        student.personality.curiosity=student.personality.openness=1;
+        maker.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Flint,2,.5,1});
+        student.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Flint,4,.5,1});
+        CivilizationUtilityDecision work;
+        work.intent=CivilizationIntent::Craft;
+        work.technique=technique;
+        work.material=MaterialKind::Flint;
+        work.quantity=1;
+        const auto paid=executeCivilizationDecisionAtPosition(state.world,maker,work,start);
+        CHECK(paid.executed && paid.success);
+        CHECK(maker.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==0);
+        auto& rel=state.relationships.getOrCreate(learner,teacher);
+        rel.trust=rel.respect=rel.familiarity=rel.comfort=1;
+        const auto* original=registerTechniqueOrigin(
+            state.socialKnowledge,maker,technique,state.world.minute,paid.event.type,seed);
+        CHECK(original!=nullptr);
+        const auto fact=original->factId;
+        CHECK(state.socialKnowledge.findReceipt(learner,fact)==nullptr);
+        std::string error;
+        CHECK(origin.restoreSnapshot(state,&error));
+        origin.step();
+        const auto issued=origin.observePendingContextAction(teacher);
+        CHECK(issued.active && issued.kind==ContextActionKind::KnowledgeTeaching
+              && issued.targetResident==learner && issued.technique==technique
+              && issued.issuedMinute==360 && !origin.world().externalPhysicalExecution);
+        state=origin.captureSnapshot();
+        // Change the clock only; neither the native-issued token nor its result is fabricated.
+        state.world.minute=360+trial.age;
+        CHECK(contextActionExpired(state.runtime.at(teacher).pendingContext,state.world.minute)
+              ==(trial.age>=180));
+        Simulation run(seed,0,CurrentWorldGenerationVersion,rules);
+        Simulation replay(seed,0,CurrentWorldGenerationVersion,rules);
+        std::vector<std::uint8_t> pre;
+        SimulationStateSnapshot decoded;
+        CHECK(encodeSimulationSnapshot(state,pre,&error));
+        CHECK(decodeSimulationSnapshot(pre,decoded,&error));
+        CHECK(run.restoreSnapshot(state,&error));
+        CHECK(replay.restoreSnapshot(decoded,&error));
+        const GridPos from=state.runtime.at(teacher).pos;
+        run.step();
+        replay.step();
+        const auto next=run.captureSnapshot();
+        const auto& runtime=next.runtime.at(teacher);
+        CHECK((runtime.pos.x!=from.x || runtime.pos.y!=from.y)==trial.moves);
+        CHECK(runtime.pendingContext.token==(trial.moves?issued.token:0));
+        const auto* learned=run.socialKnowledge().findReceipt(learner,fact);
+        CHECK((learned!=nullptr)==trial.learns);
+        if(learned)
+            CHECK(learned->source==MemorySource::ToldByOther && learned->immediateSource==teacher
+                  && learned->learnedMinute==state.world.minute);
+        CHECK(next.world.characters[1].civilization.knowledge.level(technique)
+              ==(trial.learns?KnowledgeLevel::Reproducible:KnowledgeLevel::Understood));
+        CHECK(next.world.characters[0].civilization.inventory.count(ItemKind::SharpFlake,MaterialKind::Flint)==1);
+        CHECK(next.world.characters[1].civilization.inventory.count(ItemKind::SharpFlake,MaterialKind::Flint)==0);
+        CHECK(next.world.characters[0].civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==0);
+        CHECK(next.world.characters[1].civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==4);
+        for(int i=0;i<2;++i){
+            std::vector<std::uint8_t> a,b;
+            CHECK(encodeSimulationSnapshot(run.captureSnapshot(),a,&error));
+            CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b,&error));
+            CHECK(a==b);
+            if(i==0){
+                CHECK(decodeSimulationSnapshot(a,decoded,&error));
+                CHECK(replay.restoreSnapshot(decoded,&error));
+                run.step();
+                replay.step();
+            }
+        }
+    }
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyNativeLessonExpiryBeforeMovement()==0);
     constexpr std::uint64_t seed=515151;
 
     Character teacher=makeLearner(1);
