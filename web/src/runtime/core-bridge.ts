@@ -420,9 +420,9 @@ export class LifeLensCoreBridge {
     }
   }
 
-  residentRuntime(): ResidentsPayload {
+  residentRuntime(readFullFallback?: () => ResidentsPayload): ResidentsPayload {
     if (typeof this.client.residentRuntimeJson !== 'function') {
-      return this.residents();
+      return readFullFallback ? readFullFallback() : this.residents();
     }
     return readResidents(this.client.residentRuntimeJson());
   }

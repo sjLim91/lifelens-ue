@@ -297,6 +297,63 @@ testCase('resident list status trusts presentation over legacy activityLabel', (
   );
 });
 
+testCase('a tokenless owned repair settlement is not an ongoing craft', () => {
+  // Both exact public e79 and #1527 seed1/gen2: #2, paid m487, observed m488.
+  const id = '16209946516319129142';
+  const designId = '6205408369013382118';
+  const after = {
+    active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+    civilizationTechnique: 'None', civilizationItem: 'RawMaterial', civilizationMaterial: 'Stone',
+    civilizationQuantity: 0, civilizationResourceNode: id, civilizationStorage: '0',
+    facilityAction: 'None', facilityId: '0', contextActionToken: '0', durationTicks: 0,
+    issuedMinute: 487, hasTargetGrid: false, hasObjectTarget: false,
+  };
+  const paid = { kind: 4, artifactId: id, designId, otherId: '0',
+    minute: 487, rawUnits: 1, work: 8, effect: .45 };
+  const owned = { id, designId, createdMinute: 479, repairs: 1 };
+  const view = (presentation = after, events = [paid], artifacts = [owned], extra = {}) => resident({
+    id: '2', alive: true, hasPosition: true, activityLabel: 'Idle',
+    presentation, civilization: { invention: { events, artifacts } }, ...extra,
+  });
+  assert.equal(residentActionCue(view(), []), null);
+  assert.equal(residentActionCue(view(), [], true), null);
+  const settledLabel = '수리 작업 종료';
+  // The detail endpoint returns Idle, but the mobile's spread of runtime
+  // data overwrites it with Craft for the exact same actor and receipt.
+  const full = view();
+  const runtime = { id: full.id, activityLabel: 'Craft', presentation: full.presentation };
+  const merged = { ...full, ...runtime };
+  for (const projection of [full, merged]) {
+    assert.equal(residentStatusText(projection, []), settledLabel);
+    assert.equal(residentActionCue(projection, []), null);
+  }
+  assert.equal(residentStatusText({ ...full, activityLabel: 'Drink' }, []), '물 마시기');
+  // Old Core's material label is unreliable. The owned payment still stops
+  // the false running cue; do not convert that label into evidence of debit.
+  assert.equal(residentStatusText({ ...merged, presentation: { ...after, civilizationMaterial: 'Flint' } }, []), settledLabel);
+  const unrelated = [
+    view(after, []), view(after, [paid, paid]), view(after, [{ ...paid, rawUnits: 0 }]),
+    view(after, [{ ...paid, kind: 7 }]), view(after, [{ ...paid, otherId: '3' }]),
+    view(after, [{ ...paid, minute: 486 }]), view(after, [{ ...paid, artifactId: '42' }]),
+    view(after, [{ ...paid, designId: '42' }]), view(after, [{ ...paid, work: 0 }]),
+    view(after, [{ ...paid, effect: Infinity }]), view(after, [paid], []),
+    view(after, [paid], [{ ...owned, repairs: 0 }]),
+    view(after, [paid], [{ ...owned, createdMinute: 488 }]),
+    view({ ...after, contextActionToken: undefined }),
+    view({ ...after, contextActionToken: '2', durationTicks: 7 }),
+    view({ ...after, hasObjectTarget: true, objectKind: 'Shelter' }),
+    view({ ...after, hasTargetGrid: true, targetGridX: 1, targetGridY: 2 }),
+    view({ ...after, facilityId: '2' }), view({ ...after, civilizationStorage: '3' }),
+  ];
+  for (const subject of unrelated) {
+    assert.notEqual(residentActionCue(subject, []), null);
+    assert.notEqual(residentStatusText({ ...subject, activityLabel: 'Craft' }, []), settledLabel);
+  }
+  const live = { ...after, civilizationIntent: 'Experiment', civilizationExperiment: 'RepairArtifact',
+    issuedMinute: 488, contextActionToken: '3', durationTicks: 7 };
+  assert.equal(residentActionCue(view(live), [])?.text, '제작품 수리 시도 · 준비 중');
+});
+
 testCase('real technique-bearing storage deliveries require their own same-minute positive Core witness', () => {
   // Exact public e79 seed874213954 #2: m841 live #36 with wood still
   // held, m842 settled with 1 wood actually charged to facility #1.

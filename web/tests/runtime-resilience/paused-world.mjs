@@ -36,7 +36,7 @@ const clockStub = {
 };
 const factory = new Function(
   'document', 'Date', 'worldSession', 'simulationClock', 'saveCheckpoint', 'residentAI',
-  `let stopped = false, fastForwardRunning = false, viewNavigationPending = false, authoritativeWorldReady = true, seedReplayOperation = null;
+  `let stopped = false, fastForwardRunning = false, viewNavigationPending = false, authoritativeWorldReady = true, seedReplayOperation = null, worldWriterLease = { active: true };
   ${code}
   return { onWorldVisibility, onWorldPageHide, onWorldPageShow };`,
 );
@@ -233,7 +233,7 @@ async function bootWith(order, held = base, failCAS = false, ordinaryFailure = n
   const events = [], writes = [], clients = [];
   let durable = held;
   const wasmHeader = Uint8Array.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]).buffer;
-  const lease = { active: true, release() { this.active = false; events.push('release'); } };
+  const lease = { active: true, lost: new Promise(() => {}), release() { this.active = false; events.push('release'); } };
   const createClient = name => {
     let current = null;
     const c = {

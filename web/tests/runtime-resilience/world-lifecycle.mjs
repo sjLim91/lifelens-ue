@@ -303,7 +303,8 @@ try {
       + engine.slice(replayBegin, replayEnd)
       + engine.slice(timerBegin, timerEnd)
       + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow,saveCheckpoint,replayCurrentSeed};')(...Object.values(deps));
-    return { ...api, calls, finish, reject, tickCheckpoint, setMinute: value => { minute = value; } };
+    return { ...api, calls, finish, reject, tickCheckpoint, revoke: () => { deps.worldWriterLease.active = false; },
+      setMinute: value => { minute = value; } };
   }
   const nav = navigationFixture();
   const switchView = nav.navigateAfterViewCheckpoint(() => nav.calls.push('navigate'));
@@ -362,6 +363,28 @@ try {
   await settle();
   assert.deepEqual(periodic.calls.at(-1), ['write', '12345', 602],
     'periodic autosave must restart when the backlog clears');
+  const lostWriter = navigationFixture();
+  const admitted = lostWriter.saveCheckpoint(5000);
+  await settle();
+  lostWriter.setMinute(592);
+  const queued = lostWriter.saveCheckpoint(5001);
+  lostWriter.revoke();
+  lostWriter.finish();
+  assert.equal(await admitted, true, 'a write which already passed put is not rolled back');
+  assert.equal(await queued, false, 'the previously queued capture cannot start a revoked write');
+  assert.deepEqual(lostWriter.calls.filter(c => Array.isArray(c) && c[0] === 'write'),
+    [['write', '12345', 591]]);
+  const lostNavigation = navigationFixture();
+  const alreadyWriting = lostNavigation.tickCheckpoint();
+  await settle();
+  lostNavigation.setMinute(603);
+  const deferredView = lostNavigation.navigateAfterViewCheckpoint(() => lostNavigation.calls.push('must-not-navigate'));
+  lostNavigation.revoke();
+  lostNavigation.finish();
+  await Promise.all([alreadyWriting, deferredView]);
+  assert.deepEqual(lostNavigation.calls.filter(c => Array.isArray(c) && c[0] === 'write'), [['write','12345',591]]);
+  assert(!lostNavigation.calls.includes('must-not-navigate'), 'revoked observer cannot navigate even after the prior accepted commit');
+
   const periodicFailure = navigationFixture();
   periodicFailure.tickCheckpoint();
   await settle();
@@ -436,7 +459,7 @@ try {
       if (record !== A && !canRestore) throw Error('Core rejected B');
     };
     const core = { usesCompatibilityFloor:floor, dispose: () => calls.push(['dispose']) };
-    const lease = { get active() { return active; }, release() { active=false; calls.push(['release']); } };
+    const lease = { get active() { return active; }, lost: new Promise(() => {}), release() { active=false; calls.push(['release']); } };
     const handlers = {
       observerStore: { setRuntime: (...args) => status.push(args) },
       acquireWorldWriterLease: async () => { assert(!active); active=true; return lease; },
