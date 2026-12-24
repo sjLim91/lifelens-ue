@@ -6,7 +6,7 @@ import {acquireWorldWriterLease} from './lease.mjs';
 const display=document.querySelector('#result');
 const a=(ok,message)=>{if(!ok)throw Error(message)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const resultRows=[],errors=[];
+const resultRows=[],errors=[],lockTrace=[];let stage='boot';
 addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
 const chan=new BroadcastChannel('c03-1535-fixture-local-only');
 if(new URL(location.href).searchParams.has('peer')){
@@ -25,6 +25,22 @@ if(new URL(location.href).searchParams.has('peer')){
   let t;const on=({data})=>{if(data.id!==id)return;if(data.type===type||data.type==='peerError'){clearTimeout(t);chan.removeEventListener('message',on);data.type===type?resolve(data):reject(Error(data.error));}};
   chan.addEventListener('message',on);t=setTimeout(()=>{chan.removeEventListener('message',on);reject(Error('peer timeout '+type));},10000);
  });
+ async function awaitNativeRelease(label){
+  const deadline=performance.now()+4000;let polls=0;let state;
+  do{
+   const queried=await navigator.locks.query();
+   state={held:queried.held.filter(x=>x.name==='lifelens-active-core-world').length,pending:queried.pending.filter(x=>x.name==='lifelens-active-core-world').length};
+   polls++;
+   if(state.held===0&&state.pending===0){lockTrace.push({label,polls,...state});return}
+   await sleep(8);
+  }while(performance.now()<deadline);
+  lockTrace.push({label,polls,...state});throw Error('native lock did not actually release: '+label);
+ }
+ async function acquireChecked(label){
+  await awaitNativeRelease('before '+label);const lease=await acquireWorldWriterLease();
+  a(lease.active,'actual native lock not active');lockTrace.push({label:'granted '+label});return lease;
+ }
+ async function releaseChecked(lease,label){lease.release();await awaitNativeRelease('after '+label)}
  const db=()=>new Promise((resolve,reject)=>{const q=indexedDB.open('LifeLensContinuingWorld',1);q.onupgradeneeded=()=>q.result.createObjectStore('checkpoints',{keyPath:'key'});q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
  async function resetInput(record){const d=await db();try{await new Promise((resolve,reject)=>{const tx=d.transaction('checkpoints','readwrite');tx.objectStore('checkpoints').put(record);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);});}finally{d.close()}}
  const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -55,7 +71,7 @@ if(new URL(location.href).searchParams.has('peer')){
   return{release:async()=>{stop=true;clearTimeout(timer);try{await end}finally{d.close();}},polls:()=>polls};
  }
  async function actualLeaseLoss(arm,prior,incoming,id){
-  await resetInput(prior);const lease=await acquireWorldWriterLease();const m=mod(arm,true),hold=await barrier();
+  await resetInput(prior);const lease=await acquireChecked('native-loss '+arm);const m=mod(arm,true),hold=await barrier();
   let granted,err,reason,settled=false;const b={...incoming};const scansExpected=arm==='stock'?1:1;
   try{
    m.beginBase64Observation(prior.snapshotBase64,b.snapshotBase64);
@@ -67,7 +83,7 @@ if(new URL(location.href).searchParams.has('peer')){
    a(scans.filter(x=>x.lane==='incoming').length===scansExpected,'loss must not admit post-await second incoming canonical scan');
    lease.release();const held=await navigator.locks.query();a(held.held.filter(x=>x.name==='lifelens-active-core-world').length===1,'old cleanup released peer lock');
    return {id,arm,reason:reason.name,err,scans,polls:hold.polls(),durable:await exact(prior),peerPreserved:true};
-  }finally{await hold.release().catch(()=>{});lease.release();if(granted){const waiter=message('released',id);chan.postMessage({type:'release',id});await waiter;}}
+  }finally{await hold.release().catch(()=>{});lease.release();if(granted){const waiter=message('released',id);chan.postMessage({type:'release',id});await waiter;}await awaitNativeRelease('after native-loss peer '+arm);}
  }
  async function negative(arm,caseName,prior,incoming,other,lease) {
   await resetInput(prior);const m=mod(arm,true),b={...incoming},bad=b.snapshotBase64.slice(0,-4)+'AAB=';
@@ -111,27 +127,30 @@ if(new URL(location.href).searchParams.has('peer')){
   for(const fixture of fixtures){
    const inputs=await Promise.all(fixture.pins.map(input)),[prior,b]=inputs;
    a(b.minute===prior.minute+1&&prior.worldSeed===b.worldSeed,'fixture chronology');
-   const lease=await acquireWorldWriterLease();const samples=[],trace=[];
+   const samples=[],trace=[],row={fixture,samples,trace,negatives:[],loss:[]};resultRows.push(row);
+   stage=fixture.label+' measurements';const lease=await acquireChecked(stage);
    try{
     for(const route of ['ordinary','exact-cas']){
+     stage=fixture.label+' '+route+' timing';
      for(let i=0;i<9;i++)for(const arm of i%2?['candidate','stock']:['stock','candidate'])samples.push({pair:i,warmup:i<2,...await sample(prior,b,arm,lease,false,route)});
+     stage=fixture.label+' '+route+' trace';
      for(let i=0;i<3;i++)for(const arm of i%2?['candidate','stock']:['stock','candidate'])trace.push({pair:i,...await sample(prior,b,arm,lease,true,route)});
     }
-   }finally{lease.release()}
-   const row={fixture,samples,trace,negatives:[],loss:[]};
+   }finally{await releaseChecked(lease,fixture.label+' measurements')}
    if(fixture.label==='small'){
     const other=inputs[2];a(other.minute===b.minute+1&&other.snapshotBase64.length===b.snapshotBase64.length&&other.snapshotBase64!==b.snapshotBase64,'same-size actual other snapshot fixture');
-    const lease=await acquireWorldWriterLease();
+    stage='small negative controls';const lease=await acquireChecked(stage);
     try{
      for(const name of ['same-bytes-invalid-metadata','same-size-noncanonical','same-size-valid-other','independent-concurrent','native-abort','stale-minute','stale-cas-same-identity-other-bytes','stale-cas-peer-successor']){
+      stage='small negative '+name;
       const s=await negative('stock',name,prior,b,other,lease),c=await negative('candidate',name,prior,b,other,lease);
       a(s.error===c.error&&JSON.stringify(s.durable)===JSON.stringify(c.durable),'candidate negative case changed durable/error semantics '+name);row.negatives.push([s,c]);
      }
-    }finally{lease.release()}
-    row.loss.push(await actualLeaseLoss('stock',prior,b,1));row.loss.push(await actualLeaseLoss('candidate',prior,b,2));a(row.loss[0].err===row.loss[1].err&&JSON.stringify(row.loss[0].durable)===JSON.stringify(row.loss[1].durable),'actual lock loss regression');
+    }finally{await releaseChecked(lease,'small negative controls')}
+    stage='small native lease loss stock';row.loss.push(await actualLeaseLoss('stock',prior,b,1));
+    stage='small native lease loss candidate';row.loss.push(await actualLeaseLoss('candidate',prior,b,2));a(row.loss[0].err===row.loss[1].err&&JSON.stringify(row.loss[0].durable)===JSON.stringify(row.loss[1].durable),'actual lock loss regression');
    }
-   resultRows.push(row);
   }
-  a(errors.length===0,'unhandled rejection(s)');display.textContent=JSON.stringify({pass:true,scope:'actual browser native IDB adapter only; synthetic/generated save inputs, separate scans and timings, no whole product or physical mobile inference',rows:resultRows,errors});
- }catch(e){display.textContent=JSON.stringify({pass:false,error:String(e),rows:resultRows,errors,stack:e.stack})}
+  a(errors.length===0,'unhandled rejection(s)');display.textContent=JSON.stringify({pass:true,scope:'actual browser native IDB adapter only; synthetic/generated save inputs, separate scans and timings, no whole product or physical mobile inference',rows:resultRows,errors,lockTrace});
+ }catch(e){display.textContent=JSON.stringify({pass:false,error:String(e),rows:resultRows,errors,stage,lockTrace,stack:e.stack})}
 }

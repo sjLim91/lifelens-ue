@@ -5,6 +5,13 @@ const percentile=(xs,p)=>[...xs].sort((x,y)=>x-y)[Math.ceil(xs.length*p)-1];
 export function checkResult(result){
  assert.equal(result.pass,true,result.error);assert.deepEqual(result.errors,[]);
  assert.equal(result.rows.length,3);assert.equal(new Set(result.rows.map(r=>r.fixture.label)).size,3);
+ const expectedLabels=[...result.rows.map(r=>r.fixture.label+' measurements'),'small negative controls','native-loss stock','native-loss candidate'];
+ assert.equal(result.lockTrace.length,expectedLabels.length*3);
+ for(const label of expectedLabels){
+  const terminal=label.startsWith('native-loss')?'after native-loss peer '+label.split(' ').at(-1):'after '+label;
+  for(const l of ['before '+label,terminal]){const matches=result.lockTrace.filter(t=>t.label===l);assert.equal(matches.length,1,l);assert(matches[0].polls>=1);assert.deepEqual([matches[0].held,matches[0].pending],[0,0]);}
+  assert.equal(result.lockTrace.filter(t=>t.label==='granted '+label).length,1);
+ }
  for(const r of result.rows){
   const b=r.fixture.pins[1];assert.equal(r.fixture.restoreReplayEqual,true);
   assert.equal(r.samples.length,36);assert.equal(r.trace.length,12);
