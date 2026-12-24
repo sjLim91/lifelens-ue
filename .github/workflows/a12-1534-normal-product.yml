@@ -1,0 +1,63 @@
+name: LifeLens A12 S07 actual React storage reload independent validation
+on:
+  push:
+    branches: [validation/a12-1534-production-membership-react]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: lifelens-a12-1534-production-membership-react-validation
+  cancel-in-progress: false
+jobs:
+  react:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/a12-1534-production-membership-react' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: validation
+          sparse-checkout: Tools/a12-1534-react
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: cfe33b25dec19744551a67c83cb8a04a750bd625
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d7458412b8a49c208b30017070ffde05a2eb902d
+          path: baseline-source
+          sparse-checkout: Source/LifeLensCore
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: cef1cafdc007a4fe68a753d6e441f3dcb679a9de
+          path: pages
+          persist-credentials: false
+      - name: Exact cfe33b25 official Core runtime; unchanged Core tree
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '17765765531'
+          merge-multiple: true
+          run-id: '51578984619'
+          repository: sjLim91/lifelens-ue
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/a12-react-candidate
+      - name: Actual React product, synthetic exact m719 storage controls
+        run: |
+          mkdir -p "${{ github.workspace }}/artifacts/a12-react"
+          bash validation/Tools/a12-1534-react/run-product-react.sh product baseline-source "$GITHUB_WORKSPACE/pages/runtime" "$RUNNER_TEMP/a12-react-candidate" "${{ github.workspace }}/artifacts/a12-react"
+      - name: Retain original screenshots and synthetic-only storage receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a12-1534-product-react-${{ github.run_id }}
+          path: artifacts/a12-react/
+          if-no-files-found: warn
+          retention-days: 7

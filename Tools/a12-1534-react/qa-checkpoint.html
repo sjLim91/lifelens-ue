@@ -1,0 +1,18 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>#1534 격리 브라우저 입력/영수증</title><h1>#1534 격리 입력/저장 영수증</h1>
+<p>신규 전용 프로필, 지정 루프백 주소에서만 동작합니다. 기존 저장은 덮어쓰지 않습니다.</p>
+<button id="seed">선택한 m719 원본을 빈 시험 저장소에 넣기</button> <a href="/lifelens-ue/?view=2.5d" target="_blank" rel="noopener">실제 제품 열기</a>
+<button id="read">현재 실제 저장 영수증 내려받기</button><pre id="status"></pre>
+<script type="module">
+const q=new URLSearchParams(location.search),kind=q.get('case'),arm=q.get('arm');
+const port={baseline:{a1:'46121',a2:'46122'},candidate:{a1:'46123',a2:'46124'}}[arm]?.[kind];
+if(!port||location.origin!=='http://127.0.0.1:'+port)throw Error('지정한 4개 격리 루프백 외에는 실행하지 않습니다.');
+const id=() => new Promise((ok,bad)=>{const open=indexedDB.open('LifeLensContinuingWorld',1);open.onupgradeneeded=()=>open.result.createObjectStore('checkpoints',{keyPath:'key'});open.onerror=()=>bad(open.error);open.onsuccess=()=>ok(open.result);});
+const run=async(mode,fn)=>{const db=await id();try{return await new Promise((ok,bad)=>{const t=db.transaction('checkpoints',mode),req=fn(t.objectStore('checkpoints'));t.oncomplete=()=>ok(req.result);t.onabort=t.onerror=()=>bad(t.error||Error('트랜잭션 실패'));});}finally{db.close();}};
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+const info=x=>document.getElementById('status').textContent=typeof x==='string'?x:JSON.stringify(x,null,2);
+document.getElementById('seed').onclick=async()=>{try{const resp=await fetch('./'+kind+'-m719.bin',{cache:'no-store'});if(!resp.ok)throw Error('원본 누락');const b=new Uint8Array(await resp.arrayBuffer());const digest=await sha(b);
+if(digest!=={a1:'4a9dbe6821c8624854825e05ae82bbdf1e13f78fde7db1dafc8689d4bb9a2c9c',a2:'41f8624dc29ed61c6a7e8e21728528c0f65198e9186074a52815169e5d043f07'}[kind])throw Error('저장 핀 불일치');
+let text='';for(const v of b)text+=String.fromCharCode(v);await run('readwrite',s=>s.add({key:'active-world',schemaVersion:1,worldSeed:'17',minute:719,savedAtWallMs:Date.now(),snapshotBase64:btoa(text),earthOrigin:null}));info({input:digest,arm,kind,minute:719});}catch(e){info(String(e));}};
+document.getElementById('read').onclick=async()=>{try{const record=await run('readonly',s=>s.get('active-world'));if(!record)throw Error('저장 없음');
+const hash=await sha(Uint8Array.from(atob(record.snapshotBase64),x=>x.charCodeAt(0)));const data={arm,kind,minute:record.minute,sha256:hash,record};const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=[arm,kind,record.minute,Date.now()].join('-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);info({kind,arm,minute:record.minute,sha256:hash});}catch(e){info(String(e));}};
+</script></html>
