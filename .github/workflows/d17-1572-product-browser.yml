@@ -1,0 +1,50 @@
+name: LifeLens D17 1572 paid repair and normal product reopen
+on:
+  push:
+    branches: [validation/d17-1572-product-browser]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lifelens-d17-1572-product-browser
+  cancel-in-progress: false
+jobs:
+  react:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/d17-1572-product-browser' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: validation
+          sparse-checkout: Tools/d17-1572-product
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: bd7f8099e28ece9e6d7ad41abb29aeb3c00d2188
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 4133cf67db71cc913f172357420b62619dbdbc4f
+          path: stock
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 3890c998fad6cb708f3c8eab2ff9ac991fa972a3
+          path: pages
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Exact two product builds, actual paid repair and reopen
+        run: bash validation/Tools/d17-1572-product/run.sh
+      - name: Preserve original observations and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: d17-1572-product-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
