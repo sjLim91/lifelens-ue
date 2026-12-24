@@ -1366,7 +1366,10 @@ export function startObserverEngine(): () => void {
     // acquire Core authority; no new writes after stopped becomes true.
     const lease = worldWriterLease;
     worldWriterLease = null;
-    void pendingSaves.finally(() => lease?.release());
+    const release = () => lease?.release();
+    // A failed checkpoint is already reported by saveCheckpoint. Do not
+    // create an unobserved rejection while releasing the departing writer.
+    void pendingSaves.then(release, release);
     shadowObserver.dispose();
     residentAI.dispose();
     simulationClock?.stop();
