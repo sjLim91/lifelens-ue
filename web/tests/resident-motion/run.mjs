@@ -43,6 +43,40 @@ test('complete deterministic semantic matrix and pre-arrival guard',()=>{
  assert.equal(motion(p({facilityAction:'DeliverMaterial'}),{...c,moving:true,hasCarriedLoad:true}),'carry');
  assert.equal(motion(p({kind:'Social'}),{...c,nearbyResident:false}),'idle');
 });
+const {ResidentPhysicalTargets}=await source('render/resident-interaction-context.ts');
+test('G06 3D shows paid local and Sink washing, never an unpaid reserved Sink',()=>{
+ const targets=new ResidentPhysicalTargets(), local=p({kind:'Physical',physicalGoal:'Wash',
+   hasTargetGrid:false,hasObjectTarget:false,directNaturalWaterSource:false,
+   emergencyFallback:true,durationTicks:3});
+ const r={id:'3',alive:true,hasPosition:true,gridX:16,gridY:16,civilization:{inventory:[]}};
+ const at=(d,who=r,x=0,z=0)=>targets.allows(who,d,x,z,0,0);
+ // Data fields from real Core carry wash: Water debited on first of four
+ // ticks; m481 is already paid without a water destination or object.
+ assert.equal(motion(local,c),'wash');
+ assert(at(local),'actual paid local wash with empty inventory');
+ assert(at({...local,durationTicks:1}));
+ for(const d of [{...local,durationTicks:0},{...local,phase:'Moving'},
+   {...local,directNaturalWaterSource:true},{...local,emergencyFallback:false},
+   {...local,active:false},{...local,hasObjectTarget:undefined}]) assert(!at(d));
+ assert(!at(local,r,1.0,0),'the displayed actor has not arrived at its actual local point');
+ assert(!at(local,{...r,hasPosition:false}));
+ const sink={id:'500',kind:'Sink',reservedById:'3',gridX:16,gridY:16,useDurationTicks:8};
+ const d={...local,hasTargetGrid:true,targetGridX:16,targetGridY:16,
+   hasObjectTarget:true,objectId:'500',objectKind:'Sink',emergencyFallback:false,durationTicks:8};
+ targets.setObjects({available:true,smartObjects:[sink]});
+ assert(!at(d),'unpaid first Use at reservation');
+ assert.equal(motion({...d,durationTicks:7},c),'wash');
+ assert(at({...d,durationTicks:7}),'paid Sink continues with empty Water');
+ assert(at({...d,durationTicks:1}));
+ assert(!at({...d,durationTicks:0}));
+ assert(!at({...d,durationTicks:7},{...r,gridX:15}));
+ for(const invalid of [{...sink,reservedById:'4'},{...sink,gridX:15},{...sink,id:'999'},{...sink,useDurationTicks:0}]){
+   targets.setObjects({available:true,smartObjects:[invalid]});
+   assert(!at({...d,durationTicks:7}));
+ }
+ targets.setObjects({available:false});
+ assert(!at({...d,durationTicks:7}));
+});
 test('fallback library uses exact verified safe names and bounded shared clips',()=>{
  const library=createResidentMotionLibrary(assets.get('ual1').animations);assert.equal(library.get('walk').name,'Walk_Loop');assert.equal(library.get('carry').name,'Walk_Loop');
  assert.equal(library.get('harvest').name,'Fixing_Kneeling');assert(![...library.values()].some(clip=>/Sword|Punch|Death/.test(clip.name)));
