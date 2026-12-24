@@ -1,0 +1,50 @@
+name: LifeLens C04 normal product IndexedDB save and reopen
+on:
+  push:
+    branches: [validation/c04-1590-product-browser]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lifelens-c04-1590-product-browser
+  cancel-in-progress: false
+jobs:
+  react:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c04-1590-product-browser' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: validation
+          sparse-checkout: Tools/c04-1590-product
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d79ff086086620f553287433936e210093eab203
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 16cee69fa15d1eeeeb73e67c001a90659d934374
+          path: stock
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 9f78709ca80e902f909edcf2c4418c4d260938b7
+          path: pages
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Exact two product builds, real UI save and reopen
+        run: bash validation/Tools/c04-1590-product/run.sh
+      - name: Preserve original observations and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c04-1590-product-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
