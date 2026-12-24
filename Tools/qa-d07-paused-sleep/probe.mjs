@@ -50,7 +50,7 @@ try{
   assert(/PID namespaces\s+Yes\b/i.test(s)&&/Seccomp-BPF sandbox\s+Yes\b/i.test(s)&&/You are adequately sandboxed/i.test(s));
  }finally{await security.close();}
  for(const [arm,url] of urls.entries())for(const fixture of fixtures){
-  const label=[arm?'candidate':'baseline',fixture.record.minute].join('-'),errors=[],failed=[],assetRequests=[],assetResponses=[];
+  const label=[arm?'candidate':'baseline',fixture.record.minute].join('-'),errors=[],failed=[],assetRequests=[],assetResponses=[],navigations=[],startupReloads=[];
   let release;const held=new Promise(r=>release=r);
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
   await context.route('**/*',async route=>{
@@ -60,10 +60,21 @@ try{
    return route.continue();
   });
   const page=await context.newPage();
+  page.on('framenavigated',f=>{if(f===page.mainFrame())navigations.push(f.url());});
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{const p=new URL(r.url()).pathname;if(r.status()>=400)failed.push([p,r.status()]);if(p.startsWith('/vendor/characters/')&&p.endsWith('.glb'))assetResponses.push([p,r.status()]);});
-  const wait=async(fn,arg,name,ms=60000)=>{
+  const wait=async(fn,arg,name,ms=60000,allowStartupNavigation=false)=>{
    const end=performance.now()+ms;
-   while(performance.now()<end){const v=await page.evaluate(fn,arg);if(v)return v;await new Promise(r=>setTimeout(r,80));}
+   while(performance.now()<end){
+    try{const v=await page.evaluate(fn,arg);if(v)return v;}
+    catch(error){
+     // Actual first run failed specifically during Vite initial dependency
+     // reload, before any candidate pose. Reacquire only a destroyed startup
+     // execution context; never ignore other errors or post-boot reloads.
+     if(!allowStartupNavigation||!/Execution context was destroyed, most likely because of a navigation|Cannot find context with specified id/.test(String(error)))throw error;
+     startupReloads.push(String(error));
+    }
+    await new Promise(r=>setTimeout(r,80));
+   }
    throw Error('timed out: '+name);
   };
   try{
@@ -114,7 +125,7 @@ try{
     const q=window.d07QA,s=q?.s.getSnapshot();
     if(!q?.renderer||!q.world||s.runtime.status!=='ready'||s.simulationSpeed!==0||s.world.minute!==minute||s.world.worldSeed!=='17'||q.identity.reads.js!==q.expected.js||q.identity.reads.wasm!==q.expected.wasm||q.identity.fallback)return false;
     return {identity:q.identity,minute,speed:s.simulationSpeed};
-   },fixture.record.minute,'actual current Core ready and paused');
+   },fixture.record.minute,'actual current Core ready and paused',60000,true);
    const prerelease=await page.evaluate(()=>{
     const q=window.d07QA,s=q.s.getSnapshot(),m=q.world.residentLayer.actors.get('1');
     q.renderer.stop();
@@ -170,11 +181,15 @@ try{
    const {metrics,images}=captured;
    for(const [i,img] of images.entries())await writeFile(resolve(out,label+['-normal.png','-without-resident.png','-repeat.png'][i]),Buffer.from(img,'base64'),{flag:'wx'});
    await page.screenshot({path:resolve(out,label+'-screen.png'),fullPage:false});
-   await writeFile(resolve(out,label+'.json'),JSON.stringify({metrics,boot,prerelease,assetRequests,assetResponses,errors,failed,fixture:fixture.receipt},null,2)+'\n',{flag:'wx'});
+   await writeFile(resolve(out,label+'.json'),JSON.stringify({metrics,boot,prerelease,assetRequests,assetResponses,errors,failed,navigations,startupReloads,fixture:fixture.receipt},null,2)+'\n',{flag:'wx'});
    assert.equal(metrics.generation,boot.identity.id);assert.equal(metrics.minute,fixture.record.minute);assert.equal(metrics.speed,0);
    assert.deepEqual(metrics.grid,[-375,1133]);assert.equal(metrics.goal,fixture.record.minute===770?'Idle':'Sleep');assert(metrics.colors>32&&metrics.visibilityContribution>0);
    assert.equal(metrics.repeatChanged,0);assert.equal(metrics.normal,metrics.repeat);assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
    assert(assetResponses.some(([p,status])=>p.endsWith('.glb')&&status===200));receipts.push({arm,label,metrics});
+  }catch(error){
+   const identity=await page.evaluate(()=>window.d07Identity??null).catch(()=>null);
+   await writeFile(resolve(out,label+'-failure.json'),JSON.stringify({error:String(error),navigations,startupReloads,identity,assetRequests,assetResponses,errors,failed},null,2)+'\n',{flag:'wx'});
+   throw error;
   }finally{release();await context.close();}
  }
  const pair=minute=>receipts.filter(x=>x.label.endsWith('-'+minute)).map(x=>x.metrics);

@@ -16,6 +16,9 @@ jobs:
   d07-native-paused-sleep:
     if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/d07-paused-sleep' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read # preserve same-repository historical failure artifact
     timeout-minutes: 15
     steps:
       - name: Check out isolated QA source without saved credentials
@@ -28,7 +31,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: sjLim91/lifelens-ue
-          ref: 3890c998fad6cb708f3c8eab2ff9ac991fa972a3
+          ref: c6d2979017d3adede36a30d87f33fb3e6b79e82a
           path: .d07-immutable-pages
           fetch-depth: 1
           sparse-checkout: |
@@ -47,6 +50,20 @@ jobs:
       - name: Restore actual m770 and m771 world saves and compare native browser poses
         shell: bash
         run: C01_PY="$RUNNER_TEMP/d07-py/bin/python" bash Tools/qa-d07-paused-sleep/run.sh
+      - name: Preserve exact historical browser failure and original baseline PNGs
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == sjLim91/lifelens-ue ]]
+          pending="$RUNNER_TEMP/d07-first-51571708936.zip"
+          gh api repos/sjLim91/lifelens-ue/actions/artifacts/17762725284/zip > "$pending"
+          printf '%s  %s\n' ec70adb220f61576e732e10d078e6ba64bf37d838fed7b6396f48fbeea693cdc "$pending" | sha256sum --strict -c -
+          mkdir -p artifacts/d07-paused-sleep
+          mv -- "$pending" artifacts/d07-paused-sleep/historical-51571708936.zip
+          printf '%s\n' 'Historical actual FAILED run 51571708936; baseline both captured; candidate startup context destroyed during Vite reload.' > artifacts/d07-paused-sleep/historical-failure.txt
       - name: Preserve actual browser evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
