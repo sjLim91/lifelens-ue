@@ -11,16 +11,16 @@ out=$(realpath "${5:?existing new evidence directory}")
 [[ "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == sjLim91/lifelens-ue && "$GITHUB_REF" == refs/heads/validation/a12-1534-production-membership-react ]]
 [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
 [[ "$(id -u)" -ne 0 && "${ImageOS:-}" == ubuntu26 && -n "${ImageVersion:-}" ]]
-base=d7458412b8a49c208b30017070ffde05a2eb902d
-candidate=cfe33b25dec19744551a67c83cb8a04a750bd625
+base=e8ed2ff16df642d608dc5c1a61f7c50e3144432c
+candidate=c2198f01847c1b0c96170336a3733b333ef3e354
 [[ "$(git -C "$product" rev-parse HEAD)" == "$candidate" ]]
 [[ "$(git -C "$baseline_src" rev-parse HEAD)" == "$base" ]]
-[[ "$(git -C "$product" rev-parse HEAD^{tree})" == 09a49d2d2a3a273be6f63e9c226643da57a88cdb ]]
-[[ "$(git -C "$baseline_src" rev-parse HEAD^{tree})" == 386c6cc2f4b7fcc4bb9c226e7f0234c8d136fb90 ]]
-[[ "$(git -C "$product" rev-parse HEAD:Source/LifeLensCore)" == 071b70a69196908a3931abfc8d5fea8b822e5164 ]]
-[[ "$(git -C "$baseline_src" rev-parse HEAD:Source/LifeLensCore)" == f0a167da296b91354fbb6ccad487062634c1b1ea ]]
-[[ "$(git -C "$product" rev-parse HEAD:web)" == b178ec7abefb31f5bdd70d1b202b56575fab88e7 ]]
-[[ "$(git -C "$baseline_src" rev-parse HEAD:web)" == b178ec7abefb31f5bdd70d1b202b56575fab88e7 ]]
+[[ "$(git -C "$product" rev-parse HEAD^{tree})" == 3f86ce4fb0368901422c349107dffaeab919dab1 ]]
+[[ "$(git -C "$baseline_src" rev-parse HEAD^{tree})" == b97f0b5c35c46a8c8379f666c2987a33a7e17bc9 ]]
+[[ "$(git -C "$product" rev-parse HEAD:Source/LifeLensCore)" == 291383dab42ae5cdaec9cb1cdecc7ef137ebe9d9 ]]
+[[ "$(git -C "$baseline_src" rev-parse HEAD:Source/LifeLensCore)" == 40493b563dfe62b387248d3bcb811b625723f0ea ]]
+[[ "$(git -C "$product" rev-parse HEAD:web)" == aaa09310ac89d940e98b39f33d40a4e986bd5dcb ]]
+[[ "$(git -C "$baseline_src" rev-parse HEAD:web)" == aaa09310ac89d940e98b39f33d40a4e986bd5dcb ]]
 # Never use a user-controlled or already-running server/profile.
 for dir in "$product" "$baseline_src";do
  [[ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ]]
@@ -45,13 +45,13 @@ for arm in baseline candidate;do
   for f in lifelens_core.js lifelens_core.wasm;do cp "$dir/$f" "$tmp/$arm/$f";done
 done
 cp "$tmp/candidate/lifelens_core.js" "$tmp/candidate-runtime.mjs"
-(cd "$tmp";printf '%s  %s\n'  d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 baseline/lifelens_core.js  d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 candidate/lifelens_core.js  448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377 baseline/lifelens_core.wasm  64de7c652fcf610bdaba7efeff11a9fc9b829a4902c19323a9fe1e4778d90a80 candidate/lifelens_core.wasm | sha256sum --strict --check) >"$out/runtime.sha256"
-echo "baseline=$base; candidate=$candidate; baseline runtime origin d7458412b8a49c208b30017070ffde05a2eb902d; candidate runtime origin cfe33b25dec19744551a67c83cb8a04a750bd625 artifact17765765531 (run51578984619); Pages cef1cafdc007a4fe68a753d6e441f3dcb679a9de" >"$out/provenance.txt"
+(cd "$tmp";printf '%s  %s\n'  d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 baseline/lifelens_core.js  d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 candidate/lifelens_core.js  ceffc7cf849f92f05d99c2fefef4c68da40767265a0817616cf92552f7f811d9 baseline/lifelens_core.wasm  526443214d7c3cc3084b50ff24d74fcb56d0ad82937ea5f6557f64eea6a41a0f candidate/lifelens_core.wasm | sha256sum --strict --check) >"$out/runtime.sha256"
+echo "baseline=$base; candidate=$candidate; baseline runtime origin e8ed2ff16df642d608dc5c1a61f7c50e3144432c; candidate runtime origin c2198f01847c1b0c96170336a3733b333ef3e354 artifact17765523642 (run51582029899); Pages a9c7c38a326412a0d1d875e4cca4917c8f13b651" >"$out/provenance.txt"
 (cd "$tool"; sha256sum *.mjs *.html *.cpp *.bin.gz.b64 run-product-react.sh README.ko.md) >"$out/source.sha256"
 pages=$(dirname "$base_artifact")
-test "$(git -C "$pages" rev-parse HEAD)" = cef1cafdc007a4fe68a753d6e441f3dcb679a9de
-test "$(git -C "$pages" rev-parse HEAD:index.html)" = 988d62b90bb8faf10c89d87b216314993a59c53d
-test "$(cat "$pages/runtime/RUNTIME_COMMIT.txt")" = d7458412b8a49c208b30017070ffde05a2eb902d
+test "$(git -C "$pages" rev-parse HEAD)" = a9c7c38a326412a0d1d875e4cca4917c8f13b651
+test "$(git -C "$pages" rev-parse HEAD:index.html)" = 408b391a7674746b6ee2324713f033bdc62f25e4
+test "$(cat "$pages/runtime/RUNTIME_COMMIT.txt")" = e8ed2ff16df642d608dc5c1a61f7c50e3144432c
 test -z "$(git -C "$pages" status --porcelain)"
 stage=unchanged-approved-fixture
 for kind in a1 a2;do base64 --decode "$tool/$kind-m719.bin.gz.b64" | gzip --decompress > "$tmp/$kind-m719.bin"; test "$(wc -c <"$tmp/$kind-m719.bin")" = 75025;done
