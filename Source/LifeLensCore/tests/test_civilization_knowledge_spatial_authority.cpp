@@ -121,6 +121,119 @@ static int testAmbientCraftWitness()
     return 0;
 }
 
+// The observer is processed before the maker. Measure actual sleep recovery or
+// an actual wake at the demonstration, not merely a plan to go to bed.
+static int testCraftSightRequiresAwakeObserver()
+{
+    constexpr WorldSeed seed=1;
+    constexpr auto technique=TechniqueId::SharpFlake;
+    constexpr int minute=481;
+    const auto fact= civilizationTechniqueFactId(seed,2,technique,minute,
+        CivilizationEventType::Crafted);
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation origin(seed,0,CurrentWorldGenerationVersion,rules);
+    origin.setupNewGame();
+    auto initial=origin.captureSnapshot();
+    auto& world=initial.world;
+    auto& observer=world.characters[0];
+    auto& maker=world.characters[1];
+    CHECK(observer.id==1 && maker.id==2);
+    for(std::size_t i=2;i<world.characters.size();++i)world.characters[i].alive=false;
+    const auto bedPos=initial.runtime.at(observer.id).pos;
+    GridPos craftPos{};bool located=false;
+    for(auto d:{GridPos{1,0},GridPos{0,1},GridPos{-1,0},GridPos{0,-1}}){
+        craftPos={bedPos.x+d.x,bedPos.y+d.y};
+        if(coreGroundTraversable(world,craftPos)&&residentHasLineOfSight(world,bedPos,craftPos)){
+            located=true;break;
+        }
+    }
+    CHECK(located);
+    auto& makerRuntime=initial.runtime.at(maker.id);
+    makerRuntime.pos=craftPos;
+    makerRuntime.plan={{ActionType::Idle,0,30}};
+    world.facilities.clear();world.objects.clear();
+    observer.needs={.01,.01,1.0,.01,.01};
+    observer.personality.curiosity=observer.personality.sociability=.95;
+    maker.needs={.02,.02,.02,.02,.02};
+    ConstructedFacility bed;
+    bed.id=498821;bed.kind=FacilityKind::SleepingPlace;bed.pos=bedPos;
+    bed.active=true;bed.state=FacilityState::Operational;bed.durability=1;
+    bed.initiatedBy=bed.lastWorkedBy=observer.id;bed.startedMinute=bed.completedMinute=0;
+    const auto spec=facilityConstructionSpec(bed.kind);
+    bed.requiredWork=bed.constructionWork=spec.requiredWork;bed.requirements=spec.requirements;
+    for(auto& r:bed.requirements)r.delivered=r.required;
+    world.facilities.push_back(bed);
+
+    CHECK(origin.restoreSnapshot(initial));origin.step();
+    auto checkpoint=origin.captureSnapshot();
+    CHECK(checkpoint.world.minute==minute && checkpoint.world.characters[0].needs.sleep<1.0);
+    CHECK(origin.observeResidentPresentation(1).physicalGoal==Goal::Sleep);
+    auto& paidMaker=checkpoint.world.characters[1];
+    paidMaker.civilization.knowledge.learn(technique,KnowledgeLevel::Reproducible,.8);
+    paidMaker.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Flint,2,.55,1});
+    auto& work=checkpoint.runtime.at(2);
+    work.plan.clear();work.actionIndex=0;
+    auto& order=work.pendingContext;
+    order.clear();order.token=checkpoint.nextContextActionToken++;
+    order.kind=ContextActionKind::Civilization;order.issuedMinute=minute;
+    order.civilization.intent=CivilizationIntent::Craft;
+    order.civilization.technique=technique;order.civilization.material=MaterialKind::Flint;
+    enum class State { Idle, Wakes, WalksToBed, Sleeping };
+    for(const auto state:{State::Idle,State::Wakes,State::WalksToBed,State::Sleeping}){
+        auto input=checkpoint;
+        auto& r=input.runtime.at(1);
+        if(state==State::Idle){
+            input.world.characters[0].needs.sleep=.04;
+            r.goal=Goal::Idle;r.plan={{ActionType::Idle,0,40}};r.actionIndex=0;
+        }else if(state==State::Wakes){
+            input.world.characters[0].needs.sleep=.6;
+            input.world.characters[0].needs.thirst=1;
+        }else if(state==State::WalksToBed){
+            SmartObject otherBed;
+            otherBed.id=884431;otherBed.kind=ObjectKind::Bed;
+            std::vector<GridPos> route;
+            bool found=false;
+            for(auto d:{GridPos{1,0},GridPos{0,1},GridPos{-1,0},GridPos{0,-1}}){
+                otherBed.pos={bedPos.x+4*d.x,bedPos.y+4*d.y};
+                if(buildCoreGroundRoute(input.world,bedPos,otherBed.pos,0,route)&&route.size()>=4){found=true;break;}
+            }
+            CHECK(found);
+            input.world.objects.push_back(otherBed);
+            r.plan={{ActionType::MoveTo,otherBed.id,4},{ActionType::Use,otherBed.id,10}};
+            r.goal=Goal::Sleep;r.actionIndex=0;r.announced=false;
+            r.navigationHasTarget=false;r.navigationArrived=false;r.navigationRoute.clear();r.navigationRouteIndex=0;
+        }
+        std::string error;std::vector<std::uint8_t> frozen,out,reopened;
+        SimulationStateSnapshot decoded;
+        CHECK(encodeSimulationSnapshot(input,frozen,&error)&&decodeSimulationSnapshot(frozen,decoded,&error));
+        Simulation live(1,0,CurrentWorldGenerationVersion,rules),replay(1,0,CurrentWorldGenerationVersion,rules);
+        CHECK(live.restoreSnapshot(decoded,&error)&&replay.restoreSnapshot(decoded,&error));
+        CHECK(!live.socialKnowledge().findReceipt(1,fact));
+        const auto need=live.world().characters[0].needs.sleep;
+        live.step();replay.step();
+        CHECK(encodeSimulationSnapshot(live.captureSnapshot(),out,&error));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),reopened,&error)&&out==reopened);
+        const auto present=live.observeResidentPresentation(1);
+        if(state==State::Sleeping){
+            CHECK(present.physicalGoal==Goal::Sleep&&present.phase==PresentationActionPhase::Interacting);
+            CHECK(live.world().characters[0].needs.sleep<need);
+        }else if(state==State::WalksToBed){
+            CHECK(present.physicalGoal==Goal::Sleep&&present.phase==PresentationActionPhase::Moving);
+        }else CHECK(present.physicalGoal!=Goal::Sleep);
+        CHECK(live.world().characters[1].civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==0);
+        CHECK(live.world().characters[1].civilization.inventory.count(ItemKind::SharpFlake,MaterialKind::Flint)==1);
+        CHECK(live.socialKnowledge().findReceipt(2,fact));
+        const auto receipt=live.socialKnowledge().findReceipt(1,fact);
+        const bool shouldSee=state!=State::Sleeping;
+        CHECK((receipt!=nullptr)==shouldSee);
+        CHECK(!receipt||receipt->source==MemorySource::DirectWitness);
+        CHECK(live.world().characters[0].civilization.knowledge.knowsAtLeast(technique,KnowledgeLevel::Observed)==shouldSee);
+    }
+    return 0;
+}
+
 static int testFirePitPreparationDoesNotDemonstrateFireMaking()
 {
     constexpr int minute=480;
@@ -276,6 +389,7 @@ int main()
 {
     CHECK(testFirePitPreparationDoesNotDemonstrateFireMaking()==0);
     CHECK(testAmbientCraftWitness()==0);
+    CHECK(testCraftSightRequiresAwakeObserver()==0);
     constexpr std::uint64_t seed=626262;
     Simulation sim(seed);
     sim.setupNewGame();
