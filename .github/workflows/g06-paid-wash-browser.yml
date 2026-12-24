@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: sjLim91/lifelens-ue
-          ref: a81b5c1cbe0bcfec0a7d92be34d39ac31b747bf1
+          ref: cef1cafdc007a4fe68a753d6e441f3dcb679a9de
           path: .g06-immutable-pages
           fetch-depth: 1
           sparse-checkout: |

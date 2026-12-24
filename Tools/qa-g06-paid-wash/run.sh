@@ -14,12 +14,12 @@ printf 'STOPPED: actual paired native paid wash visual gate incomplete.\n' > "$o
 [[ "$(node -p 'process.version')" == v24.22.3 ]]
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 test -z "$(git status --porcelain --untracked-files=no)"
-base=4fe333f2bb055309593a3f3f7b97a99b60140ac3
-base_tree=91651ae9ca144ae8f2816a357749b8212a7d646c
-cand=300b7e5d245c443ea72f81b2a839f0811a08fa19
-cand_tree=c12b0b41a49294540842851b4b4ef78cd355153a
-pages_pin=a81b5c1cbe0bcfec0a7d92be34d39ac31b747bf1
-core=d33daf8ae7f56c029696f8e79b7f11cd8901f099
+base=d7458412b8a49c208b30017070ffde05a2eb902d
+base_tree=386c6cc2f4b7fcc4bb9c226e7f0234c8d136fb90
+cand=cabbd5910bae59ea6fb08d50f3680ba54c209236
+cand_tree=19338a59cc560919ce8481f10e4b7684ff9cc265
+pages_pin=cef1cafdc007a4fe68a753d6e441f3dcb679a9de
+core=d7458412b8a49c208b30017070ffde05a2eb902d
 export VITE_LIFELENS_RUNTIME_FLOOR=4543e71b3aad26444b0b3567ebfe2b60e49ee177
 compat="runtime-compat/$VITE_LIFELENS_RUNTIME_FLOOR"
 pages="$repo/.g06-immutable-pages"
@@ -41,13 +41,13 @@ if ! git cat-file -e "$cand^{commit}"; then
 fi
 test "$(git rev-parse "$base^{tree}")" = "$base_tree"
 test "$(git rev-parse "$cand^{tree}")" = "$cand_tree"
-previous_product=ba76ac669802618de6e89355e3489332e9b8ba8c
+previous_product=300b7e5d245c443ea72f81b2a839f0811a08fa19
 test "$(git rev-list --parents -n 1 "$cand")" = "$cand $previous_product $base"
 diff -u <(printf '%s\n' "${paths[@]}") <(git diff --name-only --no-renames "$base" "$cand")
 git diff --check "$base" "$cand"
 test "$(git rev-parse HEAD:web)" = "$(git rev-parse "$base:web")"
 test "$(git rev-parse HEAD:Source)" = "$(git rev-parse "$base:Source")"
-test "$(git rev-parse "$base:Source")" = fb483ee2b45b365909fca3f027f0150f2b5f4076
+test "$(git rev-parse "$base:Source")" = 4ca6883a250c52e6391d428aa6e270878588f932
 for specimen in "$base" "$cand"; do
   test "$(git rev-parse "$specimen:web/src/observer-engine.ts")" = d850320931c3be379c199b54f79a4503905cddfc
   test "$(git rev-parse "$specimen:web/src/runtime/offline-world-store.ts")" = 86011ea7e875f980f573ca6cd486084d36fd5d40
@@ -56,7 +56,7 @@ test "$(git rev-parse "$cand:Source")" = "$(git rev-parse "$base:Source")"
 for pair in \
   '4f8898d5fbe25ac503834fd74a3c0e8c02421afc:1fbe4895b8d3a9f9c7c6dafffd67e841b1f74862:web/src/render/resident-interaction-context.ts' \
   '71f564b84badda852fec34a786edef5f2a456441:be4f4b4a67b1df39e5639b2b99af0acb748f23df:web/src/render/resident-semantic-motion.ts' \
-  '5c245f8db98c4091c8cd2c4d36f1823190e11f77:ac08591c084cbd932987f3febb288185c45afffa:web/tests/resident-motion/run.mjs'; do
+  '1b708f107e48a8d4d3e4b48953a4cbae7f0c435e:ea17204f20f376662dac73b2dc93347278b95997:web/tests/resident-motion/run.mjs'; do
   IFS=: read -r old new path <<<"$pair"
   test "$(git rev-parse "$base:$path")" = "$old"
   test "$(git rev-parse "$cand:$path")" = "$new"
@@ -68,19 +68,20 @@ runtime_check(){
   local public="$1"
   test "$(cat "$public/runtime/RUNTIME_COMMIT.txt")" = "$core"
   test "$(cat "$public/$compat/RUNTIME_COMMIT.txt")" = "$VITE_LIFELENS_RUNTIME_FLOOR"
-  check_blob "$public/runtime/RUNTIME_COMMIT.txt" 15606527d19c1737488ebc7df000c38c05cc90f7
-  check_blob "$public/runtime/SHA256SUMS.txt" 582d4682f5582a556986366252bfd56dd99975b9
+  check_blob "$public/runtime/RUNTIME_COMMIT.txt" 6cdcd3a8180c4b3c50cf26270d4a9b72e8496614
+  check_blob "$public/runtime/SHA256SUMS.txt" 6f2ccb2064c705d385d66b5b8a1e155a46acfb61
   check_blob "$public/$compat/SHA256SUMS.txt" 34a63ae237310e280cbcba50dcc9753e1b2d513f
   (cd "$public/runtime"; sha256sum --strict --check "$out/runtime-expected.sha256")
   (cd "$public/$compat"; sha256sum --strict --check SHA256SUMS.txt)
 }
 cat > "$out/runtime-expected.sha256" <<'HASHES'
 d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js
-2fc52dd8d4c88ecc64a3dc2b2f19d538bfcb1064ae259104b94a8a05674c259c  lifelens_core.wasm
+448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377  lifelens_core.wasm
 HASHES
 runtime_check "$pages" > "$out/pages-runtime.log"
 {
   printf 'qa=%s\nbaseline=%s\nbaseline_tree=%s\ncandidate=%s\ncandidate_tree=%s\npages=%s\ncore=%s\n' "$GITHUB_SHA" "$base" "$base_tree" "$cand" "$cand_tree" "$pages_pin" "$core"
+  printf 'prior_scoped_run=51577296908\nprior_artifact_sha256=2e437e46122e59138637f62ca29a633a6b11eec7746f2cc6327edb94ae0e405a\nprior_artifact_limit=original side camera obscures natural resident; supplementary normal orbit captures are separate\n'
   sha256sum "$probe" "$0"
 } > "$out/source-provenance.txt"
 chrome=$(command -v google-chrome);test -x "$chrome"
@@ -90,7 +91,7 @@ export C01_PLAYWRIGHT_PACKAGE
 node --input-type=commonjs -e 'const p=process.env.C01_PLAYWRIGHT_PACKAGE;if(require(p+"/package.json").version!=="1.62.0")process.exit(1)'
 node --check "$probe";node --check "$qa/fixture.mjs"
 node "$qa/fixture.mjs" "$pages/runtime" "$out/natural-and-controlled-fixtures.json" > "$out/fixture-timeline.log"
-printf '%s  %s\n' 4a3cae8ece33a2e4fac8bcfb5fcf93066db672d8d98e1f213536c573843423f6 "$out/natural-and-controlled-fixtures.json" | sha256sum --strict -c - > "$out/fixture-pin.log"
+printf '%s  %s\n' 4753317bba22ef147bfc2997610931040983b0b2a21c6e10d31e70db1a07115c "$out/natural-and-controlled-fixtures.json" | sha256sum --strict -c - > "$out/fixture-pin.log"
 tmp=$(mktemp -d "$RUNNER_TEMP/lifelens-g06.XXXXXX")
 pids=();cleanup(){ local p; for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; wait "$p" 2>/dev/null || true; done; };trap cleanup EXIT
 git -c advice.detachedHead=false worktree add --detach "$tmp/baseline" "$base"
@@ -164,10 +165,10 @@ SERVER
   curl --noproxy '*' --silent --fail "$endpoint"runtime/lifelens_core.js | sha256sum > "$out/$arm-http-js.sha256"
   curl --noproxy '*' --silent --fail "$endpoint"runtime/lifelens_core.wasm | sha256sum > "$out/$arm-http-wasm.sha256"
   grep -q '^d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 ' "$out/$arm-http-js.sha256"
-  grep -q '^2fc52dd8d4c88ecc64a3dc2b2f19d538bfcb1064ae259104b94a8a05674c259c ' "$out/$arm-http-wasm.sha256"
+  grep -q '^448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377 ' "$out/$arm-http-wasm.sha256"
 done
 if node "$probe" http://127.0.0.1:4173/ http://127.0.0.1:4174/ "$pages/runtime" "$out/natural-and-controlled-fixtures.json" "$out/chromium-vite" "$chrome" "$base" "$cand" > "$out/probe-summary.log" 2>&1;then
-  printf 'PASS scoped actual G06 normal native paid local and Sink wash, unpaid/finished controls. No full art, physical-device, 10-min or broad performance claim.\n' > "$out/status.txt"
+  printf 'PASS scoped actual G06 normal native paid local and Sink wash, unpaid/finished controls; supplementary actual product-orbit cameras captured. Full art/contact/readability is separately judged from raw images, not this binding gate. No physical-device, 10-min or broad performance claim.\n' > "$out/status.txt"
 else
   printf 'FAIL OR BLOCKED scoped actual G06 paid wash native observation. Keep genuine Core receipts and inspect actual browser evidence; no fake motion or relaxed gate.\n' > "$out/status.txt";exit 1
 fi

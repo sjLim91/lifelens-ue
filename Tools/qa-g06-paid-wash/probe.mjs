@@ -16,7 +16,7 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 const js=await readFile(resolve(runtime,'lifelens_core.js')),wasmBinary=await readFile(resolve(runtime,'lifelens_core.wasm'));
 const jsSha=hash(js),wasmSha=hash(wasmBinary);
 assert.equal(jsSha,'d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642');
-assert.equal(wasmSha,'2fc52dd8d4c88ecc64a3dc2b2f19d538bfcb1064ae259104b94a8a05674c259c');
+assert.equal(wasmSha,'448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377');
 const manifest=JSON.parse(await readFile(manifestFile,'utf8'));
 assert.equal(manifest.jsSha,jsSha);assert.equal(manifest.wasmSha,wasmSha);assert.equal(manifest.cases.length,6);
 // This is an actual new IndexedDB wrapper for the pinned synthetic Core
@@ -201,19 +201,66 @@ try{
      camera:[...w.camera.position.toArray(),...w.camera.quaternion.toArray()],canvas:[canvas.id,canvas.width,canvas.height],gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
      frames:await Promise.all(frames.map(async x=>({step:x.step,pose:x.pose,rgba:await digest(x.frame.rgba)}))),
      visibilityContribution:changed,repeatChanged:unstable,colors:colors.size,normal:await digest(a.rgba),muted:await digest(b.rgba),repeat:await digest(repeat.rgba),subjectDifference:await digest(new Uint8Array(signed.buffer))};
-    return {metrics,images:[frames[0].frame.png,frames[1].frame.png,a.png,b.png,repeat.png]};
+    // Supplemental NORMAL product camera evidence only for already paid
+    // actions. Keep the previous strict side-camera capture unchanged.
+    // The first official raw PNGs revealed that the test bridge's unusual
+    // close side view is partly blocked by real world objects. Do not hide
+    // those occluders, move the actor, fabricate Core data or change time.
+    const normalViews=[];
+    const paid=input.type==='natural'&&input.minute===8361||input.type==='sink'&&input.minute===484;
+    if(paid){
+     const original={...w.desiredCameraState};
+     const originalFocus=q.focused;
+     try{
+      q.focused=false;
+      for(const fixed of [{key:'angle-default',angle:-.68},{key:'angle-alternative',angle:-.68+Math.PI}]){
+       // Use the production camera contract: same center and actor coordinate,
+       // maximum supported zoom, default elevation, two predetermined angles.
+       w.setCamera({...original,panX:m.root.position.x,panZ:m.root.position.z,
+        zoom:6.4,elevation:.67,angle:fixed.angle},true);
+       await r.compileAsync(w.scene,w.camera);
+       const n=pixel();let muted;
+       try{m.root.visible=false;muted=pixel();}finally{m.root.visible=true;}
+       const nr=pixel(),difference=new Int16Array(n.rgba.length);
+       let changed=0,unstable=0;
+       for(let i=0;i<n.rgba.length;i+=4){
+        let d=0,rep=0;for(let j=0;j<4;j++){
+         const k=i+j;difference[k]=n.rgba[k]-muted.rgba[k];
+         d|=difference[k]!==0;rep|=n.rgba[k]!==nr.rgba[k];
+        }
+        changed+=Boolean(d);unstable+=Boolean(rep);
+       }
+       const projected=m.root.position.clone();projected.project(w.camera);
+       const view={key:fixed.key,angle:fixed.angle,zoom:6.4,elevation:.67,
+        camera:[...w.camera.position.toArray(),...w.camera.quaternion.toArray()],
+        projectedRoot:projected.toArray(),normal:await digest(n.rgba),muted:await digest(muted.rgba),
+        repeat:await digest(nr.rgba),subjectDifference:await digest(new Uint8Array(difference.buffer)),
+        visibilityContribution:changed,repeatChanged:unstable,
+        images:[n.png,muted.png,nr.png]};
+       if(unstable||view.normal!==view.repeat)throw Error('normal camera is not stable within same observation');
+       normalViews.push(view);
+      }
+     }finally{q.focused=originalFocus;w.setCamera(original,true);}
+     if(JSON.stringify(state())!==JSON.stringify(before))throw Error('normal observation changed actual Core state');
+    }
+    return {metrics,images:[frames[0].frame.png,frames[1].frame.png,a.png,b.png,repeat.png],normalViews};
    },fixture.receipt);
-   const {metrics,images}=captured;
+   const {metrics,images,normalViews}=captured;
    for(const [i,img] of images.entries())await writeFile(resolve(out,label+['-frame0.png','-frame24.png','-normal.png','-without-resident.png','-repeat.png'][i]),Buffer.from(img,'base64'),{flag:'wx'});
+   const normalReceipts=[];
+   for(const {images:shots,...receipt} of normalViews){
+    for(const [i,img] of shots.entries())await writeFile(resolve(out,label+'-product-'+receipt.key+['-normal.png','-without-resident.png','-repeat.png'][i]),Buffer.from(img,'base64'),{flag:'wx'});
+    normalReceipts.push(receipt);
+   }
    await page.screenshot({path:resolve(out,label+'-screen.png'),fullPage:false});
-   await writeFile(resolve(out,label+'.json'),JSON.stringify({metrics,boot,placement,assetRequests,assetResponses,errors,failed,navigations,startupReloads,wire,fixture:fixture.receipt},null,2)+'\n',{flag:'wx'});
+   await writeFile(resolve(out,label+'.json'),JSON.stringify({metrics,normalReceipts,boot,placement,assetRequests,assetResponses,errors,failed,navigations,startupReloads,wire,fixture:fixture.receipt},null,2)+'\n',{flag:'wx'});
    assert.equal(metrics.generation,boot.identity.id);assert.deepEqual(metrics.before,metrics.after);
    for(const key of ['minute','goal','phase','ticks','water','hygiene','facility'])assert.deepEqual(metrics.before[key],fixture.receipt[key]);
    assert.equal(metrics.before.speed,0);assert.deepEqual(metrics.grid,fixture.receipt.grid);assert.equal(metrics.before.living,4);assert.deepEqual(metrics.before.people,fixture.receipt.people);
    assert(metrics.colors>32&&metrics.visibilityContribution>0);assert.equal(metrics.repeatChanged,0);assert.equal(metrics.normal,metrics.repeat);
    assert(metrics.frames[2].pose.mixerTime>metrics.frames[0].pose.mixerTime,'actual native animation playback did not advance');
    assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-   assert(assetResponses.some(([p,status])=>p.endsWith('.glb')&&status===200));receipts.push({arm,label,metrics});
+   assert(assetResponses.some(([p,status])=>p.endsWith('.glb')&&status===200));receipts.push({arm,label,metrics,normalReceipts});
   }catch(error){
    const state=await page.evaluate(()=>({identity:window.d07Identity??null,runtime:window.d07QA?.s.getSnapshot().runtime??null,minute:window.d07QA?.s.getSnapshot().world.minute??null,text:document.body.innerText.slice(0,400)})).catch(()=>null);
    await writeFile(resolve(out,label+'-failure.json'),JSON.stringify({error:String(error),navigations,startupReloads,state,wire,assetRequests,assetResponses,errors,failed},null,2)+'\n',{flag:'wx'});
@@ -221,9 +268,16 @@ try{
   }finally{await context.close();}
  }
  const groups=fixtures.map(f=>{
-  const key=f.receipt.type+'-'+f.receipt.minute,[a,b]=receipts.filter(x=>x.label.endsWith(key)).map(x=>x.metrics);
+  const key=f.receipt.type+'-'+f.receipt.minute,[stock,candidate]=receipts.filter(x=>x.label.endsWith(key));
+  const a=stock.metrics,b=candidate.metrics;
   assert(a&&b);assert.deepEqual(a.before,b.before);assert.deepEqual(a.after,b.after);assert.deepEqual(a.root,b.root);assert.deepEqual(a.camera,b.camera);assert.deepEqual(a.canvas,b.canvas);assert.equal(a.gpu,b.gpu);assert.equal(a.nativeVertices,b.nativeVertices);
-  return {key,stock:a,candidate:b,subjectEqual:a.subjectDifference===b.subjectDifference,fullEqual:a.normal===b.normal};
+  assert.equal(stock.normalReceipts.length,candidate.normalReceipts.length);
+  const normalProductViews=stock.normalReceipts.map((n,i)=>{
+   const c=candidate.normalReceipts[i];assert.equal(n.key,c.key);assert.deepEqual(n.camera,c.camera);assert.deepEqual(n.projectedRoot,c.projectedRoot);
+   return {stock:n,candidate:c,subjectEqual:n.subjectDifference===c.subjectDifference,
+    bothActualVisible:n.visibilityContribution>0&&c.visibilityContribution>0};
+  });
+  return {key,stock:a,candidate:b,subjectEqual:a.subjectDifference===b.subjectDifference,fullEqual:a.normal===b.normal,normalProductViews};
  });
  await writeFile(resolve(out,'result.json'),JSON.stringify({baseline:baseSha,candidate:candidateSha,jsSha,wasmSha,browser:browser.version(),scope:'actual paid Core events plus controlled native animation playback',groups},null,2)+'\n',{flag:'wx'});
  const each=key=>groups.find(x=>x.key===key);
@@ -234,5 +288,12 @@ try{
   const g=each(key);assert.equal(g.stock.active,before);assert.equal(g.candidate.active,after);assert(!g.subjectEqual,'actual target rendered pose did not change');
   if(after==='wash')assert.notEqual(g.candidate.frames[0].rgba,g.candidate.frames[2].rgba,'native paid wash clip had no visible movement');
  }
- console.log('PASS actual native paid local and Sink washed, unpaid reserved Sink suppressed, finished controls; no 10-min/mobile physical/full art/contact claim.');
+ for(const key of ['natural-8361','sink-484']){
+  const g=each(key);assert.equal(g.normalProductViews.length,2);
+  for(const v of g.normalProductViews)console.log(JSON.stringify({case:key,normalProductView:v}));
+  // This supplemental camera may genuinely be occluded. Keep its exact
+  // evidence and report that visual limitation; the unchanged strict
+  // animation binding gate is NOT full art/contact acceptance.
+ }
+ console.log('PASS actual native paid local and Sink washed, unpaid reserved Sink suppressed, finished controls; supplemental product camera recorded; no 10-min/mobile physical/full art/contact claim.');
 }finally{await browser.close();}

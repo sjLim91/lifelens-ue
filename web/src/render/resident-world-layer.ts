@@ -688,7 +688,7 @@ export class ResidentWorldLayer {
       const sleepWasActive = actor.sleepMotion.active;
       const sleepHandled = actor.sleepMotion.update(sleeping, animationDt,
         actor.sleepSupportHeightWorldUnits, actor.root.scale.y,
-        actor.mixer, actor.uniqueActions);
+        actor.mixer, actor.uniqueActions, this.simulationSpeed === 0);
       if (sleepHandled) {
         actor.active = 'sleep';
       } else {
