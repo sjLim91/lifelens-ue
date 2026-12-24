@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile,realpath} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {createServer} from 'node:http';
+import {join,resolve,sep,extname} from 'node:path';
+const [rootPath,pages,out,expectedPages,indexBlob]=process.argv.slice(2);
+const original=await readFile(join(pages,'index.html'));
+assert.equal(createHash('sha1').update('blob '+original.length+'\0').update(original).digest('hex'),indexBlob);
+const response=await fetch('https://sjlim91.github.io/lifelens-ue/',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+assert.equal(response.status,200);assert(original.equals(Buffer.from(await response.arrayBuffer())),'live Pages superseded, stop');
+const relevant=/^(content-security-policy(?:-report-only)?|cross-origin-(?:opener|embedder|resource)-policy(?:-report-only)?|x-content-type-options|x-frame-options|referrer-policy|permissions-policy|document-policy(?:-report-only)?|origin-agent-cluster|strict-transport-security)$/;
+const security=Object.fromEntries([...response.headers].filter(([k])=>relevant.test(k)));assert(!response.headers.has('clear-site-data')&&!response.headers.has('set-cookie'));
+await writeFile(join(out,'pages-headers.json'),JSON.stringify({url:response.url,security,at:new Date().toISOString(),pagesCommit:expectedPages,indexSHA256:createHash('sha256').update(original).digest('hex')},null,2));
+const mime={'.mjs':'text/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.bin':'application/octet-stream'};
+const root=await realpath(rootPath),port=46531,host='127.0.0.1:'+port,origin='http://'+host;
+const server=createServer(async(q,r)=>{try{
+ assert.equal(q.headers.host,host);assert(['GET','HEAD'].includes(q.method));const u=new URL(q.url,origin);assert.equal(u.origin,origin);
+ const f=await realpath(resolve(root,'.'+decodeURIComponent(u.pathname)));assert(f.startsWith(root+sep));const b=await readFile(f);
+ r.writeHead(200,{...security,'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'});r.end(q.method==='HEAD'?undefined:b);
+ }catch{r.writeHead(404);r.end()}});
+await new Promise((ok,bad)=>{server.once('error',bad);server.listen(port,'127.0.0.1',ok)});console.log('READY '+origin);

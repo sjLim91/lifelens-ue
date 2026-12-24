@@ -1,0 +1,70 @@
+name: LifeLens C03 #1535 real Chromium exact adapter canonical rerun
+on:
+  push:
+    branches: [validation/c03-1535-canonical-browser]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lifelens-c03-1535-canonical-browser
+  cancel-in-progress: false
+jobs:
+  adapter:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c03-1535-canonical-browser' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: validation
+          sparse-checkout: Tools/c03-1535-canonical
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 81bc63dbeaf75e66ee583ccddae2102623de3ab4
+          path: candidate
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            web/src/runtime/offline-world-store.ts
+            web/src/runtime/world-writer-lease.ts
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d7458412b8a49c208b30017070ffde05a2eb902d
+          path: stock
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            web/src/runtime/offline-world-store.ts
+            web/src/runtime/world-writer-lease.ts
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: e8a5a0587669e066fc9ceb165e8ae988a7109d12
+          path: runtime-archive
+          sparse-checkout: runtime
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: cef1cafdc007a4fe68a753d6e441f3dcb679a9de
+          path: pages
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            index.html
+            runtime/RUNTIME_COMMIT.txt
+            runtime/lifelens_core.js
+            runtime/lifelens_core.wasm
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Generate exact synthetic Core inputs and run actual sandboxed Chromium IndexedDB measurements
+        run: bash validation/Tools/c03-1535-canonical/run.sh
+      - name: Preserve raw measurements and native authority evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c03-1535-canonical-${{ github.run_id }}
+          path: evidence-canonical/
+          if-no-files-found: warn
+          retention-days: 7
