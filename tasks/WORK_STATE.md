@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-24 21:24 KST — 공개 11건 중 후속 3건
+
+- 공개 main `1b4ec2beb2de6dccc31164f6711ca9bfe80035e8`, Pages `9971b2e0e88eacb4209e80123a34aeb6dc9b1142`, Core e8ed/ceffc7cf 유지. [외부 실제 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/51584120428) 연결됨·인구4·오류 없음.
+- #1535·#1561·#1597 실제 공개 및 좁은 인수 근거를 기존 C04/I07/D09 행에 추가했다. 127 활성/24 보류, 172 ID 및 역사적 완료를 변경하지 않는다. [실제 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8032781572).
+- 다음 정확 Core 순서: #1534 c2198f01 → #1575 c311ed42 → #1595 1aa18f54(각각 실제 선행 main/정확 Core tree 확인 후만 병합). 최신 #1597 Web-only를 보존하며 실제 scoped 브라우저·공식 장기 게이트 판정. #1418 ca83d042, #1599 63f6cfe0, #1596 71eb8058의 실제 검증과 조건부 통합은 별도. Web #1547 e1b75bd7, #1600 02d49795 실제 검증 중. 독립 6담당 현행 계속; 세션 재개 시 실제 조회.
+
 ## 2026-12-24 20:52 KST — 제품 개선 8건 공개 검증 및 후속 정확 head
 
 - 실제 공개 main `d7458412b8a49c208b30017070ffde05a2eb902d`, Pages `cef1cafdc007a4fe68a753d6e441f3dcb679a9de`, Core WASM SHA448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377. [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/51579021119) 연결됨·인구4·오류 없음.
