@@ -424,7 +424,7 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       for(const civilizationMaterial of ['Fiber','PlantFood','Stone']){
         const person=r(p({civilizationMaterial}),{lifeStage});
         for(const pose of poses){
-          const {ctx}=canvas();
+          const {ctx,calls}=canvas();
           const attempted=[];
           drawFieldResident(ctx,person,80,120,65,95,{facing:'SW',pose,step:.26},{
             rigResidentsEnabled:true,
@@ -434,7 +434,9 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
             },
             drawResidentFrame:()=>assert.fail('old character artwork appeared'),
           });
-          const expected=pose==='idle'?['idle']:[pose,'idle'];
+          const expected=pose==='idle'||pose==='sleep'?[pose]:[pose,'idle'];
+          if(pose==='sleep')assert.ok(calls.some(c=>c.method==='ellipse'&&c.args[0]===0&&c.args[1]===-1),
+            'confirmed sleep keeps ground contact, never a standing idle fallback');
           assert.deepEqual(attempted,expected.map(action=>[true,false,'SW',action,lifeStage]));
         }
       }

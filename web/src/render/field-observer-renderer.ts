@@ -374,13 +374,12 @@ export function paintFieldWorld(
         const size=adultHeight*(.38+rock*.30);
         // A rock-rich flat plain cannot pretend to be a sheer mountain.
         // Inspect the real surface around this visual rock placement.
-        const slopeSamples=[
+        const steep=i===0&&fieldObservedRockFace([
           sample(c.x,c.y,Math.max(0,u-.1),Math.max(0,v-.1)),
           sample(c.x,c.y,Math.min(1,u+.1),Math.max(0,v-.1)),
           sample(c.x,c.y,Math.max(0,u-.1),Math.min(1,v+.1)),
           sample(c.x,c.y,Math.min(1,u+.1),Math.min(1,v+.1)),
-        ];
-        const steep=i===0&&fieldObservedRockFace(slopeSamples,rock);
+        ],rock);
         addScenery(steep?'cliff':'rock',u,v,
           steep?size*3.8:size);
       }
@@ -625,8 +624,14 @@ export function paintFieldWorld(
     const vectorResident=Boolean(item.resident&&item.frame
       &&typeof ctx.save==='function' &&typeof ctx.translate==='function'
       &&typeof ctx.scale==='function');
-    if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
+    const paintedSleep=vectorResident&&drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
+    if(item.marker?.kind==='resident'&&item.marker.bodyHeight!==undefined){
+      // A missing body must not intercept a same-cell neighbor's upper-body tap.
+      // Keep the original ground footprint; use the shorter body only after a prone rig is drawn.
+      if(paintedSleep==='ground-only')item.marker.bodyHeight=0;
+      else if(paintedSleep==='prone')item.marker.bodyHeight*=.42;
+    }
     if(item.building){
       ctx.drawImage(item.building.image,...item.building.rect,left,top,item.w,item.h);
       if(item.improvement){

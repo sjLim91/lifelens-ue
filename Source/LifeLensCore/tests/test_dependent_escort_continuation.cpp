@@ -2,6 +2,7 @@
 #include <iostream>
 #include <vector>
 #include "lifelens/Simulation.h"
+#include "lifelens/CivilizationDecision.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/CoreNavigation.h"
 using namespace lifelens;
@@ -100,6 +101,53 @@ int main(){
     childToEscort.affection=0.95;
     childToEscort.comfort=0.95;
 
+
+    // A caregiver may already stand at the pit while their dependent is on
+    // the adjacent contact cell. The real paid use needs a return only when
+    // it actually displaced the child from that original position.
+    GridPos adjacentOrigin{};
+    bool foundAdjacent=false;
+    for(const GridPos delta:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+        const GridPos spot{escortHome.x+delta.x,escortHome.y+delta.y};
+        std::vector<GridPos> route;
+        if(!coreGroundTraversable(escortedSnapshot.world,spot)
+           || !buildCoreGroundRoute(escortedSnapshot.world,escortHome,spot,0,route)) continue;
+        adjacentOrigin=spot;
+        foundAdjacent=true;
+        break;
+    }
+    CHECK(foundAdjacent);
+    for(const bool sameOrigin:{false,true}){
+        auto fixture=escortedSnapshot;
+        const auto origin=sameOrigin?escortHome:adjacentOrigin;
+        fixture.runtime.at(escortedChild.id).pos=origin;
+        fixture.world.primitiveSanitationSites.front().pos=escortHome;
+        Simulation nearPit(50505),restoredNearPit(1);
+        CHECK(nearPit.restoreSnapshot(fixture));
+        nearPit.step();
+        auto paid=nearPit.captureSnapshot();
+        const auto& actor=paid.runtime.at(escortParent);
+        CHECK(paid.world.primitiveSanitationSites.front().useCount==1);
+        CHECK(sameGridPos(paid.runtime.at(escortedChild.id).pos,escortHome));
+        CHECK(actor.dependentEscort.active()==!sameOrigin);
+        CHECK(sameOrigin || (actor.dependentEscort.returning
+            && actor.dependentEscort.child==escortedChild.id
+            && sameGridPos(actor.dependentEscort.origin,origin)));
+        std::vector<std::uint8_t> bytes,reopened;
+        SimulationStateSnapshot restored;
+        CHECK(encodeSimulationSnapshot(paid,bytes));
+        CHECK(decodeSimulationSnapshot(bytes,restored)&&restoredNearPit.restoreSnapshot(restored));
+        for(int i=0;i<12;++i){
+            nearPit.step();restoredNearPit.step();
+            CHECK(encodeSimulationSnapshot(nearPit.captureSnapshot(),bytes));
+            CHECK(encodeSimulationSnapshot(restoredNearPit.captureSnapshot(),reopened));
+            CHECK(bytes==reopened);
+        }
+        const auto after=nearPit.captureSnapshot();
+        CHECK(!after.runtime.at(escortParent).dependentEscort.active());
+        CHECK(sameGridPos(after.runtime.at(escortedChild.id).pos,origin));
+        CHECK(after.world.primitiveSanitationSites.front().useCount==1);
+    }
 
     // A timed rest cannot remain active after a real toilet pickup, even on
     // the pickup tick when the child has not moved from the rest position.
@@ -803,6 +851,50 @@ int main(){
         thirstFirst.step();
     CHECK(portableWaterCount(findCharacter(thirstFirst,escortParent)->civilization.inventory)==0);
     CHECK(findCharacter(thirstFirst,escortParent)->needs.thirst<.80);
+
+    // Keep the genuine custody state and start both residents at a real
+    // bank. One remaining unit belongs to the carrier. A second can serve
+    // a thirsty dependent exactly once without ending the return obligation.
+    for(int units:{1,2,3}){
+        auto bank=crisis;
+        ResourceNodeId source=0;
+        for(auto& node:bank.world.resourceNodes){
+            if(node.material!=MaterialKind::Water)continue;
+            node.quantity=0;
+            GridPos access{};
+            if(source || !resolveCivilizationResourceAccessGridPosition(bank.world,node.id,access))continue;
+            source=node.id;
+            node.quantity=units;
+            bank.runtime.at(escortParent).pos=bank.runtime.at(escortedChild.id).pos=access;
+        }
+        CHECK(source!=0);
+        for(auto& person:bank.world.characters){
+            if(person.id==escortParent)person.civilization.inventory=Inventory{};
+            if(person.id==escortedChild.id)person.needs.thirst=.96;
+        }
+        Simulation pair(50505),restored(50505);
+        CHECK(pair.restoreSnapshot(bank));
+        bool paid=false;
+        for(int step=0;step<12 && !paid;++step){
+            pair.step();
+            for(const auto& node:pair.world().resourceNodes){
+                if(node.id!=source || node.quantity==units)continue;
+                CHECK(node.quantity==std::max(0,units-2));
+                CHECK((findCharacter(pair,escortedChild.id)->needs.thirst<.7)==(units>1));
+                paid=true;
+            }
+        }
+        CHECK(paid);
+        CHECK(pair.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        CHECK(encodeSimulationSnapshot(pair.captureSnapshot(),bytes));
+        CHECK(decodeSimulationSnapshot(bytes,decoded) && restored.restoreSnapshot(decoded));
+        pair.step();restored.step();
+        for(const auto& node:pair.world().resourceNodes)
+            if(node.id==source)CHECK(node.quantity==std::max(0,units-2));
+        CHECK(encodeSimulationSnapshot(pair.captureSnapshot(),bytes));
+        CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),replayBytes));
+        CHECK(bytes==replayBytes);
+    }
 
     CHECK(encodeSimulationSnapshot(returning,bytes));
     CHECK(decodeSimulationSnapshot(bytes,decoded));
