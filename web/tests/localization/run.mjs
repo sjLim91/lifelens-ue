@@ -78,6 +78,32 @@ try {
   ]).map(({ repeatCount }) => repeatCount), [2, 1], 'tag order must not change grouping or hide distinct subjects');
   assert.deepEqual(missing, []);
 
+  // Actual Comfort receipts use precisely these distinct gift and direction tags.
+  for (const [tag, label] of [
+    ['injury_care_provision', '부상 주민 물품 지원'],
+    ['PlantFood', '식물성 먹거리'],
+    ['PortableWater', '휴대한 물'],
+    ['given', '전달함'],
+    ['received', '받음'],
+  ]) assert.equal(formatMemoryTag(tag), label);
+  const give = {
+    who: '1', sourceCharacter: '1', source: 'DirectWitness', witnessed: true, minute: 433,
+    what: '다친 주민에게 실제 보유한 생존 물품을 직접 전달했다',
+    tags: ['injury_care_provision', 'PlantFood', 'given'],
+  };
+  const receive = {
+    ...give, who: '2', sourceCharacter: '2',
+    what: '다른 주민이 실제 보유한 생존 물품을 나에게 전달했다',
+    tags: ['injury_care_provision', 'PlantFood', 'received'],
+  };
+  for (const [memory, direction] of [[give, '전달함'], [receive, '받음']]) {
+    const [visible] = summarizeResidentMemories([memory], 3);
+    assert.deepEqual(visible.memory, memory, 'display must not rewrite the stored firsthand receipt');
+    assert.deepEqual(new Set(visible.tags), new Set(['부상 주민 물품 지원', '식물성 먹거리', direction]));
+    assert.equal(formatMemoryText(visible.memory.what), memory.what);
+  }
+  assert.deepEqual(missing, [], 'actual aid tag codes must not produce unregistered-token diagnostics');
+
   // Do not silently treat malformed payloads or a different event as an exchange.
   for (const token of ['exchange:0:3', 'exchange:2:2', 'exchange:02:3', 'exchange:17:3',
     'exchange:2:3:1', 'exchange:2:', 'exchange:9007199254740993:3', 'intersettlement-exchange:2:3']) {

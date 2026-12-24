@@ -540,7 +540,24 @@ bool Simulation::completeContextAction(
                 }
             }
 
-            processCivilizationKnowledgeEvent(actor,result.event);
+            // These committed steps prepare a fire pit; none starts a fire.
+            // Keep their ordinary action receipts separate from a technique demonstration.
+            const bool paidFirePitPreparation = result.event.quantity>0
+                && ((result.facilityAction==FacilityBuildAction::DeliverMaterial
+                     && (result.event.material==MaterialKind::Stone
+                         || result.event.material==MaterialKind::Wood))
+                    || (result.facilityAction==FacilityBuildAction::Fuel
+                        && result.event.material==MaterialKind::Wood));
+            const bool firePitPreparation =
+                result.success && decision.intent==CivilizationIntent::Craft
+                && result.facilityKind==FacilityKind::FirePit
+                && result.event.type==CivilizationEventType::Crafted
+                && result.event.technique==TechniqueId::FireMaking
+                && (result.facilityAction==FacilityBuildAction::Plan
+                    || paidFirePitPreparation);
+            if(!firePitPreparation){
+                processCivilizationKnowledgeEvent(actor,result.event);
+            }
             if(result.event.type==CivilizationEventType::Stored
                && result.event.material!=MaterialKind::Unknown
                && result.event.quantity>0
