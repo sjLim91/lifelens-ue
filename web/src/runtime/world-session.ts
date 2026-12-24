@@ -10,12 +10,14 @@ import type {
   RecentSocialEventsPayload,
   Resident,
   ResidentMemory,
+  ResidentPresentationDirective,
   TerrainWindow,
   WorldObjectsPayload,
   WorldOverview,
 } from './core-types';
 import type { ResidentContinuity } from './resident-continuity';
 import { primitiveStorageDeliveryReceiptMinute, primitiveStorageDeliveryWitness } from './primitive-storage-delivery-evidence';
+import { hasSettledPortableRepair, portableRepairSettlementHint } from './portable-repair-evidence';
 import type { CoreEarthScenarioObservation } from '../earth/core-earth-scenario';
 import type { CoreEarthSolarObservation } from '../earth/core-earth-solar';
 
@@ -52,6 +54,7 @@ export class WorldSession {
   private residentDetailSnapshot: Resident[] = [];
   private lastCompleteResidentMinute: { seed: string; minute: number } | null = null;
   private readonly observedWrapProduction = new Map<string, number>();
+  private readonly observedPortableRepairSettlements = new Map<string, number>();
   private readonly observedStorageDelivery = new Map<string, { minute: number; witness?: ResidentMemory }>();
   private worldActivityRefreshCountdown = 0;
   private worldActivityWindowKey: string | null = null;
@@ -137,6 +140,7 @@ export class WorldSession {
     this.residentDetailSnapshot = [];
     this.lastCompleteResidentMinute = null;
     this.observedWrapProduction.clear();
+    this.observedPortableRepairSettlements.clear();
     this.observedStorageDelivery.clear();
     this.worldActivityRefreshCountdown = 0;
     this.worldActivityWindowKey = null;
@@ -191,9 +195,15 @@ export class WorldSession {
       ? this.core.earthSolar(overview, earthScenario)
       : { available: false };
     let freshResidentDetails = false;
-    let residentRuntimePayload = this.core.residentRuntime();
+    let fallbackDetail: ReturnType<LifeLensCoreBridge['residents']> | undefined;
+    const readFullFallback = () => {
+      const result = this.core.residents();
+      if (result.available !== false && Array.isArray(result.residents)) fallbackDetail = result;
+      return result;
+    };
+    let residentRuntimePayload = this.core.residentRuntime(readFullFallback);
     if (residentRuntimePayload.available === false) {
-      residentRuntimePayload = this.core.residents();
+      residentRuntimePayload = readFullFallback();
     }
 
     const runtimeResidents = residentRuntimePayload.residents ?? [];
@@ -214,6 +224,7 @@ export class WorldSession {
         || this.residentDetailRefreshCountdown <= 0
         || identityChanged);
     const newlyObservedWraps = new Set<string>();
+    const newRepairHints = new Map<string, ResidentPresentationDirective>();
     const newStorageReceipts = new Map<string, number>();
     const observedMinute = overview.minute;
     const confirmedResidentDeaths: Resident[] = [];
@@ -234,6 +245,9 @@ export class WorldSession {
       for (const id of this.observedWrapProduction.keys()) {
         if (!runtimeIds.has(id)) this.observedWrapProduction.delete(id);
       }
+      for (const id of this.observedPortableRepairSettlements.keys()) {
+        if (!runtimeIds.has(id)) this.observedPortableRepairSettlements.delete(id);
+      }
       for (const id of this.observedStorageDelivery.keys()) {
         if (!runtimeIds.has(id)) this.observedStorageDelivery.delete(id);
       }
@@ -250,6 +264,13 @@ export class WorldSession {
           newStorageReceipts.set(resident.id, receiptMinute);
         }
         const action = resident.presentation;
+        const repairHint = portableRepairSettlementHint(resident, action);
+        if (action && repairHint && repairHint.minute < observedMinute
+          && repairHint.minute > (this.observedPortableRepairSettlements.get(resident.id) ?? -1)) {
+          this.observedPortableRepairSettlements.set(resident.id, repairHint.minute);
+          const cached = this.residentDetailSnapshot.find(detail => detail.id === resident.id);
+          if (!cached || !hasSettledPortableRepair(cached, action)) newRepairHints.set(resident.id, action);
+        }
         const minute = action?.issuedMinute;
         // The compact post-execution event has zero token and duration. A
         // failed experiment does not emit a PrimitiveWrap output or quantity.
@@ -278,7 +299,7 @@ export class WorldSession {
     };
 
     if (scheduledDetailRead) {
-      const detailPayload = this.core.residents();
+      const detailPayload = fallbackDetail ?? this.core.residents();
       if (
         detailPayload.available !== false
         && Array.isArray(detailPayload.residents)
@@ -305,10 +326,10 @@ export class WorldSession {
       }
     } else {
       if (this.residentDetailRefreshCountdown > 0) this.residentDetailRefreshCountdown -= 1;
-      if (newlyObservedWraps.size > 0 || newStorageReceipts.size > 0) {
-        // Share a single detail read, at most once per newly observed receipt.
-        // Only its actual witness is used; the ordinary detail cadence is unchanged.
-        const detailPayload = this.core.residents();
+      if (newlyObservedWraps.size > 0 || newStorageReceipts.size > 0 || newRepairHints.size > 0) {
+        // Share one targeted detail read across newly observed settlements.
+        // Keep the ordinary detail cadence and read only once per hint.
+        const detailPayload = fallbackDetail ?? this.core.residents();
         if (detailPayload.available !== false && Array.isArray(detailPayload.residents)) {
           captureDeliveryWitnesses(detailPayload.residents);
           const fittedGarments = new Map(detailPayload.residents.flatMap((resident) => {
@@ -316,14 +337,26 @@ export class WorldSession {
             return newlyObservedWraps.has(resident.id) && wornGarment !== undefined
               ? [[resident.id, wornGarment] as const] : [];
           }));
-          // Only the producer's authoritative garment is advanced. Other
-          // residents and all nongarment detail keep their original cadence.
-          if (fittedGarments.size > 0) this.residentDetailSnapshot = this.residentDetailSnapshot.map((resident) => {
-            const wornGarment = fittedGarments.get(resident.id);
-            return resident.civilization && wornGarment !== undefined
-              ? { ...resident, civilization: { ...resident.civilization, wornGarment } }
-              : resident;
-          });
+          const repairedInventions = new Map(detailPayload.residents.flatMap((resident) => {
+            const hint = newRepairHints.get(resident.id);
+            const invention = resident.civilization?.invention;
+            return hint && invention && hasSettledPortableRepair(resident, hint)
+              ? [[resident.id, invention] as const] : [];
+          }));
+          // Advance only the verified resident's authoritative garment or
+          // paid repair details. Everything else keeps the ordinary cadence.
+          if (fittedGarments.size > 0 || repairedInventions.size > 0) {
+            this.residentDetailSnapshot = this.residentDetailSnapshot.map((resident) => {
+              const wornGarment = fittedGarments.get(resident.id);
+              const invention = repairedInventions.get(resident.id);
+              return resident.civilization && (wornGarment !== undefined || invention !== undefined)
+                ? { ...resident, civilization: { ...resident.civilization,
+                  ...(wornGarment !== undefined ? { wornGarment } : {}),
+                  ...(invention !== undefined ? { invention } : {}),
+                } }
+                : resident;
+            });
+          }
         }
       }
     }

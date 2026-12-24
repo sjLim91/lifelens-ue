@@ -126,6 +126,46 @@ try {
   console.error = originalError;
 }
 console.log('PASS official Core exchange and social provenance render in Korean without exposing ordinal pairs');
+// The exact public Core m488 personal belief was produced by an actual
+// repair at m487. It records an attempt, not a separate receipt or success.
+const actualRepairBelief = 'experienced-action-outcome:Civilization:Experiment:Artifact:18:16209946516319129142';
+const expectedRepairBelief = '발명품 수리 시도에서 얻은 경험';
+const repairBeliefWarnings = [];
+console.error = (...args) => repairBeliefWarnings.push(args.join(' '));
+try {
+  assert.equal(formatBelief(actualRepairBelief), expectedRepairBelief);
+  const repairPrefix = 'experienced-action-outcome:Civilization:Experiment:Artifact:18:';
+  const belief = id => repairPrefix + id;
+  for (const id of ['1', '18446744073709551615']) {
+    assert.equal(formatBelief(belief(id)), expectedRepairBelief);
+  }
+  assert.doesNotMatch(formatBelief(actualRepairBelief), /성공|완료|자재|내구도/);
+  assert.deepEqual(repairBeliefWarnings, []);
+  for (const [raw, display] of [
+    [belief('0'), belief('0')],
+    [belief('01'), belief('01')],
+    [belief('18446744073709551616'), belief('18446744073709551616')],
+    [belief('-1'), belief('-1')],
+    [belief('1.5'), belief('1.5')],
+    [belief('9e9'), belief('9e9')],
+    [belief(''), belief('')],
+    [belief('814:success'), belief('814:success')],
+    [' ' + belief('815'), belief('815')],
+    [belief('816') + '\n', belief('816')],
+    [belief('817').replace('Artifact:18', 'Artifact:018'), belief('817').replace('Artifact:18', 'Artifact:018')],
+    [belief('818').replace('Artifact:18', 'Artifact:20'), belief('818').replace('Artifact:18', 'Artifact:20')],
+    [belief('819').toLowerCase(), belief('819').toLowerCase()],
+  ]) {
+    const before = repairBeliefWarnings.length;
+    assert.equal(formatBelief(raw), `미등록 믿음(${display})`);
+    assert.equal(repairBeliefWarnings.length, before + 1, 'each unfamiliar repair token still produces a diagnostic');
+    assert.match(repairBeliefWarnings.at(-1), /번역 등록 누락: 믿음:/);
+  }
+} finally {
+  console.error = originalError;
+}
+console.log('PASS D17 exact Core repair-attempt belief localizes; noncanonical or neighboring tokens still warn');
+
 // A targeted Sink can enter Interacting before debit and remain active after debit.
 const { residentStatusText } = await source('ui/resident-status.ts');
 const sinkWash = {

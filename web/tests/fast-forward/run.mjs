@@ -494,14 +494,26 @@ console.log('PASS fast-forward yields through one ordinary browser task per batc
     assert.equal(rebases, 1, 'the new hook never rebases the general world or wildlife');
     const pauseEngine = readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8');
     assert.match(pauseEngine, /try\s*{\s*threeWorldRenderer\?\.setFramesSuspended\(true\)/);
-    const recovery = pauseEngine.match(/    try {\n          resumeThreeAfterFastForward\(\);[\s\S]*?          if \(document.visibilityState === 'visible'\) simulationClock\?\.start\(\);\n        }/);
-    assert.ok(recovery,'presentation recovery leaves save and clock in their own finally');
-    const lifecycle=[];
-    new Function('resumeThreeAfterFastForward','saveCheckpoint','simulationClock','document','console',recovery[0])(
-      ()=>{throw Error('synthetic graphics failure');},()=>lifecycle.push('save'),
-      {start:()=>lifecycle.push('clock')},{visibilityState:'visible'},{warn:()=>lifecycle.push('warn')},
-    );
-    assert.deepEqual(lifecycle,['warn','save','clock']);
+    const recovery = pauseEngine.match(/    try {\n          resumeThreeAfterFastForward\(\);[\s\S]*?          if \(authoritativeWorldReady && worldWriterLease\?\.active\) {\n            void saveCheckpoint\(Date.now\(\)\);\n            if \(document.visibilityState === 'visible'\) simulationClock\?\.start\(\);\n          }\n        }/);
+    assert.ok(recovery,'presentation recovery leaves save and clock in their own authority-guarded finally');
+    const exerciseRecovery = new Function('resumeThreeAfterFastForward','saveCheckpoint',
+      'simulationClock','document','console','authoritativeWorldReady','worldWriterLease',recovery[0]);
+    for (const [ready, active, visibility, graphicsError, expected] of [
+      [true, true, 'visible', true, ['warn','save','clock']],
+      [true, true, 'visible', false, ['save','clock']],
+      [true, true, 'hidden', true, ['warn','save']],
+      [true, false, 'visible', true, ['warn']],
+      [false, true, 'visible', true, ['warn']],
+      [false, false, 'visible', false, []],
+    ]) {
+      const lifecycle=[];
+      exerciseRecovery(
+        ()=>{if(graphicsError)throw Error('synthetic graphics failure');},()=>lifecycle.push('save'),
+        {start:()=>lifecycle.push('clock')},{visibilityState:visibility},{warn:()=>lifecycle.push('warn')},
+        ready,{active},
+      );
+      assert.deepEqual(lifecycle,expected,'graphics recovery never authorizes storage or ticking');
+    }
     const resume = pauseEngine.match(/  function resumeThreeAfterFastForward\(\): void {([\s\S]*?)\n  }/);
     assert.ok(resume,'deferred resize is isolated to surviving Three renderer');
     const body=ts.transpileModule(resume[0],{ compilerOptions:{module:ts.ModuleKind.CommonJS} }).outputText;
