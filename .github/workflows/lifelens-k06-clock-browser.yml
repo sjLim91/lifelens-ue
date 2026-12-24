@@ -1,0 +1,74 @@
+name: LifeLens K06 #1600 actual Chromium monotonic clock and authority
+on:
+  push:
+    branches: [validation/k06-monotonic-clock-browser]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lifelens-k06-monotonic-clock-browser
+  cancel-in-progress: false
+jobs:
+  clock:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/k06-monotonic-clock-browser' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: validation
+          sparse-checkout: Tools/k06-clock
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 1b4ec2beb2de6dccc31164f6711ca9bfe80035e8
+          path: stock-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            web/src/runtime/simulation-clock.ts
+            web/src/runtime/lifelens-contract.ts
+            web/src/runtime/generated-core-contract.ts
+            web/src/runtime/offline-world-store.ts
+            web/src/runtime/world-writer-lease.ts
+            web/src/observer-engine.ts
+            web/src/state/fast-forward.ts
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 02d49795a410a751152cc1db2f7076501da05edc
+          path: candidate-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            web/src/runtime/simulation-clock.ts
+            web/src/runtime/lifelens-contract.ts
+            web/src/runtime/generated-core-contract.ts
+            web/src/runtime/offline-world-store.ts
+            web/src/runtime/world-writer-lease.ts
+            web/src/observer-engine.ts
+            web/src/state/fast-forward.ts
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 9971b2e0e88eacb4209e80123a34aeb6dc9b1142
+          path: pages
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            index.html
+            runtime/lifelens_core.js
+            runtime/lifelens_core.wasm
+            runtime/RUNTIME_COMMIT.txt
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Exact product clock and native browser lease storage controls
+        run: bash validation/Tools/k06-clock/run.sh
+      - name: Preserve actual original observations or failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: k06-clock-${{ github.run_id }}
+          path: evidence-k06-clock/
+          if-no-files-found: warn
+          retention-days: 7
