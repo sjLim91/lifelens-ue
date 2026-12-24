@@ -1,0 +1,59 @@
+name: LifeLens A08 adjacent dependent return in normal mobile Chromium
+on:
+  push:
+    branches: [validation/a08-1575-d33-product-browser]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: lifelens-a08-1575-product-browser
+  cancel-in-progress: false
+jobs:
+  paired-ui:
+    if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/a08-1575-d33-product-browser' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: validation
+          sparse-checkout: Tools/a08-1575-product
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 3fe1956693d0d56f8b5747eb4306c99131f1a418
+          path: candidate
+          sparse-checkout: |
+            Source/LifeLensCore
+            web
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 8fabbbc6a78b92c3de3580a419d0e2b9615ec3ee
+          path: pages
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d33daf8ae7f56c029696f8e79b7f11cd8901f099
+          path: stock-source
+          sparse-checkout: |
+            Source/LifeLensCore
+            web
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Pinned real product bytes and exact Core snapshot oracle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash validation/Tools/a08-1575-product/run.sh
+      - name: Preserve original observations or first failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a08-1575-product-${{ github.run_id }}
+          path: evidence-a08-1575/
+          if-no-files-found: warn
+          retention-days: 7
