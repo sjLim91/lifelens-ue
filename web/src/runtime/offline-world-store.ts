@@ -272,23 +272,46 @@ async function commitCheckpoint(
   try {
     const committed = await new Promise<PersistedWorld>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
       let stored: PersistedWorld;
       let ordinaryRequestError: DOMException | null = null;
-      tx.oncomplete = () => resolve(stored);
-      tx.onabort = () => reject(tx.error ?? ordinaryRequestError ?? Error('월드 저장이 취소됐습니다.'));
+      let failure: unknown;
+      let failed = false;
+      // An IDB request error precedes the transaction's actual abort event.
+      // Keep the first failure but do not settle the write (or release its
+      // exclusive writer lock via teardown) until the browser settles the tx.
+      const rememberFailure = (error: unknown) => {
+        if (!failed) { failed = true; failure = error; }
+      };
+      tx.oncomplete = () => { if (failed) reject(failure); else resolve(stored); };
+      tx.onabort = () => reject(failed ? failure
+        : tx.error ?? ordinaryRequestError ?? Error('월드 저장이 취소됐습니다.'));
       tx.onerror = event => {
         if (ordinaryExit) {
           // An aborted put can report AbortError on the request before
           // transaction.error is populated. Wait for the actual abort.
           ordinaryRequestError ??= (event.target as IDBRequest | null)?.error ?? null;
-        } else reject(tx.error ?? Error('월드 저장에 실패했습니다.'));
+        } else rememberFailure(tx.error ?? Error('월드 저장에 실패했습니다.'));
       };
-      const get = store.get(PRIMARY_KEY);
+      const abortAfterFailure = (error: unknown) => {
+        rememberFailure(error);
+        try { tx.abort(); } catch (abortError) {
+          // Native InvalidStateError is already committing/finished. Terminal
+          // callbacks were registered before making requests, so a pending
+          // transaction will still settle, or it has already settled.
+          if (abortError instanceof DOMException && abortError.name === 'InvalidStateError') return;
+          reject(failure);
+        }
+      };
+      let store: IDBObjectStore;
+      let get: IDBRequest;
+      try {
+        store = tx.objectStore(STORE_NAME);
+        get = store.get(PRIMARY_KEY);
+      } catch (error) { abortAfterFailure(error); return; }
       get.onerror = () => {
         // Unhandled IndexedDB request errors abort the transaction by default.
         // If the request failed because it was already aborted, abort() throws.
-        reject(get.error ?? Error('기존 월드 기록을 확인하지 못했습니다.'));
+        rememberFailure(get.error ?? Error('기존 월드 기록을 확인하지 못했습니다.'));
       };
       get.onsuccess = () => {
         try {
@@ -320,8 +343,7 @@ async function commitCheckpoint(
           stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };
           store.put(stored);
         } catch (error) {
-          reject(error);
-          tx.abort();
+          abortAfterFailure(error);
         }
       };
     });
