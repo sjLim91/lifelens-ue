@@ -1,6 +1,15 @@
 import type { ResidentPresentationDirective } from '../runtime/core-types';
 import type { FieldActionPose } from './field-resident-presentation';
 
+export function formingPottery(p:ResidentPresentationDirective){
+  return p.active===true && p.kind==='Civilization' && p.phase==='Interacting'
+    && p.civilizationIntent==='Experiment' && p.civilizationExperiment==='ComposeMaterials'
+    && p.formingClayBowl===true && p.civilizationMaterial==='Clay'
+    && p.facilityAction==='None' && p.hasTargetGrid===false
+    && typeof p.contextActionToken==='string' && /^[1-9]\d{0,19}$/.test(p.contextActionToken)
+    && typeof p.civilizationResourceNode==='string' && /^[1-9]\d{0,19}$/.test(p.civilizationResourceNode);
+}
+
 // The existing action resolver owns contact and tool eligibility. A detail can
 // only refine an already accepted pose. None of these tracks creates a prop.
 export function gestureFor(pose:FieldActionPose,p?:ResidentPresentationDirective){
@@ -35,6 +44,7 @@ export function gestureFor(pose:FieldActionPose,p?:ResidentPresentationDirective
     if(action==='Work')return 'join';
   }
   if(pose==='craft'){
+    if(formingPottery(p))return 'pottery';
     // Experiment subtypes carry stronger evidence than a generic technique.
     const technique=p.civilizationIntent==='Experiment'?p.civilizationExperiment:p.civilizationTechnique;
     switch(technique){
@@ -77,6 +87,8 @@ const tracks:Record<Gesture,Track>={
   twist:[.31,.72,[1,5,2,9,-13,3,10,-13],[1,6,4,12,-9,4,8,-16],[0,4,9,7,-15,9,13,-9]],
   weave:[.3,.63,[2,4,11,10,-12,8,9,-8],[3,5,-3,13,-10,8,10,-13],[2,5,9,9,-8,-2,13,-11]],
   knap:[.36,.49,[3,5,8,9,-7,4,9,-12],[2,4,12,9,5,3,10,-12],[5,8,1,10,-11,3,10,-12]],
+  // Press the centre, brace the underside and draw up the rim.
+  pottery:[.32,.69,[6,8,6,12,-5,5.5,13,-17],[9,11,1,13,-9,5.5,12,-17],[7,9,7,15,-8,5.5,14,-16]],
   shape:[.29,.71,[5,7,6,10,-16,6,12,-16],[5,8,4,13,-11,4,9,-11],[3,6,2,9,-7,2,12,-7]],
   rub:[.28,.64,[6,10,2,9,-9,2,9,-15],[8,11,2,13,-16,2,8,-16],[8,11,2,8,-17,2,13,-17]],
   bind:[.34,.74,[2,4,4,9,-10,4,10,-10],[2,6,0,13,-6,4,10,-10],[2,7,-3,10,-15,4,9,-9]],

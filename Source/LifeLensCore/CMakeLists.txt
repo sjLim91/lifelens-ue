@@ -208,6 +208,7 @@ lifelens_add_test(test_context_action_completion)
 
 lifelens_add_test(test_context_action_competing_parenting)
 lifelens_add_test(test_dependent_care_priority)
+lifelens_add_test(test_dependent_intake_risk)
 lifelens_add_test(test_dependent_deprivation_mortality)
 
 lifelens_add_test(test_core_save_load)
@@ -248,6 +249,10 @@ lifelens_add_test(test_primitive_storage_progression)
 lifelens_add_test(test_tool_effectiveness)
 lifelens_add_test(test_emergent_artifacts)
 lifelens_add_test(test_practiced_refinement)
+lifelens_add_test(test_practiced_work_demand)
+lifelens_add_test(test_artifact_apprenticeship)
+lifelens_add_test(test_record_inheritance)
+lifelens_add_test(test_family_record_production)
 lifelens_add_test(test_artifact_production_replay)
 lifelens_add_test(test_presentation_experiment)
 

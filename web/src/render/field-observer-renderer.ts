@@ -315,7 +315,7 @@ export function paintFieldWorld(
     marker?:FieldMarker;selected?:boolean;label?:string;
     building?:LoadedBuilding;
     improvement?:LoadedBuilding;
-    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
+    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame;springOwner?:TerrainChunk};
     resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
@@ -374,13 +374,12 @@ export function paintFieldWorld(
         const size=adultHeight*(.38+rock*.30);
         // A rock-rich flat plain cannot pretend to be a sheer mountain.
         // Inspect the real surface around this visual rock placement.
-        const slopeSamples=[
+        const steep=i===0&&fieldObservedRockFace([
           sample(c.x,c.y,Math.max(0,u-.1),Math.max(0,v-.1)),
           sample(c.x,c.y,Math.min(1,u+.1),Math.max(0,v-.1)),
           sample(c.x,c.y,Math.max(0,u-.1),Math.min(1,v+.1)),
           sample(c.x,c.y,Math.min(1,u+.1),Math.min(1,v+.1)),
-        ];
-        const steep=i===0&&fieldObservedRockFace(slopeSamples,rock);
+        ],rock);
         addScenery(steep?'cliff':'rock',u,v,
           steep?size*3.8:size);
       }
@@ -479,11 +478,11 @@ export function paintFieldWorld(
       resident,frame);
   }
   const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
-  const wetAt=(x:number,y:number)=>{
+  const wetAt=(x:number,y:number,springOwner?:TerrainChunk,knownChunk?:TerrainChunk)=>{
     const cx=Math.floor(x/span),cy=Math.floor(y/span);
-    const chunk=byChunk.get(cx+':'+cy);
-    if(!chunk||!(chunk.waterKind==='River'||chunk.waterKind==='Lake'
-      ||chunk.waterKind==='Stream'||chunk.waterKind==='Wetland'))return false;
+    const chunk=knownChunk??byChunk.get(cx+':'+cy);
+    if(!chunk||(springOwner?chunk!==springOwner:!(chunk.waterKind==='River'||chunk.waterKind==='Lake'
+      ||chunk.waterKind==='Stream'||chunk.waterKind==='Wetland')))return false;
     return fieldInlandWaterClearance(chunk,x/span-cx,y/span-cy)>=-1e-9;
   };
   wildlifeMotion?.retain(animals);
@@ -493,12 +492,19 @@ export function paintFieldWorld(
       || !Number.isFinite(animal.gridX+animal.gridY))continue;
     seenAnimals.add(animal.id);
     const fish=animal.species==='FreshwaterFish';
-    // Render only actual owned freshwater positions. An animation sample may
-    // not cut through a bank; fall back to the real endpoint in that case.
-    if(fish&&!wetAt(animal.gridX,animal.gridY))continue;
+    // Only the active projected path can safely reveal Spring fish. Keep the
+    // existing legacy/no-mask behavior and never use another chunk's mask.
+    let springOwner:TerrainChunk|undefined;
+    if(fish){
+      const cx=Math.floor(animal.gridX/span),cy=Math.floor(animal.gridY/span);
+      const owner=byChunk.get(cx+':'+cy);
+      if(owner?.waterKind==='Spring'&&terrainPainter?.hasSpringFishMask(cx,cy))springOwner=owner;
+      // An animation sample may not cross the bank: use the actual endpoint.
+      if(!owner||!wetAt(animal.gridX,animal.gridY,springOwner,owner))continue;
+    }
     const frame=wildlifeMotion?.frame(animal,nowMs,options.paused===true);
     const targetX=frame?.gridX??animal.gridX,targetY=frame?.gridY??animal.gridY;
-    const wetFrame=!fish||wetAt(targetX,targetY);
+    const wetFrame=!fish||wetAt(targetX,targetY,springOwner);
     const x=wetFrame?targetX:animal.gridX,y=wetFrame?targetY:animal.gridY;
     const elevation=sampleGrid(x,y);
     if(elevation===null)continue;
@@ -511,7 +517,7 @@ export function paintFieldWorld(
       if(!Number.isFinite(size))continue;
       const item=put(name,p,size,size,{kind:'animal',id:animal.id,x:p.x,y:p.y,
         radius:Math.max(8,size*.32),bodyHeight:size*.65});
-      if(item)item.wildlife={animal,frame};
+      if(item)item.wildlife={animal,frame,springOwner};
     }else if(name){
       const height=adultHeight*(name==='deer'?.92:.22);
       const width=fieldArtworkWidth(name,height);
@@ -595,8 +601,11 @@ export function paintFieldWorld(
   }
   for(const item of items) {
     if(item.wildlife){
-      const {animal,frame}=item.wildlife;
-      const painted=art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w);
+      const {animal,frame,springOwner}=item.wildlife;
+      const painted=springOwner
+        ? terrainPainter?.paintSpringFish(ctx,springOwner.x,springOwner.y,
+          ()=>art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w)===true)
+        : art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w);
       if(painted && item.name)result.sprites[item.name]++;
       continue;
     }
@@ -615,8 +624,14 @@ export function paintFieldWorld(
     const vectorResident=Boolean(item.resident&&item.frame
       &&typeof ctx.save==='function' &&typeof ctx.translate==='function'
       &&typeof ctx.scale==='function');
-    if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
+    const paintedSleep=vectorResident&&drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
+    if(item.marker?.kind==='resident'&&item.marker.bodyHeight!==undefined){
+      // A missing body must not intercept a same-cell neighbor's upper-body tap.
+      // Keep the original ground footprint; use the shorter body only after a prone rig is drawn.
+      if(paintedSleep==='ground-only')item.marker.bodyHeight=0;
+      else if(paintedSleep==='prone')item.marker.bodyHeight*=.42;
+    }
     if(item.building){
       ctx.drawImage(item.building.image,...item.building.rect,left,top,item.w,item.h);
       if(item.improvement){

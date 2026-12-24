@@ -3,6 +3,7 @@ import {
   formatLocationText,
   formatMemoryTag,
   formatMemoryText,
+  gatherAssessmentPayload,
 } from '../localization/korean';
 
 export interface VisibleResidentMemory {
@@ -21,15 +22,15 @@ function recall(memory: ResidentMemory): number {
   return Number.isFinite(Number(value)) ? Number(value) : 0;
 }
 
-function visibleTags(memory: ResidentMemory): string[] {
+function visibleTags(tags: string[]): string[] {
   return Array.from(new Set(
-    (memory.tags ?? [])
+    tags
       .map(formatMemoryTag)
       .filter((tag): tag is string => Boolean(tag)),
   )).sort((a, b) => a.localeCompare(b, 'ko'));
 }
 
-function semanticKey(memory: ResidentMemory, tags: string[]): string {
+function semanticKey(memory: ResidentMemory, tags: string[], evidenceKey: string | null): string {
   return [
     memory.who ?? '',
     memory.source ?? 'unknown',
@@ -38,6 +39,7 @@ function semanticKey(memory: ResidentMemory, tags: string[]): string {
     formatMemoryText(memory.what),
     formatLocationText(memory.where),
     tags.join('|'),
+    evidenceKey ?? '',
   ].join('\u0001');
 }
 
@@ -54,8 +56,12 @@ export function summarizeResidentMemories(
 
   const groups = new Map<string, VisibleResidentMemory>();
   for (const memory of memories) {
-    const tags = visibleTags(memory);
-    const key = semanticKey(memory, tags);
+    const rawTags = memory.tags ?? [];
+    const evidence = memory.witnessed === true && memory.source === 'DirectWitness'
+      && memory.who && memory.who === memory.sourceCharacter
+      ? gatherAssessmentPayload(memory.what, memory.where, memory.minute, rawTags) : null;
+    const tags = visibleTags(evidence ? rawTags.slice(0, 1) : rawTags);
+    const key = semanticKey(memory, tags, evidence);
     const existing = groups.get(key);
     if (!existing) {
       groups.set(key, { memory, tags, repeatCount: 1 });
