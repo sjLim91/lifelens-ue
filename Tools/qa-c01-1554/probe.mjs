@@ -251,32 +251,64 @@ try{
       return v?.centerChunkX===x && v.centerChunkY===y && q.options.terrain.centerChunkX===x
         && q.options.terrain.centerChunkY===y && (v.panX??0)===0 && (v.panZ??0)===0;
     },center),'camera and terrain center',30000);
-    const capturePage=async pixelDelta=>{
+    const capturePage=async (pixelDelta,phaseMs)=>{
       const q=await window.c01QA,o=q.options,r=q.renderer,c=r.canvas, ctx=c.getContext('2d');
       const rgba=()=>ctx.getImageData(0,0,c.width,c.height).data;
       const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
       const png=()=>c.toDataURL('image/png').split(',')[1];
       // No await between redraws: no tick, input, or image arrival can interleave.
+      // This is a renderer input, not Core time or the browser/watchdog clock. The
+      // paused draw does not advance it. Never invent it if the contract changed.
+      if(!o.paused || !Object.hasOwn(r,'motionTime') || !Number.isFinite(r.motionTime))
+        throw Error('missing paused presentation phase');
+      const nativePhase=r.motionTime;
+      if(phaseMs!==null && (!Number.isFinite(phaseMs)||phaseMs<0))throw Error('invalid presentation phase');
+      const renderPhase=phaseMs??nativePhase;
       let a,b,a2,orig,muted,box,view;
       try{
+        r.motionTime=renderPhase;
         q.mode='record';q.draws=[];r.draw(o); a=rgba();orig=png();box=q.draws.slice();
         q.mode='silence';r.draw(o); b=rgba();muted=png();
-      } finally{q.mode=null;r.draw(o);a2=rgba();view=r.last.view;}
+      } finally{
+        try{
+          q.mode=null;r.draw(o);a2=rgba();view=r.last.view;
+          if(r.motionTime!==renderPhase)throw Error('presentation phase advanced during paused capture');
+        }finally{r.motionTime=nativePhase;}
+      }
       const delta=pixelDelta(a,b,c.width,c.height,box);
       const w=q.store.getSnapshot();
-      return {generation:window.c01CoreTrace.generation,seed:o.terrain.worldSeed,minute:o.worldMinute,living:w.residents.filter(r=>r.alive!==false).length,paused:o.paused,
+      return {renderPhase,nativePhase,generation:window.c01CoreTrace.generation,seed:o.terrain.worldSeed,minute:o.worldMinute,living:w.residents.filter(r=>r.alive!==false).length,paused:o.paused,
         view,positiveCell:o.terrain.chunks.some(z=>z.x===27 && z.y===32 && z.rockCoverage01>=1/3 && !['Ocean','Lake'].includes(z.waterKind)),
         terrainSha:await digest(new TextEncoder().encode(JSON.stringify(o.terrain.chunks))),rockDraws:box,delta,
         normal:await digest(a),normalRepeat:await digest(a2),muted:await digest(b),png:[orig,muted]};
     };
-    const capture=()=>page.evaluate('('+capturePage.toString()+')('+pixelDelta.toString()+')');
+    const capture=phase=>page.evaluate('('+capturePage.toString()+')('+pixelDelta.toString()+','+JSON.stringify(phase)+')');
+    // Preserve the original, unaligned screenshot and render clock independently.
+    const raw=await capture(null);
+    await writeFile(resolve(out,label+'-unmatched-clock.json'),JSON.stringify({
+      nativePhase:raw.nativePhase,renderPhase:raw.renderPhase,normal:raw.normal,muted:raw.muted,
+      normalRepeat:raw.normalRepeat,minute:raw.minute},null,2)+'\n',{flag:'wx'});
+    await writeFile(resolve(out,label+'-unmatched.png'),Buffer.from(raw.png[0],'base64'),{flag:'wx'});
     let got;
     for(let attempt=0;attempt<12;attempt++){
-      got=await capture();
+      got=await capture(1000);
       if(got.rockDraws.length>=2&&got.delta.meaningful>=8&&got.delta.outside===0&&got.normal===got.normalRepeat)break;
       await page.waitForTimeout(250); // bounded atlas convergence, not a timing sample
     }
-    const {png,generation,...data}=got;
+    // Positive time control at a second phase: repeat both full, strict cross-arm
+    // comparisons, not just the rock mask at a single selected phase.
+    const alt=await capture(1450);
+    assert.equal(alt.renderPhase,1450);assert.equal(alt.normal,alt.normalRepeat);
+    assert(alt.delta.meaningful>=8&&alt.delta.outside===0);assert(alt.rockDraws.length>=2);
+    assert.equal(alt.generation,got.generation);assert.equal(alt.minute,got.minute);
+    assert.equal(got.renderPhase,1000);
+    assert.equal(alt.nativePhase,got.nativePhase,'paused presentation phase was not restored');
+    assert.notEqual(alt.normal,got.normal,'time control had no visible effect in this scene');
+    await writeFile(resolve(out,label+'-phase1450.png'),Buffer.from(alt.png[0],'base64'),{flag:'wx'});
+    await writeFile(resolve(out,label+'-phase1450-without-rock.png'),Buffer.from(alt.png[1],'base64'),{flag:'wx'});
+    const {png,generation,nativePhase,...data}=got;
+    const {png:_pixels,generation:_doc,nativePhase:_host,...second}=alt;
+    data.secondPhase=second;
     await writeFile(resolve(out,label+'.json'),JSON.stringify({data,generation,boot,documents,wire,errors},null,2)+'\n',{flag:'wx'});
     assert.equal(generation,boot.generation,'document reloaded after Core proof; no cross-document evidence');
     for(const [j,p] of png.entries())
