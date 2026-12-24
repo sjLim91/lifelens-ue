@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-25 00:34 KST — D17 일수 건너뛰기 결과 안내
+
+- [#1602](https://github.com/sjLim91/lifelens-ue/pull/1602) 제품 기준 [`684bf687`](https://github.com/sjLim91/lifelens-ue/commit/684bf68747cbb2041951c769d5ac56c69d2b6b5d), [Pages 배포](https://github.com/sjLim91/lifelens-ue/actions/runs/51613920357) `1214cb47`. 기존 Core와 저장 형식은 유지했다. 검증 범위는 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)의 D17 행에 기록했다.
+- D17 후속 확인 시 상세 사건 없이 가구 수 등 집계만 바뀐 자연 진행 사례에서 결과 표와 안내 문구를 함께 확인한다. 비교용으로 변화가 없는 경우도 확인한다.
+- 아래 12월 24일 기록의 [#1534](https://github.com/sjLim91/lifelens-ue/pull/1534)는 `d532f5bf`에 병합됐다. 후속 [#1575](https://github.com/sjLim91/lifelens-ue/pull/1575)와 [#1595](https://github.com/sjLim91/lifelens-ue/pull/1595)는 각각 병합 전 최신 main과 선행 Core를 다시 대조한다.
+
 ## 2026-12-24 21:24 KST — 공개 11건 중 후속 3건
 
 - 공개 main `1b4ec2beb2de6dccc31164f6711ca9bfe80035e8`, Pages `9971b2e0e88eacb4209e80123a34aeb6dc9b1142`, Core e8ed/ceffc7cf 유지. [외부 실제 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/51584120428) 연결됨·인구4·오류 없음.
