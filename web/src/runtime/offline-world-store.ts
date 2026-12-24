@@ -210,7 +210,7 @@ function clockKeyFromExactPredecessor(
   return record;
 }
 
-type RestoredWriter = { predecessor: PersistedWorld; lease: WorldWriterLease };
+type CheckpointWriter = { lease: WorldWriterLease; restoredPredecessor?: PersistedWorld };
 
 type OrdinaryExitPromotion = {
   lease: WorldWriterLease;
@@ -245,8 +245,10 @@ export async function promoteOrdinaryExitCheckpoint(
 }
 
 
-export function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
-  return commitCheckpoint(record, expectedBase);
+export function writePersistedWorld(
+  record: PersistedWorld, expectedBase?: PersistedWorld, lease?: WorldWriterLease,
+): Promise<void> {
+  return commitCheckpoint(record, expectedBase, lease && { lease });
 }
 
 // A new document has no prior commit of its own. Only the current Web Lock
@@ -256,16 +258,16 @@ export function writeRestoredCheckpointAfterClockRollback(
   predecessor: PersistedWorld,
   lease: WorldWriterLease,
 ): Promise<void> {
-  return commitCheckpoint(record, undefined, { predecessor, lease });
+  return commitCheckpoint(record, undefined, { restoredPredecessor: predecessor, lease });
 }
 
 async function commitCheckpoint(
   record: PersistedWorld,
   expectedBase?: PersistedWorld,
-  restored?: RestoredWriter,
+  writer?: CheckpointWriter,
   ordinaryExit?: OrdinaryExitPromotion,
 ): Promise<void> {
-  const requiredLease = ordinaryExit?.lease ?? restored?.lease;
+  const requiredLease = ordinaryExit?.lease ?? writer?.lease;
   if (requiredLease && !requiredLease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
   if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
@@ -335,8 +337,8 @@ async function commitCheckpoint(
             throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
           const next = expectedBase ? record
             : clockKeyFromExactPredecessor(
-                record, current, restored ? restored.predecessor : documentCommit, validateCurrent);
-          if (restored && next === record)
+                record, current, writer?.restoredPredecessor ?? documentCommit, validateCurrent);
+          if (writer?.restoredPredecessor && next === record)
             throw Error('복원한 월드 저장본의 정확한 후속 체크포인트만 저장할 수 있습니다.');
           assertCheckpointProgressWithCurrentValidator(current, next, validateCurrent);
           if (ordinaryExit) ordinaryExit.exactVerified = true;
