@@ -6,7 +6,7 @@ const [runtime,m480,out]=process.argv.slice(2);
 const h=x=>createHash('sha256').update(x).digest('hex');
 const js=read(join(runtime,'lifelens_core.js')),wasmBinary=read(join(runtime,'lifelens_core.wasm'));
 assert.equal(h(js),'d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642');
-assert.equal(h(wasmBinary),'65a4a8682cfbbf99c6c144f81df1d8973e1920ef2e6aaff3d8989505112c9121');
+assert.equal(h(wasmBinary),'2fc52dd8d4c88ecc64a3dc2b2f19d538bfcb1064ae259104b94a8a05674c259c');
 const repairInput=Buffer.from(read(m480,'utf8').trim(),'base64');
 assert.deepEqual([repairInput.length,h(repairInput)],[16877,'19c77127c9f3d2453c61101768f06cb73a3041a150ab2d4aa863423a0467af03']);
 globalThis.window=globalThis;globalThis.document={currentScript:null};globalThis.fetch=async()=>{throw Error('no external requests');};
@@ -49,4 +49,4 @@ for(const kind of ['repair','normal']){
 }
 mkdir(out,{mode:0o700,recursive:true});
 for(const [name,data] of files)write(join(out,name),data,{flag:'wx',mode:0o600});
-console.log(JSON.stringify({scope:'generated locally on exact same pinned 65a4a868 Core; one naturally selected plan, one synthetic paid-repair control; save bodies never printed',results},null,2));
+console.log(JSON.stringify({scope:'generated locally on exact same pinned 2fc52dd8 Core; one naturally selected plan, one synthetic paid-repair control; save bodies never printed',results},null,2));

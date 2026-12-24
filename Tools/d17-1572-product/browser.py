@@ -3,11 +3,11 @@ import base64, hashlib, json, os, pathlib, re, sys
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 CORE_JS='d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642'
-CORE_WASM='65a4a8682cfbbf99c6c144f81df1d8973e1920ef2e6aaff3d8989505112c9121'
-DRAFT_TREE='38766566db44b67ff3374e37b85bbbb5f7d7bb7a'
-DRAFT_HEAD='bd7f8099e28ece9e6d7ad41abb29aeb3c00d2188'
-MAIN='4133cf67db71cc913f172357420b62619dbdbc4f'
-MAIN_TREE='39c2c70089de1b6e2b344ae3a4b9b6ddda7628a6'
+CORE_WASM='2fc52dd8d4c88ecc64a3dc2b2f19d538bfcb1064ae259104b94a8a05674c259c'
+DRAFT_TREE='2feafaa52ee079d515370ca858f298fbf9d326e7'
+DRAFT_HEAD='e677674fae8d68c63bcbf0a2f426c3cdbff84e21'
+MAIN='d33daf8ae7f56c029696f8e79b7f11cd8901f099'
+MAIN_TREE='c5c026f434d1ca908e018c944cd2513b50b4de82'
 NATURAL_IN='889d0f129dd9eb4078ad093d118073dbbead4a200f1a7ebc40ab6ead119f07e3'
 NATURAL_OUT='b3b11b1c249cdf38eec858eed05afcc30e5ccdd56756a2f82e648088f6049769'
 PENDING='제작품 수리 시도 · 준비 중'
@@ -225,12 +225,13 @@ def main(argv):
     out=pathlib.Path(out);out.mkdir()
     from playwright.sync_api import sync_playwright,expect
     with sync_playwright() as pw:
-        chrome=pw.chromium.launch(executable_path=chrome,chromium_sandbox=True,headless=True,env={
+        chrome=pw.chromium.launch(executable_path=chrome,chromium_sandbox=True,headless=True,args=['--enable-automation'],env={
           k:os.environ[k] for k in ('PATH','HOME','TMPDIR','LANG','LC_ALL','XDG_DATA_HOME','XDG_CACHE_HOME') if k in os.environ})
         try:
             check(chrome.version=='159.0.8154.58','fixed previously proven official Chrome not available')
             cdp=chrome.new_browser_cdp_session()
             flags=cdp.send('Browser.getBrowserCommandLine')['arguments']
+            check('--enable-automation' in flags,'normal automation diagnostics unavailable')
             check(not any(x in flags for x in ('--no-sandbox','--disable-setuid-sandbox','--disable-namespace-sandbox','--disable-seccomp-filter-sandbox')),'Chrome sandbox disabled')
             page=chrome.new_page();page.goto('chrome://sandbox/')
             info=page.locator('body').inner_text()
@@ -243,7 +244,7 @@ def main(argv):
                 for kind,fixture in [('paid-repair',repair),('ordinary-plan',natural)]:
                     try:rows.append(observe(chrome,expect,arm,url.rstrip('/'),fixture,out,m[arm],kind))
                     except Exception as exc:fail.append({'arm':arm,'kind':kind,'error':str(exc)})
-                    report={'scope':'#1572 candidate 35d2db26, same 65a4a868 #1592 official Core and fresh tab durable restore; actual mobile-sized Chromium, bounded clock, separate receipt and save; not physical phone or deployed candidate',
+                    report={'scope':'#1572 candidate e677674f/tree2feafaa5, same 2fc52dd8 #1593 E14 official Core and fresh tab durable restore; actual mobile-sized Chromium, bounded clock, separate receipt and save; not physical phone or deployed candidate',
                       'version':chrome.version,'rows':rows,'buildPins':m,'failures':fail}
                     (out/'readout.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
             check(len(rows)==4 and not fail,'missing genuine cases, read original evidence')

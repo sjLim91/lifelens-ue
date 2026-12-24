@@ -324,7 +324,11 @@ inline CultivationDemandObservation observeCultivationDemand(
         1,(result.localResidents+CultivationResidentsPerPlot-1)
             /CultivationResidentsPerPlot);
     result.committedPlots=operationalCultivatedPlotCountNear(world,center);
-    if(cultivatedPlotProjectNear(world,center)!=nullptr) ++result.committedPlots;
+    for(const auto& plot:world.facilities){
+        if(plot.kind==FacilityKind::CultivatedPlot
+           && (plot.state==FacilityState::Planned || plot.state==FacilityState::UnderConstruction)
+           && manhattan(plot.pos,center)<=CultivationServiceRadiusGrid) ++result.committedPlots;
+    }
 
     result.localFoodUnits=
         cultivationLocalFoodUnits(world,center,population);
@@ -482,6 +486,7 @@ inline bool tendCultivatedPlot(
        || !facilityOperationalAndActive(facility)
        || !facility.cropPlanted
        || facility.cropHarvestUnits>0
+       || facility.cropCare01>=1.0
        || !hasUsableCultivationDiggingStick(worker.civilization.inventory)) return false;
 
     facility.cropCare01=cultivationClamp01(
