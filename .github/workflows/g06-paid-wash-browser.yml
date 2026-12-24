@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 8
           persist-credentials: false
       - name: Check out immutable current public runtime and actual character assets
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
