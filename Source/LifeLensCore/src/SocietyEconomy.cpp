@@ -65,10 +65,7 @@ bool residentQualifiesForInstitution(
                 || residentHasSocietyAssociation(
                     book,resident.id,"apprenticeship:");
         case SocietyInstitutionKind::ProductionNetwork:
-            return society.role==SocietyRole::Forager
-                || society.role==SocietyRole::Craftsperson
-                || society.role==SocietyRole::Farmer
-                || society.role==SocietyRole::Metallurgist;
+            return residentEligibleForProductionNetwork(resident,society.role);
         case SocietyInstitutionKind::StorageCommons:
             return society.role==SocietyRole::Storekeeper
                 || resident.civilization.knowledge.knowsAtLeast(
