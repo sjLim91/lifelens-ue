@@ -1008,6 +1008,12 @@ export function formatBelief(value: string | undefined): string {
   if (text === 'experienced-action-outcome:Civilization:Craft:None:Work') {
     return '시설 공사 시도에서 얻은 경험';
   }
+  // The Core belief records experience of a RepairArtifact attempt; it
+  // is not the paid repair receipt and need not imply a successful repair.
+  const artifactRepair = value === text
+    ? text.match(/^experienced-action-outcome:Civilization:Experiment:Artifact:18:([1-9]\d{0,19})$/)?.[1]
+    : undefined;
+  if (artifactRepair && isObservedId(artifactRepair)) return '발명품 수리 시도에서 얻은 경험';
   const artifactRead = text.match(/^experienced-action-outcome:Civilization:Experiment:Artifact:21:(.+)$/)?.[1];
   if (artifactRead && artifactRead !== '0' && isObservedId(artifactRead)) return '제작 기록 읽기 시도에서 얻은 경험';
 

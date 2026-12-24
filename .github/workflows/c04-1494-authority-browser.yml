@@ -22,17 +22,17 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 2be6689ab4a55bda413331231cea61830fbaa8c5
+          ref: 9565dee48d1c12f11ae1142912bcb105080b29e7
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: d33daf8ae7f56c029696f8e79b7f11cd8901f099
+          ref: 1a495ce3330128e7b645352f34d44ad48d7a2c13
           path: stock
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 8fabbbc6a78b92c3de3580a419d0e2b9615ec3ee
+          ref: e8a5a0587669e066fc9ceb165e8ae988a7109d12
           path: pages
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020

@@ -8,7 +8,7 @@ import {pins} from './check.mjs';
 const [stock,candidate,pages,out]=process.argv.slice(2);
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const original=await readFile(join(pages,'index.html'));
-assert.equal(createHash('sha1').update('blob '+original.length+'\0').update(original).digest('hex'),'d47eb7514bb9b52a6b56a581dce83e1ff3f805d2');
+assert.equal(createHash('sha1').update('blob '+original.length+'\0').update(original).digest('hex'),'a2c25ffd41feeb199ad9d0e678aad12d1e3ccee9');
 const response=await fetch('https://sjlim91.github.io/lifelens-ue/',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});assert.equal(response.status,200);
 assert(original.equals(Buffer.from(await response.arrayBuffer())),'live Pages changed since frozen index: stop, no substitute');
 const relevant=/^(content-security-policy(?:-report-only)?|cross-origin-(?:opener|embedder|resource)-policy(?:-report-only)?|x-content-type-options|x-frame-options|referrer-policy|permissions-policy|document-policy(?:-report-only)?|origin-agent-cluster|strict-transport-security)$/;
