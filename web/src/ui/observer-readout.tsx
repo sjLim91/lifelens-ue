@@ -25,7 +25,7 @@ import {
 } from './observer-format';
 import { residentGatherReason, residentStatusText } from './resident-status';
 import { summarizeResidentMemories } from './resident-memory';
-import { deriveResidentExperienceHighlights, recentResidentGatherAndMealOutcome } from './resident-experiences';
+import { deriveResidentExperienceHighlights, recentResidentArtifactRepairOutcome, recentResidentGatherAndMealOutcome } from './resident-experiences';
 import { ResidentNeeds } from './resident-needs';
 import { ResidentLifeHistory } from './resident-life-history';
 import { ResidentCausalTimeline } from './resident-causal-timeline';
@@ -283,6 +283,7 @@ export function SelectedResidentReadout({
     ? formatPercent(value) : '—';
   const gatherReason = residentGatherReason(resident);
   const foodOutcome = recentResidentGatherAndMealOutcome(resident, minute);
+  const repairOutcome = recentResidentArtifactRepairOutcome(resident, minute);
   const activityTarget = !resident.presentation?.active && resident.activityTargetName
     ? ` → ${formatResidentName(resident.activityTargetName)}`
     : '';
@@ -309,6 +310,7 @@ export function SelectedResidentReadout({
 
       {gatherReason && <p className="resident-gather-reason">{gatherReason}</p>}
       {foodOutcome && <p className="resident-food-outcome">{foodOutcome}</p>}
+      {repairOutcome && <p className="hint resident-repair-outcome">{repairOutcome}</p>}
       <ResidentNeeds needs={resident.needs} />
       <ResidentLifeHistory key={`life-history-${resident.id}`} resident={resident} residents={residents} />
       <ResidentMindPanel key={resident.id} resident={resident} residents={residents} />
@@ -428,10 +430,13 @@ export function SelectedResidentReadout({
           <div className="focused-life-chips">
             {conditionEntries.map(([key, value]) => (
               <span key={key}>
-                {formatLifeCondition(key)} <b>{formatPercent(value)}</b>
+                {key === 'movementCapacity' ? '이동 지표' : formatLifeCondition(key)} <b>{formatPercent(value)}</b>
               </span>
             ))}
           </div>
+          {typeof resident.lifeCondition?.movementCapacity === 'number' ? (
+            <p>이동 지표는 생애 상태를 나타내며, 실제 이동 속도가 아닙니다.</p>
+          ) : null}
         </div>
       ) : null}
 

@@ -1,3 +1,4 @@
+import type { CivilizationWorldFacility } from '../runtime/core-types';
 import type { FacilityTrace, FieldFacilityGroundMark } from './field-scene-clarity';
 
 /**
@@ -181,4 +182,76 @@ export function paintFieldFacilityGroundMark(
     stroke(part.paths, '#493828', .072);
     stroke(part.paths, part.color, .044);
   }
+}
+
+/** null means absent/unmatched read-model evidence, not an empty buffer. */
+export function fieldFirePitCharcoalUnits(
+  trace: FacilityTrace, facility: CivilizationWorldFacility | undefined,
+): number | null {
+  if (trace.facilityKind !== 'FirePit' || trace.state !== 'Operational' || trace.active !== true
+    || facility?.kind !== 'FirePit' || facility.state !== 'Operational' || facility.active !== true
+    || !/^[1-9][0-9]*$/.test(facility.id) || trace.id !== `facility:${facility.id}`
+    || trace.gridX !== facility.gridX || trace.gridY !== facility.gridY
+    || !Number.isSafeInteger(facility.charcoalUnits) || facility.charcoalUnits < 0) return null;
+  return facility.charcoalUnits;
+}
+
+/** Presence-only picture at the facility; never a new resource or a literal count. */
+export function paintFieldFirePitCharcoal(ctx: CanvasRenderingContext2D, x: number, y: number, width: number): void {
+  const size=Math.min(9,width*.14);
+  if(size<2)return;
+  ctx.save();
+  ctx.translate(x+width*.53,y+width*.035);
+  ctx.scale(size,size);
+  ctx.lineWidth=.13;
+  ctx.strokeStyle='#8f8774';
+  ctx.beginPath();
+  ctx.moveTo(-.90,.22);ctx.lineTo(-.61,-.43);ctx.lineTo(-.25,-.49);ctx.lineTo(.06,.12);
+  ctx.lineTo(-.15,.41);ctx.lineTo(-.58,.47);ctx.closePath();
+  ctx.fillStyle='#302f32';ctx.fill();ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-.19,.12);ctx.lineTo(.04,-.63);ctx.lineTo(.44,-.58);ctx.lineTo(.74,-.09);
+  ctx.lineTo(.54,.39);ctx.lineTo(.13,.42);ctx.closePath();
+  ctx.fillStyle='#414043';ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+
+export type FieldFinishedMetal = 'CopperMetal' | 'TinMetal' | 'Bronze';
+const furnaceMetalTones: Record<FieldFinishedMetal, readonly [string, string, string]> = {
+  CopperMetal: ['#bb7953','#e8af81','#765040'],
+  TinMetal: ['#aab0b0','#d7dddc','#606767'],
+  Bronze: ['#aa8955','#d6b77a','#6f583b'],
+};
+
+/** Use the output buffer from the matching real facility, not fire, charge, or recipe alone. */
+export function fieldFurnaceMetalStock(trace: FacilityTrace, facility: CivilizationWorldFacility | undefined):
+  {material: FieldFinishedMetal; units: number} | null {
+  if (trace.facilityKind !== 'Furnace' || trace.state !== 'Operational' || trace.active !== true
+    || facility?.kind !== 'Furnace' || facility.state !== 'Operational' || facility.active !== true
+    || !/^[1-9][0-9]*$/.test(facility.id) || trace.id !== `facility:${facility.id}`
+    || trace.gridX !== facility.gridX || trace.gridY !== facility.gridY
+    || !Number.isSafeInteger(facility.metalUnits) || facility.metalUnits < 0) return null;
+  const material=facility.furnaceOutputMaterial;
+  if (material !== 'CopperMetal' && material !== 'TinMetal' && material !== 'Bronze') return null;
+  return {material,units:facility.metalUnits};
+}
+
+/** One shaped metal stock cue denotes presence, not a literal count or a new pickable entity. */
+export function paintFieldFurnaceMetal(ctx: CanvasRenderingContext2D, x: number, y: number, width: number,
+  material: FieldFinishedMetal): void {
+  const size=Math.min(10,width*.14);
+  if(size<2)return;
+  const [top,rim,edge]=furnaceMetalTones[material];
+  ctx.save();
+  ctx.translate(x+width*.48,y+width*.085);
+  ctx.scale(size,size);
+  ctx.fillStyle='rgba(36,27,22,.27)';
+  ctx.beginPath();ctx.ellipse(.07,.20,1.06,.39,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=edge;
+  ctx.beginPath();ctx.moveTo(-.91,-.07);ctx.lineTo(.15,.24);ctx.lineTo(.96,-.04);
+  ctx.lineTo(.83,.20);ctx.lineTo(.12,.46);ctx.lineTo(-.77,.16);ctx.closePath();ctx.fill();
+  ctx.fillStyle=top;ctx.strokeStyle=rim;ctx.lineWidth=.10;
+  ctx.beginPath();ctx.moveTo(-.91,-.07);ctx.lineTo(-.14,-.42);ctx.lineTo(.86,-.19);
+  ctx.lineTo(.96,-.04);ctx.lineTo(.15,.24);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
 }

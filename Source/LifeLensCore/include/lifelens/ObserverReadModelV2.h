@@ -104,9 +104,10 @@ inline const RomancePair* latestRomanceFor(const RomanceBook& romances,Character
     return nullptr;
 }
 
-inline FamilyObservation buildFamilyObservation(
+template<class GenealogyLookup>
+inline FamilyObservation buildFamilyObservationUsing(
     const World& world,
-    const GenealogyBook& genealogy,
+    const GenealogyLookup& genealogy,
     const RomanceBook& romances,
     const HouseholdBook& households,
     const PregnancyBook& pregnancies,
@@ -168,6 +169,17 @@ inline FamilyObservation buildFamilyObservation(
     }
 
     return dto;
+}
+
+inline FamilyObservation buildFamilyObservation(
+    const World& world,
+    const GenealogyBook& genealogy,
+    const RomanceBook& romances,
+    const HouseholdBook& households,
+    const PregnancyBook& pregnancies,
+    const Character& character)
+{
+    return buildFamilyObservationUsing(world,genealogy,romances,households,pregnancies,character);
 }
 
 struct LifeStageCountsObservation {

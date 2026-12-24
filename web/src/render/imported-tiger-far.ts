@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { TigerPose } from './imported-tiger';
+import { wildlifeRigClip } from './wildlife-motion';
 
 type Ground = (x: number, z: number) => number | null;
 type Pose = 'idle' | 'rest' | 'forage';
@@ -97,7 +98,10 @@ export class ImportedTigerFar {
     this.transform.position.set(pose.x, height, pose.z);
     this.transform.quaternion.copy(this.groundRotation); this.transform.scale.setScalar(pose.scale);
     this.transform.updateMatrix(); batch.mesh.setMatrixAt(index, this.transform.matrix);
-    const cycleDistance = pose.speed / pose.scale > 1.5 ? 2 : pose.behavior === 'Hunt' ? .16 / .70 : .32 / .62;
+    // While fleeing, keep the same running stride as the skinned tiger tiers.
+    const runs = pose.speed / pose.scale > 1.5
+      || (pose.behavior === 'Flee' && wildlifeRigClip('Tiger', pose.behavior, pose.speed, pose.scale) === 'run');
+    const cycleDistance = runs ? 2 : pose.behavior === 'Hunt' ? .16 / .70 : .32 / .62;
     const phase = ((this.phases.get(pose.id) ?? pose.phase)
       + Math.max(0, dt) * pose.speed / pose.scale / cycleDistance * Math.PI * 2) % (Math.PI * 2);
     this.phases.set(pose.id, phase); this.used.add(pose.id);

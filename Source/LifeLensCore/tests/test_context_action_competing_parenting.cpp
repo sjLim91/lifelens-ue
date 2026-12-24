@@ -5,6 +5,7 @@
 #include "lifelens/FamilyProgression.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/CoreNavigation.h"
+#include "lifelens/CivilizationSpatial.h"
 #include "lifelens/Simulation.h"
 using namespace lifelens;
 #define CHECK(x) do { if(!(x)){ std::cerr << "check failed line " << __LINE__ << '\n'; return 1; } } while(false)
@@ -226,7 +227,212 @@ static int checkNursingAtCurrentCell(){
     return 0;
 }
 
+// Completing a real bath cannot settle a different caregiver's intake duty.
+static int checkBathDoesNotCompleteCompetingFeed(){
+    for(int lane=0;lane<3;++lane){
+        Simulation sim(20202,0,4);
+        sim.setupNewGame();
+        auto fixture=sim.captureSnapshot();
+        fixture.world.minute=480;
+        const auto feeder=fixture.world.characters[0].id;
+        const auto second=fixture.world.characters[1].id;
+        for(auto& resident:fixture.world.characters){
+            resident.alive=resident.id==feeder || resident.id==second;
+            resident.needs={.03,.03,.03,.03,.03};
+            resident.civilization.inventory={};
+        }
+        auto& stock=fixture.world.characters[1].civilization.inventory;
+        stock.add({ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+        if(lane==0) stock.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+        if(lane==2) stock.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1,.7,1});
+        const GridPos childPos{-406,-438};
+        const GridPos feederPos{-422,-438};
+        const GridPos secondPos{-403,-438};
+        std::vector<GridPos> route;
+        CHECK(buildCoreGroundRoute(fixture.world,feederPos,childPos,1,route));
+        CHECK(buildCoreGroundRoute(fixture.world,secondPos,childPos,1,route));
+        fixture.runtime.at(feeder).pos=feederPos;
+        fixture.runtime.at(second).pos=secondPos;
+
+        Character child;
+        child.id=9094;
+        child.name="DistinctCareFixture";
+        child.hasBirthMinute=true;
+        child.birthMinute=480;
+        child.lifeStage=LifeStage::Baby;
+        child.parentIds={feeder,second};
+        child.civilization.character=child.id;
+        child.needs={.96,.03,.04,.03,1.0};
+        child.development.health=1;
+        applyLifeStageProfile(child,child.lifeStage);
+        fixture.world.characters.push_back(child);
+        SimulationRuntimeSnapshot childRuntime;
+        childRuntime.pos=childPos;
+        fixture.runtime.emplace(child.id,childRuntime);
+        CHECK(fixture.genealogy.registerBirth(child.id,feeder,second));
+        auto& relationship=fixture.relationships.getOrCreate(feeder,child.id);
+        relationship.affection=relationship.commitment=relationship.comfort=1.0;
+        CHECK(sim.restoreSnapshot(fixture));
+        sim.step(); // Actual scheduler issues Feed, not a seeded token.
+        const auto first=sim.observePendingContextAction(feeder);
+        CHECK(first.active && first.parentingAction==ParentingAction::Feed);
+        CHECK(first.targetResident==child.id);
+        sim.runMinutes(5);
+        const auto competing=sim.observePendingContextAction(second);
+        CHECK(competing.active && competing.targetResident==child.id);
+        CHECK(competing.parentingAction==(lane==0 ? ParentingAction::Bathe
+            : lane==2 ? ParentingAction::Feed : ParentingAction::PutToSleep));
+        CHECK(sim.observePendingContextAction(feeder).token==first.token);
+        const auto pair=sim.captureSnapshot();
+        CHECK(!pair.runtime.at(feeder).dependentEscort.active()
+            && !pair.runtime.at(second).dependentEscort.active());
+        std::vector<std::uint8_t> pairBytes;
+        CHECK(encodeSimulationSnapshot(pair,pairBytes));
+        SimulationStateSnapshot decoded;
+        CHECK(decodeSimulationSnapshot(pairBytes,decoded));
+        for(int replay=0;replay<2;++replay){
+            Simulation restored(20202,0,4);
+            if(replay) CHECK(restored.restoreSnapshot(decoded));
+            auto& run=replay ? restored : sim;
+            int firstSuccess=0, secondSuccess=0;
+            run.onCoreContextOutcome([&](const CoreContextOutcomeEvent& event){
+                if(event.target!=child.id || event.code!=CoreContextOutcomeCode::ParentingPerformed) return;
+                if(event.actor==feeder && event.token==first.token) ++firstSuccess;
+                if(event.actor==second && event.token==competing.token) ++secondSuccess;
+            });
+            const auto before=findCharacter(run,child.id)->needs;
+            run.step();
+            const auto after=findCharacter(run,child.id)->needs;
+            const auto& secondStock=findCharacter(run,second)->civilization.inventory;
+            CHECK(firstSuccess==0);
+            if(lane==0){
+                CHECK(secondSuccess==1 && portableWaterCount(secondStock)==0);
+                CHECK(after.hygiene<before.hygiene && after.hunger>=before.hunger && after.thirst>=before.thirst);
+                CHECK(run.observePendingContextAction(feeder).token==first.token);
+            }else if(lane==1){
+                CHECK(secondSuccess==0 && portableWaterCount(secondStock)==0);
+                CHECK(after.hunger>=before.hunger && after.hygiene>=before.hygiene);
+                CHECK(run.observePendingContextAction(feeder).token==first.token);
+            }else{
+                CHECK(secondSuccess==1 && after.hunger<before.hunger);
+                CHECK(secondStock.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+                CHECK(run.observePendingContextAction(feeder).token!=first.token);
+            }
+
+            bool paidNursing=false;
+            for(int steps=0;steps<70 && firstSuccess==0;++steps){
+                const auto caregiverBefore=findCharacter(run,feeder)->needs;
+                const auto infantBefore=findCharacter(run,child.id)->needs;
+                run.step();
+                if(firstSuccess==1){
+                    const auto caregiverAfter=findCharacter(run,feeder)->needs;
+                    const auto infantAfter=findCharacter(run,child.id)->needs;
+                    paidNursing=caregiverAfter.hunger>caregiverBefore.hunger+.010
+                        && caregiverAfter.thirst>caregiverBefore.thirst+.015
+                        && infantAfter.hunger<infantBefore.hunger-.50;
+                }
+            }
+            if(lane!=2){
+                CHECK(firstSuccess==1 && paidNursing);
+                run.runMinutes(2);
+                CHECK(firstSuccess==1);
+            }else{
+                CHECK(firstSuccess==0);
+            }
+            std::vector<std::uint8_t> end;
+            CHECK(encodeSimulationSnapshot(run.captureSnapshot(),end));
+            if(!replay) pairBytes=std::move(end);
+            else CHECK(pairBytes==end);
+        }
+    }
+    return 0;
+}
+
+// Real contact hydrates the child independently of its unpaid self Drink.
+static int checkPaidWaterDoesNotConsumeAFinishedThirstTwice(){
+    constexpr std::uint64_t seed=4242001;
+    constexpr ResourceNodeId sourceId=5164221979614067707ULL;
+    constexpr CharacterId childId=9094;
+    constexpr GridPos childStart{-952,-624},bank{-947,-624};
+    for(double thirst:{0.44,0.64}){
+        Simulation sim(seed,0,4);
+        sim.setupNewGame();
+        auto fixture=sim.captureSnapshot();
+        fixture.world.minute=480;
+        const auto caregiver=fixture.world.characters[0].id;
+        const auto otherParent=fixture.world.characters[1].id;
+        Inventory unusedWater;
+        bool foundSource=false;
+        for(auto& n:fixture.world.resourceNodes){
+            if(n.material!=MaterialKind::Water) continue;
+            const int keep=n.id==sourceId?3:0;
+            if(n.id==sourceId){
+                foundSource=true;
+                GridPos access{};
+                CHECK(resolveCivilizationResourceAccessGridPosition(fixture.world,n.id,access));
+                CHECK(sameGridPos(access,bank));
+            }
+            const int discard=n.quantity-keep;
+            CHECK(discard>=0 && n.harvest(discard,unusedWater)==discard);
+        }
+        CHECK(foundSource);
+        for(auto& c:fixture.world.characters){
+            c.alive=c.id==caregiver;
+            c.needs={.02,.02,.02,.02,.02};
+            c.civilization.inventory={};
+        }
+        auto& bag=fixture.world.characters[0].civilization.inventory;
+        bag.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,.7,1});
+        bag.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+        fixture.runtime.at(caregiver).pos={-952,-627};
+        Character child;
+        child.id=childId;child.name="IndependentDrinkFixture";child.sex=Sex::Female;
+        child.hasBirthMinute=true;child.birthMinute=480-7*LifeMinutesPerYear;
+        child.lifeStage=LifeStage::Child;child.parentIds={caregiver,otherParent};
+        child.civilization.character=childId;child.needs={.01,thirst,.01,.01,.01};
+        child.development.health=1;applyLifeStageProfile(child,child.lifeStage);
+        fixture.world.characters.push_back(child);
+        SimulationRuntimeSnapshot runtime;runtime.pos=childStart;
+        fixture.runtime.emplace(childId,runtime);
+        CHECK(fixture.genealogy.registerBirth(childId,caregiver,otherParent));
+        auto& bond=fixture.relationships.getOrCreate(caregiver,childId);
+        bond.affection=bond.commitment=bond.comfort=1;
+        CHECK(sim.restoreSnapshot(fixture));
+        const auto sourceQuantity=[&](const Simulation& world){
+            for(const auto& n:world.world().resourceNodes)
+                if(n.id==sourceId) return n.quantity;
+            return -1;
+        };
+        sim.step();
+        CHECK(sim.captureSnapshot().runtime.at(childId).goal==Goal::Drink);
+        const auto feed=sim.observePendingContextAction(caregiver);
+        CHECK(feed.active && feed.parentingAction==ParentingAction::Feed && feed.targetResident==childId);
+        sim.runMinutes(2);
+        auto* actor=findCharacter(sim,caregiver);
+        auto* dependent=findCharacter(sim,childId);
+        CHECK(portableWaterCount(actor->civilization.inventory)==0);
+        CHECK(simpleContainerCount(actor->civilization.inventory)==1);
+        CHECK(sourceQuantity(sim)==3 && dependent->needs.thirst<thirst-.4);
+        const bool stillNeedsWater=thirst==.64;
+        CHECK((sim.captureSnapshot().runtime.at(childId).goal==Goal::Drink)==stillNeedsWater);
+        std::vector<std::uint8_t> persisted;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),persisted));
+        SimulationStateSnapshot loaded;
+        CHECK(decodeSimulationSnapshot(persisted,loaded));
+        Simulation replay(seed,0,4);
+        CHECK(replay.restoreSnapshot(loaded));
+        sim.runMinutes(10);replay.runMinutes(10);
+        CHECK(sourceQuantity(sim)==(stillNeedsWater?2:3));
+        std::vector<std::uint8_t> a,b;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),a));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b) && a==b);
+    }
+    return 0;
+}
+
 int main(){
+    CHECK(checkPaidWaterDoesNotConsumeAFinishedThirstTwice()==0);
+    CHECK(checkBathDoesNotCompleteCompetingFeed()==0);
     CHECK(checkNursingAtCurrentCell()==0);
     CHECK(checkTimedRestCaregiverLifecycleEligibility()==0);
     Simulation sim(20202); sim.setupNewGame();

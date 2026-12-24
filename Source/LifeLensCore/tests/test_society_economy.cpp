@@ -5,6 +5,8 @@
 
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/SocietyEconomy.h"
+#include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -78,8 +80,92 @@ static void verifyExchangeReceiverHeadroom()
     }
 }
 
+static void verifyLocalBarterBonusesOnce()
+{
+    struct Case { double trust; bool partners,network,expected; };
+    const std::array<Case,7> cases{{
+        {0.20,false,false,false},
+        {0.20,true,false,false}, // .536+.08=.616, not .696
+        {0.40,false,true,false}, // .568+.05=.618, not .668
+        {0.55,true,false,true},
+        {0.80,false,true,true},
+        {0.20,true,true,true},
+        {1.00,false,false,true},
+    }};
+    constexpr auto kind=ItemKind::RawMaterial;
+    constexpr auto wood=MaterialKind::Wood,stone=MaterialKind::Stone;
+
+    for(const auto& lane:cases){
+        Simulation sim(19991);
+        sim.setupSocialDemo();
+        sim.world().minute=419;
+        auto& a=sim.world().characters[0];
+        auto& b=sim.world().characters[1];
+        const auto first=a.id,second=b.id;
+        // Keep the pair co-located and neither travelling or physically
+        // committed. Advance the real scheduler through its hourly exchange.
+        a.needs=b.needs={0.01,0.01,0.01,0.01,0.01};
+        sim.relationships().getOrCreate(first,second).trust=lane.trust;
+        sim.relationships().getOrCreate(second,first).trust=lane.trust;
+        auto& aStock=a.civilization.inventory;
+        auto& bStock=b.civilization.inventory;
+        aStock.add({kind,wood,10,0.7,1.0});
+        bStock.add({kind,stone,10,0.7,1.0});
+
+        const auto exchange=bestMutualExchangePlan(a,b,sim.relationships());
+        assert(exchange.valid() && exchange.firstGives==wood
+               && exchange.secondGives==stone);
+        if(lane.partners){
+            for(int minute:{390,391}){
+                assert(executeMutualExchange(a,b,exchange));
+                assert(registerSocietyExchangeFact(
+                    sim.socialKnowledge(),a,b,exchange,minute,sim.world().seed));
+                // Stage the same independent present-day stocks after the
+                // historical receipts; all cases test the same reserves.
+                assert(aStock.remove(kind,stone,1) && bStock.remove(kind,wood,1));
+                aStock.add({kind,wood,1,0.7,1.0});
+                bStock.add({kind,stone,1,0.7,1.0});
+            }
+            assert(registerSocietyTradePartnershipIfQualified(
+                sim.socialKnowledge(),a,b,392,sim.world().seed));
+        }
+        if(lane.network){
+            for(Character* member:{&a,&b})
+                assert(registerSocietyInstitutionMembership(sim.socialKnowledge(),
+                    *member,SocietyInstitutionKind::ExchangeNetwork,392,sim.world().seed));
+        }
+        const double adjusted=exchange.score
+            +(lane.partners ? 0.08 : 0.0)+(lane.network ? 0.05 : 0.0);
+        assert((adjusted>=0.66)==lane.expected);
+        const int previous=societyExchangePairCount(
+            sim.socialKnowledge(),first,second);
+
+        std::string error;
+        std::vector<std::uint8_t> before,actual,replayed;
+        SimulationStateSnapshot checkpoint;
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),before,&error));
+        assert(decodeSimulationSnapshot(before,checkpoint,&error));
+        Simulation replay(1);
+        assert(replay.restoreSnapshot(checkpoint,&error));
+        sim.step();
+        replay.step();
+
+        const int transferred=lane.expected?1:0;
+        assert(societyExchangePairCount(sim.socialKnowledge(),first,second)
+            ==previous+transferred);
+        assert(aStock.count(kind,wood)==10-transferred
+            && aStock.count(kind,stone)==transferred
+            && bStock.count(kind,wood)==transferred
+            && bStock.count(kind,stone)==10-transferred);
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),actual,&error));
+        assert(encodeSimulationSnapshot(replay.captureSnapshot(),replayed,&error));
+        assert(actual==replayed);
+    }
+}
+
 int main()
 {
+    verifyLocalBarterBonusesOnce();
     verifyExchangeReceiverHeadroom();
     Character farmer=makeResident(1);
     farmer.personality.conscientiousness=0.95;

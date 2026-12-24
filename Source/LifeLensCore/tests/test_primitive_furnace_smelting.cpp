@@ -49,10 +49,106 @@ ConstructedFacility* buildOperationalFirePit(
     return primitiveFirePitProject(world);
 }
 
+void checkFurnaceProtectsLegacyResourceFootprints()
+{
+    World world(77,0,4);
+    world.resourceNodes.clear();
+    world.facilities.clear();
+    world.materializeNaturalChunk({27,32});
+    constexpr ResourceNodeId patchId=7175177136387194008ULL;
+    const GridPos patchPos{866,1049};
+    const auto patch=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& resource){return resource.id==patchId;});
+    assert(patch!=world.resourceNodes.end() && patch->quantity==90);
+    const ResourceNode modern=*patch;
+    world.resourceNodes={modern};
+    auto& node=world.resourceNodes.front();
+    Character worker{};
+    worker.id=7;
+    worker.civilization.character=7;
+    learnPrerequisites(worker);
+    assert(!choosePrimitiveFurnaceSite(world,worker.id,patchPos).available);
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)==nullptr);
+    const auto* fire=buildOperationalFirePit(world,worker,{894,1049});
+    assert(fire!=nullptr && hasOperationalFirePitForSmeltingNear(world,patchPos));
+    assert(!facilityFootprintsConflict(FacilityKind::Furnace,patchPos,fire->kind,fire->pos));
+    // Select an anchor whose deterministic first candidate is the patch.
+    node.quantity=0;
+    GridPos anchor{};
+    bool foundAnchor=false;
+    for(int dx=-16;dx<=16 && !foundAnchor;++dx){
+        for(int dy=-16;dy<=16 && !foundAnchor;++dy){
+            anchor={patchPos.x+dx,patchPos.y+dy};
+            const auto emptySite=choosePrimitiveFurnaceSite(world,worker.id,anchor);
+            foundAnchor=emptySite.available && emptySite.pos.x==patchPos.x
+                && emptySite.pos.y==patchPos.y;
+        }
+    }
+    assert(foundAnchor);
+    node=modern;
+    const auto modernSite=choosePrimitiveFurnaceSite(world,worker.id,anchor);
+    assert(modernSite.available && (modernSite.pos.x!=patchPos.x || modernSite.pos.y!=patchPos.y));
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)==nullptr);
+    node.pos={}; // The position omitted in v1 resource records.
+    const auto legacySite=choosePrimitiveFurnaceSite(world,worker.id,anchor);
+    assert(legacySite.available && legacySite.pos.x==modernSite.pos.x
+           && legacySite.pos.y==modernSite.pos.y);
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)==nullptr);
+    assert(world.facilities.size()==1 && node.quantity==90 && node.pos.x==0 && node.pos.y==0);
+    node.pos={866+32,1049};
+    assert(!primitiveFurnaceSiteBlocked(world,patchPos));
+    assert(primitiveFurnaceSiteBlocked(world,node.pos));
+    node.id=999999;
+    node.pos={}; // Unmatched real origin still protects its footprint.
+    assert(primitiveFurnaceSiteBlocked(world,{}));
+    node=modern;
+    node.pos={};
+    node.quantity=0;
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)!=nullptr);
+    assert(establishPrimitiveFurnaceProject(world,worker,patchPos)==nullptr);
+    assert(node.quantity==0 && world.facilities.size()==2);
+}
+
+// Branch from the paid copper output; the original test and its save stay unchanged.
+void checkCollectionAfterReplacement(World world,FacilityId id,GridPos pos)
+{
+    Character& collector=world.characters.front();
+    Character& other=world.characters.at(1);
+    const auto issued=bestPrimitiveFurnaceDecision(world,collector,pos);
+    assert(issued.facilityAction==FacilityBuildAction::CollectMetal
+        && issued.technique==TechniqueId::CopperSmelting
+        && issued.material==MaterialKind::CopperMetal && issued.quantity==2);
+    const int collectorTin=collector.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::TinMetal);
+    const double skill=collector.civilization.craftingSkill;
+    assert(collectPrimitiveFurnaceCopper(world,other,id,2)==2);
+    learnPrerequisites(other);
+    other.civilization.knowledge.learn(TechniqueId::TinSmelting,KnowledgeLevel::Reproducible,0.90);
+    other.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::TinOre,1,0.5,1.0});
+    other.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Charcoal,1,0.5,1.0});
+    assert(loadPrimitiveFurnaceTinCharge(world,other,id,1)==1);
+    assert(ignitePrimitiveFurnace(world,other,id));
+    for(int i=0;i<PrimitiveFurnaceSmeltMinutesPerCopperUnit;++i){
+        ++world.minute;
+        advancePrimitiveFurnaceOneMinute(world);
+    }
+    auto* furnace=findCivilizationFacility(world,id);
+    assert(furnace && furnace->metalUnits==1);
+    const auto stale=executeCivilizationDecisionAtPosition(world,collector,issued,pos);
+    assert(!stale.executed && !stale.success && furnace->metalUnits==1);
+    assert(collector.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::TinMetal)==collectorTin);
+    assert(collector.civilization.craftingSkill==skill);
+    const auto retry=bestPrimitiveFurnaceDecision(world,other,pos);
+    assert(retry.facilityAction==FacilityBuildAction::CollectMetal && retry.technique==TechniqueId::TinSmelting);
+    const auto paid=executeCivilizationDecisionAtPosition(world,other,retry,pos);
+    assert(paid.executed && paid.success && paid.event.technique==TechniqueId::TinSmelting
+        && paid.event.material==MaterialKind::TinMetal && paid.event.quantity==1 && furnace->metalUnits==0);
+}
+
 } // namespace
 
 int main()
 {
+    checkFurnaceProtectsLegacyResourceFootprints();
     const FacilityConstructionSpec furnaceSpec=facilityConstructionSpec(FacilityKind::Furnace);
     assert(furnaceSpec.requiredWork==12.0);
     assert(furnaceSpec.requirements.size()==2);
@@ -155,6 +251,7 @@ int main()
     assert(furnace->metalUnits==2);
     assert(furnace->oreUnits==0 && furnace->fuelUnits==0);
     assert(!furnace->lit);
+    checkCollectionAfterReplacement(simulation.world(),furnaceId,furnace->pos);
     assert(collectPrimitiveFurnaceCopper(simulation.world(),builder,furnaceId,2)==2);
     assert(builder.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::CopperMetal)==copperBefore+2);

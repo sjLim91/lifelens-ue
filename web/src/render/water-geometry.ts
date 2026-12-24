@@ -8,6 +8,7 @@ import {
   WORLD_GRID_CONTRACT,
   WORLD_UNITS_PER_GRID_CELL,
 } from '../runtime/lifelens-contract';
+import { createTerrainElevationSampler } from './terrain-geometry';
 
 const OPEN_WATER_KINDS = new Set<WaterKind>([
   'Ocean',
@@ -201,6 +202,28 @@ function shouldRenderFlowChunk(chunk: TerrainChunk): boolean {
   );
 }
 
+// A modern Spring publishes an owned narrow channel. Use that exact width only
+// for a visible link; retain the established cap and any incoming flow.
+export function observedSpringLinkWidth(
+  source: TerrainChunk,
+  target: TerrainChunk | undefined,
+): number | null {
+  const radius = source.waterFootprintRadiusCells;
+  if (
+    source.waterKind !== 'Spring' || !shouldRenderFlowChunk(source)
+    || source.waterFootprintLinear !== true
+    || typeof radius !== 'number' || !Number.isFinite(radius) || radius <= 0
+    || source.hasDownstream !== true || !target
+    || source.downstreamChunkX !== target.x || source.downstreamChunkY !== target.y
+    || Math.max(Math.abs(source.x - target.x), Math.abs(source.y - target.y)) !== 1
+    || (target.waterKind !== 'Stream' && target.waterKind !== 'River')
+    || !shouldRenderFlowChunk(target)
+  ) {
+    return null;
+  }
+  return radius * 2 * WORLD_UNITS_PER_GRID_CELL;
+}
+
 export function createVisibleWaterFootprintTester(
   window: TerrainWindow,
   chunkWorldSize = WORLD_GRID_CONTRACT.worldUnitsPerChunk,
@@ -285,45 +308,44 @@ export function createVisibleWaterFootprintTester(
           continue;
         }
 
+        const downstreamX = Number(chunk.downstreamChunkX);
+        const downstreamY = Number(chunk.downstreamChunkY);
+        const hasDownstream = chunk.hasDownstream === true
+          && Number.isFinite(chunk.downstreamChunkX)
+          && Number.isFinite(chunk.downstreamChunkY);
+        const targetChunk = hasDownstream ? chunks.get(key(downstreamX, downstreamY)) : undefined;
+        const springWidth = observedSpringLinkWidth(chunk, targetChunk);
         const sourceWidth = flowWidth(chunk);
-        if (
-          chunk.waterKind === 'Spring'
-          || chunk.hasDownstream !== true
-          || !Number.isFinite(chunk.downstreamChunkX)
-          || !Number.isFinite(chunk.downstreamChunkY)
-        ) {
-          // Core treats a flow source without a usable downstream segment as
-          // a localized circular footprint around the hydrology center.
+        if (chunk.waterKind === 'Spring' || !hasDownstream) {
+          // No observed Spring link changes the existing local cap. A connected
+          // Spring contributes both that cap and its narrow Core-owned segment.
           const radius = sourceWidth * 0.5;
           const ddx = worldX - centerX;
           const ddz = worldZ - centerZ;
           if (ddx * ddx + ddz * ddz <= radius * radius) {
             return true;
           }
-          continue;
+          if (springWidth === null) continue;
         }
 
-        const downstreamX = Number(chunk.downstreamChunkX);
-        const downstreamY = Number(chunk.downstreamChunkY);
+        const ribbonSourceWidth = springWidth ?? sourceWidth;
         const targetX =
           (downstreamX - window.centerChunkX) * chunkWorldSize;
         const targetZ =
           (downstreamY - window.centerChunkY) * chunkWorldSize;
-        const targetChunk = chunks.get(key(downstreamX, downstreamY));
-
-        let targetWidth = sourceWidth;
+        let targetWidth = ribbonSourceWidth;
         if (
-          targetChunk
+          springWidth === null && targetChunk
           && isFlowWaterKind(targetChunk.waterKind)
           && shouldRenderFlowChunk(targetChunk)
         ) {
           targetWidth = flowWidth(targetChunk);
         } else if (
-          targetChunk
+          springWidth === null && targetChunk
           && isOpenWaterSurfaceKind(targetChunk.waterKind)
         ) {
           targetWidth = Math.max(
-            sourceWidth,
+            ribbonSourceWidth,
             chunkWorldSize * 0.09,
           );
         }
@@ -337,7 +359,7 @@ export function createVisibleWaterFootprintTester(
           targetZ,
         );
         const halfWidth = THREE.MathUtils.lerp(
-          sourceWidth,
+          ribbonSourceWidth,
           targetWidth,
           distance.t,
         ) * 0.5;
@@ -622,8 +644,7 @@ function authoritativeFlowTarget(
   chunkWorldSize: number,
 ): FlowTarget | null {
   if (
-    node.chunk.waterKind === 'Spring'
-    || node.chunk.hasDownstream !== true
+    node.chunk.hasDownstream !== true
     || !Number.isFinite(node.chunk.downstreamChunkX)
     || !Number.isFinite(node.chunk.downstreamChunkY)
   ) {
@@ -634,6 +655,8 @@ function authoritativeFlowTarget(
   const downstreamY = Number(node.chunk.downstreamChunkY);
   const downstreamKey = key(downstreamX, downstreamY);
   const flowNeighbor = nodes.get(downstreamKey);
+  const springWidth = observedSpringLinkWidth(node.chunk, flowNeighbor?.chunk);
+  if (node.chunk.waterKind === 'Spring' && springWidth === null) return null;
 
   if (flowNeighbor) {
     return {
@@ -641,7 +664,7 @@ function authoritativeFlowTarget(
       x: flowNeighbor.x,
       y: flowNeighbor.y,
       z: flowNeighbor.z,
-      width: flowNeighbor.width,
+      width: springWidth ?? flowNeighbor.width,
       color: flowNeighbor.color,
       score: 1,
     };
@@ -745,6 +768,7 @@ function appendAuthoritativeRibbon(
   indices: number[],
   edge: FlowEdge,
   chunkWorldSize: number,
+  springGroundHeight?: (x: number, z: number) => number,
 ): void {
   const { source, target } = edge;
   const start = new THREE.Vector3(source.x, source.y, source.z);
@@ -766,7 +790,8 @@ function appendAuthoritativeRibbon(
   // meanders made residents appear to gather water from dry ground because
   // the visible river drifted away from the Core water footprint.
   const side = new THREE.Vector3(-tangent.z, 0, tangent.x);
-  const segments = planarLength > chunkWorldSize * 0.8 ? 8 : 6;
+  const segments = springGroundHeight ? 16 : planarLength > chunkWorldSize * 0.8 ? 8 : 6;
+  const sourceWidth = springGroundHeight ? target.width : source.width;
   const base = positions.length / 3;
 
   for (let index = 0; index <= segments; index += 1) {
@@ -775,7 +800,7 @@ function appendAuthoritativeRibbon(
     point.y += 0.004;
 
     const width = THREE.MathUtils.lerp(
-      source.width,
+      sourceWidth,
       target.width,
       t,
     );
@@ -783,11 +808,12 @@ function appendAuthoritativeRibbon(
     const color = source.color.clone().lerp(target.color, t);
 
     for (const sign of [-1, 1]) {
-      positions.push(
-        point.x + side.x * halfWidth * sign,
-        point.y,
-        point.z + side.z * halfWidth * sign,
-      );
+      const x = point.x + side.x * halfWidth * sign;
+      const z = point.z + side.z * halfWidth * sign;
+      // Keep the inscribed visual channel above the existing terrain mesh
+      // without making it wider than the Core footprint.
+      const y = springGroundHeight ? Math.max(point.y, springGroundHeight(x, z) + 0.016) : point.y;
+      positions.push(x, y, z);
       normals.push(0, 1, 0);
       colors.push(color.r, color.g, color.b);
     }
@@ -820,6 +846,17 @@ export function buildFlowWaterSurfaceGeometry(
   const colors: number[] = [];
   const indices: number[] = [];
 
+  // Only connected Springs sample the surface, and only on a geometry rebuild.
+  const sampleElevation = edges.some(edge => edge.source.chunk.waterKind === 'Spring')
+    ? createTerrainElevationSampler(window)
+    : undefined;
+  const springGroundHeight = sampleElevation && ((x: number, z: number) => {
+    const u = x / chunkWorldSize + window.centerChunkX + 0.5;
+    const v = z / chunkWorldSize + window.centerChunkY + 0.5;
+    const cx = Math.floor(u);
+    const cy = Math.floor(v);
+    return sampleElevation(cx, cy, u - cx, v - cy) * WORLD_GRID_CONTRACT.elevationScale;
+  });
   for (const edge of edges) {
     appendAuthoritativeRibbon(
       positions,
@@ -828,6 +865,7 @@ export function buildFlowWaterSurfaceGeometry(
       indices,
       edge,
       chunkWorldSize,
+      edge.source.chunk.waterKind === 'Spring' ? springGroundHeight : undefined,
     );
   }
 

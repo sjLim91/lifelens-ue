@@ -109,8 +109,158 @@ static GridPos findHarshUnblockedPosition(const World& world)
     return best;
 }
 
+static int verifyShelterLegacyFootprint()
+{
+    Simulation simulation{77,0,4};
+    simulation.setupNewGame();
+    auto& world=simulation.world();
+    world.materializeNaturalChunk({27,32});
+    const auto patch=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& node){return node.id==7626794399163356010ULL;});
+    CHECK(patch!=world.resourceNodes.end() && patch->quantity==94);
+    const ResourceNode modern=*patch;
+    const GridPos target{866,1030};
+    CHECK(modern.pos.x==target.x && modern.pos.y==target.y);
+    world.resourceNodes={modern};
+    auto& node=world.resourceNodes.front();
+    auto& actor=world.characters.front();
+    CHECK(observeSettlementFacilityDemand(world,actor.id,FacilityKind::Shelter,target).canPlan());
+    CHECK(settlementSleepFoundationGroundIsLevel(world,target,FacilityKind::Shelter));
+    CHECK(establishSettlementFacilityProject(world,actor.id,FacilityKind::Shelter,target)==nullptr);
+    node.pos={}; // Supported v1's omitted resource coordinate.
+    CHECK(establishSettlementFacilityProject(world,actor.id,FacilityKind::Shelter,target)==nullptr);
+    CHECK(world.facilities.empty() && node.quantity==94 && node.pos.x==0 && node.pos.y==0);
+    CHECK(!settlementFacilitySiteBlocked(world,target,FacilityKind::SleepingPlace));
+    CHECK(settlementFacilitySiteBlocked(world,target,FacilityKind::WorkSurface));
+    CHECK(settlementFacilitySiteBlocked(world,{},FacilityKind::SleepingPlace));
+    CHECK(!settlementFacilitySiteBlocked(world,{},FacilityKind::WorkSurface));
+    node.pos={target.x+32,target.y};
+    CHECK(!settlementFacilitySiteBlocked(world,target,FacilityKind::Shelter));
+    CHECK(settlementFacilitySiteBlocked(world,node.pos,FacilityKind::Shelter));
+    node.id=9000001;
+    node.pos={}; // An unmatched, explicitly positioned origin is still protected.
+    CHECK(settlementFacilitySiteBlocked(world,{},FacilityKind::Shelter));
+    node=modern;
+    node.pos={};
+    node.quantity=0;
+    CHECK(buildFoundation(world,actor,FacilityKind::Shelter,target)!=nullptr);
+    CHECK(node.quantity==0 && world.facilities.size()==1);
+    return 0;
+}
+
+static int verifyWorkSurfaceLegacyFootprint()
+{
+    Simulation simulation{77,0,4};
+    simulation.setupNewGame();
+    auto& world=simulation.world();
+    const auto patch=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [](const ResourceNode& node){return node.id==5416917995949132810ULL;});
+    CHECK(patch!=world.resourceNodes.end() && patch->quantity==105);
+    const ResourceNode modern=*patch;
+    const GridPos target{821,1036};
+    CHECK(modern.pos.x==target.x && modern.pos.y==target.y);
+    world.resourceNodes={modern};
+    auto& node=world.resourceNodes.front();
+    auto& actor=world.characters.front();
+    CHECK(observeSettlementFacilityDemand(world,actor.id,FacilityKind::WorkSurface,target).canPlan());
+    CHECK(establishSettlementFacilityProject(world,actor.id,FacilityKind::WorkSurface,target)==nullptr);
+    node.pos={};
+    CHECK(establishSettlementFacilityProject(world,actor.id,FacilityKind::WorkSurface,target)==nullptr);
+    CHECK(world.facilities.empty() && node.quantity==105 && node.pos.x==0 && node.pos.y==0);
+    node.pos={target.x+32,target.y};
+    CHECK(!settlementFacilitySiteBlocked(world,target,FacilityKind::WorkSurface));
+    CHECK(settlementFacilitySiteBlocked(world,node.pos,FacilityKind::WorkSurface));
+    node.id=9000002;
+    node.pos={}; // A real unmatched origin remains an explicit coordinate.
+    CHECK(settlementFacilitySiteBlocked(world,{},FacilityKind::WorkSurface));
+    node=modern;
+    node.pos={};
+    node.quantity=0;
+    CHECK(buildFoundation(world,actor,FacilityKind::WorkSurface,target)!=nullptr);
+    CHECK(node.quantity==0 && world.facilities.size()==1);
+    return 0;
+}
+
+static int verifyBuildingImprovement()
+{
+    Simulation simulation(820042);
+    simulation.setupNewGame();
+    auto& world=simulation.world();
+    auto& actor=world.characters.front();
+    const auto site=chooseSettlementFacilitySite(world,actor.id,
+        FacilityKind::Shelter,world.initialStartRegionCenterGrid());
+    CHECK(site.available);
+    auto* f=buildFoundation(world,actor,FacilityKind::Shelter,site.pos);
+    CHECK(f);
+    const auto pos=f->pos;
+    const auto id=f->id;
+    const double before=settlementShelterProtection01(world,pos);
+    CHECK(settlementCapacity(*f)==4);
+    f->durability=0.6;
+    CHECK(!canImproveBuilding(actor,*f));
+    actor.civilization.knowledge.learn(TechniqueId::FiberCordage,KnowledgeLevel::Reproducible,0.9);
+    f->durability=1.0;
+    CHECK(!buildingNeedsImprovement(world,*f,actor,nullptr));
+    {
+        auto crowded=world;
+        Character extra=crowded.characters.back();
+        extra.id=999;
+        crowded.characters.push_back(extra);
+        SettlementPopulation homes;
+        for(const auto& resident:crowded.characters) homes[resident.id]=pos;
+        CHECK(buildingNeedsImprovement(crowded,crowded.facilities.front(),
+            crowded.characters.front(),&homes));
+    }
+    f->durability=0.6;
+    const auto survey=bestSettlementFoundationDecision(world,actor,pos);
+    CHECK(survey.facilityAction==FacilityBuildAction::Improve && survey.facility==id);
+    GridPos target{};
+    SanitationSiteId sanitation=0;
+    CHECK(resolveCivilizationContextTarget(world,actor,survey,pos,target,sanitation));
+    CHECK(!executeCivilizationDecisionAtPosition(world,actor,survey,{pos.x+100,pos.y}).executed);
+    CHECK(executeCivilizationDecisionAtPosition(world,actor,survey,pos).success);
+    CHECK(f->improvementStep==1 && f->buildingGrade==0 && f->durability==0.6);
+    CHECK(!executeCivilizationDecisionAtPosition(world,actor,survey,pos).success);
+    CHECK(buildingImprovementDecision(world,actor,*f,pos,nullptr).intent==CivilizationIntent::None);
+    CHECK(settlementConstructionMissingMaterial(world,MaterialKind::Wood)==2);
+    for(int stage=1;stage<=3;++stage){
+        const auto cost=improvementCost(*f);
+        actor.civilization.inventory.add({ItemKind::RawMaterial,cost.material,cost.required,0.5,1.0});
+        const auto action=bestSettlementFoundationDecision(world,actor,pos);
+        CHECK(action.facilityAction==FacilityBuildAction::Improve && action.facility==id);
+        auto forged=action;
+        forged.quantity=0;
+        CHECK(!executeCivilizationDecisionAtPosition(world,actor,forged,pos).success);
+        CHECK(settlementCapacity(*f)==4);
+        CHECK(actor.civilization.inventory.count(ItemKind::RawMaterial,cost.material)==cost.required);
+        const auto result=executeCivilizationDecisionAtPosition(world,actor,action,pos);
+        CHECK(result.success && result.facilityCompleted==(stage==3));
+        CHECK(actor.civilization.inventory.count(ItemKind::RawMaterial,cost.material)==0);
+        CHECK(!executeCivilizationDecisionAtPosition(world,actor,action,pos).success);
+        std::vector<std::uint8_t> bytes;
+        SimulationStateSnapshot decoded;
+        std::string error;
+        CHECK(encodeSimulationSnapshot(simulation.captureSnapshot(),bytes,&error));
+        CHECK(decodeSimulationSnapshot(bytes,decoded,&error));
+        const auto* saved=findCivilizationFacility(decoded.world,id);
+        CHECK(saved && saved->buildingGrade==f->buildingGrade && saved->improvementStep==f->improvementStep);
+    }
+    CHECK(f->id==id && f->buildingGrade==1 && !f->improvementStep && f->durability==1.0);
+    CHECK(settlementCapacity(*f)==5 && settlementShelterProtection01(world,pos)>before);
+    CHECK(!canImproveBuilding(actor,*f));
+    CHECK(applyFacilityWear(*f,0.1) && f->durability>0.9);
+    auto broken=*f;
+    broken.improvementStep=BuildingImprovementSteps;
+    CHECK(!validConstructedFacility(broken));
+    CHECK(ruinConstructedFacility(*f) && !f->improvementStep && !canImproveBuilding(actor,*f));
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyBuildingImprovement()==0);
+    CHECK(verifyWorkSurfaceLegacyFootprint()==0);
+    CHECK(verifyShelterLegacyFootprint()==0);
     Simulation simulation(820042);
     simulation.setupNewGame();
     World& world=simulation.world();

@@ -50,6 +50,10 @@
         const target = new URL('./index.html', current.href);
         const version = current.searchParams.get('v') || Date.now().toString();
         target.searchParams.set('v', version);
+        const view = current.searchParams.get('view');
+        if (view === '3d' || view === '2.5d' || view === 'field' || view === 'region' || view === 'legacy') {
+          target.searchParams.set('view', view);
+        }
         manual.href = target.href;
 
         const redirect = () => window.location.replace(target.href);

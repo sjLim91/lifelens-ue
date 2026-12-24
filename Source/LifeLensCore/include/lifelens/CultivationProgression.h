@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "Character.h"
+#include "CivilizationSpatial.h"
 #include "ContinuousEcology.h"
 #include "Facility.h"
 #include "SettlementDemand.h"
@@ -120,7 +121,8 @@ inline bool cultivationTerrainSuitable(const World& world,GridPos pos)
     return observeCultivationEnvironment(world,pos,world.minute).fertility01>=0.24;
 }
 
-inline bool cultivatedPlotSiteBlocked(const World& world,GridPos pos)
+inline bool cultivatedPlotSiteBlocked(
+    const World& world,GridPos pos,GeneratedResourceCompatibilityPositions& positions)
 {
     for(const auto& facility:world.facilities){
         if(facility.state!=FacilityState::Ruined
@@ -137,10 +139,23 @@ inline bool cultivatedPlotSiteBlocked(const World& world,GridPos pos)
            && manhattan(sanitation.pos,pos)<=5+footprintRadius) return true;
     }
     for(const auto& node:world.resourceNodes){
-        if(node.quantity>0
-           && manhattan(node.pos,pos)<=1+footprintRadius) return true;
+        if(node.quantity<=0)continue;
+        GridPos resourcePosition=node.pos;
+        if(needsGeneratedResourceCompatibilityPosition(node)){
+            if(positions.empty())
+                findGeneratedResourceCompatibilityPositions(
+                    world,positions,[](const ResourceNode& other){return other.quantity>0;});
+            resourcePosition=generatedResourceCompatibilityPosition(node,positions);
+        }
+        if(manhattan(resourcePosition,pos)<=1+footprintRadius) return true;
     }
     return !cultivationTerrainSuitable(world,pos);
+}
+
+inline bool cultivatedPlotSiteBlocked(const World& world,GridPos pos)
+{
+    GeneratedResourceCompatibilityPositions positions;
+    return cultivatedPlotSiteBlocked(world,pos,positions);
 }
 
 inline CultivatedPlotSiteOpportunity chooseCultivatedPlotSite(
@@ -151,6 +166,8 @@ inline CultivatedPlotSiteOpportunity chooseCultivatedPlotSite(
     CultivatedPlotSiteOpportunity best;
     if(planner==0) return best;
 
+    // Reuse the legacy position resolution across this search only.
+    GeneratedResourceCompatibilityPositions positions;
     // Search outward from lived activity, not NEW GAME spawn. The score favors
     // productive flat/moist ground while still allowing the settlement to
     // expand when inner rings are occupied.
@@ -159,7 +176,7 @@ inline CultivatedPlotSiteOpportunity chooseCultivatedPlotSite(
             for(int dy=-radius;dy<=radius;dy+=3){
                 if(std::max(std::abs(dx),std::abs(dy))!=radius) continue;
                 const GridPos candidate{activityAnchor.x+dx,activityAnchor.y+dy};
-                if(cultivatedPlotSiteBlocked(world,candidate)) continue;
+                if(cultivatedPlotSiteBlocked(world,candidate,positions)) continue;
 
                 const CultivationEnvironmentObservation environment=
                     observeCultivationEnvironment(world,candidate,world.minute);
@@ -307,7 +324,11 @@ inline CultivationDemandObservation observeCultivationDemand(
         1,(result.localResidents+CultivationResidentsPerPlot-1)
             /CultivationResidentsPerPlot);
     result.committedPlots=operationalCultivatedPlotCountNear(world,center);
-    if(cultivatedPlotProjectNear(world,center)!=nullptr) ++result.committedPlots;
+    for(const auto& plot:world.facilities){
+        if(plot.kind==FacilityKind::CultivatedPlot
+           && (plot.state==FacilityState::Planned || plot.state==FacilityState::UnderConstruction)
+           && manhattan(plot.pos,center)<=CultivationServiceRadiusGrid) ++result.committedPlots;
+    }
 
     result.localFoodUnits=
         cultivationLocalFoodUnits(world,center,population);
@@ -465,6 +486,7 @@ inline bool tendCultivatedPlot(
        || !facilityOperationalAndActive(facility)
        || !facility.cropPlanted
        || facility.cropHarvestUnits>0
+       || facility.cropCare01>=1.0
        || !hasUsableCultivationDiggingStick(worker.civilization.inventory)) return false;
 
     facility.cropCare01=cultivationClamp01(

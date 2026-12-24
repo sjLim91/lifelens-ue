@@ -15,10 +15,13 @@ using namespace lifelens;
     } \
 } while(false)
 
+enum class TeachingCustody { None, Teacher, Unrelated };
+
 static bool runTeachingWindowScenario(
     bool nearEnough,
     bool boundaryMinute,
-    bool busyTeacher=false)
+    bool busyTeacher=false,
+    TeachingCustody custody=TeachingCustody::None)
 {
     Simulation sim(818181);
     sim.setupNewGame();
@@ -69,6 +72,44 @@ static bool runTeachingWindowScenario(
             ? KnowledgeTeachingDecisionIntervalMinutes-1
             : KnowledgeTeachingDecisionIntervalMinutes-2;
 
+    CharacterId carrier=0;
+    constexpr CharacterId childId=7002;
+    constexpr SanitationSiteId siteId=7001;
+    const GridPos returnOrigin{0,3};
+    if(custody!=TeachingCustody::None){
+        carrier=custody==TeachingCustody::Teacher
+            ?teacherId:snapshot.world.characters.at(2).id;
+        auto& carry=snapshot.runtime.at(carrier);
+        const auto contact=custody==TeachingCustody::Teacher
+            ?GridPos{0,0}:GridPos{5,0};
+        carry.pos=contact;
+        // The early resume gate waits; the next ordinary planning boundary
+        // can resume custody before discretionary work.
+        for(auto& resident:snapshot.world.characters)
+            if(resident.id==carrier)resident.needs.sleep=0.74;
+        Character child;
+        child.id=childId;
+        child.name="Carried child";
+        child.alive=true;
+        child.hasBirthMinute=true;
+        child.birthMinute=snapshot.world.minute;
+        child.parentIds={carrier,learnerId};
+        child.civilization.character=childId;
+        applyLifeStageProfile(child,LifeStage::Baby);
+        child.needs={0.05,0.05,0.05,0.05,0.05};
+        snapshot.world.characters.push_back(child);
+        snapshot.runtime[childId].pos=contact;
+        CHECK(snapshot.genealogy.registerBirth(childId,carrier,learnerId));
+        PrimitiveSanitationSite site;
+        site.id=siteId;
+        site.pos=contact;
+        site.establishedBy=carrier;
+        site.establishedMinute=snapshot.world.minute;
+        snapshot.world.primitiveSanitationSites.push_back(site);
+        snapshot.runtime.at(carrier).dependentEscort=
+            {childId,returnOrigin,siteId,snapshot.world.minute,true};
+    }
+
     std::string error;
     CHECK(sim.restoreSnapshot(snapshot,&error));
     CHECK(error.empty());
@@ -101,7 +142,20 @@ static bool runTeachingWindowScenario(
 
     const PendingContextActionObservation pending=
         sim.observePendingContextAction(teacherId);
-    if(boundaryMinute && nearEnough && !busyTeacher){
+    if(custody==TeachingCustody::Teacher){
+        CHECK(!pending.active);
+        CHECK(sim.captureSnapshot().runtime.at(teacherId).dependentEscort.active());
+        sim.step();
+        const auto after=sim.captureSnapshot();
+        const auto& returnLeg=after.runtime.at(teacherId).pendingContext;
+        CHECK(returnLeg.kind==ContextActionKind::Parenting);
+        CHECK(returnLeg.parentingAction==ParentingAction::ToiletAssist);
+        CHECK(returnLeg.parentingTarget==childId);
+        CHECK(returnLeg.civilization.quantity==2);
+        CHECK(sameGridPos(returnLeg.targetPos,returnOrigin));
+        CHECK(sameGridPos(after.runtime.at(teacherId).pos,after.runtime.at(childId).pos));
+        CHECK(sim.world().primitiveSanitationSites.back().useCount==0);
+    }else if(boundaryMinute && nearEnough && !busyTeacher){
         CHECK(pending.active);
         CHECK(pending.kind==ContextActionKind::KnowledgeTeaching);
         CHECK(pending.targetResident==learnerId);
@@ -265,6 +319,28 @@ static bool runCognitiveTeachingPreferenceScenario(bool disconnected=false,bool 
         auto nearby=started;
         nearby.runtime.at(learnerB).pos={-1,0};
         CHECK(coreGroundTraversable(nearby.world,nearby.runtime.at(learnerB).pos));
+        // Arrival alone does not make an occupied learner available to switch
+        // a running lesson to a different tile. Keep the original token and
+        // leave the learner's physiological activity to the normal scheduler.
+        {
+            auto occupied=nearby;
+            auto& learnerRuntime=occupied.runtime.at(learnerB);
+            learnerRuntime.goal=Goal::UseToilet;
+            learnerRuntime.plan={{ActionType::EmergencyUse,0,2}};
+            learnerRuntime.actionIndex=0;
+            Simulation control(818188);
+            CHECK(control.restoreSnapshot(occupied));
+            std::vector<CoreContextOutcomeEvent> early;
+            control.onCoreContextOutcome([&](const auto& e){
+                if(e.token==selected.token)early.push_back(e);
+            });
+            control.step();
+            const auto held=control.observePendingContextAction(teacher);
+            CHECK(early.empty());
+            CHECK(held.active && held.token==selected.token && held.targetResident==learnerB);
+            CHECK(cognitiveCharacter(control.world(),learnerB)->civilization.knowledge.level(
+                TechniqueId::SharpFlake)==KnowledgeLevel::Unknown);
+        }
         CHECK(chosen.restoreSnapshot(nearby));
         Simulation continuation(818188);
         CHECK(continuation.restoreSnapshot(nearby));
@@ -421,6 +497,8 @@ static bool runAll()
 
     // Exact six-hour boundary + local opportunity => teaching may start.
     CHECK(runTeachingWindowScenario(true,true));
+    CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Unrelated));
+    CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Teacher));
 
     // Same knowledge/social state but too far apart => no dedicated teaching
     // expedition is launched.
@@ -444,3 +522,4 @@ int main()
 {
     return runAll() ? 0 : 1;
 }
+

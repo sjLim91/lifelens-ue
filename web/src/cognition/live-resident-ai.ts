@@ -316,6 +316,7 @@ export class ResidentAIController {
     lastDecision: null, byResident: {},
   };
   private source: ResidentAISource | null = null;
+  private hasCoreWriterAuthority: () => boolean = () => true;
   private scheduler: CognitionScheduler | null = null;
   private epoch = 0;
   private cursor = 0;
@@ -383,7 +384,7 @@ export class ResidentAIController {
     return this.source?.cognitiveCausalJournal?.(actor) ?? null;
   }
 
-  attach(source: ResidentAISource): void {
+  attach(source: ResidentAISource, hasCoreWriterAuthority: () => boolean = () => true): void {
     this.modelLoadAbort?.abort();
     this.modelLoadAbort = null;
     this.disposed = false;
@@ -392,6 +393,7 @@ export class ResidentAIController {
     this.browserModelLoading = false;
     this.resetWorld();
     this.source = source;
+    this.hasCoreWriterAuthority = hasCoreWriterAuthority;
     this.rebuildScheduler();
     if (this.automaticallyRunning) void this.discoverAutomatically();
   }
@@ -574,6 +576,7 @@ export class ResidentAIController {
     this.activeProviderName = null;
     this.consecutiveInferenceFailures = 0;
     this.source = null;
+    this.hasCoreWriterAuthority = () => false;
     this.update({ enabled: false, automatic: false, discovering: false, configuration: null });
   }
   // Called from the existing 500ms observer refresh, never the render loop.
@@ -649,7 +652,7 @@ export class ResidentAIController {
   }
   async sample(actor: string): Promise<void> {
     if (!this.state.enabled || this.state.suspended
-      || this.disposed || !this.source || !this.scheduler
+      || this.disposed || !this.source || !this.scheduler || !this.hasCoreWriterAuthority()
       || this.state.pendingActor
       || !this.inferenceReady()) return;
     const source = this.source;
@@ -697,7 +700,10 @@ export class ResidentAIController {
     this.update({ pendingActor: actor });
     const inferenceStartedAt = this.now();
     const result = await this.scheduler.submitObserved(request);
-    if (this.disposed || epoch !== this.epoch || this.source !== source) return;
+    // A revoked Web Lock sets active=false before its async loss listener
+    // can suspend this controller. An already-resolved inference cannot
+    // write a Core proposal across that microtask boundary.
+    if (this.disposed || epoch !== this.epoch || this.source !== source || !this.hasCoreWriterAuthority()) return;
     // A slow inference leaves the GPU idle before the next resident, without
     // changing context, fairness, Core time or authoritative validation.
     this.restAfterInference(inferenceStartedAt);
@@ -724,6 +730,7 @@ export class ResidentAIController {
           > LIVE_AI_BUDGET.staleAfterSimulationMinutes) {
         status = 'stale';
       } else if (result.proposal !== null && result.status === 'validated') {
+        if (!this.hasCoreWriterAuthority()) return;
         status = source.submitLocalCognitiveProposal(
           request, result.proposal, String(world.worldSeed),
         ) ? 'recorded' : 'rejected';

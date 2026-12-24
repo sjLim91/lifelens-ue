@@ -70,19 +70,19 @@ public:
 
 class Reader {
 public:
-    explicit Reader(const std::vector<std::uint8_t>& input):bytes(input){}
+    Reader(const std::uint8_t* input,std::size_t size):bytes(input),length(size){}
 
     bool raw(void* out,std::size_t size)
     {
-        if(size>bytes.size()-offset) return false;
-        if(size>0) std::memcpy(out,bytes.data()+offset,size);
+        if(size>length-offset) return false;
+        if(size>0) std::memcpy(out,bytes+offset,size);
         offset+=size;
         return true;
     }
 
     bool u8(std::uint8_t& value)
     {
-        if(offset>=bytes.size()) return false;
+        if(offset>=length) return false;
         value=bytes[offset++];
         return true;
     }
@@ -144,8 +144,8 @@ public:
     bool string(std::string& value)
     {
         std::uint32_t size=0;
-        if(!u32(size) || size>MaxStringBytes || size>bytes.size()-offset) return false;
-        value.assign(reinterpret_cast<const char*>(bytes.data()+offset),size);
+        if(!u32(size) || size>MaxStringBytes || size>length-offset) return false;
+        value.assign(reinterpret_cast<const char*>(bytes+offset),size);
         offset+=size;
         return true;
     }
@@ -165,10 +165,11 @@ public:
         return u32(value) && value<=MaxCollectionCount;
     }
 
-    bool done() const { return offset==bytes.size(); }
+    bool done() const { return offset==length; }
 
 private:
-    const std::vector<std::uint8_t>& bytes;
+    const std::uint8_t* bytes;
+    std::size_t length;
     std::size_t offset=0;
 };
 
@@ -761,11 +762,13 @@ bool encodeSimulationSnapshot(const SimulationStateSnapshot& snapshot,std::vecto
     outBytes=std::move(w.bytes); if(error) error->clear(); return true;
 }
 
-bool decodeSimulationSnapshot(const std::vector<std::uint8_t>& bytes,SimulationStateSnapshot& outSnapshot,std::string* error)
+static bool decodeSimulationSnapshotBaseBody(
+    Reader r,std::uint32_t expectedBinaryVersion,
+    SimulationStateSnapshot& outSnapshot,std::string* error)
 {
-    Reader r(bytes); char magic[sizeof(Magic)]{}; std::uint32_t binaryVersion=0,snapshotVersion=0;
+    char magic[sizeof(Magic)]{}; std::uint32_t binaryVersion=0,snapshotVersion=0;
     if(!r.raw(magic,sizeof(magic))||std::memcmp(magic,Magic,sizeof(Magic))!=0){ setError(error,"invalid snapshot magic"); return false; }
-    if(!r.u32(binaryVersion)||binaryVersion!=SimulationSnapshotBinaryFormatVersion){ setError(error,"unsupported snapshot binary format"); return false; }
+    if(!r.u32(binaryVersion)||binaryVersion!=expectedBinaryVersion){ setError(error,"unsupported snapshot binary format"); return false; }
     if(!r.u32(snapshotVersion)||snapshotVersion!=SimulationSnapshotVersion){ setError(error,"unsupported Core snapshot version"); return false; }
 
     SimulationStateSnapshot decoded; decoded.version=snapshotVersion;

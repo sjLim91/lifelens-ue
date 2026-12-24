@@ -4,7 +4,16 @@ type Behavior = WildlifeAnimalObservation['behavior'];
 
 // A display interpolation cap, not a Core path or reach claim. Apply it
 // in grid cells for both renderers even when either renderer uses world units.
-export function wildlifeVisualStepContinuous(dx: number, dy: number, unitsPerCell = 1): boolean {
+export function wildlifeVisualStepContinuous(
+  dx: number, dy: number, unitsPerCell = 1, species?: WildlifeSpecies,
+): boolean {
+  if (species === 'FreshwaterFish') {
+    // Core crowd relief emits one cardinal cell at a time. Sparse snapshots
+    // cannot prove the intermediate wet route, so rebase other displacements.
+    const tolerance = .0001 * unitsPerCell;
+    return Math.min(Math.abs(dx), Math.abs(dy)) <= tolerance
+      && Math.max(Math.abs(dx), Math.abs(dy)) <= unitsPerCell + tolerance;
+  }
   return Math.hypot(dx, dy) <= 3 * unitsPerCell;
 }
 export type WildlifeRigClip =
@@ -35,7 +44,7 @@ export function wildlifeRigClip(
 ): WildlifeRigClip {
   const moving = Number.isFinite(speed) && speed > .005;
   if (species === 'FreshwaterFish')
-    return behavior === 'Swim' || moving ? 'swim' : 'idle';
+    return moving ? 'swim' : 'idle'; // Swim is a Core behavior label, not an observed step.
   if (moving) {
     if (behavior === 'Flee') return 'run';
     if (behavior === 'Hunt') return 'hunt';

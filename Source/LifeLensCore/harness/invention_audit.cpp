@@ -8,6 +8,7 @@
 #include <iostream>
 #include <string>
 #include "lifelens/ArtifactObservation.h"
+#include "lifelens/ArtifactInvention.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 using namespace lifelens;
@@ -25,8 +26,28 @@ class TransmissionAudit {
     int overflowSuspected=0;
 
 public:
-    void observe(const World& world) {
+    // Unique residents ever observed at each stage, sampled hourly. Proximity
+    // does not imply trust, an available design or a completed lesson.
+    std::set<CharacterId> births,schoolOrWork,readyNearParent,workAge;
+    void observe(const Simulation& sim,int start) {
+        const auto& world=sim.world();
         for(const auto& learner:world.characters){
+            if(learner.hasBirthMinute && learner.birthMinute>start){
+                births.insert(learner.id);
+                const auto stage=lifeStageProfile(learner.lifeStage);
+                if(learner.alive && stage.canWork)workAge.insert(learner.id);
+                if(learner.alive && (stage.canAttendSchool || stage.canWork))schoolOrWork.insert(learner.id);
+                GridPos pos{};
+                if(!readyNearParent.count(learner.id) && artifactSafeToLearn(learner)
+                   && sim.runtimePosition(learner.id,pos)){
+                    for(auto id:learner.parentIds){
+                        GridPos other{};
+                        if(!sim.runtimePosition(id,other) || manhattan(pos,other)>2)continue;
+                        for(const auto& parent:world.characters)
+                            if(parent.id==id && artifactSafeToWork(parent))readyNearParent.insert(learner.id);
+                    }
+                }
+            }
             bool overlaps=false;
             const auto& ledger=learner.civilization.invention.ledger;
             if(!ledger.empty()){
@@ -75,6 +96,10 @@ public:
             if(culture.historicalKnowers>0 && culture.livingKnowers==0) ++knownLoss;
         }
         out<<"{\"sampleMinutes\":60,\"possibleLedgerOverflowSamples\":"<<overflowSuspected
+            <<",\"bornAfterStartResidents\":"<<births.size()
+            <<",\"bornAfterStartSeenAtLearningAge\":"<<schoolOrWork.size()
+            <<",\"bornAfterStartSeenReadyNearReadyParent\":"<<readyNearParent.size()
+            <<",\"bornAfterStartSeenAtWorkAge\":"<<workAge.size()
             <<",\"observedPhysicalDemonstrations\":"<<physical
             <<",\"observedRecordReadReceipts\":"<<record
             <<",\"observedParentToChildPhysicalDemonstrations\":"<<parent
@@ -115,15 +140,16 @@ int main(int argc,char** argv){
         return 2;
     }
     Simulation simulation(seed,0,version);simulation.setupNewGame();
-    TransmissionAudit transmission;transmission.observe(simulation.world());
+    TransmissionAudit transmission;
     const int start=simulation.world().minute;
+    transmission.observe(simulation,start);
     const auto began=std::chrono::steady_clock::now();
     // Unmodified production New Game: no supplied inventory, thoughts, needs,
     // technique, geometry, injury, competing agent or environmental mutations.
     for(int day=1;day<=days;++day){
         for(int hour=0;hour<24;++hour){
             simulation.runMinutes(60);
-            transmission.observe(simulation.world());
+            transmission.observe(simulation,start);
         }
         if(day!=100&&day!=365&&day!=days)continue;
         const auto& world=simulation.world();

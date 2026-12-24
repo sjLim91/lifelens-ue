@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, '../..');
 const temporary = mkdtempSync(join(tmpdir(), 'lifelens-session-'));
 try {
   writeFileSync(join(temporary, 'package.json'), '{"type":"module"}');
-  for (const name of ['world-session', 'terrain-window-edge', 'resident-continuity', 'lifelens-contract', 'generated-core-contract', 'fast-forward']) {
+  for (const name of ['world-session', 'terrain-window-edge', 'resident-continuity', 'primitive-storage-delivery-evidence', 'portable-repair-evidence', 'lifelens-contract', 'generated-core-contract', 'fast-forward']) {
     const folder = name === 'fast-forward' ? 'state' : 'runtime';
     const source = readFileSync(join(root, `src/${folder}/${name}.ts`), 'utf8');
     const output = stripTypeScriptTypes(source, { mode: 'transform' })
@@ -29,13 +29,15 @@ try {
     let history = [];
     let unavailable = false;
     let dead = false;
+    let deathMinute;
+    let compactAvailable = true;
     let detailsEmpty = false;
     let activityUnavailable = false;
     const calls = { detail: 0, terrain: 0, traces: 0, civilization: 0, objects: 0 };
-    const resident = () => ({ id: '18446744073709551615', name: '주민', alive: !dead, hasPosition: !dead, gridX: 0, gridY: 0 });
+    const resident = () => ({ id: '18446744073709551615', name: '주민', alive: !dead, deathMinute, hasPosition: !dead, gridX: 0, gridY: 0 });
     const core = {
-      worldOverview: () => ({ minute, totalResidents: 1, livingResidents: dead ? 0 : 1 }),
-      residentRuntime: () => ({ available: true, residents: [resident()] }),
+      worldOverview: () => ({ minute, worldSeed: String(seed), totalResidents: 1, livingResidents: dead ? 0 : 1 }),
+      residentRuntime: () => ({ available: compactAvailable, residents: compactAvailable ? [resident()] : [] }),
       residents: () => {
         calls.detail++;
         return unavailable ? { available: false, residents: [] } : {
@@ -79,7 +81,9 @@ try {
       setUnavailable: value => { unavailable = value; },
       setDetailsEmpty: value => { detailsEmpty = value; },
       setActivityUnavailable: value => { activityUnavailable = value; },
-      die: () => { dead = true; history = [{ type: 'Death', minute }]; },
+      die: () => { dead = true; deathMinute = minute; history = [{ type: 'Death', minute }]; },
+      setCompactAvailable: value => { compactAvailable = value; },
+
     };
   }
   function capture(snapshot) {
@@ -95,6 +99,278 @@ try {
     assert.equal(calls.detail, 2);
     assert.equal(calls.terrain, 1, 'ordinary refresh reuses static terrain');
   }
+  // The exact public 8924 repair m487->488 with its clock shifted
+  // to the harness. The full, cached and compact views are distinct.
+  const portableInstance = '16209946516319129142';
+  const portableDesign = '6205408369013382118';
+  const repairSettled = {
+    active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+    civilizationTechnique: 'None', civilizationItem: 'RawMaterial', civilizationMaterial: 'Flint',
+    civilizationResourceNode: portableInstance, civilizationStorage: '0',
+    civilizationQuantity: 0, contextActionToken: '0', durationTicks: 0, issuedMinute: 480,
+    facilityId: '0', facilityAction: 'None', hasTargetGrid: false, hasObjectTarget: false,
+  };
+  const repairPayment = { kind: 4, artifactId: portableInstance, designId: portableDesign,
+    otherId: '0', minute: 480, rawUnits: 1, work: 8, effect: .45 };
+  function repairFixture() {
+    const f = fixture();
+    const originalRuntime = f.core.residentRuntime, originalDetails = f.core.residents;
+    let presentation, paid = [];
+    f.core.residentRuntime = () => ({ available: true,
+      residents: originalRuntime().residents.map(resident => ({ ...resident, presentation })) });
+    f.core.residents = () => {
+      const detailed = originalDetails();
+      if (detailed.available === false) return detailed;
+      return { ...detailed, residents: detailed.residents.map(resident => ({ ...resident,
+        civilization: { inventory: [{ quantity: paid.length ? 0 : 1 }],
+          invention: { artifacts: [{ id: portableInstance, designId: portableDesign,
+            createdMinute: 475, repairs: paid.length ? 1 : 0 }],
+            techniques: [], events: structuredClone(paid), recordCount: 0 } },
+      })) };
+    };
+    function expose(p, events) { presentation = p; paid = events; }
+    return { ...f, expose };
+  }
+  const visibleRepairPayments = state => state.residents[0]?.civilization?.invention?.events;
+  for (const withPriorObservation of [true, false]) {
+    const { session, calls, expose } = repairFixture();
+    // It is safe even when the first post-repair compact observation
+    // follows a dropped frame and no pending RepairArtifact was displayed.
+    if (withPriorObservation) expose({ ...repairSettled, issuedMinute: 474,
+      civilizationIntent: 'Experiment', civilizationExperiment: 'RepairArtifact', contextActionToken: '1' }, []);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), []);
+    session.runMinutes(1);
+    expose(repairSettled, [repairPayment]);
+    const atSettlement = session.refresh();
+    assert.equal(calls.detail, 2, 'initial cache plus one real settlement detail lookup');
+    assert.deepEqual(visibleRepairPayments(atSettlement), [repairPayment]);
+    assert.equal(atSettlement.residents[0].civilization.inventory[0].quantity, 1,
+      'only the verified invention section received early refresh');
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 2, 'repeated compact view, no repeated full lookup');
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 3, 'ordinary detail cadence was not reset');
+  }
+  {
+    const { session, calls, expose } = repairFixture();
+    session.refresh(); session.refresh(); session.refresh(); session.refresh();
+    session.runMinutes(1);
+    expose(repairSettled, [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 2, 'already-due detail refresh subsumes the repair hint');
+    assert(session.restoreWorld('fresh snapshot'));
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 3, 'restore uses its single ordinary fresh detail read');
+  }
+  for (const [defect, candidate, events] of [
+    ['undebited', repairSettled, [{ ...repairPayment, rawUnits: 0 }]],
+    ['mismatched instance', repairSettled, [{ ...repairPayment, artifactId: '87' }]],
+    ['duplicate receipts', repairSettled, [repairPayment, repairPayment]],
+    ['wrong outcome minute', repairSettled, [{ ...repairPayment, minute: 481 }]],
+  ]) {
+    const { session, calls, expose } = repairFixture();
+    session.refresh();session.runMinutes(1);
+    expose(candidate, events);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [], defect);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [], defect);
+    assert.equal(calls.detail, 2, 'one fail-closed lookup, no retry on an unchanged hint');
+  }
+  for (const tooBroad of [
+    { ...repairSettled, civilizationTechnique: 'PrimitiveStorage' },
+    { ...repairSettled, contextActionToken: '19', durationTicks: 1 },
+    { ...repairSettled, hasTargetGrid: true },
+    { ...repairSettled, civilizationResourceNode: '18446744073709551616' },
+    { ...repairSettled, issuedMinute: 481 },
+  ]) {
+    const { session, calls, expose } = repairFixture();
+    session.refresh();session.runMinutes(1);
+    expose(tooBroad, [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), []);
+    assert.equal(calls.detail, 1, 'ordinary/incomplete lookalike does not spend a targeted lookup');
+  }
+  {
+    const { session, calls, expose } = repairFixture();
+    session.runMinutes(5);
+    // A corroborated but historical ledger row must not replay a
+    // targeted read when a new session first sees only an inactive cue.
+    expose({ ...repairSettled, active: false }, [repairPayment]);
+    assert(session.restoreWorld('history-only fixture'));
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 1, 'history uses ordinary detail only, not a new visible settlement');
+  }
+  {
+    const { session, calls, expose, die } = repairFixture();
+    session.refresh();session.runMinutes(1);die();
+    expose(repairSettled, [repairPayment]);
+    assert.deepEqual(session.refresh().residents, []);
+    assert.equal(calls.detail, 1, 'dead compact row never issues a targeted repair lookup');
+  }
+  {
+    const { session, core, calls, expose } = repairFixture();
+    const initialRuntime = core.residentRuntime, initialDetails = core.residents, initialOverview = core.worldOverview;
+    const garment = { item: 'PrimitiveWrap', material: 'Fiber', quantity: 1, quality: .68587, durability: 1 };
+    let wrap;
+    core.worldOverview = () => ({ ...initialOverview(), totalResidents: 2, livingResidents: 2 });
+    core.residentRuntime = () => {
+      const payload = initialRuntime(), first = payload.residents[0];
+      return { ...payload, residents: [first, { ...first, id: '2', presentation: wrap }] };
+    };
+    core.residents = () => {
+      const payload = initialDetails(), first = payload.residents[0];
+      return { ...payload, residents: [first, { ...first, id: '2', civilization: { wornGarment: wrap ? garment : null } }] };
+    };
+    session.refresh();session.runMinutes(1);
+    expose(repairSettled, [repairPayment]);
+    wrap = { active: true, phase: 'Interacting', kind: 'Civilization', civilizationIntent: 'Experiment',
+      civilizationTechnique: 'PrimitiveWrap', civilizationItem: 'PrimitiveWrap', civilizationMaterial: 'Fiber',
+      civilizationQuantity: 1, issuedMinute: 480, contextActionToken: '0', durationTicks: 0 };
+    const sameRefresh = session.refresh();
+    assert.deepEqual(visibleRepairPayments(sameRefresh), [repairPayment]);
+    assert.deepEqual(sameRefresh.residents.find(r => r.id === '2').civilization.wornGarment, garment);
+    assert.equal(calls.detail, 2, 'same snapshot repair and wrap share one detail read');
+    session.refresh();
+    assert.equal(calls.detail, 2, 'no duplicate early read for either observed actor');
+  }
+  {
+    const { session, calls, expose, setUnavailable } = repairFixture();
+    session.refresh();session.runMinutes(1);setUnavailable(true);
+    expose(repairSettled, [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), []);
+    setUnavailable(false);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), []);
+    assert.equal(calls.detail, 2, 'unavailable targeted detail cannot cause polling or invent payment');
+  }
+  {
+    const { session, calls, die, setCompactAvailable, setUnavailable } = fixture();
+    const prepared = session.refresh();
+    assert.deepEqual(prepared.confirmedResidentDeaths, []);
+    session.runMinutes(1);
+    die();
+    setCompactAvailable(false);
+    setUnavailable(true);
+    const missing = session.refresh();
+    assert.deepEqual(missing.confirmedResidentDeaths, [], 'a missing observation must not invent death');
+    // A delayed first authoritative compact observation must still report the
+    // actual prior minute, without spending another resident detail read.
+    session.runMinutes(1);
+    setCompactAvailable(true);
+    setUnavailable(false);
+    const detailReads = calls.detail;
+    const confirmed = session.refresh();
+    assert.deepEqual(confirmed.confirmedResidentDeaths.map(r => [r.id, r.deathMinute]),
+      [['18446744073709551615', 481]]);
+    assert.equal(calls.detail, detailReads);
+    assert.deepEqual(confirmed.residents, []);
+    assert.deepEqual(session.refresh().confirmedResidentDeaths, [], 'no duplicate at the same minute');
+    assert.equal(session.restoreWorld('fixture'), true);
+    assert.deepEqual(session.refresh().confirmedResidentDeaths, [], 'no historical replay after restore');
+  }
+  {
+    // Exact shape of the actual natural seed818188 production receipt,
+    // translated to the fixture clock; the compact view has no clothing.
+    const { session, core, calls, setUnavailable } = fixture();
+    const wrap = { item: 'PrimitiveWrap', material: 'Fiber', quantity: 1, quality: .68587, durability: 1 };
+    const production = { active: true, phase: 'Interacting', kind: 'Civilization', civilizationIntent: 'Experiment',
+      civilizationTechnique: 'PrimitiveWrap', civilizationItem: 'PrimitiveWrap', civilizationMaterial: 'Fiber',
+      civilizationQuantity: 1, issuedMinute: 481, contextActionToken: '0', durationTicks: 0 };
+    let action, owned = null, version = 0;
+    const originalRuntime = core.residentRuntime, originalDetails = core.residents;
+    const subject = (snapshot, id) => snapshot.residents.find(r => r.id === id);
+    const id = originalRuntime().residents[0].id;
+    core.residentRuntime = () => {
+      const first = originalRuntime().residents[0];
+      return { available: true, residents: [{ ...first, presentation: action }, { ...first, id: '2' }] };
+    };
+    core.residents = () => {
+      const response = originalDetails();
+      if (response.available === false) return response;
+      const [first] = response.residents;
+      return { available: true, residents: [
+        { ...first, civilization: { wornGarment: owned, totalInventoryUnits: version } },
+        { ...first, id: '2', civilization: { wornGarment: null, totalInventoryUnits: version } },
+      ] };
+    };
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null);
+    session.runMinutes(6);
+    action = { ...production, contextActionToken: '465' };
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null, 'pending never exposes a guessed garment');
+    assert.equal(calls.detail, 1);
+    action = { ...production, civilizationItem: 'RawMaterial', civilizationQuantity: 0 };
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null, 'failed output never refreshes');
+    assert.equal(calls.detail, 1);
+    action = production; owned = wrap; version = 7;
+    const observed = session.refresh();
+    assert.deepEqual(subject(observed, id).civilization.wornGarment, wrap, 'actual paid wrap is not held behind the cache');
+    assert.equal(subject(observed, id).civilization.totalInventoryUnits, 0, 'ordinary producer details keep their cadence');
+    assert.equal(subject(observed, '2').civilization.totalInventoryUnits, 0, 'other resident keeps the existing cadence');
+    assert.equal(calls.detail, 2, 'one extra authoritative read');
+    assert.equal(subject(session.refresh(), '2').civilization.totalInventoryUnits, 7, 'regular cadence still refreshes next');
+    assert.equal(calls.detail, 3);
+    session.refresh();
+    assert.equal(calls.detail, 3, 'same receipt after scheduled refresh never triggers a duplicate');
+    session.runMinutes(6);
+    action = { ...production, issuedMinute: 487 }; owned = null;
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null, 'explicit null still wins even with output cue');
+    assert.equal(calls.detail, 4);
+    session.runMinutes(6);
+    action = { ...production, issuedMinute: 493 }; setUnavailable(true);
+    assert.equal(subject(session.refresh(), id).civilization.wornGarment, null, 'unavailable read retains prior authority');
+    assert.equal(calls.detail, 5);
+    setUnavailable(false);
+    session.refresh(); session.refresh();
+    assert.equal(calls.detail, 6, 'read recovers on ordinary cadence without retrying the same production every frame');
+  }
+  {
+    // Core's exact seed874213954 settle shape, using the fixture clock. The
+    // runtime does not carry memory; fresh authoritative detail is read once.
+    const { session, core, calls } = fixture();
+    const originalRuntime = core.residentRuntime, originalDetails = core.residents;
+    const id = originalRuntime().residents[0].id;
+    const outcome = { active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+      civilizationTechnique: 'PrimitiveStorage', civilizationItem: 'RawMaterial', civilizationMaterial: 'Wood',
+      facilityKind: 'PrimitiveStorage', facilityAction: 'None', facilityId: '0', civilizationQuantity: 1,
+      civilizationResourceNode: '0', civilizationStorage: '0', sanitationSiteId: '0',
+      contextActionToken: '0', durationTicks: 0, issuedMinute: 480,
+      hasTargetGrid: true, targetGridX: 1, targetGridY: 0 };
+    const witness = { who: id, sourceCharacter: id, source: 'DirectWitness', witnessed: true, minute: 480,
+      tags: ['action_experience', 'Civilization:Craft:PrimitiveStorage:DeliverMaterial', 'success'] };
+    let action, proof = [], ordinaryValue = 0;
+    core.residentRuntime = () => {
+      const a = originalRuntime().residents[0];
+      return { available: true, residents: [{ ...a, presentation: action }, { ...a, id: '3' }] };
+    };
+    core.residents = () => {
+      const a = originalDetails().residents[0];
+      return { available: true, residents: [
+        { ...a, civilization: { totalInventoryUnits: ordinaryValue }, memories: proof },
+        { ...a, id: '3', civilization: { totalInventoryUnits: ordinaryValue }, memories: [] },
+      ] };
+    };
+    const before = session.refresh();
+    assert.deepEqual(before.residents[0].memories, []);
+    assert.equal(calls.detail, 1);
+    session.runMinutes(1);
+    action = { ...outcome, contextActionToken: '41' };
+    assert.deepEqual(session.refresh().residents[0].memories, []);
+    assert.equal(calls.detail, 1, 'pending does not bypass ordinary detail cadence');
+    action = outcome; proof = [witness]; ordinaryValue = 9;
+    const paid = session.refresh();
+    assert.deepEqual(paid.residents[0].memories, [witness], 'actual same-minute witness survives detail cadence');
+    assert.deepEqual(paid.residentDetails[0].memories, [], 'observer did not mutate the ordinary cached detail');
+    assert.equal(paid.residents[1].civilization.totalInventoryUnits, 0);
+    assert.equal(calls.detail, 2, 'one current Core detail read');
+    const repeat = session.refresh();
+    assert.deepEqual(repeat.residents[0].memories, [witness]);
+    assert.equal(calls.detail, 2, 'same active receipt never costs extra reads');
+    action = undefined;
+    const idle = session.refresh();
+    assert.equal(idle.residents[0].presentation, undefined);
+    assert.deepEqual(idle.residents[0].memories, [witness], 'historical memory remains in the ordinary details');
+    assert.equal(calls.detail, 3, 'only the ordinary scheduled refresh runs after the receipt');
+  }
+
   {
     const { session, calls } = fixture();
     session.refresh();

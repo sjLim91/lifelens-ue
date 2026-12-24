@@ -368,7 +368,8 @@ inline double civilizationCandidateDispositionAffinity(
             +0.10*experience);
     }
 
-    if(candidate.facilityAction==FacilityBuildAction::Repair
+    if(candidate.facilityAction==FacilityBuildAction::Improve
+       || candidate.facilityAction==FacilityBuildAction::Repair
        || candidate.facilityAction==FacilityBuildAction::DeliverMaterial
        || candidate.facilityAction==FacilityBuildAction::Work
        || candidate.facilityAction==FacilityBuildAction::Plan){
@@ -409,6 +410,7 @@ inline CivilizationUtilityDecision applyCivilizationDispositionBias(
             candidate.technique==TechniqueId::Cultivation
             || candidate.technique==TechniqueId::FireMaking
             || candidate.technique==TechniqueId::CopperSmelting
+            || candidate.facilityAction==FacilityBuildAction::Improve
             || candidate.facilityAction==FacilityBuildAction::Repair
             || candidate.facilityAction==FacilityBuildAction::DeliverMaterial
             || candidate.facilityAction==FacilityBuildAction::Work
@@ -938,6 +940,11 @@ inline UnifiedUtilityDecision chooseUnifiedUtilityDecisionAtPosition(
         decision.utility = survivalProvision.utility;
         return decision;
     }
+
+    // Use the same work eligibility as the Core action issuer. An optional
+    // work choice that cannot be issued must not hide an eligible physical
+    // or social choice. The urgent provision path above is unchanged.
+    if(!lifeStageProfile(self.lifeStage).canWork) return decision;
 
     // Regular civilization evaluation is materially more expensive than the
     // physical/social arbitration above (resource/facility/settlement scans).

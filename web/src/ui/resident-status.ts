@@ -1,5 +1,7 @@
 import type { Resident, WorldObjectsPayload } from '../runtime/core-types';
+import { reservedConsumptionStage } from '../render/field-resident-actions';
 import { residentActionCue } from '../render/resident-action-context';
+import { hasSettledPortableRepair } from '../render/resident-portable-repair';
 import { formatActivity } from './observer-format';
 import { isGatheringPlantFood } from './resident-experiences';
 
@@ -8,12 +10,36 @@ export function residentStatusText(
   residents: Resident[],
   worldObjects?: WorldObjectsPayload,
 ): string {
-  const siteId = resident.presentation?.sanitationSiteId;
+  const directive = resident.presentation;
+  // A Sink can enter Interacting before debit. Where the object clock is
+  // unavailable describe an attempt, never infer payment from inventory.
+  if (directive?.active === true && directive.kind === 'Physical'
+    && (directive.physicalGoal === 'Wash' || directive.physicalGoal === 'Drink')
+    && directive.directNaturalWaterSource === false && directive.hasObjectTarget === true
+    && directive.objectKind === 'Sink'
+    && typeof directive.objectId === 'string' && /^[1-9][0-9]*$/.test(directive.objectId)) {
+    if (directive.physicalGoal === 'Wash') {
+      if (directive.phase === 'Moving') return '세면대로 씻으러 이동 중';
+      if (directive.phase === 'Interacting') return '세면대에서 씻기 시도 중';
+    } else if (directive.emergencyFallback !== true) {
+      if (directive.phase === 'Moving') return '세면대로 물 마시러 이동 중';
+      if (directive.phase === 'Interacting') {
+        return reservedConsumptionStage(resident, worldObjects) === 'ongoing'
+          ? '세면대에서 물 마시는 중' : '세면대에서 물 마시기 시도 중';
+      }
+    }
+  }
+  const siteId = directive?.sanitationSiteId;
   const site = siteId && siteId !== '0' && worldObjects?.available === true
     ? worldObjects.sanitationSites?.find(candidate => candidate.id === siteId)
     : undefined;
   const cue = residentActionCue(resident, residents, false, site);
-  return cue?.text ?? formatActivity(resident.activityLabel);
+  if (cue) return cue.text;
+  // Full detail uses Idle while the compact runtime retains Craft after
+  // settlement. Both describe the same paid, tokenless repair presentation.
+  if (directive && (resident.activityLabel === 'Idle' || resident.activityLabel === 'Craft')
+    && hasSettledPortableRepair(resident, directive)) return '수리 작업 종료';
+  return formatActivity(resident.activityLabel);
 }
 
 export function residentGatherReason(resident: Resident): string | null {

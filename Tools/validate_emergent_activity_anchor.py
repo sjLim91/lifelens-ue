@@ -55,7 +55,7 @@ for token in (
     assert token in resolve_block, f"context target still bypasses actor position: {token}"
 
 assert "world_,c,decision.civilization,r.pos,target,sanitationSiteId" in simulation
-assert "executeCivilizationDecisionAtPosition(\n                    world_,actor,decision,resolvedPosition,&population)" in completion
+assert "executeCivilizationDecisionAtPosition(\n                    world_,actor,decision,resolvedPosition,&population,targetSite)" in completion
 
 # Regression must explicitly prove the emergent center can diverge from NEW GAME
 # spawn and that settlement selection follows lived activity instead.

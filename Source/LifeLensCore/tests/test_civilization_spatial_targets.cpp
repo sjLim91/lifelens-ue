@@ -47,6 +47,122 @@ int main()
     constexpr WorldSeed Seed = 20260916;
     constexpr PopulationSeed Population = 424242;
 
+    // A Retrieve may move before its deadline, but not after it.
+    // Use a small routed storage fixture; 119 minutes still grants movement.
+    {
+        Simulation route(Seed, Population);
+        route.setupNewGame();
+        const CharacterId id=route.world().characters.front().id;
+        GridPos start{};
+        CHECK(route.runtimePosition(id,start));
+        GridPos target{};
+        bool reachable=false;
+        for(GridPos p : {GridPos{start.x+8,start.y},GridPos{start.x-8,start.y},
+                         GridPos{start.x,start.y+8},GridPos{start.x,start.y-8}}){
+            std::vector<GridPos> path;
+            if(buildCoreGroundRoute(route.world(),start,p,1,path) && path.size()>=4){
+                target=p;
+                reachable=true;
+                break;
+            }
+        }
+        CHECK(reachable);
+        constexpr StorageId store=9002;
+        route.world().storageSites.push_back(StorageSite{});
+        auto& depot=route.world().storageSites.back();
+        depot.id=store;
+        depot.pos=target;
+        depot.inventory.add({ItemKind::RawMaterial,MaterialKind::Wood,3,0.5,1.0});
+
+        const auto origin=route.captureSnapshot();
+        for(const int age : {119,120}){
+            auto fixture=origin;
+            auto& pending=fixture.runtime.at(id).pendingContext;
+            pending.token=fixture.nextContextActionToken++;
+            pending.issuedMinute=fixture.world.minute-age;
+            pending.kind=ContextActionKind::Civilization;
+            pending.civilization.intent=CivilizationIntent::Retrieve;
+            pending.civilization.storage=store;
+            pending.civilization.item=ItemKind::RawMaterial;
+            pending.civilization.material=MaterialKind::Wood;
+            pending.civilization.quantity=1;
+            pending.hasSpatialTarget=true;
+            pending.targetPos=target;
+            CHECK(contextActionExpired(pending,fixture.world.minute)==(age==120));
+            Simulation probe(Seed, Population);
+            std::string error;
+            if(!probe.restoreSnapshot(fixture,&error)){
+                std::cerr << error << '\n';
+                return 1;
+            }
+            const int before=probe.world().characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::Wood);
+            probe.step();
+            const auto state=probe.captureSnapshot();
+            const auto& runtime=state.runtime.at(id);
+            CHECK(probe.world().minute==fixture.world.minute+1);
+            if(age==119){
+                CHECK(runtime.pendingContext.token==pending.token);
+                CHECK(runtime.navigationHasTarget && sameGridPos(runtime.navigationTarget,target));
+                CHECK(!sameGridPos(runtime.pos,start));
+            }else{
+                CHECK(!runtime.pendingContext.active());
+                CHECK(sameGridPos(runtime.pos,start));
+                CHECK(!runtime.navigationHasTarget && runtime.navigationRoute.empty());
+            }
+            const auto* originalStorage=findStorageById(probe.world(),store);
+            CHECK(originalStorage && originalStorage->inventory.count(
+                ItemKind::RawMaterial,MaterialKind::Wood)==3);
+            CHECK(probe.world().characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::Wood)==before);
+            CHECK(!probe.observeResidentCivilizationActivity(id).success);
+        }
+
+        // A loaded construction trip may take its last valid step at 119,
+        // then must release that route before any movement at 120.
+        auto delivery=origin;
+        delivery.world.storageSites.clear();
+        delivery.world.facilities.push_back(makeFacilityConstructionSite(
+            1,FacilityKind::WorkSurface,target,id,delivery.world.minute-120));
+        delivery.world.characters.front().civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,1,0.5,1.0});
+        auto& trip=delivery.runtime.at(id).pendingContext;
+        trip.token=delivery.nextContextActionToken++;
+        trip.issuedMinute=delivery.world.minute-119;
+        trip.kind=ContextActionKind::Civilization;
+        trip.hasSpatialTarget=true;
+        trip.targetPos=target;
+        auto& order=trip.civilization;
+        order.intent=CivilizationIntent::Craft;
+        order.facilityAction=FacilityBuildAction::DeliverMaterial;
+        order.facilityKind=FacilityKind::WorkSurface;
+        order.facility=1;
+        order.hasFacilityTarget=true;
+        order.facilityTargetPos=target;
+        order.material=MaterialKind::Wood;
+        order.quantity=1;
+        Simulation haul(Seed,Population);
+        std::string error;
+        CHECK(haul.restoreSnapshot(delivery,&error));
+        haul.step();
+        const auto edge=haul.captureSnapshot().runtime.at(id);
+        CHECK(edge.pendingContext.token==trip.token && edge.navigationHasTarget);
+        CHECK(!sameGridPos(edge.pos,start));
+        CHECK(contextActionExpired(edge.pendingContext,haul.world().minute));
+        haul.step();
+        const auto released=haul.captureSnapshot().runtime.at(id);
+        CHECK(!released.pendingContext.active());
+        CHECK(!released.navigationHasTarget && released.navigationRoute.empty());
+        CHECK(sameGridPos(released.pos,edge.pos));
+        CHECK(haul.world().characters.front().civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::Wood)==1);
+        const auto* demand=findFacilityRequirement(
+            haul.world().facilities.front(),MaterialKind::Wood);
+        CHECK(demand && demand->delivered==0);
+        CHECK(!haul.observeResidentCivilizationActivity(id).success);
+    }
+
+
     // Controlled copy of two natural seed-42 work-surface coordinates.
     // The closer surface is operational but has no outward radius-one route
     // from this dry bank; the other surface and the basic hand recipe work.

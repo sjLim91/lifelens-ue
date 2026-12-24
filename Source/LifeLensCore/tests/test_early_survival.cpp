@@ -89,6 +89,258 @@ void restoreBytes(Simulation& sim,const std::vector<std::uint8_t>& bytes)
     assert(sim.restoreSnapshot(state,&error));
 }
 
+void checkWorldObjectWaterReservation(Goal goal)
+{
+    // New Game has no Sink. Exercise the supported Drink and Wash paths by
+    // actually reserving, reaching and starting Use before the last Water
+    // unit is removed from the test actor's portable stock.
+    constexpr WorldSeed seed=874213954;
+    constexpr CharacterId actorId=3, nextId=2;
+    constexpr ObjectId sinkId=500;
+    constexpr int duration=8;
+    const auto collectWater=[](Character& c){
+        c.civilization.inventory.add({
+            ItemKind::SimpleContainer,MaterialKind::Clay,1,0.5,1.0});
+        c.civilization.inventory.add({
+            ItemKind::RawMaterial,MaterialKind::Water,1,0.5,1.0});
+    };
+    const auto need=goal==Goal::Drink ? &Needs::thirst : &Needs::hygiene;
+    assert(goal==Goal::Drink || goal==Goal::Wash);
+    const auto personalResult=[goal](const Character& c,int since,const char* result){
+        return std::count_if(c.memory.entries.begin(),c.memory.entries.end(),
+            [&](const auto& e){
+                return e.minute>=since && e.witnessed && e.who==c.id
+                    && e.sourceCharacter==c.id && e.source==MemorySource::DirectWitness
+                    && e.tags==std::vector<std::string>{"action_experience",goalName(goal),result};
+            });
+    };
+    Simulation original(seed);
+    original.setupNewGame();
+    auto setup=original.captureSnapshot();
+    for(auto& c:setup.world.characters){
+        c.needs={0.05,0.05,0.05,0.05,0.05};
+        while(c.civilization.inventory.remove(
+            ItemKind::RawMaterial,MaterialKind::Water,1)) {}
+        if(c.id==actorId){
+            c.needs.*need=0.94;
+            collectWater(c);
+        }
+    }
+    for(auto& node:setup.world.resourceNodes)
+        if(node.material==MaterialKind::Water) node.quantity=0;
+    const auto sinkPos=setup.runtime.at(actorId).pos;
+    setup.world.objects.push_back(
+        {sinkId,ObjectKind::Sink,sinkPos,std::nullopt,{0,-0.085,0,0,-0.055},duration});
+    assert(original.restoreSnapshot(setup));
+
+    const auto ready=[&](){
+        const auto state=original.captureSnapshot();
+        const auto& r=state.runtime.at(actorId);
+        return state.world.objects.back().reservedBy==actorId
+            && r.goal==goal && r.actionIndex<r.plan.size()
+            && r.plan[r.actionIndex].type==ActionType::Use
+            && r.plan[r.actionIndex].objectId==sinkId
+            && r.plan[r.actionIndex].remainingTicks==duration;
+    };
+    for(int i=0;i<15&&!ready();++i) original.step();
+    assert(ready());
+    const auto useReady=captureBytes(original);
+    const int attempt=original.world().minute;
+    auto& initial=*findResident(original.world(),actorId);
+    const double needBefore=initial.needs.*need;
+
+    // Positive paid control: first contact spends exactly one carried Water
+    // and grants the existing restoration effect. The normal lock remains.
+    assert(portableWaterCount(initial.civilization.inventory)==1);
+    original.step();
+    const auto& paid=*findResident(original.world(),actorId);
+    assert((paid.needs.*need)<needBefore);
+    assert(portableWaterCount(paid.civilization.inventory)==0);
+    assert(original.world().objects.back().reservedBy==actorId);
+
+    for(bool otherOwns:{true,false}){
+        Simulation dry(seed);
+        restoreBytes(dry,useReady);
+        auto& people=dry.world().characters;
+        auto& current=*std::find_if(people.begin(),people.end(),
+             [](const Character& c){return c.id==actorId;});
+        assert(consumePortableWater(current.civilization.inventory,1));
+        assert(portableWaterCount(current.civilization.inventory)==0);
+        if(otherOwns) dry.world().objects.back().reservedBy=nextId;
+
+        const auto noWater=captureBytes(dry);
+        Simulation replay(seed);
+        restoreBytes(replay,noWater);
+        dry.step();
+        replay.step();
+        assert(captureBytes(dry)==captureBytes(replay));
+        const auto& failed=*findResident(dry.world(),actorId);
+        assert((failed.needs.*need)>=needBefore);
+        assert(portableWaterCount(failed.civilization.inventory)==0);
+        assert(personalResult(failed,attempt,"failure")==1);
+        assert(personalResult(failed,attempt,"success")==0);
+        const auto& sink=dry.world().objects.back();
+        if(otherOwns){
+            assert(sink.reservedBy==nextId);
+            continue;
+        }
+        assert(!sink.reservedBy); // Use failure skips Release; do not strand the Sink.
+
+        // A second real resident with an actual unit can acquire and use it.
+        auto next=dry.captureSnapshot();
+        auto& peer=*std::find_if(next.world.characters.begin(),next.world.characters.end(),
+            [](const Character& c){return c.id==nextId;});
+        peer.needs={0.05,0.05,0.05,0.05,0.05};
+        peer.needs.*need=0.94;
+        collectWater(peer);
+        next.runtime.at(nextId).pos=sinkPos;
+        assert(dry.restoreSnapshot(next));
+        restoreBytes(replay,captureBytes(dry));
+        bool actualUse=false;
+        for(int i=0;i<180&&!actualUse;++i){
+            dry.step();
+            replay.step();
+            assert(captureBytes(dry)==captureBytes(replay));
+            const auto state=dry.captureSnapshot();
+            const auto& r=state.runtime.at(nextId);
+            const auto& actor=*findResident(dry.world(),nextId);
+            actualUse=state.world.objects.back().reservedBy==nextId
+                && r.goal==goal && r.actionIndex<r.plan.size()
+                && r.plan[r.actionIndex].type==ActionType::Use
+                && r.plan[r.actionIndex].objectId==sinkId
+                && portableWaterCount(actor.civilization.inventory)==0
+                && (actor.needs.*need)<0.94;
+        }
+        assert(actualUse);
+        const int paidMinute=dry.world().minute;
+        for(int i=0;i<=duration;++i){
+            dry.step();
+            replay.step();
+            assert(captureBytes(dry)==captureBytes(replay));
+        }
+        const auto& settled=*findResident(dry.world(),nextId);
+        assert(portableWaterCount(settled.civilization.inventory)==0);
+        assert(personalResult(settled,paidMinute,"success")==1);
+        assert(!dry.world().objects.back().reservedBy);
+    }
+}
+
+void checkWorldObjectRouteFailureReservation()
+{
+    // Unedited seed42 terrain: the compatibility Sink is on real dry land
+    // across the barrier used in test_dependent_care_priority. A nearby
+    // resident on the other shore can actually travel to it.
+    constexpr WorldSeed seed=42;
+    constexpr CharacterId actorId=3, peerId=2;
+    constexpr ObjectId sinkId=501;
+    constexpr int duration=4;
+    constexpr GridPos origin{-2624,-3968}, target{-2640,-4016};
+    Simulation trial(seed);
+    trial.setupNewGame();
+    auto setup=trial.captureSnapshot();
+    assert(coreGroundTraversable(setup.world,origin));
+    assert(coreGroundTraversable(setup.world,target));
+    std::vector<GridPos> route;
+    assert(!buildCoreGroundRoute(setup.world,origin,target,0,route));
+    GridPos peerPos{};
+    bool reachable=false;
+    for(const auto offset:std::vector<GridPos>{{1,0},{-1,0},{0,1},{0,-1}}){
+        peerPos={target.x+offset.x,target.y+offset.y};
+        if(coreGroundTraversable(setup.world,peerPos)
+           && buildCoreGroundRoute(setup.world,peerPos,target,0,route)){
+            reachable=true;
+            break;
+        }
+    }
+    assert(reachable && route.size()==1);
+    const auto addWater=[](Character& c){
+        c.civilization.inventory.add({
+            ItemKind::SimpleContainer,MaterialKind::Clay,1,0.5,1.0});
+        c.civilization.inventory.add({
+            ItemKind::RawMaterial,MaterialKind::Water,1,0.5,1.0});
+    };
+    for(auto& c:setup.world.characters){
+        c.needs={0.05,0.05,0.05,0.05,0.05};
+        if(c.id==actorId || c.id==peerId){
+            c.civilization.inventory=Inventory{};
+            addWater(c);
+        }
+        if(c.id==actorId) c.needs.thirst=0.94;
+    }
+    setup.runtime.at(actorId).pos=origin;
+    setup.runtime.at(peerId).pos=peerPos;
+    setup.world.objects.push_back(
+        {sinkId,ObjectKind::Sink,target,std::nullopt,{0,-0.085,0,0,0},duration});
+    assert(trial.restoreSnapshot(setup));
+    bool reserved=false;
+    for(int i=0;i<8 && !reserved;++i){
+        trial.step();
+        const auto current=trial.captureSnapshot();
+        const auto& rt=current.runtime.at(actorId);
+        reserved=current.world.objects.back().reservedBy==actorId
+            && rt.goal==Goal::Drink && rt.actionIndex<rt.plan.size()
+            && rt.plan[rt.actionIndex].type==ActionType::MoveTo
+            && rt.plan[rt.actionIndex].objectId==sinkId;
+    }
+    assert(reserved);
+    const auto moveReady=captureBytes(trial);
+    for(bool otherOwns:{true,false}){
+        Simulation run(seed), replay(seed);
+        restoreBytes(run,moveReady);
+        if(otherOwns) run.world().objects.back().reservedBy=peerId;
+        restoreBytes(replay,captureBytes(run));
+        run.enableSleepDiagnostics(true);
+        const double thirst=findResident(run.world(),actorId)->needs.thirst;
+        bool blocked=false;
+        for(int i=0;i<150 && !blocked;++i){
+            const int simulatedMinute=run.world().minute;
+            run.step();
+            replay.step();
+            const auto evidence=run.observeSleepRuntimeDiagnostic(actorId);
+            blocked=evidence.counters.lastFailureMinute==simulatedMinute
+                && evidence.counters.lastFailedGoal==Goal::Drink
+                && evidence.counters.lastFailureWasRoute;
+        }
+        assert(blocked);
+        assert(captureBytes(run)==captureBytes(replay));
+        const auto& failed=*findResident(run.world(),actorId);
+        assert(failed.needs.thirst>=thirst);
+        assert(portableWaterCount(failed.civilization.inventory)==1);
+        const auto& sink=run.world().objects.back();
+        if(otherOwns){
+            assert(sink.reservedBy==peerId);
+            continue;
+        }
+        assert(!sink.reservedBy); // Unreachable MoveTo, not an unpaid Use.
+
+        auto next=run.captureSnapshot();
+        auto& peer=*std::find_if(next.world.characters.begin(),next.world.characters.end(),
+            [](const Character& c){return c.id==peerId;});
+        peer.needs.thirst=0.94;
+        assert(run.restoreSnapshot(next));
+        restoreBytes(replay,captureBytes(run));
+        bool used=false;
+        for(int i=0;i<35 && !used;++i){
+            run.step();
+            replay.step();
+            const auto& actor=*findResident(run.world(),peerId);
+            GridPos current{};
+            assert(run.runtimePosition(peerId,current));
+            used=run.world().objects.back().reservedBy==peerId
+                && sameGridPos(current,target)
+                && portableWaterCount(actor.civilization.inventory)==0
+                && actor.needs.thirst<0.94;
+        }
+        assert(used);
+        for(int i=0;i<=duration;++i){
+            run.step();
+            replay.step();
+        }
+        assert(!run.world().objects.back().reservedBy);
+        assert(captureBytes(run)==captureBytes(replay));
+    }
+}
+
 void checkWorldObjectEatReservation()
 {
     // The production new world has no Fridge; this is the supported smart
@@ -229,6 +481,10 @@ void checkWorldObjectEatReservation()
 
 int main()
 {
+    checkWorldObjectWaterReservation(Goal::Drink);
+    checkWorldObjectWaterReservation(Goal::Wash);
+    checkWorldObjectEatReservation();
+    checkWorldObjectRouteFailureReservation();
     // C1-D durable subsistence: perishable PlantFood ages at the authoritative
     // daily boundary. Organized storage slows spoilage but never freezes food.
     SimulationRuleset spoilRules=DefaultSimulationRuleset;

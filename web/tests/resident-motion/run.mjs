@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import ts from 'typescript';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 const root=resolve(import.meta.dirname,'../..'), out=resolve(import.meta.dirname,'review');
 const compiled=new Set();
 function compile(path){
@@ -47,6 +48,33 @@ test('fallback library uses exact verified safe names and bounded shared clips',
  assert.equal(library.get('harvest').name,'Fixing_Kneeling');assert(![...library.values()].some(clip=>/Sword|Punch|Death/.test(clip.name)));
  assert.equal(createResidentMotionLibrary([]).size,0);
 });
+const {calibrateResidentSleep,residentSleepFallbackClip}=await source('render/resident-sleep-motion.ts');
+test('actual sleep clip and fallback retain exact Three skin calibration bytes',()=>{
+ const clip=[...assets.get('ual1').animations,...assets.get('ual2').animations].find(c=>c.name==='LayToIdle');
+ assert(clip);
+ function fixture(reference) {
+  const parent=new THREE.Group(), root=cloneSkeleton(assets.get('character').scene);
+  parent.scale.set(1.11,.83,1.19);parent.position.set(5,3,2);
+  parent.rotation.set(.21,.17,.33);parent.add(root);parent.updateMatrixWorld(true);
+  let calls=0;
+  if(reference) root.traverse(mesh=>{if(mesh instanceof THREE.SkinnedMesh) {
+   const applyBoneTransform=mesh.applyBoneTransform;
+   // The supported override path exercises the exact Three reference.
+   mesh.applyBoneTransform=function(vertex,point) {
+    calls++;return applyBoneTransform.call(this,vertex,point);
+   };
+  }});
+  return {root,calls:()=>calls};
+ }
+ for(const motion of [clip,residentSleepFallbackClip()]) {
+  const expected=fixture(true), optimized=fixture(false);
+  const a=calibrateResidentSleep(expected.root,motion), b=calibrateResidentSleep(optimized.root,motion);
+  assert(expected.calls()>0, 'reference must execute Three skinning');
+  assert.equal(a.duration,b.duration);
+  assert.equal(b.offsets.length,291);
+  assert.deepEqual(Buffer.from(b.offsets.buffer),Buffer.from(a.offsets.buffer));
+ }
+});
 const terrain={available:true,worldSeed:'motion',centerChunkX:0,centerChunkY:0,chunks:[{x:0,y:0,elevation01:0}],humanTraces:{entries:[]}};
 const resident=(id='a',presentation=p({kind:'Physical',physicalGoal:'Sleep'}),extra={})=>({id,hasPosition:true,gridX:64,gridY:64,sex:'Female',ageYears:30,presentation,...extra});
 async function layer(){const l=new ResidentWorldLayer();for(let i=0;i<10&&!l.ready;i++)await new Promise(r=>setImmediate(r));assert(l.ready);return l;}
@@ -84,6 +112,28 @@ test('designated dependent escort cannot pose as care away from its reported act
  assert.equal(pose({...care,active:false},63), 'idle', 'interruption clears the pose');
 });
 careLayer.dispose();
+const pausedLayer=await layer();
+test('first paused sleep observation uses the resting clip endpoint without advancing a running transition',()=>{
+ const r=resident('paused-sleeper'); const facts=JSON.stringify(r);
+ pausedLayer.setSimulationSpeed(0);pausedLayer.setResidents([r],terrain,0,0);
+ const actor=pausedLayer.actors.get(r.id); const gridAnchor=actor.root.position.clone();
+ pausedLayer.update(0);
+ assert(actor.sleepMotion.resting,'confirmed sleep must not restore in a standing pose');
+ assert(bodyBounds(actor).getSize(new THREE.Vector3()).y<.65);
+ assert(actor.root.position.equals(gridAnchor));assert.equal(JSON.stringify(r),facts);
+ const atRest=bodyBounds(actor).clone();pausedLayer.update(1/60);
+ assert(bodyBounds(actor).equals(atRest));
+ pausedLayer.setSimulationSpeed(1);const live=resident('live-sleeper');
+ pausedLayer.setResidents([live],terrain,0,0);const active=pausedLayer.actors.get(live.id);
+ pausedLayer.update(0);assert(active.sleepMotion.active&&!active.sleepMotion.resting);
+ pausedLayer.update(1/60);const during=bodyBounds(active).clone();
+ pausedLayer.setSimulationSpeed(0);pausedLayer.update(1/60);
+ assert(bodyBounds(active).equals(during),'pausing an existing transition must freeze, not snap');
+ const walking=resident('not-resting',p({kind:'Physical',physicalGoal:'Sleep',phase:'Moving'}));
+ pausedLayer.setResidents([walking],terrain,0,0);pausedLayer.update(0);
+ assert(!pausedLayer.actors.get(walking.id).sleepMotion.active);
+});
+pausedLayer.dispose();
 const l=await layer();
 for(const [name,support,window] of [['ground',0,terrain],['bedding',.14,{...terrain,humanTraces:{entries:[{id:'bed',kind:'Facility',facilityKind:'SleepingPlace',state:'Operational',gridX:64,gridY:64}]}}]]){
  test('native sleep enter/rest/wake stays above '+name,()=>{

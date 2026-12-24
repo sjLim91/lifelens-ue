@@ -15,7 +15,12 @@ test('all actual Core MaterialKind families registered, unknown/zero/missing inv
  const header=readFileSync(new URL('../../../Source/LifeLensCore/include/lifelens/MaterialModel.h',import.meta.url),'utf8');
  const enums=header.match(/enum class MaterialKind\s*\{([\s\S]*?)\};/)[1].replace(/\/\/[^\n]*/g,'').split(',').map(v=>v.trim()).filter(v=>v&&v!=='Unknown');
  assert.deepEqual(Object.keys(PRODUCTION_MATERIALS).sort(),enums.sort());
- for(const material of enums) {const stacks=inv(material);if(material==='Water')stacks.push({item:'SimpleContainer',quantity:1});assert.equal(load(stacks,p({civilizationIntent:'Store',civilizationMaterial:material})),material);}
+ for(const material of enums) {
+  const stacks=inv(material);
+  if(material==='Water')stacks.push({item:'SimpleContainer',quantity:1});
+  assert.equal(load(stacks,p({civilizationIntent:'Store',civilizationMaterial:material,
+   contextActionToken:'9',civilizationItem:'RawMaterial',civilizationQuantity:1})),material);
+ }
  for(const inventory of [undefined,[],inv('Wood',0),inv('Wood',NaN),inv('FutureMaterial',1)])assert.equal(load(inventory,p({civilizationIntent:'Store'})),null);
  assert.equal(load(inv(),null),null);assert.equal(load(inv(),p({civilizationIntent:'FutureIntent'})),null);
  assert.equal(load(inv(),p({civilizationIntent:'Store',facilityAction:'FutureAction'})),null);
@@ -105,5 +110,47 @@ test('unmatched interaction removes hand props; consumption hides slots without 
  const visual=new THREE.Group(),model=new THREE.Group();for(const name of ['pelvis','hand_l','hand_r']){const b=new THREE.Bone();b.name=name;model.add(b);}visual.add(model);
  const a=new ResidentInventoryProps(visual,model);a.setInventory(inv(),p({phase:'Interacting',facilityAction:'DeliverMaterial'}));assert(a.hasCarriedLoad);
  a.setInteractionAllowed(false);assert(!a.hasCarriedLoad);a.setInventory([]);assert(!a.root.visible);assert(!a.loadRoot.visible);a.dispose();a.dispose();
+});
+
+test('classic plant-food cargo follows the live deposit token and its amount',()=>{
+ const resources=new ResidentPropResources();
+ const model=new THREE.Group(),visual=new THREE.Group();
+ for(const name of ['hand_l','hand_r','pelvis']) {
+   const part=new THREE.Bone();part.name=name;model.add(part);
+ }
+ const props=new ResidentInventoryProps(visual,model,resources);
+ const prop=visual.getObjectByName('LifeLensObservedLoad'),mesh=prop.children[0];
+ const store=p({civilizationIntent:'Store',civilizationMaterial:'PlantFood',
+   civilizationItem:'RawMaterial',civilizationStorage:'2',hasTargetGrid:true,
+   targetGridX:1129,targetGridY:513,contextActionToken:'294',civilizationQuantity:1,
+   issuedMinute:7598,durationTicks:2,facilityAction:'None'});
+ props.setInventory(inv('PlantFood',3),store);
+ assert.equal(prop.visible,true);
+ assert.equal(mesh.geometry,resources.get('PlantFood',1),'the proposed transfer, not the whole personal stock');
+ const receipt={...store,contextActionToken:'0',phase:'Interacting',durationTicks:0};
+ for(const [inventory,phase] of [
+   [inv('PlantFood',2),receipt],
+   [inv('PlantFood',3),{...store,contextActionToken:'18446744073709551616'}],
+   [inv('PlantFood',3),{...store,contextActionToken:undefined}],
+   [inv('PlantFood',3),{...store,civilizationQuantity:4}],
+   [inv('PlantFood',3),{...store,civilizationQuantity:0}],
+   [inv('PlantFood',3),{...store,civilizationQuantity:1.5}],
+   [inv('PlantFood',3),{...store,civilizationItem:'SimpleContainer'}],
+   [inv('PlantFood',3),{...store,civilizationIntent:'Retrieve'}],
+   [inv('PlantFood',3),{...store,phase:'Idle'}],
+ ]) {
+   props.setInventory(inventory,phase);
+   assert.equal(prop.visible,false);
+ }
+ props.setInventory(inv('PlantFood',3),store);props.setTargetVerified(false);
+ assert.equal(prop.visible,false);
+ props.setTargetVerified(true);props.setVisuallyMoving(true);props.setInventory(inv('PlantFood',2),receipt);
+ assert.equal(prop.visible,false,'a late visual stride may not revive a settled cargo token');
+ props.setVisuallyMoving(false);
+ props.setInventory(inv('PlantFood',3),{...store,phase:'Interacting'});
+ assert.equal(prop.visible,true,'a still-live near-site contact can still show its load');
+ props.setInventory(inv('Wood',3),{...store,civilizationMaterial:'Wood'});
+ assert.equal(mesh.geometry,resources.get('Wood',3),'legacy wood renderer remains unchanged');
+ props.dispose();resources.dispose();
 });
 console.log(`Production logistics: ${passed} tests passed`);

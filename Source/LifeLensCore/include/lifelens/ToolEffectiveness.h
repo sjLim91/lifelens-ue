@@ -135,20 +135,32 @@ inline GatherToolUseProfile inspectGatherTool(
             best=candidate;
         }
     }
+    int bestArtifactSlots=0;
     for(const auto& a:inventory.artifacts){
         if(a.durability<=0.02)continue;
         const auto p=measureArtifact(a.design);
         const double performance=result.capability==ToolCapability::Dig?p.digging:
             (result.capability==ToolCapability::Cut ||result.capability==ToolCapability::Chop?p.cutting:
             (result.capability==ToolCapability::Carry?p.carrying:0));
-        if(performance<0.25)continue;
+        // Water gathers settle only whole liquid slots. A smaller bowl
+        // cannot be credited as the carrier when another vessel holds it.
+        if(performance<0.25
+           || (material==MaterialKind::Water &&performance<1.0))continue;
         GatherToolUseProfile candidate;
         candidate.available=true;candidate.artifactId=a.id;candidate.capability=result.capability;
         candidate.durabilityBefore=a.durability;
         candidate.quantityMultiplier=1.1+0.7*std::min(1.0,performance)*a.durability;
         candidate.wear=result.capability==ToolCapability::Carry?0:0.045/(0.5+p.durability);
         candidate.durabilityAfter=std::max(0.0,a.durability-candidate.wear);
-        if(!best.available ||candidate.quantityMultiplier>best.quantityMultiplier)best=candidate;
+        // Carry multipliers saturate at one. With equal yield, take the
+        // vessel that can hold more whole units, independent of creation order.
+        const int slots=static_cast<int>(std::floor(p.carrying));
+        const bool moreRoom=result.capability==ToolCapability::Carry && best.artifactId
+            && candidate.quantityMultiplier==best.quantityMultiplier && slots>bestArtifactSlots;
+        if(!best.available ||candidate.quantityMultiplier>best.quantityMultiplier ||moreRoom){
+            best=candidate;
+            bestArtifactSlots=slots;
+        }
     }
     return best;
 }

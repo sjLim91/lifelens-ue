@@ -1,12 +1,16 @@
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <utility>
 
 #include "lifelens/CivilizationKnowledgeTransmission.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/ResidentMind.h"
 #include "lifelens/SimulationSnapshotCodec.h"
+#include "lifelens/PrimitiveFireProgression.h"
+#include "lifelens/ResidentCivilizationOutcomeLearning.h"
 
 using namespace lifelens;
 
@@ -117,9 +121,275 @@ static int testAmbientCraftWitness()
     return 0;
 }
 
+// The observer is processed before the maker. Measure actual sleep recovery or
+// an actual wake at the demonstration, not merely a plan to go to bed.
+static int testCraftSightRequiresAwakeObserver()
+{
+    constexpr WorldSeed seed=1;
+    constexpr auto technique=TechniqueId::SharpFlake;
+    constexpr int minute=481;
+    const auto fact= civilizationTechniqueFactId(seed,2,technique,minute,
+        CivilizationEventType::Crafted);
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation origin(seed,0,CurrentWorldGenerationVersion,rules);
+    origin.setupNewGame();
+    auto initial=origin.captureSnapshot();
+    auto& world=initial.world;
+    auto& observer=world.characters[0];
+    auto& maker=world.characters[1];
+    CHECK(observer.id==1 && maker.id==2);
+    for(std::size_t i=2;i<world.characters.size();++i)world.characters[i].alive=false;
+    const auto bedPos=initial.runtime.at(observer.id).pos;
+    GridPos craftPos{};bool located=false;
+    for(auto d:{GridPos{1,0},GridPos{0,1},GridPos{-1,0},GridPos{0,-1}}){
+        craftPos={bedPos.x+d.x,bedPos.y+d.y};
+        if(coreGroundTraversable(world,craftPos)&&residentHasLineOfSight(world,bedPos,craftPos)){
+            located=true;break;
+        }
+    }
+    CHECK(located);
+    auto& makerRuntime=initial.runtime.at(maker.id);
+    makerRuntime.pos=craftPos;
+    makerRuntime.plan={{ActionType::Idle,0,30}};
+    world.facilities.clear();world.objects.clear();
+    observer.needs={.01,.01,1.0,.01,.01};
+    observer.personality.curiosity=observer.personality.sociability=.95;
+    maker.needs={.02,.02,.02,.02,.02};
+    ConstructedFacility bed;
+    bed.id=498821;bed.kind=FacilityKind::SleepingPlace;bed.pos=bedPos;
+    bed.active=true;bed.state=FacilityState::Operational;bed.durability=1;
+    bed.initiatedBy=bed.lastWorkedBy=observer.id;bed.startedMinute=bed.completedMinute=0;
+    const auto spec=facilityConstructionSpec(bed.kind);
+    bed.requiredWork=bed.constructionWork=spec.requiredWork;bed.requirements=spec.requirements;
+    for(auto& r:bed.requirements)r.delivered=r.required;
+    world.facilities.push_back(bed);
+
+    CHECK(origin.restoreSnapshot(initial));origin.step();
+    auto checkpoint=origin.captureSnapshot();
+    CHECK(checkpoint.world.minute==minute && checkpoint.world.characters[0].needs.sleep<1.0);
+    CHECK(origin.observeResidentPresentation(1).physicalGoal==Goal::Sleep);
+    auto& paidMaker=checkpoint.world.characters[1];
+    paidMaker.civilization.knowledge.learn(technique,KnowledgeLevel::Reproducible,.8);
+    paidMaker.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Flint,2,.55,1});
+    auto& work=checkpoint.runtime.at(2);
+    work.plan.clear();work.actionIndex=0;
+    auto& order=work.pendingContext;
+    order.clear();order.token=checkpoint.nextContextActionToken++;
+    order.kind=ContextActionKind::Civilization;order.issuedMinute=minute;
+    order.civilization.intent=CivilizationIntent::Craft;
+    order.civilization.technique=technique;order.civilization.material=MaterialKind::Flint;
+    enum class State { Idle, Wakes, WalksToBed, Sleeping };
+    for(const auto state:{State::Idle,State::Wakes,State::WalksToBed,State::Sleeping}){
+        auto input=checkpoint;
+        auto& r=input.runtime.at(1);
+        if(state==State::Idle){
+            input.world.characters[0].needs.sleep=.04;
+            r.goal=Goal::Idle;r.plan={{ActionType::Idle,0,40}};r.actionIndex=0;
+        }else if(state==State::Wakes){
+            input.world.characters[0].needs.sleep=.6;
+            input.world.characters[0].needs.thirst=1;
+        }else if(state==State::WalksToBed){
+            SmartObject otherBed;
+            otherBed.id=884431;otherBed.kind=ObjectKind::Bed;
+            std::vector<GridPos> route;
+            bool found=false;
+            for(auto d:{GridPos{1,0},GridPos{0,1},GridPos{-1,0},GridPos{0,-1}}){
+                otherBed.pos={bedPos.x+4*d.x,bedPos.y+4*d.y};
+                if(buildCoreGroundRoute(input.world,bedPos,otherBed.pos,0,route)&&route.size()>=4){found=true;break;}
+            }
+            CHECK(found);
+            input.world.objects.push_back(otherBed);
+            r.plan={{ActionType::MoveTo,otherBed.id,4},{ActionType::Use,otherBed.id,10}};
+            r.goal=Goal::Sleep;r.actionIndex=0;r.announced=false;
+            r.navigationHasTarget=false;r.navigationArrived=false;r.navigationRoute.clear();r.navigationRouteIndex=0;
+        }
+        std::string error;std::vector<std::uint8_t> frozen,out,reopened;
+        SimulationStateSnapshot decoded;
+        CHECK(encodeSimulationSnapshot(input,frozen,&error)&&decodeSimulationSnapshot(frozen,decoded,&error));
+        Simulation live(1,0,CurrentWorldGenerationVersion,rules),replay(1,0,CurrentWorldGenerationVersion,rules);
+        CHECK(live.restoreSnapshot(decoded,&error)&&replay.restoreSnapshot(decoded,&error));
+        CHECK(!live.socialKnowledge().findReceipt(1,fact));
+        const auto need=live.world().characters[0].needs.sleep;
+        live.step();replay.step();
+        CHECK(encodeSimulationSnapshot(live.captureSnapshot(),out,&error));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),reopened,&error)&&out==reopened);
+        const auto present=live.observeResidentPresentation(1);
+        if(state==State::Sleeping){
+            CHECK(present.physicalGoal==Goal::Sleep&&present.phase==PresentationActionPhase::Interacting);
+            CHECK(live.world().characters[0].needs.sleep<need);
+        }else if(state==State::WalksToBed){
+            CHECK(present.physicalGoal==Goal::Sleep&&present.phase==PresentationActionPhase::Moving);
+        }else CHECK(present.physicalGoal!=Goal::Sleep);
+        CHECK(live.world().characters[1].civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==0);
+        CHECK(live.world().characters[1].civilization.inventory.count(ItemKind::SharpFlake,MaterialKind::Flint)==1);
+        CHECK(live.socialKnowledge().findReceipt(2,fact));
+        const auto receipt=live.socialKnowledge().findReceipt(1,fact);
+        const bool shouldSee=state!=State::Sleeping;
+        CHECK((receipt!=nullptr)==shouldSee);
+        CHECK(!receipt||receipt->source==MemorySource::DirectWitness);
+        CHECK(live.world().characters[0].civilization.knowledge.knowsAtLeast(technique,KnowledgeLevel::Observed)==shouldSee);
+    }
+    return 0;
+}
+
+static int testFirePitPreparationDoesNotDemonstrateFireMaking()
+{
+    constexpr int minute=480;
+    constexpr CharacterId makerId=1, observerId=2;
+    constexpr auto technique=TechniqueId::FireMaking;
+    WorldSeed seed=0;
+    GridPos position{};
+    SimulationStateSnapshot checkpoint;
+    // Make a legitimate nearby observer eligible for the existing witness
+    // roll and select an ordinary dry setting, without seeding a receipt.
+    for(WorldSeed candidate=1;candidate<64;++candidate){
+        const auto fact=civilizationTechniqueFactId(
+            candidate,makerId,technique,minute,CivilizationEventType::Crafted);
+        if(deterministicKnowledgeUnit(candidate+7919ULL,fact,makerId,
+               observerId,minute/15)>=.45) continue;
+        Simulation setup(candidate);
+        setup.setupNewGame();
+        auto state=setup.captureSnapshot();
+        const auto site=choosePrimitiveFirePitSite(
+            state.world,makerId,state.runtime.at(makerId).pos);
+        if(!site.available || !coreGroundTraversable(state.world,site.pos)
+           || !residentHasLineOfSight(state.world,site.pos,site.pos)
+           || deriveDynamicEnvironment(state.world.genesisIdentity(),
+                chunkCoordForGrid(site.pos),minute).precipitationIntensity01>=.65){
+            continue;
+        }
+        seed=candidate;
+        position=site.pos;
+        checkpoint=std::move(state);
+        break;
+    }
+    CHECK(seed!=0 && checkpoint.world.minute==minute);
+    auto& maker=checkpoint.world.characters[0];
+    auto& observer=checkpoint.world.characters[1];
+    CHECK(maker.id==makerId && observer.id==observerId);
+    maker.civilization.knowledge.learn(technique,KnowledgeLevel::Reproducible,.8);
+    maker.civilization.inventory=Inventory{};
+    maker.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,5,.5,1});
+    maker.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Wood,4,.5,1});
+    observer.personality.curiosity=observer.personality.sociability=.95;
+    checkpoint.runtime.at(makerId).pos=position;
+    checkpoint.runtime.at(observerId).pos=position;
+    const auto factId=civilizationTechniqueFactId(
+        seed,makerId,technique,minute,CivilizationEventType::Crafted);
+    CHECK(!checkpoint.socialKnowledge.findFact(factId));
+    CHECK(!observer.civilization.knowledge.knowsAtLeast(technique,KnowledgeLevel::Observed));
+    const auto stock=[](const Character& c,MaterialKind material){
+        return c.civilization.inventory.count(ItemKind::RawMaterial,material);
+    };
+    enum class Scenario { Ignite, Plan, Stone, Wood, Fuel };
+    bool evidenceCorrect=true;
+    for(const auto scenario:{Scenario::Ignite,Scenario::Plan,Scenario::Stone,
+                              Scenario::Wood,Scenario::Fuel}){
+        auto input=checkpoint;
+        auto& resident=input.world.characters[0];
+        const bool ignite=scenario==Scenario::Ignite;
+        const bool plan=scenario==Scenario::Plan;
+        const bool fuel=scenario==Scenario::Fuel;
+        const auto facilityId=nextFacilityId(input.world.facilities);
+        if(!plan){
+            auto* pit=establishPrimitiveFirePitProject(input.world,resident,position);
+            CHECK(pit && pit->id==facilityId && !pit->lit);
+            if(ignite||fuel){
+                CHECK(deliverFacilityMaterial(*pit,resident.civilization.inventory,
+                    MaterialKind::Stone,5)==5);
+                CHECK(deliverFacilityMaterial(*pit,resident.civilization.inventory,
+                    MaterialKind::Wood,2)==2);
+                CHECK(workOnPrimitiveFirePit(input.world,resident,facilityId,30).completed);
+                CHECK(pit->active && !pit->lit && pit->fuelUnits==0 && pit->lastFireMinute==-1);
+                if(ignite) CHECK(fuelPrimitiveFirePit(input.world,resident,facilityId,2)==2);
+            }
+        }
+        auto& pending=input.runtime.at(makerId).pendingContext;
+        pending.clear();
+        const auto token=input.nextContextActionToken++;
+        pending.token=token;
+        pending.kind=ContextActionKind::Civilization;
+        pending.issuedMinute=minute;
+        pending.hasSpatialTarget=true;
+        pending.targetPos=position;
+        auto& order=pending.civilization;
+        order.intent=CivilizationIntent::Craft;
+        order.technique=technique;
+        order.facility=plan ? 0 : facilityId;
+        order.facilityKind=FacilityKind::FirePit;
+        order.facilityAction=ignite ? FacilityBuildAction::Ignite
+            : plan ? FacilityBuildAction::Plan
+            : fuel ? FacilityBuildAction::Fuel : FacilityBuildAction::DeliverMaterial;
+        order.hasFacilityTarget=true;
+        order.facilityTargetPos=position;
+        order.item=ItemKind::RawMaterial;
+        order.material=(ignite||plan) ? MaterialKind::Unknown
+            : scenario==Scenario::Stone ? MaterialKind::Stone : MaterialKind::Wood;
+        order.quantity=(ignite||plan) ? 0 : 2;
+        const std::string actionKey=civilizationActionExperienceKey(order);
+
+        Simulation sim(1);
+        std::string error;
+        CHECK(sim.restoreSnapshot(input,&error));
+        sim.setExternalPhysicalExecution(true);
+        CHECK(sim.completeExternalContextAction(makerId,token,position));
+        CHECK(!sim.observePendingContextAction(makerId).active);
+        CHECK(!sim.completeExternalContextAction(makerId,token,position));
+        const auto& actualMaker=sim.world().characters[0];
+        const auto* actualPit=primitiveFirePitProject(sim.world());
+        CHECK(actualPit && actualPit->id==facilityId);
+        CHECK(std::count_if(actualMaker.memory.entries.begin(),actualMaker.memory.entries.end(),
+            [&](const auto& memory){
+                return memory.minute==minute && memory.sourceCharacter==makerId
+                    && memory.tags.size()==3 && memory.tags[0]=="action_experience"
+                    && memory.tags[1]==actionKey && memory.tags[2]=="success";
+            })==1);
+
+        CHECK(actualPit->lit==ignite);
+        CHECK(actualPit->lastFireMinute==(ignite ? minute : -1));
+        CHECK(actualPit->fuelUnits==((ignite||fuel) ? 2 : 0));
+        if(ignite||fuel){
+            CHECK(actualPit->active && facilityMaterialsComplete(*actualPit));
+            CHECK(stock(actualMaker,MaterialKind::Stone)==0);
+            CHECK(stock(actualMaker,MaterialKind::Wood)==0);
+        }else{
+            CHECK(!actualPit->active);
+            CHECK(actualPit->state==(plan ? FacilityState::Planned : FacilityState::UnderConstruction));
+            CHECK(facilityMissingMaterial(*actualPit,MaterialKind::Stone)==
+                (scenario==Scenario::Stone ? 3 : 5));
+            CHECK(facilityMissingMaterial(*actualPit,MaterialKind::Wood)==
+                (scenario==Scenario::Wood ? 0 : 2));
+            CHECK(stock(actualMaker,MaterialKind::Stone)==(scenario==Scenario::Stone ? 3 : 5));
+            CHECK(stock(actualMaker,MaterialKind::Wood)==(scenario==Scenario::Wood ? 2 : 4));
+        }
+        const auto* witness=sim.socialKnowledge().findReceipt(observerId,factId);
+        const bool factFound=sim.socialKnowledge().findFact(factId)!=nullptr;
+        const bool originFound=sim.socialKnowledge().findReceipt(makerId,factId)!=nullptr;
+        const bool observerLearned=sim.world().characters[1].civilization.knowledge.knowsAtLeast(
+            technique,KnowledgeLevel::Observed);
+        const bool correct=factFound==ignite && originFound==ignite
+            && (witness!=nullptr)==ignite && observerLearned==ignite
+            && (!witness || witness->source==MemorySource::DirectWitness);
+        if(!correct){
+            std::cerr << "FirePit demonstration mismatch: " << actionKey << ' '
+                      << materialName(order.material) << " fact=" << factFound
+                      << " origin=" << originFound << " witness=" << (witness!=nullptr)
+                      << " learned=" << observerLearned << '\n';
+            evidenceCorrect=false;
+        }
+    }
+    CHECK(evidenceCorrect);
+    return 0;
+}
+
+
 int main()
 {
+    CHECK(testFirePitPreparationDoesNotDemonstrateFireMaking()==0);
     CHECK(testAmbientCraftWitness()==0);
+    CHECK(testCraftSightRequiresAwakeObserver()==0);
     constexpr std::uint64_t seed=626262;
     Simulation sim(seed);
     sim.setupNewGame();

@@ -118,6 +118,7 @@ class ObserverStore {
   private snapshot: ObserverSnapshot = INITIAL_STATE;
   private presentationSnapshot: ObserverSnapshot = this.snapshot;
   private readonly listeners = new Set<Listener>();
+  private worldStorageNotice: string | null = null;
 
   getSnapshot = (): ObserverSnapshot => this.snapshot;
 
@@ -131,7 +132,18 @@ class ObserverStore {
     return () => this.listeners.delete(listener);
   };
 
-  update(patch: Partial<Omit<ObserverSnapshot, 'revision'>>): void {
+  getWorldStorageNotice = (): string | null => this.worldStorageNotice;
+
+  setWorldStorageNotice(message: string | null): void {
+    if (message === this.worldStorageNotice) return;
+    this.worldStorageNotice = message;
+    for (const listener of this.listeners) listener();
+  }
+
+  update(
+    patch: Partial<Omit<ObserverSnapshot, 'revision'>>,
+    confirmedResidentDeaths: readonly Resident[] = [],
+  ): void {
     const nextWorld = patch.world ?? this.snapshot.world;
     const nextResidents = patch.residents ?? this.snapshot.residents;
     const nextSocialEvents = patch.socialEvents ?? this.snapshot.socialEvents;
@@ -163,6 +175,7 @@ class ObserverStore {
             nextCivilization,
             this.snapshot.worldObjects,
             nextWorldObjects,
+            confirmedResidentDeaths,
           ),
           patch.observations ?? this.snapshot.observations,
         );

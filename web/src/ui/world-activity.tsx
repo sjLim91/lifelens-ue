@@ -1,3 +1,4 @@
+import { buildingStatus } from '../state/human-traces';
 import type {
   CivilizationDiscovery,
   CivilizationWorldFacility,
@@ -22,6 +23,7 @@ import {
   formatMaterial,
   formatPercent,
   formatSanitationSiteKind,
+  formatResidentName,
   formatTechnique,
 } from './observer-format';
 
@@ -32,7 +34,7 @@ interface TechnologySummary {
   firstDiscovererName: string;
   firstMinute: number;
   latestMinute: number;
-  livingKnowerCount: number;
+  livingKnowerCount: number | null;
 }
 
 function groupTechnologyDiscoveries(
@@ -43,7 +45,9 @@ function groupTechnologyDiscoveries(
   for (const discovery of discoveries) {
     const technique = discovery.technique || discovery.factId;
     const minute = Number(discovery.minute) || 0;
-    const knowerCount = Math.max(0, Number(discovery.livingKnowerCount) || 0);
+    // Legacy data without a current count is not evidence of zero.
+    const knowerCount = Number.isSafeInteger(discovery.livingKnowerCount) && discovery.livingKnowerCount >= 0
+      ? discovery.livingKnowerCount : null;
     const existing = grouped.get(technique);
 
     if (!existing) {
@@ -67,14 +71,23 @@ function groupTechnologyDiscoveries(
     }
 
     existing.latestMinute = Math.max(existing.latestMinute, minute);
-    existing.livingKnowerCount = Math.max(
-      existing.livingKnowerCount,
-      knowerCount,
-    );
+    if (knowerCount !== null) {
+      existing.livingKnowerCount = Math.max(existing.livingKnowerCount ?? knowerCount, knowerCount);
+    }
   }
 
   return [...grouped.values()]
     .sort((a, b) => b.firstMinute - a.firstMinute);
+}
+
+function currentKnowledgeCount(value: number | undefined): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value : null;
+}
+
+function formatKnowledgePopulation(count: number | null, living: number | null): string {
+  if (count === null || (living !== null && count > living)) return '미확인';
+  return living !== null && living > 0 ? `${count}/${living}명` : `${count}명`;
 }
 
 function facilitySort(a: CivilizationWorldFacility, b: CivilizationWorldFacility): number {
@@ -134,9 +147,9 @@ export function WorldActivityPanel({
   const technologySummaries = groupTechnologyDiscoveries(
     civilization.recentDiscoveries ?? [],
   ).slice(0, 6);
-  const livingResidentCount = residents.filter(
-    resident => resident.alive !== false,
-  ).length;
+  // A filtered resident list is not a population total. Only Core supplies
+  // the denominator; legacy snapshots can show a count without one.
+  const livingResidentCount = currentKnowledgeCount(civilization.society?.livingResidentCount);
   const pressuredResources = [...(civilization.resources ?? [])]
     .filter(resource => (
       Number(resource.maxQuantity) > 0
@@ -341,6 +354,7 @@ export function WorldActivityPanel({
           <h3>시설 현황</h3>
           {facilities.map(facility => {
             // Core seeds lastWorkedBy with the planner before any labor.
+            const improvement=facility.state==='Operational' && buildingStatus(facility.kind,facility);
             const work = facility.constructionWork;
             const workerName = Number.isFinite(work) && work > 0 && facility.lastWorkedBy !== '0'
               ? names.get(facility.lastWorkedBy) : undefined;
@@ -357,8 +371,8 @@ export function WorldActivityPanel({
                   {formatFacilityKind(facility.kind)} · {formatFacilityState(facility.state)}
                 </strong>
                 <span className="observation-event-detail">
-                  진행 {formatPercent(facility.workProgress)}
-                  {facility.requiredMaterialUnits > 0
+                  {improvement || `진행 ${formatPercent(facility.workProgress)}`}
+                  {!improvement && facility.requiredMaterialUnits > 0
                     ? ` · 재료 ${facility.deliveredMaterialUnits}/${facility.requiredMaterialUnits}`
                     : ''}
                   {workerName ? ` · 최근 작업 ${workerName}` : plannerName ? ` · 계획한 주민 ${plannerName}` : ''}
@@ -421,16 +435,20 @@ export function WorldActivityPanel({
             const discovererName = technology.firstDiscovererName
               || names.get(technology.firstDiscovererId)
               || '알 수 없음';
-            const knownCount = Math.min(
-              Math.max(0, technology.livingKnowerCount),
-              Math.max(livingResidentCount, technology.livingKnowerCount),
+            const population = civilization.technologyPopulation?.find(
+              status => status.technology === technology.technique,
             );
-            const diffusionState = livingResidentCount > 0
-              && knownCount >= livingResidentCount
-              ? '전체 전파 완료'
-              : knownCount > 1
-                ? '전파 중'
-                : '개인 지식';
+            // Observation and unproven hypotheses count as knowledge records,
+            // not as evidence of transmission or ability to reproduce.
+            const knownCount = currentKnowledgeCount(population?.livingKnowerCount)
+              ?? technology.livingKnowerCount;
+            const countLabel = formatKnowledgePopulation(knownCount, livingResidentCount);
+            const reproducibleCount = currentKnowledgeCount(population?.reproducibleKnowerCount);
+            const reproducibleLabel = formatKnowledgePopulation(
+              reproducibleCount !== null && knownCount !== null && reproducibleCount > knownCount
+                ? null : reproducibleCount,
+              livingResidentCount,
+            );
 
             return (
               <div
@@ -439,12 +457,12 @@ export function WorldActivityPanel({
               >
                 <strong>{formatTechnique(technology.technique)}</strong>
                 <span className="observation-event-detail">
-                  최초 발견 {discovererName}
+                  최초 발견 {formatResidentName(discovererName)}
                   {' · '}
-                  현재 보유 {knownCount}
-                  {livingResidentCount > 0 ? `/${livingResidentCount}명` : '명'}
-                  {' · '}
-                  {diffusionState}
+                  현재 지식 기록 {countLabel}
+                  {countLabel !== '미확인' && knownCount !== null && knownCount > 0
+                    && ' (관찰이나 가설 포함)'}
+                  {' · 재현 가능 '}{reproducibleLabel}
                 </span>
               </div>
             );
@@ -476,7 +494,11 @@ export function WorldActivityPanel({
               {formatSanitationSiteKind(site.kind)}
             </strong>
             <span className="observation-event-detail">
-              이용 {site.useCount}회 · 위치 보기
+              이용 {site.useCount}회
+              {site.active === true && site.kind === 'DesignatedArea' &&
+                typeof site.improvementWork === 'number' && Number.isFinite(site.improvementWork) &&
+                site.improvementWork > 0 ? ' · 일부 굴착됨' : ''}
+              {' · 위치 보기'}
             </span>
           </button>
         ))}

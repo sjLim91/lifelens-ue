@@ -1,5 +1,9 @@
+import {stridePlan,travel,type Crossing,type FootTrack} from './field-walk';
+import { gestureFor } from './field-figure-gesture';
+import type { FigureCondition } from './field-figure-motion';
 import type { FieldSpritePainter } from './field-asset-atlas';
 import { drawFieldWoodCargo, fieldWoodStoreToken } from './field-wood-cargo';
+import { drawFieldCopperChargeCargo, fieldCopperChargeKey } from './field-copper-charge-cargo';
 import type { CivilizationWorldPayload, PhysicalArtifact, Resident, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { WORLD_PRESENTATION } from './world-presentation-config';
@@ -12,12 +16,16 @@ export type FieldFacing = 'E'|'SE'|'S'|'SW'|'W'|'NW'|'N'|'NE';
 export type FieldActionPose = FieldInteractionPose | 'walk';
 export interface FieldResidentFrame {
   facing:FieldFacing;
+  displayFacing?:FieldFacing;
   pose:FieldActionPose;
   /** 0..1, only active immediately after a real observed Core displacement. */
   step:number;
+  track?:FootTrack;
+  ground?:{x:number;y:number};
   breath?:number;
   tool?:PhysicalArtifact|null;
   woodCargo?:true;
+  copperChargeCargo?:true;
 }
 export interface FieldResidentPalette {
   skin:string;
@@ -37,6 +45,14 @@ const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
 const safe01=(v:unknown,defaultValue=.5)=>finite(v)?Math.max(0,Math.min(1,v)):defaultValue;
 const choose=<T>(list:readonly T[],unit:number)=>list[Math.min(list.length-1,Math.floor(unit*list.length))];
 /** Sprite direction is discrete; Core movement and target remain untouched. */
+// Rotate through the existing eight views, leaving the measured heading
+// untouched for action selection. One sector takes roughly one field frame.
+function turnView(from:FieldFacing,to:FieldFacing,elapsed:number):FieldFacing{
+  const start=dirs.indexOf(from);
+  const delta=(dirs.indexOf(to)-start+12)%8-4;
+  const steps=Math.min(Math.abs(delta),Math.round(Math.max(0,elapsed)/40));
+  return dirs[(start+Math.sign(delta)*steps+8)%8];
+}
 export function fieldHeading(dx:number,dy:number):FieldFacing|null {
   if(!finite(dx)||!finite(dy)||Math.hypot(dx,dy)<.0001)return null;
   const sector=(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8;
@@ -51,14 +67,15 @@ function fieldConstructionHeading(
   const p=resident.presentation,token=p?.contextActionToken;
   if(resident.hasPosition!==true||!finite(resident.gridX)||!finite(resident.gridY)
     ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
-    ||p.civilizationIntent!=='Craft'||p.facilityAction!=='Work'
+    ||p.civilizationIntent!=='Craft'||(p.facilityAction!=='Work'&&p.facilityAction!=='Improve')
     ||typeof token!=='string'||!/^[1-9]\d{0,19}$/.test(token)
     ||!finite(p.durationTicks)||p.durationTicks<=0
     ||!p.facilityId||p.facilityId==='0'||!p.facilityKind||p.hasTargetGrid!==true
     ||!finite(p.targetGridX)||!finite(p.targetGridY)||world?.available!==true)return null;
   const facility=world.facilities?.find(f=>f.id===p.facilityId);
   if(!facility||facility.kind!==p.facilityKind
-    ||(facility.state!=='UnderConstruction'&&facility.state!=='Planned')
+    ||(p.facilityAction==='Improve' ? facility.state!=='Operational'||!facility.active
+      : facility.state!=='UnderConstruction'&&facility.state!=='Planned')
     ||facility.gridX!==p.targetGridX||facility.gridY!==p.targetGridY)return null;
   const cell=WORLD_GRID_CONTRACT.worldUnitsPerChunk/WORLD_GRID_CONTRACT.gridCellsPerChunk;
   const reach=WORLD_PRESENTATION.production.interactionDistance/cell;
@@ -99,12 +116,52 @@ export function fieldResidentPalette(r:Resident):FieldResidentPalette {
     height:.92+safe01(g.heightPotential,h(116))*.19,
   };
 }
+// Do not infer mood or illness from the task, inventory or appearance.
+export function fieldFigureCondition(r:Resident):FigureCondition {
+  const {belly}=deriveResidentLifeVisualState(r);
+  const stage=r.health?.stage;
+  const unwell=stage==='Ill'||stage==='Critical'||stage==='Injured';
+  const valence=r.emotion?.valence;
+  const mood=typeof valence==='number'&&Number.isFinite(valence)&&Math.abs(valence)<=1?valence:0;
+  const garment=r.civilization?.wornGarment;
+  const worn=validWornPrimitiveWrap(garment);
+  return {cut:Math.floor(fieldVisualUnit(r.id,0,0,123)*4),
+    worn:worn&&garment.durability!<.35,fine:worn&&garment.quality!>=.7,
+    belly,unwell,expression:unwell||mood<-.4?'frown':mood>.4?'smile':undefined};
+}
 interface CoreMotionSample {
   minute:number; x:number; y:number; token:string; still:boolean;
 }
 const isPositiveU64=(value:unknown):value is string=>typeof value==='string'
   && /^[1-9]\d{0,19}$/.test(value)
   && (value.length<20 || value<='18446744073709551615');
+/** Only face the reported ignition target. Never depict a flame, consume
+ * fuel, wait a nominal duration or change when this action starts/ends. */
+function fieldIgniteHeading(resident:Resident,x:number,y:number,
+  world:CivilizationWorldPayload|undefined,worldMinute:number|undefined):FieldFacing|null {
+  const p=resident.presentation;
+  if(resident.alive!==true||resident.hasPosition!==true
+    ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
+    ||p.civilizationIntent!=='Craft'||p.civilizationTechnique!=='FireMaking'
+    ||p.facilityAction!=='Ignite'||p.facilityKind!=='FirePit'
+    ||!isPositiveU64(p.contextActionToken)||!isPositiveU64(p.facilityId)
+    ||!finite(p.durationTicks)||p.durationTicks<=0||p.hasTargetGrid!==true
+    ||!finite(p.targetGridX)||!finite(p.targetGridY)||world?.available!==true
+    ||!finite(world.minute)||!finite(worldMinute)||!finite(p.issuedMinute)
+    ||p.issuedMinute<0||world.minute<p.issuedMinute||world.minute>worldMinute)return null;
+  // Core contextActionTimeoutMinutes(Civilization) in ContextAction.h.
+  if(worldMinute-p.issuedMinute>=120)return null;
+  const pit=world.facilities?.find(f=>f.id===p.facilityId);
+  if(!pit||pit.kind!=='FirePit'||pit.state!=='Operational'||pit.active!==true
+    ||pit.lit!==false||!finite(pit.fuelUnits)||pit.fuelUnits<=0
+    ||pit.gridX!==p.targetGridX||pit.gridY!==p.targetGridY)return null;
+  // Match Core's one-cell contact including diagonal neighbors.
+  const near=(gx:number|undefined,gy:number|undefined)=>finite(gx)&&finite(gy)
+    &&Math.abs(gx-pit.gridX)<=1&&Math.abs(gy-pit.gridY)<=1;
+  if(!near(resident.gridX,resident.gridY)||!near(x,y))return null;
+  return fieldHeading(pit.gridX-x,pit.gridY-y);
+}
+
 /** Tend faces only the current Core-backed planted plot, never a stale
  * target or an inferred tool. This cannot change action or travel selection. */
 function fieldTendHeading(
@@ -128,9 +185,11 @@ function fieldTendHeading(
   return fieldHeading(plot.gridX-x,plot.gridY-y);
 }
 interface MotionMemory {
+  path?:Crossing & {heading?:FieldFacing};
   coreSample?:CoreMotionSample;
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
   woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
+  copperChargeKey?:string;copperChargeMotion?:string;copperChargeMinute?:number;
 }
 /**
  * A new Core position is evidence of displacement, but target/intent alone
@@ -140,7 +199,7 @@ interface MotionMemory {
 export class FieldResidentMotion {
   private readonly positions=new Map<string,MotionMemory>();
   constructor(private readonly bridgeObservedWalk=false){}
-  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload,world?:CivilizationWorldPayload,worldMinute?:number,authoritativeTarget?:Resident):FieldResidentFrame {
+  frame(r:Resident,x:number,y:number,nowMs:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload,world?:CivilizationWorldPayload,worldMinute?:number,authoritativeTarget?:Resident,cellToSize?:number):FieldResidentFrame {
     const validPosition=finite(x)&&finite(y);
     const prev=this.positions.get(r.id);
     const p=r.presentation;
@@ -178,9 +237,11 @@ export class FieldResidentMotion {
       &&finite(p.durationTicks)&&p.durationTicks>0&&validPosition
       &&r.alive!==false&&r.hasPosition===true&&r.gridX===x&&r.gridY===y
       &&p.hasTargetGrid===true&&p.targetGridX===x&&p.targetGridY===y;
-    // Start the visual cycle on first observed contact, not a global clock phase.
+    const washAction=p?.kind==='Physical'&&p.physicalGoal==='Wash'
+      ?fieldResidentAction(r,x,y,target,animals,objects):undefined;
+    // Start on the first observed wash, not a reserved Sink's unpaid arrival.
     // A restored contact has no authoritative elapsed visual age.
-    const washObservedAt=washAtContact
+    const washObservedAt=washAtContact&&washAction?.pose==='wash'
       ?(prev?.washObservedAt!==undefined&&prev.x===x&&prev.y===y
         &&nowMs>=prev.lastSeenAt&&nowMs-prev.lastSeenAt<=5000?prev.washObservedAt:nowMs)
       :undefined;
@@ -199,11 +260,19 @@ export class FieldResidentMotion {
     // A verified construction action can begin after the last measured step.
     // Keep true same-sample displacement, but do not let a lingering walk
     // pulse mask work once the observed footpoint is stationary.
-    const constructionFacing=p?.facilityAction==='Work'?fieldConstructionHeading(r,x,y,world):null;
+    const constructionFacing=p?.facilityAction==='Work'||p?.facilityAction==='Improve'?fieldConstructionHeading(r,x,y,world):null;
     const stationaryWorkContact=constructionFacing!==null&&r.alive!==false
       &&r.gridX===x&&r.gridY===y&&prev?.x===x&&prev?.y===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
+    const copperChargeKey=validPosition&&r.gridX===x&&r.gridY===y
+      ?fieldCopperChargeKey(r,world,worldMinute):undefined;
+    const copperChargeMinute=copperChargeKey===undefined?undefined:worldMinute;
+    const priorCopperMinute=prev?.copperChargeMinute;
+    const copperClockValid=copperChargeMinute!==undefined&&priorCopperMinute!==undefined
+      &&copperChargeMinute>=priorCopperMinute;
+    let copperChargeMotion=copperClockValid&&copperChargeKey===prev?.copperChargeMotion
+      ?prev?.copperChargeMotion:undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
       &&p.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY);
     const goal=targeting?fieldHeading(p!.targetGridX!-x,p!.targetGridY!-y):null;
@@ -213,6 +282,7 @@ export class FieldResidentMotion {
       &&p.phase==='Moving'&&Math.hypot(p.targetGridX!-x,p.targetGridY!-y)>.05?550:330;
     let facing=prev?.facing??goal??'S';
     let movementAt=prev?.movementAt??Number.NEGATIVE_INFINITY;
+    let path=prev?.path;
     let walkStarted=prev?.walkStarted??nowMs;
     if(validPosition) {
       if(prev) {
@@ -220,14 +290,31 @@ export class FieldResidentMotion {
         if(dist>.025 && dist<=3 && nowMs-prev.lastSeenAt<=5000) {
           facing=fieldHeading(dx,dy)??facing;
           if(nowMs-movementAt>walkingWindow)walkStarted=nowMs;
+          if(cellToSize&&r.hasPosition===true&&x===r.gridX&&y===r.gridY){
+            const dt=nowMs-movementAt;
+            const last=path&&dt>=0&&dt<=600?travel(path,prev,dt):undefined;
+            const from=last?.ground??{x:prev.x,y:prev.y};
+            const palette=fieldResidentPalette(r);
+            // Match the canvas transforms below and the .77 field depth.
+            const sx=100*palette.build/96/80;
+            const sy=1.27*153*palette.height/112/118;
+            const plan=stridePlan(cellToSize*(x-from.x)/sx,cellToSize*(y-from.y)*.77/(sy*.57),
+              Math.min(500,walkingWindow),deriveResidentLifeVisualState(r).stage);
+            path={from,start:last?.step??.25,previous:last?.track,heading:last?prev.facing:undefined,...plan};
+          }else path=undefined;
           movementAt=nowMs;
           woodMotionToken=woodStoreToken===prev.woodStoreToken?woodStoreToken:undefined;
+          // A render-space step must also be from a newer exact Core position
+          // under the same actor, destination, issued token, and charge size.
+          copperChargeMotion=copperClockValid&&copperChargeMinute!>priorCopperMinute!
+            &&copperChargeKey===prev.copperChargeKey?copperChargeKey:undefined;
         } else if(dist>3 || nowMs-prev.lastSeenAt>5000) {
           // Teleport/fast-forward/stale observation: do not invent footsteps.
           movementAt=Number.NEGATIVE_INFINITY;
           woodMotionToken=undefined;
+          copperChargeMotion=undefined;
           facing=goal??facing;
-        } else if(goal && nowMs-movementAt>360) facing=goal;
+        } else if(goal && nowMs-movementAt>Math.max(360,walkingWindow)) facing=goal;
       }
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
@@ -237,19 +324,24 @@ export class FieldResidentMotion {
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
+        copperChargeMotion=undefined;
       }
-      this.positions.set(r.id,{x,y,facing,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample});
+      this.positions.set(r.id,{x,y,facing,path:Number.isFinite(movementAt)?path:undefined,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample,
+        copperChargeKey,copperChargeMotion,copperChargeMinute});
     }
     const recentMove=validPosition&&r.hasPosition!==false
       &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
     if(recentMove) return {
       facing,pose:'walk',
-      step:((nowMs-walkStarted)%560)/560,
+      ...(path?.heading?{displayFacing:turnView(path.heading,facing,nowMs-movementAt)}:{}),
+      ...(path?travel(path,{x,y},nowMs-movementAt):{step:((nowMs-walkStarted)%560)/560}),
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
+      ...(copperChargeMotion ? {copperChargeCargo:true as const} : {}),
     };
     const action=stationaryAssist&&assistAction?assistAction
-      :sleepAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
+      :sleepAction??washAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
     if(action.pose==='build')facing=constructionFacing??facing;
+    if(action.pose==='work'&&p?.facilityAction==='Ignite')facing=fieldIgniteHeading(r,x,y,world,worldMinute)??facing;
     if(action.pose==='tend'&&p?.facilityAction==='Tend')facing=fieldTendHeading(r,x,y,world,worldMinute)??facing;
     // A live gather follows its actual resource, not a previous travel
     // heading or a historical result without a live action token.
@@ -307,11 +399,15 @@ const residentFrames:Record<FieldActionPose,readonly number[]>={
   talk:[4],teach:[4],care:[4],huntWatch:[4],restLow:[4],
 };
 
+type FieldResidentSleepPaint = 'prone' | 'ground-only';
+
+// Sleep selection follows what the active rig actually painted on this frame.
 export function drawFieldResident(
   ctx:CanvasRenderingContext2D,
   r:Resident,x:number,y:number,width:number,height:number,
   frame:FieldResidentFrame,art?:FieldSpritePainter,
-):void {
+):FieldResidentSleepPaint|undefined {
+  if(frame.pose==='walk'&&frame.displayFacing)frame={...frame,facing:frame.displayFacing};
   const a=fieldResidentPalette(r);
   const back=frame.facing==='N'||frame.facing==='NE'||frame.facing==='NW';
   const side=frame.facing==='E'||frame.facing==='W';
@@ -330,7 +426,7 @@ export function drawFieldResident(
   ctx.translate(x,y);
   ctx.scale(width/80*(left?-1:1),height/118*a.height);
   // Ground point never moves: shadow, feet and selection all share Core xy.
-  ellipse(ctx,0,-1,sleep?36:26,sleep?7:5.5,'rgba(19,42,30,.22)');
+  if(sleep)ellipse(ctx,0,-1,36,7,'rgba(19,42,30,.16)');
   // A lowered, attentive stance, not a strike or a prey outcome. Reuse the
   // same unarmed facing/wardrobe sprite; shear about its fixed footpoint.
   const huntWatch=frame.pose==='huntWatch';
@@ -349,19 +445,37 @@ export function drawFieldResident(
     const female=r.sex==='Female';
     ctx.save();
     if(left)ctx.scale(-1,1); // The rig sheets contain all eight headings.
-    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,frame.step,100*a.build,153,lifeStage,
-      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined);
-    if(!painted && frame.pose!=='idle' && frame.pose!=='restLow'){
+    const stance=frame.pose==='huntWatch'||frame.pose==='restLow'?frame.pose:undefined;
+    const phase=frame.pose==='idle'?((frame.breath??0)+fieldVisualUnit(r.id,0,0,117))%1:frame.step;
+    let grip:[number,number]|undefined;
+    const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,
+      frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
+      frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,{
+        ...fieldFigureCondition(r),track:frame.track,gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo,
+        grip:frame.tool||frame.woodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
+      });
+    // Never substitute a standing body for confirmed sleep while its sheet loads.
+    if(!painted && frame.pose!=='idle' && frame.pose!=='restLow' && !sleep){
       // Preserve the same wardrobe and heading while an action sheet loads.
-      art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage);
+      art.drawRigResident(ctx,female,wrapped,frame.facing,'idle',0,100*a.build,153,lifeStage,undefined,a);
     }
     ctx.restore();
-    if(painted && frame.pose==='gather' && frame.tool)drawFieldArtifact(ctx,frame.tool);
-    if(painted && frame.pose==='walk' && frame.woodCargo)drawFieldWoodCargo(ctx,frame.step,side);
+    if(painted && frame.pose==='gather' && frame.tool){
+      ctx.save();
+      if(grip){
+        ctx.translate(grip[0],grip[1]);
+        ctx.rotate(.48+.47*Math.cos(phase*2*Math.PI));ctx.scale(.51,.51);
+        ctx.translate(-26,56);
+      }
+      drawFieldArtifact(ctx,frame.tool);
+      ctx.restore();
+    }
+    if(painted && frame.pose==='walk' && frame.woodCargo)drawFieldWoodCargo(ctx,frame.step,side,grip);
+    if(painted && frame.pose==='walk' && frame.copperChargeCargo)drawFieldCopperChargeCargo(ctx,frame.step);
     // Until the matching base sheet is ready, keep the ground contact only.
     // Loading and failed requests must never switch to the old character.
     ctx.restore();
-    return;
+    return sleep?(painted?'prone':'ground-only'):undefined;
   }
   if(art?.drawResidentFrame){
     const keys=residentFrames[frame.pose];
@@ -371,7 +485,7 @@ export function drawFieldResident(
     if(painted){
       if(frame.pose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
       ctx.restore();
-      return;
+      return undefined;
     }
   }
   if(sleep){
@@ -524,4 +638,5 @@ export function drawFieldResident(
   ctx.quadraticCurveTo(0,-68,8,-74);ctx.stroke();
   if(frame.pose==='gather'&&frame.tool)drawFieldArtifact(ctx,frame.tool);
   ctx.restore();
+  return undefined;
 }

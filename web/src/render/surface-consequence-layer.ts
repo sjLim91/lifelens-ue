@@ -96,8 +96,8 @@ export class SurfaceConsequenceLayer {
     this.setWetness(0);
   }
 
-  setTerrain(terrain: TerrainWindow): void {
-    const signature = String(terrain.available) + terrainDressingSignature(terrain);
+  setTerrain(terrain: TerrainWindow, dressingSignature = terrainDressingSignature(terrain)): void {
+    const signature = String(terrain.available) + dressingSignature;
     if (signature === this.signature) return;
     this.signature = signature;
     const candidates = puddleCandidates(terrain);

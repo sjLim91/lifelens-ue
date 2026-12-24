@@ -45,7 +45,13 @@ inline void rememberActionOutcome(
             if(memory.tags.size()!=3
                || memory.tags[0]!="action_experience"
                || memory.tags[1]!=action
-               || memory.tags[2]!=resultTag) continue;
+               || memory.tags[2]!=resultTag
+               // Shared action tags do not identify firsthand evidence.
+               || memory.source!=MemorySource::DirectWitness
+               || !memory.witnessed
+               || memory.who!=actor.id
+               || memory.sourceCharacter!=actor.id
+               || memory.minute>minute) continue;
             memory.minute=minute;
             memory.confidence=1.0;
             memory.witnessed=true;

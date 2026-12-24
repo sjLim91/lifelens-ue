@@ -6,6 +6,52 @@ export function fieldF2eClarityChecks({test,source,chunk,windowOf}){
   const {paintObservedFieldRiver}=source('render/field-river-presentation.ts');
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
+  const {fieldFacilityArt}=source('render/field-scene-clarity.ts');
+  const {fieldArtworkWidth}=source('render/field-asset-atlas.ts');
+  test('Furnace flame requires an active lit Core trace without changing its footprint',()=>{
+    const trace={id:'facility:2',kind:'Facility',gridX:-954,gridY:-157,
+      facilityKind:'Furnace',state:'Operational',active:true,lit:true};
+    const hot=fieldFacilityArt(trace);
+    assert.equal(hot.sprite,'furnace');
+    for(const facts of [{lit:false},{lit:undefined},{active:false},{active:undefined}]){
+      assert.deepEqual(fieldFacilityArt({...trace,...facts}),{...hot,sprite:'furnace-off'});
+    }
+    assert.equal(fieldArtworkWidth('furnace-off',72),fieldArtworkWidth('furnace',72));
+    assert.notEqual(fieldFacilityArt({...trace,state:'Ruined'}).sprite,'furnace');
+    assert.notEqual(fieldFacilityArt({...trace,state:'UnderConstruction'}).sprite,'furnace-off');
+  });
+
+  const {fieldFurnaceMetalStock}=source('render/field-settlement-illustration.ts');
+  test('Furnace metal cue requires the matched finished output buffer, not heat, fuel or ore',()=>{
+    const trace={id:'facility:2',facilityKind:'Furnace',state:'Operational',active:true,gridX:-954,gridY:-157};
+    const f={id:'2',kind:'Furnace',state:'Operational',active:true,gridX:-954,gridY:-157,
+      furnaceChargeMaterial:'CopperOre',oreUnits:2,fuelUnits:1,heatLevel:1,lit:true,
+      furnaceOutputMaterial:'CopperMetal',metalUnits:0};
+    assert.deepEqual(fieldFurnaceMetalStock(trace,f),{material:'CopperMetal',units:0});
+    assert.deepEqual(fieldFurnaceMetalStock(trace,{...f,metalUnits:2,lit:false}),{material:'CopperMetal',units:2});
+    for(const candidate of [undefined,{...f,id:'3',metalUnits:1},{...f,gridX:0,metalUnits:1},
+      {...f,active:false,metalUnits:1},{...f,state:'Ruined',metalUnits:1},
+      {...f,furnaceOutputMaterial:'CopperOre',metalUnits:1},{...f,furnaceOutputMaterial:'Unknown',metalUnits:1},
+      {...f,metalUnits:-1},{...f,metalUnits:1.5}]){
+      assert.equal(fieldFurnaceMetalStock(trace,candidate),null);
+    }
+    assert.equal(fieldFurnaceMetalStock({...trace,active:false},{...f,metalUnits:1}),null);
+  });
+
+  const {fieldFirePitCharcoalUnits}=source('render/field-settlement-illustration.ts');
+
+  test('FirePit charcoal observes only its exact active buffer, not fuel, activity, or missing data',()=>{
+    const trace={id:'facility:9',facilityKind:'FirePit',state:'Operational',active:true,gridX:-515,gridY:-1026};
+    const pit={id:'9',kind:'FirePit',state:'Operational',active:true,gridX:-515,gridY:-1026,fuelUnits:1,charcoalUnits:2};
+    assert.equal(fieldFirePitCharcoalUnits(trace,pit),2);
+    assert.equal(fieldFirePitCharcoalUnits(trace,{...pit,charcoalUnits:0}),0);
+    assert.equal(fieldFirePitCharcoalUnits(trace,{...pit,fuelUnits:999,charcoalUnits:0}),0);
+    for(const candidate of [undefined,{...pit,charcoalUnits:undefined},{...pit,charcoalUnits:-1},
+      {...pit,charcoalUnits:Infinity},{...pit,id:'10'},{...pit,gridX:-514},{...pit,active:false},
+      {...pit,state:'UnderConstruction'},{...pit,kind:'Furnace'}])
+      assert.equal(fieldFirePitCharcoalUnits(trace,candidate),null);
+    assert.equal(fieldFirePitCharcoalUnits({...trace,active:false},pit),null);
+  });
 
   test('F2e landscape zoom exceeds sprite zoom without moving any Core pick coordinates',()=>{
     const base=Math.min(360*.49,700*.35);

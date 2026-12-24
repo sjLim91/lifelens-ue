@@ -1,5 +1,6 @@
 import { resolveResidentSemanticMotion } from './resident-semantic-motion';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
+import { formingPottery } from './field-figure-gesture';
 import { residentPortableRepair } from './resident-portable-repair';
 import { residentLifeStageForAge } from './resident-life-presentation';
 import { residentHuntPrey } from './resident-hunt-presentation';
@@ -79,6 +80,27 @@ function allowsFieldSanitationPose(resident:Resident,p:ResidentPresentationDirec
   return p.emergencyFallback===true && (!p.sanitationSiteId||p.sanitationSiteId==='0');
 }
 
+/** A reserved Fridge/Sink is paid on its first use tick, never on arrival.
+ * A zero stock count could be a failed attempt or the last unit just used. */
+export function reservedConsumptionStage(resident:Resident,objects?:WorldObjectsPayload):'pending'|'ongoing'|undefined {
+  const p=resident.presentation;
+  if(p?.active!==true||p.kind!=='Physical'||p.phase!=='Interacting'
+    ||(p.physicalGoal!=='Eat'&&p.physicalGoal!=='Drink'&&p.physicalGoal!=='Wash'))return;
+  if(p.physicalGoal==='Wash'&&p.directNaturalWaterSource===true)return;
+  const kind=p.physicalGoal==='Eat'?'Fridge':'Sink';
+  if(p.hasObjectTarget!==true||p.objectKind!==kind||!p.objectId||p.objectId==='0'
+    ||p.hasTargetGrid!==true||resident.hasPosition!==true
+    ||resident.gridX!==p.targetGridX||resident.gridY!==p.targetGridY
+    ||objects?.available!==true)return;
+  const object=objects.smartObjects?.find(o=>o.id===p.objectId);
+  if(object?.kind!==kind||object.reservedById!==resident.id
+    ||object.gridX!==p.targetGridX||object.gridY!==p.targetGridY
+    ||!Number.isSafeInteger(object.useDurationTicks)||object.useDurationTicks<=0
+    ||typeof p.durationTicks!=='number'||!Number.isSafeInteger(p.durationTicks)
+    ||p.durationTicks<=0||p.durationTicks>object.useDurationTicks)return;
+  return p.durationTicks===object.useDurationTicks?'pending':'ongoing';
+}
+
 const none:FieldResidentAction={pose:'idle',tool:null};
 /** Core event/phase only: no simulated items, no promised outcomes. */
 export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload):FieldResidentAction {
@@ -87,24 +109,11 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
   if(p.kind==='Physical') {
     switch(p.physicalGoal){
       case 'Sleep':return {pose:'sleep',tool:null};
-      case 'Eat': {
-        // The initial full-duration Fridge use is pending: Core attempts
-        // the debit on its first tick. Only a shorter remainder represents
-        // an accepted ongoing meal; cached resident inventory is not proof.
-        if(p.hasObjectTarget===true&&p.objectKind==='Fridge'&&p.objectId&&p.objectId!=='0'
-          &&p.hasTargetGrid===true&&resident.hasPosition===true
-          &&resident.gridX===p.targetGridX&&resident.gridY===p.targetGridY
-          &&objects?.available===true){
-          const object=objects.smartObjects?.find(o=>o.id===p.objectId);
-          if(object?.kind==='Fridge'&&object.reservedById===resident.id
-            &&object.gridX===p.targetGridX&&object.gridY===p.targetGridY
-            &&Number.isSafeInteger(object.useDurationTicks)&&object.useDurationTicks>0
-            &&p.durationTicks===object.useDurationTicks)return none;
-        }
-        return {pose:'eat',tool:null};
-      }
-      case 'Drink':return {pose:'drink',tool:null};
-      case 'Wash':return {pose:'wash',tool:null};
+      case 'Eat':
+      case 'Drink':
+        if(reservedConsumptionStage(resident,objects)==='pending')return none;
+        return {pose:p.physicalGoal==='Drink'?'drink':'eat',tool:null};
+      case 'Wash':return reservedConsumptionStage(resident,objects)==='pending'?none:{pose:'wash',tool:null};
       case 'UseToilet':return allowsFieldSanitationPose(resident,p,x,y,objects) ? {pose:'restLow',tool:null} : none;
       default:return none;
     }
@@ -125,6 +134,7 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
       return {pose:'talk',tool:null};
     return none;
   }
+  if(formingPottery(p))return {pose:'craft',tool:null};
   if (p.civilizationIntent==='Hunt') {
     const prey=residentHuntPrey(resident,animals,x,y);
     return prey ? {pose:'huntWatch',tool:null,prey} : none;
@@ -146,7 +156,7 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
   }
   if(p.civilizationIntent==='Craft'||p.civilizationIntent==='Experiment') {
     const action=p.facilityAction;
-    if((action==='Work'||action==='Repair')&&proximate
+    if((action==='Work'||action==='Repair'||(action==='Improve'&&p.contextActionToken!=='0'))&&proximate
       &&p.facilityId&&p.facilityId!=='0')return {pose:'build',tool:null};
     if(['Plant','Water','Tend','Harvest'].includes(action??'')
       &&proximate&&p.facilityKind==='CultivatedPlot'
@@ -165,7 +175,10 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
         'CollectMetal','DeliverMaterial'].includes(action??''))
       return {pose:'work',tool:null};
   }
+  // Completed storage transfers can retain the Interacting read-model phase.
+  // The explicit zero token is a receipt, not ongoing hand work.
   if((p.civilizationIntent==='Store'||p.civilizationIntent==='Retrieve')
+    &&p.contextActionToken!=='0'
     &&proximate&&p.civilizationStorage)return {pose:'work',tool:null};
   return none;
 }
