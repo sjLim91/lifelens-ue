@@ -23,24 +23,41 @@ verdict="$qa_dir/contact-verdict.mjs"
 selftest="$qa_dir/contact-verdict.test.mjs"
 test -s "$probe"; test -s "$gen"; test -s "$verdict"; test -s "$selftest"
 pages="$repo/.c01-immutable-pages"
-base=6b4faf5949f4298e1c22b488a7ccf01e284bbacd
-base_tree=d68c5ee5bbcfa5e47ae9aed5bcfedd267433f7bd
-cand=8b78560ba2e2b095d785824376c6e6d972d008e5
-cand_tree=fb8660808198f0dea1c8f27fc5aa9931945a4720
-pr_original=35bdc8a6042974d0824c95be653303d82126487b
+base=16cee69fa15d1eeeeb73e67c001a90659d934374
+base_tree=eee4dcaf4ce294ae3d430375fc4e125fd5ad8194
+cand=83469eacfd6824da9348ec19dadab3a422eb6bbc
+cand_tree=62b3e1a2d99ddf91bea3803f67fcef6f977b9f76
+pr_original=8b78560ba2e2b095d785824376c6e6d972d008e5
 contact_path=web/src/render/native-wildlife-contact.ts
 contact_blob=fb1617b77e6856f6e5af2d1a0756b290f0240fde
-pages_pin=2752aefe36da4dc6e332e9288717dbf73337d3b0
-core=e79ea98dc8fe2aeced74cd89995a214d728b18d9
+pages_pin=9f78709ca80e902f909edcf2c4418c4d260938b7
+core=16cee69fa15d1eeeeb73e67c001a90659d934374
 export VITE_LIFELENS_RUNTIME_FLOOR=4543e71b3aad26444b0b3567ebfe2b60e49ee177
 compat="runtime-compat/$VITE_LIFELENS_RUNTIME_FLOOR"
 field_tree=ea57d8dffd2a8610170be714aa145992371441de
 wildlife_tree=9ea4d025b76f3c6aebdffc4a4cb5bb153b892e9e
+# Only four QA files change. Historical validation source / product trees stay intact.
+qa_previous=497a96ddd6ddac7234a69cbdb6221eb727752075
+test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $qa_previous"
+test "$(git rev-parse "$qa_previous^{tree}")" = 254caa9a843cfe69d7df6083fc179b66e6256257
+diff -u <(printf '%s\n' .github/workflows/c01-native-contact-1547.yml Tools/qa-c01-1547/find-natural.mjs Tools/qa-c01-1547/probe.mjs Tools/qa-c01-1547/run-c01-1547.sh) <(git diff --name-only --no-renames "$qa_previous" HEAD)
+git diff --check "$qa_previous" HEAD
+for checkout in "$repo" "$pages"; do
+  if git -C "$checkout" config --local --get-regexp '^http[.].*[.]extraheader$' >/dev/null 2>&1; then
+    echo 'STOPPED: checkout retained request credentials' >&2; exit 1
+  fi
+done
+# Fetch only the public pinned exact merge commit and its two immediate parents.
+if ! git cat-file -e "$cand^{commit}" || ! git cat-file -e "$base^{commit}"; then
+  GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraHeader= fetch --no-tags --depth=2 https://github.com/sjLim91/lifelens-ue.git "$cand"
+  test "$(git rev-parse FETCH_HEAD)" = "$cand"
+fi
+test "$core" = "$base"
 test "$(git rev-parse "$base^{tree}")" = "$base_tree"
 test "$(git rev-parse "$cand^{tree}")" = "$cand_tree"
-test "$(git rev-list --parents -n 1 "$cand")" = "$cand $pr_original $base"
+test "$(git rev-list --parents -n 1 "$cand")" = "$cand $base $pr_original"
 git merge-base --is-ancestor "$base" "$cand"
-test "$(git rev-parse "$cand:web")" = e107cecd00b29c5ae8c43b6e8b29a3c07e867306
+test "$(git rev-parse "$cand:web")" = aa96b057f3fa2c1bac79cb7a7fea071b22e1e3d4
 test "$(git rev-parse "$base:$contact_path")" = 529f743c8f70e98eb3d39f1e8ea53010217e3fde
 test "$(git rev-parse "$cand:$contact_path")" = "$contact_blob"
 # No path filter: any additional Web or other product change is a hard failure.
@@ -51,13 +68,17 @@ git diff --no-renames --name-status "$base" "$cand" > "$out/pr-scope.txt";
 git diff --no-renames --full-index "$base" "$cand" > "$out/pr-exact.patch"
 # Reject accidental product content in a validation-only branch; a dedicated
 # QA branch rooted at current main has no reason to alter either product tree.
-test "$(git rev-parse HEAD:web)" = "$(git rev-parse "$base:web")"
-test "$(git rev-parse HEAD:Source)" = "$(git rev-parse "$base:Source")"
-for checkout in "$repo" "$pages"; do
-  if git -C "$checkout" config --local --get-regexp '^http[.].*[.]extraheader$' >/dev/null 2>&1; then
-    echo 'STOPPED: checkout retained request credentials' >&2; exit 1
-  fi
+test "$(git rev-parse HEAD:web)" = 8ab40f02432bce32476ae661e4162e82bba4226d
+test "$(git rev-parse HEAD:Source)" = 26f86d650f7ad3d6c27ecec7ceefb24c02958104
+test "$(git rev-parse "$base:web")" = 1a806152ee47f0d42b74b043c058356196016364
+test "$(git rev-parse "$base:Source")" = 34df7b6d84cb41a0ba8dd36aa3c00621288d4e5f
+test "$(git rev-parse "$cand:Source")" = "$(git rev-parse "$base:Source")"
+for ref in "$base" "$cand"; do
+  test "$(git rev-parse "$ref:web/src/render/water-layer.ts")" = 9a68c654f16c31cde057505948ddba56f7859bf2
+  test "$(git rev-parse "$ref:web/src/render/world-scene.ts")" = b34a08f6297f2e2f167ceca7781530718e66083d
+  test "$(git rev-parse "$ref:web/src/render/world-renderer.ts")" = 35d5afcc6b3d86ed5505fd7e261d3b29792c3267
 done
+
 for ref in "$base" "$cand"; do
   test "$(git rev-parse "$ref:web/public/field")" = "$field_tree"
   test "$(git rev-parse "$ref:web/public/vendor/wildlife")" = "$wildlife_tree"
@@ -69,15 +90,15 @@ runtime_check(){
   local public="$1"
   test "$(cat "$public/runtime/RUNTIME_COMMIT.txt")" = "$core"
   test "$(cat "$public/$compat/RUNTIME_COMMIT.txt")" = "$VITE_LIFELENS_RUNTIME_FLOOR"
-  check_blob "$public/runtime/RUNTIME_COMMIT.txt" 0b74cc1ca0d091fddc1fa1dc3a154478d7b6f5bb
-  check_blob "$public/runtime/SHA256SUMS.txt" d07faa0ca523f461415170e8f57f5ee833cf2ada
+  check_blob "$public/runtime/RUNTIME_COMMIT.txt" f1b0d5ec38cbe349e9d81c7680a9dc564c56d9ec
+  check_blob "$public/runtime/SHA256SUMS.txt" 7183ff8fbecf4948cf9a6058162f8eef4a725a4c
   check_blob "$public/$compat/SHA256SUMS.txt" 34a63ae237310e280cbcba50dcc9753e1b2d513f
   (cd "$public/runtime"; sha256sum --strict --check "$out/runtime-expected.sha256")
   (cd "$public/$compat"; sha256sum --strict --check SHA256SUMS.txt)
 }
 cat > "$out/runtime-expected.sha256" <<'HASHES'
 d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js
-5a21656c426345d0fb33a432672470a3a385989d6c6ef88f309446bf4418f2a7  lifelens_core.wasm
+65a4a8682cfbbf99c6c144f81df1d8973e1920ef2e6aaff3d8989505112c9121  lifelens_core.wasm
 HASHES
 runtime_check "$pages" > "$out/pages-runtime.log"
 {
@@ -101,7 +122,7 @@ node --check "$probe"
 node --check "$gen"
 node --test "$selftest" > "$out/walk-verdict-selftest.log"
 node "$gen" "$pages/runtime" "$out/natural-manifest.json" > "$out/natural-fixture.log"
-printf '%s  %s\n' 2a74defb4682f0415cf139514c77091872c1eb6b16e2a25fd08b99dfd4dbfd7e "$out/natural-manifest.json" | sha256sum --strict --check > "$out/natural-fixture-pin.log"
+printf '%s  %s\n' 17afd025f94fb571689b565a60014af1470083a915a9f520372971aae6fd85b8 "$out/natural-manifest.json" | sha256sum --strict --check > "$out/natural-fixture-pin.log"
 tmp=$(mktemp -d "$RUNNER_TEMP/lifelens-c01-1547.XXXXXX")
 pids=()
 cleanup(){
@@ -195,7 +216,11 @@ for arm in baseline candidate; do
   curl --noproxy '*' --silent --fail --max-time 2 "$endpoint" > /dev/null
 done
 if node "$probe" http://127.0.0.1:4173/ http://127.0.0.1:4174/ "$out/natural-manifest.json" "$out/chromium-vite" "$chrome" > "$out/probe-summary.log" 2>&1; then
+  if [[ "${C01_1547_REFLECTION_DIAG:-0}" == 1 ]]; then
+    printf 'DIAGNOSTIC ONLY: exact normal fresh reflection pairs compared. Original native contact gate remains unresolved; no merge/acceptance.\n' > "$out/status.txt"
+  else
   printf 'PASS: supplemental m839-to-m840 natural 1x walk/contact diagnostic and strict paired pixels in normal Chromium Vite (near/mid). Original m535-to-m540 record unchanged. Short held-scene frame records only; no 10-min/physical-device/production visual acceptance.\n' > "$out/status.txt"
+  fi
 else
   printf 'FAIL OR BLOCKED: supplemental natural walk/contact Chromium gate. Inspect raw.json before failure.json; retain original official m535-to-m540 failure. Do not relax gait, native LOD, pose, exact A/B equality or pixel stability.\n' > "$out/status.txt"
   exit 1

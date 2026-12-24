@@ -4,6 +4,12 @@ on:
   push:
     branches: [validation/c01-native-contact-1547]
   workflow_dispatch:
+    inputs:
+      verification:
+        description: 'Targeted reflection diagnostic (no acceptance) or original full strict A/B'
+        type: choice
+        options: [diagnostic, strict]
+        default: diagnostic
 
 permissions:
   contents: read
@@ -16,6 +22,9 @@ jobs:
   native-contact:
     if: github.repository == 'sjLim91/lifelens-ue' && github.ref == 'refs/heads/validation/c01-native-contact-1547' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read # copy only the existing public historical validation archives
     timeout-minutes: 19
     steps:
       - name: Check out exact validation-only ref without saved credentials
@@ -28,7 +37,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: sjLim91/lifelens-ue
-          ref: 2752aefe36da4dc6e332e9288717dbf73337d3b0
+          ref: 9f78709ca80e902f909edcf2c4418c4d260938b7
           path: .c01-immutable-pages
           fetch-depth: 1
           sparse-checkout: |
@@ -44,9 +53,34 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/c01-1547-py"
           "$RUNNER_TEMP/c01-1547-py/bin/pip" --disable-pip-version-check --no-input install --only-binary=:all: --no-deps --index-url https://pypi.org/simple playwright==1.62.0 pyee==13.0.1 greenlet==3.5.5 typing_extensions==4.16.0
-      - name: Validate exact one-file A/B, identical natural endpoints, and normal Chromium
+      - name: Validate current one-file A/B, same natural endpoints and targeted normal-Chromium reflection diagnostic
         shell: bash
-        run: C01_PY="$RUNNER_TEMP/c01-1547-py/bin/python" bash Tools/qa-c01-1547/run-c01-1547.sh
+        env:
+          INPUT_VERIFICATION: ${{ inputs.verification }}
+        run: |
+          export C01_1547_REFLECTION_DIAG=1
+          if [[ "$INPUT_VERIFICATION" == strict ]]; then export C01_1547_REFLECTION_DIAG=0; fi
+          C01_PY="$RUNNER_TEMP/c01-1547-py/bin/python" bash Tools/qa-c01-1547/run-c01-1547.sh
+      - name: Preserve exact historical failed gait and pixel artifacts
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == sjLim91/lifelens-ue ]]
+          out=artifacts/c01-native-contact-1547
+          mkdir -p "$out"
+          preserve(){
+            local run="$1" id="$2" sha="$3" pending="$RUNNER_TEMP/c01-1547-historical-$1.zip"
+            gh api "repos/sjLim91/lifelens-ue/actions/artifacts/$id/zip" > "$pending"
+            printf '%s  %s\n' "$sha" "$pending" | sha256sum --strict -c -
+            mv -- "$pending" "$out/historical-$run.zip"
+          }
+          preserve 50587458370 17350277384 4acc9b940d32d47a13f69d3937b2340cc9eb66256df22b40261080e2f7fdc8bc
+          preserve 50589198021 17351118230 fba880aa52d7e6ed33c3fa48218ff14b818734811be149a6436ca77b44406e8b
+          preserve 50591938089 17352481289 0902b812eb59b06f6611e60eb7368cbd65eab533d52d772ba362205cd12ff4ff
+          printf '%s\n' 'Historical gait failure 50587458370, strict A/B failure 50589198021 (11 pixels), and same-baseline A/A failure 50591938089 (9447 pixels) remain distinct and are not superseded by this diagnostic.' > "$out/historical-failures.txt"
       - name: Preserve native contact evidence even when the gate is blocked
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -6,6 +6,8 @@ import {resolve} from 'node:path';
 import {analyzeWalkReplay,requireWalkReplay,SAMPLE_SECONDS,SAMPLE_COUNT} from './contact-verdict.mjs';
 const [a,b,manifestPath,output,chrome]=process.argv.slice(2);
 assert(a&&b&&manifestPath&&output&&chrome&&process.env.C01_PLAYWRIGHT_PACKAGE);
+const diagnostic=process.env.C01_1547_REFLECTION_DIAG==='1';
+const witnessCoords={"Hare-near-start":[[342,239],[383,240],[249,241],[368,241],[224,242],[173,243],[301,243],[118,245],[229,245]],"Deer-mid-finish":[[292,383],[295,393]]};
 const driver=createRequire(import.meta.url)(process.env.C01_PLAYWRIGHT_PACKAGE);
 const urls=[a,b].map(s=>new URL(s));
 assert(urls.every(u=>u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.port&&u.pathname==='/'&&!u.search&&!u.hash));
@@ -24,6 +26,8 @@ try{
  for(const [i,url] of urls.entries()){
   const captures=[];
   for(const preset of plan.cases)for(const tier of ['near','mid']){
+   const shotKey=preset.species+'-'+tier;
+   if(diagnostic&&!Object.keys(witnessCoords).some(k=>k.startsWith(shotKey+'-')))continue;
    const name=[i?'candidate':'baseline',preset.species,tier].join('-');
    const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
    await context.route('**/*',route=>new URL(route.request().url()).origin===url.origin?route.continue():route.abort());
@@ -108,6 +112,10 @@ try{
     },{seed:preset.seed,minute:preset.beforeMinute},{timeout:45000});
     const input={id:preset.id,species:preset.species,tier,center:preset.center,start:preset.beforeMinute,end:preset.afterMinute,
       from:preset.initial,to:preset.destination,behavior:preset.behavior,sampleSeconds:SAMPLE_SECONDS,sampleCount:SAMPLE_COUNT};
+    if(diagnostic){
+     input.reflectionShot=shotKey==='Hare-near'?'start':'finish';
+     input.witnessCoords=witnessCoords[shotKey+'-'+input.reflectionShot];
+    }
     const boot=await page.evaluate(async input=>{
      const q=await window.contactQA,w=q.s.getSnapshot();
      q.target=input;q.renderer.stop();
@@ -159,10 +167,84 @@ try{
      };
      const result={boot:q.identity.id,viewportVisible:false,markers:[],steps:[]};
      const images={};
+     // Diagnostic-only intervention. Never use a changed reflection cache to
+     // replace the original unmodified render, or as a product acceptance.
+     const diagnoseReflection=()=>{
+      const water=w.waterLayer,actor=w.scene.getObjectByName('LifeLensNativeAnimal:'+input.id);
+      if(!actor?.visible||!water||!Object.hasOwn(water,'reflectionDirty')||!water.openWaterMaterial||!water.flowWaterMaterial)
+       throw Error('exact visible actor / product reflection contract unavailable');
+      const stateBefore=read('reflection-start');
+      const probeState=()=>({
+       frame:water.reflectionFrame,dirty:water.reflectionDirty,actorVisible:actor.visible,position:water.reflectionPosition.toArray(),
+       camera:water.reflectionCamera.position.toArray(),mapped:!!water.reflectionMap,
+       waterTime:water.waveUniforms.llWaterTime.value,
+       open:water.openWaterMesh.geometry.getAttribute('position')?.count??0,
+       flow:water.flowWaterMesh.geometry.getAttribute('position')?.count??0
+      });
+      const originalState=probeState();
+      const capture=label=>{
+       r.render(w.scene,w.camera);
+       const rgba=new Uint8Array(c.width*c.height*4);
+       gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+       if(gl.getError()!==gl.NO_ERROR)throw Error('reflection capture WebGL read failure');
+       const points=input.witnessCoords.map(([x,y])=>{
+        if(x<0||x>=c.width||y<0||y>=c.height)throw Error('original witness outside exact canvas');
+        const o=((c.height-1-y)*c.width+x)*4;
+        return {xy:[x,y],rgba:Array.from(rgba.subarray(o,o+4))};
+       });
+       images[label]={rgba,png:c.toDataURL('image/png').split(',')[1],
+        width:c.width,height:c.height,points};
+       return rgba;
+      };
+      const changed=(a,b)=>{
+       let count=0,minX=c.width,minY=c.height,maxX=-1,maxY=-1;
+       for(let j=0;j<a.length;j+=4)if(a[j]!==b[j]||a[j+1]!==b[j+1]||a[j+2]!==b[j+2]||a[j+3]!==b[j+3]){
+        count++;const x=(j/4)%c.width,y=c.height-1-Math.floor(j/4/c.width);
+        minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+       }
+       return {count,bbox:count?[minX,minY,maxX+1,maxY+1]:null};
+      };
+      const refresh=()=>{
+       const previous=water.reflectionMap,frame=water.reflectionFrame;
+       // Use the actual production invalidation flag and full cube/PMREM path.
+       // Respect the normal frustum gate. Do not draw imaginary water or fake a map.
+       water.reflectionDirty=true;w.updateReflections(r);
+       const current=water.reflectionMap;
+       if(!current||current===previous||water.reflectionFrame!==frame+1||water.reflectionDirty
+        ||water.openWaterMaterial.envMap!==current.texture||water.flowWaterMaterial.envMap!==current.texture)
+        throw Error('normal reflection refresh not proven; no fallback');
+       return probeState();
+      };
+      const original=capture('reflection-original');
+      let direct,repeat,actorReflectionAbsent,restored,firstProbe,absentProbe,restoredProbe;
+      let first;
+      try{
+       firstProbe=refresh();first=capture('reflection-fresh');
+       // Only primary visibility changes; the real cached radiance is retained.
+       actor.visible=false;
+       try{direct=capture('reflection-direct-absent');}finally{actor.visible=true;}
+       repeat=capture('reflection-direct-restored');
+       // Change actor visibility only during the real reflection pass.
+       actor.visible=false;
+       try{absentProbe=refresh();}finally{actor.visible=true;}
+       actorReflectionAbsent=capture('reflection-actor-radiance-absent');
+      }finally{
+       actor.visible=true;
+       restoredProbe=refresh();restored=capture('reflection-restored');
+      }
+      const stateAfter=read('reflection-end');
+      const stableState=JSON.stringify({...stateBefore,stage:''})===JSON.stringify({...stateAfter,stage:''});
+      return {classification:'DIAGNOSTIC ONLY',originalState,firstProbe,absentProbe,restoredProbe,
+       stableState,shadowMap:{enabled:r.shadowMap.enabled,autoUpdate:r.shadowMap.autoUpdate},
+       originalToFresh:changed(original,first),directInfluence:changed(first,direct),
+       reflectedInfluence:changed(first,actorReflectionAbsent),
+       directRestored:changed(first,repeat),reflectionRestored:changed(first,restored)};
+     };
      try{
       ok();result.viewportVisible=true;
       q.latest=null;w.update(0);result.before=read('restored');
       images.start=body();
+      if(input.reflectionShot==='start')result.reflection=diagnoseReflection();
       q.stopBootPause();
       // From here through afterRefresh/last frame stay in one JS task at actual 1×.
       // No RAF/interval can slip in an extra Core advance through this explicit window.
@@ -182,6 +264,7 @@ try{
        result.steps.push(read('submitted',k,dt,true));
       }
       ok();images.finish=body();
+      if(input.reflectionShot==='finish')result.reflection=diagnoseReflection();
       const ext=gl.getExtension('WEBGL_debug_renderer_info');
       result.gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
      }catch(error){result.diagnosticError=String(error);}
@@ -205,7 +288,7 @@ try{
      return result;
     },input);
     const pngs={};
-    for(const shot of ['start','finish']){
+    for(const shot of Object.keys(replay).filter(k=>k==='start'||k==='finish'||k.startsWith('reflection-'))){
      if(replay[shot]?.png){pngs[shot]=replay[shot].png;delete replay[shot].png;}
     }
     const gate=analyzeWalkReplay(input,replay);
@@ -233,6 +316,35 @@ try{
   }
   all.push(captures);
  }
- for(const q of [0,1,2,3])assert.deepEqual(all[1][q],all[0][q],'contact, pixel coverage, or renderer backend differs for matched natural replay');
+ if(diagnostic){
+  assert.deepEqual(all.map(arms=>arms.map(x=>x.input.species+'-'+x.input.tier)),[['Hare-near','Deer-mid'],['Hare-near','Deer-mid']]);
+  const pairs=all[0].map((left,k)=>{
+   const right=all[1][k];
+   const raw=name=>[left.replay[name],right.replay[name]];
+   const rows=Object.fromEntries(Object.keys(left.replay).filter(name=>name.startsWith('reflection-')).map(name=>{
+    const [a,b]=raw(name);
+    return [name,{sameFullRGBA:a.sha===b.sha,a,b}];
+   }));
+   const checks=arms=>arms.reflection?.stableState&&arms.reflection.directRestored.count===0&&arms.reflection.reflectionRestored.count===0;
+   // Manual presentation probes must not change native movement or the Core.
+   for(const field of ['before','markers','steps','afterPause'])assert.deepEqual(left.replay[field],right.replay[field],'different native progression across diagnostic arms');
+   assert.equal(left.replay.gpu,right.replay.gpu,'different graphics backends');
+   return {case:left.input.species+'-'+left.input.tier,shot:left.input.reflectionShot,
+    originalFullRGBAEqual:left.replay[left.input.reflectionShot].sha===right.replay[right.input.reflectionShot].sha,
+    stableAndRestored:checks(left.replay)&&checks(right.replay),
+    freshFullRGBAEqual:rows['reflection-fresh'].sameFullRGBA,
+    left:left.replay.reflection,right:right.replay.reflection,rows};
+  });
+  await writeFile(resolve(output,'reflection-diagnostic-result.json'),JSON.stringify({
+   mode:'targeted full-pixel causal diagnostic; not acceptance',originalABFailure:50589198021,originalAAFailure:50591938089,pairs
+  },null,2)+'\n',{flag:'wx'});
+  assert(pairs.every(p=>p.stableAndRestored),'reflection intervention was not exactly restored; no causal attribution');
+  assert(pairs.every(p=>p.freshFullRGBAEqual),'same fresh reflection still has exact full-frame A/B raster differences');
+  // The historical strict observation has not been replaced by the forced
+  // reflection state or by masks/thresholds. Diagnostics never authorize merge.
+  console.log('DIAGNOSTIC COMPLETE ONLY: compare unmodified, fresh, primary-hidden and reflection-hidden frames; full raster equality required. Original strict results remain on record.');
+ }else {
+  for(const q of [0,1,2,3])assert.deepEqual(all[1][q],all[0][q],'contact, pixel coverage, or renderer backend differs for matched natural replay');
  console.log('PASS supplemental m839→840 paired near/mid 1× gait contact diagnostic. A/B pixels remain exact. The original m535→540 failure remains on record. Short held-scene interval logs are not 10-minute, physical hardware or speedup evidence.');
+ }
 }finally{await browser.close();}
