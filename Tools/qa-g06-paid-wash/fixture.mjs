@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const [runtime,output]=process.argv.slice(2),hash=b=>createHash('sha256').update(b).digest('hex');
 assert(runtime&&output);
 const js=await readFile(resolve(runtime,'lifelens_core.js')),wasmBinary=await readFile(resolve(runtime,'lifelens_core.wasm'));
-const jsSha=hash(js),wasmSha=hash(wasmBinary);assert.equal(jsSha,'d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642');assert.equal(wasmSha,'448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377');
+const jsSha=hash(js),wasmSha=hash(wasmBinary);assert.equal(jsSha,'d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642');assert.equal(wasmSha,'ceffc7cf849f92f05d99c2fefef4c68da40767265a0817616cf92552f7f811d9');
 globalThis.window=globalThis;globalThis.document={currentScript:null};
 const {default:init}=await import('data:text/javascript;base64,'+js.toString('base64'));
 const M=await init({wasmBinary,locateFile:p=>p}),cases=[],timeline=[];

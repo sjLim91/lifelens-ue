@@ -16,7 +16,7 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 const js=await readFile(resolve(runtime,'lifelens_core.js')),wasmBinary=await readFile(resolve(runtime,'lifelens_core.wasm'));
 const jsSha=hash(js),wasmSha=hash(wasmBinary);
 assert.equal(jsSha,'d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642');
-assert.equal(wasmSha,'448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377');
+assert.equal(wasmSha,'ceffc7cf849f92f05d99c2fefef4c68da40767265a0817616cf92552f7f811d9');
 const manifest=JSON.parse(await readFile(manifestFile,'utf8'));
 assert.equal(manifest.jsSha,jsSha);assert.equal(manifest.wasmSha,wasmSha);assert.equal(manifest.cases.length,6);
 // This is an actual new IndexedDB wrapper for the pinned synthetic Core
@@ -39,20 +39,23 @@ try{
  }finally{await security.close();}
  for(const [arm,url] of urls.entries())for(const fixture of fixtures){
   const label=[arm?'candidate':'baseline',fixture.receipt.type,fixture.record.minute].join('-'),errors=[],failed=[],assetRequests=[],assetResponses=[],navigations=[],startupReloads=[],wire=[];
-  // G06 has no late-first-mesh requirement; do not delay normal asset loading.
+  // Actual preceding baseline primary's HTTP200 body timed out before
+  // Core startup. Do not intercept EVERY same-origin static asset through
+  // CDP: normal same-origin fetch goes directly to the actual static server.
+  // This is a targeted test-harness fidelity diagnostic, not a product
+  // timeout change or proven root cause. External fallback stays blocked.
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  await context.route('**/*',async route=>{
-   const u=new URL(route.request().url());
-   if(u.origin!==url.origin)return route.abort();
-   if(u.pathname.startsWith('/vendor/characters/')&&u.pathname.endsWith('.glb'))assetRequests.push(u.pathname);
-   return route.continue();
-  });
+  await context.route(target=>target.origin!==url.origin,route=>route.abort());
   const page=await context.newPage();
   page.on('framenavigated',f=>{if(f===page.mainFrame())navigations.push(f.url());});
   const isRuntime=u=>/\/runtime(?:-compat)?\/|\/api\/runtime\/core/.test(new URL(u).pathname);
-  page.on('request',r=>{if(isRuntime(r.url()))wire.push({event:'request',url:r.url()});});
-  page.on('response',r=>{if(isRuntime(r.url()))wire.push({event:'response',url:r.url(),status:r.status()});});
-  page.on('requestfailed',r=>{if(isRuntime(r.url()))wire.push({event:'failed',url:r.url(),reason:r.failure()?.errorText??null});});
+  page.on('request',r=>{
+   const u=new URL(r.url());if(u.pathname.startsWith('/vendor/characters/')&&u.pathname.endsWith('.glb'))assetRequests.push(u.pathname);
+   if(isRuntime(r.url()))wire.push({event:'request',url:r.url(),wallMs:Date.now()});
+  });
+  page.on('response',r=>{if(isRuntime(r.url()))wire.push({event:'response',url:r.url(),status:r.status(),wallMs:Date.now()});});
+  page.on('requestfinished',r=>{if(isRuntime(r.url()))wire.push({event:'finished',url:r.url(),timing:r.timing(),wallMs:Date.now()});});
+  page.on('requestfailed',r=>{if(isRuntime(r.url()))wire.push({event:'failed',url:r.url(),reason:r.failure()?.errorText??null,timing:r.timing(),wallMs:Date.now()});});
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{const p=new URL(r.url()).pathname;if(r.status()>=400)failed.push([p,r.status()]);if(p.startsWith('/vendor/characters/')&&p.endsWith('.glb'))assetResponses.push([p,r.status()]);});
   const wait=async(fn,arg,name,ms=60000,allowStartupNavigation=false)=>{
    const end=performance.now()+ms;
@@ -81,6 +84,7 @@ try{
     req.onsuccess=()=>{const db=req.result,tx=db.transaction('checkpoints','readwrite');
      tx.onabort=()=>fail(tx.error);tx.oncomplete=()=>{db.close();ok();};tx.objectStore('checkpoints').put(record);};
    }),fixture.record);
+   await page.unroute(setup);
    await page.addInitScript(expected=>{
     if(location.pathname!=='/')return;
     const identity={id:crypto.randomUUID(),reads:{},fallback:false,rows:[]};window.d07Identity=identity;
@@ -90,26 +94,29 @@ try{
      const type=/^\/runtime\/lifelens_core\.(js|wasm)$/.exec(u.pathname)?.[1];
      const fallback=u.pathname.startsWith('/runtime-compat/')||u.pathname==='/api/runtime/core'||(u.origin!==location.origin&&/lifelens_core\.(?:js|wasm)$/.test(u.pathname));
      if(fallback)identity.fallback=true;
+     const startedAt=performance.now();
      const pending=Reflect.apply(fetch,this,[input,...args]);
      if(!type&&!fallback)return pending;
-     const row={url:u.href,type,fallback};identity.rows.push(row);
+     const row={url:u.href,type,fallback,startedAt};identity.rows.push(row);
      // Hash the actual bytes/text consumed by the product itself, without a
      // second clone/read stream that can compete with the runtime deadline.
      return pending.then(response=>{
-      row.status=response.status;row.response=response.url;
+      row.status=response.status;row.response=response.url;row.responseAt=performance.now();
       if(!type||u.origin!==location.origin||!response.ok||response.url!==u.href)return response;
       const method=type==='js'?'text':'arrayBuffer',read=response[method];
       Object.defineProperty(response,method,{configurable:true,writable:true,value:function(...readArgs){
        const body=Reflect.apply(read,this,readArgs);
        if(this===response)void body.then(async value=>{
+        row.bodyResolvedAt=performance.now();
         const bytes=typeof value==='string'?new TextEncoder().encode(value):value;
+        row.consumedBytes=bytes.byteLength;
         const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
-        row.consumed=method;row.digest=sha;identity.reads[type]=sha;
-       }).catch(e=>{row.readError=String(e);});
+        row.consumed=method;row.digest=sha;row.digestAt=performance.now();identity.reads[type]=sha;
+       }).catch(e=>{row.readError=String(e);row.readErrorAt=performance.now();});
        return body;
       }});
       return response;
-     },error=>{row.fetchError=String(error);throw error;});
+     },error=>{row.fetchError=String(error);row.fetchErrorAt=performance.now();throw error;});
     };
     // Use the EXISTING repository's test-built-in native resident observer
     // bridge (no Vite dev module imports, optimizer or alternate product
@@ -237,7 +244,9 @@ try{
         repeat:await digest(nr.rgba),subjectDifference:await digest(new Uint8Array(difference.buffer)),
         visibilityContribution:changed,repeatChanged:unstable,
         images:[n.png,muted.png,nr.png]};
-       if(unstable||view.normal!==view.repeat)throw Error('normal camera is not stable within same observation');
+       // Save actual normal/muted/repeat PNGs and raw metrics first;
+       // the identical strict stability assertion runs immediately after
+       // artifact emission outside the page.
        normalViews.push(view);
       }
      }finally{q.focused=originalFocus;w.setCamera(original,true);}
@@ -254,6 +263,7 @@ try{
    }
    await page.screenshot({path:resolve(out,label+'-screen.png'),fullPage:false});
    await writeFile(resolve(out,label+'.json'),JSON.stringify({metrics,normalReceipts,boot,placement,assetRequests,assetResponses,errors,failed,navigations,startupReloads,wire,fixture:fixture.receipt},null,2)+'\n',{flag:'wx'});
+   for(const v of normalReceipts)assert(v.repeatChanged===0&&v.normal===v.repeat,'normal product camera is not stable within same observation');
    assert.equal(metrics.generation,boot.identity.id);assert.deepEqual(metrics.before,metrics.after);
    for(const key of ['minute','goal','phase','ticks','water','hygiene','facility'])assert.deepEqual(metrics.before[key],fixture.receipt[key]);
    assert.equal(metrics.before.speed,0);assert.deepEqual(metrics.grid,fixture.receipt.grid);assert.equal(metrics.before.living,4);assert.deepEqual(metrics.before.people,fixture.receipt.people);
@@ -262,6 +272,7 @@ try{
    assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
    assert(assetResponses.some(([p,status])=>p.endsWith('.glb')&&status===200));receipts.push({arm,label,metrics,normalReceipts});
   }catch(error){
+   await page.screenshot({path:resolve(out,label+'-failure-screen.png'),fullPage:false,timeout:5000}).catch(()=>null);
    const state=await page.evaluate(()=>({identity:window.d07Identity??null,runtime:window.d07QA?.s.getSnapshot().runtime??null,minute:window.d07QA?.s.getSnapshot().world.minute??null,text:document.body.innerText.slice(0,400)})).catch(()=>null);
    await writeFile(resolve(out,label+'-failure.json'),JSON.stringify({error:String(error),navigations,startupReloads,state,wire,assetRequests,assetResponses,errors,failed},null,2)+'\n',{flag:'wx'});
    throw error;

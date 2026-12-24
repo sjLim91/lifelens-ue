@@ -16,12 +16,12 @@ printf 'STOPPED: actual paired native paid wash visual gate incomplete.\n' > "$o
 [[ "$(node -p 'process.version')" == v24.22.3 ]]
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 test -z "$(git status --porcelain --untracked-files=no)"
-base=d7458412b8a49c208b30017070ffde05a2eb902d
-base_tree=386c6cc2f4b7fcc4bb9c226e7f0234c8d136fb90
-cand=cabbd5910bae59ea6fb08d50f3680ba54c209236
-cand_tree=19338a59cc560919ce8481f10e4b7684ff9cc265
-pages_pin=cef1cafdc007a4fe68a753d6e441f3dcb679a9de
-core=d7458412b8a49c208b30017070ffde05a2eb902d
+base=e8ed2ff16df642d608dc5c1a61f7c50e3144432c
+base_tree=b97f0b5c35c46a8c8379f666c2987a33a7e17bc9
+cand=6a9c5a83562a262147b659ec23588db2570862a7
+cand_tree=e6a591f435bbbe3b4c7c64bda4c0ee90fddbe1de
+pages_pin=a9c7c38a326412a0d1d875e4cca4917c8f13b651
+core=e8ed2ff16df642d608dc5c1a61f7c50e3144432c
 export VITE_LIFELENS_RUNTIME_FLOOR=4543e71b3aad26444b0b3567ebfe2b60e49ee177
 compat="runtime-compat/$VITE_LIFELENS_RUNTIME_FLOOR"
 pages="$repo/.g06-immutable-pages"
@@ -30,7 +30,8 @@ probe="$qa/probe.mjs"
 paths=(web/src/render/resident-interaction-context.ts web/src/render/resident-semantic-motion.ts web/tests/resident-motion/run.mjs)
 # The previous validation head is an exact history-preserving merge of
 # old QA and the current product baseline; keep it as the sole parent.
-qa_previous=81d56396991dcdc8a49dc1d7a9d8fe7cd34f483b
+qa_previous=df5faeaac26c5fb63f628568f5eaa96d2f181494
+qa_prior_fix=81d56396991dcdc8a49dc1d7a9d8fe7cd34f483b
 qa_merge_anchor=15a38c7dd24d861450df30401d7af0995a32cd75
 # The official checkout needs the anchor's parent objects; depth2 was
 # confirmed to truncate the exact previous merge at the shallow boundary.
@@ -38,15 +39,19 @@ qa_merge_anchor=15a38c7dd24d861450df30401d7af0995a32cd75
  printf 'shallow=%s\n' "$(git rev-parse --is-shallow-repository)"
  git rev-list --parents -n 1 HEAD
  git rev-list --parents -n 1 "$qa_previous"
+ git rev-list --parents -n 1 "$qa_prior_fix"
  git rev-list --parents -n 1 "$qa_merge_anchor"
 } > "$out/qa-history-provenance.txt"
-test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $qa_previous"
-test "$(git rev-parse "$qa_previous^{tree}")" = 35c376a8996083fa28ab95f6971d562ea724d95c
-test "$(git rev-list --parents -n 1 "$qa_previous")" = "$qa_previous $qa_merge_anchor"
+# Exact history-preserving merge of the prior validation head and actual
+# newly changed product baseline; both immutable parents are required.
+test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $qa_previous $base"
+test "$(git rev-parse "$qa_previous^{tree}")" = 31d0e302649e479924dc88c00b3429bbdd884090
+test "$(git rev-list --parents -n 1 "$qa_previous")" = "$qa_previous $qa_prior_fix"
+test "$(git rev-parse "$qa_prior_fix^{tree}")" = 35c376a8996083fa28ab95f6971d562ea724d95c
+test "$(git rev-list --parents -n 1 "$qa_prior_fix")" = "$qa_prior_fix $qa_merge_anchor"
 test "$(git rev-parse "$qa_merge_anchor^{tree}")" = 4dadb697c66e40d940277ec634ed9173fc09258b
-test "$(git rev-list --parents -n 1 "$qa_merge_anchor")" = "$qa_merge_anchor 1e57fefedb2a313a5303f1265a052a93580e0c41 $base"
-git merge-base --is-ancestor "$base" "$qa_previous"
-diff -u <(printf '%s\n' .github/workflows/g06-paid-wash-browser.yml Tools/qa-g06-paid-wash/run.sh) <(git diff --name-only "$qa_previous" HEAD)
+test "$(git rev-list --parents -n 1 "$qa_merge_anchor")" = "$qa_merge_anchor 1e57fefedb2a313a5303f1265a052a93580e0c41 d7458412b8a49c208b30017070ffde05a2eb902d"
+git merge-base --is-ancestor "$base" HEAD
 diff -u <(printf '%s\n' .github/workflows/g06-paid-wash-browser.yml Tools/qa-g06-paid-wash/fixture.mjs Tools/qa-g06-paid-wash/probe.mjs Tools/qa-g06-paid-wash/run.sh Tools/qa-g06-paid-wash/synthetic-sink-480.gz.b64) <(git diff --name-only "$base" HEAD)
 git diff --check "$base" HEAD
 for checkout in "$repo" "$pages"; do
@@ -61,16 +66,16 @@ if ! git cat-file -e "$cand^{commit}"; then
 fi
 test "$(git rev-parse "$base^{tree}")" = "$base_tree"
 test "$(git rev-parse "$cand^{tree}")" = "$cand_tree"
-previous_product=300b7e5d245c443ea72f81b2a839f0811a08fa19
+previous_product=83cc9c3e81f934ef9cf9a56eea55efe134711113
 test "$(git rev-list --parents -n 1 "$cand")" = "$cand $previous_product $base"
 diff -u <(printf '%s\n' "${paths[@]}") <(git diff --name-only --no-renames "$base" "$cand")
 git diff --check "$base" "$cand"
 test "$(git rev-parse HEAD:web)" = "$(git rev-parse "$base:web")"
 test "$(git rev-parse HEAD:Source)" = "$(git rev-parse "$base:Source")"
-test "$(git rev-parse "$base:Source")" = 4ca6883a250c52e6391d428aa6e270878588f932
+test "$(git rev-parse "$base:Source")" = a2dd7132f26f3c0c82d28bcbac367867928f9056
 for specimen in "$base" "$cand"; do
   test "$(git rev-parse "$specimen:web/src/observer-engine.ts")" = d850320931c3be379c199b54f79a4503905cddfc
-  test "$(git rev-parse "$specimen:web/src/runtime/offline-world-store.ts")" = 86011ea7e875f980f573ca6cd486084d36fd5d40
+  test "$(git rev-parse "$specimen:web/src/runtime/offline-world-store.ts")" = 30b0b53e29f9cc6ed237dbf46a9af8368c65b7a9
 done
 test "$(git rev-parse "$cand:Source")" = "$(git rev-parse "$base:Source")"
 for pair in \
@@ -88,20 +93,20 @@ runtime_check(){
   local public="$1"
   test "$(cat "$public/runtime/RUNTIME_COMMIT.txt")" = "$core"
   test "$(cat "$public/$compat/RUNTIME_COMMIT.txt")" = "$VITE_LIFELENS_RUNTIME_FLOOR"
-  check_blob "$public/runtime/RUNTIME_COMMIT.txt" 6cdcd3a8180c4b3c50cf26270d4a9b72e8496614
-  check_blob "$public/runtime/SHA256SUMS.txt" 6f2ccb2064c705d385d66b5b8a1e155a46acfb61
+  check_blob "$public/runtime/RUNTIME_COMMIT.txt" d592581bfb471b8730b9b5e79af6955ff6c6ccb0
+  check_blob "$public/runtime/SHA256SUMS.txt" c3eb8a5eb92019bb2add7d2bbc554b8cc9b8052e
   check_blob "$public/$compat/SHA256SUMS.txt" 34a63ae237310e280cbcba50dcc9753e1b2d513f
   (cd "$public/runtime"; sha256sum --strict --check "$out/runtime-expected.sha256")
   (cd "$public/$compat"; sha256sum --strict --check SHA256SUMS.txt)
 }
 cat > "$out/runtime-expected.sha256" <<'HASHES'
 d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js
-448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377  lifelens_core.wasm
+ceffc7cf849f92f05d99c2fefef4c68da40767265a0817616cf92552f7f811d9  lifelens_core.wasm
 HASHES
 runtime_check "$pages" > "$out/pages-runtime.log"
 {
   printf 'qa=%s\nbaseline=%s\nbaseline_tree=%s\ncandidate=%s\ncandidate_tree=%s\npages=%s\ncore=%s\n' "$GITHUB_SHA" "$base" "$base_tree" "$cand" "$cand_tree" "$pages_pin" "$core"
-  printf 'prior_scoped_run=51577296908\nprior_artifact_sha256=2e437e46122e59138637f62ca29a633a6b11eec7746f2cc6327edb94ae0e405a\nprior_artifact_limit=original side camera obscures natural resident; supplementary normal orbit captures are separate\nprior_preflight_failure_run=51579478917\nprior_preflight_failure_sha256=abf3edb36c8e1148589200d16062eff785e72b0b9e0c4b79ab4a2935c2f4a891\nprior_preflight_failure_reason=old single-parent validation check rejected exact history-preserving merge; no product/browser stage ran\nprior_second_preflight_failure_run=51579827913\nprior_second_preflight_failure_sha256=5dc9e3d65caeb79c5295ba2d4eea3d69fbddaa426cb953c7b82be19a0bcb83e8\nprior_second_preflight_failure_reason=depth2 shallow checkout hid merge anchor parents from git rev-list; no product/browser stage ran\n'
+  printf 'prior_scoped_run=51577296908\nprior_artifact_sha256=2e437e46122e59138637f62ca29a633a6b11eec7746f2cc6327edb94ae0e405a\nprior_artifact_limit=original side camera obscures natural resident; supplementary normal orbit captures are separate\nprior_preflight_failure_run=51579478917\nprior_preflight_failure_sha256=abf3edb36c8e1148589200d16062eff785e72b0b9e0c4b79ab4a2935c2f4a891\nprior_preflight_failure_reason=old single-parent validation check rejected exact history-preserving merge; no product/browser stage ran\nprior_second_preflight_failure_run=51579827913\nprior_second_preflight_failure_sha256=5dc9e3d65caeb79c5295ba2d4eea3d69fbddaa426cb953c7b82be19a0bcb83e8\nprior_second_preflight_failure_reason=depth2 shallow checkout hid merge anchor parents from git rev-list; no product/browser stage ran\nprior_current_browser_failure_run=51580600118\nprior_current_browser_failure_sha256=81b5e16736eb2871374239410b92e0b022cc7532d64cad3dd4390fab47c9122f\nprior_current_browser_failure_reason=actual stock primary WASM body HTTP200 aborted at product 6000ms timeout; no pose reached; static bytes and both builds validated\nnext_targeted_change=direct same-origin requests with only cross-origin route blocking, actual body and server timings diagnostic; product timeout unchanged\n'
   sha256sum "$probe" "$0"
 } > "$out/source-provenance.txt"
 chrome=$(command -v google-chrome);test -x "$chrome"
@@ -111,7 +116,7 @@ export C01_PLAYWRIGHT_PACKAGE
 node --input-type=commonjs -e 'const p=process.env.C01_PLAYWRIGHT_PACKAGE;if(require(p+"/package.json").version!=="1.62.0")process.exit(1)'
 node --check "$probe";node --check "$qa/fixture.mjs"
 node "$qa/fixture.mjs" "$pages/runtime" "$out/natural-and-controlled-fixtures.json" > "$out/fixture-timeline.log"
-printf '%s  %s\n' 4753317bba22ef147bfc2997610931040983b0b2a21c6e10d31e70db1a07115c "$out/natural-and-controlled-fixtures.json" | sha256sum --strict -c - > "$out/fixture-pin.log"
+printf '%s  %s\n' 5c3fdb705e27f0a4b9ce4b55c77b508a909812f518c4c73084fcc9a5720b90a8 "$out/natural-and-controlled-fixtures.json" | sha256sum --strict -c - > "$out/fixture-pin.log"
 tmp=$(mktemp -d "$RUNNER_TEMP/lifelens-g06.XXXXXX")
 pids=();cleanup(){ local p; for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; wait "$p" 2>/dev/null || true; done; };trap cleanup EXIT
 git -c advice.detachedHead=false worktree add --detach "$tmp/baseline" "$base"
@@ -167,11 +172,18 @@ const root=resolve(process.argv[2]),port=Number(process.argv[3]);
 const type={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.wasm':'application/wasm','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.txt':'text/plain'};
 http.createServer(async(req,res)=>{
  const path=new URL(req.url,'http://127.0.0.1').pathname;
+ const primary=/^\/runtime\/lifelens_core\.(js|wasm)$/.test(path);
+ const began=Date.now();let expectedBytes=null;
+ if(primary){
+  const note=event=>console.log(JSON.stringify({path,event,wallMs:Date.now(),elapsedMs:Date.now()-began,expectedBytes,writableFinished:res.writableFinished}));
+  note('request');res.once('finish',()=>note('finished'));res.once('close',()=>note('closed'));
+ }
  if(path==='/favicon.ico'){res.writeHead(204);res.end();return;}
  const f=resolve(root,'.'+(path==='/'?'/index.html':path));
  if(!f.startsWith(root+'/')){res.writeHead(403);res.end();return;}
  try{
   const st=await stat(f);if(!st.isFile())throw Error('not a file');
+  expectedBytes=st.size;
   res.writeHead(200,{'Content-Type':type[extname(f)]??'application/octet-stream','Content-Length':st.size,'Cache-Control':'no-store'});
   createReadStream(f).pipe(res);
  }catch{res.writeHead(404);res.end();}
@@ -185,7 +197,7 @@ SERVER
   curl --noproxy '*' --silent --fail "$endpoint"runtime/lifelens_core.js | sha256sum > "$out/$arm-http-js.sha256"
   curl --noproxy '*' --silent --fail "$endpoint"runtime/lifelens_core.wasm | sha256sum > "$out/$arm-http-wasm.sha256"
   grep -q '^d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 ' "$out/$arm-http-js.sha256"
-  grep -q '^448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377 ' "$out/$arm-http-wasm.sha256"
+  grep -q '^ceffc7cf849f92f05d99c2fefef4c68da40767265a0817616cf92552f7f811d9 ' "$out/$arm-http-wasm.sha256"
 done
 if node "$probe" http://127.0.0.1:4173/ http://127.0.0.1:4174/ "$pages/runtime" "$out/natural-and-controlled-fixtures.json" "$out/chromium-vite" "$chrome" "$base" "$cand" > "$out/probe-summary.log" 2>&1;then
   printf 'PASS scoped actual G06 normal native paid local and Sink wash, unpaid/finished controls; supplementary actual product-orbit cameras captured. Full art/contact/readability is separately judged from raw images, not this binding gate. No physical-device, 10-min or broad performance claim.\n' > "$out/status.txt"
