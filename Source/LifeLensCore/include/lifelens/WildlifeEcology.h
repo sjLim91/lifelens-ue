@@ -278,7 +278,7 @@ inline GridPos wildlifeRetreatStep(const GroundWaterAdmission& land,GridPos curr
 // an attack or changes the human's position/health. Returns "danger detected"
 // even if a border prevents escape, so roaming/hunting cannot walk into humans.
 inline bool wildlifeRetreatFromResidents(
-    const WildlifePopulation& population,WildlifeAnimal& animal,
+    const WildlifePopulation& /*population*/,WildlifeAnimal& animal,
     const std::vector<GridPos>& residents,int steps,
     const GroundWaterAdmission& land)
 {
