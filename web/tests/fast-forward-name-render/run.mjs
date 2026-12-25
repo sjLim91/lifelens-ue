@@ -58,6 +58,13 @@ assert.match(html, /1일차 · 08:00 → 2일차 · 08:00/);
 const unchanged = { ...common, techniqueFactsAfter: 0, newDiscoveries: [] };
 const noChanges = /주요 변화가 없었습니다/;
 assert.match(checkRender(unchanged), noChanges);
+const partial = checkRender({ ...unchanged, resourceCoverageChanged: true, naturalResourceTotal: { before: 3515, after: 3443 } });
+assert.match(partial, /세계 자연 자원 총량/);
+assert.match(partial, /3515 → 3443 \(-72\)/);
+assert.match(partial, /한 시점에만 보인 지점은 종류별 증감에서 제외/);
+assert.doesNotMatch(partial, noChanges);
+assert.doesNotMatch(checkRender(unchanged), /세계 자연 자원 총량/);
+
 for (const metric of [
   'totalResidents', 'livingResidents', 'deceasedResidents', 'households', 'couples',
   'pregnancies', 'facilities', 'techniqueFacts', 'storedUnits', 'majorLifeEvents', 'sanitationSites',
