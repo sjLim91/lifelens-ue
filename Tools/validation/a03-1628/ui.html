@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>A03/S12 실제 제품 WASM 기록 선택 게이트</title><pre id="status">실제 제품 Core 스케줄과 정산 재생 중</pre><script type="module">
+const rows=[],cases=['high-second','high-first','tie-stone-first','tie-clay-first','single-stone'],stone='12259336941425454296',clay='9535888512981632687';
+const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const utfbin=b=>{let s='';for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(s)};
+const details=w=>JSON.parse(w.residentsJson()).residents.find(r=>r.id==='1').civilization.invention;
+const dto=w=>JSON.parse(w.residentRuntimeJson()).residents.find(r=>r.id==='1').presentation;
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let result;try{
+for(const arm of ['stock','candidate']){
+ const [make,wasm]=await Promise.all([import('./'+arm+'/lifelens_core.js').then(m=>m.default),fetch('./'+arm+'/lifelens_core.wasm').then(r=>r.arrayBuffer())]);const wasmSha=await sha(wasm);if(arm==='stock')check(wasmSha==='f5857832c2ba8cc34201056d1795d85cb0c81b3469ab48b5ae4903923ee765c0','잘못된 기준 Core');else check(wasmSha!==rows[0].wasm,'후보가 기준과 동일 WASM');
+ const M=await make({wasmBinary:new Uint8Array(wasm),locateFile:n=>'./'+arm+'/'+n});const load=s=>{const w=new M.LifeLensWebClient();check(w.restoreSnapshotBase64(s),'저장 거절');return w};
+ for(const name of cases){
+  const input=await fetch('input/'+name+'.bin').then(r=>r.arrayBuffer()),w=load(utfbin(new Uint8Array(input))),canonical=w.saveSnapshotBase64(),repeat=load(canonical),before=details(w);
+  const prior=name.startsWith('high'),expectClay=name==='high-first'||name==='tie-clay-first'||arm==='candidate'&&name==='high-second',expect=expectClay?clay:stone,expectedRecords=name==='single-stone'?1:2;
+  check(before.recordCount===expectedRecords&&before.events.length===(prior?1:0),'초기 원본');let issued=null,saveHashes=[];
+  const trace=[];
+  for(let i=0;i<18;i++){w.runMinutes(1);repeat.runMinutes(1);const saved=w.saveSnapshotBase64();check(saved===repeat.saveSnapshotBase64(),'restore mismatch '+name+'+'+i);saveHashes.push(await sha(bytes(saved)));const p=dto(w);if(p.civilizationExperiment==='ReadArtifactRecord'&&p.contextActionToken!=='0'){check(p.civilizationResourceNode===expect&&p.contextActionToken==='1','실제 읽을 기록 선택 실패 '+name);if(!issued)issued={minute:561+i,issuedMinute:p.issuedMinute,design:p.civilizationResourceNode,token:p.contextActionToken};trace.push([561+i,p.phase]);}}
+  const after=details(w),rec=after.events.at(-1),learn=after.techniques.find(t=>t.designId===expect);check(issued?.minute===571&&issued.issuedMinute===570,'발행 누락');check(after.recordCount===expectedRecords&&after.events.length===before.events.length+1&&rec.kind===5&&rec.designId===expect&&rec.otherId==='2'&&rec.minute===577&&rec.rawUnits===0&&rec.work===4,'실물 읽기 정산');check(learn.demonstrations===(prior&&expectClay?2:1)&&learn.reproducible===!!(prior&&expectClay),'재현능력');
+  const row={arm,name,input:await sha(input),wasm:wasmSha,issued,trace,receipt:rec,demonstrations:learn.demonstrations,reproducible:learn.reproducible,saveHashes,restored:18,final:saveHashes.at(-1)};
+  if(arm==='candidate'){const b=rows.find(r=>r.arm==='stock'&&r.name===name);check((row.final===b.final)===(name!=='high-second'),'예상 밖 교차 최종 바이트');if(name!=='high-second')check(JSON.stringify(row.saveHashes)===JSON.stringify(b.saveHashes),'대조군 중간 상태 변경');}
+  rows.push(row);w.delete();repeat.delete();
+ }
+}
+result={ok:true,rows,ua:navigator.userAgent,viewport:[innerWidth,innerHeight]};
+}catch(e){result={ok:false,error:String(e.stack||e),rows};}
+document.getElementById('status').textContent=JSON.stringify({ok:result.ok,rows:rows.length});await fetch('/result',{method:'POST',body:JSON.stringify(result)});
+</script></html>
