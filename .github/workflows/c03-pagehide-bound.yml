@@ -1,0 +1,33 @@
+name: C03/C04 대형 pagehide 실제 Chromium 경계
+on:
+  push:
+    branches: [validation/c03-large-pagehide-clock-bound]
+    paths: ['Tools/validation/c03-pagehide-bound.mjs','.github/workflows/c03-pagehide-bound.yml']
+  workflow_dispatch:
+permissions: { contents: read, actions: read }
+jobs:
+  real-navigation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '0e2b33f97bd18cbe7fcbc6a515f3139196d246d7', path: stock, sparse-checkout: web/src/runtime, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: 'd7f121fd3bccbc7ea2d42da5958380d21b19ce02', path: candidate, sparse-checkout: web/src/runtime, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '6fbb77ed6a8b006e116fe89ac03e156bbf5ce420', path: exact-pages, sparse-checkout: runtime, persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with:
+          name: c03-public-large-idb-evidence
+          path: input
+          run-id: 51717274371
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Measure actual stage function and trusted pagehide in fresh native-IDB contexts
+        run: node Tools/validation/c03-pagehide-bound.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c03-pagehide-bounds-Chrome, path: proof/, retention-days: 30, if-no-files-found: warn }
