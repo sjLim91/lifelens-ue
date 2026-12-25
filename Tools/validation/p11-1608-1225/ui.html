@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><pre id=result></pre><script type=module>
+const rows=[];let why='';
+const must=(v,s)=>{if(!v)throw Error(s)};
+const b64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(s),c=>c.charCodeAt(0)))),v=>v.toString(16).padStart(2,'0')).join('');
+try{
+for(const mode of ['public','p11']){
+const wasmBinary=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());
+const m=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary,locateFile:f=>'/'+mode+'/'+f});
+for(const test of ['p11']){
+for(const lane of test==='p11'?[0]:[0,1,2,3,4]){
+const a=new m.LifeLensWebClient(),r=new m.LifeLensWebClient();
+const input=b64(new Uint8Array(await(await fetch('/input/'+(test==='p11'?'p11.bin':'l04-'+lane+'.bin'))).arrayBuffer()));
+must(a.restoreSnapshotBase64(input),'input'); const state=()=>JSON.parse(a.residentRuntimeJson(4)).residents;
+const actor=(x,i)=>x.find(p=>p.id===String(i));const x=state();a.runMinutes(1);const body=state(), saved=a.saveSnapshotBase64();
+must(r.restoreSnapshotBase64(saved)&&r.saveSnapshotBase64()===saved,'restore');const o={mode,test,lane,sha:await hash(saved)};
+if(test==='p11'){
+const from=actor(x,4),now=actor(body,4),pass=actor(body,2);
+must(from.presentation.durationTicks===90&&from.presentation.facilityId==='2','before sleep');
+must(pass.gridX===940&&pass.gridY===-1005&&pass.presentation.targetGridX===940&&pass.presentation.targetGridY===-981&&pass.presentation.phase==='Moving','walker');
+const d=now.presentation.durationTicks;must(d===(mode==='public'?0:89),'sleep duration:'+d);
+must(mode==='public'?now.needs.sleep>from.needs.sleep:now.needs.sleep<from.needs.sleep,'need');
+Object.assign(o,{duration:[90,d],sleep:[from.needs.sleep,now.needs.sleep],target:[940,-981],phase:now.presentation.phase});
+}
+a.runMinutes(1);r.runMinutes(1);must(a.saveSnapshotBase64()===r.saveSnapshotBase64(),'next restore');rows.push({...o,nextSha:await hash(a.saveSnapshotBase64())});a.delete();r.delete();
+}}}
+}catch(e){why=String(e)}
+const out={ok:!why,why,ua:navigator.userAgent,viewport:[innerWidth,innerHeight],rows};document.querySelector('pre').textContent=JSON.stringify(out);await fetch('/result',{method:'POST',body:JSON.stringify(out)});
+</script>

@@ -1,0 +1,46 @@
+name: P11 최신 수면 경로 동일 저장 실제 Chromium 대조
+on:
+  push:
+    branches: [validation/p11-1608-1225-browser]
+    paths: ['Tools/validation/p11-1608-1225/**', '.github/workflows/p11-1608-1225-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify candidate run and immutable public runtime
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719721972 --jq .head_sha)" = a4f4fcfadc9951120c6317acaa75f7e7c2e9b6e9
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719721972 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722017824 --jq .head_sha)" = 1e1eebe2acedd75be9ad8d7e6f4d1b4ae80a5088
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722017824 --jq .conclusion)" = success
+          ref=cf17faf1c395ed17cd5982bad420ea00b87d6f78
+          test "$(gh api repos/sjLim91/lifelens-ue/contents/Source?ref=a4f4fcfadc9951120c6317acaa75f7e7c2e9b6e9 --jq 'first(.[]|select(.name=="LifeLensCore")|.sha)')" = 931463bf77035f2b7d5cf485d668749cb8b6e1ae
+          test "$(gh api repos/sjLim91/lifelens-ue/contents/Source?ref=$ref --jq 'first(.[]|select(.name=="LifeLensCore")|.sha)')" = 931463bf77035f2b7d5cf485d668749cb8b6e1ae
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51719721972
+          github-token: '${{ github.token }}'
+          path: public
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51722017824
+          github-token: '${{ github.token }}'
+          path: p11
+      - name: Replay real Core outputs in clean Chromium
+        run: |
+          google-chrome --version
+          python3 Tools/validation/p11-1608-1225/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p11-1608-1225-chromium-results
+          path: p11-1608-browser-results/
+          retention-days: 30
