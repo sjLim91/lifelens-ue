@@ -2995,6 +2995,7 @@ inline CivilizationUtilityDecision bestStoreDecisionAtPosition(
     const StorageId storage=targetStorage.id;
     const int total=inventoryUnitCount(self.civilization.inventory);
 
+    bool consideredPlantFood=false;
     for(const auto& stack:self.civilization.inventory.stacks()){
         // Empty vessels are transport capacity, not stockpile cargo. Filled
         // vessels enter storage only through the Water transfer path, which
@@ -3004,11 +3005,16 @@ inline CivilizationUtilityDecision bestStoreDecisionAtPosition(
         const bool provision=stack.kind==ItemKind::RawMaterial
             && (stack.material==MaterialKind::Water
                 || stack.material==MaterialKind::PlantFood);
-        const int effectiveQuantity=
-            stack.kind==ItemKind::RawMaterial
-            && stack.material==MaterialKind::Water
+        const bool plantFood=provision && stack.material==MaterialKind::PlantFood;
+        // Food from different days keeps its freshness in separate stacks.
+        // The personal reserve and the eventual transfer are per material.
+        if(plantFood && consideredPlantFood) continue;
+        consideredPlantFood|=plantFood;
+        const int effectiveQuantity=plantFood
+            ? self.civilization.inventory.count(stack.kind,stack.material)
+            : (provision && stack.material==MaterialKind::Water
                 ? portableWaterCount(self.civilization.inventory)
-                : stack.quantity;
+                : stack.quantity);
         const int committedCarryNeed=
             stack.kind==ItemKind::RawMaterial
                 ? residentCommittedMaterialDemand(

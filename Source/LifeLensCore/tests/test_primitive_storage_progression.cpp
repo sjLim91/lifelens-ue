@@ -350,6 +350,41 @@ int main()
     CHECK(world.facilities[0].pos.x==world.storageSites[0].pos.x);
     CHECK(world.facilities[0].pos.y==world.storageSites[0].pos.y);
 
+    // Gathering again after one daily freshness update produces separate
+    // stacks of one provision. The personal reserve is per material, not
+    // per harvest date; storing must keep each transferred stack's quality.
+    {
+        World provisionWorld=world;
+        Character& carrier=provisionWorld.characters.front();
+        carrier.civilization.inventory=Inventory{};
+        carrier.civilization.gatheringSkill=0.5;
+        ResourceNode plant{90001,MaterialKind::PlantFood,4,4,false,0,{}};
+        auto& carried=carrier.civilization.inventory;
+        auto& pantry=provisionWorld.storageSites.front();
+        const GridPos here=pantry.pos;
+        CHECK(gatherResource(carrier.civilization,plant,2).quantity==2);
+        CHECK(bestStoreDecisionAtPosition(provisionWorld,carrier,here).intent
+            !=CivilizationIntent::Store);
+        CHECK(carried.agePlantFoodOneDay(0.085)==0);
+        const double older=carried.averagePlantFoodFreshness();
+        CHECK(gatherResource(carrier.civilization,plant,2).quantity==2);
+        CHECK(plant.quantity==0 && carried.stacks().size()==2);
+        const double newer=carried.stacks().back().quality;
+        CHECK(older<newer);
+        const auto deposit=bestStoreDecisionAtPosition(provisionWorld,carrier,here);
+        CHECK(deposit.intent==CivilizationIntent::Store);
+        CHECK(deposit.material==MaterialKind::PlantFood && deposit.quantity==2);
+        const auto receipt=executeCivilizationDecisionAtPosition(
+            provisionWorld,carrier,deposit,here);
+        CHECK(receipt.executed && receipt.success && receipt.event.quantity==2);
+        CHECK(carried.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
+        CHECK(pantry.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
+        CHECK(carried.averagePlantFoodFreshness()==newer);
+        CHECK(pantry.inventory.averagePlantFoodFreshness()==older);
+        CHECK(bestStoreDecisionAtPosition(provisionWorld,carrier,here).intent
+            !=CivilizationIntent::Store);
+    }
+
     // Once operational, existing Store utility becomes naturally reachable.
     resident.civilization.inventory.add({
         ItemKind::RawMaterial,MaterialKind::Wood,9,0.5,1.0});
