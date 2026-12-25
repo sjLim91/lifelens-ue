@@ -141,7 +141,7 @@ def effort_plan(progress):
 
     # Route dependencies to the earliest affected priority without counting them twice.
     tiers = {u: 3 for u in active}
-    for tier, goals in enumerate(("L09 P18 C03 C04 C13", "E10 L03 E14", "I14 S10 S14 L12 C11 E21")):
+    for tier, goals in enumerate(("L03 L09 P18 C03 C04 C13", "E10 E14", "I14 S10 S14 L12 C11 E21")):
         for goal in goals.split():
             for u in ancestors[goal] | {goal}:
                 tiers[u] = min(tiers[u], tier)
