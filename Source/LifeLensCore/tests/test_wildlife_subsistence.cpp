@@ -468,6 +468,72 @@ int main()
         assert(resumed.restoreSnapshot(decoded,&error));
         resumed.setExternalPhysicalExecution(true);
         assert(resumed.observePendingContextAction(id).civilizationIntent==CivilizationIntent::Hunt);
+        // The scheduler issued the token above. Move only its existing prey to
+        // a reachable distant cell in the saved world, then compare the last
+        // valid minute with the existing timeout, using native Core movement.
+        GridPos distant{};
+        bool reachable=false;
+        for(GridPos p : {GridPos{from.x+8,from.y},GridPos{from.x-8,from.y},
+                         GridPos{from.x,from.y+8},GridPos{from.x,from.y-8}}){
+            std::vector<GridPos> path;
+            if(chunkCoordForGrid(p)==chunkCoordForGrid(from)
+               &&coreGroundTraversable(w,p)
+               &&buildCoreGroundRoute(w,from,p,1,path)&&path.size()>=4){
+                distant=p;reachable=true;break;
+            }
+        }
+        assert(reachable);
+        // Advance the common input to a real movement opportunity; on
+        // difficult ground an off-cadence minute legitimately has no step.
+        Simulation travelInput(1);
+        assert(travelInput.restoreSnapshot(decoded,&error));
+        travelInput.setExternalPhysicalExecution(true);
+        for(int i=0;i<10;++i){
+            const auto& traveler=travelInput.world().characters.front();
+            const int interval=std::max(1,coreGroundStepIntervalMinutes(travelInput.world(),from)
+                +static_cast<int>(std::lround(2*(1-healthFunctionalCapacity01(traveler.health)))));
+            if(travelInput.world().minute%interval==0) break;
+            travelInput.step();
+        }
+        const auto travelSave=travelInput.captureSnapshot();
+        for(int age : {119,120}){
+            auto fixture=travelSave;
+            auto& action=fixture.runtime.at(id).pendingContext;
+            action.issuedMinute=fixture.world.minute-age;
+            auto& animal=fixture.world.wildlifePopulations.front().animals.front();
+            assert(animal.id==action.civilization.resourceNode);
+            animal.position=distant;
+            const auto animalId=animal.id;
+            Simulation probe(1);
+            assert(probe.restoreSnapshot(fixture,&error));
+            probe.setExternalPhysicalExecution(false);
+            probe.step();
+            const auto afterStep=probe.captureSnapshot();
+            const auto& actual=afterStep.runtime.at(id);
+            const auto* live=findSubsistenceAnimal(afterStep.world,animalId);
+            std::cout<<"hunt travel age="<<age<<" active="<<actual.pendingContext.active()
+                     <<" pos=("<<actual.pos.x<<","<<actual.pos.y<<") start=("
+                     <<from.x<<","<<from.y<<")"<<std::endl;
+            assert(live && sameGridPos(live->position,distant));
+            assert(afterStep.world.characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            if(age==119){
+                assert(actual.pendingContext.token==pending.token);
+                assert(actual.navigationHasTarget && sameGridPos(actual.navigationTarget,distant));
+                assert(!sameGridPos(actual.pos,from));
+            }else{
+                assert(!actual.pendingContext.active() && sameGridPos(actual.pos,from));
+                assert(!actual.navigationHasTarget && actual.navigationRoute.empty());
+            }
+            std::vector<std::uint8_t> first,roundtrip;
+            assert(encodeSimulationSnapshot(afterStep,first,&error));
+            SimulationStateSnapshot reread;
+            assert(decodeSimulationSnapshot(first,reread,&error));
+            Simulation continued(1);
+            assert(continued.restoreSnapshot(reread,&error));
+            assert(encodeSimulationSnapshot(continued.captureSnapshot(),roundtrip,&error));
+            assert(first==roundtrip);
+        }
         assert(sim.completeExternalContextAction(id,pending.token,from));
         assert(resumed.completeExternalContextAction(id,pending.token,from));
         assert(!sim.completeExternalContextAction(id,pending.token,from));
