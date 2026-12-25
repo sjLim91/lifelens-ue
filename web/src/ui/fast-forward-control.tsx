@@ -34,6 +34,19 @@ function Summary({
   summary: FastForwardSummary;
   onClose: () => void;
 }) {
+  const metrics = [
+    ['전체 인구', summary.totalResidentsBefore, summary.totalResidentsAfter],
+    ['생존 인구', summary.livingResidentsBefore, summary.livingResidentsAfter],
+    ['사망 누계', summary.deceasedResidentsBefore, summary.deceasedResidentsAfter],
+    ['가구', summary.householdsBefore, summary.householdsAfter],
+    ['커플', summary.couplesBefore, summary.couplesAfter],
+    ['임신', summary.pregnanciesBefore, summary.pregnanciesAfter],
+    ['시설', summary.facilitiesBefore, summary.facilitiesAfter],
+    ['지식 사실', summary.techniqueFactsBefore, summary.techniqueFactsAfter],
+    ['저장 자원', summary.storedUnitsBefore, summary.storedUnitsAfter],
+    ['주요 생애사건', summary.majorLifeEventsBefore, summary.majorLifeEventsAfter],
+  ] as const;
+  const sanitationChanged = summary.sanitationSitesBefore !== summary.sanitationSitesAfter;
   const resourceChanges = summary.resourceChanges.slice(0, 6);
   const facilityChanges = summary.facilityChanges.slice(0, 8);
   const discoveries = summary.newDiscoveries.slice(0, 8);
@@ -54,16 +67,9 @@ function Summary({
       </div>
 
       <div className="fast-forward-summary-grid">
-        <span>전체 인구 <b>{changeLabel(summary.totalResidentsBefore, summary.totalResidentsAfter)}</b></span>
-        <span>생존 인구 <b>{changeLabel(summary.livingResidentsBefore, summary.livingResidentsAfter)}</b></span>
-        <span>사망 누계 <b>{changeLabel(summary.deceasedResidentsBefore, summary.deceasedResidentsAfter)}</b></span>
-        <span>가구 <b>{changeLabel(summary.householdsBefore, summary.householdsAfter)}</b></span>
-        <span>커플 <b>{changeLabel(summary.couplesBefore, summary.couplesAfter)}</b></span>
-        <span>임신 <b>{changeLabel(summary.pregnanciesBefore, summary.pregnanciesAfter)}</b></span>
-        <span>시설 <b>{changeLabel(summary.facilitiesBefore, summary.facilitiesAfter)}</b></span>
-        <span>지식 사실 <b>{changeLabel(summary.techniqueFactsBefore, summary.techniqueFactsAfter)}</b></span>
-        <span>저장 자원 <b>{changeLabel(summary.storedUnitsBefore, summary.storedUnitsAfter)}</b></span>
-        <span>주요 생애사건 <b>{changeLabel(summary.majorLifeEventsBefore, summary.majorLifeEventsAfter)}</b></span>
+        {metrics.map(([label, before, after]) => (
+          <span key={label}>{label} <b>{changeLabel(before, after)}</b></span>
+        ))}
       </div>
 
       {summary.newResidents.length > 0 && (
@@ -146,7 +152,7 @@ function Summary({
         </div>
       )}
 
-      {summary.sanitationSitesBefore !== summary.sanitationSitesAfter && (
+      {sanitationChanged && (
         <div className="fast-forward-change-group">
           <h4>위생 환경</h4>
           <div className="fast-forward-change-row">
@@ -156,7 +162,9 @@ function Summary({
         </div>
       )}
 
-      {summary.newResidents.length === 0
+      {!sanitationChanged
+        && metrics.every(([, before, after]) => before === after)
+        && summary.newResidents.length === 0
         && summary.newlyDeceased.length === 0
         && summary.facilityChanges.length === 0
         && summary.newDiscoveries.length === 0
