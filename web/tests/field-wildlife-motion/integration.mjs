@@ -197,6 +197,13 @@ try{
   const noMesh=paintedFish(terrain([{...spring,waterKind:'Stream'}],springFish),undefined);
   assert.equal(noMesh.actual.length,7);
   assert(noMesh.actual.every(r=>!r.clip),'safe/legacy Stream sprites stay available without a projected mesh');
+  const addPath=RecordedPath.prototype.addPath;
+  try{
+    RecordedPath.prototype.addPath=undefined;
+    const partial=paintedFish(terrain([{...spring,waterKind:'Stream'}],springFish),new FieldTerrainCompositor(true));
+    assert.equal(partial.actual.length,7);
+    assert(partial.actual.every(r=>!r.clip),'partial Path2D must keep the established safe stream drawing');
+  }finally{RecordedPath.prototype.addPath=addPath;}
   const river=paintedFish(terrain([{...spring,waterKind:'River'}],springFish),new FieldTerrainCompositor(true));
   assert.equal(river.actual.length,7);
   assert(river.actual.every(r=>!r.clip),'unmeasured River path is unchanged');

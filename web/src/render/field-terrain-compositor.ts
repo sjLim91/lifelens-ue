@@ -567,7 +567,7 @@ export class FieldTerrainCompositor {
     if(joined&&joinedCount>0){
       this.channels.push(joined);
       if(chunk.waterKind==='Spring')this.springFishMasks.set(chunk.x+':'+chunk.y,joined);
-      if(chunk.waterKind==='Stream'){
+      if(chunk.waterKind==='Stream'&&typeof joined.rect==='function'&&typeof joined.addPath==='function'){
         // Keep the real wet surface and everything outside this chunk. A tile
         // edge is not a shoreline: a fish can span two connected streams.
         const allowed=new Path2D(),n=meshResolution,side=n+1;
