@@ -1,0 +1,45 @@
+name: A03/D17 실제 제품 주민 상세화면 작성자·시범자 대조
+on:
+  push:
+    branches: [validation/a03-1630-actual-invention-browser]
+    paths: ['Tools/validation/a03-1630/**', '.github/workflows/a03-1630-real-product.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json}
+      - name: Pin the real runtime; exact product source
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51717140892 --jq .head_sha)" = 1756614e256d2fb56e14cc6ef860fb982889f291
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51717140892 --jq .conclusion)" = success
+          git diff --exit-code bc1f88820d6e3d9d99439a0e4ff44d7de61965a3 -- web/src Source/LifeLensCore
+          test "$(git rev-parse 57b33f60ea133575d396544876665713bd658bde:Source/LifeLensCore)" = "$(git rev-parse 1756614e256d2fb56e14cc6ef860fb982889f291:Source/LifeLensCore)"
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51717140892, github-token: '${{ github.token }}', path: real-core}
+      - name: Build the two product Web bundles with the same locks, Core and assets
+        run: |
+          set -eu
+          mkdir -p results-1630 browser-1630
+          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  real-core/lifelens_core.js' | sha256sum -c -
+          echo 'f5857832c2ba8cc34201056d1795d85cb0c81b3469ab48b5ae4903923ee765c0  real-core/lifelens_core.wasm' | sha256sum -c -
+          (cd web && npm ci --no-audit --no-fund && npm run build)
+          mv web/dist browser-1630/candidate
+          git show 57b33f60ea133575d396544876665713bd658bde:web/src/ui/resident-invention.tsx >web/src/ui/resident-invention.tsx
+          git diff --exit-code 57b33f60ea133575d396544876665713bd658bde -- web/src Source/LifeLensCore
+          (cd web && npm run build)
+          mv web/dist browser-1630/stock
+          for arm in stock candidate; do mkdir -p "browser-1630/$arm/runtime"; cp real-core/lifelens_core.{js,wasm} "browser-1630/$arm/runtime/"; sha256sum browser-1630/$arm/assets/index*.js browser-1630/$arm/runtime/lifelens_core.{js,wasm} >>results-1630/build-sha256.txt; done
+      - name: Restore eight clean actual app instances, select resident and observe production panel
+        run: |
+          google-chrome --version
+          node Tools/validation/a03-1630/accept.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: a03-1630-full-chromium-evidence, path: results-1630/, retention-days: 30}
