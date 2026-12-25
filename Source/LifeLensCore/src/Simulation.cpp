@@ -5111,7 +5111,7 @@ void Simulation::evaluateDailyMortality()
                 recordLifeEvent(survivor->lifeHistory,LifeEventType::HouseholdChanged,world_.minute,{due.id});
             }
         }
-        if(outcome.survivingPartner!=0){
+        if(outcome.spouseWidowed){
             Character* survivor=findFamilyCharacter(world_,outcome.survivingPartner);
             if(survivor!=nullptr && survivor->alive){
                 recordLifeEvent(survivor->lifeHistory,LifeEventType::PartnerWidowed,world_.minute,{due.id});
