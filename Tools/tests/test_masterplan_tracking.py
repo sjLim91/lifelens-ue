@@ -1,7 +1,7 @@
 """M0-05: guard masterplan completion evidence against optimistic bookkeeping."""
 import unittest
 from pathlib import Path
-from Tools.validate_masterplan_tracking import verify_masterplan_ledger, verify_unified_ledger, verify_system_coverage
+from Tools.validate_masterplan_tracking import effort_plan, verify_masterplan_ledger, verify_unified_ledger, verify_system_coverage
 
 PLAN = """| 단위 | 개발 산출물 | 완료 판정 |
 | M0-01 | Real trade | Live results |
@@ -67,6 +67,18 @@ class TestUnifiedLedger(unittest.TestCase):
             verify_unified_ledger(self.doc.replace(row, row + "\n" + row, 1))
         with self.assertRaisesRegex(ValueError, "unified units missing"):
             verify_unified_ledger(self.doc.replace(row, "", 1))
+
+    def test_effort_and_dependencies(self):
+        targets, order = effort_plan(self.doc)
+        self.assertEqual(targets, dict(A=40, B=34, C=20, D=6))
+        self.assertEqual(sum(targets.values()), 100)
+        seen = set()
+        for unit, tier, reach, parents in order:
+            self.assertTrue(set(parents) <= seen)
+            self.assertNotIn(unit, seen)
+            seen.add(unit)
+        self.assertNotIn("E16", seen)
+        self.assertNotIn("K01", seen)
 
     def test_wrong_distribution_rejected(self):
         with self.assertRaisesRegex(ValueError, "unified effort distribution"):

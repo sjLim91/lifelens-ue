@@ -76,7 +76,7 @@ def verify_masterplan_ledger(masterplan: str, progress: str):
 
 # Unified register checks are separate from the legacy M acceptance counter.
 # R/G and child IDs are deliberately not summed into the 86-unit metric.
-UNIFIED_TRACK = re.compile(r"^### ([ABCD]) — .+ \((40|30|20|10)%\)$")
+UNIFIED_TRACK = re.compile(r"^### ([ABCD]) — .+ \(([0-9]{1,3})%\)$")
 UNIFIED_ROW = re.compile(r"^\|\s*\*\*((?:R[1-6]|G\d{2}|[ABCD]-\d{2}))\*\*\s*\|")
 UNIFIED_STATES = {"진행", "부분 검증", "미검증", "대기", "준비", "검토", "인수 완료", "보류"}
 UNIFIED_M_TRACK = {
@@ -91,6 +91,68 @@ REQUIRED_UNIFIED = {
     **{f"C-{i:02}": "C" for i in range(1, 8)},
     **{f"D-{i:02}": "D" for i in range(1, 10)},
 }
+
+
+def effort_plan(progress):
+    """Reproduce the 12/25 allocation and order remaining work by prerequisite."""
+    from fractions import Fraction
+
+    active, _, accepted = design_index(progress)
+    deps, scores, groups = {}, {}, {}
+    points = {"일부 확인": 1, "간접 근거": 2, "조건 불일치": 4}
+    for line in progress.splitlines():
+        if not re.match(r"^\| [KPLEISCD]\d\d \|", line):
+            continue
+        unit, refs, kind, parents, scope = [x.strip() for x in line.split("|")[1:-1]]
+        if unit not in active:
+            continue
+        deps[unit] = set(parents.split(", ")) - {"K01"}
+        if not deps[unit] <= active:
+            raise ValueError(f"unknown or deferred prerequisite: {unit}")
+        status = re.findall(r"\*\*12/25 대조 · (.*?)\*\*", scope)
+        if len(status) != 1 or status[0] not in points:
+            raise ValueError(f"missing evidence class: {unit}")
+        scores[unit] = points[status[0]]
+        groups[unit] = ("A" if unit[0] in "PLIS" or unit == "K10" else
+                        "B" if unit.startswith("E") else
+                        "D" if unit.startswith("D") or unit == "K03" else "C")
+
+    ancestors = {}
+    while len(ancestors) < len(active):
+        ready = [u for u in deps if u not in ancestors and deps[u] <= ancestors.keys()]
+        if not ready:
+            raise ValueError("design prerequisite cycle")
+        for u in ready:
+            ancestors[u] = deps[u].union(*(ancestors[p] for p in deps[u]))
+    reach = Counter(p for chain in ancestors.values() for p in chain)
+    size, weight = Counter(groups.values()), Counter()
+    for u in active:
+        weight[groups[u]] += scores[u] + int(reach[u] >= 10)
+    baseline = dict(A=40, B=30, C=20, D=10)
+    raw = {k: Fraction(v * weight[k], size[k]) for k, v in baseline.items()}
+    quotas = {k: 100 * v / sum(raw.values()) for k, v in raw.items()}
+    if quotas["C"] < 20:
+        for k in "ABD":
+            quotas[k] = 80 * raw[k] / (sum(raw.values()) - raw["C"])
+        quotas["C"] = Fraction(20)
+    targets = {k: int(q) for k, q in quotas.items()}
+    for k in sorted(quotas, key=lambda k: (targets[k] - quotas[k], k))[:100 - sum(targets.values())]:
+        targets[k] += 1
+
+    # Route dependencies to the earliest affected priority without counting them twice.
+    tiers = {u: 3 for u in active}
+    for tier, goals in enumerate(("L09 P18 C03 C04 C13", "E10 L03 E14", "I14 S10 S14 L12 C11 E21")):
+        for goal in goals.split():
+            for u in ancestors[goal] | {goal}:
+                tiers[u] = min(tiers[u], tier)
+    done = set(accepted)
+    order = []
+    while done != active:
+        ready = [u for u in active - done if deps[u] <= done]
+        u = min(ready, key=lambda x: (tiers[x], -scores[x], -reach[x], x))
+        order.append((u, tiers[u], reach[u], sorted(deps[u] - accepted)))
+        done.add(u)
+    return targets, order
 
 
 def verify_unified_ledger(progress: str):
@@ -127,7 +189,7 @@ def verify_unified_ledger(progress: str):
             if cols[2] == "인수 완료" and PR_BASE not in cols[4]:
                 raise ValueError(f"unified acceptance missing PR evidence: {unit}")
             rows[unit] = current
-    if tracks != {"A": 40, "B": 30, "C": 20, "D": 10}:
+    if tracks != effort_plan(progress)[0]:
         raise ValueError(f"unified effort distribution mismatch: {tracks}")
     all_legacy = {m.group(2) for line in progress.splitlines() if (m := TRACK_ROW.match(line))}
     if legacy != all_legacy:
@@ -341,6 +403,11 @@ def main():
     print("2026-12-25 evidence review:", verify_review(progress, spec, index[0]))
     print("Design scope: active=%d, primary PRs=%d, accepted=%d" %
           (len(index[0]), len(index[1]), len(index[2])))
+    if sys.argv[1:2] == ["--priority"]:
+        targets, order = effort_plan(progress)
+        print("12/25 effort targets (%):", targets)
+        for unit, tier, reach, parents in order:
+            print(unit, f"P{tier}", "downstream", reach, "needs", ",".join(parents) or "ready")
     if sys.argv[1:2] == ["--main-history"]:
         _, _, pending = report_changes(index, main_history(root, sys.argv[2] if len(sys.argv) > 2 else "HEAD"))
         if pending:
