@@ -473,6 +473,24 @@ try {
     });
     assert.deepEqual(await readPersistedWorld(),normalized,
       'same-tab staging cannot write the durable IndexedDB predecessor');
+    // A backward calendar may require exact predecessor validation, but an
+    // oversized incoming handoff is never eligible, regardless of its base.
+    let predecessorByteReads = 0;
+    const observedBase = { ...normalized, get snapshotBase64() {
+      predecessorByteReads++; return normalized.snapshotBase64;
+    } };
+    const padded = Buffer.alloc(786435);
+    Buffer.from(optionalExit.snapshotBase64,'base64').copy(padded);
+    const overLimit = { ...optionalExit, snapshotBase64:padded.toString('base64') };
+    const handoffBefore = temporary.get('lifelens-exit-checkpoint-v1');
+    assert.equal(overLimit.snapshotBase64.length,1024*1024+4);
+    assert.equal(stageTabExitCheckpoint(overLimit,observedBase),false);
+    assert.equal(predecessorByteReads,0,'impossible handoff must not scan predecessor bytes');
+    assert.equal(temporary.get('lifelens-exit-checkpoint-v1'),handoffBefore);
+    const atLimit = { ...optionalExit, snapshotBase64:padded.subarray(0,786432).toString('base64') };
+    assert.equal(stageTabExitCheckpoint(atLimit,normalized),true,'inclusive existing 1 MiB limit is unchanged');
+    assert.equal(readTabExitCheckpoint(normalized).snapshotBase64,atLimit.snapshotBase64);
+    assert.equal(stageTabExitCheckpoint(optionalExit,exactRepeat),true);
     const changedOptionalBase = withCoreHeader(normalized,2001,normalized.savedAtWallMs,98);
     assert.equal(readTabExitCheckpoint(changedOptionalBase),null,
       'clock-corrected v8 handoff requires exact predecessor bytes in the receiving document');

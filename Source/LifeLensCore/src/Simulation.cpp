@@ -1314,6 +1314,13 @@ bool Simulation::advancePendingContext(
     // position; never complete against a stale point or switch prey silently.
     if(pending.kind==ContextActionKind::Civilization
        &&pending.civilization.intent==CivilizationIntent::Hunt){
+        // Retarget and move only for a live token. Settle the existing
+        // deadline before following the animal, without paying a hunt.
+        if(contextActionExpired(pending,world_.minute)){
+            completeContextAction(actor,runtime,pending.token,runtime.pos);
+            clearNavigation(runtime);
+            return false;
+        }
         const auto* animal=findSubsistenceAnimal(
             world_,pending.civilization.resourceNode);
         if(!animal ||!residentCanHuntSpecies(actor,animal->species)
