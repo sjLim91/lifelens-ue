@@ -1,0 +1,32 @@
+name: K08 공개판 격리 저장·복원 실증
+on:
+  push:
+    branches: [validation/k08-public-idb-20261225]
+    paths: ['Tools/validation/k08-public-idb-proof.mjs', '.github/workflows/k08-public-idb-proof.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  public-pages-idb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Check actual public archive identity before exercise
+        run: |
+          set -eu
+          test "$(git ls-remote https://github.com/sjLim91/lifelens-ue.git refs/heads/gh-pages | cut -f1)" = 710ed611e77ca278271003bca6601351a324c0df
+          google-chrome --version
+      - name: Exercise unmodified public app on a fresh Chrome profile
+        run: node Tools/validation/k08-public-idb-proof.mjs
+      - name: Check public archive did not advance
+        run: test "$(git ls-remote https://github.com/sjLim91/lifelens-ue.git refs/heads/gh-pages | cut -f1)" = 710ed611e77ca278271003bca6601351a324c0df
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k08-public-idb-evidence
+          path: k08-proof/
+          if-no-files-found: warn
+          retention-days: 30
