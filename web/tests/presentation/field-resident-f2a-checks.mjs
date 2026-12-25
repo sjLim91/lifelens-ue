@@ -730,6 +730,66 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.deepEqual(calls.filter(c=>c.name==='translate').map(c=>c.args),[[100,200]]);
   });
 
+  test('D14 plant food travels with a paid-inventory Store attempt, not a completed deposit',()=>{
+    // Public c1ff5c12, seed 874213954/gen4: real resident #1, m4906→4907,
+    // followed by m4930→4931 settlement (5→3 owned, 1→3 deposited).
+    const p={active:true,kind:'Civilization',phase:'Moving',civilizationIntent:'Store',
+      civilizationItem:'RawMaterial',civilizationMaterial:'PlantFood',civilizationQuantity:2,
+      facilityAction:'None',civilizationStorage:'1',contextActionToken:'179',issuedMinute:4905,
+      durationTicks:3,hasTargetGrid:true,targetGridX:976,targetGridY:-1139};
+    const world={available:true,minute:4906,storages:[{id:'1',gridX:976,gridY:-1139}]};
+    const resident=(gridX,gridY=-1132,extra={},quantities=[4,1])=>r('1',{gridX,gridY,
+      lifeStage:'Adult',sex:'Male',presentation:{...p,...extra},civilization:{inventory:
+        quantities.map(quantity=>({item:'RawMaterial',material:'PlantFood',quantity}))}});
+    const at=(m,a,minute,t,w=world,x=a.gridX)=>m.frame(a,x,a.gridY,t,undefined,undefined,undefined,w,minute);
+    const travel=new FieldResidentMotion(true),first=resident(984),next=resident(983);
+    assert.equal(at(travel,first,4906,1000).plantFoodCargo,undefined,'issued intent alone');
+    const frame=at(travel,next,4907,1080);
+    assert.equal(frame.pose,'walk');
+    assert.equal(frame.plantFoodCargo,true,'real same-token step and verified inventory');
+    assert.equal(at(travel,next,4907,1100).plantFoodCargo,true,'same sample during walk pulse');
+    assert.equal(at(travel,next,4908,1120).plantFoodCargo,true,'same proven task on a bridged walk frame');
+    assert.equal(at(travel,next,4908,1800).plantFoodCargo,undefined,'no load after the common walk pose ends');
+    const stationary=new FieldResidentMotion(true);at(stationary,first,4905,1000);
+    assert.equal(at(stationary,first,4906,1080).plantFoodCargo,undefined,'stationary intent is still not a step');
+    for(const [after,minute] of [[resident(983,-1132,{phase:'Waiting'}),4908],
+      [resident(983,-1132,{contextActionToken:'180'}),4908],
+      [resident(983,-1132,{contextActionToken:'0'}),4908],[resident(983,-1132,{},[1]),4908],
+      [resident(983),4909]]) {
+      const track=new FieldResidentMotion(true);at(track,first,4906,1000);at(track,next,4907,1080);
+      assert.equal(at(track,after,minute,1160).plantFoodCargo,undefined,'release, replaced task, short inventory, or skipped clock');
+    }
+    const settle=new FieldResidentMotion(true);
+    at(settle,resident(977,-1137),4930,4000);
+    const done=resident(977,-1138,{contextActionToken:'0',phase:'Interacting',durationTicks:0,issuedMinute:4930},[3]);
+    assert.equal(at(settle,done,4931,4080).plantFoodCargo,undefined,'remaining owned food is not in-transit');
+    for(const [other,when,w,displayX] of [
+      [resident(983,-1132,{contextActionToken:'180'}),4907,world,983],
+      [resident(983,-1132,{civilizationMaterial:'Water'}),4907,world,983],
+      [resident(983,-1132,{civilizationIntent:'Retrieve'}),4907,world,983],
+      [resident(983,-1132,{durationTicks:0}),4907,world,983],
+      [resident(983,-1132,{},[1]),4907,world,983],
+      [next,4906,world,983],[next,4904,world,983],[next,4907,world,983.5],
+      [next,4907,{...world,minute:4904},983],[next,4907,{...world,minute:4908},983],
+      [next,4907,{...world,minute:undefined},983],
+      [next,4907,{available:true,storages:[{id:'1',gridX:976,gridY:-1138}]},983],
+      [resident(970),4907,world,970],
+    ]){
+      const m=new FieldResidentMotion(true);at(m,first,4906,1000);
+      assert.equal(at(m,other,when,1080,w,displayX).plantFoodCargo,undefined);
+    }
+    for(const [ready,hasGrip] of [[true,true],[true,false],[false,true]]){
+      const {ctx,calls}=visualContext();
+      drawFieldResident(ctx,next,80,120,52,66,frame,{rigResidentsEnabled:true,
+        drawRigResident:(_c,_f,_w,_dir,pose,_phase,_width,_height,_age,_mat,_palette,detail)=>{
+          if(pose==='walk'){assert.equal(detail.carry,true);if(hasGrip)detail.grip([9,-58]);}
+          return ready;
+        }});
+      assert.equal(calls.some(c=>c.name==='fill'&&c.fillStyle==='#648448'),ready&&hasGrip);
+      assert.deepEqual(calls.find(c=>c.name==='translate').args,[80,120]);
+    }
+  });
+
   test('G06 field shows Wood cargo only over actual movement under the same verified Store token',()=>{
     const p={active:true,kind:'Civilization',phase:'Moving',civilizationIntent:'Store',
       civilizationMaterial:'Wood',civilizationItem:'RawMaterial',civilizationQuantity:3,civilizationStorage:'42',
