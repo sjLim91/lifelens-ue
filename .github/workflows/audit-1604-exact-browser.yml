@@ -1,0 +1,63 @@
+name: LifeLens 1604 exact candidate browser audit
+on:
+  push:
+    branches: ['audit/20261225-1604-exact-browser']
+permissions:
+  contents: read
+jobs:
+  exact-candidate-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '8036da8257950b305d25df625f2c1f9c321f5277'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify checked out candidate
+        run: |
+          test "$(git rev-parse HEAD)" = '8036da8257950b305d25df625f2c1f9c321f5277'
+      - name: Install and build exact Core WASM
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends emscripten
+          python Tools/build_web_client.py
+          test -s Clients/Web/generated/lifelens_core.js
+          test -s Clients/Web/generated/lifelens_core.wasm
+          node Tools/verify_wasm_supplied_bytes.mjs
+      - name: Stage exact candidate runtime
+        run: |
+          mkdir -p web/public/runtime artifacts
+          cp Clients/Web/generated/lifelens_core.js Clients/Web/generated/lifelens_core.wasm web/public/runtime/
+          git rev-parse HEAD > web/public/runtime/RUNTIME_COMMIT.txt
+          (cd web/public/runtime && sha256sum lifelens_core.js lifelens_core.wasm > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          cp web/public/runtime/RUNTIME_COMMIT.txt web/public/runtime/SHA256SUMS.txt artifacts/
+      - name: Install locked Web dependencies and build actual candidate
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Start normal application preview
+        run: |
+          nohup npm --prefix web run preview -- --host 127.0.0.1 --port 4173 >/tmp/lifelens-exact-preview.log 2>&1 &
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            curl -fsS http://127.0.0.1:4173/ >/dev/null && exit 0
+            sleep 2
+          done
+          cat /tmp/lifelens-exact-preview.log
+          exit 1
+      - name: Verify actual candidate Core and resident painting in Chromium
+        run: |
+          browser=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)
+          test -n "$browser"
+          node Tools/probe_lifelens_field_browser.mjs 'http://127.0.0.1:4173/?view=2.5d' "$browser" artifacts/1604-field.png
+      - name: Publish exact browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifelens-1604-exact-browser
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
