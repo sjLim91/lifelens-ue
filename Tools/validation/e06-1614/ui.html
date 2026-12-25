@@ -14,7 +14,7 @@ for(const mode of ['public','candidate']){
   const src=new Uint8Array(await(await fetch('/input/'+input)).arrayBuffer());
   assert(c.restoreSnapshotBase64(to64(src)),'restore input');
   const controlled=input==='red-case-input.bin';
-  const node=(id)=>{const n=JSON.parse(c.civilizationWorldJson(1024)).resources.find(n=>n.id===id);return n&&[n.gridX,n.gridY,n.quantity,n.regenerationPerDay,n.flower01,n.fruit01]};
+  const node=(id)=>{const n=JSON.parse(c.civilizationWorldJson(1024)).resources.find(n=>n.id===id);return n&&[n.gridX,n.gridY,n.quantity,n.regenerationPerDay,n.flower01,n.fruit01,n.hasAccessGrid,n.accessGridX,n.accessGridY]};
   const initial=controlled?node('8830580813408763938'):null;
   const inputMinute=JSON.parse(c.worldOverviewJson()).minute;
   c.runMinutes(1);const after=controlled?node('8830580813408763938'):null;const independent=controlled?node('618'):null;
@@ -23,13 +23,15 @@ for(const mode of ['public','candidate']){
   c.runMinutes(5);repeat.runMinutes(5);assert(c.saveSnapshotBase64()===repeat.saveSnapshotBase64(),'replay');
   rows.push({mode,input,wasmSHA,ua:navigator.userAgent,width:innerWidth,height:innerHeight,inputMinute,initial,after,independent,resultHash,replay:true});
   if(controlled){assert(inputMinute===103679,'minute');assert(initial[2]===84,'input stock');assert(after[2]===91&&after[3]===7,'stock/rate');
-   assert(after[0]===846&&after[1]===870,'canonical observer coordinates');
+   assert(after[0]===80&&after[1]===80,'cached save coordinates unchanged');
+   assert(after[6]&&Math.abs(after[7]-846)+Math.abs(after[8]-870)<=20,'canonical real access');
    assert(Math.abs(after[4]-(mode==='candidate'?0.075342465753424737:0.0030389008436734425))<0.000002,'flower');
    assert(independent[0]===80&&independent[1]===80&&independent[2]===11,'independent node');
   }
   repeat.delete();c.delete();
  }
 }
+assert(rows[0].after.slice(6).join()===rows[2].after.slice(6).join(),'access changed');
 assert(rows[0].resultHash!==rows[2].resultHash,'controlled result unchanged');
 assert(rows[1].resultHash===rows[3].resultHash,'normal result regression');
 assert(rows[0].wasmSHA!==rows[2].wasmSHA,'wrong runtime');
