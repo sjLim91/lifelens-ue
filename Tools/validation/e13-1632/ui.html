@@ -29,7 +29,7 @@ for(const mode of ['public','candidate']){
   repeat.delete();c.delete();
  }
 }
-for(let i of [0,2,3])assert(rows[i].resultHash===rows[i+5].resultHash,'control changed');
+for(let i of [0,2,3,4])assert(rows[i].resultHash===rows[i+5].resultHash,'control changed');
 for(let i of [0,1,2,3,4])for(const k of ['goal','phase','sleep','hunger','thirst','injury'])assert(rows[i].after[k]===rows[i+5].after[k],'actual state changed '+k);
 assert(rows[1].resultHash!==rows[6].resultHash,'blocked sleep not fixed');
 assert(rows[0].wasmSHA!==rows[5].wasmSHA,'wrong runtime');
