@@ -197,10 +197,154 @@ def verify_system_coverage(progress: str):
     return {"systems": len(systems), "classified_units": len(owners), "precision_units": len(dependencies)}
 
 
+# First-parent changes are delivery events, not design acceptance.
+BASE = "44003126930ccb3e4e18298d000e5dab18a6183c"
+LEGACY_MERGES = {
+    "6caf0de7f63a9bbf31f0df92ab3f8656d0c33962": 1350,
+    "1caafd0594cfc01b7e5e8946c97f6d7f7c004a28": 1349,
+    "c913d90f14aa64a9ac21835c571b07f096f0bc18": 1258,
+    "5cb25cde6365c482c353fd6c842048eba10a52b7": 1352,
+    "3b85ce0ef0f09f221541e8909a9a0429cf625d53": 1353,
+    "7b8b80a8f1d0524a563d3501027a3a91ce178a14": 1354,
+}
+
+
+def design_index(progress):
+    tasks, owners, accepted = {}, {}, set()
+    classes = Counter()
+    for line in progress.splitlines():
+        if not re.match(r"^\| [KPLEISCD]\d\d \|", line):
+            continue
+        unit, refs, kind, deps, scope = [s.strip() for s in line.split("|")[1:-1]]
+        if unit in tasks:
+            raise ValueError(f"duplicate design task {unit}")
+        tasks[unit] = kind
+        classes[kind] += 1
+        if "전체 인수 근거" in scope:
+            if not re.search(r"\[전체 인수 근거\]\(https://github\.com/sjLim91/lifelens-ue/\S+\)", scope):
+                raise ValueError(f"missing acceptance evidence {unit}")
+            accepted.add(unit)
+    expected = {"기준 증거 인수": 1, "보류": 24, "보강": 74, "계약 확장": 38, "검증·계측": 15}
+    if classes != expected or tasks.get("K01") != "기준 증거 인수":
+        raise ValueError(f"review approved design scope: {classes}")
+    active = {u for u, k in tasks.items() if k in ("보강", "계약 확장", "검증·계측")}
+    if not accepted <= active:
+        raise ValueError("non-active acceptance")
+    for line in progress.splitlines():
+        if not line.startswith("- MAIN "):
+            continue
+        unit, *numbers = line[7:].split()
+        if unit not in active | {"B-12", "MIXED"} or not numbers:
+            raise ValueError(f"invalid primary assignment {unit}")
+        for token in numbers:
+            number = int(token)
+            if number <= 0 or number in owners:
+                raise ValueError(f"invalid or repeated PR {number}")
+            owners[number] = unit
+    if not owners:
+        raise ValueError("missing MAIN index")
+    return active, owners, accepted
+
+
+def verify_review(progress, spec, active):
+    """Bind the dated review to the approved rows, including their dependencies."""
+    gates = {}
+    for line_no, line in enumerate(spec.splitlines(), 1):
+        if not re.match(r"^\| [KPLEISCD]\d\d \| W\d", line):
+            continue
+        unit, wave, refs, name, deps, gate = [s.strip() for s in line.split("|")[1:-1]]
+        if unit in gates or not gate:
+            raise ValueError(f"invalid design gate {unit}")
+        gates[unit] = (line_no, refs, deps)
+    counts, checked = Counter(), set()
+    for line in progress.splitlines():
+        if not re.match(r"^\| [KPLEISCD]\d\d \|", line):
+            continue
+        unit, refs, kind, deps, scope = [s.strip() for s in line.split("|")[1:-1]]
+        if unit not in active:
+            continue
+        number, expected_refs, expected_deps = gates[unit]
+        markers = re.findall(r"\*\*12/25 대조 · (일부 확인|간접 근거|조건 불일치)\*\*", scope)
+        if (len(markers) != 1 or (refs, deps) != (expected_refs, expected_deps)
+                or f"final_review.md#L{number})" not in scope or "근거 [" not in scope):
+            raise ValueError(f"review evidence missing or mismatched: {unit}")
+        counts[markers[0]] += 1
+        checked.add(unit)
+    if checked != active or len(gates) != 152:
+        raise ValueError("incomplete design review")
+    return dict(counts)
+
+
+def classify(paths):
+    core = any(p.startswith(("Source/LifeLensCore/src/", "Source/LifeLensCore/include/")) for p in paths)
+    web = any(p.startswith(("web/src/", "web/public/")) for p in paths)
+    if core or web:
+        return "both" if core and web else "core" if core else "web"
+    if paths and all(p.startswith(("docs/", "tasks/")) for p in paths):
+        return "docs"
+    return "other"
+
+
+def report_changes(index, records):
+    active, owners, accepted = index
+    counts, primary, pending, seen = Counter(), Counter(), [], set()
+    for sha, subject, paths in records:
+        kind = classify(paths)
+        counts[kind] += 1
+        match = re.search(r"(?:^Merge pull request #(\d+) |\(#(\d+)\)$)", subject)
+        pr = int(match[1] or match[2]) if match else LEGACY_MERGES.get(sha)
+        if kind in ("docs", "other"):
+            continue
+        if pr is None or pr not in owners:
+            pending.append((sha, subject))
+            continue
+        if pr in seen:
+            raise ValueError(f"repeated product PR {pr}")
+        seen.add(pr)
+        primary[owners[pr]] += 1
+    if set(owners) - seen:
+        raise ValueError(f"unverified product refs: {sorted(set(owners) - seen)}")
+    print("Main changes:", dict(counts), "product:", sum(counts[k] for k in ("core", "web", "both")))
+    print("Primary assignments:", dict(sorted(primary.items())))
+    print("Active with primary changes:", len(active & primary.keys()), "of", len(active))
+    print("No primary assignment (not a backlog):", sorted(active - primary.keys()))
+    print("Full-scope evidence only:", sorted(accepted))
+    for sha, subject in pending:
+        print("UNMAPPED", sha, subject)
+    return counts, primary, pending
+
+
+def main_history(root, ref):
+    import subprocess
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, encoding="utf-8").strip()
+
+    tip = git("rev-parse", "--verify", ref + "^{commit}")
+    if BASE not in git("rev-list", "--first-parent", tip).splitlines():
+        raise ValueError("full main history required from " + BASE)
+    log = git("log", "--first-parent", "--diff-merges=first-parent", "--no-renames",
+              "--name-only", "--format=@@%H %s", BASE + ".." + tip)
+    for block in re.split(r"(?m)^@@(?=[0-9a-f]{40} )", log)[1:]:
+        header, *paths = block.splitlines()
+        yield header[:40], header[41:], [p for p in paths if p]
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     plan = (root / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md").read_text(encoding="utf-8")
     progress = (root / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md").read_text(encoding="utf-8")
+    import sys
+
+    index = design_index(progress)
+    spec = (root / "docs/rearchitecture/LifeLens_rearchitecture_2026-12-10_final_review.md").read_text(encoding="utf-8")
+    print("2026-12-25 evidence review:", verify_review(progress, spec, index[0]))
+    print("Design scope: active=%d, primary PRs=%d, accepted=%d" %
+          (len(index[0]), len(index[1]), len(index[2])))
+    if sys.argv[1:2] == ["--main-history"]:
+        _, _, pending = report_changes(index, main_history(root, sys.argv[2] if len(sys.argv) > 2 else "HEAD"))
+        if pending:
+            raise SystemExit("assign new main changes before reporting complete coverage")
     counts = verify_masterplan_ledger(plan, progress)
     print(f"LifeLens roadmap tracking PASS: {counts}")
     unified = verify_unified_ledger(progress)
