@@ -117,14 +117,15 @@ class RecordedPath{
 }
 function clipContains(clip,x,y){
   if(!clip)return false;
-  return clip.path.polygons.some(poly=>{
+  const hits=clip.path.polygons.filter(poly=>{
     let inside=false;
     for(let i=0,j=poly.length-1;i<poly.length;j=i++){
       const [x0,y0]=poly[i], [x1,y1]=poly[j], hx=x-clip.x,hy=y-clip.y;
       if((y0>hy)!==(y1>hy)&&hx<(x1-x0)*(hy-y0)/(y1-y0)+x0)inside=!inside;
     }
     return inside;
-  });
+  }).length;
+  return clip.rule==='evenodd' ? hits%2===1 : hits>0;
 }
 const noop=()=>{},gradient=()=>({addColorStop:noop});
 function canvas(width,height){
@@ -133,7 +134,7 @@ function canvas(width,height){
     translate(x,y){this.x+=x;this.y+=y;},
     save(){stack.push([this.x,this.y,this.clipped,this.globalAlpha]);},
     restore(){[this.x,this.y,this.clipped,this.globalAlpha]=stack.pop();},
-    clip(path){if(path instanceof RecordedPath)this.clipped={path,x:this.x,y:this.y};},
+    clip(path,rule){if(path instanceof RecordedPath)this.clipped={path,x:this.x,y:this.y,rule};},
     createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:noop,
   };
   const stack=[];
@@ -188,6 +189,16 @@ try{
   assert.deepEqual([empty.actual,empty.marks],[[],[]],'no wet footprint exists for an empty Spring');
   const other=paintedFish(terrain([{...spring,waterKind:'Stream'}],springFish),new FieldTerrainCompositor(true));
   assert.equal(other.actual.length,7);
-  assert(other.actual.every(r=>!r.clip),'non-Spring fish use the original unclipped sprite path');
-  console.log('PASS E11 owner-only projected mask, edge clipping, exact pan lifetime, safe fallback and non-Spring parity');
+  assert(other.actual.every(r=>r.clip),'Stream fish must not paint their bodies on the bank');
+  const bank=other.actual.find(r=>r.id===edge.id);
+  assert(clipContains(bank.clip,bank.x+.3,bank.y-3),'an adjoining chunk is not dry just because this owner ends');
+  assert(clipContains(bank.clip,bank.x+.3,bank.y+3),'the actual channel remains visible');
+  assert(!clipContains(bank.clip,bank.x+13,bank.y+3),'the dry bank inside this chunk excludes body pixels');
+  const noMesh=paintedFish(terrain([{...spring,waterKind:'Stream'}],springFish),undefined);
+  assert.equal(noMesh.actual.length,7);
+  assert(noMesh.actual.every(r=>!r.clip),'safe/legacy Stream sprites stay available without a projected mesh');
+  const river=paintedFish(terrain([{...spring,waterKind:'River'}],springFish),new FieldTerrainCompositor(true));
+  assert.equal(river.actual.length,7);
+  assert(river.actual.every(r=>!r.clip),'unmeasured River path is unchanged');
+  console.log('PASS E11 owner-only projected mask, edge clipping, exact pan lifetime, safe fallback, interior Stream banks and open adjoining water');
 }finally{Object.assign(globalThis,previous);}
