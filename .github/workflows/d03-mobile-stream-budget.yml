@@ -1,0 +1,55 @@
+name: D03 두 실제 제품의 하천 관찰 605초 모바일 크기 성능 비교
+on:
+  push:
+    branches: ['validation/d03-mobile-stream-budget-20261225']
+permissions: {contents: read}
+jobs:
+  same_runner_mobile_pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '0765e048486ac2d03c3bb9595803d19c056a54df', path: stock, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '1ea190fc9291611d641a2cd6c9556e6163949f63', path: candidate, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'b50990f44bb9e6107a6df8fc1605003fd1607a5a', path: archive, persist-credentials: false, sparse-checkout: runtime}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 같은 실제 저장·원본 엔진·같은 의존성 준비
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          test "$(git -C stock rev-parse HEAD)" = 0765e048486ac2d03c3bb9595803d19c056a54df
+          test "$(git -C candidate rev-parse HEAD)" = 1ea190fc9291611d641a2cd6c9556e6163949f63
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 57b33f60ea133575d396544876665713bd658bde
+          (cd archive/runtime; sha256sum -c SHA256SUMS.txt)
+          node perf/fixture.mjs results/input.json archive/runtime
+          grep -q a39db84e3dab913c8af3928b26ed27ee2cc555760c13dc060360047f5d6e9802 results/input.json
+          npm --prefix candidate/web ci --ignore-scripts --no-audit --no-fund
+          ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
+          for lane in stock candidate; do mkdir -p "$lane/web/public/runtime"; cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} "$lane/web/public/runtime/"; done
+          lscpu | grep -E '^(Architecture|CPU\(s\)|Model name):' | tee results/cpu.txt
+          browser=$(command -v google-chrome || command -v chromium)
+          "$browser" --version | tee results/browser.txt
+      - name: 공식 605초 측정기의 기본 보안 Chromium으로 두 버전 순차 관찰
+        run: |
+          set -euo pipefail
+          browser=$(command -v google-chrome || command -v chromium)
+          fail=0
+          for lane in stock candidate; do
+            (cd "$lane/web" && exec ./node_modules/.bin/vite --host 127.0.0.1 --port 4175 --strictPort) >"results/$lane-server.log" 2>&1 & server=$!
+            trap 'kill "$server" 2>/dev/null || true' EXIT
+            for n in {1..30}; do curl --silent --fail http://127.0.0.1:4175/ -o /dev/null && break; sleep 1; done
+            LIFELENS_TERRAIN_SAMPLE_FILE="results/$lane-samples.json" timeout 820s node perf/browser.mjs 'http://127.0.0.1:4175/?view=2.5d' "$browser" "results/$lane.json" results/input.json mobile accept 605 | tee "results/$lane.log" || fail=1
+            kill "$server" 2>/dev/null || true
+            wait "$server" || true
+            trap - EXIT
+          done
+          python perf/report.py
+          test "$fail" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: d03-normal-chromium-605s-stock-candidate, path: results/, retention-days: 30}
