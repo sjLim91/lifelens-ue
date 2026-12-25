@@ -1,0 +1,40 @@
+name: E06 실제 식생 기후·권위 대조 Chromium
+on:
+  push:
+    branches: [validation/e06-1614-plant-browser]
+    paths: ['Tools/validation/e06-1614/**', '.github/workflows/e06-1614-plant-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify candidate run and immutable public runtime
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51718412869 --jq .head_sha)" = b7cfe4ecb2aad9d6a743f96cf02300e7195b4cb6
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51718412869 --jq .conclusion)" = success
+          mkdir -p public
+          curl -fsSLo public/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/710ed611e77ca278271003bca6601351a324c0df/runtime/lifelens_core.js
+          curl -fsSLo public/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/710ed611e77ca278271003bca6601351a324c0df/runtime/lifelens_core.wasm
+          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  public/lifelens_core.js' | sha256sum -c -
+          echo 'd4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d  public/lifelens_core.wasm' | sha256sum -c -
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51718412869
+          github-token: '${{ github.token }}'
+          path: candidate
+      - name: Replay real Core outputs in clean Chromium
+        run: |
+          google-chrome --version
+          python3 Tools/validation/e06-1614/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e06-1614-chromium-results
+          path: e06-browser-results/
+          retention-days: 30
