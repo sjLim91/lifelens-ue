@@ -72,11 +72,18 @@ function runtimeCompatibilityBase(base: string, commit: unknown): string | null 
 }
 
 async function loadRuntimeFromDirectory(directory: string, policy: RuntimeLoadPolicy): Promise<RuntimeBytes> {
-  const [js, wasmBuffer] = await Promise.all([
-    readRuntimeResponse(`${directory}lifelens_core.js`, response => response.text(), policy.requestTimeoutMs),
-    readRuntimeResponse(`${directory}lifelens_core.wasm`, response => response.arrayBuffer(), policy.requestTimeoutMs),
-  ]);
-  return { js, wasmBuffer, moduleUrl: `${directory}lifelens_core.js` };
+  // The fallback needs a complete pair. Don't keep downloading the surviving half.
+  const pair = new AbortController();
+  try {
+    const [js, wasmBuffer] = await Promise.all([
+      readRuntimeResponse(`${directory}lifelens_core.js`, response => response.text(), policy.requestTimeoutMs, fetch, pair),
+      readRuntimeResponse(`${directory}lifelens_core.wasm`, response => response.arrayBuffer(), policy.requestTimeoutMs, fetch, pair),
+    ]);
+    return { js, wasmBuffer, moduleUrl: `${directory}lifelens_core.js` };
+  } catch (failure) {
+    pair.abort();
+    throw failure;
+  }
 }
 
 async function loadBackendRuntime(policy: RuntimeLoadPolicy): Promise<RuntimeBytes> {

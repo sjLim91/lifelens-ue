@@ -22,8 +22,8 @@ export async function readRuntimeResponse<T>(
   read: (response: Response) => Promise<T>,
   timeoutMs: number,
   fetcher: typeof fetch = fetch,
+  controller = new AbortController(),
 ): Promise<T> {
-  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
