@@ -470,6 +470,62 @@ int main(){
     Character* childCharacter=findCharacter(sim,child.id); CHECK(childCharacter!=nullptr);
     const double bladderBefore=childCharacter->needs.bladder; const std::size_t residueBefore=sim.world().environmentalResidues.all().size();
 
+    // Native travel on two real same-child obligations begins from different
+    // distances. When the first caregiver performs the care, the second
+    // has no pending task and must not save a route belonging to it.
+    {
+        auto fixture=sim.captureSnapshot();
+        fixture.world.externalPhysicalExecution=false;
+        fixture.world.primitiveSanitationSites.clear();
+        const auto startFor=[&](int distance,GridPos& out)->bool{
+            for(const GridPos d:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+                bool pass=true;
+                for(int i=0;i<=distance;++i)
+                    pass=pass && coreGroundTraversable(fixture.world,{childPos.x+i*d.x,childPos.y+i*d.y});
+                if(pass){out={childPos.x+distance*d.x,childPos.y+distance*d.y};return true;}
+            }
+            return false;
+        };
+        CHECK(startFor(3,fixture.runtime.at(first.actor).pos));
+        CHECK(startFor(8,fixture.runtime.at(second.actor).pos));
+        std::vector<std::uint8_t> initial;
+        CHECK(encodeSimulationSnapshot(fixture,initial,&error));
+        SimulationStateSnapshot decoded;
+        CHECK(decodeSimulationSnapshot(initial,decoded,&error));
+        Simulation run(20202);
+        CHECK(run.restoreSnapshot(decoded,&error));
+        bool routeActive=false;
+        int winner=0,loser=0;
+        run.onCoreContextOutcome([&](const auto& event){
+            if(event.code!=CoreContextOutcomeCode::ParentingPerformed ||event.target!=child.id)return;
+            winner+=event.actor==first.actor &&event.token==first.token;
+            loser+=event.actor==second.actor &&event.token==second.token;
+        });
+        for(int minutes=0;minutes<15 &&winner==0;++minutes){
+            run.step();
+            auto state=run.captureSnapshot();
+            const auto& r=state.runtime.at(second.actor);
+            routeActive=routeActive ||(r.pendingContext.token==second.token &&r.navigationHasTarget);
+        }
+        CHECK(routeActive && winner==1 && loser==0);
+        const auto after=run.captureSnapshot();
+        const auto& other=after.runtime.at(second.actor);
+        CHECK(!other.pendingContext.active());
+        if(other.navigationHasTarget)std::cerr<<"K02 care cancellation minute="<<after.world.minute<<" tokens="<<first.token<<","<<second.token
+            <<" routeWasActive="<<routeActive<<" cancelledHasTarget="<<other.navigationHasTarget
+            <<" winner="<<winner<<" loser="<<loser<<"\n";
+        CHECK(!other.navigationHasTarget &&other.navigationRoute.empty() &&!other.navigationArrived);
+        std::vector<std::uint8_t> stopped;
+        CHECK(encodeSimulationSnapshot(after,stopped,&error));
+        CHECK(decodeSimulationSnapshot(stopped,decoded,&error));
+        Simulation restored(20202);
+        CHECK(restored.restoreSnapshot(decoded,&error));
+        run.step(); restored.step();
+        std::vector<std::uint8_t> left,right;
+        CHECK(encodeSimulationSnapshot(run.captureSnapshot(),left,&error));
+        CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),right,&error) &&left==right);
+    }
+
     // Keep the two real same-child pending tokens. In a separate controlled
     // checkpoint, the first caregiver arrives for a bath without usable
     // water. A genuine rejection earns lived experience, not a new bond or
@@ -581,12 +637,18 @@ int main(){
         {
             // Preserve the existing arbitration behavior for all other pairs.
             auto other=cross;
-            other.runtime.at(second.actor).pendingContext.parentingAction=ParentingAction::Bathe;
+            auto& unrelated=other.runtime.at(second.actor);
+            unrelated.pendingContext.parentingAction=ParentingAction::Bathe;
+            unrelated.navigationTarget={childPos.x+3,childPos.y};
+            unrelated.navigationHasTarget=true;
             Simulation bath(20202);
             CHECK(bath.restoreSnapshot(other,&error));
             bath.setExternalPhysicalExecution(true);
             CHECK(bath.completeExternalContextAction(first.actor,first.token,childPos));
             CHECK(!bath.observePendingContextAction(second.actor).active);
+            const auto after=bath.captureSnapshot();
+            CHECK(after.runtime.at(second.actor).navigationHasTarget);
+            CHECK(sameGridPos(after.runtime.at(second.actor).navigationTarget,unrelated.navigationTarget));
         }
         Simulation replay(20202);
         CHECK(replay.restoreSnapshot(cross,&error));

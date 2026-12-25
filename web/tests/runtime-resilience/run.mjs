@@ -209,7 +209,36 @@ try {
     'browser only imports validated same-origin JS URLs, never remote code directly');
   assert.doesNotMatch(bridgeSource, /createObjectURL\(\s*new Blob\(\[payload\.wasmBuffer\]/,
     'browser cannot request an extra WASM blob URL');
-  const {LifeLensCoreBridge}=compile('core-bridge',bridgeSource);
+  const {LifeLensCoreBridge,loadRuntimeFromDirectory}=compile('core-bridge',
+    bridgeSource+'\nexport { loadRuntimeFromDirectory };');
+  await test('failed runtime directory stops its sibling download without cancelling a fallback pair', async () => {
+    const originalFetch=globalThis.fetch;
+    try {
+      for (const failed of ['js','wasm']) {
+        const signals=[];
+        globalThis.fetch=async (url,{signal})=>{
+          signals.push(signal);
+          if (url.startsWith('/next/')) return new Response(url.endsWith('.js')?valid.js:valid.wasmBuffer);
+          if (url.endsWith('.'+failed)) return new Response('',{status:503});
+          return {ok:true,text:pendingBody,arrayBuffer:pendingBody};
+          function pendingBody() {
+            return new Promise((_,reject)=>{
+              if (signal.aborted) reject(signal.reason);
+              else signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+            });
+          }
+        };
+        const policy={requestTimeoutMs:250,initializationTimeoutMs:500};
+        await assert.rejects(loadRuntimeFromDirectory('/bad/',policy),
+          new RegExp('HTTP 503.*lifelens_core\\.'+failed));
+        assert.equal(signals[failed==='js'?1:0].aborted,true);
+        const next=loading.validateRuntimeBytes(await loadRuntimeFromDirectory('/next/',policy));
+        assert.equal(next.js,valid.js); assert.deepEqual(next.wasmBuffer,valid.wasmBuffer);
+        assert.equal(signals.length,4);
+        assert(signals.slice(2).every(signal=>!signal.aborted));
+      }
+    } finally { globalThis.fetch=originalFetch; }
+  });
   await test('bridge propagates corrupt overview instead of fabricating empty state', () => {
     const bridge=new LifeLensCoreBridge({worldOverviewJson:()=>'{'});
     assert.throws(()=>bridge.worldOverview(),/invalid JSON/);

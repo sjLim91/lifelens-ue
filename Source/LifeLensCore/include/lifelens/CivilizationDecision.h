@@ -3470,7 +3470,18 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                    world,decision.storage,storageTarget)
                || !civilizationExecutionNearTarget(
                    authoritativePosition,storageTarget)) return result;
-            result.event=storeItems(self.civilization,*storage,decision.item,decision.material,std::max(1,decision.quantity));
+            int quantity=std::max(1,decision.quantity);
+            if(decision.item==ItemKind::RawMaterial
+               && decision.material==MaterialKind::PlantFood){
+                // Food can spoil while its owner walks to the store. The
+                // issued amount is a ceiling, not a claim on the carry reserve.
+                const int available=self.civilization.inventory.count(
+                    decision.item,decision.material)-PortableProvisionCarryTarget;
+                if(available<=0) return result;
+                quantity=std::min(quantity,available);
+            }
+            result.event=storeItems(
+                self.civilization,*storage,decision.item,decision.material,quantity);
             result.executed=result.event.quantity>0;
             result.success=result.executed;
             if(result.executed){

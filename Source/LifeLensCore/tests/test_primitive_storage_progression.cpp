@@ -381,8 +381,45 @@ int main()
         CHECK(pantry.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
         CHECK(carried.averagePlantFoodFreshness()==newer);
         CHECK(pantry.inventory.averagePlantFoodFreshness()==older);
+        // A pending deposit is not allowed to take the last two units.
+        // Existing stock and quality stay unchanged if no surplus is left.
+        const auto noSurplus=executeCivilizationDecisionAtPosition(
+            provisionWorld,carrier,deposit,here);
+        CHECK(!noSurplus.executed && !noSurplus.success);
+        CHECK(pantry.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
+        CHECK(carried.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
         CHECK(bestStoreDecisionAtPosition(provisionWorld,carrier,here).intent
             !=CivilizationIntent::Store);
+    }
+
+    // The ordinary midnight callback can discard an older batch between
+    // selection and arrival. Only one of three surviving units is surplus.
+    {
+        World agedWorld=world;
+        Character& carrier=agedWorld.characters.front();
+        auto& carried=carrier.civilization.inventory;
+        auto& pantry=agedWorld.storageSites.front();
+        carried=Inventory{};
+        carried.add({ItemKind::RawMaterial,MaterialKind::PlantFood,2,0.5,1.0});
+        for(int day=0;day<4;++day) CHECK(carried.agePlantFoodOneDay(0.085)==0);
+        carried.add({ItemKind::RawMaterial,MaterialKind::PlantFood,3,0.5,1.0});
+        const auto deposit=bestStoreDecisionAtPosition(agedWorld,carrier,pantry.pos);
+        CHECK(deposit.intent==CivilizationIntent::Store && deposit.quantity==3);
+        CHECK(carried.agePlantFoodOneDay(0.085)==2);
+        const auto receipt=executeCivilizationDecisionAtPosition(
+            agedWorld,carrier,deposit,pantry.pos);
+        CHECK(receipt.executed && receipt.success && receipt.event.quantity==1);
+        CHECK(carried.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
+        CHECK(pantry.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==1);
+        CHECK(carried.averagePlantFoodFreshness()==
+            pantry.inventory.averagePlantFoodFreshness());
+        // Extra food acquired en route cannot enlarge an issued amount.
+        carried.add({ItemKind::RawMaterial,MaterialKind::PlantFood,7,0.5,1.0});
+        const auto capped=executeCivilizationDecisionAtPosition(
+            agedWorld,carrier,deposit,pantry.pos);
+        CHECK(capped.executed && capped.event.quantity==deposit.quantity);
+        CHECK(carried.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==6);
+        CHECK(pantry.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==4);
     }
 
     // Once operational, existing Store utility becomes naturally reachable.
