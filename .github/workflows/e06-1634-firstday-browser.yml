@@ -1,0 +1,53 @@
+name: E06 파종 첫 자정 실제 경과·수지·복원 Chromium 대조
+on:
+  push:
+    branches: [validation/e06-1634-firstday-browser]
+    paths: ['Tools/validation/e06-1634-firstday/**', '.github/workflows/e06-1634-firstday-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify candidate run and immutable public runtime
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722894094 --jq .head_sha)" = 258c7d97467a8d83387a808772aedd3be7d83782
+          # Only the pinned candidate build may supply the WASM. Wait if its
+          # artifact has not completed publication; do not dispatch another build.
+          for n in $(seq 1 24); do
+            status="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722894094 --jq .status)"
+            [ "$status" != completed ] || break
+            sleep 10
+          done
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722894094 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719721972 --jq .head_sha)" = a4f4fcfadc9951120c6317acaa75f7e7c2e9b6e9
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51719721972
+          github-token: '${{ github.token }}'
+          path: main
+      - name: Validate exact main Core bytes
+        run: |
+          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  main/lifelens_core.js' | sha256sum -c -
+          echo '7957b3cf2730314ed5bbbbd1ce993a866c1899260afbfaddd080f05353928236  main/lifelens_core.wasm' | sha256sum -c -
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51722894094
+          github-token: '${{ github.token }}'
+          path: candidate
+      - name: Replay real Core outputs in clean Chromium
+        run: |
+          google-chrome --version
+          python3 Tools/validation/e06-1634-firstday/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e06-1634-firstday-chromium-results
+          path: e06-browser-results/
+          retention-days: 30

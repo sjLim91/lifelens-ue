@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><title>파종 후 첫 자정 실제 경작 검증</title><pre id=result></pre>
+<script type=module>
+const rows=[],assert=(x,msg)=>{if(!x)throw Error(msg);};
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
+const to64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);};
+const crop=c=>{const f=JSON.parse(c.civilizationWorldJson(0)).facilities.find(f=>f.cropPlanted);assert(f,'real plot missing');return {id:f.id,planted:f.cropPlantedMinute,g:f.cropGrowth01,care:f.cropCare01,moisture:f.cropMoisture01,harvest:f.cropHarvestUnits};};
+try{
+const baseByAge=new Map();
+for(const mode of ['main','candidate']){
+ const wasm=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());
+ const m=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:wasm});
+ for(const age of [1,720,1439,1440,2880]){
+   const input=new Uint8Array(await(await fetch('/input/controlled-age'+age+'.bin')).arrayBuffer());
+   const c=new m.LifeLensWebClient();assert(c.restoreSnapshotBase64(to64(input)),'restore input');
+   const bef=crop(c);c.runMinutes(1);const after=crop(c),mid=c.saveSnapshotBase64();
+   const other=new m.LifeLensWebClient();assert(other.restoreSnapshotBase64(mid)&&other.saveSnapshotBase64()===mid,'reopen actual bytes');
+   c.runMinutes(2);other.runMinutes(2);assert(other.saveSnapshotBase64()===c.saveSnapshotBase64(),'continuation');
+   const savedSHA=await sha(Uint8Array.from(atob(mid),q=>q.charCodeAt(0)));
+   assert(innerWidth===390&&innerHeight===844,'CSS viewport');
+   assert(after.planted===144000-age&&after.harvest===0&&bef.g===0,'changed sowing or generated free stock');
+   assert(Math.abs(after.care-(bef.care-.055*(mode==='main'?1:Math.min(1,age/1440))))<.000002,'care exposure '+age);
+   if(mode==='main')baseByAge.set(age,{g:after.g,m:after.moisture,sha:savedSHA});
+   else {const b=baseByAge.get(age);assert(Math.abs(after.moisture-(bef.moisture+(b.m-bef.moisture)*Math.min(1,age/1440)))<.000003,'moisture elapsed');
+     if(age===1)assert(after.g>0&&after.g<b.g/100,'first minute');
+     if(age===720)assert(after.g>0&&after.g<b.g,'half day');
+     if(age>=1440)assert(savedSHA===b.sha,'unchanged mature full-day whole-world save');
+   }
+   rows.push({mode,age,viewport:[innerWidth,innerHeight],before:bef,after,inputSHA:await sha(input),wasmSHA:await sha(wasm),savedSHA,restoreAndContinue:true});other.delete();c.delete();
+ }
+}
+await fetch('/result',{method:'POST',body:JSON.stringify({ok:true,rows})});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})});}
+</script>
