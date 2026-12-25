@@ -221,6 +221,22 @@ inline ResidentSocietyStatus observeResidentSocietyStatus(const Character& resid
     return out;
 }
 
+inline bool societyRoleIsProducer(SocietyRole role)
+{
+    return role==SocietyRole::Forager
+        || role==SocietyRole::Craftsperson
+        || role==SocietyRole::Farmer
+        || role==SocietyRole::Metallurgist;
+}
+
+inline bool residentEligibleForProductionNetwork(
+    const Character& resident,SocietyRole role)
+{
+    return resident.alive
+        && lifeStageProfile(resident.lifeStage).canWork
+        && societyRoleIsProducer(role);
+}
+
 struct SocietyDemandSignal {
     MaterialKind material=MaterialKind::Unknown;
     int desiredUnits=0;
@@ -1213,6 +1229,9 @@ inline SocietyWorldObservation buildSocietyWorldObservation(
     const HouseholdBook* households=nullptr)
 {
     SocietyWorldObservation out;
+    // The public producer count describes roles and also feeds InquiryCircle.
+    // Only ProductionNetwork uses the separate work-eligibility count.
+    int productionNetworkEligibleCount=0;
     for(const auto& resident:world.characters){
         if(!resident.alive) continue;
         ++out.livingResidentCount;
@@ -1221,10 +1240,9 @@ inline SocietyWorldObservation buildSocietyWorldObservation(
         if(status.role==SocietyRole::Educator) ++out.educatorCount;
         if(status.role==SocietyRole::Caregiver) ++out.caregiverCount;
         if(status.role==SocietyRole::Storekeeper) ++out.storekeeperCount;
-        if(status.role==SocietyRole::Forager
-           || status.role==SocietyRole::Craftsperson
-           || status.role==SocietyRole::Farmer
-           || status.role==SocietyRole::Metallurgist) ++out.producerCount;
+        if(societyRoleIsProducer(status.role)) ++out.producerCount;
+        if(residentEligibleForProductionNetwork(resident,status.role))
+            ++productionNetworkEligibleCount;
         out.residents.push_back(status);
     }
     out.recentTeachingReceipts=recentTeachingReceiptCount(book,world.minute);
@@ -1279,9 +1297,9 @@ inline SocietyWorldObservation buildSocietyWorldObservation(
         out.recentTeachingReceipts);
     push(
         SocietyInstitutionKind::ProductionNetwork,
-        out.producerCount>=2,
-        static_cast<double>(out.producerCount)/living,
-        out.producerCount);
+        productionNetworkEligibleCount>=2,
+        static_cast<double>(productionNetworkEligibleCount)/living,
+        productionNetworkEligibleCount);
 
     int stored=0;
     for(const auto& storage:world.storageSites){
