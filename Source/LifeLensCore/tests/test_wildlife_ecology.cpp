@@ -155,8 +155,59 @@ static void verifyMixedHerbivoreForageOnRealStreamBanks()
     }
 }
 
+static void verifySameCellPredatorEscape()
+{
+    const auto id=makeWorldGenesisIdentity(77,0,4);
+    const auto initial=startWildlifePopulation(id,deriveWildlifeHabitat(id,{25,32}));
+    const auto land=wildlifeLandAdmission(initial);
+    const GridPos open{802,1026};
+    const auto same=[](GridPos a,GridPos b){return a.x==b.x && a.y==b.y;};
+    for(const auto grazer:{WildlifeSpecies::Hare,WildlifeSpecies::Deer}){
+        for(const auto hunter:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+            auto setup=initial;
+            auto prey=wildlifeCreateAnimal(setup,grazer,true);
+            auto predator=wildlifeCreateAnimal(setup,hunter,true);
+            prey.position=open; predator.position=open;
+            auto trial=[&](bool blocked,bool distinct){
+                auto pop=setup;
+                auto enemy=predator;
+                if(distinct) --enemy.position.x;
+                pop.animals={prey,enemy}; // inspect the first animal's real hourly turn
+                if(blocked) for(int dx=-1;dx<=1;++dx) for(int dy=-1;dy<=1;++dy){
+                    const GridPos exit{open.x+dx,open.y+dy};
+                    if(!wildlifeLandStepAllowed(land,open,exit)) continue;
+                    auto sentry=wildlifeCreateAnimal(pop,hunter,true);
+                    sentry.position=exit; pop.animals.push_back(sentry);
+                }
+                assert(wildlifeBehavior(pop,pop.animals.front())==WildlifeBehavior::Flee);
+                auto repeat=pop;
+                stepWildlifeHour(pop,1); stepWildlifeHour(repeat,1);
+                samePopulation(pop,repeat);
+                const auto& after=pop.animals.front();
+                assert(after.id==prey.id && after.alive && after.hunger01==prey.hunger01);
+                assert(after.ageDays==prey.ageDays && land.allows(after.position));
+                if(blocked){assert(same(after.position,open));return;}
+                if(distinct){
+                    assert(same(after.position,{open.x+2,open.y})); // previous ordinary escape
+                    return;
+                }
+                assert(!same(after.position,open));
+                bool reachable=wildlifeLandStepAllowed(land,open,after.position);
+                for(int dx=-1;dx<=1;++dx) for(int dy=-1;dy<=1;++dy){
+                    const GridPos mid{open.x+dx,open.y+dy};
+                    reachable=reachable || (wildlifeLandStepAllowed(land,open,mid)
+                        && wildlifeLandStepAllowed(land,mid,after.position));
+                }
+                assert(reachable);
+            };
+            trial(false,false); trial(false,true); trial(true,false);
+        }
+    }
+}
+
 int main()
 {
+    verifySameCellPredatorEscape();
     verifyMixedHerbivoreForageOnRealStreamBanks();
     verifyMixedPreyOnRealStreamBanks();
     const auto identity=makeWorldGenesisIdentity(1,0,3);

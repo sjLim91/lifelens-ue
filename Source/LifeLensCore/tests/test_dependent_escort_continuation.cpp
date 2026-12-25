@@ -102,6 +102,53 @@ int main(){
     childToEscort.comfort=0.95;
 
 
+    // A caregiver may already stand at the pit while their dependent is on
+    // the adjacent contact cell. The real paid use needs a return only when
+    // it actually displaced the child from that original position.
+    GridPos adjacentOrigin{};
+    bool foundAdjacent=false;
+    for(const GridPos delta:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+        const GridPos spot{escortHome.x+delta.x,escortHome.y+delta.y};
+        std::vector<GridPos> route;
+        if(!coreGroundTraversable(escortedSnapshot.world,spot)
+           || !buildCoreGroundRoute(escortedSnapshot.world,escortHome,spot,0,route)) continue;
+        adjacentOrigin=spot;
+        foundAdjacent=true;
+        break;
+    }
+    CHECK(foundAdjacent);
+    for(const bool sameOrigin:{false,true}){
+        auto fixture=escortedSnapshot;
+        const auto origin=sameOrigin?escortHome:adjacentOrigin;
+        fixture.runtime.at(escortedChild.id).pos=origin;
+        fixture.world.primitiveSanitationSites.front().pos=escortHome;
+        Simulation nearPit(50505),restoredNearPit(1);
+        CHECK(nearPit.restoreSnapshot(fixture));
+        nearPit.step();
+        auto paid=nearPit.captureSnapshot();
+        const auto& actor=paid.runtime.at(escortParent);
+        CHECK(paid.world.primitiveSanitationSites.front().useCount==1);
+        CHECK(sameGridPos(paid.runtime.at(escortedChild.id).pos,escortHome));
+        CHECK(actor.dependentEscort.active()==!sameOrigin);
+        CHECK(sameOrigin || (actor.dependentEscort.returning
+            && actor.dependentEscort.child==escortedChild.id
+            && sameGridPos(actor.dependentEscort.origin,origin)));
+        std::vector<std::uint8_t> bytes,reopened;
+        SimulationStateSnapshot restored;
+        CHECK(encodeSimulationSnapshot(paid,bytes));
+        CHECK(decodeSimulationSnapshot(bytes,restored)&&restoredNearPit.restoreSnapshot(restored));
+        for(int i=0;i<12;++i){
+            nearPit.step();restoredNearPit.step();
+            CHECK(encodeSimulationSnapshot(nearPit.captureSnapshot(),bytes));
+            CHECK(encodeSimulationSnapshot(restoredNearPit.captureSnapshot(),reopened));
+            CHECK(bytes==reopened);
+        }
+        const auto after=nearPit.captureSnapshot();
+        CHECK(!after.runtime.at(escortParent).dependentEscort.active());
+        CHECK(sameGridPos(after.runtime.at(escortedChild.id).pos,origin));
+        CHECK(after.world.primitiveSanitationSites.front().useCount==1);
+    }
+
     // A timed rest cannot remain active after a real toilet pickup, even on
     // the pickup tick when the child has not moved from the rest position.
     // Otherwise the native state simultaneously owns rest and physical

@@ -85,16 +85,21 @@ public:
     void advanceToMinute(int minute)
     {
         if(minute<0) return;
-        for(auto& record:records_){
-            if(minute<=record.lastUpdatedMinute) continue;
-            const int elapsed=minute-record.lastUpdatedMinute;
-            record.amount=std::max(0.0,record.amount-static_cast<double>(elapsed)*0.00035);
-            record.intensity=std::max(0.0,record.intensity-static_cast<double>(elapsed)*0.00020);
-            record.lastUpdatedMinute=minute;
+        auto keep=records_.begin();
+        for(auto it=records_.begin();it!=records_.end();++it){
+            if(minute>it->lastUpdatedMinute){
+                const int elapsed=minute-it->lastUpdatedMinute;
+                it->amount=std::max(0.0,it->amount-static_cast<double>(elapsed)*0.00035);
+                it->intensity=std::max(0.0,it->intensity-static_cast<double>(elapsed)*0.00020);
+                it->lastUpdatedMinute=minute;
+                if(it->amount<=0.01 || it->intensity<=0.01) continue;
+            }
+            // Containment may just have lowered intensity to its floor. A
+            // second operation in that minute must not consume the residue.
+            if(keep!=it) *keep=std::move(*it);
+            ++keep;
         }
-        records_.erase(std::remove_if(records_.begin(),records_.end(),[](const auto& record){
-            return record.amount<=0.01 || record.intensity<=0.01;
-        }),records_.end());
+        records_.erase(keep,records_.end());
     }
 
     EnvironmentalResidueRecord& deposit(
