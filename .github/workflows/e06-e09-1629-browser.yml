@@ -1,0 +1,53 @@
+name: E06/E09 통합 실제 Chromium 생성 원천 위상·섭식
+on:
+  push:
+    branches: [validation/e06-e09-1629-browser]
+    paths: ['Tools/validation/e06-e09-1629/**', '.github/workflows/e06-e09-1629-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify precise baseline and candidate Core WASM runs
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719607152 --jq .head_sha)" = 57b33f60ea133575d396544876665713bd658bde
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719607152 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51720642385 --jq .head_sha)" = 6786f4174f1982be59d1eb097c84a3242de7aa4b
+          for n in $(seq 1 36); do
+            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51720642385 --jq .status)"
+            if [ "$state" = completed ]; then break; fi
+            sleep 10
+          done
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51720642385 --jq .conclusion)" = success
+      - name: Retrieve the exact public baseline
+        run: |
+          set -eu
+          mkdir -p baseline
+          curl -fsSLo baseline/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/564dcb889c5b034e3d1dfc3c59dfc093d3677027/runtime/lifelens_core.js
+          curl -fsSLo baseline/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/564dcb889c5b034e3d1dfc3c59dfc093d3677027/runtime/lifelens_core.wasm
+          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  baseline/lifelens_core.js' | sha256sum -c -
+          echo 'f5857832c2ba8cc34201056d1795d85cb0c81b3469ab48b5ae4903923ee765c0  baseline/lifelens_core.wasm' | sha256sum -c -
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51720642385
+          github-token: '${{ github.token }}'
+          path: candidate
+      - name: Actual Chromium Core comparisons
+        run: |
+          google-chrome --version
+          python3 Tools/validation/e06-e09-1629/e06/proof.py
+          python3 Tools/validation/e06-e09-1629/e09/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e06-e09-1629-chromium-results
+          path: |
+            combined-e06-browser-results/
+            combined-e09-browser-results/
+          retention-days: 30
