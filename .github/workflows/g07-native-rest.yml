@@ -60,7 +60,7 @@ jobs:
           for n in {1..10}; do curl --silent --fail http://127.0.0.1:8179/ -o /dev/null && break; sleep 1; done
           browser=$(command -v google-chrome || command -v chromium)
           "$browser" --version
-          node launch.mjs "$browser"
+          xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" node launch.mjs "$browser"
           sha256sum browser-evidence/*.png > browser-evidence/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
