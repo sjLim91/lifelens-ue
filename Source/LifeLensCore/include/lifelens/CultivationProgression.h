@@ -533,11 +533,14 @@ inline int harvestCultivatedPlot(
 
 inline void advanceCultivatedPlotOneDay(
     World& world,
-    ConstructedFacility& facility)
+    ConstructedFacility& facility,
+    int exposureMinutes=SimulationMinutesPerDay)
 {
     if(facility.kind!=FacilityKind::CultivatedPlot
        || !facilityOperationalAndActive(facility)
-       || !facility.cropPlanted) return;
+       || !facility.cropPlanted || exposureMinutes<=0) return;
+    const double dayFraction=static_cast<double>(
+        std::min(exposureMinutes,SimulationMinutesPerDay))/SimulationMinutesPerDay;
 
     const ContinuousEcologySample ecology=
         deriveContinuousEcologySample(world.genesisIdentity(),facility.pos);
@@ -562,13 +565,15 @@ inline void advanceCultivatedPlotOneDay(
         +(climate.airTemperatureC>26.0
             ? (climate.airTemperatureC-26.0)/65.0 : 0.0)
         +0.05*climate.windIntensity01);
-    facility.cropMoisture01=cultivationClamp01(
+    const double fullDayMoisture=cultivationClamp01(
         facility.cropMoisture01*0.78
         +0.34*rainRecharge
         +0.08*ecology.moisture01
         -evaporation);
+    facility.cropMoisture01=exposureMinutes>=SimulationMinutesPerDay ? fullDayMoisture
+        : facility.cropMoisture01+(fullDayMoisture-facility.cropMoisture01)*dayFraction;
     facility.cropCare01=cultivationClamp01(
-        facility.cropCare01-0.055);
+        facility.cropCare01-0.055*dayFraction);
 
     if(facility.cropHarvestUnits>0) return;
 
@@ -585,7 +590,7 @@ inline void advanceCultivatedPlotOneDay(
         *careFactor;
 
     facility.cropGrowth01=cultivationClamp01(
-        facility.cropGrowth01+std::max(0.0,dailyGrowth));
+        facility.cropGrowth01+std::max(0.0,dailyGrowth)*dayFraction);
 
     if(facility.cropGrowth01>=1.0-1e-9){
         facility.cropGrowth01=1.0;
@@ -601,7 +606,12 @@ inline void advanceCultivatedPlotOneDay(
 inline void advanceCultivationOneDay(World& world)
 {
     for(auto& facility:world.facilities){
-        advanceCultivatedPlotOneDay(world,facility);
+        // The first midnight may be only a minute after the seed was paid.
+        // Apply only time spent planted; later whole-day ticks retain the
+        // existing daily model. No new clock, RNG or environmental coefficient.
+        const int exposure=facility.cropPlantedMinute<0 ? SimulationMinutesPerDay
+            : std::clamp(world.minute-facility.cropPlantedMinute,0,SimulationMinutesPerDay);
+        advanceCultivatedPlotOneDay(world,facility,exposure);
     }
 }
 
