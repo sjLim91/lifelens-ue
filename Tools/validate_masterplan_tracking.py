@@ -234,7 +234,7 @@ def design_index(progress):
         if not line.startswith("- MAIN "):
             continue
         unit, *numbers = line[7:].split()
-        if unit not in active | {"B-12"} or not numbers:
+        if unit not in active | {"B-12", "MIXED"} or not numbers:
             raise ValueError(f"invalid primary assignment {unit}")
         for token in numbers:
             number = int(token)
@@ -244,6 +244,35 @@ def design_index(progress):
     if not owners:
         raise ValueError("missing MAIN index")
     return active, owners, accepted
+
+
+def verify_review(progress, spec, active):
+    """Bind the dated review to the approved rows, including their dependencies."""
+    gates = {}
+    for line_no, line in enumerate(spec.splitlines(), 1):
+        if not re.match(r"^\| [KPLEISCD]\d\d \| W\d", line):
+            continue
+        unit, wave, refs, name, deps, gate = [s.strip() for s in line.split("|")[1:-1]]
+        if unit in gates or not gate:
+            raise ValueError(f"invalid design gate {unit}")
+        gates[unit] = (line_no, refs, deps)
+    counts, checked = Counter(), set()
+    for line in progress.splitlines():
+        if not re.match(r"^\| [KPLEISCD]\d\d \|", line):
+            continue
+        unit, refs, kind, deps, scope = [s.strip() for s in line.split("|")[1:-1]]
+        if unit not in active:
+            continue
+        number, expected_refs, expected_deps = gates[unit]
+        markers = re.findall(r"\*\*12/25 대조 · (일부 확인|간접 근거|조건 불일치)\*\*", scope)
+        if (len(markers) != 1 or (refs, deps) != (expected_refs, expected_deps)
+                or f"final_review.md#L{number})" not in scope or "근거 [" not in scope):
+            raise ValueError(f"review evidence missing or mismatched: {unit}")
+        counts[markers[0]] += 1
+        checked.add(unit)
+    if checked != active or len(gates) != 152:
+        raise ValueError("incomplete design review")
+    return dict(counts)
 
 
 def classify(paths):
@@ -308,6 +337,8 @@ def main():
     import sys
 
     index = design_index(progress)
+    spec = (root / "docs/rearchitecture/LifeLens_rearchitecture_2026-12-10_final_review.md").read_text(encoding="utf-8")
+    print("2026-12-25 evidence review:", verify_review(progress, spec, index[0]))
     print("Design scope: active=%d, primary PRs=%d, accepted=%d" %
           (len(index[0]), len(index[1]), len(index[2])))
     if sys.argv[1:2] == ["--main-history"]:

@@ -24,6 +24,16 @@ class DeliveryTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 tracker.design_index(ledger + "\n" + extra)
 
+    def test_review_requires_evidence(self):
+        ledger = (ROOT / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md").read_text(encoding="utf-8")
+        spec = (ROOT / "docs/rearchitecture/LifeLens_rearchitecture_2026-12-10_final_review.md").read_text(encoding="utf-8")
+        active = tracker.design_index(ledger)[0]
+        counts = tracker.verify_review(ledger, spec, active)
+        self.assertEqual(sum(counts.values()), 127)
+        for marker in ("12/25 대조 · 일부 확인", "12/25 대조 · 조건 불일치", "final_review.md#L674)"):
+            with self.assertRaises(ValueError):
+                tracker.verify_review(ledger.replace(marker, "", 1), spec, active)
+
     def test_real_first_parent(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

@@ -47,6 +47,110 @@ int main()
     constexpr WorldSeed Seed = 20260916;
     constexpr PopulationSeed Population = 424242;
 
+    // An older/malformed pending record may retain a valid issued site and
+    // coordinate but omit its spatial authority. Restore must preserve the
+    // world, then execution must refuse that token rather than grant remote
+    // research or construction. Normal issued routes still reach the site.
+    {
+        Simulation origin(9201);
+        origin.setupNewGame();
+        auto state=origin.captureSnapshot();
+        auto& actor=state.world.characters.front();
+        const auto id=actor.id;
+        auto& runtime=state.runtime.at(id);
+        const GridPos start=runtime.pos;
+        const GridPos target{start.x+12,start.y};
+        std::vector<GridPos> route;
+        CHECK(coreGroundTraversable(state.world,target));
+        CHECK(buildCoreGroundRoute(state.world,start,target,0,route));
+        CHECK(!contextActionNearTarget(start,target,1));
+        CHECK(manhattan(start,target)<=SettlementServiceRadiusGrid);
+        state.world.minute=720;
+        state.world.externalPhysicalExecution=false;
+        for(auto& c:state.world.characters) if(c.id!=id) c.alive=false;
+        actor.needs={.1,.1,.1,.1,.1};
+        actor.health=HealthState{};
+        for(auto k:{TechniqueId::SharpFlake,TechniqueId::ChippedStoneTool,
+            TechniqueId::FireMaking,TechniqueId::FiberCordage,
+            TechniqueId::SimpleContainer,TechniqueId::DesignatedSanitationArea})
+            actor.civilization.knowledge.learn(k,KnowledgeLevel::Reproducible,.92);
+        actor.civilization.learningSkill=.92;
+        actor.personality.curiosity=.95;
+        actor.personality.patience=.9;
+        PrimitiveSanitationSite site;
+        site.id=1; site.establishedBy=id; site.establishedMinute=700;
+        site.pos=target; site.useCount=2;
+        CHECK(validPrimitiveSanitationSite(site));
+        state.world.primitiveSanitationSites={site};
+        runtime.plan.clear(); runtime.actionIndex=0; runtime.goal=Goal::Idle;
+        runtime.pendingContext.clear(); runtime.navigationRoute.clear();
+        runtime.navigationRouteIndex=0; runtime.navigationHasTarget=false;
+        runtime.navigationArrived=false;
+
+        for(const bool craft:{false,true}) for(const bool spatial:{false,true}){
+            auto fixture=state;
+            auto& c=fixture.world.characters.front();
+            if(craft) c.civilization.knowledge.learn(
+                TechniqueId::DugSanitationPit,KnowledgeLevel::Reproducible,.92);
+            const auto beforeKnowledge=c.civilization.knowledge.level(TechniqueId::DugSanitationPit);
+            const double beforeLearning=c.civilization.learningSkill;
+            const double beforeCrafting=c.civilization.craftingSkill;
+            auto& pending=fixture.runtime.at(id).pendingContext;
+            pending.token=fixture.nextContextActionToken++;
+            const auto token=pending.token;
+            pending.kind=ContextActionKind::Civilization;
+            pending.issuedMinute=fixture.world.minute;
+            pending.hasSpatialTarget=spatial;
+            pending.sanitationSiteId=site.id;
+            pending.targetPos=target;
+            pending.civilization.intent=craft?CivilizationIntent::Craft:CivilizationIntent::Experiment;
+            if(!craft) pending.civilization.experiment=ExperimentKind::DigSanitationPit;
+            pending.civilization.technique=TechniqueId::DugSanitationPit;
+
+            std::vector<std::uint8_t> bytes,restoredBytes;
+            std::string error;
+            SimulationStateSnapshot decoded;
+            CHECK(encodeSimulationSnapshot(fixture,bytes,&error));
+            CHECK(decodeSimulationSnapshot(bytes,decoded,&error));
+            Simulation probe(9201);
+            CHECK(probe.restoreSnapshot(decoded,&error));
+            CHECK(encodeSimulationSnapshot(probe.captureSnapshot(),restoredBytes,&error));
+            CHECK(bytes==restoredBytes);
+            bool settled=false;
+            for(int i=0;i<40;++i){
+                probe.step();
+                const auto current=probe.captureSnapshot();
+                const auto& r=current.runtime.at(id);
+                const auto& resident=current.world.characters.front();
+                const auto& actualSite=current.world.primitiveSanitationSites.front();
+                settled=r.pendingContext.token!=token;
+                if(!spatial || !settled){
+                    CHECK(resident.civilization.knowledge.level(TechniqueId::DugSanitationPit)==beforeKnowledge);
+                    CHECK(resident.civilization.learningSkill==beforeLearning);
+                    CHECK(resident.civilization.craftingSkill==beforeCrafting);
+                    CHECK(actualSite.improvementWork==0.0);
+                }
+                if(!spatial){
+                    CHECK(settled && sameGridPos(r.pos,start));
+                    break;
+                }
+                if(settled){
+                    CHECK(contextActionNearTarget(r.pos,target,1));
+                    CHECK(!sameGridPos(r.pos,start));
+                    if(craft){
+                        CHECK(actualSite.improvementWork>0.0);
+                        CHECK(resident.civilization.craftingSkill>beforeCrafting);
+                    }else{
+                        CHECK(resident.civilization.knowledge.level(TechniqueId::DugSanitationPit)>beforeKnowledge);
+                        CHECK(resident.civilization.learningSkill>beforeLearning);
+                    }
+                    break;
+                }
+            }
+            CHECK(settled);
+        }
+    }
+
     // A Retrieve may move before its deadline, but not after it.
     // Use a small routed storage fixture; 119 minutes still grants movement.
     {
