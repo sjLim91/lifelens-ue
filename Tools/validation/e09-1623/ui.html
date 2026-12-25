@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><title>E09 실제 WASM 검증</title><pre id=result></pre>
+<script type=module>
+const rows=[];const assert=(v,msg)=>{if(!v)throw Error((msg||'validation failed')+': '+JSON.stringify(rows.at(-1)));};
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
+const to64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const from64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+function deer(save){
+ const b=from64(save),dv=new DataView(b.buffer);
+ for(let i=0;i+131<=b.length;i++){
+  if(b[i]!==76||b[i+1]!==76||b[i+2]!==87||b[i+3]!==70)continue;
+  if(dv.getUint32(i+4,true)!==2||dv.getBigUint64(i+8,true)!==77n||dv.getInt32(i+32,true)!==26||dv.getInt32(i+36,true)!==27||dv.getUint32(i+88,true)!==1)continue;
+  const a=i+92;assert(b[a+8]===1&&b[a+30]===1,'species/alive');
+  return {id:dv.getBigUint64(a,true).toString(),x:dv.getInt32(a+10,true),y:dv.getInt32(a+14,true),hunger:dv.getFloat64(a+22,true)};
+ }throw Error('wildlife v2 species missing');
+}
+try{
+for(const mode of ['public','candidate']){
+ const bytes=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());
+ const module=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:bytes,locateFile:p=>'/'+mode+'/'+p});
+ const wasmSHA=await sha(bytes);
+ for(const type of ['hourly','daily','remote'])for(const arm of ['normal','stale']){
+  const c=new module.LifeLensWebClient();const input=type+'-'+arm+'.bin';
+  const src=new Uint8Array(await(await fetch('/input/'+input)).arrayBuffer());
+  assert(c.restoreSnapshotBase64(to64(src)),'restore input');const before=deer(c.saveSnapshotBase64());
+  const node=()=>{const n=JSON.parse(c.civilizationWorldJson(1024)).resources.find(n=>n.id==='8830580813408763938');return n&&[n.gridX,n.gridY,n.quantity,n.regenerationPerDay,n.hasAccessGrid,n.accessGridX,n.accessGridY]};
+  const initial=node();const minute=JSON.parse(c.worldOverviewJson()).minute;
+  c.runMinutes(1);const s=c.saveSnapshotBase64();const after=deer(s);const stock=node();
+  const repeat=new module.LifeLensWebClient();assert(repeat.restoreSnapshotBase64(s)&&repeat.saveSnapshotBase64()===s,'roundtrip');
+  c.runMinutes(1);repeat.runMinutes(1);assert(c.saveSnapshotBase64()===repeat.saveSnapshotBase64(),'replay');
+  const row={mode,type,arm,wasmSHA,ua:navigator.userAgent,width:innerWidth,height:innerHeight,minute,before,after,initial,stock,resultHash:await sha(from64(s))};rows.push(row);
+  assert(before.id===after.id&&initial[2]===70&&stock.slice(0,2).join()===initial.slice(0,2).join(),'identity/cache');
+  const wrong=mode==='public'&&arm==='stale';
+  assert(stock[4]&&Math.abs(stock[5]-846)+Math.abs(stock[6]-870)<=20,'canonical access');
+  if(type==='hourly'){assert(Math.abs(after.x-846)+Math.abs(after.y-870)===(wrong?3:2)&&stock[2]===70,'movement');assert(Math.abs(after.hunger-.5)<1e-12,'hourly hunger');}
+  if(type==='daily'){assert(stock[2]===(wrong?75:72)&&Math.abs(after.hunger-(wrong?.62:.34))<1e-12,'legitimate feeding');}
+  if(type==='remote'){assert(stock[2]===(wrong?72:75)&&Math.abs(after.hunger-(wrong?.34:.62))<1e-12,'false feeding blocked');}
+  repeat.delete();c.delete();
+ }
+}
+for(let i of [0,2,4])assert(rows[i].resultHash===rows[i+6].resultHash,'normal result changed');
+assert(rows[0].wasmSHA!==rows[6].wasmSHA,'wrong runtime');
+const data={ok:true,rows};result.textContent=JSON.stringify(data);await fetch('/result',{method:'POST',body:JSON.stringify(data)});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})});}
+</script>
