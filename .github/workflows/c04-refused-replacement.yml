@@ -1,0 +1,44 @@
+name: C04 첫 저장 실패 후 월드 교체 및 기록 보존 실브라우저 검증
+on:
+  push:
+    branches: ['validation/c04-refused-replacement-1225']
+    paths: ['Tools/validation/c04-refused-replacement-chrome.mjs', '.github/workflows/c04-refused-replacement.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  actual-chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '57b33f60ea133575d396544876665713bd658bde', path: stock, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '2a03544b46c0b15e609f12427c5246e024fa8b2b', path: candidate, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '6fbb77ed6a8b006e116fe89ac03e156bbf5ce420', path: exact-pages, sparse-checkout: runtime, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Build exact unmodified stock and candidate with matching public runtime
+        run: |
+          set -euo pipefail
+          mkdir -p native-proof
+          test "$(git -C stock hash-object web/src/observer-engine.ts)" = 0ac8897c40e2a739cdd8fb462809e87d9b32a5b9
+          test "$(git -C candidate hash-object web/src/observer-engine.ts)" = f62af1b9113c1772a5338b1858aaa3de4b39796e
+          cmp stock/web/package-lock.json candidate/web/package-lock.json
+          (cd exact-pages/runtime && sha256sum --strict -c SHA256SUMS.txt)
+          (cd candidate/web && npm ci --ignore-scripts --no-audit --no-fund)
+          ln -s "$PWD/candidate/web/node_modules" stock/web/node_modules
+          for arm in stock candidate; do
+            (cd "$arm/web" && npm run build)
+            mkdir -p "$arm/web/dist/runtime"
+            cp exact-pages/runtime/{lifelens_core.js,lifelens_core.wasm,RUNTIME_COMMIT.txt} "$arm/web/dist/runtime/"
+          done
+      - name: Actual Chromium desktop confirmation while first native IDB checkpoint is quota-blocked
+        run: |
+          set -euo pipefail
+          node Tools/validation/c04-refused-replacement-chrome.mjs stock/web/dist candidate/web/dist | tee native-proof/stock-candidate.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c04-refused-replacement-native-chrome, path: native-proof/, retention-days: 30 }
