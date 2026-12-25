@@ -95,6 +95,7 @@ try {
       onWorldVisibility: () => calls.push('resume'),
       replayCurrentSeed: seed => { calls.push(['existing-replay',seed]); },
       initialDurable:options.noPrior ? null : A,
+      storageNotice: null,
       ownedCore:predecessor,
       fastForwardRunning: running,
       viewNavigationPending: false,
@@ -301,8 +302,9 @@ try {
       + 'storageNotice = message === null ? null : { order, failedSave }; reportStorage(message); };\n'
       + engine.slice(saveBegin, saveEnd)
       + engine.slice(replayBegin, replayEnd)
+      + engine.slice(engine.indexOf('function startExplicitNewWorld('), engine.indexOf('function resetAfterWorldCreated('))
       + engine.slice(timerBegin, timerEnd)
-      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow,saveCheckpoint,replayCurrentSeed};')(...Object.values(deps));
+      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow,saveCheckpoint,replayCurrentSeed,startExplicitNewWorld};')(...Object.values(deps));
     return { ...api, calls, finish, reject, tickCheckpoint, revoke: () => { deps.worldWriterLease.active = false; },
       setMinute: value => { minute = value; } };
   }
@@ -406,6 +408,22 @@ try {
   assert.equal(await noDurable.replayCurrentSeed('12345'), false);
   assert.deepEqual(noticeHistory(), beforeReplay, 'a refused replay must not hide the first save failure');
   assert.equal(noDurable.calls.filter(call => Array.isArray(call) && call[0] === 'write').length, 1);
+
+  for (const earth of [null, {latitudeDeg:35,longitudeDeg:129}]) {
+    assert.equal(noDurable.startExplicitNewWorld('98765', earth), false);
+    assert.deepEqual(noticeHistory(), beforeReplay, 'a refused world replacement must retain the actual failure reason');
+  }
+  const awaitingFirst = navigationFixture();
+  assert.equal(awaitingFirst.startExplicitNewWorld('98765', null), false);
+  const waitingNotices = () => awaitingFirst.calls.filter(c => Array.isArray(c) && c[0] === 'error');
+  assert.match(waitingNotices().at(-1)[1], /저장본이 아직 확인되지/);
+  assert(!awaitingFirst.calls.some(c => Array.isArray(c) && c[0] === 'write'));
+  const firstRetry = awaitingFirst.saveCheckpoint(1000);
+  await settle();
+  assert.notEqual(waitingNotices().at(-1)[1], null, 'a pending write is not durable');
+  awaitingFirst.finish();
+  assert.equal(await firstRetry, true);
+  assert.deepEqual(waitingNotices().at(-1), ['error', null], 'resolved missing-checkpoint warning must clear on commit');
 
   // A failed overview has a document generation even before a seed is known.
   let canReadSeed = false;
