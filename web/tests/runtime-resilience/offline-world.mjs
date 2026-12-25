@@ -14,6 +14,13 @@ const persistent = new Map();
 let failNextPut = false;
 let abortRequestBeforeTransaction = false;
 let abortNextReadonly = false;
+let holdAbortTerminal = false;
+let deliverAbortTerminal = null;
+let failNextGet = false;
+let failSyncGet = false;
+let failSyncPut = false;
+let failCreateTransaction = false;
+let invalidStateAtAbort = false;
 const oldDB = globalThis.indexedDB;
 globalThis.indexedDB = {
   open(name, version) {
@@ -24,17 +31,34 @@ globalThis.indexedDB = {
       createObjectStore() {},
       close() {},
       transaction(_store, mode) {
+        if (failCreateTransaction && mode === 'readwrite') {
+          failCreateTransaction = false;
+          throw Error('controlled transaction creation failure');
+        }
         const tx = {
           aborted: false,
           abort() {
             this.aborted = true;
-            queueMicrotask(() => this.onabort?.());
+            if (holdAbortTerminal) {
+              holdAbortTerminal = false;
+              deliverAbortTerminal = () => this.onabort?.();
+            } else queueMicrotask(() => this.onabort?.());
+            if (invalidStateAtAbort) { invalidStateAtAbort = false; throw new DOMException('controlled already settling','InvalidStateError'); }
           },
           objectStore() {
             return {
               get(key) {
+                if (failSyncGet) { failSyncGet = false; throw Error('controlled synchronous get failure'); }
                 const request = {};
                 queueMicrotask(() => {
+                  if (failNextGet) {
+                    failNextGet = false;
+                    request.error = Error('controlled get failure');
+                    request.onerror?.();
+                    tx.onerror?.({ target: request });
+                    tx.abort();
+                    return;
+                  }
                   request.result = persistent.get(key);
                   request.onsuccess?.();
                   if (mode === 'readonly' && abortNextReadonly) {
@@ -48,6 +72,7 @@ globalThis.indexedDB = {
               },
               put(record) {
                 assert.equal(mode, 'readwrite');
+                if (failSyncPut) { failSyncPut = false; throw new DOMException('controlled synchronous quota','QuotaExceededError'); }
                 queueMicrotask(() => {
                   if (tx.aborted) return;
                   if (abortRequestBeforeTransaction) {
@@ -106,8 +131,59 @@ try {
     'a successful get is not a completed read transaction');
   assert.deepEqual(await readPersistedWorld(), record,
     'standalone read abort does not change the durable record');
+  const revokedSuccessor = { ...record, minute: record.minute + 1, savedAtWallMs: t0 + 1 };
+  for (const base of [undefined, record]) {
+    for (const activeAtEntry of [false, true]) {
+      let checks = 0;
+      const lease = { get active() { return ++checks === 1 && activeAtEntry; } };
+      await assert.rejects(writePersistedWorld(revokedSuccessor, base, lease), /쓰기 잠금이 해제/);
+      assert.equal(checks, activeAtEntry ? 2 : 1);
+      assert.deepEqual(await readPersistedWorld(), record);
+    }
+  }
+  await writePersistedWorld(revokedSuccessor, undefined, { active: true });
+  assert.deepEqual(await readPersistedWorld(), revokedSuccessor);
   persistent.clear(); // Reset this additional fixture before existing cases.
   console.log('PASS readonly commit boundary: abort after empty or populated get rejects; retry preserves the record');
+  // Reproduce the real Chromium ordering: IDB error, then a delayed
+  // transaction abort event. A pending writer must not settle prematurely.
+  await writePersistedWorld(record);
+  const next = { ...record, minute: record.minute + 1, savedAtWallMs: t0 + 1 };
+  for (const [label, setup, expectedBase, reason] of [
+    ['request error', () => { abortRequestBeforeTransaction = true; }, undefined, /월드 저장에 실패했습니다/],
+    ['get error', () => { failNextGet = true; }, undefined, /controlled get failure/],
+    ['synchronous get error', () => { failSyncGet = true; }, undefined, /controlled synchronous get failure/],
+    ['synchronous put error', () => { failSyncPut = true; }, undefined, {name:'QuotaExceededError',message:'controlled synchronous quota'}],
+    ['explicit native abort', () => { failNextPut = true; }, undefined, /controlled transaction abort/],
+    ['already settling abort', () => { failSyncPut = true; invalidStateAtAbort = true; }, undefined, {name:'QuotaExceededError',message:'controlled synchronous quota'}],
+    ['predecessor conflict', () => {}, { ...record, minute: record.minute - 1 }, /원래 월드 저장본이 달라져/],
+  ]) {
+    holdAbortTerminal = true;
+    deliverAbortTerminal = null;
+    setup();
+    let settled = false;
+    const pending = writePersistedWorld(next, expectedBase);
+    pending.then(() => { settled = true; }, () => { settled = true; });
+    const rejection = assert.rejects(pending, reason);
+    for (let i = 0; i < 20 && !deliverAbortTerminal; ++i)
+      await new Promise(resolve => setImmediate(resolve));
+    assert.equal(typeof deliverAbortTerminal, 'function', label);
+    await new Promise(resolve => setImmediate(resolve));
+    const terminalWasPending = !settled;
+    deliverAbortTerminal();
+    await rejection;
+    assert(terminalWasPending, label + ': writer settled before native transaction abort');
+    assert.deepEqual(await readPersistedWorld(), record);
+  }
+  failCreateTransaction = true;
+  await assert.rejects(writePersistedWorld(next), /controlled transaction creation failure/);
+  assert.deepEqual(await readPersistedWorld(), record);
+  // Positive control: after the actual abort has settled, retry commits.
+  await writePersistedWorld(next);
+  assert.deepEqual(await readPersistedWorld(), next);
+  persistent.clear();
+  console.log('PASS ordinary commit: request/get/conflict/quota/explicit abort settle only at terminal; creation failure and retry preserve semantics');
+
   for(const malformedPadding of ['AAAAAAAAAAAAAB==','AAAAAAAAAAAAAAB=']){
     assert.throws(()=>assertCheckpointProgress(null,{
       ...record,snapshotBase64:malformedPadding,
@@ -363,6 +439,14 @@ try {
     await assert.rejects(pendingWrite,/유효하지 않은 Core 체크포인트 비교/);
     assert.deepEqual(await readPersistedWorld(),committedRequest,
       'an incoming mutation after the initial check cannot reach put');
+
+    const mutableMetadata = { ...forwardClock };
+    const pendingMetadata = writePersistedWorld(mutableMetadata, committedRequest);
+    // Unchanged canonical bytes do not authorize invalid metadata during the await.
+    mutableMetadata.minute = -1;
+    await assert.rejects(pendingMetadata,/유효하지 않은 Core 체크포인트 비교/);
+    assert.deepEqual(await readPersistedWorld(),committedRequest,
+      'reusing the same canonical bytes must still revalidate mutable metadata');
 
     const otherBytes = withCoreHeader(committedRequest,2000,t0+5000,77);
     persistent.set('active-world',otherBytes);

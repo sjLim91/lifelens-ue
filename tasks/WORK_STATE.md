@@ -2,6 +2,25 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-25 00:34 KST — D17 일수 건너뛰기 결과 안내
+
+- [#1602](https://github.com/sjLim91/lifelens-ue/pull/1602) 제품 기준 [`684bf687`](https://github.com/sjLim91/lifelens-ue/commit/684bf68747cbb2041951c769d5ac56c69d2b6b5d), [Pages 배포](https://github.com/sjLim91/lifelens-ue/actions/runs/51613920357) `1214cb47`. 기존 Core와 저장 형식은 유지했다. 검증 범위는 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)의 D17 행에 기록했다.
+- D17 후속 확인 시 상세 사건 없이 가구 수 등 집계만 바뀐 자연 진행 사례에서 결과 표와 안내 문구를 함께 확인한다. 비교용으로 변화가 없는 경우도 확인한다.
+- 아래 12월 24일 기록의 [#1534](https://github.com/sjLim91/lifelens-ue/pull/1534)는 `d532f5bf`에 병합됐다. 후속 [#1575](https://github.com/sjLim91/lifelens-ue/pull/1575)와 [#1595](https://github.com/sjLim91/lifelens-ue/pull/1595)는 각각 병합 전 최신 main과 선행 Core를 다시 대조한다.
+
+## 2026-12-24 21:24 KST — 공개 11건 중 후속 3건
+
+- 공개 main `1b4ec2beb2de6dccc31164f6711ca9bfe80035e8`, Pages `9971b2e0e88eacb4209e80123a34aeb6dc9b1142`, Core e8ed/ceffc7cf 유지. [외부 실제 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/51584120428) 연결됨·인구4·오류 없음.
+- #1535·#1561·#1597 실제 공개 및 좁은 인수 근거를 기존 C04/I07/D09 행에 추가했다. 127 활성/24 보류, 172 ID 및 역사적 완료를 변경하지 않는다. [실제 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8032781572).
+- 다음 정확 Core 순서: #1534 c2198f01 → #1575 c311ed42 → #1595 1aa18f54(각각 실제 선행 main/정확 Core tree 확인 후만 병합). 최신 #1597 Web-only를 보존하며 실제 scoped 브라우저·공식 장기 게이트 판정. #1418 ca83d042, #1599 63f6cfe0, #1596 71eb8058의 실제 검증과 조건부 통합은 별도. Web #1547 e1b75bd7, #1600 02d49795 실제 검증 중. 독립 6담당 현행 계속; 세션 재개 시 실제 조회.
+
+## 2026-12-24 20:52 KST — 제품 개선 8건 공개 검증 및 후속 정확 head
+
+- 실제 공개 main `d7458412b8a49c208b30017070ffde05a2eb902d`, Pages `cef1cafdc007a4fe68a753d6e441f3dcb679a9de`, Core WASM SHA448b47396aa8b354639f0983f05234a92dfe4de018c2abaf193b1132a4046377. [외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/51579021119) 연결됨·인구4·오류 없음.
+- [#1592](https://github.com/sjLim91/lifelens-ue/pull/1592), [#1554](https://github.com/sjLim91/lifelens-ue/pull/1554), [#1590](https://github.com/sjLim91/lifelens-ue/pull/1590), [#1593](https://github.com/sjLim91/lifelens-ue/pull/1593), [#1572](https://github.com/sjLim91/lifelens-ue/pull/1572), [#1494](https://github.com/sjLim91/lifelens-ue/pull/1494), [#1594](https://github.com/sjLim91/lifelens-ue/pull/1594), [#1521](https://github.com/sjLim91/lifelens-ue/pull/1521) 실제 main/Pages·외부 검증 완료. 기존 장부 해당 행의 좁은 증거만 보강. 172/152/127/24 분모 및 기존 전체 인수 이력 유지. [12/24 공개 인수 증거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8031964140).
+- 후속 정확 후보 head: #1561 abc03480, #1535 81bc63db, #1597 cabbd591, #1534 cfe33b25, #1575 9a870c8b, #1596 71eb8058, #1595 ff30fc99. 공식/실제 브라우저 인수와 병합 전 최신 main 대조. 이전 원본·실패·보류 기준 유지. 실제 6개 독립 담당에게 후속 검증 재배정; 진행 중인 세션은 재개 시 실제 조회한다.
+- #1179 최신 기록 8031964140, 확인 시각 20:52 KST, 이전 외부 신규/수정 댓글 없음. 승인 범위 내 작업 계속.
+
 ## 2026-12-21 22:21 KST — L07 아동 섭취와 동행 급수
 
 - 기준 2efe513, core/child-hydration 64d98e3·19a804c·e6e6705. [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-7884963323) 22:21 KST 520개, 신규 지시 없음.

@@ -1279,6 +1279,16 @@ bool Simulation::advancePendingContext(
     PendingContextAction& pending=runtime.pendingContext;
     if(!pending.active()) return false;
 
+    // An expired ordinary lesson cannot keep moving toward a learner.
+    // Reuse the existing expiry settlement without touching artifact lessons.
+    if(pending.kind==ContextActionKind::KnowledgeTeaching
+       &&pending.knowledgeTeachingTechnique!=TechniqueId::None
+       &&contextActionExpired(pending,world_.minute)){
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
+        clearNavigation(runtime);
+        return false;
+    }
+
     // Artifact teaching stores minutes of native close demonstration in the
     // otherwise unused quantity of this exact teaching payload. A fresh or
     // legacy native lesson starts at zero; issuedMinute still owns expiry.
@@ -2963,6 +2973,13 @@ bool Simulation::advanceGatherProspect(Character& actor,Runtime& r)
         endGatherProspect(actor,r,"prospect-expired");
         return false;
     }
+    // Another authoritative action (e.g. adult provision sharing) may
+    // have satisfied this inventory predicate before the scout acts.
+    const int held=actor.civilization.inventory.count(ItemKind::RawMaterial,goal.material);
+    if(held>=goal.targetQuantity){
+        endGatherProspect(actor,r,"prospect-no-longer-needed");
+        return true;
+    }
     const auto before=r.pos;
     if(r.navigationRouteIndex<r.navigationRoute.size()){
         const auto next=r.navigationRoute[r.navigationRouteIndex];
@@ -2984,11 +3001,6 @@ bool Simulation::advanceGatherProspect(Character& actor,Runtime& r)
     // After a real native step, use the same 6/4 firsthand learning.
     const auto seen=observeLocalResourceProximity(world_,actor.id,r.pos,6,4);
     rememberResidentKnownLocalResources(world_,actor,r.pos);
-    const int held=actor.civilization.inventory.count(ItemKind::RawMaterial,goal.material);
-    if(held>=goal.targetQuantity){
-        endGatherProspect(actor,r,"prospect-no-longer-needed");
-        return true;
-    }
     CivilizationUtilityDecision original;
     original.intent=CivilizationIntent::Gather;
     original.resourceNode=current.failedSource;
