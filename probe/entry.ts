@@ -1,0 +1,28 @@
+import { writePersistedWorld } from './src/runtime/offline-world-store';
+import { observerActions as a } from './src/state/observer-actions';
+import { observerStore as s } from './src/state/observer-store';
+window.d17={stage:'seed'};
+const delay=(ms=0)=>new Promise(ok=>setTimeout(ok,ms));
+const wait=async(fn,reason)=>{for(let n=0;n<1200;n++){let value=fn();if(value)return value;await delay(25)}throw Error(reason+' '+JSON.stringify(s.getSnapshot().runtime)+' '+document.body.innerText.slice(0,600))};
+(async()=>{try{
+ const bytes=new Uint8Array(await (await fetch('./seed18-m480.save')).arrayBuffer());let b='';for(const i of bytes)b+=String.fromCharCode(i);
+ const input=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+ if(input!=='a39db84e3dab913c8af3928b26ed27ee2cc555760c13dc060360047f5d6e9802')throw Error('input changed');
+ await writePersistedWorld({key:'active-world',schemaVersion:1,worldSeed:'18',minute:480,savedAtWallMs:Date.now(),snapshotBase64:btoa(b),earthOrigin:null});
+ const off=s.subscribe(()=>{if(s.getSnapshot().runtime.status==='ready'){off();queueMicrotask(()=>a.setSimulationSpeed(0))}});
+ window.d17.stage='boot';await import('./src/main.tsx');
+ await wait(()=>s.getSnapshot().runtime.status==='ready'&&s.getSnapshot().residents.length===4&&s.getSnapshot().simulationSpeed===0,'not ready');
+ let snap=s.getSnapshot();if(Number(snap.world.minute)!==480||String(snap.world.worldSeed)!=='18')throw Error('unexpected initial world '+JSON.stringify(snap.world));
+ const pos=()=>{const o=s.getSnapshot();return [o.camera.centerChunkX,o.camera.centerChunkY]};
+ const mode=new URLSearchParams(location.search).get('lane');const baseCenter=pos();if(mode==='far')a.moveObserver(40,0);
+ const beforeCenter=pos();window.d17.stage='controls';
+ const btn=async(selector,word)=>wait(()=>Array.from(document.querySelectorAll(selector)).find(x=>x.textContent.includes(word)&&x.getClientRects().length),'missing '+word);
+ (await btn('.mobile-navigation button','메뉴')).click();(await btn('.mobile-menu-grid button','월드 설정')).click();
+ const field=await wait(()=>document.querySelector('.mobile-world-controls input[aria-label="건너뛸 일수"]'),'no day input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'1');field.dispatchEvent(new Event('input',{bubbles:true}));await delay(35);
+ (await btn('.mobile-world-controls .fast-forward-input-row button','이만큼 진행')).click();
+ window.d17.stage='running';await wait(()=>['complete','error'].includes(s.getFastForwardSnapshot().status),'no completion');const end=s.getFastForwardSnapshot();if(end.status!=='complete')throw Error(end.errorMessage||'failed');
+ const el=await wait(()=>document.querySelector('.mobile-world-controls .fast-forward-summary'),'summary not displayed');const text=el.innerText;
+ if(!text.includes('1일 진행 완료')||end.summary.startMinute!==480||end.summary.endMinute!==1920)throw Error('time/DOM mismatch '+text);
+ (el.querySelector('.fast-forward-change-group:last-of-type')||el.lastElementChild||el).scrollIntoView({block:'center'});
+ window.d17={stage:'done',seed:'18',input,mode,baseCenter,beforeCenter,afterCenter:pos(),summary:end.summary,text,viewport:[innerWidth,innerHeight,devicePixelRatio],lifeCanvas:!!document.getElementById('worldCanvas'),source:performance.getEntriesByType('resource').filter(x=>x.name.includes('lifelens_core')).map(x=>x.name)};
+ }catch(e){window.d17={stage:'error',error:String(e)+' '+(e.stack||'')};}})();

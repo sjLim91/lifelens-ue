@@ -1,0 +1,73 @@
+name: D17 실제 저장·모바일 결과창의 자연 자원 증감 대조
+on:
+  push:
+    branches: ['validation/d17-resource-window-20261225']
+permissions:
+  contents: read
+jobs:
+  full-product-mobile-summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: 588e3cb3843afc92ee1af70977b5ab15222f5d1f
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: 791c8487c9f135c9d57ba4851187f33518c36dac
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: 710ed611e77ca278271003bca6601351a324c0df
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 실제 공개 Core 저장과 정확한 두 후보 앱 준비
+        run: |
+          set -euo pipefail
+          test "$(git -C stock rev-parse HEAD)" = 588e3cb3843afc92ee1af70977b5ab15222f5d1f
+          test "$(git -C candidate rev-parse HEAD)" = 791c8487c9f135c9d57ba4851187f33518c36dac
+          echo 'd4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d  archive/runtime/lifelens_core.wasm' | sha256sum -c
+          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  archive/runtime/lifelens_core.js' | sha256sum -c
+          node probe/make-input.mjs
+          npm --prefix candidate/web ci --ignore-scripts --no-audit --no-fund
+          ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
+          mkdir -p evidence
+          for lane in stock candidate; do
+            mkdir -p "$lane/web/public/runtime"
+            cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} "$lane/web/public/runtime/"
+            cp probe/seed18-m480.save "$lane/web/public/"
+            cp probe/entry.ts "$lane/web/d17-probe.ts"
+            sed -i 's#src="./src/main.tsx"#src="./d17-probe.ts"#' "$lane/web/index.html"
+            (cd "$lane/web" && node_modules/.bin/vite build) > "evidence/$lane-build.log" 2>&1 || { cat "evidence/$lane-build.log"; exit 1; }
+          done
+      - name: 새 프로필에서 동일 입력 복원 후 실제 모바일 UI를 눌러 대조
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8178 -d stock/web/dist >evidence/stock-server.log 2>&1 & a=$!
+          python3 -m http.server 8179 -d candidate/web/dist >evidence/candidate-server.log 2>&1 & b=$!
+          trap 'kill "$a" "$b" 2>/dev/null || true' EXIT
+          browser=$(command -v google-chrome || command -v chromium)
+          "$browser" --version | tee evidence/browser-version.txt
+          for lane in stock candidate; do
+            for mode in far near; do node probe/launch.mjs "$browser" "$lane" "$mode"; done
+          done
+          node probe/check.mjs
+          sha256sum evidence/*.png evidence/*.json >evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d17-full-product-resource-window
+          path: |
+            evidence/
+            probe/seed18-m480.save
+          retention-days: 30
