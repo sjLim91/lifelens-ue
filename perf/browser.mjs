@@ -285,7 +285,9 @@ try{
             }
           }
           const xyz=triangle.points.reduce((sum,p)=>[sum[0]+p.screen.x/3,sum[1]+p.screen.y/3,sum[2]+p.u/3,sum[3]+p.v/3],[0,0,0,0]);
-          const [x,y,u,v]=xyz;
+          // Mesh vertices are in the cached overscan bitmap, not the viewport.
+          // Apply the product's exact translation before evaluating public pointer coordinates.
+          const [rawX,rawY,u,v]=xyz,x=rawX+renderer.terrainPainter.offsetX,y=rawY+renderer.terrainPainter.offsetY;
           if(x<=0||y<=0||x>=canvas.width||y>=canvas.height)continue;
           const winner=renderer.terrainPainter.pick(x,y);
           if(!winner||Math.abs(winner.x-(triangle.x-.5+u))+Math.abs(winner.y-(triangle.y-.5+v))>1e-7)continue;
@@ -300,7 +302,7 @@ try{
           effectiveZoom:Math.max(.6,Math.min(3.6,zoom)),center:[centerChunkX,centerChunkY],sharedVertices,maxSeamPixels};
       })()`);
       state.mesh=await inspectMesh();
-      assert(state.mesh.probes>0&&state.mesh.maxError<1e-6);
+      console.log('MESH_GATE_EVIDENCE',JSON.stringify(state.mesh));assert(state.mesh.probes>0&&state.mesh.maxError<1e-6);
       const zoomed=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
       writeFileSync(output.replace(/\.json$/,'-mesh-zoom.png'),Buffer.from(zoomed.data,'base64'));
       if(acceptance){
@@ -309,7 +311,7 @@ try{
         await until(`window.terrainAuditRenderer?.last?.view.zoom<${zoomBefore}`);
         await sleep(450);
         state.wide=await inspectMesh();
-        assert(state.wide.probes>0&&state.wide.maxError<1e-6);
+        console.log('WIDE_GATE_EVIDENCE',JSON.stringify(state.wide));assert(state.wide.probes>0&&state.wide.maxError<1e-6);
         const wide=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,optimizeForSpeed:true});
         writeFileSync(output.replace(/\.json$/,'-mesh-wide.png'),Buffer.from(wide.data,'base64'));
         if(pan){
