@@ -1,4 +1,4 @@
-name: K02 돌봄 경쟁 취소 직후 저장: 실제 Chromium 전후 대조
+name: K02 돌봄 경쟁 취소 직후 저장의 실제 Chromium 전후 대조
 on:
   push:
     branches: [validation/k02-1607-cancel-browser]
