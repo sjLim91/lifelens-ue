@@ -1,0 +1,9 @@
+import {readFileSync,writeFileSync}from'node:fs';import{createHash}from'node:crypto';import assert from'node:assert/strict';
+const w=readFileSync(new URL('lifelens_core.wasm',import.meta.url)),j=readFileSync(new URL('lifelens_core.js',import.meta.url));const sha=b=>createHash('sha256').update(b).digest('hex');assert.equal(sha(w),'d4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d');
+const {default:init}=await import('data:text/javascript;base64,'+j.toString('base64'));const m=await init({wasmBinary:w,locateFile:n=>n}),c=new m.LifeLensWebClient();
+const founders=[];for(let seed=1;seed<=36;seed++){c.newGame(String(seed),'',4);for(const r of JSON.parse(c.residentsJson()).residents)founders.push({seed,id:r.id,faceShape:r.genetics.faceShape,eyePigment:r.genetics.eyePigment});}
+const range=k=>{const a=[...founders].sort((u,v)=>u[k]-v[k]);return [a[0],a.at(-1)]};const limits={faceShape:range('faceShape'),eyePigment:range('eyePigment')};console.log(limits);
+c.newGame('18','',4);const rs=JSON.parse(c.residentsJson()).residents,actor=rs[0];const cx=Math.floor(actor.gridX/32),cy=Math.floor(actor.gridY/32),snapshot=c.saveSnapshotBase64();
+writeFileSync(new URL('seed18-m480.save',import.meta.url),Buffer.from(snapshot,'base64'));
+const check=new m.LifeLensWebClient();assert(check.restoreSnapshotBase64(snapshot));assert.equal(check.saveSnapshotBase64(),snapshot);assert.deepEqual(JSON.parse(check.residentsJson()).residents.map(a=>a.genetics),rs.map(a=>a.genetics));check.delete();
+const scene={terrain:JSON.parse(c.terrainWindowJson(cx,cy,2)),residents:rs,civilization:JSON.parse(c.civilizationWorldWindowJson(0,cx,cy,2)),environment:JSON.parse(c.dynamicEnvironmentJson(cx,cy)),worldMinute:480,centerX:cx,centerY:cy};writeFileSync(new URL('scene.json',import.meta.url),JSON.stringify(scene));writeFileSync(new URL('founders.json',import.meta.url),JSON.stringify({seeds:36,founderCount:founders.length,limits,founders}));c.delete();

@@ -1,0 +1,75 @@
+name: D05 실제 Core 저장과 2.5D 얼굴 정상 Chromium 대조
+on:
+  push:
+    branches: ['validation/d05-portrait-20261225']
+permissions:
+  contents: read
+jobs:
+  paired-observed-portrait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2f32ad053708300540d5c57a0275a8ffec32c965
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: |
+            web/src
+            web/public/field
+      - uses: actions/checkout@v4
+        with:
+          ref: cb4162b014a648740719092dfeb8d5a33e2c6fe0
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web/src
+      - uses: actions/checkout@v4
+        with:
+          ref: 710ed611e77ca278271003bca6601351a324c0df
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 기준·후보·공개 Core와 원본 입력 확인
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = 2f32ad053708300540d5c57a0275a8ffec32c965
+          test "$(git -C stock rev-parse HEAD)" = cb4162b014a648740719092dfeb8d5a33e2c6fe0
+          test "$(git -C archive rev-parse HEAD)" = 710ed611e77ca278271003bca6601351a324c0df
+          mkdir -p current/browser-evidence
+          cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
+          (cd current; echo 'd4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c; node natural.mjs > natural.log; echo 'a39db84e3dab913c8af3928b26ed27ee2cc555760c13dc060360047f5d6e9802  seed18-m480.save' | sha256sum -c; node restored-scene.mjs > restore.log)
+          npm --prefix candidate/web ci --no-audit --no-fund --ignore-scripts
+          ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
+          ln -s "$(pwd)/candidate/web/public/field" current/field
+          python current/make-probe.py
+      - name: 실제 Chromium 기본 보안·동일 카메라·이미지 원본
+        run: |
+          set -euo pipefail
+          cd current
+          python serve.py >server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl --silent --fail http://127.0.0.1:8179/ -o /dev/null && break; sleep 1; done
+          browser=$(command -v google-chrome || command -v chromium)
+          "$browser" --version
+          node launch.mjs "$browser"
+          sha256sum browser-evidence/*.png > browser-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d05-current-face-paired
+          path: |
+            current/browser-evidence/
+            current/chrome.log
+            current/server.log
+            current/natural.log
+            current/restore.log
+            current/founders.json
+            current/seed18-m480.save
+          retention-days: 30
