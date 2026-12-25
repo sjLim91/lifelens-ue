@@ -1,0 +1,33 @@
+name: A14/K07 정상 Chromium 의무동행 중 학습자 선택 및 귀가
+on:
+  push:
+    branches: [validation/a14-1636-product-chrome]
+    paths: ['Tools/validation/a14-1636/**', '.github/workflows/a14-1636-product-chrome.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Immutable official product builds
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          for entry in '51723516742 b8ede558f8b0ecdf99e81d639f6a8fbb5d8e0fae' '51719721972 a4f4fcfadc9951120c6317acaa75f7e7c2e9b6e9'; do
+            set -- $entry
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51719721972, github-token: '${{ github.token }}', path: stock}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51723516742, github-token: '${{ github.token }}', path: candidate}
+      - name: Exact stored inputs in the normal native Chromium runtime
+        run: |
+          google-chrome --version
+          python3 Tools/validation/a14-1636/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: a14-1636-chromium-results, path: a14-1636-results/, retention-days: 30}
