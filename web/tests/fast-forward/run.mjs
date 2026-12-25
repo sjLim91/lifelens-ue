@@ -364,6 +364,27 @@ assert.ok(summary.lifeEvents.some(event => event.type === 'Married' && event.res
 assert.ok(summary.lifeEvents.some(event => event.type === 'Death' && event.residentName === '민재'));
 assert.ok(summary.lifeEvents.some(event => event.type === 'Birth' && event.residentName === '하린'));
 
+// Same global world, different bounded resource rows after the view recenters.
+const node = (id, material, quantity) => ({ id, material, quantity });
+const view = (resources, count, total) => ({
+  ...before, civilization: { ...before.civilization, resources, resourceNodeCount: count, totalResourceUnits: total },
+});
+const windowA = view([node('w1', 'Wood', 30), node('s1', 'Stone', 20)], 3, 55);
+const windowB = view([node('s1', 'Stone', 20), node('f1', 'Fiber', 5)], 3, 55);
+const panOnly = buildFastForwardSummary(1, windowA, windowB);
+assert.deepEqual(panOnly.resourceChanges, []);
+assert.equal(panOnly.resourceCoverageChanged, true);
+assert.deepEqual(panOnly.naturalResourceTotal, { before: 55, after: 55 });
+const panAndUse = buildFastForwardSummary(1, windowA,
+  view([node('s1', 'Stone', 19), node('f1', 'Fiber', 5)], 3, 54));
+assert.deepEqual(panAndUse.resourceChanges, [{ material: 'Stone', before: 20, after: 19, delta: -1 }]);
+assert.deepEqual(panAndUse.naturalResourceTotal, { before: 55, after: 54 });
+const fullCensus = buildFastForwardSummary(1,
+  view([node('w1', 'Wood', 10)], 1, 10), view([node('s1', 'Stone', 4)], 1, 4));
+assert.equal(fullCensus.resourceCoverageChanged, false);
+assert.deepEqual(fullCensus.resourceChanges.map(row => [row.material, row.delta]), [['Wood', -10], ['Stone', 4]]);
+assert.equal(buildFastForwardSummary(1, windowA, view([], undefined, undefined)).naturalResourceTotal, undefined);
+
 const wood = summary.resourceChanges.find(change => change.material === 'Wood');
 const stone = summary.resourceChanges.find(change => change.material === 'Stone');
 assert.equal(wood?.delta, -30);
