@@ -1509,7 +1509,8 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
                     +0.10*self.civilization.learningSkill;
                 if(t!=known.end() && t->demonstrations>0)candidate.utility+=0.08;
             }
-            considerCivilizationDecision(best,candidate);break;
+            // Compare all held records; a later record may already have a first reading.
+            considerCivilizationDecision(best,candidate);
         }
         const auto proposal=proposeArtifact(self);
         const auto& ledger=self.civilization.invention.ledger;
