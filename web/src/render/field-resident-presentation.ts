@@ -7,6 +7,7 @@ import { drawFieldCopperChargeCargo, fieldCopperChargeKey } from './field-copper
 import type { CivilizationWorldPayload, PhysicalArtifact, Resident, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { WORLD_PRESENTATION } from './world-presentation-config';
+import { observedFieldIris } from './resident-eye-palette';
 import { fieldVisualUnit } from './field-scene-clarity';
 import { deriveResidentLifeVisualState } from './resident-life-presentation';
 import { validWornPrimitiveWrap } from './resident-worn-garment';
@@ -28,6 +29,8 @@ export interface FieldResidentFrame {
   copperChargeCargo?:true;
 }
 export interface FieldResidentPalette {
+  faceShape?:number;
+  iris?:string;
   skin:string;
   skinShadow:string;
   hair:string;
@@ -109,6 +112,8 @@ export function fieldResidentPalette(r:Resident):FieldResidentPalette {
     ['#8e6b54','#62503e','#c4b58f'],['#78829a','#4e607b','#c9d1e0'],
   ],h(113));
   return {
+    faceShape:finite(g.faceShape)&&g.faceShape>=0&&g.faceShape<=1?g.faceShape:undefined,
+    iris:observedFieldIris(g.eyePigment),
     skin:skin[0],skinShadow:skin[1],hair:hair[0],hairLight:hair[1],
     outfit:clothing[0],outfitShadow:clothing[1],trim:clothing[2],
     hairStyle:Math.floor(h(114)*4),

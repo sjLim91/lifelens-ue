@@ -23,6 +23,22 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
   });
   const {figureKey,samplePhase}=source('render/field-figure-cache.ts');
   const figure={pose:'idle',row:0,phase:0,stage:'Adult',female:false,wrap:false};
+  test('D05 active Field portrait preserves reported shape and iris independently; unknown and invalid are not invented',()=>{
+    const {fieldResidentPalette}=source('render/field-resident-presentation.ts');
+    const resident={id:'1',ageYears:25,sex:'Male',genetics:{faceShape:.111404,eyePigment:.126782}};
+    const a=fieldResidentPalette(resident),b=fieldResidentPalette({...resident,genetics:{...resident.genetics,faceShape:1}});
+    assert.equal(a.faceShape,.111404);assert.equal(b.faceShape,1);
+    assert.equal(a.iris,b.iris);assert.notEqual(figureKey(a,figure),figureKey(b,figure));
+    const eye=fieldResidentPalette({...resident,genetics:{...resident.genetics,eyePigment:.921842}});
+    assert.equal(a.faceShape,eye.faceShape);assert.notEqual(a.iris,eye.iris);
+    assert.notEqual(figureKey(a,figure),figureKey(eye,figure));
+    for(const v of [undefined,NaN,Infinity,-.1,1.1]){
+      const t=fieldResidentPalette({...resident,genetics:{faceShape:v,eyePigment:v}});
+      assert.equal(t.faceShape,undefined);assert.equal(t.iris,undefined);
+    }
+    assert.equal(fieldResidentPalette({...resident,genetics:{faceShape:0,eyePigment:0}}).faceShape,0);
+    assert.deepEqual(a,fieldResidentPalette(JSON.parse(JSON.stringify(resident))));
+  });
   const {gestureFor,sampleGesture}=source('render/field-figure-gesture.ts');
   test('D08 work details never outlive contact, receipt or the accepted action family',()=>{
     const p={kind:'Civilization',active:true,phase:'Interacting',civilizationIntent:'Craft',
