@@ -1,0 +1,72 @@
+name: G06 실제 원시 창고 건설 자재 납입 방향·정산 비교
+on:
+  push:
+    branches: ['validation/g06-actual-material-delivery-20261225']
+permissions:
+  contents: read
+jobs:
+  paired-stream-bank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d84ab3c83d4dd181d8372a60533b79cd727436bf
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: |
+            web/src
+            web/public/field
+      - uses: actions/checkout@v4
+        with:
+          ref: 46243fb8d5611981c39d59a4908912a3c4a3aadc
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web/src
+      - uses: actions/checkout@v4
+        with:
+          ref: 79882f0bf427f8b1f9280a30e83816969ee9b53e
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 기준·후보·공개 Core와 원본 입력 확인
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = d84ab3c83d4dd181d8372a60533b79cd727436bf
+          test "$(git -C stock rev-parse HEAD)" = 46243fb8d5611981c39d59a4908912a3c4a3aadc
+          test "$(git -C archive rev-parse HEAD)" = 79882f0bf427f8b1f9280a30e83816969ee9b53e
+          mkdir -p current/browser-evidence
+          cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
+          (cd current; echo '7957b3cf2730314ed5bbbbd1ce993a866c1899260afbfaddd080f05353928236  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c)
+          npm --prefix candidate/web ci --no-audit --no-fund --ignore-scripts
+          ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
+          ln -s "$(pwd)/candidate/web/public/field" current/field
+          test -s candidate/web/src/render/field-resident-presentation.ts
+          python current/make-probe.py
+      - name: 실제 Chromium 기본 보안·동일 카메라·이미지 원본
+        run: |
+          set -euo pipefail
+          cd current
+          python serve.py >server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl --silent --fail http://127.0.0.1:8179/ -o /dev/null && break; sleep 1; done
+          browser=$(command -v google-chrome || command -v chromium)
+          "$browser" --version
+          node launch.mjs "$browser"
+          sha256sum browser-evidence/*.png > browser-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g06-actual-material-delivery-with-controls
+          path: |
+            current/browser-evidence/
+            current/chrome.log
+            current/server.log
+          retention-days: 30
