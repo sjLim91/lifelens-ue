@@ -1,0 +1,37 @@
+name: C04 공개 대형 저장 자동저장 배압 실측
+on:
+  push:
+    branches: [validation/c04-public-real-autosave-memory]
+    paths: ['Tools/validation/c04-public-pressure.mjs','.github/workflows/c04-public-pressure.yml']
+  workflow_dispatch:
+permissions: {contents: read, actions: read}
+jobs:
+  normal-chromium:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: {pair: [1,2,3]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'dfb6da15bebb6747deec80660c308d29117b2c74', path: release, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: c03-public-large-idb-evidence
+          path: input
+          run-id: 51717274371
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Three real scheduled periods per arm in separate normal browser processes
+        run: node Tools/validation/c04-public-pressure.mjs ${{ matrix.pair }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c04-public-pressure-pair-${{ matrix.pair }}
+          path: proof/
+          retention-days: 30
+          if-no-files-found: warn
