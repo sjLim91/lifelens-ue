@@ -1,0 +1,47 @@
+name: C04 시드 조회 전 저장 경고 실제 Chromium/IDB
+on:
+  push:
+    branches: [validation/c04-preseed-1225]
+    paths: ['Tools/validation/c04-preseed-native-chromium.mjs','.github/workflows/c04-preseed-native-chromium.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  real-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '35da51353bcb0f5bbfa47047814cb56282322685', path: stock, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: 'c2e0abc927a0ac8ef616a287c42d8c6539632c46', path: candidate, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: 'd942d57b17e5d951891afd32a516cd3845648fa6', path: exact-pages, sparse-checkout: runtime, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Pin immutable source, archived Core and identical validation-only fault for both builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p preseed-proof
+          cmp stock/web/package-lock.json candidate/web/package-lock.json
+          (cd exact-pages/runtime && sha256sum --strict -c SHA256SUMS.txt)
+          (cd candidate/web && npm ci --ignore-scripts --no-audit --no-fund)
+          ln -s "$PWD/candidate/web/node_modules" stock/web/node_modules
+          for arm in stock candidate; do
+            src="$arm/web/src/observer-engine.ts"
+            node Tools/validation/c04-preseed-native-chromium.mjs instrument "$src" > "$RUNNER_TEMP/$arm-observer.ts"
+            mv "$RUNNER_TEMP/$arm-observer.ts" "$src"
+            (cd "$arm/web" && npm run build)
+            mkdir -p "$arm/web/dist/runtime"
+            cp exact-pages/runtime/{lifelens_core.js,lifelens_core.wasm,RUNTIME_COMMIT.txt} "$arm/web/dist/runtime/"
+          done
+      - name: Fault once before seed capture then observe two native commits on real timer
+        shell: bash
+        run: |
+          set -euo pipefail
+          node Tools/validation/c04-preseed-native-chromium.mjs run stock/web/dist candidate/web/dist | tee preseed-proof/stock-candidate.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: c04-preseed-native-chrome, path: preseed-proof/, if-no-files-found: warn, retention-days: 30 }
