@@ -1,0 +1,20 @@
+<!doctype html><html lang="ko"><meta charset=utf-8><title>A02/K07 시공 119/120분 경계 검증</title><pre id=result></pre>
+<script type=module>
+const rows=[];const ok=(v,msg)=>{if(!v)throw Error(msg)};
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
+const to64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+try{for(const mode of ['public','candidate']){
+ const bytes=new Uint8Array(await (await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());const wasm=await sha(bytes);
+ const mod=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:bytes,locateFile:p=>'/'+mode+'/'+p});
+ for(const fixture of ['natural119.bin','controlled119.bin']){
+  const data=new Uint8Array(await (await fetch('/input/'+fixture)).arrayBuffer());const a=new mod.LifeLensWebClient(),b=new mod.LifeLensWebClient(),input=await sha(data);
+  const read=c=>{const x=JSON.parse(c.residentRuntimeJson()).residents.find(r=>String(r.id)==='1');return [x.gridX,x.gridY].join(',')};
+  ok(input===(fixture==='natural119.bin'?'9ad08e885c3b29d7164763984d120f0bab583a073a139755fce704d236a71ecc':'006ebb00a07cb591cccb79cc11324211df166542dad95b616194375e8c7a5955'),'input hash');
+  ok(a.restoreSnapshotBase64(to64(data)),'initial restore');const initial=read(a);a.runMinutes(1);const at1=read(a),mid=a.saveSnapshotBase64();ok(b.restoreSnapshotBase64(mid),'checkpoint');a.runMinutes(1);b.runMinutes(1);const at2=read(a),end=a.saveSnapshotBase64();ok(end===b.saveSnapshotBase64(),'continuous/restored');
+  let row={mode,fixture,input,wasm,ua:navigator.userAgent,viewport:[innerWidth,innerHeight],initial,at1,at2,m1:await sha(from64(mid)),m2:await sha(from64(end)),restore:true};rows.push(row);
+  if(fixture==='natural119.bin'){ok(initial==='1176,526'&&at1===initial&&at2===(mode==='public'?'1177,526':initial),'expired Work has no movement on candidate');}
+  else{ok(initial==='1190,527'&&at1==='1191,527'&&at2===at1,'last eligible Work retained');} a.delete();b.delete();
+ }
+}ok(rows[0].wasm!==rows[2].wasm,'distinct binaries');ok(rows[0].m1===rows[2].m1&&rows[0].m2!==rows[2].m2,'expired first moment');ok(rows[1].m1===rows[3].m1&&rows[1].m2===rows[3].m2,'eligible bytes not changed');result.textContent=JSON.stringify({ok:true,rows});await fetch('/result',{method:'POST',body:result.textContent});}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})})}
+</script></html>
