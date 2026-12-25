@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><title>E14 실제 WASM 검증</title><pre id=result></pre>
+<script type=module>
+const rows=[];const assert=v=>{if(!v)throw Error('validation failed: '+JSON.stringify(rows.at(-1)));};
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
+const to64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+try{
+for(const mode of ['public','candidate']){
+ const bytes=new Uint8Array(await (await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());
+ const module=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:bytes,locateFile:p=>'/'+mode+'/'+p});
+ const wasmSHA=await sha(bytes);
+ for(const [input,id] of [['seed77-age119-input.bin','1'],['seed77-age120-input.bin','1'],['hunt-base-before.bin','3']]){
+  const client=new module.LifeLensWebClient();
+  const readPos=()=>{const r=JSON.parse(client.residentRuntimeJson()).residents.find(e=>String(e.id)===id);return [r.gridX,r.gridY];};
+  const data=new Uint8Array(await(await fetch('/input/'+input)).arrayBuffer());assert(client.restoreSnapshotBase64(to64(data)));
+  const before=readPos();client.runMinutes(1);const after=readPos();const s=client.saveSnapshotBase64();const sr=new module.LifeLensWebClient();assert(sr.restoreSnapshotBase64(s)&&sr.saveSnapshotBase64()===s);
+  client.runMinutes(2);sr.runMinutes(2);assert(client.saveSnapshotBase64()===sr.saveSnapshotBase64());
+  const row={mode,input,wasmSHA,ua:navigator.userAgent,width:innerWidth,height:innerHeight,before,after,saveSHA:await sha(Uint8Array.from(atob(s),c=>c.charCodeAt(0))),restore:true};rows.push(row);
+  if(id==='1'){assert(before.join()==='874,1034');assert(after.join()===(mode==='candidate'&&input.includes('120')?'874,1034':'875,1034'));}
+  else {assert(before.join()==='983,-1185'&&after.join()==='982,-1185');}
+  sr.delete();client.delete();
+ }
+}
+for(let i of [0,2])assert(rows[i].saveSHA===rows[i+3].saveSHA);
+assert(rows[1].saveSHA!==rows[4].saveSHA&&rows[0].wasmSHA!==rows[3].wasmSHA);
+const data={ok:true,rows};result.textContent=JSON.stringify(data);await fetch('/result',{method:'POST',body:JSON.stringify(data)});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})});}
+</script>

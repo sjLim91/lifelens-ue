@@ -1,0 +1,21 @@
+day=0 m=480 wild=2 plantReceipts=0 foodDebitsWithHungerDecrease=0 huntTokens=0 hunted=0 huntFailed=0 saveBytes=16757
+plant-receipt m=942 resident=4 node=6020387471129000126 qty=3 inventory=0->3
+food-debit/hunger-decrease m=951 resident=4 inventory=3->2 hunger=0.809752->0.390846
+plant-receipt m=962 resident=1 node=6020387471129000126 qty=3 inventory=0->3
+food-debit/hunger-decrease m=971 resident=1 inventory=3->2 hunger=0.790031->0.370991
+plant-receipt m=1012 resident=3 node=6020387471129000126 qty=4 inventory=0->4
+food-debit/hunger-decrease m=1021 resident=3 inventory=4->3 hunger=0.76645->0.34742
+plant-receipt m=1066 resident=2 node=7827540892257282690 qty=4 inventory=0->4
+food-debit/hunger-decrease m=1076 resident=2 inventory=4->3 hunger=0.782117->0.363059
+food-debit/hunger-decrease m=1161 resident=3 inventory=3->2 hunger=0.483306->0.0642938
+food-debit/hunger-decrease m=1166 resident=2 inventory=3->2 hunger=0.447414->0.0283698
+day=1 m=1920 wild=2 plantReceipts=4 foodDebitsWithHungerDecrease=12 huntTokens=0 hunted=0 huntFailed=0 saveBytes=183849
+plant-receipt m=1991 resident=4 node=7827540892257282690 qty=4 inventory=0->4
+plant-receipt m=2188 resident=1 node=5642494020431492939 qty=3 inventory=0->3
+day=2 m=3360 wild=2 plantReceipts=8 foodDebitsWithHungerDecrease=26 huntTokens=0 hunted=0 huntFailed=0 saveBytes=241962
+day=3 m=4800 wild=2 plantReceipts=14 foodDebitsWithHungerDecrease=41 huntTokens=0 hunted=0 huntFailed=0 saveBytes=325714
+day=4 m=6240 wild=2 plantReceipts=18 foodDebitsWithHungerDecrease=56 huntTokens=0 hunted=0 huntFailed=0 saveBytes=409168
+day=5 m=7680 wild=2 plantReceipts=21 foodDebitsWithHungerDecrease=68 huntTokens=0 hunted=0 huntFailed=0 saveBytes=471586
+day=6 m=9120 wild=2 plantReceipts=27 foodDebitsWithHungerDecrease=82 huntTokens=0 hunted=0 huntFailed=0 saveBytes=491932
+day=7 m=10560 wild=4 plantReceipts=29 foodDebitsWithHungerDecrease=96 huntTokens=0 hunted=0 huntFailed=0 saveBytes=530163
+day=8 m=12000 wild=5 plantReceipts=33 foodDebitsWithHungerDecrease=109 huntTokens=0 hunted=0 huntFailed=0 saveBytes=547362

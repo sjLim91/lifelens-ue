@@ -1,0 +1,4 @@
+JS d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 WASM d4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d
+public seed77-age119 [ 874, 1034 ] [ 875, 1034 ] saveInput 17876 saveM1 17872 shaM1 effc10b22a29f3f7dacac02887d72cca02fd4eff4b2d7a36e3e15bb61d019d48 m1restore/plus2-identical
+public seed77-age120 [ 874, 1034 ] [ 875, 1034 ] saveInput 17876 saveM1 17872 shaM1 08023d4c5ee651c17a8dc89f156fa45631347c5409b5a369f91e168c135d9e0f m1restore/plus2-identical
+public hunt-base [ 983, -1185 ] [ 982, -1185 ] saveInput 228063 saveM1 228518 shaM1 3e017c096ba13e20abaa1922f962aff2ae44b50cbe9c38579a07699401b7a0d4 m1restore/plus2-identical

@@ -1,0 +1,7 @@
+seed77 wet corner rejected: (48,-82)→(47,-81); dry diagonal caught: (0,-96)→(1,-95)
+seed77 seam blocked (-146,-193) to (-147,-192), result=-1
+seed77 seam admitted (-225,-256) to (-224,-257), result=0
+seed77 seam admitted (-225,-256) to (-224,-256), result=0
+hunt travel age=119 active=1 pos=(875,1034) start=(874,1034)
+hunt travel age=120 active=1 pos=(875,1034) start=(874,1034)
+control: ../e14/Source/LifeLensCore/tests/test_wildlife_subsistence.cpp:525: int main(): Assertion `!actual.pendingContext.active() && sameGridPos(actual.pos,from)' failed.

@@ -1,0 +1,21 @@
+day=0 m=480 wild=2 plantReceipts=0 foodDebitsWithHungerDecrease=0 huntTokens=0 hunted=0 huntFailed=0 saveBytes=17091
+plant-receipt m=512 resident=4 node=7511747364047919183 qty=1 inventory=0->1
+plant-receipt m=518 resident=3 node=4910042051224201274 qty=1 inventory=0->1
+plant-receipt m=1004 resident=1 node=5773016766217066463 qty=4 inventory=0->4
+food-debit/hunger-decrease m=1011 resident=1 inventory=4->3 hunger=0.831753->0.412776
+plant-receipt m=1010 resident=2 node=5773016766217066463 qty=3 inventory=0->3
+food-debit/hunger-decrease m=1021 resident=2 inventory=3->2 hunger=0.775399->0.356579
+food-debit/hunger-decrease m=1031 resident=3 inventory=1->0 hunger=0.700833->0.28168
+plant-receipt m=1066 resident=4 node=7588616286930413115 qty=5 inventory=0->5
+food-debit/hunger-decrease m=1076 resident=4 inventory=5->4 hunger=0.772617->0.353638
+food-debit/hunger-decrease m=1211 resident=4 inventory=4->3 hunger=0.490477->0.0714979
+food-debit/hunger-decrease m=1226 resident=2 inventory=2->1 hunger=0.597299->0.178479
+plant-receipt m=1630 resident=3 node=5773016766217066463 qty=4 inventory=0->4
+day=1 m=1920 wild=2 plantReceipts=6 foodDebitsWithHungerDecrease=12 huntTokens=0 hunted=0 huntFailed=0 saveBytes=180980
+hunt-selected m=2576 resident=3 token=118 target=13770472239755427845
+day=2 m=3360 wild=2 plantReceipts=11 foodDebitsWithHungerDecrease=25 huntTokens=1 hunted=1 huntFailed=0 saveBytes=246312
+day=3 m=4800 wild=2 plantReceipts=13 foodDebitsWithHungerDecrease=38 huntTokens=1 hunted=1 huntFailed=0 saveBytes=273534
+day=4 m=6240 wild=2 plantReceipts=17 foodDebitsWithHungerDecrease=53 huntTokens=1 hunted=1 huntFailed=0 saveBytes=319674
+day=5 m=7680 wild=2 plantReceipts=21 foodDebitsWithHungerDecrease=66 huntTokens=1 hunted=1 huntFailed=0 saveBytes=372066
+day=6 m=9120 wild=2 plantReceipts=24 foodDebitsWithHungerDecrease=80 huntTokens=1 hunted=1 huntFailed=0 saveBytes=414166
+day=7 m=10560 wild=2 plantReceipts=27 foodDebitsWithHungerDecrease=94 huntTokens=1 hunted=1 huntFailed=0 saveBytes=407332

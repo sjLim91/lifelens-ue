@@ -1,0 +1,6 @@
+seed77-age119-input.bin m=502 who=1 xy=874,1034 rawToken=1 route=0 hunger=1 inventoryPlant=0 stacks=0
+seed77-age119-public-wasm1.bin m=503 who=1 xy=875,1034 rawToken=1 route=1 hunger=1 inventoryPlant=0 stacks=0
+seed77-age120-input.bin m=502 who=1 xy=874,1034 rawToken=1 route=0 hunger=1 inventoryPlant=0 stacks=0
+seed77-age120-public-wasm1.bin m=503 who=1 xy=875,1034 rawToken=1 route=1 hunger=1 inventoryPlant=0 stacks=0
+hunt-base-before.bin m=2600 who=3 xy=983,-1185 rawToken=118 route=1 hunger=0.773232 inventoryPlant=0 stacks=7 prey=1
+hunt-base-public-wasm1.bin m=2601 who=3 xy=982,-1185 rawToken=0 route=0 hunger=0.224079 inventoryPlant=0 stacks=7 prey=0
