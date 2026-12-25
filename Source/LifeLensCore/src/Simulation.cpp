@@ -1314,6 +1314,13 @@ bool Simulation::advancePendingContext(
     // position; never complete against a stale point or switch prey silently.
     if(pending.kind==ContextActionKind::Civilization
        &&pending.civilization.intent==CivilizationIntent::Hunt){
+        // Retarget and move only for a live token. Settle the existing
+        // deadline before following the animal, without paying a hunt.
+        if(contextActionExpired(pending,world_.minute)){
+            completeContextAction(actor,runtime,pending.token,runtime.pos);
+            clearNavigation(runtime);
+            return false;
+        }
         const auto* animal=findSubsistenceAnimal(
             world_,pending.civilization.resourceNode);
         if(!animal ||!residentCanHuntSpecies(actor,animal->species)
@@ -2414,6 +2421,28 @@ bool Simulation::sleepFacilityHasCapacityFor(
         }else if(
             sameGridPos(other.pos,facility.pos)
             && other.plan[other.actionIndex].type==ActionType::EmergencyUse){
+            if(other.navigationHasTarget && !other.navigationArrived
+               && !other.navigationRouteFailed){
+                // The saved runtime holds a coordinate, not a facility ID.
+                // Do not infer an identity from a missing or ambiguous site.
+                const ConstructedFacility* destination=nullptr;
+                for(const auto& candidate:world_.facilities){
+                    if(!facilityProvidesSleep(candidate.kind)
+                       || !sameGridPos(other.navigationTarget,candidate.pos)) continue;
+                    if(destination!=nullptr){
+                        destination=nullptr;
+                        break;
+                    }
+                    destination=&candidate;
+                }
+                if(destination!=nullptr && destination->id!=facility.id
+                   && facilityOperationalAndActive(*destination)
+                   && settlementSleepFacilityGroundUsable(world_,*destination)){
+                    // An active approach to another recognized bed is not
+                    // occupancy of the bed on this step of the route.
+                    continue;
+                }
+            }
             targetsFacility=true;
         }
 

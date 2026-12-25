@@ -44,6 +44,8 @@ function Summary({
     ['시설', summary.facilitiesBefore, summary.facilitiesAfter],
     ['지식 사실', summary.techniqueFactsBefore, summary.techniqueFactsAfter],
     ['저장 자원', summary.storedUnitsBefore, summary.storedUnitsAfter],
+    ...(summary.naturalResourceTotal ? [['세계 자연 자원 총량',
+      summary.naturalResourceTotal.before, summary.naturalResourceTotal.after] as const] : []),
     ['주요 생애사건', summary.majorLifeEventsBefore, summary.majorLifeEventsAfter],
   ] as const;
   const sanitationChanged = summary.sanitationSitesBefore !== summary.sanitationSitesAfter;
@@ -142,7 +144,7 @@ function Summary({
 
       {resourceChanges.length > 0 && (
         <div className="fast-forward-change-group">
-          <h4>자연 자원 변화</h4>
+          <h4>관찰한 지점의 자연 자원 변화</h4>
           {resourceChanges.map((change) => (
             <div className="fast-forward-change-row" key={change.material}>
               <span>{formatMaterial(change.material)}</span>
@@ -150,6 +152,10 @@ function Summary({
             </div>
           ))}
         </div>
+      )}
+
+      {summary.resourceCoverageChanged && (
+        <p className="hint">관찰한 자원 지점이 달라졌습니다. 한 시점에만 보인 지점은 종류별 증감에서 제외했습니다.</p>
       )}
 
       {sanitationChanged && (
@@ -162,7 +168,7 @@ function Summary({
         </div>
       )}
 
-      {!sanitationChanged
+      {!sanitationChanged && !summary.resourceCoverageChanged
         && metrics.every(([, before, after]) => before === after)
         && summary.newResidents.length === 0
         && summary.newlyDeceased.length === 0
