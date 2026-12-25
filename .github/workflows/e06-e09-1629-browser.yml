@@ -24,12 +24,15 @@ jobs:
             sleep 10
           done
           test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722469322 --jq .conclusion)" = success
-      - name: Retrieve the exact public baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51721441897
+          github-token: '${{ github.token }}'
+          path: baseline
+      - name: Verify baseline runtime equals actual public Pages79882f0
         run: |
           set -eu
-          mkdir -p baseline
-          curl -fsSLo baseline/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/79882f0bf427f8b1f9280a30e83816969ee9b53e/runtime/lifelens_core.js
-          curl -fsSLo baseline/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/79882f0bf427f8b1f9280a30e83816969ee9b53e/runtime/lifelens_core.wasm
           echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  baseline/lifelens_core.js' | sha256sum -c -
           echo '7957b3cf2730314ed5bbbbd1ce993a866c1899260afbfaddd080f05353928236  baseline/lifelens_core.wasm' | sha256sum -c -
       - uses: actions/download-artifact@v4
