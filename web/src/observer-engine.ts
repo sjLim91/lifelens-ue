@@ -813,7 +813,15 @@ export function startObserverEngine(): () => void {
     const previousSeed = previousCore.worldOverview().worldSeed;
     const previousOrigin = activeEarthOrigin;
     if (!previousSeed || !lastDurableCheckpoint) {
-      storageStatus('기존 월드의 저장본이 아직 확인되지 않았습니다. 현재 월드를 유지합니다.');
+      // Refusing replacement does not repair a failed save. Keep its cause
+      // visible; a generic notice is cleared only by a later matching commit.
+      const seed = typeof previousSeed === 'string' && previousSeed ? previousSeed : undefined;
+      const failure = storageNotice?.failedSave;
+      if (!failure || failure.generation !== storageWorld
+          || (seed !== undefined && failure.seed !== undefined && failure.seed !== seed)) {
+        storageStatus('기존 월드의 저장본이 아직 확인되지 않았습니다. 현재 월드를 유지합니다.',
+          undefined, { seed, generation: storageWorld });
+      }
       return false;
     }
     // The dedicated same-seed operation retains its stricter origin and time contract.
