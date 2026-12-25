@@ -95,6 +95,7 @@ try {
       onWorldVisibility: () => calls.push('resume'),
       replayCurrentSeed: seed => { calls.push(['existing-replay',seed]); },
       initialDurable:options.noPrior ? null : A,
+      storageNotice: null,
       ownedCore:predecessor,
       fastForwardRunning: running,
       viewNavigationPending: false,
@@ -259,7 +260,7 @@ try {
   const timerBegin = periodicGuard >= 0 ? periodicGuard : intervalBegin;
   const timerEnd = engine.indexOf('}, 15000);', timerBegin) + '}, 15000);'.length;
   assert(saveBegin >= 0 && saveEnd > saveBegin && timerBegin >= 0 && timerEnd > timerBegin);
-  function navigationFixture({ready = true, running = false} = {}) {
+  function navigationFixture({ready = true, running = false, overview} = {}) {
     const calls = [];
     let finish;
     let reject;
@@ -269,7 +270,7 @@ try {
     const deps = {
       worldSession: { saveWorld: () => { calls.push('capture'); return 'AA=='; } },
       stopped: false,
-      ownedCore: { worldOverview: () => ({ worldSeed: '12345', minute }) },
+      ownedCore: { worldOverview: overview ?? (() => ({ worldSeed: '12345', minute })) },
       worldWriterLease: { active: true },
       activeEarthOrigin: null,
       pendingSaves: Promise.resolve(),
@@ -301,8 +302,9 @@ try {
       + 'storageNotice = message === null ? null : { order, failedSave }; reportStorage(message); };\n'
       + engine.slice(saveBegin, saveEnd)
       + engine.slice(replayBegin, replayEnd)
+      + engine.slice(engine.indexOf('function startExplicitNewWorld('), engine.indexOf('function resetAfterWorldCreated('))
       + engine.slice(timerBegin, timerEnd)
-      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow,saveCheckpoint,replayCurrentSeed};')(...Object.values(deps));
+      + '\nreturn {navigateAfterViewCheckpoint,onWorldPageHide,onWorldPageShow,saveCheckpoint,replayCurrentSeed,startExplicitNewWorld};')(...Object.values(deps));
     return { ...api, calls, finish, reject, tickCheckpoint, revoke: () => { deps.worldWriterLease.active = false; },
       setMinute: value => { minute = value; } };
   }
@@ -407,6 +409,41 @@ try {
   assert.deepEqual(noticeHistory(), beforeReplay, 'a refused replay must not hide the first save failure');
   assert.equal(noDurable.calls.filter(call => Array.isArray(call) && call[0] === 'write').length, 1);
 
+  for (const earth of [null, {latitudeDeg:35,longitudeDeg:129}]) {
+    assert.equal(noDurable.startExplicitNewWorld('98765', earth), false);
+    assert.deepEqual(noticeHistory(), beforeReplay, 'a refused world replacement must retain the actual failure reason');
+  }
+  const awaitingFirst = navigationFixture();
+  assert.equal(awaitingFirst.startExplicitNewWorld('98765', null), false);
+  const waitingNotices = () => awaitingFirst.calls.filter(c => Array.isArray(c) && c[0] === 'error');
+  assert.match(waitingNotices().at(-1)[1], /저장본이 아직 확인되지/);
+  assert(!awaitingFirst.calls.some(c => Array.isArray(c) && c[0] === 'write'));
+  const firstRetry = awaitingFirst.saveCheckpoint(1000);
+  await settle();
+  assert.notEqual(waitingNotices().at(-1)[1], null, 'a pending write is not durable');
+  awaitingFirst.finish();
+  assert.equal(await firstRetry, true);
+  assert.deepEqual(waitingNotices().at(-1), ['error', null], 'resolved missing-checkpoint warning must clear on commit');
+
+  // A failed overview has a document generation even before a seed is known.
+  let canReadSeed = false;
+  const capture = navigationFixture({overview: () => canReadSeed
+    ? {worldSeed:'12345', minute:591} : {minute:591}});
+  const captureNotices = () => capture.calls.filter(c => Array.isArray(c) && c[0] === 'error');
+  assert.equal(await capture.saveCheckpoint(1000), false);
+  const missingSeed = captureNotices();
+  assert.equal(missingSeed.length, 1);
+  assert.match(missingSeed[0][1], /Core 월드 시드가 없습니다/);
+  canReadSeed = true;
+  assert.equal(await capture.replayCurrentSeed('12345'), false);
+  assert.deepEqual(captureNotices(), missingSeed, 'replay refusal keeps the original capture failure');
+  assert.equal(capture.calls.filter(c => Array.isArray(c) && c[0] === 'write').length, 0);
+  const retry = capture.saveCheckpoint(1001);
+  await settle();
+  assert.deepEqual(captureNotices(), missingSeed, 'pending retry cannot clear a failed capture');
+  capture.finish();
+  assert.equal(await retry,true);
+  assert.deepEqual(captureNotices().at(-1),['error', null], 'committed retry clears the stale warning');
   const unconfirmed = navigationFixture();
   assert.equal(await unconfirmed.replayCurrentSeed('12345'), false);
   assert(unconfirmed.calls.some(call => Array.isArray(call) && call[0] === 'error'

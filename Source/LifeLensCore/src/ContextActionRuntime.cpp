@@ -1063,6 +1063,14 @@ bool Simulation::completeContextAction(
                         || pending.parentingAction==ParentingAction::Bathe)
                        && competing.parentingAction==ParentingAction::Feed)
                         continue;
+                    // Arbitration retires this action and its own route, not
+                    // another physical plan or a continuing escort obligation.
+                    auto& other=runtimeEntry.second;
+                    if(competing.hasSpatialTarget &&other.navigationHasTarget
+                       &&sameGridPos(other.navigationTarget,competing.targetPos)
+                       &&other.plan.empty() &&!other.dependentEscort.active()
+                       &&!other.gatherProspect.active() &&!other.tradeJourney.active)
+                        clearNavigation(other);
                     competing.clear();
                 }
             }

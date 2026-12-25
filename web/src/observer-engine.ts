@@ -207,7 +207,7 @@ export function startObserverEngine(): () => void {
   let storageWorld = 0;
   let retainedOrdinaryExitGeneration: number | null = null;
   let seedReplayOperation: AbortController | null = null;
-  type FailedSaveWorld = { seed: string; generation: number };
+  type FailedSaveWorld = { seed: string | undefined; generation: number };
   let storageNotice: { order: number; failedSave?: FailedSaveWorld } | null = null;
   let worldWriterLease: WorldWriterLease | null = null;
 
@@ -255,9 +255,9 @@ export function startObserverEngine(): () => void {
         earthOrigin: activeEarthOrigin,
       };
     } catch (error) {
-      storageStatus('자동 저장 실패: ' + String(error), saveOrder, captureSeed
-        ? { seed: captureSeed, generation: saveGeneration }
-        : undefined);
+      storageStatus('자동 저장 실패: ' + String(error), saveOrder, {
+        seed: captureSeed, generation: saveGeneration,
+      });
       return Promise.resolve(false);
     }
     // pagehide cannot wait for IndexedDB's asynchronous open/read/write.
@@ -283,7 +283,8 @@ export function startObserverEngine(): () => void {
       // A durable commit only clears an older save failure for this world.
       const failure = storageNotice?.failedSave;
       if (saveGeneration === storageWorld
-          && failure?.generation === saveGeneration && failure.seed === checkpoint.worldSeed) {
+          && failure?.generation === saveGeneration
+          && (failure.seed === undefined || failure.seed === checkpoint.worldSeed)) {
         storageStatus(null, saveOrder);
       }
       return true;
@@ -699,7 +700,8 @@ export function startObserverEngine(): () => void {
           // A failed first autosave left a live world, not a confirmed checkpoint.
           // A rejected replay must not replace that document's save warning.
           const failure = storageNotice?.failedSave;
-          if (!failure || failure.generation !== generation || failure.seed !== worldSeed) {
+          if (!failure || failure.generation !== generation
+              || (failure.seed !== undefined && failure.seed !== worldSeed)) {
             storageStatus('현재 월드의 저장본을 확인하지 못해 시드 재현을 시작하지 않았습니다. 저장이 확인되기 전에는 탭을 닫지 마세요.',
               undefined, { seed: worldSeed, generation });
           }
@@ -811,7 +813,15 @@ export function startObserverEngine(): () => void {
     const previousSeed = previousCore.worldOverview().worldSeed;
     const previousOrigin = activeEarthOrigin;
     if (!previousSeed || !lastDurableCheckpoint) {
-      storageStatus('기존 월드의 저장본이 아직 확인되지 않았습니다. 현재 월드를 유지합니다.');
+      // Refusing replacement does not repair a failed save. Keep its cause
+      // visible; a generic notice is cleared only by a later matching commit.
+      const seed = typeof previousSeed === 'string' && previousSeed ? previousSeed : undefined;
+      const failure = storageNotice?.failedSave;
+      if (!failure || failure.generation !== storageWorld
+          || (seed !== undefined && failure.seed !== undefined && failure.seed !== seed)) {
+        storageStatus('기존 월드의 저장본이 아직 확인되지 않았습니다. 현재 월드를 유지합니다.',
+          undefined, { seed, generation: storageWorld });
+      }
       return false;
     }
     // The dedicated same-seed operation retains its stricter origin and time contract.
