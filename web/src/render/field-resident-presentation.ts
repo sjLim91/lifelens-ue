@@ -2,6 +2,7 @@ import {stridePlan,travel,type Crossing,type FootTrack} from './field-walk';
 import { gestureFor } from './field-figure-gesture';
 import type { FigureCondition } from './field-figure-motion';
 import type { FieldSpritePainter } from './field-asset-atlas';
+import { drawFieldPlantFoodCargo, fieldPlantFoodStoreKey } from './field-plant-food-cargo';
 import { drawFieldWoodCargo, fieldWoodStoreToken } from './field-wood-cargo';
 import { drawFieldCopperChargeCargo, fieldCopperChargeKey } from './field-copper-charge-cargo';
 import type { CivilizationWorldPayload, PhysicalArtifact, Resident, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
@@ -27,6 +28,7 @@ export interface FieldResidentFrame {
   tool?:PhysicalArtifact|null;
   woodCargo?:true;
   copperChargeCargo?:true;
+  plantFoodCargo?:true;
 }
 export interface FieldResidentPalette {
   faceShape?:number;
@@ -194,7 +196,7 @@ interface MotionMemory {
   coreSample?:CoreMotionSample;
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
   woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
-  copperChargeKey?:string;copperChargeMotion?:string;copperChargeMinute?:number;
+  observedCargoKey?:string;observedCargoMotion?:string;observedCargoMinute?:number;
 }
 /**
  * A new Core position is evidence of displacement, but target/intent alone
@@ -270,14 +272,15 @@ export class FieldResidentMotion {
       &&r.gridX===x&&r.gridY===y&&prev?.x===x&&prev?.y===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
-    const copperChargeKey=validPosition&&r.gridX===x&&r.gridY===y
-      ?fieldCopperChargeKey(r,world,worldMinute):undefined;
-    const copperChargeMinute=copperChargeKey===undefined?undefined:worldMinute;
-    const priorCopperMinute=prev?.copperChargeMinute;
-    const copperClockValid=copperChargeMinute!==undefined&&priorCopperMinute!==undefined
-      &&copperChargeMinute>=priorCopperMinute;
-    let copperChargeMotion=copperClockValid&&copperChargeKey===prev?.copperChargeMotion
-      ?prev?.copperChargeMotion:undefined;
+    const exactGrid=validPosition&&r.gridX===x&&r.gridY===y;
+    const foodKey=exactGrid?fieldPlantFoodStoreKey(r,world,worldMinute):undefined;
+    const observedCargoKey=foodKey??(exactGrid?fieldCopperChargeKey(r,world,worldMinute):undefined);
+    const observedCargoMinute=observedCargoKey===undefined?undefined:worldMinute;
+    const priorCargoMinute=prev?.observedCargoMinute;
+    const cargoClockValid=observedCargoMinute!==undefined&&priorCargoMinute!==undefined
+      &&observedCargoMinute>=priorCargoMinute;
+    let observedCargoMotion=cargoClockValid&&observedCargoKey===prev?.observedCargoMotion
+      ?prev?.observedCargoMotion:undefined;
     const targeting=p?.active===true&&p.phase==='Moving'
       &&p.hasTargetGrid===true&&finite(p.targetGridX)&&finite(p.targetGridY);
     const goal=targeting?fieldHeading(p!.targetGridX!-x,p!.targetGridY!-y):null;
@@ -310,16 +313,22 @@ export class FieldResidentMotion {
           movementAt=nowMs;
           woodMotionToken=woodStoreToken===prev.woodStoreToken?woodStoreToken:undefined;
           // A render-space step must also be from a newer exact Core position
-          // under the same actor, destination, issued token, and charge size.
-          copperChargeMotion=copperClockValid&&copperChargeMinute!>priorCopperMinute!
-            &&copperChargeKey===prev.copperChargeKey?copperChargeKey:undefined;
+          // under the same actor, destination, issued token, and carried quantity.
+          observedCargoMotion=cargoClockValid&&observedCargoMinute!>priorCargoMinute!
+            &&observedCargoKey===prev.observedCargoKey?observedCargoKey:undefined;
         } else if(dist>3 || nowMs-prev.lastSeenAt>5000) {
           // Teleport/fast-forward/stale observation: do not invent footsteps.
           movementAt=Number.NEGATIVE_INFINITY;
           woodMotionToken=undefined;
-          copperChargeMotion=undefined;
+          observedCargoMotion=undefined;
           facing=goal??facing;
-        } else if(goal && nowMs-movementAt>Math.max(360,walkingWindow)) facing=goal;
+        } else {
+          // Retain a proven load across adjacent integer-grid samples only.
+          // The existing recentMove gate decides whether a walk is painted;
+          // cargo does not extend it or survive loss/change of the live task.
+          if(foodKey&&cargoClockValid&&(goal===null||observedCargoMinute!-priorCargoMinute!>1))observedCargoMotion=undefined;
+          if(goal&&nowMs-movementAt>Math.max(360,walkingWindow))facing=goal;
+        }
       }
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
@@ -329,10 +338,10 @@ export class FieldResidentMotion {
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
-        copperChargeMotion=undefined;
+        observedCargoMotion=undefined;
       }
       this.positions.set(r.id,{x,y,facing,path:Number.isFinite(movementAt)?path:undefined,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample,
-        copperChargeKey,copperChargeMotion,copperChargeMinute});
+        observedCargoKey,observedCargoMotion,observedCargoMinute});
     }
     const recentMove=validPosition&&r.hasPosition!==false
       &&nowMs-movementAt>=0&&nowMs-movementAt<=walkingWindow;
@@ -341,7 +350,7 @@ export class FieldResidentMotion {
       ...(path?.heading?{displayFacing:turnView(path.heading,facing,nowMs-movementAt)}:{}),
       ...(path?travel(path,{x,y},nowMs-movementAt):{step:((nowMs-walkStarted)%560)/560}),
       ...(woodMotionToken ? {woodCargo:true as const} : {}),
-      ...(copperChargeMotion ? {copperChargeCargo:true as const} : {}),
+      ...(observedCargoMotion ? (foodKey ? {plantFoodCargo:true as const} : {copperChargeCargo:true as const}) : {}),
     };
     const action=stationaryAssist&&assistAction?assistAction
       :sleepAction??washAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
@@ -456,8 +465,8 @@ export function drawFieldResident(
     const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,
       frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
       frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,{
-        ...fieldFigureCondition(r),track:frame.track,gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo,
-        grip:frame.tool||frame.woodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
+        ...fieldFigureCondition(r),track:frame.track,gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo||frame.plantFoodCargo,
+        grip:frame.tool||frame.woodCargo||frame.plantFoodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,
       });
     // Never substitute a standing body for confirmed sleep while its sheet loads.
     if(!painted && frame.pose!=='idle' && frame.pose!=='restLow' && !sleep){
@@ -475,6 +484,7 @@ export function drawFieldResident(
       drawFieldArtifact(ctx,frame.tool);
       ctx.restore();
     }
+    if(painted && frame.pose==='walk' && frame.plantFoodCargo && grip)drawFieldPlantFoodCargo(ctx,grip);
     if(painted && frame.pose==='walk' && frame.woodCargo)drawFieldWoodCargo(ctx,frame.step,side,grip);
     if(painted && frame.pose==='walk' && frame.copperChargeCargo)drawFieldCopperChargeCargo(ctx,frame.step);
     // Until the matching base sheet is ready, keep the ground contact only.
