@@ -1,0 +1,52 @@
+name: C03 로더 실제 Chromium 503 양방향 및 정상 대조
+on:
+  push:
+    branches: [validation/c03-runtime-pair-1225]
+    paths: ['Tools/validation/c03-runtime-pair-browser.mjs','.github/workflows/c03-runtime-pair-browser.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  real-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '5c025238cc7f211f5bef451cb0ab98a3f60c191c', path: stock, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '229daf60765d6ee805937aed7a11d25e535bb81a', path: candidate, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          ref: '710ed611e77ca278271003bca6601351a324c0df'
+          path: exact-pages
+          sparse-checkout: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Pin published Core and build unmodified stock and candidate Web
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmp stock/web/package-lock.json candidate/web/package-lock.json
+          cd exact-pages/runtime
+          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c -
+          echo 'd4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d  lifelens_core.wasm' | sha256sum -c -
+          cd ../..
+          (cd candidate/web && npm ci --ignore-scripts --no-audit --no-fund)
+          ln -s "$PWD/candidate/web/node_modules" stock/web/node_modules
+          for arm in stock candidate; do
+            (cd "$arm/web" && VITE_LIFELENS_RUNTIME_FLOOR=89d6586c2474686488f66328dd8a2d7c36a4336c npm run build)
+          done
+      - name: Give real product each matching fault and a healthy control in separate Chrome profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arm in stock candidate; do
+            for scenario in js-fails wasm-fails normal; do
+              node Tools/validation/c03-runtime-pair-browser.mjs "$arm" "$scenario"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: c03-runtime-pair-true-browser, path: loader-proof/, if-no-files-found: warn, retention-days: 30}
