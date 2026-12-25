@@ -5758,7 +5758,9 @@ void Simulation::step(){
             // The same actual sleep decision that suppresses firsthand
             // visual perceptions also governs this direct sighting. Threat
             // detection and a feasible escape still run immediately.
-            if(!escaping && sleepMayContinue)
+            // Preserve the original order when the existing urgent-need
+            // rule already requires this sleep action to end this minute.
+            if(!escaping && sleepMayContinue && !sleepInterruptedByUrgentNeed(c))
                 deferredVision.predatorSighting=rememberSighting;
             else rememberSighting();
             if(escaping){

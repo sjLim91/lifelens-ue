@@ -288,6 +288,16 @@ static void verifyActualSleepPredatorWitness()
             <<" sleep="<<sleeping<<" recovery="<<(before-resident.needs.sleep)
             <<" sightings="<<sightings<<" pos=("<<now.x<<","<<now.y<<")"<<std::endl;
         assert(resident.health.injurySeverity==injury);
+        if(arm==4){
+            const auto& logs=sim.logs();
+            const auto sight=std::find_if(logs.begin(),logs.end(),[](const auto& s){
+                return s.find("직접 목격하고 대피")!=std::string::npos;
+            });
+            const auto wake=std::find_if(logs.begin(),logs.end(),[](const auto& s){
+                return s.find("preempted current activity for critical survival need")!=std::string::npos;
+            });
+            assert(sight!=logs.end()&&wake!=logs.end()&&sight<wake);
+        }
         if(arm==2 ||arm==3 ||arm==4){assert(!sleeping&&sightings==1);}else{
             assert(sleeping&&resident.needs.sleep<before&&sameGridPos(now,grid));
             pass &= sightings==0;
