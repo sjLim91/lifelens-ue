@@ -29,6 +29,12 @@
 - K04 14원본/503 diff 항목·exact CI/보류, 2원본 바이트 미접근. K10 28 모델 카드/30 source blob 및 참조140/140 원래 결과 동일, 실제 제품 과학 계수 미채택. C03 337만 자 원본 재생 및 과거 동일 원본 Chrome, 현행 주소 전환 제한. P18 실제 30일 시간 분류와 미관측 구분. [#1179 12:51](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8055132655). 전체 127/24와 기존 역사 인수 유지.
 - #1608 새 통합 head a4f4fcfa(원래 exact a14176dc 5/5 보존), #1614/#1615/#1616/#1619/#1620 Core exact 후보 및 공식 장기 경계; #1623 기존 생성 자원 좌표 권위 다음 후보. #1618·#1621 정확한 Web 및 실제 Chrome 성공, 최신 Core 동일 입력 대조 후 통합. #1622 3D 렌더 실패 원본 보존. 인계 뒤 독립 후속 지속; 세션은 재개 시 실제 조회.
 
+## 2026-12-25 13:13 KST — Core/제품 통합 및 독립 검증
+
+- #1618 D17·#1621 D16·#1626 C04 각각 실제 후보/공식 및 공개 외부 Chrome 확인. #1608 최신 통합 a4f4fcfa 공식5/5+실제 Chrome6/6, main cf17faf1, runtime release 성공. [Pages preview](https://github.com/sjLim91/lifelens-ue/actions/runs/51721725371), 공개 Pages79882f0b 및 [외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/51721863049) 정확 확인.
+- K03 현재 트리·공개 자산/loader family 전수, K02 공개 호출 및 21권위 경계, P12 기존 자연 아동 사망/물 고갈 통제 근거 연결. [#1179 13:05](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8055439723). 신규 물리·사망·영속 계약 없음. 127/24/172과 과거 인수 집계 보존.
+- #1615 장기 수면 회귀 실패(시드874213955 15839>14905) 보류. #1616 corrected ccebe709 기존 비축2 재검사 실제 복원/정산+Chrome12/12, 새 official Core/장기 대기. #1619 prior exact5/5 뒤 최신 Core 병합 기준 후보 준비. #1631 공식 및 Chrome6/6·새 Core 원본 재생 후 main e49f61c4 병합, Pagesdfb6da15·외부 Chrome51722187512 성공. #1630 실제 기록 출처 표시 official3/3·Chrome8/8·새 Core4/4, main46243fb8/Pages016cb5d2/외부 Chrome51722514092 성공. #1620/#1625 생애 기록/정서·#1629 생성 자원 권위 통합(원본 #1614/#1623 보존)·#1632 수면 직접 목격 실제 RED→후보 scope. #1627 정확4/4·Chrome, 모바일605초×2 진행. #1628/#1630 A03 실제 기록, 원래 #1631 증거는 해당 장부 행. #1619 새1e1eebe2 및 #1629 새1791ce04는 old head 보존한 최신 Core 병합 후 별도 공식 게이트. L01/L02 생식의 관계·고정 기간 제약은 실제64조건/실물 토큰 검증 완료, 새 기회/RNG/구형 v9 식별 계약의 별도 격리 시험 승인 대기. 다른 업무는 계속. 다음 정확 Core 및 공개 기준 대조 후 순차 통합. 모든 세션은 실제 조회 및 즉시 다음 독립 과제 배정.
+
 ## 2026-12-25 00:34 KST — D17 일수 건너뛰기 결과 안내
 
 - [#1602](https://github.com/sjLim91/lifelens-ue/pull/1602) 제품 기준 [`684bf687`](https://github.com/sjLim91/lifelens-ue/commit/684bf68747cbb2041951c769d5ac56c69d2b6b5d), [Pages 배포](https://github.com/sjLim91/lifelens-ue/actions/runs/51613920357) `1214cb47`. 기존 Core와 저장 형식은 유지했다. 검증 범위는 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)의 D17 행에 기록했다.
