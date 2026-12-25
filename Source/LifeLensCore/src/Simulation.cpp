@@ -1442,12 +1442,13 @@ bool Simulation::advancePendingContext(
 
     const bool ordinaryRetrieve=pending.kind==ContextActionKind::Civilization
         &&pending.civilization.intent==CivilizationIntent::Retrieve;
-    const bool materialDelivery=pending.kind==ContextActionKind::Civilization
+    const bool constructionTrip=pending.kind==ContextActionKind::Civilization
         &&pending.civilization.intent==CivilizationIntent::Craft
-        &&pending.civilization.facilityAction==FacilityBuildAction::DeliverMaterial;
-    // Expired resource trips cannot keep travelling. Settle the original
-    // token before navigation, without delivering or debiting material.
-    if((pending.gatherGoal.active() || ordinaryRetrieve || materialDelivery)
+        &&(pending.civilization.facilityAction==FacilityBuildAction::DeliverMaterial
+           ||pending.civilization.facilityAction==FacilityBuildAction::Work);
+    // Settle expired trips before navigation, without crediting delivery
+    // or labor or disturbing the site's previously credited progress.
+    if((pending.gatherGoal.active() || ordinaryRetrieve || constructionTrip)
        &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
         clearNavigation(runtime);
