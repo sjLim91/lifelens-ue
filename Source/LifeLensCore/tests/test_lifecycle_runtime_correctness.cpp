@@ -376,6 +376,7 @@ int main()
         const CharacterId male=snapshot.world.characters[0].id;
         const CharacterId female=snapshot.world.characters[2].id;
         const GridPos expectedPosition=snapshot.runtime[female].pos;
+        const double livingFatherJoy=findCharacterById(snapshot,male)->emotion.joy;
         snapshot.world.minute=PregnancyGestationMinutes-1;
         CHECK(snapshot.households.create(700,{male,female}));
         CHECK(snapshot.pregnancies.start(female,male,0)!=nullptr);
@@ -384,6 +385,8 @@ int main()
         sim.step();
         CHECK(sim.world().characters.size()==5);
         const BirthRecord& birth=sim.births().all().back();
+        CHECK(findCharacterById(sim,male)->emotion.joy>livingFatherJoy);
+        CHECK(sim.relationships().find(male,birth.childId) && sim.relationships().find(birth.childId,male));
         GridPos childPosition{};
         CHECK(sim.runtimePosition(birth.childId,childPosition));
         CHECK(childPosition.x==expectedPosition.x && childPosition.y==expectedPosition.y);
@@ -393,6 +396,58 @@ int main()
         CHECK(std::abs(child->baseMetabolism-1.0)<1e-12);
         CHECK(std::abs(child->baseSleepTendency-1.0)<1e-12);
         CHECK(std::abs(child->metabolism-lifeStageProfile(LifeStage::Baby).metabolismMultiplier)<1e-12);
+    }
+
+    // A posthumous birth changes the family tree, not the social experience of
+    // someone who died before the child existed. Existing history is retained.
+    {
+        Simulation sim(40404);
+        sim.setupNewGame();
+        auto before=sim.captureSnapshot();
+        const auto father=before.world.characters[0].id;
+        const auto other=before.world.characters[1].id;
+        const auto mother=before.world.characters[2].id;
+        before.world.minute=PregnancyGestationMinutes-1;
+        CHECK(before.pregnancies.start(mother,father,0)!=nullptr);
+        for(const auto id:{father,other}){
+            auto* person=findCharacterById(before,id);
+            person->alive=false;
+            person->deathMinute=before.world.minute-1;
+        }
+        const double oldJoy=findCharacterById(before,father)->emotion.joy;
+        const double oldTrust=0.78;
+        before.relationships.getOrCreate(father,mother).trust=oldTrust;
+        const double maternalJoy=findCharacterById(before,mother)->emotion.joy;
+        CHECK(sim.restoreSnapshot(before));
+
+        std::vector<std::uint8_t> initial;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),initial));
+        Simulation replay(0);
+        SimulationStateSnapshot restored;
+        CHECK(decodeSimulationSnapshot(initial,restored) && replay.restoreSnapshot(restored));
+        sim.step();
+        replay.step();
+        CHECK(sim.births().all().size()==1);
+        const auto& birth=sim.births().all().front();
+        const auto id=birth.childId;
+        CHECK(birth.parentA==mother && birth.parentB==father);
+        CHECK(sim.genealogy().isDirectParent(father,id));
+        CHECK(containsCharacterId(findCharacterById(sim,father)->childrenIds,id));
+        CHECK(sim.relationships().find(father,mother)->trust==oldTrust);
+        CHECK(findCharacterById(sim,mother)->emotion.joy>maternalJoy);
+        CHECK(findCharacterById(sim,father)->emotion.joy==oldJoy);
+        CHECK(sim.relationships().find(mother,id) && sim.relationships().find(id,mother));
+        for(const auto deceased:{father,other}){
+            CHECK(!sim.relationships().find(deceased,id));
+            CHECK(!sim.relationships().find(id,deceased));
+        }
+        std::vector<std::uint8_t> a,b;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),a));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b) && a==b);
+        CHECK(decodeSimulationSnapshot(a,restored) && replay.restoreSnapshot(restored));
+        sim.step(); replay.step();
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),a));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b) && a==b);
     }
 
     // Daily natural death closes runtime, active gestational pregnancy and household membership.

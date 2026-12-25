@@ -4934,6 +4934,8 @@ void Simulation::updatePregnanciesAndBirths()
         recordLifeEvent(partner->lifeHistory,LifeEventType::ChildBorn,world_.minute,{childId,gestationalId});
 
         for(const auto& existing:world_.characters){
+            // Biological parentage was recorded above; a deceased resident cannot meet this child.
+            if(!existing.alive) continue;
             Relationship& childToExisting=relationships_.getOrCreate(childId,existing.id);
             Relationship& existingToChild=relationships_.getOrCreate(existing.id,childId);
             const bool isParent=existing.id==gestationalId || existing.id==partnerId;
