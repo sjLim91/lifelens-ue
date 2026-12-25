@@ -17,6 +17,12 @@
 - 실제 C02/K08 공개 Chrome 정상 저장·복원 증거와 E10/E07/L03 현재 WASM 비교를 기존 행에 추가. K04 원본 14 PR과 두 remote branch 처분 대조. [12/25 실제 재개·검증 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8054694866).
 - 제품 좁은 새 후보 #1607 K02 head1756614e, #1608 E14 head a14176dc, 각각 격리 RED→GREEN, 공식 정확 head 진행 중. 실제 병합·배포 아님. 독립 L07, E07/E21, C03/C04 대형 공개 저장, K03 기존 외형 후보 이어 진행. 기존 #1604 원본 및 #1600 재병합 금지.
 
+## 2026-12-25 12:37 KST — 실제 공개와 후속 구현 인계
+
+- #1609 D05/D06 exact2f32ad05 공식4/4·동일 저장/카메라 Chrome 전후, main `35da51353bcb0f5bbfa47047814cb56282322685`, Pages `d942d57b17e5d951891afd32a516cd3845648fa6`, [외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/51718021271) 정확 자산·Core89d6586c·인구4·오류0. 좁은 표현만 확인, 전체 시각 인수 아님.
+- C04 대형 저장/실제 quota 복구, L09/P18 자연 출생 30일, E21 자연 먹이망 증거를 해당 장부 행에 연결했다. [#1179 12:36](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8054849725). #1575는 이미 #1604 합본 병합됐다. 127 활성/24 보류 및 역사적 인수 그대로.
+- #1607·#1608 공식 4/5, 실제 후보 WASM 확인(후자의 정상 Chrome 성공), Core 장기 검사 진행. D14 #1611 e077ced9·C03 #1612 229daf60 각 분리 제품 초안과 후속 검증. E06 기존 자원 좌표 권위 오류 RED, L09 응급 수유 격리 및 #1504 기존 수면 회귀 재평가 진행. 각 인계 즉시 신규 독립 업무 재배정; 실제 가동 상태는 재개 시 조회.
+
 ## 2026-12-25 00:34 KST — D17 일수 건너뛰기 결과 안내
 
 - [#1602](https://github.com/sjLim91/lifelens-ue/pull/1602) 제품 기준 [`684bf687`](https://github.com/sjLim91/lifelens-ue/commit/684bf68747cbb2041951c769d5ac56c69d2b6b5d), [Pages 배포](https://github.com/sjLim91/lifelens-ue/actions/runs/51613920357) `1214cb47`. 기존 Core와 저장 형식은 유지했다. 검증 범위는 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)의 D17 행에 기록했다.
