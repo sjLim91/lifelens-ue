@@ -23,6 +23,12 @@
 - C04 대형 저장/실제 quota 복구, L09/P18 자연 출생 30일, E21 자연 먹이망 증거를 해당 장부 행에 연결했다. [#1179 12:36](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8054849725). #1575는 이미 #1604 합본 병합됐다. 127 활성/24 보류 및 역사적 인수 그대로.
 - #1607·#1608 공식 4/5, 실제 후보 WASM 확인(후자의 정상 Chrome 성공), Core 장기 검사 진행. D14 #1611 e077ced9·C03 #1612 229daf60 각 분리 제품 초안과 후속 검증. E06 기존 자원 좌표 권위 오류 RED, L09 응급 수유 격리 및 #1504 기존 수면 회귀 재평가 진행. 각 인계 즉시 신규 독립 업무 재배정; 실제 가동 상태는 재개 시 조회.
 
+## 2026-12-25 12:53 KST — 실제 제품·기반 계약 대조
+
+- #1611 D14 main588e3cb3/Pages4e9dfb8d, #1612 C-03 로더 main0ebac84a/Pages1e4d0f63, #1617 C04 main5cb1b49e/Pages6fbb77ed 실제 공식·후보 Chrome·공개 외부 확인. 해당 장부 행에 증거 연결. #1607 K02 main57b33f60, 공식 후보5/5/실제 Chrome, 런타임 릴리스와 Pages b50990f4, [외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/51720025130) 정확 제품/Core/주민4·오류0 확인.
+- K04 14원본/503 diff 항목·exact CI/보류, 2원본 바이트 미접근. K10 28 모델 카드/30 source blob 및 참조140/140 원래 결과 동일, 실제 제품 과학 계수 미채택. C03 337만 자 원본 재생 및 과거 동일 원본 Chrome, 현행 주소 전환 제한. P18 실제 30일 시간 분류와 미관측 구분. [#1179 12:51](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8055132655). 전체 127/24와 기존 역사 인수 유지.
+- #1608 새 통합 head a4f4fcfa(원래 exact a14176dc 5/5 보존), #1614/#1615/#1616/#1619/#1620 Core exact 후보 및 공식 장기 경계; #1623 기존 생성 자원 좌표 권위 다음 후보. #1618·#1621 정확한 Web 및 실제 Chrome 성공, 최신 Core 동일 입력 대조 후 통합. #1622 3D 렌더 실패 원본 보존. 인계 뒤 독립 후속 지속; 세션은 재개 시 실제 조회.
+
 ## 2026-12-25 00:34 KST — D17 일수 건너뛰기 결과 안내
 
 - [#1602](https://github.com/sjLim91/lifelens-ue/pull/1602) 제품 기준 [`684bf687`](https://github.com/sjLim91/lifelens-ue/commit/684bf68747cbb2041951c769d5ac56c69d2b6b5d), [Pages 배포](https://github.com/sjLim91/lifelens-ue/actions/runs/51613920357) `1214cb47`. 기존 Core와 저장 형식은 유지했다. 검증 범위는 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)의 D17 행에 기록했다.
