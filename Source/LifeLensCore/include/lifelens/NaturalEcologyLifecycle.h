@@ -58,6 +58,11 @@ inline void refreshNaturalPlantPhenology(const World& world,ResourceNode& node,
         if(compatibilityPositions.empty())
             findNaturalPlantCompatibilityPositions(world,compatibilityPositions);
         position=generatedResourceCompatibilityPosition(node,compatibilityPositions);
+    }else if(const auto* patch=findGeneratedNaturalResourcePatch(world,node)){
+        // Generated patch coordinates remain authoritative even if an
+        // accepted save retains a different non-origin runtime coordinate.
+        // Non-generated plants continue to use their own position.
+        position=patch->pos;
     }
     if(generatedChunkTemperatures!=nullptr){
         const auto coord=chunkCoordForGrid(position);

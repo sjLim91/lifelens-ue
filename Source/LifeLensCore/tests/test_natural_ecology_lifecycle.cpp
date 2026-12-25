@@ -341,8 +341,82 @@ static void verifyCompatibilityPlantIdentityPrecedence()
     assert(positions.at(44)==nullptr);
 }
 
+static void verifyNonOriginPlantOwnerAfterRestore()
+{
+    // Existing saves accept a cached non-origin node position even when the
+    // generated patch owns a different coordinate. Access and the daily
+    // recharge already use the patch. Flowering must use the same climate.
+    constexpr ResourceNodeId id=8830580813408763938ULL;
+    constexpr ChunkCoord region{26,27};
+    constexpr int midnight=72*SimulationMinutesPerDay;
+    constexpr GridPos legacyOrigin{846,870};
+    Simulation setup{77,0,4};
+    setup.world().minute=midnight-1;
+    setup.world().materializeNaturalChunk(region);
+    const auto plant=[&](World& world)->ResourceNode&{
+        const auto it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+            [&](const ResourceNode& n){return n.id==id;});
+        assert(it!=world.resourceNodes.end());
+        return *it;
+    };
+    auto& world=setup.world();
+    auto& n=plant(world);
+    assert(n.material==MaterialKind::PlantFood && sameGridPos(n.pos,legacyOrigin));
+    n.quantity=84;
+    const auto phase=deriveSimulationCalendar(midnight).annualPhase;
+    const auto flowering=[&](GridPos pos){
+        const auto e=deriveDynamicEnvironment(world.genesisIdentity(),chunkCoordForGrid(pos),midnight);
+        return climateClamp01((e.airTemperatureC-3.0)/12.0)
+            *climateClamp01(1.0-std::abs(phase-0.30)*9.0);
+    };
+    const double expected=flowering(legacyOrigin);
+    GridPos divergent{};
+    for(const GridPos position:{GridPos{-934,-619},GridPos{80,80},GridPos{-342,1130},GridPos{-10,90}}){
+        if(std::abs(flowering(position)-expected)>0.005){divergent=position;break;}
+    }
+    assert(!sameGridPos(divergent,GridPos{0,0}));
+    assert(!sameGridPos(divergent,legacyOrigin));
+    n.pos=divergent;
+    constexpr ResourceNodeId independentId=618;
+    world.resourceNodes.push_back({independentId,MaterialKind::Fiber,10,20,true,1,divergent});
+    const auto encode=[](const Simulation& sim){
+        std::vector<std::uint8_t> out;std::string error;
+        if(!encodeSimulationSnapshot(sim.captureSnapshot(),out,&error)){
+            std::cerr<<"E06 encode: "<<error<<std::endl;std::abort();
+        }
+        return out;
+    };
+    const auto bytes=encode(setup);
+    SimulationStateSnapshot snap;std::string error;
+    assert(decodeSimulationSnapshot(bytes,snap,&error));
+    Simulation restored{77,0,4};
+    assert(restored.restoreSnapshot(snap,&error));
+    assert(encode(restored)==bytes);
+    assert(sameGridPos(plant(restored.world()).pos,divergent));
+    GridPos authoritative{};
+    assert(resolveCivilizationResourceGridPosition(restored.world(),id,authoritative));
+    assert(sameGridPos(authoritative,legacyOrigin));
+    setup.step();restored.step();
+    const auto& result=plant(restored.world());
+    std::cout<<"E06 canonical plant id="<<id<<" position=("<<divergent.x<<","<<divergent.y
+        <<") canonical=("<<legacyOrigin.x<<","<<legacyOrigin.y<<") minute="<<restored.world().minute
+        <<" stock="<<result.quantity<<" flower="<<result.flower01
+        <<" expected="<<expected<<" divergent="<<flowering(divergent)<<std::endl;
+    assert(result.quantity==91 && result.regenerationPerDay==7);
+    assert(sameGridPos(result.pos,divergent));
+    assert(encode(restored)==encode(setup));
+    const auto& nodes=restored.world().resourceNodes;
+    const auto independent=std::find_if(nodes.begin(),nodes.end(),
+        [](const ResourceNode& n){return n.id==independentId;});
+    assert(independent!=nodes.end() && independent->quantity==11);
+    assert(sameGridPos(independent->pos,divergent));
+    assert(std::abs(independent->flower01-flowering(divergent)*11.0/20.0)<1e-12);
+    assert(std::abs(result.flower01-expected)<1e-12);
+}
+
 int main()
 {
+    verifyNonOriginPlantOwnerAfterRestore();
     verifySameTickPlantTemperatureReuse();
     verifyCompatibilityPlantIdentityPrecedence();
     verifyLegacyPlantClimateAfterHarvest();
