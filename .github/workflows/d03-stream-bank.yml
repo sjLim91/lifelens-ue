@@ -1,0 +1,71 @@
+name: D03 새 공개 Core cf17 실제 하천 저장·원시 관찰·동일 화면 대조
+on:
+  push:
+    branches: ['validation/d03-cf17-field-parity-20261225']
+permissions:
+  contents: read
+jobs:
+  paired-stream-bank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1ea190fc9291611d641a2cd6c9556e6163949f63
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: |
+            web/src
+            web/public/field
+      - uses: actions/checkout@v4
+        with:
+          ref: 0765e048486ac2d03c3bb9595803d19c056a54df
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web/src
+      - uses: actions/checkout@v4
+        with:
+          ref: 79882f0bf427f8b1f9280a30e83816969ee9b53e
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 기준·후보·공개 Core와 원본 입력 확인
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = 1ea190fc9291611d641a2cd6c9556e6163949f63
+          test "$(git -C stock rev-parse HEAD)" = 0765e048486ac2d03c3bb9595803d19c056a54df
+          test "$(git -C archive rev-parse HEAD)" = 79882f0bf427f8b1f9280a30e83816969ee9b53e
+          mkdir -p current/browser-evidence
+          cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
+          (cd current; echo '7957b3cf2730314ed5bbbbd1ce993a866c1899260afbfaddd080f05353928236  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c)
+          npm --prefix candidate/web ci --no-audit --no-fund --ignore-scripts
+          ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
+          ln -s "$(pwd)/candidate/web/public/field" current/field
+          python current/make-probe.py
+      - name: 실제 Chromium 기본 보안·동일 카메라·이미지 원본
+        run: |
+          set -euo pipefail
+          cd current
+          python serve.py >server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl --silent --fail http://127.0.0.1:8179/ -o /dev/null && break; sleep 1; done
+          browser=$(command -v google-chrome || command -v chromium)
+          "$browser" --version
+          node launch.mjs "$browser"
+          sha256sum browser-evidence/*.png > browser-evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d03-stream-bank-full-field
+          path: |
+            current/browser-evidence/
+            current/chrome.log
+            current/server.log
+          retention-days: 30
