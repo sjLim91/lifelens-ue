@@ -1,0 +1,27 @@
+name: C02 기존 저장의 첫 종료 시각 복구 실측
+on:
+  push:
+    branches: [validation/c02-first-restored-exit]
+    paths: ['Tools/validation/c02-first-restored-exit.mjs','.github/workflows/c02-first-restored-exit.yml']
+  workflow_dispatch:
+permissions: {contents: read, actions: read}
+jobs:
+  normal-chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '016cb5d260852dfcd0966c9e7105d3a28181ab1a', path: release, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Native pre-autosave pagehide, failed IDB commit and exact same-tab recovery
+        run: node Tools/validation/c02-first-restored-exit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c02-first-restored-exit
+          path: proof/
+          retention-days: 30
+          if-no-files-found: warn
