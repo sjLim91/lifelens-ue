@@ -15,27 +15,27 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -eu
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719607152 --jq .head_sha)" = 57b33f60ea133575d396544876665713bd658bde
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719607152 --jq .conclusion)" = success
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51720642385 --jq .head_sha)" = 6786f4174f1982be59d1eb097c84a3242de7aa4b
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51721441897 --jq .head_sha)" = cf17faf1c395ed17cd5982bad420ea00b87d6f78
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51721441897 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722469322 --jq .head_sha)" = 1791ce0466a8a6176dabf95ada4e4c3676596482
           for n in $(seq 1 36); do
-            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51720642385 --jq .status)"
+            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722469322 --jq .status)"
             if [ "$state" = completed ]; then break; fi
             sleep 10
           done
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51720642385 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722469322 --jq .conclusion)" = success
       - name: Retrieve the exact public baseline
         run: |
           set -eu
           mkdir -p baseline
-          curl -fsSLo baseline/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/564dcb889c5b034e3d1dfc3c59dfc093d3677027/runtime/lifelens_core.js
-          curl -fsSLo baseline/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/564dcb889c5b034e3d1dfc3c59dfc093d3677027/runtime/lifelens_core.wasm
+          curl -fsSLo baseline/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/79882f0bf427f8b1f9280a30e83816969ee9b53e/runtime/lifelens_core.js
+          curl -fsSLo baseline/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/79882f0bf427f8b1f9280a30e83816969ee9b53e/runtime/lifelens_core.wasm
           echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  baseline/lifelens_core.js' | sha256sum -c -
-          echo 'f5857832c2ba8cc34201056d1795d85cb0c81b3469ab48b5ae4903923ee765c0  baseline/lifelens_core.wasm' | sha256sum -c -
+          echo '7957b3cf2730314ed5bbbbd1ce993a866c1899260afbfaddd080f05353928236  baseline/lifelens_core.wasm' | sha256sum -c -
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51720642385
+          run-id: 51722469322
           github-token: '${{ github.token }}'
           path: candidate
       - name: Actual Chromium Core comparisons
