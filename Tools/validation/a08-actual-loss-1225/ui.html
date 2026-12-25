@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><pre></pre><script type=module>
+const rows=[];let why='';const must=(v,s)=>{if(!v)throw Error(s)};
+const b64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(s),c=>c.charCodeAt(0)))),v=>v.toString(16).padStart(2,'0')).join('');
+try{
+for(const mode of ['base','candidate']){
+  const wb=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer()),m=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:wb,locateFile:f=>'/'+mode+'/'+f});
+  for(const f of (mode==='candidate'?['0','1','2','3','historical-0','historical-1']:['0','1','2','3'])){
+    const a=new m.LifeLensWebClient(),r=new m.LifeLensWebClient(),input=b64(new Uint8Array(await(await fetch('/input/'+f+'.bin')).arrayBuffer()));
+    must(a.restoreSnapshotBase64(input),'read '+f);const historical=f.startsWith('historical');
+    if(!historical)a.runMinutes(1);const ps=JSON.parse(a.residentsJson()).residents,p=ps.find(p=>p.id==='2'),d=ps.find(p=>p.id==='1');
+    must(!d.alive&&d.deathMinute===720,'death');const related=t=>p.lifeHistory.filter(e=>e.type===t&&e.minute===720&&e.relatedCharacterIds.join()==='1');
+    const widow=related('PartnerWidowed').length,grief=related('Bereavement').length;must(widow===Number(mode==='base'||Number(f)>=2||historical),'widow '+f);must(grief===1&&Math.abs(p.emotion.sadness-.3132)<1e-6,'grief');
+    const ongoing=a.saveSnapshotBase64();must(r.restoreSnapshotBase64(ongoing)&&r.saveSnapshotBase64()===ongoing,'atomic readback');a.runMinutes(1);r.runMinutes(1);must(a.saveSnapshotBase64()===r.saveSnapshotBase64(),'future identity');
+    rows.push({mode,f,widow,grief,sadness:p.emotion.sadness,sha:await sha(ongoing),nextSha:await sha(a.saveSnapshotBase64())});a.delete();r.delete();
+  }
+}
+for(const f of ['2','3']){let [a,b]=rows.filter(o=>o.f===f);must(a.sha===b.sha&&a.nextSha===b.nextSha,'unaffected full save '+f)}
+}catch(e){why=String(e)}
+const out={ok:!why,why,viewport:[innerWidth,innerHeight],ua:navigator.userAgent,rows};document.querySelector('pre').textContent=JSON.stringify(out);await fetch('/result',{method:'POST',body:JSON.stringify(out)});
+</script>

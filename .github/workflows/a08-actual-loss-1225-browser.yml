@@ -1,0 +1,33 @@
+name: A-08 실제 사별·애도 기록 Chromium 비교
+on:
+  push:
+    branches: [validation/a08-actual-loss-1225-browser]
+    paths: ['Tools/validation/a08-actual-loss-1225/**', '.github/workflows/a08-actual-loss-1225-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: 고정한 기준·후보 WASM과 소스 검증
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          repo=sjLim91/lifelens-ue
+          test "$(gh api repos/$repo/actions/runs/51717140892 --jq .head_sha)" = 1756614e256d2fb56e14cc6ef860fb982889f291
+          test "$(gh api repos/$repo/actions/runs/51720391395 --jq .head_sha)" = d0bb73a3034fdb2a8c50776c40245a555851ad0b
+          for id in 51717140892 51720391395; do test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success; done
+          for sha in 1756614e256d2fb56e14cc6ef860fb982889f291 57b33f60ea133575d396544876665713bd658bde; do test "$(gh api "repos/$repo/contents/Source?ref=$sha" --jq '.[]|select(.name=="LifeLensCore").sha')" = 7f38f4c342d6a4453c125291ccbd1a38b5adab8b; done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51717140892, github-token: '${{ github.token }}', path: base}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51720391395, github-token: '${{ github.token }}', path: candidate}
+      - name: 정상 Chromium에서 실제 기준·후보 재생
+        run: |
+          google-chrome --version
+          python3 Tools/validation/a08-actual-loss-1225/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: a08-loss-1225-chromium, path: a08-loss-browser-results/, retention-days: 30}
