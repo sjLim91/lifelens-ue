@@ -11,6 +11,29 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
   });
   const motionFrame=(motion,resident,x,y,t)=>motion.frame(resident,x,y,t);
 
+  test('G06 live construction delivery faces its actual site only with a still-unpaid input',()=>{
+    // Natural seed 874213954, m841 resident 2, construction site 1; m842: 2 -> 3 Wood.
+    const p={active:true,kind:'Civilization',phase:'Interacting',civilizationIntent:'Craft',
+      facilityAction:'DeliverMaterial',facilityKind:'PrimitiveStorage',facilityId:'1',contextActionToken:'36',
+      durationTicks:4,issuedMinute:840,civilizationMaterial:'Wood',civilizationItem:'RawMaterial',
+      civilizationQuantity:1,hasTargetGrid:true,targetGridX:976,targetGridY:-1139};
+    const q={material:'Wood',required:4,delivered:2};
+    const f={id:'1',kind:p.facilityKind,state:'UnderConstruction',gridX:976,gridY:-1139,requirements:[q]};
+    const inv={inventory:[{item:'RawMaterial',material:'Wood',quantity:1}]};
+    const see=(extra={},site=f,civilization=inv,minute=841,worldTime=841)=>{
+      const resident=r('2',{gridX:977,gridY:-1140,civilization,presentation:{...p,...extra}});
+      return new FieldResidentMotion(true).frame(resident,977,-1140,10,undefined,undefined,undefined,
+        {available:true,minute:worldTime,facilities:[site]},minute);
+    };
+    assert.equal(see().pose,'work');assert.equal(see().facing,'SW');
+    for(const extra of [{contextActionToken:'0'},{facilityId:'3'},{civilizationQuantity:2},{durationTicks:0},
+      {targetGridX:986},{civilizationMaterial:'Fiber'},{issuedMinute:842}])assert.equal(see(extra).facing,'S');
+    assert.equal(see({},f,{inventory:[]}).facing,'S');
+    assert.equal(see({},{...f,state:'Operational'}).facing,'S');
+    assert.equal(see({},{...f,requirements:[{...q,delivered:4}]}).facing,'S');
+    assert.equal(see({},f,inv,842,841).facing,'S');
+  });
+
   test('G06 designated toilet escort keeps stride and only poses at its active Core site',()=>{
     // Actual v8 replay, m805952/953/978 for #1 and m806259 for #3.
     const site={id:'1',kind:'DugPit',gridX:1010,gridY:-1185,active:true};
