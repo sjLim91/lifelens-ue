@@ -1,3 +1,5 @@
+#include <array>
+#include <cmath>
 #include <iostream>
 #include <string>
 
@@ -404,8 +406,228 @@ static int provenIsolatedProvisionFallback()
     return 0;
 }
 
+
+// Native-only late settlement: the production midnight food ledger, not an
+// external hold, an injected token or an inventory edit, removes the resource
+// between actual issue and actual arrival.
+static int nativeFeedSettlementAcrossMidnight()
+{
+    constexpr std::uint64_t Seed=707070;
+    constexpr CharacterId Baby=9091;
+    constexpr int IssuedMinute=24*60-5;
+    constexpr int Midnight=24*60;
+    enum class Provision { RetainedFood, SpoilingFood, WaterOnly };
+    struct AdultCosts { double sleep=0,bladder=0,hygiene=0,stress=0; };
+    struct Outcome {
+        int minute=-1,success=0,rejected=0;
+        CharacterId caregiver=0;
+        std::uint64_t token=0;
+        GridPos position{},target{};
+        AdultCosts costs{},atTickStart{};
+        double childHunger=0,childThirst=0,childAttachment=0;
+        int food=0,water=0,emptyContainers=0;
+        bool reverseBond=false;
+    };
+    const auto food=[](const Character& actor){
+        return actor.civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::PlantFood);
+    };
+    const auto costs=[](const Character& actor){
+        return AdultCosts{actor.needs.sleep,actor.needs.bladder,
+            actor.needs.hygiene,actor.development.stress};
+    };
+    const auto needsStep=[](const Outcome& out){
+        return AdultCosts{out.costs.sleep-out.atTickStart.sleep,
+            out.costs.bladder-out.atTickStart.bladder,
+            out.costs.hygiene-out.atTickStart.hygiene,
+            out.costs.stress-out.atTickStart.stress};
+    };
+    const auto approximately=[](double a,double b){return std::abs(a-b)<1e-8;};
+    const auto run=[&](Provision provision,Outcome& output)->int {
+        Simulation sim(Seed,0,4),replay(Seed,0,4);
+        sim.setupNewGame();
+        auto input=sim.captureSnapshot();
+        auto& world=input.world;
+        world.minute=IssuedMinute;
+        const auto parentA=world.characters.at(0).id;
+        const auto carer=world.characters.at(1).id;
+        const GridPos home=input.runtime.at(carer).pos;
+        CHECK(coreGroundTraversable(world,home));
+        const bool waterOnly=provision==Provision::WaterOnly;
+        const bool spoils=provision==Provision::SpoilingFood;
+        for(auto& resident:world.characters){
+            resident.alive=resident.id==carer;
+            resident.needs={.03,.03,.03,.03,.03};
+            resident.civilization.inventory=Inventory{};
+            if(resident.id!=carer) continue;
+            if(waterOnly){
+                resident.civilization.inventory.add(
+                    {ItemKind::SimpleContainer,MaterialKind::Unknown,1,.7,1});
+                resident.civilization.inventory.add(
+                    {ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+            }else{
+                resident.civilization.inventory.add(
+                    {ItemKind::RawMaterial,MaterialKind::PlantFood,1,spoils?.10:.50,1});
+            }
+        }
+        world.storageSites.clear();
+        world.primitiveSanitationSites.clear();
+        GridPos target{};
+        bool found=false;
+        // Chebyshev radius 1 accepts diagonal contact. Starting >= 8
+        // cells away along one axis requires >=7 real steps to arrive,
+        // while only 5 movement ticks are available before midnight.
+        for(const int distance:{8,9,10,11,12}){
+            const std::array<GridPos,4> sites{{
+                {home.x+distance,home.y},{home.x-distance,home.y},
+                {home.x,home.y+distance},{home.x,home.y-distance}}};
+            for(const GridPos site:sites){
+                std::vector<GridPos> route;
+                if(coreGroundTraversable(world,site)
+                    && buildCoreGroundRoute(world,home,site,1,route)
+                    && route.size()>=7 && route.size()<=12){
+                    target=site;
+                    found=true;
+                    break;
+                }
+            }
+            if(found) break;
+        }
+        CHECK(found);
+        Character baby;
+        baby.id=Baby; baby.name="NativeMidnightFeed";
+        baby.hasBirthMinute=true; baby.birthMinute=IssuedMinute;
+        baby.alive=true; baby.lifeStage=LifeStage::Baby;
+        baby.parentIds={parentA,carer}; baby.civilization.character=Baby;
+        baby.needs=waterOnly?Needs{.05,.96,.10,.10,.10}:Needs{.96,.05,.10,.10,.10};
+        baby.development.health=1.0; baby.development.attachment=.4;
+        applyLifeStageProfile(baby,LifeStage::Baby);
+        world.characters.push_back(baby);
+        SimulationRuntimeSnapshot childRuntime;
+        childRuntime.pos=target;
+        input.runtime.emplace(Baby,childRuntime);
+        CHECK(input.genealogy.registerBirth(Baby,parentA,carer));
+        CHECK(sim.restoreSnapshot(input) && !sim.world().externalPhysicalExecution);
+        const auto* initialAdult=findResident(sim,carer);
+        const auto* initialChild=findResident(sim,Baby);
+        CHECK(initialAdult && initialChild);
+        CHECK(!nursingCareAvailable(sim.births(),*initialAdult,*initialChild,IssuedMinute));
+        CHECK(!sim.relationships().find(Baby,carer));
+        std::vector<std::uint8_t> original;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),original));
+        SimulationStateSnapshot reloaded;
+        CHECK(decodeSimulationSnapshot(original,reloaded) && replay.restoreSnapshot(reloaded));
+        const auto step=[&](){
+            sim.step();
+            replay.step();
+            std::vector<std::uint8_t> direct,reopened;
+            return encodeSimulationSnapshot(sim.captureSnapshot(),direct)
+                && encodeSimulationSnapshot(replay.captureSnapshot(),reopened)
+                && direct==reopened;
+        };
+        CHECK(step());
+        const auto issued=sim.observePendingContextAction(carer);
+        CHECK(issued.active && issued.kind==ContextActionKind::Parenting
+            && issued.parentingAction==ParentingAction::Feed && issued.targetResident==Baby
+            && issued.issuedMinute==IssuedMinute && issued.hasSpatialTarget
+            && sameGridPos(issued.targetPos,target));
+        output.caregiver=carer; output.token=issued.token; output.target=target;
+        const double startingAttachment=findResident(sim,Baby)->development.attachment;
+        AdultCosts atTickStart;
+        int routeFailure=0,selfPreemption=0;
+        sim.onEvent([&](const std::string& line){
+            routeFailure+=line.find("context action route failed")!=std::string::npos;
+            selfPreemption+=line.find("preempted current activity for critical survival need")!=std::string::npos;
+        });
+        sim.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+            if(e.actor!=carer||e.target!=Baby||e.token!=issued.token
+                ||e.kind!=ContextActionKind::Parenting)return;
+            const bool success=e.code==CoreContextOutcomeCode::ParentingPerformed;
+            const bool failure=e.code==CoreContextOutcomeCode::ParentingRejected;
+            if(!success&&!failure)return;
+            output.success+=success; output.rejected+=failure;
+            output.minute=sim.world().minute;
+            sim.runtimePosition(carer,output.position);
+            const auto& adult=*findResident(sim,carer);
+            const auto& child=*findResident(sim,Baby);
+            output.costs=costs(adult);
+            output.atTickStart=atTickStart;
+            output.childHunger=child.needs.hunger;
+            output.childThirst=child.needs.thirst;
+            output.childAttachment=child.development.attachment;
+            output.food=food(adult);
+            output.water=portableWaterCount(adult.civilization.inventory);
+            output.emptyContainers=emptySimpleContainerCount(adult.civilization.inventory);
+            output.reverseBond=sim.relationships().find(Baby,carer)!=nullptr;
+        });
+        bool observedPhysicalProgress=false;
+        while(sim.world().minute<Midnight){
+            const auto* adult=findResident(sim,carer);
+            CHECK(adult && food(*adult)==(waterOnly?0:1));
+            CHECK(portableWaterCount(adult->civilization.inventory)==(waterOnly?1:0));
+            atTickStart=costs(*adult);
+            CHECK(step());
+            GridPos actual{};
+            CHECK(sim.runtimePosition(carer,actual) && !gridWithinRadius(actual,target,1));
+            observedPhysicalProgress=observedPhysicalProgress||!sameGridPos(actual,home);
+            CHECK(sim.observePendingContextAction(carer).token==issued.token
+                && output.success==0 && output.rejected==0);
+        }
+        CHECK(observedPhysicalProgress && sim.world().minute==Midnight);
+        const auto* atBoundary=findResident(sim,carer);
+        CHECK(atBoundary);
+        CHECK(food(*atBoundary)==(spoils||waterOnly?0:1));
+        CHECK(portableWaterCount(atBoundary->civilization.inventory)==(waterOnly?1:0));
+        if(!spoils&&!waterOnly){
+            CHECK(approximately(atBoundary->civilization.inventory.averagePlantFoodFreshness(),.415));
+        }
+        // Capture the actual native resolution of the ORIGINAL token before
+        // its existing 45-minute parenting expiry, not a later retry.
+        while(output.minute<0 && sim.world().minute<IssuedMinute+45){
+            CHECK(sim.observePendingContextAction(carer).token==issued.token);
+            atTickStart=costs(*findResident(sim,carer));
+            CHECK(step());
+        }
+        CHECK(routeFailure==0 && selfPreemption==0);
+        CHECK(output.minute>=Midnight && output.minute<IssuedMinute+45
+            && gridWithinRadius(output.position,target,1)
+            && sim.observePendingContextAction(carer).token!=issued.token);
+        CHECK(output.success==(spoils?0:1) && output.rejected==(spoils?1:0));
+        CHECK(output.food==0 && output.water==0
+            && output.emptyContainers==(waterOnly?1:0));
+        if(spoils){
+            CHECK(output.childHunger>=.96 && output.childAttachment==startingAttachment
+                && !output.reverseBond);
+        }else{
+            CHECK((waterOnly?output.childThirst:output.childHunger)<.65
+                && output.childAttachment>startingAttachment && output.reverseBond);
+            CHECK((waterOnly?output.childHunger:output.childThirst)>=.05);
+        }
+        CHECK(findResident(sim,Baby)->alive);
+        return 0;
+    };
+    Outcome paidFood, spoiled, paidWater;
+    CHECK(run(Provision::RetainedFood,paidFood)==0);
+    CHECK(run(Provision::SpoilingFood,spoiled)==0);
+    CHECK(run(Provision::WaterOnly,paidWater)==0);
+    for(const auto& paid:{paidFood,paidWater}){
+        CHECK(paid.caregiver==spoiled.caregiver && paid.minute==spoiled.minute
+            && sameGridPos(paid.target,spoiled.target)
+            && sameGridPos(paid.position,spoiled.position));
+        // Remove normal same-step need/stress drift by matching the rejected
+        // arm at the same minute, authority, and physical position.
+        const auto p=needsStep(paid), r=needsStep(spoiled);
+        CHECK(approximately(p.sleep-r.sleep,.018)
+            && approximately(p.bladder-r.bladder,.008)
+            && approximately(p.hygiene-r.hygiene,.005)
+            && approximately(p.stress-r.stress,.006));
+    }
+    return 0;
+}
+
 int main()
 {
+    CHECK(nativeFeedSettlementAcrossMidnight()==0);
     CHECK(provenIsolatedProvisionFallback()==0);
     CHECK(cognitiveCareChoiceTests()==0);
     Simulation sim(707070);

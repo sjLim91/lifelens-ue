@@ -461,13 +461,14 @@ inline double continuousHydrologyElevation01(
         double elevation=0.0;
         bool valid=false;
     };
-    constexpr std::size_t Capacity=256;
-    static thread_local std::array<Entry,Capacity> cache{};
-    std::uint64_t hash=combineWorldGenesisWord(identity.worldSeed,identity.populationSeed);
-    hash=combineWorldGenesisWord(hash,identity.generationVersion);
-    hash=combineWorldGenesisWord(hash,stableSignedCoordinateWord(coord.x));
-    hash=combineWorldGenesisWord(hash,stableSignedCoordinateWord(coord.y));
-    Entry& entry=cache[static_cast<std::size_t>(hash % Capacity)];
+    // Drainage traces revisit neighbouring chunks. A 16x16 tile assigns
+    // nearby centres distinct slots without computing a terrain/world seed.
+    // The full key below still rejects aliases and switches of world.
+    constexpr unsigned TileSide=16;
+    static thread_local std::array<Entry,TileSide*TileSide> cache{};
+    const unsigned x=static_cast<unsigned>(coord.x)%TileSide;
+    const unsigned y=static_cast<unsigned>(coord.y)%TileSide;
+    Entry& entry=cache[y*TileSide+x];
     if(!entry.valid ||entry.identity.worldSeed!=identity.worldSeed
        ||entry.identity.populationSeed!=identity.populationSeed
        ||entry.identity.generationVersion!=identity.generationVersion

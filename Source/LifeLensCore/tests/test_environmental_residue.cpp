@@ -1,8 +1,10 @@
 #include <cassert>
+#include <cmath>
 #include <string>
 #include <vector>
 
 #include "lifelens/EnvironmentalResidue.h"
+#include "lifelens/PrimitiveSanitation.h"
 #include "lifelens/Planner.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationCalendar.h"
@@ -10,8 +12,186 @@
 
 using namespace lifelens;
 
+static void verifySameMinutePitContainment()
+{
+    EnvironmentalResidueField field;
+    const GridPos sitePos{4,-2};
+    const auto open=PrimitiveSanitationSiteKind::DesignatedArea;
+    for(CharacterId id:{1,2,3})
+        field.deposit(EnvironmentalResidueKind::HumanWaste,sitePos,id,0,1.0,
+            primitiveSanitationResidueIntensity(open),primitiveSanitationResidueRadiusTiles(open));
+    const int minute=3480; // Actual dispersed exposure has fallen below 0.02.
+    field.advanceToMinute(minute);
+    assert(field.all().size()==1);
+    const auto before=field.all().front();
+    Character builder;
+    builder.id=7;
+    builder.civilization.knowledge.learn(TechniqueId::DugSanitationPit,
+        KnowledgeLevel::Reproducible,0.9);
+    PrimitiveSanitationSite site;
+    site.id=1; site.pos=sitePos; site.establishedBy=7; site.improvementWork=4.4;
+    std::vector<PrimitiveSanitationSite> sites{site};
+    assert(workOnDugSanitationPit(builder,field,sites,minute,sitePos,0,site.id).completed);
+    assert(field.all().size()==1);
+    const auto after=field.all().front();
+    assert(after.amount==before.amount && after.intensity==0.01);
+    assert(after.radiusTiles==DugSanitationPitContainmentRadiusTiles && after.radiusTiles<before.radiusTiles);
+
+    // The original expiration rule still runs after a real forward step.
+    auto expired=field;
+    expired.advanceToMinute(minute+1);
+    assert(expired.all().empty());
+
+    field.advanceToMinute(minute-1);
+    field.advanceToMinute(minute);
+    assert(field.all().size()==1 && field.all().front().amount==after.amount);
+    const auto& merged=field.deposit(EnvironmentalResidueKind::HumanWaste,sitePos,3,minute,
+        1.0,primitiveSanitationResidueIntensity(sites.front().kind),
+        primitiveSanitationResidueRadiusTiles(sites.front().kind));
+    assert(field.all().size()==1 && merged.id==after.id && merged.createdMinute==after.createdMinute);
+    assert(merged.amount==after.amount+1.0 && merged.sourceCharacter==3);
+}
+
+static std::vector<std::uint8_t> residueSnapshotBytes(const Simulation& simulation)
+{
+    std::vector<std::uint8_t> bytes;
+    std::string error;
+    assert(encodeSimulationSnapshot(simulation.captureSnapshot(),bytes,&error));
+    assert(error.empty());
+    return bytes;
+}
+
+static void restoreResidueSnapshot(Simulation& simulation,
+    const std::vector<std::uint8_t>& bytes)
+{
+    SimulationStateSnapshot decoded;
+    std::string error;
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    assert(simulation.restoreSnapshot(decoded,&error));
+    assert(error.empty());
+    assert(residueSnapshotBytes(simulation)==bytes);
+}
+
+static void verifySimulationSameMinutePitContainment()
+{
+    Simulation simulation(9201);
+    simulation.setupNewGame();
+    auto snapshot=simulation.captureSnapshot();
+    assert(snapshot.world.characters.size()==4);
+    auto& builder=snapshot.world.characters[0];
+    auto& user=snapshot.world.characters[1];
+    const auto builderId=builder.id;
+    const auto userId=user.id;
+    const GridPos sitePos=snapshot.runtime.at(userId).pos;
+    GridPos builderPos{};
+    bool foundAdjacent=false;
+    for(GridPos offset:std::vector<GridPos>{{1,0},{-1,0},{0,1},{0,-1}}){
+        const GridPos candidate{sitePos.x+offset.x,sitePos.y+offset.y};
+        if(coreGroundTraversable(snapshot.world,candidate)){
+            builderPos=candidate;
+            foundAdjacent=true;
+            break;
+        }
+    }
+    assert(foundAdjacent && coreGroundTraversable(snapshot.world,sitePos));
+    const int minute=3480;
+    snapshot.world.minute=minute;
+    snapshot.world.externalPhysicalExecution=false;
+
+    // Controlled continuation: maintain real resident order and isolate two
+    // already issued actions from unrelated needs or external execution.
+    for(auto& resident:snapshot.world.characters){
+        resident.needs={0.1,0.1,0.1,0.1,0.1};
+        auto& runtime=snapshot.runtime.at(resident.id);
+        const auto position=runtime.pos;
+        runtime=SimulationRuntimeSnapshot{};
+        runtime.pos=position;
+    }
+    builder.civilization.knowledge.learn(TechniqueId::DugSanitationPit,
+        KnowledgeLevel::Reproducible,0.9);
+    user.needs.bladder=0.8;
+    auto& field=snapshot.world.environmentalResidues;
+    field.clear();
+    const auto open=PrimitiveSanitationSiteKind::DesignatedArea;
+    for(CharacterId id:{builderId,userId,snapshot.world.characters[2].id})
+        field.deposit(EnvironmentalResidueKind::HumanWaste,sitePos,id,0,1.0,
+            primitiveSanitationResidueIntensity(open),primitiveSanitationResidueRadiusTiles(open));
+    field.advanceToMinute(minute);
+    assert(field.all().size()==1);
+    const auto previous=field.all().front();
+
+    PrimitiveSanitationSite site;
+    site.id=1;
+    site.pos=sitePos;
+    site.establishedBy=builderId;
+    site.establishedMinute=0;
+    site.improvementWork=4.4;
+    assert(validPrimitiveSanitationSite(site));
+    snapshot.world.primitiveSanitationSites={site};
+
+    auto& buildRuntime=snapshot.runtime.at(builderId);
+    buildRuntime.pos=builderPos;
+    auto& build=buildRuntime.pendingContext;
+    build.kind=ContextActionKind::Civilization;
+    build.token=snapshot.nextContextActionToken++;
+    build.issuedMinute=minute;
+    build.hasSpatialTarget=true;
+    build.targetPos=sitePos;
+    build.sanitationSiteId=site.id;
+    build.civilization.intent=CivilizationIntent::Craft;
+    build.civilization.technique=TechniqueId::DugSanitationPit;
+
+    auto& userRuntime=snapshot.runtime.at(userId);
+    userRuntime.pos=sitePos;
+    userRuntime.goal=Goal::UseToilet;
+    userRuntime.plan={{ActionType::EmergencyUse,0,1}};
+    userRuntime.navigationTarget=sitePos;
+    userRuntime.navigationHasTarget=true;
+    userRuntime.navigationArrived=true;
+    userRuntime.navigationArrivalRadius=0;
+
+    std::string error;
+    assert(simulation.restoreSnapshot(snapshot,&error));
+    Simulation restored(1);
+    restoreResidueSnapshot(restored,residueSnapshotBytes(simulation));
+    simulation.step();
+    restored.step();
+    const auto& world=simulation.world();
+    assert(world.minute==minute+1 && world.primitiveSanitationSites.size()==1);
+    const auto& completed=world.primitiveSanitationSites.front();
+    assert(completed.kind==PrimitiveSanitationSiteKind::DugPit);
+    assert(completed.improvedMinute==minute && completed.improvedBy==builderId);
+    assert(completed.improvementWork==DugSanitationPitWorkRequired && completed.useCount==1);
+    const auto& residues=world.environmentalResidues.all();
+    assert(residues.size()==1 && residues.front().sourceCharacter==userId);
+    // Both actual actions settled at minute, followed by exactly one minute
+    // of the existing decay. Containment must not silently consume the old amount.
+    assert(std::abs(residues.front().amount-(previous.amount+1.0-0.00035))<1e-9);
+    assert(residues.front().id==previous.id && residues.front().createdMinute==previous.createdMinute);
+    assert(residues.front().lastUpdatedMinute==minute+1);
+    const auto settled=residueSnapshotBytes(simulation);
+    assert(residueSnapshotBytes(restored)==settled);
+
+    // A save both before and after the collision must converge identically.
+    Simulation restoredAfter(2);
+    restoreResidueSnapshot(restoredAfter,settled);
+    simulation.step();
+    restored.step();
+    restoredAfter.step();
+    const auto next=residueSnapshotBytes(simulation);
+    assert(residueSnapshotBytes(restored)==next);
+    assert(residueSnapshotBytes(restoredAfter)==next);
+    assert(simulation.world().minute==minute+2);
+    assert(simulation.world().primitiveSanitationSites.front().useCount==1);
+    const auto& nextResidues=simulation.world().environmentalResidues.all();
+    assert(nextResidues.size()==1 && nextResidues.front().sourceCharacter==userId);
+    assert(std::abs(nextResidues.front().amount-(previous.amount+1.0-0.00070))<1e-9);
+}
+
 int main()
 {
+    verifySimulationSameMinutePitContainment();
+    verifySameMinutePitContainment();
     // Domain accumulation / decay / observation contract.
     EnvironmentalResidueField field;
     const GridPos site{6,-2};
