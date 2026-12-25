@@ -28,7 +28,8 @@ export class SimulationClock {
 
   private tickTimer: number | null = null;
   private refreshTimer: number | null = null;
-  private lastWallMs = Date.now();
+  // Foreground pacing is elapsed time, not the device calendar used by saves.
+  private lastTickMs = window.performance.now();
   private accumulatorSimulationMinutes = 0;
   private speed = 1;
 
@@ -90,7 +91,7 @@ export class SimulationClock {
   }
 
   resetAccumulator(): void {
-    this.lastWallMs = Date.now();
+    this.lastTickMs = window.performance.now();
     this.accumulatorSimulationMinutes = 0;
   }
 
@@ -107,12 +108,12 @@ export class SimulationClock {
       this.resetAccumulator();
       return;
     }
-    const now = Date.now();
+    const now = window.performance.now();
     const elapsed = Math.max(
       0,
-      Math.min(this.maxCatchupMs, now - this.lastWallMs),
+      Math.min(this.maxCatchupMs, now - this.lastTickMs),
     );
-    this.lastWallMs = now;
+    this.lastTickMs = now;
 
     if (this.speed <= 0) {
       this.accumulatorSimulationMinutes = 0;

@@ -42,18 +42,18 @@ function coreInstance(){if(wasmModule){const c=new wasmModule.LifeLensWebClient(
 const oldNavigator=Object.getOwnPropertyDescriptor(globalThis,'navigator'),oldDocument=globalThis.document,oldWindow=globalThis.window,oldNow=Date.now;
 const failures=[];
 try{
-for(const mode of ['foreground-control','foreground-loss','fast-forward-control','fast-forward-loss','final-yield-loss','presentation-boot-loss','durable-read-boot-loss','handoff-boot-loss']){
+for(const mode of ['foreground-control','foreground-loss','fast-forward-control','fast-forward-loss','final-yield-loss','presentation-boot-loss','durable-read-boot-loss','handoff-boot-loss','calendar-1x-control','calendar-1x-loss','calendar-4x-control','calendar-4x-loss']){
  const c=coreInstance();try{
-  const timers=new Map,events=[],status=[],calls=[];let captured=0,aiSuspended=false,shadowSuspended=false,actionsUnbound=0,lostReason=null,coreConnections=0,now=1000,yields=0,rejectRequest,lease=null,speed=1,disposed=false;
+  const timers=new Map,events=[],status=[],calls=[];let captured=0,aiSuspended=false,shadowSuspended=false,actionsUnbound=0,lostReason=null,coreConnections=0,now=1000,calendarSkew=0,yields=0,rejectRequest,lease=null,speed=1,disposed=false;
   const revocation=Error('controlled browser lock rejected after grant');
   const revoke=async()=>{rejectRequest(revocation);await lease.lost;await stable();assert(!lease.active)};
   Object.defineProperty(globalThis,'navigator',{configurable:true,value:{locks:{request(name,opt,fn){assert.equal(name,'lifelens-active-core-world');assert.equal(opt.mode,'exclusive');void fn({name,mode:'exclusive'});return new Promise((_,reject)=>{rejectRequest=reject})}}}});
-  let tid=0;globalThis.window={setInterval(fn){timers.set(++tid,fn);return tid},clearInterval(id){timers.delete(id)},setTimeout};globalThis.document={visibilityState:'visible',addEventListener(){},removeEventListener(){}};
-  Date.now=()=>now;
+  let tid=0;globalThis.window={performance:{now:()=>now},setInterval(fn){timers.set(++tid,fn);return tid},clearInterval(id){timers.delete(id)},setTimeout};globalThis.document={visibilityState:'visible',addEventListener(){},removeEventListener(){}};
+  Date.now=()=>now+calendarSkew;
   const store={setRuntime(mode,msg){status.push([mode,msg]);},getSnapshot(){return {simulationSpeed:speed}},update(p){if(p.simulationSpeed!==undefined)speed=p.simulationSpeed},beginFastForward(){calls.push('begin')},updateFastForwardProgress(){calls.push('progress')},completeFastForward(){calls.push('complete')},failFastForward(msg){calls.push('failed:'+msg)}};
   const realCore={usesCompatibilityFloor:false,worldOverview(){return {minute:c.minute(),worldSeed:'77'}},dispose(){if(!disposed){disposed=true;c.dispose()}},runMinutes(n){c.runMinutes(n)}};
   const saved={minute:480,worldSeed:'77',earthOrigin:null,snapshotBase64:c.save().toString('base64')};
-  let atRevocation=null;
+  let atRevocation=null;const clockTrace=[];const clockRecord=label=>clockTrace.push({label,minute:c.minute(),hash:sha(c.save()),elapsed:now,calendar:Date.now()});
   const doRevoke=async()=>{atRevocation=JSON.stringify({minute:c.minute(),hash:sha(c.save())});await revoke()};
   // Real boot path uses the existing guarded handoff write await; we control
   // its completion only for the boot-loss case, not the product codec.
@@ -67,12 +67,32 @@ for(const mode of ['foreground-control','foreground-loss','fast-forward-control'
   }else{
     const normalTick=[...timers.values()][0];assert.equal(typeof normalTick,'function');
     now+=84;normalTick();assert.equal(c.minute(),481);const initialHash=sha(c.save());
-    if(mode==='foreground-loss'){
+    if(mode.startsWith('calendar-')){
+      // Independent monotonic and calendar inputs; actual clock and Core.
+      const rate=mode.includes('4x')?4:1;app.setSimulationSpeed(rate);
+      clockRecord('warm-up');
+      calendarSkew+=3600000;normalTick();clockRecord('calendar-forward-no-elapsed');
+      assert.equal(c.minute(),481,'calendar correction must not generate Core minutes while owner');
+      assert.equal(clockTrace.at(-1).hash,clockTrace[0].hash);
+      now+=250;calendarSkew-=7200000;normalTick();clockRecord('calendar-back-real-250ms');
+      const expected=481+3*rate;assert.equal(c.minute(),expected,'valid elapsed time must survive backwards calendar jump');
+      if(mode.endsWith('loss')){
+        await doRevoke();calendarSkew+=10800000;normalTick();clockRecord('after-loss-calendar-forward');
+        now+=500;calendarSkew-=14400000;normalTick();app.setSimulationSpeed(4);
+        app.onWorldVisibility();app.onWorldPageShow({persisted:true});for(const cb of [...timers.values()])cb();await app.fastForwardDays(1);
+        clockRecord('after-loss-calendar-back-real-500ms');
+        assert.equal(c.minute(),expected);assert.equal(clockTrace.at(-1).hash,clockTrace[2].hash);
+      }else{
+        now+=500;calendarSkew-=3600000;normalTick();clockRecord('owner-calendar-back-real-500ms');
+        assert.equal(c.minute(),expected+6*rate,'active owner positive control');
+        lease.release();await stable();
+      }
+    }else if(mode==='foreground-loss'){
       await doRevoke();now+=250;normalTick();app.setSimulationSpeed(4);app.onWorldVisibility();app.onWorldPageShow({persisted:true});now+=500;for(const cb of [...timers.values()])cb();await app.fastForwardDays(1);
     }else if(mode.startsWith('fast-forward')||mode==='final-yield-loss'){
       await app.fastForwardDays(1);app.onWorldPageShow({persisted:true});
     }else{now+=84;normalTick();assert.equal(c.minute(),482);lease.release();await stable()}
-    const obs={mode,minute:c.minute(),hash:sha(c.save()),initialHash,atRevocation:atRevocation&&JSON.parse(atRevocation),runtime:status.at(-1),timers:timers.size,aiSuspended,calls,yields,captured};console.log(JSON.stringify(obs));
+    const obs={mode,minute:c.minute(),hash:sha(c.save()),initialHash,...(clockTrace.length?{clockTrace}:{}),atRevocation:atRevocation&&JSON.parse(atRevocation),runtime:status.at(-1),timers:timers.size,aiSuspended,calls,yields,captured};console.log(JSON.stringify(obs));
     if(mode.endsWith('loss')){
       assert.equal(obs.minute,obs.atRevocation.minute,'Core advanced after lease loss');assert.equal(obs.hash,obs.atRevocation.hash,'Core bytes changed after loss');assert.equal(obs.runtime[0],'error');assert.equal(obs.timers,0);assert.equal(obs.aiSuspended,true);assert(shadowSuspended&&actionsUnbound===1&&speed===0&&lostReason===revocation,'preserve old fail-closed UI, shadow and original exception');assert(!calls.includes('complete'),'lost run falsely reported complete');assert.equal(captured,0);
     }else if(mode==='fast-forward-control'){assert.equal(obs.minute,1921);assert.equal(obs.yields,4);assert(calls.includes('complete'));assert.equal(captured,1);assert.equal(obs.runtime[0],'ready');assert.equal(aiSuspended,false);lease.release()}
