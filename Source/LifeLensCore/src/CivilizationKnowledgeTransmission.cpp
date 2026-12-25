@@ -212,6 +212,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
                    || learner.id==teacher.id) continue;
                 const auto learnerRuntime=runtime_.find(learner.id);
                 if(learnerRuntime==runtime_.end()
+                   || learnerRuntime->second.dependentEscort.active()
                    || learnerRuntime->second.pendingContext.active()
                    || learnerRuntime->second.gatherProspect.active()
                    || !learnerRuntime->second.plan.empty()){
@@ -355,6 +356,7 @@ void Simulation::advanceCivilizationKnowledgeTeaching()
     const auto learnerRuntime=runtime_.find(best.learner);
     if(teacherRuntime==runtime_.end() || learnerRuntime==runtime_.end()
        || !teacherSlotAvailable(teacherRuntime->second)
+       || learnerRuntime->second.dependentEscort.active()
        || learnerRuntime->second.pendingContext.active()
        || learnerRuntime->second.gatherProspect.active()) return;
 
