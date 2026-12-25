@@ -1,0 +1,33 @@
+name: 통합 D17·D16·G07 신규 공개 Core 관찰 입력 재사용 검증
+on:
+  push:
+    branches: ['validation/d-core57b-observation-parity-20261225']
+permissions: {contents: read}
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '791c8487c9f135c9d57ba4851187f33518c36dac', path: web-candidate, persist-credentials: false, sparse-checkout: web/src}
+      - uses: actions/checkout@v4
+        with: {ref: '710ed611e77ca278271003bca6601351a324c0df', path: prior, persist-credentials: false, sparse-checkout: runtime}
+      - uses: actions/checkout@v4
+        with: {ref: 'b50990f44bb9e6107a6df8fc1605003fd1607a5a', path: current, persist-credentials: false, sparse-checkout: runtime}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 두 고정 공개 Core와 저장·실행·관찰 계약 확인
+        run: |
+          set -euo pipefail
+          test "$(cat current/runtime/RUNTIME_COMMIT.txt)" = 57b33f60ea133575d396544876665713bd658bde
+          test "$(cat prior/runtime/RUNTIME_COMMIT.txt)" = 89d6586c2474686488f66328dd8a2d7c36a4336c
+          (cd prior/runtime && sha256sum -c SHA256SUMS.txt)
+          (cd current/runtime && sha256sum -c SHA256SUMS.txt)
+          mkdir -p evidence
+          node --experimental-strip-types verify/compare.mjs | tee evidence/replay.log
+          find evidence/raw -type f -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: d17-d16-g07-core57b-replay, path: evidence/, retention-days: 30}
