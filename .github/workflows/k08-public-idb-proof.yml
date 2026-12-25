@@ -1,8 +1,8 @@
-name: K08 공개판 격리 저장·복원 실증
+name: C03/C04 공개판 대형 저장·실제 용량 실패 복원
 on:
   push:
-    branches: [validation/k08-public-idb-20261225]
-    paths: ['Tools/validation/k08-public-idb-proof.mjs', '.github/workflows/k08-public-idb-proof.yml']
+    branches: [validation/c03-large-idb-20261225]
+    paths: ['Tools/validation/fixtures/1274-large.public.bin.gz','Tools/validation/k08-public-idb-proof.mjs', '.github/workflows/k08-public-idb-proof.yml']
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: k08-public-idb-evidence
+          name: c03-public-large-idb-evidence
           path: k08-proof/
           if-no-files-found: warn
           retention-days: 30
