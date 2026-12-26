@@ -519,6 +519,22 @@ try {
     const predecessor = await reopened.readPersistedWorld();
     const successor = withCoreHeader(record,2005,t0-12000,105);
     const heldLease = { active:true, release() { this.active = false; } };
+    const restoredWriter = { lease: heldLease, restoredPredecessor: predecessor };
+    assert.equal(reopened.stageTabExitCheckpoint(successor,predecessor),false,
+      'merely reading a checkpoint does not authorize a monotonic exit key');
+    assert.equal(reopened.stageTabExitCheckpoint(successor,predecessor,{ ...restoredWriter,
+      lease: {active:false} }),false,'revoked writer cannot stage first restored exit');
+    const unrelated = withCoreHeader(predecessor,predecessor.minute,predecessor.savedAtWallMs,77);
+    assert.equal(reopened.stageTabExitCheckpoint(successor,predecessor,{
+      ...restoredWriter, restoredPredecessor:unrelated }),false,'same metadata but different restored bytes');
+    assert.equal(reopened.stageTabExitCheckpoint(successor,predecessor,restoredWriter),true,
+      'active restored writer stages its first true successor even if the wall clock rolled back');
+    assert.deepEqual(reopened.readTabExitCheckpoint(predecessor),{
+      ...successor,savedAtWallMs:predecessor.savedAtWallMs+1,
+    });
+    assert.equal(reopened.readTabExitCheckpoint(unrelated),null,'promotion must bind complete original bytes');
+    assert.deepEqual(await reopened.readPersistedWorld(),predecessor,'staging is not a durable write');
+    reopened.clearTabExitCheckpoint();
     await assert.rejects(reopened.writePersistedWorld(successor),/더 오래된/);
     await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(
       successor,predecessor,{ ...heldLease,active:false }),/쓰기 잠금이 해제/);
