@@ -1532,6 +1532,14 @@ bool Simulation::advancePendingContext(
                 runtime_.find(pending.knowledgeTeachingTarget);
             if(learnerRuntime==runtime_.end()) return false;
             const GridPos learnerPosition=learnerRuntime->second.pos;
+            // Already in contact: arbitrate late custody before navigation
+            // can replace an independent route with the lesson's radius.
+            if(pending.knowledgeTeachingTechnique!=TechniqueId::None
+               &&learnerRuntime->second.dependentEscort.active()
+               &&contextActionNearTarget(runtime.pos,learnerPosition,1)
+               &&(!pending.hasSpatialTarget
+                  ||contextActionNearTarget(runtime.pos,pending.targetPos,1)))
+                return completeContextAction(actor,runtime,pending.token,runtime.pos);
             // A technique pupil who has moved into real contact takes
             // precedence over the initial approach point. Outside contact,
             // retain the existing chase and deadline behavior.
