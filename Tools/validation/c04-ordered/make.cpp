@@ -1,0 +1,10 @@
+#include "lifelens/SimulationSnapshotCodec.h"
+#include <fstream>
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <chrono>
+#include <iterator>
+using namespace lifelens;int main(int argc,char**argv){if(argc<4)return 2;std::string mode=argv[1],e;std::ifstream in(argv[2],std::ios::binary);std::vector<uint8_t>b{std::istreambuf_iterator<char>(in),{}};SimulationStateSnapshot s;if(!decodeSimulationSnapshot(b,s,&e)){std::cerr<<e;return 3;}if(mode=="zero"){s.world.clearGeneratedNaturalWorld();s.world.resourceNodes.clear();if(!encodeSimulationSnapshot(s,b,&e)){std::cerr<<e;return 10;}std::ofstream out(argv[3],std::ios::binary);out.write((char*)b.data(),b.size());return 0;}if(mode=="make"){int rad=std::stoi(argv[3]);if(argc!=5)return 4;auto p=s.world.initialStartRegionCoord;for(int x=-rad;x<=rad;x++)for(int y=-rad;y<=rad;y++)s.world.materializeNaturalChunk({p.x+x,p.y+y});if(!encodeSimulationSnapshot(s,b,&e)){std::cerr<<e;return 5;}std::ofstream out(argv[4],std::ios::binary);out.write((char*)b.data(),b.size());std::cout<<"generated "<<rad<<" chunks "<<s.world.generatedNaturalChunks.size()<<" resources "<<s.world.resourceNodes.size()<<" size "<<b.size()<<"\n";return 0;}
+ if(mode!="bench")return 6;int n=std::stoi(argv[3]);std::vector<double>ms;std::vector<uint8_t>out;if(!encodeSimulationSnapshot(s,out,&e))return 7;std::cout<<"fixture bytes "<<b.size()<<" chunk "<<s.world.generatedNaturalChunks.size()<<" nodes "<<s.world.resourceNodes.size()<<" canonical "<<out.size()<<"\n";if(argc>4){std::ofstream f(argv[4],std::ios::binary);f.write((char*)out.data(),out.size());}
+ for(int i=0;i<n;i++){auto t=std::chrono::steady_clock::now();SimulationStateSnapshot q;bool ok=decodeSimulationSnapshot(b,q,&e);auto dt=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t).count();if(!ok)return 8;ms.push_back(dt);}for(double x:ms)std::cout<<x<<" ";std::cout<<"\n";std::sort(ms.begin(),ms.end());std::cout<<"median "<<ms[ms.size()/2]<<"\n";}

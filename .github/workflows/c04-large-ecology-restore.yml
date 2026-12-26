@@ -1,0 +1,58 @@
+name: C04 대형 생태 저장 실제 Chrome 복원 비교
+on:
+  push: {branches: [validation/c04-large-ecology-restore]}
+permissions: {contents: read, actions: read}
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '68ff536c889d72be0e10ba3102e441048c2ed73a', path: release, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 같은 공식 Core의 자연 입력, 공간 확장 입력, v9 고정 회귀를 준비
+        run: |
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = e25b4dd9e594093fa78ebbb381611e747a827dbd
+          mkdir -p inputs proof
+          node Tools/validation/c04-ordered/inputs.mjs
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_family_planning_choice test_snapshot_codec --parallel 2
+          ctest --test-dir build --output-on-failure -R '^test_snapshot_codec$'
+          LIFELENS_FAMILY_GUARDED_FIXTURE_PREFIX="$PWD/proof/family-" build/test_family_planning_choice
+          cp proof/family-combined-pending.bin inputs/v9.bin
+          c++ -O3 -std=c++17 -DNDEBUG -ffp-contract=off -ISource/LifeLensCore/include Tools/validation/c04-ordered/make.cpp build/liblifelens_core.a -o build/make
+          for r in 4 8 16; do build/make make inputs/initial.bin "$r" "inputs/r$r.bin"; done
+          build/make zero inputs/initial.bin inputs/zero.bin
+          python3 Tools/validation/c04-ordered/controls.py
+      - name: 검증할 공식 후보가 준비되기를 기다림
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          for i in $(seq 1 80); do
+            status=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/51896165639 --jq '.status')
+            if [ "$status" = "completed" ]; then break; fi
+            sleep 8
+          done
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/51896165639 --jq '.head_sha')" = "157c76bc9e283798cc70f42a634a669b1a8e0467"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/51896165639 --jq '.conclusion')" = success
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51896165639
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: 정상 Chrome 격리 프로필 5쌍 원본/후보 복원·유효/실패·한 분 재생
+        run: |
+          google-chrome --version
+          sha256sum candidate/* release/runtime/lifelens_core.wasm
+          python3 Tools/validation/c04-ordered/chrome.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c04-ecology-results
+          path: |
+            proof/browser.json
+            proof/chrome*.log
+          retention-days: 30
