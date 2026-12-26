@@ -1,4 +1,4 @@
-name: E06/B-07 A08 기준 대 결합 후보: 유상 파종 및 자연세계 정상 Chromium
+name: E06/B-07 A08 기준 대 결합 후보 유상 파종 및 자연세계 정상 Chromium
 on:
   push:
     branches: [validation/e06-1634-firstday-browser]
