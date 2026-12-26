@@ -119,6 +119,11 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(pose(actor({},[{item:'RawMaterial',material:'PlantFood',quantity:1}])),
       'idle','pre-debit positive control also has not taken the first bite');
     assert.equal(pose(actor({durationTicks:8})),'eat','a real debit consumed the last unit');
+    // The resident DTO can be newer than the matching Fridge reservation.
+    assert.equal(pose(actor(),{reservedById:'0'}),'idle','one tick before the first bite');
+    assert.equal(pose(actor({durationTicks:8}),{reservedById:'0'}),'eat','paid last unit');
+    assert.equal(pose(actor(),{reservedById:'4'}),'eat','cannot infer a stage for another owner');
+    assert.equal(pose(actor(),{reservedById:undefined}),'eat','unknown owner is not an empty reservation');
     assert.equal(pose(actor({phase:'Idle',active:false})),'idle','failure/finish ends existing pose');
     assert.equal(pose(actor({hasObjectTarget:false,emergencyFallback:true})),'eat','unrelated emergency path');
     assert.equal(pose(actor({durationTicks:undefined})),'eat','missing legacy timing is unchanged');
