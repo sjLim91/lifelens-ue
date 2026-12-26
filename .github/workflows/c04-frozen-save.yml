@@ -1,0 +1,24 @@
+name: C04 같은 분 정지 저장과 실제 진행 저장 전후 측정
+on:
+  push: {branches: [validation/c04-frozen-save-compare]}
+permissions: {contents: read}
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '03033e7d6120756a42675807ad21adbb8e03a466', path: stock, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '14461ffd17870675ce70b7f955bc65378f1fd5ee', path: release, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '716c1aac44797b5516e5373e95b51ab8672b2922', path: fixture, sparse-checkout: 'Tools/validation/fixtures', persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 독립 Chrome 다섯 쌍. 각 제품의 진짜 쓰기·진행·원격 바이트 대조
+        run: for pair in 0 1 2 3 4; do node Tools/validation/c04-frozen-save.mjs "$pair"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: c04-frozen-save-IDB, path: proof/, retention-days: 30}
