@@ -8,6 +8,7 @@ import { drawFieldCopperChargeCargo, fieldCopperChargeKey } from './field-copper
 import type { CivilizationWorldPayload, PhysicalArtifact, Resident, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { WORLD_PRESENTATION } from './world-presentation-config';
+import { ownedMaterialUnits } from './production-material-presentation';
 import { observedFieldIris } from './resident-eye-palette';
 import { fieldVisualUnit } from './field-scene-clarity';
 import { deriveResidentLifeVisualState } from './resident-life-presentation';
@@ -67,12 +68,12 @@ export function fieldHeading(dx:number,dy:number):FieldFacing|null {
 /** Face the real construction contact, not an old travel direction or the
  * default south pose on first sight. No facility match means no correction. */
 function fieldConstructionHeading(
-  resident:Resident,x:number,y:number,world?:CivilizationWorldPayload,
+  resident:Resident,x:number,y:number,world?:CivilizationWorldPayload,worldMinute?:number,
 ):FieldFacing|null {
   const p=resident.presentation,token=p?.contextActionToken;
   if(resident.hasPosition!==true||!finite(resident.gridX)||!finite(resident.gridY)
     ||p?.active!==true||p.phase!=='Interacting'||p.kind!=='Civilization'
-    ||p.civilizationIntent!=='Craft'||(p.facilityAction!=='Work'&&p.facilityAction!=='Improve')
+    ||p.civilizationIntent!=='Craft'||(p.facilityAction!=='Work'&&p.facilityAction!=='Improve'&&p.facilityAction!=='DeliverMaterial')
     ||typeof token!=='string'||!/^[1-9]\d{0,19}$/.test(token)
     ||!finite(p.durationTicks)||p.durationTicks<=0
     ||!p.facilityId||p.facilityId==='0'||!p.facilityKind||p.hasTargetGrid!==true
@@ -82,6 +83,22 @@ function fieldConstructionHeading(
     ||(p.facilityAction==='Improve' ? facility.state!=='Operational'||!facility.active
       : facility.state!=='UnderConstruction'&&facility.state!=='Planned')
     ||facility.gridX!==p.targetGridX||facility.gridY!==p.targetGridY)return null;
+  if(p.facilityAction==='DeliverMaterial'){
+    // Face only the live, unpaid material delivery. Ownership alone does
+    // not identify a work site or imply that a material is hand-equipped.
+    if(resident.alive!==true||!isPositiveU64(token)||!isPositiveU64(p.facilityId)
+      ||p.civilizationItem!=='RawMaterial'||!p.civilizationMaterial
+      ||!Number.isSafeInteger(p.civilizationQuantity)||p.civilizationQuantity!<=0
+      ||!Number.isSafeInteger(worldMinute)||!Number.isSafeInteger(p.issuedMinute)
+      ||p.issuedMinute!<0||world.minute!==worldMinute||p.issuedMinute!>worldMinute!
+      ||ownedMaterialUnits(resident.civilization?.inventory,p.civilizationMaterial)<p.civilizationQuantity!
+      ||!facility.requirements?.some(q=>q.material===p.civilizationMaterial
+        &&Number.isSafeInteger(q.required)&&Number.isSafeInteger(q.delivered)
+        &&q.delivered>=0&&q.required>q.delivered))return null;
+    // A render-space departure is not the observed contact point.
+    if(resident.gridX!==x||resident.gridY!==y
+      ||Math.abs(x-facility.gridX)>1||Math.abs(y-facility.gridY)>1)return null;
+  }
   const cell=WORLD_GRID_CONTRACT.worldUnitsPerChunk/WORLD_GRID_CONTRACT.gridCellsPerChunk;
   const reach=WORLD_PRESENTATION.production.interactionDistance/cell;
   if(!finite(x)||!finite(y)||Math.hypot(x-facility.gridX,y-facility.gridY)>reach
@@ -267,8 +284,9 @@ export class FieldResidentMotion {
     // A verified construction action can begin after the last measured step.
     // Keep true same-sample displacement, but do not let a lingering walk
     // pulse mask work once the observed footpoint is stationary.
-    const constructionFacing=p?.facilityAction==='Work'||p?.facilityAction==='Improve'?fieldConstructionHeading(r,x,y,world):null;
-    const stationaryWorkContact=constructionFacing!==null&&r.alive!==false
+    const constructionFacing=p?.facilityAction==='Work'||p?.facilityAction==='Improve'||p?.facilityAction==='DeliverMaterial'
+      ?fieldConstructionHeading(r,x,y,world,worldMinute):null;
+    const stationaryWorkContact=constructionFacing!==null&&p?.facilityAction!=='DeliverMaterial'&&r.alive!==false
       &&r.gridX===x&&r.gridY===y&&prev?.x===x&&prev?.y===y;
     const woodStoreToken=fieldWoodStoreToken(r,world,worldMinute);
     let woodMotionToken=woodStoreToken===prev?.woodMotionToken ? prev?.woodMotionToken : undefined;
@@ -354,7 +372,7 @@ export class FieldResidentMotion {
     };
     const action=stationaryAssist&&assistAction?assistAction
       :sleepAction??washAction??sanitationAction??gatherAction??fieldResidentAction(r,x,y,target,animals,objects);
-    if(action.pose==='build')facing=constructionFacing??facing;
+    if(action.pose==='build'||(action.pose==='work'&&p?.facilityAction==='DeliverMaterial'))facing=constructionFacing??facing;
     if(action.pose==='work'&&p?.facilityAction==='Ignite')facing=fieldIgniteHeading(r,x,y,world,worldMinute)??facing;
     if(action.pose==='tend'&&p?.facilityAction==='Tend')facing=fieldTendHeading(r,x,y,world,worldMinute)??facing;
     // A live gather follows its actual resource, not a previous travel
