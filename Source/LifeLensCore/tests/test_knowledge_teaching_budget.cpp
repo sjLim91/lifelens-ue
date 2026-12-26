@@ -21,7 +21,8 @@ static bool runTeachingWindowScenario(
     bool nearEnough,
     bool boundaryMinute,
     bool busyTeacher=false,
-    TeachingCustody custody=TeachingCustody::None, bool alternative=false)
+    TeachingCustody custody=TeachingCustody::None, bool alternative=false,
+    bool custodyAfterIssue=false)
 {
     Simulation sim(818181);
     sim.setupNewGame();
@@ -117,6 +118,11 @@ static bool runTeachingWindowScenario(
             {childId,returnOrigin,siteId,snapshot.world.minute,true};
     }
 
+    // Exercise a real lesson issued while the learner was free, then restore
+    // it with a newly acquired, genuine dependent-return obligation.
+    const auto deferredEscort=custodyAfterIssue
+        ?snapshot.runtime.at(learnerId).dependentEscort:DependentEscortState{};
+    if(custodyAfterIssue)snapshot.runtime.at(learnerId).dependentEscort.clear();
     std::string error;
     CHECK(sim.restoreSnapshot(snapshot,&error));
     CHECK(error.empty());
@@ -158,6 +164,46 @@ static bool runTeachingWindowScenario(
 
     const PendingContextActionObservation pending=
         sim.observePendingContextAction(teacherId);
+    if(custodyAfterIssue){
+        CHECK(pending.active &&pending.kind==ContextActionKind::KnowledgeTeaching);
+        CHECK(pending.targetResident==learnerId &&deferredEscort.active());
+        auto interrupted=sim.captureSnapshot();
+        CHECK(!interrupted.runtime.at(learnerId).dependentEscort.active());
+        interrupted.runtime.at(learnerId).dependentEscort=deferredEscort;
+        interrupted.runtime.at(learnerId).dependentEscort.startedMinute=interrupted.world.minute;
+        CHECK(sim.restoreSnapshot(interrupted,&error));
+        Simulation external(22);
+        CHECK(external.restoreSnapshot(interrupted,&error));
+        external.setExternalPhysicalExecution(true);
+        int externalLessons=0;
+        external.onCoreContextOutcome([&](const auto& event){
+            if(event.kind==ContextActionKind::KnowledgeTeaching)++externalLessons;
+        });
+        CHECK(!external.completeExternalContextAction(teacherId,pending.token,{0,0}));
+        CHECK(!external.completeExternalContextAction(teacherId,pending.token,{0,0}));
+        CHECK(externalLessons==0);
+        CHECK(cognitiveCharacter(external.world(),learnerId)->civilization.knowledge.level(
+            TechniqueId::SharpFlake)==KnowledgeLevel::Unknown);
+        // No teaching attempt, understanding failure, or observation by a
+        // caregiver already committed to returning a child at settlement.
+        std::vector<CoreContextOutcomeEvent> lessons;
+        sim.onCoreContextOutcome([&](const auto& event){
+            if(event.kind==ContextActionKind::KnowledgeTeaching)lessons.push_back(event);
+        });
+        sim.step();
+        const auto after=sim.captureSnapshot();
+        CHECK(lessons.empty());
+        CHECK(after.runtime.at(teacherId).pendingContext.token!=pending.token);
+        CHECK(!after.runtime.at(teacherId).navigationHasTarget);
+        CHECK(cognitiveCharacter(sim.world(),learnerId)->civilization.knowledge.level(
+            TechniqueId::SharpFlake)==KnowledgeLevel::Unknown);
+        CHECK(after.runtime.at(learnerId).dependentEscort.child==childId);
+        CHECK(sameGridPos(after.runtime.at(learnerId).pos,after.runtime.at(childId).pos));
+        sim.setExternalPhysicalExecution(true);
+        CHECK(!sim.completeExternalContextAction(teacherId,pending.token,{0,0}));
+        CHECK(lessons.empty());
+        return true;
+    }
     if(custody==TeachingCustody::Teacher || custody==TeachingCustody::Learner){
         // Both participants need a discretionary slot for a formal lesson;
         // mere proximity during a compulsory return trip is not one.
@@ -550,6 +596,7 @@ static bool runAll()
     CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Teacher));
     CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Learner));
     CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Learner,true));
+    CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Learner,false,true));
 
     // Same knowledge/social state but too far apart => no dedicated teaching
     // expedition is launched.
