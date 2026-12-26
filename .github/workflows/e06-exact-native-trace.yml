@@ -1,0 +1,43 @@
+name: E06 동일 Native 저장에서 생리·수면 회귀 실제 최초 분기와 양방향 교차재생
+on:
+  push:
+    branches: [validation/e06-native-1646-sleep-1226]
+permissions: {contents: read}
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, path: entry}
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 95531949027f3659e399999f6725ee76d5ee3f25, path: base}
+      - name: Build exact A08 native Core once
+        run: |
+          set -euxo pipefail
+          mkdir raw
+          test "$(git -C base rev-parse HEAD)" = 95531949027f3659e399999f6725ee76d5ee3f25
+          test "$(git -C base hash-object Source/LifeLensCore/include/lifelens/CultivationProgression.h)" = dd7d04cc0e2c052db33bef9b2829024b269cb54f
+          cmake -S base/Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target lifelens_core -j 2
+          g++ -std=c++17 -O2 -UNDEBUG -g0 -ffp-contract=off -I base/Source/LifeLensCore/include entry/Tools/validation/e06-native-trace/probe.cpp build/liblifelens_core.a -o raw/driver-stock
+      - name: Build only exact E06 changed header and observe identical native startup
+        run: |
+          set -euxo pipefail
+          C=Source/LifeLensCore/include/lifelens/CultivationProgression.h
+          test "$(git -C entry hash-object "$C")" = 183763d5891270c23c9ed9e2524bab888bfbdae4
+          cp "entry/$C" "base/$C"
+          cmake --build build --target lifelens_core -j 2
+          g++ -std=c++17 -O2 -UNDEBUG -g0 -ffp-contract=off -I base/Source/LifeLensCore/include entry/Tools/validation/e06-native-trace/probe.cpp build/liblifelens_core.a -o raw/driver-candidate
+          raw/driver-stock stock annual | tee raw/stock-annual.txt
+          raw/driver-candidate candidate annual | tee raw/candidate-annual.txt
+          python3 entry/Tools/validation/e06-native-trace/compare.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e06-exact-native-seed2-first-divergence-and-sleep-733
+          path: |
+            raw/*.gz
+            raw/*.json
+            raw/*.txt
+          retention-days: 30
