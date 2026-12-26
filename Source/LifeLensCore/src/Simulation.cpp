@@ -1279,13 +1279,14 @@ bool Simulation::advancePendingContext(
     PendingContextAction& pending=runtime.pendingContext;
     if(!pending.active()) return false;
 
-    // An expired ordinary lesson cannot keep moving toward a learner.
-    // Reuse the existing expiry settlement without touching artifact lessons.
-    if(pending.kind==ContextActionKind::KnowledgeTeaching
-       &&pending.knowledgeTeachingTechnique!=TechniqueId::None
-       &&contextActionExpired(pending,world_.minute)){
+    // Both ordinary approaches use a one-cell radius. Let settlement clear
+    // only their own route before native navigation can run for a stale token.
+    const bool contactApproach=(pending.kind==ContextActionKind::Social
+            &&pending.social.intent==SocialIntent::Comfort)
+        ||(pending.kind==ContextActionKind::KnowledgeTeaching
+            &&pending.knowledgeTeachingTechnique!=TechniqueId::None);
+    if(contactApproach &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
-        clearNavigation(runtime);
         return false;
     }
 
@@ -1532,6 +1533,14 @@ bool Simulation::advancePendingContext(
                 runtime_.find(pending.knowledgeTeachingTarget);
             if(learnerRuntime==runtime_.end()) return false;
             const GridPos learnerPosition=learnerRuntime->second.pos;
+            // Already in contact: arbitrate late custody before navigation
+            // can replace an independent route with the lesson's radius.
+            if(pending.knowledgeTeachingTechnique!=TechniqueId::None
+               &&learnerRuntime->second.dependentEscort.active()
+               &&contextActionNearTarget(runtime.pos,learnerPosition,1)
+               &&(!pending.hasSpatialTarget
+                  ||contextActionNearTarget(runtime.pos,pending.targetPos,1)))
+                return completeContextAction(actor,runtime,pending.token,runtime.pos);
             // A technique pupil who has moved into real contact takes
             // precedence over the initial approach point. Outside contact,
             // retain the existing chase and deadline behavior.
@@ -5908,12 +5917,20 @@ void Simulation::step(){
                             c,r,"outbound trade leg timed out");
                     }
                 }else{
-                    finishCognitiveStep(c.id,r.pendingContext.token,CognitiveStepResult::Expired,"action-expired");
-                    emit(c.name+" context action timed out");
-                    if(r.pendingContext.gatherGoal.active())
+                    const auto& action=r.pendingContext;
+                    if((action.kind==ContextActionKind::Social &&action.social.intent==SocialIntent::Comfort)
+                       ||(action.kind==ContextActionKind::KnowledgeTeaching
+                          &&action.knowledgeTeachingTechnique!=TechniqueId::None)){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
-                    r.pendingContext.clear();
-                    clearNavigation(r);
+                        emit(c.name+" context action timed out");
+                    }else{
+                        finishCognitiveStep(c.id,r.pendingContext.token,CognitiveStepResult::Expired,"action-expired");
+                        emit(c.name+" context action timed out");
+                        if(r.pendingContext.gatherGoal.active())
+                            completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        r.pendingContext.clear();
+                        clearNavigation(r);
+                    }
                     r.penaltyUntilMinute=std::max(
                         r.penaltyUntilMinute,
                         world_.minute+5);
