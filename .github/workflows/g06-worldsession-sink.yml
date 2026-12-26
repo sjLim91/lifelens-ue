@@ -1,4 +1,4 @@
-name: G06 실제 세면대 씻기 물 사용 전후 WorldSession·실제 화면 비교
+name: G06 실제 세면대 씻기 음수·씻기 물 사용 전후 WorldSession·실제 화면 비교
 on:
   push:
     branches: ['validation/g06-sink-worldsession-1640']
@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: d0e2af1172b79c9b81c82571541ca13bfdc5f99d
+          ref: 2c7950e6456608c3fa1fbe7352b53e73adbea256
           path: candidate
           persist-credentials: false
           sparse-checkout: |
@@ -38,7 +38,7 @@ jobs:
       - name: 기준·후보·공개 Core와 원본 입력 확인
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = d0e2af1172b79c9b81c82571541ca13bfdc5f99d
+          test "$(git -C candidate rev-parse HEAD)" = 2c7950e6456608c3fa1fbe7352b53e73adbea256
           test "$(git -C stock rev-parse HEAD)" = b5c3aa05d209701254349f529a37fb33400ad050
           test "$(git -C archive rev-parse HEAD)" = f784526db2e1430b35379e480525366c1e6eba1d
           mkdir -p current/browser-evidence
@@ -50,6 +50,10 @@ jobs:
           test -s candidate/web/src/render/field-resident-presentation.ts
           base64 -d current/sink-480.original.gz.b64 | gzip -dc > current/sink.bin
           echo 'ac282774952d719734fb313b01535be5cfae040002ded5bdfa3b0e6d53110252  current/sink.bin' | sha256sum -c
+          base64 -d current/drink-paid.gz.b64 | gzip -dc > current/drink-paid.bin
+          echo '9876b1a8f9c4d48691191cee81ad90912afdf87f5ca26a4506b47169908306e8  current/drink-paid.bin' | sha256sum -c
+          base64 -d current/drink-dry.gz.b64 | gzip -dc > current/drink-dry.bin
+          echo 'c1b79cca177ba3891563a0132c4a8e9b1ba56dd852060f12f918958dbcd97c0a  current/drink-dry.bin' | sha256sum -c
           python current/make-probe.py
       - name: 실제 Chromium 기본 보안·동일 카메라·이미지 원본
         run: |
