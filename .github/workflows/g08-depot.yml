@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 22fd2b6f165cbfcae789b78a47acd844630d5c1c
+          ref: 76340676b2997248237de00d9208287fed9f40b6
           path: candidate
           persist-credentials: false
           sparse-checkout: |
@@ -38,7 +38,7 @@ jobs:
       - name: 기준·후보·공개 Core와 원본 입력 확인
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = 22fd2b6f165cbfcae789b78a47acd844630d5c1c
+          test "$(git -C candidate rev-parse HEAD)" = 76340676b2997248237de00d9208287fed9f40b6
           test "$(git -C stock rev-parse HEAD)" = f3cf3875ddece527f8e40ded0dd442bed3ca4874
           test "$(git -C archive rev-parse HEAD)" = 68ff536c889d72be0e10ba3102e441048c2ed73a
           mkdir -p current/browser-evidence
