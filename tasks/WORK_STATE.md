@@ -2,6 +2,22 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-26 23:17 KST — K08 저장 복원 후보 검증
+
+- [통합 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md) · [#1666](https://github.com/sjLim91/lifelens-ue/pull/1666) · main `6ff9a512f83a6ebdd07d88e8388de4f58beef547` · [Pages](https://github.com/sjLim91/lifelens-ue/commit/98ff9bd7d2edc3069e3395ce2590f3d5ce9be4f8). C02/C03 선행. 저장 스키마·Core 변경 없음. Dot 열린 22개 PR과 수정 파일 중복 없음.
+- 기존에는 파싱 실패도 미연결로 관측돼 일반 저장을 승인했다. 복원 시 판독 실패 후보를 거부한다. UI 관측, 명시적 미연결, 지구 API가 없는 구형 일반 월드 경로는 유지한다. 남은 K08 범위는 과거 확장별 조합 검증이다.
+- Node 24에서 공개 JS/WASM의 SHA-256을 배포 목록과 대조하고 변경한 복원 함수 및 관측 메서드, 실제 runtime-loading으로 검사. generationVersion 4, 일반 및 지구(37.5665, 126.978) 생성 후 저장. 35.18, 129.07은 기존 Core에서 생성 거부되어 복원 집계에서 제외. 첫 후보의 earthScenarioJson이 잘린 JSON을 반환하도록 하고 폐기 후 다음 후보 복원·재저장. 정상 단독 복원과 오류 주입 모두 입력 Base64와 완전 일치. 아래는 시드, 지구 여부, 분, Base64 길이, Base64 문자열 SHA-256 순서다. 브라우저 검증 범위는 공개 배포본 대조와 실제 기동이다.
+- C 분야 외부 담당. 23시대 작업, 대기 제외 실작업 분 미측정으로 기여도 합산 제외.
+
+```text
+123 false 480 23124 14b7b380f222d30b43e85fbea7eab8875286b499b5dceee42c4aeea6b6c7505b
+123 true 480 23264 05694ad6210ad5940e23cfb12bdd51b15e1674513807656aee0140e82f842db4
+874213954 false 480 22784 94fd20d7d0b03abb4573a0cb86832cd53e4d358baa6e6a7e515699024c970da0
+874213954 true 480 22924 c925d5db2d960a7d563f8ef94b7049715a168f5070f901fd9863957526cdf5c6
+18446744073709551615 false 480 23116 ab7b30c71e818bc30c80b331484552bef0ee068e8f56caf03dcff0ef4a8ddb68
+18446744073709551615 true 480 23252 baa96e795c4c9a6636029f217cc68b108a488bc461d9269c74df8fbf6dea092c
+```
+
 ## 2026-12-26 19:38 KST — P0 C13 중복 응답과 배포 목록 검증
 
 - [통합 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md) · [#1664](https://github.com/sjLim91/lifelens-ue/pull/1664) 공개판 검증 도구와 회귀 검사 반영. 누락·중복 및 지연은 모의 입력으로, 정상 기동은 외부 브라우저로 확인. 게임 및 저장 변경 없음.
