@@ -14,4 +14,4 @@ const out=[],pixels={};async function draw(label){
  out.push({label,mode,shown:a.current,behavior:a.root.userData.behavior,z:a.root.position.z,x:a.root.position.x,goal:z,coreId:id,bones:skin.skeleton.bones.length,tier:a.tier,geometryPixels:n});
 }
 await draw('m714');layer.setTerrain(tr[1]);if(mode==='regular')for(let i=0;i<30;i++)layer.update(1/60,cam);else layer.update(.5,cam);await draw('m720');layer.setTerrain(tr[2]);await draw('m726');layer.update(1/60,cam);await draw('m726next');
-const info=webgl.getContext().getParameter(webgl.getContext().VERSION);webgl.dispose();layer.dispose();return {out,pixels,info};}
+const gl=webgl.getContext(),de=gl.getExtension('WEBGL_debug_renderer_info');const info={version:gl.getParameter(gl.VERSION),vendor:gl.getParameter(gl.VENDOR),renderer:gl.getParameter(gl.RENDERER),unmasked:de?gl.getParameter(de.UNMASKED_RENDERER_WEBGL):null};webgl.dispose();layer.dispose();return {out,pixels,info};}
