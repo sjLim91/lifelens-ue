@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Real browser smoke test: wait for Core bootstrap via DevTools, not Chrome
 // --dump-dom (which can hang on unrelated WebLLM/WebGL background requests).
+import { matchesPinnedPage } from './pinned_page_urls.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -55,10 +56,10 @@ function archiveError(reason) {
   return Error(`Pinned Pages archive: ${reason}`);
 }
 
-async function verifyBootNetwork(entryPath) {
+async function verifyBootNetwork(page) {
   if (!manifest) return true;
-  if (entryPath !== expectedWebPath) {
-    throw archiveError(`app entry ${entryPath} does not match ${expectedWebPath}`);
+  if (!matchesPinnedPage(url, expectedWebPath, page.href, page.entryHref)) {
+    throw archiveError('document or app entry URL does not match the pinned Pages origin and path');
   }
   const seen = new Set();
   for (const [requestId, asset] of responses) {
@@ -165,14 +166,14 @@ try {
         expression: `({href:location.href,status:document.querySelector('#status')?.textContent || null,
           living:document.querySelector('#livingOverlay')?.textContent || null,
           error:document.querySelector('.error-card:not(.hidden) #errorText')?.textContent || null,
-          entryPath:(()=>{const src=document.querySelector('script[type="module"][src]')?.src;
-            return src ? new URL(src).pathname : null})()})`,
+          entryHref:document.querySelector('script[type="module"][src]')?.src || null})`,
         returnByValue: true,
       });
-      latest = output?.result?.value ?? {};
+      const { entryHref, ...state } = output?.result?.value ?? {};
+      latest = { ...state, entryPath: entryHref ? new URL(entryHref).pathname : null };
       if (latest.status?.includes('시뮬레이션 코어 연결됨')
           && /인구\s+[1-9]\d*/.test(latest.living || '') && !latest.error
-          && await verifyBootNetwork(latest.entryPath)) {
+          && await verifyBootNetwork({ ...latest, entryHref })) {
         const statusMarker = manifest ? 'PINNED_CORE_BROWSER_BOOT_PASS' : 'LIVE_LIFELENS_CORE_BROWSER_PASS';
         console.log(statusMarker + ' ' + JSON.stringify(latest));
         process.exitCode = 0;
