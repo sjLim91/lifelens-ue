@@ -1,0 +1,35 @@
+name: C01 동일 자연 저장 30·100일 및 Chromium 3시드 대조
+on:
+  push: {branches: [validation/c01-long-cross-founders]}
+permissions: {contents: read}
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'd8cb339de77726ea20085809f6a7e26bd23ee65b', path: release, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 동일 저장 native 30·100일 및 실제 Chromium 대조
+        run: |
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = 8d174da944a593022066e26dd3c2c45ea7cbb3d8
+          mkdir -p proof
+          export RUNTIME_DIR="$PWD/release/runtime"
+          node Tools/validation/c01-long/seed.mjs
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target lifelens_core --parallel 2
+          c++ -std=c++17 -O3 -DNDEBUG -ffp-contract=off -ISource/LifeLensCore/include Tools/validation/c01-long/cross.cpp build/liblifelens_core.a -o build/long
+          build/long
+          google-chrome --version
+          python3 Tools/validation/c01-long/chrome.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c01-chrome-native-30-100
+          path: |
+            proof/chrome-result.json
+            proof/chrome.err
+          retention-days: 30
