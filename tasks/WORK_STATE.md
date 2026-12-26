@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-26 19:15 KST — D18 인과 타임라인
+
+- [D18 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md) · [#1660](https://github.com/sjLim91/lifelens-ue/pull/1660) 웹 파서와 회귀 검사 병합·배포 완료. Core 및 저장 형식 변경 없음.
+- 다음 검증은 실제 주민의 생각→시도→결과→학습 기록에서 시간·계보와 실패 사유가 화면에 정확히 표시되는지 대조한다. 전체 인수는 열어 둔다.
+
 ## 2026-12-26 13:20 KST — 제품 공개 후속과 공식 장기 게이트
 
 - #1647 G04 main9c30afac/Pagesd8cb339d [외부 확인](https://github.com/sjLim91/lifelens-ue/actions/runs/51894302708), 실제 merge 전후 14 PNG/JSON 원본 동일(7장면); #1649 C04 mainf5c53f73/Pagesccde56f8 [외부 확인](https://github.com/sjLim91/lifelens-ue/actions/runs/51894573118), actual 정지 대형 저장37.4→31.4ms, 실제 앱 종료·복원 정확 동일. 기존 장부 #1645 docs-only187983b7. #1643 A08 latest95531949 official5/5, 실제26입력 재생 pass, 별도 exact native9/9 판독 참고(원 Actions는 checkout 지연 후 cancelled, raw artifact 보존·cmp 동일); main7a3d5420/Pages68ff536c/WASM4b64a462 [정확 외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/51895451386/job/160446434033) 공개 성공. 원본 #1638/#1639/#1620/#1625 자동 merged/closed, 중복 제품/전체 인수 아님.
