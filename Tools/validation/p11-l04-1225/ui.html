@@ -1,0 +1,38 @@
+<!doctype html><meta charset=utf-8><pre id=result></pre><script type=module>
+const rows=[];let why='';
+const must=(v,s)=>{if(!v)throw Error(s)};
+const b64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(s),c=>c.charCodeAt(0)))),v=>v.toString(16).padStart(2,'0')).join('');
+try{
+for(const mode of ['public','l04']){
+const wasmBinary=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());
+const m=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary,locateFile:f=>'/'+mode+'/'+f});
+for(const test of ['l04']){
+for(const lane of test==='p11'?[0]:[0,1,2,3,4]){
+const a=new m.LifeLensWebClient(),r=new m.LifeLensWebClient();
+const input=b64(new Uint8Array(await(await fetch('/input/'+(test==='p11'?'p11.bin':'l04-'+lane+'.bin'))).arrayBuffer()));
+must(a.restoreSnapshotBase64(input),'input'); const state=()=>JSON.parse(a.residentRuntimeJson(4)).residents;
+const actor=(x,i)=>x.find(p=>p.id===String(i));const x=state();a.runMinutes(1);const body=state(), saved=a.saveSnapshotBase64();
+must(r.restoreSnapshotBase64(saved)&&r.saveSnapshotBase64()===saved,'restore');const o={mode,test,lane,sha:await hash(saved)};
+if(test==='p11'){
+const from=actor(x,4),now=actor(body,4),pass=actor(body,2);
+must(from.presentation.durationTicks===90&&from.presentation.facilityId==='2','before sleep');
+must(pass.gridX===940&&pass.gridY===-1005&&pass.presentation.targetGridX===940&&pass.presentation.targetGridY===-981&&pass.presentation.phase==='Moving','walker');
+const d=now.presentation.durationTicks;must(d===(mode==='public'?0:89),'sleep duration:'+d);
+must(mode==='public'?now.needs.sleep>from.needs.sleep:now.needs.sleep<from.needs.sleep,'need');
+Object.assign(o,{duration:[90,d],sleep:[from.needs.sleep,now.needs.sleep],target:[940,-981],phase:now.presentation.phase});
+}else{
+const people=JSON.parse(a.residentsJson()).residents,c=actor(people,5),father=actor(people,1),mother=actor(people,3);
+if(lane===4)must(!c&&people.length===4,'no birth');
+else{
+must(c.alive&&c.family.parents.map(v=>v.id).join()==='3,1','genealogy');
+let deadEdges=0;for(const p of people.filter(v=>v.id!=='5')){const e=c.relationships.some(q=>q.targetId===p.id),f=p.relationships.some(q=>q.targetId==='5');must(e===(mode==='public'||p.alive)&&f===e,'edge');if(!p.alive)deadEdges+=Number(e)+Number(f);}
+must(Math.abs(mother.emotion.joy-.144)<.00001,'mother');must(Math.abs(father.emotion.joy-(father.alive||mode==='public'?.126:0))<.00001,'father');must(father.relationships.find(q=>q.targetId==='3').trust===.78&&father.family.children.some(q=>q.id==='5'),'history');
+Object.assign(o,{deadEdges,fatherJoy:father.emotion.joy,motherJoy:mother.emotion.joy,parents:c.family.parents.map(p=>p.id)});
+}}
+a.runMinutes(1);r.runMinutes(1);must(a.saveSnapshotBase64()===r.saveSnapshotBase64(),'next restore');rows.push({...o,nextSha:await hash(a.saveSnapshotBase64())});a.delete();r.delete();
+}}}
+for(const lane of [2,4]){const a=rows.find(x=>x.mode==='public'&&x.test==='l04'&&x.lane===lane),b=rows.find(x=>x.mode==='l04'&&x.lane===lane);must(a.sha===b.sha&&a.nextSha===b.nextSha,'controls');}
+}catch(e){why=String(e)}
+const out={ok:!why,why,ua:navigator.userAgent,viewport:[innerWidth,innerHeight],rows};document.querySelector('pre').textContent=JSON.stringify(out);await fetch('/result',{method:'POST',body:JSON.stringify(out)});
+</script>
