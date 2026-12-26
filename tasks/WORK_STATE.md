@@ -2,10 +2,28 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-26 23:49 KST — K08 구형 확장 검증 종료
+
+- [통합 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md) · [#1668](https://github.com/sjLim91/lifelens-ue/pull/1668) · main `1535d434a798b19a8d92b7e1a5857537705c6eeb`. 교역 생략 시 인지 검색을 건너뛰고, 생태·건강·교역 경계 역전을 거부한다. 새 형식 도입이나 저장 변환 없음.
+- [버전 정의](../Source/LifeLensCore/include/lifelens/SimulationSnapshotVersions.h) 및 [판독 순서](../Source/LifeLensCore/src/SimulationSnapshotCodec.cpp) 기준 내부 상태 3, 일반 v8, 가족계획 토큰 진행 중 v9. v9 표기와 토큰 불일치, 그 밖의 미지원 버전은 거부한다. 필수 문명·사회지식·환경 잔류·위생·월드 생성·규칙 다음에 건강·교역·인지 일지·지구·생태·자율 목표·부양 동행·채집 목표·인지 행동 연결·부양 휴식·제작물·생산 계획이 조건별로 붙는다. 인지 일지는 교역 구간이 필요하다.
+- [네이티브 회귀](https://github.com/sjLim91/lifelens-ue/actions/runs/51960601622/job/160652745928) 199/199, 결정론 및 365일 통과. [검사 함수](../Source/LifeLensCore/tests/LegacySnapshotCombinations.h)를 가족계획·휴식 동행·인지 일지 실상태에 적용. 건강 및 교역 생략 조합별 원본 보존, 재인코딩 안정성, 잘못된 판독기에서 입력과 출력 객체 불변 확인.
+- 공개판 [이전](https://github.com/sjLim91/lifelens-ue/commit/98ff9bd7d2edc3069e3395ce2590f3d5ce9be4f8)과 [이후](https://github.com/sjLim91/lifelens-ue/commit/d168433c97a1053a8ce42fea441fbaf395cbe40d)의 runtime 폴더를 각각 old/new에 준비하고 Node 24에서 `node Tools/verify_k08_snapshot_compatibility.mjs old new` 실행. 두 JS/WASM 쌍 모두 각 SHA256SUMS와 일치. 이전 Core 시드 123의 지구 월드 0분 및 120분 경과 저장으로 건강·교역·지구·생태 16조합과 제작물·생산 계획 포함 64조합 생성. 실제 과거 사용자 파일 80개를 수집한 시험은 아니다. 두 판독기의 재저장 결과와 새 출력의 양방향 재복원 일치. 필수 구간 훼손 12건 및 v8 본문과 맞지 않는 버전 259종×80건 거부, 매번 원본과 활성 월드 동일. 아래는 두 입력의 SHA-256 및 순서별 입력·출력 해시 집계다.
+- [런타임 게시](https://github.com/sjLim91/lifelens-ue/actions/runs/51963043286) · [외부 기동](https://github.com/sjLim91/lifelens-ue/actions/runs/51963428776). C 분야 외부 담당, 실작업 분은 대기와 분리 측정하지 않아 기여도 합산 제외. K08 호환 검증 후속 대기 없음.
+
+```text
+0 7167fa5e6b67618c17f88db34b45f303e47a5aa8bc3eb5781bdcc4dc2bc9c67a
+120 2c72ac64e8464204e485a566e49d10908997778dc1bac22322a4127cd826a469
+{
+  accepted: 80,
+  rejected: 20732,
+  digest: '0e0a0ccd3267f400ffb8e9810925eed902d2fbf266dd18cb75fbcb8275e5a9ac'
+}
+```
+
 ## 2026-12-26 23:17 KST — K08 저장 복원 후보 검증
 
 - [통합 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md) · [#1666](https://github.com/sjLim91/lifelens-ue/pull/1666) · main `6ff9a512f83a6ebdd07d88e8388de4f58beef547` · [Pages](https://github.com/sjLim91/lifelens-ue/commit/98ff9bd7d2edc3069e3395ce2590f3d5ce9be4f8). C02/C03 선행. 저장 스키마·Core 변경 없음. Dot 열린 22개 PR과 수정 파일 중복 없음.
-- 기존에는 파싱 실패도 미연결로 관측돼 일반 저장을 승인했다. 복원 시 판독 실패 후보를 거부한다. UI 관측, 명시적 미연결, 지구 API가 없는 구형 일반 월드 경로는 유지한다. 남은 K08 범위는 과거 확장별 조합 검증이다.
+- 기존에는 파싱 실패도 미연결로 관측돼 일반 저장을 승인했다. 복원 시 판독 실패 후보를 거부한다. UI 관측, 명시적 미연결, 지구 API가 없는 구형 일반 월드 경로는 유지한다. 당시 남았던 확장별 조합 검증은 후속 #1668에서 완료했다.
 - Node 24에서 공개 JS/WASM의 SHA-256을 배포 목록과 대조하고 변경한 복원 함수 및 관측 메서드, 실제 runtime-loading으로 검사. generationVersion 4, 일반 및 지구(37.5665, 126.978) 생성 후 저장. 35.18, 129.07은 기존 Core에서 생성 거부되어 복원 집계에서 제외. 첫 후보의 earthScenarioJson이 잘린 JSON을 반환하도록 하고 폐기 후 다음 후보 복원·재저장. 정상 단독 복원과 오류 주입 모두 입력 Base64와 완전 일치. 아래는 시드, 지구 여부, 분, Base64 길이, Base64 문자열 SHA-256 순서다. 브라우저 검증 범위는 공개 배포본 대조와 실제 기동이다.
 - C 분야 외부 담당. 23시대 작업, 대기 제외 실작업 분 미측정으로 기여도 합산 제외.
 
