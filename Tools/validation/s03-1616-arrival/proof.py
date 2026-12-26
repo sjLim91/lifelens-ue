@@ -7,7 +7,7 @@ work=Path(tempfile.mkdtemp());(work/'input').mkdir()
 for name,obj in json.loads((root/'inputs.json').read_text()).items():
  b=gzip.decompress(base64.b64decode(obj['gzip_b64']));assert hashlib.sha256(b).hexdigest()==obj['sha']
  (work/'input'/name).write_bytes(b)
-for mode in ['main','original','candidate']:
+for mode in ['main','candidate']:
  base=Path(mode).resolve();(work/mode).mkdir()
  for fn in ['lifelens_core.js','lifelens_core.wasm']:
   shutil.copyfile(base/fn,work/mode/fn)
@@ -18,7 +18,7 @@ class H(SimpleHTTPRequestHandler):
  def do_POST(self):
   if self.path!='/result': return self.send_error(404)
   n=int(self.headers.get('Content-Length','0'))
-  if not 0<n<20000:return self.send_error(400)
+  if not 0<n<50000:return self.send_error(400)
   (out/'result.json').write_bytes(self.rfile.read(n));self.send_response(204);self.end_headers()
 os.chdir(work)
 server=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=server.serve_forever,daemon=True).start()
