@@ -147,6 +147,7 @@ struct DeathOutcome {
     CharacterId survivingPartner=0;
     std::size_t bereavedResidents=0;
     bool romanceClosed=false;
+    bool spouseWidowed=false;
     PopulationContinuity population;
 };
 
@@ -183,7 +184,8 @@ inline DeathOutcome applyDeath(
     if(partnerId!=0){
         outcome.survivingPartner=partnerId;
         if(partnerStage==RomanceStage::Married || partnerStage==RomanceStage::Separated){
-            outcome.romanceClosed=romances.markWidowed(partnerId,deceased.id,deathMinute);
+            outcome.spouseWidowed=romances.markWidowed(partnerId,deceased.id,deathMinute);
+            outcome.romanceClosed=outcome.spouseWidowed;
         } else if(partnerStage==RomanceStage::Dating || partnerStage==RomanceStage::Engaged){
             outcome.romanceClosed=romances.endDating(partnerId,deceased.id,deathMinute);
         }
