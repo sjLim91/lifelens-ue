@@ -1,0 +1,36 @@
+name: C04 PR1649 실제 제품 정지·대형 저장 2회·강제 종료·새 브라우저 복원
+on:
+  push: {branches: [validation/c04-exact-1649-paused-reopen]}
+permissions: {contents: read}
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: {include: [{arm: stock, sha: '21770f43e95e4fe106ff99b6f28d05873ebfd8bc'}, {arm: candidate, sha: '13baf92d520fae31d674db75941b1211ebd903f7'}]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: ${{ matrix.sha }}, path: product, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '202822098bd0777619e39f903c7d963862985a07', path: release, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '716c1aac44797b5516e5373e95b51ab8672b2922', path: fixture, sparse-checkout: 'Tools/validation/fixtures', persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 정확한 제품 Web 빌드
+        working-directory: product/web
+        run: |
+          npm ci --no-audit --no-fund
+          cp -a ../../release/runtime public/
+          cp -a ../../release/runtime-compat public/
+          export VITE_LIFELENS_RUNTIME_FLOOR="$(cut -d' ' -f1 ../Tools/lifelens_web_reader.lock | head -1)"
+          npm run build
+      - name: 정지 후 두 실제 저장의 바이트 동일성, 프로세스 비정상 종료 후 새 프로필이 아닌 같은 디스크 프로필로 복구
+        env: {QA_PRODUCT_DIR: product/web/dist, QA_ARM: ${{ matrix.arm }}}
+        run: node Tools/validation/c04-frozen-app.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'c04-frozen-app-${{ matrix.arm }}', path: proof/, retention-days: 30}
