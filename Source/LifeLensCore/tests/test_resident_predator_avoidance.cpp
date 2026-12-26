@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cassert>
+#include <iostream>
 #include <climits>
 #include <string>
 #include <vector>
@@ -177,8 +178,137 @@ static void testWitnessedWolfDrinkDetour()
     assert(residentById(safer,actor).needs.thirst<.8);
 }
 
+static void verifyActualSleepPredatorWitness()
+{
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation setup{2,0,CurrentWorldGenerationVersion,rules};
+    setup.setupNewGame();
+    auto& w=setup.world();
+    for(std::size_t i=1;i<w.characters.size();++i)w.characters[i].alive=false;
+    w.facilities.clear();w.objects.clear();
+    for(auto& p:w.wildlifePopulations)p.animals.clear();
+    w.characters.front().needs={.01,.01,1.0,.01,.01};
+    GridPos grid{};assert(setup.runtimePosition(1,grid));
+    ConstructedFacility bed;
+    bed.id=498821;bed.kind=FacilityKind::SleepingPlace;bed.pos=grid;bed.active=true;
+    bed.state=FacilityState::Operational;bed.durability=1.0;bed.initiatedBy=1;bed.lastWorkedBy=1;
+    bed.startedMinute=0;bed.completedMinute=0;
+    const auto spec=facilityConstructionSpec(bed.kind);
+    bed.requiredWork=spec.requiredWork;bed.constructionWork=bed.requiredWork;bed.requirements=spec.requirements;
+    for(auto& req:bed.requirements)req.delivered=req.required;
+    w.facilities.push_back(bed);
+    setup.step();
+    assert(setup.observeResidentPresentation(1).physicalGoal==Goal::Sleep
+        &&setup.observeResidentPresentation(1).phase==PresentationActionPhase::Interacting);
+    const auto checkpoint=setup.captureSnapshot();
+    const auto memoryCount=[](const Character& c){
+        int n=0;
+        for(const auto& m:c.memory.entries){
+            if(m.tags.size()==2&&m.tags[0]=="predator_encounter"){
+                assert(m.source==MemorySource::DirectWitness && m.witnessed && m.sourceCharacter==c.id);
+                ++n;
+            }
+        }
+        return n;
+    };
+    const auto save=[](const Simulation& s){
+        std::vector<std::uint8_t> bytes;std::string err;
+        assert(encodeSimulationSnapshot(s.captureSnapshot(),bytes,&err));
+        return bytes;
+    };
+    bool pass=true;
+    for(const int arm:{0,1,2,3,4}){
+        Simulation sim{2,0,CurrentWorldGenerationVersion,rules};
+        auto state=checkpoint;
+        if(arm==3){
+            // An already awake resident with the same blocked escape may see.
+            state.world.characters.front().needs.sleep=.02;
+            auto& r=state.runtime.at(1);
+            r.plan={{ActionType::Idle,0,40}};r.actionIndex=0;r.goal=Goal::Idle;
+        }else if(arm==4){
+            // An unrelated real urgent wake must also preserve the sighting.
+            state.world.characters.front().needs.sleep=.6;
+            state.world.characters.front().needs.thirst=1.0;
+        }
+        assert(sim.restoreSnapshot(state));
+        auto& world=sim.world();
+        world.wildlifeEnabled=true;
+        for(auto& p:world.wildlifePopulations)p.animals.clear();
+        const auto add=[&](GridPos pos){
+            const auto coord=chunkCoordForGrid(pos);
+            auto pop=std::find_if(world.wildlifePopulations.begin(),world.wildlifePopulations.end(),
+                [coord](const WildlifePopulation& p){return p.habitat.coord==coord;});
+            if(pop==world.wildlifePopulations.end()){
+                assert(world.findGeneratedNaturalChunk(coord)!=nullptr);
+                auto habitat=deriveWildlifeHabitat(world.genesisIdentity(),coord);
+                habitat.available=true;
+                const auto where=std::lower_bound(world.wildlifePopulations.begin(),
+                    world.wildlifePopulations.end(),coord,
+                    [](const WildlifePopulation& p,ChunkCoord c){return p.habitat.coord<c;});
+                pop=world.wildlifePopulations.insert(where,
+                    startWildlifePopulation(world.genesisIdentity(),habitat,world.minute/1440));
+                pop->animals.clear();
+            }
+            pop->habitat.carryingCapacity[wildlifeSpeciesIndex(WildlifeSpecies::Tiger)]=4;
+            auto tiger=wildlifeCreateAnimal(*pop,WildlifeSpecies::Tiger,true);
+            tiger.position=pos;tiger.hunger01=0.2;assert(tiger.alive);
+            pop->animals.push_back(tiger);
+        };
+        if(arm==1 ||arm==3 ||arm==4){
+            // Block every strictly improving cardinal clearance with an
+            // actual nearby live predator. No forced damage/hunger roll.
+            for(const GridPos d:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+                const GridPos pos{grid.x+d.x,grid.y+d.y};
+                if(coreGroundTraversable(world,pos))add(pos);
+            }
+        }else if(arm==2){add(grid);}
+        const auto threat=observeResidentPredatorThreat(world,grid);
+        GridPos escape{};
+        const bool escapePossible=chooseResidentPredatorEscapeStep(world,grid,escape);
+        assert(threat.detected==(arm!=0));
+        assert(escapePossible==(arm==2));
+        assert(!observeResidentPredatorContact(world,1,grid).found);
+        const auto input=save(sim);
+        SimulationStateSnapshot decoded;assert(decodeSimulationSnapshot(input,decoded));
+        Simulation restored{2,0,CurrentWorldGenerationVersion,rules};assert(restored.restoreSnapshot(decoded));
+        assert(save(restored)==input);
+        const double before=world.characters.front().needs.sleep;
+        const double injury=world.characters.front().health.injurySeverity;
+        const int mem=memoryCount(world.characters.front());
+        sim.step();restored.step();
+        assert(save(sim)==save(restored));
+        const auto& resident=sim.world().characters.front();
+        const auto action=sim.observeResidentPresentation(1);
+        const bool sleeping=action.physicalGoal==Goal::Sleep&&action.phase==PresentationActionPhase::Interacting;
+        GridPos now{};assert(sim.runtimePosition(1,now));
+        const int sightings=memoryCount(resident)-mem;
+        std::cout<<"predator-sleep arm="<<arm<<" t="<<sim.world().minute
+            <<" sleep="<<sleeping<<" recovery="<<(before-resident.needs.sleep)
+            <<" sightings="<<sightings<<" pos=("<<now.x<<","<<now.y<<")"<<std::endl;
+        assert(resident.health.injurySeverity==injury);
+        if(arm==4){
+            const auto& logs=sim.logs();
+            const auto sight=std::find_if(logs.begin(),logs.end(),[](const auto& s){
+                return s.find("직접 목격하고 대피")!=std::string::npos;
+            });
+            const auto wake=std::find_if(logs.begin(),logs.end(),[](const auto& s){
+                return s.find("preempted current activity for critical survival need")!=std::string::npos;
+            });
+            assert(sight!=logs.end()&&wake!=logs.end()&&sight<wake);
+        }
+        if(arm==2 ||arm==3 ||arm==4){assert(!sleeping&&sightings==1);}else{
+            assert(sleeping&&resident.needs.sleep<before&&sameGridPos(now,grid));
+            pass &= sightings==0;
+        }
+    }
+    assert(pass && "continued actual sleep must not produce a firsthand predator sighting");
+}
+
 int main()
 {
+    verifyActualSleepPredatorWitness();
     GridPos boundary{};
     assert(!checkedResidentEscapeNeighbor(
         {INT_MAX,0},{1,0},boundary));
