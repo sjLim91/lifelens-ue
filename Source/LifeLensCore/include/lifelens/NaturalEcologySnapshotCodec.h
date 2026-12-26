@@ -31,7 +31,11 @@ template<class R> bool readNaturalEcology(R& r,World& world)
     std::unordered_set<ResourceNodeId> ids;
     for(std::uint32_t i=0;i<count;++i){
         ResourceNodeId id=0; if(!r.u64(id) || !ids.insert(id).second) return false;
-        auto it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),[&](const ResourceNode& n){return n.id==id;});
+        // The writer emits rows in base-node order. Other accepted record
+        // orders still resolve by ID rather than by position.
+        auto it=world.resourceNodes.begin()+i;
+        if(it->id!=id) it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+            [&](const ResourceNode& node){return node.id==id;});
         if(it==world.resourceNodes.end()) return false;
         auto& n=*it; std::uint32_t trees=0;
         if(!r.i32(n.ecologyMinute) || n.ecologyMinute<0 || n.ecologyMinute>world.minute || !r.real(n.flower01) || !r.real(n.fruit01) || !std::isfinite(n.flower01) || !std::isfinite(n.fruit01) || n.flower01<0 || n.flower01>1 || n.fruit01<0 || n.fruit01>1 || !r.count(trees) || (trees!=0 && (trees!=8 || n.material!=MaterialKind::Wood))) return false;
