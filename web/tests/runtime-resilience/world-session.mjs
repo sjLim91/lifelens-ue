@@ -526,7 +526,8 @@ try {
       assert.equal(result.chunks.find(c=>c.x===-3&&c.y===2),old.chunks[r*(2*r+1)+r]);
       assert.equal(dynamicReads,1);
       assert(calls.every(n=>n===0||n===1));
-      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1),0),2*r+1);
+      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1)**2,0),2*r+1,
+        'Core must serialize just the incoming row, not neighboring elevations');
     }
     for (const mode of ['split', 'corrupt', 'legacy']) {
       const { session, core }=fixture(mode!=='legacy');
