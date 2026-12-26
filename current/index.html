@@ -1,0 +1,11 @@
+<!doctype html><html lang="ko"><meta charset=utf-8><title>G06 식사 시설 첫 사용·식량 지불 전후</title><script type="module">
+try{const {default:init}=await import('./lifelens_core.js'),rt=await init(),report={};for(const [task,file] of [['meal','meal.bin'],['dry','empty.bin']]){
+ const source=await(await fetch('./'+file)).arrayBuffer(),b64=btoa(Array.from(new Uint8Array(source),c=>String.fromCharCode(c)).join('')),out={};for(const lane of ['stock','candidate'])out[lane]=await(await import('./'+lane+'.mjs')).snapshot(rt,b64,lane,task);
+ const diff=(a,b)=>{let p=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]||a[i+3]!==b[i+3])p++;return p},diffs=Object.fromEntries(Object.keys(out.stock.pixels).map(k=>[k,diff(out.stock.pixels[k],out.candidate.pixels[k])]));
+const first=(r)=>r.n===483,span=9,pose='eat';const expectedLen=task==='dry'?4:16;
+ const pass=out.stock.rows.length===expectedLen&&out.candidate.rows.every((r,i)=>{const s=out.stock.rows[i],warm=first(r),stale=warm&&r.owner==='0';
+ if(r.key!==s.key||r.hash!==s.hash||JSON.stringify(r.marker)!==JSON.stringify(s.marker))return false;
+ if(task==='dry')return r.actualOwner===(warm?'3':'0')&&r.food===0&&r.ticks===(warm?9:0)&&r.hunger===(warm?.942556:.943407)&&r.frame==='idle'&&s.frame===r.frame&&diffs[r.key]===0;
+ return r.actualOwner==='3'&&r.ticks===(warm?span:span-1)&&r.food===(warm?1:0)&&r.hunger===(warm?.942556:.868407)&&(stale?s.frame===pose&&r.frame==='idle'&&diffs[r.key]>0:s.frame===r.frame&&(warm?r.frame==='idle':r.frame===pose)&&diffs[r.key]===0);})&&(task==='dry'||out.stock.rows.filter(r=>r.n===483&&r.zoom===1&&r.owner==='0').length===2);
+ report[task]={pass,diffs,stock:out.stock.rows,candidate:out.candidate.rows};}
+const checks=Object.values(report);await fetch('/write/browser.json',{method:'POST',body:JSON.stringify({pass:checks.length===2&&checks.every(x=>x.pass),viewport:[innerWidth,innerHeight],devicePixelRatio,diffs:Object.fromEntries(Object.entries(report).map(([k,x])=>[k,x.diffs])),report,scope:'제품 WorldSession+2.5D 장면, 호환 식사 시설 결제/실패 통제 저장; 동일 카메라, 실제 식량, Core·상태 동일성 검증'})});}catch(e){await fetch('/write/error.txt',{method:'POST',body:String(e.stack||e)})}</script></html>
