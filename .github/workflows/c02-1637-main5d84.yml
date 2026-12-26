@@ -1,0 +1,44 @@
+name: K08/C02 실제 브라우저 첫 종료 인계 전후 대조
+on:
+  push:
+    branches: [validation/c02-1637-main5d84-exit]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      matrix: {arm: [stock, candidate, candidate-retry]}
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'f784526db2e1430b35379e480525366c1e6eba1d', path: release, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/checkout@v4
+        if: matrix.arm != 'stock'
+        with: {ref: '5f1faeaeb082ada9a5d6ecbd7cb05be96574ec9b', path: candidate, persist-credentials: false}
+      - name: 고정 제품 후보와 정식 Core 조합 (공개판 arm은 기존 배포물 그대로)
+        if: matrix.arm != 'stock'
+        working-directory: candidate/web
+        run: |
+          npm ci --no-audit --no-fund
+          cp -a ../../release/runtime public/
+          cp -a ../../release/runtime-compat public/
+          export VITE_LIFELENS_RUNTIME_FLOOR="$(cat ../Tools/lifelens_web_reader.lock | grep -oE '[a-f0-9]{40}' | head -1)"
+          npm run build
+      - name: 기본 보안 데스크톱 Chrome, 정상/역행, IDB 쓰기 실패, 실제 pagehide와 새로 열기
+        env:
+          QA_ARM: ${{ matrix.arm == 'stock' && 'stock' || 'candidate' }}
+          QA_RETRY: ${{ matrix.arm == 'candidate-retry' && '1' || '0' }}
+          QA_PRODUCT_DIR: ${{ matrix.arm != 'stock' && 'candidate/web/dist' || 'release' }}
+        run: node Tools/validation/c02-1637-main5d84.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c02-main5d84-${{ matrix.arm }}
+          path: proof/
+          retention-days: 30
