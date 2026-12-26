@@ -1,0 +1,52 @@
+name: E06 seed2 자연 첫 경작분기·주민 행동·수면 포화 원인 격리
+on:
+  push:
+    branches: [validation/e06-seed2-1646-divergence-1226]
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify candidate run and immutable public runtime
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893563303 --jq .head_sha)" = 696539c95bd53ca107dbb693b8443c00b91e6160
+          # Only the pinned candidate build may supply the WASM. Wait if its
+          # artifact has not completed publication; do not dispatch another build.
+          for n in $(seq 1 48); do
+            status="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893563303 --jq .status)"
+            [ "$status" != completed ] || break
+            sleep 10
+          done
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893563303 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893101778 --jq .head_sha)" = 95531949027f3659e399999f6725ee76d5ee3f25
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51893101778
+          github-token: '${{ github.token }}'
+          path: main
+      - name: Verify pinned A08 artifact integrity and record WASM hash
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  main/lifelens_core.js' | sha256sum -c -
+          sha256sum main/lifelens_core.wasm
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/artifacts/17891110463 --jq .digest)" = sha256:8a22893fe0344c92ce67d1d0feb018ca456911d396f087f1bb423e50e13234a9
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 51893563303
+          github-token: '${{ github.token }}'
+          path: candidate
+      - name: Observe both exact WASM runtimes without product changes
+        run: node --max-old-space-size=4096 Tools/validation/e06-seed2-trace/observe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e06-1646-seed2-natural-causal-trace
+          path: trace/
+          retention-days: 30
