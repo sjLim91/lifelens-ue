@@ -1,4 +1,6 @@
-import type { CivilizationWorldFacility } from '../runtime/core-types';
+import { drawFieldPlantFoodCargo } from './field-plant-food-cargo';
+import { WORLD_PRESENTATION } from './world-presentation-config';
+import type { CivilizationWorldFacility, CivilizationWorldPayload } from '../runtime/core-types';
 import type { FacilityTrace, FieldFacilityGroundMark } from './field-scene-clarity';
 
 /**
@@ -253,5 +255,58 @@ export function paintFieldFurnaceMetal(ctx: CanvasRenderingContext2D, x: number,
   ctx.fillStyle=top;ctx.strokeStyle=rim;ctx.lineWidth=.10;
   ctx.beginPath();ctx.moveTo(-.91,-.07);ctx.lineTo(-.14,-.42);ctx.lineTo(.86,-.19);
   ctx.lineTo(.96,-.04);ctx.lineTo(.15,.24);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+
+/** Only inventory already observed in this facility's linked physical depot. A
+ * pending Store/Retrieve token or a resident's personal inventory is not stock. */
+export function fieldStoredPlantFood(trace:FacilityTrace,world:CivilizationWorldPayload,
+  worldMinute:number|undefined):number|undefined {
+  if(world.available!==true||trace.facilityKind!=='PrimitiveStorage'||trace.state!=='Operational'
+    ||trace.active!==true||!Number.isSafeInteger(trace.gridX)||!Number.isSafeInteger(trace.gridY)
+    ||!Number.isSafeInteger(world.minute)||world.minute!<0||!Number.isSafeInteger(worldMinute)
+    ||world.minute!>worldMinute!)return;
+  const validId=(id:unknown):id is string=>typeof id==='string'&&/^[1-9]\d{0,19}$/.test(id)
+    &&(id.length<20||id<='18446744073709551615');
+  const facility=world.facilities?.find(f=>trace.id==='facility:'+f.id);
+  if(!facility||facility.kind!==trace.facilityKind||facility.state!==trace.state||facility.active!==true
+    ||facility.gridX!==trace.gridX||facility.gridY!==trace.gridY||!validId(facility.id)
+    ||!validId(facility.linkedStorage))return;
+  const storage=world.storages?.find(s=>s.id===facility.linkedStorage);
+  if(!storage||storage.gridX!==trace.gridX||storage.gridY!==trace.gridY||!Array.isArray(storage.inventory)
+    ||!Number.isSafeInteger(storage.totalUnits)||storage.totalUnits<=0)return;
+  let total=0,food=0;
+  for(const entry of storage.inventory){
+    if(!Number.isSafeInteger(entry.quantity)||entry.quantity!<=0)return;
+    total+=entry.quantity!;
+    if(entry.item==='RawMaterial'&&entry.material==='PlantFood')food+=entry.quantity!;
+  }
+  return total===storage.totalUnits&&food>0?food:undefined;
+}
+
+/** Same material silhouette as carried plant food. Reuse the storage LOD
+ * budget (four units per group, at most four groups), not four physical leaves. */
+export function paintFieldStoredPlantFood(ctx:CanvasRenderingContext2D,x:number,y:number,
+  width:number,units:number):void {
+  const {unitsPerPile,maxPiles}=WORLD_PRESENTATION.storage;
+  // Observer cutaway, not loose food on the ground or an opened container.
+  // The authored early storage has a tied lid; later facades are also preserved.
+  const radius=Math.min(14,width*.20);
+  if(radius<3||typeof ctx.save!=='function'||typeof ctx.scale!=='function')return;
+  const groups=Math.min(maxPiles,Math.ceil(units/unitsPerPile));
+  const cx=x+width*.46,cy=y-width*.27;
+  ctx.save();
+  ctx.strokeStyle='rgba(225,211,169,.86)';ctx.lineWidth=Math.max(1,radius*.10);
+  ctx.beginPath();ctx.moveTo(x+width*.17,y-width*.13);ctx.lineTo(cx,cy);ctx.stroke();
+  ctx.fillStyle='rgba(46,55,39,.91)';
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+  for(let i=0;i<groups;i++){
+    const fill=Math.min(1,(units-i*unitsPerPile)/unitsPerPile);
+    const scale=radius*(groups===1?1.45:.80)*(.60+.40*fill)/25;
+    const px=(groups===1?0:(i%2===0?-.36:.36))*radius,
+      py=(groups<3?.18:(i<2?-.20:.49))*radius;
+    ctx.save();ctx.translate(cx+px,cy+py);ctx.scale(scale,scale);
+    drawFieldPlantFoodCargo(ctx,[0,0]);ctx.restore();
+  }
   ctx.restore();
 }

@@ -232,6 +232,25 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('G08 linked physical storage draws only its reconciled, already deposited plant food',()=>{
+    const {fieldStoredPlantFood}=source('render/field-settlement-illustration.ts');
+    const trace=facility('PrimitiveStorage','1',976,-1139),site={id:'1',gridX:976,gridY:-1139,kind:'PrimitiveStorage',state:'Operational',active:true,linkedStorage:'8'};
+    const item={item:'RawMaterial',material:'PlantFood',quantity:2},depot={id:'8',gridX:976,gridY:-1139,totalUnits:2,inventory:[item]};
+    const check=(f=site,s=depot,time=4160)=>fieldStoredPlantFood(trace,{available:true,minute:4160,facilities:[f],storages:[s]},time);
+    assert.equal(check(),2);
+    const {paintFieldStoredPlantFood}=source('render/field-settlement-illustration.ts');
+    const groups=n=>{const scale=[];const ctx=new Proxy({scale:(x,y)=>scale.push(x)}, {get:(o,k)=>o[k]??(()=>{})});
+      paintFieldStoredPlantFood(ctx,20,20,60,n);return scale;};
+    assert.equal(groups(2).length,1);assert.ok(groups(2)[0]<groups(3)[0]);
+    assert.equal(groups(5).length,2);assert.equal(groups(24).length,4);
+    assert.equal(check(site,{...depot,totalUnits:7,inventory:[item,{...item,quantity:3},{...item,material:'Wood',quantity:2}]}),5);
+    for(const s of [{...depot,id:'1'},{...depot,gridY:0},{...depot,totalUnits:0,inventory:[]},{...depot,totalUnits:3},
+      {...depot,inventory:[{...item,item:'Tool'}]},{...depot,inventory:[{...item,quantity:-2}]}])assert.equal(check(site,s),undefined);
+    for(const f of [{...site,active:false},{...site,state:'UnderConstruction'},{...site,linkedStorage:'0'},
+      {...site,id:'2'},{...site,gridX:0}])assert.equal(check(f),undefined);
+    assert.equal(check(site,depot,4159),undefined);
+  });
+
   test('G08 material delivery alone does not draw assembled workbench parts',()=>{
     // Natural seed 874213954: facility #2, m1101 / m1711 / m1727.
     // Core delivery can set UnderConstruction even with zero completed work.

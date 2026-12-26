@@ -25,7 +25,7 @@ import { fieldConnectedFloorColor, fieldForestDisplayClusters,
   fieldContinuousGroundNoise,fieldGroundDetailMarks } from './field-natural-art';
 import { paintObservedFieldRiver } from './field-river-presentation';
 import { FieldTerrainCompositor, fieldInlandWaterClearance, paintFieldShore, sampleFieldMeshElevation } from './field-terrain-compositor';
-import { fieldFirePitCharcoalUnits, paintFieldCampGround, paintFieldFacilityGroundMark,
+import { fieldFirePitCharcoalUnits,fieldStoredPlantFood,paintFieldStoredPlantFood, paintFieldCampGround, paintFieldFacilityGroundMark,
   paintFieldFirePitCharcoal, fieldFurnaceMetalStock, paintFieldFurnaceMetal,
   type FieldCampAnchor, type FieldFinishedMetal } from './field-settlement-illustration';
 
@@ -316,7 +316,7 @@ export function paintFieldWorld(
     building?:LoadedBuilding;
     improvement?:LoadedBuilding;
     wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame;springOwner?:TerrainChunk};
-    resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
+    resident?:Resident;frame?:FieldResidentFrame;variation?:number;storedPlantFood?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
     marker?:FieldMarker,selected=false,label?:string,
@@ -436,6 +436,7 @@ export function paintFieldWorld(
         item.improvement=art.building?.(stage);
     }
     else if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
+    if(item&&trace.facilityKind==='PrimitiveStorage')item.storedPlantFood=fieldStoredPlantFood(trace,options.civilization,options.worldMinute);
     if(item && (trace.facilityKind==='FirePit' || trace.facilityKind==='Furnace')
       && options.civilization.available===true){
       const id=trace.id.startsWith('facility:')?trace.id.slice(9):'';
@@ -680,6 +681,7 @@ export function paintFieldWorld(
       ctx.beginPath();ctx.ellipse(item.x,item.y-item.h*.52,
         item.w*.29,item.h*.38,0,0,Math.PI*2);ctx.fill();
     }
+    if(item.storedPlantFood)paintFieldStoredPlantFood(ctx,item.x,item.y,item.w,item.storedPlantFood);
     if(item.firePitCharcoal)paintFieldFirePitCharcoal(ctx,item.x,item.y,item.w);
     if(item.furnaceOutput)paintFieldFurnaceMetal(ctx,item.x,item.y,item.w,item.furnaceOutput);
     if(previousAlpha!==undefined)ctx.globalAlpha=previousAlpha;
