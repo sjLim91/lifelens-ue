@@ -174,6 +174,14 @@ inline bool residentGatherSurvivalAllows(const Character& actor,MaterialKind mat
         rules.needs.sleepPerMinute*actor.sleepTendency*travelMinutes,
         rules.needs.bladderPerMinute*actor.metabolism*travelMinutes,
         rules.needs.hygienePerMinute*travelMinutes});
+    // Forecast the same current health pressure that Simulation::step adds
+    // after Needs::decay. The travel estimate already accounts for health
+    // affecting movement speed, not the physiological cost of elapsed time.
+    // This is a current-state forecast, not a new hazard or wake policy.
+    const NeedsDelta pressure=healthNeedsPressurePerMinute(actor.health);
+    projected.apply({pressure.hunger*travelMinutes,pressure.thirst*travelMinutes,
+        pressure.sleep*travelMinutes,pressure.bladder*travelMinutes,
+        pressure.hygiene*travelMinutes});
     const double strongest=std::max({projected.hunger,projected.thirst,
         projected.sleep,projected.bladder,projected.hygiene});
     if(strongest<rules.utilityAI.urgentThreshold) return true;

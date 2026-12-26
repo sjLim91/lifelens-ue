@@ -1,10 +1,153 @@
 #include <cassert>
+#include <cmath>
+#include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/ResidentGatherAssessment.h"
 
 using namespace lifelens;
 
+namespace {
+// At the fixed current health state, assert the exact same additive fatigue
+// and thirst pressure as a minute of Core activity. The healthy gate and the
+// existing food/water exception are unchanged; no new thresholds are added.
+void healthAwareForecast()
+{
+    const auto& rules=DefaultSimulationRuleset;
+    const int minutes=30;
+    Character actor;
+    actor.health.illnessSeverity=.8;
+    actor.health.infectionEpisodes=1;
+    actor.health.pathogenLoad=.7;
+    const auto pressure=healthNeedsPressurePerMinute(actor.health);
+    const auto limit=rules.utilityAI.urgentThreshold;
+    const auto ending=[&](Character c){
+        for(int i=0;i<minutes;++i){
+            c.needs.decay(rules.needs,c.metabolism,c.sleepTendency);
+            c.needs.apply(healthNeedsPressurePerMinute(c.health));
+        }
+        return c.needs;
+    };
+    actor.needs={.05,.05,limit-minutes*(rules.needs.sleepPerMinute+.5*pressure.sleep),.05,.05};
+    assert(ending(actor).sleep>limit);
+    assert(!residentGatherSurvivalAllows(actor,MaterialKind::Wood,minutes));
+    assert(residentGatherSurvivalAllows(actor,MaterialKind::Wood,0));
+    auto healthy=actor;healthy.health=HealthState{};
+    assert(ending(healthy).sleep<limit);
+    assert(residentGatherSurvivalAllows(healthy,MaterialKind::Wood,minutes));
+    auto injured=actor;injured.health=HealthState{};injured.health.injurySeverity=.65;
+    injured.needs.sleep=limit-minutes*(rules.needs.sleepPerMinute+
+        .5*healthNeedsPressurePerMinute(injured.health).sleep);
+    assert(ending(injured).sleep>limit);
+    assert(!residentGatherSurvivalAllows(injured,MaterialKind::Wood,minutes));
+    actor.needs={.05,limit-minutes*(rules.needs.thirstPerMinute+.5*pressure.thirst),.05,.05,.05};
+    assert(ending(actor).thirst>limit);
+    assert(residentGatherSurvivalAllows(actor,MaterialKind::Water,minutes));
+    assert(!residentGatherSurvivalAllows(actor,MaterialKind::PlantFood,minutes));
+    assert(!residentGatherSurvivalAllows(actor,MaterialKind::Wood,minutes));
+    actor.needs={limit-minutes*(rules.needs.hungerPerMinute+.5*pressure.hunger),.05,.05,.05,.05};
+    assert(ending(actor).hunger>limit);
+    assert(residentGatherSurvivalAllows(actor,MaterialKind::PlantFood,minutes));
+    assert(!residentGatherSurvivalAllows(actor,MaterialKind::Water,minutes));
+    actor.needs={.05,.05,.05,.05,.05};
+    assert(residentGatherSurvivalAllows(actor,MaterialKind::Wood,minutes));
+}
+
+// An existing harvest triggers the actual alternate-source replan. The
+// same reachable, observed resource is admitted for a healthy or adequately
+// rested ill resident, not for the ill resident whose known current pressure
+// crosses the existing urgent band during travel. The original source and
+// goal remain eligible for the existing fallback logic.
+void actualHealthPressureReplan()
+{
+    for(int arm=0;arm<4;++arm){
+        Simulation sim(874213954ULL),replay(874213954ULL);
+        sim.setupNewGame();
+        auto fixture=sim.captureSnapshot();fixture.world.minute=500;
+        const auto origin=chunkOriginGrid(fixture.world.initialStartRegion().region.coord);
+        GridPos here{};bool found=false;
+        for(int y=2;y<28&&!found;++y)for(int x=2;x<20&&!found;++x){
+            bool dry=true;for(int dx=0;dx<14;++dx)
+                dry&=coreGroundTraversable(fixture.world,{origin.x+x+dx,origin.y+y});
+            if(dry){here={origin.x+x,origin.y+y};found=true;}
+        }
+        assert(found);
+        const GridPos original{here.x+4,here.y},alternative{here.x+11,here.y};
+        constexpr ResourceNodeId originalSource=101,alternateSource=103;
+        for(auto& node:fixture.world.resourceNodes)node.quantity=0;
+        fixture.world.resourceNodes.push_back({originalSource,MaterialKind::Stone,8,8,false,0,original});
+        fixture.world.resourceNodes.push_back({alternateSource,MaterialKind::Stone,8,8,false,0,alternative});
+        const auto worker=fixture.world.characters[0].id,observer=fixture.world.characters[1].id;
+        for(auto& actor:fixture.world.characters){
+            actor.needs={.05,.05,.05,.05,.05};actor.civilization.inventory={};
+            actor.civilization.gatheringSkill=.5;
+            if(actor.id!=observer)actor.civilization.inventory.add({ItemKind::RawMaterial,
+                MaterialKind::Stone,actor.id==worker?4:8,.5,1.0});
+            auto& runtime=fixture.runtime.at(actor.id);runtime={};
+            runtime.pos=actor.id==worker?original:actor.id==observer?here:GridPos{here.x,here.y+20};
+        }
+        fixture.world.wildlifePopulations.clear();
+        auto& patient=fixture.world.characters[1];
+        if(arm==1||arm==2){patient.health.illnessSeverity=.8;
+            patient.health.infectionEpisodes=1;patient.health.pathogenLoad=.7;}
+        if(arm==3){patient.health.injurySeverity=.65;patient.health.accidentEpisodes=1;}
+        assert(rememberResidentKnownLocalResources(fixture.world,patient,alternative)>0);
+        const auto pending=[&](CharacterId actor,std::uint64_t token,int quantity){
+            PendingContextAction decision;decision.kind=ContextActionKind::Civilization;
+            decision.token=token;decision.issuedMinute=495;decision.hasSpatialTarget=true;
+            decision.targetPos=original;decision.civilization.intent=CivilizationIntent::Gather;
+            decision.civilization.resourceNode=originalSource;
+            decision.civilization.material=MaterialKind::Stone;
+            decision.civilization.quantity=quantity;decision.civilization.utility=.6;
+            auto& goal=decision.gatherGoal;goal.goalId=goal.token=token;goal.actor=actor;
+            goal.material=MaterialKind::Stone;goal.createdMinute=goal.issuedMinute=495;
+            goal.expiresMinute=615;goal.inventoryAtIssue=actor==worker?4:0;
+            goal.targetQuantity=8;goal.attempt=1;return decision;
+        };
+        fixture.runtime.at(worker).pendingContext=pending(worker,1,4);
+        fixture.runtime.at(observer).pendingContext=pending(observer,2,8);
+        fixture.nextContextActionToken=3;
+        const auto& gather=fixture.runtime.at(observer).pendingContext.civilization;
+        const auto alternatives=assessResidentGatherAlternatives(fixture.world,patient,here,gather,615,8);
+        const auto alt=std::find_if(alternatives.begin(),alternatives.end(),[](const auto& a){return a.source==alternateSource;});
+        assert(alt!=alternatives.end()&&alt->reachable&&alt->quantity==8);
+        const int travel=alt->travelMinutes;
+        const double base=DefaultSimulationRuleset.needs.sleepPerMinute*patient.sleepTendency;
+        const double pressure=healthNeedsPressurePerMinute(patient.health).sleep;
+        const double limit=DefaultSimulationRuleset.utilityAI.urgentThreshold;
+        patient.needs.sleep=arm==0?limit-base*(travel+1)-.001:arm==2?.35:
+            limit-base*(travel+1)-pressure*(1+.5*travel);
+        std::vector<std::uint8_t> bytes,other;
+        SimulationStateSnapshot restored;
+        assert(encodeSimulationSnapshot(fixture,bytes)&&decodeSimulationSnapshot(bytes,restored));
+        assert(sim.restoreSnapshot(fixture)&&replay.restoreSnapshot(restored));
+        sim.step();replay.step();
+        assert(findCivilizationResourceNodeSpatial(sim.world(),originalSource)->quantity==4);
+        assert(findCivilizationResourceNodeSpatial(sim.world(),alternateSource)->quantity==8);
+        const auto chosen=sim.observePendingContextAction(observer);
+        assert(chosen.active);
+        if(arm==1||arm==3){
+            assert(chosen.token==2&&chosen.resourceNode==originalSource);
+        }else{
+            assert(chosen.token!=2&&chosen.resourceNode==alternateSource);
+            assert(chosen.gatherGoal.goalId==2&&chosen.gatherGoal.previousToken==2);
+        }
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes));
+        assert(encodeSimulationSnapshot(replay.captureSnapshot(),other)&&bytes==other);
+        assert(decodeSimulationSnapshot(bytes,restored)&&replay.restoreSnapshot(restored));
+        for(int i=0;i<travel+10;++i){sim.step();replay.step();}
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes));
+        assert(encodeSimulationSnapshot(replay.captureSnapshot(),other)&&bytes==other);
+        if(arm==0||arm==2){
+            assert(findCivilizationResourceNodeSpatial(sim.world(),alternateSource)->quantity==0);
+        }
+    }
+}
+}
+
 int main()
 {
+    healthAwareForecast();
+    actualHealthPressureReplan();
     World world(874213954ULL);
     world.minute=100;
     Character actor;
