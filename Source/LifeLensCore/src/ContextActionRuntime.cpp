@@ -220,11 +220,22 @@ bool Simulation::completeContextAction(
             return false;
     }
 
+    // Arbitration retires only the matching care route, never an independent
+    // physical plan or a continuing transport obligation.
+    const auto cancelCompetingCare=[this](Runtime& other){
+        const auto& care=other.pendingContext;
+        if(care.hasSpatialTarget &&other.navigationHasTarget
+           &&sameGridPos(other.navigationTarget,care.targetPos)
+           &&other.plan.empty() &&!other.dependentEscort.active()
+           &&!other.gatherProspect.active() &&!other.tradeJourney.active)
+            clearNavigation(other);
+        other.pendingContext.clear();
+    };
     if(pending.kind==ContextActionKind::Parenting){
         for(const auto& entry:runtime_){
             if(entry.first!=actor.id
                &&entry.second.dependentEscort.child==pending.parentingTarget){
-                pending.clear();
+                cancelCompetingCare(runtime);
                 return false;
             }
         }
@@ -1063,15 +1074,7 @@ bool Simulation::completeContextAction(
                         || pending.parentingAction==ParentingAction::Bathe)
                        && competing.parentingAction==ParentingAction::Feed)
                         continue;
-                    // Arbitration retires this action and its own route, not
-                    // another physical plan or a continuing escort obligation.
-                    auto& other=runtimeEntry.second;
-                    if(competing.hasSpatialTarget &&other.navigationHasTarget
-                       &&sameGridPos(other.navigationTarget,competing.targetPos)
-                       &&other.plan.empty() &&!other.dependentEscort.active()
-                       &&!other.gatherProspect.active() &&!other.tradeJourney.active)
-                        clearNavigation(other);
-                    competing.clear();
+                    cancelCompetingCare(runtimeEntry.second);
                 }
             }
 

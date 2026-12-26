@@ -142,7 +142,7 @@ inline DeathOutcome applyDeathTracked(
     RomanceBook& romances)
 {
     auto outcome=applyDeath(deceased,minute,cause,residents,relationships,romances);
-    if(outcome.died && outcome.survivingPartner!=0 && outcome.romanceClosed){
+    if(outcome.spouseWidowed){
         for(Character* resident:residents){
             if(resident!=nullptr && resident->id==outcome.survivingPartner && resident->alive){
                 recordLifeEvent(resident->lifeHistory,LifeEventType::PartnerWidowed,minute,{deceased.id});

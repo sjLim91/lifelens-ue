@@ -165,7 +165,7 @@ inline BirthOutcome performBirth(
     }
 
     applyEmotionEvent(gestationalParent.emotion,EmotionEventType::PositiveSocial,0.8);
-    applyEmotionEvent(geneticPartner.emotion,EmotionEventType::PositiveSocial,0.7);
+    if(geneticPartner.alive) applyEmotionEvent(geneticPartner.emotion,EmotionEventType::PositiveSocial,0.7);
 
     outcome.result=BirthResult::Success;
     outcome.child=child;

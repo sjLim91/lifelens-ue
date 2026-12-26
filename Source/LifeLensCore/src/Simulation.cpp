@@ -4963,6 +4963,8 @@ void Simulation::updatePregnanciesAndBirths()
         recordLifeEvent(partner->lifeHistory,LifeEventType::ChildBorn,world_.minute,{childId,gestationalId});
 
         for(const auto& existing:world_.characters){
+            // Biological parentage was recorded above; a deceased resident cannot meet this child.
+            if(!existing.alive) continue;
             Relationship& childToExisting=relationships_.getOrCreate(childId,existing.id);
             Relationship& existingToChild=relationships_.getOrCreate(existing.id,childId);
             const bool isParent=existing.id==gestationalId || existing.id==partnerId;
@@ -5140,7 +5142,7 @@ void Simulation::evaluateDailyMortality()
                 recordLifeEvent(survivor->lifeHistory,LifeEventType::HouseholdChanged,world_.minute,{due.id});
             }
         }
-        if(outcome.survivingPartner!=0){
+        if(outcome.spouseWidowed){
             Character* survivor=findFamilyCharacter(world_,outcome.survivingPartner);
             if(survivor!=nullptr && survivor->alive){
                 recordLifeEvent(survivor->lifeHistory,LifeEventType::PartnerWidowed,world_.minute,{due.id});
