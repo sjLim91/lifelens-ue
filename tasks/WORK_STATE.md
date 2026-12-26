@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-26 12:57 KST — 실제 공개와 다음 통합 인계
+
+- 현재 main03033e7d6120756a42675807ad21adbb8e03a466 / Pages522846ac0ed9ed43fb98c7b6f716c06dfa466711 / WASM45534465... [외부 실제 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/51893142162/job/160439024270) 성공. #1641 C04 main c912be75/Pages14461ffd·[외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/51892673582/job/160437523052) 실제 공개 완료(대형 IDB 중앙49.4→42.4ms, 실제 손상 검증 및 bytes 동일). #1636 A14 공식365 포함5/5/실제 Chrome, 공개 완료. 마지막 장부 #1642 eade41b3 docs-only 및 #1504 중복 비병합 종료(원본·실패 기록 보존, #1615 공식 수면 실패 유지).
+- #1643 A08 latest95531949 실제 합본 official/Chrome26조건 진행, #1638/#1639 원본 양쪽 exact5/5 + actual Chrome 각각 통과. #1644 A14 실제 수업 발행 뒤 동행 정산 허위 학습 별도 후속, 0bc7f40a는 #1643 선행 계층 2파일 원본 보존, 미통합. #1640 G06 latest4d1a07c5 공식 및 새 Core 실제 재확인; #1622 macOS 기본 Chrome 실제 WebGL 원검사 성공, Linux EGL 실패 유지, 전 경로 합격 아님. #1616 최신 af0ee892 실제 Chrome12/12·공식4/5/마지막365 일수 검사, #1629 1/7/30일 저장 동일이나 CPU 회귀 보류. #1634 latest03033 실제11/11 baseline, 새 A08 선행 후보 위 별도 B scope 검증 준비. 기타 #1632 latest Core 집중 재검증, #1476 과거 실패 seed365 격리 검사.
+- L01/L02 대표 승인된 격리 B66961475 원본 Library 보존, 32통제, 구형7/7, 포맷교차 거부6/6, seed874213954 자연100일 actual175 접근과 420발행, 생식 적격0. 4242001 원본 actual13 적격 접촉→유보13·실제 임신 확률 단계 미도달. 상대의 교류를 임의 조작하지 않고 사회점수/신체행동 경쟁 근거 및 365일 후보·원본 대조 계속, 제품 미반영. [협업 12:54](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8083953281). 실제 6개 가동 및 후속 배정 유지. C03 공개 통제 대형 저장 실제 브라우저 강제 종료 전/후 원본 정확 보존, 완료한 m1000008 복원 동일(실기기 미검증). 127/24/172, 역사적 인수·40/34/20/6 그대로.
+
 ## 2026-12-26 12:44 KST — 실행한 제품 통합과 다음 담당
 
 - 12/25 preview limit으로 독립 세션 종료; 12/26 12:29~30 실제 재가동 6개. [#1179 재개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8083553912) 및 [통합 체크포인트](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8083643330). K02/A03, L01 격리, E06/E09/E13, 자원/P0, K08, 그래픽 구분. RAM 9.7GiB에서 대형 컴파일 2개 Killed; 집중 검증과 공식 CI는 계속하고 대형 native 빌드 최대 동시 1~2개로 조율.
