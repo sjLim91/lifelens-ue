@@ -533,14 +533,21 @@ function matchesExitIdentity(value:unknown, previous:PersistedWorld): boolean {
     && p.earthOrigin?.longitudeDeg === previous.earthOrigin?.longitudeDeg;
 }
 
-export function stageTabExitCheckpoint(record:PersistedWorld, base:PersistedWorld|null): boolean {
+export function stageTabExitCheckpoint(
+  record:PersistedWorld, base:PersistedWorld|null, restoredWriter?: Required<CheckpointWriter>,
+): boolean {
   // Only forward time needs the optional same-tab handoff. The exact
   // already-committed predecessor remains the lineage for later promotion.
   // No clock repair may make an over-limit payload eligible for this
   // synchronous exit handoff. Leave large saves to the normal durable path.
   if (!base || typeof record.snapshotBase64 !== 'string' || record.snapshotBase64.length > MAX_EXIT_BASE64) return false;
   const durableBase = canonicalCommits.get(base) ?? base;
-  const staged = clockKeyFromExactPredecessor(record,durableBase,documentCommit);
+  if (restoredWriter && !restoredWriter.lease.active) return false;
+  // A restored document may exit before its first transaction commits. Use
+  // only its actual restored predecessor; the receiving document checks the
+  // full bytes again before Core restore and the durable compare-and-swap.
+  if (record.savedAtWallMs < durableBase.savedAtWallMs && durableBase.snapshotBase64.length > MAX_EXIT_BASE64) return false;
+  const staged = clockKeyFromExactPredecessor(record,durableBase,restoredWriter?.restoredPredecessor ?? documentCommit);
   if (staged.worldSeed !== durableBase.worldSeed || staged.minute <= durableBase.minute
       || staged.savedAtWallMs <= durableBase.savedAtWallMs)
     return false;

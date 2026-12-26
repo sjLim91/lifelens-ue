@@ -263,7 +263,8 @@ export function startObserverEngine(): () => void {
     // pagehide cannot wait for IndexedDB's asynchronous open/read/write.
     // Capture once, then keep a brief same-tab handoff for the next writer.
     if (leavingDocument && retainedOrdinaryExitGeneration !== storageWorld) {
-      stageTabExitCheckpoint(checkpoint,lastDurableCheckpoint);
+      stageTabExitCheckpoint(checkpoint,lastDurableCheckpoint,firstRestoredPredecessor
+        ? { lease, restoredPredecessor:firstRestoredPredecessor } : undefined);
     }
     // Commit strictly in observation order even if one IndexedDB transaction
     // is still pending when the next authoritative Core state is captured.
