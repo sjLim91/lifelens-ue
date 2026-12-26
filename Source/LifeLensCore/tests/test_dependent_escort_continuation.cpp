@@ -5,6 +5,7 @@
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/CoreNavigation.h"
+#include "LegacySnapshotCombinations.h"
 using namespace lifelens;
 #define CHECK(x) do {if(!(x)){std::cerr<<__LINE__<<": "<<#x<<"\n";return 1;}}while(false)
 static Character* findCharacter(Simulation& s,CharacterId id){
@@ -165,6 +166,11 @@ int main(){
         restingPickup.world.minute-1,120};
     Simulation restingEscort(50505), restingReplay(50505);
     CHECK(restingEscort.restoreSnapshot(restingPickup));
+    {
+        std::vector<std::uint8_t> legacyRest;
+        CHECK(encodeSimulationSnapshot(restingEscort.captureSnapshot(),legacyRest));
+        CHECK(checkLegacySnapshotCombinations(legacyRest));
+    }
     CHECK(restingEscort.captureSnapshot().runtime.at(escortedChild.id).dependentRest.active());
     bool pickedUpRestingChild=false;
     bool returnedRestingChild=false;
