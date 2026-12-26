@@ -30,7 +30,18 @@ for(const mode of ['main','candidate']){
    if(input==='late-old4.bin')assert(amount(post.resident)===3&&actual(post)===0,'stale original token must not partially settle');}
   c.delete();again.delete();
  }
+
+ for(const seed of [874213954,874213955]){
+  const c=new m.LifeLensWebClient();assert(c.newGame(String(seed),'',2),'v2 natural generation');let prev=0;for(const day of [7,30,100]){
+   c.runMinutes((day-prev)*1440);prev=day;const snapshot=c.saveSnapshotBase64();const copy=new m.LifeLensWebClient();assert(copy.restoreSnapshotBase64(snapshot)&&copy.saveSnapshotBase64()===snapshot,'natural roundtrip');
+   const saveSHA=await sha(Uint8Array.from(atob(snapshot),q=>q.charCodeAt(0))), key='natural:'+seed+':'+day;
+   const counts=JSON.parse(c.residentsJson()).residents.map(r=>({id:String(r.id),alive:r.alive,food:amount(food(find(r)))}));const storages=JSON.parse(c.civilizationWorldJson(0)).storages.map(s=>({id:String(s.id),food:amount(food(s.inventory))}));
+   if(mode==='main')base[key]=saveSHA;rows.push({mode,seed,day,version:2,saveSHA,bytes:atob(snapshot).length,wasmSHA,residents:counts,storages,matchedBase:mode==='main'||base[key]===saveSHA,restored:true});copy.delete();
+  }c.delete();
+ }
+
 }
+assert(rows.filter(r=>r.version===2&&r.mode==='candidate').every(r=>r.matchedBase),'natural history diverged; preserve rows and diagnose before acceptance');
 await fetch('/result',{method:'POST',body:JSON.stringify({ok:true,rows})});
 }catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})});}
 </script>

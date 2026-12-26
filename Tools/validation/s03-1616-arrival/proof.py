@@ -25,9 +25,9 @@ server=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=server.ser
 with (out/'chrome.log').open('wb') as log:
  profile=tempfile.mkdtemp();proc=subprocess.Popen(['google-chrome','--headless=new','--no-first-run','--no-default-browser-check','--window-size=1280,1000','--user-data-dir='+profile,'http://127.0.0.1:'+str(server.server_port)+'/index.html'],stdout=log,stderr=log)
  try:
-  for _ in range(180):
+  for _ in range(1440):
    if (out/'result.json').exists() or proc.poll() is not None:break
    time.sleep(.25)
   result=json.loads((out/'result.json').read_text());print(result,flush=True)
-  assert result['ok'] and len(result['rows'])==12
+  assert result['ok'] and len(result['rows'])==24
  finally:proc.terminate();proc.wait(timeout=20);server.shutdown()

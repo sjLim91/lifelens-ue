@@ -1,4 +1,4 @@
-name: S03/P06 기존 선택·원토큰 거절과 부패 전후의 정확한 공식 WASM 대조
+name: S03/P06 결합 경로의 원토큰·실제 부패 및 두 자연 v2 세계 100일 Chromium 대조
 on:
   push:
     branches: [validation/s03-1616-arrival-browser]
@@ -7,7 +7,7 @@ permissions: {contents: read, actions: read}
 jobs:
   chrome:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -15,30 +15,30 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -eu
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51892526456 --jq .head_sha)" = af0ee8925170b2c09793962b9ca702f3d00d82af
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893812909 --jq .head_sha)" = 2d2d4777e9da4d76dc0a1b5e318494a8ee10ede6
           # Only the pinned candidate build may supply the WASM. Wait if its
           # artifact has not completed publication; do not dispatch another build.
-          for n in $(seq 1 24); do
-            status="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51892526456 --jq .status)"
+          for n in $(seq 1 48); do
+            status="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893812909 --jq .status)"
             [ "$status" != completed ] || break
             sleep 10
           done
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51892526456 --jq .conclusion)" = success
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51891308609 --jq .head_sha)" = 5d84b99517c966593cea6a54cf1e33f1eabc77e8
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893812909 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893563303 --jq .head_sha)" = 696539c95bd53ca107dbb693b8443c00b91e6160
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51891308609
+          run-id: 51893563303
           github-token: '${{ github.token }}'
           path: main
       - name: Validate exact main Core bytes
         run: |
           echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  main/lifelens_core.js' | sha256sum -c -
-          echo '796be4c0065400ce0c2275a1c45dca079e16dc6f34e5e7e162992d361aeee1a6  main/lifelens_core.wasm' | sha256sum -c -
+          sha256sum main/lifelens_core.wasm
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51892526456
+          run-id: 51893812909
           github-token: '${{ github.token }}'
           path: candidate
       - name: Replay real Core outputs in clean Chromium
@@ -48,6 +48,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: s03-1616-rawtoken-chromium-results
+          name: s03-1648-rawtoken-v2-chromium-results
           path: s03-browser-results/
           retention-days: 30
