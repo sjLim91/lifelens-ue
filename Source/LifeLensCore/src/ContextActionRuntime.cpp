@@ -167,6 +167,18 @@ bool Simulation::completeContextAction(
 {
     PendingContextAction& pending=runtime.pendingContext;
     if(!actor.alive || !pending.active() || pending.token!=token) return false;
+    // Arbitration retires only the matching context route, never an independent
+    // physical plan or a continuing transport obligation.
+    const auto cancelOwnedContext=[this](Runtime& other,int requiredRadius=-1){
+        const auto& action=other.pendingContext;
+        if(action.hasSpatialTarget &&other.navigationHasTarget
+           &&sameGridPos(other.navigationTarget,action.targetPos)
+           &&(requiredRadius<0 ||other.navigationArrivalRadius==requiredRadius)
+           &&other.plan.empty() &&!other.dependentEscort.active()
+           &&!other.gatherProspect.active() &&!other.tradeJourney.active)
+            clearNavigation(other);
+        other.pendingContext.clear();
+    };
     if(contextActionExpired(pending,world_.minute)){
         if(pending.gatherGoal.active()){
             const auto* node=findCivilizationResourceNodeSpatial(
@@ -176,7 +188,9 @@ bool Simulation::completeContextAction(
                 node ? node->quantity : 0,"expired");
         }
         finishCognitiveStep(actor.id,token,CognitiveStepResult::Expired,"action-expired");
-        pending.clear();
+        if(pending.kind==ContextActionKind::Social &&pending.social.intent==SocialIntent::Comfort)
+            cancelOwnedContext(runtime,1);
+        else pending.clear();
         return false;
     }
     SubsistenceAnimalLookup huntTarget;
@@ -220,18 +234,6 @@ bool Simulation::completeContextAction(
             return false;
     }
 
-    // Arbitration retires only the matching context route, never an independent
-    // physical plan or a continuing transport obligation.
-    const auto cancelOwnedContext=[this](Runtime& other,int requiredRadius=-1){
-        const auto& action=other.pendingContext;
-        if(action.hasSpatialTarget &&other.navigationHasTarget
-           &&sameGridPos(other.navigationTarget,action.targetPos)
-           &&(requiredRadius<0 ||other.navigationArrivalRadius==requiredRadius)
-           &&other.plan.empty() &&!other.dependentEscort.active()
-           &&!other.gatherProspect.active() &&!other.tradeJourney.active)
-            clearNavigation(other);
-        other.pendingContext.clear();
-    };
     if(pending.kind==ContextActionKind::Parenting){
         for(const auto& entry:runtime_){
             if(entry.first!=actor.id
