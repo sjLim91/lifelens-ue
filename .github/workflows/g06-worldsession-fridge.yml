@@ -28,7 +28,7 @@ jobs:
           sparse-checkout: web/src
       - uses: actions/checkout@v4
         with:
-          ref: 522846ac0ed9ed43fb98c7b6f716c06dfa466711
+          ref: 68ff536c889d72be0e10ba3102e441048c2ed73a
           path: archive
           persist-credentials: false
           sparse-checkout: runtime
@@ -40,10 +40,10 @@ jobs:
           set -euo pipefail
           test "$(git -C candidate rev-parse HEAD)" = 2660621ea315448d9a0e002912355632c8f4c25c
           test "$(git -C stock rev-parse HEAD)" = f5c53f7381247f8e22a844cd6c1255e1c3a27dc8
-          test "$(git -C archive rev-parse HEAD)" = 522846ac0ed9ed43fb98c7b6f716c06dfa466711
+          test "$(git -C archive rev-parse HEAD)" = 68ff536c889d72be0e10ba3102e441048c2ed73a
           mkdir -p current/browser-evidence
           cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
-          (cd current; echo '45534465fde1651ee3344660a3d1d66f0e8ba3455e4afa13556deba15e5d415a  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c)
+          (cd current; echo '4b64a462804039973a497266df888ca33e8f62446d27f9947c0834aa06f905b8  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c)
           npm --prefix candidate/web ci --no-audit --no-fund --ignore-scripts
           ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
           ln -s "$(pwd)/candidate/web/public/field" current/field
