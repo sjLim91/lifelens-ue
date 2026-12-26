@@ -1279,11 +1279,13 @@ bool Simulation::advancePendingContext(
     PendingContextAction& pending=runtime.pendingContext;
     if(!pending.active()) return false;
 
-    // An expired ordinary lesson cannot keep moving toward a learner.
-    // Reuse the existing expiry settlement without touching artifact lessons.
-    if(pending.kind==ContextActionKind::KnowledgeTeaching
-       &&pending.knowledgeTeachingTechnique!=TechniqueId::None
-       &&contextActionExpired(pending,world_.minute)){
+    // Observing an expired token hides it; native approach must stop too.
+    // Ordinary lessons and Comfort share the existing expiry settlement.
+    const bool ordinaryLesson=pending.kind==ContextActionKind::KnowledgeTeaching
+        &&pending.knowledgeTeachingTechnique!=TechniqueId::None;
+    const bool comforting=pending.kind==ContextActionKind::Social
+        &&pending.social.intent==SocialIntent::Comfort;
+    if((ordinaryLesson || comforting) && contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
         clearNavigation(runtime);
         return false;

@@ -257,6 +257,44 @@ int main()
     assert(coreGroundTraversable(separated.world,departed));
     separated.runtime.at(2).pos=departed;
     assert(meeting.restoreSnapshot(separated));
+    // Let the real issued token start approaching before the controlled
+    // time jump. A still-valid approach may continue; an expired one may
+    // neither move the helper nor create a comfort outcome or transfer.
+    {
+        Simulation probe(777);
+        assert(probe.restoreSnapshot(separated));
+        probe.step();
+        const auto travelling=probe.captureSnapshot();
+        const auto& action=travelling.runtime.at(1).pendingContext;
+        assert(action.token==token && action.hasSpatialTarget);
+        int outcomes=0;
+        probe.onCoreContextOutcome([&](const auto& e){
+            if(e.token==token && e.kind==ContextActionKind::Social)++outcomes;
+        });
+        for(const bool expired:{false,true}){
+            auto boundary=travelling;
+            boundary.world.minute=action.issuedMinute+contextActionTimeoutMinutes(action.kind)
+                -(expired?0:2);
+            assert(probe.restoreSnapshot(boundary));
+            assert(contextActionExpired(action,boundary.world.minute)==expired);
+            const auto from=boundary.runtime.at(1).pos;
+            probe.step();
+            const auto after=probe.captureSnapshot();
+            assert(outcomes==0);
+            assert(after.world.characters[0].civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+            assert(after.world.characters[1].civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            if(expired){
+                assert(after.runtime.at(1).pendingContext.token!=token);
+                assert(!after.runtime.at(1).navigationHasTarget);
+                assert(sameGridPos(after.runtime.at(1).pos,from));
+            }else{
+                assert(after.runtime.at(1).pendingContext.token==token);
+                assert(after.runtime.at(1).navigationHasTarget);
+            }
+        }
+    }
     meeting.runMinutes(12);
     const auto beforeContact=meeting.captureSnapshot();
     const auto& movingHelper=beforeContact.runtime.at(1);
