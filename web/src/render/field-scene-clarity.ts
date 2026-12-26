@@ -139,7 +139,7 @@ export function fieldSpriteVisualOcclusion(
   for(const person of residents){
     // Don't fade scenery behind the person; only foreground elements whose
     // visible projected rectangles obscure the actual resident.
-    if(sprite.y < person.y - 8)continue;
+    if(sprite.y < person.y || (sprite.y === person.y && sprite.x <= person.x))continue;
     if(Math.abs(person.x-sprite.x)>sprite.w*.42)continue;
     const top=sprite.y-sprite.h*.93;
     if(person.y < top-14 || person.y > sprite.y+12)continue;

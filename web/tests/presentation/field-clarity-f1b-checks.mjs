@@ -371,6 +371,16 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.equal(fieldSpriteVisualOcclusion(sprite,[{...resident[0],selected:true}]),.23);
     assert.equal(fieldSpriteVisualOcclusion({...sprite,y:90},resident),1,
       'a tree behind the resident was incorrectly hidden');
+    // Draw items sort by foot y, then x; stable equal anchors paint scenery before residents.
+    const selected=[{...resident[0],selected:true}];
+    for(const name of ['pine','sleeping']){
+      assert.equal(fieldSpriteVisualOcclusion({...sprite,name,y:124.95},selected),1);
+      assert.equal(fieldSpriteVisualOcclusion({...sprite,name,y:124},resident),1);
+      assert.equal(fieldSpriteVisualOcclusion({...sprite,name,y:125,x:124},selected),1);
+      assert.equal(fieldSpriteVisualOcclusion({...sprite,name,y:125,x:125},selected),1);
+      assert.equal(fieldSpriteVisualOcclusion({...sprite,name,y:125,x:126},selected),.23);
+      assert.equal(fieldSpriteVisualOcclusion({...sprite,name,y:125.05},resident),.52);
+    }
     assert.equal(fieldSpriteVisualOcclusion({...sprite,x:350},resident),1);
     assert.equal(fieldSpriteVisualOcclusion({...sprite,name:'flowers'},resident),1);
     const scene=makeScene(terrain([facility('Shelter','s',17,15)],.82),'real-person');
