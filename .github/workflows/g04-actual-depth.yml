@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 40a28b7dfe616c46222fb445da3553aec8aabe6a
+          ref: 9c30afac36f147023abfec4ce93f4c507755ef97
           path: candidate
           persist-credentials: false
           sparse-checkout: |
@@ -22,7 +22,7 @@ jobs:
             web/public/field
       - uses: actions/checkout@v4
         with:
-          ref: 03033e7d6120756a42675807ad21adbb8e03a466
+          ref: 187983b7d1978d936f990bb0d7b4c5c2f623bd33
           path: stock
           persist-credentials: false
           sparse-checkout: web/src
@@ -38,8 +38,8 @@ jobs:
       - name: 기준·후보·공개 Core와 원본 입력 확인
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = 40a28b7dfe616c46222fb445da3553aec8aabe6a
-          test "$(git -C stock rev-parse HEAD)" = 03033e7d6120756a42675807ad21adbb8e03a466
+          test "$(git -C candidate rev-parse HEAD)" = 9c30afac36f147023abfec4ce93f4c507755ef97
+          test "$(git -C stock rev-parse HEAD)" = 187983b7d1978d936f990bb0d7b4c5c2f623bd33
           test "$(git -C archive rev-parse HEAD)" = 522846ac0ed9ed43fb98c7b6f716c06dfa466711
           mkdir -p current/browser-evidence
           cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
