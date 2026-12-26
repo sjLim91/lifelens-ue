@@ -57,5 +57,25 @@ export function parseCognitiveCausalJournal(value: unknown, actor: string): Cogn
     }
     records.push({ ...r, steps } as unknown as CognitiveTraceRecord);
   }
+  // Resolve after collecting all records. Older predecessors can fall outside the journal.
+  const byToken = new Map<string, CognitiveTraceStep>();
+  for (const record of records) {
+    for (const step of record.steps) {
+      if (step.token !== '0') byToken.set(step.token, step);
+    }
+  }
+  const verified = new Set<string>();
+  for (const step of byToken.values()) {
+    const path = new Set<string>();
+    let current: CognitiveTraceStep | undefined = step;
+    while (current && !verified.has(current.token)) {
+      if (path.has(current.token)) return null;
+      path.add(current.token);
+      const previous: CognitiveTraceStep | undefined = byToken.get(current.previousToken);
+      if (previous && previous.issuedMinute > current.issuedMinute) return null;
+      current = previous;
+    }
+    for (const token of path) verified.add(token);
+  }
   return { ...value, records } as unknown as CognitiveCausalJournal;
 }
