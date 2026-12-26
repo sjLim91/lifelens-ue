@@ -297,6 +297,129 @@ static void verifyLegacyPlantClimateAfterHarvest()
     assert(allClimateChecksPassed && "restored vegetation must use the generated patch climate");
 }
 
+static void verifyNonOriginWildlifePlantOwner()
+{
+    constexpr WorldSeed seed=77;
+    constexpr ChunkCoord region{26,27};
+    constexpr ResourceNodeId sourceId=8830580813408763938ULL;
+    constexpr GridPos canonical{846,870};
+    constexpr GridPos stale{80,80};
+    const auto node=[](World& world)->ResourceNode&{
+        const auto it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+            [](const ResourceNode& n){return n.id==sourceId;});
+        assert(it!=world.resourceNodes.end());
+        return *it;
+    };
+    const auto save=[](const Simulation& sim){
+        std::vector<std::uint8_t> bytes;std::string error;
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));return bytes;
+    };
+    const auto restore=[](Simulation& sim,const std::vector<std::uint8_t>& bytes){
+        SimulationStateSnapshot decoded;std::string error;
+        assert(decodeSimulationSnapshot(bytes,decoded,&error));
+        assert(sim.restoreSnapshot(decoded,&error));
+    };
+    bool all=true;
+    for(const bool daily:{false,true}){
+        Simulation setup{seed,0,4};
+        auto& w=setup.world();
+        w.minute=(daily?1440:60)-1;
+        w.resourceNodes.clear();
+        w.wildlifeEnabled=true;
+        w.materializeNaturalChunk(region);
+        auto& pop=w.wildlifePopulations.front();
+        pop.animals.clear();
+        auto deer=wildlifeCreateAnimal(pop,WildlifeSpecies::Deer,true);
+        deer.hunger01=0.5;
+        deer.position=canonical;
+        const auto land=wildlifeLandAdmission(pop);
+        assert(land.allows(canonical));
+        if(!daily){
+            bool found=false;
+            for(const auto d:WildlifeCardinalSteps){
+                const GridPos from{canonical.x+3*d.x,canonical.y+3*d.y};
+                const GridPos next{canonical.x+2*d.x,canonical.y+2*d.y};
+                if(wildlifeLandStepAllowed(land,from,next)){deer.position=from;found=true;break;}
+            }
+            assert(found);
+        }
+        for(auto& r:w.resourceNodes){
+            if(r.id!=sourceId&&(r.material==MaterialKind::PlantFood
+              ||r.material==MaterialKind::Fiber||r.material==MaterialKind::Wood)){
+                assert(r.trees.empty());r.quantity=0;
+            }
+        }
+        node(w).quantity=70;
+        pop.animals.push_back(deer);
+        const auto correct=save(setup);
+        node(w).pos=stale;
+        const auto displaced=save(setup);
+        Simulation normal{seed,0,4},divergent{seed,0,4},resumed{seed,0,4};
+        restore(normal,correct);restore(divergent,displaced);restore(resumed,displaced);
+        assert(save(divergent)==displaced);
+        normal.step();divergent.step();resumed.step();
+        assert(save(divergent)==save(resumed));
+        const auto& a=normal.world().wildlifePopulations.front().animals.front();
+        const auto& b=divergent.world().wildlifePopulations.front().animals.front();
+        const auto distance=[&](GridPos p){return std::abs(p.x-canonical.x)+std::abs(p.y-canonical.y);};
+        std::cout<<"wildlife-owner "<<(daily?"daily":"hourly")
+            <<" minute="<<divergent.world().minute<<" expectedDistance="<<distance(a.position)
+            <<" actualDistance="<<distance(b.position)<<" expectedStock="<<node(normal.world()).quantity
+            <<" actualStock="<<node(divergent.world()).quantity<<" expectedHunger="<<a.hunger01
+            <<" actualHunger="<<b.hunger01<<std::endl;
+        if(daily){assert(a.hunger01<deer.hunger01);}
+        else{assert(distance(a.position)==2);assert(node(normal.world()).quantity==70);}
+        all &= sameGridPos(a.position,b.position) && a.hunger01==b.hunger01
+            && node(normal.world()).quantity==node(divergent.world()).quantity;
+        assert(sameGridPos(node(divergent.world()).pos,stale));
+    }
+    // Same nonzero stale cache, now inside a real dry cell but far from the
+    // authoritative resource. A deer at the cache must not debit this source.
+    {
+        Simulation setup{seed,0,4};
+        auto& w=setup.world(); w.minute=1439;
+        w.resourceNodes.clear();w.wildlifeEnabled=true;w.materializeNaturalChunk(region);
+        auto& pop=w.wildlifePopulations.front();pop.animals.clear();
+        auto deer=wildlifeCreateAnimal(pop,WildlifeSpecies::Deer,true);
+        deer.hunger01=0.5;
+        const auto land=wildlifeLandAdmission(pop);
+        const auto origin=chunkOriginGrid(region);
+        bool found=false;
+        for(int y=0;y<WildlifeCellsPerChunk&&!found;++y)
+            for(int x=0;x<WildlifeCellsPerChunk;++x){
+                const GridPos p{origin.x+x,origin.y+y};
+                if(std::abs(p.x-canonical.x)+std::abs(p.y-canonical.y)>6 &&land.allows(p)){
+                    deer.position=p;found=true;break;
+                }
+            }
+        assert(found);
+        for(auto& r:w.resourceNodes){
+            if(r.id!=sourceId&&(r.material==MaterialKind::PlantFood
+              ||r.material==MaterialKind::Fiber||r.material==MaterialKind::Wood)){
+                assert(r.trees.empty());r.quantity=0;
+            }
+        }
+        node(w).quantity=70;
+        pop.animals.push_back(deer);
+        const auto correct=save(setup);
+        node(w).pos=deer.position;
+        const auto displaced=save(setup);
+        Simulation normal{seed,0,4},divergent{seed,0,4};
+        restore(normal,correct);restore(divergent,displaced);
+        normal.step();divergent.step();
+        const auto& a=normal.world().wildlifePopulations.front().animals.front();
+        const auto& b=divergent.world().wildlifePopulations.front().animals.front();
+        std::cout<<"wildlife-owner remote cache minute="<<divergent.world().minute
+            <<" expectedStock="<<node(normal.world()).quantity<<" actualStock="<<node(divergent.world()).quantity
+            <<" expectedHunger="<<a.hunger01<<" actualHunger="<<b.hunger01<<std::endl;
+        assert(a.hunger01>deer.hunger01);
+        all &= a.hunger01==b.hunger01 && node(normal.world()).quantity==node(divergent.world()).quantity;
+        // Without a new schema, preserve the original cached coordinate.
+        assert(sameGridPos(node(divergent.world()).pos,deer.position));
+    }
+    assert(all);
+}
+
 static void verifyCompatibilityPlantIdentityPrecedence()
 {
     // Synthetic duplicate IDs exercise exact selection precedence, not a
@@ -344,6 +467,7 @@ static void verifyCompatibilityPlantIdentityPrecedence()
 int main()
 {
     verifySameTickPlantTemperatureReuse();
+    verifyNonOriginWildlifePlantOwner();
     verifyCompatibilityPlantIdentityPrecedence();
     verifyLegacyPlantClimateAfterHarvest();
     // Real generated patch seen in the seed-77 day-72 public WASM run.

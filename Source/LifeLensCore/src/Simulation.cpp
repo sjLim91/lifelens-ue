@@ -5971,26 +5971,33 @@ void Simulation::step(){
     world_.environmentalResidues.advanceToMinute(world_.minute);
     if(world_.minute%60==0){
         const auto humans=livingResidentPositions();
-        // Only a positionless browsable node triggers the legacy search.
-        // One transient lookup serves all populations at this boundary.
+        // The generated position owns every natural source, even when an
+        // accepted save retains a different non-origin runtime coordinate.
+        // Resolve once per boundary and only look up actual discrepancies as
+        // animals browse. Normal coordinates need no per-animal callback.
         GeneratedResourceCompatibilityPositions positions;
-        const WildlifePlantPosition compatibilityPosition=[this,&positions](const ResourceNode& node){
-            if(positions.empty()) findGeneratedResourceCompatibilityPositions(world_,positions,
-                [](const ResourceNode& candidate){
-                    return candidate.material==MaterialKind::PlantFood
-                        || candidate.material==MaterialKind::Fiber
-                        || candidate.material==MaterialKind::Wood;
-                });
+        if(!world_.wildlifePopulations.empty()){
+            for(const auto& node:world_.resourceNodes){
+                if(node.material!=MaterialKind::PlantFood
+                   &&node.material!=MaterialKind::Fiber
+                   &&node.material!=MaterialKind::Wood)continue;
+                const auto* patch=findGeneratedNaturalResourcePatch(world_,node);
+                if(patch!=nullptr&&!sameGridPos(node.pos,patch->pos))
+                    positions.emplace(node.id,patch);
+            }
+        }
+        const WildlifePlantPosition compatibilityPosition=[&positions](const ResourceNode& node){
             return generatedResourceCompatibilityPosition(node,positions);
         };
+        const auto* positionLookup=positions.empty()?nullptr:&compatibilityPosition;
         if(world_.minute%(24*60)!=0){
             for(auto& population:world_.wildlifePopulations)
                 stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes,
-                    &compatibilityPosition);
+                    positionLookup);
         }else{
             for(auto& population:world_.wildlifePopulations)
                 stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes,
-                    &compatibilityPosition);
+                    positionLookup);
         }
     }
     if(world_.minute%(24*60)==0){
