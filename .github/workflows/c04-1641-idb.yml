@@ -1,0 +1,57 @@
+name: C04 실제 Chrome 대형/소형 저장 전후 측정
+on:
+  push: {branches: [validation/c04-1641-large-idb]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  actual-storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'e571773bd5f04f9869adb3c7c44b076af68c6268', path: stock, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'a97f701a64efd1e56340c0467386d29aca03f25c', path: candidate, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '30b68b2e1e94b020a3f4cbf56e7b19bdb44eaa66', path: release, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: '716c1aac44797b5516e5373e95b51ab8672b2922'
+          path: fixture
+          persist-credentials: false
+          sparse-checkout: Tools/validation/fixtures
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 독립 Chromium 5개, 순서 교차, 원본/후보·소형/대형 네이티브 IDB·복원 및 손상 거부
+        run: for pair in 0 1 2 3 4; do node Tools/validation/c04-1641-idb.mjs "$pair"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: c04-1641-idb-raw, path: proof/, retention-days: 30}
+  actual-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '30b68b2e1e94b020a3f4cbf56e7b19bdb44eaa66', path: release, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'a97f701a64efd1e56340c0467386d29aca03f25c', path: candidate, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 정확한 제품·공개 Core로 Web 빌드
+        working-directory: candidate/web
+        run: |
+          npm ci --no-audit --no-fund
+          cp -a ../../release/runtime public/
+          cp -a ../../release/runtime-compat public/
+          export VITE_LIFELENS_RUNTIME_FLOOR="$(cut -d' ' -f1 ../Tools/lifelens_web_reader.lock | head -1)"
+          npm run build
+      - name: 실제 제품 첫 종료/IDB 복원, 정상·역행 양쪽 저장 바이트 대조
+        env: {QA_ARM: candidate, QA_PRODUCT_DIR: candidate/web/dist}
+        run: node Tools/validation/c04-1641-ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: c04-1641-ui-raw, path: proof/, retention-days: 30}
