@@ -15,15 +15,15 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -eu
-          for entry in '51723516742 b8ede558f8b0ecdf99e81d639f6a8fbb5d8e0fae' '51719721972 a4f4fcfadc9951120c6317acaa75f7e7c2e9b6e9'; do
+          for entry in '51891344918 4992ef253e5d4c3a1e5fef13ca816dc509656e6c' '51891308609 5d84b99517c966593cea6a54cf1e33f1eabc77e8'; do
             set -- $entry
             test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
             test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
           done
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 51719721972, github-token: '${{ github.token }}', path: stock}
+        with: {name: lifelens-web-runtime, run-id: 51891308609, github-token: '${{ github.token }}', path: stock}
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 51723516742, github-token: '${{ github.token }}', path: candidate}
+        with: {name: lifelens-web-runtime, run-id: 51891344918, github-token: '${{ github.token }}', path: candidate}
       - name: Exact stored inputs in the normal native Chromium runtime
         run: |
           google-chrome --version
