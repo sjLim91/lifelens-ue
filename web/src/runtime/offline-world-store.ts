@@ -38,25 +38,18 @@ function database(): Promise<IDBDatabase> {
   });
 }
 
-// Scan without a repeated regexp group: V8 can exhaust its regexp stack
-// on a valid multi-megabyte Core snapshot. The record length is bounded before this.
+// The eager length / multiple-of-four guards are in valid(). A single
+// negated-character search needs no repeated group and no decoded byte copy.
 function canonicalBase64(text: string): boolean {
-  const length = text.length;
-  const pad = text.charCodeAt(length - 1) === 61
-    ? (text.charCodeAt(length - 2) === 61 ? 2 : 1) : 0;
-  const end = length - pad;
-  let sextet = 0;
-  for (let i = 0; i < end; i++) {
-    const c = text.charCodeAt(i);
-    if (c >= 65 && c <= 90) sextet = c - 65;       // A-Z
-    else if (c >= 97 && c <= 122) sextet = c - 71; // a-z
-    else if (c >= 48 && c <= 57) sextet = c + 4;   // 0-9
-    else if (c === 43) sextet = 62;                // +
-    else if (c === 47) sextet = 63;                // /
-    else return false;
-  }
-  // Require zero unused bits in the final sextet for canonical byte encoding.
-  return pad === 0 || (sextet & (pad === 2 ? 15 : 3)) === 0;
+  if (/[^A-Za-z0-9+/=]/.test(text)) return false;
+  const firstPad = text.indexOf('=');
+  if (firstPad < 0) return true;
+  const pad = text.length - firstPad;
+  if (pad > 2 || (pad === 2 && text.charCodeAt(firstPad + 1) !== 61)) return false;
+  // A padded suffix may not conceal nonzero unused bits. The preceding
+  // character is in the Base64 alphabet by the whole-string check above.
+  const value = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.indexOf(text[firstPad - 1]);
+  return (value & (pad === 2 ? 15 : 3)) === 0;
 }
 
 function valid(record: unknown, validateCanonicalBytes = canonicalBase64): record is PersistedWorld {
