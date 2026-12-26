@@ -1279,6 +1279,15 @@ bool Simulation::advancePendingContext(
     PendingContextAction& pending=runtime.pendingContext;
     if(!pending.active()) return false;
 
+    // Do not navigate for an expired Comfort token. Its settlement checks
+    // whether the active route belongs to that approach before retiring it.
+    if(pending.kind==ContextActionKind::Social
+       &&pending.social.intent==SocialIntent::Comfort
+       &&contextActionExpired(pending,world_.minute)){
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
+        return false;
+    }
+
     // An expired ordinary lesson cannot keep moving toward a learner.
     // Reuse the existing expiry settlement without touching artifact lessons.
     if(pending.kind==ContextActionKind::KnowledgeTeaching
@@ -5908,12 +5917,18 @@ void Simulation::step(){
                             c,r,"outbound trade leg timed out");
                     }
                 }else{
-                    finishCognitiveStep(c.id,r.pendingContext.token,CognitiveStepResult::Expired,"action-expired");
-                    emit(c.name+" context action timed out");
-                    if(r.pendingContext.gatherGoal.active())
+                    if(r.pendingContext.kind==ContextActionKind::Social
+                       &&r.pendingContext.social.intent==SocialIntent::Comfort){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
-                    r.pendingContext.clear();
-                    clearNavigation(r);
+                        emit(c.name+" context action timed out");
+                    }else{
+                        finishCognitiveStep(c.id,r.pendingContext.token,CognitiveStepResult::Expired,"action-expired");
+                        emit(c.name+" context action timed out");
+                        if(r.pendingContext.gatherGoal.active())
+                            completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        r.pendingContext.clear();
+                        clearNavigation(r);
+                    }
                     r.penaltyUntilMinute=std::max(
                         r.penaltyUntilMinute,
                         world_.minute+5);
