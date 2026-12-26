@@ -1,0 +1,28 @@
+name: C01 창시자 선택·생리 초기화에서 실제 라이브러리별 난수 소비
+on:
+  push: {branches: [validation/c01-founder-draw-boundary]}
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: 공식 Web 빌드와 같은 배포판 Emscripten
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends emscripten
+          g++ --version; em++ --version
+      - name: 기존 초기화 단계를 바꾸지 않고 각각 소비한 엔진 출력 수와 실제 상태를 관찰
+        run: |
+          python3 Tools/validation/c01-founder-trace.py
+          g++ -O2 -std=c++17 -ffp-contract=off -Iproof -ISource/LifeLensCore/include -ISource/LifeLensCore/include/lifelens Tools/validation/c01-founder-trace.cpp -o proof/native
+          em++ -O2 -std=c++17 -ffp-contract=off -sSINGLE_FILE=1 -sENVIRONMENT=node -sWASM_ASYNC_COMPILATION=0 -Iproof -ISource/LifeLensCore/include -ISource/LifeLensCore/include/lifelens Tools/validation/c01-founder-trace.cpp -o proof/wasm.cjs
+          proof/native | tee proof/native.txt
+          node proof/wasm.cjs | tee proof/wasm.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c01-founder-consumption
+          path: proof/*.txt
+          retention-days: 30
