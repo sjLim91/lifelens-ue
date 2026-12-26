@@ -101,10 +101,10 @@ export function reservedConsumptionStage(resident:Resident,objects?:WorldObjects
   const firstTick=p.durationTicks===object.useDurationTicks;
   if(object.reservedById!==resident.id){
     // WorldSession samples objects less often than resident actions. The
-    // matching Sink's fixed duration still rules out paid washing or drinking on its
-    // first tick when the last sampled reservation was explicitly empty.
-    if(firstTick&&kind==='Sink'&&p.directNaturalWaterSource===false
-      &&object.reservedById==='0')return 'pending';
+    // first use of the matching Fridge or non-natural Sink has not paid yet,
+    // even if the last sampled owner was explicitly empty before reservation.
+    if(firstTick&&object.reservedById==='0'
+      &&(kind==='Fridge'||p.directNaturalWaterSource===false))return 'pending';
     return;
   }
   return firstTick?'pending':'ongoing';
