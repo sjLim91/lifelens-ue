@@ -1,0 +1,56 @@
+name: C6 정식 Core 결합 기준 국소 시설 정산과 실제 장기 영향
+on:
+  push:
+    branches: [validation/c6-craft-1648-native-1226]
+permissions: {contents: read}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Check immutable parent and prepare selected test only
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^)" = 2d2d4777e9da4d76dc0a1b5e318494a8ee10ede6
+          git diff --exit-code HEAD^ HEAD -- Source
+          mkdir data
+          g++ --version | head -1 > data/compiler.txt
+          git rev-parse HEAD HEAD^ > data/source.txt
+          sha256sum Tools/validation/c6-craft-1648/* > data/inputs.sha256
+          git apply --include='Source/LifeLensCore/tests/*' Tools/validation/c6-craft-1648/change.patch
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_designated_sanitation_affordance ll_balance_audit -j 2
+          cp build/ll_balance_audit data/balance-stock
+          g++ -std=c++17 -O2 -g0 -ffp-contract=off -I Source/LifeLensCore/include Tools/validation/c6-craft-1648/observe.cpp build/liblifelens_core.a -o data/observe-stock
+          set +e
+          build/test_designated_sanitation_affordance >data/red.log 2>&1; rc=$?
+          set -e
+          test "$rc" -ne 0 && grep -F 'installed' data/red.log
+      - name: Apply just Core settlement and verify focused product test
+        run: |
+          set -euxo pipefail
+          git apply --include='Source/LifeLensCore/src/*' Tools/validation/c6-craft-1648/change.patch
+          git diff --check
+          git diff --stat > data/candidate.diffstat
+          cmake --build build --target test_designated_sanitation_affordance ll_balance_audit -j 2
+          ctest --test-dir build -R '^test_designated_sanitation_affordance$' --output-on-failure | tee data/registered.log
+          grep -F '1/1 Test' data/registered.log
+          cp build/ll_balance_audit data/balance-candidate
+          g++ -std=c++17 -O2 -g0 -ffp-contract=off -I Source/LifeLensCore/include Tools/validation/c6-craft-1648/observe.cpp build/liblifelens_core.a -o data/observe-candidate
+      - name: Paired natural 365-day audits and causal receipt observations
+        run: |
+          set -euxo pipefail
+          python3 Tools/validation/c6-craft-1648/verify.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c6-native-1648-actual-365-and-locality
+          path: |
+            data/*.log
+            data/*.txt
+            data/*.json
+            data/*.sha256
+            data/*.diffstat
+          retention-days: 30
