@@ -1,4 +1,4 @@
-name: S03/P06 결합 경로의 원토큰·실제 부패 및 두 자연 v2 세계 100일 Chromium 대조
+name: S03/P06 독립 후보의 원토큰·실제 부패 및 두 자연 v2 세계 100일 Chromium 대조
 on:
   push:
     branches: [validation/s03-1616-arrival-browser]
@@ -15,20 +15,20 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -eu
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893812909 --jq .head_sha)" = 2d2d4777e9da4d76dc0a1b5e318494a8ee10ede6
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51895303805 --jq .head_sha)" = 658b02ebc17848eb8b5c33a1927c3df7e81b7d41
           # Only the pinned candidate build may supply the WASM. Wait if its
           # artifact has not completed publication; do not dispatch another build.
           for n in $(seq 1 48); do
-            status="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893812909 --jq .status)"
+            status="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51895303805 --jq .status)"
             [ "$status" != completed ] || break
             sleep 10
           done
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893812909 --jq .conclusion)" = success
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893563303 --jq .head_sha)" = 696539c95bd53ca107dbb693b8443c00b91e6160
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51895303805 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51893101778 --jq .head_sha)" = 95531949027f3659e399999f6725ee76d5ee3f25
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51893563303
+          run-id: 51893101778
           github-token: '${{ github.token }}'
           path: main
       - name: Validate exact main Core bytes
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51893812909
+          run-id: 51895303805
           github-token: '${{ github.token }}'
           path: candidate
       - name: Replay real Core outputs in clean Chromium
@@ -48,6 +48,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: s03-1648-rawtoken-v2-chromium-results
+          name: s03-1652-standalone-rawtoken-chromium-results
           path: s03-browser-results/
           retention-days: 30
