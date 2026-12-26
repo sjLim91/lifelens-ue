@@ -1,0 +1,42 @@
+name: "LifeLens a14-route-1644 정상 Chromium·원본 저장"
+on:
+  push:
+    branches: [validation/a14-1644-owned-lesson-route]
+    paths: ['Tools/validation/a14-settle-1644/**', '.github/workflows/lifelens-a14-route-1644-chrome.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/validation/a14-settle-1644
+            Source/LifeLensCore
+      - name: 정확한 후보 소스 트리 및 원본 공식 런타임 확인
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = "ac0998459c4eaabe69f1359b1fa0c62af3f54674"
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -1)" = "d53212f9e59ed8cc1b14f639e95e1e0483c48d9e"
+          for entry in '51893101778 95531949027f3659e399999f6725ee76d5ee3f25' '51896234485 d53212f9e59ed8cc1b14f639e95e1e0483c48d9e'; do
+            set -- $entry
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51893101778, github-token: '${{ github.token }}', path: public}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51896234485, github-token: '${{ github.token }}', path: candidate}
+      - name: 원본 및 후보 정상 Chromium·공식 C++ 코덱 대조
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          python3 Tools/validation/a14-settle-1644/proof.py
+          g++ -std=c++17 -O0 -ffp-contract=off -ISource/LifeLensCore/include Tools/validation/a14-settle-1644/check.cpp Source/LifeLensCore/src/SimulationSnapshotCodec.cpp -o /tmp/check-saves
+          /tmp/check-saves | tee a14-settle-results/decoded.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: a14-route-1644-chrome-state, path: a14-settle-results/, retention-days: 30}
