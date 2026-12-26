@@ -15,13 +15,13 @@ using namespace lifelens;
     } \
 } while(false)
 
-enum class TeachingCustody { None, Teacher, Unrelated };
+enum class TeachingCustody { None, Teacher, Learner, Unrelated };
 
 static bool runTeachingWindowScenario(
     bool nearEnough,
     bool boundaryMinute,
     bool busyTeacher=false,
-    TeachingCustody custody=TeachingCustody::None)
+    TeachingCustody custody=TeachingCustody::None, bool alternative=false)
 {
     Simulation sim(818181);
     sim.setupNewGame();
@@ -30,11 +30,12 @@ static bool runTeachingWindowScenario(
 
     const CharacterId teacherId=snapshot.world.characters[0].id;
     const CharacterId learnerId=snapshot.world.characters[1].id;
+    const auto alternateId=alternative?snapshot.world.characters.at(2).id:CharacterId{};
 
     for(Character& resident:snapshot.world.characters){
         resident.needs={0.05,0.05,0.05,0.05,0.05};
         resident.civilization.character=resident.id;
-        if(resident.id!=learnerId){
+        if(resident.id!=learnerId && resident.id!=alternateId){
             resident.civilization.knowledge.learn(
                 TechniqueId::SharpFlake,
                 KnowledgeLevel::Reproducible,
@@ -72,16 +73,18 @@ static bool runTeachingWindowScenario(
             ? KnowledgeTeachingDecisionIntervalMinutes-1
             : KnowledgeTeachingDecisionIntervalMinutes-2;
 
+    if(alternative)snapshot.runtime.at(alternateId).pos={1,0};
     CharacterId carrier=0;
     constexpr CharacterId childId=7002;
     constexpr SanitationSiteId siteId=7001;
     const GridPos returnOrigin{0,3};
     if(custody!=TeachingCustody::None){
         carrier=custody==TeachingCustody::Teacher
-            ?teacherId:snapshot.world.characters.at(2).id;
+            ?teacherId:(custody==TeachingCustody::Learner?learnerId:snapshot.world.characters.at(2).id);
+        const auto otherParent=carrier==learnerId?teacherId:learnerId;
         auto& carry=snapshot.runtime.at(carrier);
         const auto contact=custody==TeachingCustody::Teacher
-            ?GridPos{0,0}:GridPos{5,0};
+            ?GridPos{0,0}:(custody==TeachingCustody::Learner?GridPos{1,0}:GridPos{5,0});
         carry.pos=contact;
         // The early resume gate waits; the next ordinary planning boundary
         // can resume custody before discretionary work.
@@ -93,13 +96,17 @@ static bool runTeachingWindowScenario(
         child.alive=true;
         child.hasBirthMinute=true;
         child.birthMinute=snapshot.world.minute;
-        child.parentIds={carrier,learnerId};
+        child.parentIds={carrier,otherParent};
         child.civilization.character=childId;
+        // In the new learner-custody control use an actual infant; setting
+        // metabolism alone does not set the age stage. Keep the older
+        // teacher/unrelated control inputs unchanged.
+        if(custody==TeachingCustody::Learner)child.lifeStage=LifeStage::Baby;
         applyLifeStageProfile(child,LifeStage::Baby);
         child.needs={0.05,0.05,0.05,0.05,0.05};
         snapshot.world.characters.push_back(child);
         snapshot.runtime[childId].pos=contact;
-        CHECK(snapshot.genealogy.registerBirth(childId,carrier,learnerId));
+        CHECK(snapshot.genealogy.registerBirth(childId,carrier,otherParent));
         PrimitiveSanitationSite site;
         site.id=siteId;
         site.pos=contact;
@@ -114,6 +121,11 @@ static bool runTeachingWindowScenario(
     CHECK(sim.restoreSnapshot(snapshot,&error));
     CHECK(error.empty());
 
+    if(custody==TeachingCustody::Learner){
+        CHECK(cognitiveCharacter(sim.world(),childId)->lifeStage==LifeStage::Baby);
+        CHECK(!societyCanLearnTechnique(*cognitiveCharacter(sim.world(),childId)));
+        CHECK(societyCanLearnTechnique(*cognitiveCharacter(sim.world(),learnerId)));
+    }
     Character* teacher=nullptr;
     Character* learner=nullptr;
     for(Character& resident:sim.world().characters){
@@ -130,6 +142,10 @@ static bool runTeachingWindowScenario(
     learnerToTeacher.familiarity=1.0;
     learnerToTeacher.comfort=1.0;
 
+    if(alternative){
+        auto& trust=sim.relationships().getOrCreate(alternateId,teacherId);
+        trust.trust=trust.respect=trust.familiarity=trust.comfort=1;
+    }
     CHECK(registerTechniqueOrigin(
         sim.socialKnowledge(),
         *teacher,
@@ -142,19 +158,52 @@ static bool runTeachingWindowScenario(
 
     const PendingContextActionObservation pending=
         sim.observePendingContextAction(teacherId);
-    if(custody==TeachingCustody::Teacher){
-        CHECK(!pending.active);
-        CHECK(sim.captureSnapshot().runtime.at(teacherId).dependentEscort.active());
+    if(custody==TeachingCustody::Teacher || custody==TeachingCustody::Learner){
+        // Both participants need a discretionary slot for a formal lesson;
+        // mere proximity during a compulsory return trip is not one.
+        if(alternative){
+            CHECK(pending.active && pending.kind==ContextActionKind::KnowledgeTeaching);
+            CHECK(pending.targetResident==alternateId);
+        }else if(custody==TeachingCustody::Teacher){
+            CHECK(!pending.active);
+        }else{
+            CHECK(!pending.active || pending.kind!=ContextActionKind::KnowledgeTeaching);
+        }
+        CHECK(sim.captureSnapshot().runtime.at(carrier).dependentEscort.active());
+        std::vector<CoreContextOutcomeEvent> lessons;
+        sim.onCoreContextOutcome([&](const auto& event){
+            if(event.kind==ContextActionKind::KnowledgeTeaching)lessons.push_back(event);
+        });
         sim.step();
         const auto after=sim.captureSnapshot();
-        const auto& returnLeg=after.runtime.at(teacherId).pendingContext;
+        const auto& returnLeg=after.runtime.at(carrier).pendingContext;
         CHECK(returnLeg.kind==ContextActionKind::Parenting);
         CHECK(returnLeg.parentingAction==ParentingAction::ToiletAssist);
         CHECK(returnLeg.parentingTarget==childId);
         CHECK(returnLeg.civilization.quantity==2);
         CHECK(sameGridPos(returnLeg.targetPos,returnOrigin));
-        CHECK(sameGridPos(after.runtime.at(teacherId).pos,after.runtime.at(childId).pos));
+        CHECK(sameGridPos(after.runtime.at(carrier).pos,after.runtime.at(childId).pos));
         CHECK(sim.world().primitiveSanitationSites.back().useCount==0);
+        CHECK(learner->civilization.knowledge.level(TechniqueId::SharpFlake)==KnowledgeLevel::Unknown);
+        if(alternative){
+            CHECK(lessons.size()==1 && lessons[0].actor==teacherId &&
+                lessons[0].target==alternateId && lessons[0].token==pending.token);
+            const auto result=lessons[0].code;
+            CHECK(result==CoreContextOutcomeCode::TeachingAdvanced ||
+                result==CoreContextOutcomeCode::TeachingComprehensionFailed ||
+                result==CoreContextOutcomeCode::TeachingClarityFailed);
+            const auto level=cognitiveCharacter(sim.world(),alternateId)->civilization.knowledge.level(
+                TechniqueId::SharpFlake);
+            const auto expected=result==CoreContextOutcomeCode::TeachingAdvanced
+                ?KnowledgeLevel::Hypothesized
+                :(result==CoreContextOutcomeCode::TeachingComprehensionFailed
+                    ?KnowledgeLevel::Observed:KnowledgeLevel::Unknown);
+            CHECK(level==expected);
+            CHECK(!sim.completeExternalContextAction(teacherId,pending.token,{0,0}));
+            CHECK(lessons.size()==1);
+        }else{
+            CHECK(lessons.empty());
+        }
     }else if(boundaryMinute && nearEnough && !busyTeacher){
         CHECK(pending.active);
         CHECK(pending.kind==ContextActionKind::KnowledgeTeaching);
@@ -499,6 +548,8 @@ static bool runAll()
     CHECK(runTeachingWindowScenario(true,true));
     CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Unrelated));
     CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Teacher));
+    CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Learner));
+    CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Learner,true));
 
     // Same knowledge/social state but too far apart => no dedicated teaching
     // expedition is launched.
