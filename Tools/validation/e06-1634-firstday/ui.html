@@ -27,6 +27,16 @@ for(const mode of ['main','candidate']){
    }
    rows.push({mode,age,viewport:[innerWidth,innerHeight],before:bef,after,inputSHA:await sha(input),wasmSHA:await sha(wasm),savedSHA,restoreAndContinue:true});other.delete();c.delete();
  }
+
+ for(const seed of [42,874213954]){
+  const raw=new Uint8Array(await(await fetch('/input/stock-'+seed+'-d0.bin')).arrayBuffer());const c=new m.LifeLensWebClient();assert(c.restoreSnapshotBase64(to64(raw)),'natural initial raw save');let prev=0;const ever=new Set();
+  for(const day of [1,7,30]){let samples=0;for(let d=prev;d<day;d++){c.runMinutes(1440);for(const f of JSON.parse(c.civilizationWorldJson(0)).facilities){if(f.cropPlanted){samples++;ever.add(String(f.id));}}}prev=day;
+   const saved=c.saveSnapshotBase64(),rep=new m.LifeLensWebClient(),again=new m.LifeLensWebClient();assert(rep.restoreSnapshotBase64(saved)&&rep.saveSnapshotBase64()===saved,'natural roundtrip');
+   assert(again.restoreSnapshotBase64(saved),'independent second restore');rep.runMinutes(1);again.runMinutes(1);assert(rep.saveSnapshotBase64()===again.saveSnapshotBase64(),'continued independent restores');
+   rows.push({mode,seed,day,viewport:[innerWidth,innerHeight],everPlanted:[...ever],dailyPlotSamples:samples,alive:JSON.parse(c.residentsJson()).residents.filter(x=>x.alive).length,inputSHA:await sha(raw),wasmSHA:await sha(wasm),bytes:atob(saved).length,savedSHA:await sha(Uint8Array.from(atob(saved),q=>q.charCodeAt(0))),restored:true});rep.delete();again.delete();
+  }c.delete();
+ }
+
 }
 await fetch('/result',{method:'POST',body:JSON.stringify({ok:true,rows})});
 }catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})});}
