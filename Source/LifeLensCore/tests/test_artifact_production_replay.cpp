@@ -238,7 +238,68 @@ static void requireFailedPrototypeDoesNotOwnTaughtSkill(bool firstReceiptRetaine
     std::cout<<"PASS actual paid writing, physical transfer and read preserve the first verified learning source; total replay "
         <<compared<<"/"<<compared<<std::endl;
 }
+// Real paid physical notes, not a global list of discoverable technology.
+static void requireRecordChoiceByExistingLearning(){
+    Simulation sim(818181);sim.setupNewGame();
+    auto initial=sim.captureSnapshot();
+    const auto author=initial.world.characters.at(1).id, reader=initial.world.characters.at(0).id;
+    auto& maker=actor(initial,author);auto& student=actor(initial,reader);
+    const auto pos=initial.runtime.at(reader).pos;
+    initial.runtime.at(author).pos=pos;
+    for(auto* c:{&maker,&student}){c->civilization.inventory={};c->needs={.02,.02,.02,.02,.02};}
+    student.personality.curiosity=.95;student.civilization.learningSkill=.95;
+    const ArtifactDesign first{{{MaterialKind::Stone,ArtifactShape::Point,ArtifactJoint::Integral,1}}};
+    const ArtifactDesign second{{{MaterialKind::Clay,ArtifactShape::Bowl,ArtifactJoint::Integral,2}}};
+    const auto a=artifactDesignId(first),b=artifactDesignId(second);
+    maker.civilization.inventory.add({ItemKind::RecordTablet,MaterialKind::Clay,2,.6,1});
+    for(const auto& design:{first,second}){
+        auto* known=rememberArtifactDesign(maker,design,470,author,author,ArtifactKnowledgeSource::Experiment);
+        assert(known);known->trials=known->successes=1;
+        assert(recordArtifactTechnique(maker,artifactDesignId(design),480));
+    }
+    assert(!transferArtifactRecord(maker,student,b,pos,{pos.x+3,pos.y}));
+    for(auto id:{a,b})assert(transferArtifactRecord(maker,student,id,pos,pos));
+    assert(maker.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)==0);
+    assert(maker.civilization.inventory.artifactRecords.empty() && student.civilization.inventory.artifactRecords.size()==2);
+    auto choose=[&](SimulationStateSnapshot& state){
+        return bestExperimentDecisionAtPosition(state.world,actor(state,reader),pos);
+    };
+    initial.world.minute=600;
+    assert(choose(initial).experiment==ExperimentKind::ReadArtifactRecord && choose(initial).resourceNode==a);
+    auto reversed=initial;
+    std::reverse(actor(reversed,reader).civilization.inventory.artifactRecords.begin(),actor(reversed,reader).civilization.inventory.artifactRecords.end());
+    assert(choose(reversed).resourceNode==b); // tied: keep the first actual record.
+    auto single=initial;actor(single,reader).civilization.inventory.artifactRecords.pop_back();
+    assert(choose(single).resourceNode==a);
+    for(auto* s:{&initial,&reversed}){
+        auto& c=actor(*s,reader);
+        assert(readArtifactRecord(c,500,b)); // An actual earlier read, not a scoring flag.
+        s->world.minute=559;assert(choose(*s).resourceNode==a); // repeat not available yet
+        s->world.minute=560;
+        std::string fixtureError;assert(sim.restoreSnapshot(*s,&fixtureError));
+        const auto decision=choose(*s);
+        assert(decision.experiment==ExperimentKind::ReadArtifactRecord);
+        if(decision.resourceNode!=b)std::cerr<<"ready prior record "<<b<<", Core chose "<<decision.resourceNode<<" instead\n";
+        assert(decision.resourceNode==b);
+        PendingContextAction read;read.kind=ContextActionKind::Civilization;read.civilization=decision;
+        arm(*s,reader,read);std::string err;assert(sim.restoreSnapshot(*s,&err));
+        SimulationStateSnapshot decoded;assert(decodeSimulationSnapshot(encode(sim),decoded,&err));
+        Simulation replay(1);assert(replay.restoreSnapshot(decoded,&err));
+        for(int tick=0;tick<=contextActionDurationTicks(read);++tick){sim.step();replay.step();assert(encode(sim)==encode(replay));}
+        const auto& learned=actor(sim,reader).civilization;
+        assert(learned.invention.techniques.size()==1 &&
+            artifactDesignId(learned.invention.techniques.front().design)==b &&
+            learned.invention.techniques.front().reproducible());
+        assert(learned.invention.ledger.back().design==b && learned.invention.ledger.back().other==author &&
+            learned.invention.ledger.back().kind==ArtifactEventKind::Taught && learned.invention.ledger.back().artifact==0);
+        assert(learned.inventory.artifactRecords.size()==2 && learned.inventory.artifacts.empty());
+        std::cout<<"actual paid notes=2 reader="<<reader<<" source="<<author<<" chosen="<<decision.resourceNode
+            <<" at="<<s->world.minute<<" read="<<learned.invention.ledger.back().minute<<" save/replay equal\n";
+    }
+}
+
 int main(){
+    requireRecordChoiceByExistingLearning();
     requireFailedPrototypeDoesNotOwnTaughtSkill(true);
     requireFailedPrototypeDoesNotOwnTaughtSkill(false);
     SimulationRuleset rules=DefaultSimulationRuleset;
