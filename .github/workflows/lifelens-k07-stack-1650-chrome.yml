@@ -1,0 +1,42 @@
+name: "LifeLens k07-stack-1650 정상 Chromium·원본 저장"
+on:
+  push:
+    branches: [validation/k07-1650-late-lesson-stack]
+    paths: ['Tools/validation/k07-comfort-1650/**', '.github/workflows/lifelens-k07-stack-1650-chrome.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/validation/k07-comfort-1650
+            Source/LifeLensCore
+      - name: 정확한 후보 소스 트리 및 원본 공식 런타임 확인
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = "89305e5fb84f8f00c5a6a4ba0233b5e2d5ddd011"
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -1)" = "97416abff012de805adb93f1d246cc649776f92e"
+          for entry in '51896234485 d53212f9e59ed8cc1b14f639e95e1e0483c48d9e' '51896404909 97416abff012de805adb93f1d246cc649776f92e'; do
+            set -- $entry
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51896234485, github-token: '${{ github.token }}', path: public}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51896404909, github-token: '${{ github.token }}', path: candidate}
+      - name: 원본 및 후보 정상 Chromium·공식 C++ 코덱 대조
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          python3 Tools/validation/k07-comfort-1650/proof.py
+          g++ -std=c++17 -O0 -ffp-contract=off -ISource/LifeLensCore/include Tools/validation/k07-comfort-1650/check.cpp Source/LifeLensCore/src/SimulationSnapshotCodec.cpp -o /tmp/check-saves
+          /tmp/check-saves | tee k07-comfort-results/decoded.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: k07-stack-1650-chrome-state, path: k07-comfort-results/, retention-days: 30}

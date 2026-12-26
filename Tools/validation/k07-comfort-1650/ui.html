@@ -1,0 +1,17 @@
+<!doctype html><html lang="ko"><meta charset=utf-8><title>K07 위로 접근 기한과 실제 부상자 지원</title><pre id=result></pre>
+<script type=module>
+const rows=[];const ok=(v,msg)=>{if(!v)throw Error(msg)};
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
+const to64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+try{
+const shaOf=[];for(const mode of ['public','candidate']){
+ const wasm=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer()),js=await import('/'+mode+'/lifelens_core.js');const hash=await sha(wasm);shaOf.push(hash);
+ const mod=await js.default({wasmBinary:wasm,locateFile:p=>'/'+mode+'/'+p});
+ for(let arm=0;arm<7;arm++){const input=new Uint8Array(await(await fetch('/input/arm'+arm+'.bin')).arrayBuffer()),w=new mod.LifeLensWebClient();ok(w.restoreSnapshotBase64(to64(input)),'input');const snapshots=[];
+ const start=arm===0?433:465; for(let minute=start;minute<start+(arm<2?5:2);minute++){ok(JSON.parse(w.worldOverviewJson()).minute===minute,"world clock");const s=w.saveSnapshotBase64(),rs=new mod.LifeLensWebClient();ok(rs.restoreSnapshotBase64(s),'restore');const r=JSON.parse(w.residentRuntimeJson()).residents.find(v=>v.id==='1');if(arm===1){ok(r.presentation.contextActionToken===(mode==='public'||minute===465?'1':'0'),'expiry token');ok(r.gridX===(mode==='public'?Math.floor((minute-465)/2):0)&&r.gridY===0,'expired approach');}snapshots.push({minute,token:r.presentation.contextActionToken,hash:await sha(from64(s)),b64:s});w.runMinutes(1);rs.runMinutes(1);ok(w.saveSnapshotBase64()===rs.saveSnapshotBase64(),'restored next differs');rs.delete();}
+ rows.push({mode,arm,hash,inputHash:await sha(input),snapshots});w.delete();}
+}
+ok(shaOf[0]!==shaOf[1],'same wasm');for(let a=0;a<7;a++)for(let n=0;n<(a<2?5:2);n++)ok((rows[a].snapshots[n].hash===rows[7+a].snapshots[n].hash)===(a===0||n===0),'unexpected change '+a+' '+n);
+await fetch('/result',{method:'POST',body:JSON.stringify({ok:true,ua:navigator.userAgent,viewport:[innerWidth,innerHeight],rows})});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})})}</script></html>
