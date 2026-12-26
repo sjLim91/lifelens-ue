@@ -3,7 +3,7 @@
 // --dump-dom (which can hang on unrelated WebLLM/WebGL background requests).
 import { matchesPinnedPage } from './pinned_page_urls.mjs';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { archiveError, parsePinnedAssets, verifyPinnedResponses } from './pinned_page_assets.mjs';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,31 +13,10 @@ const url = process.argv[2];
 const browser = process.argv[3] || 'google-chrome';
 if (!url || !/^https?:\/\//.test(url)) throw Error('usage: probe <https-url> [chrome]');
 // The optional manifest is created from a single immutable Pages commit.
-const expected = new Map();
-let expectedWebPath;
 const manifest = process.argv[4];
-if (manifest) {
-  const expectedPaths = new Set([
-    'index.html', 'runtime/RUNTIME_COMMIT.txt', 'runtime/lifelens_core.js',
-    'runtime/lifelens_core.wasm',
-  ]);
-  for (const line of readFileSync(manifest, 'utf8').trimEnd().split('\n')) {
-    const match = /^([a-f0-9]{64})  (assets\/[A-Za-z0-9_.-]+\.js|index\.html|runtime\/(?:RUNTIME_COMMIT\.txt|lifelens_core\.(?:js|wasm)))$/.exec(line);
-    assert(match, 'invalid pinned Pages manifest line');
-    const [, digest, relative] = match;
-    if (relative.startsWith('assets/')) {
-      assert(!expectedWebPath, 'manifest must contain exactly one app entry');
-      expectedWebPath = new URL(relative, url).pathname;
-    } else {
-      assert(expectedPaths.delete(relative), `duplicate manifest path: ${relative}`);
-    }
-    if (relative !== 'runtime/RUNTIME_COMMIT.txt') {
-      const resource = relative === 'index.html' ? new URL(url) : new URL(relative, url);
-      expected.set(resource.origin + resource.pathname, digest);
-    }
-  }
-  assert(expectedWebPath && expectedPaths.size === 0, 'incomplete pinned Pages manifest');
-}
+const { expected, expectedWebPath } = manifest
+  ? parsePinnedAssets(readFileSync(manifest, 'utf8'), url)
+  : { expected: new Map() };
 const profile = mkdtempSync(join(tmpdir(), 'lifelens-live-core-'));
 const chrome = spawn(browser, [
   '--headless=new', '--no-sandbox', '--disable-dev-shm-usage',
@@ -52,28 +31,12 @@ let sequence = 0;
 const responses = new Map();
 const finished = new Set();
 const checked = new Set();
-function archiveError(reason) {
-  return Error(`Pinned Pages archive: ${reason}`);
-}
-
 async function verifyBootNetwork(page) {
   if (!manifest) return true;
   if (!matchesPinnedPage(url, expectedWebPath, page.href, page.entryHref)) {
     throw archiveError('document or app entry URL does not match the pinned Pages origin and path');
   }
-  const seen = new Set();
-  for (const [requestId, asset] of responses) {
-    if (!expected.has(asset)) throw archiveError(`unexpected runtime response ${asset}`);
-    if (!finished.has(requestId)) continue;
-    if (!checked.has(requestId)) {
-      const { body, base64Encoded } = await send('Network.getResponseBody', { requestId });
-      const actual = createHash('sha256').update(Buffer.from(body, base64Encoded ? 'base64' : 'utf8')).digest('hex');
-      if (actual !== expected.get(asset)) throw archiveError(`wrong response bytes for ${asset}: ${actual}`);
-      checked.add(requestId);
-    }
-    seen.add(asset);
-  }
-  return seen.size === expected.size;
+  return verifyPinnedResponses({ expected, responses, finished, checked, send });
 }
 
 const deadline = Date.now() + 50000;
