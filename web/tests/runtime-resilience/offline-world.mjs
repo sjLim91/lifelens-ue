@@ -190,6 +190,15 @@ try {
     }),/유효하지 않은/,
     'noncanonical unused Base64 bits may not be persisted as Core bytes');
   }
+  // Check both legal padded endings against the canonical byte encoding, not
+  // just one example of unused bits. The entire prefix is checked as well.
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=!\u00e9\n') {
+    for (const text of ['A'.repeat(13)+c+'==', 'A'.repeat(14)+c+'=', 'A'.repeat(13)+'='+c+'A']) {
+      const check = () => assertCheckpointProgress(null,{...record,snapshotBase64:text});
+      if (Buffer.from(text,'base64').toString('base64') === text) assert.doesNotThrow(check);
+      else assert.throws(check,/유효하지 않은/);
+    }
+  }
   assert.equal(MAX_CORE_WORLD_MINUTE, 2147483647,
     'the durable minute must match the authoritative signed Core field');
   assert.doesNotThrow(() => assertCoreMinuteAdvanceCapacity(0, 0));
