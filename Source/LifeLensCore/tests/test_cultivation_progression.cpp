@@ -283,8 +283,61 @@ static int verifyQueuedTendingSettlement()
     return 0;
 }
 
+static int verifyFirstDayCropExposure()
+{
+    // Real existing sow operation and seed cost in controlled established
+    // plots. The weather sampled at the first boundary is the same; soil
+    // moisture at sowing may legitimately differ with the sowing minute.
+    constexpr int end=100*SimulationMinutesPerDay;
+    for(const int age:{0,1,SimulationMinutesPerDay-1,SimulationMinutesPerDay,
+                       2*SimulationMinutesPerDay}){
+        World w{42,0,4};
+        const GridPos site{-576,-1056};
+        w.minute=end-age;
+        w.materializeNaturalChunk(chunkCoordForGrid(site));
+        w.characters.resize(1);
+        auto& farmer=w.characters[0];
+        farmer.id=1;
+        farmer.civilization.knowledge.learn(
+            TechniqueId::Cultivation,KnowledgeLevel::Reproducible,.95);
+        auto& bag=farmer.civilization.inventory;
+        bag.add({ItemKind::DiggingStick,MaterialKind::Wood,1,.8,1.0});
+        bag.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1,.5,1.0});
+        auto plot=makeFacilityConstructionSite(1,FacilityKind::CultivatedPlot,site,1,w.minute);
+        plot.state=FacilityState::Operational;plot.active=true;
+        w.facilities.push_back(plot);
+        auto& live=w.facilities[0];
+        CHECK(plantCultivatedPlot(w,farmer,live));
+        CHECK(bag.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+        w.minute=end;
+        const auto before=live;
+        auto full=before;
+        advanceCultivatedPlotOneDay(w,full);
+        advanceCultivationOneDay(w);
+        CHECK(live.cropPlantedMinute==before.cropPlantedMinute &&live.cropHarvestUnits==0);
+        CHECK(full.cropGrowth01>0.0 &&live.cropMoisture01<=before.cropMoisture01);
+        const double part=std::min(age,SimulationMinutesPerDay)/double(SimulationMinutesPerDay);
+        CHECK(std::abs(live.cropCare01-(before.cropCare01-.055*part))<1e-12);
+        CHECK(std::abs(live.cropMoisture01-(before.cropMoisture01
+            +(full.cropMoisture01-before.cropMoisture01)*part))<1e-12);
+        if(age==0) CHECK(live.cropGrowth01==0.0);
+        if(age==1) CHECK(live.cropGrowth01>0.0 &&live.cropGrowth01<full.cropGrowth01/100);
+        if(age==SimulationMinutesPerDay-1) CHECK(live.cropGrowth01>full.cropGrowth01*.99
+            &&live.cropGrowth01<full.cropGrowth01*1.01);
+        if(age>=SimulationMinutesPerDay) CHECK(live.cropGrowth01==full.cropGrowth01
+            &&live.cropMoisture01==full.cropMoisture01 &&live.cropCare01==full.cropCare01);
+        // Existing elapsed-day advances after the first one remain unchanged.
+        w.minute+=SimulationMinutesPerDay;
+        full=live;advanceCultivatedPlotOneDay(w,full);advanceCultivationOneDay(w);
+        CHECK(live.cropGrowth01==full.cropGrowth01 &&live.cropMoisture01==full.cropMoisture01
+            &&live.cropCare01==full.cropCare01 &&live.cropHarvestUnits==full.cropHarvestUnits);
+    }
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyFirstDayCropExposure()==0);
     CHECK(verifyQueuedTendingSettlement()==0);
     CHECK(verifyLegacyCultivationResourceFootprint()==0);
     if(verifyTypedCropRecharge()!=0) return 1;

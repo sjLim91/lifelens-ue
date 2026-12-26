@@ -2,11 +2,63 @@
 #include <random>
 #include <vector>
 #include "lifelens/LifeHistoryWiring.h"
+#include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 using namespace lifelens;
 
 static int fail(const char* m){ std::cerr << m << '\n'; return 1; }
 
+// Both the native noon death path and the tracked helper must distinguish
+// losing a loved partner from the transition to actual spouse widowhood.
+static int checkPartnerLossHistory()
+{
+    Simulation origin(40404);origin.setupNewGame();
+    const auto base=origin.captureSnapshot();
+    for(const auto stage:{RomanceStage::Dating,RomanceStage::Engaged,
+                          RomanceStage::Married,RomanceStage::Separated}){
+        auto s=base;s.world.minute=719;
+        auto& deceased=s.world.characters.at(0);auto& survivor=s.world.characters.at(1);
+        const CharacterId a=deceased.id,b=survivor.id;
+        deceased.lifeStage=LifeStage::Elderly;deceased.hasBirthMinute=true;
+        deceased.birthMinute=720-110*LifeMinutesPerYear; // existing deterministic age boundary
+        survivor.hasBirthMinute=true;survivor.birthMinute=720-27*LifeMinutesPerYear;
+        if(!s.romances.startDating(a,b,a,400))return fail("dating control");
+        if(stage!=RomanceStage::Dating&&!s.romances.engage(a,b,450))return fail("engaged control");
+        const bool married=stage==RomanceStage::Married||stage==RomanceStage::Separated;
+        if(married&&!s.romances.marry(a,b,500))return fail("married control");
+        if(stage==RomanceStage::Separated&&!s.romances.separate(a,b,600))return fail("separated control");
+        const auto correct=[&](const Character& person,const RomanceBook& book){
+            const auto* latest=book.findLatest(a,b);
+            const auto* loss=latestLifeEvent(person.lifeHistory,LifeEventType::Bereavement);
+            const auto* widow=latestLifeEvent(person.lifeHistory,LifeEventType::PartnerWidowed);
+            return latest&&latest->stage==(married?RomanceStage::Widowed:RomanceStage::FormerPartners)
+                &&latest->endedMinute==720&&loss&&loss->minute==720
+                &&loss->relatedCharacters==std::vector<CharacterId>{a}
+                &&countLifeEvents(person.lifeHistory,LifeEventType::PartnerWidowed)==(married?1u:0u)
+                &&(!widow||(widow->minute==720&&widow->relatedCharacters==std::vector<CharacterId>{a}));
+        };
+        std::vector<std::uint8_t> before;
+        SimulationStateSnapshot decoded;
+        if(!encodeSimulationSnapshot(s,before)||!decodeSimulationSnapshot(before,decoded))return fail("source codec");
+        Simulation native(1),replay(1);
+        if(!native.restoreSnapshot(s)||!replay.restoreSnapshot(decoded))return fail("native source restore");
+        native.step();replay.step();
+        const auto after=native.captureSnapshot();
+        const bool nativeCorrect=!after.world.characters[0].alive&&after.world.characters[0].deathMinute==720
+            &&correct(after.world.characters[1],after.romances);
+        std::vector<std::uint8_t> forward,resumed;
+        if(!encodeSimulationSnapshot(after,forward)||!encodeSimulationSnapshot(replay.captureSnapshot(),resumed)
+           ||forward!=resumed)return fail("post-death deterministic save");
+        std::vector<Character*> residents{&deceased,&survivor};
+        if(!applyDeathTracked(deceased,720,DeathCause::AgeRelated,residents,s.relationships,s.romances).died)
+            return fail("tracked death");
+        if(!nativeCorrect||!correct(survivor,s.romances))return fail("widowhood is restricted to loss of a spouse");
+    }
+    return 0;
+}
+
 int main(){
+    if(checkPartnerLossHistory())return 1;
     Character a,b;
     a.id=1; a.name="A"; a.lifeStage=LifeStage::Adult;
     b.id=2; b.name="B"; b.lifeStage=LifeStage::Adult;
