@@ -1,0 +1,41 @@
+name: C01 동일 제품 상태 native 와 공개 WASM 전후 직접 검증
+on:
+  push: {branches: [validation/c01-cross-same-snapshot]}
+permissions: {contents: read}
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'd8cb339de77726ea20085809f6a7e26bd23ee65b', path: release, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '716c1aac44797b5516e5373e95b51ab8672b2922', path: fixture, sparse-checkout: 'Tools/validation/fixtures', persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 고정한 Core 소스와 공개 바이너리에서 실행
+        run: |
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = 8d174da944a593022066e26dd3c2c45ea7cbb3d8
+          test "$(cat release/runtime/RUNTIME_COMMIT.txt)" = 03033e7d6120756a42675807ad21adbb8e03a466
+          mkdir -p proof
+          export RUNTIME_DIR="$PWD/release/runtime"
+          node Tools/validation/c01-cross.mjs "$PWD/proof" > proof/wasm-run.log
+          gzip -dc fixture/Tools/validation/fixtures/1274-large.public.bin.gz | base64 -w0 > proof/public-large.b64
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target lifelens_core --parallel 2
+          c++ -std=c++17 -O3 -DNDEBUG -ffp-contract=off -ISource/LifeLensCore/include Tools/validation/c01-cross.cpp build/liblifelens_core.a -o build/cross
+          c++ -std=c++17 -O3 -DNDEBUG -ffp-contract=off -ISource/LifeLensCore/include Tools/validation/c01-large.cpp build/liblifelens_core.a -o build/large
+          build/cross "$PWD/proof" > proof/native-run.log
+          build/large "$PWD/proof"
+          node Tools/validation/c01-compare.mjs "$PWD/proof" > proof/comparison.log
+          cat proof/comparison.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c01-cross-source-wasm
+          path: |
+            proof/*.log
+            proof/*.json
+          retention-days: 30
