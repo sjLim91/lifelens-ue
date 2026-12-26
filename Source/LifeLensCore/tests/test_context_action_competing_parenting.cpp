@@ -619,6 +619,40 @@ int main(){
             site.improvedBy=first.actor;site.improvedMinute=held.world.minute;
             held.world.primitiveSanitationSites.push_back(site);
             owner.dependentEscort={child.id,childPos,site.id,held.world.minute,false};
+            // A real native approach sets a navigation target even when already
+            // in reach. Refusing the competing care must also retire that route.
+            // No successful feed, food debit or loss of an unrelated destination.
+            {
+                auto physical=held;
+                auto& incomingCare=physical.runtime.at(second.actor);
+                incomingCare.pos=childPos;
+                incomingCare.pendingContext.targetPos=childPos;
+                incomingCare.pendingContext.hasSpatialTarget=true;
+                physical.world.externalPhysicalExecution=false;
+                Simulation native(20202);
+                CHECK(native.restoreSnapshot(physical,&error));
+                int received=0;
+                native.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+                    if(e.token==second.token &&e.code==CoreContextOutcomeCode::ParentingPerformed)
+                        ++received;
+                });
+                native.step();
+                const auto after=native.captureSnapshot();
+                const auto& rejected=after.runtime.at(second.actor);
+                CHECK(!rejected.pendingContext.active() &&received==0);
+                CHECK(findCharacter(native,second.actor)->civilization.inventory.count(
+                    ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
+                CHECK(!rejected.navigationHasTarget &&!rejected.navigationArrived
+                    &&rejected.navigationRoute.empty());
+                std::vector<std::uint8_t> saved,left,right;
+                CHECK(encodeSimulationSnapshot(after,saved,&error));
+                SimulationStateSnapshot checkpoint;
+                CHECK(decodeSimulationSnapshot(saved,checkpoint,&error));
+                Simulation restored(20202); CHECK(restored.restoreSnapshot(checkpoint,&error));
+                native.step();restored.step();
+                CHECK(encodeSimulationSnapshot(native.captureSnapshot(),left,&error));
+                CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),right,&error) && left==right);
+            }
             Simulation blocked(20202);
             if(!blocked.restoreSnapshot(held,&error)){std::cerr<<error<<"\n";return 1;}
             blocked.setExternalPhysicalExecution(true);
