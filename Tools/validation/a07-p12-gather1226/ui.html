@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><pre></pre><script type=module>
+const rows=[];let why='';const must=(x,s)=>{if(!x)throw Error(s)};
+const b64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
+const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(s),c=>c.charCodeAt(0)))),v=>v.toString(16).padStart(2,'0')).join('');
+const get=(c,id)=>JSON.parse(c.residentsJson()).residents.find(r=>r.id===String(id));
+const stone=r=>r.civilization.inventory.filter(p=>p.material==='Stone'&&p.item==='RawMaterial').reduce((a,p)=>a+p.quantity,0);
+try{
+for(const mode of ['base','candidate']){
+ const wb=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());const M=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:wb,locateFile:f=>'/'+mode+'/'+f});
+ for(let arm=0;arm<3;arm++){
+  const a=new M.LifeLensWebClient(),r=new M.LifeLensWebClient();const input=b64(new Uint8Array(await(await fetch('/input/'+arm+'.bin')).arrayBuffer()));
+  must(a.restoreSnapshotBase64(input),'input '+mode+arm);let minute=500;const weak=arm===1&&mode==='candidate';
+  const row={mode,arm,inputHash:await sha(input),initial:await sha(a.saveSnapshotBase64()),checkpoint:[]};
+  for(const at of [501,508,521,526,529,530]){
+   a.runMinutes(at-minute);minute=at;const p=get(a,2),w=get(a,1);const saved=a.saveSnapshotBase64();must(r.restoreSnapshotBase64(saved)&&r.saveSnapshotBase64()===saved,'restore '+mode+arm+' '+at);
+   const x={minute:at,token:p.presentation.contextActionToken,source:p.presentation.civilizationResourceNode,goal:p.presentation.physicalGoal,kind:p.presentation.kind,phase:p.presentation.phase,stone:stone(p),workerStone:stone(w),sleep:p.needs.sleep,health:p.health.illnessSeverity,grid:[p.gridX,p.gridY],hash:await sha(saved)};
+   if(at===501){must(x.token===(weak?'2':'3'),'token '+JSON.stringify(x));must(x.source===(weak?'101':'103'),'source '+JSON.stringify(x));must(x.workerStone===8,'worker payment');}
+   if(at===508&&weak)must(x.stone===4,'partial settlement');
+   if(at===529){must(x.stone===(weak?4:8),'actual inventory '+JSON.stringify(x));if(arm===1)must(weak?x.sleep<.70:x.sleep>=.70,'actual cost '+JSON.stringify(x));}
+   // Check the next minute from the exact same saved token/state boundary,
+   // but leave the continuous subject unchanged for the next checkpoint.
+   const independent=new M.LifeLensWebClient();must(independent.restoreSnapshotBase64(saved),'independent input');independent.runMinutes(1);r.runMinutes(1);must(r.saveSnapshotBase64()===independent.saveSnapshotBase64(),'next immutable replay');x.next=await sha(r.saveSnapshotBase64());independent.delete();row.checkpoint.push(x);
+  }
+  rows.push(row);a.delete();r.delete();
+ }
+}
+for(const arm of [0,2]){const [a,b]=rows.filter(x=>x.arm===arm);must(a.initial===b.initial,'normal init');for(let i=0;i<a.checkpoint.length;i++)must(a.checkpoint[i].hash===b.checkpoint[i].hash&&a.checkpoint[i].next===b.checkpoint[i].next,'unchanged save '+arm+' '+i)}
+}catch(e){why=String(e)}
+const out={ok:!why,why,viewport:[innerWidth,innerHeight],ua:navigator.userAgent,rows};document.querySelector('pre').textContent=JSON.stringify(out);await fetch('/result',{method:'POST',body:JSON.stringify(out)});
+</script>

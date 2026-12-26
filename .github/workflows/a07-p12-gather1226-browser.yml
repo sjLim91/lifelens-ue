@@ -1,0 +1,33 @@
+name: A07 P12 actual health pressure gather Chromium comparison
+on:
+  push:
+    branches: [validation/a07-p12-health-gather-1226-browser]
+    paths: ['Tools/validation/a07-p12-gather1226/**', '.github/workflows/a07-p12-gather1226-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify exact existing baseline and candidate WASM
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          repo=sjLim91/lifelens-ue
+          test "$(gh api repos/$repo/actions/runs/51893101778 --jq .head_sha)" = 95531949027f3659e399999f6725ee76d5ee3f25
+          test "$(gh api repos/$repo/actions/runs/51896305857 --jq .head_sha)" = d93e53353185b57d2213ddc522a1d8f33a549fc4
+          for id in 51893101778 51896305857; do test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success; done
+          for ref in 95531949027f3659e399999f6725ee76d5ee3f25 7a3d54209940fdee818db271d9177f0ff93a9581 f3cf3875ddece527f8e40ded0dd442bed3ca4874; do test "$(gh api "repos/$repo/contents/Source?ref=$ref" --jq '.[]|select(.name=="LifeLensCore").sha')" = d55cb8b8bb2b52eb1581ebcb32700736eb1fe24a; done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51893101778, github-token: '${{ github.token }}', path: base}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51896305857, github-token: '${{ github.token }}', path: candidate}
+      - name: Real Chrome paired restore and execution
+        run: |
+          google-chrome --version
+          python3 Tools/validation/a07-p12-gather1226/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: a07-p12-gather-chromium, path: a07-p12-gather-results/, retention-days: 30}
