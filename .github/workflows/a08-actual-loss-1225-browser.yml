@@ -1,13 +1,13 @@
-name: L04·L09 원 통제 저장의 실제 합본 재생
+name: A08 #1643 아동 동행·출생·사별 원본 합본 Chromium
 on:
   push:
-    branches: [validation/l04-l09-1639-integration]
+    branches: [validation/a08-1643-life-integration]
     paths: ['.github/workflows/a08-actual-loss-1225-browser.yml','Tools/validation/p11-l04-1225/**','Tools/validation/a08-actual-loss-1225/**']
 permissions: {contents: read, actions: read}
 jobs:
   chrome:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -15,15 +15,15 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -eu
-          for entry in '51891308609 5d84b99517c966593cea6a54cf1e33f1eabc77e8' '51891724228 fb235a545e234c15daec6d4936b04373d69eec3c'; do
+          for entry in '51892798376 03033e7d6120756a42675807ad21adbb8e03a466' '51893101778 95531949027f3659e399999f6725ee76d5ee3f25'; do
             set -- $entry
             test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
             test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
           done
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 51891308609, github-token: '${{ github.token }}', path: base}
+        with: {name: lifelens-web-runtime, run-id: 51892798376, github-token: '${{ github.token }}', path: base}
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 51891724228, github-token: '${{ github.token }}', path: candidate}
+        with: {name: lifelens-web-runtime, run-id: 51893101778, github-token: '${{ github.token }}', path: candidate}
       - name: 같은 두 제품의 원본 출생·사별 통제 저장 재생
         run: |
           google-chrome --version
@@ -31,11 +31,20 @@ jobs:
           ln -s candidate l04
           python3 Tools/validation/p11-l04-1225/proof.py
           python3 Tools/validation/a08-actual-loss-1225/proof.py
+          python3 Tools/validation/k02-1607/proof.py
+      - uses: actions/checkout@v4
+        with: {ref: 95531949027f3659e399999f6725ee76d5ee3f25, path: exact-core, persist-credentials: false}
+      - name: 합본의 원본 WASM 저장 9쌍 전체 대조 (취소 이동만 정규화)
+        run: |
+          g++ -std=c++17 -O0 -ffp-contract=off -Iexact-core/Source/LifeLensCore/include Tools/validation/k02-1607/check_route.cpp exact-core/Source/LifeLensCore/src/SimulationSnapshotCodec.cpp -o /tmp/route-check
+          set -o pipefail
+          /tmp/route-check | tee k02-browser-results/state-comparison.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: life-1639-chrome-birth-loss
+          name: a08-1643-chrome-care-birth-loss
           retention-days: 30
           path: |
+            k02-browser-results/
             p11-l04-browser-results/
             a08-loss-browser-results/
