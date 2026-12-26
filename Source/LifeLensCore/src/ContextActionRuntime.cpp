@@ -86,12 +86,21 @@ bool validatePendingSanitationSite(const World& world,const PendingContextAction
     return site!=nullptr && site->active && sameGridPosition(site->pos,pending.targetPos);
 }
 
+bool canSettlePendingDesignatedAreaAt(const World& world,GridPos targetPos)
+{
+    // Keep the existing settlement-local service radius at the frozen
+    // destination. An occupied nearby area invalidates an in-flight plan;
+    // a distant settlement's site does not.
+    return activePrimitiveSanitationSiteNear(
+        world.primitiveSanitationSites,targetPos,SettlementServiceRadiusGrid)==nullptr
+        && world.environmentalResidues.exposureAt(targetPos)
+            < PrimitiveSanitationCleanSiteExposureLimit;
+}
+
 bool validatePendingDesignatedAreaTarget(const World& world,const PendingContextAction& pending)
 {
     return pending.hasSpatialTarget
-        && activePrimitiveSanitationSite(world.primitiveSanitationSites)==nullptr
-        && world.environmentalResidues.exposureAt(pending.targetPos)
-            < PrimitiveSanitationCleanSiteExposureLimit;
+        && canSettlePendingDesignatedAreaAt(world,pending.targetPos);
 }
 
 CivilizationExecutionResult establishPendingDesignatedSanitationArea(
@@ -102,9 +111,7 @@ CivilizationExecutionResult establishPendingDesignatedSanitationArea(
     CivilizationExecutionResult result;
     if(!actor.civilization.knowledge.knowsAtLeast(
         TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Reproducible)) return result;
-    if(activePrimitiveSanitationSite(world.primitiveSanitationSites)!=nullptr) return result;
-    if(world.environmentalResidues.exposureAt(targetPos)>=PrimitiveSanitationCleanSiteExposureLimit)
-        return result;
+    if(!canSettlePendingDesignatedAreaAt(world,targetPos)) return result;
 
     PrimitiveSanitationSite site;
     site.id=nextPrimitiveSanitationSiteId(world.primitiveSanitationSites);

@@ -31,10 +31,107 @@ const PrimitiveSanitationSite* siteById(
     return findPrimitiveSanitationSite(world.primitiveSanitationSites,siteId);
 }
 
+
+std::vector<std::uint8_t> encodeSanitationCheckpoint(const Simulation& simulation)
+{
+    std::vector<std::uint8_t> bytes;
+    std::string error;
+    assert(encodeSimulationSnapshot(simulation.captureSnapshot(),bytes,&error));
+    return bytes;
+}
+
+void verifyNativeDesignationUsesLocalServiceRadius()
+{
+    Simulation live(8080);
+    live.setupNewGame();
+    auto& world=live.world();
+    world.minute=600;
+    auto& builder=world.characters.front();
+    const CharacterId actor=builder.id;
+    for(auto& resident:world.characters){
+        resident.needs={0.01,0.01,0.01,0.01,0.01};
+        if(resident.id!=actor) resident.alive=false;
+    }
+    builder.civilization.craftingSkill=1.0;
+    builder.personality.conscientiousness=1.0;
+    builder.personality.orderliness=1.0;
+    builder.civilization.knowledge.learn(
+        TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Reproducible,0.86);
+
+    GridPos origin{};
+    assert(live.runtimePosition(actor,origin));
+    const GridPos far{origin.x+3*SettlementServiceRadiusGrid,origin.y};
+    world.primitiveSanitationSites.push_back({
+        81,PrimitiveSanitationSiteKind::DesignatedArea,far,actor,599,true,0});
+    live.runMinutes(1);
+    const auto plan=live.observePendingContextAction(actor);
+    assert(plan.active && plan.hasSpatialTarget && plan.token!=0);
+    assert(plan.kind==ContextActionKind::Civilization);
+    assert(plan.civilizationIntent==CivilizationIntent::Craft);
+    assert(plan.technique==TechniqueId::DesignatedSanitationArea);
+    assert(plan.quantity==0 && world.primitiveSanitationSites.size()==1);
+    assert(manhattan(plan.targetPos,origin)>0);
+    assert(manhattan(plan.targetPos,far)>SettlementServiceRadiusGrid);
+
+    const auto checkpoint=encodeSanitationCheckpoint(live);
+    SimulationStateSnapshot decoded;
+    std::string error;
+    assert(decodeSimulationSnapshot(checkpoint,decoded,&error));
+    Simulation replay(1);
+    assert(replay.restoreSnapshot(decoded,&error));
+    assert(encodeSanitationCheckpoint(replay)==checkpoint);
+
+    // Existing nearby service appears after issuance, not before planning.
+    const GridPos near{plan.targetPos.x+2,plan.targetPos.y};
+    assert(manhattan(near,plan.targetPos)<SettlementServiceRadiusGrid);
+    decoded.world.primitiveSanitationSites.push_back({
+        82,PrimitiveSanitationSiteKind::DesignatedArea,near,
+        world.characters.back().id,600,true,0});
+    Simulation blocked(1);
+    assert(blocked.restoreSnapshot(decoded,&error));
+    assert(blocked.observePendingContextAction(actor).token==plan.token);
+
+    bool moved=false;
+    bool installed=false;
+    for(int i=0;i<40;++i){
+        live.runMinutes(1);
+        replay.runMinutes(1);
+        assert(encodeSanitationCheckpoint(replay)==encodeSanitationCheckpoint(live));
+        GridPos current{};
+        assert(live.runtimePosition(actor,current));
+        moved=moved||manhattan(current,origin)>0;
+        const auto next=live.observePendingContextAction(actor);
+        if(next.token==plan.token) assert(manhattan(next.targetPos,plan.targetPos)==0);
+        if(world.primitiveSanitationSites.size()>1){
+            assert(world.primitiveSanitationSites.size()==2);
+            const auto& local=world.primitiveSanitationSites.back();
+            assert(moved && gridWithinRadius(current,plan.targetPos,1));
+            assert(manhattan(local.pos,plan.targetPos)==0);
+            assert(local.id!=81 && local.establishedBy==actor && local.useCount==0);
+            assert(local.active && local.kind==PrimitiveSanitationSiteKind::DesignatedArea);
+            assert(local.establishedMinute>=plan.issuedMinute && next.token!=plan.token);
+            installed=true;
+            break;
+        }
+        if(next.token!=plan.token) break;
+    }
+    assert(installed);
+    const auto* farSite=siteById(world,81);
+    assert(farSite && farSite->active && farSite->useCount==0 && manhattan(farSite->pos,far)==0);
+
+    for(int i=0;i<40 && blocked.observePendingContextAction(actor).token==plan.token;++i)
+        blocked.runMinutes(1);
+    assert(blocked.observePendingContextAction(actor).token!=plan.token);
+    assert(blocked.world().primitiveSanitationSites.size()==2);
+    const auto* nearSite=siteById(blocked.world(),82);
+    assert(nearSite && nearSite->active && nearSite->useCount==0 && manhattan(nearSite->pos,near)==0);
+}
+
 } // namespace
 
 int main()
 {
+    verifyNativeDesignationUsesLocalServiceRadius();
     // Reproducible personal knowledge makes site establishment a real Craft
     // candidate. Knowledge itself still does not mutate World state.
     World world(8080);
