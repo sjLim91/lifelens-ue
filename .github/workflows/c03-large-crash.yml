@@ -1,4 +1,4 @@
-name: C03 대형 저장 실제 렌더러 중단과 재개
+name: C03 대형 저장 실제 테스트 브라우저 비정상 종료와 재개
 on:
   push: {branches: [validation/c03-large-crash-durable]}
   workflow_dispatch:
