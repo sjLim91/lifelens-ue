@@ -167,6 +167,18 @@ bool Simulation::completeContextAction(
 {
     PendingContextAction& pending=runtime.pendingContext;
     if(!actor.alive || !pending.active() || pending.token!=token) return false;
+    // Arbitration retires only the matching context route, never an independent
+    // physical plan or a continuing transport obligation.
+    const auto cancelOwnedContext=[this](Runtime& other,int requiredRadius=-1){
+        const auto& action=other.pendingContext;
+        if(action.hasSpatialTarget &&other.navigationHasTarget
+           &&sameGridPos(other.navigationTarget,action.targetPos)
+           &&(requiredRadius<0 ||other.navigationArrivalRadius==requiredRadius)
+           &&other.plan.empty() &&!other.dependentEscort.active()
+           &&!other.gatherProspect.active() &&!other.tradeJourney.active)
+            clearNavigation(other);
+        other.pendingContext.clear();
+    };
     if(contextActionExpired(pending,world_.minute)){
         if(pending.gatherGoal.active()){
             const auto* node=findCivilizationResourceNodeSpatial(
@@ -176,7 +188,9 @@ bool Simulation::completeContextAction(
                 node ? node->quantity : 0,"expired");
         }
         finishCognitiveStep(actor.id,token,CognitiveStepResult::Expired,"action-expired");
-        pending.clear();
+        if(pending.kind==ContextActionKind::Social &&pending.social.intent==SocialIntent::Comfort)
+            cancelOwnedContext(runtime,1);
+        else pending.clear();
         return false;
     }
     SubsistenceAnimalLookup huntTarget;
@@ -220,22 +234,11 @@ bool Simulation::completeContextAction(
             return false;
     }
 
-    // Arbitration retires only the matching care route, never an independent
-    // physical plan or a continuing transport obligation.
-    const auto cancelCompetingCare=[this](Runtime& other){
-        const auto& care=other.pendingContext;
-        if(care.hasSpatialTarget &&other.navigationHasTarget
-           &&sameGridPos(other.navigationTarget,care.targetPos)
-           &&other.plan.empty() &&!other.dependentEscort.active()
-           &&!other.gatherProspect.active() &&!other.tradeJourney.active)
-            clearNavigation(other);
-        other.pendingContext.clear();
-    };
     if(pending.kind==ContextActionKind::Parenting){
         for(const auto& entry:runtime_){
             if(entry.first!=actor.id
                &&entry.second.dependentEscort.child==pending.parentingTarget){
-                cancelCompetingCare(runtime);
+                cancelOwnedContext(runtime);
                 return false;
             }
         }
@@ -880,6 +883,14 @@ bool Simulation::completeContextAction(
                 pending.clear();return advanced;
             }
             const TechniqueId technique=pending.knowledgeTeachingTechnique;
+            // A formal lesson admitted before the learner took custody did
+            // not occur. Contact alone cannot pay for or teach that lesson.
+            if(technique!=TechniqueId::None &&learnerRuntime->second.dependentEscort.active()){
+                finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
+                    "learner-escorting-dependent");
+                cancelOwnedContext(runtime,1);
+                return false;
+            }
             if(technique==TechniqueId::None
                || !actor.civilization.knowledge.knowsAtLeast(
                     technique,KnowledgeLevel::Reproducible)
@@ -1074,7 +1085,7 @@ bool Simulation::completeContextAction(
                         || pending.parentingAction==ParentingAction::Bathe)
                        && competing.parentingAction==ParentingAction::Feed)
                         continue;
-                    cancelCompetingCare(runtimeEntry.second);
+                    cancelOwnedContext(runtimeEntry.second);
                 }
             }
 
