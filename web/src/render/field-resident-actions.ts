@@ -93,12 +93,21 @@ export function reservedConsumptionStage(resident:Resident,objects?:WorldObjects
     ||resident.gridX!==p.targetGridX||resident.gridY!==p.targetGridY
     ||objects?.available!==true)return;
   const object=objects.smartObjects?.find(o=>o.id===p.objectId);
-  if(object?.kind!==kind||object.reservedById!==resident.id
+  if(object?.kind!==kind
     ||object.gridX!==p.targetGridX||object.gridY!==p.targetGridY
     ||!Number.isSafeInteger(object.useDurationTicks)||object.useDurationTicks<=0
     ||typeof p.durationTicks!=='number'||!Number.isSafeInteger(p.durationTicks)
     ||p.durationTicks<=0||p.durationTicks>object.useDurationTicks)return;
-  return p.durationTicks===object.useDurationTicks?'pending':'ongoing';
+  const firstTick=p.durationTicks===object.useDurationTicks;
+  if(object.reservedById!==resident.id){
+    // WorldSession samples objects less often than resident actions. The
+    // matching Sink's fixed duration still rules out paid washing or drinking on its
+    // first tick when the last sampled reservation was explicitly empty.
+    if(firstTick&&kind==='Sink'&&p.directNaturalWaterSource===false
+      &&object.reservedById==='0')return 'pending';
+    return;
+  }
+  return firstTick?'pending':'ongoing';
 }
 
 const none:FieldResidentAction={pose:'idle',tool:null};

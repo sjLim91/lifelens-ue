@@ -139,6 +139,12 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
       undefined,undefined,{available,smartObjects:[{...sink,...change}]});
     assert.equal(view(actor()).pose,'idle','dry attempt has not drunk');
     assert.equal(view(actor({},[{item:'RawMaterial',material:'Water',quantity:1}])).pose,'idle');
+    // m480/481 observation remains cached when Core enters the first unpaid
+    // Sink use at m483; m484 then consumes the one real unit of water.
+    assert.equal(view(actor(),{reservedById:'0'}).pose,'idle');
+    assert.equal(view(actor({durationTicks:3}),{reservedById:'0'}).pose,'drink');
+    assert.equal(view(actor({directNaturalWaterSource:undefined}),{reservedById:'0'}).pose,'drink');
+    assert.equal(view(actor({directNaturalWaterSource:true}),{reservedById:'0'}).pose,'drink');
     const paid=view(actor({durationTicks:3}));
     assert.equal(paid.pose,'drink','last unit consumed, valid ongoing use');
     assert.equal(paid.tool,null);
@@ -188,6 +194,11 @@ export function fieldResidentF2aChecks({test,source,chunk,windowOf}) {
     assert.equal(view(wet,actor({},water),1070).pose,'idle');
     assert.equal(view(wet,actor({},water),1360).pose,'idle');
     assert.equal(view(dry,actor(),1070).pose,'idle');
+    // The real m480 object window still reports an unreserved sink at m483.
+    assert.equal(view(start(),actor({},water),1300,{reservedById:'0'}).pose,'idle');
+    assert.equal(view(start(),actor({durationTicks:7}),1400,{reservedById:'0'}).pose,'wash');
+    assert.equal(view(start(),actor(),1300,{id:'99',reservedById:'0'}).pose,'wash');
+    assert.equal(view(start(),actor(),1300,{gridX:1136,reservedById:'0'}).pose,'wash');
     assert.equal(view(dry,actor({phase:'Idle',active:false}),1420,{reservedById:'0'}).pose,'idle');
     const paid=actor({durationTicks:7});
     const first=view(wet,paid,1420);
