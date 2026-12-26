@@ -316,7 +316,7 @@ export function paintFieldWorld(
     building?:LoadedBuilding;
     improvement?:LoadedBuilding;
     wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame;springOwner?:TerrainChunk};
-    resident?:Resident;frame?:FieldResidentFrame;variation?:number;storedPlantFood?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
+    resident?:Resident;frame?:FieldResidentFrame;variation?:number;storedPlantFood?:number|'stale';firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
     marker?:FieldMarker,selected=false,label?:string,
