@@ -1,0 +1,23 @@
+name: C03 대형 저장 실제 렌더러 중단과 재개
+on:
+  push: {branches: [validation/c03-large-crash-durable]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '14461ffd17870675ce70b7f955bc65378f1fd5ee', path: release, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '716c1aac44797b5516e5373e95b51ab8672b2922', path: fixture, sparse-checkout: 'Tools/validation/fixtures', persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 공개 제품·통제 대형 저장, 최초 자동저장 전과 실제 커밋 후 별도 Chrome 중단 및 복원
+        run: node Tools/validation/c03-large-crash.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: c03-large-crash-before-and-after, path: proof/, retention-days: 30}
