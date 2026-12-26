@@ -8,7 +8,7 @@ const dto=w=>JSON.parse(w.residentRuntimeJson()).residents.find(r=>r.id==='1').p
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let result;try{
 for(const arm of ['stock','candidate']){
- const [make,wasm]=await Promise.all([import('./'+arm+'/lifelens_core.js').then(m=>m.default),fetch('./'+arm+'/lifelens_core.wasm').then(r=>r.arrayBuffer())]);const wasmSha=await sha(wasm);if(arm==='stock')check(wasmSha==='f5857832c2ba8cc34201056d1795d85cb0c81b3469ab48b5ae4903923ee765c0','잘못된 기준 Core');else check(wasmSha!==rows[0].wasm,'후보가 기준과 동일 WASM');
+ const [make,wasm]=await Promise.all([import('./'+arm+'/lifelens_core.js').then(m=>m.default),fetch('./'+arm+'/lifelens_core.wasm').then(r=>r.arrayBuffer())]);const wasmSha=await sha(wasm);if(arm==='stock')check(wasmSha==='de0e36d28089c18256e71a63d01ce9fa270ccc675d745e0d3b5694169fe6c8db','잘못된 기준 Core');else check(wasmSha!==rows[0].wasm,'후보가 기준과 동일 WASM');
  const M=await make({wasmBinary:new Uint8Array(wasm),locateFile:n=>'./'+arm+'/'+n});const load=s=>{const w=new M.LifeLensWebClient();check(w.restoreSnapshotBase64(s),'저장 거절');return w};
  for(const name of cases){
   const input=await fetch('input/'+name+'.bin').then(r=>r.arrayBuffer()),w=load(utfbin(new Uint8Array(input))),canonical=w.saveSnapshotBase64(),repeat=load(canonical),before=details(w);
