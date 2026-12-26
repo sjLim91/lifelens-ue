@@ -603,7 +603,7 @@ inline const ResourceNode* wildlifeNearestPlant(
     int nearest=radius+1;
     for(const auto& node:resources){
         GridPos position=node.pos;
-        if(compatibilityPosition && node.id!=0 && position.x==0 && position.y==0
+        if(compatibilityPosition && node.id!=0
            && (node.material==MaterialKind::PlantFood || node.material==MaterialKind::Fiber
                || node.material==MaterialKind::Wood)){
             position=(*compatibilityPosition)(node);
