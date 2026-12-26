@@ -5,15 +5,13 @@ const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256
 const to64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
 const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 try{
-const input=new Uint8Array(await(await fetch('/input/m511.bin')).arrayBuffer());ok(await sha(input)==='2a483ec8d6040cc5bb2dcfa15ad505491c694360914a899242280fe5fc62ba7c','input');
-for(const mode of ['public','candidate']){
- const bytes=new Uint8Array(await (await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());const hash=await sha(bytes);
- ok(hash===(mode==='public'?'d4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d':'f5857832c2ba8cc34201056d1795d85cb0c81b3469ab48b5ae4903923ee765c0'),'artifact');
- const mod=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:bytes,locateFile:p=>'/'+mode+'/'+p});
- const a=new mod.LifeLensWebClient(),b=new mod.LifeLensWebClient();ok(a.restoreSnapshotBase64(to64(input)),'initial');a.runMinutes(4);const mid=a.saveSnapshotBase64();ok(b.restoreSnapshotBase64(mid),'m515 restore');a.runMinutes(1);b.runMinutes(1);const end=a.saveSnapshotBase64();ok(end===b.saveSnapshotBase64(),'m516 replay');
- const m515=await sha(from64(mid)),m516=await sha(from64(end));rows.push({mode,wasm:hash,ua:navigator.userAgent,viewport:[innerWidth,innerHeight],m515,m516,restore:true});
- ok(m515===(mode==='public'?'af32b23e39ba70a005ccd527c2b788cbb5be75484128dc607f6677723da24c9e':'1810bb79718d2da3e4c434319a08bdca54072e49d50ead28fc53b56ddf486ff3'),'m515 lookup');ok(m516==='dadeeddce16d4b7b130f1ee80af07a9390d8e9201ab016efe1d28b743a25314f','m516 lookup');a.delete();b.delete();
+const shaOf=[];for(const mode of ['public','candidate']){
+ const wasm=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer()),js=await import('/'+mode+'/lifelens_core.js');const hash=await sha(wasm);shaOf.push(hash);
+ const mod=await js.default({wasmBinary:wasm,locateFile:p=>'/'+mode+'/'+p});
+ for(let arm=0;arm<3;arm++){const input=new Uint8Array(await(await fetch('/input/arm'+arm+'.bin')).arrayBuffer()),w=new mod.LifeLensWebClient();ok(w.restoreSnapshotBase64(to64(input)),'input');const snapshots=[];
+ for(let minute=511;minute<=513;minute++){const s=w.saveSnapshotBase64(),rs=new mod.LifeLensWebClient();ok(rs.restoreSnapshotBase64(s),'restore');const r=JSON.parse(w.residentRuntimeJson()).residents.find(v=>v.id==='1');ok(r.presentation.contextActionToken===(minute===511?'4':'0'),'actual token');snapshots.push({minute,token:r.presentation.contextActionToken,hash:await sha(from64(s)),b64:s});w.runMinutes(1);rs.runMinutes(1);ok(w.saveSnapshotBase64()===rs.saveSnapshotBase64(),'restored next differs');rs.delete();}
+ rows.push({mode,arm,hash,inputHash:await sha(input),snapshots});w.delete();}
 }
-result.textContent=JSON.stringify({ok:true,rows});await fetch('/result',{method:'POST',body:result.textContent});
-}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})})}
-</script></html>
+ok(shaOf[0]!==shaOf[1],'same wasm');for(let a=0;a<3;a++)for(let n=0;n<3;n++)ok((rows[a].snapshots[n].hash===rows[3+a].snapshots[n].hash)===(a!==0||n===0),'unexpected change '+a+' '+n);
+await fetch('/result',{method:'POST',body:JSON.stringify({ok:true,ua:navigator.userAgent,viewport:[innerWidth,innerHeight],rows})});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})})}</script></html>
