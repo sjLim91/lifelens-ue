@@ -188,7 +188,9 @@ bool Simulation::completeContextAction(
                 node ? node->quantity : 0,"expired");
         }
         finishCognitiveStep(actor.id,token,CognitiveStepResult::Expired,"action-expired");
-        if(pending.kind==ContextActionKind::Social &&pending.social.intent==SocialIntent::Comfort)
+        if((pending.kind==ContextActionKind::Social &&pending.social.intent==SocialIntent::Comfort)
+           ||(pending.kind==ContextActionKind::KnowledgeTeaching
+              &&pending.knowledgeTeachingTechnique!=TechniqueId::None))
             cancelOwnedContext(runtime,1);
         else pending.clear();
         return false;

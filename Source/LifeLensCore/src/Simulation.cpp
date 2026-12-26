@@ -1279,22 +1279,14 @@ bool Simulation::advancePendingContext(
     PendingContextAction& pending=runtime.pendingContext;
     if(!pending.active()) return false;
 
-    // Do not navigate for an expired Comfort token. Its settlement checks
-    // whether the active route belongs to that approach before retiring it.
-    if(pending.kind==ContextActionKind::Social
-       &&pending.social.intent==SocialIntent::Comfort
-       &&contextActionExpired(pending,world_.minute)){
+    // Both ordinary approaches use a one-cell radius. Let settlement clear
+    // only their own route before native navigation can run for a stale token.
+    const bool contactApproach=(pending.kind==ContextActionKind::Social
+            &&pending.social.intent==SocialIntent::Comfort)
+        ||(pending.kind==ContextActionKind::KnowledgeTeaching
+            &&pending.knowledgeTeachingTechnique!=TechniqueId::None);
+    if(contactApproach &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
-        return false;
-    }
-
-    // An expired ordinary lesson cannot keep moving toward a learner.
-    // Reuse the existing expiry settlement without touching artifact lessons.
-    if(pending.kind==ContextActionKind::KnowledgeTeaching
-       &&pending.knowledgeTeachingTechnique!=TechniqueId::None
-       &&contextActionExpired(pending,world_.minute)){
-        completeContextAction(actor,runtime,pending.token,runtime.pos);
-        clearNavigation(runtime);
         return false;
     }
 
@@ -5925,8 +5917,10 @@ void Simulation::step(){
                             c,r,"outbound trade leg timed out");
                     }
                 }else{
-                    if(r.pendingContext.kind==ContextActionKind::Social
-                       &&r.pendingContext.social.intent==SocialIntent::Comfort){
+                    const auto& action=r.pendingContext;
+                    if((action.kind==ContextActionKind::Social &&action.social.intent==SocialIntent::Comfort)
+                       ||(action.kind==ContextActionKind::KnowledgeTeaching
+                          &&action.knowledgeTeachingTechnique!=TechniqueId::None)){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else{
