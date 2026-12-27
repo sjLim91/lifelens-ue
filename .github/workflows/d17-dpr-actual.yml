@@ -21,7 +21,7 @@ jobs:
           sparse-checkout: web
       - uses: actions/checkout@v4
         with:
-          ref: 4603293250e52d3d22c564f4470d6e2581e4b3c7
+          ref: 553fd7dbc125c0e32a697dc49d1a1fa47775958f
           path: candidate
           persist-credentials: false
           sparse-checkout: web/src
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -eu
           test "$(git -C stock rev-parse HEAD)" = e46d9dbad645f5512ffbdb13f7ba8caaf41d6b0c
-          test "$(git -C candidate rev-parse HEAD)" = 4603293250e52d3d22c564f4470d6e2581e4b3c7
+          test "$(git -C candidate rev-parse HEAD)" = 553fd7dbc125c0e32a697dc49d1a1fa47775958f
           test "$(git -C archive rev-parse HEAD)" = d168433c97a1053a8ce42fea441fbaf395cbe40d
           test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 1535d434a798b19a8d92b7e1a5857537705c6eeb
           (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "0de1b3f1432f8af81ae474d1f138521956c8cfdd16952f8564ef4792d7d5a383  lifelens_core.wasm" | sha256sum --check)
