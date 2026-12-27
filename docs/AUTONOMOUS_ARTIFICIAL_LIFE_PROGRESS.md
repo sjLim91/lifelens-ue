@@ -151,7 +151,7 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 | C11 | C-02, M11-03, R5, R6 | 검증·계측 | C10, L12, E21, I14, S15 | 생리·생태·인지·문명 종단 장기 인수 **12/25 대조 · 간접 근거** — 인과 사슬과 실패 기억 대조. [인수 조건](https://github.com/sjLim91/lifelens-ue/blob/89d6586c2474686488f66328dd8a2d7c36a4336c/docs/rearchitecture/LifeLens_rearchitecture_2026-12-10_final_review.md#L826) 중 추가 확인할 사항은 생태·생리·문명의 장기 회귀와 멸종 원인. 근거 [test_cross_layer_causal_chain](https://github.com/sjLim91/lifelens-ue/blob/89d6586c2474686488f66328dd8a2d7c36a4336c/Source/LifeLensCore/tests/test_cross_layer_causal_chain.cpp). |
 | C12 | C-07, M11-01, M0-05 | 보강 | K04 | 정확 head·필수 CI·의존성/빌드 산출물 계약 **12/25 대조 · 일부 확인** — 공식 Core 빌드와 산출물 검사 이력. [인수 조건](https://github.com/sjLim91/lifelens-ue/blob/89d6586c2474686488f66328dd8a2d7c36a4336c/docs/rearchitecture/LifeLens_rearchitecture_2026-12-10_final_review.md#L827) 중 추가 확인할 사항은 도구 버전별 설치 시간과 이전 실패·해시 대조. 근거 [공식 실행](https://github.com/sjLim91/lifelens-ue/actions/runs/51584873796). |
 | C13 | C-07, M11-08 | 보강 | C12 | CI/Pages/외부 브라우저 정확 버전 및 권한 보안 **12/25 대조 · 일부 확인** — Pages 게시와 외부 브라우저 기동. [인수 조건](https://github.com/sjLim91/lifelens-ue/blob/89d6586c2474686488f66328dd8a2d7c36a4336c/docs/rearchitecture/LifeLens_rearchitecture_2026-12-10_final_review.md#L828) 중 추가 확인할 사항은 배포 전체 해시와 권한·입력 실패 경계. 근거 [공식 실행](https://github.com/sjLim91/lifelens-ue/actions/runs/51696165991). [#1612](https://github.com/sjLim91/lifelens-ue/pull/1612) 기존 C-03 전송 안정성/기동: 실제 Chrome 6/6 정상·대체 Core, 제어 origin JS503 폐기 WASM2127177→28672B, 반대 JS47723→1536B, 대체 시작 후0. main0ebac84a·Pages1e4d0f63 [외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/51719059735) pinned5 자산/정상 부팅. 실제 전체 시작시간·네트워크/보안·C13 전체 인수 아님. 12/26 P0 [#1662](https://github.com/sjLim91/lifelens-ue/pull/1662) 최종 문서와 앱 모듈의 출처·경로를 고정 배포본 기준과 비교. 주소 17건, [웹 회귀](https://github.com/sjLim91/lifelens-ue/actions/runs/51933832775) 통과. [main 3b717559 → Pages 919316e2](https://github.com/sjLim91/lifelens-ue/actions/runs/51934243272) 및 [실제 공개판 일치·WASM 기동](https://github.com/sjLim91/lifelens-ue/actions/runs/51934357699) 통과. 권한·입력 실패 경계 전체 인수는 미완료. 12/26 [#1664](https://github.com/sjLim91/lifelens-ue/pull/1664) 같은 URL의 미완료 응답을 기존 완료 건으로 통과시키지 않고 요청별 해시 대조. 목록 5종의 누락·중복과 정상·불일치 재요청은 [회귀 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/51935065794)로 확인. [main 024eb6c2 → Pages 858f553b](https://github.com/sjLim91/lifelens-ue/actions/runs/51935554655) 및 [공개판 대조·기동](https://github.com/sjLim91/lifelens-ue/actions/runs/51935666376) 통과. 권한 검증은 별도. |
-| C14 | C-07, M11-08 | 검증·계측 | K10, C12 | 단일 세부 인수·증거·진척·회귀 집계 **12/25 대조 · 일부 확인** — 병합 261건 재대조와 #1605 검사. [인수 조건](https://github.com/sjLim91/lifelens-ue/blob/89d6586c2474686488f66328dd8a2d7c36a4336c/docs/rearchitecture/LifeLens_rearchitecture_2026-12-10_final_review.md#L829) 중 추가 확인할 사항은 메인 반영과 독립 인수 단위별 지속 갱신. 근거 [PR](https://github.com/sjLim91/lifelens-ue/pull/1605). [#1692](https://github.com/sjLim91/lifelens-ue/pull/1692) 후보에서 활성 행별 인수 조건·근거와 명시 선언을 분리하고 동일 범위 선언 증감을 검사. [기준 main](https://github.com/sjLim91/lifelens-ue/commit/d8afd7485a519cabac212c1ca70532f5d86525e4)과 [직전 장부](https://github.com/sjLim91/lifelens-ue/commit/77cb3c139ae1cf269ab61542508945d1084bde2d) 대조 시 선언 추가·제거 0건. 독립 인수 검증·전체 완성률은 미확인. |
+| C14 | C-07, M11-08 | 검증·계측 | K10, C12 | 단일 세부 인수·증거·진척·회귀 집계 **12/25 대조 · 일부 확인** — 병합 261건 재대조와 #1605 검사. [인수 조건](https://github.com/sjLim91/lifelens-ue/blob/89d6586c2474686488f66328dd8a2d7c36a4336c/docs/rearchitecture/LifeLens_rearchitecture_2026-12-10_final_review.md#L829) 중 추가 확인할 사항은 메인 반영과 독립 인수 단위별 지속 갱신. 근거 [PR](https://github.com/sjLim91/lifelens-ue/pull/1605). [#1692](https://github.com/sjLim91/lifelens-ue/pull/1692) 후보에서 활성 행별 인수 조건·근거와 명시 선언을 분리하고 동일 범위 선언 증감을 검사. [기준 main](https://github.com/sjLim91/lifelens-ue/commit/d8afd7485a519cabac212c1ca70532f5d86525e4)과 [직전 장부](https://github.com/sjLim91/lifelens-ue/commit/77cb3c139ae1cf269ab61542508945d1084bde2d) 대조 시 선언 추가·제거 0건. 독립 인수 검증·전체 완성률은 미확인. [#1693](https://github.com/sjLim91/lifelens-ue/pull/1693)에서 [36건별 실제 diff·승인 계약과 판정](evidence/c14-main-2026-12-27.md)을 MAIN에 연결했다. 주 담당 대조 범위이며 C14 최종 인수는 미확인. |
 | C15 | M9-04 | 보류 | C02, C01 | 무료 별도 상주 로컬 실행기 |
 | C16 | M9-06 | 보류 | C15, C02 | PC↔Android 권위 동기화·백업 |
 | C17 | M11-07 | 보류 | D20 | 실제 Android 기기/발열·메모리 검증 |
@@ -182,21 +182,31 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 
 ### 메인 반영과 전체 인수 구분
 
+**시점별 기록** · 다음 두 집계와 당시 분류는 각 병합 시점에 고정한다.
+
 [통합 #1604](https://github.com/sjLim91/lifelens-ue/pull/1604)까지 메인 반영 262건 중 제품 변경은 224건(Core만 87, Web만 132, 양쪽 5)이다. 원본 #1547·#1591·#1599·#1596·#1575·#1595·#1418은 단일 통합 변경으로 분리해 MIXED에 1회만 기록한다. 해당 범위는 동물 접지·수문·위생·도주·돌봄·저장·교육이다.
 
 2026-12-10 재개 직전 `44003126`부터 2026-12-25 [#1600](https://github.com/sjLim91/lifelens-ue/pull/1600) 병합 `c90880e7`까지 메인 첫 부모 기준으로 261건을 대조했다. 제품 경로 변경 223건(Core만 87, Web만 132, 양쪽 4), 문서만 32건, 그 밖의 검증·운영 6건이다. 각 변경은 병합 직전 대비 실제 파일로 한 번만 센다. 통합 PR의 원본이나 개별 커밋을 다시 더하지 않는다.
 
-- 아래 주 작업 분류는 제목·변경 경로·작업 범위를 대조한 관리용 판단이다. 활성 127개 중 54개에 222건을 연결했다. 다른 73개는 이 기간 주 작업으로 지정된 변경이 없으며 이전 구현과 부수적 기여는 포함하지 않는다. #1593은 재배 수요와 포화 노동 정산으로, 설계표 E14(사냥·어획)와 제목이 어긋나 기존 B-12로 분리했다.
+- #1600까지의 주 작업 분류는 제목·변경 경로·작업 범위를 대조한 관리용 판단이다. 활성 127개 중 54개에 222건을 연결했다. 다른 73개는 이 기간 주 작업으로 지정된 변경이 없으며 이전 구현과 부수적 기여는 포함하지 않는다. #1593은 재배 수요와 포화 노동 정산으로, 설계표 E14(사냥·어획)와 제목이 어긋나 기존 B-12로 분리했다.
 - K01은 기준 증거다. 구현·검증·공개 근거는 해당 설계 행에 보존한다. 전체 범위가 승인됐을 때만 그 행에 링크 문구 `전체 인수 근거`로 승인 기록을 연결한다. 이 시점에 활성 행의 명시적 전체 인수 링크는 0개다. 기존 M 인수는 유지한다. 미기록을 미착수로 계산하거나 작업 수를 제품 완성률로 환산하지 않는다.
+
+**현재 MAIN 색인 · 2026-12-27** · 재개 기준 [44003126](https://github.com/sjLim91/lifelens-ue/commit/44003126930ccb3e4e18298d000e5dab18a6183c) 제외, [#1692 병합 2174cf4f](https://github.com/sjLim91/lifelens-ue/commit/2174cf4f4b5810271090d69d9a1d70cfc9a5c2fb) 포함 첫 부모 321건은 제품 260건(Core만 102, Web만 153, 양쪽 5), 문서만 48건, 그 밖의 검증·운영 13건이다. 마지막 제품 변경은 [#1681](https://github.com/sjLim91/lifelens-ue/pull/1681)이다. [#1693](https://github.com/sjLim91/lifelens-ue/pull/1693) 한 건을 첫 부모에 포함하면 검증·운영만 14건으로 늘어 전체 322건이며 제품은 그대로 260건이다.
+
+- 기존 224건을 유지하고 Core 15건·Web 21건을 추가해 260건 모두 한 번씩 연결했다. 활성 127개 중 58개에 258건, 나머지 69개는 이 기간 주 담당 배정이 없다. 기존 예외는 B-12 #1593과 MIXED #1604 각 1건이다. [36건별 실제 diff·승인 계약과 판정](evidence/c14-main-2026-12-27.md) 참조.
+- 주 담당 연결률 224/260(86.15%) → 260/260(100%)은 변경 이력의 분류 범위다. 활성 행의 전체 인수 선언 0건, 독립 확인 미실시 127건으로 제품 완성률은 산출하지 않는다.
 - 인계 시 최신 main 전체 이력과 같은 버전의 장부에서 `python Tools/validate_masterplan_tracking.py --main-history HEAD` 실행. 새 제품 변경은 아래 MAIN 행의 주 작업 한 곳에 PR 번호를 추가한다. 중복·누락·확인 불가 시 상세 집계가 실패한다. 이력 없는 일반 검사는 구조만 확인한다. Core는 Source/LifeLensCore의 src·include, Web은 web의 src·public, 문서는 docs·tasks 기준이다.
 
 <details>
 <summary>메인 병합 PR 번호와 주 작업 연결 (기존 인수 상태와 별도)</summary>
 
+- MAIN K02 1607 1643
 - MAIN K06 1600
-- MAIN K07 1380 1466 1471 1472 1477 1489 1499 1503 1525 1544 1561
-- MAIN K08 1376 1431 1523
+- MAIN K07 1380 1466 1471 1472 1477 1489 1499 1503 1525 1544 1561 1644 1672 1681
+- MAIN K08 1376 1431 1523 1666 1668
 - MAIN P02 1368
+- MAIN P11 1619
+- MAIN P12 1655
 - MAIN P15 1440 1531
 - MAIN L07 1336 1341 1349 1397 1459 1520 1589
 - MAIN L08 1348 1377 1382 1395 1512 1528
@@ -204,8 +214,8 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 - MAIN E09 1452
 - MAIN E11 1406
 - MAIN E12 1417
-- MAIN E13 1405
-- MAIN E14 1515
+- MAIN E13 1405 1632
+- MAIN E14 1515 1608 1674
 - MAIN I01 1394 1592
 - MAIN I02 1374 1443
 - MAIN I04 1258 1347 1521
@@ -215,37 +225,38 @@ K02·K03·K04·K10은 K01 이후에 병렬로 진행한다. K05/K06/K09, K07/K08
 - MAIN I11 1389
 - MAIN I12 1384 1387
 - MAIN S01 1529
-- MAIN S03 1371 1410 1533
+- MAIN S03 1371 1410 1533 1652
 - MAIN S04 1415 1445
 - MAIN S07 1534
 - MAIN S11 1449 1527 1569 1577
-- MAIN S12 1379 1413 1551 1555 1578
+- MAIN S12 1379 1413 1551 1555 1578 1628 1636
 - MAIN S13 1456 1580
 - MAIN S14 1579
 - MAIN S16 1409 1457 1458 1461 1462 1465
 - MAIN S17 1550
 - MAIN S22 1421
-- MAIN C02 1337 1367 1375 1378 1494 1514 1532 1545 1581
-- MAIN C03 1524 1590
-- MAIN C04 1393 1419 1439 1498 1500 1517 1535 1576
-- MAIN C05 1360 1390 1425 1436 1437 1446 1510 1522
+- MAIN C02 1337 1367 1375 1378 1494 1514 1532 1545 1581 1637
+- MAIN C03 1524 1590 1631
+- MAIN C04 1393 1419 1439 1498 1500 1517 1535 1576 1617 1626 1641 1649 1654
+- MAIN C05 1360 1390 1425 1436 1437 1446 1510 1522 1658
 - MAIN C06 1362
+- MAIN C13 1612
 - MAIN D01 1536 1582
 - MAIN D03 1513 1542 1543
 - MAIN D04 1355 1442 1541
-- MAIN D05 1386 1538 1539 1546
-- MAIN D06 1530 1540 1563
+- MAIN D05 1386 1538 1539 1546 1647
+- MAIN D06 1530 1540 1563 1609
 - MAIN D07 1566 1567 1568
 - MAIN D08 1372 1454 1496 1565
-- MAIN D09 1343 1381 1475 1492 1495 1594 1597
+- MAIN D09 1343 1381 1475 1492 1495 1594 1597 1640 1651
 - MAIN D10 1350 1356 1369 1403
 - MAIN D11 1346 1482 1511 1537 1574
 - MAIN D12 1427
 - MAIN D13 1423
-- MAIN D14 1333 1351 1352 1359 1361 1414 1474 1478 1479 1481 1485 1487 1518 1526 1549 1553
-- MAIN D16 1399 1519
-- MAIN D17 1332 1338 1340 1344 1353 1354 1357 1365 1383 1388 1391 1392 1398 1400 1411 1412 1420 1424 1429 1430 1432 1434 1441 1448 1450 1455 1464 1468 1469 1473 1484 1488 1490 1491 1505 1506 1508 1509 1548 1552 1556 1557 1560 1562 1564 1570 1572 1573 1586 1602
-- MAIN D18 1444 1451 1558
+- MAIN D14 1333 1351 1352 1359 1361 1414 1474 1478 1479 1481 1485 1487 1518 1526 1549 1553 1611 1635
+- MAIN D16 1399 1519 1621 1659
+- MAIN D17 1332 1338 1340 1344 1353 1354 1357 1365 1383 1388 1391 1392 1398 1400 1411 1412 1420 1424 1429 1430 1432 1434 1441 1448 1450 1455 1464 1468 1469 1473 1484 1488 1490 1491 1505 1506 1508 1509 1548 1552 1556 1557 1560 1562 1564 1570 1572 1573 1586 1602 1618 1630 1676
+- MAIN D18 1444 1451 1558 1660
 - MAIN D20 1345 1363 1396 1435 1502 1554
 - MAIN B-12 1593
 - MAIN MIXED 1604

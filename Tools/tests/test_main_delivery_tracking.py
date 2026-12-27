@@ -51,7 +51,7 @@ class DeliveryTest(unittest.TestCase):
                 git("commit", "-qm", subject)
 
             git("init", "-q", "-b", "main")
-            add("docs/base", "baseline")
+            add("web/src/base", "baseline (#10)")
             base = git("rev-parse", "HEAD")
             git("checkout", "-qb", "candidate")
             add("web/src/a", "old candidate (#11)")
@@ -67,8 +67,18 @@ class DeliveryTest(unittest.TestCase):
                 self.assertEqual(dict(counts), {"docs": 1, "both": 1, "other": 1, "web": 1})
                 self.assertEqual(dict(primary), {"D17": 1})
                 self.assertEqual([p[1] for p in pending], ["new (#16)"])
-                with self.assertRaises(ValueError):
-                    tracker.report_changes(({"D17"}, {13: "D17"}, set()), rows)
+                owners = {14: "D17", 16: "D17"}
+                index = ({"D17"}, owners, set())
+                self.assertEqual([], tracker.report_changes(index, rows)[2])
+                # Baseline, side branch, docs, tools and absent PRs cannot fill the gap.
+                for pr in (10, 11, 12, 13, 15, 9999):
+                    with self.subTest(pr=pr), self.assertRaisesRegex(ValueError, "unverified product refs"):
+                        tracker.report_changes(({"D17"}, {14: "D17", pr: "D17"}, set()), rows)
+                with self.assertRaisesRegex(ValueError, "unverified product refs"):
+                    tracker.report_changes(index, tracker.main_history(root, "HEAD^"))
+                add("web/src/c", "duplicate (#16)")
+                with self.assertRaisesRegex(ValueError, "repeated product PR 16"):
+                    tracker.report_changes(index, tracker.main_history(root, "HEAD"))
 
 
 class AcceptanceReportTest(unittest.TestCase):
