@@ -1,6 +1,6 @@
-name: C05 최종 실제 카메라와 Core 전체 조회를 같은 캔버스에서 픽셀 대조
+name: C05 실제 대각 카메라: 전체 Core 대조·저장·실측
 on:
-  push: {branches: ['validation/c05-current-camera-edge-1227']}
+  push: {branches: ['validation/c05-diagonal-product-camera']}
 permissions: {contents: read, actions: read}
 jobs:
   measure:
@@ -10,18 +10,18 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '5e35d5f04ff5469ebaffe71ec7e70a8648119eec', path: stock, persist-credentials: false}
+        with: {ref: 'dfa4b84819b2298cccd25f49cfb91269771cf080', path: stock, persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 52052440543, github-token: '${{ github.token }}', path: release/runtime}
+        with: {name: lifelens-web-runtime, run-id: 52052722144, github-token: '${{ github.token }}', path: release/runtime}
       - uses: actions/checkout@v4
-        with: {ref: 'cc605b6f63be9875c6027d91ea3a3ee75200907d', path: expanded, persist-credentials: false}
+        with: {ref: 'a7eaa15b2bb6b555c64ec6c1f6a93249ce531f6c', path: expanded, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
       - name: 동일 라이브러리·Core 실물 고정, 제품 두 빌드에 동일 관찰기만 연결
         run: |
           set -euo pipefail
           google-chrome --version; sha256sum release/runtime/lifelens_core.{js,wasm}
-          test "$(git -C stock rev-parse HEAD:Source/LifeLensCore)" = 50dcc7c6959ea4bdd6aec368bb3e7eb136153a39
+          test "$(git -C stock rev-parse HEAD:Source/LifeLensCore)" = f37fcdce520e22f6d3baaec0911ddb1efc85617d
           test "$(git -C expanded rev-parse HEAD:Source/LifeLensCore)" = "$(git -C stock rev-parse HEAD:Source/LifeLensCore)"
           test "$(git -C expanded rev-parse HEAD:web/package-lock.json)" = "$(git -C stock rev-parse HEAD:web/package-lock.json)"
           mkdir -p proof
@@ -40,4 +40,4 @@ jobs:
           node Tools/validation/c05-current/run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c05-current-same-canvas-full-core, path: proof/, retention-days: 30}
+        with: {name: c05-diagonal-real-product, path: proof/, retention-days: 30}

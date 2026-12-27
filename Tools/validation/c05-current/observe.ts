@@ -36,12 +36,12 @@ actions.createWorld('874213954');await until(()=>String(live().world.worldSeed)=
 const initial=live();if(initial.world.minute!==480||initial.residents.length!==4)throw Error('initial '+JSON.stringify(initial.world));
 await wait(1600);const rows=[], png:Record<string,string>={},pairs:any[]=[];
 const ms=(moves:number,dx:number,dy:number)=>Array.from({length:moves},()=>[dx,dy]);
-const path=[[0,0],...ms(17,1,0),...ms(17,0,1),...ms(17,-1,0),...ms(17,0,-1),[1,1],[-1,-1],[-1,0],[1,0]];
+const path=[[0,0],[1,1],[1,-1],[-1,-1],[-1,1],[1,1],[1,1],[-1,1],[-1,-1],[-1,1],[1,1],[1,1],[1,-1],[1,-1],[1,1],[1,1],[1,0],[1,1],[-1,1],[0,1],[-1,1],[-1,-1],[-1,-1],[-1,0],[1,1],[1,1],[1,-1],[1,-1],[-1,0]];
 for(let i=0;i<path.length;i++){
-const [dx,dy]=path[i],old=live(),oldRadius=old.terrain?.radiusChunks;calls.length=0;const t=performance.now();actions.moveObserver(dx,dy);const elapsed=performance.now()-t, timings=calls.slice(),s=live(),v=s.terrain;
-if(!v?.available||s.camera.centerChunkX!==old.camera.centerChunkX+dx||s.camera.centerChunkY!==old.camera.centerChunkY+dy||s.world.minute!==480)throw Error('camera or time '+i);
-const ser=timings.reduce((n,x)=>n+x[1],0);rows.push({i,center:[v.centerChunkX,v.centerChunkY],radius:v.radiusChunks,oldRadius,dt:elapsed,ser,calls:timings,terrain:await textHash(v),res:await textHash(s.residents), cardinal:Math.abs(dx)+Math.abs(dy)===1});
-if([0,1,9,14,17,34,51,68].includes(i)){if(!liveOptions||liveOptions.centerX!==v.centerChunkX||liveOptions.centerY!==v.centerChunkY||liveOptions.paused!==true)throw Error('unmatched active frame '+i);const actual=liveOptions.terrain;const full=(session as any).core.terrainWindow(v.centerChunkX,v.centerChunkY,v.radiusChunks);
+if(i===12)session!.runMinutes(60);const [dx,dy]=path[i],old=live(),oldRadius=old.terrain?.radiusChunks;calls.length=0;const t=performance.now();actions.moveObserver(dx,dy);const elapsed=performance.now()-t, timings=calls.slice(),s=live(),v=s.terrain;
+if(!v?.available||s.camera.centerChunkX!==old.camera.centerChunkX+dx||s.camera.centerChunkY!==old.camera.centerChunkY+dy||s.world.minute!==(i<12?480:540))throw Error('camera or time '+i);
+const ser=timings.reduce((n,x)=>n+x[1],0);rows.push({i,center:[v.centerChunkX,v.centerChunkY],radius:v.radiusChunks,oldRadius,dt:elapsed,ser,dx,dy,minute:s.world.minute,calls:timings,terrain:await textHash(v),res:await textHash(s.residents), cardinal:Math.abs(dx)+Math.abs(dy)===1});
+if([0,1,3,5,8,12,17,26].includes(i)){if(!liveOptions||liveOptions.centerX!==v.centerChunkX||liveOptions.centerY!==v.centerChunkY||liveOptions.paused!==true)throw Error('unmatched active frame '+i);const actual=liveOptions.terrain;const full=(session as any).core.terrainWindow(v.centerChunkX,v.centerChunkY,v.radiusChunks);
  const got=await textHash([actual.available,actual.worldSeed,actual.centerChunkX,actual.centerChunkY,actual.radiusChunks,actual.chunks,actual.humanTraces,actual.wildlife]);
  const expect=await textHash([full.available,full.worldSeed,full.centerChunkX,full.centerChunkY,full.radiusChunks,full.chunks,full.humanTraces,full.wildlife]);
  if(got!==expect)throw Error('actual/full Core terrain or live state mismatch at '+i);const both=await paired(liveOptions,full);png[i+'-full']=both.direct;png[i+'-product']=both.actual;
