@@ -283,6 +283,26 @@ static int verifyQueuedTendingSettlement()
     return 0;
 }
 
+static int verifyReachablePlotCandidate()
+{
+    constexpr GridPos origin{-864,-224};
+    constexpr GridPos island{-873,-227};
+    constexpr GridPos alternate{-846,-218};
+    World world(874213955,0,4);
+    const auto local=chunkCoordForGrid(origin);
+    for(int y=-2;y<=2;++y) for(int x=-2;x<=2;++x)
+        world.materializeNaturalChunk({local.x+x,local.y+y});
+    std::vector<GridPos> path;
+    CHECK(coreGroundTraversable(world,origin) && coreGroundTraversable(world,island));
+    CHECK(!cultivatedPlotSiteBlocked(world,island));
+    CHECK(!buildCoreGroundRoute(world,origin,island,1,path));
+    const auto site=chooseCultivatedPlotSite(world,1,origin);
+    CHECK(site.available && sameGridPos(site.pos,alternate));
+    CHECK(buildCoreGroundRoute(world,origin,site.pos,1,path) && path.size()==23);
+    CHECK(world.facilities.empty()); // Planning cannot pay, build or move the farmer.
+    return 0;
+}
+
 int main()
 {
     CHECK(verifyQueuedTendingSettlement()==0);
@@ -804,6 +824,7 @@ int main()
     CHECK(civilizationTechniqueExperience01(
         grower,TechniqueId::Cultivation)>experienceBefore);
 
+    CHECK(verifyReachablePlotCandidate()==0);
     std::cout << "cultivation progression + lived-position economy + autonomous role diversity passed\n";
     return 0;
 }

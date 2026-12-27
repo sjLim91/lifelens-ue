@@ -7,6 +7,7 @@
 #include "Character.h"
 #include "CivilizationSpatial.h"
 #include "ContinuousEcology.h"
+#include "CoreNavigation.h"
 #include "Facility.h"
 #include "SettlementDemand.h"
 #include "SimulationCalendar.h"
@@ -168,40 +169,56 @@ inline CultivatedPlotSiteOpportunity chooseCultivatedPlotSite(
 
     // Reuse the legacy position resolution across this search only.
     GeneratedResourceCompatibilityPositions positions;
+    std::vector<GridPos> route;
     // Search outward from lived activity, not NEW GAME spawn. The score favors
     // productive flat/moist ground while still allowing the settlement to
     // expand when inner rings are occupied.
     for(int radius=9;radius<=30;radius+=3){
-        for(int dx=-radius;dx<=radius;dx+=3){
-            for(int dy=-radius;dy<=radius;dy+=3){
-                if(std::max(std::abs(dx),std::abs(dy))!=radius) continue;
-                const GridPos candidate{activityAnchor.x+dx,activityAnchor.y+dy};
-                if(cultivatedPlotSiteBlocked(world,candidate,positions)) continue;
+        // Preserve the fast original score scan. Only a failed winning route
+        // reranks this ring, and only a new potential winner needs pathfinding.
+        GridPos rejected{};
+        const auto scan=[&](bool checkRoutes){
+            for(int dx=-radius;dx<=radius;dx+=3){
+                for(int dy=-radius;dy<=radius;dy+=3){
+                    if(std::max(std::abs(dx),std::abs(dy))!=radius) continue;
+                    const GridPos candidate{activityAnchor.x+dx,activityAnchor.y+dy};
+                    if(checkRoutes && sameGridPos(candidate,rejected)) continue;
+                    if(cultivatedPlotSiteBlocked(world,candidate,positions)) continue;
 
-                const CultivationEnvironmentObservation environment=
-                    observeCultivationEnvironment(world,candidate,world.minute);
-                const int distance=manhattan(candidate,activityAnchor);
-                const double distancePenalty=cultivationClamp01(
-                    static_cast<double>(distance)/48.0);
-                const double score=cultivationClamp01(
-                    0.58*environment.fertility01
-                    +0.22*environment.naturalMoisture01
-                    +0.14*environment.temperatureSuitability01
-                    +0.06*(1.0-distancePenalty));
+                    const CultivationEnvironmentObservation environment=
+                        observeCultivationEnvironment(world,candidate,world.minute);
+                    const int distance=manhattan(candidate,activityAnchor);
+                    const double distancePenalty=cultivationClamp01(
+                        static_cast<double>(distance)/48.0);
+                    const double score=cultivationClamp01(
+                        0.58*environment.fertility01
+                        +0.22*environment.naturalMoisture01
+                        +0.14*environment.temperatureSuitability01
+                        +0.06*(1.0-distancePenalty));
 
-                if(!best.available || score>best.score+1e-12
-                   || (std::abs(score-best.score)<=1e-12
-                       && (candidate.x<best.pos.x
-                           || (candidate.x==best.pos.x
-                               && candidate.y<best.pos.y)))){
-                    best.available=true;
-                    best.pos=candidate;
-                    best.score=score;
-                    best.environment=environment;
+                    if(!best.available || score>best.score+1e-12
+                       || (std::abs(score-best.score)<=1e-12
+                           && (candidate.x<best.pos.x
+                               || (candidate.x==best.pos.x
+                                   && candidate.y<best.pos.y)))){
+                        if(checkRoutes && !buildCoreGroundRoute(world,activityAnchor,candidate,1,route))
+                            continue;
+                        best.available=true;
+                        best.pos=candidate;
+                        best.score=score;
+                        best.environment=environment;
+                    }
                 }
             }
-        }
-        if(best.available) break;
+        };
+        scan(false);
+        if(!best.available) continue;
+        if(world.generationVersion<2
+           ||buildCoreGroundRoute(world,activityAnchor,best.pos,1,route)) return best;
+        rejected=best.pos;
+        best={};
+        scan(true);
+        if(best.available) return best;
     }
     return best;
 }
