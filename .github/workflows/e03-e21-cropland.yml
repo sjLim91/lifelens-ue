@@ -1,0 +1,51 @@
+name: E03 E21 실제 수면 밭 계획 재현
+on:
+  push:
+    branches: [validation/e03-e21-cropland-1679]
+    paths: ['Tools/validation/e03-e21-cropland-1679/**', '.github/workflows/e03-e21-cropland.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Check exact parent and candidate build SHA
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          check() {
+            id="$1"; sha="$2"
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$id --jq .head_sha)" = "$sha"
+            for n in $(seq 1 60); do
+              state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/$id --jq .status)"
+              if [ "$state" = completed ]; then break; fi
+              sleep 10
+            done
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$id --jq .conclusion)" = success
+          }
+          check 52054500644 241e8a0362e9722e11ee683045506288b03bd3be
+          check 52054864112 0e8c0bc692b6137b9b7d7fabab300d4f508d7677
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 52054500644
+          github-token: '${{ github.token }}'
+          path: base
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 52054864112
+          github-token: '${{ github.token }}'
+          path: candidate
+      - name: Product WASM in unmodified Chromium
+        run: |
+          google-chrome --version
+          python3 Tools/validation/e03-e21-cropland-1679/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e03-e21-cropland-chromium-result
+          path: crop-browser-results/
+          retention-days: 30
