@@ -1,0 +1,59 @@
+name: E06/E09 통합 실제 활성 식생·동물 섭식 범위 고정 CPU
+on:
+  push:
+    branches: [validation/e06-e09-1629-browser]
+    paths: ['Tools/validation/e06-e09-1629/bench/**', '.github/workflows/e06-e09-1629-cpu.yml']
+permissions: {contents: read}
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: cdfadaabc5ec8e3f6ba235e254f549e8964817ca
+          path: base
+          sparse-checkout: Source/LifeLensCore
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f6155ec99c6fa1297b35fdcb02ca81bb4ba89cb2
+          path: new
+          sparse-checkout: Source/LifeLensCore
+          persist-credentials: false
+      - name: Validate exact sources, toolchain and frozen input
+        run: |
+          set -eu
+          test "$(git -C base rev-parse HEAD)" = cdfadaabc5ec8e3f6ba235e254f549e8964817ca
+          test "$(git -C new rev-parse HEAD)" = f6155ec99c6fa1297b35fdcb02ca81bb4ba89cb2
+          mkdir results
+          g++ --version | tee results/compiler.txt
+          lscpu >results/lscpu.txt
+          gzip -dc Tools/validation/e06-e09-1629/bench/seed4242001.bin.gz >seed.bin
+          echo '45e777d372cf6f19c30ac87d7f7e5f73a6f1b0e37bd98a9cfe22a270f792fdfe  seed.bin' | sha256sum -c -
+      - name: Build exact source arms using a common unchanged snapshot codec
+        run: |
+          set -eu
+          g++ -std=c++17 -O2 -ffp-contract=off -Ibase/Source/LifeLensCore/include -c base/Source/LifeLensCore/src/SimulationSnapshotCodec.cpp -o codec.o
+          for arm in base new; do
+            g++ -std=c++17 -O3 -ffp-contract=off -I$arm/Source/LifeLensCore/include Tools/validation/e06-e09-1629/bench/ten-days.cpp codec.o -o bench-$arm
+          done
+      - name: Eight order-balanced pairs after warmup per condition, one pinned CPU
+        run: |
+          set -euo pipefail
+          python3 Tools/validation/e06-e09-1629/bench/paired.py | tee results/paired.jsonl
+          python3 Tools/validation/e06-e09-1629/bench/prepare-hour.py
+          for arm in base new; do
+            g++ -std=c++17 -O3 -ffp-contract=off -I$arm/Source/LifeLensCore/include results/$arm-hour.cpp codec.o -o hour-$arm
+          done
+          python3 Tools/validation/e06-e09-1629/bench/hours.py | tee results/hour-paired.jsonl
+          sha256sum results/*.bin | tee results/sums.txt
+          cp Tools/validation/e06-e09-1629/bench/{ten-days.cpp,paired.py,seed4242001.bin.gz} results/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e06-e09-1629-native-plant-and-browse
+          path: results/
+          retention-days: 30

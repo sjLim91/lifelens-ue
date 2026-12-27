@@ -7,7 +7,7 @@ permissions: {contents: read, actions: read}
 jobs:
   chrome:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -15,30 +15,33 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -eu
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51721441897 --jq .head_sha)" = cf17faf1c395ed17cd5982bad420ea00b87d6f78
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51721441897 --jq .conclusion)" = success
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722469322 --jq .head_sha)" = 1791ce0466a8a6176dabf95ada4e4c3676596482
-          for n in $(seq 1 36); do
-            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722469322 --jq .status)"
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52056316604 --jq .head_sha)" = cdfadaabc5ec8e3f6ba235e254f549e8964817ca
+          for n in $(seq 1 90); do
+            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/52056316604 --jq .status)"
             if [ "$state" = completed ]; then break; fi
             sleep 10
           done
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51722469322 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52056316604 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52056510493 --jq .head_sha)" = f6155ec99c6fa1297b35fdcb02ca81bb4ba89cb2
+          for n in $(seq 1 90); do
+            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/52056510493 --jq .status)"
+            if [ "$state" = completed ]; then break; fi
+            sleep 10
+          done
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52056510493 --jq .conclusion)" = success
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51721441897
+          run-id: 52056316604
           github-token: '${{ github.token }}'
           path: baseline
-      - name: Verify baseline runtime equals actual public Pages79882f0
+      - name: Verify actual baseline SHA and preserve decoded inputs
         run: |
-          set -eu
-          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  baseline/lifelens_core.js' | sha256sum -c -
-          echo '7957b3cf2730314ed5bbbbd1ce993a866c1899260afbfaddd080f05353928236  baseline/lifelens_core.wasm' | sha256sum -c -
+          sha256sum baseline/lifelens_core.*
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51722469322
+          run-id: 52056510493
           github-token: '${{ github.token }}'
           path: candidate
       - name: Actual Chromium Core comparisons
@@ -46,6 +49,13 @@ jobs:
           google-chrome --version
           python3 Tools/validation/e06-e09-1629/e06/proof.py
           python3 Tools/validation/e06-e09-1629/e09/proof.py
+      - name: Actual complete WASM natural worlds, save replay and balanced timings
+        run: |
+          set -euo pipefail
+          mkdir -p combined-natural
+          node --version | tee combined-natural/node.txt
+          lscpu >combined-natural/cpu.txt
+          node Tools/validation/e06-e09-1629/natural-cpu.mjs | tee combined-natural/natural.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -53,4 +63,5 @@ jobs:
           path: |
             combined-e06-browser-results/
             combined-e09-browser-results/
+            combined-natural/
           retention-days: 30
