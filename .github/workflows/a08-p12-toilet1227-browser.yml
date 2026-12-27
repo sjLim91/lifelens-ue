@@ -1,0 +1,33 @@
+name: A08 P12 actual escorted sanitation Chromium comparison
+on:
+  push:
+    branches: [validation/a08-p12-bounded-toilet-1227-browser]
+    paths: ['Tools/validation/a08-p12-toilet1227/**', '.github/workflows/a08-p12-toilet1227-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify exact existing baseline and candidate WASM
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          repo=sjLim91/lifelens-ue
+          test "$(gh api repos/$repo/actions/runs/51963043323 --jq .head_sha)" = 1535d434a798b19a8d92b7e1a5857537705c6eeb
+          test "$(gh api repos/$repo/actions/runs/52052878030 --jq .head_sha)" = cae1c42b69e45981ef2b3bcdff3c129fc4f8b787
+          for id in 51963043323 52052878030; do test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success; done
+          for ref in 1535d434a798b19a8d92b7e1a5857537705c6eeb 20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe e46d9dbad645f5512ffbdb13f7ba8caaf41d6b0c; do test "$(gh api "repos/$repo/contents/Source?ref=$ref" --jq '.[]|select(.name=="LifeLensCore").sha')" = 2c157b0f7d5b8ba093ddf13d293ea872486199d0; done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 51963043323, github-token: '${{ github.token }}', path: base}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52052878030, github-token: '${{ github.token }}', path: candidate}
+      - name: Real Chrome paired restore and execution
+        run: |
+          google-chrome --version
+          python3 Tools/validation/a08-p12-toilet1227/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: a08-p12-toilet-chromium, path: a08-p12-toilet-results/, retention-days: 30}

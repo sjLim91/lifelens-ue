@@ -1,0 +1,35 @@
+<!doctype html><html lang=ko><meta charset=utf-8><title>실제 아동 동행 및 현장 화장실 사용 대조</title><pre></pre><script type=module>
+const must=(v,s)=>{if(!v)throw Error(s)}, hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(s),c=>c.charCodeAt(0)))),v=>v.toString(16).padStart(2,'0')).join('');
+const rows=[];let why='';
+const arms=['well-44','injured-44','well-45','injured-45','well-45-no-site','injured-45-no-site','well-45-same','injured-45-same','well-45-alternate','injured-45-alternate','natural'];
+const B=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+function read(c,id,target){let all=JSON.parse(c.residentsJson()).residents, a=all.find(x=>x.id===id),child=all.find(x=>x.id===target),p=a.presentation;
+let sites=JSON.parse(c.worldObjectsJson()).sanitationSites.map(x=>[x.id,x.useCount]);let traces=JSON.parse(c.humanTracesWindowJson(Math.floor(child.gridX/32),Math.floor(child.gridY/32),0)).humanTraces.entries.filter(x=>x.kind==='Residue'&&x.sourceResidentId===target).map(x=>[x.gridX,x.gridY,x.radiusTiles,x.amount,x.intensity]);
+return {a:[a.gridX,a.gridY],c:[child.gridX,child.gridY],alive:child.alive,bladder:child.needs.bladder,hunger:child.needs.hunger,thirst:child.needs.thirst,sleep:child.needs.sleep,kind:p.kind,phase:p.phase,action:p.parentingAction,token:p.contextActionToken,site:p.sanitationSiteId,returning:!!p.dependentEscortReturning,sites,traces}}
+try {
+for(const mode of ['base','candidate']){
+ const wasm=new Uint8Array(await (await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());const M=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:wasm,locateFile:f=>'/'+mode+'/'+f});
+ for(const arm of arms){
+ let nat=arm==='natural',a=new M.LifeLensWebClient(),b=new M.LifeLensWebClient(),bytes=B(new Uint8Array(await(await fetch('/input/'+arm+'.bin')).arrayBuffer()));must(a.restoreSnapshotBase64(bytes),'input '+arm);
+ const entry={mode,arm,input:await hash(bytes),states:[]};rows.push(entry);
+ let t=0;const offsets=nat?[0,1,45,46,70]:[0,1,44,45,46,75];for(let at of offsets){
+ if(at>t)a.runMinutes(at-t); let actual=read(a,nat?'2':'1',nat?'6':'7002'), saved=a.saveSnapshotBase64();must(b.restoreSnapshotBase64(saved)&&b.saveSnapshotBase64()===saved,'immediate '+arm+' '+at);
+ let point={at,...actual,hash:await hash(saved)};entry.states.push(point);
+ a.runMinutes(1);b.runMinutes(1);t=at+1;const continuous=a.saveSnapshotBase64();must(continuous===b.saveSnapshotBase64(),'continuous +1 '+arm+' '+at);point.next=await hash(continuous);
+ }
+ const one=entry.states[1],zero=entry.states[0],any=(x,id)=>x.sites.find(s=>s[0]===id)?.[1];
+ if(!nat){
+  if(arm.endsWith('-44')){must(one.site==='7001'&&any(one,'7001')===0,'44 pickup '+arm);must(any(entry.states[3],'7001')===1,'44 paid after pickup '+arm)}
+  if(arm.endsWith('-45')){if(mode==='candidate'){must(one.site!=='7001'&&one.bladder<zero.bladder&&one.traces.length>zero.traces.length,'45 actual outdoor '+arm)}else must(one.site==='7001'&&one.bladder>=zero.bladder,'45 stock pickup '+arm)}
+  if(arm.endsWith('same'))must(any(one,'7001')===1&&one.bladder<zero.bladder,'same-cell paid');
+  if(arm.endsWith('no-site'))must(one.traces.length>zero.traces.length&&one.bladder<zero.bladder,'no-site actual waste');
+  if(arm.endsWith('alternate'))must(one.site==='7002'&&any(one,'7001')===0,'alternative');
+ }
+ a.delete();b.delete();
+ }
+}
+for(const arm of arms.filter(x=>x!=='natural'&&!x.endsWith('-45'))){const [b,c]=rows.filter(x=>x.arm===arm);for(let j=0;j<b.states.length;j++)must(b.states[j].hash===c.states[j].hash&&b.states[j].next===c.states[j].next,'unchanged '+arm+' '+j)}
+const [old,now]=rows.filter(x=>x.arm==='natural');must(old.states[0].hash===now.states[0].hash,'same natural input');const o=old.states[1],n=now.states[1];must(o.site==='1'&&n.site!=='1'&&n.bladder<o.bladder&&n.traces.length>=o.traces.length,'actual natural divergence');
+}catch(e){why=String(e)}
+const out={ok:!why,why,rows,ua:navigator.userAgent,viewport:[innerWidth,innerHeight]};document.querySelector('pre').textContent=JSON.stringify(out);await fetch('/result',{method:'POST',body:JSON.stringify(out)});
+</script></html>
