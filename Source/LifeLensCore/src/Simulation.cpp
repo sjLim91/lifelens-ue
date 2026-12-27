@@ -5674,9 +5674,13 @@ void Simulation::step(){
             int minute;
             bool recovered=false;
             std::vector<PerceptionFact> vision{};
+            std::function<void()> predatorSighting{};
             ~DeferredSleepVision() noexcept(false){
-                if(!recovered && !vision.empty())
-                    rememberResidentPerceptions(actor,position,minute,vision);
+                if(!recovered){
+                    if(predatorSighting) predatorSighting();
+                    if(!vision.empty())
+                        rememberResidentPerceptions(actor,position,minute,vision);
+                }
             }
         } deferredVision{c,r.pos,world_.minute};
 
@@ -5759,16 +5763,31 @@ void Simulation::step(){
         // This is physical navigation, not an invented attack or animation.
         const auto predator=observeResidentPredatorThreat(world_,r.pos);
         if(predator.detected){
-            const bool newSighting=!recentResidentPredatorSighting(
-                c,world_.minute,predator.animalId);
-            rememberResidentPredatorSighting(c,world_.minute,predator);
-            if(newSighting){
-                emit(c.name+(predator.species==WildlifeSpecies::Tiger
-                    ? " 야생 호랑이의 접근을 직접 목격하고 대피를 시도함"
-                    : " 야생 늑대의 접근을 직접 목격하고 대피를 시도함"));
-            }
+            const auto rememberSighting=[this,&c,predator](){
+                const bool newSighting=!recentResidentPredatorSighting(
+                    c,world_.minute,predator.animalId);
+                rememberResidentPredatorSighting(c,world_.minute,predator);
+                if(newSighting){
+                    emit(c.name+(predator.species==WildlifeSpecies::Tiger
+                        ? " 야생 호랑이의 접근을 직접 목격하고 대피를 시도함"
+                        : " 야생 늑대의 접근을 직접 목격하고 대피를 시도함"));
+                }
+            };
             GridPos escapeStep{};
-            if(chooseResidentPredatorEscapeStep(world_,r.pos,escapeStep)){
+            const bool escaping=chooseResidentPredatorEscapeStep(world_,r.pos,escapeStep);
+            const bool sleepMayContinue=r.goal==Goal::Sleep && r.actionIndex<r.plan.size()
+                && (r.plan[r.actionIndex].type==ActionType::Use
+                    || (r.plan[r.actionIndex].type==ActionType::EmergencyUse
+                        && (!r.navigationHasTarget || r.navigationArrived)));
+            // The same actual sleep decision that suppresses firsthand
+            // visual perceptions also governs this direct sighting. Threat
+            // detection and a feasible escape still run immediately.
+            // Preserve the original order when the existing urgent-need
+            // rule already requires this sleep action to end this minute.
+            if(!escaping && sleepMayContinue && !sleepInterruptedByUrgentNeed(c))
+                deferredVision.predatorSighting=rememberSighting;
+            else rememberSighting();
+            if(escaping){
                 endGatherProspect(c,r,"prospect-predator");
                 if(r.pendingContext.active() ||!r.plan.empty()
                    ||r.socialActive){
