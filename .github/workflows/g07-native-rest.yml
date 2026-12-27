@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: e25d4070389d01a8cef19d5eaa5c428755e06d4d
+          ref: 477447c178e9893d4ba0f2ff62044f21764d92c8
           path: candidate
           persist-credentials: false
           sparse-checkout: |
@@ -29,13 +29,13 @@ jobs:
             web/public/vendor/wildlife
       - uses: actions/checkout@v4
         with:
-          ref: 21770f43e95e4fe106ff99b6f28d05873ebfd8bc
+          ref: 20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe
           path: stock
           persist-credentials: false
           sparse-checkout: web/src
       - uses: actions/checkout@v4
         with:
-          ref: 68ff536c889d72be0e10ba3102e441048c2ed73a
+          ref: d168433c97a1053a8ce42fea441fbaf395cbe40d
           path: archive
           persist-credentials: false
           sparse-checkout: runtime
@@ -45,12 +45,12 @@ jobs:
       - name: 기준·후보·공개 Core와 원본 입력 확인
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = e25d4070389d01a8cef19d5eaa5c428755e06d4d
-          test "$(git -C stock rev-parse HEAD)" = 21770f43e95e4fe106ff99b6f28d05873ebfd8bc
-          test "$(git -C archive rev-parse HEAD)" = 68ff536c889d72be0e10ba3102e441048c2ed73a
+          test "$(git -C candidate rev-parse HEAD)" = 477447c178e9893d4ba0f2ff62044f21764d92c8
+          test "$(git -C stock rev-parse HEAD)" = 20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe
+          test "$(git -C archive rev-parse HEAD)" = d168433c97a1053a8ce42fea441fbaf395cbe40d
           mkdir -p current/browser-evidence
           cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
-          (cd current; echo '4b64a462804039973a497266df888ca33e8f62446d27f9947c0834aa06f905b8  lifelens_core.wasm' | shasum -a 256 -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | shasum -a 256 -c)
+          (cd current; echo '0de1b3f1432f8af81ae474d1f138521956c8cfdd16952f8564ef4792d7d5a383  lifelens_core.wasm' | shasum -a 256 -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | shasum -a 256 -c)
           npm --prefix candidate/web ci --no-audit --no-fund --ignore-scripts
           ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
           mkdir -p current/vendor
