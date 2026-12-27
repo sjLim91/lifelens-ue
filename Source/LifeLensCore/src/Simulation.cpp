@@ -1324,7 +1324,8 @@ bool Simulation::advancePendingContext(
         const auto* animal=findSubsistenceAnimal(
             world_,pending.civilization.resourceNode);
         if(!animal ||!residentCanHuntSpecies(actor,animal->species)
-           ||!subsistenceHuntSafe(world_,animal->position)){
+           ||!subsistenceHuntSafe(world_,animal->position)
+           ||!coreGroundTraversable(world_,animal->position)){
             pending.clear();
             clearNavigation(runtime);
             return false;
@@ -1469,7 +1470,13 @@ bool Simulation::advancePendingContext(
         case ContextActionKind::Civilization:
             if(pending.hasSpatialTarget){
                 target=pending.targetPos;
-                arrivalRadius=1;
+                // Inside the generic radius, a submerged diagonal is not
+                // contact. Take an ordinary paid ground step toward this
+                // same prey instead of settling or changing targets.
+                const bool blockedHuntContact=pending.civilization.intent==CivilizationIntent::Hunt
+                    &&gridWithinRadius(runtime.pos,target,1)
+                    &&!subsistenceHuntContact(world_,runtime.pos,target);
+                arrivalRadius=blockedHuntContact?0:1;
                 requiresMovement=true;
             }
             break;

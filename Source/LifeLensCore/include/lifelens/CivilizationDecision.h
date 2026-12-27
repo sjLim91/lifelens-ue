@@ -3274,7 +3274,13 @@ inline CivilizationUtilityDecision bestHuntDecisionAtPosition(
                ||!subsistenceHuntSafe(world,animal.position)
                ||findSubsistenceAnimal(world,animal.id)!=&animal) continue;
             std::vector<GridPos> route;
-            if(!buildCoreGroundRoute(world,position,animal.position,1,route)) continue;
+            if(!coreGroundTraversable(world,animal.position)
+               ||!buildCoreGroundRoute(world,position,animal.position,1,route)) continue;
+            const GridPos approach=route.empty()?position:route.back();
+            // A route that only reaches a blocked diagonal is not yet a
+            // route to prey. Check the remaining dry approach before issuing.
+            if(!subsistenceHuntContact(world,approach,animal.position)
+               &&!buildCoreGroundRoute(world,approach,animal.position,0,route)) continue;
             nearest=distance;
             best.intent=CivilizationIntent::Hunt;
             best.resourceNode=animal.id;

@@ -212,11 +212,11 @@ bool Simulation::completeContextAction(
     }
 
     if(hunting){
+        // Elapsed time and real contact precede any attempt or failure
+        // learning. A premature or shore-blocked ACK keeps the issued token.
         if(!huntTarget.animal
-           ||!contextActionNearTarget(resolvedPosition,huntTarget.animal->position,1))
-            return false;
-        // Unlike legacy ACK-only work, hunting pays an explicit Core duration.
-        if(world_.minute-pending.issuedMinute<contextActionDurationTicks(pending))
+           ||world_.minute-pending.issuedMinute<contextActionDurationTicks(pending)
+           ||!subsistenceHuntContact(world_,resolvedPosition,huntTarget.animal->position))
             return false;
     }
 
