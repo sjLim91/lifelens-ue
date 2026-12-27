@@ -158,6 +158,36 @@ void checkWorldObjectWaterReservation(Goal goal)
     assert(portableWaterCount(paid.civilization.inventory)==0);
     assert(original.world().objects.back().reservedBy==actorId);
 
+    // A compatibility Sink carries both supported recovery coefficients.
+    // Compare its paid action against the same physical object with only
+    // the non-selected recovery removed. Neither Wash nor Drink performs
+    // the other action. The primary rate, cost and duration remain intact.
+    const auto other=goal==Goal::Drink ? &Needs::hygiene : &Needs::thirst;
+    const auto otherEffect=goal==Goal::Drink ? &NeedsDelta::hygiene : &NeedsDelta::thirst;
+    for(double sideEffect:{0.0,0.006}){
+        Simulation reference(seed), actual(seed);
+        restoreBytes(reference,useReady);
+        restoreBytes(actual,useReady);
+        auto& referenceObject=reference.world().objects.back();
+        referenceObject.effectPerTick.*otherEffect=sideEffect;
+        if(sideEffect>0.0) actual.world().objects.back().effectPerTick.*otherEffect=sideEffect;
+        for(int tick=0;tick<duration;++tick){
+            reference.step();
+            actual.step();
+            const auto& expected=*findResident(reference.world(),actorId);
+            const auto& taken=*findResident(actual.world(),actorId);
+            assert(expected.needs.*other==taken.needs.*other);
+            assert(expected.needs.*need==taken.needs.*need);
+            assert(portableWaterCount(taken.civilization.inventory)==0);
+            assert(actual.world().objects.back().reservedBy==actorId);
+            if(tick==2){
+                const auto checkpoint=captureBytes(actual);
+                restoreBytes(actual,checkpoint);
+                assert(captureBytes(actual)==checkpoint);
+            }
+        }
+    }
+
     for(bool otherOwns:{true,false}){
         Simulation dry(seed);
         restoreBytes(dry,useReady);
