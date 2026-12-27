@@ -32,7 +32,7 @@ class ClearAuditTest(unittest.TestCase):
         source.write_text("""namespace lifelens {
 struct PendingContextAction { void clear() {} };
 struct Other { void clear() {} };
-void foo(PendingContextAction& token, Other& other) {
+extern void log(const char*); void foo(PendingContextAction& token, Other& other) {
     auto& care = token;
     other.clear();
     care.clear(); token.clear();
@@ -40,7 +40,7 @@ void foo(PendingContextAction& token, Other& other) {
     cancelOwnedContext();
     auto rejectCompetingEscort = [&]{ token.clear(); return true; };
     if (rejectCompetingEscort()) other.clear();
-    (void) "lifelens::PendingContextAction::clear (ignored)";
+    log("lifelens::PendingContextAction::clear (ignored)");
 }
 }
 """, encoding="utf-8")

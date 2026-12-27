@@ -30,13 +30,17 @@ CLEAR = "lifelens::PendingContextAction::clear ("
 def calls(lines, core):
     """Use resolved C++ type, not the spelling of the receiver or a nearby clear()."""
     for line in lines:
-        if CLEAR in line and not line.startswith("void " + CLEAR):
+        if CLEAR not in line and "::operator() (" not in line:
+            continue
+        match = LOCATION.match(line)
+        statement = line[match.end():] if match else line.lstrip()
+        if statement.startswith(CLEAR):
             kind = "clear"
-        elif "::operator() (" in line and (helper := HELPER.search(line)):
+        elif ("::<lambda" in statement and "::operator() (" in statement
+              and '"' not in statement and (helper := HELPER.search(statement))):
             kind = helper[0][1:]
         else:
             continue
-        match = LOCATION.match(line)
         if not match:
             raise ValueError("missing compiler location: " + line.strip())
         path = Path(match[1]).resolve().relative_to(core)
@@ -106,9 +110,12 @@ def exercise(build, sites):
 
 def verify_tests(report):
     cases = ET.parse(report).findall("testcase")
-    if (Counter(c.get("name") for c in cases) != Counter(TESTS)
-            or any(c.get("status") != "run" or any(c.find(tag) is not None for tag in ("failure", "error", "skipped")) for c in cases)):
+    if Counter(c.get("name") for c in cases) != Counter(TESTS):
         raise ValueError("incomplete native test suite")
+    for case in cases:
+        if case.get("status") != "run" or any(case.find(tag) is not None
+                                               for tag in ("failure", "error", "skipped")):
+            raise ValueError(f"incomplete native test: {case.get('name')}")
 
 
 def line_counts(build, sites):
