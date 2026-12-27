@@ -1,43 +1,30 @@
-name: C05 실제 대각 카메라 전체 Core 대조·저장·실측
-on:
-  push: {branches: ['validation/c05-diagonal-product-camera']}
+name: C05 정식 2.5D 지도 실제 터치 진입
+on: {push: {branches: [validation/c05-diagonal-touch-entry]}}
 permissions: {contents: read, actions: read}
 jobs:
-  measure:
+  ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 'dfa4b84819b2298cccd25f49cfb91269771cf080', path: stock, persist-credentials: false}
+        with: {ref: 'a7eaa15b2bb6b555c64ec6c1f6a93249ce531f6c', path: product, persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 52052722144, github-token: '${{ github.token }}', path: release/runtime}
-      - uses: actions/checkout@v4
-        with: {ref: 'a7eaa15b2bb6b555c64ec6c1f6a93249ce531f6c', path: expanded, persist-credentials: false}
+        with: {name: lifelens-web-runtime, run-id: 52052722144, github-token: '${{ github.token }}', path: product/web/public/runtime}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: 동일 라이브러리·Core 실물 고정, 제품 두 빌드에 동일 관찰기만 연결
+      - name: 손대지 않은 후보 Web·동일 Core 정식 빌드
         run: |
           set -euo pipefail
-          google-chrome --version; sha256sum release/runtime/lifelens_core.{js,wasm}
-          test "$(git -C stock rev-parse HEAD:Source/LifeLensCore)" = f37fcdce520e22f6d3baaec0911ddb1efc85617d
-          test "$(git -C expanded rev-parse HEAD:Source/LifeLensCore)" = "$(git -C stock rev-parse HEAD:Source/LifeLensCore)"
-          test "$(git -C expanded rev-parse HEAD:web/package-lock.json)" = "$(git -C stock rev-parse HEAD:web/package-lock.json)"
+          test "$(git -C product rev-parse HEAD:Source/LifeLensCore)" = f37fcdce520e22f6d3baaec0911ddb1efc85617d
           mkdir -p proof
-          for d in stock expanded; do
-            cp -r release/runtime "$d/web/public/"
-            cp Tools/validation/c05-current/observe.ts "$d/web/src/c05-camera-observe.ts"
-            echo "import './c05-camera-observe';" >> "$d/web/src/main.tsx"
-            (cd "$d/web" && npm ci --no-audit --fund=false && npm run build)
-          done
-      - name: Chrome 정규 격리 프로필 5쌍으로 같은 월드의 실제 카메라·화면·저장 비교
+          cd product/web; npm ci --no-audit --fund=false; npm run build
+      - name: 실제 한국어 지역 지도 터치 → 대각 한 칸 선택 → 현장 복귀 → 재확인
         run: |
           set -euo pipefail
-          google-chrome --version
-          python3 -m http.server 8131 --bind 127.0.0.1 --directory stock/web/dist >proof/server-a.log 2>&1 &
-          python3 -m http.server 8133 --bind 127.0.0.1 --directory expanded/web/dist >proof/server-c.log 2>&1 &
-          node Tools/validation/c05-current/run.mjs
+          python3 -m http.server 8131 --bind 127.0.0.1 --directory product/web/dist >proof/server.log 2>&1 &
+          google-chrome --version; node Tools/validation/c05-current/run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c05-diagonal-real-product, path: proof/, retention-days: 30}
+        with: {name: c05-real-390-touch-entry, path: proof/, retention-days: 30}
