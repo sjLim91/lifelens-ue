@@ -22,7 +22,7 @@ s=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=s.serve_forever
 
 for n in range(1,9):
  event.clear()
- with tempfile.TemporaryDirectory() as pf,(proof/f'chrome-{n}.log').open('wb') as err:
+ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pf,(proof/f'chrome-{n}.log').open('wb') as err:
   proc=subprocess.Popen([shutil.which('google-chrome'),'--headless=new','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--window-size=390,844','--user-data-dir='+pf,f'http://127.0.0.1:{s.server_port}/A/index.html?n={n}'],stdout=err,stderr=err)
   try:
    for i in range(240):
@@ -30,7 +30,7 @@ for n in range(1,9):
    assert event.is_set(),n
   finally:
    if proc.poll() is None:proc.terminate();proc.wait(20)
- r=records[-1];assert 'err' not in r and len(r['seq'])==64 and r['n']==n
+ r=records[-1];(proof/'browser.json').write_text(json.dumps(records));assert 'err' not in r and len(r['seq'])==64 and r['n']==n,(n,r.get('err'))
  (proof/'browser.json').write_text(json.dumps(records));print('PROFILE',n,[round(statistics.median([v['ms']for v in r['seq']if v['k']==k]),3)for k in 'AB'],flush=True)
 s.shutdown()
 assert len(set(r['inputSha']for r in records))==1 and len(set(tuple(r['canonical']['A'])for r in records))==1
