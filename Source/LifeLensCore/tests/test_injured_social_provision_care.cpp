@@ -257,6 +257,112 @@ int main()
     assert(coreGroundTraversable(separated.world,departed));
     separated.runtime.at(2).pos=departed;
     assert(meeting.restoreSnapshot(separated));
+    // Let the real issued token start approaching before the controlled
+    // time jump. A still-valid approach may continue; an expired one may
+    // neither move the helper nor create a comfort outcome or transfer.
+    {
+        Simulation probe(777);
+        assert(probe.restoreSnapshot(separated));
+        probe.step();
+        const auto travelling=probe.captureSnapshot();
+        const auto& action=travelling.runtime.at(1).pendingContext;
+        assert(action.token==token && action.hasSpatialTarget);
+        for(const bool expired:{false,true}){
+            auto boundary=travelling;
+            boundary.world.minute=action.issuedMinute+contextActionTimeoutMinutes(action.kind)
+                -(expired?0:2);
+            assert(probe.restoreSnapshot(boundary));
+            assert(contextActionExpired(action,boundary.world.minute)==expired);
+            const auto from=boundary.runtime.at(1).pos;
+            probe.step();
+            const auto after=probe.captureSnapshot();
+            // Successful Comfort produces a saved social cooldown. It has no
+            // dedicated CoreContextOutcome event, so check the actual writer.
+            assert(after.runtime.at(1).socialCooldownUntilMinute
+                ==boundary.runtime.at(1).socialCooldownUntilMinute);
+            assert(after.world.characters[0].civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+            assert(after.world.characters[1].civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            if(expired){
+                assert(after.runtime.at(1).pendingContext.token!=token);
+                assert(!after.runtime.at(1).navigationHasTarget);
+                assert(sameGridPos(after.runtime.at(1).pos,from));
+            }else{
+                assert(after.runtime.at(1).pendingContext.token==token);
+                assert(after.runtime.at(1).navigationHasTarget);
+            }
+        }
+
+        // The same issued token must retire its own approach only. Compare
+        // native ticking, external timeout, and an explicit external ACK.
+        enum class RouteOwner { Comfort, OtherDestination, Emergency, ReturningChild, OtherRadius };
+        for(const auto owner:{RouteOwner::Comfort,RouteOwner::OtherDestination,RouteOwner::Emergency,
+                             RouteOwner::ReturningChild,RouteOwner::OtherRadius}){
+            auto boundary=travelling;
+            boundary.world.minute=action.issuedMinute+contextActionTimeoutMinutes(action.kind);
+            auto& runtime=boundary.runtime.at(1);
+            runtime.navigationHasTarget=true;
+            runtime.navigationTarget=owner==RouteOwner::OtherDestination?GridPos{0,5}:action.targetPos;
+            runtime.navigationArrivalRadius=owner==RouteOwner::OtherRadius?0:1;
+            runtime.navigationRoute={owner==RouteOwner::OtherDestination?GridPos{0,1}:GridPos{1,0}};
+            runtime.navigationRouteIndex=0;
+            if(owner==RouteOwner::Emergency){
+                runtime.goal=Goal::Drink;
+                runtime.plan={{ActionType::EmergencyUse,0,4}};
+                runtime.actionIndex=0;
+            }
+            if(owner==RouteOwner::ReturningChild){
+                Character child;
+                child.id=7002;child.civilization.character=child.id;
+                child.name="Returning child";child.lifeStage=LifeStage::Baby;
+                child.hasBirthMinute=true;child.birthMinute=400;child.parentIds={1,2};
+                applyLifeStageProfile(child,LifeStage::Baby);
+                child.needs={.05,.05,.05,.05,.05};
+                boundary.world.characters.push_back(child);
+                boundary.runtime[child.id].pos=runtime.pos;
+                assert(boundary.genealogy.registerBirth(child.id,1,2));
+                PrimitiveSanitationSite site;
+                site.id=7001;site.pos=runtime.pos;site.establishedBy=1;
+                site.establishedMinute=boundary.world.minute-1;
+                boundary.world.primitiveSanitationSites.push_back(site);
+                runtime.dependentEscort={child.id,action.targetPos,site.id,boundary.world.minute-1,true};
+            }
+            for(int mode=0;mode<3;++mode){
+                Simulation check(777);
+                assert(check.restoreSnapshot(boundary));
+                check.setExternalPhysicalExecution(mode!=0);
+                if(mode==2){
+                    assert(!check.completeExternalContextAction(1,token,runtime.pos));
+                    assert(!check.completeExternalContextAction(1,token,runtime.pos));
+                }else check.step();
+                const auto after=check.captureSnapshot();
+                const auto& resolved=after.runtime.at(1);
+                assert(resolved.pendingContext.token!=token);
+                assert(sameGridPos(resolved.pos,runtime.pos));
+                assert(resolved.navigationHasTarget==(owner!=RouteOwner::Comfort));
+                if(owner!=RouteOwner::Comfort){
+                    assert(sameGridPos(resolved.navigationTarget,runtime.navigationTarget));
+                    assert(resolved.navigationArrivalRadius==runtime.navigationArrivalRadius);
+                    assert(resolved.navigationRoute.size()==1);
+                    assert(sameGridPos(resolved.navigationRoute.front(),runtime.navigationRoute.front()));
+                    assert(resolved.navigationRouteIndex==0);
+                }
+                if(owner==RouteOwner::Emergency){
+                    assert(resolved.plan.size()==1 && resolved.plan.front().type==ActionType::EmergencyUse);
+                    assert(resolved.plan.front().remainingTicks==4);
+                }
+                if(owner==RouteOwner::ReturningChild){
+                    assert(resolved.dependentEscort.child==7002 &&resolved.dependentEscort.returning);
+                    assert(sameGridPos(after.runtime.at(7002).pos,runtime.pos));
+                }
+                assert(after.world.characters[0].civilization.inventory.count(
+                    ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+                assert(after.world.characters[1].civilization.inventory.count(
+                    ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            }
+        }
+    }
     meeting.runMinutes(12);
     const auto beforeContact=meeting.captureSnapshot();
     const auto& movingHelper=beforeContact.runtime.at(1);
@@ -273,6 +379,8 @@ int main()
     assert(meeting.world().characters[1].civilization.inventory.count(rawFood,plantFood)==0);
     meeting.step();
     assert(meeting.observePendingContextAction(1).token!=token);
+    assert(meeting.captureSnapshot().runtime.at(1).socialCooldownUntilMinute
+        >beforeContact.world.minute);
     assert(meeting.world().characters[0].civilization.inventory.count(rawFood,plantFood)==2);
     assert(meeting.world().characters[1].civilization.inventory.count(rawFood,plantFood)==1);
     assert(meeting.world().characters[1].health.injurySeverity==oldInjury);
