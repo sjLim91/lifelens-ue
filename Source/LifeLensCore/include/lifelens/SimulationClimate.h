@@ -81,7 +81,18 @@ inline double climateTemporalSpatialNoise(
     return macroLerp(a,b,smooth);
 }
 
-inline DynamicEnvironmentObservation deriveDynamicEnvironment(
+struct EcologyWeatherSample {
+    std::int64_t simulationMinute;
+    double airTemperatureC;
+    double precipitationIntensity01;
+    PrecipitationType precipitationType;
+};
+// A physical sample shares the exact temperature/humidity/precipitation
+// computation with the full observer. It has no wind/visibility fields to
+// accidentally read as a real zero.
+namespace climate_detail {
+template<bool WholeObservation>
+inline auto deriveWeatherSample(
     const WorldGenesisIdentity& identity,
     ChunkCoord coord,
     std::int64_t simulationMinute)
@@ -126,58 +137,75 @@ inline DynamicEnvironmentObservation deriveDynamicEnvironment(
     // the same state, while nearby chunks remain spatially coherent.
     const double humidityNoise=climateTemporalSpatialNoise(
         identity,coord,result.simulationMinute,HumidityDomain,360,5);
-    const double cloudNoise=climateTemporalSpatialNoise(
-        identity,coord,result.simulationMinute,CloudDomain,360,6);
     const double precipNoise=climateTemporalSpatialNoise(
         identity,coord,result.simulationMinute,PrecipDomain,360,5);
-    const double windNoise=climateTemporalSpatialNoise(
-        identity,coord,result.simulationMinute,WindDomain,360,7);
-
     const double seasonalWetness=0.5+0.5*std::sin(2.0*Pi*(calendar.annualPhase+0.05));
     result.humidity01=climateClamp01(
         0.58*region.moisture+0.20*seasonalWetness+0.22*humidityNoise);
-    result.cloudCover01=climateClamp01(
-        0.10+0.58*result.humidity01+0.42*(cloudNoise-0.5));
-
     const double precipDriver=0.62*result.humidity01+0.38*precipNoise;
     result.precipitationIntensity01=climateClamp01((precipDriver-0.60)/0.40);
-    result.windIntensity01=climateClamp01(
-        0.10+0.58*windNoise+0.26*result.precipitationIntensity01);
-
-    const double fog01=climateClamp01((result.humidity01-0.76)*3.0)
-        *climateClamp01(1.0-result.windIntensity01*1.6)
-        *climateClamp01(1.0-result.precipitationIntensity01*2.0);
-    result.visibility01=climateClamp01(
-        1.0-0.52*result.precipitationIntensity01-0.62*fog01-0.12*result.windIntensity01);
-    result.surfaceWetness01=climateClamp01(
-        0.48*result.humidity01+0.68*result.precipitationIntensity01
-        -(result.airTemperatureC>30.0 ? 0.12 : 0.0));
-
     if(result.precipitationIntensity01>=0.05){
         result.precipitationType=result.airTemperatureC<=1.0
             ? PrecipitationType::Snow
             : PrecipitationType::Rain;
     }
 
-    if(result.precipitationIntensity01>=0.68 && result.windIntensity01>=0.55){
-        result.summary=WeatherSummary::Storm;
-    } else if(result.precipitationType==PrecipitationType::Snow){
-        result.summary=WeatherSummary::Snow;
-    } else if(result.precipitationType==PrecipitationType::Rain){
-        result.summary=WeatherSummary::Rain;
-    } else if(fog01>=0.28){
-        result.summary=WeatherSummary::Fog;
-    } else if(result.airTemperatureC>=32.0){
-        result.summary=WeatherSummary::Heat;
-    } else if(result.airTemperatureC<=-8.0){
-        result.summary=WeatherSummary::Cold;
-    } else if(result.cloudCover01>=0.42){
-        result.summary=WeatherSummary::Cloudy;
-    } else {
-        result.summary=WeatherSummary::Clear;
-    }
+    if constexpr(!WholeObservation){
+        return EcologyWeatherSample{result.simulationMinute,result.airTemperatureC,
+            result.precipitationIntensity01,result.precipitationType};
+    }else{
+        const double cloudNoise=climateTemporalSpatialNoise(
+            identity,coord,result.simulationMinute,CloudDomain,360,6);
+        const double windNoise=climateTemporalSpatialNoise(
+            identity,coord,result.simulationMinute,WindDomain,360,7);
 
-    return result;
+        result.cloudCover01=climateClamp01(
+            0.10+0.58*result.humidity01+0.42*(cloudNoise-0.5));
+
+        result.windIntensity01=climateClamp01(
+            0.10+0.58*windNoise+0.26*result.precipitationIntensity01);
+
+        const double fog01=climateClamp01((result.humidity01-0.76)*3.0)
+            *climateClamp01(1.0-result.windIntensity01*1.6)
+            *climateClamp01(1.0-result.precipitationIntensity01*2.0);
+        result.visibility01=climateClamp01(
+            1.0-0.52*result.precipitationIntensity01-0.62*fog01-0.12*result.windIntensity01);
+        result.surfaceWetness01=climateClamp01(
+            0.48*result.humidity01+0.68*result.precipitationIntensity01
+            -(result.airTemperatureC>30.0 ? 0.12 : 0.0));
+
+        if(result.precipitationIntensity01>=0.68 && result.windIntensity01>=0.55){
+            result.summary=WeatherSummary::Storm;
+        } else if(result.precipitationType==PrecipitationType::Snow){
+            result.summary=WeatherSummary::Snow;
+        } else if(result.precipitationType==PrecipitationType::Rain){
+            result.summary=WeatherSummary::Rain;
+        } else if(fog01>=0.28){
+            result.summary=WeatherSummary::Fog;
+        } else if(result.airTemperatureC>=32.0){
+            result.summary=WeatherSummary::Heat;
+        } else if(result.airTemperatureC<=-8.0){
+            result.summary=WeatherSummary::Cold;
+        } else if(result.cloudCover01>=0.42){
+            result.summary=WeatherSummary::Cloudy;
+        } else {
+            result.summary=WeatherSummary::Clear;
+        }
+
+        return result;
+    }
+}
+} // namespace climate_detail
+
+inline DynamicEnvironmentObservation deriveDynamicEnvironment(
+    const WorldGenesisIdentity& identity,ChunkCoord coord,std::int64_t minute)
+{
+    return climate_detail::deriveWeatherSample<true>(identity,coord,minute);
+}
+inline EcologyWeatherSample deriveEcologyWeatherSample(
+    const WorldGenesisIdentity& identity,ChunkCoord coord,std::int64_t minute)
+{
+    return climate_detail::deriveWeatherSample<false>(identity,coord,minute);
 }
 
 } // namespace lifelens
