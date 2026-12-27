@@ -86,3 +86,13 @@ assert(Math.abs(axes[1][0]-195)<1e-7&&Math.abs(axes[1][2]-195)<1e-7);
 assert(Math.max(...[0,2].map(i=>Math.abs(axes[2][i]-axes[0][i])))<2,
   'no full-width direction swap across noon');
 console.log('PASS actual Core minute-light, hour-only fallback and continuous noon wash');
+
+// Track a fixed rain mark away from viewport wrapping in two adjacent frames.
+for(const level of [.2,.7,1]) for(const dpr of [1,1.5,2]) {
+  const a=frame(rain(level),dpr,412,915,55).strokes[1];
+  const b=frame(rain(level),dpr,412,915,110).strokes[1];
+  const [dx,dy]=[b[2]-a[2],b[3]-a[3]], [sx,sy]=[a[4]-a[2],a[5]-a[3]];
+  assert.ok(Math.abs(sx*dy-sy*dx)<1e-6 && sx*dx+sy*dy>0,
+    "rain streak crosses its own direction of travel");
+  assert.ok(Math.abs(Math.hypot(sx,sy)-Math.hypot(3.2+4*level,9+9*level))<1e-6);
+}
