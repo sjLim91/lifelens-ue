@@ -1,0 +1,41 @@
+name: "LifeLens #1672 실제 제품 화면·정상 저장 복원"
+on:
+  push:
+    branches: [validation/k07-1672-real-app-20261227]
+    paths: ['Tools/validation/k07-app-entry.mjs', '.github/workflows/k07-1672-real-app.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  normal-entry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: 104a7f6cf491c46d3315c53aaf69c7f5b6e2d14e
+          path: public/lifelens-ue
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52052722144, github-token: '${{ github.token }}', path: exact}
+      - uses: actions/download-artifact@v4
+        with: {name: k07-1672-lesson-chrome-state, run-id: 52053301129, github-token: '${{ github.token }}', path: raw}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 실제 배포 Web의 일반 진입·Core 복원·정상 종료·재접속
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          test "$(git -C public/lifelens-ue rev-parse HEAD)" = 104a7f6cf491c46d3315c53aaf69c7f5b6e2d14e
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52052722144 --jq .head_sha)" = 3a6a6a65a342346a3d33503a13697b22e3b9644e
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -1)" = 3a6a6a65a342346a3d33503a13697b22e3b9644e
+          for name in lifelens_core.js lifelens_core.wasm; do src=$(find exact -name "$name" -print -quit); cp "$src" "public/lifelens-ue/runtime/$name"; done
+          mkdir -p out
+          printf '<!doctype html><meta charset="utf-8"><title>Disposable test origin</title>' > public/lifelens-ue/controlled-origin.html
+          google-chrome --version
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public > out/server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          node Tools/validation/k07-app-entry.mjs | tee out/boot.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: k07-1672-product-entry, path: out/, retention-days: 30}
