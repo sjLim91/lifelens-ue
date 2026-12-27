@@ -1,0 +1,77 @@
+name: D17 실제 2.5D 주민 선택·밀도별 표적 및 원화 대조
+on:
+  push:
+    branches: ['validation/d17-1676-native-chrome-dpr-1227']
+permissions:
+  contents: read
+jobs:
+  actual-selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: check
+      - uses: actions/checkout@v4
+        with:
+          ref: e46d9dbad645f5512ffbdb13f7ba8caaf41d6b0c
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: 4603293250e52d3d22c564f4470d6e2581e4b3c7
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: web/src
+      - uses: actions/checkout@v4
+        with:
+          ref: d168433c97a1053a8ce42fea441fbaf395cbe40d
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 고정한 제품·실자산·공개 Core 해시 및 실행 준비
+        run: |
+          set -eu
+          test "$(git -C stock rev-parse HEAD)" = e46d9dbad645f5512ffbdb13f7ba8caaf41d6b0c
+          test "$(git -C candidate rev-parse HEAD)" = 4603293250e52d3d22c564f4470d6e2581e4b3c7
+          test "$(git -C archive rev-parse HEAD)" = d168433c97a1053a8ce42fea441fbaf395cbe40d
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 1535d434a798b19a8d92b7e1a5857537705c6eeb
+          (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "0de1b3f1432f8af81ae474d1f138521956c8cfdd16952f8564ef4792d7d5a383  lifelens_core.wasm" | sha256sum --check)
+          npm --prefix stock/web ci --ignore-scripts --no-audit --no-fund
+          ln -s "$(pwd)/stock/web/node_modules" candidate/web/node_modules
+          for f in field vendor; do ln -s "$(pwd)/stock/web/public/$f" check/$f; done
+          cp archive/runtime/lifelens_core.{wasm,js} check/
+          mkdir -p check/out
+          node check/make.mjs
+      - name: 실제 Chrome 세 개 디스플레이 배율에서 같은 자연 월드 관찰·선택과 화면 확인
+        run: |
+          set -eu
+          cd check
+          python3 server.py >server.log 2>&1 & srv=$!
+          trap 'kill "$srv" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl -sf http://127.0.0.1:8179/ >/dev/null && break; sleep 1; done
+          chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --version >out/browser-version.txt
+          for d in 1 1.5 2; do
+            "$chrome" --headless=new --no-first-run --no-default-browser-check --force-device-scale-factor=$d --window-size=390,844 --user-data-dir="$RUNNER_TEMP/d17-profile-$d" "http://127.0.0.1:8179/?d=$d" >"chrome-$d.log" 2>&1 & pid=$!
+            trap 'kill "$pid" "$srv" 2>/dev/null || true' EXIT
+            for n in {1..180}; do test -f "out/pass-$d.json" && break; if test -f "out/error-$d.txt"; then cat "out/error-$d.txt"; exit 1; fi; kill -0 "$pid"; sleep 1; done
+            test -s "out/pass-$d.json"
+            kill "$pid"; wait "$pid" || true
+          done
+          node compare.mjs
+          (cd out && sha256sum *.png *.json >SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d17-natural-selection-native-dpr-chrome
+          path: |
+            check/out
+            check/chrome-*.log
+            check/server.log
+          retention-days: 30

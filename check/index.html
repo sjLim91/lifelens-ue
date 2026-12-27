@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>실제 현장 주민 선택 배율 대조</title><style>html,body{margin:0} canvas{position:absolute;left:0;top:0;width:390px;height:844px}</style><body><script type="module">
+const send=async(n,b)=>{if(!(await fetch('/out/'+n,{method:'POST',body:b})).ok)throw Error('archive error '+n)},eq=(v,m)=>{if(!v)throw Error(m)},digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+const d=Number(new URLSearchParams(location.search).get('d'));
+try{
+ const [S,B,{default:init}]=await Promise.all([import('./stock.mjs'),import('./candidate.mjs'),import('./lifelens_core.js')]),M=await init();
+ eq(window.devicePixelRatio===d,'Chrome DPR '+devicePixelRatio+' vs '+d);
+ const width=390,height=844,rows=[],sources=[],freeze=ms=>new Promise(r=>setTimeout(r,ms));
+ for(const [seed,minute,zoom] of [['874213954',480,.6],['17',521,1.5],['4242001',480,3.6]]){
+  const cl=new M.LifeLensWebClient(),bridge=new B.LifeLensCoreBridge(cl,()=>new M.LifeLensWebClient(),false),co=new B.ResidentContinuity(),sess=new B.WorldSession(bridge,co);
+  sess.createWorld(seed);sess.runMinutes(minute-480);let a=sess.refresh(true);const resident=a.residents.find(x=>x.alive!==false&&x.hasPosition);eq(resident,'no real resident'); 
+  const {gridCellsPerChunk:span,worldUnitsPerChunk:units}=B.WORLD_GRID_CONTRACT,x=Math.floor(resident.gridX/span),y=Math.floor(resident.gridY/span);
+  sess.moveObserver(x-a.centerX,y-a.centerY);const s=sess.refresh(true),save=sess.saveWorld(),replay=new M.LifeLensWebClient();eq(replay.restoreSnapshotBase64(save)&&replay.saveSnapshotBase64()===save,'save roundtrip mismatch');replay.delete();
+  const tag=seed+'-'+minute,hash=await digest(Uint8Array.from(atob(save),x=>x.charCodeAt(0))),opt={...s,worldMinute:minute,zoom,selectedResidentId:resident.id,paused:true,panX:(resident.gridX/span-x-.5)*units,panZ:(resident.gridY/span-y-.5)*units};
+  sources.push({tag,seed,minute,zoom,resident:resident.id,grid:[resident.gridX,resident.gridY],center:[x,y],hash,bytes:atob(save).length});
+  let rb;for(const [lane,mod] of [['stock',S],['candidate',B]]){
+   const c=document.createElement('canvas');document.body.appendChild(c);const rect=c.getBoundingClientRect(),ratio=Math.min(devicePixelRatio,mod.OBSERVER_CAMERA_CONTRACT.maxRenderDevicePixelRatio);eq(rect.width===width&&rect.height===height,'css canvas size');
+   c.width=Math.round(rect.width*ratio);c.height=Math.round(rect.height*ratio);
+   const ctx=c.getContext('2d',{willReadFrequently:true});let l,ring;
+   const ellipse=ctx.ellipse.bind(ctx),stroke=ctx.stroke.bind(ctx);
+   ctx.ellipse=(...a)=>{l=a.slice(0,4);return ellipse(...a)};ctx.stroke=(...a)=>{if(ctx.strokeStyle==='#fff2af')ring=[...l,ctx.lineWidth];return stroke(...a)};
+   const renderer=new mod.FieldObserverRenderer(c,new mod.ResidentContinuity(),()=>{});let stable=0,last;
+   for(let i=0;i<60;i++){renderer.draw(opt);const h=await digest(ctx.getImageData(0,0,c.width,c.height).data);stable=h===last?stable+1:0;last=h;if(i>=13&&stable>=6)break;await freeze(70);}
+   eq(stable>=6&&ring,'unsettled art or missing selected ring '+tag+' '+lane);
+   const origin=ring.slice(0,2).map(x=>x/ratio);
+   const markers=renderer.last.markers.filter(x=>x.kind==='resident').map(m=>({id:m.id,x:m.x/ratio,y:m.y/ratio,rad:m.radius/ratio,h:m.bodyHeight/ratio}));
+   const hits=[];for(let dy=-74;dy<=32;dy+=2)for(let dx=-38;dx<=38;dx+=2)hits.push(renderer.pickResident(origin[0]+dx+.317,origin[1]+dy+.123));
+   const selected=ctx.getImageData(0,0,c.width,c.height).data;await send(tag+'-'+d+'-'+lane+'.png',await new Promise(r=>c.toBlob(r)));const rCSS=ring.map(n=>n/ratio);
+   ring=undefined;renderer.draw({...opt,selectedResidentId:undefined});eq(ring===undefined,'unselected ring');
+   const plain=ctx.getImageData(0,0,c.width,c.height).data;
+   let px=null;if(lane==='stock')rb={selected,plain};else{px=0;let noRing=0;for(let i=0;i<selected.length;i+=4){if(selected[i]!==rb.selected[i]||selected[i+1]!==rb.selected[i+1]||selected[i+2]!==rb.selected[i+2])px++;if(plain[i]!==rb.plain[i]||plain[i+1]!==rb.plain[i+1]||plain[i+2]!==rb.plain[i+2])noRing++;}eq(noRing===0,'unselected pixel change: '+noRing);eq(d===1?px===0:px>0,'selected pixel change unexpected '+px);}
+   rows.push({tag,lane,d,rCSS,markers,hits,selectedSHA:await digest(selected),unselectedSHA:await digest(plain),diffSelected: px,stable});
+   renderer.dispose();c.remove();
+  }
+  eq(sess.saveWorld()===save,'render modified world');cl.delete();
+ }
+ await send('pass-'+d+'.json',JSON.stringify({passed:true,d,viewport:[390,844],userAgent:navigator.userAgent,rows,sources}));
+}catch(e){await send('error-'+d+'.txt',String(e.stack||e))}</script>
