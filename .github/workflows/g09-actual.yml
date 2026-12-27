@@ -1,0 +1,74 @@
+name: G09 고정 공개 Core 자연 강수·실제 2.5D 원화 비교
+on:
+  push:
+    branches: ['validation/g09-1659-current-actual-browser-1227']
+permissions:
+  contents: read
+jobs:
+  actual-weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: check
+      - uses: actions/checkout@v4
+        with:
+          ref: 20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: 2fe209b9a16a8ba996d3298d0bfecd2d25a4ce03
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: web/src
+      - uses: actions/checkout@v4
+        with:
+          ref: d168433c97a1053a8ce42fea441fbaf395cbe40d
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 고정한 제품·실자산·공개 Core 해시 및 실행 준비
+        run: |
+          set -eu
+          test "$(git -C stock rev-parse HEAD)" = 20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe
+          test "$(git -C candidate rev-parse HEAD)" = 2fe209b9a16a8ba996d3298d0bfecd2d25a4ce03
+          test "$(git -C archive rev-parse HEAD)" = d168433c97a1053a8ce42fea441fbaf395cbe40d
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 1535d434a798b19a8d92b7e1a5857537705c6eeb
+          (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "0de1b3f1432f8af81ae474d1f138521956c8cfdd16952f8564ef4792d7d5a383  lifelens_core.wasm" | sha256sum --check)
+          npm --prefix stock/web ci --ignore-scripts --no-audit --no-fund
+          ln -s "$(pwd)/stock/web/node_modules" candidate/web/node_modules
+          for f in field vendor; do ln -s "$(pwd)/stock/web/public/$f" check/$f; done
+          cp archive/runtime/lifelens_core.{wasm,js} check/
+          mkdir -p check/out
+          node check/make.mjs
+      - name: 휴대폰 화면 크기 실제 Chrome의 맑음·비·눈 대조
+        run: |
+          set -eu
+          cd check
+          python3 server.py >server.log 2>&1 & srv=$!
+          trap 'kill "$srv" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl -sf http://127.0.0.1:8179/ >/dev/null && break; sleep 1; done
+          chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --version >out/browser-version.txt
+          "$chrome" --headless=new --no-first-run --no-default-browser-check --window-size=390,844 --user-data-dir="$RUNNER_TEMP/g09-profile" 'http://127.0.0.1:8179/' >chrome.log 2>&1 & pid=$!
+          trap 'kill "$pid" "$srv" 2>/dev/null || true' EXIT
+          for n in {1..180}; do test -f out/pass.json && break; if test -f out/error.txt; then cat out/error.txt; exit 1; fi; kill -0 "$pid"; sleep 1; done
+          test -s out/pass.json
+          node -e 'const r=require("./out/pass.json");if(!r.pass||r.rows.length!==36||r.sources.length!==6)process.exit(1); console.log(r.sources.map(s=>[s.seed,s.m,s.environment.precipitationType,s.environment.precipitationIntensity01,s.hash])); console.log(r.rows.map(s=>[s.name,s.lines,s.cross,s.pixelsChanged]));'
+          (cd out && sha256sum *.png pass.json >SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g09-natural-rain-current-mobile-chrome
+          path: |
+            check/out
+            check/chrome.log
+            check/server.log
+          retention-days: 30
