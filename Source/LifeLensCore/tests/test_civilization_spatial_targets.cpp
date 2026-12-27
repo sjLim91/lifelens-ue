@@ -264,6 +264,51 @@ int main()
             haul.world().facilities.front(),MaterialKind::Wood);
         CHECK(demand && demand->delivered==0);
         CHECK(!haul.observeResidentCivilizationActivity(id).success);
+
+        // Work owns an approach to its facility with radius one. Under each
+        // Core entry path, expiry must not consume or reroute a different
+        // target, a different radius, or an existing physical emergency.
+        std::vector<GridPos> approach;
+        CHECK(buildCoreGroundRoute(origin.world,start,target,1,approach));
+        CHECK(approach.size()>=2);
+        const auto contact=approach.back(), prior=approach[approach.size()-2];
+        for(const int owner : {0,1,2}) for(const int mode : {0,1,2}){
+            auto st=delivery;
+            auto& project=st.world.facilities.front();
+            for(auto& req:project.requirements) req.delivered=req.required;
+            project.state=FacilityState::UnderConstruction;
+            project.constructionWork=0.5;
+            auto& rt=st.runtime.at(id);
+            rt.pos=prior;
+            rt.navigationHasTarget=true;rt.navigationTarget=owner==0?contact:target;
+            rt.navigationArrivalRadius=owner==2?1:0;
+            rt.navigationRoute={contact};rt.navigationRouteIndex=0;
+            if(owner==2){
+                rt.goal=Goal::Drink;
+                rt.plan={{ActionType::EmergencyUse,0,4}};rt.actionIndex=0;
+            }
+            auto& pending=rt.pendingContext;
+            pending.issuedMinute=st.world.minute-120;
+            pending.civilization.facilityAction=FacilityBuildAction::Work;
+            pending.civilization.material=MaterialKind::Unknown;
+            pending.civilization.quantity=0;pending.civilization.facilityWork=2.0;
+            Simulation sim(Seed,Population);
+            CHECK(sim.restoreSnapshot(st,&error));
+            if(mode!=0) sim.setExternalPhysicalExecution(true);
+            if(mode==2) CHECK(!sim.completeExternalContextAction(id,pending.token,prior));
+            else sim.step();
+            auto final=sim.captureSnapshot();
+            const auto& r=final.runtime.at(id);
+            CHECK(!r.pendingContext.active()&&sameGridPos(r.pos,prior));
+            CHECK(r.navigationHasTarget&&sameGridPos(r.navigationTarget,rt.navigationTarget));
+            CHECK(r.navigationArrivalRadius==rt.navigationArrivalRadius);
+            CHECK(r.navigationRoute.size()==1&&sameGridPos(r.navigationRoute[0],contact));
+            CHECK(r.navigationRouteIndex==0);
+            CHECK(r.plan.size()==rt.plan.size());
+            if(owner==2) CHECK(r.plan[0].type==ActionType::EmergencyUse&&r.plan[0].remainingTicks==4);
+            CHECK(final.world.facilities.front().constructionWork==project.constructionWork);
+            CHECK(st.world.characters.front().civilization.craftingSkill==final.world.characters.front().civilization.craftingSkill);
+        }
     }
 
 
