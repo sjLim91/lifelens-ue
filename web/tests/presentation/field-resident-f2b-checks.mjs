@@ -10,6 +10,47 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
   const {figureMotion,cycleFrames}=source('render/field-figure-motion.ts');
   const {fieldFigureCondition}=source('render/field-resident-presentation.ts');
+  test('D08 real material preparation for a personal design record braces and inscribes, not a finished tablet',()=>{
+    const {gestureFor,sampleGesture}=source('render/field-figure-gesture.ts');
+    const id='15171401966717868459',p={kind:'Civilization',active:true,phase:'Interacting',
+      civilizationIntent:'Experiment',civilizationExperiment:'RecordArtifact',civilizationTechnique:'None',
+      contextActionToken:'5284',civilizationResourceNode:id,civilizationItem:'RecordTablet',
+      civilizationMaterial:'Wood',civilizationQuantity:1,durationTicks:7,issuedMinute:112965,
+      hasTargetGrid:false,hasObjectTarget:false,facilityId:'0',facilityAction:'None'};
+    const give=(material,extra={})=>({alive:true,hasPosition:true,gridX:517,gridY:364,presentation:{...p,civilizationMaterial:material},
+      civilization:{inventory:[{item:'RawMaterial',material,quantity:5}],
+        invention:{techniques:[{designId:id,reproducible:true}]}},...extra});
+    for(const material of ['Wood','Clay']){
+      const r=give(material),a=fieldResidentAction(r,517,364);
+      assert.deepEqual(a,{pose:'craft',tool:null});
+      assert.equal(gestureFor(a.pose,r.presentation),'inscribe');
+    }
+    for(const delta of [{civilizationIntent:'Idle'},{phase:'Moving'},{active:false},{contextActionToken:'0'},
+      {contextActionToken:'18446744073709551616'},{civilizationResourceNode:'99'},{civilizationItem:'RawMaterial'},
+      {civilizationQuantity:0},{civilizationMaterial:'Stone'},{hasTargetGrid:true},{hasObjectTarget:true},
+      {facilityId:'9'},{durationTicks:0},{civilizationExperiment:'ReadArtifactRecord'}]){
+      const r=give('Wood',{presentation:{...p,...delta}});
+      assert.equal(fieldResidentAction(r,517,364).pose,'idle');
+    }
+    for(const extra of [{alive:false},{hasPosition:false},{civilization:undefined},
+      {civilization:{inventory:[],invention:{techniques:[{designId:id,reproducible:true}]}}},
+      {civilization:{inventory:[{item:'RawMaterial',material:'Wood',quantity:1}],invention:{techniques:[{designId:id,reproducible:false}]}}}])
+      assert.equal(fieldResidentAction(give('Wood',extra),517,364).pose,'idle');
+    assert.equal(fieldResidentAction(give('Wood'),518,364).pose,'idle');
+    const motion=new FieldResidentMotion(),writer=give('Wood',{id:'4'});
+    assert.equal(motion.frame(writer,517,364,300).step,0);
+    assert.ok(motion.frame(writer,517,364,700).step>0);
+    motion.frame({...writer,presentation:{...p,contextActionToken:'0'}},517,364,800);
+    assert.equal(motion.frame({...writer,presentation:{...p,contextActionToken:'5285'}},517,364,1000).step,0);
+    assert.equal(gestureFor('idle',p),undefined);
+    assert.deepEqual(sampleGesture('inscribe',0),sampleGesture('inscribe',1));
+    for(let row=0;row<8;row++){
+      const frames=[0,.32,.68].map(phase=>figureMotion({pose:'craft',row,phase,gesture:'inscribe',stage:'Adult',female:true,wrap:false}));
+      for(const side of ['near','far'])assert.deepEqual(frames[0][side].foot,frames[2][side].foot);
+      assert.notDeepEqual(frames[0].near.hand,frames[1].near.hand);
+      assert.notDeepEqual(frames[1].near.hand,frames[2].near.hand);
+    }
+  });
   test('D05 visual condition follows only observed mood, health and gestational parent stage',()=>{
     const r={alive:true,lifeStage:'Adult',emotion:{valence:.65},
       pregnancy:{role:'GestationalParent',stage:'ThirdTrimester'}};

@@ -2,6 +2,8 @@ import { resolveResidentSemanticMotion } from './resident-semantic-motion';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { formingPottery } from './field-figure-gesture';
 import { residentPortableRepair } from './resident-portable-repair';
+import { ownedMaterialUnits } from './production-material-presentation';
+import { isPortableRepairId as positiveU64 } from '../runtime/portable-repair-evidence';
 import { residentLifeStageForAge } from './resident-life-presentation';
 import { residentHuntPrey } from './resident-hunt-presentation';
 import type { PhysicalArtifact, Resident, ResidentPresentationDirective, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
@@ -142,6 +144,21 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
     if(motion==='talk'||motion==='comfort'||motion==='reconcile'||motion==='interact')
       return {pose:'talk',tool:null};
     return none;
+  }
+  if(p.civilizationExperiment==='RecordArtifact'){
+    // This subtype requests one unit of wood/clay for the maker's own
+    // design. An issued attempt is not a paid or completed tablet.
+    const material=p.civilizationMaterial;
+    if(resident.alive!==true||resident.hasPosition!==true||resident.gridX!==x||resident.gridY!==y
+      ||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||p.civilizationIntent!=='Experiment'
+      ||p.civilizationTechnique!=='None'||p.civilizationItem!=='RecordTablet'
+      ||p.civilizationQuantity!==1||(material!=='Wood'&&material!=='Clay')
+      ||p.hasTargetGrid!==false||p.hasObjectTarget!==false||p.facilityId!=='0'||p.facilityAction!=='None'
+      ||!positiveU64(p.contextActionToken)||!positiveU64(p.civilizationResourceNode)
+      ||typeof p.durationTicks!=='number'||!Number.isSafeInteger(p.durationTicks)||p.durationTicks<=0
+      ||!resident.civilization?.invention?.techniques?.some(t=>t.designId===p.civilizationResourceNode&&t.reproducible===true)
+      ||ownedMaterialUnits(resident.civilization.inventory,material)<1)return none;
+    return {pose:'craft',tool:null};
   }
   if(formingPottery(p))return {pose:'craft',tool:null};
   if (p.civilizationIntent==='Hunt') {
