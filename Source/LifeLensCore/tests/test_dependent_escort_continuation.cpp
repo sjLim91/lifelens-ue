@@ -5,6 +5,7 @@
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/CoreNavigation.h"
+#include "lifelens/ResidentGatherAssessment.h"
 #include "LegacySnapshotCombinations.h"
 using namespace lifelens;
 #define CHECK(x) do {if(!(x)){std::cerr<<__LINE__<<": "<<#x<<"\n";return 1;}}while(false)
@@ -424,6 +425,76 @@ int main(){
             &&encodeSimulationSnapshot(replay.captureSnapshot(),schoolAgeReplayedBytes)
             &&schoolAgeBytes==schoolAgeReplayedBytes;
     };
+    // Route-valid is not the same as affordable. At pickup an outbound token
+    // gets a fresh parenting deadline; movement starts on the following tick.
+    // Use real ground and real movement intervals, not a fixed cells/minute.
+    for(const bool injured:{false,true}){
+        auto model=escortedSnapshot;
+        auto& carrier=model.world.characters.front();
+        if(injured) carrier.health.injurySeverity=0.85;
+        for(const int arrival:{parentingDeadline-1,parentingDeadline}){
+            bool found=false;
+            GridPos pit{};
+            for(int tick=0;tick<6&&!found;++tick){
+                model.world.minute=contactMinute+tick;
+                for(int length=1;length<=SettlementServiceRadiusGrid&&!found;++length){
+                    for(const GridPos dir:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+                        const GridPos end{escortHome.x+length*dir.x,escortHome.y+length*dir.y};
+                        std::vector<GridPos> route;
+                        if(!coreGroundTraversable(model.world,end)
+                           ||!buildCoreGroundRoute(model.world,escortHome,end,0,route)
+                           ||static_cast<int>(route.size())!=length) continue;
+                        if(residentGatherTravelMinutes(model.world,carrier,escortHome,route)!=arrival) continue;
+                        found=true;
+                        pit=end;
+                        break;
+                    }
+                }
+            }
+            CHECK(found);
+            model.world.primitiveSanitationSites.front().pos=pit;
+            model.nextContextActionToken=pendingBirthday.nextContextActionToken;
+            auto& action=model.runtime.at(escortParent).pendingContext;
+            action=admittedApproach;
+            action.issuedMinute=model.world.minute;
+            action.targetPos=escortHome;
+            const bool affordable=arrival<parentingDeadline;
+            Simulation bounded(1),reloaded(2);
+            CHECK(roundTrip(model,bounded,reloaded));
+            bounded.step();reloaded.step();
+            CHECK(sameBytes(bounded,reloaded));
+            const auto pickup=bounded.captureSnapshot();
+            const auto& selected=pickup.runtime.at(escortParent);
+            CHECK(selected.dependentEscort.active()==affordable);
+            CHECK(pickup.world.primitiveSanitationSites.front().useCount==0);
+            CHECK(sameGridPos(pickup.runtime.at(escortedChild.id).pos,escortHome));
+            if(!affordable){
+                // Reject only this destination. The existing in-person outdoor
+                // settlement must consume bladder need and leave actual waste.
+                const auto& residues=pickup.world.environmentalResidues.all();
+                CHECK(!residues.empty()&&residues.back().sourceCharacter==escortedChild.id);
+                CHECK(sameGridPos(residues.back().pos,escortHome)
+                    &&residues.back().radiusTiles==DefaultPhysiologyBalance.outdoorToiletResidueRadiusTiles);
+                CHECK(findCharacter(bounded,escortedChild.id)->needs.bladder<escortedChild.needs.bladder);
+                auto alternative=model;
+                auto near=childPit;
+                ++near.id;
+                alternative.world.primitiveSanitationSites.push_back(near);
+                Simulation second(1);
+                CHECK(second.restoreSnapshot(alternative));
+                second.step();
+                CHECK(second.captureSnapshot().runtime.at(escortParent).dependentEscort.site==near.id);
+            }else{
+                CHECK(selected.pendingContext.sanitationSiteId==childPit.id);
+                for(int i=0;i<arrival;++i){bounded.step();reloaded.step();}
+                CHECK(sameBytes(bounded,reloaded));
+                const auto result=bounded.captureSnapshot();
+                CHECK(result.world.primitiveSanitationSites.front().useCount==1);
+                CHECK(sameGridPos(result.runtime.at(escortedChild.id).pos,pit));
+            }
+        }
+    }
+
     for(const bool expiredAtContact:{false,true}){
         auto fixture=schoolAge;
         fixture.world.minute=contactMinute;

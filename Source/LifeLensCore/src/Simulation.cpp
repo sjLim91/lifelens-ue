@@ -1693,11 +1693,14 @@ bool Simulation::advancePendingContext(
                     SettlementServiceRadiusGrid,
                     [&](GridPos candidate){
                         sanitationRoute.clear();
-                        return (sameGridPos(runtime.pos,candidate)
-                                || coreGroundTraversable(world_,candidate))
-                            && buildCoreGroundRoute(
-                                world_,runtime.pos,candidate,0,
-                                sanitationRoute);
+                        if(sameGridPos(runtime.pos,candidate)) return true;
+                        if(!coreGroundTraversable(world_,candidate)
+                           || !buildCoreGroundRoute(world_,runtime.pos,candidate,0,sanitationRoute))
+                            return false;
+                        // Pickup takes this tick. The same terrain/health clock
+                        // must permit arrival before the fresh outbound token expires.
+                        return residentGatherTravelMinutes(world_,actor,runtime.pos,sanitationRoute)
+                            < contextActionTimeoutMinutes(pending.kind);
                     });
             if(site!=nullptr && !sameGridPos(runtime.pos,site->pos)){
                 pending.sanitationSiteId=site->id;
