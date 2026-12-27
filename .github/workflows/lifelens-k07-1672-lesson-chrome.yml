@@ -1,0 +1,42 @@
+name: "LifeLens k07-1672-lesson 정상 Chromium·원본 저장"
+on:
+  push:
+    branches: [validation/k07-1672-lesson-only-chrome]
+    paths: ['Tools/validation/k07-lesson-only/**', '.github/workflows/lifelens-k07-1672-lesson-chrome.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/validation/k07-lesson-only
+            Source/LifeLensCore
+      - name: 정확한 후보 소스 트리 및 원본 공식 런타임 확인
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = "f37fcdce520e22f6d3baaec0911ddb1efc85617d"
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -1)" = "3a6a6a65a342346a3d33503a13697b22e3b9644e"
+          for entry in '52052440543 5028e22906a20c299f6e346f37286b9760f09fd6' '52052722144 3a6a6a65a342346a3d33503a13697b22e3b9644e'; do
+            set -- $entry
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52052440543, github-token: '${{ github.token }}', path: public}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52052722144, github-token: '${{ github.token }}', path: candidate}
+      - name: 원본 및 후보 정상 Chromium·공식 C++ 코덱 대조
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          python3 Tools/validation/k07-lesson-only/proof.py
+          g++ -std=c++17 -O0 -ffp-contract=off -ISource/LifeLensCore/include Tools/validation/k07-lesson-only/check.cpp Source/LifeLensCore/src/SimulationSnapshotCodec.cpp -o /tmp/check-saves
+          /tmp/check-saves | tee k07-lesson-results/decoded.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: k07-1672-lesson-chrome-state, path: k07-lesson-results/, retention-days: 30}
