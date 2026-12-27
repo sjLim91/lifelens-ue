@@ -211,6 +211,7 @@ function fieldTendHeading(
 interface MotionMemory {
   path?:Crossing & {heading?:FieldFacing};
   coreSample?:CoreMotionSample;
+  inscription?:{token:string;started:number};
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
   woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
   observedCargoKey?:string;observedCargoMotion?:string;observedCargoMinute?:number;
@@ -384,7 +385,16 @@ export class FieldResidentMotion {
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))
       facing=fieldHeading(target.x-x,target.y-y)??facing;
-    const phaseTime=action.pose==='wash'&&washObservedAt!==undefined?nowMs-washObservedAt:nowMs;
+    let phaseTime=action.pose==='wash'&&washObservedAt!==undefined?nowMs-washObservedAt:nowMs;
+    if(action.pose==='craft'&&p?.civilizationExperiment==='RecordArtifact'&&p.contextActionToken){
+      const memory=this.positions.get(r.id);
+      if(memory){
+        const started=fresh&&prev?.inscription?.token===p.contextActionToken
+          ?prev.inscription.started:nowMs;
+        memory.inscription={token:p.contextActionToken,started};
+        phaseTime=nowMs-started;
+      }
+    }
     if(action.pose!=='idle') return {
       facing,pose:action.pose,
       // Repeating motion is presentation only, and exists exclusively while
