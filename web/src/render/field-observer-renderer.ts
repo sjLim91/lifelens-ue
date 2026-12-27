@@ -470,7 +470,7 @@ export function paintFieldWorld(
     const size=(adultHeight/1.35)
       *fieldLifeStageScale(resident);
     const marker:FieldMarker={kind:'resident',id:resident.id,
-      x:p.x,y:p.y-6,bodyHeight:size*1.27,radius:15+size*.22};
+      x:p.x,y:p.y-6*ratio,bodyHeight:size*1.27,radius:15*ratio+size*.22};
     const selected=resident.id===options.selectedResidentId;
     const label=selected?formatResidentName(resident.name):undefined;
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
@@ -694,9 +694,9 @@ export function paintFieldWorld(
     if(!item.selected||!item.marker)continue;
     // Draw after scenery to keep the selected Core target readable even
     // when the real foliage would otherwise hide the observation marker.
-    ctx.strokeStyle='#fff2af';ctx.lineWidth=2.8;ctx.beginPath();
-    ctx.ellipse(item.x,item.y,Math.max(11,item.w*.52),
-      Math.max(5,item.w*.18),0,0,Math.PI*2);ctx.stroke();
+    const ringY=Math.max(5*ratio,item.w*.18);
+    ctx.strokeStyle='#fff2af';ctx.lineWidth=2.8*ratio;ctx.beginPath();
+    ctx.ellipse(item.x,item.y,Math.max(11*ratio,item.w*.52),ringY,0,0,Math.PI*2);ctx.stroke();
     if(item.label){
       // Keep the label and outline the same CSS size on denser canvases.
       ctx.font=`bold ${12*ratio}px sans-serif`;ctx.textAlign='center';
@@ -712,7 +712,7 @@ export function paintFieldWorld(
         const minY=ink.actualBoundingBoxAscent+pad,maxY=height-ink.actualBoundingBoxDescent-pad;
         if(minX<=maxX)labelX=Math.max(minX,Math.min(maxX,labelX));
         // If the head is clipped, put the name just past the ground ring.
-        if(labelY<minY&&minY<=maxY)labelY=Math.min(maxY,item.y+Math.max(5,item.w*.18)+minY);
+        if(labelY<minY&&minY<=maxY)labelY=Math.min(maxY,item.y+ringY+minY);
       }
       ctx.strokeText(item.label,labelX,labelY);
       ctx.fillText(item.label,labelX,labelY);

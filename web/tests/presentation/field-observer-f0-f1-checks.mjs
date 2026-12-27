@@ -201,6 +201,35 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('D17 selected ground ring and resident touch geometry stay fixed in CSS space',()=>{
+    for(const zoom of [.6,1,3.6]){
+      let reference;
+      for(const ratio of [1,1.5,2]){
+        const camera={...view,width:390*ratio,height:844*ratio,zoom};
+        const {ctx}=fakeCtx();
+        let ellipse,ring;
+        ctx.ellipse=(...values)=>{ellipse=values;};
+        ctx.stroke=()=>{if(ctx.strokeStyle==='#fff2af')ring=[...ellipse.slice(0,4),ctx.lineWidth];};
+        const {markers}=paintFieldWorld(ctx,camera,options(env(),{pixelRatio:ratio,zoom}),
+          new ResidentContinuity(),{draw:()=>true});
+        const marker=markers.find(m=>m.kind==='resident'&&m.id===resident.id);
+        assert.ok(ring&&marker);
+        const picker=Object.assign(Object.create(FieldObserverRenderer.prototype),{
+          canvas:{...camera,getBoundingClientRect:()=>({width:390,height:844,left:13,top:17})},
+          last:{markers},
+        });
+        const css=[...ring,marker.x,marker.y,marker.radius,marker.bodyHeight].map(x=>x/ratio);
+        reference??=css;
+        for(let i=0;i<css.length;i++)assert.ok(Math.abs(css[i]-reference[i])<1e-7,
+          'selection geometry in CSS pixels must stay equal at '+ratio+'x (component '+i+')');
+        const [, , , , ,mx,my,r,h]=reference;
+        for(const [dx,dy,expected] of [[r-.1,0,resident.id],[r+.1,0,null],
+          [0,-h-r+.1,resident.id],[0,-h-r-.1,null],[0,r-.1,resident.id],[0,r+.1,null]])
+          assert.equal(picker.pickResident(13+mx+dx,17+my+dy),expected);
+      }
+    }
+  });
+
   test('G04 visible selected resident name stays inside panned canvas without moving selection',()=>{
     const {createFieldProjection}=source('render/field-projection.ts');
     const selected={...resident,name:'Seoyun'};
@@ -217,7 +246,7 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
         const marker=result.markers.find(o=>o.id===selected.id);
         assert.ok(body&&marker);
         assert.ok(Math.abs(marker.x-x)<1e-8);
-        assert.ok(Math.abs(marker.y-(y-6))<1e-8);
+        assert.ok(Math.abs(marker.y-(y-6*ratio))<1e-8);
         return {label:ops.find(o=>o[0]==='strokeText'&&o[1]==='서윤'),body};
       };
       for(const x of [8*ratio,camera.width-8*ratio]){
