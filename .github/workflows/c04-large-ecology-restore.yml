@@ -1,32 +1,38 @@
-name: C04 자연 100일 복원 시간 편차 원인 분리
-on: {push: {branches: [validation/c04-natural100-paired]}}
-permissions: {contents: read,actions: read}
+name: C04 현행 K07·E13 Core 대표 저장 재생
+on: {push: {branches: [validation/c04-k07-e13-replay]}}
+permissions: {contents: read, actions: read}
 jobs:
-  same:
+  pair:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 'd168433c97a1053a8ce42fea441fbaf395cbe40d', path: release, sparse-checkout: runtime, persist-credentials: false}
+        with: {ref: d168433c97a1053a8ce42fea441fbaf395cbe40d, path: release, sparse-checkout: runtime, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 2b595e0895f193b9b8df94948991d2c8575d5b3b, path: k02, sparse-checkout: Tools/validation/a14-settle-1644, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: 같은 자연 월드 100일 원본 생성·정확한 공식 head 연결
+      - name: 자연 100일·기존 동행 입력과 두 정확한 공식 WASM
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail
-          mkdir -p inputs proof
-          node Tools/validation/c04-ordered/inputs.mjs
-          sha256sum inputs/day100.bin
-          for row in 'stock 52052440543 5028e22906a20c299f6e346f37286b9760f09fd6' 'candidate 52053924484 6deb0bde9aa4fb7dff35f22ad77921ab2897689d';do
-            set -- $row
+          mkdir -p proof inputs; node Tools/validation/c04-ordered/inputs.mjs
+          for item in 'candidate 52053924484 6deb0bde9aa4fb7dff35f22ad77921ab2897689d' 'current 52055680182 57d4400cf64a5c40567fbd5c68ee1b11817fd5d2'; do
+            set -- $item
             test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .head_sha)" = "$3"
+            for i in $(seq 1 65); do
+              s="$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .status)"
+              if test "$s" = completed; then break; fi
+              sleep 8
+            done
             test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .conclusion)" = success
             gh run download "$2" --repo "$GITHUB_REPOSITORY" --name lifelens-web-runtime --dir "$1"
+            test "$(tr -d '\r\n' < "$1/RUNTIME_COMMIT.txt")" = "$3"
           done
-      - name: 신선한 Chrome 8개에서 첫 복원 및 교대 ABBA/BAAB 16블록
-        run: python3 Tools/validation/c04-ordered/chrome.py
+      - name: 실제 전체 코덱 복원·재저장·1분 뒤 상대 바이트와 과거 기록 대조
+        run: node Tools/validation/c04-ordered/integration-replay.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c04-natural-100d-paired, path: proof/, retention-days: 30}
+        with: {name: c04-k07-e13-replay, path: proof/, retention-days: 30}
