@@ -1,0 +1,52 @@
+name: E06/E09 실제 자원 관찰 Chromium
+on:
+  push:
+    branches: [validation/e06-e09-visible-owner]
+    paths: ['Tools/validation/e06-e09-owner-observer/**', '.github/workflows/e06-e09-owner-observer.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 59cba13b5acb9d5ce5e1c0c3459d3f79cf314671, path: product, persist-credentials: false}
+      - name: Verify official Web WASM for both exact product commits
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          for pair in '52057641654 6211174057b61bd18bad33d0d5dacac98c1e3e58' '52057665879 59cba13b5acb9d5ce5e1c0c3459d3f79cf314671'; do
+            set -- $pair
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
+            for n in $(seq 1 80); do
+              state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .status)"
+              if [ "$state" = completed ]; then break; fi
+              sleep 10
+            done
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52057641654, github-token: '${{ github.token }}', path: baseline/runtime}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52057665879, github-token: '${{ github.token }}', path: candidate/runtime}
+      - name: Build the product CoreBridge and WorldSession with the existing lockfile
+        working-directory: product/web
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run generate:core-contract
+          cp ../../Tools/validation/e06-e09-owner-observer/entry.ts src/entry-acceptance.ts
+          ./node_modules/.bin/esbuild src/entry-acceptance.ts --bundle --format=esm --platform=browser --target=es2022 '--define:import.meta.env.BASE_URL="./"' '--define:__LIFELENS_RUNTIME_READER_FLOOR__=""' --outfile=../../owner-entry.js
+      - name: Normal Chromium, actual product loader, restored camera session, replay
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          python3 Tools/validation/e06-e09-owner-observer/runner.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e06-e09-1689-real-observer-chromium
+          path: observer-owner-results/
+          retention-days: 30
