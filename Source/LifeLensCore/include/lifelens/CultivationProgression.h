@@ -64,6 +64,18 @@ inline double cultivationClamp01(double value)
     return std::max(0.0,std::min(1.0,value));
 }
 
+inline double cultivationSoilFertility01(const ContinuousEcologySample& ecology)
+{
+    const double flatness=cultivationClamp01(1.0-ecology.slope01);
+    const double soilTexture=cultivationClamp01(
+        0.46*ecology.grassCoverage01
+        +0.24*ecology.moisture01
+        +0.18*ecology.waterInfluence01
+        +0.12*(1.0-ecology.rockCoverage01));
+    return cultivationClamp01(
+        soilTexture*(0.40+0.60*flatness));
+}
+
 inline CultivationEnvironmentObservation observeCultivationEnvironment(
     const World& world,
     GridPos pos,
@@ -78,14 +90,7 @@ inline CultivationEnvironmentObservation observeCultivationEnvironment(
     const SimulationCalendarObservation calendar=
         deriveSimulationCalendar(minute);
 
-    const double flatness=cultivationClamp01(1.0-ecology.slope01);
-    const double soilTexture=cultivationClamp01(
-        0.46*ecology.grassCoverage01
-        +0.24*ecology.moisture01
-        +0.18*ecology.waterInfluence01
-        +0.12*(1.0-ecology.rockCoverage01));
-    result.fertility01=cultivationClamp01(
-        soilTexture*(0.40+0.60*flatness));
+    result.fertility01=cultivationSoilFertility01(ecology);
 
     result.naturalMoisture01=cultivationClamp01(
         0.42*ecology.moisture01
@@ -122,7 +127,7 @@ inline bool cultivationTerrainSuitable(const World& world,GridPos pos)
        || ecology.biome==ContinuousEcologyBiome::Wetland
        || ecology.biome==ContinuousEcologyBiome::RockyHighland) return false;
     if(ecology.slope01>0.56 || ecology.rockCoverage01>0.72) return false;
-    return observeCultivationEnvironment(world,pos,world.minute).fertility01>=0.24;
+    return cultivationSoilFertility01(ecology)>=0.24;
 }
 
 inline bool cultivatedPlotSiteBlocked(
