@@ -6,16 +6,16 @@ for(const mode of ['base','candidate']){
  const probe=async c=>{const original=c.saveSnapshotBase64(),s=await hash(bytes(original)),d=new m.LifeLensWebClient();A(d.restoreSnapshotBase64(original)&&d.saveSnapshotBase64()===original,'snapshot immediate');d.runMinutes(1);c.runMinutes(1);A(d.saveSnapshotBase64()===c.saveSnapshotBase64(),'continuous vs restored +1');d.delete();return s};
  for(const arm of ['before','issued','normal']){
  const input=new Uint8Array(await(await fetch('/input/'+arm+'.bin')).arrayBuffer()),c=new m.LifeLensWebClient();A(c.restoreSnapshotBase64(b64(input)),'original valid saved bytes '+arm);
- const stop=arm==='before'?100:arm==='issued'?1:8;let builtAt=-1;
+ const stop=arm==='before'?100:arm==='issued'?2:8;let builtAt=-1;
  for(let dt=0;dt<=stop;dt++){
  const w=JSON.parse(c.worldOverviewJson()),rr=JSON.parse(c.residentRuntimeJson()).residents.find(x=>x.id==='1'),p=rr.presentation,fs=JSON.parse(c.civilizationWorldJson(0)).facilities;
  const tgt=fs.find(x=>x.kind==='CultivatedPlot' && x.gridX===-846 && x.gridY===-218);
- const bad=fs.find(x=>x.kind==='CultivatedPlot' && x.gridX===-873 && x.gridY===-227);
+ const bad=fs.find(x=>x.kind==='CultivatedPlot' && x.gridX===-873 && (x.gridY===-224||x.gridY===-227));
  const state=await probe(c);const row={mode,arm,dt,minute:w.minute,state,x:rr.gridX,y:rr.gridY,target:[p.targetGridX,p.targetGridY],token:p.contextActionToken,kind:rr.activityKind,phase:p.phase,facility:tgt?{id:tgt.id,state:tgt.state,paid:tgt.deliveredMaterialUnits,work:tgt.constructionWork,crop:tgt.cropPlanted}:null,bad:!!bad};
- if(arm!=='before'||[0,1,2,5,10,20,30,40,43,44,45,47,50,60,80,100].includes(dt)||tgt&&builtAt<0)rows.push(row);
- if(arm==='before'){
- if(dt===1){A(p.contextActionToken==='1','self-issued: '+JSON.stringify(row));A(p.targetGridX===(mode==='base'?-873:-846)&&p.targetGridY===(mode==='base'?-227:-218),'issued chosen site: '+JSON.stringify(row));}
- if(dt===2&&mode==='base')A(p.contextActionToken!=='1'&&!bad&&rr.gridX===-864&&rr.gridY===-224,'unreachable token ends without building');
+ if(arm!=='before'||[0,1,2,3,5,10,20,30,40,43,44,45,47,50,60,80,100].includes(dt)||tgt&&builtAt<0)rows.push(row);
+ if(arm==='issued'){if(dt<2)A(p.contextActionToken==='1'&&p.targetGridX===-873&&p.targetGridY===-227,'old dry blocked site/issued token preserved');else A(p.contextActionToken!=='1'&&!bad,'old unreachable plan closes');} if(arm==='before'){
+ if(dt===1){A(p.contextActionToken==='1','self-issued: '+JSON.stringify(row));A(p.targetGridX===(mode==='base'?-873:-846)&&p.targetGridY===(mode==='base'?-224:-218),'issued chosen site: '+JSON.stringify(row));}
+ if(dt===3&&mode==='base')A(p.contextActionToken!=='1'&&!bad&&rr.gridX===-864&&rr.gridY===-224,'unreachable token ends without building');
  if(tgt&&builtAt<0){builtAt=w.minute;if(mode==='candidate')A(Math.max(Math.abs(rr.gridX-tgt.gridX),Math.abs(rr.gridY-tgt.gridY))<=1&&!tgt.active&&!tgt.cropPlanted&&tgt.constructionWork===0&&tgt.deliveredMaterialUnits===0,'actual paid travel then only plan: '+JSON.stringify(row));}
  A(!bad,'no distant false facility');
  }
