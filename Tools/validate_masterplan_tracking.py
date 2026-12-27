@@ -6,9 +6,9 @@ import argparse
 from collections import Counter
 import hashlib
 import json
-import subprocess
 from pathlib import Path
 import re
+import subprocess
 
 PLAN_ROW = re.compile(r"^\|\s*(M\d+-\d+)\s*\|")
 TRACK_ROW = re.compile(r"^\|\s*\[([ x])\]\s*\|\s*\*\*(M\d+-\d+)\*\*\s*\|")
@@ -295,6 +295,8 @@ def design_rows(progress):
     start = lines.index(header) + 2
     if lines[start - 1:start] != ["|---|---|---|---|---|"]:
         raise ValueError("malformed design header")
+    if lines[start + 152:start + 153] != [""]:
+        raise ValueError("expected exactly 152 design rows")
     seen = set()
     for i, line in enumerate(lines):
         if not start <= i < start + 152:
@@ -319,11 +321,12 @@ def _design_index(rows, progress):
         tasks[unit] = kind
         if "전체 인수 근거" in scope:
             match = DECLARATION.search(scope)
-            if scope.count("전체 인수 근거") != 1 or not match:
+            if (scope.count("전체 인수 근거") != 1 or not match
+                    or re.search(r"전체 인수[^.]{0,20}(?:아님|취소|철회|미완|보류|불가|반려)", scope)):
                 raise ValueError(f"ambiguous or invalid acceptance evidence: {unit}")
             # Issue and PR URLs can address the very same conversation comment.
             citation = match[1].split("#")[1]
-            if citation in citations:
+            if citation in citations or scope.count(f"#{citation})") != 1:
                 raise ValueError(f"duplicate acceptance citation: {unit}")
             citations.add(citation)
             declarations[unit] = match[1]
@@ -357,7 +360,7 @@ def design_index(progress):
     return active, owners, set(declarations)
 
 
-def verify_review(progress, spec, active):
+def _review_rows(rows, spec, active):
     """Bind the dated review to the approved rows, including their dependencies."""
     gates = {}
     for line_no, line in enumerate(spec.splitlines(), 1):
@@ -366,25 +369,32 @@ def verify_review(progress, spec, active):
         unit, wave, refs, name, deps, gate = [s.strip() for s in line.split("|")[1:-1]]
         if unit in gates or not gate:
             raise ValueError(f"invalid design gate {unit}")
-        gates[unit] = (line_no, refs, deps)
-    counts, checked = Counter(), set()
-    for _, unit, refs, kind, deps, scope in design_rows(progress):
+        gates[unit] = (line_no, refs, deps, name, gate, wave.endswith(("조건", "보류")))
+    checked = {}
+    for _, unit, refs, kind, deps, scope in rows:
         if unit not in gates:
             raise ValueError(f"unknown design unit: {unit}")
+        number, expected_refs, expected_deps, name, gate, deferred = gates[unit]
+        if ((refs, deps) != (expected_refs, expected_deps) or not scope.startswith(name)
+                or (kind == "보류") != deferred):
+            raise ValueError(f"design scope mismatch: {unit}")
         if unit not in active:
             continue
-        number, expected_refs, expected_deps = gates[unit]
         markers = re.findall(r"\*\*12/25 대조 · (일부 확인|간접 근거|조건 불일치)\*\*", scope)
-        if (len(markers) != 1 or (refs, deps) != (expected_refs, expected_deps)
+        if (len(markers) != 1 or scope.count("**12/25 대조 · ") != 1
                 or scope.count("[인수 조건]") != 1
                 or f"[인수 조건]({REVIEW_URL}#L{number})" not in scope
                 or not re.search(r"근거 \[[^\]]+\]\(" + re.escape(REPO) + r"/[^()\s]+\)", scope)):
             raise ValueError(f"review evidence missing or mismatched: {unit}")
-        counts[markers[0]] += 1
-        checked.add(unit)
-    if checked != active or len(gates) != 152:
+        checked[unit] = {"name": name, "gate": gate, "review_2026_12_25": markers[0]}
+    if checked.keys() != active or len(gates) != 152:
         raise ValueError("incomplete design review")
-    return dict(counts)
+    return checked
+
+
+def verify_review(progress, spec, active):
+    review = _review_rows(design_rows(progress), spec, active)
+    return dict(Counter(row["review_2026_12_25"] for row in review.values()))
 
 
 def classify(paths):
@@ -444,7 +454,7 @@ def _snapshot(data, plan, spec):
     progress = data.decode("utf-8").replace("\r\n", "\n")
     rows = list(design_rows(progress))
     active, owners, declarations = _design_index(rows, progress)
-    review = verify_review(progress, spec, active)
+    review = _review_rows(rows, spec, active)
     verify_masterplan_ledger(plan, progress)
     verify_unified_ledger(progress)
     coverage = verify_system_coverage(progress)
@@ -465,9 +475,12 @@ def _snapshot(data, plan, spec):
             "official_ids": refs.split(", "),
             "prerequisites": deps.split(", "),
             "criterion": dict(links)["인수 조건"],
-            "review_2026_12_25": re.search(r"\*\*12/25 대조 · (.*?)\*\*", scope)[1],
-            "references": [{"label": label, "href": href} for label, href in links
-                           if label not in ("인수 조건", "전체 인수 근거")],
+            **review[unit],
+            "references": [
+                {"label": label, "href": href,
+                 "kind": href[len(REPO) + 1:].split("/")[0] if href.startswith(REPO + "/") else "other"}
+                for label, href in links if label not in ("인수 조건", "전체 인수 근거")
+            ],
             "primary_prs": primary.get(unit, []),
             "full_scope_declaration": declarations.get(unit),
             "implementation": "unknown",
@@ -482,7 +495,7 @@ def _snapshot(data, plan, spec):
         "active_count": len(active),
         "excluded": {"deferred": sorted(deferred), "baseline": ["K01"]},
         "coverage": coverage,
-        "review_2026_12_25": review,
+        "review_2026_12_25": dict(Counter(row["review_2026_12_25"] for row in units.values())),
         "indexed_product_pr_count": len(owners),
         "outside_active_primary_prs": {u: p for u, p in primary.items() if u not in active},
         "declaration_count": len(declarations),
@@ -538,11 +551,15 @@ def acceptance_report(root, previous=None, check_main=False):
     plan = (root / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md").read_text(encoding="utf-8")
     spec = (root / REVIEW).read_text(encoding="utf-8")
     report = _snapshot(data, plan, spec)
+    main_sha = _checked_main(root, data) if check_main else None
+    if main_sha:
+        for row in report["units"].values():
+            row["source_url"] = f"{REPO}/blob/{main_sha}/{LEDGER}#L{row['source_line']}"
     report.update({
         "scope": "active design rows only; declaration coverage, not product completion",
         "verification": "ledger structure only; links, delivery history and stage outcomes not verified",
         "source": LEDGER,
-        "main_sha": _checked_main(root, data) if check_main else None,
+        "main_sha": main_sha,
         "comparison": None,
     })
     if previous is not None:
@@ -578,7 +595,7 @@ def main():
     index = design_index(progress)
     spec = (root / REVIEW).read_text(encoding="utf-8")
     print("2026-12-25 evidence review:", verify_review(progress, spec, index[0]))
-    print("Design scope: active=%d, primary PRs=%d, accepted=%d" %
+    print("Design scope: active=%d, primary PRs=%d, accepted=%d (ledger declarations only)" %
           (len(index[0]), len(index[1]), len(index[2])))
     if args.priority:
         targets, order = effort_plan(progress)

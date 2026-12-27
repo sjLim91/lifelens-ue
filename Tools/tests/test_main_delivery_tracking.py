@@ -76,6 +76,10 @@ class AcceptanceReportTest(unittest.TestCase):
     def setUpClass(cls):
         cls.data = (ROOT / tracker.LEDGER).read_bytes()
         cls.ledger = cls.data.decode("utf-8")
+        cls.fixture = "\n".join(
+            tracker.DECLARATION.sub(".", line[:-2]) + " |"
+            if line.endswith(" |") and "전체 인수 근거" in line else line
+            for line in cls.ledger.splitlines())
         cls.plan = (ROOT / "docs/AUTONOMOUS_ARTIFICIAL_LIFE_MASTERPLAN_2026-10-20.md").read_text(encoding="utf-8")
         cls.spec = (ROOT / tracker.REVIEW).read_text(encoding="utf-8")
 
@@ -121,10 +125,12 @@ class AcceptanceReportTest(unittest.TestCase):
 
     def test_only_standalone_declarations_count(self):
         extra = f"부분 성공 병합 배포 [인수]({tracker.PR_BASE}1605) [공식 CI]({tracker.REPO}/actions/runs/42)."
-        ledger = self.append(self.ledger, "C14", extra)
+        ledger = self.append(self.fixture, "C14", extra)
         ledger += "\n이전 M11-08 및 부모 C-07 " + self.declaration(42)
         before = self.snapshot(ledger)
         self.assertIsNone(before["units"]["C14"]["full_scope_declaration"])
+        self.assertEqual(0, before["declaration_count"])
+        self.assertIn("actions", {x["kind"] for x in before["units"]["C14"]["references"]})
         after = self.snapshot(self.append(ledger, "C14", self.declaration(43)))
         self.assertEqual(before["declaration_count"] + 1, after["declaration_count"])
         row = after["units"]["C14"]
@@ -137,7 +143,7 @@ class AcceptanceReportTest(unittest.TestCase):
 
     def test_ambiguous_or_excluded_declarations_fail(self):
         marker = self.declaration(42)
-        for text in ("전체 인수 근거", marker + " 취소", "부분 " + marker, "!" + marker,
+        for text in ("전체 인수 취소. " + marker, "전체 인수 근거", marker + " 취소", "부분 " + marker, "!" + marker,
                      "`" + marker + "`", marker + " " + self.declaration(43),
                      marker.replace("sjLim91", "other"), marker.replace("#issuecomment-42", ""),
                      marker.replace("issues/1179#issuecomment-42", "pull/1605"),
@@ -147,13 +153,13 @@ class AcceptanceReportTest(unittest.TestCase):
         for unit in ("K01", "E16"):
             with self.assertRaisesRegex(ValueError, "non-active"):
                 tracker.design_index(self.append(self.ledger, unit, marker))
-        one = self.append(self.ledger, "K02", marker)
+        one = self.append(self.fixture, "K02", marker)
         with self.assertRaisesRegex(ValueError, "duplicate acceptance"):
             tracker.design_index(self.append(one, "C14", marker.replace("issues/", "pull/")))
 
     def test_previous_add_remove_and_relink(self):
-        before = self.snapshot(self.append(self.ledger, "C14", self.declaration(1)))
-        after = self.snapshot(self.append(self.append(self.ledger, "K02", self.declaration(2)),
+        before = self.snapshot(self.append(self.fixture, "C14", self.declaration(1)))
+        after = self.snapshot(self.append(self.append(self.fixture, "K02", self.declaration(2)),
                                           "K03", self.declaration(3)))
         delta = tracker._compare(before, after)
         self.assertEqual(["K02", "K03"], delta["added"])
@@ -161,12 +167,12 @@ class AcceptanceReportTest(unittest.TestCase):
         self.assertEqual(before["ledger_sha256"], delta["previous_ledger_sha256"])
         self.assertAlmostEqual(100 / 127, delta["declaration_delta_pp"])
         self.assertAlmostEqual(-100 / 127, tracker._compare(after, before)["declaration_delta_pp"])
-        revised = self.snapshot(self.append(self.ledger, "C14", self.declaration(4)))
+        revised = self.snapshot(self.append(self.fixture, "C14", self.declaration(4)))
         self.assertEqual(["C14"], tracker._compare(before, revised)["changed_citations"])
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "previous.md"
-            path.write_bytes(self.append(self.ledger, "C14", self.declaration(1)).encode())
-            self.assertEqual(["C14"], tracker.acceptance_report(ROOT, path)["comparison"]["removed"])
+            path.write_bytes(self.fixture.encode())
+            self.assertEqual(0, tracker.acceptance_report(ROOT, path)["comparison"]["previous_declaration_percent"])
 
     def test_invalid_inputs_and_equal_size_cohort_drift(self):
         row = next(line for line in self.ledger.splitlines() if line.startswith("| C14 |"))
@@ -178,6 +184,8 @@ class AcceptanceReportTest(unittest.TestCase):
         # Same 127 IDs and class totals, different approved scope per ID.
         changed = self.ledger.replace("| C14 | C-07, M11-08 | 검증·계측 |", "| C14 | C-07, M11-08 | 보강 |")
         changed = changed.replace("| C13 | C-07, M11-08 | 보강 |", "| C13 | C-07, M11-08 | 검증·계측 |")
+        with self.assertRaisesRegex(ValueError, "design scope mismatch"):
+            self.snapshot(self.ledger.replace("단일 세부 인수·증거·진척·회귀 집계", "다른 인수 조건", 1))
         with self.assertRaisesRegex(ValueError, "different design cohort"):
             tracker._compare(self.snapshot(changed), self.snapshot(self.ledger))
         result = subprocess.run([sys.executable, tracker.__file__, "--acceptance-report",
@@ -190,7 +198,9 @@ class AcceptanceReportTest(unittest.TestCase):
         sha = "a" * 40
         response = f"{sha}\trefs/heads/main\n".encode()
         with patch("subprocess.check_output", side_effect=[response, self.data]):
-            self.assertEqual(sha, tracker.acceptance_report(ROOT, check_main=True)["main_sha"])
+            report = tracker.acceptance_report(ROOT, check_main=True)
+            self.assertEqual(sha, report["main_sha"])
+            self.assertIn(f"/blob/{sha}/", report["units"]["C14"]["source_url"])
         for replies in ([b"short\trefs/heads/main\n"], [response, self.data + b" "]):
             with patch("subprocess.check_output", side_effect=replies), self.assertRaises(ValueError):
                 tracker._checked_main(ROOT, self.data)
