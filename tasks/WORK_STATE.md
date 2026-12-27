@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-27 14:40 KST — C14 첫 부모 제품 변경 대조
+
+- [#1693](https://github.com/sjLim91/lifelens-ue/pull/1693) · [#1179 착수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8112950738) · [장부 MAIN과 판정 근거](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#메인-반영과-전체-인수-구분). #1692 후속. 병합 후 전체 이력의 최신 main에서 `python Tools/validate_masterplan_tracking.py --main-history HEAD`와 `--acceptance-report --check-main --previous-ledger <직전 장부 파일>`을 각각 재실행한다. 기준은 [2174cf4f](https://github.com/sjLim91/lifelens-ue/commit/2174cf4f4b5810271090d69d9a1d70cfc9a5c2fb)의 장부다. 새 제품 변경은 첫 부모 diff와 승인 계약으로 대조하고, 선언 변화는 승인 원문과 독립 검증을 별도 확인한다. 제품 배포 대상이 아니다.
+
 ## 2026-12-27 14:07 KST — C14 인수 근거 집계
 
 - [#1692](https://github.com/sjLim91/lifelens-ue/pull/1692) · [#1179 착수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8112392902). 도구·장부 전용. 병합 후 main에서 `python Tools/validate_masterplan_tracking.py --acceptance-report --check-main --previous-ledger <직전 장부 경로>`로 재검산한다. 첫 부모 이력에서 이 파일이 아닌 통합 장부의 직전 변경본을 사용한다. 선언 변동 시 해당 행의 승인 원문과 독립 검증 자료를 대조한다. 기존 `--main-history` 미분류는 별도 확인이 필요하다.
