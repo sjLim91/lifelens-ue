@@ -1,0 +1,50 @@
+name: E09 자연 월드 저장·동일 입력 CPU
+on:
+  push:
+    branches: [validation/e09-1623-plant-browser]
+    paths: ['.github/workflows/e09-1623-natural-cpu.yml', 'Tools/validation/ecology-product-performance/**']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify candidate run and immutable public runtime
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52053717039 --jq .head_sha)" = 70244a8ff47585dcd56fe8207dcbf7af69751b48
+          for n in $(seq 1 90); do
+            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/52053717039 --jq .status)"
+            if [ "$state" = completed ]; then break; fi
+            sleep 10
+          done
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52053717039 --jq .conclusion)" = success
+          mkdir -p public
+          curl -fsSLo public/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/104a7f6cf491c46d3315c53aaf69c7f5b6e2d14e/runtime/lifelens_core.js
+          curl -fsSLo public/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/104a7f6cf491c46d3315c53aaf69c7f5b6e2d14e/runtime/lifelens_core.wasm
+          echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  public/lifelens_core.js' | sha256sum -c -
+          echo '0de1b3f1432f8af81ae474d1f138521956c8cfdd16952f8564ef4792d7d5a383  public/lifelens_core.wasm' | sha256sum -c -
+      - uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          run-id: 52053717039
+          github-token: '${{ github.token }}'
+          path: candidate
+      - name: Replay and time the same actual WASM worlds
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p e09-cpu-results
+          cp Tools/validation/ecology-product-performance/natural-cpu.mjs e09-cpu-results/
+          node --version | tee e09-cpu-results/node.txt
+          lscpu >e09-cpu-results/lscpu.txt
+          node Tools/validation/ecology-product-performance/natural-cpu.mjs | tee e09-cpu-results/natural-cpu.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e09-1623-natural-cpu
+          path: e09-cpu-results/
+          retention-days: 30
