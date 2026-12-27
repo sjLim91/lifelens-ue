@@ -26,7 +26,7 @@ jobs:
             test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$id --jq .conclusion)" = success
           }
           check 52054500644 241e8a0362e9722e11ee683045506288b03bd3be
-          check 52054864112 0e8c0bc692b6137b9b7d7fabab300d4f508d7677
+          check 52055763209 813774a921db7573a387ecc387c4f8aa4cc48db7
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 52054864112
+          run-id: 52055763209
           github-token: '${{ github.token }}'
           path: candidate
       - name: Product WASM in unmodified Chromium
