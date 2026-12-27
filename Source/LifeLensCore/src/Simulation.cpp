@@ -1285,7 +1285,6 @@ bool Simulation::advancePendingContext(
        &&pending.knowledgeTeachingTechnique!=TechniqueId::None
        &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
-        clearNavigation(runtime);
         return false;
     }
 
@@ -5916,12 +5915,18 @@ void Simulation::step(){
                             c,r,"outbound trade leg timed out");
                     }
                 }else{
-                    finishCognitiveStep(c.id,r.pendingContext.token,CognitiveStepResult::Expired,"action-expired");
-                    emit(c.name+" context action timed out");
-                    if(r.pendingContext.gatherGoal.active())
+                    if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
+                       &&r.pendingContext.knowledgeTeachingTechnique!=TechniqueId::None){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
-                    r.pendingContext.clear();
-                    clearNavigation(r);
+                        emit(c.name+" context action timed out");
+                    }else{
+                        finishCognitiveStep(c.id,r.pendingContext.token,CognitiveStepResult::Expired,"action-expired");
+                        emit(c.name+" context action timed out");
+                        if(r.pendingContext.gatherGoal.active())
+                            completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        r.pendingContext.clear();
+                        clearNavigation(r);
+                    }
                     r.penaltyUntilMinute=std::max(
                         r.penaltyUntilMinute,
                         world_.minute+5);
