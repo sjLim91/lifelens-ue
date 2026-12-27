@@ -1,36 +1,64 @@
-name: C04 PR1649 실제 제품 정지·대형 저장 2회·강제 종료·새 브라우저 복원
-on:
-  push: {branches: [validation/c04-exact-1649-paused-reopen]}
-permissions: {contents: read}
+name: C04 기존 4MB 저장 실제 제품 IndexedDB 자동 저장·종료·복원
+on: {push: {branches: [validation/c04-1654-k02-product-reopen]}}
+permissions: {contents: read, actions: read}
 jobs:
-  actual:
+  reopen:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix: {include: [{arm: stock, sha: '21770f43e95e4fe106ff99b6f28d05873ebfd8bc'}, {arm: candidate, sha: '13baf92d520fae31d674db75941b1211ebd903f7'}]}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ matrix.sha }}', path: product, persist-credentials: false}
+        with: {ref: '5e35d5f04ff5469ebaffe71ec7e70a8648119eec', path: product, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '202822098bd0777619e39f903c7d963862985a07', path: release, persist-credentials: false}
+        with: {ref: '6deb0bde9aa4fb7dff35f22ad77921ab2897689d', path: candidate-source, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '716c1aac44797b5516e5373e95b51ab8672b2922', path: fixture, sparse-checkout: 'Tools/validation/fixtures', persist-credentials: false}
+        with: {ref: 'd168433c97a1053a8ce42fea441fbaf395cbe40d', path: public-stock, sparse-checkout: runtime-compat, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '716c1aac44797b5516e5373e95b51ab8672b2922', path: fixture, sparse-checkout: Tools/validation/fixtures, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: 정확한 제품 Web 빌드
-        working-directory: product/web
+      - name: Web 트리 동일 확인·정식 기준 및 후보 WASM만 수신
+        env: {GH_TOKEN: '${{ github.token }}'}
         run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD:web)" = "$(git -C candidate-source rev-parse HEAD:web)"
+          test "$(git -C product rev-parse HEAD:Source/LifeLensCore)" = 50dcc7c6959ea4bdd6aec368bb3e7eb136153a39
+          test "$(git -C candidate-source rev-parse HEAD:Source/LifeLensCore)" = 82dc1745e9b55ab23f2d2fd20fcd1547ab6e4ffd
+          for row in 'stock 52052440543 5028e22906a20c299f6e346f37286b9760f09fd6' 'candidate 52053924484 6deb0bde9aa4fb7dff35f22ad77921ab2897689d'; do
+            set -- $row
+            test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .head_sha)" = "$3"
+            for i in $(seq 1 80);do if [ "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .status)" = completed ];then break;fi;sleep 8;done
+            test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .conclusion)" = success
+            gh run download "$2" --repo "$GITHUB_REPOSITORY" --name lifelens-web-runtime --dir "official-$1"
+          done
+      - name: 정식 2.5D 사용자 화면 빌드 (제품 소스 계측 없음)
+        run: |
+          set -euo pipefail
+          cd product/web
           npm ci --no-audit --no-fund
-          cp -a ../../release/runtime public/
-          cp -a ../../release/runtime-compat public/
+          cp -a ../../public-stock/runtime-compat public/
           export VITE_LIFELENS_RUNTIME_FLOOR="$(cut -d' ' -f1 ../Tools/lifelens_web_reader.lock | head -1)"
           npm run build
-      - name: 정지 후 두 실제 저장의 바이트 동일성, 프로세스 비정상 종료 후 새 프로필이 아닌 같은 디스크 프로필로 복구
-        env: {QA_PRODUCT_DIR: product/web/dist, QA_ARM: '${{ matrix.arm }}'}
-        run: node Tools/validation/c04-frozen-app.mjs
+      - name: 동일 합성 저장으로 공식 Web 사용자 동작과 실제 IDB 재개 비교
+        run: |
+          set -euo pipefail
+          mkdir -p combined product/web/dist/runtime
+          for r in 'stock 5028e22906a20c299f6e346f37286b9760f09fd6' 'candidate 6deb0bde9aa4fb7dff35f22ad77921ab2897689d';do
+             set -- $r
+             cp official-$1/lifelens_core.{js,wasm} product/web/dist/runtime/
+             printf '%s\n' "$2" >product/web/dist/runtime/RUNTIME_COMMIT.txt
+             export C04_LOADER=$(sha256sum official-$1/lifelens_core.js|cut -d' ' -f1) C04_WASM=$(sha256sum official-$1/lifelens_core.wasm|cut -d' ' -f1)
+             QA_PRODUCT_DIR=product/web/dist QA_ARM="$1" C04_CORE="$2" node Tools/validation/c04-frozen-app.mjs
+             mv proof "combined/$1"
+          done
+          python3 - <<'PY'
+          import json
+          a,b=[json.load(open(f'combined/{arm}/after.json')) for arm in ['stock','candidate']]
+          for r in [a,b]: assert r['durableMinutesLost']==0 and r['before']['h']==r['post']['h'] and r['before']['m']==r['post']['m']
+          print('REOPEN',[(r['arm'],r['core'],r['wasm'],r['before']['m'],r['before']['h'],r['post']['h'])for r in [a,b]])
+          if a['before']['m']==b['before']['m']: assert a['before']['h']==b['before']['h']
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'c04-frozen-app-${{ matrix.arm }}', path: proof/, retention-days: 30}
+        with: {name: c04-k02-product-idb-pair, path: combined/, retention-days: 30}
