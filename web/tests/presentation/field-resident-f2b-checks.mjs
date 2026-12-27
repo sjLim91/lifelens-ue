@@ -349,6 +349,26 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     assert.deepEqual(actual,tool(), 'tool part drawing mutated Core artifact');
   });
 
+  test('D08 observed vessel distinguishes the hollow bowl from a solid disc without invented contents',()=>{
+    for(const size of [1,2,3]){
+      for(const material of ['Clay','Wood','Hide']){
+        const a=tool({parts:[{shape:3,joint:0,size,material}]}),f=fieldResidentAction(r(p({artifactTool:a})),16,16);
+        assert.equal(f.tool,a);
+        const {ctx,calls}=canvas();drawFieldArtifact(ctx,f.tool);
+        const mouth=calls.filter(c=>c.method==='ellipse');
+        assert.ok(calls.some(c=>c.method==='quadraticCurveTo'),'curved vessel wall missing');
+        assert.ok(mouth.some(c=>c.args[2]>c.args[3]*2&&c.args[2]===6*size),'projected open lip missing');
+        assert.ok(mouth.every(c=>c.args[2]!==c.args[3]),'a head-on disc is not the field view of a bowl');
+        assert.deepEqual(a.parts,[{shape:3,joint:0,size,material}]);
+      }
+    }
+    const flat=tool({parts:[{shape:4,joint:0,size:2,material:'Clay'}]});
+    const {ctx,calls}=canvas();drawFieldArtifact(ctx,flat);
+    assert.equal(calls.filter(c=>c.method==='ellipse').length,1);
+    assert.equal(calls.some(c=>c.method==='quadraticCurveTo'),false,'a plate became a bowl');
+    assert.equal(fieldResidentAction(r(p({artifactTool:flat,contextActionToken:'0'})),16,16).tool,null);
+  });
+
   test('F2b building, local crafting, farming and physical needs have separate grounded poses',()=>{
     const build=p({civilizationIntent:'Craft',civilizationResourceNode:undefined,
       facilityId:'built-from-core',facilityKind:'Shelter',facilityAction:'Work'});

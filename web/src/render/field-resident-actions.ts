@@ -211,7 +211,18 @@ export function drawFieldArtifact(ctx:CanvasRenderingContext2D,a:PhysicalArtifac
         ctx.lineTo(0,y+2);ctx.lineTo(-10*s,y-2);ctx.closePath();break;
       case 2:ctx.moveTo(0,y-17*s);ctx.lineTo(7*s,y+2);
         ctx.lineTo(-7*s,y+2);ctx.closePath();break;
-      case 3:ctx.ellipse(0,y-5*s,6*s,6*s,0,0,Math.PI*2);break;
+      case 3:{
+        // Project the bowl itself; Core does not expose the amount or kind of any contents.
+        const lip=y-7.8*s,r=6*s,rise=2.3*s;
+        ctx.moveTo(-r,lip);
+        ctx.quadraticCurveTo(-r*.8,y+.8*s,0,y+.8*s);
+        ctx.quadraticCurveTo(r*.8,y+.8*s,r,lip);
+        ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.ellipse(0,lip,r,rise,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.save();ctx.fillStyle='rgba(43,35,32,.4)';
+        ctx.beginPath();ctx.ellipse(0,lip,r*.8,rise*.56,0,0,Math.PI*2);ctx.fill();ctx.restore();
+        continue;
+      }
       case 4:ctx.ellipse(0,y-3*s,7*s,2.8*s,0,0,Math.PI*2);break;
       case 5:ctx.arc(0,y-5*s,4*s,0,Math.PI*2);break;
     }
