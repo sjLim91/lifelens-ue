@@ -1,0 +1,76 @@
+name: D08 수아의 실제 기록 전·준비·정산 정상 Chrome 손동작 대조
+on:
+  push:
+    branches: ['validation/d08-1677-record-inscription-1227']
+permissions:
+  contents: read
+jobs:
+  actual-inscription:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: check
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e35d5f04ff5469ebaffe71ec7e70a8648119eec
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: eae1efdb57cce307f84a4d37138d59664e05eb0d
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: web/src
+      - uses: actions/checkout@v4
+        with:
+          ref: 5cfd71bc0ff1afd5edd679bb54ce3a10f16ebf6b
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 고정한 제품·실자산·공개 Core 해시 및 실행 준비
+        run: |
+          set -eu
+          test "$(git -C stock rev-parse HEAD)" = 5e35d5f04ff5469ebaffe71ec7e70a8648119eec
+          test "$(git -C candidate rev-parse HEAD)" = eae1efdb57cce307f84a4d37138d59664e05eb0d
+          test "$(git -C archive rev-parse HEAD)" = 5cfd71bc0ff1afd5edd679bb54ce3a10f16ebf6b
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 5e35d5f04ff5469ebaffe71ec7e70a8648119eec
+          (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "85dcdb2281828103d77e825c88d31404e396feee0f91950e578ddfe284145803  lifelens_core.wasm" | sha256sum --check)
+          npm --prefix stock/web ci --ignore-scripts --no-audit --no-fund
+          ln -s "$(pwd)/stock/web/node_modules" candidate/web/node_modules
+          for f in field vendor; do ln -s "$(pwd)/stock/web/public/$f" check/$f; done
+          cp archive/runtime/lifelens_core.{wasm,js} check/
+          mkdir -p check/out
+          gzip -dc check/s13.bin.gz >check/s13.bin
+          echo '12f37dbe3c6e7b4db6b7da042136ddee91a79dd249db88e0798b332deebd860e  check/s13.bin' | sha256sum --check
+          node check/make.mjs
+      - name: 실제 주민 기록 준비 전·준비 중·정산 후 관찰과 8방향 rig 사용 확인
+        run: |
+          set -eu
+          cd check
+          python3 server.py >server.log 2>&1 & srv=$!
+          trap 'kill "$srv" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl -sf http://127.0.0.1:8179/ >/dev/null && break; sleep 1; done
+          chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --version >out/browser-version.txt
+          "$chrome" --headless=new --no-first-run --no-default-browser-check --window-size=390,844 --user-data-dir="$RUNNER_TEMP/d08-profile" 'http://127.0.0.1:8179/' >chrome.log 2>&1 & pid=$!
+          trap 'kill "$pid" "$srv" 2>/dev/null || true' EXIT
+          for n in {1..180}; do test -f out/pass.json && break; if test -f out/error.txt; then cat out/error.txt; exit 1; fi; kill -0 "$pid"; sleep 1; done
+          test -s out/pass.json
+          node -e 'const r=require("./out/pass.json"); if(!r.pass||r.samples.length!==6||r.rows.length!==48)process.exit(1);console.table(r.samples.map(s=>[s.minute,s.presentation.contextActionToken,s.wood,s.recordCount]));console.table(r.rows.filter(x=>x.lane==="candidate").map(x=>[x.minute,x.offset,x.pose,x.phase,x.px]));'
+          (cd out && sha256sum *.png pass.json >SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d08-sua-natural-record-source-pose-chrome
+          path: |
+            check/out
+            check/chrome.log
+            check/server.log
+          retention-days: 30
