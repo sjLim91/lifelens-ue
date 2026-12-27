@@ -1,0 +1,19 @@
+{
+  "kind": "LifeLens C04 native Base64 decode equal pairs. Timings do not measure browser or total restore. Source check and two-file registered product revision preserved. Paths shortened to input basename in raw timing table. Built on a shared worker, not a controlled dedicated laptop.",
+  "base": "6211174057b61bd18bad33d0d5dacac98c1e3e58",
+  "head": "55c7074312202617187b5f927e9439a7b45da852",
+  "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "inputs": {
+    "initial.bin": "f2bfc25d6fd664419b9a68aa5e1458d1bec3a625fc822c3fee586d8a8f9f87e5",
+    "natural100.bin": "49559c55f3471eae315aeb71d7da715da74ce55c00faaaf3213e6b450c5c9d32",
+    "d100.bin": "48322f610ca1c2fd97c7035c634f144c7ccef9a3ce2c3173247bd8b473c9421b",
+    "v9-combined-pending.bin": "98d74d8e71afd50b895922c8cf728257c7dd46c2444012dd8c5b6998b25d3e5c"
+  },
+  "procedure": [
+    "c++ -O3 -std=c++17 semantics.cpp -o semantics; ./semantics",
+    "c++ -O3 -std=c++17 perf-final.cpp -o perf; for f in initial.bin natural100.bin d100.bin v9-combined-pending.bin;do ./perf \"$f\";done",
+    "A then B, B then A by 4-step pattern. 7 measured samples per arm; each sample is the mean of 9 decodes, with the median across 7 samples; same byte input. Shared CPU; samples retained."
+  ],
+  "productTest": "test_web_client_bridge passed in native isolated build with exact changed source and older compatible Core archive; official exact-head CI is separate."
+}

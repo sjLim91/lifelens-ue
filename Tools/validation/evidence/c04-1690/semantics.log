@@ -1,0 +1,13 @@
+invalid n=67108864 at=0 new=0 allocations=1 bytes=50331648 tMs=0.033
+invalid n=67108864 at=0 new=1 allocations=0 bytes=0 tMs=0.000
+invalid n=67108864 at=1 new=0 allocations=1 bytes=50331648 tMs=127.101
+invalid n=67108864 at=1 new=1 allocations=0 bytes=0 tMs=34.714
+invalid n=67108864 at=2 new=0 allocations=1 bytes=50331648 tMs=221.214
+invalid n=67108864 at=2 new=1 allocations=0 bytes=0 tMs=40.952
+invalid n=67108868 at=0 new=0 allocations=0 bytes=0 tMs=0.000
+invalid n=67108868 at=0 new=1 allocations=0 bytes=0 tMs=0.000
+invalid n=67108868 at=1 new=0 allocations=0 bytes=0 tMs=0.001
+invalid n=67108868 at=1 new=1 allocations=0 bytes=0 tMs=0.000
+invalid n=67108868 at=2 new=0 allocations=0 bytes=0 tMs=0.001
+invalid n=67108868 at=2 new=1 allocations=0 bytes=0 tMs=0.000
+SAME 9417
