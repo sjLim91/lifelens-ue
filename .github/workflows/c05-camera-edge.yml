@@ -1,7 +1,7 @@
-name: C05 실제 카메라 및 같은 모션 위상 화면 재검증
+name: C05 최종 실제 카메라와 Core 전체 조회를 같은 캔버스에서 픽셀 대조
 on:
   push: {branches: ['validation/c05-current-camera-edge-1227']}
-permissions: {contents: read}
+permissions: {contents: read, actions: read}
 jobs:
   measure:
     runs-on: ubuntu-latest
@@ -10,23 +10,22 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe', path: stock, persist-credentials: false}
+        with: {ref: '5e35d5f04ff5469ebaffe71ec7e70a8648119eec', path: stock, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52052440543, github-token: '${{ github.token }}', path: release/runtime}
       - uses: actions/checkout@v4
-        with: {ref: '599fa5d06463fa5b7fe653d9f3ed3bdfe1244e2f', path: candidate, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: 'd168433c97a1053a8ce42fea441fbaf395cbe40d', path: release, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '45607fbeb44c420a88fc53a31145272e88ea6287', path: expanded, persist-credentials: false}
+        with: {ref: 'cc605b6f63be9875c6027d91ea3a3ee75200907d', path: expanded, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
       - name: 동일 라이브러리·Core 실물 고정, 제품 두 빌드에 동일 관찰기만 연결
         run: |
           set -euo pipefail
-          (cd release/runtime && sha256sum -c SHA256SUMS.txt)
-          test "$(git -C candidate rev-parse HEAD:Source/LifeLensCore)" = "$(git -C stock rev-parse HEAD:Source/LifeLensCore)"
-          test "$(git -C candidate rev-parse HEAD:web/package-lock.json)" = "$(git -C stock rev-parse HEAD:web/package-lock.json)"
+          google-chrome --version; sha256sum release/runtime/lifelens_core.{js,wasm}
+          test "$(git -C stock rev-parse HEAD:Source/LifeLensCore)" = 50dcc7c6959ea4bdd6aec368bb3e7eb136153a39
+          test "$(git -C expanded rev-parse HEAD:Source/LifeLensCore)" = "$(git -C stock rev-parse HEAD:Source/LifeLensCore)"
+          test "$(git -C expanded rev-parse HEAD:web/package-lock.json)" = "$(git -C stock rev-parse HEAD:web/package-lock.json)"
           mkdir -p proof
-          for d in stock candidate expanded; do
+          for d in stock expanded; do
             cp -r release/runtime "$d/web/public/"
             cp Tools/validation/c05-current/observe.ts "$d/web/src/c05-camera-observe.ts"
             echo "import './c05-camera-observe';" >> "$d/web/src/main.tsx"
@@ -37,9 +36,8 @@ jobs:
           set -euo pipefail
           google-chrome --version
           python3 -m http.server 8131 --bind 127.0.0.1 --directory stock/web/dist >proof/server-a.log 2>&1 &
-          python3 -m http.server 8132 --bind 127.0.0.1 --directory candidate/web/dist >proof/server-b.log 2>&1 &
           python3 -m http.server 8133 --bind 127.0.0.1 --directory expanded/web/dist >proof/server-c.log 2>&1 &
           node Tools/validation/c05-current/run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c05-camera-frozen-and-expansion, path: proof/, retention-days: 30}
+        with: {name: c05-current-same-canvas-full-core, path: proof/, retention-days: 30}
