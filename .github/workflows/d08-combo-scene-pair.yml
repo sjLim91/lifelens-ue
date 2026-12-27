@@ -1,0 +1,145 @@
+name: D08/G06 통합 정확 head 검증, 기록 48프레임·채수 36프레임
+on:
+  push:
+    branches: ['validation/d08-1677-1682-two-real-heads-1227']
+permissions: {contents: read}
+jobs:
+  actual-inscription:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 96fd22734bd2c1881061d9b506da0461f779fd8f
+          persist-credentials: false
+          sparse-checkout: check
+      - uses: actions/checkout@v4
+        with:
+          ref: 6211174057b61bd18bad33d0d5dacac98c1e3e58
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: ccd7f9f3a928c8bf146ac2a520ea5fa057d161f2
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: web/src
+      - uses: actions/checkout@v4
+        with:
+          ref: d99f34fb6bb46e155e62e3281b3e1115075f18af
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 고정한 제품·실자산·공개 Core 해시 및 실행 준비
+        run: |
+          set -eu
+          test "$(git -C stock rev-parse HEAD)" = 6211174057b61bd18bad33d0d5dacac98c1e3e58
+          test "$(git -C candidate rev-parse HEAD)" = ccd7f9f3a928c8bf146ac2a520ea5fa057d161f2
+          test "$(git -C archive rev-parse HEAD)" = d99f34fb6bb46e155e62e3281b3e1115075f18af
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 6211174057b61bd18bad33d0d5dacac98c1e3e58
+          (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "1e70ae311a0d0d4cc5f1d00e99777a24c6d17285e4e9076a49b7ca898f0f22c5  lifelens_core.wasm" | sha256sum --check)
+          npm --prefix stock/web ci --ignore-scripts --no-audit --no-fund
+          ln -s "$(pwd)/stock/web/node_modules" candidate/web/node_modules
+          for f in field vendor; do ln -s "$(pwd)/stock/web/public/$f" check/$f; done
+          cp archive/runtime/lifelens_core.{wasm,js} check/
+          mkdir -p check/out
+          gzip -dc check/s13.bin.gz >check/s13.bin
+          echo '12f37dbe3c6e7b4db6b7da042136ddee91a79dd249db88e0798b332deebd860e  check/s13.bin' | sha256sum --check
+          node check/make.mjs
+      - name: 실제 주민 기록 준비 전·준비 중·정산 후 관찰과 8방향 rig 사용 확인
+        run: |
+          set -eu
+          cd check
+          python3 server.py >server.log 2>&1 & srv=$!
+          trap 'kill "$srv" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl -sf http://127.0.0.1:8179/ >/dev/null && break; sleep 1; done
+          chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --version >out/browser-version.txt
+          "$chrome" --headless=new --no-first-run --no-default-browser-check --window-size=390,844 --user-data-dir="$RUNNER_TEMP/d08-profile" 'http://127.0.0.1:8179/' >chrome.log 2>&1 & pid=$!
+          trap 'kill "$pid" "$srv" 2>/dev/null || true' EXIT
+          for n in {1..180}; do test -f out/pass.json && break; if test -f out/error.txt; then cat out/error.txt; exit 1; fi; kill -0 "$pid"; sleep 1; done
+          test -s out/pass.json
+          node -e 'const r=require("./out/pass.json"); if(!r.pass||r.samples.length!==6||r.rows.length!==48)process.exit(1);console.table(r.samples.map(s=>[s.minute,s.presentation.contextActionToken,s.wood,s.recordCount]));console.table(r.rows.filter(x=>x.lane==="candidate").map(x=>[x.minute,x.offset,x.pose,x.phase,x.px]));'
+          (cd out && sha256sum *.png pass.json >SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d08-sua-natural-record-source-pose-chrome
+          path: |
+            check/out
+            check/chrome.log
+            check/server.log
+          retention-days: 30
+  actual-bowl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ac5f10773ba175000884dffb7b9fc25cdd1f2eca
+          persist-credentials: false
+          sparse-checkout: check
+      - uses: actions/checkout@v4
+        with:
+          ref: 6211174057b61bd18bad33d0d5dacac98c1e3e58
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: ccd7f9f3a928c8bf146ac2a520ea5fa057d161f2
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: web/src
+      - uses: actions/checkout@v4
+        with:
+          ref: d99f34fb6bb46e155e62e3281b3e1115075f18af
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 고정한 제품·실자산·공개 Core 해시 및 실행 준비
+        run: |
+          set -eu
+          test "$(git -C stock rev-parse HEAD)" = 6211174057b61bd18bad33d0d5dacac98c1e3e58
+          test "$(git -C candidate rev-parse HEAD)" = ccd7f9f3a928c8bf146ac2a520ea5fa057d161f2
+          test "$(git -C archive rev-parse HEAD)" = d99f34fb6bb46e155e62e3281b3e1115075f18af
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 6211174057b61bd18bad33d0d5dacac98c1e3e58
+          (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "1e70ae311a0d0d4cc5f1d00e99777a24c6d17285e4e9076a49b7ca898f0f22c5  lifelens_core.wasm" | sha256sum --check)
+          npm --prefix stock/web ci --ignore-scripts --no-audit --no-fund
+          ln -s "$(pwd)/stock/web/node_modules" candidate/web/node_modules
+          for f in field vendor; do ln -s "$(pwd)/stock/web/public/$f" check/$f; done
+          cp archive/runtime/lifelens_core.{wasm,js} check/
+          mkdir -p check/out
+          for x in bowl no-bowl settled; do gzip -dc check/d08-control-$x.bin.gz >check/d08-control-$x.bin; done
+          node check/make.mjs
+      - name: 실제 그릇/단순 용기/채수 정산 후 일반 및 근접 관찰 대조
+        run: |
+          set -eu
+          cd check
+          python3 server.py >server.log 2>&1 & srv=$!
+          trap 'kill "$srv" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl -sf http://127.0.0.1:8179/ >/dev/null && break; sleep 1; done
+          chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --version >out/browser-version.txt
+          "$chrome" --headless=new --no-first-run --no-default-browser-check --window-size=390,844 --user-data-dir="$RUNNER_TEMP/d08-profile" 'http://127.0.0.1:8179/' >chrome.log 2>&1 & pid=$!
+          trap 'kill "$pid" "$srv" 2>/dev/null || true' EXIT
+          for n in {1..180}; do test -f out/pass.json && break; if test -f out/error.txt; then cat out/error.txt; exit 1; fi; kill -0 "$pid"; sleep 1; done
+          test -s out/pass.json
+          node -e 'const r=require("./out/pass.json"); if(!r.pass||r.samples.length!==3||r.rows.length!==36)process.exit(1); console.table(r.rows.filter(x=>x.lane==="candidate").map(x=>[x.condition,x.zoom,x.offset,x.pose,x.px,x.bounds]));'
+          (cd out && sha256sum *.png pass.json >SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d08-actual-bowl-seed20-controlled-36-chrome
+          path: |
+            check/out
+            check/chrome.log
+            check/server.log
+          retention-days: 30
