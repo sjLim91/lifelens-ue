@@ -15,22 +15,22 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -eu
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719766720 --jq .head_sha)" = 6242d34741b8cb6e258eb53c79facc0006ebe765
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52053717039 --jq .head_sha)" = 70244a8ff47585dcd56fe8207dcbf7af69751b48
           for n in $(seq 1 24); do
-            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719766720 --jq .status)"
+            state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/52053717039 --jq .status)"
             if [ "$state" = completed ]; then break; fi
             sleep 10
           done
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51719766720 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52053717039 --jq .conclusion)" = success
           mkdir -p public
-          curl -fsSLo public/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/710ed611e77ca278271003bca6601351a324c0df/runtime/lifelens_core.js
-          curl -fsSLo public/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/710ed611e77ca278271003bca6601351a324c0df/runtime/lifelens_core.wasm
+          curl -fsSLo public/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/104a7f6cf491c46d3315c53aaf69c7f5b6e2d14e/runtime/lifelens_core.js
+          curl -fsSLo public/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/104a7f6cf491c46d3315c53aaf69c7f5b6e2d14e/runtime/lifelens_core.wasm
           echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  public/lifelens_core.js' | sha256sum -c -
-          echo 'd4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d  public/lifelens_core.wasm' | sha256sum -c -
+          echo '0de1b3f1432f8af81ae474d1f138521956c8cfdd16952f8564ef4792d7d5a383  public/lifelens_core.wasm' | sha256sum -c -
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51719766720
+          run-id: 52053717039
           github-token: '${{ github.token }}'
           path: candidate
       - name: Replay real Core outputs in clean Chromium
