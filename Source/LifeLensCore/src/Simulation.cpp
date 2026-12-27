@@ -36,6 +36,23 @@ namespace {
 
 constexpr int FamilyPlanningLocalRadius=6;
 
+// A conflicting, already-assigned route must not be replaced or erased by
+// an expired construction request. The ordinary same-owner work path remains
+// separate; this does not turn waiting, cancellation, or distance into labor.
+template<typename RuntimeState>
+bool expiredWorkHasIndependentRoute(const RuntimeState& rt,int minute)
+{
+    const auto& p=rt.pendingContext;
+    if(!rt.navigationHasTarget || p.kind!=ContextActionKind::Civilization
+       || p.civilization.intent!=CivilizationIntent::Craft
+       || p.civilization.facilityAction!=FacilityBuildAction::Work
+       || !contextActionExpired(p,minute)) return false;
+    return !rt.plan.empty() || rt.dependentEscort.active()
+        || rt.gatherProspect.active() || rt.tradeJourney.active
+        || (p.hasSpatialTarget && (!sameGridPos(rt.navigationTarget,p.targetPos)
+                                    || rt.navigationArrivalRadius!=1));
+}
+
 template<typename RuntimeState>
 void setEscortedDependentPosition(RuntimeState& child,GridPos actualPosition)
 {
@@ -1443,6 +1460,11 @@ bool Simulation::advancePendingContext(
             transitionTradeJourneyToReturn(
                 actor,runtime,"outbound trade leg timed out");
         }
+        return false;
+    }
+
+    if(expiredWorkHasIndependentRoute(runtime,world_.minute)){
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
         return false;
     }
 
@@ -5915,7 +5937,10 @@ void Simulation::step(){
                             c,r,"outbound trade leg timed out");
                     }
                 }else{
-                    if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
+                    if(expiredWorkHasIndependentRoute(r,world_.minute)){
+                        completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        emit(c.name+" context action timed out");
+                    }else if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
                        &&r.pendingContext.knowledgeTeachingTechnique!=TechniqueId::None){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
