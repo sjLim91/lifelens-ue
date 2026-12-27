@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><title>E14 사냥 수변 접촉</title><pre id="result"></pre><script type=module>
+const rows=[],A=(v,k)=>{if(!v)throw Error(k+': '+JSON.stringify(rows.at(-1)))},hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(''),hash=async u=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',u))),from64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0)),to64=u=>btoa(Array.from(u,b=>String.fromCharCode(b)).join(''));try {
+for(const mode of ['public','candidate']){
+ const wasm=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer()),m=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:wasm}),wasmSHA=await hash(wasm);
+ for(const arm of ['wet','dry']){
+ const input=new Uint8Array(await(await fetch('/input/'+arm+'.bin')).arrayBuffer()), c=new m.LifeLensWebClient();
+ A(c.restoreSnapshotBase64(to64(input)),'restore input');
+ for(let dt=0;dt<=6;++dt){
+ const minute=JSON.parse(c.worldOverviewJson()).minute, r=JSON.parse(c.residentsJson()).residents.find(r=>r.id==='1'),checkpoint=c.saveSnapshotBase64();
+ const pos=[r.gridX,r.gridY],hunger=r.needs.hunger,state=await hash(from64(checkpoint));
+ const r2=new m.LifeLensWebClient();A(r2.restoreSnapshotBase64(checkpoint)&&r2.saveSnapshotBase64()===checkpoint,'roundtrip');r2.runMinutes(1);c.runMinutes(1);A(c.saveSnapshotBase64()===r2.saveSnapshotBase64(),'+1 uninterrupted vs restored');r2.delete();
+ rows.push({mode,arm,dt,minute,pos,hunger,state,wasmSHA,activity:r.activity,ua:navigator.userAgent});A(minute===502+dt,'world time');
+ const expected=arm==='dry'?[0,-96]:dt===0?[48,-82]:mode==='candidate'?[47,-82]:dt<5?[48,-82]:[49,-82];A(pos.join()===expected.join(),'physical coordinates');
+ }c.delete();
+ }}
+for(const a of ['wet','dry']){const p=rows.filter(r=>r.arm===a&&r.mode==='public'),c=rows.filter(r=>r.arm===a&&r.mode==='candidate');A(p[0].state===c[0].state,'input');A(p[0].wasmSHA!==c[0].wasmSHA,'distinct Core');if(a==='dry') A(p.every((r,i)=>r.state===c[i].state),'dry control changed');else {A(c[2].hunger<c[1].hunger,'actual hunted food');A(p[2].hunger>=p[1].hunger,'false baseline food');A(c[1].hunger>=c[0].hunger,'early reward');}}
+const doc={ok:true,rows};result.textContent=JSON.stringify(doc);await fetch('/result',{method:'POST',body:JSON.stringify(doc)});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})});}</script>
