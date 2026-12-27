@@ -37,10 +37,7 @@ jobs:
         run: |
           set -eu
           g++ -std=c++17 -O2 -ffp-contract=off -Ibase/Source/LifeLensCore/include -c base/Source/LifeLensCore/src/SimulationSnapshotCodec.cpp -o codec.o
-          for arm in base new; do
-            g++ -std=c++17 -O3 -ffp-contract=off -I$arm/Source/LifeLensCore/include Tools/validation/e06-e09-1629/bench/ten-days.cpp codec.o -o bench-$arm
-          done
-      - name: Eight order-balanced pairs after warmup per condition, one pinned CPU
+      - name: Small-habitat precision repeat only, 8 balanced blocks of 25 independent source pairs
         run: |
           set -euo pipefail
           # 32 exact seasonal pairs already completed on run 52056655619; keep that artifact.
@@ -52,12 +49,26 @@ jobs:
           for arm in base new; do
             g++ -std=c++17 -O3 -ffp-contract=off -I$arm/Source/LifeLensCore/include results/$arm-hour.cpp codec.o -o hour-$arm
           done
-          python3 Tools/validation/e06-e09-1629/bench/hours.py | tee results/hour-paired.jsonl
-          sha256sum results/*.bin | tee results/sums.txt
-          cp Tools/validation/e06-e09-1629/bench/{ten-days.cpp,paired.py,seed4242001.bin.gz} results/
+          python3 - <<'PY' | tee results/precision.jsonl
+          import os,subprocess,json,statistics,hashlib
+          from pathlib import Path
+          cpu=min(os.sched_getaffinity(0));os.sched_setaffinity(0,{cpu})
+          def run(arm):
+           out=Path('results')/(arm+'-small.bin');r=subprocess.run(['./hour-'+arm,'seed.bin','0','0','288','0',str(out)],check=True,capture_output=True,text=True);col=r.stdout.strip().split();assert int(col[col.index('chunks')+1])==2 and int(col[col.index('animals')+1])==15
+           return {'arm':arm,'cpu':float(col[col.index('cpuMs')+1]),'wall':float(col[col.index('wallMs')+1]),'sha':hashlib.sha256(out.read_bytes()).hexdigest()}
+          for arm in ['base','new']:run(arm)
+          for block in range(8):
+           vals={'base':[],'new':[]}
+           for pair in range(25):
+            order=['base','new'] if (block+pair)%2==0 else ['new','base'];rs=[run(a) for a in order];assert rs[0]['sha']==rs[1]['sha'];
+            for q in rs:vals[q['arm']].append(q['cpu'])
+            print(json.dumps(dict(case='small',block=block,pair=pair,pin=cpu,rows=rs)),flush=True)
+           print(json.dumps(dict(case='block',block=block,cpu_sum={k:sum(v) for k,v in vals.items()},cpu_med={k:statistics.median(v) for k,v in vals.items()})),flush=True)
+          PY
+          sha256sum results/*-small.bin >results/sums.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e06-e09-1629-native-browse-only
+          name: e06-e09-1629-native-small-precision
           path: results/
           retention-days: 30
