@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><title>세면대의 실제 음수·세척 검증</title><pre></pre><script type=module>
+const cases=['drink','wash'].flatMap(g=>['dual','purpose','adverse','dry','missing','mid'].map(a=>g+'-'+a)).concat(['natural']);
+const rows=[];let why='';const check=(b,s)=>{if(!b)throw Error(s)};const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(s),c=>c.charCodeAt(0)))),b=>b.toString(16).padStart(2,'0')).join('');
+try{for(const mode of ['base','candidate']){
+const wasm=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());const M=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:wasm});
+for(const name of cases){const input=b64(new Uint8Array(await(await fetch('/input/'+name+'.bin')).arrayBuffer()));const s=new M.LifeLensWebClient();check(s.restoreSnapshotBase64(input),'initial '+name);const result={mode,name,input:await sha(input),c:[]};let old=0;
+for(const at of(name==='natural'?[0,1,5,60,1440,10080]:[0,1,3,7,8,9])){s.runMinutes(at-old);old=at;const saved=s.saveSnapshotBase64(),r=new M.LifeLensWebClient(),copy=new M.LifeLensWebClient();check(r.restoreSnapshotBase64(saved)&&r.saveSnapshotBase64()===saved&&copy.restoreSnapshotBase64(saved),'restore '+name+at);r.runMinutes(1);copy.runMinutes(1);check(r.saveSnapshotBase64()===copy.saveSnapshotBase64(),'next '+name+at);const p=JSON.parse(s.residentsJson()).residents.find(x=>x.id==='3'),a=p.civilization.inventory;const count=(item,material)=>a.filter(x=>x.item===item&&x.material===material).reduce((n,x)=>n+x.quantity,0);const obj=JSON.parse(s.worldObjectsJson()).smartObjects.find(x=>x.id==='500');result.c.push({at,water:count('RawMaterial','Water'),container:count('SimpleContainer','Clay'),thirst:p.needs.thirst,hygiene:p.needs.hygiene,owner:obj?.reservedById||null,grid:[p.gridX,p.gridY],goal:p.presentation.physicalGoal,saved:await sha(saved),next:await sha(r.saveSnapshotBase64())});r.delete();copy.delete();}
+s.delete();rows.push(result);}}
+const R=(m,n)=>rows.find(v=>v.mode===m&&v.name===n).c;
+for(const n of cases){
+const a=R('base',n),b=R('candidate',n);
+if(!n.endsWith('dual')&&!n.endsWith('mid')){check(JSON.stringify(a)===JSON.stringify(b),'control '+n);}
+if(n==='natural')continue;
+const [g,v]=n.split('-'),primary=g==='drink'?'thirst':'hygiene',other=g==='drink'?'hygiene':'thirst';
+if(v==='dual'){const purpose=R('candidate',g+'-purpose');check(a[0].saved===b[0].saved&&b[0].water===1&&b[0].owner==='3','first');check(a[1][other]<a[0][other]&&b[1][other]>=b[0][other]&&a[1][primary]===b[1][primary]&&b[1].water===0&&b[1].container===1,'paid cause '+n+JSON.stringify(b[1]));for(let i=0;i<b.length;i++)check(b[i][primary]===purpose[i][primary]&&b[i][other]===purpose[i][other]&&b[i].water===purpose[i].water&&b[i].owner===purpose[i].owner,'purpose '+n+b[i].at);}
+if(v==='mid'){check(a[0].saved===b[0].saved&&b[0].water===0&&b[1].water===0&&b[1][other]>=b[0][other]&&b[1][primary]<b[0][primary],'old active '+n);}
+if(v==='dry'||v==='missing')check(b[1][primary]>=b[0][primary]&&b[1][other]>=b[0][other]&&b[1].water===b[0].water,'unpaid '+n);}
+}catch(e){why=String(e)}
+const out={ok:!why,why,rows,viewport:[innerWidth,innerHeight],ua:navigator.userAgent};document.querySelector('pre').textContent=JSON.stringify({ok:out.ok,why,cases:rows.length});await fetch('/result',{method:'POST',body:JSON.stringify(out)});
+</script>

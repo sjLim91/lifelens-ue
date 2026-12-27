@@ -1,0 +1,38 @@
+name: A07 P02 paid sink purpose actual Chromium
+on:
+  push:
+    branches: [validation/a07-p02-sink-purposes-1227]
+    paths: ['Tools/validation/a07-p02-sink1227/**', '.github/workflows/a07-p02-sink1227-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify exact existing baseline and candidate WASM
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          repo=sjLim91/lifelens-ue
+          test "$(gh api repos/$repo/actions/runs/52057107202 --jq .head_sha)" = 422dae4d5bbb4514112de1f7bb059ed7902a1856
+          test "$(gh api repos/$repo/actions/runs/52057645485 --jq .head_sha)" = ad29cfcf442173a6a3501b237499978385300146
+          for id in 52057107202 52057645485; do
+            for attempt in $(seq 1 60); do
+              state="$(gh api repos/$repo/actions/runs/$id --jq .status)"; if [ "$state" = completed ]; then break; fi; sleep 10
+            done
+            test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success
+          done
+          # Both official WASM artifacts are produced by the exact two commits under comparison.
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52057107202, github-token: '${{ github.token }}', path: base}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52057645485, github-token: '${{ github.token }}', path: candidate}
+      - name: Real Chrome paired restore and execution
+        run: |
+          google-chrome --version
+          python3 Tools/validation/a07-p02-sink1227/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: a07-p02-sink-chromium, path: a07-p02-sink-results/, retention-days: 30}
