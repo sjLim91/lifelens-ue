@@ -29,7 +29,12 @@ jobs:
             done
             test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .conclusion)" = success
             gh run download "$2" --repo "$GITHUB_REPOSITORY" --name lifelens-web-runtime --dir "$1"
-            test "$(tr -d '\r\n' < "$1/RUNTIME_COMMIT.txt")" = "$3"
+            gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq '{id,head_sha,conclusion,event,path}' > "$1/official-run.json"
+            gh api repos/$GITHUB_REPOSITORY/actions/runs/$2/artifacts --jq '[.artifacts[] | select(.name=="lifelens-web-runtime")][0] | {id,digest,workflow_run}' > "$1/official-artifact.json"
+            test "$(jq -r .workflow_run.id "$1/official-artifact.json")" = "$2"
+            test "$(jq -r .head_sha "$1/official-run.json")" = "$3"
+            cp "$1/official-run.json" "proof/$1-run.json"; cp "$1/official-artifact.json" "proof/$1-artifact.json"
+            if test "$1" = candidate; then echo 'b91038995d5b91a5575f3f4fe84e3508686fe952441a0dbd00df524383e87e8c  candidate/lifelens_core.wasm' | sha256sum -c; fi
           done
       - name: 실제 전체 코덱 복원·재저장·1분 뒤 상대 바이트와 과거 기록 대조
         run: node Tools/validation/c04-ordered/integration-replay.mjs
