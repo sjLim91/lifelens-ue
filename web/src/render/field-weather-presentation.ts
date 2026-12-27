@@ -81,11 +81,15 @@ export function paintFieldAtmosphere(
     ctx.lineWidth=1.1*ratio;
     ctx.strokeStyle='rgba(189, 220, 236, .43)';
     const frame=Math.floor(nowMs/55);
+    const travelX=2.7,travelY=13;
+    // The streak and its next screen-space position must lie on the same path.
+    // Retain the existing intensity-dependent visible length; no wind bearing is inferred.
+    const scale=Math.hypot(3.2+v.intensity*4,9+v.intensity*9)/Math.hypot(travelX,travelY);
     for(let i=0;i<count;i++){
-      const x=((i*137.63+frame*2.7)%Math.max(1,cssWidth)+cssWidth)%cssWidth*ratio;
-      const y=((i*91.47+frame*13)%Math.max(1,cssHeight)+cssHeight)%cssHeight*ratio;
+      const x=((i*137.63+frame*travelX)%Math.max(1,cssWidth)+cssWidth)%cssWidth*ratio;
+      const y=((i*91.47+frame*travelY)%Math.max(1,cssHeight)+cssHeight)%cssHeight*ratio;
       ctx.beginPath();ctx.moveTo(x,y);
-      ctx.lineTo(x-(3.2+v.intensity*4)*ratio,y+(9+v.intensity*9)*ratio);ctx.stroke();
+      ctx.lineTo(x+travelX*scale*ratio,y+travelY*scale*ratio);ctx.stroke();
     }
   }else{
     const count=Math.min(48,Math.max(5,Math.floor(cssWidth*cssHeight/15000*v.intensity)));
