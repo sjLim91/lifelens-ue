@@ -1,43 +1,34 @@
-name: C05 대각 첫 방문 주민 관찰 갱신 경계 재현
-on:
-  push: {branches: ['validation/c05-diagonal-resident-boundary']}
+name: C05 현행 C04·E13 통합 Core 대각 실제 창 재생
+on: {push: {branches: [validation/c05-current-c04-diagonal-input]}}
 permissions: {contents: read, actions: read}
 jobs:
-  measure:
+  actual:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 'dfa4b84819b2298cccd25f49cfb91269771cf080', path: stock, persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 52052722144, github-token: '${{ github.token }}', path: release/runtime}
-      - uses: actions/checkout@v4
-        with: {ref: 'a7eaa15b2bb6b555c64ec6c1f6a93249ce531f6c', path: expanded, persist-credentials: false}
+        with: {ref: 'a7eaa15b2bb6b555c64ec6c1f6a93249ce531f6c', path: candidate, persist-credentials: false, sparse-checkout: web/src/runtime}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: 동일 라이브러리·Core 실물 고정, 제품 두 빌드에 동일 관찰기만 연결
+      - name: main 공식 WASM 정확한 head와 산출물 원본만 사용
+        env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -euo pipefail
-          google-chrome --version; sha256sum release/runtime/lifelens_core.{js,wasm}
-          test "$(git -C stock rev-parse HEAD:Source/LifeLensCore)" = f37fcdce520e22f6d3baaec0911ddb1efc85617d
-          test "$(git -C expanded rev-parse HEAD:Source/LifeLensCore)" = "$(git -C stock rev-parse HEAD:Source/LifeLensCore)"
-          test "$(git -C expanded rev-parse HEAD:web/package-lock.json)" = "$(git -C stock rev-parse HEAD:web/package-lock.json)"
           mkdir -p proof
-          for d in stock expanded; do
-            cp -r release/runtime "$d/web/public/"
-            cp Tools/validation/c05-current/observe.ts "$d/web/src/c05-camera-observe.ts"
-            echo "import './c05-camera-observe';" >> "$d/web/src/main.tsx"
-            (cd "$d/web" && npm ci --no-audit --fund=false && npm run build)
+          for i in $(seq 1 70); do
+            status=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52056316604 --jq .status)
+            if test "$status" = completed; then break; fi
+            sleep 7
           done
-      - name: Chrome 정규 격리 프로필 5쌍으로 같은 월드의 실제 카메라·화면·저장 비교
-        run: |
-          set -euo pipefail
-          google-chrome --version
-          python3 -m http.server 8131 --bind 127.0.0.1 --directory stock/web/dist >proof/server-a.log 2>&1 &
-          python3 -m http.server 8133 --bind 127.0.0.1 --directory expanded/web/dist >proof/server-c.log 2>&1 &
-          node Tools/validation/c05-current/run.mjs
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/52056316604 --jq '{head_sha,id,status,conclusion}' > proof/run.json
+          test "$(jq -r .head_sha proof/run.json)" = 'cdfadaabc5ec8e3f6ba235e254f549e8964817ca'
+          test "$(jq -r .conclusion proof/run.json)" = success
+          gh run download 52056316604 --repo "$GITHUB_REPOSITORY" --name lifelens-web-runtime --dir release
+          sha256sum release/lifelens_core.{js,wasm}
+      - name: 실제 두 시각·4대각 및 직선의 모든 좌표·지형·동물·흔적·저장 원본 대조
+        run: node Tools/validation/c05-current/current-core-diagonal.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c05-diagonal-full-resident-boundary, path: proof/, retention-days: 30}
+        with: {name: c05-current-c04-terrain, path: proof/, retention-days: 30}
