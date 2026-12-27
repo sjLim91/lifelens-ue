@@ -1,4 +1,4 @@
-name: C05 실제 대각 카메라: 전체 Core 대조·저장·실측
+name: C05 실제 대각 카메라 전체 Core 대조·저장·실측
 on:
   push: {branches: ['validation/c05-diagonal-product-camera']}
 permissions: {contents: read, actions: read}
