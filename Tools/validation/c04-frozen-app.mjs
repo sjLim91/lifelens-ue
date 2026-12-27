@@ -65,8 +65,9 @@ function inspect(){
  addEventListener('pagehide',ev=>{sessionStorage.setItem('c02-native-event',JSON.stringify({trusted:ev.isTrusted,persisted:ev.persisted,time:document.querySelector('#timeLabel')?.textContent,reads:data.reads,puts:data.puts}));});
  addEventListener('error',e=>data.errors.push(String(e.message)));addEventListener('unhandledrejection',e=>data.errors.push(String(e.reason)));
  const clock=()=>{const m=/^(\d+)일차 · (\d+):(\d+)$/.exec(document.querySelector('#timeLabel')?.textContent??'');return m?(Number(m[1])-1)*1440+Number(m[2])*60+Number(m[3]):null;};
- const ob=new MutationObserver(()=>{if(data.held)return;const b=document.querySelector('button[title="일시정지"]'),m=clock();if(m===null||!b||b.disabled||!document.querySelector('.status-copy')?.textContent?.includes('연결됨'))return;
+ const ob=new MutationObserver(()=>{if(data.held)return;const b=document.querySelector('button[title="일시정지"]'),m=clock();if(m===null||!document.querySelector('.status-copy')?.textContent?.includes('연결됨'))return;
  if(data.first===undefined)data.first=m;
+ if(!b){const modal=document.querySelector('dialog[open]');if(!modal&&!data.menu){const menu=[...document.querySelectorAll('.mobile-navigation button')].find(x=>x.textContent.trim()==='메뉴');if(menu){data.menu=m;menu.click();}}else if(modal&&!data.settings){const setting=[...modal.querySelectorAll('.mobile-menu-grid button')].find(x=>x.querySelector('strong')?.textContent==='월드 설정');if(setting){data.settings=m;setting.click();}}return;}if(b.disabled)return;
  if(location.search.includes('recovery=1')||m>=Number(new URLSearchParams(location.search).get("target"))){if(b.getAttribute('aria-pressed')!=='true')b.click();data.held={m,time:performance.now()};ob.disconnect();}});
  ob.observe(document,{childList:true,subtree:true,attributes:true});
 }
