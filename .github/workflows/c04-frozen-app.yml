@@ -1,64 +1,31 @@
-name: C04 기존 4MB 저장 실제 제품 IndexedDB 자동 저장·종료·복원
-on: {push: {branches: [validation/c04-1654-k02-product-reopen]}}
-permissions: {contents: read, actions: read}
+name: C04 실공개판 모바일 크기 저장 복원의 실제 메모리
+on: {push: {branches: [validation/c04-published-memory-cohort]}}
+permissions: {contents: read}
 jobs:
-  reopen:
+  sample:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '5e35d5f04ff5469ebaffe71ec7e70a8648119eec', path: product, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '6deb0bde9aa4fb7dff35f22ad77921ab2897689d', path: candidate-source, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: 'd168433c97a1053a8ce42fea441fbaf395cbe40d', path: public-stock, sparse-checkout: runtime-compat, persist-credentials: false}
+        with: {ref: 'ab9434cac7354b45ebd6344c7a417bfa2305a615', path: release, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: '716c1aac44797b5516e5373e95b51ab8672b2922', path: fixture, sparse-checkout: Tools/validation/fixtures, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: Web 트리 동일 확인·정식 기준 및 후보 WASM만 수신
-        env: {GH_TOKEN: '${{ github.token }}'}
+      - name: 공개판·Core·WASM 고정 및 새 브라우저 재개 반복 측정
         run: |
           set -euo pipefail
-          test "$(git -C product rev-parse HEAD:web)" = "$(git -C candidate-source rev-parse HEAD:web)"
-          test "$(git -C product rev-parse HEAD:Source/LifeLensCore)" = 50dcc7c6959ea4bdd6aec368bb3e7eb136153a39
-          test "$(git -C candidate-source rev-parse HEAD:Source/LifeLensCore)" = 82dc1745e9b55ab23f2d2fd20fcd1547ab6e4ffd
-          for row in 'stock 52052440543 5028e22906a20c299f6e346f37286b9760f09fd6' 'candidate 52053924484 6deb0bde9aa4fb7dff35f22ad77921ab2897689d'; do
-            set -- $row
-            test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .head_sha)" = "$3"
-            for i in $(seq 1 80);do if [ "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .status)" = completed ];then break;fi;sleep 8;done
-            test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .conclusion)" = success
-            gh run download "$2" --repo "$GITHUB_REPOSITORY" --name lifelens-web-runtime --dir "official-$1"
+          test "$(git -C release rev-parse HEAD)" = ab9434cac7354b45ebd6344c7a417bfa2305a615
+          test "$(cat release/runtime/RUNTIME_COMMIT.txt)" = cdfadaabc5ec8e3f6ba235e254f549e8964817ca
+          (cd release/runtime && sha256sum --check SHA256SUMS.txt)
+          export C04_CORE=cdfadaabc5ec8e3f6ba235e254f549e8964817ca C04_LOADER=d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642 C04_WASM=6c8fb8a00afcdfe5f6e6977ea5a85e043cc5f4d348398425bce2a43cf4fe414f QA_PRODUCT_DIR=release QA_ARM=published
+          for rep in 1 2 3 4 5; do
+            export C04_ITER=$rep
+            arms="small large"; if [ $((rep % 2)) -eq 0 ]; then arms="large small"; fi
+            for size in $arms; do C04_SIZE=$size node Tools/validation/c04-frozen-app.mjs; done
           done
-      - name: 정식 2.5D 사용자 화면 빌드 (제품 소스 계측 없음)
-        run: |
-          set -euo pipefail
-          cd product/web
-          npm ci --no-audit --no-fund
-          cp -a ../../public-stock/runtime-compat public/
-          export VITE_LIFELENS_RUNTIME_FLOOR="$(cut -d' ' -f1 ../Tools/lifelens_web_reader.lock | head -1)"
-          npm run build
-      - name: 동일 합성 저장으로 공식 Web 사용자 동작과 실제 IDB 재개 비교
-        run: |
-          set -euo pipefail
-          mkdir -p combined product/web/dist/runtime
-          for r in 'stock 5028e22906a20c299f6e346f37286b9760f09fd6' 'candidate 6deb0bde9aa4fb7dff35f22ad77921ab2897689d';do
-             set -- $r
-             cp official-$1/lifelens_core.{js,wasm} product/web/dist/runtime/
-             printf '%s\n' "$2" >product/web/dist/runtime/RUNTIME_COMMIT.txt
-             export C04_LOADER=$(sha256sum official-$1/lifelens_core.js|cut -d' ' -f1) C04_WASM=$(sha256sum official-$1/lifelens_core.wasm|cut -d' ' -f1)
-             QA_PRODUCT_DIR=product/web/dist QA_ARM="$1" C04_CORE="$2" node Tools/validation/c04-frozen-app.mjs
-             mv proof "combined/$1"
-          done
-          python3 - <<'PY'
-          import json
-          a,b=[json.load(open(f'combined/{arm}/after.json')) for arm in ['stock','candidate']]
-          for r in [a,b]: assert r['durableMinutesLost']==0 and r['before']['h']==r['post']['h'] and r['before']['m']==r['post']['m']
-          print('REOPEN',[(r['arm'],r['core'],r['wasm'],r['before']['m'],r['before']['h'],r['post']['h'])for r in [a,b]])
-          if a['before']['m']==b['before']['m']: assert a['before']['h']==b['before']['h']
-          PY
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c04-k02-product-idb-pair, path: combined/, retention-days: 30}
+        with: {name: c04-published-mobile-restore-process-memory, path: proof/, retention-days: 60}
