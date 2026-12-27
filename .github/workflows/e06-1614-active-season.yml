@@ -1,0 +1,54 @@
+name: E06 실제 식생 활성 계절 고정 실행기 대조
+on:
+  push:
+    branches: [validation/e06-1614-plant-browser]
+    paths: ['Tools/validation/ecology-active-season/**', '.github/workflows/e06-1614-active-season.yml']
+permissions: {contents: read}
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e35d5f04ff5469ebaffe71ec7e70a8648119eec
+          path: base
+          sparse-checkout: Source/LifeLensCore
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: bd9016049b076cec66bfcf434e6240f20cf9e122
+          path: new
+          sparse-checkout: Source/LifeLensCore
+          persist-credentials: false
+      - name: Validate exact sources, toolchain and frozen input
+        run: |
+          set -eu
+          test "$(git -C base rev-parse HEAD)" = 5e35d5f04ff5469ebaffe71ec7e70a8648119eec
+          test "$(git -C new rev-parse HEAD)" = bd9016049b076cec66bfcf434e6240f20cf9e122
+          mkdir results
+          g++ --version | tee results/compiler.txt
+          lscpu >results/lscpu.txt
+          gzip -dc Tools/validation/ecology-active-season/seed4242001.bin.gz >seed.bin
+          echo '45e777d372cf6f19c30ac87d7f7e5f73a6f1b0e37bd98a9cfe22a270f792fdfe  seed.bin' | sha256sum -c -
+      - name: Build exact source arms using a common unchanged snapshot codec
+        run: |
+          set -eu
+          g++ -std=c++17 -O2 -ffp-contract=off -Ibase/Source/LifeLensCore/include -c base/Source/LifeLensCore/src/SimulationSnapshotCodec.cpp -o codec.o
+          for arm in base new; do
+            g++ -std=c++17 -O3 -ffp-contract=off -I$arm/Source/LifeLensCore/include Tools/validation/ecology-active-season/ten-days.cpp codec.o -o bench-$arm
+          done
+      - name: Eight order-balanced pairs after warmup per condition, one pinned CPU
+        run: |
+          set -euo pipefail
+          python3 Tools/validation/ecology-active-season/paired.py | tee results/paired.jsonl
+          sha256sum results/*.bin | tee results/sums.txt
+          cp Tools/validation/ecology-active-season/{ten-days.cpp,paired.py,seed4242001.bin.gz} results/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e06-1614-native-active-season
+          path: results/
+          retention-days: 30
