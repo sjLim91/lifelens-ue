@@ -1,0 +1,40 @@
+name: "LifeLens k07-1681-work 정상 Chromium·원본 저장"
+on:
+  push:
+    branches: [validation/k07-work-owner-chrome-1681]
+    paths: ['Tools/validation/k07-work-owner/**', '.github/workflows/lifelens-k07-work-owner-chrome.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/validation/k07-work-owner
+            Source/LifeLensCore
+      - name: 정확한 후보 소스 트리 및 원본 공식 런타임 확인
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = "ca63e30507d0eb72a00950fdf884d5992b1d0eb4"
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -1)" = "c3123722ed5fc9d6cb38d71f537d60d9ed7bf877"
+          for entry in '52055680182 57d4400cf64a5c40567fbd5c68ee1b11817fd5d2' '52056072094 c3123722ed5fc9d6cb38d71f537d60d9ed7bf877'; do
+            set -- $entry
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52055680182, github-token: '${{ github.token }}', path: public}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52056072094, github-token: '${{ github.token }}', path: candidate}
+      - name: 원본 및 후보 정상 Chromium·공식 C++ 코덱 대조
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          python3 Tools/validation/k07-work-owner/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: k07-1681-work-chrome-state, path: k07-work-results/, retention-days: 30}
