@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-27 13:21 KST — 공개 5개 제품 확인 및 E13 통합
+
+- #1659/#1644 이후 [#1672 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52054956958/job/160954498104), [#1658 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52055213197/job/160955323771), [#1676 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52055445333/job/160956074348) 정확 pinned Chrome 확인. #1632 E13 exact5/5·actual10/10·#1672 추가25/25 동일 후 main57d4400c 병합, Pages31bc552d [외부 Chrome PASS](https://github.com/sjLim91/lifelens-ue/actions/runs/52056031371/job/160957939501) 공개 완료. 6 좁은 제품 공개, 127 전체 인수 개수 아님.
+- #1673 자연 장기 실패·#1657 대체 분리 원본 보존 미병합 종료, 미해결 A08/Comfort 유지. #1655 최신 36/36·365 진행, #1654 최신 5/5 및 실제 저장4MB/512회·통합 대기, #1623 6/6·실제로 검증된 생태/부하 차이, #1674 5/5·94/94 최신 K07 재대조, #1677 4/4 및 48프레임·최신 actual 12분 동일, #1679 하천 밭 중심 결함, #1680 인접 대각 경계 속도, 실제 후속 구현과 검사 진행. #1656 정상 표시3/9/미관측6/9 정정, 최신 실제 흔적 캐시로는 재고 신선도 해결 불가. 기존 #1149 독립 후보 유지.
+
 ## 2026-12-27 13:06 KST — G09·A14 공개, 일반 수업 분리 통합
 
 - [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8111469695) 실제 공개: #1659 main6de1d132, Pages104a7f6c [외부](https://github.com/sjLim91/lifelens-ue/actions/runs/52053688291/job/160950421311); #1644 main5e35d5f0, Pages5cfd71bc [외부](https://github.com/sjLim91/lifelens-ue/actions/runs/52054296247/job/160952357807). #1672 exact3a6a6a65 공식5/5·실제16/16→main241e8a03, 공개 대기. 구 #1657 대체 공개 후 비병합 종료, #1650 반복 365 실패 보류.
