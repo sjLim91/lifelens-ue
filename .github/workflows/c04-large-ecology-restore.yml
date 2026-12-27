@@ -11,6 +11,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: 'd168433c97a1053a8ce42fea441fbaf395cbe40d', path: release, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '2b595e0895f193b9b8df94948991d2c8575d5b3b', path: k02, sparse-checkout: Tools/validation/a14-settle-1644, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
       - name: 같은 공식 Core의 자연 입력, 공간 확장 입력, v9 고정 회귀를 준비
@@ -27,20 +29,38 @@ jobs:
           for r in 4 8 16; do build/make make inputs/initial.bin "$r" "inputs/r$r.bin"; done
           build/make zero inputs/initial.bin inputs/zero.bin
           python3 Tools/validation/c04-ordered/controls.py
+          python3 - <<'PY'
+          import json,base64,gzip,hashlib,pathlib
+          source=json.load(open('k02/Tools/validation/a14-settle-1644/inputs.json'))
+          assert set(source)==set(f'arm{i}.bin' for i in range(4))
+          for key,row in source.items():
+              body=gzip.decompress(base64.b64decode(row['gzip_b64'])); assert hashlib.sha256(body).hexdigest()==row['sha']
+              pathlib.Path('inputs','k02-'+key).write_bytes(body)
+          PY
+          mkdir -p proof/fixture-identity
+          sha256sum inputs/*.bin >proof/fixture-identity/input-sha256.txt
+          mv release/runtime release/fixture-generator-runtime
+      - name: 기준 #1644 Core가 현재 main과 실제 트리가 동일한 공식 런타임인지 확인
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52052440543 --jq '.head_sha')" = 5028e22906a20c299f6e346f37286b9760f09fd6
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52052440543 --jq '.conclusion')" = success
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52052440543, github-token: "${{ github.token }}", path: release/runtime}
       - name: 검증할 공식 후보가 준비되기를 기다림
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           for i in $(seq 1 80); do
-            status=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52052430962 --jq '.status')
+            status=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52053924484 --jq '.status')
             if [ "$status" = "completed" ]; then break; fi
             sleep 8
           done
-          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52052430962 --jq '.head_sha')" = "b9981660d61f0be4c91696553080ecfc645f8cd3"
-          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52052430962 --jq '.conclusion')" = success
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52053924484 --jq '.head_sha')" = "6deb0bde9aa4fb7dff35f22ad77921ab2897689d"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52053924484 --jq '.conclusion')" = success
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 52052430962
+          run-id: 52053924484
           github-token: ${{ github.token }}
           path: candidate
       - name: 정상 Chrome 격리 프로필 5쌍 원본/후보 복원·유효/실패·한 분 재생
@@ -53,6 +73,7 @@ jobs:
         with:
           name: c04-ecology-results
           path: |
+            proof/fixture-identity/
             proof/browser.json
             proof/chrome*.log
           retention-days: 30
