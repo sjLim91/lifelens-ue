@@ -599,6 +599,10 @@ export function paintFieldWorld(
       ctx.beginPath();ctx.ellipse(item.x,item.y,item.w*.26,item.w*.055,0,0,Math.PI*2);ctx.fill();
     }
   }
+  const selectedArc=(item:DrawItem,from:number,to:number)=>{
+    ctx.strokeStyle='#fff2af';ctx.lineWidth=2.8*ratio;ctx.beginPath();
+    ctx.ellipse(item.x,item.y,Math.max(11*ratio,item.w*.52),Math.max(5*ratio,item.w*.18),0,from,to);ctx.stroke();
+  };
   for(const item of items) {
     if(item.wildlife){
       const {animal,frame,springOwner}=item.wildlife;
@@ -620,6 +624,8 @@ export function paintFieldWorld(
     if(item.selected) {
       ctx.strokeStyle='#f6e9b1';ctx.lineWidth=2.4;ctx.beginPath();
       ctx.ellipse(item.x,item.y,item.w*.54,item.w*.18,0,0,Math.PI*2);ctx.stroke();
+      // The rear half lives on the ground, behind the resident's feet and the tool in hand.
+      if(item.marker?.kind==='resident')selectedArc(item,Math.PI,Math.PI*2);
     }
     const vectorResident=Boolean(item.resident&&item.frame
       &&typeof ctx.save==='function' &&typeof ctx.translate==='function'
@@ -695,8 +701,9 @@ export function paintFieldWorld(
     // Draw after scenery to keep the selected Core target readable even
     // when the real foliage would otherwise hide the observation marker.
     const ringY=Math.max(5*ratio,item.w*.18);
-    ctx.strokeStyle='#fff2af';ctx.lineWidth=2.8*ratio;ctx.beginPath();
-    ctx.ellipse(item.x,item.y,Math.max(11*ratio,item.w*.52),ringY,0,0,Math.PI*2);ctx.stroke();
+    // A resident remains identifiable through foliage by the front arc and name.
+    // Facilities and settlement markers retain their original unobstructed full ring.
+    selectedArc(item,0,item.marker.kind==='resident'?Math.PI:Math.PI*2);
     if(item.label){
       // Keep the label and outline the same CSS size on denser canvases.
       ctx.font=`bold ${12*ratio}px sans-serif`;ctx.textAlign='center';
