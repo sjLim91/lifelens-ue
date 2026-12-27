@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-27 14:07 KST — C14 인수 근거 집계
+
+- [#1692](https://github.com/sjLim91/lifelens-ue/pull/1692) · [#1179 착수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8112392902). 도구·장부 전용. 병합 후 main에서 `python Tools/validate_masterplan_tracking.py --acceptance-report --check-main --previous-ledger <직전 장부 경로>`로 재검산한다. 첫 부모 이력에서 이 파일이 아닌 통합 장부의 직전 변경본을 사용한다. 선언 변동 시 해당 행의 승인 원문과 독립 검증 자료를 대조한다. 기존 `--main-history` 미분류는 별도 확인이 필요하다.
+
 ## 2026-12-27 13:31 KST — C04 공개 7건 및 A07 병합
 
 - #1654 Core cdfadaab / Pages ab9434ca [외부 pinned Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/52056763027/job/160960279361) 실제 공개. 최초 기존 asset HTTP503 후 동일 실패만 rerun attempt2 통과, 제품/검증 완화 없음. #1655 latestbd834d92 공식5/5·actual36/36·최신 cdfada 실제 WASM V8 36/36 및 두 blob 동일 → main422dae4d, 공개 대기.
