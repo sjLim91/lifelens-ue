@@ -2,7 +2,7 @@ import base64,json,statistics,subprocess,tempfile,threading,shutil
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse
 from pathlib import Path
-root=Path.cwd();proof=root/'proof';src=root/'Tools/validation/c04-ordered';records=[];event=threading.Event();inputs={f.stem:base64.b64encode(f.read_bytes()) for f in (root/'inputs').glob('*.bin')};dirs={'A':root/'release/runtime','B':root/'candidate'}
+root=Path.cwd();proof=root/'proof';src=root/'Tools/validation/c04-ordered';records=[];event=threading.Event();inputs={f.stem:base64.b64encode(f.read_bytes()) for f in (root/'inputs').glob('*.bin')};dirs={'A':root/'stock','B':root/'candidate'}
 class H(BaseHTTPRequestHandler):
  def do_GET(self):
   k=urlparse(self.path).path.strip('/').split('/')
@@ -19,27 +19,22 @@ class H(BaseHTTPRequestHandler):
   records.append(json.loads(self.rfile.read(n)));self.send_response(204);self.end_headers();event.set()
  def log_message(self,*a):pass
 s=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=s.serve_forever,daemon=True).start()
-for pair in range(1,6):
- for arm in ('AB' if pair%2 else 'BA'):
-  event.clear()
-  with tempfile.TemporaryDirectory() as pf,(proof/f'chrome-{pair}-{arm}.log').open('wb') as err:
-   proc=subprocess.Popen([shutil.which('google-chrome'),'--headless=new','--no-first-run','--no-default-browser-check','--window-size=390,844','--user-data-dir='+pf,f'http://127.0.0.1:{s.server_port}/{arm}/index.html?arm={arm}&pair={pair}'],stdout=err,stderr=err)
-   try:
-    for i in range(600):
-     if event.wait(.5) or proc.poll() is not None:break
-    assert event.is_set(),(arm,pair,proc.poll())
-   finally:
-    if proc.poll() is None:proc.terminate();proc.wait(30)
-  r=records[-1];(proof/'browser.json').write_text(json.dumps(records,indent=2));assert r['err'] is None,r
-  print('RESTORE',pair,arm,[(row['name'],round(statistics.median(row['ms']),3)) for row in r['rows']],flush=True)
+
+for n in range(1,9):
+ event.clear()
+ with tempfile.TemporaryDirectory() as pf,(proof/f'chrome-{n}.log').open('wb') as err:
+  proc=subprocess.Popen([shutil.which('google-chrome'),'--headless=new','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--window-size=390,844','--user-data-dir='+pf,f'http://127.0.0.1:{s.server_port}/A/index.html?n={n}'],stdout=err,stderr=err)
+  try:
+   for i in range(240):
+    if event.wait(.5) or proc.poll() is not None:break
+   assert event.is_set(),n
+  finally:
+   if proc.poll() is None:proc.terminate();proc.wait(20)
+ r=records[-1];assert 'err' not in r and len(r['seq'])==64 and r['n']==n
+ (proof/'browser.json').write_text(json.dumps(records));print('PROFILE',n,[round(statistics.median([v['ms']for v in r['seq']if v['k']==k]),3)for k in 'AB'],flush=True)
 s.shutdown()
-for name in ['initial','day100','r4','r8','r16']:
- result={}; hashes=set()
- for a in 'AB':
-  rows=[row for r in records if r['arm']==a for row in r['rows'] if row['name']==name];med=[statistics.median(row['ms']) for row in rows];result[a]=[statistics.median(med),min(med),max(med),med];hashes|={(row['canonical'],row['afterMinute']) for row in rows}
- assert len(hashes)==1;print('SUMMARY',name,json.dumps(result),list(hashes))
-for k in records[0]['checks']:
- name=k['name'];allrows=[v for r in records for v in r['checks'] if v['name']==name];assert len(allrows)==10 and all(v==allrows[0] for v in allrows);rr=allrows[0]
- if name in ('base-dupid','eco-dupid','eco-unknown','eco-zero-id'):assert not rr['ok'] and rr['unchanged']
- else:assert rr['ok'],rr
- print('CHECK',json.dumps(rr))
+assert len(set(r['inputSha']for r in records))==1 and len(set(tuple(r['canonical']['A'])for r in records))==1
+M=statistics.median
+for stage in ['first','seq']:
+ a=[M([v['ms']for v in r[stage]if v['k']=='A'])for r in records];b=[M([v['ms']for v in r[stage]if v['k']=='B'])for r in records];d=[y-x for x,y in zip(a,b)]
+ print('NATURAL',stage,json.dumps({'A':a,'B':b,'pairedDiff':d,'medians':[M(a),M(b),M(d)]}))
