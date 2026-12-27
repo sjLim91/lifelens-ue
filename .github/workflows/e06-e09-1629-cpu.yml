@@ -43,8 +43,12 @@ jobs:
       - name: Eight order-balanced pairs after warmup per condition, one pinned CPU
         run: |
           set -euo pipefail
-          python3 Tools/validation/e06-e09-1629/bench/paired.py | tee results/paired.jsonl
+          # 32 exact seasonal pairs already completed on run 52056655619; keep that artifact.
           python3 Tools/validation/e06-e09-1629/bench/prepare-hour.py
+          # The original callback captures its Simulation as "this"; this fixture
+          # passes that same World by explicit reference. Never change node selection.
+          python3 -c "from pathlib import Path; p=Path('results/base-hour.cpp'); s=p.read_text(); old='[this,&positions]'; assert s.count(old)==1; p.write_text(s.replace(old,'[&w,&positions]'))"
+
           for arm in base new; do
             g++ -std=c++17 -O3 -ffp-contract=off -I$arm/Source/LifeLensCore/include results/$arm-hour.cpp codec.o -o hour-$arm
           done
@@ -54,6 +58,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e06-e09-1629-native-plant-and-browse
+          name: e06-e09-1629-native-browse-only
           path: results/
           retention-days: 30
