@@ -213,6 +213,7 @@ int main()
         world.wildlifePopulations[0].animals.clear();
     }
 
+    GridPos wetEdgeHunter{},wetEdgePrey{},dryEdgeHunter{},dryEdgePrey{};
     // Controlled hunter/prey positions across actual seed-77 terrain. This is
     // a contact fixture, not evidence that either resident selected the site.
     {
@@ -242,6 +243,8 @@ int main()
             }
         }
         assert(blocked&&clear);
+        wetEdgeHunter=blockedFrom;wetEdgePrey=blockedTo;
+        dryEdgeHunter=dryFrom;dryEdgePrey=dryTo;
         const auto setup=[&](GridPos target){
             auto herd=population(coastWorld.seed,chunkCoordForGrid(target));
             addHare(herd,target);
@@ -533,6 +536,90 @@ int main()
             assert(continued.restoreSnapshot(reread,&error));
             assert(encodeSimulationSnapshot(continued.captureSnapshot(),roundtrip,&error));
             assert(first==roundtrip);
+        }
+        // Same issued hunt, real seed-77 shore geometry. Only the controlled
+        // prey/actor positions and owning herd change; external ACK must not
+        // erase a live token or teach a failed attempt before physical contact.
+        for(bool wetCorner:{true,false}){
+            auto fixture=travelSave;
+            auto& rt=fixture.runtime.at(id);
+            const GridPos start=wetCorner?wetEdgeHunter:dryEdgeHunter;
+            const GridPos preyPos=wetCorner?wetEdgePrey:dryEdgePrey;
+            fixture.world.materializeNaturalChunk(chunkCoordForGrid(preyPos));
+            auto herd=population(fixture.world.seed,chunkCoordForGrid(preyPos));
+            addHare(herd,preyPos);
+            const auto preyId=herd.animals.front().id;
+            fixture.world.wildlifePopulations={herd};
+            rt.pos=start;
+            rt.pendingContext.targetPos=preyPos;
+            rt.pendingContext.civilization.resourceNode=preyId;
+            const auto token=rt.pendingContext.token;
+            Simulation bridge(1);
+            if(!bridge.restoreSnapshot(fixture,&error)){std::cerr<<"hunt fixture restore: "<<error<<std::endl;std::abort();}
+            bridge.setExternalPhysicalExecution(true);
+            const auto before=bridge.captureSnapshot();
+            const bool settled=bridge.completeExternalContextAction(id,token,start);
+            assert(settled==!wetCorner);
+            if(!wetCorner){
+                assert(!bridge.observePendingContextAction(id).active);
+                continue;
+            }
+            assert(bridge.observePendingContextAction(id).token==token);
+            std::vector<std::uint8_t> original,rejected;
+            assert(encodeSimulationSnapshot(before,original,&error));
+            assert(encodeSimulationSnapshot(bridge.captureSnapshot(),rejected,&error));
+            assert(original==rejected);
+            // Legacy snapshots can contain a land animal on a wet cell.
+            // Do not spend a movement step or issue a new hunt for it.
+            auto submerged=before;
+            auto& submergedPrey=submerged.world.wildlifePopulations.front().animals.front();
+            const GridPos edgeA{start.x,preyPos.y},edgeB{preyPos.x,start.y};
+            const GridPos wet=!coreGroundTraversable(submerged.world,edgeA)?edgeA:edgeB;
+            assert(!coreGroundTraversable(submerged.world,wet));
+            submergedPrey.position=wet;
+            assert(bestHuntDecisionAtPosition(submerged.world,submerged.world.characters.front(),start)
+                .intent==CivilizationIntent::None);
+            Simulation shore(1);assert(shore.restoreSnapshot(submerged,&error));
+            shore.setExternalPhysicalExecution(false);shore.step();
+            const auto noHunt=shore.captureSnapshot();
+            assert(!noHunt.runtime.at(id).pendingContext.active());
+            assert(sameGridPos(noHunt.runtime.at(id).pos,start));
+            assert(findSubsistenceAnimal(noHunt.world,preyId));
+            // The native path must take a real ground step before settlement.
+            Simulation native(1),restored(1);
+            assert(native.restoreSnapshot(before,&error));
+            SimulationStateSnapshot reread;
+            assert(decodeSimulationSnapshot(rejected,reread,&error));
+            assert(restored.restoreSnapshot(reread,&error));
+            native.setExternalPhysicalExecution(false);
+            restored.setExternalPhysicalExecution(false);
+            GridPos prev=start;
+            bool completed=false;
+            for(int t=0;t<12&&!completed;++t){
+                native.step();restored.step();
+                const auto state=native.captureSnapshot();
+                const auto& live=state.runtime.at(id);
+                const auto p=live.pos;
+                assert(std::abs(p.x-prev.x)+std::abs(p.y-prev.y)<=1);
+                assert(coreGroundTraversable(state.world,p));
+                if(!subsistenceHuntContact(state.world,p,preyPos)){
+                    assert(live.pendingContext.token==token);
+                    assert(findSubsistenceAnimal(state.world,preyId));
+                }
+                completed=live.pendingContext.token!=token;
+                if(completed){
+                    assert(!sameGridPos(p,start) && !sameGridPos(p,preyPos));
+                    assert(subsistenceHuntContact(state.world,p,preyPos));
+                    const auto event=native.observeResidentCivilizationActivity(id).eventType;
+                    assert(event==CivilizationEventType::Hunted ||event==CivilizationEventType::HuntFailed);
+                }
+                std::vector<std::uint8_t> a,b;
+                assert(encodeSimulationSnapshot(state,a,&error));
+                assert(encodeSimulationSnapshot(restored.captureSnapshot(),b,&error));
+                assert(a==b);
+                prev=p;
+            }
+            assert(completed);
         }
         assert(sim.completeExternalContextAction(id,pending.token,from));
         assert(resumed.completeExternalContextAction(id,pending.token,from));
