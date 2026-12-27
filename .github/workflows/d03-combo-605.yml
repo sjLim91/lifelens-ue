@@ -1,0 +1,51 @@
+name: G02 위 원래 #1627 조합 단일 실제 제품의 자연 하천 605초 무완화인수
+on:
+  push:
+    branches: ['validation/d03-dry-bank-g02-mobile-605-1227']
+permissions: {contents: read}
+jobs:
+  same_runner_mobile_pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '6939f5227d87ee64e8360a773a81f52a59c84009', path: candidate, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'ab9434cac7354b45ebd6344c7a417bfa2305a615', path: archive, persist-credentials: false, sparse-checkout: runtime}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 같은 실제 저장·원본 엔진·같은 의존성 준비
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          test "$(git -C candidate rev-parse HEAD)" = 6939f5227d87ee64e8360a773a81f52a59c84009
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = cdfadaabc5ec8e3f6ba235e254f549e8964817ca
+          (cd archive/runtime; sha256sum -c SHA256SUMS.txt)
+          node perf/fixture.mjs results/input.json archive/runtime
+          grep -q a39db84e3dab913c8af3928b26ed27ee2cc555760c13dc060360047f5d6e9802 results/input.json
+          npm --prefix candidate/web ci --ignore-scripts --no-audit --no-fund
+          for lane in candidate; do mkdir -p "$lane/web/public/runtime"; cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} "$lane/web/public/runtime/"; done
+          lscpu | grep -E '^(Architecture|CPU\(s\)|Model name):' | tee results/cpu.txt
+          browser=$(command -v google-chrome || command -v chromium)
+          "$browser" --version | tee results/browser.txt
+      - name: 공식 605초 측정기의 기본 보안 Chromium으로 정확한 조합 1회 관찰
+        run: |
+          set -euo pipefail
+          browser=$(command -v google-chrome || command -v chromium)
+          fail=0
+          for lane in candidate; do
+            (cd "$lane/web" && exec ./node_modules/.bin/vite --host 127.0.0.1 --port 4175 --strictPort) >"results/$lane-server.log" 2>&1 & server=$!
+            trap 'kill "$server" 2>/dev/null || true' EXIT
+            for n in {1..30}; do curl --silent --fail http://127.0.0.1:4175/ -o /dev/null && break; sleep 1; done
+            LIFELENS_TERRAIN_SAMPLE_FILE="results/$lane-samples.json" timeout 820s node perf/browser.mjs 'http://127.0.0.1:4175/?view=2.5d' "$browser" "results/$lane.json" results/input.json mobile accept 605 | tee "results/$lane.log" || fail=1
+            kill "$server" 2>/dev/null || true
+            wait "$server" || true
+            trap - EXIT
+          done
+          python perf/report.py
+          test "$fail" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: d03-g02-combined-unmodified-acceptance-605s, path: results/, retention-days: 30}
