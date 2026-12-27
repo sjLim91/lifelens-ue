@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><title>실제 경작 계획·물 건너 부지·경로 대조</title><pre id="view"></pre><script type="module">
+const rows=[],natural=[],wasm={},A=(v,msg)=>{if(!v)throw Error(msg+' '+JSON.stringify(rows.at(-1)))},hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(''),hash=async u=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',u))),bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0)),b64=u=>btoa(Array.from(u,x=>String.fromCharCode(x)).join(''));
+try{
+for(const mode of ['base','candidate']){
+ const binary=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer()), m=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:binary});wasm[mode]=await hash(binary);
+ const probe=async c=>{const original=c.saveSnapshotBase64(),s=await hash(bytes(original)),d=new m.LifeLensWebClient();A(d.restoreSnapshotBase64(original)&&d.saveSnapshotBase64()===original,'snapshot immediate');d.runMinutes(1);c.runMinutes(1);A(d.saveSnapshotBase64()===c.saveSnapshotBase64(),'continuous vs restored +1');d.delete();return s};
+ for(const arm of ['before','issued','normal']){
+ const input=new Uint8Array(await(await fetch('/input/'+arm+'.bin')).arrayBuffer()),c=new m.LifeLensWebClient();A(c.restoreSnapshotBase64(b64(input)),'original valid saved bytes '+arm);
+ const stop=arm==='before'?100:arm==='issued'?1:8;let builtAt=-1;
+ for(let dt=0;dt<=stop;dt++){
+ const w=JSON.parse(c.worldOverviewJson()),rr=JSON.parse(c.residentRuntimeJson()).residents.find(x=>x.id==='1'),p=rr.presentation,fs=JSON.parse(c.civilizationWorldJson(0)).facilities;
+ const tgt=fs.find(x=>x.kind==='CultivatedPlot' && x.gridX===-846 && x.gridY===-218);
+ const bad=fs.find(x=>x.kind==='CultivatedPlot' && x.gridX===-873 && x.gridY===-227);
+ const state=await probe(c);const row={mode,arm,dt,minute:w.minute,state,x:rr.gridX,y:rr.gridY,target:[p.targetGridX,p.targetGridY],token:p.contextActionToken,kind:rr.activityKind,phase:p.phase,facility:tgt?{id:tgt.id,state:tgt.state,paid:tgt.deliveredMaterialUnits,work:tgt.constructionWork,crop:tgt.cropPlanted}:null,bad:!!bad};
+ if(arm!=='before'||[0,1,2,5,10,20,30,40,43,44,45,47,50,60,80,100].includes(dt)||tgt&&builtAt<0)rows.push(row);
+ if(arm==='before'){
+ if(dt===1){A(p.contextActionToken==='1','self-issued: '+JSON.stringify(row));A(p.targetGridX===(mode==='base'?-873:-846)&&p.targetGridY===(mode==='base'?-227:-218),'issued chosen site: '+JSON.stringify(row));}
+ if(dt===2&&mode==='base')A(p.contextActionToken!=='1'&&!bad&&rr.gridX===-864&&rr.gridY===-224,'unreachable token ends without building');
+ if(tgt&&builtAt<0){builtAt=w.minute;if(mode==='candidate')A(Math.max(Math.abs(rr.gridX-tgt.gridX),Math.abs(rr.gridY-tgt.gridY))<=1&&!tgt.active&&!tgt.cropPlanted&&tgt.constructionWork===0&&tgt.deliveredMaterialUnits===0,'actual paid travel then only plan: '+JSON.stringify(row));}
+ A(!bad,'no distant false facility');
+ }
+ } if(arm==='before'&&mode==='candidate')A(builtAt>=0,'real issued and paid route did not produce plot');c.delete();}
+ for(const seed of [874213954,4242001,17]){const c=new m.LifeLensWebClient();A(c.newGame(String(seed),'',4),'new world');let advanced=0;
+  for(const day of [1,7]){c.runMinutes(day*1440-advanced);advanced=day*1440+1;
+   const w=JSON.parse(c.worldOverviewJson()),f=JSON.parse(c.civilizationWorldJson(0)).facilities;
+   const state=await probe(c);natural.push({mode,seed,day,minute:w.minute,living:w.livingResidents,plots:f.filter(x=>x.kind==='CultivatedPlot').length,state});
+  }c.delete();}
+}
+A(wasm.base!==wasm.candidate,'distinct official builds');
+for(const arm of ['issued','normal']){const a=rows.filter(x=>x.mode==='base'&&x.arm===arm), b=rows.filter(x=>x.mode==='candidate'&&x.arm===arm);A(a.every((x,i)=>x.state===b[i].state),'unchanged control '+arm);}
+for(const a of natural.filter(x=>x.mode==='base')){const b=natural.find(x=>x.mode==='candidate'&&x.seed===a.seed&&x.day===a.day);A(a.state===b.state,'natural divergence requires causal investigation');}
+const r={ok:true,ua:navigator.userAgent,wasm,rows,natural};view.textContent=JSON.stringify(r);await fetch('/result',{method:'POST',body:JSON.stringify(r)});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),wasm,rows,natural})});}</script>
