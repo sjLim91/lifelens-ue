@@ -28,23 +28,18 @@ export function readAdjacentTerrainWindow(
   }
 
   const edge: TerrainChunk[] = [];
-  for (let offset = 0; offset < span;) {
-    // A radius-1 square yields three exact edge cells from its center line.
-    // Request a radius-0 singleton for the last one or two cells.
-    const half = span - offset >= 3 ? 1 : 0;
-    const cx = dx ? x + dx * radius : x - radius + offset + half;
-    const cy = dy ? y + dy * radius : y - radius + offset + half;
-    const strip = readTerrain(cx, cy, half);
-    const size = 2 * half + 1;
+  // Only the incoming row/column is missing. Radius-1 requests serialize a
+  // 3×3 square (including elevation samples) to retain only its center line.
+  for (let offset = 0; offset < span; offset++) {
+    const cx = dx ? x + dx * radius : x - radius + offset;
+    const cy = dy ? y + dy * radius : y - radius + offset;
+    const strip = readTerrain(cx, cy, 0);
     if (strip?.available !== true || strip.worldSeed !== old.worldSeed
       || strip.centerChunkX !== cx || strip.centerChunkY !== cy
-      || strip.radiusChunks !== half || !Array.isArray(strip.chunks) || strip.chunks.length !== size * size) return null;
-    for (let i = 0; i < size; i++) {
-      const c = strip.chunks[dx ? i * size + half : half * size + i];
-      if (c?.x !== (dx ? cx : cx - half + i) || c.y !== (dy ? cy : cy - half + i)) return null;
-      edge.push(c);
-    }
-    offset += size;
+      || strip.radiusChunks !== 0 || !Array.isArray(strip.chunks) || strip.chunks.length !== 1) return null;
+    const c = strip.chunks[0];
+    if (c?.x !== cx || c.y !== cy) return null;
+    edge.push(c);
   }
   const dynamic = readDynamics(x, y, radius);
   if (dynamic?.available !== true || dynamic.centerChunkX !== x || dynamic.centerChunkY !== y
@@ -134,7 +129,9 @@ export function readExpandedTerrainWindow(
     if (!width || !height) continue;
     const length = horizontal ? width : height;
     for (let offset = 0; offset < length;) {
-      const take = Math.min(3, length - offset);
+      // A single-cell band needs no neighboring elevation grids. Keep the
+      // square reads for double-width bands, where both rows are consumed.
+      const take = (horizontal ? height : width) === 1 ? 1 : Math.min(3, length - offset);
       const half = take === 1 && (horizontal ? height : width) === 1 ? 0 : 1;
       const col = sx + (horizontal ? offset : 0);
       const row = sy + (horizontal ? 0 : offset);
