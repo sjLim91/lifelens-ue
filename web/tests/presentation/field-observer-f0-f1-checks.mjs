@@ -230,6 +230,37 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('D17 visible facility and settlement retain ordinary CSS hit regions at high density',()=>{
+    const trace={id:'facility:real',kind:'Facility',facilityKind:'FirePit',state:'Operational',
+      gridX:12,gridY:12,active:true,lit:true,progress01:1,deliveredMaterialUnits:2,requiredMaterialUnits:2};
+    const terrain={...env(),humanTraces:{total:1,entries:[trace]}};
+    const site={id:'settlement:real',active:true,gridX:23,gridY:23};
+    for(const zoom of [.6,1,3.6]){
+      let reference;
+      for(const ratio of [1,1.5,2]){
+        const camera={...view,width:390*ratio,height:844*ratio,zoom};
+        const {result:{markers}}=paint(terrain,{zoom,pixelRatio:ratio,
+          civilization:{available:true,settlements:[site]}},camera);
+        const picker=Object.assign(Object.create(FieldObserverRenderer.prototype),{
+          canvas:{...camera,getBoundingClientRect:()=>({width:390,height:844,left:0,top:0})},
+          last:{markers},
+        });
+        const select=[['trace',trace.id,'pickHumanTrace'],['settlement',site.id,'pickSettlement']];
+        const current=select.map(([kind,id])=>{
+          const m=markers.find(m=>m.kind===kind&&m.id===id);
+          assert.ok(m);return [m.x/ratio,m.y/ratio,m.radius/ratio];
+        });
+        reference??=current;
+        select.forEach(([,id,method],i)=>{
+          const [x,y,r]=reference[i];
+          current[i].forEach((v,k)=>assert.ok(Math.abs(v-reference[i][k])<1e-7,'CSS target '+id+' / '+ratio));
+          assert.equal(picker[method](x+r-.1,y),id);
+          assert.equal(picker[method](x+r+.1,y),null);
+        });
+      }
+    }
+  });
+
   test('G04 visible selected resident name stays inside panned canvas without moving selection',()=>{
     const {createFieldProjection}=source('render/field-projection.ts');
     const selected={...resident,name:'Seoyun'};
