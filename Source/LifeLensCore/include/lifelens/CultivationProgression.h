@@ -7,6 +7,7 @@
 #include "Character.h"
 #include "CivilizationSpatial.h"
 #include "ContinuousEcology.h"
+#include "CoreNavigation.h"
 #include "Facility.h"
 #include "SettlementDemand.h"
 #include "SimulationCalendar.h"
@@ -111,6 +112,9 @@ inline CultivationEnvironmentObservation observeCultivationEnvironment(
 
 inline bool cultivationTerrainSuitable(const World& world,GridPos pos)
 {
+    // A fertile biome can still contain a river. Only a new plot's center
+    // needs this admission; existing facilities and their saved crops remain.
+    if(world.generationVersion>=2 && !coreGroundTraversable(world,pos)) return false;
     const ContinuousEcologySample ecology=
         deriveContinuousEcologySample(world.genesisIdentity(),pos);
     if(ecology.biome==ContinuousEcologyBiome::Ocean
