@@ -33,14 +33,14 @@ async function execute(){await until(()=>live().runtime.status==='ready'&&sessio
 actions.setSimulationSpeed(0);
 await until(async()=>Boolean(await readPersistedWorld()));
 actions.createWorld('874213954');await until(()=>String(live().world.worldSeed)==='874213954');actions.setSimulationSpeed(0);
-const initial=live();if(initial.world.minute!==480||initial.residents.length!==4)throw Error('initial '+JSON.stringify(initial.world));
+const mode=(window as any).__mode as string;const checkpoints:any[]=[];const initial=live();if(initial.world.minute!==480||initial.residents.length!==4)throw Error('initial '+JSON.stringify(initial.world));
 await wait(1600);const rows=[], png:Record<string,string>={},pairs:any[]=[];
 const ms=(moves:number,dx:number,dy:number)=>Array.from({length:moves},()=>[dx,dy]);
 const path=[[0,0],[1,1],[1,-1],[-1,-1],[-1,1],[1,1],[1,1],[-1,1],[-1,-1],[-1,1],[1,1],[1,1],[1,-1],[1,-1],[1,1],[1,1],[1,0],[1,1],[-1,1],[0,1],[-1,1],[-1,-1],[-1,-1],[-1,0],[1,1],[1,1],[1,-1],[1,-1],[-1,0]];
 for(let i=0;i<path.length;i++){
-if(i===12)session!.runMinutes(60);const [dx,dy]=path[i],old=live(),oldRadius=old.terrain?.radiusChunks;calls.length=0;const t=performance.now();actions.moveObserver(dx,dy);const elapsed=performance.now()-t, timings=calls.slice(),s=live(),v=s.terrain;
-if(!v?.available||s.camera.centerChunkX!==old.camera.centerChunkX+dx||s.camera.centerChunkY!==old.camera.centerChunkY+dy||s.world.minute!==(i<12?480:540))throw Error('camera or time '+i);
-const ser=timings.reduce((n,x)=>n+x[1],0);rows.push({i,center:[v.centerChunkX,v.centerChunkY],radius:v.radiusChunks,oldRadius,dt:elapsed,ser,dx,dy,minute:s.world.minute,calls:timings,terrain:await textHash(v),res:await textHash(s.residents), cardinal:Math.abs(dx)+Math.abs(dy)===1});
+if(i===12){if(mode==='fast')await actions.fastForwardDays(1);else session!.runMinutes(60);}const [dx,dy]=path[i],counterBefore=(session as any).residentDetailRefreshCountdown,old=live(),oldRadius=old.terrain?.radiusChunks;calls.length=0;const t=performance.now();actions.moveObserver(dx,dy);const elapsed=performance.now()-t, timings=calls.slice(),s=live(),v=s.terrain;
+if(!v?.available||s.camera.centerChunkX!==old.camera.centerChunkX+dx||s.camera.centerChunkY!==old.camera.centerChunkY+dy||s.world.minute!==(i<12?480:mode==='fast'?1920:540))throw Error('camera or time '+i);
+if([11,12,13].includes(i)){const core=(session as any).core;checkpoints.push({i,minute:s.world.minute,counterBefore,counterAfter:(session as any).residentDetailRefreshCountdown,display:JSON.parse(JSON.stringify(s.residents)),detail:JSON.parse(JSON.stringify((session as any).residentDetailSnapshot)),authoritativeFull:core.residents().residents,runtime:core.residentRuntime().residents});}const ser=timings.reduce((n,x)=>n+x[1],0);rows.push({i,center:[v.centerChunkX,v.centerChunkY],radius:v.radiusChunks,oldRadius,dt:elapsed,ser,dx,dy,minute:s.world.minute,calls:timings,terrain:await textHash(v),res:await textHash(s.residents), cardinal:Math.abs(dx)+Math.abs(dy)===1});
 if([0,1,3,5,8,12,17,26].includes(i)){if(!liveOptions||liveOptions.centerX!==v.centerChunkX||liveOptions.centerY!==v.centerChunkY||liveOptions.paused!==true)throw Error('unmatched active frame '+i);const actual=liveOptions.terrain;const full=(session as any).core.terrainWindow(v.centerChunkX,v.centerChunkY,v.radiusChunks);
  const got=await textHash([actual.available,actual.worldSeed,actual.centerChunkX,actual.centerChunkY,actual.radiusChunks,actual.chunks,actual.humanTraces,actual.wildlife]);
  const expect=await textHash([full.available,full.worldSeed,full.centerChunkX,full.centerChunkY,full.radiusChunks,full.chunks,full.humanTraces,full.wildlife]);
@@ -49,5 +49,5 @@ if([0,1,3,5,8,12,17,26].includes(i)){if(!liveOptions||liveOptions.centerX!==v.ce
 await wait(0);}
 const save=session!.saveWorld();const hash=await hex(Uint8Array.from(atob(save),c=>c.charCodeAt(0)));const retired=await Bridge.connect();if(!retired.restoreSnapshotBase64(save))throw Error('restore');retired.runMinutes(1);
 const next=await hex(Uint8Array.from(atob(retired.saveSnapshotBase64()),c=>c.charCodeAt(0)));retired.dispose();
-if(document.querySelector('.render-fallback-banner'))throw Error('display fallback');return {rows,hash,next,png,pairs,screen:[innerWidth,innerHeight],ua:navigator.userAgent,seed:initial.world.worldSeed};}
+if(document.querySelector('.render-fallback-banner'))throw Error('display fallback');return {mode,checkpoints,rows,hash,next,png,pairs,screen:[innerWidth,innerHeight],ua:navigator.userAgent,seed:initial.world.worldSeed};}
 (window as any).__cameraProof=execute;

@@ -1,6 +1,6 @@
-name: C05 실제 대각 카메라 전체 Core 대조·저장·실측
+name: C05 대각 첫 방문 주민 관찰 갱신 경계 재현
 on:
-  push: {branches: ['validation/c05-diagonal-product-camera']}
+  push: {branches: ['validation/c05-diagonal-resident-boundary']}
 permissions: {contents: read, actions: read}
 jobs:
   measure:
@@ -40,4 +40,4 @@ jobs:
           node Tools/validation/c05-current/run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c05-diagonal-real-product, path: proof/, retention-days: 30}
+        with: {name: c05-diagonal-full-resident-boundary, path: proof/, retention-days: 30}
