@@ -1,32 +1,60 @@
-name: C04 자연 100일 복원 시간 편차 원인 분리
-on: {push: {branches: [validation/c04-natural100-paired]}}
+name: C04 투입 전 Base64 검사 및 실제 공개 Web 교차 복원
+on: {push: {branches: [validation/c04-1690-recovery-matrix]}}
 permissions: {contents: read,actions: read}
 jobs:
-  same:
+  actual:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 38
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: 'd168433c97a1053a8ce42fea441fbaf395cbe40d', path: release, sparse-checkout: runtime, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'f7e78ad9b7bb01f019260bcfa6fa4705678d5352', path: app, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '716c1aac44797b5516e5373e95b51ab8672b2922', path: fixture, sparse-checkout: Tools/validation/fixtures, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: 같은 자연 월드 100일 원본 생성·정확한 공식 head 연결
-        env: {GH_TOKEN: '${{ github.token }}'}
+      - name: 같은 v8 소형·자연100일·4MB, 기존 v9 진행중 저장 원본
         run: |
           set -euo pipefail
           mkdir -p inputs proof
           node Tools/validation/c04-ordered/inputs.mjs
-          sha256sum inputs/day100.bin
-          for row in 'stock 52052440543 5028e22906a20c299f6e346f37286b9760f09fd6' 'candidate 52053924484 6deb0bde9aa4fb7dff35f22ad77921ab2897689d';do
+          gunzip -c fixture/Tools/validation/fixtures/1274-large.public.bin.gz >inputs/large.bin
+          base64 -d Tools/validation/c04-ordered/v9.gzip.b64 | gunzip -c >inputs/v9.bin
+          echo '98d74d8e71afd50b895922c8cf728257c7dd46c2444012dd8c5b6998b25d3e5c  inputs/v9.bin' | sha256sum -c
+          sha256sum inputs/*.bin | tee proof/fixtures.txt
+      - name: 기준·후보 정확한 공식 Web WASM 확보
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          for row in 'stock 52057641654 6211174057b61bd18bad33d0d5dacac98c1e3e58' 'candidate 52057732684 55c7074312202617187b5f927e9439a7b45da852';do
             set -- $row
             test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .head_sha)" = "$3"
+            for i in $(seq 1 120);do [ "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .status)" = completed ] && break;sleep 8;done
             test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$2 --jq .conclusion)" = success
             gh run download "$2" --repo "$GITHUB_REPOSITORY" --name lifelens-web-runtime --dir "$1"
+            sha256sum "$1"/lifelens_core.{js,wasm}
           done
-      - name: 신선한 Chrome 8개에서 첫 복원 및 교대 ABBA/BAAB 16블록
+      - name: 정규 Chrome 6개 동일 프로필 ABBA 전체 복원 및 실패·연속 재생 비교
         run: python3 Tools/validation/c04-ordered/chrome.py
+      - name: 동일 실공개 사용자 UI에서 실제 자동저장·프로세스 재개·메모리 비교
+        run: |
+          set -euo pipefail
+          export QA_PRODUCT_DIR=app QA_WEB_RELEASE=f7e78ad9b7bb01f019260bcfa6fa4705678d5352
+          for rep in 1 2 3 4 5;do
+            order="stock candidate";if [ $((rep%2)) -eq 0 ];then order="candidate stock";fi
+            for arm in $order;do
+              export QA_ARM=$arm C04_ITER="$rep-$arm" C04_SIZE=large
+              if [ "$arm" = stock ];then export C04_CORE=6211174057b61bd18bad33d0d5dacac98c1e3e58;else export C04_CORE=55c7074312202617187b5f927e9439a7b45da852;fi
+              export C04_LOADER=$(sha256sum $arm/lifelens_core.js|cut -d' ' -f1) C04_WASM=$(sha256sum $arm/lifelens_core.wasm|cut -d' ' -f1)
+              cp "$arm"/lifelens_core.{js,wasm} app/runtime/
+              printf '%s\n' "$C04_CORE" >app/runtime/RUNTIME_COMMIT.txt
+              (cd app/runtime && sha256sum lifelens_core.js lifelens_core.wasm >SHA256SUMS.txt)
+              node Tools/validation/c04-ordered/real-app.mjs
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c04-natural-100d-paired, path: proof/, retention-days: 30}
+        with: {name: c04-1690-current-actual-dual-codec-idb, path: proof/, retention-days: 60}

@@ -1,10 +1,13 @@
-<!doctype html><meta charset=utf-8><script type=module>
-const run=async()=>{const byte=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
-const seed=await(await fetch('/input/day100')).text(),n=Number(new URL(location.href).searchParams.get('n')),order=n%2?'AB':'BA',ms={},clients={},digest={},first=[],warm=[],seq=[];
-for(const k of order){const w=await(await fetch('/'+k+'/lifelens_core.wasm')).arrayBuffer();digest[k]=await sha(w);ms[k]=await(await import('/'+k+'/lifelens_core.js')).default({wasmBinary:w});clients[k]=new ms[k].LifeLensWebClient();}
-function restore(k,c,arr){let at=performance.now(),ok=c.restoreSnapshotBase64(seed),elapsed=performance.now()-at;if(!ok)throw Error('restore '+k);arr.push({k,ms:elapsed});}
-for(const k of order)restore(k,clients[k],first);
-for(let i=0;i<16;i++)for(const k of ((i+n)%2?'AB':'BA'))restore(k,clients[k],warm);
-for(let i=0;i<16;i++){const s=(i+n)%2?'ABBA':'BAAB';for(const k of s)restore(k,clients[k],seq);await new Promise(r=>setTimeout(r,10));}
-let canonical={};for(const k of order){const c=clients[k];const b=await sha(byte(c.saveSnapshotBase64()));c.runMinutes(1);canonical[k]=[b,await sha(byte(c.saveSnapshotBase64()))];c.delete();}
-if(JSON.stringify(canonical.A)!==JSON.stringify(canonical.B))throw Error('canonical');return{n,ua:navigator.userAgent,inputSha:await sha(byte(seed)),digest,first,warm,seq,canonical};};try{await fetch('/result',{method:'POST',body:JSON.stringify(await run())});}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({err:String(e)})})}</script>
+<!doctype html><meta charset="utf-8"><script type="module">
+const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)),hash=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const run=async()=>{const n=Number(new URL(location.href).searchParams.get('n')),order=n%2?'AB':'BA',clients={},digest={},rows=[],failure=[];
+for(const k of order){let bin=await(await fetch('/'+k+'/lifelens_core.wasm')).arrayBuffer();digest[k]=await hash(bin);const m=await(await import('/'+k+'/lifelens_core.js')).default({wasmBinary:bin});clients[k]=new m.LifeLensWebClient();}
+const cases=n%2?['initial','v9','day100','large']:['large','day100','v9','initial'];
+for(const name of cases){let s=await(await fetch('/input/'+name)).text(),b=bytes(s),version=new DataView(b.buffer).getUint32(8,true),row={name,version,size:b.length,source:await hash(b),first:[],seq:[],canonical:{}};if(version!==(name==='v9'?9:8))throw Error('version '+name+' = '+version);
+const restore=(k,arr)=>{let at=performance.now(),ok=clients[k].restoreSnapshotBase64(s),ms=performance.now()-at;if(!ok)throw Error('restore '+k+' '+name);arr.push({k,ms});};
+for(const k of order)restore(k,row.first);for(let i=0;i<3;i++)for(const k of order)restore(k,[]);for(let i=0;i<8;i++){for(const k of ((i+n)%2?'ABBA':'BAAB'))restore(k,row.seq);await new Promise(r=>setTimeout(r,4));}
+for(const k of order){let c=clients[k],current=c.saveSnapshotBase64();for(const [label,v] of [['first','!'+s.slice(1)],['middle',s.slice(0,s.length>>1)+'='+s.slice((s.length>>1)+1)],['last',s.slice(0,-1)+'!'],['truncated',s.slice(0,-1)]]){if(c.restoreSnapshotBase64(v)||c.saveSnapshotBase64()!==current)throw Error('failed restore changed world '+label);failure.push({k,name,label,unchanged:true});}row.canonical[k]=[await hash(bytes(current))];c.runMinutes(1);row.canonical[k].push(await hash(bytes(c.saveSnapshotBase64())));}
+if(JSON.stringify(row.canonical.A)!==JSON.stringify(row.canonical.B))throw Error('cross-arm state '+name);rows.push(row);}
+for(const k of 'AB')clients[k].delete();return{n,ua:navigator.userAgent,digest,rows,failure};};
+try{await fetch('/result',{method:'POST',body:JSON.stringify(await run())});}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({err:String(e)})})}
+</script>

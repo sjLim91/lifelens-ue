@@ -20,7 +20,7 @@ class H(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
 s=ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=s.serve_forever,daemon=True).start()
 
-for n in range(1,9):
+for n in range(1,7):
  event.clear()
  with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pf,(proof/f'chrome-{n}.log').open('wb') as err:
   proc=subprocess.Popen([shutil.which('google-chrome'),'--headless=new','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--window-size=390,844','--user-data-dir='+pf,f'http://127.0.0.1:{s.server_port}/A/index.html?n={n}'],stdout=err,stderr=err)
@@ -30,11 +30,12 @@ for n in range(1,9):
    assert event.is_set(),n
   finally:
    if proc.poll() is None:proc.terminate();proc.wait(20)
- r=records[-1];(proof/'browser.json').write_text(json.dumps(records));assert 'err' not in r and len(r['seq'])==64 and r['n']==n,(n,r.get('err'))
- (proof/'browser.json').write_text(json.dumps(records));print('PROFILE',n,[round(statistics.median([v['ms']for v in r['seq']if v['k']==k]),3)for k in 'AB'],flush=True)
-s.shutdown()
-assert len(set(r['inputSha']for r in records))==1 and len(set(tuple(r['canonical']['A'])for r in records))==1
-M=statistics.median
-for stage in ['first','seq']:
- a=[M([v['ms']for v in r[stage]if v['k']=='A'])for r in records];b=[M([v['ms']for v in r[stage]if v['k']=='B'])for r in records];d=[y-x for x,y in zip(a,b)]
- print('NATURAL',stage,json.dumps({'A':a,'B':b,'pairedDiff':d,'medians':[M(a),M(b),M(d)]}))
+
+ r=records[-1];(proof/'browser.json').write_text(json.dumps(records));assert 'err' not in r and r['n']==n and len(r['rows'])==4 and len(r['failure'])==32,(n,r.get('err'))
+ print('PROFILE',n,[(z['name'],[round(statistics.median(x['ms']for x in z['seq']if x['k']==k),3)for k in 'AB'])for z in r['rows']],flush=True)
+s.shutdown();M=statistics.median
+for name in ['initial','v9','day100','large']:
+ z=[next(q for q in r['rows']if q['name']==name)for r in records];assert len({x['source'] for x in z})==1 and len({tuple(x['canonical']['A']) for x in z})==1
+ for stage in ['first','seq']:
+  a=[M([q['ms']for q in x[stage]if q['k']=='A'])for x in z];b=[M([q['ms']for q in x[stage]if q['k']=='B'])for x in z];ds=[v-u for u,v in zip(a,b)]
+  print('DECODE',name,stage,json.dumps(dict(n=z[0]['size'],version=z[0]['version'],source=z[0]['source'],canonical=z[0]['canonical']['A'],A=a,B=b,rangeDelta=[min(ds),max(ds)],medians=[M(a),M(b),M(ds)])))
