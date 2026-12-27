@@ -1,45 +1,37 @@
-name: C05 실제 카메라 및 같은 모션 위상 화면 재검증
+name: C05 실제 제품 자연 월드 10분 모바일 크기 관찰
 on:
-  push: {branches: ['validation/c05-current-camera-edge-1227']}
+  push: {branches: ['validation/c05-10min-current-1227']}
 permissions: {contents: read}
 jobs:
-  measure:
+  mobile:
+    strategy: {fail-fast: false, matrix: {include: [{arm: A, sha: '20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe'}, {arm: C, sha: '45607fbeb44c420a88fc53a31145272e88ea6287'}]}}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe', path: stock, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '599fa5d06463fa5b7fe653d9f3ed3bdfe1244e2f', path: candidate, persist-credentials: false}
+        with: {ref: '${{ matrix.sha }}', path: product, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: 'd168433c97a1053a8ce42fea441fbaf395cbe40d', path: release, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '45607fbeb44c420a88fc53a31145272e88ea6287', path: expanded, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: 동일 라이브러리·Core 실물 고정, 제품 두 빌드에 동일 관찰기만 연결
+      - name: 공개 WASM 검증 및 검증 대상 제품 빌드
         run: |
           set -euo pipefail
           (cd release/runtime && sha256sum -c SHA256SUMS.txt)
-          test "$(git -C candidate rev-parse HEAD:Source/LifeLensCore)" = "$(git -C stock rev-parse HEAD:Source/LifeLensCore)"
-          test "$(git -C candidate rev-parse HEAD:web/package-lock.json)" = "$(git -C stock rev-parse HEAD:web/package-lock.json)"
-          mkdir -p proof
-          for d in stock candidate expanded; do
-            cp -r release/runtime "$d/web/public/"
-            cp Tools/validation/c05-current/observe.ts "$d/web/src/c05-camera-observe.ts"
-            echo "import './c05-camera-observe';" >> "$d/web/src/main.tsx"
-            (cd "$d/web" && npm ci --no-audit --fund=false && npm run build)
-          done
-      - name: Chrome 정규 격리 프로필 5쌍으로 같은 월드의 실제 카메라·화면·저장 비교
+          cp -r release/runtime product/web/public/
+          cp Tools/validation/c05-current/observe.ts product/web/src/c05-camera-observe.ts
+          echo "import './c05-camera-observe';" >> product/web/src/main.tsx
+          (cd product/web && npm ci --no-audit --fund=false && npm run build)
+      - name: 605초 자연 월드·120회 카메라 이동·화면 갱신·메모리 원본 기록
+        env: {ARM: '${{ matrix.arm }}'}
         run: |
           set -euo pipefail
+          mkdir -p proof
           google-chrome --version
-          python3 -m http.server 8131 --bind 127.0.0.1 --directory stock/web/dist >proof/server-a.log 2>&1 &
-          python3 -m http.server 8132 --bind 127.0.0.1 --directory candidate/web/dist >proof/server-b.log 2>&1 &
-          python3 -m http.server 8133 --bind 127.0.0.1 --directory expanded/web/dist >proof/server-c.log 2>&1 &
+          python3 -m http.server 8131 --bind 127.0.0.1 --directory product/web/dist >proof/server.log 2>&1 &
           node Tools/validation/c05-current/run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: c05-camera-frozen-and-expansion, path: proof/, retention-days: 30}
+        with: {name: 'c05-mobile-10min-${{ matrix.arm }}', path: proof/, retention-days: 30}
