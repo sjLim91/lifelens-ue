@@ -129,7 +129,9 @@ export function readExpandedTerrainWindow(
     if (!width || !height) continue;
     const length = horizontal ? width : height;
     for (let offset = 0; offset < length;) {
-      const take = Math.min(3, length - offset);
+      // A single-cell band needs no neighboring elevation grids. Keep the
+      // square reads for double-width bands, where both rows are consumed.
+      const take = (horizontal ? height : width) === 1 ? 1 : Math.min(3, length - offset);
       const half = take === 1 && (horizontal ? height : width) === 1 ? 0 : 1;
       const col = sx + (horizontal ? offset : 0);
       const row = sy + (horizontal ? 0 : offset);

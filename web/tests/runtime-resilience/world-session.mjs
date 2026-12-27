@@ -545,7 +545,8 @@ try {
       assert.equal(result.radiusChunks,11);
       assert.deepEqual(result.chunks,grid(9,0,11).chunks);
       if(mode==='split') assert.ok(staticRadii.length>1&&staticRadii.every(r=>r<=1));
-      else if(mode==='corrupt') assert.deepEqual(staticRadii,[1,11]);
+      else if(mode==='corrupt') assert.deepEqual(staticRadii,[0,11],
+        'invalid first singleton must immediately fall back to the exact full window');
       else assert.deepEqual(staticRadii,[11]);
     }
     const old=grid(0,0,10);
@@ -576,6 +577,10 @@ try {
         },tail);
         assert.deepEqual(result,{...grid(x,y,radius),...tail(x,y,radius)});
         assert.ok(reads.length > 0 && reads.every(r=>r<=1));
+        if (dx===0 && dy===0) {
+          assert.equal(reads.reduce((sum,r)=>sum+(2*r+1)**2,0),(2*radius+1)**2-(2*radius-1)**2,
+            'one-cell growth strips must not serialize any unused neighboring chunks');
+        }
         for (const c of inner.chunks) {
           const index=(c.y-y+radius)*(2*radius+1)+c.x-x+radius;
           assert.equal(result.chunks[index],c,'overlapping cells reuse the same immutable records');
