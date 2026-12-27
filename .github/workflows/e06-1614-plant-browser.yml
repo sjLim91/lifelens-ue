@@ -7,7 +7,7 @@ permissions: {contents: read, actions: read}
 jobs:
   chrome:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -15,23 +15,33 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           set -eu
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51718412869 --jq .head_sha)" = b7cfe4ecb2aad9d6a743f96cf02300e7195b4cb6
-          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/51718412869 --jq .conclusion)" = success
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52052630365 --jq .head_sha)" = 1c5eccf964719358e3bd6254e47d7404d11b1995
+          for i in $(seq 1 80); do
+            [ "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52052630365 --jq .status)" != completed ] || break
+            sleep 10
+          done
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52052630365 --jq .conclusion)" = success
           mkdir -p public
-          curl -fsSLo public/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/710ed611e77ca278271003bca6601351a324c0df/runtime/lifelens_core.js
-          curl -fsSLo public/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/710ed611e77ca278271003bca6601351a324c0df/runtime/lifelens_core.wasm
+          curl -fsSLo public/lifelens_core.js https://raw.githubusercontent.com/sjLim91/lifelens-ue/d168433c97a1053a8ce42fea441fbaf395cbe40d/runtime/lifelens_core.js
+          curl -fsSLo public/lifelens_core.wasm https://raw.githubusercontent.com/sjLim91/lifelens-ue/d168433c97a1053a8ce42fea441fbaf395cbe40d/runtime/lifelens_core.wasm
           echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  public/lifelens_core.js' | sha256sum -c -
-          echo 'd4c31df25387f70c4ee3538a9a6a412972e76ba1b4c42d5a17e4a752d94ba29d  public/lifelens_core.wasm' | sha256sum -c -
+          echo '0de1b3f1432f8af81ae474d1f138521956c8cfdd16952f8564ef4792d7d5a383  public/lifelens_core.wasm' | sha256sum -c -
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 51718412869
+          run-id: 52052630365
           github-token: '${{ github.token }}'
           path: candidate
       - name: Replay real Core outputs in clean Chromium
         run: |
           google-chrome --version
           python3 Tools/validation/e06-1614/proof.py
+      - name: Verify 4 natural worlds and twice-five interleaved product timings
+        run: |
+          cp Tools/validation/e06-1614/natural-cpu.mjs e06-browser-results/
+          node --version | tee e06-browser-results/node.txt
+          lscpu > e06-browser-results/lscpu.txt
+          node Tools/validation/e06-1614/natural-cpu.mjs | tee e06-browser-results/natural-cpu.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
