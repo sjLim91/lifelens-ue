@@ -1,0 +1,43 @@
+name: "LifeLens #1681 실제 제품 화면·정상 저장 복원"
+on:
+  push:
+    branches: [validation/k07-1681-real-app-20261227]
+    paths: ['Tools/validation/k07-app-entry.mjs', '.github/workflows/k07-1681-real-app.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  normal-entry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: 31bc552d71248d43dc243f96ed198f4f79aea162
+          path: public/lifelens-ue
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52056072094, github-token: '${{ github.token }}', path: exact}
+      - name: 자연 유래 토큰과 별도 경로를 가진 통제 저장 무결성 확인
+        run: |
+          mkdir -p raw
+          python3 -c "import json,zlib,hashlib,base64,pathlib; x=json.load(open('Tools/validation/k07-work-owner/work-1.json')); b=zlib.decompress(base64.b64decode(x['base64_zlib'])); assert hashlib.sha256(b).hexdigest()==x['sha']; pathlib.Path('raw/work-1.bin').write_bytes(b)"
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 실제 배포 Web의 일반 진입·Core 복원·정상 종료·재접속
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          test "$(git -C public/lifelens-ue rev-parse HEAD)" = 31bc552d71248d43dc243f96ed198f4f79aea162
+          test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/52056072094 --jq .head_sha)" = c3123722ed5fc9d6cb38d71f537d60d9ed7bf877
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -1)" = c3123722ed5fc9d6cb38d71f537d60d9ed7bf877
+          for name in lifelens_core.js lifelens_core.wasm; do src=$(find exact -name "$name" -print -quit); cp "$src" "public/lifelens-ue/runtime/$name"; done
+          mkdir -p out
+          printf '<!doctype html><meta charset="utf-8"><title>Disposable test origin</title>' > public/lifelens-ue/controlled-origin.html
+          google-chrome --version
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public > out/server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          node Tools/validation/k07-app-entry.mjs | tee out/boot.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: k07-1681-product-entry, path: out/, retention-days: 30}
