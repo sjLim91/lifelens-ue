@@ -894,7 +894,8 @@ export class FieldTerrainCompositor {
       this.earth=detail('packed-earth.webp');
     }
     this.meadow=image;
-    image.src=new URL('field/meadow-floor.webp',document.baseURI).toString();
+    // Preserve the legacy floor separately; V4 pigment is authored from a reproducible project source.
+    image.src=new URL(this.useV4Terrain?'field/v4-dry-floor-pigment.webp':'field/meadow-floor.webp',document.baseURI).toString();
   }
 
   private readonly pending=new WeakMap<HTMLCanvasElement,{img:ImageData;alpha:Uint8ClampedArray}>();
