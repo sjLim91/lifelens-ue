@@ -1,0 +1,74 @@
+name: G02 자체 지면 재질 실제 네 시드 여덟 자연 장면 대조
+on:
+  push:
+    branches: ['validation/g02-1687-dry-pigment-field-samples']
+permissions:
+  contents: read
+jobs:
+  actual-bowl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: check
+      - uses: actions/checkout@v4
+        with:
+          ref: 1c995454b1dac3b87b7013929a3a51c25415c3ff
+          path: stock
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: 9e30008fd1c7371967041c3da9db303e121de8a1
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: web
+      - uses: actions/checkout@v4
+        with:
+          ref: ab9434cac7354b45ebd6344c7a417bfa2305a615
+          path: archive
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 고정한 제품·실자산·공개 Core 해시 및 실행 준비
+        run: |
+          set -eu
+          test "$(git -C stock rev-parse HEAD)" = 1c995454b1dac3b87b7013929a3a51c25415c3ff
+          test "$(git -C candidate rev-parse HEAD)" = 9e30008fd1c7371967041c3da9db303e121de8a1
+          test "$(git -C archive rev-parse HEAD)" = ab9434cac7354b45ebd6344c7a417bfa2305a615
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = cdfadaabc5ec8e3f6ba235e254f549e8964817ca
+          (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "6c8fb8a00afcdfe5f6e6977ea5a85e043cc5f4d348398425bce2a43cf4fe414f  lifelens_core.wasm" | sha256sum --check)
+          npm --prefix stock/web ci --ignore-scripts --no-audit --no-fund
+          ln -s "$(pwd)/stock/web/node_modules" candidate/web/node_modules
+          for f in field vendor; do ln -s "$(pwd)/candidate/web/public/$f" check/$f; done
+          cp archive/runtime/lifelens_core.{wasm,js} check/
+          mkdir -p check/out
+          node check/make.mjs
+      - name: 실제 그릇/단순 용기/채수 정산 후 일반 및 근접 관찰 대조
+        run: |
+          set -eu
+          cd check
+          python3 server.py >server.log 2>&1 & srv=$!
+          trap 'kill "$srv" 2>/dev/null || true' EXIT
+          for n in {1..10}; do curl -sf http://127.0.0.1:8179/ >/dev/null && break; sleep 1; done
+          chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --version >out/browser-version.txt
+          "$chrome" --headless=new --no-first-run --no-default-browser-check --window-size=390,844 --user-data-dir="$RUNNER_TEMP/d08-profile" 'http://127.0.0.1:8179/' >chrome.log 2>&1 & pid=$!
+          trap 'kill "$pid" "$srv" 2>/dev/null || true' EXIT
+          for n in {1..180}; do test -f out/pass.json && break; if test -f out/error.txt; then cat out/error.txt; exit 1; fi; kill -0 "$pid"; sleep 1; done
+          test -s out/pass.json
+          node -e 'const r=require("./out/pass.json"); if(!r.pass||r.samples.length!==4||r.rows.length!==16)process.exit(1);console.table(r.rows.filter(x=>x.lane==="candidate").map(x=>[x.nm,x.zoom,x.changed,x.mae,x.validPicks]));'
+          (cd out && sha256sum *.png pass.json >SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g02-four-worlds-eight-views-real-pigment-and-picking-launch
+          path: |
+            check/out
+            check/chrome.log
+            check/server.log
+          retention-days: 30
