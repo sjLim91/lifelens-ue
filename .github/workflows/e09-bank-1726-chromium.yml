@@ -1,0 +1,39 @@
+name: E09 실제 자연 토끼·사슴의 막힌 도주 Chromium 대조
+on:
+  push:
+    branches: [validation/e09-bank-1726-chromium]
+    paths: ['Tools/validation/e09-bank-1726/**','.github/workflows/e09-bank-1726-chromium.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: 정확한 공식 WASM 원본과 후보 확인
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          for spec in 52228115583:914967cc5a3ff4781dbb97b0d9cdc4738818010b 52228376705:766b972c158eca9e6b236075be71b805fc8567a6; do
+            run=${spec%:*}; sha=${spec#*:}
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$run --jq .head_sha)" = "$sha"
+            for i in $(seq 1 50); do
+              [ "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$run --jq .status)" = completed ] && break
+              sleep 8
+            done
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$run --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52228115583, github-token: '${{ github.token }}', path: baseline}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52228376705, github-token: '${{ github.token }}', path: candidate}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: 실제 CSS 모바일 크기를 확인하고 Chrome에서 실제 저장·행동·복원 대조
+        run: |
+          google-chrome --version
+          python3 Tools/validation/e09-bank-1726/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: e09-bank-1726-chromium-results, path: e09-bank-1726-chromium-results/, retention-days: 30}

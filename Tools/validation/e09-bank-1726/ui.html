@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>E09 실제 WASM 검증</title><pre id=result></pre>
+<script type=module>
+const rows=[];const assert=(v,msg)=>{if(!v)throw Error((msg||'validation failed')+': '+JSON.stringify(rows.at(-1)));};
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
+const to64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const from64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+try{
+assert(innerWidth===390&&innerHeight===844,'actual CSS viewport '+innerWidth+'x'+innerHeight);
+for(const mode of ['baseline','candidate']){
+ const bytes=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());
+ const module=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:bytes,locateFile:p=>'/'+mode+'/'+p});
+ const wasmSHA=await sha(bytes);
+ const experiments=[
+ {file:'seed12-base-839',area:[-30,-1],id:'5561816785272963077',species:'Hare',age:55,pos:[-942,-1],end:[-942,-3],minute:839,change:true},
+ {file:'seed4-base-1559',area:[35,-36],id:'16995452170302128134',species:'Deer',age:427,pos:[1134,-1126],end:[1134,-1128],minute:1559,change:true}
+ ];
+ for(const species of ['Hare','Deer'])for(const hunter of ['Wolf','Tiger'])for(const arm of ['blocked','partial']){
+ const blocked=arm==='blocked';experiments.push({file:species+'-'+hunter+'-'+arm,area:[25,32],id:'1704075738371588113',species,age:species==='Hare'?66:451,pos:[blocked?815:814,1039],end:blocked?[816,1037]:[815,1039],baseline:blocked?[815,1039]:[815,1039],minute:539,change:blocked});}
+ for(const e of experiments){
+ const c=new module.LifeLensWebClient();const src=new Uint8Array(await(await fetch('/input/'+e.file+'.bin')).arrayBuffer());
+ assert(c.restoreSnapshotBase64(to64(src)),'source restore '+e.file);
+ const animal=()=>JSON.parse(c.humanTracesWindowJson(e.area[0],e.area[1],0)).wildlife.animals.find(x=>x.id===e.area.join(':')+':'+e.id);
+ const before=animal();assert(before?.species===e.species&&before.ageDays===e.age&&before.gridX===e.pos[0]&&before.gridY===e.pos[1],'actual before '+e.file+':'+JSON.stringify(before));assert(JSON.parse(c.worldOverviewJson()).minute===e.minute);
+ c.runMinutes(1);const after=animal(),b=c.saveSnapshotBase64(),target=mode==='candidate'?e.end:(e.baseline??e.pos);assert(after?.species===e.species&&after.ageDays===e.age&&after.gridX===target[0]&&after.gridY===target[1],'actual after '+e.file+':'+JSON.stringify(after)+' '+JSON.stringify(target));
+ const replay=new module.LifeLensWebClient();assert(replay.restoreSnapshotBase64(b)&&replay.saveSnapshotBase64()===b);c.runMinutes(1);replay.runMinutes(1);assert(c.saveSnapshotBase64()===replay.saveSnapshotBase64());
+ rows.push({mode,file:e.file,change:e.change,width:innerWidth,height:innerHeight,wasmSHA,ua:navigator.userAgent,before,after,minute:e.minute+1,startHash:await sha(src),resultHash:await sha(from64(b)),replayHash:await sha(from64(replay.saveSnapshotBase64()))});replay.delete();c.delete();
+ }
+}
+for(let i=0;i<10;i++){const a=rows[i],b=rows[i+10];assert(a.mode==='baseline'&&b.mode==='candidate'&&a.file===b.file&&a.startHash===b.startHash&&a.wasmSHA!==b.wasmSHA);if(a.change)assert(a.resultHash!==b.resultHash);}
+const data={ok:true,rows};result.textContent=JSON.stringify(data);await fetch('/result',{method:'POST',body:JSON.stringify(data)});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})});}
+</script>
