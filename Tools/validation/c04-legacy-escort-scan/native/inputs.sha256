@@ -1,0 +1,15 @@
+8b0e2b3fe7f61f207830a7b9c21eea33398f3f5f6eac0fb2ba7726c5bcc30aeb  ../inputs/control-128.bin
+286572ded57b49913f6d927fc9d66dd2b85eca4518e434c24d8b209d88af61cd  ../inputs/control-1536.bin
+685f3138f2f29c0ac846a74aa5fd1ea83ca7d8c367a2fbc7c0266ba7d07cd131  ../inputs/control-3072.bin
+1bd853f32e5c82b170273899c913a6014cf51e1d19e798f995ad8c056e66cb38  ../inputs/control-512.bin
+f2bfc25d6fd664419b9a68aa5e1458d1bec3a625fc822c3fee586d8a8f9f87e5  ../inputs/founders.bin
+ddbfa8edcc3442cbcdb2bba1f36c3de0369089420c3022dd98e40bed1b3075bb  ../inputs/legacy-far.bin
+ce787172936b98e4f3ce3cd1dd04f93cf65ed5cf9b1afb34af0417175d2343bf  ../inputs/legacy-pair.bin
+90a1720fc876ab0ae6dcec54a95b197a612b86ffc9cb16777ba2c4ba23f6f741  ../inputs/legacy-solo.bin
+0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9  ../inputs/natural.bin
+3a8cb89211002e94f501a32430085286f267b991976ee626be29c137bab7a3ae  ../inputs/v9-combined-care-settled.bin
+dc580a031ee5c16d57bcfe11fc97b795469d76e789e7e8fe8463dae27445b4ea  ../inputs/v9-combined-family-settled.bin
+98d74d8e71afd50b895922c8cf728257c7dd46c2444012dd8c5b6998b25d3e5c  ../inputs/v9-combined-pending.bin
+8661ead17e7b2c84da954a79acac4f93ad5619094b4b8ad29c88e78b134e7b61  ../inputs/v9-pending-artifact.bin
+a899efb33c28a619b450d864d6a581a9c0c0a8d84736b89706f45600e3e3c952  ../inputs/v9-pending.bin
+8a68da5d59126d25b6eb8fa9c1a9593821784e4700fa25e9badbf76bed68b6da  ../inputs/v9-settled.bin
