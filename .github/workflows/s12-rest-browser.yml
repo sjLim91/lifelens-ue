@@ -1,0 +1,38 @@
+name: S12 실제 수면·수업 접촉 실제 Chromium
+on:
+  push:
+    branches: [validation/s12-rest-lesson-proof-1228]
+    paths: ['Tools/validation/s12-rest/**', '.github/workflows/s12-rest-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify exact existing baseline and candidate WASM
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          repo=sjLim91/lifelens-ue
+          test "$(gh api repos/$repo/actions/runs/52225823241 --jq .head_sha)" = caccb13c60eb5ed37eb6947687ef9f744bd0804e
+          test "$(gh api repos/$repo/actions/runs/52226188913 --jq .head_sha)" = 63fa42b86ce987224b77ca72ec7db04b11d926c8
+          for id in 52225823241 52226188913; do
+            for attempt in $(seq 1 60); do
+              state="$(gh api repos/$repo/actions/runs/$id --jq .status)"; if [ "$state" = completed ]; then break; fi; sleep 10
+            done
+            test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success
+          done
+          # Both official WASM artifacts are produced by the exact two commits under comparison.
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52225823241, github-token: '${{ github.token }}', path: base}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52226188913, github-token: '${{ github.token }}', path: candidate}
+      - name: Real Chrome paired restore and execution
+        run: |
+          google-chrome --version
+          python3 Tools/validation/s12-rest/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: s12-rest-chromium, path: s12-rest-results/, retention-days: 30}
