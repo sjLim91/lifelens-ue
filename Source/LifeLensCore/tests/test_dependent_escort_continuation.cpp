@@ -922,6 +922,35 @@ int main(){
         invalid.step();
     CHECK(!invalid.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
     CHECK(invalid.world().primitiveSanitationSites.front().useCount==0);
+    // The same closed site and original escort token: only actual arrival by
+    // both participants can leave a first-hand rejection. Neither case pays for care.
+    for(const bool reached:{false,true}){
+        auto interruptedLeg=outbound;
+        auto& site=interruptedLeg.world.primitiveSanitationSites.front();
+        site.active=false;
+        auto& adult=interruptedLeg.runtime.at(escortParent);
+        auto& dependent=interruptedLeg.runtime.at(escortedChild.id);
+        const auto token=adult.pendingContext.token;
+        CHECK(token &&adult.dependentEscort.site==site.id);
+        CHECK(!sameGridPos(adult.pos,site.pos));
+        if(reached) adult.pos=dependent.pos=site.pos;
+        Simulation leg(50505);CHECK(leg.restoreSnapshot(interruptedLeg));
+        std::vector<CoreContextOutcomeEvent> outcomes;
+        leg.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+            if(e.token==token) outcomes.push_back(e);
+        });
+        for(int i=0;i<180 &&leg.captureSnapshot().runtime.at(escortParent).dependentEscort.active();++i)
+            leg.step();
+        CHECK(outcomes.size()==(reached?1u:0u));
+        if(reached){
+            CHECK(outcomes[0].code==CoreContextOutcomeCode::ParentingRejected);
+            CHECK(outcomes[0].actor==escortParent &&outcomes[0].target==escortedChild.id);
+        }
+        const auto returned=leg.captureSnapshot();
+        CHECK(!returned.runtime.at(escortParent).dependentEscort.active());
+        CHECK(sameGridPos(returned.runtime.at(escortedChild.id).pos,escortHome));
+        CHECK(returned.world.primitiveSanitationSites.front().useCount==0);
+    }
     // Legacy in-flight return payloads upgrade to the dedicated state on load.
     auto legacy=returning;
     legacy.runtime.at(escortParent).dependentEscort.clear();
