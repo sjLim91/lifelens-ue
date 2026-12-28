@@ -235,6 +235,25 @@ int main()
         bad[bad.size()-padding-1]='!';
         assert(!other.restoreSnapshotBase64(bad));
         assert(other.saveSnapshotBase64()==expected);
+        // The public bridge must reject interior padding and high bytes, not
+        // just a truncated length. Failed restores retain the current world.
+        for(const char invalid : {'=', static_cast<char>(0xff)}){
+            auto middle=expected;
+            middle[(middle.size()/2)&~std::size_t(3)]=invalid;
+            assert(!other.restoreSnapshotBase64(middle));
+            assert(other.saveSnapshotBase64()==expected);
+        }
+        if(padding!=0){
+            static const std::string alphabet=
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            auto alias=expected;
+            auto& finalDigit=alias[alias.size()-padding-1];
+            const auto index=alphabet.find(finalDigit);
+            assert(index!=std::string::npos && (index&1)==0);
+            finalDigit=alphabet[index|1]; // identical decoded bytes, noncanonical suffix
+            assert(!other.restoreSnapshotBase64(alias));
+            assert(other.saveSnapshotBase64()==expected);
+        }
     }
     assert(seen[0] && seen[1] && seen[2]);
     return 0;

@@ -8,6 +8,7 @@ on:
       - 'Clients/Web/**'
       - 'Tools/build_web_client.py'
       - 'Tools/verify_wasm_supplied_bytes.mjs'
+      - 'Tools/verify_wasm_founders.mjs'
       - 'Tools/verify_wasm_causal_journal.mjs'
       - 'Tools/verify_wasm_production_plan.mjs'
       - 'Tools/validate_web_client_foundation.py'
@@ -19,6 +20,7 @@ on:
       - 'Clients/Web/**'
       - 'Tools/build_web_client.py'
       - 'Tools/verify_wasm_supplied_bytes.mjs'
+      - 'Tools/verify_wasm_founders.mjs'
       - 'Tools/verify_wasm_causal_journal.mjs'
       - 'Tools/verify_wasm_production_plan.mjs'
       - 'Tools/validate_web_client_foundation.py'
@@ -67,6 +69,12 @@ jobs:
 
       - name: Boot generated Core from supplied WASM bytes without network
         run: node Tools/verify_wasm_supplied_bytes.mjs
+
+      - name: Compare v4 founders and independent same-save replay
+        run: |
+          cmake --build /tmp/lifelens-causal-native --target test_founder_parity -j2
+          /tmp/lifelens-causal-native/test_founder_parity --jsonl > "$RUNNER_TEMP/founders.jsonl"
+          node Tools/verify_wasm_founders.mjs "$RUNNER_TEMP/founders.jsonl"
 
       - name: Verify actual native to WASM causal chain and serialized continuation
         run: node Tools/verify_wasm_causal_journal.mjs /tmp/lifelens-causal-fixture
