@@ -892,6 +892,20 @@ bool Simulation::completeContextAction(
                 cancelOwnedContext(runtime,1);
                 return false;
             }
+            // A lesson admitted while the learner was free is not an attempt
+            // if they are now actually resting at contact. A sleep goal, walk
+            // to bed, or urgent wake-up alone is not settled sleep.
+            const auto& pupil=learnerRuntime->second;
+            if(technique!=TechniqueId::None &&pupil.goal==Goal::Sleep &&pupil.announced
+               &&pupil.actionIndex<pupil.plan.size() &&!sleepInterruptedByUrgentNeed(*learner)){
+                const auto action=pupil.plan[pupil.actionIndex].type;
+                if(action==ActionType::Use ||(action==ActionType::EmergencyUse
+                   &&(!pupil.navigationHasTarget ||pupil.navigationArrived))){
+                    finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,"learner-resting");
+                    cancelOwnedContext(runtime,1);
+                    return false;
+                }
+            }
             if(technique==TechniqueId::None
                || !actor.civilization.knowledge.knowsAtLeast(
                     technique,KnowledgeLevel::Reproducible)

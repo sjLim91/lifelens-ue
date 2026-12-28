@@ -72,7 +72,7 @@ static bool runTeachingWindowScenario(
     bool boundaryMinute,
     bool busyTeacher=false,
     TeachingCustody custody=TeachingCustody::None, bool alternative=false,
-    bool custodyAfterIssue=false)
+    bool custodyAfterIssue=false, bool lateRest=false)
 {
     Simulation sim(818181);
     sim.setupNewGame();
@@ -110,7 +110,7 @@ static bool runTeachingWindowScenario(
         runtime.navigationRouteFailed=false;
     }
 
-    snapshot.runtime[teacherId].pos={0,0};
+    snapshot.runtime[teacherId].pos=lateRest?GridPos{-8,0}:GridPos{0,0};
     if(busyTeacher){
         snapshot.runtime[teacherId].plan.push_back(
             {ActionType::Idle,0,120});
@@ -214,6 +214,51 @@ static bool runTeachingWindowScenario(
 
     const PendingContextActionObservation pending=
         sim.observePendingContextAction(teacherId);
+    if(lateRest){
+        // The original travel and class token are issued by Core, not injected.
+        // Only fatigue changes after admission. No forced sleep, route, or ACK.
+        CHECK(pending.active &&pending.targetResident==learnerId
+            &&pending.technique==TechniqueId::SharpFlake);
+        learner->needs.sleep=.96;
+        int attempts=0;
+        sim.onCoreContextOutcome([&](const auto& e){
+            if(e.kind==ContextActionKind::KnowledgeTeaching &&e.token==pending.token)++attempts;
+        });
+        bool replayed=false, closed=false;
+        for(int minute=0;minute<30 &&!closed;++minute){
+            const auto before=sim.captureSnapshot();
+            const auto& pupil=before.runtime.at(learnerId);
+            const bool resting=pupil.goal==Goal::Sleep &&pupil.announced &&pupil.navigationArrived
+                &&pupil.actionIndex<pupil.plan.size()
+                &&pupil.plan[pupil.actionIndex].type==ActionType::EmergencyUse;
+            const double sleepBefore=cognitiveCharacter(sim.world(),learnerId)->needs.sleep;
+            if(resting &&!replayed){
+                std::vector<std::uint8_t> bytes;SimulationStateSnapshot copy;
+                CHECK(encodeSimulationSnapshot(before,bytes,&error));
+                CHECK(decodeSimulationSnapshot(bytes,copy,&error));
+                CHECK(sim.restoreSnapshot(copy,&error));replayed=true;
+            }
+            sim.step();
+            const auto after=sim.captureSnapshot();
+            if(after.runtime.at(teacherId).pendingContext.token!=pending.token){
+                closed=true;
+                CHECK(resting &&replayed);
+                CHECK(contextActionNearTarget(after.runtime.at(teacherId).pos,
+                    after.runtime.at(learnerId).pos,1));
+                const auto* student=cognitiveCharacter(sim.world(),learnerId);
+                CHECK(student->needs.sleep<sleepBefore);
+                CHECK(attempts==0);
+                CHECK(student->civilization.knowledge.level(TechniqueId::SharpFlake)
+                    ==KnowledgeLevel::Unknown);
+                sim.setExternalPhysicalExecution(true);
+                CHECK(!sim.completeExternalContextAction(teacherId,pending.token,
+                    after.runtime.at(teacherId).pos));
+                CHECK(attempts==0);
+            }
+        }
+        CHECK(closed);
+        return true;
+    }
     if(custodyAfterIssue){
         CHECK(pending.active &&pending.kind==ContextActionKind::KnowledgeTeaching);
         CHECK(pending.targetResident==learnerId &&deferredEscort.active());
@@ -677,6 +722,7 @@ static bool runAll()
 
     // Exact six-hour boundary + local opportunity => teaching may start.
     CHECK(runTeachingWindowScenario(true,true));
+    CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::None,false,false,true));
     CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Unrelated));
     CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Teacher));
     CHECK(runTeachingWindowScenario(true,true,false,TeachingCustody::Learner));
