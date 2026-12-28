@@ -54,11 +54,21 @@ int main()
     snapshot.world.externalPhysicalExecution=true;
     assert(sim.restoreSnapshot(snapshot));
     assert(sim.acceptedCognitiveDecisions().empty());
+    // Evaluating prospective carers is not a performed encounter. Sparse
+    // relationship tables in supported saves must stay sparse until contact.
+    assert(!sim.relationships().find(parent,child.id));
+    assert(!sim.relationships().find(otherParent,child.id));
     sim.step();
     const auto pending=sim.observePendingContextAction(parent);
     assert(pending.active &&pending.kind==ContextActionKind::Parenting);
     assert(pending.targetResident==child.id);
     assert(pending.parentingAction==ParentingAction::Feed);
+
+    assert(!sim.relationships().find(parent,child.id));
+    assert(!sim.relationships().find(otherParent,child.id));
+    assert(!sim.relationships().find(child.id,parent));
+    assert(!sim.completeExternalContextAction(parent,pending.token+1,home));
+    assert(!sim.relationships().find(parent,child.id));
 
     std::vector<std::uint8_t> bytes;
     assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes));
@@ -74,6 +84,9 @@ int main()
     assert(replay.completeExternalContextAction(parent,pending.token,home));
     assert(sim.world().characters.front().civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood)==before-1);
+    assert(sim.relationships().find(parent,child.id)->affection>0.0);
+    assert(sim.relationships().find(child.id,parent)->comfort>0.0);
+    assert(!sim.relationships().find(otherParent,child.id));
     const auto* fed=findObservedCharacter(sim.world(),child.id);
     assert(fed &&fed->needs.hunger<0.70);
     assert(!sim.completeExternalContextAction(parent,pending.token,home));

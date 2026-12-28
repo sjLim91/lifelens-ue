@@ -4679,8 +4679,11 @@ void Simulation::advanceDependentCare()
                     return;
                 }
 
-                Relationship& caregiverToChild=
-                    relationships_.getOrCreate(caregiver->id,child.id);
+                // Scoring a prospective carer is not a social encounter.
+                // Actual care settlement commits the relationship at contact.
+                const auto* existing=relationships_.find(caregiver->id,child.id);
+                const Relationship neutral{caregiver->id,child.id};
+                const Relationship& caregiverToChild=existing ? *existing : neutral;
                 ParentingContext context;
                 const double caregiverNeed=std::max({
                     caregiver->needs.hunger,caregiver->needs.thirst,
