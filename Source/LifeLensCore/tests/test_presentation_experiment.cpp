@@ -141,6 +141,25 @@ int main()
     }
     assert(completed);
 
+    // The just-settled repair is observable above. Later steps cannot report
+    // the previously settled work as current just because its read receipt
+    // is still live. Pending/new actions at the same site remain eligible.
+    const auto settledMinute=execution.observeResidentPresentation(actor).issuedMinute;
+    Simulation reopened{1};
+    assert(reopened.restoreSnapshot(execution.captureSnapshot(),&error));
+    for(int n=0;n<3;++n){
+        execution.step();
+        reopened.step();
+        const auto live=execution.observeResidentPresentation(actor);
+        const auto resumed=reopened.observeResidentPresentation(actor);
+        assert(!(live.active &&live.kind==PresentationActionKind::Civilization
+            &&live.civilizationIntent==CivilizationIntent::Craft
+            &&live.contextActionToken==0 &&live.issuedMinute==settledMinute));
+        assert(live.active==resumed.active &&live.kind==resumed.kind
+            &&live.contextActionToken==resumed.contextActionToken);
+        assert(encode(execution.captureSnapshot())==encode(reopened.captureSnapshot()));
+    }
+
     for(const bool matchingRecord : {true,false}){
         auto reading=baseline;
         const auto author=reading.world.characters.at(1).id;
