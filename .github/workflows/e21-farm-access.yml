@@ -1,4 +1,4 @@
-name: E21 신규 밭 실제 접근 경로
+name: E21 신규 밭 실제 마른 지면 및 접근 경로
 on:
   push:
     branches: [validation/e21-farm-access-1685]
@@ -25,27 +25,42 @@ jobs:
             done
             test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$id --jq .conclusion)" = success
           }
-          check 52056316604 cdfadaabc5ec8e3f6ba235e254f549e8964817ca
-          check 52056948888 6719b0fa56b44f73082154de258558925d3a2a71
+          check 52201261333 33304b638a7567e7877e0d43663bfad3f60e148a
+          check 52221181250 f5c939be80a623d7e4da3c9e148a43e0a38a108b
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 52056316604
+          run-id: 52201261333
           github-token: '${{ github.token }}'
           path: base
       - uses: actions/download-artifact@v4
         with:
           name: lifelens-web-runtime
-          run-id: 52056948888
+          run-id: 52221181250
           github-token: '${{ github.token }}'
           path: candidate
       - name: Product WASM in unmodified Chromium
         run: |
           google-chrome --version
           python3 Tools/validation/e21-farm-access-1685/proof.py
+      - name: Preserve exact dry-island result
+        if: always()
+        run: if [ -d crop-browser-results ]; then mv crop-browser-results dry-result; fi
+      - uses: actions/checkout@v4
+        with:
+          ref: e0ba4adcec43e47cfbd0d2df7f3a610d7f1af848
+          persist-credentials: false
+          path: wet-proof-source
+          sparse-checkout: Tools/validation/e03-e21-cropland-1679
+      - name: Replay original wet-bank, paid work and saved-farm controls
+        run: |
+          cp -R wet-proof-source/Tools/validation/e03-e21-cropland-1679 Tools/validation/
+          python3 Tools/validation/e03-e21-cropland-1679/proof.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: e21-farm-access-chromium-result
-          path: crop-browser-results/
+          path: |
+            dry-result/
+            crop-browser-results/
           retention-days: 30
