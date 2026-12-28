@@ -1,0 +1,35 @@
+{
+ "core": "e84b0c7e8f600970e34b27cdcb7eea6d5f9a1d8f",
+ "pages": "1ac1586ea3a8d77a490b75514456e6cb0b6cf01e",
+ "candidateWeb": "d184f5e8ea5747cae62f1f0b6d98d33b4f73cb9e",
+ "originalWeb": "b8bb6591e4675a25e3e5f83484f572179e808cc7",
+ "baselineProductWebChangesVsE06": 0,
+ "mobileViewport": [
+  390,
+  844,
+  1
+ ],
+ "physicalDevice": false,
+ "rows": 6,
+ "errorCount": 0,
+ "differences": [
+  [
+   "874213954",
+   [
+    500,
+    "31일차 · 08:00",
+    "서준\n남성 · 채집"
+   ],
+   [
+    500,
+    "31일차 · 08:00",
+    "서준\n남성 · 물 채집 완료"
+   ]
+  ]
+ ],
+ "coreWebSHA256": "d2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js\n4901b2a6efba93aa2115dc700badd058e683972a1b9dd1fcbef48444bdbdf563  lifelens_core.wasm\n",
+ "inputs": {
+  "pre-874213954-43674.bin": "baa8e04af32c9060045c0a6d465cd42e02ceab07e1aa4153ff232537758744be",
+  "pre-42-1914.bin": "67c0ca01d27a4d2ca5db77f24afa0774fd2d65d51fa5b790055c452fd98129fd"
+ }
+}
