@@ -575,6 +575,59 @@ void checkWorldObjectEatReservation()
     }
 }
 
+
+void checkWorldObjectSleepOrToilet(Goal goal)
+{
+    constexpr CharacterId user=3,other=2;
+    constexpr ObjectId id=501;
+    Simulation initial(874213954,0,CurrentWorldGenerationVersion);
+    initial.setupNewGame();
+    for(auto& c:initial.world().characters){
+        c.needs={0.31,0.25,0.15,0.16,0.18};
+        if(c.id==user) (goal==Goal::Sleep?c.needs.sleep:c.needs.bladder)=0.96;
+    }
+    GridPos pos{}; assert(initial.runtimePosition(user,pos));
+    initial.world().objects.push_back({id,objectKindFor(goal),pos,std::nullopt,
+        facilityUseEffectPerTick(goal),facilityUseDurationTicks(goal)});
+    const auto ready=[&]{
+        const auto snap=initial.captureSnapshot();
+        const auto& r=snap.runtime.at(user);
+        return r.goal==goal &&r.actionIndex<r.plan.size() &&
+            r.plan[r.actionIndex].type==ActionType::Use &&r.plan[r.actionIndex].objectId==id
+            &&snap.world.objects.front().reservedBy==user;
+    };
+    for(int i=0;i<20&&!ready();++i)initial.step();
+    assert(ready()); // Real planning, reservation, movement, not an injected token.
+    for(int elapsed:{0,1}){
+        if(elapsed){initial.step();assert(ready());}
+        for(int scenario=0;scenario<5;++scenario){
+            auto saved=initial.captureSnapshot();
+            auto& o=saved.world.objects.front();
+            if(scenario==1)saved.runtime.at(user).pos.x+=4;
+            if(scenario==2)o.reservedBy=other;
+            if(scenario==3)o.reservedBy.reset();
+            if(scenario==4){
+                o.kind=ObjectKind::Fridge;
+                o.effectPerTick=facilityUseEffectPerTick(Goal::Eat);
+            }
+            Simulation run(2),mirror(3);
+            assert(run.restoreSnapshot(saved));
+            const auto original=captureBytes(run);
+            restoreBytes(mirror,original);
+            const auto before=findResident(run.world(),user)->needs;
+            run.step();mirror.step();
+            assert(captureBytes(run)==captureBytes(mirror));
+            const auto after=findResident(run.world(),user)->needs;
+            const auto relieve=goal==Goal::Sleep?after.sleep<before.sleep:after.bladder<before.bladder;
+            assert(relieve==(scenario==0));
+            assert(after.hunger>=before.hunger);
+            if(scenario==0)assert(run.world().objects.front().reservedBy==user);
+            else if(scenario==2)assert(run.world().objects.front().reservedBy==other);
+            else assert(!run.world().objects.front().reservedBy);
+        }
+    }
+}
+
 } // namespace
 
 int main()
@@ -582,6 +635,8 @@ int main()
     checkWorldObjectWaterReservation(Goal::Drink);
     checkWorldObjectWaterReservation(Goal::Wash);
     checkWorldObjectEatReservation();
+    checkWorldObjectSleepOrToilet(Goal::UseToilet);
+    checkWorldObjectSleepOrToilet(Goal::Sleep);
     checkWorldObjectRouteFailureReservation();
     // C1-D durable subsistence: perishable PlantFood ages at the authoritative
     // daily boundary. Organized storage slows spoilage but never freezes food.
