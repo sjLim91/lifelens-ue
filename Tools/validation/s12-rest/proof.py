@@ -28,5 +28,5 @@ with (out/'chrome.log').open('wb') as log:
    if (out/'result.json').exists() or proc.poll() is not None:break
    time.sleep(.25)
   result=json.loads((out/'result.json').read_text());print(result,flush=True)
-  assert result['ok'] and len(result['rows'])==10
+  assert result['ok'] and len(result['rows'])==16
  finally:proc.terminate();proc.wait(timeout=20);server.shutdown()

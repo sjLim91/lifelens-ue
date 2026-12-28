@@ -17,8 +17,8 @@ jobs:
           set -eu
           repo=sjLim91/lifelens-ue
           test "$(gh api repos/$repo/actions/runs/52225823241 --jq .head_sha)" = caccb13c60eb5ed37eb6947687ef9f744bd0804e
-          test "$(gh api repos/$repo/actions/runs/52226188913 --jq .head_sha)" = 63fa42b86ce987224b77ca72ec7db04b11d926c8
-          for id in 52225823241 52226188913; do
+          test "$(gh api repos/$repo/actions/runs/52228031589 --jq .head_sha)" = 47ab118ad92e74dc196a3da2f2a46365bb710798
+          for id in 52225823241 52228031589; do
             for attempt in $(seq 1 60); do
               state="$(gh api repos/$repo/actions/runs/$id --jq .status)"; if [ "$state" = completed ]; then break; fi; sleep 10
             done
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: lifelens-web-runtime, run-id: 52225823241, github-token: '${{ github.token }}', path: base}
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 52226188913, github-token: '${{ github.token }}', path: candidate}
+        with: {name: lifelens-web-runtime, run-id: 52228031589, github-token: '${{ github.token }}', path: candidate}
       - name: Real Chrome paired restore and execution
         run: |
           google-chrome --version

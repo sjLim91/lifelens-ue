@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {fixture: sleep-v8, run: '52226188913', sha: '63fa42b86ce987224b77ca72ec7db04b11d926c8'}
+          - {fixture: sleep-v8, run: '52228031589', sha: '47ab118ad92e74dc196a3da2f2a46365bb710798'}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, sparse-checkout: 'Tools/validation/p02-k07-app/'}
