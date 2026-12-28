@@ -11,7 +11,7 @@ for(const n of cases){
 const a=R('base',n),b=R('candidate',n);
 if(n.includes(':')){const [goal,kind,stage]=n.split(':');const own=goal==='wash'?'hygiene':'thirst',side=goal==='wash'?'thirst':'hygiene';const paid=stage==='first'?1:0;check(a[0].saved===b[0].saved&&a[0].water===paid,'input '+n);
  if(kind==='same'){const valid=R('candidate',goal+(stage==='first'?'-dual':'-mid'));check(JSON.stringify(valid)===JSON.stringify(b),'physical paid control '+n);}
- else {check(a[1].water===0&&b[1].water===paid&&b[1].container===b[0].container,'stale ledger '+n);check(b[1][own]>=b[0][own]&&b[1][side]>=b[0][side]&&b[1].hunger>=b[0].hunger,'free relief '+n);const expected=kind==='foreign-owner'?'2':kind==='absent-actor'?'99':null;check(b[1].owner===expected,'reservation '+n+' '+b[1].owner);if(kind==='wrong-kind')check(a[1].hunger<a[0].hunger,'fridge preimage '+n);}
+ else {check(a[1].water===0&&b[1].water===paid&&b[1].container===b[0].container,'stale ledger '+n);check(b[1][own]>=b[0][own]&&b[1][side]>=b[0][side]&&b[1].hunger>=b[0].hunger,'free relief '+n);const expected=kind==='foreign-owner'?'2':kind==='absent-actor'?'99':'0';check(b[1].owner===expected,'reservation '+n+' '+b[1].owner);if(kind==='wrong-kind')check(a[1].hunger<a[0].hunger,'fridge preimage '+n);}
  continue;}
 if(!n.endsWith('dual')&&!n.endsWith('mid')){check(JSON.stringify(a)===JSON.stringify(b),'control '+n);}
 if(n==='natural')continue;
