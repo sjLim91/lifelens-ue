@@ -16,3 +16,11 @@
 - CSV의 “확인한 범위”는 링크된 실제 검사에서 확인된 조건 또는 소스에서 확인된 분류입니다. 나머지 분기, 사용권, UI의 모든 겹침, 각 종의 자연 발생 동작을 확인했다고 주장하지 않습니다. 666개 동일 파일도 처음의 결과를 보존한다는 뜻이며, 이번에 모든 시험을 다시 실행했다는 뜻은 아닙니다. 남은 G00 인수는 [체크표](../../G00_ACCEPTANCE_GAPS.md)를 따릅니다.
 
 [대조 재현 스크립트](audit-operational-crosswalk.py)는 임시 작업 폴더의 `repo/`에 해당 Git 커밋이 읽히고 `results/g00-baseline.csv`에 최초 CSV가 있을 때 실행합니다. 제품 파일은 변경하지 않습니다.
+
+
+### 2026-12-28 · K03 정정: 현재 창고 외피와 호랑이 시트
+
+위 CSV는 당시 기준 파일의 지문과 판단을 보존한다. 아래는 실제 로더·납품 기록을 다시 확인한 보완이며, 다른 미확인 이미지의 재사용을 허가하지 않는다.
+
+- **창고**: `FieldAssetAtlas`의 `store` 키는 `storage-shell-authored.webp`를 요청하고 실패 시 같은 이름의 SVG를 읽는다. 기존 `store.webp/.svg`는 보존되지만 이 분기의 실제 요청은 아니다. [직접 저작 영수증·래스터화 명령](storage-shell-authored.md)의 원본 SVG SHA-256 `fa3b5c19774b9b1d0f823075d8aa7417bf09a7b1b8e7b0599bc5a21f8c2de9b3`에서 다시 만든 512×512 WebP의 SHA-256 `70fc2640e39a546eac5673a6f1814b2de3ecd6d361f65355356d4bbee718b10e` 및 모든 RGBA 픽셀이 배포 원본과 동일했다. 정적 패키지 검사도 기존 파일과 실제 로딩·대체 경로를 모두 검사한다.
+- **호랑이**: 현장 시트 `wildlife-tiger.webp`(640×2240, SHA-256 `918f072d99e99f3bef7f217dc2ee9dea26b107f0fa5973342707484cd45794d4`)의 [도입 #1075](https://github.com/sjLim91/lifelens-ue/pull/1075)는 원본 리그, 8방향 시트 제작기, 표시 코드와 저작자 표기를 함께 기록한다. [제품 크레디트](../../../../web/public/vendor/wildlife/CREDITS.md)는 Amil의 *Running Tiger*, Unity(shehab house)의 *tiger walk v02*, 두 원본 링크·CC BY 4.0·변환 내역 및 현장 시트 파생관계를 명시한다. 현재 해시의 기존 표시 자료에 대한 출처 확인이다. 크레디트를 빼거나 다른 호랑이 그림까지 이 조건을 확장할 수 없으며, 시각 품질·실기기 인수와는 별개다.
