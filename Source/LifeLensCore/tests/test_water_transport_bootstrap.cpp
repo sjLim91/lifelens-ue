@@ -1,7 +1,7 @@
 #include <cassert>
 #include <iostream>
 
-#include "lifelens/CivilizationDecision.h"
+#include "lifelens/Simulation.h"
 
 using namespace lifelens;
 
@@ -120,8 +120,55 @@ static bool checkTransferableWaterStore()
     return allMatched;
 }
 
+// Exercise actual issued-token settlement, not an explicit local stock transfer.
+static bool checkStaleFilledWaterStore()
+{
+    Simulation origin(42,0,4);
+    origin.setupNewGame();
+    for(int spent:{0,1,2}){
+        auto state=origin.captureSnapshot();
+        auto& actor=state.world.characters.front();
+        auto& runtime=state.runtime.at(actor.id);
+        auto& bag=actor.civilization.inventory;
+        bag=Inventory{};
+        bag.add({ItemKind::SimpleContainer,MaterialKind::Clay,4,.5,1});
+        bag.add({ItemKind::RawMaterial,MaterialKind::Water,4,.5,1});
+        StorageSite stock;
+        stock.id=501; stock.pos=runtime.pos;
+        state.world.storageSites={stock};
+        const auto issued=bestStoreDecisionAtPosition(state.world,actor,stock.pos);
+        if(issued.intent!=CivilizationIntent::Store || issued.quantity!=2) return false;
+        auto& pending=runtime.pendingContext;
+        pending.clear(); pending.token=state.nextContextActionToken++;
+        pending.kind=ContextActionKind::Civilization; pending.issuedMinute=state.world.minute;
+        pending.civilization=issued; pending.hasSpatialTarget=true; pending.targetPos=stock.pos;
+        const auto token=pending.token;
+        if(!consumePortableWater(bag,spent)) return false;
+        Simulation core(1);
+        if(!core.restoreSnapshot(state)) return false;
+        core.setExternalPhysicalExecution(true);
+        const int expected=spent==0 ? 2 : 0;
+        if(core.completeExternalContextAction(actor.id,token,stock.pos)!=(expected>0)) return false;
+        if(core.completeExternalContextAction(actor.id,token,stock.pos)) return false;
+        const auto& carrier=core.world().characters.front();
+        const auto& held=carrier.civilization.inventory;
+        const auto& bank=core.world().storageSites.front().inventory;
+        std::cout<<"water paid="<<spent<<" issued="<<issued.quantity
+                 <<" transferred="<<portableWaterCount(bank)<<" held="<<portableWaterCount(held)<<'\n';
+        if(rawWaterUnitCount(held)!=4-spent-expected || rawWaterUnitCount(bank)!=expected
+           || simpleContainerCount(bank)!=expected || simpleContainerCount(held)!=4-expected) return false;
+        if(core.observePendingContextAction(actor.id).active) return false;
+        const auto retry=bestStoreDecisionAtPosition(core.world(),carrier,stock.pos);
+        if(spent==1){
+            if(retry.intent!=CivilizationIntent::Store || retry.quantity!=1) return false;
+        }else if(retry.intent==CivilizationIntent::Store) return false;
+    }
+    return true;
+}
+
 int main()
 {
+    if(!checkStaleFilledWaterStore()) return 1;
     const bool transferableWaterStore=checkTransferableWaterStore();
     if(!transferableWaterStore) return 1;
     World world(773311);
