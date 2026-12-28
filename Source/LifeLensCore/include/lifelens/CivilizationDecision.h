@@ -3472,12 +3472,17 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                || !civilizationExecutionNearTarget(
                    authoritativePosition,storageTarget)) return result;
             const int quantity=std::max(1,decision.quantity);
-            // A real spoilage event may have removed the original surplus
-            // en route. A stale token cannot consume the personal reserve or
-            // change its agreed quantity; the existing planner can retry.
-            if(decision.item==ItemKind::RawMaterial &&decision.material==MaterialKind::PlantFood
-               &&self.civilization.inventory.count(decision.item,decision.material)
-                    -PortableProvisionCarryTarget<quantity) return result;
+            // Food can spoil and filled vessels can be used en route. A stale
+            // deposit must not spend the reserve or silently change its terms.
+            if(decision.item==ItemKind::RawMaterial){
+                const auto& bag=self.civilization.inventory;
+                if(decision.material==MaterialKind::PlantFood
+                   && bag.count(decision.item,decision.material)-PortableProvisionCarryTarget<quantity)
+                    return result;
+                if(decision.material==MaterialKind::Water
+                   && portableWaterCount(bag)-PortableProvisionCarryTarget<quantity)
+                    return result;
+            }
             result.event=storeItems(self.civilization,*storage,decision.item,decision.material,quantity);
             result.executed=result.event.quantity>0;
             result.success=result.executed;

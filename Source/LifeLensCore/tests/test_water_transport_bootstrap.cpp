@@ -120,8 +120,53 @@ static bool checkTransferableWaterStore()
     return allMatched;
 }
 
+// An issued deposit may outlive real water use. Never vote again here or
+// rewrite its quantity: reject a stale request and let the usual planner retry.
+static bool checkStaleFilledWaterStore()
+{
+    constexpr auto raw=ItemKind::RawMaterial;
+    constexpr auto water=MaterialKind::Water;
+    for(int spent: {0,1,2}){
+        World world(773311);
+        world.storageSites.clear();
+        StorageSite store;
+        store.id=501;
+        store.pos={2,0};
+        world.storageSites.push_back(store);
+        Character carrier;
+        carrier.id=17;
+        carrier.civilization.character=carrier.id;
+        auto& bag=carrier.civilization.inventory;
+        auto& bank=world.storageSites.front().inventory;
+        bag.add({ItemKind::SimpleContainer,MaterialKind::Clay,4,.5,1});
+        bag.add({raw,water,4,.5,1});
+        const auto issued=bestStoreDecisionAtPosition(world,carrier,{0,0});
+        if(issued.intent!=CivilizationIntent::Store || issued.quantity!=2) return false;
+        if(!consumePortableWater(bag,spent)) return false;
+        const auto stale=executeCivilizationDecisionAtPosition(world,carrier,issued,store.pos);
+        const int expected=spent==0 ? issued.quantity : 0;
+        std::cout<<"water paid="<<spent<<" issued="<<issued.quantity
+                 <<" moved="<<stale.event.quantity<<" held="<<portableWaterCount(bag)
+                 <<" bank="<<portableWaterCount(bank)<<'\n';
+        if(stale.event.quantity!=expected || stale.executed!=(expected>0)
+           ||stale.success!=(expected>0) ||rawWaterUnitCount(bag)!=4-spent-expected
+           ||rawWaterUnitCount(bank)!=expected || simpleContainerCount(bank)!=expected
+           ||simpleContainerCount(bag)!=4-expected) return false;
+        const auto retry=bestStoreDecisionAtPosition(world,carrier,store.pos);
+        if(spent==1){
+            if(retry.intent!=CivilizationIntent::Store || retry.quantity!=1) return false;
+            const auto fresh=executeCivilizationDecisionAtPosition(world,carrier,retry,store.pos);
+            if(!fresh.executed || fresh.event.quantity!=1 || portableWaterCount(bag)!=2
+               ||portableWaterCount(bank)!=1 ||simpleContainerCount(bag)!=3
+               ||simpleContainerCount(bank)!=1) return false;
+        }else if(retry.intent==CivilizationIntent::Store) return false;
+    }
+    return true;
+}
+
 int main()
 {
+    if(!checkStaleFilledWaterStore()) return 1;
     const bool transferableWaterStore=checkTransferableWaterStore();
     if(!transferableWaterStore) return 1;
     World world(773311);
