@@ -442,6 +442,47 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       kind:'Social',socialIntent:'Talk'}),16,16).pose,'idle');
   });
 
+  test('G06 object-directed consumption cannot depict a contradicted resident contact',()=>{
+    // Actual #1707 restored Fridge cases: m483 unpaid remaining 9; m484 paid remaining 8.
+    const contact={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Eat',
+      hasTargetGrid:true,targetGridX:970,targetGridY:-1130,hasObjectTarget:true,
+      objectId:'502',objectKind:'Fridge',directNaturalWaterSource:false,durationTicks:9};
+    const actor={id:'3',alive:true,hasPosition:true,gridX:970,gridY:-1130};
+    const fridge={id:'502',kind:'Fridge',gridX:970,gridY:-1130,
+      reservedById:'3',useDurationTicks:9};
+    const pose=(changes={},actorChange={},objectChange={},available=true)=>{
+      const res={...actor,...actorChange,presentation:{...contact,...changes}};
+      return fieldResidentAction(res,res.gridX,res.gridY,undefined,undefined,
+        {available,smartObjects:[{...fridge,...objectChange}]}).pose;
+    };
+    assert.equal(pose(),'idle');
+    assert.equal(pose({}, {}, {reservedById:'2'}),'eat','older reservation cache cannot establish a contradiction');
+    assert.equal(pose({}, {}, {reservedById:'0'}),'idle');
+    assert.equal(pose({}, {gridX:974}),'idle');
+    assert.equal(pose({objectKind:'Sink'}, {}, {kind:'Sink'}),'idle');
+    assert.equal(pose({durationTicks:8}),'eat');
+    assert.equal(pose({durationTicks:8}, {gridX:974}),'idle');
+    assert.equal(pose({durationTicks:8,objectKind:'Sink'}, {}, {kind:'Sink'}),'idle');
+    // A once-paid token can still report a cached old reservation. Do not
+    // infer failure or another payment from that transient observer sample.
+    for(const reservedById of ['0','2']){
+      assert.equal(pose({durationTicks:8},{},{reservedById}),'eat');
+    }
+    assert.equal(pose({durationTicks:8},{},{gridX:971}),'eat','older object position cache is not the resident DTO');
+    assert.equal(pose({durationTicks:8},{},{kind:'Sink'}),'eat','do not infer a mismatch from slower world object data');
+    for(const [physicalGoal,expected] of [['Drink','drink'],['Wash','wash']]){
+      const p={physicalGoal,objectKind:'Sink'},o={kind:'Sink',useDurationTicks:8};
+      assert.equal(pose({...p,durationTicks:8},{},{...o,reservedById:'2'}),expected);
+      assert.equal(pose({...p,durationTicks:7},{},o),expected);
+      assert.equal(pose({...p,durationTicks:7},{gridX:974},o),'idle');
+      assert.equal(pose({...p,durationTicks:7,directNaturalWaterSource:true},{},{kind:'Fridge'}),expected);
+    }
+    assert.equal(pose({durationTicks:8},{},{},false),'eat','unavailable object observation is not a demonstrated contradiction');
+    assert.equal(pose({hasObjectTarget:false,hasTargetGrid:false}),'eat','existing local consumption remains');
+    assert.equal(pose({durationTicks:8,objectKind:'FutureKind'}),'eat','unknown target kind is not a demonstrated contradiction');
+    assert.equal(pose({phase:'Moving'}),'idle');
+  });
+
   test('F2b life stage uses actual Core stage with safe age fallback and no identity mutation',()=>{
     const stageValues={Baby:.48,Toddler:.61,Child:.79,Teen:.93,
       YoungAdult:1,Adult:1,MiddleAge:.98,Elderly:.94};
