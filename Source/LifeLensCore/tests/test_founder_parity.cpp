@@ -6,6 +6,7 @@
 #include <string>
 
 #include "lifelens/InitialPopulation.h"
+#include "lifelens/NaturalEcologyLifecycle.h"
 #include "lifelens/WebClientBridge.h"
 
 using namespace lifelens;
@@ -84,7 +85,40 @@ void checkSeedIsolation()
     }
 }
 
-void checkReplay(const PublishedPopulation& expected,bool emit)
+void checkFirstSnowDivergence()
+{
+    // Exact Web v4 depth at the first differing ecology tick, before
+    // either transient difference melts away. Start at minute 480.
+    Simulation a(42,0,4),b(77,0,4);
+    a.setupNewGame();
+    b.setupNewGame();
+    a.runMinutes(1150);
+    b.runMinutes(1510);
+    assert(snowDepthAt(a.world(),{-17,-33})==0x1.53a993bcaa02ap-16);
+    assert(snowDepthAt(b.world(),{25,32})==0x1.b94f822d6c08cp-14);
+}
+
+void emitReplay(const std::string& start,bool longRun)
+{
+    WebClientBridge replay;
+    assert(replay.restoreSnapshotBase64(start));
+    int elapsed=0;
+    // Bracket both first snowpack differences and the resident need
+    // differences visible at day seven. Never reload between samples.
+    std::cout<<",\"replay\":[";
+    for(int minute:{1149,1150,1509,1510,2186,2187,2430,2431,8261,8262,10080,43200,144000,525600}){
+        if(!longRun && minute>10080) break;
+        replay.runMinutes(minute-elapsed);
+        const auto snapshot=replay.saveSnapshotBase64();
+        assert(!snapshot.empty());
+        if(elapsed) std::cout<<',';
+        std::cout<<"{\"elapsed\":"<<minute<<",\"save\":\""<<snapshot<<"\"}";
+        elapsed=minute;
+    }
+    std::cout<<']';
+}
+
+void checkReplay(const PublishedPopulation& expected,bool emit,bool longRun)
 {
     const auto seed=std::to_string(expected.world);
     WebClientBridge fresh,restored;
@@ -103,7 +137,9 @@ void checkReplay(const PublishedPopulation& expected,bool emit)
     if(emit){
         std::cout<<"{\"seed\":\""<<seed<<"\",\"start\":\""<<start<<"\",\"people\":"<<people
                  <<",\"day\":\""<<day<<"\",\"overview\":"<<restored.worldOverviewJson()
-                 <<",\"after\":"<<restored.residentsJson()<<"}\n";
+                 <<",\"after\":"<<restored.residentsJson();
+        emitReplay(start,longRun);
+        std::cout<<"}\n";
     }
 }
 
@@ -112,9 +148,11 @@ void checkReplay(const PublishedPopulation& expected,bool emit)
 int main(int argc,char** argv)
 {
     checkSeedIsolation();
-    const bool emit=argc==2 && std::string(argv[1])=="--jsonl";
+    checkFirstSnowDivergence();
+    const bool longRun=argc==2 && std::string(argv[1])=="--long-jsonl";
+    const bool emit=longRun || (argc==2 && std::string(argv[1])=="--jsonl");
     for(const auto& expected:cases){
         checkPopulation(expected);
-        checkReplay(expected,emit);
+        checkReplay(expected,emit,longRun);
     }
 }
