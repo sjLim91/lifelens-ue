@@ -35,7 +35,11 @@ with (out/'chrome.log').open('wb') as log:
    if (out/'result.json').exists() or proc.poll() is not None or controller.poll() is not None:break
    time.sleep(.25)
   result=json.loads((out/'result.json').read_text());print(result,flush=True)
-  assert result['ok'] and len(result['rows'])==20
+  assert result['ok'] and len(result['rows'])==2
+  assert all(r['width']==390 and r['height']==844 for r in result['rows'])
+  assert [r['mode'] for r in result['rows']]==['baseline','candidate']
+  assert [r['after']['gridY'] for r in result['rows']]==[-1170,-1171]
+  assert {r['after']['id'] for r in result['rows']}=={'37:-37:11960731453974642695'}
  finally:
   if 'controller' in locals() and controller.poll() is None:controller.terminate();controller.wait(timeout=10)
   proc.terminate();proc.wait(timeout=20);server.shutdown()
