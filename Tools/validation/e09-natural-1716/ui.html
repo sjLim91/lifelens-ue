@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>E09 실제 WASM 검증</title><pre id=result></pre>
+<script type=module>
+const rows=[];const assert=(v,msg)=>{if(!v)throw Error((msg||'validation failed')+': '+JSON.stringify(rows.at(-1)));};
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
+const to64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const from64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+try{
+assert(innerWidth===390&&innerHeight===844,'actual CSS viewport '+innerWidth+'x'+innerHeight);
+for(const mode of ['baseline','candidate']){
+ const bytes=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());
+ const module=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:bytes,locateFile:p=>'/'+mode+'/'+p});
+ const wasmSHA=await sha(bytes);
+ const c=new module.LifeLensWebClient();const src=new Uint8Array(await(await fetch('/input/seed4-9059.bin')).arrayBuffer());
+ assert(c.restoreSnapshotBase64(to64(src)),'real natural restore');const animal=()=>JSON.parse(c.humanTracesWindowJson(37,-37,0)).wildlife.animals.find(x=>x.id==='37:-37:11960731453974642695');
+ const before=animal();assert(before?.species==='Wolf'&&before.gridX===1193&&before.gridY===-1170&&before.ageDays===609,'real natural before');assert(JSON.parse(c.worldOverviewJson()).minute===9059,'natural time');
+ c.runMinutes(1);const after=animal(),b=c.saveSnapshotBase64();assert(after&&after.gridX===1193&&after.gridY===(mode==='candidate'?-1171:-1170)&&after.ageDays===609,'real natural after '+JSON.stringify(after));
+ const replay=new module.LifeLensWebClient();assert(replay.restoreSnapshotBase64(b)&&replay.saveSnapshotBase64()===b,'exact restore');c.runMinutes(1);replay.runMinutes(1);assert(c.saveSnapshotBase64()===replay.saveSnapshotBase64(),'forward');
+ rows.push({mode,width:innerWidth,height:innerHeight,wasmSHA,ua:navigator.userAgent,before,after,minute:9060,startHash:await sha(src),resultHash:await sha(from64(b)),replayHash:await sha(from64(replay.saveSnapshotBase64()))});
+ c.delete();replay.delete();
+}
+assert(rows[0].wasmSHA!==rows[1].wasmSHA&&rows[0].startHash===rows[1].startHash&&rows[0].resultHash!==rows[1].resultHash,'two distinct runtime and real changed output');
+const data={ok:true,rows};result.textContent=JSON.stringify(data);await fetch('/result',{method:'POST',body:JSON.stringify(data)});
+}catch(e){await fetch('/result',{method:'POST',body:JSON.stringify({ok:false,error:String(e),rows})});}
+</script>
