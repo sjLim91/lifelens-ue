@@ -1,0 +1,85 @@
+{
+  "77": {
+    "sameSavedDays": [
+      1,
+      7,
+      30,
+      100
+    ],
+    "base365": {
+      "living": 1,
+      "firstSeen": 4,
+      "maxPlots": 22,
+      "plotDays": 362,
+      "plantedDays": 355,
+      "harvestPeak": 0,
+      "sha": "95e046baccabacbfcecdadb9588567943fc4d343ff37bbf002c1023df259c413"
+    },
+    "joint365": {
+      "living": 1,
+      "firstSeen": 4,
+      "maxPlots": 18,
+      "plotDays": 362,
+      "plantedDays": 355,
+      "harvestPeak": 0,
+      "sha": "8ac49ad61f34ff4de11650558307a6ae7d81d2d1ce0aea22ad911b427038c97e"
+    },
+    "firstDifferingSampleDay": 365
+  },
+  "874213954": {
+    "sameSavedDays": [
+      1,
+      7,
+      30,
+      100,
+      365
+    ],
+    "base365": {
+      "living": 2,
+      "firstSeen": 4,
+      "maxPlots": 5,
+      "plotDays": 362,
+      "plantedDays": 360,
+      "harvestPeak": 6,
+      "sha": "c86a1c8b9b8646243b9b67ca8fa6c46c7447c08999257ca6060c45f1a9009e53"
+    },
+    "joint365": {
+      "living": 2,
+      "firstSeen": 4,
+      "maxPlots": 5,
+      "plotDays": 362,
+      "plantedDays": 360,
+      "harvestPeak": 6,
+      "sha": "c86a1c8b9b8646243b9b67ca8fa6c46c7447c08999257ca6060c45f1a9009e53"
+    },
+    "firstDifferingSampleDay": null
+  },
+  "874213955": {
+    "sameSavedDays": [
+      1,
+      7,
+      30,
+      100,
+      365
+    ],
+    "base365": {
+      "living": 4,
+      "firstSeen": 2,
+      "maxPlots": 10,
+      "plotDays": 364,
+      "plantedDays": 362,
+      "harvestPeak": 7,
+      "sha": "7bf5cc4fbcccaa1348d844e0ff9725b611df60cfaa2add36823d29cb97bf8918"
+    },
+    "joint365": {
+      "living": 4,
+      "firstSeen": 2,
+      "maxPlots": 10,
+      "plotDays": 364,
+      "plantedDays": 362,
+      "harvestPeak": 7,
+      "sha": "7bf5cc4fbcccaa1348d844e0ff9725b611df60cfaa2add36823d29cb97bf8918"
+    },
+    "firstDifferingSampleDay": null
+  }
+}

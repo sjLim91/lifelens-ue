@@ -1,0 +1,7 @@
+import fs from 'node:fs';import crypto from 'node:crypto';import assert from 'node:assert/strict';
+const d=process.argv[2]+'/',seed=Number(process.argv[3]),mode=process.argv[4],m=await(await import('data:text/javascript;base64,'+fs.readFileSync(d+'lifelens_core.js').toString('base64'))).default({wasmBinary:fs.readFileSync(d+'lifelens_core.wasm'),locateFile:p=>d+p});
+const c=new m.LifeLensWebClient();assert(c.newGame(String(seed),'',4));let firstSeen=null,maxPlots=0,plotDays=0,plantedDays=0,harvestPeak=0;const hash=s=>crypto.createHash('sha256').update(Buffer.from(s,'base64')).digest('hex');
+for(let day=1;day<=365;day++){c.runMinutes(1440);const w=JSON.parse(c.civilizationWorldJson(0)),ps=w.facilities.filter(p=>p.kind==='CultivatedPlot');if(ps.length){firstSeen??=day;plotDays++;}if(ps.some(p=>p.cropPlanted))plantedDays++;
+maxPlots=Math.max(maxPlots,ps.length);harvestPeak=Math.max(harvestPeak,...ps.map(p=>p.cropHarvestUnits),0);
+if([1,7,30,100,365].includes(day)){const s=c.saveSnapshotBase64(),r=new m.LifeLensWebClient();assert(r.restoreSnapshotBase64(s));assert.equal(r.saveSnapshotBase64(),s);r.delete();console.log(JSON.stringify({mode,head:fs.readFileSync(d+'RUNTIME_COMMIT.txt','utf8').trim(),seed,day,living:w.society.livingResidentCount,firstSeen,maxPlots,plotDays,plantedDays,harvestPeak,facilities:ps.map(p=>({id:p.id,x:p.gridX,y:p.gridY,stage:p.stage,planted:p.cropPlanted,stock:p.cropHarvestUnits})),bytes:Buffer.from(s,'base64').length,sha:hash(s)}))}}
+c.delete();

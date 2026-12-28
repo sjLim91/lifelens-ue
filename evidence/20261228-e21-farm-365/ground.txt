@@ -1,0 +1,2 @@
+896,959,chunk=28:29,macro-ocean=1,surfaceFootprint=0,core-ground=0,route=1,steps=11,biome=5
+887,950,chunk=27:29,macro-ocean=0,surfaceFootprint=0,core-ground=1,route=1,steps=11,biome=5
