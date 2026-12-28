@@ -1,0 +1,37 @@
+name: E09 실제 Chromium 야생동물 탐색·섭식 결과 동일성
+on:
+  push:
+    branches: [validation/e09-live-1703-chromium]
+    paths: ['Tools/validation/e09-live-1703/**','.github/workflows/e09-live-1703-chromium.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: 정확한 공식 WASM 원본과 후보 확인
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          for spec in 52222111918:354648975d6e61ef8d3083a5afbd4595704d663b 52222635573:d1b8d8762b1b41c02207f31ae94fba08c35c8644; do
+            run=${spec%:*}; sha=${spec#*:}
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$run --jq .head_sha)" = "$sha"
+            for i in $(seq 1 50); do
+              [ "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$run --jq .status)" = completed ] && break
+              sleep 8
+            done
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$run --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52222111918, github-token: '${{ github.token }}', path: baseline}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52222635573, github-token: '${{ github.token }}', path: candidate}
+      - name: 모바일 크기 Chrome에서 실제 저장·행동·복원 대조
+        run: |
+          google-chrome --version
+          python3 Tools/validation/e09-live-1703/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: e09-live-1703-chromium-results, path: e09-live-1703-chromium-results/, retention-days: 30}
