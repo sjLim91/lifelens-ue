@@ -1,0 +1,57 @@
+name: "LifeLens k07-1698-comfort 정상 Chromium·원본 저장"
+on:
+  push:
+    branches: [validation/k07-1698-comfort-independent]
+    paths: ['Tools/validation/k07-comfort-1698/**', '.github/workflows/k07-1698-actual-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/validation/k07-comfort-1698
+            Source/LifeLensCore
+      - uses: actions/checkout@v4
+        with:
+          ref: 33304b638a7567e7877e0d43663bfad3f60e148a
+          path: base-src
+          persist-credentials: false
+          sparse-checkout: |
+            Source/LifeLensCore
+      - name: 정확한 후보 소스 트리 및 원본 공식 런타임 확인
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD:Source/LifeLensCore)" = "13737c1fb4388d190e5a98c39a7b3d884d003ba7"
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -1)" = "4bfd00ec1e9e10bd57d9c371441407efa2c739d8"
+          for entry in '52201261333 33304b638a7567e7877e0d43663bfad3f60e148a' '52221281125 4bfd00ec1e9e10bd57d9c371441407efa2c739d8'; do
+            set -- $entry
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .head_sha)" = "$2"
+            for n in $(seq 1 60); do state="$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .status)"; if test "$state" = completed; then break; fi; sleep 10; done
+            test "$(gh api repos/sjLim91/lifelens-ue/actions/runs/$1 --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52201261333, github-token: '${{ github.token }}', path: public}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52221281125, github-token: '${{ github.token }}', path: candidate}
+      - name: 원본 및 후보 정상 Chromium·공식 C++ 코덱 대조
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          python3 Tools/validation/k07-comfort-1698/proof.py
+          mkdir -p k07-comfort-results/input
+          python3 -c "from pathlib import Path;import json,zlib,base64;[(Path('k07-comfort-results/input')/(p.stem+'.bin')).write_bytes(zlib.decompress(base64.b64decode(json.loads(p.read_text())['base64_zlib']))) for p in Path('Tools/validation/k07-comfort-1698').glob('comfort-*.json')]"
+          for mode in public candidate; do
+            src=Source/LifeLensCore; if test "$mode" = public; then src=base-src/Source/LifeLensCore; fi
+            cmake -S "$src" -B /tmp/build-$mode -DCMAKE_BUILD_TYPE=Debug "-DCMAKE_CXX_FLAGS_DEBUG=-O0 -g0 -UNDEBUG"
+            cmake --build /tmp/build-$mode --target lifelens_core --parallel 2
+            g++ -std=c++17 -O0 -g0 -ffp-contract=off -UNDEBUG -I"$src/include" Tools/validation/k07-comfort-1698/cross.cpp /tmp/build-$mode/liblifelens_core.a -o /tmp/cross-$mode
+            /tmp/cross-$mode k07-comfort-results/input k07-comfort-results "$mode" | tee k07-comfort-results/cross-$mode.txt
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: k07-1698-comfort-chrome-state, path: k07-comfort-results/, retention-days: 30}
