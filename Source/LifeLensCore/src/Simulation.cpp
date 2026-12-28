@@ -4390,8 +4390,14 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                                && care.parentingTarget==c.id && care.sanitationSiteId==0){
                                 finishCognitiveStep(caregiverId,care.token,
                                     CognitiveStepResult::Cancelled,"dependent-already-relieved");
+                                // Unclaimed ToiletAssist approaches the child at radius 1.
+                                // Removing its token cannot cancel another physical owner.
+                                if(care.hasSpatialTarget &&caregiver.navigationHasTarget
+                                   &&sameGridPos(caregiver.navigationTarget,care.targetPos)
+                                   &&caregiver.navigationArrivalRadius==1 &&caregiver.plan.empty()
+                                   &&!caregiver.gatherProspect.active() &&!caregiver.tradeJourney.active)
+                                    clearNavigation(caregiver);
                                 care.clear();
-                                clearNavigation(caregiver);
                             }
                         }
                     }

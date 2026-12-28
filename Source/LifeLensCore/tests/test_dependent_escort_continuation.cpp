@@ -310,6 +310,75 @@ int main(){
     }
     CHECK(assistanceReceipts==0);
 
+    // A school-age child can settle their own toilet while an as-yet
+    // unclaimed aid request is queued. Retiring that request owns only its
+    // approach-to-child radius 1; another destination or plan stays payable.
+    for(bool externalActor:{false,true}) for(int lane=0;lane<4;++lane){
+        auto before=issued;
+        auto& parent=before.runtime.at(escortParent);
+        auto& aid=parent.pendingContext;
+        CHECK(aid.active()&&aid.parentingAction==ParentingAction::ToiletAssist
+              &&aid.sanitationSiteId==0&&!parent.dependentEscort.active());
+        aid.hasSpatialTarget=true;
+        aid.targetPos=before.runtime.at(escortedChild.id).pos;
+        parent.navigationHasTarget=true;parent.navigationArrived=false;
+        parent.navigationRouteFailed=false;parent.navigationRouteIndex=0;
+        std::vector<GridPos> towardChild;
+        CHECK(buildCoreGroundRoute(before.world,parent.pos,aid.targetPos,0,towardChild));
+        CHECK(towardChild.size()>=3);
+        parent.navigationTarget=lane==1?towardChild[towardChild.size()-2]:aid.targetPos;
+        parent.navigationArrivalRadius=lane==2?0:1;
+        parent.plan.clear();parent.actionIndex=0;parent.announced=false;
+        if(lane==3){
+            parent.goal=Goal::Drink;
+            parent.plan={{ActionType::EmergencyUse,0,emergencyUseDurationTicks(Goal::Drink)}};
+        }
+        parent.navigationRoute.clear();
+        CHECK(buildCoreGroundRoute(before.world,parent.pos,parent.navigationTarget,
+            parent.navigationArrivalRadius,parent.navigationRoute));
+        // In native execution settle the child first so arbitration is
+        // visible before the caregiver can legitimately advance another plan.
+        if(!externalActor){
+            const auto it=std::find_if(before.world.characters.begin(),before.world.characters.end(),
+                [&](const auto& person){return person.id==escortedChild.id;});
+            CHECK(it!=before.world.characters.end());
+            std::rotate(before.world.characters.begin(),it,it+1);
+        }
+        Simulation direct(50505), restored(50505);
+        CHECK(direct.restoreSnapshot(before));
+        CHECK(encodeSimulationSnapshot(direct.captureSnapshot(),schoolAgeBytes));
+        SimulationStateSnapshot reload;
+        CHECK(decodeSimulationSnapshot(schoolAgeBytes,reload)&&restored.restoreSnapshot(reload));
+        direct.setExternalPhysicalExecution(externalActor);
+        restored.setExternalPhysicalExecution(externalActor);
+        SimulationStateSnapshot settled;
+        int completions=0;
+        direct.onEvent([&](const std::string& text){
+            if(text.find("left sanitation residue id=")!=std::string::npos){
+                ++completions;settled=direct.captureSnapshot();
+            }
+        });
+        direct.step();restored.step();
+        CHECK(completions==1);
+        const auto after=direct.captureSnapshot();
+        const auto& owner=settled.runtime.at(escortParent);
+        CHECK(after.world.primitiveSanitationSites.front().useCount==1);
+        CHECK(after.world.environmentalResidues.all().size()==1);
+        CHECK(!owner.pendingContext.active()&&!owner.dependentEscort.active());
+        CHECK(owner.navigationHasTarget==(lane!=0));
+        if(lane!=0){
+            CHECK(sameGridPos(owner.navigationTarget,parent.navigationTarget));
+            CHECK(owner.navigationArrivalRadius==parent.navigationArrivalRadius);
+            CHECK(owner.navigationRoute.size()==parent.navigationRoute.size());
+            for(std::size_t n=0;n<parent.navigationRoute.size();++n)
+                CHECK(sameGridPos(owner.navigationRoute[n],parent.navigationRoute[n]));
+        }
+        CHECK(encodeSimulationSnapshot(after,schoolAgeBytes));
+        CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),schoolAgeReplayedBytes));
+        CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+    }
+
+
     // Keep a real in-flight handoff but put its receiver at the simulated
     // age boundary. The daily clock step (not this fixture) must age the Child.
     const auto alignToTeenBoundary=[&](SimulationStateSnapshot& fixture){
