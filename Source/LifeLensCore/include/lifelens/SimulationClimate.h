@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "ClimateCycle.h"
 #include "MacroWorldGenesis.h"
 #include "SimulationCalendar.h"
 
@@ -116,13 +117,19 @@ inline auto deriveWeatherSample(
     // Broad regional climate remains authoritative; annual and daily cycles are
     // deterministic modifiers layered over that baseline. Summer peaks around
     // the middle of the Observer's Summer quarter and winter is its inverse.
-    const double seasonalWave=std::sin(2.0*Pi*(calendar.annualPhase-0.125));
+    // V4 saves use the Web climate curve on both runtimes. Keep legacy
+    // generation versions on their original platform math.
+    const auto wave=[&](double turns){
+        const double angle=2.0*Pi*turns;
+        return identity.generationVersion==4 ? cycleSine(angle) : std::sin(angle);
+    };
+    const double seasonalWave=wave(calendar.annualPhase-0.125);
     const double continentality=0.80+0.20*(1.0-region.moisture);
     result.seasonalTemperatureModifierC=10.0*continentality*seasonalWave;
 
     const double dayFraction=static_cast<double>(calendar.minuteOfDay)
         /static_cast<double>(SimulationMinutesPerDay);
-    result.dailyTemperatureModifierC=3.5*std::sin(2.0*Pi*(dayFraction-0.375));
+    result.dailyTemperatureModifierC=3.5*wave(dayFraction-0.375);
 
     const double thermalNoise=climateTemporalSpatialNoise(
         identity,coord,result.simulationMinute,ThermalDomain,360,6);
@@ -139,7 +146,7 @@ inline auto deriveWeatherSample(
         identity,coord,result.simulationMinute,HumidityDomain,360,5);
     const double precipNoise=climateTemporalSpatialNoise(
         identity,coord,result.simulationMinute,PrecipDomain,360,5);
-    const double seasonalWetness=0.5+0.5*std::sin(2.0*Pi*(calendar.annualPhase+0.05));
+    const double seasonalWetness=0.5+0.5*wave(calendar.annualPhase+0.05);
     result.humidity01=climateClamp01(
         0.58*region.moisture+0.20*seasonalWetness+0.22*humidityNoise);
     const double precipDriver=0.62*result.humidity01+0.38*precipNoise;
