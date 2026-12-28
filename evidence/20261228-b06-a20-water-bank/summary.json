@@ -1,0 +1,240 @@
+{
+  "base": "e84b0c7e8f600970e34b27cdcb7eea6d5f9a1d8f",
+  "head": "ca821c61d91baaf8c98abe90bfeab447124f6967",
+  "githubWasmCheckout": "cbc108c75791558d026d6101c13b01aca35c021a",
+  "verifiedIdenticalGitTree": "39a0e08ba1a61f0f6e529c3882972a2aa0b36575",
+  "wasm": [
+    "4901b2a6efba93aa2115dc700badd058e683972a1b9dd1fcbef48444bdbdf563",
+    "0f1d848ad236db5fcb86f7744817ebb825d22fc0b5baab499bd3fecf7cf57729"
+  ],
+  "naturalWorlds": [
+    [
+      "summary",
+      "42",
+      "40320",
+      "4675",
+      "82",
+      "6"
+    ],
+    [
+      "summary",
+      "77",
+      "40320",
+      "5018",
+      "93",
+      "6"
+    ],
+    [
+      "summary",
+      "874213954",
+      "40320",
+      "4712",
+      "85",
+      "6"
+    ]
+  ],
+  "acceptedContacts": 260,
+  "naturalInputCount": 18,
+  "capturedByActualGoal": {
+    "Drink": 10,
+    "Wash": 8
+  },
+  "actualChromeVersion": "158.0.8127.0",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "perEnginePoints": 90,
+  "sameBytesAndDTO": 90,
+  "restorePlusOneChecks": 180,
+  "externalNativeControls": 54,
+  "naturalDays": 9,
+  "fastPathCPUus": {
+    "2": {
+      "pairs": 7,
+      "before": 0.259,
+      "after": 0.199,
+      "favorable": 6,
+      "beforeRange": [
+        0.256,
+        0.482
+      ],
+      "afterRange": [
+        0.155,
+        0.276
+      ]
+    },
+    "3": {
+      "pairs": 7,
+      "before": 0.733,
+      "after": 0.305,
+      "favorable": 7,
+      "beforeRange": [
+        0.633,
+        1.18
+      ],
+      "afterRange": [
+        0.263,
+        0.615
+      ]
+    },
+    "5": {
+      "pairs": 7,
+      "before": 18.204,
+      "after": 0.878,
+      "favorable": 7,
+      "beforeRange": [
+        12.294,
+        27.041
+      ],
+      "afterRange": [
+        0.645,
+        1.569
+      ]
+    },
+    "9": {
+      "pairs": 7,
+      "before": 56.22,
+      "after": 2.028,
+      "favorable": 7,
+      "beforeRange": [
+        52.712,
+        83.493
+      ],
+      "afterRange": [
+        1.83,
+        3.03
+      ]
+    },
+    "17": {
+      "pairs": 7,
+      "before": 979.112,
+      "after": 6.778,
+      "favorable": 7,
+      "beforeRange": [
+        841.322,
+        1438.221
+      ],
+      "afterRange": [
+        6.019,
+        9.691
+      ]
+    }
+  },
+  "hitOnlyCPUus": {
+    "2": {
+      "pairs": 7,
+      "before": 0.365,
+      "after": 0.422,
+      "favorable": 3,
+      "beforeRange": [
+        0.217,
+        0.708
+      ],
+      "afterRange": [
+        0.21,
+        0.492
+      ]
+    },
+    "3": {
+      "pairs": 7,
+      "before": 0.877,
+      "after": 0.385,
+      "favorable": 7,
+      "beforeRange": [
+        0.672,
+        2.307
+      ],
+      "afterRange": [
+        0.282,
+        0.668
+      ]
+    },
+    "5": {
+      "pairs": 7,
+      "before": 15.962,
+      "after": 0.841,
+      "favorable": 7,
+      "beforeRange": [
+        12.928,
+        25.228
+      ],
+      "afterRange": [
+        0.613,
+        2.342
+      ]
+    },
+    "9": {
+      "pairs": 7,
+      "before": 56.358,
+      "after": 3.058,
+      "favorable": 7,
+      "beforeRange": [
+        53.645,
+        98.866
+      ],
+      "afterRange": [
+        1.898,
+        3.48
+      ]
+    },
+    "17": {
+      "pairs": 7,
+      "before": 831.992,
+      "after": 6.419,
+      "favorable": 7,
+      "beforeRange": [
+        762.834,
+        1316.1
+      ],
+      "afterRange": [
+        5.58,
+        9.413
+      ]
+    }
+  },
+  "accurateInitialHitCPUus": {
+    "42": {
+      "pairs": 12,
+      "before": 0.4655,
+      "after": 0.4325,
+      "favorable": 7,
+      "beforeRange": [
+        0.256,
+        0.568
+      ],
+      "afterRange": [
+        0.283,
+        0.522
+      ]
+    },
+    "77": {
+      "pairs": 12,
+      "before": 0.4415,
+      "after": 0.4135,
+      "favorable": 9,
+      "beforeRange": [
+        0.34,
+        0.613
+      ],
+      "afterRange": [
+        0.366,
+        0.519
+      ]
+    },
+    "874213954": {
+      "pairs": 12,
+      "before": 0.436,
+      "after": 0.389,
+      "favorable": 10,
+      "beforeRange": [
+        0.268,
+        0.545
+      ],
+      "afterRange": [
+        0.248,
+        0.492
+      ]
+    }
+  }
+}
