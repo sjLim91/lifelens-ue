@@ -399,6 +399,18 @@ bool Simulation::completeContextAction(
                 pending.clear();
                 return false;
             }
+            // Personal water can be used while walking to an autonomous deposit.
+            // Cancel that issued surplus order without changing its amount or
+            // disabling an explicit low-level local transfer of owned water.
+            if(decision.intent==CivilizationIntent::Store && decision.item==ItemKind::RawMaterial
+               && decision.material==MaterialKind::Water
+               && portableWaterCount(actor.civilization.inventory)-PortableProvisionCarryTarget
+                      <std::max(1,decision.quantity)){
+                finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
+                    "closed-without-execution-evidence");
+                cancelOwnedContext(runtime,1);
+                return false;
+            }
             GatherToolUseProfile gatherTool;
             if(decision.intent==CivilizationIntent::Gather){
                 gatherTool=inspectGatherTool(actor.civilization.inventory,decision.material);
