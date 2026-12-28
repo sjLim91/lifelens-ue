@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-28 13:52 KST — A08 P0 공개·A07 식사 병합, 후속 실제 구현
+
+- #1714 main47cbb3e1 official2/2/full-history269/269, 59/127 primary·선언0/127·27/86 역사 보존. #1703 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52226163759)·#1706 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52226763223)로 자체 오늘9번째. #1707 exactf29420ed 공식6/6와 최신 native 330/330 동일, 타인/무예약/비접촉/시설 불일치 무료 식량 지불 금지 main383f838f5d15180d2316d010b7a7db4ee7ac9c23 병합·공개 진행. K02/P02 MAIN 단일 연결 및 기존 장부 행.
+- #1711 공식5/5 최신 통합 검증, #1704 #1709 공식5/5 및 실제 자연/controlled, #1685 natural365 14/15 동일·30/30 restore, seed77 m402751 최초 실제 불능 바다 중심 ground0→마른 땅 ground1, 후속 지불 확인 중. #1715 자연 교사 기억 누락 발견 기존 후보 미인수, 교사 실제 실패 기록과 잠든 학생 학습 분리 검증. #1716 자연 늑대 정확 이동1, actual QA 재검산, #1717 대규모 통제 restore 성능·63/63 byte, #1718 공식5jobs·실제 Chrome72프레임/정상과 자연 보존. 6개 실제 세션 유지, #1179 13:52 최신 확인/8139546407. 전체 127 최종 인수 변경 없음.
+
 ## 2026-12-28 13:43 KST — E09 본제품 통합·P0 후속 준비
 
 - #1705 실제 공개 489cf16e/Core e84b0c7e [Chrome PASS](https://github.com/sjLim91/lifelens-ue/actions/runs/52225157132/job/161499969183) 오늘 자체7. #1712 main13354fe4 official2/2/full-history268/268 MAIN, 59/127 primary·최종 선언0/127·역사27/86 그대로. #1703 caccb13c official5/5·실제390×844 PASS·E06 통합 자연12/12/복원24/24 후 main 병합, 공개 중. E09 MAIN 단일 연결. #1629 소형 회귀 hold.
