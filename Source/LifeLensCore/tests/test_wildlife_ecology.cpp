@@ -205,8 +205,40 @@ static void verifySameCellPredatorEscape()
     }
 }
 
+// Legacy position lookup is only for a real browsing species. Keep the
+// independently tested plant stock, finite debit, and same-hour position.
+static void verifyPredatorSkipsInediblePlantSearch()
+{
+    WorldGenesisIdentity id=makeWorldGenesisIdentity(77,0,4);
+    const ChunkCoord habitat{26,27};
+    auto population=startWildlifePopulation(id,deriveWildlifeHabitat(id,habitat),0);
+    const auto land=wildlifeLandAdmission(population);
+    const GridPos patch{846,870};
+    assert(land.allows(patch));
+    std::vector<ResourceNode> stock{{109,MaterialKind::PlantFood,5,5,true,1,{0,0},{},0,0.0,0.0}};
+    unsigned probes=0;
+    const WildlifePlantPosition actual=[&](const ResourceNode& node){
+        assert(node.id==109);++probes;return patch;
+    };
+    for(const auto species:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger,WildlifeSpecies::FreshwaterFish}){
+        auto animal=wildlifeCreateAnimal(population,species,true);
+        animal.position=patch;animal.hunger01=0.5;
+        assert(!wildlifeApproachPlants(population,animal,stock,60,{},land,&actual));
+        assert(wildlifeConsumePlants(population,animal,stock,1440,land,&actual)==0);
+        assert(animal.position.x==patch.x && animal.position.y==patch.y);
+        assert(probes==0 && stock.front().quantity==5);
+    }
+    auto deer=wildlifeCreateAnimal(population,WildlifeSpecies::Deer,true);
+    deer.position=patch;
+    assert(wildlifeConsumePlants(population,deer,stock,1440,land,&actual)==3);
+    assert(wildlifeConsumePlants(population,deer,stock,1440,land,&actual)==2);
+    assert(wildlifeConsumePlants(population,deer,stock,1440,land,&actual)==0);
+    assert(probes>0 && stock.front().quantity==0);
+}
+
 int main()
 {
+    verifyPredatorSkipsInediblePlantSearch();
     verifySameCellPredatorEscape();
     verifyMixedHerbivoreForageOnRealStreamBanks();
     verifyMixedPreyOnRealStreamBanks();

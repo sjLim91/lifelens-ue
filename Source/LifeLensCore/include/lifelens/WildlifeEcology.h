@@ -552,13 +552,17 @@ inline WildlifePopulation startWildlifePopulation(
     return state;
 }
 
+inline bool wildlifeBrowsesPlants(WildlifeSpecies species)
+{
+    return species==WildlifeSpecies::Hare || species==WildlifeSpecies::Deer;
+}
+
 // Herbivores share the same finite plant stock used by residents. Mature
 // timber is not food: only deer browsing young regrowth may remove wood units.
 inline int wildlifeEdiblePlantUnits(
     const ResourceNode& node,WildlifeSpecies species,int minute)
 {
-    if(species!=WildlifeSpecies::Hare && species!=WildlifeSpecies::Deer)
-        return 0;
+    if(!wildlifeBrowsesPlants(species)) return 0;
     if(node.material==MaterialKind::PlantFood || node.material==MaterialKind::Fiber)
         return std::max(0,node.quantity);
     if(species!=WildlifeSpecies::Deer || node.material!=MaterialKind::Wood)
@@ -599,6 +603,9 @@ inline const ResourceNode* wildlifeNearestPlant(
     GridPos* selectedPosition=nullptr,
     const WildlifePlantApproachable* approachable=nullptr)
 {
+    // An animal that cannot eat these plants needs neither a source search
+    // nor a generated-position lookup for legacy saves.
+    if(!wildlifeBrowsesPlants(animal.species)) return nullptr;
     const ResourceNode* best=nullptr;
     int nearest=radius+1;
     for(const auto& node:resources){
@@ -1074,25 +1081,27 @@ inline int stepWildlifeHour(
         int dx=static_cast<int>(roll%3)-1;
         int dy=static_cast<int>((roll>>8U)%3)-1;
         int nearest=1000000;
-        for(const auto& target:population.animals){
-            if(!target.alive || target.id==animal.id) continue;
-            const bool prey=(target.species==WildlifeSpecies::Hare
-                ||target.species==WildlifeSpecies::Deer);
-            const bool predator=(target.species==WildlifeSpecies::Wolf
-                ||target.species==WildlifeSpecies::Tiger);
-            if(!((behavior==WildlifeBehavior::Hunt && prey)
-                ||(behavior==WildlifeBehavior::Flee && predator))) continue;
-            const int d=std::abs(target.position.x-animal.position.x)
-                +std::abs(target.position.y-animal.position.y);
-            if(d<nearest || (d==nearest
-                && (wildlifeHash(population.worldSeed,population.habitat.coord,
-                    target.id,static_cast<std::uint64_t>(hourIndex),0x544945ULL)&1ULL))){
-                nearest=d;
-                const int sign=behavior==WildlifeBehavior::Flee?-1:1;
-                dx=sign*((target.position.x>animal.position.x)
-                     -(target.position.x<animal.position.x));
-                dy=sign*((target.position.y>animal.position.y)
-                     -(target.position.y<animal.position.y));
+        if(behavior==WildlifeBehavior::Hunt || behavior==WildlifeBehavior::Flee){
+            for(const auto& target:population.animals){
+                if(!target.alive || target.id==animal.id) continue;
+                const bool prey=(target.species==WildlifeSpecies::Hare
+                    ||target.species==WildlifeSpecies::Deer);
+                const bool predator=(target.species==WildlifeSpecies::Wolf
+                    ||target.species==WildlifeSpecies::Tiger);
+                if(!((behavior==WildlifeBehavior::Hunt && prey)
+                    ||(behavior==WildlifeBehavior::Flee && predator))) continue;
+                const int d=std::abs(target.position.x-animal.position.x)
+                    +std::abs(target.position.y-animal.position.y);
+                if(d<nearest || (d==nearest
+                    && (wildlifeHash(population.worldSeed,population.habitat.coord,
+                        target.id,static_cast<std::uint64_t>(hourIndex),0x544945ULL)&1ULL))){
+                    nearest=d;
+                    const int sign=behavior==WildlifeBehavior::Flee?-1:1;
+                    dx=sign*((target.position.x>animal.position.x)
+                         -(target.position.x<animal.position.x));
+                    dy=sign*((target.position.y>animal.position.y)
+                         -(target.position.y<animal.position.y));
+                }
             }
         }
         const int range=behavior==WildlifeBehavior::Flee?2:1;
