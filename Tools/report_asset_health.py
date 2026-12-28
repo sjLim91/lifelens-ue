@@ -86,6 +86,13 @@ def field_contract(render):
         size = deer if key.startswith('deer') else cell
         clips = fish_clips if key == 'freshwater-fish' else land_clips
         files[f'wildlife-{key}.webp'] = (size*directions,size*frames*clips)
+    # Keep packaged legacy store files checked, but also follow the actual
+    # normal/fallback artwork name used by FieldAssetAtlas for both requests.
+    alias = re.search(r"const artwork = name === '([\w-]+)' \? '([\w-]+)' : name;", atlas)
+    require(alias and alias[1] in still, 'Unknown field artwork alias; review active and fallback assets')
+    artwork = alias[2]
+    files[f'{artwork}.svg'] = None
+    files[f'{artwork}.webp'] = (512,512)
     return files
 
 
