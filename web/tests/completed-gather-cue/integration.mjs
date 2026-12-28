@@ -110,6 +110,16 @@ const active={
 };
 const before=JSON.stringify([completed,active]);
 const cue=(record,changes={},moving=false)=>residentActionCue({...record,presentation:{...record.presentation,...changes}},[],moving);
+const {residentStatusText}=load(fileURLToPath(new URL('../../src/ui/resident-status.ts',import.meta.url)));
+const status=(record,changes={},label='Gather')=>residentStatusText({...record,activityLabel:label,presentation:{...record.presentation,...changes}},[]);
+for(const label of ['Idle','Gather']){
+  assert.equal(status(completed,{},label),'식물성 먹거리 채집 완료');
+  assert.equal(status(completed,{civilizationMaterial:'Water',civilizationQuantity:2},label),'물 채집 완료');
+}
+for(const changes of [{civilizationResourceNode:'0'},{civilizationMaterial:'Unknown'},{civilizationQuantity:0},
+  {durationTicks:1},{issuedMinute:-1},{phase:'Moving'}])assert.equal(status(completed,changes),'채집 결과 미확인');
+assert.equal(status(active),'물 채집 중');
+assert.equal(status(completed,{contextActionToken:undefined}),'식물성 먹거리 채집 중');
 assert.equal(cue(completed),null,'a result-only gather must not paint a current action label');
 assert.equal(cue(completed,{},true),null,'visual interpolation may not convert a result into travel');
 assert.deepEqual(cue(active),{text:'물 채집 중',phase:'Interacting'});
