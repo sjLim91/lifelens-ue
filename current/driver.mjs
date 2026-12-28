@@ -1,22 +1,18 @@
-export async function measure(scene,entry,lane){
-function createCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
-const atlas=new FieldSpriteAtlas(()=>{},true), terrainPainter=new FieldTerrainCompositor(true),world=new FieldResidentMotion(true);atlas.warm();terrainPainter.warm(()=>{});const tex=terrainPainter.meadow;if(!tex||!tex.src.endsWith('/field/v4-dry-floor-pigment.webp'))throw Error('product did not enqueue first-party V4 material');await tex.decode();if(tex.naturalWidth!==640)throw Error('not exact V4 texture');for(const im of [terrainPainter.plants,terrainPainter.earth,terrainPainter.brook,terrainPainter.stones,terrainPainter.ponds,terrainPainter.sea])if(im)await im.decode();let wildlife=new FieldWildlifeMotion(),ct=new ResidentContinuity();let c=createCanvas(390,844),ctx=c.getContext('2d');
-const view={width:390,height:844,centerChunkX:-6,centerChunkY:14,zoom:3.1,panX:0,panZ:0};
-const options={...scene,environment:entry.env,worldMinute:480,centerX:-6,centerY:14,zoom:view.zoom,paused:true,pixelRatio:1};
-let maskdata=null,rows=[],flag=false;const meshes=new Map();const pm=terrainPainter.paintMesh.bind(terrainPainter);terrainPainter.paintMesh=(ctx,img,chunk,...args)=>{const init=terrainPainter.channels.length;let r=pm(ctx,img,chunk,...args);if(terrainPainter.channels.length>init)meshes.set(chunk.x+':'+chunk.y,terrainPainter.channels.at(-1));return r};
-const raw=atlas.drawWildlife.bind(atlas);atlas.drawWildlife=(ctx,animal,frame,x,y,w)=>{
- if(!flag||!animal.id.startsWith('-6:14:')||animal.species!=='FreshwaterFish')return raw(ctx,animal,frame,x,y,w);
- const X=Math.max(0,Math.floor(x-w)),Y=Math.max(0,Math.floor(y-w)),W=Math.min(390-X,Math.ceil(2*w+2)),H=Math.min(844-Y,Math.ceil(2*w+2));if(W<=0||H<=0)return raw(ctx,animal,frame,x,y,w);
- const b=ctx.getImageData(X,Y,W,H).data;const ok=raw(ctx,animal,frame,x,y,w);const a=ctx.getImageData(X,Y,W,H).data,m=maskdata.getContext('2d').getImageData(X,Y,W,H).data;let dry=0,wet=0,edge=0,direct=[];
- for(let k=0;k<b.length;k+=4)if([0,1,2,3].some(i=>b[k+i]!==a[k+i])){const v=m[k+3];if(v===0)dry++;else if(v===255)wet++;else edge++;const p=k/4;direct.push([X+p%W,Y+Math.floor(p/W),...a.slice(k,k+4),v]);}
- rows.push({id:animal.id,grid:[animal.gridX,animal.gridY],x,y,w,ok,dry,wet,edge,direct});return ok;
-};
-const draw=()=>paintFieldWorld(ctx,view,options,ct,atlas,world,1000,terrainPainter,wildlife);
-for(let i=0;i<12;i++){draw();await new Promise(r=>setTimeout(r,125));}
-maskdata=createCanvas(390,844);const mctx=maskdata.getContext('2d');mctx.translate(terrainPainter.offsetX,terrainPainter.offsetY);if(!meshes.has('-6:14'))throw Error('absent real stream mesh');mctx.fill(meshes.get('-6:14'));flag=true;const r=draw();
-
-const put=async(n,obj)=>{const q=await fetch('/write/'+lane+'-'+n,{method:'POST',body:obj});if(!q.ok)throw Error('write '+n);};
-for(const [n,q] of [['scene',c],['mask',maskdata]])await put(n+'.png',await new Promise(ok=>q.toBlob(ok)));// Actual stock/candidate scene
-const water=Array.from(maskdata.getContext('2d').getImageData(0,0,390,844).data).filter((_,i)=>i%4===3);
-const waterHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(water))),x=>x.toString(16).padStart(2,'0')).join('');
-return {rows,markers:r.markers,sprites:r.sprites,chunks:r.chunks,waterHash};}
+const kinds=['pine','cedar','oak','bush','cliff','rock','flowers'];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const C=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const sha=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
+function alphaBounds(canvas){const w=canvas.width,h=canvas.height,d=canvas.getContext('2d').getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0,count=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>0){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1);count++;}return [x0,y0,x1,y1,count]}
+export async function measure(scene,entry,lane,mode){
+ const base=document.querySelector('base');base.href=location.origin+'/'+mode+'/';
+ const atlas=new FieldSpriteAtlas(()=>{},true),terrainPainter=new FieldTerrainCompositor(true),world=new FieldResidentMotion(true),ct=new ResidentContinuity(),wildlife=new FieldWildlifeMotion();atlas.warm();terrainPainter.warm(()=>{});
+ for(let i=0;i<80;i++){if(kinds.every(k=>atlas.images.get(k)?.complete&&atlas.images.get(k)?.naturalWidth))break;await wait(100);}
+ const rows=[];for(const k of kinds){const im=atlas.images.get(k);if(!im?.naturalWidth||!im.src.endsWith(mode==='fallback'?'.svg':'.webp'))throw Error('actual image route '+lane+' '+mode+' '+k+' '+im?.src);const h=100,w=fieldArtworkWidth(k,h),c=C(390,240),x=195-w/2,y=60,ctx=c.getContext('2d');if(!atlas.draw(ctx,k,x,y,w,h,.3))throw Error('undrawn '+k);const box=alphaBounds(c);rows.push({id:k,asset:im.src,source:[im.naturalWidth,im.naturalHeight],box,foot:160,planned:[w,h],pixel:await sha(ctx.getImageData(0,0,c.width,c.height).data)});}
+ const c=C(390,844),ctx=c.getContext('2d');const view={width:390,height:844,centerChunkX:-6,centerChunkY:14,zoom:3.1,panX:0,panZ:0};
+ const options={...scene,environment:entry.env,worldMinute:480,centerX:-6,centerY:14,zoom:view.zoom,paused:true,pixelRatio:1};
+ let r;for(let i=0;i<16;i++){r=paintFieldWorld(ctx,view,options,ct,atlas,world,1000,terrainPainter,wildlife);await wait(120);}
+ const raw=ctx.getImageData(0,0,c.width,c.height).data;
+ const q=await fetch(location.origin+'/write/'+lane+'-'+mode+'.png',{method:'POST',body:await new Promise(ok=>c.toBlob(ok))});if(!q.ok)throw Error('PNG write');
+ const drawn={markers:r.markers,sprites:r.sprites,chunks:r.chunks,pixel:await sha(raw),rows};
+ atlas.dispose();return drawn;
+}
