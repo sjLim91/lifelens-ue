@@ -1,0 +1,36 @@
+name: S12 교사 경험·K07 단일사용 시설 정산 자연 월드
+on:
+  push:
+    branches: [validation/s12-rest-lesson-proof-1228]
+    paths: ['Tools/validation/s12-k07-nature/**','.github/workflows/s12-a07-natural-checkpoints.yml']
+permissions: {contents: read,actions: read}
+jobs:
+  nature:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {seed: ['874213954','4242001','17']}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false,sparse-checkout: 'Tools/validation/s12-k07-nature/'}
+      - name: Verify exact official build runs and load four immutable artifacts
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -euo pipefail
+          repo=sjLim91/lifelens-ue
+          for entry in '52225823241 caccb13c60eb5ed37eb6947687ef9f744bd0804e s12_base' '52228031589 47ab118ad92e74dc196a3da2f2a46365bb710798 s12_head' '52227562031 12e301062ecd867b32e0e285bbb9153dab335490 use_base' '52228090381 ccfc557422b17481d2e60c2e436e7ea5be3a1ba6 use_head'; do
+            read -r id sha out <<< "$entry"
+            test "$(gh api repos/$repo/actions/runs/$id --jq .head_sha)" = "$sha"
+            for n in $(seq 1 80); do s="$(gh api repos/$repo/actions/runs/$id --jq .status)"; test "$s" != completed || break; sleep 12; done
+            test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success
+            gh run download "$id" -R "$repo" -n lifelens-web-runtime -D "$out"
+            sha256sum "$out"/*.{wasm,js}
+          done
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: 실제 신규 세계·복원·분기·생존 대조, 발생한 결과 그대로 기록
+        run: node Tools/validation/s12-k07-nature/run.mjs '${{ matrix.seed }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 's12-k07-natural-${{ matrix.seed }}',path: out/,retention-days: 30}
