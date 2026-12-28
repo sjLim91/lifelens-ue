@@ -2,7 +2,7 @@ from pathlib import Path
 from subprocess import run
 import json
 p=Path(__file__).resolve().parent;root=p.parent;bin=root/'candidate/web/node_modules/.bin/esbuild'
-mods={'paintFieldWorld':'render/field-observer-renderer','ResidentContinuity':'runtime/resident-continuity','FieldSpriteAtlas':'render/field-asset-atlas','fieldArtworkWidth':'render/field-asset-atlas','FieldTerrainCompositor':'render/field-terrain-compositor','FieldResidentMotion':'render/field-resident-presentation','FieldWildlifeMotion':'render/field-wildlife-motion','fieldLightAndWeather':'render/field-weather-presentation'}
+mods={'paintFieldWorld':'render/field-observer-renderer','ResidentContinuity':'runtime/resident-continuity','FieldSpriteAtlas':'render/field-asset-atlas','drawFieldResident':'render/field-resident-presentation','fieldLifeStageScale':'render/field-resident-actions','fieldResidentAction':'render/field-resident-actions','FieldTerrainCompositor':'render/field-terrain-compositor','FieldResidentMotion':'render/field-resident-presentation','FieldWildlifeMotion':'render/field-wildlife-motion','fieldLightAndWeather':'render/field-weather-presentation'}
 driver=(p/'driver.mjs').read_text()
 for lane in ('stock','candidate'):
  src=root/lane/'web/src'

@@ -1,16 +1,29 @@
-<!doctype html><html lang=ko><meta charset=utf-8><base href="/"><title>D04 기존 자연 SVG 실제 경로 대조</title><script type="module">
+<!doctype html><html lang=ko><meta charset=utf-8><title>G06 현재 Core 객체 접촉 2.5D 실제 자세 대조</title><script type="module">
 const fail=x=>{throw Error(x)},sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
-try {
- const {default:init}=await import('/lifelens_core.js'),core=await init(),c=new core.LifeLensWebClient();
- const input=await(await fetch('/input.json')).json();if(!c.restoreSnapshotBase64(input.snapshotBase64))fail('old input restore');
- const snap=c.saveSnapshotBase64(),bytes=Uint8Array.from(atob(snap),x=>x.charCodeAt(0)),saveSha=await sha(bytes);if(saveSha!==input.sha256)fail('original save bytes');
- const all=t=>({terrain:JSON.parse(t.terrainWindowJson(-6,14,2)),residents:JSON.parse(t.residentsJson()).residents,civilization:JSON.parse(t.civilizationWorldWindowJson(0,-6,14,2))});const s=all(c),e={env:JSON.parse(c.dynamicEnvironmentJson(-6,14))};const r=new core.LifeLensWebClient();
- if(!r.restoreSnapshotBase64(snap)||JSON.stringify(all(r))!==JSON.stringify(s)||r.saveSnapshotBase64()!==snap)fail('restored state');
- const results={};for(const lane of ['stock','candidate']){const m=await import('/'+lane+'.mjs');for(const mode of ['normal','fallback'])results[lane+'-'+mode]=await m.measure(s,e,lane,mode);}
- await fetch('/write/raw.json',{method:'POST',body:JSON.stringify({results,saveSha})});const a=results['stock-normal'],b=results['candidate-normal'],f=results['stock-fallback'],g=results['candidate-fallback'];if(a.pixel!==b.pixel||!a.rows.every((q,i)=>q.pixel===b.rows[i].pixel))fail('normal pixels changed');
- for(const q of [b,f,g])if(JSON.stringify(a.markers)!==JSON.stringify(q.markers)||JSON.stringify(a.sprites)!==JSON.stringify(q.sprites)||a.chunks!==q.chunks)fail('Core marker or scene count changed');
- const rows=[];for(let i=0;i<7;i++){const x=f.rows[i],y=g.rows[i];const [a0,b0,a1,b1]=x.box,[c0,d0,c1,d1]=y.box;const [w,h]=y.planned;const before=[a1-a0,b1-b0],after=[c1-c0,d1-d0];if(after[0]+1<before[0]||after[1]+1<before[1]||after[0]>w+2||after[1]>h+2)fail('fallback shape shrunk or exceeded allocated box '+x.id);if(Math.abs((c0+c1)/2-195)>2||Math.abs(d1-160)>2)fail('fallback ground anchor '+x.id+' '+JSON.stringify(y.box));rows.push({id:x.id,before,after,oldBase:b1,newBase:d1,oldCenter:(a0+a1)/2,newCenter:(c0+c1)/2,oldPixels:x.box[4],newPixels:y.box[4]});}
- if(c.saveSnapshotBase64()!==snap)fail('renderer changed save');c.runMinutes(1);r.runMinutes(1);if(c.saveSnapshotBase64()!==r.saveSnapshotBase64())fail('advance after restore');c.delete();r.delete();
- await fetch('/write/browser.json',{method:'POST',body:JSON.stringify({pass:true,viewport:[innerWidth,innerHeight],devicePixelRatio,saveSha,rows,results})});
-} catch(e){await fetch('/write/error.txt',{method:'POST',body:String(e.stack||e)});}
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
+try{
+ const {default:init}=await import('./lifelens_core.js'),core=await init(),inputs=[],source=await(await fetch('./g06-inputs.json')).json();
+ const collect=(w,resident,name,expectedSha)=>{const overview=JSON.parse(w.worldOverviewJson()),center=[Math.floor(resident.gridX/32),Math.floor(resident.gridY/32)],env=JSON.parse(w.dynamicEnvironmentJson(...center)),scene={terrain:JSON.parse(w.terrainWindowJson(...center,2)),residents:JSON.parse(w.residentsJson()).residents,civilization:JSON.parse(w.civilizationWorldWindowJson(0,...center,2))},objects=JSON.parse(w.worldObjectsJson());return {name,minute:overview.minute,seed:overview.worldSeed,resident,objects,center,env,scene,expectedSha,save:w.saveSnapshotBase64()}};
+ for(const [name,input] of Object.entries(source)){
+   const raw=new Uint8Array(await new Response(new Blob([bytes(input.gzip_b64)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());if(await sha(raw)!==input.sha256)fail('input SHA '+name);
+   const w=new core.LifeLensWebClient(),s=b64(raw);if(!w.restoreSnapshotBase64(s)||w.saveSnapshotBase64()!==s)fail('restore '+name);
+   const resident=JSON.parse(w.residentsJson()).residents.find(x=>x.id==='3');inputs.push(collect(w,resident,name,input.sha256));w.delete();
+ }
+ const natural=[];
+ for(const seed of ['874213954','17','4242001']){
+   const w=new core.LifeLensWebClient();w.newGame(seed,'',4);const found=new Set();
+   for(let k=0;k<720&&found.size<3;k++){const rs=JSON.parse(w.residentsJson()).residents;for(const r of rs){let p=r.presentation;if(r.alive!==true||!r.hasPosition||p?.kind!=='Physical'||p.phase!=='Interacting'||p.active!==true||p.hasObjectTarget===true||!['Eat','Drink','Wash'].includes(p.physicalGoal)||found.has(p.physicalGoal))continue;found.add(p.physicalGoal);const name='natural-'+seed+'-'+p.physicalGoal.toLowerCase(),s=w.saveSnapshotBase64(),q=collect(w,r,name,await sha(bytes(s)));inputs.push(q);natural.push({name,minute:q.minute,resident:r.id,goal:p.physicalGoal,direct:p.directNaturalWaterSource,sha:q.expectedSha});}w.runMinutes(1);}w.delete();
+ }
+ if(!natural.length)fail('no real natural controls');
+ const A=await(await import('./stock.mjs')).measure(inputs,'stock'),B=await(await import('./candidate.mjs')).measure(inputs,'candidate');
+ const rows=[];for(let i=0;i<inputs.length;i++){const q=inputs[i],a=A[i],b=B[i],changed=/(?:arrived|paid|empty)-(?:away|sink)$/.test(q.name);
+ if(a.name!==b.name||a.name!==q.name)fail('identity');
+ if(changed){if(a.frames.some(f=>f.pose!=='eat')||b.frames.some(f=>f.pose!=='idle')||!a.frames.some((f,j)=>f.pixel!==b.frames[j].pixel))fail('expected actual pose correction '+q.name);}
+ else if(a.frames.some((f,j)=>f.pose!==b.frames[j].pose||f.pixel!==b.frames[j].pixel))fail('valid unchanged '+q.name);
+ if(a.scene&&(!b.scene||JSON.stringify(a.scene.markers)!==JSON.stringify(b.scene.markers)||JSON.stringify(a.scene.sprites)!==JSON.stringify(b.scene.sprites)||(!changed&&a.scene.pixel!==b.scene.pixel)))fail('field markers or normal scene '+q.name);
+ const r=new core.LifeLensWebClient(),c=new core.LifeLensWebClient();if(!r.restoreSnapshotBase64(q.save)||!c.restoreSnapshotBase64(q.save)||await sha(bytes(r.saveSnapshotBase64()))!==q.expectedSha||r.saveSnapshotBase64()!==q.save)fail('input replay '+q.name);r.runMinutes(1);c.runMinutes(1);if(r.saveSnapshotBase64()!==c.saveSnapshotBase64())fail('+1 '+q.name);r.delete();c.delete();
+ rows.push({name:q.name,minute:q.minute,id:q.resident.id,xy:[q.resident.gridX,q.resident.gridY],action:q.resident.presentation.physicalGoal,target:[q.resident.presentation.targetGridX,q.resident.presentation.targetGridY],objectKind:q.resident.presentation.objectKind,left:q.resident.presentation.durationTicks,food:q.resident.civilization.inventory?.find(i=>i.material==='PlantFood')?.quantity??0,pose:[a.frames[0].pose,b.frames[0].pose],changed,save:q.expectedSha,pixels:a.frames.map((f,j)=>[f.pixel,b.frames[j].pixel]),markers:a.scene?.markers.length});
+ }
+ await fetch('/write/browser.json',{method:'POST',body:JSON.stringify({pass:true,viewport:[innerWidth,innerHeight],devicePixelRatio,rows,natural,raw:[A,B]})});
+}catch(e){await fetch('/write/error.txt',{method:'POST',body:String(e.stack||e)});}
 </script>
