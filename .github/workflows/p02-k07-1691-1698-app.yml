@@ -1,0 +1,50 @@
+name: K04 P02 K07 실제 제품 진입·v8 v9 복원
+on:
+  push:
+    branches: [validation/p02-k07-1691-1698-real-app]
+    paths: ['Tools/validation/p02-k07-app/**','.github/workflows/p02-k07-1691-1698-app.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  reentry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {fixture: sink-v8, run: '52221060597', sha: '0aa5bbfd32c45d506232077fb362c1cb622bae90'}
+          - {fixture: legacy-v9, run: '52221060597', sha: '0aa5bbfd32c45d506232077fb362c1cb622bae90'}
+          - {fixture: care-route-v8, run: '52221281125', sha: '4bfd00ec1e9e10bd57d9c371441407efa2c739d8'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, sparse-checkout: 'Tools/validation/p02-k07-app/'}
+      - uses: actions/checkout@v4
+        with: {ref: 'e832a5a2f3d912ab103592a5aa9007f8ab4885d9', path: public/lifelens-ue, persist-credentials: false}
+      - name: 정확한 후보 WASM 및 고정 실배포 Web 표시 확인
+        env: {GH_TOKEN: '${{ github.token }}', RUN: '${{ matrix.run }}', SHA: '${{ matrix.sha }}'}
+        run: |
+          set -eu
+          repo=sjLim91/lifelens-ue
+          test "$(git -C public/lifelens-ue rev-parse HEAD)" = 'e832a5a2f3d912ab103592a5aa9007f8ab4885d9'
+          test "$(gh api repos/$repo/actions/runs/$RUN --jq .head_sha)" = "$SHA"
+          for n in $(seq 1 60); do s="$(gh api repos/$repo/actions/runs/$RUN --jq .status)"; if test "$s" = completed; then break; fi; sleep 8; done
+          test "$(gh api repos/$repo/actions/runs/$RUN --jq .conclusion)" = success
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: '${{ matrix.run }}', github-token: '${{ github.token }}', path: exact}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 실제 2.5D 진입, 진행, 종료 및 재진입
+        env: {FIXTURE: '${{ matrix.fixture }}'}
+        run: |
+          set -euo pipefail
+          python3 Tools/validation/p02-k07-app/input.py "$FIXTURE"
+          for name in lifelens_core.js lifelens_core.wasm; do cp "$(find exact -name "$name" -print -quit)" "public/lifelens-ue/runtime/$name"; done
+          mkdir -p out
+          printf '<!doctype html><meta charset=utf-8><title>검증용 개별 로컬 저장소</title>' > public/lifelens-ue/controlled-origin.html
+          google-chrome --version
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public > out/server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          node Tools/validation/p02-k07-app/entry.mjs | tee out/boot.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'k04-p02-k07-app-${{ matrix.fixture }}',path: out/,retention-days: 30}
