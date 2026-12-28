@@ -215,7 +215,7 @@ static void verifyPredatorSkipsInediblePlantSearch()
     const auto land=wildlifeLandAdmission(population);
     const GridPos patch{846,870};
     assert(land.allows(patch));
-    std::vector<ResourceNode> stock{{109,MaterialKind::PlantFood,5,5,true,1,{0,0}}};
+    std::vector<ResourceNode> stock{{109,MaterialKind::PlantFood,5,5,true,1,{0,0},{},0,0.0,0.0}};
     unsigned probes=0;
     const WildlifePlantPosition actual=[&](const ResourceNode& node){
         assert(node.id==109);++probes;return patch;
