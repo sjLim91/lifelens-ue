@@ -3994,11 +3994,11 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             break;
         case ActionType::Use:
             if(!obj){ failPlan(c,r); return; }
-            if((r.goal==Goal::Drink || r.goal==Goal::Wash)
+            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
                && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
                    || !sameGridPos(r.pos,obj->pos))){
                 // A restored or interrupted Use still needs the actual,
-                // reserved Sink at the resident's position before payment or relief.
+                // reserved facility at the resident's position before payment or relief.
                 if(obj->reservedBy==c.id) obj->reservedBy.reset();
                 failPlan(c,r);
                 return;
