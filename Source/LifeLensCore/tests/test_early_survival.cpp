@@ -149,6 +149,43 @@ void checkWorldObjectWaterReservation(Goal goal)
     auto& initial=*findResident(original.world(),actorId);
     const double needBefore=initial.needs.*need;
 
+    // A valid saved Use can outlive its target, reservation or position.
+    // Never consume new water, refund an earlier payment, apply another
+    // facility's effects, or release another resident's reservation.
+    enum class InvalidUse { OtherOwner, NoOwner, WrongKind, Moved };
+    for(bool alreadyPaid:{false,true}) for(auto invalid:{InvalidUse::OtherOwner,
+            InvalidUse::NoOwner,InvalidUse::WrongKind,InvalidUse::Moved}){
+        Simulation stale(seed), replay(seed);
+        restoreBytes(stale,useReady);
+        if(alreadyPaid) stale.step();
+        auto input=stale.captureSnapshot();
+        auto& object=input.world.objects.back();
+        switch(invalid){
+            case InvalidUse::OtherOwner: object.reservedBy=nextId; break;
+            case InvalidUse::NoOwner: object.reservedBy.reset(); break;
+            case InvalidUse::WrongKind:
+                object.kind=ObjectKind::Fridge;
+                object.effectPerTick={-0.075,0,0,0,0}; break;
+            case InvalidUse::Moved: input.runtime.at(actorId).pos.x+=4; break;
+        }
+        assert(stale.restoreSnapshot(input));
+        const auto bytes=captureBytes(stale);
+        restoreBytes(stale,bytes); restoreBytes(replay,bytes);
+        const auto before=findResident(stale.world(),actorId)->needs;
+        const auto when=stale.world().minute;
+        stale.step(); replay.step();
+        assert(captureBytes(stale)==captureBytes(replay));
+        const auto& failed=*findResident(stale.world(),actorId);
+        assert(portableWaterCount(failed.civilization.inventory)==(alreadyPaid ? 0 : 1));
+        assert(failed.needs.*need>=before.*need);
+        assert(failed.needs.hunger>=before.hunger);
+        assert(personalResult(failed,when,"failure")==1);
+        assert(personalResult(failed,when,"success")==0);
+        const auto owner=stale.world().objects.back().reservedBy;
+        if(invalid==InvalidUse::OtherOwner) assert(owner==nextId);
+        else assert(!owner);
+    }
+
     // Positive paid control: first contact spends exactly one carried Water
     // and grants the existing restoration effect. The normal lock remains.
     assert(portableWaterCount(initial.civilization.inventory)==1);
@@ -157,6 +194,36 @@ void checkWorldObjectWaterReservation(Goal goal)
     assert((paid.needs.*need)<needBefore);
     assert(portableWaterCount(paid.civilization.inventory)==0);
     assert(original.world().objects.back().reservedBy==actorId);
+
+    // A compatibility Sink carries both supported recovery coefficients.
+    // Compare its paid action against the same physical object with only
+    // the non-selected recovery removed. Neither Wash nor Drink performs
+    // the other action. The primary rate, cost and duration remain intact.
+    const auto other=goal==Goal::Drink ? &Needs::hygiene : &Needs::thirst;
+    const auto otherEffect=goal==Goal::Drink ? &NeedsDelta::hygiene : &NeedsDelta::thirst;
+    for(double sideEffect:{0.0,0.006}){
+        Simulation reference(seed), actual(seed);
+        restoreBytes(reference,useReady);
+        restoreBytes(actual,useReady);
+        auto& referenceObject=reference.world().objects.back();
+        referenceObject.effectPerTick.*otherEffect=sideEffect;
+        if(sideEffect>0.0) actual.world().objects.back().effectPerTick.*otherEffect=sideEffect;
+        for(int tick=0;tick<duration;++tick){
+            reference.step();
+            actual.step();
+            const auto& expected=*findResident(reference.world(),actorId);
+            const auto& taken=*findResident(actual.world(),actorId);
+            assert(expected.needs.*other==taken.needs.*other);
+            assert(expected.needs.*need==taken.needs.*need);
+            assert(portableWaterCount(taken.civilization.inventory)==0);
+            assert(actual.world().objects.back().reservedBy==actorId);
+            if(tick==2){
+                const auto checkpoint=captureBytes(actual);
+                restoreBytes(actual,checkpoint);
+                assert(captureBytes(actual)==checkpoint);
+            }
+        }
+    }
 
     for(bool otherOwns:{true,false}){
         Simulation dry(seed);

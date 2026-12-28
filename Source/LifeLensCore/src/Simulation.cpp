@@ -4017,6 +4017,15 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             break;
         case ActionType::Use:
             if(!obj){ failPlan(c,r); return; }
+            if((r.goal==Goal::Drink || r.goal==Goal::Wash)
+               && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
+                   || !sameGridPos(r.pos,obj->pos))){
+                // A restored or interrupted Use still needs the actual,
+                // reserved Sink at the resident's position before payment or relief.
+                if(obj->reservedBy==c.id) obj->reservedBy.reset();
+                failPlan(c,r);
+                return;
+            }
             if(r.goal==Goal::Sleep && sleepInterruptedByUrgentNeed(c)){
                 closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::UrgentNeed);
                 emit(c.name+" woke from Sleep for urgent physical need");
@@ -4061,7 +4070,15 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                 c.needs.apply({0,0,-recovery,0,0});
                 appliedSleepRecovery=true;
             }else{
-                c.needs.apply(obj->effectPerTick);
+                auto effect=obj->effectPerTick;
+                if(obj->kind==ObjectKind::Sink){
+                    // The legacy Sink stores both supported uses. Only the
+                    // one actually performed delivers its recovery; preserve
+                    // the selected rate and any adverse physical effects.
+                    if(r.goal==Goal::Drink) effect.hygiene=std::max(0.0,effect.hygiene);
+                    if(r.goal==Goal::Wash) effect.thirst=std::max(0.0,effect.thirst);
+                }
+                c.needs.apply(effect);
             }
             applyNeedResolutionEmotion(c,before,r.goal);
             }
