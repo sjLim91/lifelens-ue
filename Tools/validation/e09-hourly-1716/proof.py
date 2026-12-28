@@ -35,7 +35,12 @@ with (out/'chrome.log').open('wb') as log:
    if (out/'result.json').exists() or proc.poll() is not None or controller.poll() is not None:break
    time.sleep(.25)
   result=json.loads((out/'result.json').read_text());print(result,flush=True)
-  assert result['ok'] and len(result['rows'])==20
+  assert result['ok'] and len(result['rows'])==28
+  assert all(r['width']==390 and r['height']==844 for r in result['rows'])
+  for mode in ('baseline','candidate'):
+   arm=[r for r in result['rows'] if r['mode']==mode]
+   assert len(arm)==14 and len({(r['species'],r['arm']) for r in arm if 'species' in r})==10
+   assert {r['seed'] for r in arm if r.get('type')=='natural'}=={'42','77','874213954','4242001'}
  finally:
   if 'controller' in locals() and controller.poll() is None:controller.terminate();controller.wait(timeout=10)
   proc.terminate();proc.wait(timeout=20);server.shutdown()
