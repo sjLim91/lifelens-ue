@@ -1,0 +1,38 @@
+name: K07 냉장고 음식 접촉·예약 정산 실제 Chromium
+on:
+  push:
+    branches: [validation/k07-fridge-real-proof-1228]
+    paths: ['Tools/validation/k07-fridge1228/**', '.github/workflows/k07-fridge1228-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify exact existing baseline and candidate WASM
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          repo=sjLim91/lifelens-ue
+          test "$(gh api repos/$repo/actions/runs/52223788449 --jq .head_sha)" = 8fc94111ec963842efbe41aa9ac7d7cdb4dd9cf5
+          test "$(gh api repos/$repo/actions/runs/52223842460 --jq .head_sha)" = f29420ed150084972760853798b3c61272d04f10
+          for id in 52223788449 52223842460; do
+            for attempt in $(seq 1 60); do
+              state="$(gh api repos/$repo/actions/runs/$id --jq .status)"; if [ "$state" = completed ]; then break; fi; sleep 10
+            done
+            test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success
+          done
+          # Both official WASM artifacts are produced by the exact two commits under comparison.
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52223788449, github-token: '${{ github.token }}', path: base}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52223842460, github-token: '${{ github.token }}', path: candidate}
+      - name: Real Chrome paired restore and execution
+        run: |
+          google-chrome --version
+          python3 Tools/validation/k07-fridge1228/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: k07-fridge-chromium, path: k07-fridge-results/, retention-days: 30}
