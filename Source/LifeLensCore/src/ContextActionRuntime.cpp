@@ -1012,6 +1012,14 @@ bool Simulation::completeContextAction(
                 if(site==nullptr || !site->active
                    || !validPrimitiveSanitationSiteKind(site->kind)
                    || !sameGridPosition(site->pos,resolvedPosition)){
+                    // A remote ACK or stale reference is not a personal trial.
+                    // The actor and child reached the named, now-closed site.
+                    if(pending.hasSpatialTarget &&sameGridPosition(runtime.pos,resolvedPosition)
+                       &&parentingActionAllowed(pending.parentingAction,child->lifeStage)
+                       &&reachedClosedSanitationSite(site,pending.targetPos,runtime.pos,childRuntime->second.pos)){
+                        emitCoreContextOutcome(actor,pending,child->id,
+                            CoreContextOutcomeCode::ParentingRejected);
+                    }
                     pending.clear();
                     return false;
                 }

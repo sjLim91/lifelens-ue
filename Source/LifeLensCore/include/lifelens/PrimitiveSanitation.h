@@ -43,6 +43,16 @@ inline bool validPrimitiveSanitationSiteKind(PrimitiveSanitationSiteKind kind)
         || kind==PrimitiveSanitationSiteKind::DugPit;
 }
 
+// A closed destination is an experienced care failure only after the adult
+// and dependent physically reach the identified site, never from a remote lookup.
+inline bool reachedClosedSanitationSite(const PrimitiveSanitationSite* site,
+                                       GridPos destination, GridPos actor, GridPos child)
+{
+    if(!site || site->active || !validPrimitiveSanitationSiteKind(site->kind)) return false;
+    const auto atSite=[&](GridPos pos){ return pos.x==site->pos.x &&pos.y==site->pos.y; };
+    return atSite(destination) && atSite(actor) && atSite(child);
+}
+
 inline bool validPrimitiveSanitationSite(const PrimitiveSanitationSite& site)
 {
     if(site.id==0 || !validPrimitiveSanitationSiteKind(site.kind)

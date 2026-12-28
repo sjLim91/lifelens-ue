@@ -1666,6 +1666,14 @@ bool Simulation::advancePendingContext(
                         pending.sanitationSiteId);
                 if(site==nullptr || !site->active){
                     if(runtime.dependentEscort.active()){
+                        if(pending.hasSpatialTarget
+                           &&runtime.dependentEscort.child==pending.parentingTarget
+                           &&runtime.dependentEscort.site==pending.sanitationSiteId
+                           &&reachedClosedSanitationSite(site,pending.targetPos,runtime.pos,childRuntime->second.pos)){
+                            const Character* child=findFamilyCharacter(world_,pending.parentingTarget);
+                            if(child &&child->alive)
+                                emitCoreContextOutcome(actor,pending,child->id,CoreContextOutcomeCode::ParentingRejected);
+                        }
                         beginEscortReturn();
                         return false;
                     }

@@ -887,6 +887,19 @@ int main(){
         staleCare.runtime[escortParent].pos=sanitationTarget;
         staleCare.runtime[escortedChild.id].pos=sanitationTarget;
 
+        for(int offsite:{0,1}){
+            auto missingContact=staleCare;
+            auto& displaced=missingContact.runtime.at(offsite==0?escortParent:escortedChild.id);
+            displaced.pos={sanitationTarget.x+1,sanitationTarget.y};
+            Simulation attempt(50505);CHECK(attempt.restoreSnapshot(missingContact));
+            attempt.setExternalPhysicalExecution(true);
+            int negative=0;
+            attempt.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+                if(e.token==stalePending.token) ++negative;
+            });
+            CHECK(!attempt.completeExternalContextAction(escortParent,stalePending.token,sanitationTarget));
+            CHECK(negative==0);
+        }
         Simulation rejectedCare(50505);
         std::string rejectionError;
         CHECK(rejectedCare.restoreSnapshot(staleCare,&rejectionError));
@@ -901,8 +914,26 @@ int main(){
             rejectedChildBefore->development.attachment;
         const std::size_t residueBeforeRejectedAttempt=
             rejectedCare.world().environmentalResidues.all().size();
+        std::vector<CoreContextOutcomeEvent> rejected;
+        rejectedCare.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){ rejected.push_back(e); });
+        // A wrong token and an unarrived report are not lived care failures.
+        CHECK(!rejectedCare.completeExternalContextAction(escortParent,stalePending.token+1,sanitationTarget));
+        CHECK(!rejectedCare.completeExternalContextAction(
+            escortParent,stalePending.token,{sanitationTarget.x+8,sanitationTarget.y}));
+        CHECK(rejected.empty());
         CHECK(!rejectedCare.completeExternalContextAction(
             escortParent,stalePending.token,sanitationTarget));
+        CHECK(rejected.size()==1 &&rejected.front().token==stalePending.token
+              &&rejected.front().actor==escortParent &&rejected.front().target==escortedChild.id
+              &&rejected.front().code==CoreContextOutcomeCode::ParentingRejected);
+        CHECK(!rejectedCare.completeExternalContextAction(escortParent,stalePending.token,sanitationTarget));
+        CHECK(rejected.size()==1);
+        const auto& actorMemory=findCharacter(rejectedCare,escortParent)->memory.entries;
+        CHECK(std::count_if(actorMemory.begin(),actorMemory.end(),[&](const MemoryRecord& memory){
+            return memory.source==MemorySource::DirectWitness &&memory.sourceCharacter==escortParent
+                &&memory.who==escortedChild.id &&memory.where=="core-context-token:"+std::to_string(stalePending.token)
+                &&memory.tags==std::vector<std::string>{"action_experience","CoreContext:Parenting","failure"};
+        })==1);
         const Character* rejectedChildAfter=
             findCharacter(rejectedCare,escortedChild.id);
         CHECK(rejectedChildAfter!=nullptr);
