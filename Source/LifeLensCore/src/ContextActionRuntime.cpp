@@ -892,20 +892,6 @@ bool Simulation::completeContextAction(
                 cancelOwnedContext(runtime,1);
                 return false;
             }
-            // A lesson admitted while the learner was free is not an attempt
-            // if they are now actually resting at contact. A sleep goal, walk
-            // to bed, or urgent wake-up alone is not settled sleep.
-            const auto& pupil=learnerRuntime->second;
-            if(technique!=TechniqueId::None &&pupil.goal==Goal::Sleep &&pupil.announced
-               &&pupil.actionIndex<pupil.plan.size() &&!sleepInterruptedByUrgentNeed(*learner)){
-                const auto action=pupil.plan[pupil.actionIndex].type;
-                if(action==ActionType::Use ||(action==ActionType::EmergencyUse
-                   &&(!pupil.navigationHasTarget ||pupil.navigationArrived))){
-                    finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,"learner-resting");
-                    cancelOwnedContext(runtime,1);
-                    return false;
-                }
-            }
             if(technique==TechniqueId::None
                || !actor.civilization.knowledge.knowsAtLeast(
                     technique,KnowledgeLevel::Reproducible)
@@ -920,6 +906,23 @@ bool Simulation::completeContextAction(
                 return false;
             }
 
+            // A valid lesson can find its learner already resting. The teacher
+            // who actually arrived experienced a rejected attempt, not a test
+            // of the pupil's comprehension or trust. A remote ACK cannot
+            // supply that firsthand evidence.
+            const auto& pupil=learnerRuntime->second;
+            if(pupil.goal==Goal::Sleep &&pupil.announced
+               &&pupil.actionIndex<pupil.plan.size() &&!sleepInterruptedByUrgentNeed(*learner)){
+                const auto action=pupil.plan[pupil.actionIndex].type;
+                if(action==ActionType::Use ||(action==ActionType::EmergencyUse
+                   &&(!pupil.navigationHasTarget ||pupil.navigationArrived))){
+                    if(!contextActionNearTarget(runtime.pos,pupil.pos,1))return false;
+                    runtime.socialCooldownUntilMinute=world_.minute+20;
+                    emitCoreContextOutcome(actor,pending,learner->id,CoreContextOutcomeCode::TeachingRejected);
+                    cancelOwnedContext(runtime,1);
+                    return false;
+                }
+            }
             const TechniqueTransmissionOutcome outcome=teachTechnique(
                 socialKnowledge_,actor,*learner,technique,relationships_,
                 world_.seed,world_.minute,

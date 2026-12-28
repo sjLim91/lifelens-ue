@@ -220,9 +220,9 @@ static bool runTeachingWindowScenario(
         CHECK(pending.active &&pending.targetResident==learnerId
             &&pending.technique==TechniqueId::SharpFlake);
         learner->needs.sleep=.96;
-        int attempts=0;
+        std::vector<CoreContextOutcomeEvent> attempts;
         sim.onCoreContextOutcome([&](const auto& e){
-            if(e.kind==ContextActionKind::KnowledgeTeaching &&e.token==pending.token)++attempts;
+            if(e.kind==ContextActionKind::KnowledgeTeaching &&e.token==pending.token)attempts.push_back(e);
         });
         bool replayed=false, closed=false;
         for(int minute=0;minute<30 &&!closed;++minute){
@@ -237,6 +237,12 @@ static bool runTeachingWindowScenario(
                 CHECK(encodeSimulationSnapshot(before,bytes,&error));
                 CHECK(decodeSimulationSnapshot(bytes,copy,&error));
                 CHECK(sim.restoreSnapshot(copy,&error));replayed=true;
+                Simulation remote(22);CHECK(remote.restoreSnapshot(copy,&error));
+                remote.setExternalPhysicalExecution(true);
+                int remoteReceipts=0;remote.onCoreContextOutcome([&](const auto&){++remoteReceipts;});
+                CHECK(!contextActionNearTarget(copy.runtime.at(teacherId).pos,pupil.pos,1));
+                CHECK(!remote.completeExternalContextAction(teacherId,pending.token,pupil.pos));
+                CHECK(remoteReceipts==0 &&remote.observePendingContextAction(teacherId).token==pending.token);
             }
             sim.step();
             const auto after=sim.captureSnapshot();
@@ -247,13 +253,22 @@ static bool runTeachingWindowScenario(
                     after.runtime.at(learnerId).pos,1));
                 const auto* student=cognitiveCharacter(sim.world(),learnerId);
                 CHECK(student->needs.sleep<sleepBefore);
-                CHECK(attempts==0);
+                CHECK(attempts.size()==1 &&attempts[0].code==CoreContextOutcomeCode::TeachingRejected
+                    &&attempts[0].actor==teacherId &&attempts[0].target==learnerId);
+                const auto tokenKey="core-context-token:"+std::to_string(pending.token);
+                const auto tokenMemories=[&](CharacterId id){
+                    int count=0;for(const auto& m:cognitiveCharacter(sim.world(),id)->memory.entries)
+                        if(m.where==tokenKey &&m.sourceCharacter==id &&m.witnessed)++count;
+                    return count;
+                };
+                CHECK(tokenMemories(teacherId)==1 &&tokenMemories(learnerId)==0);
+                CHECK(after.runtime.at(teacherId).socialCooldownUntilMinute==attempts.front().minute+20);
                 CHECK(student->civilization.knowledge.level(TechniqueId::SharpFlake)
                     ==KnowledgeLevel::Unknown);
                 sim.setExternalPhysicalExecution(true);
                 CHECK(!sim.completeExternalContextAction(teacherId,pending.token,
                     after.runtime.at(teacherId).pos));
-                CHECK(attempts==0);
+                CHECK(attempts.size()==1 &&tokenMemories(teacherId)==1);
             }
         }
         CHECK(closed);
