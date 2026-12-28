@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-28 13:10 KST — C04 공개 및 E09 관찰 통합
+
+- #1697 main6ebf1a9f 공식2/2 및 정확 full-history `--main-history HEAD` / `--acceptance-report --check-main --previous-ledger` / `--priority` 모두 통과. 당시 261 제품 PR 모두 연결, 선언0/127, 기존 27/86 유지. K02 P0 ready, A/B/C/D40/34/20/6 실측 비율 미확인.
+- #1690 main56dabe3d / Pages9df08dcf [pinned Chrome PASS](https://github.com/sjLim91/lifelens-ue/actions/runs/52221910672/job/161489578151) 첫 자체 제품 공개. #1689 main35464897 공식5/5+실제 Core 관찰 및 복원·공개 진행. 두 새 제품 MAIN 단일 귀속. #1691 actual444/444·v8/v9 Korean UI, 365 진행; #1700 현재 작업 잔상 actual 코드·registered RED→GREEN, #1698 Comfort 독립 이전 원본 보존, #1685 농경 결합 및 #1699 모바일 입력 실제 구현, #1682/#1684 최신 #1696 같은 저장 재검증. A08 L03 실제 생활 입력에도 임신 상태 동일·L09 broad 회귀로 미인수. E10 시간 동시 이동 재현 및 E14 신규 자연10 사냥 정산. 6개 독립 후속 정상 실행.
+
 ## 2026-12-28 13:02 KST — 실행기 한도 회복, 최신 감사와 공식 우선순위 재개
 
 - 12/27 13:44 독립6 실제 preview limit 종료, 안내 해제 12/28 12:41 KST 이후 13:00~02 독립6 Astra6.2 Ultra 가동. 최신 main33304b63, [#1696 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52201691345), 외부 #1692~1695 도구/장부 및 #1696 v4 생성 변경 보존. 공식 A/B/C/D40/34/20/6 및 P0/직접 선행 우선, 실작업 비율 미측정. #1179 최신 630댓글/8126883069 확인.
