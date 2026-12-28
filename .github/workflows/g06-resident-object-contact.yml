@@ -30,7 +30,7 @@ jobs:
           sparse-checkout: web/src
       - uses: actions/checkout@v4
         with:
-          ref: bec767939f706ec7daa12a12b45263f74b4d74f2
+          ref: 4e01adac569158b5b8ecaf800491b13f80ae5f70
           path: archive
           persist-credentials: false
           sparse-checkout: runtime
@@ -42,10 +42,11 @@ jobs:
           set -euo pipefail
           test "$(git -C candidate rev-parse HEAD)" = 71a5297eebb9be4487570e21a9863579270282d1
           test "$(git -C stock rev-parse HEAD)" = caccb13c60eb5ed37eb6947687ef9f744bd0804e
-          test "$(git -C archive rev-parse HEAD)" = bec767939f706ec7daa12a12b45263f74b4d74f2
+          test "$(git -C archive rev-parse HEAD)" = 4e01adac569158b5b8ecaf800491b13f80ae5f70
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 383f838f5d15180d2316d010b7a7db4ee7ac9c23
           mkdir -p current/browser-evidence
           cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
-          (cd current; echo '4e15c8c2b05aab98bbc6b6579472c8a6ec5f49aa1dac6ff160a9216d8309d50f  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c)
+          (cd current; echo 'ba76bcc88d32e35777d6d6a9468867b6ab1f1739a78ab73df26834dc5b3598a8  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c)
           npm --prefix candidate/web ci --no-audit --no-fund --ignore-scripts
           ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
           ln -s "$(pwd)/candidate/web/public/field" current/field
@@ -65,7 +66,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: g06-object-contact-field
+          name: g06-object-contact-field-1707
           path: |
             current/browser-evidence/
             current/chrome.log
