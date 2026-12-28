@@ -1,0 +1,26 @@
+name: LifeLens Ledger Admission
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  admission:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate new product PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CREATED: ${{ github.event.pull_request.created_at }}
+        run: |
+          if [[ "$CREATED" < "2026-12-29T00:00:00Z" ]]; then
+            echo "Existing PR: grandfathered; audit separately"
+            exit 0
+          fi
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/paths"
+          git show "$BASE_SHA:docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md" > "$RUNNER_TEMP/ledger"
+          python Tools/validate_ledger_admission.py "$RUNNER_TEMP/ledger" "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/paths"
