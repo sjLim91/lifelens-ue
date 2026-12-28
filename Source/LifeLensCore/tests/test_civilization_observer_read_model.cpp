@@ -50,6 +50,34 @@ static const CivilizationTechniqueObservation* findTechnique(
     return nullptr;
 }
 
+static bool verifyNonOriginPatchObservation()
+{
+    constexpr ResourceNodeId plant=8830580813408763938ULL, independent=618;
+    constexpr GridPos owner{846,870}, stale{80,80};
+    World world{77,0,4};
+    world.resourceNodes.clear();world.materializeNaturalChunk({26,27});
+    for(auto& node:world.resourceNodes) if(node.id==plant) node.pos=stale;
+    world.resourceNodes.push_back({independent,MaterialKind::PlantFood,11,20,false,0,stale});
+    const SocialKnowledgeBook book;
+    const CivilizationResourceObservationWindow ownerWindow{{26,27},0}, staleWindow{{2,2},0};
+    const auto all=buildCivilizationWorldObservation(world,book,0);
+    const auto real=buildCivilizationWorldObservation(world,book,0,&ownerWindow);
+    const auto wrong=buildCivilizationWorldObservation(world,book,0,&staleWindow);
+    const auto find=[](const auto& result,ResourceNodeId id)->const CivilizationResourceObservation*{
+        for(const auto& row:result.resources) if(row.id==id) return &row;
+        return nullptr;
+    };
+    const auto* fullPlant=find(all,plant);const auto* visible=find(real,plant);
+    const auto* local=find(wrong,independent);const auto* fullLocal=find(all,independent);
+    return fullPlant && visible && local && fullLocal
+        && sameGridPos(fullPlant->pos,owner) && sameGridPos(visible->pos,owner)
+        && sameGridPos(local->pos,stale) && sameGridPos(fullLocal->pos,stale)
+        && visible->hasAccessPos && sameGridPos(visible->accessPos,fullPlant->accessPos)
+        && !find(wrong,plant) && !find(real,independent)
+        && local->quantity==11 && fullPlant->quantity==visible->quantity
+        && all.totalResourceUnits==real.totalResourceUnits && all.totalResourceUnits==wrong.totalResourceUnits;
+}
+
 static bool verifyLegacyResourceObservation()
 {
     constexpr WorldSeed seed=77;
@@ -233,6 +261,7 @@ static int verifyLegacyKnownCraftIsNotDiscovery()
 int main()
 {
     CHECK(verifyLegacyKnownCraftIsNotDiscovery()==0);
+    CHECK(verifyNonOriginPatchObservation());
     CHECK(verifyLegacyResourceObservation());
     constexpr std::uint64_t seed=606060;
     Simulation sim(seed);
