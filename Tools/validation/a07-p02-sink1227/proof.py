@@ -7,6 +7,11 @@ work=Path(tempfile.mkdtemp());(work/'input').mkdir()
 for name,obj in json.loads((root/'inputs.json').read_text()).items():
  b=gzip.decompress(base64.b64decode(obj['gzip_b64']));assert hashlib.sha256(b).hexdigest()==obj['sha']
  (work/'input'/name).write_bytes(b)
+for name,(source,ops,digest) in json.loads((root/'physical-deltas.json').read_text()).items():
+ b=bytearray((work/'input'/source).read_bytes())
+ for start,end,replacement in reversed(ops): b[start:end]=bytes(replacement)
+ assert hashlib.sha256(b).hexdigest()==digest, name
+ (work/'input'/(name+'.bin')).write_bytes(b)
 for mode in ['base','candidate']:
  base=Path(mode).resolve();(work/mode).mkdir()
  for fn in ['lifelens_core.js','lifelens_core.wasm']:
@@ -28,5 +33,5 @@ with (out/'chrome.log').open('wb') as log:
    if (out/'result.json').exists() or proc.poll() is not None:break
    time.sleep(.25)
   result=json.loads((out/'result.json').read_text());print(result,flush=True)
-  assert result['ok'] and len(result['rows'])==26
+  assert result['ok'] and len(result['rows'])==74
  finally:proc.terminate();proc.wait(timeout=20);server.shutdown()
