@@ -1,0 +1,9 @@
+water paid=0 issued=2 moved=2 held=2 bank=2
+water paid=1 issued=2 moved=0 held=3 bank=0
+water paid=2 issued=2 moved=0 held=2 bank=0
+A02_WATER_STORE lane=0 init=4 conventional=4 proposed=2 settled=2 bank_final=2
+A02_WATER_STORE lane=1 init=3 conventional=0 proposed=0 settled=0 bank_final=0
+A02_WATER_STORE lane=2 init=4 conventional=1 proposed=1 settled=1 bank_final=1
+A02_WATER_STORE lane=3 init=4 conventional=4 proposed=2 settled=2 bank_final=10
+A02_WATER_STORE lane=4 init=4 conventional=4 proposed=0 settled=0 bank_final=0
+water transport innovation pressure PASS
