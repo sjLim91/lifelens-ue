@@ -126,6 +126,9 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   // A tiny bounded set of pre-rasterized plant hue variants. No per-frame
   // Canvas filter compositing in mobile software-rendered observers.
   private readonly plantVariants = new Map<string, HTMLCanvasElement>();
+  // Only existing natural SVG fallbacks need these measured transparent margins.
+  // Weak keys avoid retaining failed or disposed images.
+  private readonly habitatFallbackBounds = new WeakMap<HTMLImageElement, readonly [number,number,number,number]|null>();
   private readonly motionSheets = new Map<string, HTMLImageElement>();
   private readonly wildlifeSheets = new Map<string, HTMLImageElement>();
   private readonly rigSheets=new Map<string,HTMLImageElement>();
@@ -187,6 +190,31 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     }
   }
 
+  private svgHabitatBounds(image:HTMLImageElement):readonly [number,number,number,number]|null {
+    if(this.habitatFallbackBounds.has(image))return this.habitatFallbackBounds.get(image)!;
+    let bounds:readonly [number,number,number,number]|null=null;
+    try{
+      const w=image.naturalWidth,h=image.naturalHeight;
+      if(w>0&&h>0&&w<=1024&&h<=1024){
+        const surface=document.createElement('canvas');surface.width=w;surface.height=h;
+        const painter=surface.getContext('2d');
+        if(painter){
+          painter.drawImage(image,0,0);
+          const data=painter.getImageData(0,0,w,h).data;
+          let x0=w,y0=h,x1=0,y1=0;
+          for(let py=0;py<h;py++)for(let px=0;px<w;px++)if(data[(py*w+px)*4+3]){
+            x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px+1);y1=Math.max(y1,py+1);
+          }
+          if(x1>x0&&y1>y0)bounds=[x0,y0,x1-x0,y1-y0];
+        }
+      }
+    }catch{
+      // Preserve the original supported fallback if alpha measurement is unavailable.
+    }
+    this.habitatFallbackBounds.set(image,bounds);
+    return bounds;
+  }
+
   draw(ctx: CanvasRenderingContext2D, name: FieldSpriteName,
     x: number, y: number, width: number, height: number,
     variation?: number): boolean {
@@ -201,7 +229,20 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const painted=variation===undefined?this.paintedCell(image,sx,sy,sw,sh,false):undefined;
       ctx.drawImage(painted??variant??image,painted?0:sx,painted?0:sy,sw,sh,x,y,width,height);
     }else{
-      ctx.drawImage(variant??image,x,y,width,height);
+      // Existing SVG habitat art is not the same drawing as its WebP. Measure
+      // its own ink, not the WebP crop. Expand uniformly from the established
+      // visible size, without shrinking it, stretching its silhouette further,
+      // or exceeding the allocated sprite box. The real ground anchor stays put.
+      const habitat=['pine','cedar','oak','bush','cliff','rock','flowers'].includes(name);
+      const bounds=habitat&&image.src.endsWith('.svg')&&width>0&&height>0
+        ?this.svgHabitatBounds(image):null;
+      if(bounds){
+        const [sx,sy,sw,sh]=bounds;
+        const drawnW=width*sw/image.naturalWidth,drawnH=height*sh/image.naturalHeight;
+        const scale=Math.min(width/drawnW,height/drawnH);
+        const w=drawnW*scale,h=drawnH*scale;
+        ctx.drawImage(variant??image,sx,sy,sw,sh,x+(width-w)/2,y+height-h,w,h);
+      }else ctx.drawImage(variant??image,x,y,width,height);
     }
     return true;
   }
