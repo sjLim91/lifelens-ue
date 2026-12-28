@@ -23,9 +23,10 @@ struct GeneticsProfile {
     double temperamentSensitivity=0.5;
 };
 
+template<class Normal=std::normal_distribution<double>>
 inline GeneticsProfile generateFounderGenetics(std::mt19937_64& rng)
 {
-    std::normal_distribution<double> distribution(0.5,0.16);
+    Normal distribution(0.5,0.16);
     auto sample=[&](){ return clampGenetic(distribution(rng)); };
     GeneticsProfile g;
     g.faceShape=sample();

@@ -571,7 +571,10 @@ void Simulation::setupNewGame(){
     // baselines merely because names/traits were regenerated.
     world_.rng.seed(world_.seed);
     std::mt19937_64 populationRng(world_.populationSeed);
-    world_.characters=generateInitialFounders(populationRng,world_.minute);
+    const bool publishedV4=world_.generationVersion==4;
+    world_.characters=publishedV4
+        ? generateInitialFounders<FounderRandomV4>(populationRng,world_.minute)
+        : generateInitialFounders(populationRng,world_.minute);
 
     const auto founderPositions=initialFounderPositions(world_);
     separateInitialLandWildlife(world_,founderPositions);
@@ -585,7 +588,9 @@ void Simulation::setupNewGame(){
         for(const Character& to:world_.characters){
             if(from.id==to.id) continue;
             Relationship& relation=relationships_.getOrCreate(from.id,to.id);
-            relation.familiarity=familiarity(populationRng);
+            relation.familiarity=publishedV4
+                ? 0.04*FounderRandomV4::unit(populationRng)
+                : familiarity(populationRng);
         }
     }
 
