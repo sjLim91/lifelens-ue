@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-29 00:11 KST — K06 동일 저장 장기 재생
+
+- [배정 #1728](https://github.com/sjLim91/lifelens-ue/pull/1728) → [제품 #1729](https://github.com/sjLim91/lifelens-ue/pull/1729) main `4ced49ff` → [공개 확인](https://github.com/sjLim91/lifelens-ue/actions/runs/52322172375/job/161819439955). 지정 3개 월드의 장기 재생 한 건 종료. [단일 장부 K06·감사](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#open-audit-20261227)에 전후·호환·공개 근거와 한계 기록. 재검증은 Release `build/test_founder_parity --long-jsonl > long.jsonl` 실행 후 `node Tools/verify_wasm_founders.mjs long.jsonl Clients/Web/generated --long` 사용. 남은 신념 가중치와 표시 동점은 별도 범위.
+- #1179 2026-12-29 00:11:20 KST 전체 669건 [최신 8152018695](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8152018695) (갱신 2026-12-28 22:35:50 KST) 확인. 이 건 추가 지시 없음. MAIN K06에 #1729만 연결. 전체 이력 검사에서 기존 #1704·#1711 미연결은 남아 있음.
+
 ## 2026-12-28 13:52 KST — A08 P0 공개·A07 식사 병합, 후속 실제 구현
 
 - #1714 main47cbb3e1 official2/2/full-history269/269, 59/127 primary·선언0/127·27/86 역사 보존. #1703 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52226163759)·#1706 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52226763223)로 자체 오늘9번째. #1707 exactf29420ed 공식6/6와 최신 native 330/330 동일, 타인/무예약/비접촉/시설 불일치 무료 식량 지불 금지 main383f838f5d15180d2316d010b7a7db4ee7ac9c23 병합·공개 진행. K02/P02 MAIN 단일 연결 및 기존 장부 행.
