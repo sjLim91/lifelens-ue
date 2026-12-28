@@ -126,9 +126,9 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   // A tiny bounded set of pre-rasterized plant hue variants. No per-frame
   // Canvas filter compositing in mobile software-rendered observers.
   private readonly plantVariants = new Map<string, HTMLCanvasElement>();
-  // Only existing natural SVG fallbacks need these measured transparent margins.
+  // Existing habitat and physical facility SVG fallbacks need these measured transparent margins.
   // Weak keys avoid retaining failed or disposed images.
-  private readonly habitatFallbackBounds = new WeakMap<HTMLImageElement, readonly [number,number,number,number]|null>();
+  private readonly svgFallbackBounds = new WeakMap<HTMLImageElement, readonly [number,number,number,number]|null>();
   private readonly motionSheets = new Map<string, HTMLImageElement>();
   private readonly wildlifeSheets = new Map<string, HTMLImageElement>();
   private readonly rigSheets=new Map<string,HTMLImageElement>();
@@ -190,8 +190,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     }
   }
 
-  private svgHabitatBounds(image:HTMLImageElement):readonly [number,number,number,number]|null {
-    if(this.habitatFallbackBounds.has(image))return this.habitatFallbackBounds.get(image)!;
+  private svgArtworkBounds(image:HTMLImageElement):readonly [number,number,number,number]|null {
+    if(this.svgFallbackBounds.has(image))return this.svgFallbackBounds.get(image)!;
     let bounds:readonly [number,number,number,number]|null=null;
     try{
       const w=image.naturalWidth,h=image.naturalHeight;
@@ -211,7 +211,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     }catch{
       // Preserve the original supported fallback if alpha measurement is unavailable.
     }
-    this.habitatFallbackBounds.set(image,bounds);
+    this.svgFallbackBounds.set(image,bounds);
     return bounds;
   }
 
@@ -229,13 +229,17 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const painted=variation===undefined?this.paintedCell(image,sx,sy,sw,sh,false):undefined;
       ctx.drawImage(painted??variant??image,painted?0:sx,painted?0:sy,sw,sh,x,y,width,height);
     }else{
-      // Existing SVG habitat art is not the same drawing as its WebP. Measure
+      // Existing SVG habitat/facility art is not the same drawing as its WebP. Measure
       // its own ink, not the WebP crop. Expand uniformly from the established
       // visible size, without shrinking it, stretching its silhouette further,
       // or exceeding the allocated sprite box. The real ground anchor stays put.
-      const habitat=['pine','cedar','oak','bush','cliff','rock','flowers'].includes(name);
-      const bounds=habitat&&image.src.endsWith('.svg')&&width>0&&height>0
-        ?this.svgHabitatBounds(image):null;
+      // Only the historically untrimmed physical facility SVGs join this path.
+      // The independently authored unlit furnace is already trimmed; the
+      // flag is an administrative symbol, not a ground-contact facility.
+      const groundArt=['pine','cedar','oak','bush','cliff','rock','flowers',
+        'hut','fire','workbench','store','sleeping','furnace','farm','site'].includes(name);
+      const bounds=groundArt&&image.src.endsWith('.svg')&&width>0&&height>0
+        ?this.svgArtworkBounds(image):null;
       if(bounds){
         const [sx,sy,sw,sh]=bounds;
         const drawnW=width*sw/image.naturalWidth,drawnH=height*sh/image.naturalHeight;
