@@ -888,6 +888,11 @@ enum class WildlifeBehavior : std::uint8_t {
     Rest, Roam, Forage, Drink, Flee, Hunt, Swim
 };
 
+inline int wildlifePreyDetectionDistance(WildlifeSpecies species)
+{
+    return species==WildlifeSpecies::Tiger ? 10 : 14;
+}
+
 // Read-only Core explanation for observers; never fabricate browser agency.
 inline WildlifeBehavior wildlifeBehavior(
     const WildlifePopulation& population,const WildlifeAnimal& animal,
@@ -915,7 +920,7 @@ inline WildlifeBehavior wildlifeBehavior(
             nearestThreat=std::min(nearestThreat,d);
     }
     if(!predator && nearestThreat<=7) return WildlifeBehavior::Flee;
-    if(predator && nearestPrey<=(animal.species==WildlifeSpecies::Tiger?10:14)
+    if(predator && nearestPrey<=wildlifePreyDetectionDistance(animal.species)
        && animal.hunger01>=0.18) return WildlifeBehavior::Hunt;
     if(animal.hunger01>=0.40) return predator
         ? WildlifeBehavior::Roam : WildlifeBehavior::Forage;
@@ -1081,7 +1086,7 @@ inline int stepWildlifeHour(
         int dx=static_cast<int>(roll%3)-1;
         int dy=static_cast<int>((roll>>8U)%3)-1;
         int nearest=1000000;
-        if(behavior==WildlifeBehavior::Hunt || behavior==WildlifeBehavior::Flee){
+        const auto selectTarget=[&](bool requireReachablePrey){
             for(const auto& target:population.animals){
                 if(!target.alive || target.id==animal.id) continue;
                 const bool prey=(target.species==WildlifeSpecies::Hare
@@ -1092,6 +1097,14 @@ inline int stepWildlifeHour(
                     ||(behavior==WildlifeBehavior::Flee && predator))) continue;
                 const int d=std::abs(target.position.x-animal.position.x)
                     +std::abs(target.position.y-animal.position.y);
+                if(requireReachablePrey){
+                    if(d>wildlifePreyDetectionDistance(animal.species) || d>nearest
+                       || !land.allows(target.position)) continue;
+                    const GridPos next{
+                        animal.position.x+(target.position.x>animal.position.x)-(target.position.x<animal.position.x),
+                        animal.position.y+(target.position.y>animal.position.y)-(target.position.y<animal.position.y)};
+                    if(!wildlifeLandStepAllowed(land,animal.position,next)) continue;
+                }
                 if(d<nearest || (d==nearest
                     && (wildlifeHash(population.worldSeed,population.habitat.coord,
                         target.id,static_cast<std::uint64_t>(hourIndex),0x544945ULL)&1ULL))){
@@ -1103,7 +1116,8 @@ inline int stepWildlifeHour(
                          -(target.position.y<animal.position.y));
                 }
             }
-        }
+        };
+        if(behavior==WildlifeBehavior::Hunt || behavior==WildlifeBehavior::Flee) selectTarget(false);
         const int range=behavior==WildlifeBehavior::Flee?2:1;
         if(behavior==WildlifeBehavior::Flee && nearest==0){
             // The sign away from a co-located predator is (0,0), even in
@@ -1121,7 +1135,17 @@ inline int stepWildlifeHour(
             if(before.x!=animal.position.x ||before.y!=animal.position.y) ++moved;
             continue;
         }
-        if(wildlifeLandAdvance(land,animal,dx,dy,range)>0)++moved;
+        if(wildlifeLandAdvance(land,animal,dx,dy,range)>0){++moved;continue;}
+        // The nearest animal may be across a blocked bank. Only after that
+        // exact pursuit step fails, try a still-perceived prey reachable in one
+        // dry step. No extra hour, feeding, kill, or detour is introduced.
+        if(behavior==WildlifeBehavior::Hunt && nearest>0
+           &&nearest<=wildlifePreyDetectionDistance(animal.species)){
+            nearest=std::numeric_limits<int>::max();
+            selectTarget(true);
+            if(nearest!=std::numeric_limits<int>::max()
+               &&wildlifeLandAdvance(land,animal,dx,dy,1)>0)++moved;
+        }
     }
     return moved;
 }
