@@ -1,0 +1,68 @@
+{
+ "pages": "489cf16eecb9f9fd316788ed8f51056722874770",
+ "core": "e84b0c7e8f600970e34b27cdcb7eea6d5f9a1d8f",
+ "wasm": "4901b2a6efba93aa2115dc700badd058e683972a1b9dd1fcbef48444bdbdf563",
+ "chrome": "158.0.8127.0",
+ "input": {
+  "seed": "874213954",
+  "m": 805680,
+  "wallMs": 1798432679964,
+  "bytes": 2527592,
+  "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9"
+ },
+ "initialBoot": {
+  "elapsedMs": 7864,
+  "visible": 805712,
+  "countText": "인구 5",
+  "errors": []
+ },
+ "blockedWriter": {
+  "put": 0,
+  "reads": [],
+  "events": [
+   [
+    "pageshow",
+    "visible"
+   ]
+  ]
+ },
+ "blockedMessage": "다른 탭에서 LifeLens 월드를 실행 중입니다",
+ "beforeSwitch": {
+  "seed": "874213954",
+  "m": 805680,
+  "wallMs": 1798432679964,
+  "bytes": 2527592,
+  "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9"
+ },
+ "lastVisible": 805728,
+ "addressExit": {
+  "handoff": null,
+  "location": "/probe"
+ },
+ "stableDurableAfterAddress": {
+  "seed": "874213954",
+  "m": 805680,
+  "wallMs": 1798432679964,
+  "bytes": 2527592,
+  "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9"
+ },
+ "afterReentryRead": {
+  "m": 805680,
+  "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9",
+  "base64Length": 3370124
+ },
+ "afterReentryUI": {
+  "elapsedMs": 8091,
+  "visible": 805693,
+  "countText": "인구 5",
+  "errors": []
+ },
+ "finalLocks": {
+  "held": [
+   "lifelens-active-core-world"
+  ],
+  "pending": []
+ },
+ "indexSha256": "de7c1278541ba1ea8c024d2d7268d2550b3f8a60150abd60a265ae53905f6549",
+ "physicalDevice": false
+}
