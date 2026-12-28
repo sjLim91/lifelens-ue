@@ -1,0 +1,57 @@
+{
+  "arm": "candidate",
+  "inputSha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9",
+  "staticPagesSHA": "77b4ed6f430c58e84fa2d956c26a487d56161a81",
+  "baseCore": "44e39e85f620fdd8137905c48fd903d031483874",
+  "chrome": "158.0.8127.0",
+  "ui": [
+    {
+      "observedMinute": 805680,
+      "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9",
+      "size": 2527592,
+      "visibleTime": "560일차 · 12:30",
+      "population": "인구 5",
+      "status": "연결됨",
+      "runtimeResponse": [
+        [
+          "http://127.0.0.1:33257/lifelens-ue/runtime/lifelens_core.wasm",
+          200
+        ],
+        [
+          "http://127.0.0.1:33257/lifelens-ue/runtime/lifelens_core.js",
+          200
+        ],
+        [
+          "http://127.0.0.1:33257/lifelens-ue/runtime/lifelens_core.js",
+          200
+        ]
+      ],
+      "errors": []
+    },
+    {
+      "observedMinute": 805680,
+      "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9",
+      "size": 2527592,
+      "visibleTime": "560일차 · 12:09",
+      "population": "인구 5",
+      "status": "연결됨",
+      "runtimeResponse": [
+        [
+          "http://127.0.0.1:33257/lifelens-ue/runtime/lifelens_core.wasm",
+          200
+        ],
+        [
+          "http://127.0.0.1:33257/lifelens-ue/runtime/lifelens_core.js",
+          200
+        ],
+        [
+          "http://127.0.0.1:33257/lifelens-ue/runtime/lifelens_core.js",
+          200
+        ]
+      ],
+      "errors": []
+    }
+  ],
+  "wasmSha256": "8f7ad27ee66981fd569cd12b8693f408034fe7f28b4ae1c25c03d66d408dd81a",
+  "device": "390x844 emulated, not handset"
+}

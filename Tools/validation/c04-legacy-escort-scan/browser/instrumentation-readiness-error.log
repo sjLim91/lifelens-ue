@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/712ee78ea695/c04-escort-scan/browser/browser-check.py", line 15, in <module>
+    q=pg.evaluate('window.result');q.update({'pair':pair,'engine':b.version,'errors':errs});assert not errs;results.append(q);b.close();print('done',pair,arm,len(q['rows']),flush=True);(R/'chromium.json').write_text(json.dumps(results))
+                                   ^^^^^^^^
+AttributeError: 'str' object has no attribute 'update'
