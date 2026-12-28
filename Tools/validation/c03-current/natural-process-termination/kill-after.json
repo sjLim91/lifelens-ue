@@ -1,0 +1,44 @@
+{
+  "arm": "after",
+  "origin": "pinned product on loopback",
+  "chrome": "158.0.8127.0",
+  "wasm": "9b0bd6218dd00cf17b413abf9d331f8563dfd7d2fa1e936cd3cad42c1deacbed",
+  "core": "4d0412eb909026416c0862fa3999a4365613f694",
+  "original": {
+    "seed": "874213954",
+    "m": 805680,
+    "wallMs": 1798432083776,
+    "bytes": 2527592,
+    "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9"
+  },
+  "firstBoot": {
+    "elapsedMs": 2638,
+    "visible": 805704,
+    "countText": "인구 5",
+    "errors": []
+  },
+  "lastVisible": 805830,
+  "durableBeforeKill": {
+    "seed": "874213954",
+    "m": 805830,
+    "wallMs": 1798432099282,
+    "bytes": 2528373,
+    "sha256": "1185eb253c1e25143c7f8a5354cfc57d7332d2cbeaca149225a9c76009a3ec67"
+  },
+  "exitStatus": -9,
+  "durableFirstRead": {
+    "seed": "874213954",
+    "m": 805830,
+    "wallMs": 1798432099282,
+    "bytes": 2528373,
+    "sha256": "1185eb253c1e25143c7f8a5354cfc57d7332d2cbeaca149225a9c76009a3ec67"
+  },
+  "lastVisibleMinusDurable": 0,
+  "reopen": {
+    "elapsedMs": 3841,
+    "visible": 805858,
+    "countText": "인구 5",
+    "errors": []
+  },
+  "elapsedSeconds": 26.163
+}
