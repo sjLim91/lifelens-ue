@@ -1,0 +1,1491 @@
+[
+  {
+    "seed": 77,
+    "token": "84",
+    "actor": "4",
+    "speciesId": "1704075738371588098",
+    "chunkAnchor": [
+      25,
+      32
+    ],
+    "startInputSHA": "a0ddce7b05106fcbbbaee4bbb0b04b5f44c264a46284336ccce70764e02423b9",
+    "nextSHA": "52607d85fcdf1dbde19dd8cb7f7a18fa39fb40d78a00d474457181339457976d",
+    "sameRestore": true,
+    "before": {
+      "m": 2228,
+      "token": "84",
+      "intent": "Hunt",
+      "target": "1704075738371588098",
+      "amount": 1,
+      "phase": "Moving",
+      "paypos": [
+        828,
+        1045
+      ],
+      "prey": [
+        {
+          "id": "25:32:1704075738371588098",
+          "species": "Hare",
+          "xy": [
+            830,
+            1044
+          ]
+        }
+      ],
+      "hunger": 0.784529,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3362,
+      "gathering": 0.676461
+    },
+    "after": {
+      "m": 2229,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "1704075738371588098",
+      "amount": 0,
+      "phase": "Interacting",
+      "paypos": [
+        829,
+        1045
+      ],
+      "prey": [
+        {
+          "id": "25:32:1704075738371588098",
+          "species": "Hare",
+          "xy": [
+            830,
+            1044
+          ]
+        }
+      ],
+      "hunger": 0.785569,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3362,
+      "gathering": 0.676461
+    }
+  },
+  {
+    "seed": 77,
+    "token": "89",
+    "actor": "4",
+    "speciesId": "1704075738371588098",
+    "chunkAnchor": [
+      25,
+      32
+    ],
+    "startInputSHA": "7a12126cc4f26941f5b5129c0ba35974fcab8e9ab872e7596daa09bab101a169",
+    "nextSHA": "53c6e6f41d1f7837f9f7273f5789d9308f703ee4de2b39d3b7543d2a658c0dbc",
+    "sameRestore": true,
+    "before": {
+      "m": 2255,
+      "token": "89",
+      "intent": "Hunt",
+      "target": "1704075738371588098",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        829,
+        1045
+      ],
+      "prey": [
+        {
+          "id": "25:32:1704075738371588098",
+          "species": "Hare",
+          "xy": [
+            830,
+            1044
+          ]
+        }
+      ],
+      "hunger": 0.812554,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3361,
+      "gathering": 0.676461
+    },
+    "after": {
+      "m": 2256,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "1704075738371588098",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        829,
+        1045
+      ],
+      "prey": [],
+      "hunger": 0.26359,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3361,
+      "gathering": 0.679461
+    }
+  },
+  {
+    "seed": 874213954,
+    "token": "39",
+    "actor": "2",
+    "speciesId": "17560116202221600769",
+    "chunkAnchor": [
+      30,
+      -36
+    ],
+    "startInputSHA": "5b8f78a0198f40ac2dd4d470585bb16995bc69adfdadbe4b8729a55cb25139b7",
+    "nextSHA": "931765fd591db071bc529dffc40032a989d1320949c3f65705c869586cbbed42",
+    "sameRestore": true,
+    "before": {
+      "m": 1005,
+      "token": "39",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        973,
+        -1149
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            972,
+            -1148
+          ]
+        }
+      ],
+      "hunger": 0.770591,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3449,
+      "gathering": 0.595899
+    },
+    "after": {
+      "m": 1006,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 0,
+      "phase": "Interacting",
+      "paypos": [
+        973,
+        -1149
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            972,
+            -1148
+          ]
+        }
+      ],
+      "hunger": 0.771673,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3449,
+      "gathering": 0.595899
+    }
+  },
+  {
+    "seed": 874213954,
+    "token": "41",
+    "actor": "2",
+    "speciesId": "17560116202221600769",
+    "chunkAnchor": [
+      30,
+      -36
+    ],
+    "startInputSHA": "b970d2cf5ce58adc42d91f9c5646b0af9a67239346c1bcf1d34b0fcfbabdaf03",
+    "nextSHA": "52a82fb050af278feba9751cfab18502085c3539d47a87942cd5db56a472550a",
+    "sameRestore": true,
+    "before": {
+      "m": 1035,
+      "token": "41",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        970,
+        -1146
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            969,
+            -1145
+          ]
+        }
+      ],
+      "hunger": 0.803076,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3444,
+      "gathering": 0.595899
+    },
+    "after": {
+      "m": 1036,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 0,
+      "phase": "Interacting",
+      "paypos": [
+        970,
+        -1146
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            969,
+            -1145
+          ]
+        }
+      ],
+      "hunger": 0.804159,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3444,
+      "gathering": 0.595899
+    }
+  },
+  {
+    "seed": 874213954,
+    "token": "43",
+    "actor": "2",
+    "speciesId": "17560116202221600769",
+    "chunkAnchor": [
+      30,
+      -36
+    ],
+    "startInputSHA": "91389fea34cd47aff04889d2111ac6067c23ec577fc3b9fef6086242cb50898e",
+    "nextSHA": "aeefc6f4617d81116bd2d957451bf9c71ba47aaeb0210f078c6e0a901616a195",
+    "sameRestore": true,
+    "before": {
+      "m": 1065,
+      "token": "43",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        970,
+        -1146
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            969,
+            -1145
+          ]
+        }
+      ],
+      "hunger": 0.835562,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3441,
+      "gathering": 0.595899
+    },
+    "after": {
+      "m": 1066,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 0,
+      "phase": "Interacting",
+      "paypos": [
+        970,
+        -1146
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            969,
+            -1145
+          ]
+        }
+      ],
+      "hunger": 0.836645,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3441,
+      "gathering": 0.595899
+    }
+  },
+  {
+    "seed": 874213954,
+    "token": "46",
+    "actor": "2",
+    "speciesId": "17560116202221600769",
+    "chunkAnchor": [
+      30,
+      -36
+    ],
+    "startInputSHA": "d1adfc18a01b4e1684e319ddb39398e5984c6756da2c5f38335d8a15870f0b49",
+    "nextSHA": "918e04abe6a4a6c18fe4df2288534105434c3bd5a5746394fe29730ff7fc51eb",
+    "sameRestore": true,
+    "before": {
+      "m": 1095,
+      "token": "46",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        967,
+        -1143
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            966,
+            -1142
+          ]
+        }
+      ],
+      "hunger": 0.868048,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3441,
+      "gathering": 0.595899
+    },
+    "after": {
+      "m": 1096,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 0,
+      "phase": "Interacting",
+      "paypos": [
+        967,
+        -1143
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            966,
+            -1142
+          ]
+        }
+      ],
+      "hunger": 0.869131,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3441,
+      "gathering": 0.595899
+    }
+  },
+  {
+    "seed": 874213954,
+    "token": "47",
+    "actor": "2",
+    "speciesId": "17560116202221600769",
+    "chunkAnchor": [
+      30,
+      -36
+    ],
+    "startInputSHA": "19fbac6a9d7bf40d6e6195fa7a93b52a2d20287626fee423ff52abb408b5ed64",
+    "nextSHA": "5967b5a2ca9717f8c27577a8bdf705e48aba1441650e56b5f42768d2589790b2",
+    "sameRestore": true,
+    "before": {
+      "m": 1125,
+      "token": "47",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        967,
+        -1143
+      ],
+      "prey": [
+        {
+          "id": "30:-36:17560116202221600769",
+          "species": "Hare",
+          "xy": [
+            966,
+            -1142
+          ]
+        }
+      ],
+      "hunger": 0.900534,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3440,
+      "gathering": 0.595899
+    },
+    "after": {
+      "m": 1126,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "17560116202221600769",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        967,
+        -1143
+      ],
+      "prey": [],
+      "hunger": 0.351617,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Flint",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3440,
+      "gathering": 0.598899
+    }
+  },
+  {
+    "seed": 874213954,
+    "token": "225",
+    "actor": "3",
+    "speciesId": "13770472239755427846",
+    "chunkAnchor": [
+      30,
+      -37
+    ],
+    "startInputSHA": "3bb6445fc750102921d0eb5038ff3725f6c1cae46c8e9bccfeb2010fceb69203",
+    "nextSHA": "2ff01b082408bc32a65c6b1ab9eef0345282b4fca6b6cd7ff6ddaf1be942d132",
+    "sameRestore": true,
+    "before": {
+      "m": 5925,
+      "token": "225",
+      "intent": "Hunt",
+      "target": "13770472239755427846",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        992,
+        -1163
+      ],
+      "prey": [
+        {
+          "id": "30:-37:13770472239755427846",
+          "species": "Deer",
+          "xy": [
+            991,
+            -1163
+          ]
+        }
+      ],
+      "hunger": 0.762906,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Stone",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Water",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "SharpFlake",
+          "material": "Flint",
+          "quantity": 1,
+          "quality": 0.633079,
+          "durability": 1
+        },
+        {
+          "item": "Cordage",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.625379,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770427,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770035,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.681835,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.623279,
+          "durability": 1
+        },
+        {
+          "item": "DiggingStick",
+          "material": "Wood",
+          "quantity": 1,
+          "quality": 0.635179,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3389,
+      "gathering": 0.643017
+    },
+    "after": {
+      "m": 5926,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "13770472239755427846",
+      "amount": 0,
+      "phase": "Interacting",
+      "paypos": [
+        992,
+        -1163
+      ],
+      "prey": [
+        {
+          "id": "30:-37:13770472239755427846",
+          "species": "Deer",
+          "xy": [
+            991,
+            -1163
+          ]
+        }
+      ],
+      "hunger": 0.763943,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Stone",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Water",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "SharpFlake",
+          "material": "Flint",
+          "quantity": 1,
+          "quality": 0.633079,
+          "durability": 0.950627
+        },
+        {
+          "item": "Cordage",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.625379,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770427,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770035,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.681835,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.623279,
+          "durability": 1
+        },
+        {
+          "item": "DiggingStick",
+          "material": "Wood",
+          "quantity": 1,
+          "quality": 0.635179,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3389,
+      "gathering": 0.643017
+    }
+  },
+  {
+    "seed": 874213954,
+    "token": "227",
+    "actor": "3",
+    "speciesId": "13770472239755427846",
+    "chunkAnchor": [
+      30,
+      -37
+    ],
+    "startInputSHA": "d5a4cfc0c4456654fb0018b8f1b4fad26d24d3eee3a457cd6129f53ef2d92ad8",
+    "nextSHA": "f669c76a05796d73f62dfd01e510a8c06ed02709021e34e95e7fdc43790d3fd5",
+    "sameRestore": true,
+    "before": {
+      "m": 5955,
+      "token": "227",
+      "intent": "Hunt",
+      "target": "13770472239755427846",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        989,
+        -1165
+      ],
+      "prey": [
+        {
+          "id": "30:-37:13770472239755427846",
+          "species": "Deer",
+          "xy": [
+            988,
+            -1166
+          ]
+        }
+      ],
+      "hunger": 0.794221,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Stone",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Water",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "SharpFlake",
+          "material": "Flint",
+          "quantity": 1,
+          "quality": 0.633079,
+          "durability": 0.950627
+        },
+        {
+          "item": "Cordage",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.625379,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770427,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770035,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.681835,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.623279,
+          "durability": 1
+        },
+        {
+          "item": "DiggingStick",
+          "material": "Wood",
+          "quantity": 1,
+          "quality": 0.635179,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3389,
+      "gathering": 0.643017
+    },
+    "after": {
+      "m": 5956,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "13770472239755427846",
+      "amount": 0,
+      "phase": "Interacting",
+      "paypos": [
+        989,
+        -1165
+      ],
+      "prey": [
+        {
+          "id": "30:-37:13770472239755427846",
+          "species": "Deer",
+          "xy": [
+            988,
+            -1166
+          ]
+        }
+      ],
+      "hunger": 0.795277,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Stone",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Water",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "SharpFlake",
+          "material": "Flint",
+          "quantity": 1,
+          "quality": 0.633079,
+          "durability": 0.901254
+        },
+        {
+          "item": "Cordage",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.625379,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770427,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770035,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.681835,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.623279,
+          "durability": 1
+        },
+        {
+          "item": "DiggingStick",
+          "material": "Wood",
+          "quantity": 1,
+          "quality": 0.635179,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3389,
+      "gathering": 0.643017
+    }
+  },
+  {
+    "seed": 874213954,
+    "token": "228",
+    "actor": "3",
+    "speciesId": "13770472239755427846",
+    "chunkAnchor": [
+      30,
+      -37
+    ],
+    "startInputSHA": "3e73e51df74eaeec0cf8c4043350915bfbde960cfdc0f33f50a3a5ccea4b1d23",
+    "nextSHA": "e144668e14bd916e28a09766f702aba54ca9ae12215eca8a319d9225ded46337",
+    "sameRestore": true,
+    "before": {
+      "m": 5985,
+      "token": "228",
+      "intent": "Hunt",
+      "target": "13770472239755427846",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        989,
+        -1165
+      ],
+      "prey": [
+        {
+          "id": "30:-37:13770472239755427846",
+          "species": "Deer",
+          "xy": [
+            988,
+            -1166
+          ]
+        }
+      ],
+      "hunger": 0.825896,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Stone",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Water",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "SharpFlake",
+          "material": "Flint",
+          "quantity": 1,
+          "quality": 0.633079,
+          "durability": 0.901254
+        },
+        {
+          "item": "Cordage",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.625379,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770427,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770035,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.681835,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.623279,
+          "durability": 1
+        },
+        {
+          "item": "DiggingStick",
+          "material": "Wood",
+          "quantity": 1,
+          "quality": 0.635179,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3385,
+      "gathering": 0.643017
+    },
+    "after": {
+      "m": 5986,
+      "token": "0",
+      "intent": "Hunt",
+      "target": "13770472239755427846",
+      "amount": 1,
+      "phase": "Interacting",
+      "paypos": [
+        989,
+        -1165
+      ],
+      "prey": [],
+      "hunger": 0.126951,
+      "inventory": [
+        {
+          "item": "RawMaterial",
+          "material": "Stone",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Wood",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Fiber",
+          "quantity": 2,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Clay",
+          "quantity": 3,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "RawMaterial",
+          "material": "Water",
+          "quantity": 1,
+          "quality": 0.5,
+          "durability": 1
+        },
+        {
+          "item": "SharpFlake",
+          "material": "Flint",
+          "quantity": 1,
+          "quality": 0.633079,
+          "durability": 0.85188
+        },
+        {
+          "item": "Cordage",
+          "material": "Fiber",
+          "quantity": 1,
+          "quality": 0.625379,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770427,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.770035,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.681835,
+          "durability": 1
+        },
+        {
+          "item": "SimpleContainer",
+          "material": "Clay",
+          "quantity": 1,
+          "quality": 0.623279,
+          "durability": 1
+        },
+        {
+          "item": "DiggingStick",
+          "material": "Wood",
+          "quantity": 1,
+          "quality": 0.635179,
+          "durability": 1
+        }
+      ],
+      "stored": 0,
+      "stock": 3385,
+      "gathering": 0.646017
+    }
+  }
+]
