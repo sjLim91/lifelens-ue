@@ -1,16 +1,20 @@
-<!doctype html><html lang=ko><meta charset=utf-8><base href="/"><title>D04 기존 자연 SVG 실제 경로 대조</title><script type="module">
+<!doctype html><html lang=ko><meta charset=utf-8><base href="/"><title>G04/G08 기존 실제 시설 SVG 접지 Chromium 대조</title><script type=module>
 const fail=x=>{throw Error(x)},sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
-try {
- const {default:init}=await import('/lifelens_core.js'),core=await init(),c=new core.LifeLensWebClient();
- const input=await(await fetch('/input.json')).json();if(!c.restoreSnapshotBase64(input.snapshotBase64))fail('old input restore');
- const snap=c.saveSnapshotBase64(),bytes=Uint8Array.from(atob(snap),x=>x.charCodeAt(0)),saveSha=await sha(bytes);if(saveSha!==input.sha256)fail('original save bytes');
- const all=t=>({terrain:JSON.parse(t.terrainWindowJson(-6,14,2)),residents:JSON.parse(t.residentsJson()).residents,civilization:JSON.parse(t.civilizationWorldWindowJson(0,-6,14,2))});const s=all(c),e={env:JSON.parse(c.dynamicEnvironmentJson(-6,14))};const r=new core.LifeLensWebClient();
- if(!r.restoreSnapshotBase64(snap)||JSON.stringify(all(r))!==JSON.stringify(s)||r.saveSnapshotBase64()!==snap)fail('restored state');
- const results={};for(const lane of ['stock','candidate']){const m=await import('/'+lane+'.mjs');for(const mode of ['normal','fallback'])results[lane+'-'+mode]=await m.measure(s,e,lane,mode);}
- await fetch('/write/raw.json',{method:'POST',body:JSON.stringify({results,saveSha})});const a=results['stock-normal'],b=results['candidate-normal'],f=results['stock-fallback'],g=results['candidate-fallback'];if(a.pixel!==b.pixel||!a.rows.every((q,i)=>q.pixel===b.rows[i].pixel))fail('normal pixels changed');
- for(const q of [b,f,g])if(JSON.stringify(a.markers)!==JSON.stringify(q.markers)||JSON.stringify(a.sprites)!==JSON.stringify(q.sprites)||a.chunks!==q.chunks)fail('Core marker or scene count changed');
- const rows=[];for(let i=0;i<7;i++){const x=f.rows[i],y=g.rows[i];const [a0,b0,a1,b1]=x.box,[c0,d0,c1,d1]=y.box;const [w,h]=y.planned;const before=[a1-a0,b1-b0],after=[c1-c0,d1-d0];if(after[0]+1<before[0]||after[1]+1<before[1]||after[0]>w+2||after[1]>h+2)fail('fallback shape shrunk or exceeded allocated box '+x.id);if(Math.abs((c0+c1)/2-195)>2||Math.abs(d1-160)>2)fail('fallback ground anchor '+x.id+' '+JSON.stringify(y.box));rows.push({id:x.id,before,after,oldBase:b1,newBase:d1,oldCenter:(a0+a1)/2,newCenter:(c0+c1)/2,oldPixels:x.box[4],newPixels:y.box[4]});}
- if(c.saveSnapshotBase64()!==snap)fail('renderer changed save');c.runMinutes(1);r.runMinutes(1);if(c.saveSnapshotBase64()!==r.saveSnapshotBase64())fail('advance after restore');c.delete();r.delete();
- await fetch('/write/browser.json',{method:'POST',body:JSON.stringify({pass:true,viewport:[innerWidth,innerHeight],devicePixelRatio,saveSha,rows,results})});
-} catch(e){await fetch('/write/error.txt',{method:'POST',body:String(e.stack||e)});}
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
+try{
+ const {default:init}=await import('/lifelens_core.js'),core=await init(),input=await(await fetch('/inputs.json')).json(),cases=[];
+ for(const seed of input){const raw=new Uint8Array(await new Response(new Blob([bytes(seed.gzip_b64)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());if(await sha(raw)!==seed.sha256)fail('source SHA '+seed.name);const w=new core.LifeLensWebClient(),s=b64(raw);if(!w.restoreSnapshotBase64(s)||w.saveSnapshotBase64()!==s)fail('restore '+seed.name);
+ const [x,y]=seed.center,scene={terrain:JSON.parse(w.terrainWindowJson(x,y,2)),residents:JSON.parse(w.residentsJson()).residents,civilization:JSON.parse(w.civilizationWorldWindowJson(16,x,y,2))},env=JSON.parse(w.dynamicEnvironmentJson(x,y)),objects=JSON.parse(w.worldObjectsJson());let facilities=(scene.terrain.humanTraces?.entries??[]).filter(t=>t.kind==='Facility');if(!facilities.length)fail('no actual facility');
+ cases.push({...seed,minute:JSON.parse(w.worldOverviewJson()).minute,scene,env,objects,facilities,save:s});w.delete();}
+ const results={};for(const lane of ['stock','candidate']){const m=await import('/'+lane+'.mjs');for(const mode of ['normal','fallback'])results[lane+'-'+mode]=await m.measure(cases,lane,mode);}
+ const a=results['stock-normal'],b=results['candidate-normal'],f=results['stock-fallback'],g=results['candidate-fallback'];
+ const ctx=cases.map(q=>({name:q.name,minute:q.minute,sha:q.sha256,facilities:q.facilities}));
+ await fetch('/write/raw.json',{method:'POST',body:JSON.stringify({pass:false,results,cases:ctx,rows:[]})}); // preserved raw on later assertion failure
+ if(!a.rows.every((q,i)=>q.pixel===b.rows[i].pixel)||!a.scenes.every((q,i)=>q.pixel===b.scenes[i].pixel))fail('normal pixels');
+ for(const [u,v] of [[a,b],[f,g]])for(let i=0;i<u.scenes.length;i++){const x=u.scenes[i],y=v.scenes[i];if(JSON.stringify(x.markers)!==JSON.stringify(y.markers)||JSON.stringify(x.sprites)!==JSON.stringify(y.sprites)||x.chunks!==y.chunks||JSON.stringify(x.ops)!==JSON.stringify(y.ops))fail('same mode markers/operations '+x.name);}
+ const rows=[];for(let i=0;i<f.rows.length;i++){let x=f.rows[i],y=g.rows[i];if(i>=8){if(x.pixel!==y.pixel)fail('unaffected svg '+x.id);continue;}const [a0,b0,a1,b1]=x.box,[c0,d0,c1,d1]=y.box,[w,h]=y.planned,before=[a1-a0,b1-b0],after=[c1-c0,d1-d0];if(after[0]+1<before[0]||after[1]+1<before[1]||after[0]>w+2||after[1]>h+2)fail('shape '+x.id);if(Math.abs((c0+c1)/2-195)>2||Math.abs(d1-160)>2)fail('contact '+x.id+' '+JSON.stringify(y.box));rows.push({id:x.id,before,after,oldBase:b1,newBase:d1,oldCenter:(a0+a1)/2,newCenter:(c0+c1)/2,oldPixels:x.box[4],newPixels:y.box[4],pixelChanged:x.pixel!==y.pixel});}
+ if(!rows.some(x=>x.pixelChanged)||!f.scenes.some((q,i)=>q.pixel!==g.scenes[i].pixel))fail('no actual correction');
+ for(const q of cases){let x=new core.LifeLensWebClient(),y=new core.LifeLensWebClient();if(!x.restoreSnapshotBase64(q.save)||!y.restoreSnapshotBase64(q.save)||x.saveSnapshotBase64()!==q.save||await sha(bytes(x.saveSnapshotBase64()))!==q.sha256)fail('save identity');x.runMinutes(1);y.runMinutes(1);if(x.saveSnapshotBase64()!==y.saveSnapshotBase64())fail('+1');x.delete();y.delete();}
+ await fetch('/write/browser.json',{method:'POST',body:JSON.stringify({pass:true,viewport:[innerWidth,innerHeight],devicePixelRatio,rows,results,cases:ctx})});
+}catch(e){await fetch('/write/error.txt',{method:'POST',body:String(e.stack||e)});}
 </script>
