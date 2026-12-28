@@ -1,0 +1,85 @@
+{
+ "core": "44e39e85f620fdd8137905c48fd903d031483874",
+ "pages": "77b4ed6f430c58e84fa2d956c26a487d56161a81",
+ "device": "Chromium persistent desktops isolated, viewport390x844; not physical handset",
+ "original": {
+  "m": 805680,
+  "size": 2527592,
+  "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9"
+ },
+ "quotaBefore": {
+  "usage": 0,
+  "quota": 1,
+  "overrideActive": true,
+  "usageBreakdown": [
+   {
+    "storageType": "file_systems",
+    "usage": 0
+   },
+   {
+    "storageType": "indexeddb",
+    "usage": 0
+   },
+   {
+    "storageType": "cache_storage",
+    "usage": 0
+   },
+   {
+    "storageType": "service_workers",
+    "usage": 0
+   }
+  ]
+ },
+ "firstBoot": {
+  "m": 805680,
+  "size": 2527592,
+  "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9"
+ },
+ "firstPopulation": "인구 5",
+ "failedTx": [
+  {
+   "name": "abort",
+   "tx": "QuotaExceededError",
+   "target": "QuotaExceededError"
+  }
+ ],
+ "notice": [
+  "월드 저장 실패: 저장 공간이 부족합니다."
+ ],
+ "whileBlocked": {
+  "m": 805680,
+  "size": 2527592,
+  "sha256": "0df879eb5d2bd74f7449d0965355b213976c5c5ea7070ed1e3165dc3af6c4ce9"
+ },
+ "visibleAtFailure": "560일차 · 14:30",
+ "recoverTx": [
+  {
+   "name": "abort",
+   "tx": "QuotaExceededError",
+   "target": "QuotaExceededError"
+  },
+  {
+   "name": "complete",
+   "tx": null,
+   "target": null
+  }
+ ],
+ "afterRetry": {
+  "m": 805999,
+  "size": 2528766,
+  "sha256": "c804febeefeb2e3200c13cf78fd1e8549af646b11c1b36e733bcaa44ddac1960"
+ },
+ "errors": [],
+ "afterNavigate": {
+  "m": 805999,
+  "size": 2528766,
+  "sha256": "c804febeefeb2e3200c13cf78fd1e8549af646b11c1b36e733bcaa44ddac1960"
+ },
+ "nextProcess": {
+  "m": 805999,
+  "size": 2528766,
+  "sha256": "c804febeefeb2e3200c13cf78fd1e8549af646b11c1b36e733bcaa44ddac1960"
+ },
+ "nextVisible": "560일차 · 17:39",
+ "browser": "158.0.8127.0"
+}
