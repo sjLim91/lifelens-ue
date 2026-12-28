@@ -213,6 +213,27 @@ int main()
         world.wildlifePopulations[0].animals.clear();
     }
 
+    // The resident danger window crosses both axes and negative ownership seams.
+    // No local target lookup may silently remove a real predator at distance 8.
+    {
+        World edgeWorld(77,0,4);
+        edgeWorld.wildlifeEnabled=true;
+        for(WildlifeSpecies kind:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+            auto edge=population(edgeWorld.seed,{-1,0});
+            edge.habitat.carryingCapacity[wildlifeSpeciesIndex(kind)]=1;
+            auto predator=wildlifeCreateAnimal(edge,kind,true);
+            predator.position={-1,3};
+            edge.animals.push_back(predator);
+            assert(validWildlifePopulation(edge));
+            edgeWorld.wildlifePopulations={population(edgeWorld.seed,{-3,-3}),edge,
+                                           population(edgeWorld.seed,{1,1})};
+            assert(!subsistenceHuntSafe(edgeWorld,{3,-1}));  // 4+4
+            assert(subsistenceHuntSafe(edgeWorld,{4,-1}));   // 5+4
+            assert(!subsistenceHuntSafe(edgeWorld,{-1,11})); // exactly eight
+            assert(subsistenceHuntSafe(edgeWorld,{-1,12}));
+        }
+    }
+
     GridPos wetEdgeHunter{},wetEdgePrey{},dryEdgeHunter{},dryEdgePrey{};
     // Controlled hunter/prey positions across actual seed-77 terrain. This is
     // a contact fixture, not evidence that either resident selected the site.
