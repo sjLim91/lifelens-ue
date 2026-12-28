@@ -903,7 +903,8 @@ ResidentPresentationObservation Simulation::observeResidentPresentation(Characte
         // A settled craft/gather receipt describes the step just executed,
         // not an action still in progress on later minutes. Keep it available
         // through the separate receipt query; never replay or serialize it.
-        if((r.civilizationEvent.type==CivilizationEventType::Crafted
+        if(!r.civilizationReadRecordCompleted
+           &&(r.civilizationEvent.type==CivilizationEventType::Crafted
             ||r.civilizationEvent.type==CivilizationEventType::Gathered)
            && world_.minute>0 && r.civilizationActivityMinute<world_.minute-1)
             return dto;

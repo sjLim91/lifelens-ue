@@ -198,6 +198,16 @@ int main()
                 assert(result.contextActionToken!=0
                     ||result.civilizationExperiment!=ExperimentKind::ReadArtifactRecord);
             }
+            if(matchingRecord){
+                // A read receipt has the coarse event type Crafted, but its
+                // recently observed action is Experiment, not material crafting.
+                execution.step();
+                bridge.runMinutes(1);
+                const auto read=execution.observeResidentPresentation(actor);
+                assert(read.civilizationIntent==CivilizationIntent::Experiment
+                    &&read.civilizationExperiment==ExperimentKind::ReadArtifactRecord);
+                assert(hasSubtype(bridge.residentRuntimeJson())&&hasSubtype(bridge.residentsJson()));
+            }
             const auto after=execution.captureSnapshot();
             const auto encodedAfter=encode(after);
             assert(bridge.saveSnapshotBase64()==encodedAfter);
