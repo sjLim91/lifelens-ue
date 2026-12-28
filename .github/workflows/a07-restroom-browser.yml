@@ -1,0 +1,38 @@
+name: A07 실제 침대·화장실 접촉 실제 Chromium
+on:
+  push:
+    branches: [validation/a07-k07-bed-toilet-1228]
+    paths: ['Tools/validation/restroom/**', '.github/workflows/a07-restroom-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify exact existing baseline and candidate WASM
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          repo=sjLim91/lifelens-ue
+          test "$(gh api repos/$repo/actions/runs/52227562031 --jq .head_sha)" = 12e301062ecd867b32e0e285bbb9153dab335490
+          test "$(gh api repos/$repo/actions/runs/52228090381 --jq .head_sha)" = ccfc557422b17481d2e60c2e436e7ea5be3a1ba6
+          for id in 52227562031 52228090381; do
+            for attempt in $(seq 1 60); do
+              state="$(gh api repos/$repo/actions/runs/$id --jq .status)"; if [ "$state" = completed ]; then break; fi; sleep 10
+            done
+            test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success
+          done
+          # Both official WASM artifacts are produced by the exact two commits under comparison.
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52227562031, github-token: '${{ github.token }}', path: base}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: 52228090381, github-token: '${{ github.token }}', path: candidate}
+      - name: Real Chrome paired restore and execution
+        run: |
+          google-chrome --version
+          python3 Tools/validation/restroom/proof.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: restroom-chromium, path: restroom-results/, retention-days: 30}
