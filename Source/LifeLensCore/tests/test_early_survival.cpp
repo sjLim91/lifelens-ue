@@ -465,6 +465,37 @@ void checkWorldObjectEatReservation()
     const int foodBefore=food(*resident);
     const double hungerBefore=resident->needs.hunger;
 
+    // A saved meal stays payable only at the eater's own reachable Fridge.
+    // Invalidating the second or later tick must not refund the original meal.
+    for(bool alreadyPaid : {false,true}) for(int condition=0;condition<4;++condition){
+        Simulation stale(seed), replay(seed);
+        restoreBytes(stale,paidStart);
+        if(alreadyPaid) stale.step();
+        auto input=stale.captureSnapshot();
+        SmartObject& object=input.world.objects.front();
+        if(condition==0) object.reservedBy=otherId;
+        if(condition==1) object.reservedBy.reset();
+        if(condition==2) input.runtime.at(eaterId).pos.x+=4;
+        if(condition==3){
+            object.kind=ObjectKind::Sink;
+            object.effectPerTick={0,-0.085,0,0,-0.055};
+        }
+        assert(stale.restoreSnapshot(input));
+        const auto bytes=captureBytes(stale);
+        restoreBytes(replay,bytes);
+        const auto before=findResident(stale.world(),eaterId)->needs;
+        const auto when=stale.world().minute;
+        stale.step(); replay.step();
+        const auto& c=*findResident(stale.world(),eaterId);
+        assert(captureBytes(stale)==captureBytes(replay));
+        assert(food(c)==foodBefore-(alreadyPaid?1:0));
+        assert(c.needs.hunger>=before.hunger && c.needs.thirst>=before.thirst
+            && c.needs.hygiene>=before.hygiene);
+        assert(countReceipt(c,when,"failure")==1 && countReceipt(c,when,"success")==0);
+        const auto owner=stale.world().objects.front().reservedBy;
+        if(condition==0) assert(owner==otherId); else assert(!owner);
+    }
+
     Simulation empty(seed);
     restoreBytes(empty,paidStart);
     auto& actors=empty.world().characters;
