@@ -36,6 +36,23 @@ namespace {
 
 constexpr int FamilyPlanningLocalRadius=6;
 
+// A conflicting, already-assigned route must not be replaced or erased by
+// an expired construction request. The ordinary same-owner work path remains
+// separate; this does not turn waiting, cancellation, or distance into labor.
+template<typename RuntimeState>
+bool expiredWorkHasIndependentRoute(const RuntimeState& rt,int minute)
+{
+    const auto& p=rt.pendingContext;
+    if(!rt.navigationHasTarget || p.kind!=ContextActionKind::Civilization
+       || p.civilization.intent!=CivilizationIntent::Craft
+       || p.civilization.facilityAction!=FacilityBuildAction::Work
+       || !contextActionExpired(p,minute)) return false;
+    return !rt.plan.empty() || rt.dependentEscort.active()
+        || rt.gatherProspect.active() || rt.tradeJourney.active
+        || (p.hasSpatialTarget && (!sameGridPos(rt.navigationTarget,p.targetPos)
+                                    || rt.navigationArrivalRadius!=1));
+}
+
 template<typename RuntimeState>
 void setEscortedDependentPosition(RuntimeState& child,GridPos actualPosition)
 {
@@ -554,7 +571,10 @@ void Simulation::setupNewGame(){
     // baselines merely because names/traits were regenerated.
     world_.rng.seed(world_.seed);
     std::mt19937_64 populationRng(world_.populationSeed);
-    world_.characters=generateInitialFounders(populationRng,world_.minute);
+    const bool publishedV4=world_.generationVersion==4;
+    world_.characters=publishedV4
+        ? generateInitialFounders<FounderRandomV4>(populationRng,world_.minute)
+        : generateInitialFounders(populationRng,world_.minute);
 
     const auto founderPositions=initialFounderPositions(world_);
     separateInitialLandWildlife(world_,founderPositions);
@@ -568,7 +588,9 @@ void Simulation::setupNewGame(){
         for(const Character& to:world_.characters){
             if(from.id==to.id) continue;
             Relationship& relation=relationships_.getOrCreate(from.id,to.id);
-            relation.familiarity=familiarity(populationRng);
+            relation.familiarity=publishedV4
+                ? 0.04*FounderRandomV4::unit(populationRng)
+                : familiarity(populationRng);
         }
     }
 
@@ -1323,7 +1345,8 @@ bool Simulation::advancePendingContext(
         const auto* animal=findSubsistenceAnimal(
             world_,pending.civilization.resourceNode);
         if(!animal ||!residentCanHuntSpecies(actor,animal->species)
-           ||!subsistenceHuntSafe(world_,animal->position)){
+           ||!subsistenceHuntSafe(world_,animal->position)
+           ||!coreGroundTraversable(world_,animal->position)){
             pending.clear();
             clearNavigation(runtime);
             return false;
@@ -1446,6 +1469,11 @@ bool Simulation::advancePendingContext(
         return false;
     }
 
+    if(expiredWorkHasIndependentRoute(runtime,world_.minute)){
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
+        return false;
+    }
+
     const bool ordinaryRetrieve=pending.kind==ContextActionKind::Civilization
         &&pending.civilization.intent==CivilizationIntent::Retrieve;
     const bool materialDelivery=pending.kind==ContextActionKind::Civilization
@@ -1468,7 +1496,13 @@ bool Simulation::advancePendingContext(
         case ContextActionKind::Civilization:
             if(pending.hasSpatialTarget){
                 target=pending.targetPos;
-                arrivalRadius=1;
+                // Inside the generic radius, a submerged diagonal is not
+                // contact. Take an ordinary paid ground step toward this
+                // same prey instead of settling or changing targets.
+                const bool blockedHuntContact=pending.civilization.intent==CivilizationIntent::Hunt
+                    &&gridWithinRadius(runtime.pos,target,1)
+                    &&!subsistenceHuntContact(world_,runtime.pos,target);
+                arrivalRadius=blockedHuntContact?0:1;
                 requiresMovement=true;
             }
             break;
@@ -5934,7 +5968,10 @@ void Simulation::step(){
                             c,r,"outbound trade leg timed out");
                     }
                 }else{
-                    if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
+                    if(expiredWorkHasIndependentRoute(r,world_.minute)){
+                        completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        emit(c.name+" context action timed out");
+                    }else if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
                        &&r.pendingContext.knowledgeTeachingTechnique!=TechniqueId::None){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");

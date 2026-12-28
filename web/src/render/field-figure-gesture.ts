@@ -45,6 +45,8 @@ export function gestureFor(pose:FieldActionPose,p?:ResidentPresentationDirective
   }
   if(pose==='craft'){
     if(formingPottery(p))return 'pottery';
+    if(p.civilizationIntent==='Experiment'&&p.civilizationExperiment==='RecordArtifact'
+      &&p.civilizationItem==='RecordTablet'&&p.civilizationQuantity===1)return 'inscribe';
     // Experiment subtypes carry stronger evidence than a generic technique.
     const technique=p.civilizationIntent==='Experiment'?p.civilizationExperiment:p.civilizationTechnique;
     switch(technique){
@@ -88,6 +90,8 @@ const tracks:Record<Gesture,Track>={
   weave:[.3,.63,[2,4,11,10,-12,8,9,-8],[3,5,-3,13,-10,8,10,-13],[2,5,9,9,-8,-2,13,-11]],
   knap:[.36,.49,[3,5,8,9,-7,4,9,-12],[2,4,12,9,5,3,10,-12],[5,8,1,10,-11,3,10,-12]],
   // Press the centre, brace the underside and draw up the rim.
+  // Brace with the supporting hand; the other hand marks across, lifts and returns.
+  inscribe:[.31,.7,[5,8,4,11,-8,4,13,-13],[7,10,1,13,-13,4,13,-14],[7,9,-5,13,-12,4,13,-14]],
   pottery:[.32,.69,[6,8,6,12,-5,5.5,13,-17],[9,11,1,13,-9,5.5,12,-17],[7,9,7,15,-8,5.5,14,-16]],
   shape:[.29,.71,[5,7,6,10,-16,6,12,-16],[5,8,4,13,-11,4,9,-11],[3,6,2,9,-7,2,12,-7]],
   rub:[.28,.64,[6,10,2,9,-9,2,9,-15],[8,11,2,13,-16,2,8,-16],[8,11,2,8,-17,2,13,-17]],

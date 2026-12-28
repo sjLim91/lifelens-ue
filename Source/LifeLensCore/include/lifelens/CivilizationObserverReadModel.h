@@ -156,14 +156,13 @@ struct CivilizationResourceObservationWindow {
     ChunkCoord center{};
     int radiusChunks=0;
 
-    bool contains(GridPos pos) const
+    bool containsChunk(ChunkCoord chunk) const
     {
-        const ChunkCoord chunk=chunkCoordForGrid(pos);
-        return chunk.x>=center.x-radiusChunks
-            && chunk.x<=center.x+radiusChunks
-            && chunk.y>=center.y-radiusChunks
-            && chunk.y<=center.y+radiusChunks;
+        return std::abs(static_cast<std::int64_t>(chunk.x)-center.x)<=radiusChunks
+            && std::abs(static_cast<std::int64_t>(chunk.y)-center.y)<=radiusChunks;
     }
+
+    bool contains(GridPos pos) const { return containsChunk(chunkCoordForGrid(pos)); }
 };
 
 struct CivilizationWorldObservation {
@@ -466,7 +465,21 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
     CivilizationWorldObservation dto;
     dto.minute=world.minute;
 
+    // An old node can have a non-zero stale coordinate outside the camera.
+    // Only IDs in visible generated terrain can enter the window from outside;
+    // independent nodes stay at their own position.
     GeneratedResourceCompatibilityPositions compatibilityPositions;
+    std::vector<ResourceNodeId> visiblePatchIds;
+    if(resourceWindow!=nullptr){
+        for(const auto& chunk:world.generatedNaturalChunks){
+            if(!resourceWindow->containsChunk(chunk.coord)) continue;
+            for(const auto& patch:chunk.resourcePatches) visiblePatchIds.push_back(patch.nodeId);
+        }
+        std::sort(visiblePatchIds.begin(),visiblePatchIds.end());
+    }
+    // Current saves use ID order; legacy reordered lists still work.
+    auto visible=visiblePatchIds.begin();
+    ResourceNodeId previousOutsideId=0;
     for(const ResourceNode& node:world.resourceNodes){
         // Aggregates always describe the whole authoritative world.
         ++dto.resourceNodeCount;
@@ -476,13 +489,22 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
         // Coordinate-heavy resource DTOs are optional/windowed. This keeps Web
         // observation cost proportional to the visible area instead of the
         // entire materialized world while preserving global aggregate truth.
+        if(resourceWindow!=nullptr && !resourceWindow->contains(node.pos)){
+            if(node.id<previousOutsideId)
+                visible=std::lower_bound(visiblePatchIds.begin(),visiblePatchIds.end(),node.id);
+            else
+                while(visible!=visiblePatchIds.end() && *visible<node.id) ++visible;
+            previousOutsideId=node.id;
+            if(visible==visiblePatchIds.end() || *visible!=node.id) continue;
+        }
         GridPos position=node.pos;
-        const bool compatibility=needsGeneratedResourceCompatibilityPosition(node);
-        if(compatibility){
+        if(needsGeneratedResourceCompatibilityPosition(node)){
             if(compatibilityPositions.empty())
                 findGeneratedResourceCompatibilityPositions(world,compatibilityPositions,
                     [](const ResourceNode&){return true;});
             position=generatedResourceCompatibilityPosition(node,compatibilityPositions);
+        }else if(const auto* patch=findGeneratedNaturalResourcePatch(world,node)){
+            position=patch->pos;
         }
         if(resourceWindow!=nullptr && !resourceWindow->contains(position)){
             continue;
@@ -493,11 +515,8 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
         observed.pos=position;
         // Physical access can differ from the generated patch (e.g. a bank).
         // Reuse the recovered patch center without repeating the fallback scan.
-        observed.hasAccessPos=compatibility
-            ? resolveCivilizationResourceAccessAtKnownPosition(
-                world,node.id,node.material,position,observed.accessPos)
-            : resolveCivilizationResourceAccessGridPosition(
-                world,node.id,observed.accessPos);
+        observed.hasAccessPos=node.id!=0 && resolveCivilizationResourceAccessAtKnownPosition(
+            world,node.id,node.material,position,observed.accessPos);
         observed.material=node.material;
         observed.trees=node.trees;
         observed.ecologyMinute=node.ecologyMinute;

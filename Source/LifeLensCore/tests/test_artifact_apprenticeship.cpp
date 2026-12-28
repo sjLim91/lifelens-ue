@@ -1,4 +1,5 @@
 #include "lifelens/Simulation.h"
+#include "fixtures/native_2041_v4.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/ArtifactApprenticeship.h"
 #include "lifelens/ToolEffectiveness.h"
@@ -9,7 +10,7 @@ using namespace lifelens;
 // Controlled fixture. Supply family, trust, the original vessel and two
 // later meetings, but never a teaching/production token or a learner's clay.
 int main(){
- Simulation sim(2041,0,4);sim.setupNewGame();
+ Simulation sim(2041,0,4);restoreNative2041(sim);
  auto s=sim.captureSnapshot();s.world.minute=494;
  auto& ch=s.world.characters;
  auto& parent=ch[0];auto& child=ch[1];auto& peer=ch[2];
