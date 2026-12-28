@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><title>E09 실제 WASM 검증</title><pre id=result></pre>
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>E09 실제 WASM 검증</title><pre id=result></pre>
 <script type=module>
 const rows=[];const assert=(v,msg)=>{if(!v)throw Error((msg||'validation failed')+': '+JSON.stringify(rows.at(-1)));};
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -14,6 +14,7 @@ function deer(save){
  }throw Error('wildlife v2 species missing');
 }
 try{
+assert(innerWidth===390&&innerHeight===844,'actual CSS viewport '+innerWidth+'x'+innerHeight);
 for(const mode of ['baseline','candidate']){
  const bytes=new Uint8Array(await(await fetch('/'+mode+'/lifelens_core.wasm')).arrayBuffer());
  const module=await(await import('/'+mode+'/lifelens_core.js')).default({wasmBinary:bytes,locateFile:p=>'/'+mode+'/'+p});
@@ -40,7 +41,7 @@ for(const mode of ['baseline','candidate']){
   const c=new module.LifeLensWebClient();assert(c.newGame(seed,'',4),'natural creation');const start=c.saveSnapshotBase64();c.runMinutes(1440);
   const s=c.saveSnapshotBase64();const overview=JSON.parse(c.worldOverviewJson());const r=new module.LifeLensWebClient();assert(r.restoreSnapshotBase64(s)&&r.saveSnapshotBase64()===s,'natural restore');
   c.runMinutes(1);r.runMinutes(1);assert(c.saveSnapshotBase64()===r.saveSnapshotBase64(),'natural replay');
-  rows.push({mode,type:'natural',seed,minute:overview.minute,wasmSHA,ua:navigator.userAgent,startHash:await sha(from64(start)),resultHash:await sha(from64(s)),replayHash:await sha(from64(r.saveSnapshotBase64()))});c.delete();r.delete();
+  rows.push({mode,type:'natural',width:innerWidth,height:innerHeight,seed,minute:overview.minute,wasmSHA,ua:navigator.userAgent,startHash:await sha(from64(start)),resultHash:await sha(from64(s)),replayHash:await sha(from64(r.saveSnapshotBase64()))});c.delete();r.delete();
  }
 }
 for(let i=0;i<10;i++){const a=rows[i],b=rows[i+10];assert(a.resultHash===b.resultHash&&a.startHash===b.startHash&&a.replayHash===b.replayHash,'A/B product output changed');}
