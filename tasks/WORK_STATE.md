@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-28 13:02 KST — 실행기 한도 회복, 최신 감사와 공식 우선순위 재개
+
+- 12/27 13:44 독립6 실제 preview limit 종료, 안내 해제 12/28 12:41 KST 이후 13:00~02 독립6 Astra6.2 Ultra 가동. 최신 main33304b63, [#1696 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52201691345), 외부 #1692~1695 도구/장부 및 #1696 v4 생성 변경 보존. 공식 A/B/C/D40/34/20/6 및 P0/직접 선행 우선, 실작업 비율 미측정. #1179 최신 630댓글/8126883069 확인.
+- 6 실제 담당: K04/P02/K07 #1688/#1691 통합 exact0aa5bbfd, L03/L09/P18 실제 생리/돌봄, E06/E09/E10 #1614/#1689/소형성능 hold, B E21 #1679/#1685, C04/K08/C05 #1690/#1680 및 audit DTO/복원, D08/G04 #1682 결합/#1684 및 G02/실제 touch. 승인된 범위 내 실구현/CI/실제품, 외부 Codex 추가 실행 없음.
+- 이전 공개 누락 회수: [#1655](https://github.com/sjLim91/lifelens-ue/actions/runs/52057475845), [#1674](https://github.com/sjLim91/lifelens-ue/actions/runs/52058169291), [#1681](https://github.com/sjLim91/lifelens-ue/actions/runs/52058722340). 12/27 재개 후 10 좁은 제품 공개; 외부 #1696은 별개. 127 최종 인수/완성률 아님. 실행 시점·후속 재배정 실제 상태를 계속 확인.
+
 ## 2026-12-27 22:04 KST — 독립 감사 후 재개
 
 - [미해결 감사 항목과 종료 기준](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#open-audit-20261227)을 먼저 확인한다. 최신 main·공개 Core·열린 PR과 [#1179](https://github.com/sjLim91/lifelens-ue/issues/1179)를 대조해 기존 담당과 중복되지 않게 배정한다.
