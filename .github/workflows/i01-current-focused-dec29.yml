@@ -1,0 +1,27 @@
+name: I01 current product focused combination (validation only)
+on:
+  push:
+    branches: [validation/i01-current-combined-dec29]
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify fixed source and focused native
+        run: |
+          git rev-parse HEAD
+          git rev-parse HEAD:Source/LifeLensCore/src/CivilizationKnowledgeTransmission.cpp
+          git rev-parse HEAD:Source/LifeLensCore/tests/test_civilization_knowledge_spatial_authority.cpp
+          cmake -S Source/LifeLensCore -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_civilization_knowledge_spatial_authority -j2
+          ctest --test-dir build -R '^test_civilization_knowledge_spatial_authority$' --output-on-failure --output-junit i01-current.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i01-current-focused
+          path: i01-current.xml
