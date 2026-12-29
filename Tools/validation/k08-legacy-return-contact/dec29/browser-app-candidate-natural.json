@@ -1,0 +1,26 @@
+{
+ "pinnedWeb": "1933bdf261503e818f3728da34453837a4f6dcf2",
+ "chrome": "158.0.8127.0",
+ "size": "390x844",
+ "worldSeed": "874213954",
+ "inputMinute": "806220",
+ "inputSHA256": "dea5fa3174be276f0a3084ea4a618ecf4d55a5af682d0a4815192adb7875ae64",
+ "visibleTime": "560일차 · 21:51",
+ "living": "인구 5",
+ "connection": "연결됨",
+ "buttons": [
+  "지역 지도",
+  "지구 관찰",
+  "시대 · 농경 정착기",
+  "지역 2.5D 지도",
+  "주민 위치",
+  "관찰",
+  "주민",
+  "기록",
+  "메뉴"
+ ],
+ "wasm": "5f8fb74f7ffb6d41103b5ac5116a0e22b95186f6a760ed416a44a208bfd097ec",
+ "indexSHA256": "edd1d106694351343ac9b345f391c564b4fffa5564b127731dd63c152b4bc2b9",
+ "pageErrors": [],
+ "screenshot": "not verified: Page.screenshot: Timeout 10000ms exceeded."
+}

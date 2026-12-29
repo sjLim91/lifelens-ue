@@ -1,0 +1,33 @@
+{
+ "view": "390x844",
+ "chrome": "158.0.8127.0",
+ "input_sha256": "dea5fa3174be276f0a3084ea4a618ecf4d55a5af682d0a4815192adb7875ae64",
+ "input_minute": "806220",
+ "seed": "874213954",
+ "samples": [
+  {
+   "text": "라이프렌즈\n삶이 이어지는 세계\n지역 지도\n지구 관찰\n연결됨\n시뮬레이션 코어 연결됨\n세계의 시간\n560일차 · 21:00\n흐림 · 22°C\n온대림 · 숲 49%\n시대 · 농경 정착기\n인구 5\n지역 2.5D 지도\n주민 위치\n관찰\n주민\n기록\n메뉴",
+   "url": "/lifelens-ue/",
+   "time": "560일차 · 21:00",
+   "living": "인구 5",
+   "connection": "연결됨",
+   "canvas": [
+    [
+     390,
+     784
+    ],
+    [
+     300,
+     150
+    ],
+    [
+     300,
+     150
+    ]
+   ]
+  }
+ ],
+ "page_errors": [],
+ "wasm_sha256": "d030eb8cbd66ef45a022f834092a3f564d08b48b06bef521ad9fd17ebd637fc5",
+ "pinnedWeb": "1933bdf261503e818f3728da34453837a4f6dcf2"
+}
