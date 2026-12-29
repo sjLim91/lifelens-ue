@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-29 14:08 KST — C04 공개·S12 실제 통합
+
+- #1756 main030e179c official2/2 full-history282/282, primary60/127·declared0. #1717 [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52453777929) 오늘 자체8번째. #1715 exact v3 745e00d1 이전 v1/v2 실패 보존, 6/6 공식 및 natural3×365, latest #1745 대표 양성/음성/실제 기록·4개 등록, main e285ff00b03a061a80e15e270ee5a26f7cd3499e 병합/공개 중. #1757 D09 bed display actual followup 착수, #1758 E11 actual dry fish, #1752 legacy Bed actual/자연 저장15/15; #1750 3D mac/linux 실제 runner cancelled, 미검증 유지. 6 독립 실제 작업. #1179 최신8175042142 확인.
+
 ## 2026-12-29 14:05 KST — D09 실제 침상 표시 경계 후속 등록
 
 - #1756 main030e179c official2/2, C04 MAIN 단일 및 K08 공개. C04 #1717 release 정상 실행, 공개 대기. D09 기존 지원 Bed 상태의 동일 DTO 종류/좌표 모순 허위 수면 표시 실제 RED 확인에 한해 좁은 후속 사전등록(실가동 아님). D11 #1750 공식4/4·실제 Mac/Linux 검증 대기, 신규 범위와 독립. 6개 실제 진행, #1179 기록 유지.
