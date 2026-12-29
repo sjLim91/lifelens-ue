@@ -24,7 +24,11 @@ jobs:
             docs/graphics-v4/evidence/g00/coverage
 
       - name: 동일 immutable Web checkout을 로컬에서 복제
-        run: cp -a stock candidate
+        run: |
+          cp -a stock candidate
+          git -C candidate update-index --really-refresh
+          git -C candidate diff --exit-code
+          git -C candidate diff --cached --exit-code
       - uses: actions/checkout@v4
         with:
           ref: 1933bdf261503e818f3728da34453837a4f6dcf2
