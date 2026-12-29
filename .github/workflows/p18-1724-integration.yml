@@ -1,0 +1,72 @@
+name: P18 최신 Core 실통합·자연 3시드 회귀
+on:
+  push:
+    branches: ['validation/p18-route-owner-1724-20261229']
+    paths: ['.github/workflows/p18-1724-integration.yml']
+permissions: {contents: read}
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 39a3d3fbf6ac61b38034242ac4b529693096798a, path: src, persist-credentials: false, sparse-checkout: 'Source/LifeLensCore'}
+      - uses: actions/checkout@v4
+        with: {ref: 136a77cb3c72ae343e3474d568e9a27317a09adc, path: pr, persist-credentials: false, sparse-checkout: 'Source/LifeLensCore'}
+      - name: 최신 부모·원후보 지문, 동일 기준 보호자 경로 RED
+        run: |
+          set -euo pipefail
+          mkdir -p proof/{base,candidate}
+          s=Source/LifeLensCore
+          test "$(git -C src rev-parse HEAD)" = 39a3d3fbf6ac61b38034242ac4b529693096798a
+          test "$(git -C pr rev-parse HEAD)" = 136a77cb3c72ae343e3474d568e9a27317a09adc
+          test "$(git hash-object src/$s/src/Simulation.cpp)" = 954e6998a0a2af7ad1d11fd1b887e49122673de9
+          test "$(git hash-object src/$s/tests/test_dependent_escort_continuation.cpp)" = 75172d0333a397bbccfe6949c72cecd23ef00b65
+          cp pr/$s/tests/test_dependent_escort_continuation.cpp src/$s/tests/
+          cmake -S src/$s -B /tmp/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/build --target test_dependent_escort_continuation -j2
+          set +e; /tmp/build/test_dependent_escort_continuation >proof/base/target.log 2>&1; rc=$?; set -e
+          echo "$rc" >proof/base/target.exit; cat proof/base/target.log
+          test "$rc" = 1; grep -F 'owner.navigationHasTarget==(lane!=0)' proof/base/target.log
+          cat > proof/natural.cpp <<'CPP'
+          #include "lifelens/Simulation.h"
+          #include "lifelens/SimulationSnapshotCodec.h"
+          #include <algorithm>
+          #include <fstream>
+          #include <iostream>
+          #include <stdexcept>
+          using namespace lifelens;
+          int main(int argc,char** argv){if(argc!=2)return 1;for(auto seed:{17u,4242001u,874213954u}){
+            Simulation s(seed,0,4);s.setupNewGame();unsigned done=0;
+            for(auto at:{1440u,10080u,43200u}){while(done<at){s.step();done++;}
+              std::vector<uint8_t> bytes,reopened;SimulationStateSnapshot state;
+              if(!encodeSimulationSnapshot(s.captureSnapshot(),bytes)||!decodeSimulationSnapshot(bytes,state))throw std::runtime_error("codec");
+              Simulation r(seed,0,4);if(!r.restoreSnapshot(state)||!encodeSimulationSnapshot(r.captureSnapshot(),reopened)||bytes!=reopened)throw std::runtime_error("reload");
+              std::string prefix=std::string(argv[1])+"/"+std::to_string(seed)+"-"+std::to_string(at);
+              std::ofstream f(prefix+".bin",std::ios::binary);f.write((const char*)bytes.data(),bytes.size());f.close();
+              auto alive=std::count_if(s.world().characters.begin(),s.world().characters.end(),[](const auto& c){return c.alive;});
+              std::cout<<seed<<","<<at<<","<<s.world().minute<<","<<alive<<","<<bytes.size()<<"\n";
+              s.step();r.step();done++;std::vector<uint8_t> a,b;
+              if(!encodeSimulationSnapshot(s.captureSnapshot(),a)||!encodeSimulationSnapshot(r.captureSnapshot(),b)||a!=b)throw std::runtime_error("next-minute");
+            }
+          } }
+          CPP
+          g++ -std=c++17 -O2 -ffp-contract=off -I"src/$s/include" proof/natural.cpp /tmp/build/liblifelens_core.a -o /tmp/base-natural
+          /tmp/base-natural proof/base | tee proof/base/natural.csv
+      - name: 같은 최신 Core에 원후보 hunk 적용·표적 회귀·실제 v4 자연 월드
+        run: |
+          set -euo pipefail
+          s=Source/LifeLensCore
+          cp pr/$s/src/Simulation.cpp src/$s/src/
+          test "$(git hash-object src/$s/src/Simulation.cpp)" = b25626365bc76d1d6c969f24b2f00ed0da15ff6b
+          cmake --build /tmp/build --target test_dependent_escort_continuation test_context_action_competing_parenting test_dependent_care_priority test_primitive_sanitation_progression -j2
+          ctest --test-dir /tmp/build --output-on-failure -R '^test_(dependent_escort_continuation|context_action_competing_parenting|dependent_care_priority|primitive_sanitation_progression)$' | tee proof/candidate/ctest.log
+          g++ -std=c++17 -O2 -ffp-contract=off -I"src/$s/include" proof/natural.cpp /tmp/build/liblifelens_core.a -o /tmp/cand-natural
+          /tmp/cand-natural proof/candidate | tee proof/candidate/natural.csv
+          (cd proof/base && sha256sum *.bin) >proof/base.sha256
+          (cd proof/candidate && sha256sum *.bin) >proof/candidate.sha256
+          diff -u proof/base.sha256 proof/candidate.sha256; cat proof/candidate.sha256
+          test "$(wc -l <proof/candidate.sha256)" = 9
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: p18-current-39a3-v4-9save, path: proof/, retention-days: 30}
