@@ -1,0 +1,158 @@
+name: P11 실제 긴급 기상·침대 해제 영수증 Chromium 대조
+on:
+  push:
+    branches: ['validation/p11-1743-bed-outcome-20261229']
+    paths: ['.github/workflows/p11-1743-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  actual-bed-receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, sparse-checkout: 'Tools/validation/p02-k07-app'}
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: 96f46d561e2ab1bea22903ce5efa39a1638d15b5, path: candidate, sparse-checkout: 'Source/LifeLensCore'}
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: bcfd7a11417c04d306198057a0d927e255a10b92, path: public/lifelens-ue}
+      - name: 정확한 공식 후보 WASM 준비 확인
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          for i in $(seq 1 55); do
+            if gh api repos/${GITHUB_REPOSITORY}/actions/runs/52449816239/artifacts --jq '.artifacts[]|select(.name=="lifelens-web-runtime")|.id' | grep -q '[0-9]'; then exit 0; fi
+            sleep 15
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: '52449816239', github-token: '${{ github.token }}', path: exact}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: '52448284535', github-token: '${{ github.token }}', path: baseline}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 정확한 기존 제품 등록 시험에서 사전 저장 추출 (제품 변경 없음)
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = 96f46d561e2ab1bea22903ce5efa39a1638d15b5
+          test "$(git -C public/lifelens-ue rev-parse HEAD)" = bcfd7a11417c04d306198057a0d927e255a10b92
+          test "$(cat public/lifelens-ue/runtime/RUNTIME_COMMIT.txt)" = 12e301062ecd867b32e0e285bbb9153dab335490
+          echo "d030eb8cbd66ef45a022f834092a3f564d08b48b06bef521ad9fd17ebd637fc5  baseline/lifelens_core.wasm" | sha256sum -c
+          test -s exact/lifelens_core.wasm; ! cmp -s exact/lifelens_core.wasm baseline/lifelens_core.wasm
+          cp baseline/lifelens_core.{js,wasm} public/lifelens-ue/runtime/
+          mkdir -p inputs raw out evidence
+          src=candidate/Source/LifeLensCore
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path('candidate/Source/LifeLensCore/tests/test_sleep_environment.cpp');s=path.read_text()
+          before='        const auto observed=[&](const Simulation& sim,const std::string& event){'
+          assert s.count(before)==1; s='#include <fstream>\n'+s.replace(before,'        {const auto b=bytes(run);std::ofstream f("inputs/pre-"+std::to_string(lane)+".bin",std::ios::binary);f.write((const char*)b.data(),b.size());}\n'+before)
+          Path('export.cpp').write_text(s)
+          PY
+          cmake -S "$src" -B /tmp/core -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/core --target lifelens_core -j2
+          g++ -std=c++17 -O2 -ffp-contract=off -I"$src/include" -I"$src/tests" export.cpp /tmp/core/liblifelens_core.a -o /tmp/export
+          /tmp/export
+          test "$(find inputs -name '*.bin' | wc -l)" -eq 9
+          sha256sum inputs/* | tee evidence/inputs.sha256
+      - name: 실제 브라우저 Core 정산·복원과 한국어 앱 IndexedDB 재진입
+        run: |
+          set -euo pipefail
+          cp inputs/pre-2.bin raw/work-1.bin
+          printf '<!doctype html><meta charset=utf-8><title>격리 상태</title>' > public/lifelens-ue/controlled-origin.html
+          cp Tools/validation/p02-k07-app/entry.mjs evidence/entry-original.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('evidence/entry-original.mjs').read_text();needle="  await send('Page.enable');"
+          assert s.count(needle)==1
+          s=s.replace(needle,needle+"\n  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});")
+          needle="  const entryPop=await ev("; assert s.count(needle)==1
+          addon=r"""  const p11=[];
+            const dimensions=await ev("({w:innerWidth,h:innerHeight})");
+            assert.equal(dimensions.w,390);assert.equal(dimensions.h,844);
+            for(let lane=0;lane<9;lane++){
+              const raw=readFileSync('inputs/pre-'+lane+'.bin').toString('base64');
+              const rows=await ev("("+ (async function(raw) {
+                const M=await(await import('./runtime/lifelens_core.js')).default({locateFile:p=>new URL('./runtime/'+p,location.href).href});
+                const a=new M.LifeLensWebClient(),b=new M.LifeLensWebClient(),rows=[];
+                try{if(!a.restoreSnapshotBase64(raw))throw Error('fixture restore');
+                  let tick=0;for(const at of [0,1,2,8,30]){
+                    if(at>tick)a.runMinutes(at-tick);const s=a.saveSnapshotBase64();
+                    if(!b.restoreSnapshotBase64(s)||b.saveSnapshotBase64()!==s)throw Error('restore');
+                    const dto=JSON.parse(a.residentRuntimeJson()).residents.map(r=>({id:r.id,pos:r.pos,action:r.presentation?.kind}));
+                    a.runMinutes(1);b.runMinutes(1);tick=at+1;
+                    if(a.saveSnapshotBase64()!==b.saveSnapshotBase64())throw Error('continuation');
+                    rows.push({at,s,dto});
+                  }return rows;
+                }finally{a.delete();b.delete();}
+              }).toString()+")("+JSON.stringify(raw)+")");
+              for(const t of rows){ const bytes=Buffer.from(t.s,'base64');if(t.at<=2)writeFileSync('out/lane-'+lane+'-m'+t.at+'.bin',bytes);p11.push({lane,at:t.at,sha256:sha(bytes),dto:t.dto});}
+              writeFileSync('out/p11-snapshots.json',JSON.stringify({dimensions,rows:p11}));
+            }
+          """
+          s=s.replace(needle,addon+'\n'+needle);Path('p11-entry.mjs').write_text(s)
+          PY
+          google-chrome --version | tee evidence/chrome.txt
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >evidence/server.log 2>&1 & server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for variant in base candidate; do
+            if [ "$variant" = candidate ]; then cp exact/lifelens_core.{js,wasm} public/lifelens-ue/runtime/; fi
+            mkdir -p out
+            node p11-entry.mjs | tee "evidence/boot-$variant.log"
+            mv out "evidence/$variant"
+          done
+          cp export.cpp p11-entry.mjs evidence/
+          sha256sum evidence/{base,candidate}/*.bin >evidence/outputs.sha256
+      - name: 물리 상태·입력별 실제 기록 원본 독립 해석
+        run: |
+          set -euo pipefail
+          cat >evidence/inspect.cpp <<'CPP'
+          #include <algorithm>
+          #include <fstream>
+          #include <iomanip>
+          #include <iostream>
+          #include <iterator>
+          #include "lifelens/Simulation.h"
+          #include "lifelens/SimulationSnapshotCodec.h"
+          using namespace lifelens;
+          int main(int argc,char**argv){for(int i=1;i<argc;i++){
+            std::ifstream f(argv[i],std::ios::binary);std::vector<uint8_t> b{std::istreambuf_iterator<char>(f),{}};SimulationStateSnapshot s;
+            if(!decodeSimulationSnapshot(b,s))return 2;
+            auto it=std::find_if(s.world.characters.begin(),s.world.characters.end(),[](const auto& c){return c.id==3;});if(it==s.world.characters.end())return 3;
+            auto& r=s.runtime.at(3);auto matches=[&](const std::string& msg,const std::string& e){return msg.find(it->name+" "+e)!=std::string::npos;};
+            int complete=0,wake=0;for(const auto& m:s.logs){complete+=matches(m,"completed Sleep");wake+=matches(m,"woke from Sleep");}
+            std::cout<<argv[i]<<'\t'<<s.world.minute<<'\t'<<std::setprecision(17)<<it->needs.sleep<<'\t'<<s.world.objects.front().reservedBy.value_or(0)<<'\t'<<complete<<'\t'<<wake<<'\n';
+            s.logs.erase(std::remove_if(s.logs.begin(),s.logs.end(),[&](const auto& m){return matches(m,"completed Sleep");}),s.logs.end());
+            if(r.goal==Goal::Sleep&&r.actionIndex>0&&r.actionIndex<r.plan.size()&&r.plan[r.actionIndex].type==ActionType::Release
+               &&r.plan[r.actionIndex-1].type==ActionType::Use&&r.plan[r.actionIndex].objectId==r.plan[r.actionIndex-1].objectId)r.plan[r.actionIndex-1].remainingTicks=0;
+            std::vector<uint8_t> normalized;if(!encodeSimulationSnapshot(s,normalized))return 4;std::ofstream out(std::string(argv[i])+".norm",std::ios::binary);out.write((char*)normalized.data(),normalized.size());
+          }}
+          CPP
+          g++ -std=c++17 -O2 -ffp-contract=off -Icandidate/Source/LifeLensCore/include evidence/inspect.cpp /tmp/core/liblifelens_core.a -o /tmp/read
+          /tmp/read evidence/{base,candidate}/lane-*.bin >evidence/results.tsv
+          python3 - <<'PY'
+          import re, json
+          from pathlib import Path
+          data={}
+          for line in Path('evidence/results.tsv').read_text().splitlines():
+            file,t,pressure,owner,completed,woke=line.split('\t')
+            arm,lane,at=re.fullmatch(r'evidence/(base|candidate)/lane-(\d+)-m([012]).bin',file).groups()
+            data[arm,int(lane),int(at)]=[int(t),float(pressure),int(owner),int(completed),int(woke)]
+          assert len(data)==54;summary=[]
+          for lane in range(9):
+            a0,a1,a2=[data['base',lane,i] for i in range(3)]
+            b0,b1,b2=[data['candidate',lane,i] for i in range(3)]
+            assert a0==b0 and a1==b1
+            assert a2[:3]==b2[:3] and a2[4]==b2[4]
+            assert (a1[1]<a0[1])==(lane<2)
+            assert a2[3]-a0[3]==1 and b2[3]-b0[3]==int(lane<2)
+            assert a1[4]-a0[4]==int(lane>=2) and b2[2]==(2 if lane==5 else 0)
+            for at in range(3):
+                a=Path(f'evidence/base/lane-{lane}-m{at}.bin.norm');b=Path(f'evidence/candidate/lane-{lane}-m{at}.bin.norm')
+                assert a.read_bytes()==b.read_bytes();a.unlink();b.unlink()
+            summary.append([lane,*b2])
+          Path('evidence/verified.json').write_text(json.dumps(summary,indent=2))
+          print('9 lanes; 27/27 normalized side-by-side; 7/7 false completion removed, 2/2 paid complete')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: p11-bed-receipt-proof, path: 'evidence/', retention-days: 30}
