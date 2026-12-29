@@ -1,0 +1,14 @@
+E09 #1716 selective native integration, exact Simulation.o changed with WildlifeEcology header. Rest of native objects same; not described as full clean official build.
+8a9324cbcdb2f183ca28a4d1426f61e84b1150eac7d31626e0b9b36c973b514f  /tmp/e09-dec29-check/after1716/Simulation.o
+9ffe540cf0b656c61bf5fed94ba8918540dad903c087b7b3418dabad6edf52aa  /tmp/e09-dec29-check/obj/ResidentMind.o
+80a2b47be2d21bc7e401d464742ad1ae9aab4e4d5f2fcd260b118c5df73571ea  /tmp/e09-dec29-check/obj/CognitiveCausalJournal.o
+69befc0eede60fb13ab773c7bbfe6db5c57f463c5d547cba4b00210f025b4ef6  /tmp/e09-dec29-check/obj/ResidentProductionPlan.o
+80fe53d7d9c814110d6e1fe57f722497f8961eb371d8154fe7e506d4d7b6e1de  /tmp/e09-dec29-check/obj/ContextActionRuntime.o
+7a33bc90b529e8f1ab232adbb7e34a2a7f47b7a8836b6d74cc87f1d8c31aa42c  /tmp/e09-dec29-check/obj/CivilizationKnowledgeTransmission.o
+372c23efa09f4866845faf8991913b50285f865cea9f6b3055615d1a28b82fd1  /tmp/e09-dec29-check/obj/SocietyEconomy.o
+d28d3b57d902e755768ab29a591491cbd4440c36fb975489d4dc4034c1fb181d  /tmp/e09-dec29-check/obj/SimulationSnapshotCodec.o
+7fa4397aee31f281b90e721fcbe56d827661ec83aadf2663fc333c5554318d28  /tmp/e09-dec29-check/obj/SimulationSnapshot.o
+65c2794945c2cbb0eb68274976f6022afdb4b416339371007af645891ff12730  ../../obj/optBench.o
+749264446ca5b054d693f65f622479034e5a1496d8de0ba399822af024cf4cb9  ../../obj/optTest.o
+5f476de856ac7badf6f19c2367225c0c2288f5f37edce5748efbcbecf3f20f93  ../../obj/optCandidate.o
+registered PASS
