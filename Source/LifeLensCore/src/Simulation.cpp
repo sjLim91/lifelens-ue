@@ -1463,6 +1463,18 @@ bool Simulation::advancePendingContext(
             clearNavigation(runtime);
             return false;
         }
+        // A valid co-located legacy pickup is restored as physical custody.
+        // A remaining return token alone cannot pick up an absent dependent.
+        if(runtime.dependentEscort.child!=pending.parentingTarget){
+            if(pending.hasSpatialTarget &&runtime.navigationHasTarget
+               &&sameGridPos(runtime.navigationTarget,pending.targetPos)
+               &&runtime.navigationArrivalRadius==0 &&runtime.plan.empty()
+               &&!runtime.dependentEscort.active() &&!runtime.gatherProspect.active()
+               &&!runtime.tradeJourney.active)
+                clearNavigation(runtime);
+            pending.clear();
+            return false;
+        }
         const bool arrived=advanceNavigation(
             actor.id,runtime,pending.targetPos,0);
         // The child is carried through the very same Core movement steps,
