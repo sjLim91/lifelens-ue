@@ -1,0 +1,244 @@
+{
+  "recorded_at": "2026-12-29T04:56:05.571Z",
+  "head": "d849337ba029882993c76f8b42a9d230e5451164",
+  "checks": [
+    {
+      "name": "web",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/sjLim91/lifelens-ue/actions/runs/52450077790/job/162253917744"
+    },
+    {
+      "name": "core-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/sjLim91/lifelens-ue/actions/runs/52450077734/job/162253762859"
+    },
+    {
+      "name": "structural-preflight",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/sjLim91/lifelens-ue/actions/runs/52450077804/job/162253762755"
+    },
+    {
+      "name": "scope",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/sjLim91/lifelens-ue/actions/runs/52450077790/job/162253762722"
+    },
+    {
+      "name": "inventory",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/sjLim91/lifelens-ue/actions/runs/52450077816/job/162253762639"
+    },
+    {
+      "name": "wasm",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/sjLim91/lifelens-ue/actions/runs/52450077760/job/162253762638"
+    }
+  ],
+  "wasm_sources": [
+    [
+      "d849337ba029882993c76f8b42a9d230e5451164",
+      "51ca1fa9b6d82268382c2ff2cb54b22b67acf50e",
+      null,
+      "222d546b85837bafb82e13d3e67f19ed8f9592f9"
+    ],
+    [
+      "71e2d39f687fe8fb56909c4e00f4b5c57744cfb3",
+      "51ca1fa9b6d82268382c2ff2cb54b22b67acf50e",
+      null,
+      "222d546b85837bafb82e13d3e67f19ed8f9592f9"
+    ],
+    [
+      "fb7f41f2fa376425d9da7b247931e4c40ab33a31",
+      "103546a394a18378a63620a1149aa36ad505c736",
+      null,
+      "222d546b85837bafb82e13d3e67f19ed8f9592f9"
+    ]
+  ],
+  "wasm_artifact": 18115811078,
+  "core_workflow": {
+    "conclusion": "success",
+    "url": "https://github.com/sjLim91/lifelens-ue/actions/runs/52450077734",
+    "steps": [
+      {
+        "n": 1,
+        "name": "Set up job",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:37:22Z",
+        "completed_at": "2026-12-29T04:37:23Z"
+      },
+      {
+        "n": 2,
+        "name": "Capture Core job deadline origin",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:37:23Z",
+        "completed_at": "2026-12-29T04:37:23Z"
+      },
+      {
+        "n": 3,
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:37:23Z",
+        "completed_at": "2026-12-29T04:37:46Z"
+      },
+      {
+        "n": 4,
+        "name": "Select Core and long-run scope",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:37:46Z",
+        "completed_at": "2026-12-29T04:37:46Z"
+      },
+      {
+        "n": 5,
+        "name": "Record long-run checkout provenance",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:37:46Z",
+        "completed_at": "2026-12-29T04:37:46Z"
+      },
+      {
+        "n": 6,
+        "name": "Configure Core once",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:37:46Z",
+        "completed_at": "2026-12-29T04:37:49Z"
+      },
+      {
+        "n": 7,
+        "name": "Build Core once",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:37:49Z",
+        "completed_at": "2026-12-29T04:50:46Z"
+      },
+      {
+        "n": 8,
+        "name": "Core regression suite",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:50:46Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 9,
+        "name": "Extract AL-1 evidence from the Core regression suite",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 10,
+        "name": "AL-1 native production resident witness",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 11,
+        "name": "AL-1 genuine Core failure paired causal contrast",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 12,
+        "name": "AL-1 untouched New Game recovery observation",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 13,
+        "name": "AL-1 controlled Core same-tick route recovery",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 14,
+        "name": "AL-1 real New Game success-memory causal ablation",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 15,
+        "name": "AL-1 natural goal to learned physical reexecution",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 16,
+        "name": "AL-1 natural memory reuse opportunity census",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 17,
+        "name": "Deterministic harness",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 18,
+        "name": "Long-run verifier regression",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 19,
+        "name": "Select safe long-run scheduling",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 20,
+        "name": "Run independent 365-day verifications concurrently",
+        "conclusion": "skipped",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:51:49Z"
+      },
+      {
+        "n": 21,
+        "name": "AL-1 365-day untouched failure and recovery observation",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:51:49Z",
+        "completed_at": "2026-12-29T04:53:28Z"
+      },
+      {
+        "n": 22,
+        "name": "Relevant Core changes or nightly 365-day verification",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:53:28Z",
+        "completed_at": "2026-12-29T04:55:31Z"
+      },
+      {
+        "n": 23,
+        "name": "Upload long-run diagnostics",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:55:31Z",
+        "completed_at": "2026-12-29T04:55:32Z"
+      },
+      {
+        "n": 46,
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:55:32Z",
+        "completed_at": "2026-12-29T04:55:32Z"
+      },
+      {
+        "n": 47,
+        "name": "Complete job",
+        "conclusion": "success",
+        "started_at": "2026-12-29T04:55:32Z",
+        "completed_at": "2026-12-29T04:55:32Z"
+      }
+    ]
+  }
+}
