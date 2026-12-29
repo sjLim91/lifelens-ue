@@ -1,0 +1,15 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>귀환 재생 대조</title><div id="status">Core 준비 중</div><script type="module">
+const arm=new URL(location.href).searchParams.get('arm');if(!['before','candidate'].includes(arm))throw Error('arm');const mod=await import('./'+arm+'/lifelens_core.js');
+const core=await mod.default({wasmBinary:await(await fetch(arm+'/lifelens_core.wasm')).arrayBuffer()});
+const b64=b=>{let a=[];for(let i=0;i<b.length;i+=8192)a.push(String.fromCharCode(...b.slice(i,i+8192)));return btoa(a.join(''))},hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(s),c=>c.charCodeAt(0))))).map(x=>x.toString(16).padStart(2,'0')).join('');
+window.test=async name=>{
+ const data=b64(new Uint8Array(await(await fetch('inputs/'+name)).arrayBuffer()));
+ const rows=[];function pos(w){const rs=JSON.parse(w.residentRuntimeJson()).residents;return rs.filter(z=>z.id==='1'||z.id==='7002').map(z=>({id:z.id,x:z.gridX,y:z.gridY,activity:z.activityLabel,returning:z.presentation.dependentEscortReturning??false}))}
+ for(const t of [0,1,2,10]){
+ const a=new core.LifeLensWebClient,b=new core.LifeLensWebClient;if(!a.restoreSnapshotBase64(data))throw Error('load');
+ a.runMinutes(t);const save=a.saveSnapshotBase64(),at=pos(a);if(!b.restoreSnapshotBase64(save))throw Error('reload');const res=b.saveSnapshotBase64(),ar=pos(b);
+ if(b.restoreSnapshotBase64('AAAA')||b.saveSnapshotBase64()!==res)throw Error('unsafe failure');
+ a.runMinutes(1);b.runMinutes(1);const live=a.saveSnapshotBase64(),split=b.saveSnapshotBase64();
+ rows.push({name,t,at,restored:ar,hash:await hash(save),restored_hash:await hash(res),next_hash:await hash(live),next_restored_hash:await hash(split),equal_now:save===res,equal_next:live===split,corrupt_rejected:true});a.delete();b.delete();
+ }document.getElementById('status').textContent=name+' 확인';return rows
+};window.ready=true;</script></html>

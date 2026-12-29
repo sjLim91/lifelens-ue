@@ -1,0 +1,13 @@
+fromFile minute=489 actor=1 pos=-44,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-44,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=0 origin=0,0 site=0 started=0 returning=0
+live minute=489 actor=1 pos=-44,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-44,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=489 actor=1 pos=-44,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-44,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 489 diff_after_only_replacing_escort=0
+live minute=490 actor=1 pos=-44,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-44,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=490 actor=1 pos=-44,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-44,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 490 diff_after_only_replacing_escort=0
+live minute=491 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=491 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 491 diff_after_only_replacing_escort=0
+live minute=492 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=492 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 492 diff_after_only_replacing_escort=0
