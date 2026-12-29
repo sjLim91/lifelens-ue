@@ -1,7 +1,7 @@
 name: G07 일반 macOS·Linux 실제 그래픽 드라이버에서 원화 토끼 휴식 검사
 on:
   push:
-    branches: ['validation/g07-1622-standard-graphics-drivers-20261226']
+    branches: ['validation/d11-native-rest-current-20261229']
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 477447c178e9893d4ba0f2ff62044f21764d92c8
+          ref: d2931a1d2bb63914e02473c31aeb8994461dd0ae
           path: candidate
           persist-credentials: false
           sparse-checkout: |
@@ -29,13 +29,19 @@ jobs:
             web/public/vendor/wildlife
       - uses: actions/checkout@v4
         with:
-          ref: 20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe
+          ref: 272157e0f89ef38947d4af5226d3691da0465fa3
           path: stock
           persist-credentials: false
           sparse-checkout: web/src
       - uses: actions/checkout@v4
         with:
           ref: d168433c97a1053a8ce42fea441fbaf395cbe40d
+          path: historical
+          persist-credentials: false
+          sparse-checkout: runtime
+      - uses: actions/checkout@v4
+        with:
+          ref: 42b46d678845bc05cc4683e8eecdf6a309bdea76
           path: archive
           persist-credentials: false
           sparse-checkout: runtime
@@ -45,17 +51,37 @@ jobs:
       - name: 기준·후보·공개 Core와 원본 입력 확인
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = 477447c178e9893d4ba0f2ff62044f21764d92c8
-          test "$(git -C stock rev-parse HEAD)" = 20a84722bd3ddd4a9b925c0ca20bbcf57cbe52fe
-          test "$(git -C archive rev-parse HEAD)" = d168433c97a1053a8ce42fea441fbaf395cbe40d
+          test "$(git -C candidate rev-parse HEAD)" = d2931a1d2bb63914e02473c31aeb8994461dd0ae
+          test "$(git -C stock rev-parse HEAD)" = 272157e0f89ef38947d4af5226d3691da0465fa3
+          test "$(git -C historical rev-parse HEAD)" = d168433c97a1053a8ce42fea441fbaf395cbe40d
+          test "$(git -C archive rev-parse HEAD)" = 42b46d678845bc05cc4683e8eecdf6a309bdea76
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = fdf6018cf8d1b03d2871976ee2f17e780fb8aa8d
+          (cd historical/runtime; shasum -a 256 -c SHA256SUMS.txt)
+          (cd archive/runtime; shasum -a 256 -c SHA256SUMS.txt)
+          mkdir -p current/historical
+          cp historical/runtime/lifelens_core.{js,wasm} current/historical/
           mkdir -p current/browser-evidence
           cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
-          (cd current; echo '0de1b3f1432f8af81ae474d1f138521956c8cfdd16952f8564ef4792d7d5a383  lifelens_core.wasm' | shasum -a 256 -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | shasum -a 256 -c)
+          (cd current; echo 'd030eb8cbd66ef45a022f834092a3f564d08b48b06bef521ad9fd17ebd637fc5  lifelens_core.wasm' | shasum -a 256 -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | shasum -a 256 -c)
           npm --prefix candidate/web ci --no-audit --no-fund --ignore-scripts
           ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
           mkdir -p current/vendor
           ln -s "$(pwd)/candidate/web/public/vendor/wildlife" current/vendor/wildlife
           echo 'cbe2586fc855df95d07f9bcb52f0d3d43c5b26081f14078941bfb88e1704beda  current/vendor/wildlife/hare-rigged.glb' | shasum -a 256 -c
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('current/index.html')
+          s=p.read_text()
+          a="mod=await init(),c=new mod.LifeLensWebClient();"
+          b="mod=await init(),old=await(await import('./historical/lifelens_core.js')).default(),c=new old.LifeLensWebClient();"
+          assert s.count(a)==1;s=s.replace(a,b)
+          a="if(!r.restoreSnapshotBase64(b64)||r.saveSnapshotBase64()!==b64)fail('restore');const raw=r.terrainWindowJson(-11,35,1);if(raw!==c.terrainWindowJson(-11,35,1))fail('terrain after restore');"
+          b="if(!r.restoreSnapshotBase64(b64))fail('cross-version restore');const canonical=r.saveSnapshotBase64(),round=new mod.LifeLensWebClient();if(!round.restoreSnapshotBase64(canonical)||round.saveSnapshotBase64()!==canonical||round.terrainWindowJson(-11,35,1)!==r.terrainWindowJson(-11,35,1))fail('current canonical restore');round.delete();const raw=r.terrainWindowJson(-11,35,1);"
+          assert s.count(a)==1;s=s.replace(a,b)
+          a="saves.push({m,a,sha256:await sha(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)))})"
+          b="saves.push({m,a,oldSha256:await sha(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))),canonicalSha256:await sha(Uint8Array.from(atob(canonical),c=>c.charCodeAt(0))),sourceUnchanged:canonical===b64})"
+          assert s.count(a)==1;p.write_text(s.replace(a,b))
+          PY
           python3 current/make-probe.py
       - name: 실제 Chromium 기본 보안·동일 카메라·이미지 원본
         run: |
@@ -81,7 +107,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: g07-native-hare-rest-${{ matrix.os }}
+          name: d11-mac-linux-current-hare-rest-${{ matrix.os }}
           path: |
             current/browser-evidence/
             current/chrome.log
