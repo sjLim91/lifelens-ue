@@ -1,32 +1,11 @@
 name: LifeLens Web WASM
 
 on:
-  pull_request:
-    branches: [ main ]
-    paths:
-      - 'Source/LifeLensCore/**'
-      - 'Clients/Web/**'
-      - 'Tools/build_web_client.py'
-      - 'Tools/verify_wasm_supplied_bytes.mjs'
-      - 'Tools/verify_wasm_founders.mjs'
-      - 'Tools/verify_wasm_causal_journal.mjs'
-      - 'Tools/verify_wasm_production_plan.mjs'
-      - 'Tools/validate_web_client_foundation.py'
-      - '.github/workflows/web-wasm.yml'
   push:
-    branches: [ main ]
-    paths:
-      - 'Source/LifeLensCore/**'
-      - 'Clients/Web/**'
-      - 'Tools/build_web_client.py'
-      - 'Tools/verify_wasm_supplied_bytes.mjs'
-      - 'Tools/verify_wasm_founders.mjs'
-      - 'Tools/verify_wasm_causal_journal.mjs'
-      - 'Tools/verify_wasm_production_plan.mjs'
-      - 'Tools/validate_web_client_foundation.py'
-      - '.github/workflows/web-wasm.yml'
-  workflow_dispatch:
-
+    branches: [verify/e14-1722-weather-20261229]
+permissions:
+  contents: read
+  actions: read
 jobs:
   wasm:
     runs-on: ubuntu-latest
@@ -34,6 +13,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ba3f1f1c59ec92971bf06a9679c2340ee2755a51
 
       - name: Install Emscripten
         run: |
@@ -133,3 +114,74 @@ jobs:
       - name: Validate Web foundation
         run: python Tools/validate_web_client_foundation.py
 
+
+      - name: Checkout evidence only
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: e14-qa-inputs
+          sparse-checkout: evidence/verify-e14-dec29
+      - name: Prepare QA runtime pairs and Chrome
+        run: |
+          mkdir e14-qa
+          cp e14-qa-inputs/evidence/verify-e14-dec29/* e14-qa/
+          cp -r Clients/Web/generated e14-qa/weather-candidate
+          python -m venv /tmp/e14-qa-python
+          /tmp/e14-qa-python/bin/pip install playwright
+          command -v google-chrome
+          google-chrome --version
+          echo E14_CHROME=$(command -v google-chrome) >> "$GITHUB_ENV"
+      - name: Download merge-parent runtime 18021848890
+        uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          path: e14-qa/merge-parent
+          github-token: ${{ github.token }}
+          run-id: 52227562031
+      - name: Download pr-candidate runtime 18022293742
+        uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          path: e14-qa/pr-candidate
+          github-token: ${{ github.token }}
+          run-id: 52228068680
+      - name: Download weather-base runtime 18060268390
+        uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          path: e14-qa/weather-base
+          github-token: ${{ github.token }}
+          run-id: 52321602410
+      - name: Product Chromium E14 controlled and natural settlement
+        working-directory: e14-qa
+        env:
+          E14_DAYS: 0,1,7,30,100
+        run: |
+          set -euo pipefail
+          sha256sum */lifelens_core.{js,wasm} | tee runtime.sha256
+          BASE=12e301062ecd867b32e0e285bbb9153dab335490 CAND=0626374095080fae1969b38c4fc4b0b74cbc49d1 /tmp/e14-qa-python/bin/python focused.py merge-parent pr-candidate old-focused | tee old-focused.log
+          BASE=4ced49fff4d075192193f9ba871fdb039c6bef65 CAND=ba3f1f1c59ec92971bf06a9679c2340ee2755a51 /tmp/e14-qa-python/bin/python focused.py weather-base weather-candidate latest-focused | tee latest-focused.log
+          BASE=4ced49fff4d075192193f9ba871fdb039c6bef65 CAND=ba3f1f1c59ec92971bf06a9679c2340ee2755a51 /tmp/e14-qa-python/bin/python verify_chromium.py weather-base weather-candidate latest-long | tee latest-long.log
+          python - <<'PY'
+          import json,collections
+          for f in ('old-focused','latest-focused','latest-long'):
+              raw=[json.loads(x) for x in open(f+'.jsonl')]; print(f,raw[0]); assert raw[0].get('size',[raw[0].get('width'),raw[0].get('height')])==[390,844] and raw[-1]=={'errors':[]}
+              rows=raw[1:-1]; assert all(all(r['restored']) for r in rows)
+              if f=='latest-long':
+                  assert len(rows)==15 and all(r['savedEqual'] and r['oneMinuteEqual'] and r['residentDTO'] and not r['mismatches'] for r in rows); print('natural saved/restore+1 pair',len(rows),'/15')
+              else:
+                  assert len(rows)==75 and all(r['save'] and r['sameNext'] and r['core'] for r in rows)
+                  seq=[r for r in rows if r['case']=='natural' and r['when']=='before'];print('archived Hunt token current matching opportunities',sum(r['token']==r['expectedToken'] and r['intent']=='Hunt' for r in seq),'of',len(seq));print('controlled+natural bytes and forward',len(rows),'/75')
+          PY
+      - name: Archive raw E14 browser checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: E14-1722-Chromium-controlled-natural
+          path: |
+            e14-qa/*.py
+            e14-qa/*.zip
+            e14-qa/*.bin
+            e14-qa/*.jsonl
+            e14-qa/*.log
+            e14-qa/*.sha256
