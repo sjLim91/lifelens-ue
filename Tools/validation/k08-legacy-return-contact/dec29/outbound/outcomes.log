@@ -1,0 +1,10 @@
+offset=-8 checkpoint=497 originalOwner=0 restoredOwner=7002 endMinute=521 liveUse=0 reloadUse=1 endSame=0
+offset=-3 checkpoint=487 originalOwner=0 restoredOwner=7002 endMinute=521 liveUse=0 reloadUse=1 endSame=0
+offset=-1 checkpoint=483 originalOwner=0 restoredOwner=7002 endMinute=521 liveUse=0 reloadUse=1 endSame=0
+offset=0 checkpoint=481 originalOwner=7002 restoredOwner=7002 endMinute=521 liveUse=1 reloadUse=1 endSame=1
+offset=1 checkpoint=481 originalOwner=0 restoredOwner=0 endMinute=521 liveUse=0 reloadUse=0 endSame=1
+offset=3 checkpoint=481 originalOwner=0 restoredOwner=0 endMinute=521 liveUse=0 reloadUse=0 endSame=1
+offset=8 checkpoint=481 originalOwner=0 restoredOwner=0 endMinute=521 liveUse=0 reloadUse=0 endSame=1
+near=0 ack=1 duplicate=0 originalOwner=7002 finalOwner=7002 beforeUse=0 afterUse=1 beforeChildX=-45 afterChildX=-45
+near=1 ack=1 duplicate=0 originalOwner=0 finalOwner=7002 beforeUse=0 afterUse=1 beforeChildX=-44 afterChildX=-45
+near=4 ack=0 duplicate=0 originalOwner=0 finalOwner=0 beforeUse=0 afterUse=0 beforeChildX=-41 afterChildX=-41
