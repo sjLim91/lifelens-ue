@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-29 13:00 KST — 단일 장부 기준 재개 등록
+
+- 전일 독립 6 세션 preview limit로 종료, 오늘 03:59 UTC 이후 가용 여부 실제 확인 예정. 최신 main 0758fbdf, 외부 K06 #1729 기존 공개 및 별도 신념 재생 담당 유지. #1179 최신8152018695, [재개 요청8145013736](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8145013736) 확인. 주 실행 ID P18/S12/E09/E14/C04/D09 각각 기존 원격 후보 및 파일 소유/완료 요건 재등록. I01 총괄 인수 후보. 실제 착수 기록 별도. #1725의 공식 증거를 최신 단일 장부 행에 재통합, MAIN 두 줄은 #1731에 이미 있어 중복하지 않음.
+
 ## 2026-12-29 00:11 KST — K06 동일 저장 장기 재생
 
 - [배정 #1728](https://github.com/sjLim91/lifelens-ue/pull/1728) → [제품 #1729](https://github.com/sjLim91/lifelens-ue/pull/1729) main `4ced49ff` → [공개 확인](https://github.com/sjLim91/lifelens-ue/actions/runs/52322172375/job/161819439955). 지정 3개 월드의 장기 재생 한 건 종료. [단일 장부 K06·감사](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#open-audit-20261227)에 전후·호환·공개 근거와 한계 기록. 재검증은 Release `build/test_founder_parity --long-jsonl > long.jsonl` 실행 후 `node Tools/verify_wasm_founders.mjs long.jsonl Clients/Web/generated --long` 사용. 남은 신념 가중치와 표시 동점은 별도 범위.
