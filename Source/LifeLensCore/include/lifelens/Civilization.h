@@ -199,14 +199,34 @@ inline bool consumePortableWater(Inventory& inventory,int quantity=1)
         quantity);
 }
 
+inline bool canRepresentCivilizationStockSelection(
+    const Inventory& inventory,
+    ItemKind kind,
+    MaterialKind material,
+    int incoming,
+    bool anyMaterial);
+
 inline bool transferPortableWater(
     Inventory& source,
     Inventory& target,
     int quantity)
 {
     if(quantity<=0) return true;
-    if(portableWaterCount(source)<quantity) return false;
-    if(source.count(
+    // Apply the existing stock representability boundary to both parts of
+    // the paired transfer before any count or inventory mutation. A full
+    // recipient must not lose its valid state or debit just the container.
+    if(!canRepresentCivilizationStockSelection(source,ItemKind::SimpleContainer,
+            MaterialKind::Unknown,0,true)
+       || !canRepresentCivilizationStockSelection(source,ItemKind::RawMaterial,
+            MaterialKind::Water,0,false)
+       || !canRepresentCivilizationStockSelection(target,ItemKind::SimpleContainer,
+            MaterialKind::Unknown,quantity,true)
+       || !canRepresentCivilizationStockSelection(target,ItemKind::RawMaterial,
+            MaterialKind::Water,quantity,false)) return false;
+    // Ordinary filled pairs alone can be transferred. Having the required
+    // real ordinary containers and raw Water already proves capacity; do not
+    // add unrelated personal structural carrier capacity to this count.
+    if(rawWaterUnitCount(source)<quantity || source.count(
             ItemKind::SimpleContainer,
             MaterialKind::Unknown,
             true)<quantity) return false;

@@ -1,4 +1,5 @@
 #include <iostream>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -38,6 +39,103 @@ static void addFilledWaterContainers(Inventory& inventory,int quantity)
         quantity,
         0.5,
         1.0});
+}
+
+
+static int checkPortableWaterRepresentability()
+{
+    constexpr int cap=std::numeric_limits<int>::max();
+    enum class Boundary { Both, Water, Container, Split, SourceSplit, ExactLimit, Normal };
+    const auto countWide=[](const Inventory& inventory,ItemKind kind,MaterialKind material,bool any){
+        std::int64_t result=0;
+        for(const auto& item:inventory.stacks())
+            if(item.kind==kind && (any || item.material==material)) result+=item.quantity;
+        return result;
+    };
+    const auto pairCounts=[&](const Inventory& inventory){
+        return std::pair{countWide(inventory,ItemKind::SimpleContainer,MaterialKind::Unknown,true),
+            countWide(inventory,ItemKind::RawMaterial,MaterialKind::Water,false)};
+    };
+    const auto setCounts=[](Inventory& inventory,int containers,int water,double quality=0.5){
+        inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,containers,quality,1.0});
+        inventory.add({ItemKind::RawMaterial,MaterialKind::Water,water,quality,1.0});
+    };
+    for(const bool retrieve:{false,true}){
+        for(const auto boundary:{Boundary::Both,Boundary::Water,Boundary::Container,
+                Boundary::Split,Boundary::SourceSplit,Boundary::ExactLimit,Boundary::Normal}){
+            Simulation sim(42,0,4);
+            sim.setupNewGame();
+            auto state=sim.captureSnapshot();
+            auto& actor=state.world.characters.front();
+            actor.civilization.inventory=Inventory{};
+            StorageSite storage;
+            storage.id=770;
+            storage.pos=state.runtime.at(actor.id).pos;
+            Inventory& source=retrieve ? storage.inventory : actor.civilization.inventory;
+            Inventory& target=retrieve ? actor.civilization.inventory : storage.inventory;
+            if(boundary==Boundary::SourceSplit){
+                setCounts(source,cap,cap);
+                setCounts(source,1,1,0.75); // representable individual stacks, not aggregate
+            }else setCounts(source,3,3);
+            switch(boundary){
+                case Boundary::Both: setCounts(target,cap,cap); break;
+                case Boundary::Water: setCounts(target,cap-1,cap); break;
+                case Boundary::Container: setCounts(target,cap,cap-1); break;
+                case Boundary::Split:
+                    setCounts(target,cap-1,cap-1);
+                    setCounts(target,1,1,0.75);
+                    break;
+                case Boundary::ExactLimit: setCounts(target,cap-1,cap-1); break;
+                case Boundary::SourceSplit:
+                case Boundary::Normal: setCounts(target,2,2); break;
+            }
+            const auto fromBefore=pairCounts(source);
+            const auto toBefore=pairCounts(target);
+            state.world.storageSites={storage};
+            std::vector<std::uint8_t> supported;
+            std::string error;
+            CHECK(encodeSimulationSnapshot(state,supported,&error));
+            SimulationStateSnapshot decoded;
+            CHECK(decodeSimulationSnapshot(supported,decoded,&error));
+            CHECK(sim.restoreSnapshot(decoded,&error));
+            std::vector<std::uint8_t> before;
+            CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),before,&error));
+            CHECK(before==supported);
+
+            auto& world=sim.world();
+            auto& resident=world.characters.front();
+            auto& depot=world.storageSites.front();
+            CivilizationUtilityDecision transfer;
+            transfer.intent=retrieve ? CivilizationIntent::Retrieve : CivilizationIntent::Store;
+            transfer.storage=depot.id;
+            transfer.item=ItemKind::RawMaterial;
+            transfer.material=MaterialKind::Water;
+            transfer.quantity=1;
+            const auto result=executeCivilizationDecisionAtPosition(world,resident,transfer,depot.pos);
+            const bool allowed=boundary==Boundary::ExactLimit || boundary==Boundary::Normal;
+            const auto fromAfter=pairCounts(retrieve?depot.inventory:resident.civilization.inventory);
+            const auto toAfter=pairCounts(retrieve?resident.civilization.inventory:depot.inventory);
+            const std::int64_t paid=allowed ? 1 : 0;
+            std::cout<<"paired water "<<(retrieve?"retrieve":"store")<<" case="
+                <<static_cast<int>(boundary)<<" source="<<fromBefore.first<<"/"<<fromBefore.second
+                <<" target="<<toBefore.first<<"/"<<toBefore.second
+                <<" paid="<<result.event.quantity<<std::endl;
+            CHECK(result.success==allowed && result.executed==allowed);
+            CHECK(result.event.quantity==paid);
+            CHECK(fromAfter.first==fromBefore.first-paid && fromAfter.second==fromBefore.second-paid);
+            CHECK(toAfter.first==toBefore.first+paid && toAfter.second==toBefore.second+paid);
+            std::vector<std::uint8_t> after;
+            CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),after,&error));
+            if(!allowed) CHECK(after==before);
+            CHECK(decodeSimulationSnapshot(after,decoded,&error));
+            Simulation restored(1);
+            CHECK(restored.restoreSnapshot(decoded,&error));
+            std::vector<std::uint8_t> roundtrip;
+            CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),roundtrip,&error));
+            CHECK(roundtrip==after);
+        }
+    }
+    return 0;
 }
 
 static bool hasLiveWaterNode(const World& world)
@@ -176,6 +274,7 @@ static int checkEmergencyWaterSettlement()
 
 int main()
 {
+    CHECK(checkPortableWaterRepresentability()==0);
     CHECK(checkEmergencyWaterSettlement()==0);
     Simulation simulation(640041,910021);
     simulation.setupNewGame();
