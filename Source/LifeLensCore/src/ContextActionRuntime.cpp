@@ -248,6 +248,11 @@ bool Simulation::completeContextAction(
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::ToiletAssist
        &&pending.sanitationSiteId!=0 &&pending.civilization.quantity==2){
+        // A destination ACK is not evidence that the child was picked up.
+        if(runtime.dependentEscort.child!=pending.parentingTarget){
+            cancelOwnedContext(runtime,0);
+            return false;
+        }
         auto child=runtime_.find(pending.parentingTarget);
         if(child==runtime_.end() ||!sameGridPosition(resolvedPosition,pending.targetPos))
             return false;
