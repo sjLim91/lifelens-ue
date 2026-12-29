@@ -6111,9 +6111,25 @@ void Simulation::step(){
                 stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes,
                     &compatibilityPosition);
         }else{
+            // Stock is live, but a generated patch owns its position. Keep
+            // only real discrepancies for this day's settlement; never
+            // rewrite a cached save coordinate or pay at a remote cache.
+            GeneratedResourceCompatibilityPositions displaced;
+            if(!world_.wildlifePopulations.empty()){
+                for(const auto& node:world_.resourceNodes){
+                    if(node.id==0 || (node.material!=MaterialKind::PlantFood
+                       &&node.material!=MaterialKind::Fiber &&node.material!=MaterialKind::Wood))continue;
+                    const auto* patch=findGeneratedNaturalResourcePatch(world_,node);
+                    if(patch && !sameGridPos(node.pos,patch->pos))
+                        displaced.try_emplace(node.id,patch);
+                }
+            }
+            const WildlifePlantPosition feedingPosition=[&](const ResourceNode& node){
+                return generatedResourceCompatibilityPosition(node,displaced);
+            };
             for(auto& population:world_.wildlifePopulations)
                 stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes,
-                    &compatibilityPosition);
+                    displaced.empty()?nullptr:&feedingPosition);
         }
     }
     if(world_.minute%(24*60)==0){

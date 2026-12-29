@@ -428,9 +428,68 @@ static void verifyNonOriginPlantOwnerAfterRestore()
     assert(std::abs(result.flower01-expected)<1e-12);
 }
 
+static void verifyMidnightFeedingUsesActualPlantPosition()
+{
+    constexpr ChunkCoord habitat{26,27};
+    constexpr GridPos actual{846,870};
+    constexpr ResourceNodeId plantId=8830580813408763938ULL;
+    auto run=[&](bool remote,bool stale){
+        Simulation setup{77,0,4};
+        auto& world=setup.world();
+        world.minute=1439;
+        world.resourceNodes.clear();
+        world.wildlifeEnabled=true;
+        world.materializeNaturalChunk(habitat);
+        auto& population=world.wildlifePopulations.front();
+        population.animals.clear();
+        auto deer=wildlifeCreateAnimal(population,WildlifeSpecies::Deer,true);
+        deer.hunger01=0.5;
+        deer.position=actual;
+        const auto land=wildlifeLandAdmission(population);
+        if(remote){
+            const auto origin=chunkOriginGrid(habitat);
+            bool found=false;
+            for(int y=0;y<WildlifeCellsPerChunk && !found;++y){
+                for(int x=0;x<WildlifeCellsPerChunk;++x){
+                    const GridPos pos{origin.x+x,origin.y+y};
+                    if(std::abs(pos.x-actual.x)+std::abs(pos.y-actual.y)>6 && land.allows(pos)){
+                        deer.position=pos;found=true;break;
+                    }
+                }
+            }
+            assert(found);
+        }
+        population.animals.push_back(deer);
+        const GridPos cache=stale ? (remote?deer.position:GridPos{80,80}) : actual;
+        for(auto& node:world.resourceNodes){
+            if(node.id==plantId){node.quantity=70;node.pos=cache;}
+            else if(node.material==MaterialKind::PlantFood || node.material==MaterialKind::Fiber
+                    || node.material==MaterialKind::Wood){assert(node.trees.empty());node.quantity=0;}
+        }
+        std::vector<std::uint8_t> bytes;
+        assert(encodeSimulationSnapshot(setup.captureSnapshot(),bytes));
+        SimulationStateSnapshot state;
+        assert(decodeSimulationSnapshot(bytes,state));
+        Simulation restored{77,0,4};
+        assert(restored.restoreSnapshot(state));
+        restored.step();
+        const auto& w=restored.world();
+        const auto node=std::find_if(w.resourceNodes.begin(),w.resourceNodes.end(),
+            [&](const auto& item){return item.id==plantId;});
+        assert(w.minute==1440 && node!=w.resourceNodes.end() && sameGridPos(node->pos,cache));
+        assert(w.wildlifePopulations.front().animals.front().id==deer.id);
+        return std::make_pair(node->quantity,w.wildlifePopulations.front().animals.front().hunger01);
+    };
+    const auto near=run(false,false),far=run(true,false);
+    assert(near.first+3==far.first && near.second<0.5 && far.second>0.5);
+    assert(run(false,true)==near && "a displaced cache must not prevent real feeding");
+    assert(run(true,true)==far && "a cache alone must never pay an animal");
+}
+
 int main()
 {
     verifyNonOriginPlantOwnerAfterRestore();
+    verifyMidnightFeedingUsesActualPlantPosition();
     verifySameTickPlantTemperatureReuse();
     verifyCompatibilityPlantIdentityPrecedence();
     verifyLegacyPlantClimateAfterHarvest();
