@@ -1,0 +1,78 @@
+name: P11 실제 P18·P02 결합 · 긴급기상·자연 3시드 회귀
+on:
+  push:
+    branches: ['validation/p11-1743-bed-outcome-20261229']
+    paths: ['.github/workflows/p11-1743-current-integration.yml']
+permissions: {contents: read}
+jobs:
+  combined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 19a7d67aac0521a97a5f940ef2fdaf170693aa79, fetch-depth: 2, path: src, persist-credentials: false, sparse-checkout: 'Source/LifeLensCore'}
+      - uses: actions/checkout@v4
+        with: {ref: ccfc557422b17481d2e60c2e436e7ea5be3a1ba6, fetch-depth: 2, path: p02, persist-credentials: false, sparse-checkout: 'Source/LifeLensCore'}
+      - uses: actions/checkout@v4
+        with: {ref: 96f46d561e2ab1bea22903ce5efa39a1638d15b5, fetch-depth: 2, path: p11, persist-credentials: false, sparse-checkout: 'Source/LifeLensCore'}
+      - name: 실제 배변 수정 본선에 동일 P02·P11 등록 회귀 적용, P11 원본 실패 확인
+        run: |
+          set -euo pipefail
+          mkdir -p proof/{base,candidate}
+          s=Source/LifeLensCore; sim=$s/src/Simulation.cpp
+          test "$(git -C src rev-parse HEAD)" = 19a7d67aac0521a97a5f940ef2fdaf170693aa79
+          test "$(git -C p02 rev-parse HEAD)" = ccfc557422b17481d2e60c2e436e7ea5be3a1ba6
+          test "$(git -C p11 rev-parse HEAD)" = 96f46d561e2ab1bea22903ce5efa39a1638d15b5
+          test "$(git hash-object src/$sim)" = b25626365bc76d1d6c969f24b2f00ed0da15ff6b
+          for arm in p02 p11; do git -C $arm diff HEAD^ HEAD -- "$sim" >"proof/$arm.patch"; test -s "proof/$arm.patch"; done
+          git -C src apply "$PWD/proof/p02.patch"
+          test "$(git hash-object src/$sim)" = 36e5ebabb3c505b6f9c01b134bc0c118af0d6045
+          for pair in p02:test_early_survival p11:test_sleep_environment; do arm=${pair%:*}; target=${pair#*:}; t=$s/tests/$target.cpp; test "$(git -C $arm rev-parse HEAD^:$t)" = "$(git hash-object src/$t)"; cp $arm/$t src/$t; done
+          cmake -S "src/$s" -B /tmp/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/build --target test_sleep_environment test_early_survival test_dependent_escort_continuation -j2
+          ctest --test-dir /tmp/build --output-on-failure -R '^test_(early_survival|dependent_escort_continuation)$' | tee proof/base/valid.log
+          set +e; /tmp/build/test_sleep_environment > proof/base/expected-red.log 2>&1; rc=$?; set -e
+          cat proof/base/expected-red.log; echo "$rc" | tee proof/base/red.exit
+          test "$rc" = 134; grep -F 'completed+(paid||legacy||unrelated)' proof/base/expected-red.log
+          cat > proof/natural.cpp <<'CPP'
+          #include "lifelens/Simulation.h"
+          #include "lifelens/SimulationSnapshotCodec.h"
+          #include <algorithm>
+          #include <fstream>
+          #include <iostream>
+          #include <stdexcept>
+          using namespace lifelens;
+          int main(int argc,char** argv){if(argc!=2)return 1;for(auto seed:{17u,4242001u,874213954u}){
+            Simulation s(seed,0,4);s.setupNewGame();unsigned done=0;
+            for(auto at:{1440u,10080u,43200u,144000u}){while(done<at){s.step();done++;}
+              std::vector<uint8_t> bytes,reopened;SimulationStateSnapshot state;
+              if(!encodeSimulationSnapshot(s.captureSnapshot(),bytes)||!decodeSimulationSnapshot(bytes,state))throw std::runtime_error("codec");
+              Simulation r(seed,0,4);if(!r.restoreSnapshot(state)||!encodeSimulationSnapshot(r.captureSnapshot(),reopened)||bytes!=reopened)throw std::runtime_error("reload");
+              std::string prefix=std::string(argv[1])+"/"+std::to_string(seed)+"-"+std::to_string(at);
+              std::ofstream f(prefix+".bin",std::ios::binary);f.write((const char*)bytes.data(),bytes.size());f.close();
+              auto alive=std::count_if(s.world().characters.begin(),s.world().characters.end(),[](const auto& c){return c.alive;});
+              std::cout<<seed<<","<<at<<","<<s.world().minute<<","<<alive<<","<<bytes.size()<<"\n";
+              s.step();r.step();done++;std::vector<uint8_t> a,b;
+              if(!encodeSimulationSnapshot(s.captureSnapshot(),a)||!encodeSimulationSnapshot(r.captureSnapshot(),b)||a!=b)throw std::runtime_error("next-minute");
+            }
+          } }
+          CPP
+          g++ -std=c++17 -O2 -ffp-contract=off -I"src/$s/include" proof/natural.cpp /tmp/build/liblifelens_core.a -o /tmp/base-natural
+          /tmp/base-natural proof/base | tee proof/base/natural.csv
+      - name: 같은 본선에 P11만 적용, 세 회귀와 실제 자연·저장 대조
+        run: |
+          set -euo pipefail
+          s=Source/LifeLensCore; sim=$s/src/Simulation.cpp
+          git -C src apply "$PWD/proof/p11.patch"
+          test "$(git hash-object src/$sim)" = 59a882778efa2dd48aa5c3daf9a76c02acf662da
+          cmake --build /tmp/build --target test_sleep_environment test_early_survival test_dependent_escort_continuation test_sleep_saturation_recovery -j2
+          ctest --test-dir /tmp/build --output-on-failure -R '^test_(sleep_environment|early_survival|dependent_escort_continuation|sleep_saturation_recovery)$' | tee proof/candidate/green.log
+          g++ -std=c++17 -O2 -ffp-contract=off -I"src/$s/include" proof/natural.cpp /tmp/build/liblifelens_core.a -o /tmp/candidate-natural
+          /tmp/candidate-natural proof/candidate | tee proof/candidate/natural.csv
+          (cd proof/base && sha256sum *.bin) >proof/base.sha256
+          (cd proof/candidate && sha256sum *.bin) >proof/candidate.sha256
+          diff -u proof/base.sha256 proof/candidate.sha256
+          test "$(wc -l <proof/candidate.sha256)" = 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: p11-p02-p18-actual-19a7-20261229, path: proof/, retention-days: 30}
