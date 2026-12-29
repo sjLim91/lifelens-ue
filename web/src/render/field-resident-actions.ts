@@ -112,6 +112,24 @@ export function reservedConsumptionStage(resident:Resident,objects?:WorldObjects
   return firstTick?'pending':'ongoing';
 }
 
+/** A physical object's stated kind and contact cell belong to the same
+ * authoritative resident observation, unlike the slower world-object cache.
+ * Only contradictions in that resident observation can suppress the pose
+ * here; keep all established handling of unknown/cached reservation facts. */
+function blocksFieldObjectConsumption(resident:Resident,p:ResidentPresentationDirective,
+  objects?:WorldObjectsPayload):boolean {
+  if(reservedConsumptionStage(resident,objects)==='pending')return true;
+  if(p.hasObjectTarget!==true||p.directNaturalWaterSource===true)return false;
+  const expected=p.physicalGoal==='Eat'?'Fridge':'Sink';
+  if(typeof p.objectKind==='string'&&['Bed','Toilet','Sink','Fridge','Chair','Table','Sofa'].includes(p.objectKind)
+    &&p.objectKind!==expected)return true;
+  return p.hasTargetGrid===true&&Number.isSafeInteger(p.targetGridX)
+    &&Number.isSafeInteger(p.targetGridY)
+    &&resident.hasPosition===true&&Number.isSafeInteger(resident.gridX)
+    &&Number.isSafeInteger(resident.gridY)
+    &&(resident.gridX!==p.targetGridX||resident.gridY!==p.targetGridY);
+}
+
 const none:FieldResidentAction={pose:'idle',tool:null};
 /** Core event/phase only: no simulated items, no promised outcomes. */
 export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload):FieldResidentAction {
@@ -122,9 +140,9 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
       case 'Sleep':return {pose:'sleep',tool:null};
       case 'Eat':
       case 'Drink':
-        if(reservedConsumptionStage(resident,objects)==='pending')return none;
+        if(blocksFieldObjectConsumption(resident,p,objects))return none;
         return {pose:p.physicalGoal==='Drink'?'drink':'eat',tool:null};
-      case 'Wash':return reservedConsumptionStage(resident,objects)==='pending'?none:{pose:'wash',tool:null};
+      case 'Wash':return blocksFieldObjectConsumption(resident,p,objects)?none:{pose:'wash',tool:null};
       case 'UseToilet':return allowsFieldSanitationPose(resident,p,x,y,objects) ? {pose:'restLow',tool:null} : none;
       default:return none;
     }
