@@ -1,0 +1,12 @@
+{
+ "schema": 8,
+ "native_sha": "59e1c5e13e6fb4a68274b4919d64e67947867d6f3a21461e849061c6da28c7c7",
+ "web_sha": "2ed69ac41c4a1612b9cb0dcdf83c0d1020f6b4ee17af419d8977ce4a14506ac4",
+ "identical_prefix_bytes": 28,
+ "native_rng_length": 6346,
+ "web_rng_length": 6342,
+ "identical_rng_words": 312,
+ "native_cursor": 312,
+ "identical_post_rng_bytes": 14419,
+ "post_rng_sha": "151f1e2df50e7d9a4d51e925d55a24d8db5d840f76f66efb97ec60cde1b737d0"
+}

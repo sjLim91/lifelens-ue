@@ -1,0 +1,12 @@
+{
+ "raw_native": "59e1c5e13e6fb4a68274b4919d64e67947867d6f3a21461e849061c6da28c7c7",
+ "raw_wasm": "2ed69ac41c4a1612b9cb0dcdf83c0d1020f6b4ee17af419d8977ce4a14506ac4",
+ "raw_native_size": 20797,
+ "raw_wasm_size": 20793,
+ "actual_chromium": "2ed69ac41c4a1612b9cb0dcdf83c0d1020f6b4ee17af419d8977ce4a14506ac4",
+ "web_from_native": "7bda14d4e3e23ca74bc3ebff7688913765f444350ad205bc147148d3db3e13ff",
+ "web_from_web": "7bda14d4e3e23ca74bc3ebff7688913765f444350ad205bc147148d3db3e13ff",
+ "web_from_native_size": 20846,
+ "web_from_web_size": 20846,
+ "equal_symmetric": true
+}

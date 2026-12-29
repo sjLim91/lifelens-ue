@@ -1,0 +1,81 @@
+--- a/Source/LifeLensCore/src/SimulationSnapshot.cpp
++++ b/Source/LifeLensCore/src/SimulationSnapshot.cpp
+@@ -378,30 +378,29 @@ bool Simulation::restoreSnapshot(const SimulationStateSnapshot& snapshot,std::st
+         target.dependentEscort=source.dependentEscort;
+         target.dependentRest=source.dependentRest;
+         const auto& legacy=source.pendingContext;
+-        const auto legacyChild=snapshot.runtime.find(legacy.parentingTarget);
+-        bool unclaimed=true;
+-        for(const auto& other:snapshot.runtime){
+-            if(other.first==item.first)continue;
+-            const auto& otherPending=other.second.pendingContext;
+-            if(other.second.dependentEscort.child==legacy.parentingTarget
+-               ||(other.first<item.first
+-                   &&otherPending.kind==ContextActionKind::Parenting
+-                   &&otherPending.parentingAction==ParentingAction::ToiletAssist
+-                   &&otherPending.parentingTarget==legacy.parentingTarget
+-                   &&otherPending.sanitationSiteId!=0
+-                   &&otherPending.civilization.hasFacilityTarget))
+-                unclaimed=false;
+-        }
+         if(!target.dependentEscort.active()
+            &&legacy.kind==ContextActionKind::Parenting
+            &&legacy.parentingAction==ParentingAction::ToiletAssist
+-           &&legacy.sanitationSiteId!=0 &&legacy.civilization.hasFacilityTarget
+-           &&legacyChild!=snapshot.runtime.end() &&unclaimed
+-           &&legacyChild->second.pos.x==source.pos.x
+-           &&legacyChild->second.pos.y==source.pos.y){
+-            target.dependentEscort={legacy.parentingTarget,
+-                legacy.civilization.facilityTargetPos,legacy.sanitationSiteId,
+-                legacy.issuedMinute,legacy.civilization.quantity==2};
++           &&legacy.sanitationSiteId!=0 &&legacy.civilization.hasFacilityTarget){
++            const auto child=snapshot.runtime.find(legacy.parentingTarget);
++            if(child!=snapshot.runtime.end() && child->second.pos.x==source.pos.x
++               && child->second.pos.y==source.pos.y){
++                // Only an eligible legacy pickup needs the ownership contest.
++                const bool claimed=std::any_of(snapshot.runtime.begin(),snapshot.runtime.end(),
++                    [&](const auto& other){
++                        if(other.first==item.first)return false;
++                        const auto& p=other.second.pendingContext;
++                        return other.second.dependentEscort.child==legacy.parentingTarget
++                            ||(other.first<item.first && p.kind==ContextActionKind::Parenting
++                               && p.parentingAction==ParentingAction::ToiletAssist
++                               && p.parentingTarget==legacy.parentingTarget
++                               && p.sanitationSiteId!=0 && p.civilization.hasFacilityTarget);
++                    });
++                if(!claimed)
++                    target.dependentEscort={legacy.parentingTarget,
++                        legacy.civilization.facilityTargetPos,legacy.sanitationSiteId,
++                        legacy.issuedMinute,legacy.civilization.quantity==2};
++            }
+         }
+         target.navigationRoute=source.navigationRoute;
+         target.navigationRouteIndex=source.navigationRouteIndex;
+--- a/Source/LifeLensCore/tests/test_dependent_escort_continuation.cpp
++++ b/Source/LifeLensCore/tests/test_dependent_escort_continuation.cpp
+@@ -930,6 +930,24 @@ int main(){
+     Simulation upgraded(50505);CHECK(upgraded.restoreSnapshot(decoded));
+     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.returning);
++    // No historical escort is invented at a distance. Two co-located legacy
++    // claims keep exactly the previous lower-actor-ID tie break.
++    {
++        auto remote=decoded;
++        ++remote.runtime.at(escortParent).pos.x;
++        Simulation copy(50505);CHECK(copy.restoreSnapshot(remote));
++        CHECK(!copy.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
++        auto pair=decoded;
++        for(auto& c:pair.world.characters)if(c.id==escortOtherParent)c.alive=true;
++        auto& rival=pair.runtime.at(escortOtherParent);
++        rival.pos=pair.runtime.at(escortedChild.id).pos;
++        rival.pendingContext=pair.runtime.at(escortParent).pendingContext;
++        rival.pendingContext.token=pair.nextContextActionToken++;
++        CHECK(copy.restoreSnapshot(pair));
++        const auto state=copy.captureSnapshot();
++        CHECK(state.runtime.at(std::min(escortParent,escortOtherParent)).dependentEscort.child==escortedChild.id);
++        CHECK(!state.runtime.at(std::max(escortParent,escortOtherParent)).dependentEscort.active());
++    }
+     // Survival preemption also preserves a return already underway.
+     findCharacter(upgraded,escortParent)->needs.thirst=0.99;
+     upgraded.step();
+
