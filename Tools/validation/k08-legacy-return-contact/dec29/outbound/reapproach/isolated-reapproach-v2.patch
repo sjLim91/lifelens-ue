@@ -1,0 +1,87 @@
+--- a/Source/LifeLensCore/src/Simulation.cpp
++++ b/Source/LifeLensCore/src/Simulation.cpp
+@@ -1695,6 +1695,21 @@
+                     clearNavigation(runtime);
+                     return false;
+                 }
++                // A legacy site token alone is not a physical pickup.
++                // Reuse the actual child-approach phase, except where both
++                // participants can already lawfully settle at the real site.
++                if(!runtime.dependentEscort.active()
++                   &&pending.civilization.hasFacilityTarget
++                   &&pending.civilization.quantity==0
++                   &&!(sameGridPos(runtime.pos,site->pos)
++                       &&contextActionNearTarget(runtime.pos,childRuntime->second.pos,1))){
++                    pending.sanitationSiteId=0;
++                    pending.hasSpatialTarget=true;
++                    pending.targetPos=childRuntime->second.pos;
++                    // Leave unrelated navigation intact: advanceNavigation
++                    // refreshes its own target/radius when it next runs.
++                    return false;
++                }
+                 pending.hasSpatialTarget=true;
+                 pending.targetPos=site->pos;
+                 target=site->pos;
+@@ -1747,10 +1762,9 @@
+            && pending.sanitationSiteId!=0){
+             const auto childRuntime=runtime_.find(pending.parentingTarget);
+             if(childRuntime==runtime_.end()) return false;
+-            // The child accompanies the caregiver through the same Core path.
+-            // This is deliberately one runtime step at a time; no waste or
+-            // dependent is teleported to the sanitation site.
+-            setEscortedDependentPosition(childRuntime->second,runtime.pos);
++            // Only actual custody allows the caregiver to transport the child.
++            if(runtime.dependentEscort.child==pending.parentingTarget)
++                setEscortedDependentPosition(childRuntime->second,runtime.pos);
+         }
+ 
+         if(!arrived) return false;
+--- a/Source/LifeLensCore/tests/test_dependent_escort_continuation.cpp
++++ b/Source/LifeLensCore/tests/test_dependent_escort_continuation.cpp
+@@ -800,6 +800,46 @@
+     CHECK(outboundPose.parentingAction==ParentingAction::ToiletAssist);
+     CHECK(!outboundPose.dependentEscortReturning);
+     const auto outbound=escorted.captureSnapshot();
++    // A legacy site token without physical custody must reacquire the child.
++    // Saving while the adult crosses their cell cannot create a second history.
++    for(const int offset:{-3,0,3}){
++        auto input=outbound;
++        auto& carrier=input.runtime.at(escortParent);
++        carrier.dependentEscort.clear();
++        carrier.pos.x+=offset;
++        Simulation live(50505);
++        CHECK(live.restoreSnapshot(input));
++        bool used=false,pickedUp=false;
++        for(int i=0;i<32;++i){
++            const auto old=live.captureSnapshot();
++            const auto& before=old.runtime.at(escortParent);
++            const auto originalChild=old.runtime.at(escortedChild.id).pos;
++            std::vector<std::uint8_t> saved,direct,replayed;
++            SimulationStateSnapshot decoded;
++            CHECK(encodeSimulationSnapshot(old,saved));
++            CHECK(decodeSimulationSnapshot(saved,decoded));
++            Simulation resumed(50505);
++            CHECK(resumed.restoreSnapshot(decoded));
++            CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayed));
++            CHECK(saved==replayed);
++            live.step();resumed.step();
++            const auto next=live.captureSnapshot();
++            const auto& carrierNext=next.runtime.at(escortParent);
++            if(!before.dependentEscort.active()){
++                const auto childNext=next.runtime.at(escortedChild.id).pos;
++                if(carrierNext.dependentEscort.child==escortedChild.id)
++                    CHECK(contextActionNearTarget(carrierNext.pos,originalChild,1));
++                else CHECK(sameGridPos(childNext,originalChild));
++            }
++            pickedUp|=carrierNext.dependentEscort.child==escortedChild.id;
++            used|=next.world.primitiveSanitationSites.front().useCount==1;
++            CHECK(next.world.primitiveSanitationSites.front().useCount<=1);
++            CHECK(encodeSimulationSnapshot(next,direct));
++            CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayed));
++            CHECK(direct==replayed);
++        }
++        CHECK(pickedUp &&used);
++    }
+     // A real critical need interrupts outbound care, but never its escort obligation.
+     findCharacter(escorted,escortParent)->needs.thirst=0.99;
+     escorted.step();

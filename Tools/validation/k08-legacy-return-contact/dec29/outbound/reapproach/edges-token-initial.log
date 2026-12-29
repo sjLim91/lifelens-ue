@@ -1,0 +1,11 @@
+standard originalOwn=0 firstOwn=495 firstUse=495 originalOrReissuedWhenOwn=1 actor1TokenAtFirstUse=1 siteUser=-1 ownedChildAlive=1 ownedChildStage=0 totalUse=1 mismatched=13 no_owner_child_position_changed=7
+dead-child originalOwn=0 firstOwn=-1 firstUse=-1 originalOrReissuedWhenOwn=-1 actor1TokenAtFirstUse=-1 siteUser=-1 ownedChildAlive=-1 ownedChildStage=-1 totalUse=0 mismatched=13 no_owner_child_position_changed=8
+other-parent-alive originalOwn=0 firstOwn=-1 firstUse=497 originalOrReissuedWhenOwn=-1 actor1TokenAtFirstUse=0 siteUser=-1 ownedChildAlive=-1 ownedChildStage=-1 totalUse=1 mismatched=7 no_owner_child_position_changed=11
+expired originalOwn=0 firstOwn=489 firstUse=499 originalOrReissuedWhenOwn=2 actor1TokenAtFirstUse=2 siteUser=-1 ownedChildAlive=1 ownedChildStage=0 totalUse=1 mismatched=0 no_owner_child_position_changed=0
+retired-child originalOwn=0 firstOwn=-1 firstUse=494 originalOrReissuedWhenOwn=-1 actor1TokenAtFirstUse=2 siteUser=-1 ownedChildAlive=-1 ownedChildStage=-1 totalUse=1 mismatched=0 no_owner_child_position_changed=13
+competing-child originalOwn=0 firstOwn=489 firstUse=499 originalOrReissuedWhenOwn=2 actor1TokenAtFirstUse=2 siteUser=-1 ownedChildAlive=1 ownedChildStage=0 totalUse=1 mismatched=0 no_owner_child_position_changed=0
+onsite0 originalOwn=7002 firstOwn=482 firstUse=482 originalOrReissuedWhenOwn=1 actor1TokenAtFirstUse=1 siteUser=-1 ownedChildAlive=1 ownedChildStage=0 totalUse=1 mismatched=0 no_owner_child_position_changed=0
+onsite1 originalOwn=0 firstOwn=482 firstUse=482 originalOrReissuedWhenOwn=1 actor1TokenAtFirstUse=1 siteUser=-1 ownedChildAlive=1 ownedChildStage=0 totalUse=1 mismatched=0 no_owner_child_position_changed=0
+onsite4 originalOwn=0 firstOwn=482 firstUse=482 originalOrReissuedWhenOwn=1 actor1TokenAtFirstUse=1 siteUser=-1 ownedChildAlive=1 ownedChildStage=0 totalUse=1 mismatched=0 no_owner_child_position_changed=0
+near-site-cross originalOwn=0 firstOwn=491 firstUse=491 originalOrReissuedWhenOwn=1 actor1TokenAtFirstUse=1 siteUser=-1 ownedChildAlive=1 ownedChildStage=0 totalUse=1 mismatched=9 no_owner_child_position_changed=5
+same-cell originalOwn=7002 firstOwn=482 firstUse=489 originalOrReissuedWhenOwn=1 actor1TokenAtFirstUse=1 siteUser=-1 ownedChildAlive=1 ownedChildStage=0 totalUse=1 mismatched=0 no_owner_child_position_changed=0

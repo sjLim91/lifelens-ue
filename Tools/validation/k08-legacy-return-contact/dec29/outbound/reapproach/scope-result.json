@@ -1,0 +1,107 @@
+{
+ "disposition": "HOLD; no product commit, no new policy, no merge, no deploy",
+ "base": "a6984a2160bb7128fc21e21a42f155e84478e4d4",
+ "source_sha": [
+  [
+   "Source/LifeLensCore/src/Simulation.cpp",
+   "f8cec41b9167769eadd4927b61cb57d931e0976f"
+  ],
+  [
+   "Source/LifeLensCore/tests/test_dependent_escort_continuation.cpp",
+   "d466667cea8bedf629c9821fe5110f645c7e7799"
+  ]
+ ],
+ "inputs": [
+  [
+   "offset-8.bin",
+   "4a317c3b2b2d7b1c8bdb2cee6a17587f5263a57599cab9a1c75ef11f2d42ff5f"
+  ],
+  [
+   "offset-3.bin",
+   "4f8bb626dc47fc1af788bbb2d9659b74dfde665276cb8c97f6856b77e0f0ab91"
+  ],
+  [
+   "offset-1.bin",
+   "b41f42eefc2d7e51422dd0040edc94aa48b8a609b3a4c77267fd869980fecd96"
+  ],
+  [
+   "offset0.bin",
+   "607bf2e56c4fe6f7092b19e0b59ac5e06aecfbc4ecb2cbb8738bb1d3b864a4a8"
+  ],
+  [
+   "offset1.bin",
+   "ec03621a8df6fc61dbf9e5598d064381db0c21967c011dd228523252b7846d36"
+  ],
+  [
+   "offset3.bin",
+   "8cfeda2162e31717e3b6a5ae025b0d09a5a559d9cc1f6cab8a5e4ad2628215a5"
+  ],
+  [
+   "offset8.bin",
+   "d4c013d90db35e13685ac6dce32757f7d1e568712064f1783d34e16c93f7ad57"
+  ]
+ ],
+ "checkpoint_total": 280,
+ "same_now": 280,
+ "same_next": 280,
+ "negative_controls": {
+  "dead-child": {
+   "baseline": {
+    "originalOwn": "0",
+    "firstOwn": "-1",
+    "firstUse": "-1",
+    "originalOrReissuedWhenOwn": "-1",
+    "actor1TokenAtFirstUse": "-1",
+    "siteUser": "-1",
+    "ownedChildAlive": "-1",
+    "ownedChildStage": "-1",
+    "totalUse": "0",
+    "mismatched": "13",
+    "no_owner_child_position_changed": "8"
+   },
+   "candidate": {
+    "originalOwn": "0",
+    "firstOwn": "485",
+    "firstUse": "-1",
+    "originalOrReissuedWhenOwn": "1",
+    "actor1TokenAtFirstUse": "-1",
+    "siteUser": "-1",
+    "ownedChildAlive": "0",
+    "ownedChildStage": "0",
+    "totalUse": "0",
+    "mismatched": "0",
+    "no_owner_child_position_changed": "0"
+   },
+   "meaning": "New physical custody of child by original token despite later settlement rejection; not a permitted consequence."
+  },
+  "other-parent-alive": {
+   "baseline": {
+    "originalOwn": "0",
+    "firstOwn": "-1",
+    "firstUse": "497",
+    "originalOrReissuedWhenOwn": "-1",
+    "actor1TokenAtFirstUse": "0",
+    "siteUser": "-1",
+    "ownedChildAlive": "-1",
+    "ownedChildStage": "-1",
+    "totalUse": "1",
+    "mismatched": "7",
+    "no_owner_child_position_changed": "11"
+   },
+   "candidate": {
+    "originalOwn": "0",
+    "firstOwn": "485",
+    "firstUse": "-1",
+    "originalOrReissuedWhenOwn": "1",
+    "actor1TokenAtFirstUse": "-1",
+    "siteUser": "-1",
+    "ownedChildAlive": "1",
+    "ownedChildStage": "0",
+    "totalUse": "0",
+    "mismatched": "0",
+    "no_owner_child_position_changed": "5"
+   },
+   "meaning": "New physical custody of child by original token despite later settlement rejection; not a permitted consequence."
+  }
+ }
+}
