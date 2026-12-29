@@ -1,31 +1,11 @@
 name: LifeLens Web WASM
 
 on:
-  pull_request:
-    branches: [ main ]
-    paths:
-      - 'Source/LifeLensCore/**'
-      - 'Clients/Web/**'
-      - 'Tools/build_web_client.py'
-      - 'Tools/verify_wasm_supplied_bytes.mjs'
-      - 'Tools/verify_wasm_founders.mjs'
-      - 'Tools/verify_wasm_causal_journal.mjs'
-      - 'Tools/verify_wasm_production_plan.mjs'
-      - 'Tools/validate_web_client_foundation.py'
-      - '.github/workflows/web-wasm.yml'
   push:
-    branches: [ main ]
-    paths:
-      - 'Source/LifeLensCore/**'
-      - 'Clients/Web/**'
-      - 'Tools/build_web_client.py'
-      - 'Tools/verify_wasm_supplied_bytes.mjs'
-      - 'Tools/verify_wasm_founders.mjs'
-      - 'Tools/verify_wasm_causal_journal.mjs'
-      - 'Tools/verify_wasm_production_plan.mjs'
-      - 'Tools/validate_web_client_foundation.py'
-      - '.github/workflows/web-wasm.yml'
-  workflow_dispatch:
+    branches: [verify/e03-1709-ecology-20261229]
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   wasm:
@@ -34,6 +14,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: a0ec8891d0e3a5d1c84b72e742d859ff9a4b2d4b
 
       - name: Install Emscripten
         run: |
@@ -133,3 +115,97 @@ jobs:
       - name: Validate Web foundation
         run: python Tools/validate_web_client_foundation.py
 
+
+      - name: Checkout immutable original E03 replay inputs and commands
+        uses: actions/checkout@v4
+        with:
+          ref: 69ecb02c2068517483e38a78a157cd93758f8a87
+          path: e03-qa-history
+          sparse-checkout: evidence/20261228-b06-a20-water-bank
+      - name: Checkout immutable public 2.5D presentation
+        uses: actions/checkout@v4
+        with:
+          ref: 1933bdf261503e818f3728da34453837a4f6dcf2
+          path: e03-public
+      - name: Download exact main E09 + weather official runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: lifelens-web-runtime
+          path: e03-qa/base
+          github-token: ${{ github.token }}
+          run-id: 52448284535
+      - name: Native current exact sources and natural E03 receipts
+        run: |
+          set -euo pipefail
+          mkdir -p e03-qa/fixtures e03-qa/external
+          cp e03-qa-history/evidence/20261228-b06-a20-water-bank/{natural.cpp,external.cpp,lookup-core.cpp,lookup-hit.cpp,chrome.py,replay-days.mjs} e03-qa/
+          printf '<!doctype html><meta charset=utf-8><title>E03 actual Core</title>' > e03-qa/blank.html
+          cp -r Clients/Web/generated e03-qa/candidate
+          printf '%s\n' fdf6018cf8d1b03d2871976ee2f17e780fb8aa8d > e03-qa/base/RUNTIME_COMMIT.txt
+          printf '%s\n' a0ec8891d0e3a5d1c84b72e742d859ff9a4b2d4b > e03-qa/candidate/RUNTIME_COMMIT.txt
+          git rev-parse HEAD | tee e03-qa/source.txt
+          sha256sum e03-qa/{base,candidate}/lifelens_core.{js,wasm} | tee e03-qa/runtime.sha256
+          g++ --version | head -1
+          emcc -v
+          cmake --build /tmp/lifelens-causal-native --target test_civilization_spatial_targets test_early_survival test_durable_water_storage -j2
+          for target in test_civilization_spatial_targets test_early_survival test_durable_water_storage; do
+            /tmp/lifelens-causal-native/$target | tee e03-qa/$target.log
+          done
+          for f in natural external; do
+            g++ -std=c++17 -O2 -ffp-contract=off -I Source/LifeLensCore/include e03-qa/$f.cpp /tmp/lifelens-causal-native/liblifelens_core.a -o e03-qa/$f
+          done
+          e03-qa/natural e03-qa/fixtures | tee e03-qa/natural-paid.csv
+          e03-qa/external e03-qa/natural-paid.csv e03-qa/fixtures e03-qa/external | tee e03-qa/external.csv
+          sha256sum e03-qa/external/* > e03-qa/external.sha256
+          g++ -std=c++17 -O2 -ffp-contract=off -I Source/LifeLensCore/include e03-qa/lookup-hit.cpp -o e03-qa/lookup
+          for i in 2 9 17; do
+            for rep in $(seq 0 6); do
+              e03-qa/lookup "$i" "$rep" 874213954
+            done
+          done | tee e03-qa/bench-hit-current.csv
+      - name: Actual Chromium product recovery and natural current Core comparison
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/e03-qa-python
+          /tmp/e03-qa-python/bin/pip install playwright
+          command -v google-chrome
+          google-chrome --version
+          for arm in base candidate; do
+            /tmp/e03-qa-python/bin/python e03-qa/chrome.py "$arm" "e03-qa/$arm" e03-public "$(command -v google-chrome)" | tee "e03-qa/chrome-$arm.log"
+            node e03-qa/replay-days.mjs "e03-qa/$arm" | tee "e03-qa/natural-$arm.jsonl"
+          done
+          python - <<'PY'
+          import json,pathlib,collections
+          p=pathlib.Path('e03-qa')
+          a,b=[json.loads((p/('chrome-'+arm+'.json')).read_text()) for arm in ('base','candidate')]
+          assert all(x['viewport']=={'width':390,'height':844} and x['errors']==[] and x['canvases']>0 for x in (a,b))
+          cases=[r.split(',') for r in (p/'natural-paid.csv').read_text().splitlines() if r.startswith('case,')]
+          assert len(cases)>=12 and {r[5] for r in cases}=={'Drink','Wash'} and {r[2] for r in cases}=={'42','77','874213954'}
+          assert len(a['rows'])==len(b['rows'])==5*len(cases)
+          assert a['rows']==b['rows']
+          assert (p/'natural-base.jsonl').read_bytes()==(p/'natural-candidate.jsonl').read_bytes() and len((p/'natural-base.jsonl').read_text().splitlines())==9
+          print('Actual Chromium current products same save, resident/world DTO and validated forward:',len(a['rows']),'/',len(a['rows']))
+          print('Restore + one-minute same per engine:',len(a['rows'])+len(b['rows']))
+          print('Actual natural paid fixtures:',collections.Counter(r[5] for r in cases))
+          print('Current Korean app IDB entry and errors:',a['canvases'],b['canvases'],a['errors'],b['errors'])
+          print('Current isolated independent natural checkpoints: 9/9 identical')
+          PY
+      - name: Archive E03 current reproducible raw observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: E03-1709-ecology-current
+          path: |
+            e03-qa/*.cpp
+            e03-qa/*.py
+            e03-qa/*.mjs
+            e03-qa/*.txt
+            e03-qa/*.csv
+            e03-qa/*.sha256
+            e03-qa/*.log
+            e03-qa/*.json
+            e03-qa/*.jsonl
+            e03-qa/*.png
+            e03-qa/fixtures/*.bin
+          if-no-files-found: error
+          retention-days: 7
