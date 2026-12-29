@@ -1,7 +1,7 @@
 name: G02 자체 지면 재질 실제 네 시드 여덟 자연 장면 대조
 on:
   push:
-    branches: ['validation/g02-1687-dry-pigment-field-samples']
+    branches: ['validation/d02-ground-current-1729-20261229']
 permissions:
   contents: read
 jobs:
@@ -15,19 +15,27 @@ jobs:
           sparse-checkout: check
       - uses: actions/checkout@v4
         with:
-          ref: 1c995454b1dac3b87b7013929a3a51c25415c3ff
+          ref: fdf6018cf8d1b03d2871976ee2f17e780fb8aa8d
           path: stock
           persist-credentials: false
-          sparse-checkout: web
+          sparse-checkout: |
+            web
+            Tools
+            docs/graphics-v4/evidence/g00/coverage
+
       - uses: actions/checkout@v4
         with:
-          ref: 9e30008fd1c7371967041c3da9db303e121de8a1
+          ref: fdf6018cf8d1b03d2871976ee2f17e780fb8aa8d
           path: candidate
           persist-credentials: false
-          sparse-checkout: web
+          sparse-checkout: |
+            web
+            Tools
+            docs/graphics-v4/evidence/g00/coverage
+
       - uses: actions/checkout@v4
         with:
-          ref: ab9434cac7354b45ebd6344c7a417bfa2305a615
+          ref: 1933bdf261503e818f3728da34453837a4f6dcf2
           path: archive
           persist-credentials: false
           sparse-checkout: runtime
@@ -37,11 +45,28 @@ jobs:
       - name: 고정한 제품·실자산·공개 Core 해시 및 실행 준비
         run: |
           set -eu
-          test "$(git -C stock rev-parse HEAD)" = 1c995454b1dac3b87b7013929a3a51c25415c3ff
-          test "$(git -C candidate rev-parse HEAD)" = 9e30008fd1c7371967041c3da9db303e121de8a1
-          test "$(git -C archive rev-parse HEAD)" = ab9434cac7354b45ebd6344c7a417bfa2305a615
-          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = cdfadaabc5ec8e3f6ba235e254f549e8964817ca
-          (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "6c8fb8a00afcdfe5f6e6977ea5a85e043cc5f4d348398425bce2a43cf4fe414f  lifelens_core.wasm" | sha256sum --check)
+          test "$(git -C stock rev-parse HEAD)" = fdf6018cf8d1b03d2871976ee2f17e780fb8aa8d
+          test "$(git -C candidate rev-parse HEAD)" = fdf6018cf8d1b03d2871976ee2f17e780fb8aa8d
+          test "$(git -C archive rev-parse HEAD)" = 1933bdf261503e818f3728da34453837a4f6dcf2
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 4ced49fff4d075192193f9ba871fdb039c6bef65
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 4ced49fff4d075192193f9ba871fdb039c6bef65
+          paths=(Tools/assets/paint_field_dry_pigment.py Tools/report_asset_health.py docs/graphics-v4/evidence/g00/coverage/asset-origin-decisions.json web/public/field/v4-dry-floor-pigment.webp web/src/render/field-observer-renderer.ts web/src/render/field-terrain-compositor.ts web/tests/field-wildlife-motion/integration.mjs web/tests/procedural-environment/field-floor-pigment.mjs)
+          (
+            cd candidate
+            git fetch --no-tags --depth=1 origin b8bb6591e4675a25e3e5f83484f572179e808cc7 09506b1a041cd3b807f130d8273e2e22e5a3c970
+            git diff --binary b8bb6591e4675a25e3e5f83484f572179e808cc7 09506b1a041cd3b807f130d8273e2e22e5a3c970 -- "${paths[@]}" | git apply --index --3way
+            test "$(git diff --cached --name-only | wc -l)" = 8
+            git diff --cached --name-only
+            grep -F "Unknown field artwork alias; review active and fallback assets" Tools/report_asset_health.py
+            grep -F "v4-dry-floor-pigment.webp" Tools/report_asset_health.py
+            grep -F "selectedArc(item,Math.PI,Math.PI*2)" web/src/render/field-observer-renderer.ts
+            grep -F "selectedArc(item,0,item.marker.kind==='resident'?Math.PI:Math.PI*2)" web/src/render/field-observer-renderer.ts
+            grep -F "paintStreamFish" web/src/render/field-observer-renderer.ts
+            grep -F "blocksFieldObjectConsumption" web/src/render/field-resident-actions.ts
+            grep -F "svgFallbackBounds" web/src/render/field-asset-atlas.ts
+            git diff --cached --stat
+          )
+          (cd archive/runtime && sha256sum --strict --check SHA256SUMS.txt && echo "a129ca796e0b57cf1a757af1453892aece134245d9e6d3b39a460058087f4c2f  lifelens_core.wasm" | sha256sum --check)
           npm --prefix stock/web ci --ignore-scripts --no-audit --no-fund
           ln -s "$(pwd)/stock/web/node_modules" candidate/web/node_modules
           for f in field vendor; do ln -s "$(pwd)/candidate/web/public/$f" check/$f; done
