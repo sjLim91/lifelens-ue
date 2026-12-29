@@ -27,7 +27,7 @@ jobs:
             test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success
           done
           job=$(gh api repos/$repo/actions/runs/$new/jobs --jq '.jobs[]|select(.name=="wasm")|.id')
-          gh api repos/$repo/actions/jobs/$job/logs > "$RUNNER_TEMP/checkout.log"
+          gh api --allow-escape-sequences repos/$repo/actions/jobs/$job/logs > "$RUNNER_TEMP/checkout.log"
           merge=$(awk '/git log -1 --format=%H/{getline;gsub(/\r/,"");print $NF;exit}' "$RUNNER_TEMP/checkout.log")
           [[ $merge =~ ^[0-9a-f]{40}$ ]]
           parent=$(gh api repos/$repo/git/commits/$merge --jq '.parents[0].sha')
