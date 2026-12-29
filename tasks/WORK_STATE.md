@@ -2,6 +2,97 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-29 14:14 KST — S12 공개 및 K07 병합·S03 후속 범위
+
+- #1760 main8f3c742e official2/2. S12 #1715 [공개 실제 PASS](https://github.com/sjLim91/lifelens-ue/actions/runs/52454465916) 오늘 자체9번째. K07 #1739 exact 공식6/6·최신 합성 4등록 성공, main3c7ae9c1 병합/공개 중. S03 #1753 actual+official5/5 인계, 별도 실제 DTO 음수 read-only 누산 오류 사전등록. 경제 정책/저장 변경 없음. 6 독립 세션 유지; #1179 14:12 최신8175127980 확인.
+
+## 2026-12-29 14:10 KST — P0 주민/생애/복원 실제 후속 사전등록
+
+- #1759 main7264134f official2/2 history283/283 MAIN, primary60/127·선언0. K07 실제 만료 Hunt 독립 경로, L08 수면 중 Play 실제 허위 경험, K08 기존 정당 보호자 권위 재사용 격리 경계 사전등록. 동일 파일 hunk를 분리, 저장/생존/새 정책 임의 변경 금지. 현재 S12 #1715 main e285ff00 release 진행. 6개 실제 세션 유지, #1179 최신8175058284 확인. 신설 범위 실제 착수 #1179, 실패 원형 보존.
+
+## 2026-12-29 14:08 KST — C04 공개·S12 실제 통합
+
+- #1756 main030e179c official2/2 full-history282/282, primary60/127·declared0. #1717 [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52453777929) 오늘 자체8번째. #1715 exact v3 745e00d1 이전 v1/v2 실패 보존, 6/6 공식 및 natural3×365, latest #1745 대표 양성/음성/실제 기록·4개 등록, main e285ff00b03a061a80e15e270ee5a26f7cd3499e 병합/공개 중. #1757 D09 bed display actual followup 착수, #1758 E11 actual dry fish, #1752 legacy Bed actual/자연 저장15/15; #1750 3D mac/linux 실제 runner cancelled, 미검증 유지. 6 독립 실제 작업. #1179 최신8175042142 확인.
+
+## 2026-12-29 14:05 KST — D09 실제 침상 표시 경계 후속 등록
+
+- #1756 main030e179c official2/2, C04 MAIN 단일 및 K08 공개. C04 #1717 release 정상 실행, 공개 대기. D09 기존 지원 Bed 상태의 동일 DTO 종류/좌표 모순 허위 수면 표시 실제 RED 확인에 한해 좁은 후속 사전등록(실가동 아님). D11 #1750 공식4/4·실제 Mac/Linux 검증 대기, 신규 범위와 독립. 6개 실제 진행, #1179 기록 유지.
+
+## 2026-12-29 14:03 KST — K08 공개·C04 실제 성능 제품 통합
+
+- #1755 official2/2 main3f60d449, E11 담수 기존 섭식 실제후속 사전등록·착수. #1745 [외부 실제 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52453240092) 오늘 자체7번째. #1717 exact5/5, 통제 크기 두 그룹 5/5 actual 개선, 자연5명 겹침·최신 21d5cf50 저장28/28/등록 회귀 PASS, main5d55b3ed 병합/공개 진행. C04 MAIN 단일 연결. S03 #1753 actual old valid INT_MAX 특수 물이체에서 지급/저장 실패 확인 후 후보 UBSan/Chrome 검증. #1746/E09/P02/P11/S12/K07 기존 후보 인계 및 independent 실제 작업 유지, #1179 8174943512 확인.
+
+## 2026-12-29 14:01 KST — E11 담수 비접촉 섭식 후속 등록
+
+- #1754 official2/2 maina6984a21, K08 귀환 #1745 main21d5cf50 병합/공개 진행, outbound 기존 계약의 실제 재접근 통제 추가 범위. E09 자정 #1747 소형 성능 hold, E11 실제 구형 허용 담수 개체 물 비접촉에서 무료 섭식 RED를 별도 단위 사전등록. 실제 적색/정상·기존 수역/저장·자연 결과 확인 후 제품 판단, 신규 정책 없음. 기존 6개 세션 유지 및 공개 gate 계속.
+
+## 2026-12-29 13:59 KST — I01 실제 공개·저장 P0 K08 통합 및 잔여 경계
+
+- #1751 main dddf6113 official2/2 full-history280/280 MAIN, primary60/127·declared0. #1713 [외부 실제 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52452540582) 오늘 자체6. K08 #1745 exact6/6 actual candidate save/restore24/24 및 기존 합성 registered/LifeLens Korean IDB, main21d5cf50 병합·공개 중. K08 별도 outbound 단순 guard 부작용 hold, 기존 site0 실제 접근 방식 반사실280/280의 좁은 추가 검증 scope 등록, 실제 제품 후보 미확정. #1753 S03 실제 integer overflow 원자성 후보 UBSan14/14, #1746 공식5/5 실제12/12·자연12/12 ready. #1750 지원3D pending, D10 hold, #1747 small perf hold. 6개 독립 실행, #1179 최신8174843111 확인.
+
+## 2026-12-29 13:53 KST — P18 실제 공개·I01 통합 및 P0 후속 등록
+
+- #1749 main272157e0 official2/2 full-history279/279 MAIN, primary60/127·선언0. #1724 [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52451907617) 오늘 자체5번째. I01 #1713 exact5/5 old actual72/72·최근 Native6/6 및 focused, main25197181bffd4c9773cf2909caa5a1a287c2b9ef 병합/공개 진행. P18 기존 타인 Bed 이동 실제 RED 및 S03 물/용기 valid INT_MAX overflow actual UBSan RED 후속 사전등록(실제 시작 별도). D11 #1750 지원 3D 좁은 원본·K08 outbound 새 실제 작업 진행. #1179 8174746190 확인.
+
+## 2026-12-29 13:48 KST — 공식 공개 복구·P0 P18 통합 및 후속 등록
+
+- #1748 99bc04dc official2/2·278/278 MAIN, primary59/127·선언0. #1716 official Runtime Release attempt1 checkout20m 취소→동일 head failed-job attempt2 SUCCESS, [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52451273920) 오늘 자체4번째. P18 #1724 actual40/40/최신 native4/4·자연9/9 및 births/v8 실제15/15, main19a7d67a 병합/공개 중. K08 outbound 기존 소유 후보 및 D11 기존 지원 3D 좁은 범위 사전등록. D10 실제 화면 오인으로 반려/원본 보존; #1747 소형 성능 hold. 6개 실제 세션 유지, #1179 8174641783·8174643514 최신 확인.
+
+## 2026-12-29 13:41 KST — 실제 후속 소스 체크포인트·공식 배포 지연
+
+- #1744 main52af7571 full-history278/278, primary59/127·declared0, 기존 27/86. #1716 official Runtime Release checkout 여전히 지연, main Web WASM/Checks/Preflight/Source/Wildlife 성공. 새 제품 병합은 공개 검증 전 보류.
+- 신규 실제 코드 #1739 K07 만료 Feed 경로 소유, #1743 P11 긴급 기상 진단 이벤트, #1745 K08 구형 무소유 귀환, #1746 E07 벌목 시각, #1747 E09 자정 식물 정산. #1715 교육 v3 exact 공식6/6+동일 부모3시드365/Chrome; #1726 최신 합성 공식 성공/actual8/8/365, #1723 P02 전체 실증, #1687 D02 실제 통합 인계 대기. D10 새 자연 실제 동행 입력으로 검증 시작. 모든 새 후보는 실제품 병합/공개/최종인수 전, 6개 독립 실행. #1179 713댓글 최신8174415928 확인.
+
+## 2026-12-29 13:38 KST — 활성 D10 차기 사전등록
+
+- #1742 mainfb7f41f2 official2/2·history278/278 MAIN, primary59/127·선언0. K08/E07/E09 후속 실제 착수 지시. P11 #1743 및 K07 #1739 실제 코드/초안·official/Chrome 검증. 다음 D10 활성 2.5D 기존 실제 동행 표현 대조(가짜 안기/좌표 금지), 사전등록 후 실착수. #1716 공식 release checkout 계속 지연, 공개 미확인으로 다음 병합 보류, 신규 구현은 지속.
+
+## 2026-12-29 13:35 KST — 독립 행위자·생태 후속 사전등록
+
+- #1741 main06e9ad91 P11 기존 두 hunk 경계 공식2/2. K08 실제 원격 귀환 ACK 경계 확인·같은 승인범위 한 hunk 추가, E07 실제 벌목 시각 권위 및 E09 자정 식물 섭식 권위의 좁은 후속 등록. 제품 수정·실착수는 해당 담당 인계 및 승인 조건 확인 이후. E09 기존 #1726 exact 최신 CI/365 진행, E03 청크조회 공식 actual, #1716 공식 release checkout 지연 유지. #1179 actual 결과 확인.
+
+## 2026-12-29 13:33 KST — P11 실제 RED 이후 소유 경계 보강
+
+- #1740 K08 사전등록 official2/2 mainb06a368a, 실제 다음 착수. P11 m483 긴급 기상→완료 허위표기 실제 RED, 기존 Use 남은 예산 보존과 Release 완료 알림 두 근접 hunk의 좁은 소유권을 기존 승인 내 등록. 실제 정상/구형중간상태/회귀 검증 후 제품 판단. #1716 Runtime checkout 지연 유지, 기존 제품 및 공개 gate 우회하지 않음. 6개 독립 구현/검증 수행.
+
+## 2026-12-29 13:31 KST — K08 구형 동행 재복원 경계 사전등록
+
+- #1738 main9c76fab6 공식2/2 P11 인계 직후 실제 착수. #1716 official main WASM/Web/Preflight/Source/Wildlife 성공, Runtime Release checkout 지연으로 공개 미확인, 기존 게이트 유지. K08 구형 분리 귀환 재복원 53B 후보를 C04/P18 참조로 사전등록(기존 계약 확인/격리 우선, 새 저장/정책 무승인 변경 금지). #1179 704개 및 8174268757 정시 점검. 6 독립 가동과 기존 실제 검증 계속.
+
+## 2026-12-29 13:29 KST — 생리 P11 후속 사전등록
+
+- #1737 official2/2 main4d39a32b, 제품 이력278/278 MAIN. #1716 release checkout 지연, 실제 공개 미확인. #1724/#1713/#1717/#1722/#1685/#1699/#1680 검증 인계 계속. P02 #1723 실제20조건/200복원 및 최신 3시드100d12/12·공식6/6 인계, 주 P11 긴급 기상 후 완료 알림의 실제 모순 후보 사전등록(실가동 아님). #1179 최신 인계 확인. 기존 생리/저장 정책 변경 없이 실제 RED부터. 
+
+## 2026-12-29 13:24 KST — E09 실제 통합 및 E03 후속 예약
+
+- #1736 dad4d8ea 공식2/2 K07/D02 사전등록. #1716 exactc122ee10 최신 #1729 native m9060 두 원본474750B 각각 동일·실제 늑대1칸 및 공식 모두 성공, mainfdf6018cf8d1b03d2871976ee2f17e780fb8aa8d 병합/공개 진행. #1726 별도 최신 결합/365. E14 actual75/75 두 조합 및 자연15/15, E21 최신 바다 중심 vs dry 11걸음/2026 prior cause, 총괄 인계 대기. E03 #1709 사전등록. P18 #1724 실제40/40 + 최신3시드9/9 validation 성공·비공개 자연 장기 비교, C04 native28/28이나 교차 1조건 차이 원인 확인 중. S12 v3 exact745e00d1 ongoing, K07 actual 후속 허용. D22 두 커밋 범위 첫 실패 보존 재검증. #1179 최신8174109496 확인.
+
+## 2026-12-29 13:23 KST — 다음 A P0 / D 실제 후속 사전 등록
+
+- #1735 exact full-history277/277 MAIN, primary59/127 선언0/127 유지. #1684 외부 실제 공개 PASS. K07 실제 만료 Feed 경로 소유권 후보(기존 S12 v3 CI 검증과 별개, 사용자 승인 범위 내), D02 #1687 기존 합성 후보 사전 등록. 현재 P18/P02, S12/K07, E09, E14/E21, C04/C05, D22/D02 소유권을 분리. 신규 실행은 실제 인계/착수 시 #1179 기록. 외부 K06 별도.
+
+## 2026-12-29 13:19 KST — D17 통합 및 후속
+
+- #1734 main39a3d3fb official2/2·276/276 MAIN 양립, primary59/127·선언0. #1720 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52447090532). #1684 최신 D04/D09 Web+#1729 실제28 PNG 및 exact5job 성공, main547079d4 병합/공개 중. D22 후속 사전등록(실착수 별도). P18/C04/E09 실제 원본·공용 native 병합 대조, 로컬 cc1plus killed 및 renderer crash 보존·공식 검증 분리. S12 실제 교사 정산시간 원인 v3 확인 중. I01 최신 정확 합성 검증 별도 branch d519e4ee, 기존 PR 불변. #1179 최신 확인 8173979394.
+
+## 2026-12-29 13:14 KST — D09 공개·D04 통합 및 다음 예약
+
+- #1733 main835b0d23 정확 이력275/275, 59/127 primary·선언0. #1718 [외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/52446526535) 실제 공개 확인. D04 #1720 원본 #1710 포함, actual 자연/시설+정상 동일, exact 공식5jobs, maina8145190a940bf52285db8d2a828364f13315132 병합/공개 진행. #1710 ancestor closed/merged=true 별도 제품 중복집계 없음. D17 사전등록 이후 실착수 별도. 나머지 5개 실제 진행; shared baseline/메모리 효율화. #1179 최신 인계 기록 확인(8173882593).
+
+## 2026-12-29 13:09 KST — D09 실제품 통합, 다음 단일 장부 등록
+
+- #1732 main2e046080 official2/2·full-history274/274 MAIN, primary59/127·선언0/127. #1725 원본 증거 합성으로 미병합 종료. #1704 12/28 공개 외부 PASS 회수. #1718 D09 최신 #1729 Chrome18×4 정상48/48 유지·wrong24/24 개선, main6a552ba4 병합/공개 중, MAIN D09 단일.
+- 현재 6개 실제 독립 실행; S12 v2 공식196/200·seed4242001 365 생존3→1 미인수, 교사 실제 정산 최소 복원 후보 검증 중. 후속 D04/C05/E21/P02 사전 등록(실제 착수 아님). #1179 최신8173783140 확인. K06 외부 별도.
+
+## 2026-12-29 13:00 KST — 단일 장부 기준 재개 등록
+
+- 전일 독립 6 세션 preview limit로 종료, 오늘 03:59 UTC 이후 가용 여부 실제 확인 예정. 최신 main 0758fbdf, 외부 K06 #1729 기존 공개 및 별도 신념 재생 담당 유지. #1179 최신8152018695, [재개 요청8145013736](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8145013736) 확인. 주 실행 ID P18/S12/E09/E14/C04/D09 각각 기존 원격 후보 및 파일 소유/완료 요건 재등록. I01 총괄 인수 후보. 실제 착수 기록 별도. #1725의 공식 증거를 최신 단일 장부 행에 재통합, MAIN 두 줄은 #1731에 이미 있어 중복하지 않음.
+
+## 2026-12-29 00:11 KST — K06 동일 저장 장기 재생
+
+- [배정 #1728](https://github.com/sjLim91/lifelens-ue/pull/1728) → [제품 #1729](https://github.com/sjLim91/lifelens-ue/pull/1729) main `4ced49ff` → [공개 확인](https://github.com/sjLim91/lifelens-ue/actions/runs/52322172375/job/161819439955). 지정 3개 월드의 장기 재생 한 건 종료. [단일 장부 K06·감사](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#open-audit-20261227)에 전후·호환·공개 근거와 한계 기록. 재검증은 Release `build/test_founder_parity --long-jsonl > long.jsonl` 실행 후 `node Tools/verify_wasm_founders.mjs long.jsonl Clients/Web/generated --long` 사용. 남은 신념 가중치와 표시 동점은 별도 범위.
+- #1179 2026-12-29 00:11:20 KST 전체 669건 [최신 8152018695](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8152018695) (갱신 2026-12-28 22:35:50 KST) 확인. 이 건 추가 지시 없음. MAIN K06에 #1729만 연결. 전체 이력 검사에서 기존 #1704·#1711 미연결은 남아 있음.
+
 ## 2026-12-28 13:52 KST — A08 P0 공개·A07 식사 병합, 후속 실제 구현
 
 - #1714 main47cbb3e1 official2/2/full-history269/269, 59/127 primary·선언0/127·27/86 역사 보존. #1703 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52226163759)·#1706 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52226763223)로 자체 오늘9번째. #1707 exactf29420ed 공식6/6와 최신 native 330/330 동일, 타인/무예약/비접촉/시설 불일치 무료 식량 지불 금지 main383f838f5d15180d2316d010b7a7db4ee7ac9c23 병합·공개 진행. K02/P02 MAIN 단일 연결 및 기존 장부 행.

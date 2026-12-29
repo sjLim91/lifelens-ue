@@ -310,6 +310,75 @@ int main(){
     }
     CHECK(assistanceReceipts==0);
 
+    // A school-age child can settle their own toilet while an as-yet
+    // unclaimed aid request is queued. Retiring that request owns only its
+    // approach-to-child radius 1; another destination or plan stays payable.
+    for(bool externalActor:{false,true}) for(int lane=0;lane<4;++lane){
+        auto before=issued;
+        auto& parent=before.runtime.at(escortParent);
+        auto& aid=parent.pendingContext;
+        CHECK(aid.active()&&aid.parentingAction==ParentingAction::ToiletAssist
+              &&aid.sanitationSiteId==0&&!parent.dependentEscort.active());
+        aid.hasSpatialTarget=true;
+        aid.targetPos=before.runtime.at(escortedChild.id).pos;
+        parent.navigationHasTarget=true;parent.navigationArrived=false;
+        parent.navigationRouteFailed=false;parent.navigationRouteIndex=0;
+        std::vector<GridPos> towardChild;
+        CHECK(buildCoreGroundRoute(before.world,parent.pos,aid.targetPos,0,towardChild));
+        CHECK(towardChild.size()>=3);
+        parent.navigationTarget=lane==1?towardChild[towardChild.size()-2]:aid.targetPos;
+        parent.navigationArrivalRadius=lane==2?0:1;
+        parent.plan.clear();parent.actionIndex=0;parent.announced=false;
+        if(lane==3){
+            parent.goal=Goal::Drink;
+            parent.plan={{ActionType::EmergencyUse,0,emergencyUseDurationTicks(Goal::Drink)}};
+        }
+        parent.navigationRoute.clear();
+        CHECK(buildCoreGroundRoute(before.world,parent.pos,parent.navigationTarget,
+            parent.navigationArrivalRadius,parent.navigationRoute));
+        // In native execution settle the child first so arbitration is
+        // visible before the caregiver can legitimately advance another plan.
+        if(!externalActor){
+            const auto it=std::find_if(before.world.characters.begin(),before.world.characters.end(),
+                [&](const auto& person){return person.id==escortedChild.id;});
+            CHECK(it!=before.world.characters.end());
+            std::rotate(before.world.characters.begin(),it,it+1);
+        }
+        Simulation direct(50505), restored(50505);
+        CHECK(direct.restoreSnapshot(before));
+        CHECK(encodeSimulationSnapshot(direct.captureSnapshot(),schoolAgeBytes));
+        SimulationStateSnapshot reload;
+        CHECK(decodeSimulationSnapshot(schoolAgeBytes,reload)&&restored.restoreSnapshot(reload));
+        direct.setExternalPhysicalExecution(externalActor);
+        restored.setExternalPhysicalExecution(externalActor);
+        SimulationStateSnapshot settled;
+        int completions=0;
+        direct.onEvent([&](const std::string& text){
+            if(text.find("left sanitation residue id=")!=std::string::npos){
+                ++completions;settled=direct.captureSnapshot();
+            }
+        });
+        direct.step();restored.step();
+        CHECK(completions==1);
+        const auto after=direct.captureSnapshot();
+        const auto& owner=settled.runtime.at(escortParent);
+        CHECK(after.world.primitiveSanitationSites.front().useCount==1);
+        CHECK(after.world.environmentalResidues.all().size()==1);
+        CHECK(!owner.pendingContext.active()&&!owner.dependentEscort.active());
+        CHECK(owner.navigationHasTarget==(lane!=0));
+        if(lane!=0){
+            CHECK(sameGridPos(owner.navigationTarget,parent.navigationTarget));
+            CHECK(owner.navigationArrivalRadius==parent.navigationArrivalRadius);
+            CHECK(owner.navigationRoute.size()==parent.navigationRoute.size());
+            for(std::size_t n=0;n<parent.navigationRoute.size();++n)
+                CHECK(sameGridPos(owner.navigationRoute[n],parent.navigationRoute[n]));
+        }
+        CHECK(encodeSimulationSnapshot(after,schoolAgeBytes));
+        CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),schoolAgeReplayedBytes));
+        CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+    }
+
+
     // Keep a real in-flight handoff but put its receiver at the simulated
     // age boundary. The daily clock step (not this fixture) must age the Child.
     const auto alignToTeenBoundary=[&](SimulationStateSnapshot& fixture){
@@ -951,6 +1020,37 @@ int main(){
         CHECK(sameGridPos(returned.runtime.at(escortedChild.id).pos,escortHome));
         CHECK(returned.world.primitiveSanitationSites.front().useCount==0);
     }
+    // A separated legacy return token is not physical custody. Neither the native
+    // step nor an ACK for the right token and destination can move the child.
+    for(const int offset:{-8,1,3}){
+        auto separated=returning;
+        auto& parent=separated.runtime.at(escortParent);
+        parent.dependentEscort.clear();
+        parent.pos.x=separated.runtime.at(escortedChild.id).pos.x+offset;
+        const auto childBefore=separated.runtime.at(escortedChild.id).pos;
+        const auto issued=parent.pendingContext;
+        CHECK(encodeSimulationSnapshot(separated,bytes));
+        SimulationStateSnapshot split; CHECK(decodeSimulationSnapshot(bytes,split));
+        for(const bool external:{false,true}){
+            Simulation trial(50505); CHECK(trial.restoreSnapshot(split));
+            CHECK(!trial.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+            trial.setExternalPhysicalExecution(external);
+            if(external){
+                CHECK(!trial.completeExternalContextAction(escortParent,issued.token,issued.targetPos));
+            }else trial.step();
+            const auto after=trial.captureSnapshot();
+            CHECK(sameGridPos(after.runtime.at(escortedChild.id).pos,childBefore));
+            CHECK(after.runtime.at(escortParent).pendingContext.token!=issued.token);
+            CHECK(!after.runtime.at(escortParent).dependentEscort.active());
+            CHECK(after.world.primitiveSanitationSites.front().useCount==
+                  separated.world.primitiveSanitationSites.front().useCount);
+            Simulation replay(50505);
+            SimulationStateSnapshot afterDecode;
+            CHECK(encodeSimulationSnapshot(after,bytes));CHECK(decodeSimulationSnapshot(bytes,afterDecode));
+            CHECK(replay.restoreSnapshot(afterDecode));CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes));
+            CHECK(bytes==replayBytes);
+        }
+    }
     // Legacy in-flight return payloads upgrade to the dedicated state on load.
     auto legacy=returning;
     legacy.runtime.at(escortParent).dependentEscort.clear();
@@ -959,6 +1059,24 @@ int main(){
     Simulation upgraded(50505);CHECK(upgraded.restoreSnapshot(decoded));
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.returning);
+    // No historical escort is invented at a distance. Two co-located legacy
+    // claims keep exactly the previous lower-actor-ID tie break.
+    {
+        auto remote=decoded;
+        ++remote.runtime.at(escortParent).pos.x;
+        Simulation copy(50505);CHECK(copy.restoreSnapshot(remote));
+        CHECK(!copy.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        auto pair=decoded;
+        for(auto& c:pair.world.characters)if(c.id==escortOtherParent)c.alive=true;
+        auto& rival=pair.runtime.at(escortOtherParent);
+        rival.pos=pair.runtime.at(escortedChild.id).pos;
+        rival.pendingContext=pair.runtime.at(escortParent).pendingContext;
+        rival.pendingContext.token=pair.nextContextActionToken++;
+        CHECK(copy.restoreSnapshot(pair));
+        const auto state=copy.captureSnapshot();
+        CHECK(state.runtime.at(std::min(escortParent,escortOtherParent)).dependentEscort.child==escortedChild.id);
+        CHECK(!state.runtime.at(std::max(escortParent,escortOtherParent)).dependentEscort.active());
+    }
     // Survival preemption also preserves a return already underway.
     findCharacter(upgraded,escortParent)->needs.thirst=0.99;
     upgraded.step();

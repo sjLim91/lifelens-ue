@@ -191,7 +191,19 @@ bool Simulation::completeContextAction(
         if(pending.kind==ContextActionKind::KnowledgeTeaching
            &&pending.knowledgeTeachingTechnique!=TechniqueId::None)
             cancelOwnedContext(runtime,1);
-        else pending.clear();
+        else if(pending.kind==ContextActionKind::Parenting
+                &&pending.parentingAction==ParentingAction::Feed){
+            // An old approach can target the child's previous OR current
+            // cell. Do not retire a separate route or the actor's own plan.
+            const auto child=runtime_.find(pending.parentingTarget);
+            const bool feedRoute=runtime.navigationHasTarget &&runtime.navigationArrivalRadius==1
+                &&((pending.hasSpatialTarget &&sameGridPos(runtime.navigationTarget,pending.targetPos))
+                   ||(child!=runtime_.end() &&sameGridPos(runtime.navigationTarget,child->second.pos)));
+            if(feedRoute &&runtime.plan.empty() &&!runtime.dependentEscort.active()
+               &&!runtime.gatherProspect.active() &&!runtime.tradeJourney.active)
+                clearNavigation(runtime);
+            pending.clear();
+        }else pending.clear();
         return false;
     }
     SubsistenceAnimalLookup huntTarget;
@@ -248,6 +260,11 @@ bool Simulation::completeContextAction(
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::ToiletAssist
        &&pending.sanitationSiteId!=0 &&pending.civilization.quantity==2){
+        // A destination ACK is not evidence that the child was picked up.
+        if(runtime.dependentEscort.child!=pending.parentingTarget){
+            cancelOwnedContext(runtime,0);
+            return false;
+        }
         auto child=runtime_.find(pending.parentingTarget);
         if(child==runtime_.end() ||!sameGridPosition(resolvedPosition,pending.targetPos))
             return false;
@@ -918,6 +935,26 @@ bool Simulation::completeContextAction(
                 return false;
             }
 
+            // A valid lesson can find its learner already resting. The teacher
+            // who actually arrived experienced a rejected attempt, not a test
+            // of the pupil's comprehension or trust. A remote ACK cannot
+            // supply that firsthand evidence.
+            const auto& pupil=learnerRuntime->second;
+            if(pupil.goal==Goal::Sleep &&pupil.announced
+               &&pupil.actionIndex<pupil.plan.size() &&!sleepInterruptedByUrgentNeed(*learner)){
+                const auto action=pupil.plan[pupil.actionIndex].type;
+                if(action==ActionType::Use ||(action==ActionType::EmergencyUse
+                   &&(!pupil.navigationHasTarget ||pupil.navigationArrived))){
+                    if(!contextActionNearTarget(runtime.pos,pupil.pos,1))return false;
+                    runtime.socialCooldownUntilMinute=world_.minute+20;
+                    emitCoreContextOutcome(actor,pending,learner->id,CoreContextOutcomeCode::TeachingRejected);
+                    // The teacher did spend this action at the target. Use the
+                    // standard completed-attempt settlement used by other failed
+                    // lessons; the outcome records no successful instruction.
+                    completed=true;
+                    break;
+                }
+            }
             const TechniqueTransmissionOutcome outcome=teachTechnique(
                 socialKnowledge_,actor,*learner,technique,relationships_,
                 world_.seed,world_.minute,

@@ -1385,9 +1385,7 @@ bool Simulation::advancePendingContext(
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::Feed
        &&contextActionExpired(pending,world_.minute)){
-        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
-        pending.clear();
-        clearNavigation(runtime);
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
         return false;
     }
 
@@ -1461,6 +1459,18 @@ bool Simulation::advancePendingContext(
         if(childRuntime==runtime_.end() || child==nullptr || !child->alive){
             pending.clear();
             clearNavigation(runtime);
+            return false;
+        }
+        // A valid co-located legacy pickup is restored as physical custody.
+        // A remaining return token alone cannot pick up an absent dependent.
+        if(runtime.dependentEscort.child!=pending.parentingTarget){
+            if(pending.hasSpatialTarget &&runtime.navigationHasTarget
+               &&sameGridPos(runtime.navigationTarget,pending.targetPos)
+               &&runtime.navigationArrivalRadius==0 &&runtime.plan.empty()
+               &&!runtime.dependentEscort.active() &&!runtime.gatherProspect.active()
+               &&!runtime.tradeJourney.active)
+                clearNavigation(runtime);
+            pending.clear();
             return false;
         }
         const bool arrived=advanceNavigation(
@@ -4390,8 +4400,14 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                                && care.parentingTarget==c.id && care.sanitationSiteId==0){
                                 finishCognitiveStep(caregiverId,care.token,
                                     CognitiveStepResult::Cancelled,"dependent-already-relieved");
+                                // Unclaimed ToiletAssist approaches the child at radius 1.
+                                // Removing its token cannot cancel another physical owner.
+                                if(care.hasSpatialTarget &&caregiver.navigationHasTarget
+                                   &&sameGridPos(caregiver.navigationTarget,care.targetPos)
+                                   &&caregiver.navigationArrivalRadius==1 &&caregiver.plan.empty()
+                                   &&!caregiver.gatherProspect.active() &&!caregiver.tradeJourney.active)
+                                    clearNavigation(caregiver);
                                 care.clear();
-                                clearNavigation(caregiver);
                             }
                         }
                     }
@@ -6020,7 +6036,9 @@ void Simulation::step(){
                     }
                 }else{
                     if(expiredWorkHasIndependentRoute(r,world_.minute)
-                       ||expiredComfortHasIndependentRoute(r,world_.minute,runtime_)){
+                       ||expiredComfortHasIndependentRoute(r,world_.minute,runtime_)
+                       ||(r.pendingContext.kind==ContextActionKind::Parenting
+                          &&r.pendingContext.parentingAction==ParentingAction::Feed)){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching

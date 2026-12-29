@@ -201,6 +201,20 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('D17 selected ground ring respects the body without hiding the foreground selection arc',()=>{
+    const render=(selected)=>{
+      const {ctx}=fakeCtx(),events=[];
+      let path;
+      ctx.ellipse=(...v)=>{path=v;};
+      ctx.stroke=()=>{if(ctx.strokeStyle==='#fff2af')events.push(path.slice(5,7));};
+      const art={draw:(_ctx,name)=>{if(name==='citizen_f')events.push('body');return true;}};
+      paintFieldWorld(ctx,view,options(env(),{selectedResidentId:selected}),new ResidentContinuity(),art);
+      return events;
+    };
+    assert.deepEqual(render(resident.id),[[Math.PI,Math.PI*2],'body',[0,Math.PI]]);
+    assert.deepEqual(render('absent'),['body']);
+  });
+
   test('D17 selected ground ring and resident touch geometry stay fixed in CSS space',()=>{
     for(const zoom of [.6,1,3.6]){
       let reference;
