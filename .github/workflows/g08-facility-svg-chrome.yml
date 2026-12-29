@@ -1,7 +1,7 @@
 name: G04 G08 실제 시설 기존 SVG 접지 Chromium
 on:
   push:
-    branches: ['validation/g08-facility-svg-chrome-20261228']
+    branches: ['validation/d04-facility-1729-20261229']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: aa8306bff1fd68dc2a3ea2ed9ee24e62b887a4a6
+          path: pr
+          persist-credentials: false
+          sparse-checkout: web/src/render
+      - uses: actions/checkout@v4
+        with:
+          ref: 835b0d234e5064d4128de48d1fc702608ae4da8e
           path: candidate
           persist-credentials: false
           sparse-checkout: |
@@ -24,13 +30,13 @@ jobs:
             web/package-lock.json
       - uses: actions/checkout@v4
         with:
-          ref: 63890c7e1f2ac7a1962217e6356c546ded497fe9
+          ref: 835b0d234e5064d4128de48d1fc702608ae4da8e
           path: stock
           persist-credentials: false
           sparse-checkout: web/src
       - uses: actions/checkout@v4
         with:
-          ref: 4e01adac569158b5b8ecaf800491b13f80ae5f70
+          ref: eac76af05709af3c2568ede82cc779b8b372aaf8
           path: archive
           persist-credentials: false
           sparse-checkout: runtime
@@ -40,13 +46,17 @@ jobs:
       - name: 기준 후보 공개 Core 및 실제 저장 확인
         run: |
           set -euo pipefail
-          test "$(git -C candidate rev-parse HEAD)" = aa8306bff1fd68dc2a3ea2ed9ee24e62b887a4a6
-          test "$(git -C stock rev-parse HEAD)" = 63890c7e1f2ac7a1962217e6356c546ded497fe9
-          test "$(git -C archive rev-parse HEAD)" = 4e01adac569158b5b8ecaf800491b13f80ae5f70
-          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 383f838f5d15180d2316d010b7a7db4ee7ac9c23
+          test "$(git -C pr rev-parse HEAD)" = aa8306bff1fd68dc2a3ea2ed9ee24e62b887a4a6
+          test "$(git -C candidate rev-parse HEAD)" = 835b0d234e5064d4128de48d1fc702608ae4da8e
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 4ced49fff4d075192193f9ba871fdb039c6bef65
+          cp pr/web/src/render/field-asset-atlas.ts candidate/web/src/render/field-asset-atlas.ts
+          sha256sum {stock,candidate}/web/src/render/field-asset-atlas.ts
+          test "$(git -C stock rev-parse HEAD)" = 835b0d234e5064d4128de48d1fc702608ae4da8e
+          test "$(git -C archive rev-parse HEAD)" = eac76af05709af3c2568ede82cc779b8b372aaf8
+          test "$(cat archive/runtime/RUNTIME_COMMIT.txt)" = 4ced49fff4d075192193f9ba871fdb039c6bef65
           mkdir -p current/browser-evidence
           cp archive/runtime/{lifelens_core.js,lifelens_core.wasm} current/
-          (cd current; echo 'ba76bcc88d32e35777d6d6a9468867b6ab1f1739a78ab73df26834dc5b3598a8  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c)
+          (cd current; echo 'a129ca796e0b57cf1a757af1453892aece134245d9e6d3b39a460058087f4c2f  lifelens_core.wasm' | sha256sum -c; echo 'd2b43cb7030e966efac0f446633de821274716400ad12ab0983fc97692752642  lifelens_core.js' | sha256sum -c)
           npm --prefix candidate/web ci --no-audit --no-fund --ignore-scripts
           ln -s "$(pwd)/candidate/web/node_modules" stock/web/node_modules
           ln -s "$(pwd)/candidate/web/public/field" current/field
