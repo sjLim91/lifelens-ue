@@ -1,0 +1,60 @@
+{
+ "archive_sha": "6ec7944c27289332483c3cc247ebeb7ca9beb3063b220fd4db37d9ffe3b40d11",
+ "linked_untouched_tus": [
+  {
+   "name": "CivilizationKnowledgeTransmission.o",
+   "linked": "7a33bc90b529e8f1ab232adbb7e34a2a7f47b7a8836b6d74cc87f1d8c31aa42c",
+   "full_archive": "7a33bc90b529e8f1ab232adbb7e34a2a7f47b7a8836b6d74cc87f1d8c31aa42c",
+   "same": true
+  },
+  {
+   "name": "CognitiveCausalJournal.o",
+   "linked": "80a2b47be2d21bc7e401d464742ad1ae9aab4e4d5f2fcd260b118c5df73571ea",
+   "full_archive": "80a2b47be2d21bc7e401d464742ad1ae9aab4e4d5f2fcd260b118c5df73571ea",
+   "same": true
+  },
+  {
+   "name": "ContextActionRuntime.o",
+   "linked": "80fe53d7d9c814110d6e1fe57f722497f8961eb371d8154fe7e506d4d7b6e1de",
+   "full_archive": "80fe53d7d9c814110d6e1fe57f722497f8961eb371d8154fe7e506d4d7b6e1de",
+   "same": true
+  },
+  {
+   "name": "ResidentMind.o",
+   "linked": "9ffe540cf0b656c61bf5fed94ba8918540dad903c087b7b3418dabad6edf52aa",
+   "full_archive": "9ffe540cf0b656c61bf5fed94ba8918540dad903c087b7b3418dabad6edf52aa",
+   "same": true
+  },
+  {
+   "name": "ResidentProductionPlan.o",
+   "linked": "69befc0eede60fb13ab773c7bbfe6db5c57f463c5d547cba4b00210f025b4ef6",
+   "full_archive": "69befc0eede60fb13ab773c7bbfe6db5c57f463c5d547cba4b00210f025b4ef6",
+   "same": true
+  },
+  {
+   "name": "Simulation.o",
+   "linked": "8a9324cbcdb2f183ca28a4d1426f61e84b1150eac7d31626e0b9b36c973b514f",
+   "full_archive": "8a9324cbcdb2f183ca28a4d1426f61e84b1150eac7d31626e0b9b36c973b514f",
+   "same": true
+  },
+  {
+   "name": "SimulationSnapshot.o",
+   "linked": "7fa4397aee31f281b90e721fcbe56d827661ec83aadf2663fc333c5554318d28",
+   "full_archive": "7fa4397aee31f281b90e721fcbe56d827661ec83aadf2663fc333c5554318d28",
+   "same": true
+  },
+  {
+   "name": "SimulationSnapshotCodec.o",
+   "linked": "d28d3b57d902e755768ab29a591491cbd4440c36fb975489d4dc4034c1fb181d",
+   "full_archive": "d28d3b57d902e755768ab29a591491cbd4440c36fb975489d4dc4034c1fb181d",
+   "same": true
+  },
+  {
+   "name": "SocietyEconomy.o",
+   "linked": "372c23efa09f4866845faf8991913b50285f865cea9f6b3055615d1a28b82fd1",
+   "full_archive": "372c23efa09f4866845faf8991913b50285f865cea9f6b3055615d1a28b82fd1",
+   "same": true
+  }
+ ],
+ "unused": "WebClientBridge.o not referenced in native bench/test; WASM assessed separately"
+}
