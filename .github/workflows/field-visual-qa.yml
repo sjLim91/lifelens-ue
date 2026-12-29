@@ -1,16 +1,8 @@
 name: LifeLens Field Visual QA
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'docs/graphics-v4/**'
-      - 'web/src/render/field-*.ts'
-      - 'web/public/field/**'
-      - 'web/tests/presentation/**'
-      - 'Tools/probe_lifelens_field_browser.mjs'
-      - '.github/workflows/field-visual-qa.yml'
-  workflow_dispatch:
+  push:
+    branches: ['validation/d22-1699-current-1729-20261229']
 
 permissions:
   contents: read
@@ -27,6 +19,21 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: 정확 제품 합성 및 파일 범위 검산
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 36d42467df72bcf872392a53e6d4ed33cb22a3ac || { git fetch --depth=2 origin "36d42467df72bcf872392a53e6d4ed33cb22a3ac"; test "$(git rev-parse HEAD^)" = 36d42467df72bcf872392a53e6d4ed33cb22a3ac; }
+          git fetch --no-tags --depth=2 origin "9cf0f8b95ebb920b891a75c220325470bee782e2"
+          git diff "035a123faa974e55f02102fa9436a584191ccd56" "9cf0f8b95ebb920b891a75c220325470bee782e2" -- Tools/probe_lifelens_field_browser.mjs Tools/probe_lifelens_mobile_dialog.mjs web/src/ui/observer-shell.css | git apply --3way --index
+          git diff --cached --stat
+          test "$(git diff --cached --name-only | wc -l)" = 3
+          git hash-object web/src/ui/observer-shell.css
+          git show "9cf0f8b95ebb920b891a75c220325470bee782e2:web/src/ui/observer-shell.css" | cmp - web/src/ui/observer-shell.css
+          mkdir -p artifacts
+          printf 'base=%s\npr=%s\n' 36d42467df72bcf872392a53e6d4ed33cb22a3ac 9cf0f8b95ebb920b891a75c220325470bee782e2 >artifacts/d22-integration-provenance.txt
+          git diff --cached --binary >artifacts/d22-integration.patch
+          git write-tree >>artifacts/d22-integration-provenance.txt
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -65,7 +72,7 @@ jobs:
           # Resolve Pages once; do not switch runtime sources mid-job during a publication.
           for attempt in 1 2 3; do
             if [[ -z $pages_sha ]]; then
-              if timeout 55s git fetch --no-tags --depth=1 origin refs/heads/gh-pages; then
+              if timeout 55s git fetch --no-tags --depth=1 origin 1933bdf261503e818f3728da34453837a4f6dcf2; then
                 resolved=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || resolved=
                 if [[ $resolved =~ $commit_pattern ]]; then pages_sha=$resolved; fi
               fi
@@ -75,7 +82,8 @@ jobs:
             if [[ $attempt -lt 3 ]]; then sleep "$((attempt * 2))"; fi
           done
 
-          [[ -n $core_sha ]] || exit 1
+          [[ "$pages_sha" == "1933bdf261503e818f3728da34453837a4f6dcf2" && "$core_sha" == "4ced49fff4d075192193f9ba871fdb039c6bef65" ]] || exit 1
+          echo 'a129ca796e0b57cf1a757af1453892aece134245d9e6d3b39a460058087f4c2f  lifelens_core.wasm' | (cd "$stage"; sha256sum --check)
           test ! -e web/public/runtime
           mv -- "$stage" web/public/runtime
           {
@@ -104,14 +112,54 @@ jobs:
           node Tools/probe_lifelens_field_browser.mjs \
             "http://127.0.0.1:4173/?view=2.5d" "$browser" \
             "artifacts/lifelens-field-v3-mobile.png"
+      - name: 저장 읽기 및 normal app 재진입 (계측 전용 복사)
+        shell: bash
+        run: |
+          set -eu
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('Tools/probe_lifelens_field_browser.mjs')
+          s=p.read_text()
+          a="        writeFileSync(output+'.trace.json'"
+          assert s.count(a)==1
+          block=r"""
+                  const readCheckpoint=async()=>{
+                    const res=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
+                      const db=await new Promise((ok,bad)=>{const q=indexedDB.open('LifeLensContinuingWorld',1);q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});
+                      let rec=null;
+                      try {if(db.objectStoreNames.contains('checkpoints'))rec=await new Promise((ok,bad)=>{const q=db.transaction('checkpoints','readonly').objectStore('checkpoints').get('active-world');q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)});} finally {db.close();}
+                      if(!rec)return null;
+                      const {default:init}=await import('/runtime/lifelens_core.js');const M=await init();const c=new M.LifeLensWebClient();
+                      try {if(!c.restoreSnapshotBase64(rec.snapshotBase64))throw Error('stored snapshot restore');
+                        const equal=c.saveSnapshotBase64()===rec.snapshotBase64;
+                        const bytes=Uint8Array.from(atob(rec.snapshotBase64),s=>s.charCodeAt(0));
+                        const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+                        return {seed:rec.worldSeed,minute:rec.minute,bytes:bytes.length,sha,equal};}finally{c.delete()}
+                    })()`});
+                    if(res.exceptionDetails)throw Error('restore '+res.exceptionDetails.text);
+                    return res.result.value;
+                  };
+                  let before;for(let i=0;i<30&&!before;i++){before=await readCheckpoint();if(!before)await sleep(300);}
+                  assert(before?.equal,'valid saved bytes not observed after real touch');await send('Page.reload');
+                  let after;for(let i=0;i<50;i++){
+                    await sleep(300);const q=await send('Runtime.evaluate',{returnByValue:true,expression:"({status:document.querySelector('#status')?.textContent??'',living:document.querySelector('#livingOverlay')?.textContent??''})"});const x=q.result.value;
+                    if(x?.status.includes('시뮬레이션 코어 연결됨')&&/인구\s+[1-9]\d*/.test(x.living)){after=await readCheckpoint();if(after)break;}
+                  }
+                  assert(after?.equal&&before.seed===after.seed&&after.minute>=before.minute,'ordinary app restored same seed/monotonic time');
+                  const restored=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+                  if(restored.data)writeFileSync(output+'.restored.png',Buffer.from(restored.data,'base64'));
+                  writeFileSync(output+'.idb.json',JSON.stringify({before,after,runtimeExceptions:errors},null,2));
+                  assert.equal(errors.length,0,'runtime exceptions');
+          """
+          Path('Tools/probe_d22_integration_tmp.mjs').write_text(s.replace(a,block+"\n"+a))
+          PY
+          browser=$(command -v google-chrome || command -v chromium)
+          node Tools/probe_d22_integration_tmp.mjs 'http://127.0.0.1:4173/?view=2.5d' "$browser" 'artifacts/d22-reload-mobile.png'
       - name: Publish mobile visual evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: lifelens-field-v3-mobile-${{ github.run_id }}
-          path: |
-            artifacts/lifelens-field-v3-mobile.png
-            artifacts/lifelens-field-v3-mobile.png.trace.json
-            artifacts/field-baseline-provenance.txt
+          path: artifacts/
           if-no-files-found: warn
           retention-days: 14
