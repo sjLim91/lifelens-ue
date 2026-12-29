@@ -292,6 +292,57 @@ void checkWorldObjectWaterReservation(Goal goal)
     }
 }
 
+void checkReservedBedApproach()
+{
+    constexpr CharacterId actor=3, other=2;
+    constexpr ObjectId bed=501;
+    Simulation initial(874213954,0,CurrentWorldGenerationVersion);
+    initial.setupNewGame();
+    for(auto& c:initial.world().characters)
+        c.needs={.31,.25,c.id==actor?.96:.15,.16,.18};
+    GridPos origin{};assert(initial.runtimePosition(actor,origin));
+    const GridPos target{origin.x+6,origin.y};
+    std::vector<GridPos> route;
+    assert(buildCoreGroundRoute(initial.world(),origin,target,0,route) && route.size()==6);
+    initial.world().objects.push_back({bed,ObjectKind::Bed,target,std::nullopt,
+        facilityUseEffectPerTick(Goal::Sleep),facilityUseDurationTicks(Goal::Sleep)});
+
+    const auto isMoving=[&]{
+        const auto state=initial.captureSnapshot();const auto& r=state.runtime.at(actor);
+        return r.goal==Goal::Sleep && r.actionIndex<r.plan.size()
+            && r.plan[r.actionIndex].type==ActionType::MoveTo && r.plan[r.actionIndex].objectId==bed
+            && state.world.objects.back().reservedBy==actor;
+    };
+    for(int i=0;i<15 && !isMoving();++i)initial.step();
+    assert(isMoving());
+    const auto start=initial.captureSnapshot();
+    for(int scenario=0;scenario<4;++scenario){
+        auto input=start;auto& occupant=input.world.objects.back().reservedBy;
+        // Self, different owner, vacant, different owner at arrival.
+        if(scenario==1 || scenario==3)occupant=other;
+        if(scenario==2)occupant.reset();
+        if(scenario==3)input.runtime.at(actor).pos=target;
+        Simulation run(1), mirror(2);
+        assert(run.restoreSnapshot(input));restoreBytes(mirror,captureBytes(run));
+        const auto before=run.captureSnapshot();const auto& previous=before.runtime.at(actor);
+        const double pressure=findResident(run.world(),actor)->needs.sleep;
+        run.step();mirror.step();assert(captureBytes(run)==captureBytes(mirror));
+        const auto after=run.captureSnapshot();const auto& actual=after.runtime.at(actor);
+        assert(after.world.objects.back().reservedBy==occupant);
+        assert(findResident(run.world(),actor)->needs.sleep>=pressure);
+        if(scenario==1){
+            assert(sameGridPos(actual.pos,previous.pos));
+            assert(actual.plan.empty() && !actual.navigationHasTarget);
+        }else if(scenario==3){
+            assert(sameGridPos(actual.pos,target) && actual.actionIndex<actual.plan.size()
+                && actual.plan[actual.actionIndex].type==ActionType::Use);
+        }else{
+            assert(!sameGridPos(actual.pos,previous.pos) && actual.actionIndex<actual.plan.size()
+                && actual.plan[actual.actionIndex].type==ActionType::MoveTo);
+        }
+    }
+}
+
 void checkWorldObjectRouteFailureReservation()
 {
     // Unedited seed42 terrain: the compatibility Sink is on real dry land
@@ -582,6 +633,7 @@ int main()
     checkWorldObjectWaterReservation(Goal::Drink);
     checkWorldObjectWaterReservation(Goal::Wash);
     checkWorldObjectEatReservation();
+    checkReservedBedApproach();
     checkWorldObjectRouteFailureReservation();
     // C1-D durable subsistence: perishable PlantFood ages at the authoritative
     // daily boundary. Organized storage slows spoilage but never freezes food.
