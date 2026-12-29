@@ -10,18 +10,28 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 'dfa4b84819b2298cccd25f49cfb91269771cf080', path: stock, persist-credentials: false}
+        with: {ref: '36d42467df72bcf872392a53e6d4ed33cb22a3ac', path: stock, persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 52052722144, github-token: '${{ github.token }}', path: release/runtime}
+        with: {name: lifelens-web-runtime, run-id: 52321602410, github-token: '${{ github.token }}', path: release/runtime}
       - uses: actions/checkout@v4
-        with: {ref: 'a7eaa15b2bb6b555c64ec6c1f6a93249ce531f6c', path: expanded, persist-credentials: false}
+        with: {ref: '36d42467df72bcf872392a53e6d4ed33cb22a3ac', path: expanded, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'a7eaa15b2bb6b555c64ec6c1f6a93249ce531f6c', path: originalpr, persist-credentials: false, sparse-checkout: web/src/runtime}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
       - name: 동일 라이브러리·Core 실물 고정, 제품 두 빌드에 동일 관찰기만 연결
         run: |
           set -euo pipefail
           google-chrome --version; sha256sum release/runtime/lifelens_core.{js,wasm}
-          test "$(git -C stock rev-parse HEAD:Source/LifeLensCore)" = f37fcdce520e22f6d3baaec0911ddb1efc85617d
+          test "$(sha256sum release/runtime/lifelens_core.wasm | cut -d' ' -f1)" = a129ca796e0b57cf1a757af1453892aece134245d9e6d3b39a460058087f4c2f
+          test "$(git -C stock rev-parse HEAD:web/src/runtime/terrain-window-edge.ts)" = 4d49c99c9e25f69db3c0cdbb1fd5e43bc8ec0df7
+          test "$(git -C stock rev-parse HEAD:web/tests/runtime-resilience/world-session.mjs)" = 6024286df81a8f07b1b43122ebbd5b5a644bafaa
+          cp originalpr/web/src/runtime/terrain-window-edge.ts expanded/web/src/runtime/terrain-window-edge.ts
+          test "$(git diff --no-index --name-only expanded/web/src/runtime/terrain-window-edge.ts originalpr/web/src/runtime/terrain-window-edge.ts)" = ""
+          mkdir -p candidate/web/src/runtime proof; cp originalpr/web/src/runtime/terrain-window-edge.ts candidate/web/src/runtime/; cp release/runtime/lifelens_core.{js,wasm} release/
+          printf '{"head_sha":"4ced49fff4d075192193f9ba871fdb039c6bef65","stock_web":"36d42467df72bcf872392a53e6d4ed33cb22a3ac","candidate_pr":"a7eaa15b2bb6b555c64ec6c1f6a93249ce531f6c","pinned_pages":"1933bdf261503e818f3728da34453837a4f6dcf2"}' > proof/run.json
+          node Tools/validation/c05-current/current-core-diagonal.mjs
+          test "$(git -C stock rev-parse HEAD:Source/LifeLensCore)" = fba1fb4dc837c99b196fd5ad45728f4dd80370d5
           test "$(git -C expanded rev-parse HEAD:Source/LifeLensCore)" = "$(git -C stock rev-parse HEAD:Source/LifeLensCore)"
           test "$(git -C expanded rev-parse HEAD:web/package-lock.json)" = "$(git -C stock rev-parse HEAD:web/package-lock.json)"
           mkdir -p proof
