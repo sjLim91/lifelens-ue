@@ -481,6 +481,10 @@ private:
     void clearRuntimeActivity(Runtime& r);
     void clearNavigation(Runtime& r);
     bool advanceNavigation(CharacterId moverId,Runtime& r,GridPos target,int arrivalRadius);
+    // A read-only role used by both physical pickup and care settlement.
+    // It is derived from the existing world, not serialized or granted here.
+    enum class CaregiverRole { Ineligible, BiologicalParent, ExistingFallback };
+    CaregiverRole existingCaregiverRole(const Character& actor,const Character* child) const;
     bool advancePendingContext(Character& actor,Runtime& runtime);
     void syncDependentEscort(CharacterId actor,Runtime& runtime);
     bool resumeDependentEscort(Character& actor,Runtime& runtime);

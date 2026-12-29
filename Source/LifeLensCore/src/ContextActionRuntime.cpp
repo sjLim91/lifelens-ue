@@ -68,12 +68,13 @@ bool closeDependentCareKin(
 }
 
 bool hasLivingBiologicalParent(
-    World& world,
+    const World& world,
     const Character& child)
 {
     for(CharacterId parentId:child.parentIds){
-        Character* parent=findContextCharacter(world,parentId);
-        if(parent!=nullptr && parent->alive) return true;
+        const auto parent=std::find_if(world.characters.begin(),world.characters.end(),
+            [parentId](const Character& person){return person.id==parentId;});
+        if(parent!=world.characters.end() && parent->alive) return true;
     }
     return false;
 }
@@ -157,6 +158,18 @@ bool Simulation::completeExternalContextAction(
     const bool completed=completeContextAction(*actor,runtimeIt->second,token,resolvedPosition);
     reconcileCognitiveSteps();
     return completed;
+}
+
+Simulation::CaregiverRole Simulation::existingCaregiverRole(
+    const Character& actor,const Character* child) const
+{
+    if(!actor.alive || child==nullptr || !child->alive) return CaregiverRole::Ineligible;
+    if(isParentOf(actor,*child)) return CaregiverRole::BiologicalParent;
+    if(!lifeStageProfile(actor.lifeStage).canParent) return CaregiverRole::Ineligible;
+    const bool eligible=sameDependentCareHousehold(households_,actor.id,child->id)
+        || closeDependentCareKin(genealogy_,actor.id,child->id)
+        || !hasLivingBiologicalParent(world_,*child);
+    return eligible ? CaregiverRole::ExistingFallback : CaregiverRole::Ineligible;
 }
 
 bool Simulation::completeContextAction(
@@ -1000,31 +1013,9 @@ bool Simulation::completeContextAction(
 
         case ContextActionKind::Parenting: {
             Character* child=findContextCharacter(world_,pending.parentingTarget);
-            const bool biologicalParent =
-                child!=nullptr && isParentOf(actor,*child);
-            const bool eligibleFallbackAdult =
-                child!=nullptr
-                && !biologicalParent
-                && actor.alive
-                && child->alive
-                && lifeStageProfile(actor.lifeStage).canParent;
-            const bool householdCaregiver =
-                eligibleFallbackAdult
-                && sameDependentCareHousehold(
-                    households_,actor.id,child->id);
-            const bool kinCaregiver =
-                eligibleFallbackAdult
-                && closeDependentCareKin(
-                    genealogy_,actor.id,child->id);
-            const bool orphanCommunityCaregiver =
-                eligibleFallbackAdult
-                && !hasLivingBiologicalParent(world_,*child);
-            const bool fallbackCaregiver =
-                householdCaregiver
-                || kinCaregiver
-                || orphanCommunityCaregiver;
-            if(child==nullptr || !child->alive
-               || (!biologicalParent && !fallbackCaregiver)){
+            const auto role=existingCaregiverRole(actor,child);
+            const bool fallbackCaregiver=role==CaregiverRole::ExistingFallback;
+            if(role==CaregiverRole::Ineligible){
                 emitCoreContextOutcome(
                     actor,pending,pending.parentingTarget,
                     CoreContextOutcomeCode::ParentingRejected);

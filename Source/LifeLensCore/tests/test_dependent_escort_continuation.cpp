@@ -800,6 +800,83 @@ int main(){
     CHECK(outboundPose.parentingAction==ParentingAction::ToiletAssist);
     CHECK(!outboundPose.dependentEscortReturning);
     const auto outbound=escorted.captureSnapshot();
+    // A legacy site token without physical custody must reacquire the child.
+    // Saving while the adult crosses their cell cannot create a second history.
+    for(const int offset:{-3,0,3}){
+        auto input=outbound;
+        auto& carrier=input.runtime.at(escortParent);
+        carrier.dependentEscort.clear();
+        carrier.pos.x+=offset;
+        Simulation live(50505);
+        CHECK(live.restoreSnapshot(input));
+        bool used=false,pickedUp=false;
+        for(int i=0;i<32;++i){
+            const auto old=live.captureSnapshot();
+            const auto& before=old.runtime.at(escortParent);
+            const auto originalChild=old.runtime.at(escortedChild.id).pos;
+            std::vector<std::uint8_t> saved,direct,replayed;
+            SimulationStateSnapshot decoded;
+            CHECK(encodeSimulationSnapshot(old,saved));
+            CHECK(decodeSimulationSnapshot(saved,decoded));
+            Simulation resumed(50505);
+            CHECK(resumed.restoreSnapshot(decoded));
+            CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayed));
+            CHECK(saved==replayed);
+            live.step();resumed.step();
+            const auto next=live.captureSnapshot();
+            const auto& carrierNext=next.runtime.at(escortParent);
+            if(!before.dependentEscort.active()){
+                const auto childNext=next.runtime.at(escortedChild.id).pos;
+                if(carrierNext.dependentEscort.child==escortedChild.id)
+                    CHECK(contextActionNearTarget(carrierNext.pos,originalChild,1));
+                else CHECK(sameGridPos(childNext,originalChild));
+            }
+            pickedUp|=carrierNext.dependentEscort.child==escortedChild.id;
+            used|=next.world.primitiveSanitationSites.front().useCount==1;
+            CHECK(next.world.primitiveSanitationSites.front().useCount<=1);
+            CHECK(encodeSimulationSnapshot(next,direct));
+            CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayed));
+            CHECK(direct==replayed);
+        }
+        CHECK(pickedUp &&used);
+    }
+    // Real close contact must use the same living caregiver role as settlement.
+    // Only the original token counts; another relative may independently act.
+    for(int role=0;role<4;++role){
+        auto input=outbound;
+        auto& carrier=input.runtime.at(escortParent);
+        carrier.dependentEscort.clear();carrier.pos.x-=3;
+        const auto token=carrier.pendingContext.token;
+        const CharacterId thirdAdult=input.world.characters.at(2).id;
+        const CharacterId firstParent=role==3?escortParent:escortOtherParent;
+        input.households=HouseholdBook{};
+        input.genealogy=GenealogyBook{};
+        const bool authorized=role==0 ||role==1; // same household / orphan
+        for(auto& person:input.world.characters){
+            if(person.id==escortedChild.id){
+                person.parentIds={firstParent,thirdAdult};
+                if(role==3) person.alive=false;
+            }
+            if(person.id==escortOtherParent ||person.id==thirdAdult)
+                person.alive=role!=1;
+        }
+        CHECK(input.genealogy.registerBirth(escortedChild.id,firstParent,thirdAdult));
+        if(role==0) CHECK(input.households.create(998,{escortParent,escortedChild.id},0,0.0));
+        Simulation live(50505);CHECK(live.restoreSnapshot(input));
+        bool owned=false,paid=false;
+        for(int i=0;i<32;++i){
+            const auto old=live.captureSnapshot();
+            if(old.runtime.at(escortParent).pendingContext.token!=token) break;
+            live.step();const auto after=live.captureSnapshot();
+            const auto& now=after.runtime.at(escortParent);
+            owned|=now.dependentEscort.child==escortedChild.id;
+            if(old.runtime.at(escortParent).dependentEscort.child==escortedChild.id
+               &&after.world.primitiveSanitationSites.front().useCount
+                   >old.world.primitiveSanitationSites.front().useCount) paid=true;
+        }
+        CHECK(owned==authorized);
+        CHECK(paid==authorized);
+    }
     // A real critical need interrupts outbound care, but never its escort obligation.
     findCharacter(escorted,escortParent)->needs.thirst=0.99;
     escorted.step();

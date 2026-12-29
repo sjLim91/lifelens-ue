@@ -1695,6 +1695,21 @@ bool Simulation::advancePendingContext(
                     clearNavigation(runtime);
                     return false;
                 }
+                // A legacy site token alone is not a physical pickup.
+                // Reuse the actual child-approach phase, except where both
+                // participants can already lawfully settle at the real site.
+                if(!runtime.dependentEscort.active()
+                   &&pending.civilization.hasFacilityTarget
+                   &&pending.civilization.quantity==0
+                   &&!(sameGridPos(runtime.pos,site->pos)
+                       &&contextActionNearTarget(runtime.pos,childRuntime->second.pos,1))){
+                    pending.sanitationSiteId=0;
+                    pending.hasSpatialTarget=true;
+                    pending.targetPos=childRuntime->second.pos;
+                    // Leave unrelated navigation intact: advanceNavigation
+                    // refreshes its own target/radius when it next runs.
+                    return false;
+                }
                 pending.hasSpatialTarget=true;
                 pending.targetPos=site->pos;
                 target=site->pos;
@@ -1747,10 +1762,9 @@ bool Simulation::advancePendingContext(
            && pending.sanitationSiteId!=0){
             const auto childRuntime=runtime_.find(pending.parentingTarget);
             if(childRuntime==runtime_.end()) return false;
-            // The child accompanies the caregiver through the same Core path.
-            // This is deliberately one runtime step at a time; no waste or
-            // dependent is teleported to the sanitation site.
-            setEscortedDependentPosition(childRuntime->second,runtime.pos);
+            // Only actual custody allows the caregiver to transport the child.
+            if(runtime.dependentEscort.child==pending.parentingTarget)
+                setEscortedDependentPosition(childRuntime->second,runtime.pos);
         }
 
         if(!arrived) return false;
@@ -1769,6 +1783,12 @@ bool Simulation::advancePendingContext(
             // Recheck ownership at physical pickup, before either the outbound
             // route or the child's position can be changed by this caregiver.
             if(rejectCompetingEscort()) return false;
+            // The same physical contact cannot confer a custody role that
+            // the existing care settlement would reject. Let that settlement
+            // perform its usual rejection; do not invent a separate outcome.
+            const auto* child=findFamilyCharacter(world_,pending.parentingTarget);
+            if(existingCaregiverRole(actor,child)==CaregiverRole::Ineligible)
+                return completeContextAction(actor,runtime,pending.token,runtime.pos);
             std::vector<GridPos> sanitationRoute;
             const PrimitiveSanitationSite* site=
                 nearestActivePrimitiveSanitationSite(
