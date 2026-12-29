@@ -378,30 +378,29 @@ bool Simulation::restoreSnapshot(const SimulationStateSnapshot& snapshot,std::st
         target.dependentEscort=source.dependentEscort;
         target.dependentRest=source.dependentRest;
         const auto& legacy=source.pendingContext;
-        const auto legacyChild=snapshot.runtime.find(legacy.parentingTarget);
-        bool unclaimed=true;
-        for(const auto& other:snapshot.runtime){
-            if(other.first==item.first)continue;
-            const auto& otherPending=other.second.pendingContext;
-            if(other.second.dependentEscort.child==legacy.parentingTarget
-               ||(other.first<item.first
-                   &&otherPending.kind==ContextActionKind::Parenting
-                   &&otherPending.parentingAction==ParentingAction::ToiletAssist
-                   &&otherPending.parentingTarget==legacy.parentingTarget
-                   &&otherPending.sanitationSiteId!=0
-                   &&otherPending.civilization.hasFacilityTarget))
-                unclaimed=false;
-        }
         if(!target.dependentEscort.active()
            &&legacy.kind==ContextActionKind::Parenting
            &&legacy.parentingAction==ParentingAction::ToiletAssist
-           &&legacy.sanitationSiteId!=0 &&legacy.civilization.hasFacilityTarget
-           &&legacyChild!=snapshot.runtime.end() &&unclaimed
-           &&legacyChild->second.pos.x==source.pos.x
-           &&legacyChild->second.pos.y==source.pos.y){
-            target.dependentEscort={legacy.parentingTarget,
-                legacy.civilization.facilityTargetPos,legacy.sanitationSiteId,
-                legacy.issuedMinute,legacy.civilization.quantity==2};
+           &&legacy.sanitationSiteId!=0 &&legacy.civilization.hasFacilityTarget){
+            const auto child=snapshot.runtime.find(legacy.parentingTarget);
+            if(child!=snapshot.runtime.end() && child->second.pos.x==source.pos.x
+               && child->second.pos.y==source.pos.y){
+                // Only an eligible legacy pickup needs the ownership contest.
+                const bool claimed=std::any_of(snapshot.runtime.begin(),snapshot.runtime.end(),
+                    [&](const auto& other){
+                        if(other.first==item.first)return false;
+                        const auto& p=other.second.pendingContext;
+                        return other.second.dependentEscort.child==legacy.parentingTarget
+                            ||(other.first<item.first && p.kind==ContextActionKind::Parenting
+                               && p.parentingAction==ParentingAction::ToiletAssist
+                               && p.parentingTarget==legacy.parentingTarget
+                               && p.sanitationSiteId!=0 && p.civilization.hasFacilityTarget);
+                    });
+                if(!claimed)
+                    target.dependentEscort={legacy.parentingTarget,
+                        legacy.civilization.facilityTargetPos,legacy.sanitationSiteId,
+                        legacy.issuedMinute,legacy.civilization.quantity==2};
+            }
         }
         target.navigationRoute=source.navigationRoute;
         target.navigationRouteIndex=source.navigationRouteIndex;

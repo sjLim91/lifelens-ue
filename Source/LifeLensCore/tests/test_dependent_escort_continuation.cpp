@@ -1059,6 +1059,24 @@ int main(){
     Simulation upgraded(50505);CHECK(upgraded.restoreSnapshot(decoded));
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.returning);
+    // No historical escort is invented at a distance. Two co-located legacy
+    // claims keep exactly the previous lower-actor-ID tie break.
+    {
+        auto remote=decoded;
+        ++remote.runtime.at(escortParent).pos.x;
+        Simulation copy(50505);CHECK(copy.restoreSnapshot(remote));
+        CHECK(!copy.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        auto pair=decoded;
+        for(auto& c:pair.world.characters)if(c.id==escortOtherParent)c.alive=true;
+        auto& rival=pair.runtime.at(escortOtherParent);
+        rival.pos=pair.runtime.at(escortedChild.id).pos;
+        rival.pendingContext=pair.runtime.at(escortParent).pendingContext;
+        rival.pendingContext.token=pair.nextContextActionToken++;
+        CHECK(copy.restoreSnapshot(pair));
+        const auto state=copy.captureSnapshot();
+        CHECK(state.runtime.at(std::min(escortParent,escortOtherParent)).dependentEscort.child==escortedChild.id);
+        CHECK(!state.runtime.at(std::max(escortParent,escortOtherParent)).dependentEscort.active());
+    }
     // Survival preemption also preserves a return already underway.
     findCharacter(upgraded,escortParent)->needs.thirst=0.99;
     upgraded.step();
