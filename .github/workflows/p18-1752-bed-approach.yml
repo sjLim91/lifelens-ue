@@ -1,8 +1,8 @@
 name: P18 실제 침대 이동·외부 소유 경계 Chromium 대조
 on:
   push:
+    branches: ['validation/p11-1743-bed-outcome-20261229']
     paths: ['.github/workflows/p18-1752-bed-approach.yml']
-    paths: ['.github/workflows/bed-1743-browser.yml']
 permissions: {contents: read, actions: read}
 jobs:
   actual-bed-approach:
