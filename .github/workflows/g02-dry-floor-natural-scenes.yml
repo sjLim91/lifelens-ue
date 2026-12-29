@@ -23,16 +23,8 @@ jobs:
             Tools
             docs/graphics-v4/evidence/g00/coverage
 
-      - uses: actions/checkout@v4
-        with:
-          ref: fdf6018cf8d1b03d2871976ee2f17e780fb8aa8d
-          path: candidate
-          persist-credentials: false
-          sparse-checkout: |
-            web
-            Tools
-            docs/graphics-v4/evidence/g00/coverage
-
+      - name: 동일 immutable Web checkout을 로컬에서 복제
+        run: cp -a stock candidate
       - uses: actions/checkout@v4
         with:
           ref: 1933bdf261503e818f3728da34453837a4f6dcf2
