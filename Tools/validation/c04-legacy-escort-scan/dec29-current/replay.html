@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>C04 공개 WASM 재생 교차검증</title><h1>저장·복원 교차 검증</h1><p id="status">준비 중</p><script type="module">
+import factory from './public-wasm/lifelens_core.js';
+const M=await factory({wasmBinary:await(await fetch('./public-wasm/lifelens_core.wasm')).arrayBuffer()}); const w=new M.LifeLensWebClient();
+const hash=async u=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',u)),i=>i.toString(16).padStart(2,'0')).join('');
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const b64=b=>{const v=[];for(let i=0;i<b.length;i+=16384)v.push(String.fromCharCode(...b.slice(i,i+16384)));return btoa(v.join(''))};
+window.compareRow=async ([f,t])=>{const b=new Uint8Array(await(await fetch('inputs/'+f)).arrayBuffer());if(!w.restoreSnapshotBase64(b64(b)))throw Error(f+' restore');const before=w.saveSnapshotBase64(),summary=JSON.parse(w.worldOverviewJson());const neg=w.restoreSnapshotBase64('AAAA');if(neg||w.saveSnapshotBase64()!==before)throw Error(f+' corrupt-input unsafe');if(t)w.runMinutes(t);const output=bytes(w.saveSnapshotBase64());document.querySelector('#status').textContent=f+' +'+t+'분 · '+output.length+'바이트';return {file:f,minutes:t,input_bytes:b.length,input_sha256:await hash(b),format:new DataView(b.buffer).getUint32(8,true),output_bytes:output.length,output_sha256:await hash(output),rejected_bad_input_retained:true,overview:summary};};window.ready=true;
+</script>
