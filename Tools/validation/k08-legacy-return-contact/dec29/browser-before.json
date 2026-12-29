@@ -1,0 +1,876 @@
+{
+ "arm": "before",
+ "wasm_sha256": "d030eb8cbd66ef45a022f834092a3f564d08b48b06bef521ad9fd17ebd637fc5",
+ "viewport": {
+  "width": 390,
+  "height": 844
+ },
+ "rows": [
+  {
+   "name": "legacy-solo.bin",
+   "t": 0,
+   "at": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "b4be89d4bd175bacf2ee1eedd906232166e3bfd6bd09ebbe63dac1e992c5f66c",
+   "restored_hash": "b4be89d4bd175bacf2ee1eedd906232166e3bfd6bd09ebbe63dac1e992c5f66c",
+   "next_hash": "d8620c55112757c005035662683c013643401ad6b8a688b632dd7c03dfbea179",
+   "next_restored_hash": "d8620c55112757c005035662683c013643401ad6b8a688b632dd7c03dfbea179",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-solo.bin",
+   "t": 1,
+   "at": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "d8620c55112757c005035662683c013643401ad6b8a688b632dd7c03dfbea179",
+   "restored_hash": "d8620c55112757c005035662683c013643401ad6b8a688b632dd7c03dfbea179",
+   "next_hash": "de5b618c247de23bd33e33ac4ed649dcc4c2d30f5a57de1ea33d562a531999b3",
+   "next_restored_hash": "de5b618c247de23bd33e33ac4ed649dcc4c2d30f5a57de1ea33d562a531999b3",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-solo.bin",
+   "t": 2,
+   "at": [
+    {
+     "id": "1",
+     "x": -46,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -46,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -46,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -46,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "de5b618c247de23bd33e33ac4ed649dcc4c2d30f5a57de1ea33d562a531999b3",
+   "restored_hash": "de5b618c247de23bd33e33ac4ed649dcc4c2d30f5a57de1ea33d562a531999b3",
+   "next_hash": "8d9ed328cb4567c0bc13732b659dc43ad85f1d48b4a9e764c58cbc24ebd37016",
+   "next_restored_hash": "8d9ed328cb4567c0bc13732b659dc43ad85f1d48b4a9e764c58cbc24ebd37016",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-solo.bin",
+   "t": 10,
+   "at": [
+    {
+     "id": "1",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "0c94b389c79adad7f3d211458b1b2ba3f5c8061d7f41c8bb7011693eef61eb47",
+   "restored_hash": "0c94b389c79adad7f3d211458b1b2ba3f5c8061d7f41c8bb7011693eef61eb47",
+   "next_hash": "38fb07eec3f9d5759a2d7c9c808904cbcdbad0c89c3ee44d60004fd27854b365",
+   "next_restored_hash": "38fb07eec3f9d5759a2d7c9c808904cbcdbad0c89c3ee44d60004fd27854b365",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-far.bin",
+   "t": 0,
+   "at": [
+    {
+     "id": "1",
+     "x": -44,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -44,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "6e0857d4f7d333b8b9ed103e129296abffee92299ffc7275d05854971126aacc",
+   "restored_hash": "6e0857d4f7d333b8b9ed103e129296abffee92299ffc7275d05854971126aacc",
+   "next_hash": "2ed69ac41c4a1612b9cb0dcdf83c0d1020f6b4ee17af419d8977ce4a14506ac4",
+   "next_restored_hash": "2ed69ac41c4a1612b9cb0dcdf83c0d1020f6b4ee17af419d8977ce4a14506ac4",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-far.bin",
+   "t": 1,
+   "at": [
+    {
+     "id": "1",
+     "x": -44,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -44,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -44,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -44,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "2ed69ac41c4a1612b9cb0dcdf83c0d1020f6b4ee17af419d8977ce4a14506ac4",
+   "restored_hash": "7bda14d4e3e23ca74bc3ebff7688913765f444350ad205bc147148d3db3e13ff",
+   "next_hash": "532fdf51cfe822a515b9e25cb1e982a7c1e476fcbbd1faaa2e9b7b1c8d61e101",
+   "next_restored_hash": "b2333c730c1fe0981cccf875af4055d7a9c1c65962e9dc9000ed459b13ca881d",
+   "equal_now": false,
+   "equal_next": false,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-far.bin",
+   "t": 2,
+   "at": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "532fdf51cfe822a515b9e25cb1e982a7c1e476fcbbd1faaa2e9b7b1c8d61e101",
+   "restored_hash": "b2333c730c1fe0981cccf875af4055d7a9c1c65962e9dc9000ed459b13ca881d",
+   "next_hash": "164cb794fdb273b19fcbfdf563b74439ff8b6ba04bb0ef799c761285e778561e",
+   "next_restored_hash": "2f0e59ef63d63ccc58f812b25e477165890209eccb5d20227c69444e3c6f435d",
+   "equal_now": false,
+   "equal_next": false,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-far.bin",
+   "t": 10,
+   "at": [
+    {
+     "id": "1",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "2982429056107f61fb02df91907b6aa4f6b2fc4c6b5453b7d9092b42ee5551ae",
+   "restored_hash": "2982429056107f61fb02df91907b6aa4f6b2fc4c6b5453b7d9092b42ee5551ae",
+   "next_hash": "a1352a1c92b85eb458f0ecd9dd4917246b65cb1be5110b3d0f07d08313f6a560",
+   "next_restored_hash": "a1352a1c92b85eb458f0ecd9dd4917246b65cb1be5110b3d0f07d08313f6a560",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-pair.bin",
+   "t": 0,
+   "at": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "27fc51296e758841857a2d6197859878973fd8cd7388632fa75dc25db98648ec",
+   "restored_hash": "27fc51296e758841857a2d6197859878973fd8cd7388632fa75dc25db98648ec",
+   "next_hash": "347952304c2de012821f4046e870eb8b04153c9800c5321b868a4038340e5be7",
+   "next_restored_hash": "347952304c2de012821f4046e870eb8b04153c9800c5321b868a4038340e5be7",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-pair.bin",
+   "t": 1,
+   "at": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -45,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -45,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "347952304c2de012821f4046e870eb8b04153c9800c5321b868a4038340e5be7",
+   "restored_hash": "347952304c2de012821f4046e870eb8b04153c9800c5321b868a4038340e5be7",
+   "next_hash": "dd194cc6fc7643cec25e928ab9d837c1c18bed752bd978507e4f4cb3f90c76a2",
+   "next_restored_hash": "dd194cc6fc7643cec25e928ab9d837c1c18bed752bd978507e4f4cb3f90c76a2",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-pair.bin",
+   "t": 2,
+   "at": [
+    {
+     "id": "1",
+     "x": -46,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -46,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -46,
+     "y": -1105,
+     "activity": "ToiletAssist",
+     "returning": true
+    },
+    {
+     "id": "7002",
+     "x": -46,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "dd194cc6fc7643cec25e928ab9d837c1c18bed752bd978507e4f4cb3f90c76a2",
+   "restored_hash": "dd194cc6fc7643cec25e928ab9d837c1c18bed752bd978507e4f4cb3f90c76a2",
+   "next_hash": "d86098f00a497e0a134f7a846748d6fa6a95d9cc17703af6f217f34e996d6981",
+   "next_restored_hash": "d86098f00a497e0a134f7a846748d6fa6a95d9cc17703af6f217f34e996d6981",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "legacy-pair.bin",
+   "t": 10,
+   "at": [
+    {
+     "id": "1",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    },
+    {
+     "id": "7002",
+     "x": -49,
+     "y": -1105,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "f0f61fc6daa0ee5c4fb2e1c09fa204330d50b8ac9b5cfce508d6db86954afc25",
+   "restored_hash": "f0f61fc6daa0ee5c4fb2e1c09fa204330d50b8ac9b5cfce508d6db86954afc25",
+   "next_hash": "8911029e398f8001611e4e2baf09fde93b5439b04e8c96fefbdfc1d4241a43d8",
+   "next_restored_hash": "8911029e398f8001611e4e2baf09fde93b5439b04e8c96fefbdfc1d4241a43d8",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "v9-pending.bin",
+   "t": 0,
+   "at": [
+    {
+     "id": "1",
+     "x": -1137,
+     "y": -561,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -1137,
+     "y": -561,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "399e83a6132d66b31c3cee73b0a68d222251ad1c2f734cfb96e00171177e67cc",
+   "restored_hash": "399e83a6132d66b31c3cee73b0a68d222251ad1c2f734cfb96e00171177e67cc",
+   "next_hash": "a7acc3bf91d65cb1a13af59ef90076fd826d6077489d5f811f5dc3a81ba22388",
+   "next_restored_hash": "a7acc3bf91d65cb1a13af59ef90076fd826d6077489d5f811f5dc3a81ba22388",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "v9-pending.bin",
+   "t": 1,
+   "at": [
+    {
+     "id": "1",
+     "x": -1137,
+     "y": -561,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -1137,
+     "y": -561,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "a7acc3bf91d65cb1a13af59ef90076fd826d6077489d5f811f5dc3a81ba22388",
+   "restored_hash": "a7acc3bf91d65cb1a13af59ef90076fd826d6077489d5f811f5dc3a81ba22388",
+   "next_hash": "7b98ba50f32fb397e239d1ed6c844bd76f585e47fe2ee882eb3172aaca78cafc",
+   "next_restored_hash": "7b98ba50f32fb397e239d1ed6c844bd76f585e47fe2ee882eb3172aaca78cafc",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "v9-pending.bin",
+   "t": 2,
+   "at": [
+    {
+     "id": "1",
+     "x": -1137,
+     "y": -561,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -1137,
+     "y": -561,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "7b98ba50f32fb397e239d1ed6c844bd76f585e47fe2ee882eb3172aaca78cafc",
+   "restored_hash": "7b98ba50f32fb397e239d1ed6c844bd76f585e47fe2ee882eb3172aaca78cafc",
+   "next_hash": "b1d9bf69ad22560d15f227c7a4ded9f9f4f99833540ac5de3ebeff625ae93c79",
+   "next_restored_hash": "b1d9bf69ad22560d15f227c7a4ded9f9f4f99833540ac5de3ebeff625ae93c79",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "v9-pending.bin",
+   "t": 10,
+   "at": [
+    {
+     "id": "1",
+     "x": -1137,
+     "y": -561,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": -1137,
+     "y": -561,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "af920d488188717cdb69737365af89c8f751da27ecf92d99fe44a9db34839381",
+   "restored_hash": "af920d488188717cdb69737365af89c8f751da27ecf92d99fe44a9db34839381",
+   "next_hash": "755d553c17afd823bf6a5c845ef5b0ab708f468515d948874aeb453ce510c4d9",
+   "next_restored_hash": "755d553c17afd823bf6a5c845ef5b0ab708f468515d948874aeb453ce510c4d9",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "n1-0.bin",
+   "t": 0,
+   "at": [
+    {
+     "id": "1",
+     "x": 987,
+     "y": -1169,
+     "activity": "Feed",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": 987,
+     "y": -1169,
+     "activity": "Feed",
+     "returning": false
+    }
+   ],
+   "hash": "68568b1ae8fad35de1e414a4d8d628df283d1866904c229447d9b78bc35695a4",
+   "restored_hash": "68568b1ae8fad35de1e414a4d8d628df283d1866904c229447d9b78bc35695a4",
+   "next_hash": "d2e81e220c8497ff6127c863d00ff2e3827979218724b2391f7fa4e5f7c6442f",
+   "next_restored_hash": "d2e81e220c8497ff6127c863d00ff2e3827979218724b2391f7fa4e5f7c6442f",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "n1-0.bin",
+   "t": 1,
+   "at": [
+    {
+     "id": "1",
+     "x": 988,
+     "y": -1169,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": 988,
+     "y": -1169,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "d2e81e220c8497ff6127c863d00ff2e3827979218724b2391f7fa4e5f7c6442f",
+   "restored_hash": "d2e81e220c8497ff6127c863d00ff2e3827979218724b2391f7fa4e5f7c6442f",
+   "next_hash": "fdb3da9739960874aa972825758900887cb85f5f4531f5b293ab3700614f04d5",
+   "next_restored_hash": "fdb3da9739960874aa972825758900887cb85f5f4531f5b293ab3700614f04d5",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "n1-0.bin",
+   "t": 2,
+   "at": [
+    {
+     "id": "1",
+     "x": 988,
+     "y": -1169,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": 988,
+     "y": -1169,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "fdb3da9739960874aa972825758900887cb85f5f4531f5b293ab3700614f04d5",
+   "restored_hash": "fdb3da9739960874aa972825758900887cb85f5f4531f5b293ab3700614f04d5",
+   "next_hash": "09d7c581f6609fd5808681f0d2c1c671e748ac270256d0524eb6df96b56e8b70",
+   "next_restored_hash": "09d7c581f6609fd5808681f0d2c1c671e748ac270256d0524eb6df96b56e8b70",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "n1-0.bin",
+   "t": 10,
+   "at": [
+    {
+     "id": "1",
+     "x": 988,
+     "y": -1169,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": 988,
+     "y": -1169,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "a299ca5ed81bb5d7e35bd0fb6d876ec96478629ce95e4553a84f56077fb2f554",
+   "restored_hash": "a299ca5ed81bb5d7e35bd0fb6d876ec96478629ce95e4553a84f56077fb2f554",
+   "next_hash": "6d03187cb314fa83c551474982b7fd0a4f0406a227714128cca34eba79f9fa76",
+   "next_restored_hash": "6d03187cb314fa83c551474982b7fd0a4f0406a227714128cca34eba79f9fa76",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "native_2041_v4.bin",
+   "t": 0,
+   "at": [
+    {
+     "id": "1",
+     "x": 458,
+     "y": -918,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": 458,
+     "y": -918,
+     "activity": "Idle",
+     "returning": false
+    }
+   ],
+   "hash": "a787de2017ba29b10a8cb2d22c10113f3ea953ab4ccd4b69d4afb2726862ce72",
+   "restored_hash": "a787de2017ba29b10a8cb2d22c10113f3ea953ab4ccd4b69d4afb2726862ce72",
+   "next_hash": "f32e8b403d7b9106744fb94576622b99a24a9787d36448cfe4fa7843eb03626d",
+   "next_restored_hash": "f32e8b403d7b9106744fb94576622b99a24a9787d36448cfe4fa7843eb03626d",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "native_2041_v4.bin",
+   "t": 1,
+   "at": [
+    {
+     "id": "1",
+     "x": 458,
+     "y": -918,
+     "activity": "Gather",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": 458,
+     "y": -918,
+     "activity": "Gather",
+     "returning": false
+    }
+   ],
+   "hash": "f32e8b403d7b9106744fb94576622b99a24a9787d36448cfe4fa7843eb03626d",
+   "restored_hash": "f32e8b403d7b9106744fb94576622b99a24a9787d36448cfe4fa7843eb03626d",
+   "next_hash": "db06e662143992be5640b1036c7edd0b1a1b5dbd61a4f8ef5fe9095b9ecc5ea7",
+   "next_restored_hash": "db06e662143992be5640b1036c7edd0b1a1b5dbd61a4f8ef5fe9095b9ecc5ea7",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "native_2041_v4.bin",
+   "t": 2,
+   "at": [
+    {
+     "id": "1",
+     "x": 458,
+     "y": -918,
+     "activity": "Gather",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": 458,
+     "y": -918,
+     "activity": "Gather",
+     "returning": false
+    }
+   ],
+   "hash": "db06e662143992be5640b1036c7edd0b1a1b5dbd61a4f8ef5fe9095b9ecc5ea7",
+   "restored_hash": "db06e662143992be5640b1036c7edd0b1a1b5dbd61a4f8ef5fe9095b9ecc5ea7",
+   "next_hash": "544e9d866aef8111b189f11944fbe615b4735aafa9bd86fad8e1db50a859af17",
+   "next_restored_hash": "544e9d866aef8111b189f11944fbe615b4735aafa9bd86fad8e1db50a859af17",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  },
+  {
+   "name": "native_2041_v4.bin",
+   "t": 10,
+   "at": [
+    {
+     "id": "1",
+     "x": 455,
+     "y": -917,
+     "activity": "Gather",
+     "returning": false
+    }
+   ],
+   "restored": [
+    {
+     "id": "1",
+     "x": 455,
+     "y": -917,
+     "activity": "Gather",
+     "returning": false
+    }
+   ],
+   "hash": "02e3bef680deeaa82a7bde38f4f4feee059e23565501b3061ff8b7b5c781c08c",
+   "restored_hash": "02e3bef680deeaa82a7bde38f4f4feee059e23565501b3061ff8b7b5c781c08c",
+   "next_hash": "c4ae8fa53904aeca0da5296b2b99bfb1fb0ba5e336253fa1484fbdf432be2881",
+   "next_restored_hash": "c4ae8fa53904aeca0da5296b2b99bfb1fb0ba5e336253fa1484fbdf432be2881",
+   "equal_now": true,
+   "equal_next": true,
+   "corrupt_rejected": true
+  }
+ ],
+ "errors": [],
+ "chromium": "158.0.8127.0"
+}

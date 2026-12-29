@@ -1,0 +1,38 @@
+{
+ "chromium": "158.0.8127.0",
+ "viewport": {
+  "width": 390,
+  "height": 844
+ },
+ "stock_wasm": "d030eb8cbd66ef45a022f834092a3f564d08b48b06bef521ad9fd17ebd637fc5",
+ "candidate_wasm": "5f8fb74f7ffb6d41103b5ac5116a0e22b95186f6a760ed416a44a208bfd097ec",
+ "cases": 24,
+ "nonidentical_ab": [
+  [
+   "legacy-far.bin",
+   1
+  ],
+  [
+   "legacy-far.bin",
+   2
+  ],
+  [
+   "legacy-far.bin",
+   10
+  ]
+ ],
+ "nonidentical_without_split_stock": [
+  [
+   "legacy-far.bin",
+   1
+  ],
+  [
+   "legacy-far.bin",
+   2
+  ]
+ ],
+ "candidate_split_plus_one_pass": 24,
+ "independent_fault_rejections": 24,
+ "natural_occurrence": "not claimed",
+ "errors": []
+}

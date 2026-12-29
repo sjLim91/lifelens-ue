@@ -1,0 +1,27 @@
+{
+ "pinnedWeb": "1933bdf261503e818f3728da34453837a4f6dcf2",
+ "chrome": "158.0.8127.0",
+ "size": "390x844",
+ "worldSeed": "50505",
+ "inputMinute": "489",
+ "inputSHA256": "ddbfa8edcc3442cbcdb2bba1f36c3de0369089420c3022dd98e40bed1b3075bb",
+ "visibleTime": "1일차 · 09:18",
+ "living": "인구 2",
+ "connection": "연결됨",
+ "buttons": [
+  "지역 지도",
+  "지구 관찰",
+  "시대 · 자연 생존기",
+  "지역 2.5D 지도",
+  "최근 기록현우와 이름 미확인이 좋은 상호작용을 나눔›",
+  "주민 위치",
+  "관찰",
+  "주민",
+  "기록",
+  "메뉴"
+ ],
+ "wasm": "d030eb8cbd66ef45a022f834092a3f564d08b48b06bef521ad9fd17ebd637fc5",
+ "indexSHA256": "edd1d106694351343ac9b345f391c564b4fffa5564b127731dd63c152b4bc2b9",
+ "pageErrors": [],
+ "screenshot": "not verified: Page.screenshot: Timeout 10000ms exceeded."
+}
