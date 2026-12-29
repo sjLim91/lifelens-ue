@@ -1,26 +1,31 @@
 name: LifeLens Ledger Admission
 on:
-  pull_request:
+  pull_request_target:
+    branches: [main]
     types: [opened, reopened, synchronize, edited, ready_for_review]
 permissions:
   contents: read
+  pull-requests: read
+  issues: read
 jobs:
   admission:
+    name: Ledger admission (trusted base)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out only the target commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
           fetch-depth: 0
-      - name: Validate new product PR
+          filter: blob:none
+          sparse-checkout: |
+            Tools/validate_masterplan_tracking.py
+            Tools/validate_ledger_admission.py
+            docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md
+          sparse-checkout-cone-mode: false
+      - name: Verify live PR against main without checking out its head
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          CREATED: ${{ github.event.pull_request.created_at }}
-        run: |
-          if [[ "$CREATED" < "2026-12-29T00:00:00Z" ]]; then
-            echo "Existing PR: grandfathered; audit separately"
-            exit 0
-          fi
-          git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/paths"
-          git show "$BASE_SHA:docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md" > "$RUNNER_TEMP/ledger"
-          python Tools/validate_ledger_admission.py "$RUNNER_TEMP/ledger" "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/paths"
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I Tools/validate_ledger_admission.py
