@@ -63,6 +63,7 @@ void Simulation::processCivilizationKnowledgeEvent(
         // stationary sleep action cannot witness the maker. Waiting for sleep,
         // walking to bedding and a wake already settled in this tick can.
         const auto& r=observerRuntime->second;
+        if(r.dependentRest.active() &&requiresDirectCare(observer.lifeStage)) continue;
         if(r.goal==Goal::Sleep && r.announced && !r.pendingContext.active()
            && !r.socialActive && r.actionIndex<r.plan.size()){
             const auto type=r.plan[r.actionIndex].type;
