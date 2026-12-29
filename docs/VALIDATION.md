@@ -52,6 +52,8 @@
 
 **병합 강제 확인** · `GET /repos/sjLim91/lifelens-ue/branches/main`에서 protected와 required_status_checks, `GET /repos/sjLim91/lifelens-ue/rulesets` 및 관리자용 `branches/main/protection`을 확인한다. 12/29 보호 꺼짐·필수 목록과 rulesets 비어 있음·상세 조회 403. Actions 성공은 병합 차단 증거가 아니다. 저장소 관리자가 실제 PR에서 GitHub Actions의 `Ledger admission (trusted base)`가 해당 head 검사로 보고되는지 확인한 뒤 main에 이 검사만 요구하는 활성 규칙을 검토한다. 기존 PR의 누락 검사와 직접 push 영향, 같은 이름의 다른 검사 대체 가능성, 최신 기준과 실패 시 차단을 확인해야 한다. 대상 브랜치에만 결과가 붙으면 head 필수 검사로 지정하지 않는다. 별도 관리자 확인 없이 보호 설정은 바꾸지 않는다.
 
+**12/29 실제 시작 실패** · #1727 병합 후 [#1767 실행 52501525137](https://github.com/sjLim91/lifelens-ue/actions/runs/52501525137)의 Annotations에서 공개 저장소의 [기본 이벤트 차단](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution)을 확인했다. `gh api repos/sjLim91/lifelens-ue/actions/runs/52501525137`의 결론은 `startup_failure`, 같은 경로의 `/jobs`는 0개다. 커밋 check-runs에 이 실패가 없어도 workflow run 결론을 확인한다. `GET /repos/sjLim91/lifelens-ue/actions/policies?has_parents=true`와 `actions/permissions` 모두 403. 저장소 관리자의 Settings → Actions → Policies에서 해당 경로 한정 이벤트 허용 여부를 별도 검토해야 한다. 설정 변경이나 권한 확대는 하지 않았다. 정책 유지 시 별도 승인된 트리거 변경이 필요하다. 실행 가능해진 뒤 문서·신규 정상 등록·누락·검사 코드 변경을 실제 head와 대조하고, 그 후에만 main 필수 검사 가능 여부를 판단한다.
+
 ## 개발 단위 정밀화 인수 계약
 
 통합 장부의 시스템 소유 색인은 전체 ID를 정확히 한 번 분류해야 한다. 보강 행의 선행 ID는 존재해야 하며 새 행 사이에 순환 의존성을 만들지 않는다. 기존 기능의 후속 인수는 현행 실행점과 검증 범위부터 확인한다. 실제 PR에는 해당 ID, 현재 실행 경로/미지원, 고정 입력·대조·측정·실패 조건, CI/병합/배포 범위와 잔여 한계를 기록한다. 자연 결과/통제 fixture/검증 도구/문서만 변경을 분리한다. 정책 보류와 장기 확장 후보는 활성 완료의 실패나 임의 구현 승인으로 계산하지 않는다.

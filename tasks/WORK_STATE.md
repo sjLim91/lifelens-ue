@@ -4,7 +4,7 @@
 
 ## 2026-12-29 19:25 KST — C14 단일 배정 검사
 
-- [#1766 선등록](https://github.com/sjLim91/lifelens-ue/pull/1766) 후 [#1727](https://github.com/sjLim91/lifelens-ue/pull/1727) 원본 보존·main 정상 병합. [착수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8182171526) · [검증 및 관리 경계](../docs/VALIDATION.md#ledger-admission). 19:29:55 KST [main 051a699a](https://github.com/sjLim91/lifelens-ue/commit/051a699ae04b59076b164edbf9eaee7933589d77) 정상 병합·트리·이력 대조 완료. [대상 검사](../.github/workflows/ledger-admission.yml) 활성. 다음은 신규 제품 실등록 사례 및 main 관리자 필수 검사 설정과 실제 거절 여부 확인. 보호 상세 조회 403, 별도 관리 확인 필요. 제품 배포 해당 없음. 기존 독립 작업 유지.
+- [#1766 선등록](https://github.com/sjLim91/lifelens-ue/pull/1766) 후 [#1727](https://github.com/sjLim91/lifelens-ue/pull/1727) 원본 보존·main 정상 병합. [착수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8182171526) · [검증 및 관리 경계](../docs/VALIDATION.md#ledger-admission). 19:29:55 KST [main 051a699a](https://github.com/sjLim91/lifelens-ue/commit/051a699ae04b59076b164edbf9eaee7933589d77) 정상 병합·트리·이력 대조 완료. [대상 검사](../.github/workflows/ledger-admission.yml) 등록 상태 active이나 [#1767 실제 실행](https://github.com/sjLim91/lifelens-ue/actions/runs/52501525137) startup_failure, job 0개. 공개 저장소 기본 이벤트 제한으로 자동 검사 차단. Actions 정책·보호 상세 조회 403. 실패 해소 전 인계 병합 금지. 다음은 대상 경로별 관리자 검토 또는 트리거 수정 범위 승인, 실제 신규 등록·거절 및 main 필수 검사 확인. 제품 배포 해당 없음. 기존 독립 작업 유지.
 
 ## 2026-12-29 14:14 KST — S12 공개 및 K07 병합·S03 후속 범위
 
