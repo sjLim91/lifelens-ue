@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-29 13:59 KST — I01 실제 공개·저장 P0 K08 통합 및 잔여 경계
+
+- #1751 main dddf6113 official2/2 full-history280/280 MAIN, primary60/127·declared0. #1713 [외부 실제 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52452540582) 오늘 자체6. K08 #1745 exact6/6 actual candidate save/restore24/24 및 기존 합성 registered/LifeLens Korean IDB, main21d5cf50 병합·공개 중. K08 별도 outbound 단순 guard 부작용 hold, 기존 site0 실제 접근 방식 반사실280/280의 좁은 추가 검증 scope 등록, 실제 제품 후보 미확정. #1753 S03 실제 integer overflow 원자성 후보 UBSan14/14, #1746 공식5/5 실제12/12·자연12/12 ready. #1750 지원3D pending, D10 hold, #1747 small perf hold. 6개 독립 실행, #1179 최신8174843111 확인.
+
 ## 2026-12-29 13:53 KST — P18 실제 공개·I01 통합 및 P0 후속 등록
 
 - #1749 main272157e0 official2/2 full-history279/279 MAIN, primary60/127·선언0. #1724 [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52451907617) 오늘 자체5번째. I01 #1713 exact5/5 old actual72/72·최근 Native6/6 및 focused, main25197181bffd4c9773cf2909caa5a1a287c2b9ef 병합/공개 진행. P18 기존 타인 Bed 이동 실제 RED 및 S03 물/용기 valid INT_MAX overflow actual UBSan RED 후속 사전등록(실제 시작 별도). D11 #1750 지원 3D 좁은 원본·K08 outbound 새 실제 작업 진행. #1179 8174746190 확인.
