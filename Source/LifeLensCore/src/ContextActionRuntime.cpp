@@ -919,8 +919,11 @@ bool Simulation::completeContextAction(
                     if(!contextActionNearTarget(runtime.pos,pupil.pos,1))return false;
                     runtime.socialCooldownUntilMinute=world_.minute+20;
                     emitCoreContextOutcome(actor,pending,learner->id,CoreContextOutcomeCode::TeachingRejected);
-                    cancelOwnedContext(runtime,1);
-                    return false;
+                    // The teacher did spend this action at the target. Use the
+                    // standard completed-attempt settlement used by other failed
+                    // lessons; the outcome records no successful instruction.
+                    completed=true;
+                    break;
                 }
             }
             const TechniqueTransmissionOutcome outcome=teachTechnique(

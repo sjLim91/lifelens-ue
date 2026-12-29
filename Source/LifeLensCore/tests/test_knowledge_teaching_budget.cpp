@@ -262,6 +262,13 @@ static bool runTeachingWindowScenario(
                     return count;
                 };
                 CHECK(tokenMemories(teacherId)==1 &&tokenMemories(learnerId)==0);
+                // As with a failed awake lesson, the teacher finished the
+                // physical attempt. Do not leave that resident's old approach
+                // open or immediately spin up another task at the same minute.
+                const auto& teacherState=after.runtime.at(teacherId);
+                CHECK(teacherState.goal==Goal::Idle &&teacherState.plan.size()==1
+                    &&teacherState.plan.front().type==ActionType::Idle
+                    &&!teacherState.navigationHasTarget);
                 CHECK(after.runtime.at(teacherId).socialCooldownUntilMinute==attempts.front().minute+20);
                 CHECK(student->civilization.knowledge.level(TechniqueId::SharpFlake)
                     ==KnowledgeLevel::Unknown);
