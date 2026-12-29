@@ -1385,9 +1385,7 @@ bool Simulation::advancePendingContext(
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::Feed
        &&contextActionExpired(pending,world_.minute)){
-        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
-        pending.clear();
-        clearNavigation(runtime);
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
         return false;
     }
 
@@ -6020,7 +6018,9 @@ void Simulation::step(){
                     }
                 }else{
                     if(expiredWorkHasIndependentRoute(r,world_.minute)
-                       ||expiredComfortHasIndependentRoute(r,world_.minute,runtime_)){
+                       ||expiredComfortHasIndependentRoute(r,world_.minute,runtime_)
+                       ||(r.pendingContext.kind==ContextActionKind::Parenting
+                          &&r.pendingContext.parentingAction==ParentingAction::Feed)){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
