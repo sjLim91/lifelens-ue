@@ -1,0 +1,31 @@
+fromFile minute=489 actor=2 pos=-45,-1105 pending=3 parenting=3 token=2 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=0 origin=0,0 site=0 started=0 returning=0
+fromFile minute=489 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=0 origin=0,0 site=0 started=0 returning=0
+live minute=489 actor=2 pos=-45,-1105 pending=3 parenting=3 token=2 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=0 origin=0,0 site=0 started=0 returning=0
+live minute=489 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=489 actor=2 pos=-45,-1105 pending=3 parenting=3 token=2 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=0 origin=0,0 site=0 started=0 returning=0
+reload minute=489 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 489 diff_after_only_replacing_escort=0
+live minute=490 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=490 actor=1 pos=-45,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-45,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 490 diff_after_only_replacing_escort=0
+live minute=491 actor=1 pos=-46,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-46,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=491 actor=1 pos=-46,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-46,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 491 diff_after_only_replacing_escort=0
+live minute=492 actor=1 pos=-46,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-46,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=492 actor=1 pos=-46,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-46,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 492 diff_after_only_replacing_escort=0
+live minute=493 actor=1 pos=-47,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-47,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=493 actor=1 pos=-47,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-47,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 493 diff_after_only_replacing_escort=0
+live minute=494 actor=1 pos=-47,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-47,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=494 actor=1 pos=-47,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-47,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 494 diff_after_only_replacing_escort=0
+live minute=495 actor=1 pos=-48,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-48,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=495 actor=1 pos=-48,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-48,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 495 diff_after_only_replacing_escort=0
+live minute=496 actor=1 pos=-48,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-48,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+reload minute=496 actor=1 pos=-48,-1105 pending=3 parenting=3 token=1 child=7002 childPos=-48,-1105 tokenSite=7001 quantity=2 issued=488 tokenOrigin=-49,-1105 escortChild=7002 origin=-49,-1105 site=7001 started=488 returning=1
+COMPARE 496 diff_after_only_replacing_escort=0
+COMPARE 497 diff_after_only_replacing_escort=0
+COMPARE 498 diff_after_only_replacing_escort=0
+COMPARE 499 diff_after_only_replacing_escort=0
