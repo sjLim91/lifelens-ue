@@ -19,11 +19,14 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 36d42467df72bcf872392a53e6d4ed33cb22a3ac
+          persist-credentials: false
       - name: 정확 제품 합성 및 파일 범위 검산
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 36d42467df72bcf872392a53e6d4ed33cb22a3ac || { git fetch --depth=2 origin "36d42467df72bcf872392a53e6d4ed33cb22a3ac"; test "$(git rev-parse HEAD^)" = 36d42467df72bcf872392a53e6d4ed33cb22a3ac; }
+          test "$(git rev-parse HEAD)" = 36d42467df72bcf872392a53e6d4ed33cb22a3ac
           git fetch --no-tags --depth=2 origin "9cf0f8b95ebb920b891a75c220325470bee782e2"
           git diff "035a123faa974e55f02102fa9436a584191ccd56" "9cf0f8b95ebb920b891a75c220325470bee782e2" -- Tools/probe_lifelens_field_browser.mjs Tools/probe_lifelens_mobile_dialog.mjs web/src/ui/observer-shell.css | git apply --3way --index
           git diff --cached --stat
