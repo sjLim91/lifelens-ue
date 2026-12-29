@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-29 13:53 KST — P18 실제 공개·I01 통합 및 P0 후속 등록
+
+- #1749 main272157e0 official2/2 full-history279/279 MAIN, primary60/127·선언0. #1724 [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52451907617) 오늘 자체5번째. I01 #1713 exact5/5 old actual72/72·최근 Native6/6 및 focused, main25197181bffd4c9773cf2909caa5a1a287c2b9ef 병합/공개 진행. P18 기존 타인 Bed 이동 실제 RED 및 S03 물/용기 valid INT_MAX overflow actual UBSan RED 후속 사전등록(실제 시작 별도). D11 #1750 지원 3D 좁은 원본·K08 outbound 새 실제 작업 진행. #1179 8174746190 확인.
+
 ## 2026-12-29 13:48 KST — 공식 공개 복구·P0 P18 통합 및 후속 등록
 
 - #1748 99bc04dc official2/2·278/278 MAIN, primary59/127·선언0. #1716 official Runtime Release attempt1 checkout20m 취소→동일 head failed-job attempt2 SUCCESS, [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52451273920) 오늘 자체4번째. P18 #1724 actual40/40/최신 native4/4·자연9/9 및 births/v8 실제15/15, main19a7d67a 병합/공개 중. K08 outbound 기존 소유 후보 및 D11 기존 지원 3D 좁은 범위 사전등록. D10 실제 화면 오인으로 반려/원본 보존; #1747 소형 성능 hold. 6개 실제 세션 유지, #1179 8174641783·8174643514 최신 확인.
