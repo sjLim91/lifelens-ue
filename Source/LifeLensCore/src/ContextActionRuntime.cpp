@@ -191,7 +191,19 @@ bool Simulation::completeContextAction(
         if(pending.kind==ContextActionKind::KnowledgeTeaching
            &&pending.knowledgeTeachingTechnique!=TechniqueId::None)
             cancelOwnedContext(runtime,1);
-        else pending.clear();
+        else if(pending.kind==ContextActionKind::Parenting
+                &&pending.parentingAction==ParentingAction::Feed){
+            // An old approach can target the child's previous OR current
+            // cell. Do not retire a separate route or the actor's own plan.
+            const auto child=runtime_.find(pending.parentingTarget);
+            const bool feedRoute=runtime.navigationHasTarget &&runtime.navigationArrivalRadius==1
+                &&((pending.hasSpatialTarget &&sameGridPos(runtime.navigationTarget,pending.targetPos))
+                   ||(child!=runtime_.end() &&sameGridPos(runtime.navigationTarget,child->second.pos)));
+            if(feedRoute &&runtime.plan.empty() &&!runtime.dependentEscort.active()
+               &&!runtime.gatherProspect.active() &&!runtime.tradeJourney.active)
+                clearNavigation(runtime);
+            pending.clear();
+        }else pending.clear();
         return false;
     }
     SubsistenceAnimalLookup huntTarget;
