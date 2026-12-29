@@ -50,7 +50,7 @@ struct CivilizationTechniqueObservation {
 
 struct ResidentCivilizationObservation {
     CharacterId residentId=0;
-    int totalInventoryUnits=0;
+    std::int64_t totalInventoryUnits=0;
     double gatheringSkill=0.0;
     double craftingSkill=0.0;
     double learningSkill=0.0;
@@ -88,7 +88,7 @@ struct CivilizationResourceObservation {
 struct CivilizationStorageObservation {
     StorageId id=0;
     GridPos pos{};
-    int totalUnits=0;
+    std::int64_t totalUnits=0;
     std::vector<CivilizationItemObservation> inventory;
 };
 
@@ -172,7 +172,7 @@ struct CivilizationWorldObservation {
     std::size_t depletedResourceNodeCount=0;
     int totalResourceUnits=0;
     std::size_t storageSiteCount=0;
-    int totalStoredUnits=0;
+    std::int64_t totalStoredUnits=0;
 
     std::size_t facilityCount=0;
     std::size_t plannedFacilityCount=0;
