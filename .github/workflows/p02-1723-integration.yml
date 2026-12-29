@@ -20,7 +20,7 @@ jobs:
           s=Source/LifeLensCore
           test "$(git -C src rev-parse HEAD)" = 36d42467df72bcf872392a53e6d4ed33cb22a3ac
           test "$(git -C pr rev-parse HEAD)" = ccfc557422b17481d2e60c2e436e7ea5be3a1ba6
-          test "$(git hash-object src/$s/src/Simulation.cpp)" = 1254e6998a0a2af7ad1d11fd1b887e49122673de9
+          test "$(git hash-object src/$s/src/Simulation.cpp)" = 954e6998a0a2af7ad1d11fd1b887e49122673de9
           test "$(git hash-object src/$s/tests/test_early_survival.cpp)" = 1e70a46cd0c0b68d64b51b4051f35740880ad29f
           cp pr/$s/tests/test_early_survival.cpp src/$s/tests/
           cmake -S src/$s -B /tmp/build -DCMAKE_BUILD_TYPE=Release
@@ -66,7 +66,7 @@ jobs:
           (cd proof/base && sha256sum *.bin) >proof/base.sha256
           (cd proof/candidate && sha256sum *.bin) >proof/candidate.sha256
           diff -u proof/base.sha256 proof/candidate.sha256; cat proof/candidate.sha256
-          test "$(wc -l <proof/candidate.sha256)" = 9
+          test "$(wc -l <proof/candidate.sha256)" = 12
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: p02-current-36d4-v4-12save, path: proof/, retention-days: 30}
