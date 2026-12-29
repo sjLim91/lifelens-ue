@@ -8,6 +8,52 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     fieldCanopyCoversResident,fieldStackedCanopyOpacity,fieldSpriteVisualOcclusion,fieldVisualUnit}=source('render/field-scene-clarity.ts');
   const {paintFieldWorld,FieldObserverRenderer}=source('render/field-observer-renderer.ts');
   const {FIELD_SPRITES}=source('render/field-asset-atlas.ts');
+
+  test('G04/G08 SVG physical facility fallback keeps its actual visible contact without changing normal art',()=>{
+    const {FieldSpriteAtlas}=source('render/field-asset-atlas.ts');
+    const previousDocument=globalThis.document,previousImage=globalThis.Image;
+    delete globalThis.Image;
+    let reads=0;
+    const pixels=new Uint8ClampedArray(100*80*4);
+    for(let y=20;y<76;y++)for(let x=8;x<90;x++)pixels[(y*100+x)*4+3]=255;
+    globalThis.document={createElement:()=>({getContext:()=>({
+      drawImage(){},getImageData(){reads++;return {data:pixels};},
+    })})};
+    try{
+      const atlas=new FieldSpriteAtlas(()=>{});
+      const calls=[],ctx={drawImage:(...args)=>calls.push(args)};
+      const physical=['hut','fire','workbench','store','sleeping','furnace','farm','site'];
+      for(const name of physical){
+        const asset=name==='store'?'storage-shell-authored':name;
+        const image={src:'http://local/field/'+asset+'.svg',complete:true,naturalWidth:100,naturalHeight:80};
+        atlas.images.set(name,image);
+        assert(atlas.draw(ctx,name,20,30,120,100));
+        assert(atlas.draw(ctx,name,20,30,120,100));
+        const [_bitmap,sx,sy,sw,sh,x,y,w,h]=calls.at(-1);
+        assert.deepEqual([sx,sy,sw,sh],[8,20,82,56],name);
+        assert.ok(Math.abs(x+w/2-80)<1e-9,name);
+        assert.ok(Math.abs(y+h-130)<1e-9,name);
+        assert.ok(w>=98.4&&h>=70&&w<=120&&h<=100,name);
+        assert.ok(Math.abs(w/h-98.4/70)<1e-9,name);
+        atlas.images.set(name,{...image,src:'http://local/field/'+asset+'.webp'});
+        assert(atlas.draw(ctx,name,20,30,120,100));
+        assert.deepEqual(calls.at(-1).slice(-4),[20,30,120,100],name);
+      }
+      assert.equal(reads,8,'physical facility bounds measured only upon actual fallback');
+      // The authored unlit furnace is already trimmed, and the flag is not a
+      // physical facility; these supported paths and the citizen stay unchanged.
+      for(const name of ['furnace-off','flag','citizen_m']){
+        atlas.images.set(name,{src:'http://local/field/'+name+'.svg',complete:true,naturalWidth:100,naturalHeight:80});
+        assert(atlas.draw(ctx,name,20,30,120,100));
+        assert.deepEqual(calls.at(-1).slice(1),[20,30,120,100],name);
+      }
+      assert.equal(reads,8);
+      atlas.dispose();
+    }finally{
+      if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;
+      if(previousImage===undefined)delete globalThis.Image;else globalThis.Image=previousImage;
+    }
+  });
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
   const physical=['PrimitiveStorage','WorkSurface','SleepingPlace','FirePit',
     'Furnace','CultivatedPlot','Shelter'];

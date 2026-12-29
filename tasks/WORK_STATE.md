@@ -2,6 +2,32 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-29 13:23 KST — 다음 A P0 / D 실제 후속 사전 등록
+
+- #1735 exact full-history277/277 MAIN, primary59/127 선언0/127 유지. #1684 외부 실제 공개 PASS. K07 실제 만료 Feed 경로 소유권 후보(기존 S12 v3 CI 검증과 별개, 사용자 승인 범위 내), D02 #1687 기존 합성 후보 사전 등록. 현재 P18/P02, S12/K07, E09, E14/E21, C04/C05, D22/D02 소유권을 분리. 신규 실행은 실제 인계/착수 시 #1179 기록. 외부 K06 별도.
+
+## 2026-12-29 13:19 KST — D17 통합 및 후속
+
+- #1734 main39a3d3fb official2/2·276/276 MAIN 양립, primary59/127·선언0. #1720 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52447090532). #1684 최신 D04/D09 Web+#1729 실제28 PNG 및 exact5job 성공, main547079d4 병합/공개 중. D22 후속 사전등록(실착수 별도). P18/C04/E09 실제 원본·공용 native 병합 대조, 로컬 cc1plus killed 및 renderer crash 보존·공식 검증 분리. S12 실제 교사 정산시간 원인 v3 확인 중. I01 최신 정확 합성 검증 별도 branch d519e4ee, 기존 PR 불변. #1179 최신 확인 8173979394.
+
+## 2026-12-29 13:14 KST — D09 공개·D04 통합 및 다음 예약
+
+- #1733 main835b0d23 정확 이력275/275, 59/127 primary·선언0. #1718 [외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/52446526535) 실제 공개 확인. D04 #1720 원본 #1710 포함, actual 자연/시설+정상 동일, exact 공식5jobs, maina8145190a940bf52285db8d2a828364f13315132 병합/공개 진행. #1710 ancestor closed/merged=true 별도 제품 중복집계 없음. D17 사전등록 이후 실착수 별도. 나머지 5개 실제 진행; shared baseline/메모리 효율화. #1179 최신 인계 기록 확인(8173882593).
+
+## 2026-12-29 13:09 KST — D09 실제품 통합, 다음 단일 장부 등록
+
+- #1732 main2e046080 official2/2·full-history274/274 MAIN, primary59/127·선언0/127. #1725 원본 증거 합성으로 미병합 종료. #1704 12/28 공개 외부 PASS 회수. #1718 D09 최신 #1729 Chrome18×4 정상48/48 유지·wrong24/24 개선, main6a552ba4 병합/공개 중, MAIN D09 단일.
+- 현재 6개 실제 독립 실행; S12 v2 공식196/200·seed4242001 365 생존3→1 미인수, 교사 실제 정산 최소 복원 후보 검증 중. 후속 D04/C05/E21/P02 사전 등록(실제 착수 아님). #1179 최신8173783140 확인. K06 외부 별도.
+
+## 2026-12-29 13:00 KST — 단일 장부 기준 재개 등록
+
+- 전일 독립 6 세션 preview limit로 종료, 오늘 03:59 UTC 이후 가용 여부 실제 확인 예정. 최신 main 0758fbdf, 외부 K06 #1729 기존 공개 및 별도 신념 재생 담당 유지. #1179 최신8152018695, [재개 요청8145013736](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8145013736) 확인. 주 실행 ID P18/S12/E09/E14/C04/D09 각각 기존 원격 후보 및 파일 소유/완료 요건 재등록. I01 총괄 인수 후보. 실제 착수 기록 별도. #1725의 공식 증거를 최신 단일 장부 행에 재통합, MAIN 두 줄은 #1731에 이미 있어 중복하지 않음.
+
+## 2026-12-29 00:11 KST — K06 동일 저장 장기 재생
+
+- [배정 #1728](https://github.com/sjLim91/lifelens-ue/pull/1728) → [제품 #1729](https://github.com/sjLim91/lifelens-ue/pull/1729) main `4ced49ff` → [공개 확인](https://github.com/sjLim91/lifelens-ue/actions/runs/52322172375/job/161819439955). 지정 3개 월드의 장기 재생 한 건 종료. [단일 장부 K06·감사](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#open-audit-20261227)에 전후·호환·공개 근거와 한계 기록. 재검증은 Release `build/test_founder_parity --long-jsonl > long.jsonl` 실행 후 `node Tools/verify_wasm_founders.mjs long.jsonl Clients/Web/generated --long` 사용. 남은 신념 가중치와 표시 동점은 별도 범위.
+- #1179 2026-12-29 00:11:20 KST 전체 669건 [최신 8152018695](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8152018695) (갱신 2026-12-28 22:35:50 KST) 확인. 이 건 추가 지시 없음. MAIN K06에 #1729만 연결. 전체 이력 검사에서 기존 #1704·#1711 미연결은 남아 있음.
+
 ## 2026-12-28 13:52 KST — A08 P0 공개·A07 식사 병합, 후속 실제 구현
 
 - #1714 main47cbb3e1 official2/2/full-history269/269, 59/127 primary·선언0/127·27/86 역사 보존. #1703 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52226163759)·#1706 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52226763223)로 자체 오늘9번째. #1707 exactf29420ed 공식6/6와 최신 native 330/330 동일, 타인/무예약/비접촉/시설 불일치 무료 식량 지불 금지 main383f838f5d15180d2316d010b7a7db4ee7ac9c23 병합·공개 진행. K02/P02 MAIN 단일 연결 및 기존 장부 행.

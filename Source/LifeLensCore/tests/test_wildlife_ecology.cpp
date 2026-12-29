@@ -94,6 +94,43 @@ static void verifyMixedPreyOnRealStreamBanks()
     }
 }
 
+static void verifyHourlyMixedPreyOnRealStreamBanks()
+{
+    const auto world=makeWorldGenesisIdentity(77,0,4);
+    const auto state=startWildlifePopulation(world,deriveWildlifeHabitat(world,{25,32}));
+    const GridPos origin{815,1039},across{817,1039},dry{815,1036};
+    const auto land=wildlifeLandAdmission(state);
+    assert(land.allows(origin) && land.allows(across) && !land.allows({816,1039}));
+    assert(wildlifeLandStepAllowed(land,origin,{815,1038}));
+    for(const auto species:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+        auto seeded=state;
+        auto predator=wildlifeCreateAnimal(seeded,species,true);
+        predator.position=origin;predator.hunger01=.6;
+        auto blocked=wildlifeCreateAnimal(seeded,WildlifeSpecies::Hare,true);
+        auto reachable=wildlifeCreateAnimal(seeded,WildlifeSpecies::Deer,true);
+        blocked.position=across;
+        const auto oneHour=[&](bool includeBlocked,GridPos alternate,bool includeAlternate){
+            auto pop=seeded;
+            pop.animals={predator};
+            if(includeBlocked)pop.animals.push_back(blocked);
+            if(includeAlternate){reachable.position=alternate;pop.animals.push_back(reachable);}
+            auto replay=pop;
+            auto count=pop.animals.size();
+            stepWildlifeHour(pop,1);stepWildlifeHour(replay,1);
+            samePopulation(pop,replay);
+            assert(pop.animals.size()==count);
+            assert(pop.animals.front().ageDays==predator.ageDays);
+            assert(pop.animals.front().hunger01==predator.hunger01);
+            return pop.animals.front().position;
+        };
+        assert(gridDistance(oneHour(true,dry,false),origin)==0);
+        assert(gridDistance(oneHour(false,dry,true),{815,1038})==0);
+        assert(gridDistance(oneHour(true,dry,true),{815,1038})==0);
+        assert(gridDistance(oneHour(true,{815,1024},true),origin)==0);
+        assert(gridDistance(oneHour(true,origin,true),origin)==0);
+    }
+}
+
 static void verifyMixedHerbivoreForageOnRealStreamBanks()
 {
     const auto id=makeWorldGenesisIdentity(77,0,4);
@@ -287,6 +324,7 @@ int main()
     verifyBlockedPredatorRetreatOnStreamBank();
     verifyMixedHerbivoreForageOnRealStreamBanks();
     verifyMixedPreyOnRealStreamBanks();
+    verifyHourlyMixedPreyOnRealStreamBanks();
     const auto identity=makeWorldGenesisIdentity(1,0,3);
     const auto alternativePopulationSeed=makeWorldGenesisIdentity(
         1,999999,3);
