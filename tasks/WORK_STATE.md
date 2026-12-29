@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-29 13:19 KST — D17 통합 및 후속
+
+- #1734 main39a3d3fb official2/2·276/276 MAIN 양립, primary59/127·선언0. #1720 [공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52447090532). #1684 최신 D04/D09 Web+#1729 실제28 PNG 및 exact5job 성공, main547079d4 병합/공개 중. D22 후속 사전등록(실착수 별도). P18/C04/E09 실제 원본·공용 native 병합 대조, 로컬 cc1plus killed 및 renderer crash 보존·공식 검증 분리. S12 실제 교사 정산시간 원인 v3 확인 중. I01 최신 정확 합성 검증 별도 branch d519e4ee, 기존 PR 불변. #1179 최신 확인 8173979394.
+
 ## 2026-12-29 13:14 KST — D09 공개·D04 통합 및 다음 예약
 
 - #1733 main835b0d23 정확 이력275/275, 59/127 primary·선언0. #1718 [외부 Chrome](https://github.com/sjLim91/lifelens-ue/actions/runs/52446526535) 실제 공개 확인. D04 #1720 원본 #1710 포함, actual 자연/시설+정상 동일, exact 공식5jobs, maina8145190a940bf52285db8d2a828364f13315132 병합/공개 진행. #1710 ancestor closed/merged=true 별도 제품 중복집계 없음. D17 사전등록 이후 실착수 별도. 나머지 5개 실제 진행; shared baseline/메모리 효율화. #1179 최신 인계 기록 확인(8173882593).
