@@ -1,0 +1,143 @@
+name: P02 실제 침대·화장실 실제 접촉 Chromium 대조
+on:
+  push:
+    branches: ['validation/p02-1723-bed-toilet-20261229']
+    paths: ['.github/workflows/p02-1723-browser.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  paired-single-user-facility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, sparse-checkout: 'Tools/validation/p02-k07-app'}
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: ccfc557422b17481d2e60c2e436e7ea5be3a1ba6, path: candidate, sparse-checkout: 'Source/LifeLensCore'}
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, ref: bcfd7a11417c04d306198057a0d927e255a10b92, path: public/lifelens-ue}
+      - uses: actions/download-artifact@v4
+        with: {name: lifelens-web-runtime, run-id: '52228090381', github-token: '${{ github.token }}', path: exact}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: 정확한 기존 제품 등록 시험에서 사전 저장 추출 (제품 변경 없음)
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = ccfc557422b17481d2e60c2e436e7ea5be3a1ba6
+          test "$(git -C public/lifelens-ue rev-parse HEAD)" = bcfd7a11417c04d306198057a0d927e255a10b92
+          test "$(cat public/lifelens-ue/runtime/RUNTIME_COMMIT.txt)" = 12e301062ecd867b32e0e285bbb9153dab335490
+          echo "066bfadaa4ad81e57255b48c9f77bf50dfc29921c1354e6896147aca1e78c7e0  exact/lifelens_core.wasm" | sha256sum -c
+          echo "97a2fd2f46a667544e9e7214d5aec4b36a100916cc5c51a568cda6e80cf66012  public/lifelens-ue/runtime/lifelens_core.wasm" | sha256sum -c
+          mkdir -p inputs raw out evidence
+          src=candidate/Source/LifeLensCore
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path('candidate/Source/LifeLensCore/tests/test_early_survival.cpp')
+          s=path.read_text(); needle='            const auto before=findResident(run.world(),user)->needs;'; assert s.count(needle)==1
+          code='            { const auto name=std::string("inputs/pre-")+(goal==Goal::Sleep?"bed":"toilet")+"-"+std::to_string(elapsed)+"-"+std::to_string(scenario)+".bin"; std::ofstream f(name,std::ios::binary);f.write((const char*)original.data(),original.size()); }\n'
+          s='#include <fstream>\n'+s.replace(needle,code+needle);Path('export.cpp').write_text(s)
+          PY
+          cmake -S "$src" -B /tmp/core -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/core --target lifelens_core -j2
+          g++ -std=c++17 -O2 -ffp-contract=off -I"$src/include" -I"$src/tests" export.cpp /tmp/core/liblifelens_core.a -o /tmp/export
+          /tmp/export
+          test "$(find inputs -name '*.bin' | wc -l)" -eq 20
+          sha256sum inputs/* | tee evidence/inputs.sha256
+      - name: 실제 브라우저 Core 정산·복원과 한국어 앱 IndexedDB 재진입
+        run: |
+          set -euo pipefail
+          cp inputs/pre-bed-0-0.bin raw/work-1.bin
+          printf '<!doctype html><meta charset=utf-8><title>격리 상태</title>' > public/lifelens-ue/controlled-origin.html
+          cp Tools/validation/p02-k07-app/entry.mjs evidence/entry-original.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('evidence/entry-original.mjs').read_text();needle="  await send('Page.enable');"
+          assert s.count(needle)==1
+          s=s.replace(needle,needle+"\n  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});")
+          needle="  const entryPop=await ev("; assert s.count(needle)==1
+          addon=r"""  const p02=[];
+            const dimensions=await ev("({w:innerWidth,h:innerHeight})");
+            assert.equal(dimensions.w,390);assert.equal(dimensions.h,844);
+            for(const kind of ["bed","toilet"])for(const elapsed of [0,1])for(let scenario=0;scenario<5;scenario++){const lane=kind+"-"+elapsed+"-"+scenario;
+              const raw=readFileSync('inputs/pre-'+lane+'.bin').toString('base64');
+              const rows=await ev("("+ (async function(raw) {
+                const M=await(await import('./runtime/lifelens_core.js')).default({locateFile:p=>new URL('./runtime/'+p,location.href).href});
+                const a=new M.LifeLensWebClient(),b=new M.LifeLensWebClient(),rows=[];
+                try{if(!a.restoreSnapshotBase64(raw))throw Error('fixture restore');
+                  let tick=0;for(const at of [0,1,2,8,30]){
+                    if(at>tick)a.runMinutes(at-tick);const s=a.saveSnapshotBase64();
+                    if(!b.restoreSnapshotBase64(s)||b.saveSnapshotBase64()!==s)throw Error('restore');
+                    const dto=JSON.parse(a.residentRuntimeJson()).residents.map(r=>({id:r.id,pos:r.pos,action:r.presentation?.kind}));
+                    a.runMinutes(1);b.runMinutes(1);tick=at+1;
+                    if(a.saveSnapshotBase64()!==b.saveSnapshotBase64())throw Error('continuation');
+                    rows.push({at,s,dto});
+                  }return rows;
+                }finally{a.delete();b.delete();}
+              }).toString()+")("+JSON.stringify(raw)+")");
+              for(const t of rows){ const bytes=Buffer.from(t.s,'base64');if(t.at<=1)writeFileSync('out/lane-'+lane+'-m'+t.at+'.bin',bytes);p02.push({lane,at:t.at,sha256:sha(bytes),dto:t.dto});}
+              writeFileSync('out/p02-snapshots.json',JSON.stringify({dimensions,rows:p02}));
+            }
+          """
+          s=s.replace(needle,addon+'\n'+needle);Path('p02-entry.mjs').write_text(s)
+          PY
+          google-chrome --version | tee evidence/chrome.txt
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >evidence/server.log 2>&1 & server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for variant in base candidate; do
+            if [ "$variant" = candidate ]; then cp exact/lifelens_core.{js,wasm} public/lifelens-ue/runtime/; fi
+            mkdir -p out
+            node p02-entry.mjs | tee "evidence/boot-$variant.log"
+            mv out "evidence/$variant"
+          done
+          cp export.cpp p02-entry.mjs evidence/
+          sha256sum evidence/{base,candidate}/*.bin >evidence/outputs.sha256
+      - name: 실제 Chromium 저장 디코딩·목적별 CAUSE와 경계 검증
+        run: |
+          set -euo pipefail
+          cat >inspect.cpp <<'CPP'
+          #include <fstream>
+          #include <iostream>
+          #include <iomanip>
+          #include <iterator>
+          #include "lifelens/Simulation.h"
+          #include "lifelens/SimulationSnapshotCodec.h"
+          using namespace lifelens;
+          int main(int argc,char** argv){std::cout<<std::setprecision(17);for(int i=1;i<argc;i++){
+            std::ifstream in(argv[i],std::ios::binary);std::vector<uint8_t>b{std::istreambuf_iterator<char>(in),{}};SimulationStateSnapshot s;
+            if(!decodeSimulationSnapshot(b,s)||s.world.objects.empty())return 2;
+            auto o=s.world.objects.front();bool ok=false;for(const auto& c:s.world.characters)if(c.id==3){ok=true;
+            std::cout<<argv[i]<<'\t'<<s.world.minute<<'\t'<<c.needs.sleep<<'\t'<<c.needs.bladder<<'\t'<<c.needs.hunger<<'\t'<<o.reservedBy.value_or(0)<<'\n';}if(!ok)return 3;}}
+          CPP
+          g++ -std=c++17 -O2 -ffp-contract=off -Icandidate/Source/LifeLensCore/include inspect.cpp /tmp/core/liblifelens_core.a -o /tmp/inspect
+          /tmp/inspect evidence/{base,candidate}/lane-*.bin >evidence/raw-needs.tsv
+          cp inspect.cpp evidence/
+          python3 - <<'PY'
+          import re,json
+          from pathlib import Path
+          rows={}
+          for line in Path('evidence/raw-needs.tsv').read_text().splitlines():
+            path,minute,sleep,bladder,hunger,owner=line.split('\t')
+            arm,kind,elapsed,case,at=re.fullmatch(r'evidence/(base|candidate)/lane-(bed|toilet)-([01])-([0-4])-m([01]).bin',path).groups()
+            rows[(arm,kind,elapsed,int(case),int(at))]=(int(minute),float(sleep),float(bladder),float(hunger),int(owner))
+          assert len(rows)==80
+          bad_base=0; results=[]
+          for kind in ('bed','toilet'):
+            for elapsed in ('0','1'):
+              for case in range(5):
+                lower=[]
+                for arm in ('base','candidate'):
+                  before,after=[rows[arm,kind,elapsed,case,at] for at in (0,1)]
+                  ix=1 if kind=='bed' else 2;ok=after[ix]<before[ix];lower.append(ok)
+                  assert after[0]==before[0]+1
+                  if arm=='candidate':
+                    assert ok==(case==0),(kind,elapsed,case,before,after)
+                    assert after[4]==(3 if case==0 else 2 if case==2 else 0)
+                    assert after[3]>=before[3]
+                  if arm=='base' and case!=0 and ok:bad_base+=1
+                results.append([kind,elapsed,case,*lower])
+          assert bad_base>0
+          Path('evidence/control-result.json').write_text(json.dumps({'baseFalseReliefs':bad_base,'rows':results},indent=2))
+          print('candidate controls 20/20; baseline false relief',bad_base)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: p02-bed-toilet-proof, path: 'evidence/', retention-days: 30}
