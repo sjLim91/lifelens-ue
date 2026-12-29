@@ -4038,7 +4038,7 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                 closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::UrgentNeed);
                 emit(c.name+" woke from Sleep for urgent physical need");
                 clearNavigation(r);
-                a.remainingTicks=0;
+                // Advance past the interrupted Use without erasing its unspent minutes.
                 ++r.actionIndex;
                 r.announced=false;
                 r.consecutiveFailures=0;
@@ -4413,10 +4413,18 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             }
             break;
         }
-        case ActionType::Release:
+        case ActionType::Release: {
             if(obj && obj->reservedBy && *obj->reservedBy==c.id) obj->reservedBy.reset();
-            emit(c.name+" completed "+std::string(goalName(r.goal)));
+            const Action* previous=r.actionIndex>0 ? &r.plan[r.actionIndex-1] : nullptr;
+            // The ordinary Release still runs next minute. A paid Sleep Use
+            // exhausts its budget; a skipped remainder is not a completed rest.
+            // Legacy already-at-Release records with zero remain indistinguishable.
+            const bool interruptedSleep=r.goal==Goal::Sleep && previous
+                && previous->type==ActionType::Use && previous->objectId==a.objectId
+                && previous->remainingTicks>0;
+            if(!interruptedSleep) emit(c.name+" completed "+std::string(goalName(r.goal)));
             ++r.actionIndex; r.announced=false; r.consecutiveFailures=0; break;
+        }
         case ActionType::Idle:
             if(--a.remainingTicks<=0){
                 if(r.goal==Goal::Sleep) closeDiagnosticSleepSession(c.id,c.needs.sleep,
