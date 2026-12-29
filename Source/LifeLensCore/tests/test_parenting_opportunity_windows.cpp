@@ -4,8 +4,95 @@
 #include "lifelens/SimulationSnapshotCodec.h"
 using namespace lifelens;
 
+static void checkPlayDuringDependentRest()
+{
+    Simulation setup(909090);
+    setup.setupNewGame();
+    auto source=setup.captureSnapshot();
+    auto& parent=source.world.characters.front();
+    const auto id=parent.id,other=source.world.characters[1].id;
+    Character child;
+    child.id=998878; child.parentIds={id,other}; child.civilization.character=child.id;
+    child.hasBirthMinute=true; child.birthMinute=0; child.alive=true; child.lifeStage=LifeStage::Baby;
+    child.needs={.03,.03,.85,.03,.03}; child.development.health=1;
+    applyLifeStageProfile(child,LifeStage::Baby);
+    parent.needs={.02,.02,.02,.02,.02};
+    const GridPos home=source.runtime.at(id).pos,far={home.x+4,home.y};
+    source.world.characters.push_back(child);
+    assert(source.genealogy.registerBirth(child.id,id,other));
+    source.runtime[child.id].pos=home;
+    auto issue=[&](SimulationStateSnapshot& s, ParentingAction action){
+        auto& r=s.runtime.at(id);
+        r.pendingContext.clear(); auto& p=r.pendingContext;
+        p.token=s.nextContextActionToken++; p.kind=ContextActionKind::Parenting;
+        p.parentingAction=action; p.parentingTarget=child.id; p.issuedMinute=s.world.minute;
+        p.hasSpatialTarget=true; p.targetPos=home; return p.token;
+    };
+    const auto initialToken=issue(source,ParentingAction::PutToSleep);
+    assert(setup.restoreSnapshot(source));
+    setup.setExternalPhysicalExecution(true);
+    assert(setup.completeExternalContextAction(id,initialToken,home));
+    const auto asleep=setup.captureSnapshot();
+    assert(asleep.runtime.at(child.id).dependentRest.active());
+    // Unsettled, asleep, actually woken, external miss, external real arrival,
+    // another valid care action, and another parent who did not put the child to bed.
+    auto woken=asleep;
+    woken.world.characters.back().needs.thirst=1.0;
+    assert(setup.restoreSnapshot(woken));
+    setup.step(); woken=setup.captureSnapshot();
+    assert(!woken.runtime.at(child.id).dependentRest.active());
+    for(int lane=0;lane<7;++lane){
+        auto s=lane==0?source:(lane==2?woken:asleep);
+        auto token=issue(s,lane==5?ParentingAction::Comfort:ParentingAction::Play);
+        const auto actor=lane==6?other:id;
+        if(lane==6){
+            s.runtime.at(other).pendingContext=s.runtime.at(id).pendingContext;
+            s.runtime.at(id).pendingContext.clear();
+            s.runtime.at(other).pos=home;
+        }
+        if(lane==3 ||lane==4) s.runtime.at(actor).pos=far;
+        std::vector<std::uint8_t> bytes; assert(encodeSimulationSnapshot(s,bytes));
+        SimulationStateSnapshot decoded; assert(decodeSimulationSnapshot(bytes,decoded));
+        Simulation run(909090); assert(run.restoreSnapshot(decoded));
+        run.setExternalPhysicalExecution(true);
+        int performed=0,rejected=0;
+        run.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+            if(e.token==token &&e.actor==actor &&e.target==child.id){
+                performed+=e.code==CoreContextOutcomeCode::ParentingPerformed;
+                rejected+=e.code==CoreContextOutcomeCode::ParentingRejected;
+            }
+        });
+        const auto before=s.world.characters.back().development;
+        const auto a=s.relationships.find(actor,child.id),b=s.relationships.find(child.id,actor);
+        assert(run.completeExternalContextAction(actor,token,lane==3?far:home)==(lane!=3));
+        const auto end=run.captureSnapshot();
+        const bool awakePlay=lane==0 ||lane==2,asleepPlay=lane==1 ||lane==4 ||lane==6;
+        assert(performed==(awakePlay ||lane==5) && rejected==asleepPlay);
+        const auto& now=end.world.characters.back().development;
+        if(awakePlay)assert(now.socialSkill>before.socialSkill);
+        if(asleepPlay ||lane==3){
+            assert(now.socialSkill==before.socialSkill &&now.attachment==before.attachment
+                &&now.confidence==before.confidence &&now.stress==before.stress);
+            const auto aa=end.relationships.find(actor,child.id),bb=end.relationships.find(child.id,actor);
+            assert(bool(a)==bool(aa) &&bool(b)==bool(bb));
+            assert((!a ||a->affection==aa->affection) &&(!b ||b->comfort==bb->comfort));
+            assert(end.runtime.at(child.id).dependentRest.remainingMinutes==
+                s.runtime.at(child.id).dependentRest.remainingMinutes);
+        }
+        const auto& er=end.runtime.at(actor);
+        if(lane==3){assert(er.pendingContext.token==token &&sameGridPos(er.pos,far));}
+        if(asleepPlay){
+            assert(!er.pendingContext.active() &&sameGridPos(er.pos,home));
+            assert(er.plan.size()==1 &&er.plan.front().type==ActionType::Idle
+                &&er.plan.front().remainingTicks==5);
+            assert(!run.completeExternalContextAction(actor,token,home) &&rejected==1);
+        }
+    }
+}
+
 int main()
 {
+    checkPlayDuringDependentRest();
     Character caregiver,child;
     caregiver.id=1;
     caregiver.lifeStage=LifeStage::Adult;

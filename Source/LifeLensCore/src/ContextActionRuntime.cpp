@@ -1062,6 +1062,16 @@ bool Simulation::completeContextAction(
                 }
             }
 
+            // The resolved contact is real (including an external executor's arrival),
+            // but a directly resting dependent did not participate in a play session.
+            if(pending.parentingAction==ParentingAction::Play
+               && requiresDirectCare(child->lifeStage) && childRuntime->second.dependentRest.active()){
+                runtime.pos=resolvedPosition;
+                emitCoreContextOutcome(actor,pending,child->id,CoreContextOutcomeCode::ParentingRejected);
+                completed=true; // Settle the caregiver's attempt, not a success for the child.
+                break;
+            }
+
             const bool dependentSleep=pending.parentingAction==ParentingAction::PutToSleep
                 && requiresDirectCare(child->lifeStage);
             if(dependentSleep
