@@ -7,28 +7,38 @@ permissions: {contents: read, actions: read}
 jobs:
   chrome:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - name: Verify exact existing baseline and candidate WASM
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          set -eu
+          set -euo pipefail
           repo=sjLim91/lifelens-ue
-          test "$(gh api repos/$repo/actions/runs/52225823241 --jq .head_sha)" = caccb13c60eb5ed37eb6947687ef9f744bd0804e
-          test "$(gh api repos/$repo/actions/runs/52228031589 --jq .head_sha)" = 47ab118ad92e74dc196a3da2f2a46365bb710798
-          for id in 52225823241 52228031589; do
-            for attempt in $(seq 1 60); do
-              state="$(gh api repos/$repo/actions/runs/$id --jq .status)"; if [ "$state" = completed ]; then break; fi; sleep 10
-            done
+          old=52321602410; new=52447640389
+          test "$(gh api repos/$repo/actions/runs/$old --jq .head_sha)" = 4ced49fff4d075192193f9ba871fdb039c6bef65
+          test "$(gh api repos/$repo/actions/runs/$new --jq .head_sha)" = 745e00d1864854edced074d776c0061d2cd9d63e
+          for id in "$old" "$new"; do
+            for t in $(seq 1 120); do [ "$(gh api repos/$repo/actions/runs/$id --jq .status)" != completed ] || break; sleep 15; done
             test "$(gh api repos/$repo/actions/runs/$id --jq .conclusion)" = success
           done
-          # Both official WASM artifacts are produced by the exact two commits under comparison.
+          job=$(gh api repos/$repo/actions/runs/$new/jobs --jq '.jobs[]|select(.name=="wasm")|.id')
+          gh api repos/$repo/actions/jobs/$job/logs > "$RUNNER_TEMP/checkout.log"
+          merge=$(awk '/git log -1 --format=%H/{getline;gsub(/\r/,"");print $NF;exit}' "$RUNNER_TEMP/checkout.log")
+          [[ $merge =~ ^[0-9a-f]{40}$ ]]
+          parent=$(gh api repos/$repo/git/commits/$merge --jq '.parents[0].sha')
+          test "$(gh api repos/$repo/git/commits/$merge --jq '.parents[1].sha')" = 745e00d1864854edced074d776c0061d2cd9d63e
+          for p in Source/LifeLensCore Tools/build_web_client.py; do
+            left=$(gh api "repos/$repo/git/trees/$parent?recursive=1" --jq ".tree[]|select(.path==\"$p\")|.sha")
+            right=$(gh api "repos/$repo/git/trees/4ced49fff4d075192193f9ba871fdb039c6bef65?recursive=1" --jq ".tree[]|select(.path==\"$p\")|.sha")
+            test -n "$left" && test "$left" = "$right"; echo "COMMON $parent $p $left"
+          done
+          echo "S12 actual-checkout=$merge effective-parent=$parent paired-main=4ced49fff4d075192193f9ba871fdb039c6bef65 candidate=745e00d1864854edced074d776c0061d2cd9d63e"
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 52225823241, github-token: '${{ github.token }}', path: base}
+        with: {name: lifelens-web-runtime, run-id: 52321602410, github-token: '${{ github.token }}', path: base}
       - uses: actions/download-artifact@v4
-        with: {name: lifelens-web-runtime, run-id: 52228031589, github-token: '${{ github.token }}', path: candidate}
+        with: {name: lifelens-web-runtime, run-id: 52447640389, github-token: '${{ github.token }}', path: candidate}
       - name: Real Chrome paired restore and execution
         run: |
           google-chrome --version
