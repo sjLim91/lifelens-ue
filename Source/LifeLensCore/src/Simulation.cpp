@@ -179,30 +179,6 @@ void preferFirsthandSaferNaturalDrinkRoute(
         route=std::move(alternative);
 }
 
-ResourceNode* naturalWaterNodeAtAccess(
-    World& world,
-    GridPos access)
-{
-    ResourceNode* best=nullptr;
-    for(ResourceNode& node:world.resourceNodes){
-        if(node.id==0
-           || node.material!=MaterialKind::Water
-           || node.quantity<=0){
-            continue;
-        }
-
-        GridPos candidate{};
-        if(!resolveCivilizationResourceAccessGridPosition(
-                world,node.id,candidate)
-           || !sameGridPos(candidate,access)){
-            continue;
-        }
-
-        if(best==nullptr || node.id<best->id) best=&node;
-    }
-    return best;
-}
-
 template<typename Blocked>
 bool nearestNaturalProvisionResource(
     const World& world,

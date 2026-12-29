@@ -500,6 +500,32 @@ int main()
     // another dry, materialized, obstacle-free bank cell instead of becoming
     // permanently unreachable.
     CHECK(checkedWaterNodeId != 0);
+    // Direct hydration and external completion use the same bank identity.
+    // A restored stale node position must not override generated authority.
+    {
+        World restored=first.world();
+        auto* source=findResourceById(restored,checkedWaterNodeId);
+        CHECK(source && naturalWaterNodeAtAccess(restored,firstWaterAccess)==source);
+        const auto oldPos=source->pos;
+        source->pos={oldPos.x+WorldChunkSpanGridCells*8,oldPos.y};
+        CHECK(naturalWaterNodeAtAccess(restored,firstWaterAccess)==source);
+        CHECK(!naturalWaterNodeAtAccess(restored,source->pos));
+        source->quantity=0;
+        CHECK(!naturalWaterNodeAtAccess(restored,firstWaterAccess));
+    }
+    {
+        World legacy(47,0,1);
+        const GridPos cell{4,5};
+        ResourceNode original{901,MaterialKind::Water,2,3,false,0,cell};
+        ResourceNode smaller=original; smaller.id=34;
+        ResourceNode depleted=original; depleted.id=2; depleted.quantity=0;
+        ResourceNode other=original; other.id=1; other.material=MaterialKind::Clay;
+        legacy.resourceNodes={original,depleted,other,smaller};
+        CHECK(naturalWaterNodeAtAccess(legacy,cell)==&legacy.resourceNodes.back());
+        legacy.resourceNodes.back().quantity=0;
+        CHECK(naturalWaterNodeAtAccess(legacy,cell)==&legacy.resourceNodes.front());
+        CHECK(!naturalWaterNodeAtAccess(legacy,{cell.x+1,cell.y}));
+    }
     ConstructedFacility waterBankBlocker;
     waterBankBlocker.id = 990001;
     waterBankBlocker.pos = firstWaterAccess;
@@ -512,6 +538,9 @@ int main()
         reroutedWaterAccess.x != firstWaterAccess.x
         || reroutedWaterAccess.y != firstWaterAccess.y);
     CHECK(chunkCoordForGrid(reroutedWaterAccess) == checkedWaterChunk);
+    CHECK(!naturalWaterNodeAtAccess(first.world(),firstWaterAccess));
+    CHECK(naturalWaterNodeAtAccess(first.world(),reroutedWaterAccess)
+          ==findResourceById(first.world(),checkedWaterNodeId));
     const HydrologyFacts reroutedWaterFacts =
         deriveHydrologyFacts(first.world().genesisIdentity(), checkedWaterChunk);
     CHECK(!surfaceWaterGroundContainsGrid(
