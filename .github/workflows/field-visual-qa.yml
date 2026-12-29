@@ -27,8 +27,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = 36d42467df72bcf872392a53e6d4ed33cb22a3ac
-          git fetch --no-tags --depth=2 origin "9cf0f8b95ebb920b891a75c220325470bee782e2"
-          git diff "035a123faa974e55f02102fa9436a584191ccd56" "9cf0f8b95ebb920b891a75c220325470bee782e2" -- Tools/probe_lifelens_field_browser.mjs Tools/probe_lifelens_mobile_dialog.mjs web/src/ui/observer-shell.css | git apply --3way --index
+          git fetch --no-tags --depth=3 origin "9cf0f8b95ebb920b891a75c220325470bee782e2"
+          git diff "33304b638a7567e7877e0d43663bfad3f60e148a" "9cf0f8b95ebb920b891a75c220325470bee782e2" -- Tools/probe_lifelens_field_browser.mjs Tools/probe_lifelens_mobile_dialog.mjs web/src/ui/observer-shell.css | git apply --3way --index
           git diff --cached --stat
           test "$(git diff --cached --name-only | wc -l)" = 3
           git hash-object web/src/ui/observer-shell.css
