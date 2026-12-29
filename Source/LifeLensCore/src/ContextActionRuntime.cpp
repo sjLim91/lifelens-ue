@@ -180,6 +180,22 @@ bool Simulation::completeContextAction(
         other.pendingContext.clear();
     };
     if(contextActionExpired(pending,world_.minute)){
+        // Native, delegated-tick and explicit completion all retire the same
+        // expired hunt. A moving animal does not own a newer unrelated route:
+        // only the approach endpoint actually recorded on this token counts.
+        if(pending.kind==ContextActionKind::Civilization
+           &&pending.civilization.intent==CivilizationIntent::Hunt
+           &&pending.hasSpatialTarget &&runtime.navigationHasTarget
+           &&sameGridPos(runtime.navigationTarget,pending.targetPos)
+           &&runtime.plan.empty() &&!runtime.dependentEscort.active()
+           &&!runtime.gatherProspect.active() &&!runtime.tradeJourney.active){
+            // An obstructed diagonal uses radius zero, unlike an ordinary
+            // adjacent hunt. A different radius can belong to another action.
+            const bool blockedCorner=contextActionNearTarget(runtime.pos,pending.targetPos,1)
+                &&!subsistenceHuntContact(world_,runtime.pos,pending.targetPos);
+            if(runtime.navigationArrivalRadius==(blockedCorner?0:1))
+                clearNavigation(runtime);
+        }
         if(pending.gatherGoal.active()){
             const auto* node=findCivilizationResourceNodeSpatial(
                 world_,pending.civilization.resourceNode);
