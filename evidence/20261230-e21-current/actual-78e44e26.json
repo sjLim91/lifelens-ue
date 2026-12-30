@@ -1,0 +1,2434 @@
+{
+ "workingDate": "2026-12-30 KST",
+ "main": "78e44e268e4e70dfe096bdd91aa04f4b4079e6bf",
+ "pr1685": "f5c939be80a623d7e4da3c9e148a43e0a38a108b",
+ "mergeBase": "33304b638a7567e7877e0d43663bfad3f60e148a",
+ "testedArm": "exact current main WASM. No matching latest candidate full-WASM product build claimed.",
+ "wasmWorkflow": 52679567406,
+ "wasmArtifact": 18210483369,
+ "preimageIdentical": {
+  "Source/LifeLensCore/include/lifelens/CultivationProgression.h": "dd7d04cc0e2c052db33bef9b2829024b269cb54f",
+  "Source/LifeLensCore/tests/test_cultivation_progression.cpp": "c5d5ddd7aa87a8fb4958460136f37f7adb496729"
+ },
+ "commands": [
+  "node inputs/first-choice.mjs 77 inputs main78 ../aggregate-audit/wasm-78e",
+  "node inputs/debits.mjs main78 ../aggregate-audit/wasm-78e"
+ ],
+ "input": "seed77, v4, natural m402750, 2141533 bytes",
+ "raw": [
+  {
+   "m": 403255,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      846,
+      952
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      865,
+      944
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403256,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      846,
+      952
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      865,
+      944
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403257,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      846,
+      951
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      865,
+      944
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403258,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      846,
+      951
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      865,
+      944
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403473,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      888,
+      901
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      860,
+      924
+     ],
+     "token": "8025",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403474,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      888,
+      901
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      860,
+      924
+     ],
+     "token": "8025",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403475,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      888,
+      901
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      860,
+      923
+     ],
+     "token": "8025",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403476,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      888,
+      901
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      860,
+      923
+     ],
+     "token": "8025",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403629,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      880,
+      883
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      880,
+      883
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403630,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      880,
+      883
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      880,
+      883
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "m": 403631,
+   "plot": [
+    "Planned",
+    0,
+    0,
+    0
+   ],
+   "rr": [
+    {
+     "id": "1",
+     "xy": [
+      886,
+      972
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       1
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "Cordage",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2",
+     "xy": [
+      881,
+      883
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       6
+      ],
+      [
+       "DiggingStick",
+       4
+      ],
+      [
+       "DiggingStick",
+       1
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       10
+      ],
+      [
+       "Cordage",
+       7
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "3",
+     "xy": [
+      880,
+      883
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "RawMaterial",
+       3
+      ],
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       2
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       4
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "Cordage",
+       1
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    },
+    {
+     "id": "4",
+     "xy": [
+      1041,
+      1176
+     ],
+     "token": "0",
+     "wood": [
+      [
+       "DiggingStick",
+       8
+      ],
+      [
+       "DiggingStick",
+       3
+      ],
+      [
+       "DiggingStick",
+       1
+      ]
+     ],
+     "fiber": [
+      [
+       "RawMaterial",
+       2
+      ],
+      [
+       "Cordage",
+       8
+      ],
+      [
+       "PrimitiveWrap",
+       1
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "v4-77-pre.bin_sha256": "9143c5a569ab4903ae0b1f9fc879035c65d89469ded743747f05899d9daf0d7f",
+ "v4-77-first-main78.bin_sha256": "44204c70b250d8edde431f9703c268ca578a0e0625361dc094d93750feb68c9f",
+ "debit-current78.json_sha256": "380289364ffa3beacd48e6baed70b9798dbff66aef2110a4a5e183ceaf152423",
+ "latestbase-debits.json_sha256": "380289364ffa3beacd48e6baed70b9798dbff66aef2110a4a5e183ceaf152423",
+ "lifelens_core.wasm_sha256": "ff62962037ca0adbfde4c01ea117ff74c051764595fc92d6748bd9cb084f1d91"
+}
