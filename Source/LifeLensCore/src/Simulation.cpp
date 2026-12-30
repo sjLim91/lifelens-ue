@@ -4035,15 +4035,6 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             break;
         case ActionType::Use:
             if(!obj){ failPlan(c,r); return; }
-            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
-               && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
-                   || !sameGridPos(r.pos,obj->pos))){
-                // A restored or interrupted Use still needs the actual,
-                // reserved facility at the resident's position before payment or relief.
-                if(obj->reservedBy==c.id) obj->reservedBy.reset();
-                failPlan(c,r);
-                return;
-            }
             if(r.goal==Goal::Sleep && sleepInterruptedByUrgentNeed(c)){
                 closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::UrgentNeed);
                 emit(c.name+" woke from Sleep for urgent physical need");
@@ -4053,6 +4044,16 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                 r.announced=false;
                 r.consecutiveFailures=0;
                 break;
+            }
+            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash
+                || r.goal==Goal::UseToilet || r.goal==Goal::Sleep)
+               && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
+                   || !sameGridPos(r.pos,obj->pos))){
+                // Only legacy single-user SmartObjects use this reservation.
+                // Settlement sleeping capacity and outdoor actions use EmergencyUse.
+                if(obj->reservedBy==c.id) obj->reservedBy.reset();
+                failPlan(c,r);
+                return;
             }
             if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
                && a.remainingTicks==std::max(1,obj->useDurationTicks)){
