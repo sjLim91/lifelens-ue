@@ -1,0 +1,92 @@
+{
+  "candidate": "2031bfbe08403dcbdc3b2a31a46933ede349ef20",
+  "parent": "8f3c742eca0606b0565b68b936210435df491e46",
+  "scope": "K08/C03/C04 existing old v8, controlled outbound escort and physical contact; no new schema or permission",
+  "parent_diagnostic": {
+    "rows": 280,
+    "now": 222,
+    "next": 222
+  },
+  "initial_candidate": {
+    "rows": 280,
+    "now": 274,
+    "next": 274
+  },
+  "reapproach_v2": {
+    "rows": 280,
+    "now": 280,
+    "next": 280
+  },
+  "eligible_role_v3": {
+    "rows": 280,
+    "now": 280,
+    "next": 280
+  },
+  "registeredTests": [
+    {
+      "test": "registered",
+      "variant": "stock",
+      "rc": 1
+    },
+    {
+      "test": "registered",
+      "variant": "v2",
+      "rc": 1
+    },
+    {
+      "test": "registered",
+      "variant": "v3",
+      "rc": 0
+    },
+    {
+      "test": "other-registered",
+      "variant": "stock",
+      "rc": 0
+    },
+    {
+      "test": "other-registered",
+      "variant": "v3",
+      "rc": 0
+    },
+    {
+      "test": "external-roles",
+      "variant": "stock",
+      "rc": 0
+    },
+    {
+      "test": "external-roles",
+      "variant": "v3",
+      "rc": 0
+    },
+    {
+      "test": "outcomes",
+      "variant": "stock",
+      "rc": 0
+    },
+    {
+      "test": "outcomes",
+      "variant": "v3",
+      "rc": 0
+    },
+    {
+      "test": "edges-token",
+      "variant": "stock",
+      "rc": 0
+    },
+    {
+      "test": "edges-token",
+      "variant": "v3",
+      "rc": 0
+    },
+    {
+      "test": "arms",
+      "variant": "v3",
+      "rc": 0
+    }
+  ],
+  "crossArmByteComparisons": {
+    "files": 10,
+    "rows": 28,
+    "exact": 28
+  }
+}

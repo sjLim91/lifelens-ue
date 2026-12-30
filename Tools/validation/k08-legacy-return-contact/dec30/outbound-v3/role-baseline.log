@@ -1,0 +1,8 @@
+biological actor=1 child=7002 token=1 accepted=1 second=0 before_custody=0 after_custody=7002 before_use=0 after_use=1 genealogy_role=2
+household actor=1 child=7002 token=1 accepted=1 second=0 before_custody=0 after_custody=7002 before_use=0 after_use=1 genealogy_role=0
+grandparent actor=1 child=7002 token=1 accepted=1 second=0 before_custody=0 after_custody=7002 before_use=0 after_use=1 genealogy_role=7
+sibling actor=1 child=7002 token=1 accepted=1 second=0 before_custody=0 after_custody=7002 before_use=0 after_use=1 genealogy_role=4
+half-sibling actor=1 child=7002 token=1 accepted=1 second=0 before_custody=0 after_custody=7002 before_use=0 after_use=1 genealogy_role=5
+community-orphan actor=1 child=7002 token=1 accepted=1 second=0 before_custody=0 after_custody=7002 before_use=0 after_use=1 genealogy_role=0
+unrelated-living-parent actor=1 child=7002 token=1 accepted=0 second=0 before_custody=0 after_custody=0 before_use=0 after_use=0 genealogy_role=0
+dead-child actor=1 child=7002 token=1 accepted=0 second=0 before_custody=0 after_custody=0 before_use=0 after_use=0 genealogy_role=2

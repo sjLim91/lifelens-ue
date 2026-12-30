@@ -1,0 +1,8 @@
+inputs/role-biological.bin,quantity=0,target=1,before_site=7001,pending_site=7001,original_token=1,previous_custody=0,on_restore=7002,original_custody_moves=7,world_site_use_during_original_token=489
+inputs/role-community-orphan.bin,quantity=0,target=1,before_site=7001,pending_site=7001,original_token=1,previous_custody=0,on_restore=7002,original_custody_moves=7,world_site_use_during_original_token=489
+inputs/role-dead-child.bin,quantity=0,target=1,before_site=7001,pending_site=7001,original_token=1,previous_custody=0,on_restore=7002,original_custody_moves=0,world_site_use_during_original_token=-1
+inputs/role-grandparent.bin,quantity=0,target=1,before_site=7001,pending_site=7001,original_token=1,previous_custody=0,on_restore=7002,original_custody_moves=7,world_site_use_during_original_token=489
+inputs/role-half-sibling.bin,quantity=0,target=1,before_site=7001,pending_site=7001,original_token=1,previous_custody=0,on_restore=7002,original_custody_moves=7,world_site_use_during_original_token=489
+inputs/role-household.bin,quantity=0,target=1,before_site=7001,pending_site=7001,original_token=1,previous_custody=0,on_restore=7002,original_custody_moves=7,world_site_use_during_original_token=489
+inputs/role-sibling.bin,quantity=0,target=1,before_site=7001,pending_site=7001,original_token=1,previous_custody=0,on_restore=7002,original_custody_moves=7,world_site_use_during_original_token=489
+inputs/role-unrelated-living-parent.bin,quantity=0,target=1,before_site=7001,pending_site=7001,original_token=1,previous_custody=0,on_restore=7002,original_custody_moves=4,world_site_use_during_original_token=-1
