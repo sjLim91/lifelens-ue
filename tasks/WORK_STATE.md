@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2026-12-30 13:42 KST — C14 fixture 근본 원인·별도 제어 유지보수
+
+- #1768 exact05992c57 Preflight 실제 실패(22 tests failures3/errors3) 원인이 S03 실제 등록 브랜치 하드코딩 mock 충돌임을 재현. 별도 임시 격리 23/23(기존22+경계1) GREEN, Library libfile_7936442129288191b1380d4201f313fe. C14 통제 파일만 별도 유지보수 필요, 공식 자동 검사/권한 우회 없음. S03 실제 제안은 기계 등록 미활성으로 보존, D08/E11/K08 prep 유지. #1179 8210152532. 기존 검증 계속, 신규 제어 PR 미개설.
+
 ## 2026-12-30 13:38 KST — P02 공개·C14 차단 및 후속 준비
 
 - #1723 [핀 공개 PASS](https://github.com/sjLim91/lifelens-ue/actions/runs/52680066449/job/163031730384), Pages aca93edf/Core78e44e26. #1768 이전 exact e1224b7e Preflight/SourceHealth2/2, C14 startup_failure 별도. #1753 Ready도 동일 실패, 병합 보류. L08/K07/E11 exact official+실제 인계, 새 후속 S03 read-only scope/D08 실제 읽기/E11 건조 출생의 기계 판독 등록 **준비만**, 정식 main 등록 이전 구현 금지. #1179 최신8210063039 확인, 기존 6 담당 실제 인수·검증 지속. 127 최종 인수 선언 없음. 
