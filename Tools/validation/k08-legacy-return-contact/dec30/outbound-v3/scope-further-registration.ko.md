@@ -1,0 +1,4 @@
+# 별도 사전등록 제안 (미배정·미착수·제품 파일 변경 없음)
+기존 2031bfbe의 4개 파일은 그대로 보존한다. 이 제안만으로 PR을 열거나 기존 실험을 배포하지 않는다. 통제된 v8, 미기록 소유 + 같은 칸 + 시설로 나가는 기존 ToiletAssist 토큰이 입력. 명시적 소유 없는 부적격 주민에게 restore가 소유를 추정하는 현상이 공개 원형/후보에서 재현됐다.
+분야 K08/C03/C04, L09/P18 연계. Source/LifeLensCore/src/SimulationSnapshot.cpp의 legacy 추정 복원기는 이번 후보에 없는 추가 제품 파일이다. Source/LifeLensCore/include/lifelens/Simulation.h 및 Source/LifeLensCore/src/ContextActionRuntime.cpp의 기존 보호 역할 조회를 재사용하고, 복원 전 현재 월드(this)가 아니라 **읽을 snapshot의** world/households/genealogy/actor/child를 넣는 읽기 전용 판정으로 분리해야 한다. 기존 live 호출·정상 6역·중복·소비·귀환·외부 정산 정책 미변경. Source/LifeLensCore/tests/test_dependent_escort_continuation.cpp 기존 등록 회귀 확장. 이 네 파일은 향후 후보 범위이지 수정한 파일이 아니다.
+명시한 기존 소유를 덮어쓰거나 v8/v9 계약을 개편하지 않는다. 정상 같은 칸 6역, 사망 아동/부적격(현재 살아 있는 타 보호자) 거절, 같은 칸 vs 거리, 기존 합법 소유자/복수 후보의 경합과 우선순위, 명시적 v9 귀환, 외부 현장 응답 0/1/4와 중복, 무소유 아동의 원격 이동 0 및 실패 원자성을 분리한다. 추정이 불가능한 역사적 상태에 새 권한을 부여하지 않는다. 부모 여부로 독단적 전면 제한 역시 금지. 기계 사전등록 및 파일 경계 조율 전 작업 불가.

@@ -1,0 +1,196 @@
+{
+  "parent": {
+    "chromium": "158.0.8127.0",
+    "wasmSHA256": "138c0a5c4a510f91fdcb43cf7a2bb82ec4e173ee562c03a9b907d97089d31dc7",
+    "samples": {
+      "distance": {
+        "rows": 280,
+        "resave": 222,
+        "plus1": 222,
+        "corruptRejectedUnchanged": 280
+      },
+      "authorityRoles": {
+        "rows": 80,
+        "resave": 40,
+        "plus1": 46,
+        "corruptRejectedUnchanged": 80
+      },
+      "onsiteDistances": {
+        "rows": 30,
+        "resave": 30,
+        "plus1": 30,
+        "corruptRejectedUnchanged": 30
+      },
+      "natural": {
+        "rows": 10,
+        "resave": 10,
+        "plus1": 10,
+        "corruptRejectedUnchanged": 10
+      },
+      "pendingV9": {
+        "rows": 10,
+        "resave": 10,
+        "plus1": 10,
+        "corruptRejectedUnchanged": 10
+      }
+    }
+  },
+  "candidate": {
+    "chromium": "158.0.8127.0",
+    "wasmSHA256": "5a7b783f28f83445b2e40c0be1d8fbc1baf6824de6c97490f45ec320bf49b290",
+    "samples": {
+      "distance": {
+        "rows": 280,
+        "resave": 280,
+        "plus1": 280,
+        "corruptRejectedUnchanged": 280
+      },
+      "authorityRoles": {
+        "rows": 80,
+        "resave": 80,
+        "plus1": 80,
+        "corruptRejectedUnchanged": 80
+      },
+      "onsiteDistances": {
+        "rows": 30,
+        "resave": 30,
+        "plus1": 30,
+        "corruptRejectedUnchanged": 30
+      },
+      "natural": {
+        "rows": 10,
+        "resave": 10,
+        "plus1": 10,
+        "corruptRejectedUnchanged": 10
+      },
+      "pendingV9": {
+        "rows": 10,
+        "resave": 10,
+        "plus1": 10,
+        "corruptRejectedUnchanged": 10
+      }
+    }
+  },
+  "betweenCandidates": {
+    "n1-0.bin": {
+      "checkpoints": 10,
+      "sameNow": 10,
+      "sameNext": 10,
+      "samePositionAndActions": 10
+    },
+    "offset-1.bin": {
+      "checkpoints": 40,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 10
+    },
+    "offset-3.bin": {
+      "checkpoints": 40,
+      "sameNow": 19,
+      "sameNext": 19,
+      "samePositionAndActions": 37
+    },
+    "offset-8.bin": {
+      "checkpoints": 40,
+      "sameNow": 9,
+      "sameNext": 9,
+      "samePositionAndActions": 27
+    },
+    "offset0.bin": {
+      "checkpoints": 40,
+      "sameNow": 40,
+      "sameNext": 40,
+      "samePositionAndActions": 40
+    },
+    "offset1.bin": {
+      "checkpoints": 40,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 13
+    },
+    "offset3.bin": {
+      "checkpoints": 40,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 11
+    },
+    "offset8.bin": {
+      "checkpoints": 40,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 12
+    },
+    "onsite0.bin": {
+      "checkpoints": 10,
+      "sameNow": 10,
+      "sameNext": 10,
+      "samePositionAndActions": 10
+    },
+    "onsite1.bin": {
+      "checkpoints": 10,
+      "sameNow": 10,
+      "sameNext": 10,
+      "samePositionAndActions": 10
+    },
+    "onsite4.bin": {
+      "checkpoints": 10,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 1
+    },
+    "role-biological.bin": {
+      "checkpoints": 10,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 1
+    },
+    "role-community-orphan.bin": {
+      "checkpoints": 10,
+      "sameNow": 2,
+      "sameNext": 1,
+      "samePositionAndActions": 7
+    },
+    "role-dead-child.bin": {
+      "checkpoints": 10,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 1
+    },
+    "role-grandparent.bin": {
+      "checkpoints": 10,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 3
+    },
+    "role-half-sibling.bin": {
+      "checkpoints": 10,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 3
+    },
+    "role-household.bin": {
+      "checkpoints": 10,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 3
+    },
+    "role-sibling.bin": {
+      "checkpoints": 10,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 3
+    },
+    "role-unrelated-living-parent.bin": {
+      "checkpoints": 10,
+      "sameNow": 1,
+      "sameNext": 0,
+      "samePositionAndActions": 1
+    },
+    "v9-pending.bin": {
+      "checkpoints": 10,
+      "sameNow": 10,
+      "sameNext": 10,
+      "samePositionAndActions": 10
+    }
+  }
+}

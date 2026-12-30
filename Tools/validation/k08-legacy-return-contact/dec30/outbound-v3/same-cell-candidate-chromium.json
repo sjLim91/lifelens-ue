@@ -1,0 +1,767 @@
+{
+ "browser": "158.0.8127.0",
+ "viewport": "390x844",
+ "wasm": "5a7b783f28f83445b2e40c0be1d8fbc1baf6824de6c97490f45ec320bf49b290",
+ "boundaries": [
+  {
+   "name": "role-biological.bin",
+   "results": [
+    {
+     "t": 0,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 1,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 2,
+     "view": [
+      {
+       "id": "1",
+       "x": -48,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -48,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 3,
+     "view": [
+      {
+       "id": "1",
+       "x": -48,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -48,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 4,
+     "view": [
+      {
+       "id": "1",
+       "x": -47,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -47,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 5,
+     "view": [
+      {
+       "id": "1",
+       "x": -47,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -47,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 6,
+     "view": [
+      {
+       "id": "1",
+       "x": -46,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -46,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 7,
+     "view": [
+      {
+       "id": "1",
+       "x": -46,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -46,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 8,
+     "view": [
+      {
+       "id": "1",
+       "x": -45,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -45,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 9,
+     "view": [
+      {
+       "id": "1",
+       "x": -45,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -45,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 10,
+     "view": [
+      {
+       "id": "1",
+       "x": -46,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -46,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 11,
+     "view": [
+      {
+       "id": "1",
+       "x": -46,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -46,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 12,
+     "view": [
+      {
+       "id": "1",
+       "x": -47,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -47,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    }
+   ],
+   "inputSha256": "9835be28a0e524f8e4ada643c41298245ec7ce64c871828380f0018a4f8b360a"
+  },
+  {
+   "name": "role-unrelated-living-parent.bin",
+   "results": [
+    {
+     "t": 0,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 1,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 2,
+     "view": [
+      {
+       "id": "1",
+       "x": -48,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -48,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 3,
+     "view": [
+      {
+       "id": "1",
+       "x": -48,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -48,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 4,
+     "view": [
+      {
+       "id": "1",
+       "x": -47,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -47,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 5,
+     "view": [
+      {
+       "id": "1",
+       "x": -47,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -47,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 6,
+     "view": [
+      {
+       "id": "1",
+       "x": -46,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -46,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 7,
+     "view": [
+      {
+       "id": "1",
+       "x": -46,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -46,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 8,
+     "view": [
+      {
+       "id": "1",
+       "x": -45,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -45,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 9,
+     "view": [
+      {
+       "id": "1",
+       "x": -45,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -45,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 10,
+     "view": [
+      {
+       "id": "1",
+       "x": -46,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -46,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 11,
+     "view": [
+      {
+       "id": "1",
+       "x": -46,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -46,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 12,
+     "view": [
+      {
+       "id": "1",
+       "x": -47,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -47,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    }
+   ],
+   "inputSha256": "a4ebccd0a8f375ea94f438c909d8485962c2a24fba383961b3939cbad455fdd1"
+  },
+  {
+   "name": "role-dead-child.bin",
+   "results": [
+    {
+     "t": 0,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 1,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "ToiletAssist",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 2,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 3,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 4,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 5,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 6,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 7,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 8,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 9,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 10,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Approach",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 11,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    },
+    {
+     "t": 12,
+     "view": [
+      {
+       "id": "1",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      },
+      {
+       "id": "7002",
+       "x": -49,
+       "y": -1105,
+       "activity": "Idle",
+       "token": null
+      }
+     ]
+    }
+   ],
+   "inputSha256": "94f0a7ea5561dd3dc2a61b607dbfe6d2010c4473b7334a6db2ce0b9f56067bdf"
+  }
+ ],
+ "errors": []
+}

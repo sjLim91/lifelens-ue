@@ -1,0 +1,7 @@
+# K08 P0 구형 출발 동행의 물리적 이동: 실제 제품 실행
+정확 후보, 원본, 도구 및 수치의 단일 요약은 summary-ko.json과 chrome-summary.json에 있습니다. 기존 #1760 등록/2031bfbe 원격이며 공식 PR/배포가 아닙니다. native 중간 증거 ZIP과 별개인 실제 Chromium158 390×844입니다. 원본 #1760의 Core 트리와 #1715 공개 Core가 일치해 #1715 고정 Pages JS·WASM을 원형으로 썼습니다. 후보는 2031bfbe의 전체 Source/LifeLensCore를 Emscripten 3.1.69, Unix Makefiles Release -ffp-contract=off로 빌드했습니다. 두 런타임 모두 포함했습니다.
+거리 −8/−3/−1/0/1/3/8에서 0~39의 각 분, 부모와 후보 총 410+410 독립 관찰에서 실제 API의 즉시 재저장 바이트와 복원 이후 1분 상태, 손상 복원의 원본 보존을 직접 확인합니다. 주 실험 외에 8역할(양측의 실제 상속·가구·생활권 내 대체역 인정)과 3거리 현장, 기존 v9/실제 장기 인계 저장 포함. 월드 560일은 신규 560일 시뮬레이션이 아닙니다.
+별도 RED는 단지 같은 칸에 있다는 이유로 미등록 보호권을 구형 저장 복원에서 추정하는 경우입니다. 정상/친부모 생존 중인 타인/사망 아동, 3 팔 × 13분의 DTO 좌표는 separate samecell 파일 참조. 후보는 내부 입력에서 이 미확인 항목까지 해결한 것으로 보지 않습니다. 기존 6역 정당 소유·저장 형식은 보존 대상입니다. 추가 제품 변경·신규 PR 없음.
+재현: 이 ZIP의 browser 경로에서 python probe.py parent / python probe.py candidate 및 python same-cell.py parent / python same-cell.py candidate. Chrome/Playwright 경로는 보유 실행기에 맞춥니다. 실제 한국어 앱 재진입은 원본 Pages 캐시(117 파일의 git blob 대조), 각 런타임 JS/WASM, 50505 m481/874213954 m806220 input을 IndexedDB에 넣고 새 탭/새로고침, 한국어 인구·시간·연결 및 요청 에러를 검사. 실제 단말·공식 CI·최종 인수는 미검증.
+
+화면/제약: 별도 캔버스 캡처 시도 중에는 같은 통제 입력에서 연결 오류도 관찰했고 원시 로그를 보존했다. 해당 캡처 세션의 UI에는 same-origin JS 요청 6000ms 시간 초과, 로컬 보조 reader 404, github-raw fetch 실패라고 표시됐다. 공개판 장애나 후보 WASM 자체 실패로 일반화하지 않는다. 성공한 두 실입장/재입장의 전체 페이지 스크린샷은 Playwright 10초에 실패, 한국어 DOM 상태·응답 SHA·원시 오류와 재시도 로그를 그대로 구분합니다. scene-candidate-controlled.png가 있다면 제품 실제 2.5D 캔버스 프레임이며 전체 UI 캡처나 물리 단말이 아닙니다. 배포·공식 CI 미실시.
