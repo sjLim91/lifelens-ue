@@ -89,6 +89,15 @@ inline AgingSnapshot observeAging(const Character& character,int currentMinute)
         snapshot.ageYears=ageYearsFromMinutes(character.birthMinute,currentMinute);
         snapshot.stage=lifeStageForAgeYears(snapshot.ageYears);
     }
+    // A known adult stage and an unknown birth timestamp are not age zero.
+    // Preserve the recorded condition until an actual age is available.
+    // Do not infer an adult age or reset reduced or zero capacities.
+    if(!character.hasBirthMinute &&
+       (snapshot.stage==LifeStage::YoungAdult ||snapshot.stage==LifeStage::Adult
+        ||snapshot.stage==LifeStage::MiddleAge)){
+        snapshot.target=character.lifeCondition;
+        return snapshot;
+    }
     snapshot.target=lifeConditionForAge(
         snapshot.ageYears,character.genetics.healthPotential,character.childrenIds.size());
     return snapshot;

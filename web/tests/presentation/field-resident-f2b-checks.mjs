@@ -133,6 +133,66 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     assert.equal(take(restored,2971,100,-912,p).pose,'craft','normal stationary restore has no previous displacement');
   });
 
+  test('D07 verified stationary FirePit ignition stops only the previous movement tail',()=>{
+    const p={kind:'Civilization',active:true,phase:'Interacting',
+      civilizationIntent:'Craft',civilizationTechnique:'FireMaking',facilityAction:'Ignite',
+      facilityKind:'FirePit',facilityId:'8',contextActionToken:'353',durationTicks:6,
+      civilizationMaterial:'Unknown',civilizationItem:'RawMaterial',civilizationQuantity:0,
+      civilizationResourceNode:'0',civilizationStorage:'0',artifactTool:null,
+      hasTargetGrid:true,targetGridX:405,targetGridY:-913,hasObjectTarget:false,
+      objectId:'0',targetResidentId:'0',issuedMinute:7635};
+    const pit={id:'8',kind:'FirePit',state:'Operational',active:true,lit:false,fuelUnits:2,gridX:405,gridY:-913};
+    const r={id:'3',alive:true,hasPosition:true,gridX:406,gridY:-912,sex:'Female',lifeStage:'Adult',ageYears:24};
+    const take=(motion,minute,time,gridX=406,presentation,world,extra={})=>
+      motion.frame({...r,gridX,presentation,...extra},gridX,-912,time,undefined,[],undefined,world,minute,undefined,1);
+    const field=(minute,extra={})=>({available:true,minute,facilities:[pit],...extra});
+    const start=(motion,dt)=>{
+      take(motion,7634,100,407);
+      assert.equal(take(motion,7635,100+dt).pose,'walk');
+      return 100+2*dt;
+    };
+    for(const dt of [125,500]){
+      const motion=new FieldResidentMotion(true),t=start(motion,dt);
+      for(const offset of [0,33,66,100]){
+        const result=take(motion,7636,t+offset,406,p,field(7636));
+        assert.equal(result.pose,'work');assert.equal(result.ground,undefined);assert.equal(result.facing,'NW');
+      }
+      const receipt=take(motion,7637,t+dt,406,{...p,contextActionToken:'0',durationTicks:0,facilityAction:'None'},field(7637));
+      assert.equal(receipt.pose,'idle');
+    }
+    for(const delta of [
+      {active:false},{phase:'Moving'},{contextActionToken:'0'},
+      {contextActionToken:'18446744073709551616'},{durationTicks:0},
+      {civilizationIntent:'Experiment'},{civilizationTechnique:'SimpleContainer'},
+      {facilityAction:'Fuel'},{facilityAction:'CollectCharcoal'},{facilityKind:'Furnace'},
+      {facilityId:'9'},{hasTargetGrid:false},{targetGridX:404},{targetGridX:405.5},{issuedMinute:7637},{issuedMinute:7635.5},{durationTicks:1.5},{hasObjectTarget:true},{objectId:'4'},{targetResidentId:'2'},{civilizationResourceNode:'2'},{civilizationStorage:'2'},{artifactTool:{}},{civilizationQuantity:1},
+    ]){
+      const motion=new FieldResidentMotion(true),t=start(motion,125);
+      assert.equal(take(motion,7636,t,406,{...p,...delta},field(7636)).pose,'walk');
+    }
+    for(const world of [
+      undefined,field(7636,{available:false}),field(7635),field(7637),
+      field(7636,{facilities:[]}),field(7636,{facilities:[{...pit,lit:true}]}),
+      field(7636,{facilities:[{...pit,fuelUnits:0}]}),
+      field(7636,{facilities:[{...pit,state:'Planned'}]}),
+      field(7636,{facilities:[{...pit,active:false}]}),
+      field(7636,{facilities:[{...pit,id:'4'}]}),
+      field(7636,{facilities:[{...pit,gridX:407}]}),
+    ]){
+      const motion=new FieldResidentMotion(true),t=start(motion,125);
+      assert.equal(take(motion,7636,t,406,p,world).pose,'walk');
+    }
+    for(const minute of [7635,7637,undefined]){
+      const motion=new FieldResidentMotion(true),t=start(motion,125);
+      assert.equal(take(motion,minute,t,406,p,field(minute)).pose,'walk');
+    }
+    const arrival=new FieldResidentMotion(true);
+    take(arrival,7635,100,407);
+    assert.equal(take(arrival,7636,225,406,p,field(7636)).pose,'walk');
+    const restored=new FieldResidentMotion(true);
+    assert.equal(take(restored,7636,100,406,p,field(7636)).pose,'work');
+  });
+
   test('D05 visual condition follows only observed mood, health and gestational parent stage',()=>{
     const r={alive:true,lifeStage:'Adult',emotion:{valence:.65},
       pregnancy:{role:'GestationalParent',stage:'ThirdTrimester'}};

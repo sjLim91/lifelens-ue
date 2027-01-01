@@ -508,6 +508,12 @@ inline int harvestCultivatedPlot(
        || facility.cropHarvestUnits<=0) return 0;
 
     const int harvested=facility.cropHarvestUnits;
+    // Reuse the existing signed destination selection boundary from natural
+    // gathering/storage. A whole harvest must be creditable before its
+    // standing crop is consumed; this adds no carrying-capacity policy.
+    if(!canRepresentCivilizationStockSelection(
+           worker.civilization.inventory,ItemKind::RawMaterial,
+           MaterialKind::PlantFood,harvested,false)) return 0;
     const auto environment=
         observeCultivationEnvironment(world,facility.pos,world.minute);
     const double quality=cultivationClamp01(

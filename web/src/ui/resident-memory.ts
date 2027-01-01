@@ -1,4 +1,5 @@
 import type { ResidentMemory } from '../runtime/core-types';
+import { isPortableRepairId as positiveU64 } from '../runtime/portable-repair-evidence';
 import {
   formatLocationText,
   formatMemoryTag,
@@ -22,10 +23,23 @@ function recall(memory: ResidentMemory): number {
   return Number.isFinite(Number(value)) ? Number(value) : 0;
 }
 
-function visibleTags(tags: string[]): string[] {
+function observedPredatorId(memory: ResidentMemory, tags: string[]): string | undefined {
+  // ResidentPredatorResponse records exactly the observed animal's ID after
+  // this tag. Bare numeric tags in other memories have no such meaning.
+  if (tags.length === 2 && tags[0] === 'predator_encounter' && positiveU64(tags[1])
+    && positiveU64(memory.who) && memory.sourceCharacter === memory.who
+    && memory.source === 'DirectWitness' && memory.witnessed === true
+    && memory.where === 'Core 야생동물 실제 위치'
+    && (memory.what === '가까운 곳에서 야생 늑대를 직접 목격했다'
+      || memory.what === '가까운 곳에서 야생 호랑이를 직접 목격했다')) return tags[1];
+}
+
+function visibleTags(memory: ResidentMemory, tags: string[]): string[] {
+  const animalId = observedPredatorId(memory, tags);
   return Array.from(new Set(
     tags
-      .map(formatMemoryTag)
+      .map(tag => animalId !== undefined && tag === animalId
+        ? `목격한 동물 #${animalId}` : formatMemoryTag(tag))
       .filter((tag): tag is string => Boolean(tag)),
   )).sort((a, b) => a.localeCompare(b, 'ko'));
 }
@@ -60,7 +74,7 @@ export function summarizeResidentMemories(
     const evidence = memory.witnessed === true && memory.source === 'DirectWitness'
       && memory.who && memory.who === memory.sourceCharacter
       ? gatherAssessmentPayload(memory.what, memory.where, memory.minute, rawTags) : null;
-    const tags = visibleTags(evidence ? rawTags.slice(0, 1) : rawTags);
+    const tags = visibleTags(memory, evidence ? rawTags.slice(0, 1) : rawTags);
     const key = semanticKey(memory, tags, evidence);
     const existing = groups.get(key);
     if (!existing) {
