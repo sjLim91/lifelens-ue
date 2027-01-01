@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 18:42 KST — E09/D17 실제 공개·독립 등록 체크포인트
+
+- [E09 실제 main 인계8278076828](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278076828) 및 [D17 #1773](https://github.com/sjLim91/lifelens-ue/pull/1773): main4b02a31f/Core b699eb51/Pages029b4e5c, [실제 pinned 외부53120444911](https://github.com/sjLim91/lifelens-ue/actions/runs/53120444911/job/164494254366) PASS. D17 exact Web retry 18:46 KST SUCCESS 및 workflow_run Preview PASS, 본선 E09 Core365 확인 차례, 이전 취소·원 후보/외부 병합과 #1726 ancestry 처분은 기존 정식 E09/D17 행. K04 기존 #1827 문서와 동결 원본 미확보 상태 보존.
+- [L11 P0 등록8278149043](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278149043) 및 [C12 CI 검증 전용 등록8278188304](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278188304): 실제 독립 담당의 기준선 및 격리 후보·정확 범위는 단일 장부 해당 행, 정식 main 등록 후 실제 소유권·집중 검증. [D09 #1761](https://github.com/sjLim91/lifelens-ue/pull/1761#issuecomment-8278031548) 최신 exact 통합 순번 대기. ISSUE-SYNC 18:47 KST 929댓글 최신 확인, 외부 K04/K02 기존 작업·증거/범위 보존, [K03 #1828](https://github.com/sjLim91/lifelens-ue/pull/1828) exact5f75c8eb actual main298ea700 별개 G00 evidence 3파일·공식 검사4 성공, 제품 배포 해당 없음·중복 변경0. [D02 #1821](https://github.com/sjLim91/lifelens-ue/pull/1821) 실제 600s 쌍 p95 66.7→83.3ms 양쪽 목표 미달 후보 HOLD(기존 focused 시각 증거 보존, raw packaging), 별도 D02 행 참조; 시간차/brief possible A Node overlap 및 계측 영향 구분. [K07 #1825](https://github.com/sjLim91/lifelens-ue/pull/1825) 별개 exact 집중80/80, 무영향36/36 원바이트, Core365 대기. 제품 병합·공개와 전체 인수 분리.
+
 ## 2027-01-01 18:35 KST — K04 동결 14 PR 최신 처분표
 
 - 주 K04(선행 K01). [#1179 배정 댓글 8278069715](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278069715) · [처분표](../docs/evidence/k04-frozen-14-disposition.md) · 기준 main `78699461`(감사 중 #1824로 `13a041a1` 이동, 수치 동일). 병합 완료 3·대체됨 3·종료 검토 3·유지 5, 제품 변경·병합 없음.
