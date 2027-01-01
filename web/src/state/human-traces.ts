@@ -62,7 +62,7 @@ export function describeHumanTrace(trace: HumanTrace, residents: Resident[] = []
     return {
       title: '야외 용변 흔적',
       status: trace.intensity >= 0.4 ? '뚜렷한 흔적' : '옅어지는 흔적',
-      detail: source ? `최근 이곳에 흔적을 남긴 주민 · ${source}` : '주민이 남긴 환경 흔적',
+      detail: source ? `최근 이곳에 흔적을 남긴 주민 · ${formatResidentName(source)}` : '주민이 남긴 환경 흔적',
       note: '시간에 따라 옅어지며 주변 위생에 영향을 줍니다.',
     };
   }
