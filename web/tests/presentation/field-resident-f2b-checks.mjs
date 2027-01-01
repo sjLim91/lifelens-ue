@@ -71,7 +71,9 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     for(const delta of [{hasPosition:false},{alive:false},{id:'0'},{gridX:445},{civilization:undefined},
       {civilization:{invention:{recordCount:0}}}])assert.notEqual(read({...r,...delta}).pose,'readRecord');
     const motion=new FieldResidentMotion();
-    assert.equal(motion.frame(r,446,-917,300).step,0);
+    const first=motion.frame(r,446,-917,300);
+    assert.equal(first.step,0);
+    assert.equal(first.breath,new FieldResidentMotion().frame({...r,presentation:undefined},446,-917,300).breath);
     assert.ok(motion.frame(r,446,-917,700).step>0);
     assert.equal(motion.frame({...r,presentation:{...p,contextActionToken:'0',durationTicks:0}},446,-917,800).pose,'idle');
     assert.equal(motion.frame({...r,presentation:{...p,contextActionToken:'20'}},446,-917,1000).step,0);

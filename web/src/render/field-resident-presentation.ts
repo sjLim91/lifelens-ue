@@ -397,6 +397,8 @@ export class FieldResidentMotion {
     }
     if(action.pose!=='idle') return {
       facing,pose:action.pose,
+      // The old non-rig painter continues its original idle breathing cycle.
+      ...(action.pose==='readRecord'?{breath:(nowMs%3400)/3400}:{}),
       // Repeating motion is presentation only, and exists exclusively while
       // the Core is actively reporting that exact interaction.
       step:action.pose!=='restLow'&&phaseTime>=0?(phaseTime%actionDuration[action.pose])/actionDuration[action.pose]:0,
