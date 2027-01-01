@@ -1,8 +1,13 @@
+#include <cmath>
+#include <cstring>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -204,6 +209,107 @@ static bool sameSnapshot(const SimulationStateSnapshot& a,const SimulationStateS
     return true;
 }
 
+static bool rejectsNonFiniteSnapshotDoubles()
+{
+    Simulation sim(515151);
+    sim.setupNewGame();
+    sim.runMinutes(12);
+    Character& first=sim.world().characters[0];
+    first.needs={0.911234567891,0.82,0.73,0.64,0.55};
+    first.personality.curiosity=0.987123456789;
+    first.emotion.joy=0.441234567891;
+    MemoryRecord memory; memory.who=first.id; memory.sourceCharacter=first.id;
+    memory.what="base-nonfinite-probe"; memory.where="home"; memory.minute=sim.world().minute;
+    memory.emotionValence=0.421234567891; memory.emotionIntensity=0.771234567891;
+    memory.importance=0.911234567899; memory.confidence=0.831234567891;
+    memory.witnessed=false; memory.source=MemorySource::ToldByOther;
+    memory.decayPerDay=0.015123456789; memory.tags={"probe"};
+    first.memory.add(memory);
+    BeliefRecord& belief=first.beliefs.getOrCreate(sim.world().characters[1].id,"reliable");
+    belief.applyEvidence(true,0.771234567891,sim.world().minute);
+    first.genetics.eyePigment=0.123456789123;
+    first.development.attachment=0.876123456789;
+    first.lifeCondition.lifeGoalFamilyFocus=0.934123456789;
+    first.metabolism=0.812345678912;
+    Relationship& rel=sim.relationships().getOrCreate(first.id,sim.world().characters[1].id);
+    rel.affection=0.811234567891; rel.trust=0.721234567891;
+
+    const double nan=std::numeric_limits<double>::quiet_NaN();
+    const double inf=std::numeric_limits<double>::infinity();
+    const SimulationStateSnapshot valid=sim.captureSnapshot();
+    std::string error;
+    std::vector<std::uint8_t> validBytes;
+    if(!encodeSimulationSnapshot(valid,validBytes,&error) || validBytes.empty()) return false;
+    {
+        SimulationStateSnapshot decoded;
+        if(!decodeSimulationSnapshot(validBytes,decoded,&error) || !error.empty()) return false;
+        Simulation restored(7);
+        if(!restored.restoreSnapshot(decoded,&error)) return false;
+    }
+
+    // Non-finite doubles in the base snapshot body must be rejected on decode.
+    for(int variant=0;variant<12;++variant){
+        SimulationStateSnapshot bad=valid;
+        const char* name="";
+        switch(variant){
+            case 0: bad.world.characters[0].needs.hunger=nan; name="needs.hunger NaN"; break;
+            case 1: bad.world.characters[0].needs.thirst=inf; name="needs.thirst +Inf"; break;
+            case 2: bad.world.characters[0].personality.curiosity=nan; name="personality.curiosity NaN"; break;
+            case 3: bad.world.characters[0].emotion.joy=inf; name="emotion.joy +Inf"; break;
+            case 4:
+                for(auto& m:bad.world.characters[0].memory.entries)
+                    if(m.what=="base-nonfinite-probe"){ m.confidence=nan; break; }
+                name="memory.confidence NaN"; break;
+            case 5:
+                for(auto& m:bad.world.characters[0].memory.entries)
+                    if(m.what=="base-nonfinite-probe"){ m.decayPerDay=inf; break; }
+                name="memory.decayPerDay +Inf"; break;
+            case 6:
+                for(auto& b:bad.world.characters[0].beliefs.beliefs)
+                    if(b.proposition=="reliable"){ b.stance=nan; break; }
+                name="belief.stance NaN"; break;
+            case 7: bad.world.characters[0].genetics.eyePigment=inf; name="genetics.eyePigment +Inf"; break;
+            case 8: bad.world.characters[0].development.attachment=nan; name="development.attachment NaN"; break;
+            case 9: bad.world.characters[0].lifeCondition.lifeGoalFamilyFocus=inf; name="lifeCondition.lifeGoalFamilyFocus +Inf"; break;
+            case 10: bad.world.characters[0].metabolism=nan; name="character.metabolism NaN"; break;
+            case 11: bad.relationships.getOrCreate(first.id,sim.world().characters[1].id).affection=inf; name="relationship.affection +Inf"; break;
+        }
+        std::vector<std::uint8_t> bytes;
+        error.clear();
+        if(!encodeSimulationSnapshot(bad,bytes,&error)) continue;
+        SimulationStateSnapshot decoded;
+        error.clear();
+        if(decodeSimulationSnapshot(bytes,decoded,&error) || error.empty()){
+            std::cerr<<"non-finite snapshot double accepted: "<<name<<'\n';
+            return false;
+        }
+    }
+
+    // A single double patched in an otherwise valid encoded snapshot is rejected.
+    const double hunger=valid.world.characters[0].needs.hunger;
+    std::uint8_t pattern[8]; std::memcpy(pattern,&hunger,8);
+    std::size_t matches=0,position=0;
+    for(std::size_t i=0;i+8<=validBytes.size();++i){
+        if(std::memcmp(validBytes.data()+i,pattern,8)==0){ ++matches; position=i; }
+    }
+    if(matches!=1) return false;
+    for(int kind=0;kind<2;++kind){
+        const double replacement=kind==0?nan:inf;
+        std::uint8_t replacementBits[8]; std::memcpy(replacementBits,&replacement,8);
+        std::vector<std::uint8_t> patched=validBytes;
+        std::memcpy(patched.data()+position,replacementBits,8);
+        SimulationStateSnapshot decoded;
+        error.clear();
+        if(decodeSimulationSnapshot(patched,decoded,&error) || error.empty()){
+            std::cerr<<"patched "<<(kind==0?"NaN":"+Inf")<<" snapshot double accepted\n";
+            return false;
+        }
+    }
+
+    std::cout<<"non-finite legacy snapshot rejection passed\n";
+    return true;
+}
+
 int main()
 {
     Simulation source(424242);
@@ -254,6 +360,8 @@ int main()
     CHECK(!untouched.restoreSnapshot(bad,&error));
     CHECK(!error.empty());
     CHECK(sameSnapshot(beforeBad,untouched.captureSnapshot()));
+
+    if(!rejectsNonFiniteSnapshotDoubles()) return 1;
 
     // Exact RNG + runtime restoration must produce the same future, not merely
     // the same immediate observer projection.
