@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 — D09 병합·C01 actual WASM 검증
+
+- #1913 공식 문서 main3ffd0266 merged. #1853 본선 Web/Runtime/WASM 및 Pages33eaae63 pinned53183869678 PASS; Core365 진행.
+- #1761 exactc1f8209b actual main09a3c2bb merged, 최신 본선/공개 진행. #1873 exacte086f314 actual WASM 표적4/4 GREEN, Ready/C14 PASS, Core 본선 gate 후. #1858 exact87880982 Core 진행.
+- 열린45(ready20/draft25) 관측, 다음 #1843/#1854/#1855/#1873 관련 gate에 따라; 기존 HOLD·제품 인수 빈칸 유지. [ISSUE-SYNC 8288496134](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8288496134).
+
 ## 2027-01-02 — S16 병합 및 I05 기존 후보 합성
 
 - #1685 actual Core d4ef2edf 공식6/6 및 공개 확정, #1750 actual main3d06546f official4/4·Pages91ec4235 pinned53181668965 PASS; #1622 exact 대체 종료 유지.
