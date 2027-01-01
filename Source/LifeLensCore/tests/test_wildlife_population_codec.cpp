@@ -310,8 +310,51 @@ static void checkFreshwaterVacancyRelay()
     std::cout << "seed2 lake relay moved " << moved << " fish one cell each without overlap\n";
 }
 
+// Historical centered fish in externally assembled habitats are valid saved
+// entities even when the generated chunk has no surface freshwater. Opening
+// the save must preserve them, but that exception is not a feeding receipt.
+static void checkRestoredFishForaging(const WildlifePopulation& initial,
+    bool wet,int expectedFish,int expectedFed)
+{
+    std::vector<std::uint8_t> bytes,reencoded;
+    WildlifePopulation restored;
+    assert(encodeWildlifePopulation(initial,bytes));
+    assert(decodeWildlifePopulation(bytes,restored));
+    assert(encodeWildlifePopulation(restored,reencoded) && bytes==reencoded);
+    equalState(initial,restored);
+    const auto water=wildlifeHydrology(restored);
+    assert(isFreshSurfaceWater(water)==wet);
+
+    std::vector<ResourceNode> landStock;
+    assert(stepWildlifeDay(restored,1,{},&landStock).advanced);
+    int fish=0,fed=0;
+    for(const auto& prior:initial.animals){
+        if(prior.species!=WildlifeSpecies::FreshwaterFish)continue;
+        ++fish;
+        assert(surfaceWaterGroundContainsGrid(water,prior.position)==wet);
+        const auto now=std::find_if(restored.animals.begin(),restored.animals.end(),
+            [&](const WildlifeAnimal& a){return a.id==prior.id;});
+        assert(now!=restored.animals.end() && now->alive);
+        assert(now->position.x==prior.position.x && now->position.y==prior.position.y);
+        const bool earned=wet && wildlifeRoll(initial,prior.id,1,0x464f52414745ULL)<0.68;
+        assert(std::abs(now->hunger01-(earned?0.005:0.285))<1e-12);
+        if(now->hunger01<prior.hunger01)++fed;
+    }
+    assert(fish==expectedFish && fed==expectedFed && landStock.empty());
+}
+
 int main()
 {
+    {
+        WildlifeHabitat legacy;
+        legacy.available=true;
+        legacy.freshwaterAvailable=true;
+        legacy.forage01=0.93; legacy.shelter01=0.83; legacy.moisture01=0.81;
+        legacy.carryingCapacity={{22,10,3,22,2}};
+        checkRestoredFishForaging(startWildlifePopulation(
+            makeWorldGenesisIdentity(1,0,3),legacy),false,7,0);
+        checkRestoredFishForaging(create(),true,9,6);
+    }
     checkNewFishFounderPlacement(42,{-18,-33});
     checkNewFishFounderPlacement(874213955,{-23,-5});
     checkNewFishFounderPlacement(77,{25,32});

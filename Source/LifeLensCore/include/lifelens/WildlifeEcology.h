@@ -824,7 +824,10 @@ inline WildlifeStepResult stepWildlifeDay(
             }else{
                 const double chance=fish?0.68:std::clamp(
                     0.15+0.68*state.habitat.forage01,0.0,0.90);
-                ate=wildlifeRoll(state,animal.id,targetDay,0x464f52414745ULL)<chance;
+                // A legacy saved center remains loadable even on dry ground;
+                // only actual freshwater contact can settle fish feeding.
+                ate=wildlifeRoll(state,animal.id,targetDay,0x464f52414745ULL)<chance
+                    && (!fish || surfaceWaterGroundContainsGrid(land.hydrology,animal.position));
             }
         }
         if(ate){
