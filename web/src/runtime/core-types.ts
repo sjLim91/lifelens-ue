@@ -71,6 +71,8 @@ export interface WildlifeAnimalObservation {
   gridY: number;
   ageDays: number;
   behavior?: 'Rest' | 'Roam' | 'Forage' | 'Drink' | 'Flee' | 'Hunt' | 'Swim';
+  /** Actual Core freshwater contact; missing remains unknown for old runtimes. */
+  freshwaterContact?: boolean;
 }
 export interface WildlifeObservation {
   available: boolean;
