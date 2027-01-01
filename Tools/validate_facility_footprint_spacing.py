@@ -35,8 +35,11 @@ radius_match = re.search(
     flags=re.S,
 )
 assert radius_match, "facilityFootprintRadiusGrid missing"
+# A commented-out case label must not count as a registered footprint radius.
+radius_body = re.sub(r"/\*.*?\*/", "", radius_match.group(1), flags=re.S)
+radius_body = re.sub(r"//[^\n]*", "", radius_body)
 registered = set(
-    re.findall(r"case\s+FacilityKind::([A-Za-z_]\w*)\s*:", radius_match.group(1))
+    re.findall(r"case\s+FacilityKind::([A-Za-z_]\w*)\s*:", radius_body)
 )
 missing = sorted(kinds - registered)
 assert not missing, "시설 Footprint 반경 등록 누락: " + ", ".join(missing)

@@ -44,7 +44,10 @@ for raw in enum_body.split(","):
     if name:
         facility_kinds.add(name.group(1))
 
-implemented = set(re.findall(r"case\s+'([A-Za-z_]\w*)'\s*:", facility_layer))
+# A commented-out case label must not count as an implemented structure.
+layer_code = re.sub(r"/\*.*?\*/", "", facility_layer, flags=re.S)
+layer_code = re.sub(r"//[^\n]*", "", layer_code)
+implemented = set(re.findall(r"case\s+'([A-Za-z_]\w*)'\s*:", layer_code))
 missing = sorted(facility_kinds - implemented)
 assert not missing, (
     "Web 3D 시설 외형 구현 누락: " + ", ".join(missing)
