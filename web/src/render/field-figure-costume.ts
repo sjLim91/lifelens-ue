@@ -26,6 +26,38 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
     }
     for(let i=top;i<bottom;i+=1.32)path(`M${-w} ${i} q${w} 2 ${w*2} 0`,undefined,'#43201132',.35);
   }
+  // PrimitiveWrap is the existing, actually observed woven plant-fiber item.
+  // Its outer contour, damage, binding and underlying neutral tunic remain
+  // as painted. Alternating over/under crossings belong to its own panels,
+  // not to skin, tools or unobserved clothing. The clip stays inside the edge.
+  function fiberWeave(interior:string,x:number,y:number,angle:number,w:number,h:number){
+    c.save();c.clip(new Path2D(interior));c.translate(x,y);c.rotate(angle);
+    const pitch=2.55,nx=Math.ceil(w/pitch),ny=Math.ceil(h/pitch);
+    const warp:string[]=[],weft:string[]=[],over:string[]=[];
+    for(let i=-nx;i<=nx;i++){
+      const u=i*pitch+.13*Math.sin(i*3.2);
+      warp.push(`M${u+.12} ${-h} Q${u-.24} 0 ${u+.27} ${h}`);
+      for(let j=-ny;j<=ny;j++)if((i+j)%2===0){
+        const v=j*pitch+.16*Math.sin(j*2.5);
+        over.push(`M${u-.06} ${v-.89} q-.15 .91 .13 1.78`);
+      }
+    }
+    for(let j=-ny;j<=ny;j++){
+      const v=j*pitch+.16*Math.sin(j*2.5);
+      weft.push(`M${-w} ${v+.19} Q0 ${v-.24} ${w} ${v+.31}`);
+    }
+    // Warm strands with narrow shadow grooves: first warp, then crossing
+    // weft, then alternate warp crossings. This paints interlace rather
+    // than a flat leather-coloured panel or two uninterrupted hatch lines.
+    const laid=warp.join(' '),crossed=weft.join(' '),raised=over.join(' ');
+    path(laid,undefined,'#4d311d8c',1.23);
+    path(laid,undefined,'#e9bf818c',.64);
+    path(crossed,undefined,'#563822a3',1.47);
+    path(crossed,undefined,'#f0ce969f',.85);
+    path(raised,undefined,'#54351fbc',1.30);
+    path(raised,undefined,'#f5d6a3b2',.77);
+    c.restore();
+  }
   function tunic(neck:Point,hip:Point,side:number,front:boolean){
     const width=(s.female?9.8:11.4)-Math.abs(side)*3.6;
     c.save();c.translate(...hip);
@@ -68,6 +100,7 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
     if(s.wrap){
       path('M-12 -20 Q-9 -25 -4 -24 Q0 -15 10 -13 L8 -6 Q-3 -8 -12 -20Z',
         gradient(-9,-22,14,16,'#e9c998','#b6824d','#9f613d','#774733'),outline);
+      fiberWeave('M-10.6 -20.1 Q-8 -23.7 -4.6 -22.8 Q.5 -14.5 8.6 -12.2 L7.3 -7.5 Q-3.3 -9 -10.6 -20.1Z',-1,-15,.55,13,7);
       path('M-10 -19 Q-2 -11 8 -9 M-9 -21 Q1 -12 9 -11',undefined,'#fbd798',.62);
       if(s.fine)path('M-8 -21 Q-1 -13 9 -11 M-6 -22 Q0 -14 9 -12',undefined,'#ffe7af',.7);
       if(s.worn)path('M-4 -16 L-1 -17 2 -14 0 -12Z','#73492e','#d4b581',.44);
@@ -104,6 +137,7 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
     const forward=Math.cos(s.row*Math.PI/4);
     if(s.wrap&&forward<-.01){
       path('M-8 -2 L-9 7 Q0 11 9 7 L8 -2Z',gradient(-9,0,18,1,'#69412e','#b67b45','#7d4a33'),outline);
+      fiberWeave('M-7 -1 L-7.8 6.3 Q0 9.5 7.8 6.3 L7 -1Z',0,4,0,9,6);
       path('M-8 6 Q0 10 8 6',undefined,s.fine?'#ffe1a0':'#bc8956',1);
       if(s.worn)path('M-5 3 L-2 3 -2 7 -6 6Z','#65412e','#c28d60',.6);
     }else if(s.wrap){
@@ -111,6 +145,10 @@ export function wardrobe(b:Brushes,t:RigTones,s:FigureState){
       c.translate(-sin*5,0);c.scale(1-.53*Math.abs(sin),1);
       const apron=s.worn?'M-9 -3 L-6 11 -4 10 -3 13 -1 9 0 12 3 11 8 -3Z':'M-9 -3 L-5 13 3 11 8 -3Z';
       path(apron,gradient(-8,0,12,0,'#824331','#c8945f','#8d5636'),outline);
+      // Keep the existing exposed, ragged lower edge of a worn wrap and
+      // paint its damaged patch afterwards, above the crossing strands.
+      fiberWeave(s.worn?'M-7.5 -2 L-5 8.6 Q-1 8 2 9 L6.7 -2Z':
+        'M-7.5 -2 L-4.3 11.2 L2.2 9.8 L6.7 -2Z',0,4,.11,9,8);
       path('M-7 -2 L-4 10 M5 -2 L2 9',undefined,'#4b2b1c85',.72);
       if(s.fine){
         path('M-5 7 L-1 4 3 7 -1 10Z M-4 7 L2 7',undefined,'#ffe2a3',.84);

@@ -3452,7 +3452,10 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
         case CivilizationIntent::Gather: {
             ResourceNode* node=findCivilizationResource(world,decision.resourceNode);
             GridPos gatherTarget{};
+            // An explicit material belongs to the issued action. Unspecified
+            // legacy/direct requests still resolve the actual source material.
             if(!node
+               || (decision.material!=MaterialKind::Unknown && node->material!=decision.material)
                || !resolveCivilizationResourceAccessGridPosition(
                    world,decision.resourceNode,gatherTarget)
                || !civilizationExecutionNearTarget(

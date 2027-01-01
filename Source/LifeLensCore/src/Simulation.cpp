@@ -179,30 +179,6 @@ void preferFirsthandSaferNaturalDrinkRoute(
         route=std::move(alternative);
 }
 
-ResourceNode* naturalWaterNodeAtAccess(
-    World& world,
-    GridPos access)
-{
-    ResourceNode* best=nullptr;
-    for(ResourceNode& node:world.resourceNodes){
-        if(node.id==0
-           || node.material!=MaterialKind::Water
-           || node.quantity<=0){
-            continue;
-        }
-
-        GridPos candidate{};
-        if(!resolveCivilizationResourceAccessGridPosition(
-                world,node.id,candidate)
-           || !sameGridPos(candidate,access)){
-            continue;
-        }
-
-        if(best==nullptr || node.id<best->id) best=&node;
-    }
-    return best;
-}
-
 template<typename Blocked>
 bool nearestNaturalProvisionResource(
     const World& world,
@@ -1508,6 +1484,9 @@ bool Simulation::advancePendingContext(
 
     const bool ordinaryRetrieve=pending.kind==ContextActionKind::Civilization
         &&pending.civilization.intent==CivilizationIntent::Retrieve;
+    const bool linkedGather=pending.kind==ContextActionKind::Civilization
+        &&pending.civilization.intent==CivilizationIntent::Gather
+        &&pending.gatherGoal.active();
     const bool materialDelivery=pending.kind==ContextActionKind::Civilization
         &&pending.civilization.intent==CivilizationIntent::Craft
         &&pending.civilization.facilityAction==FacilityBuildAction::DeliverMaterial;
@@ -1516,9 +1495,9 @@ bool Simulation::advancePendingContext(
     if((pending.gatherGoal.active() || ordinaryRetrieve || materialDelivery)
        &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
-        // Ordinary Retrieve now settles only its owned approach above.
-        // Leave the existing gather and delivery cancellation paths intact.
-        if(!ordinaryRetrieve) clearNavigation(runtime);
+        // The linked Gather and ordinary Retrieve settle their owned
+        // approaches above; material delivery keeps its existing path.
+        if(!ordinaryRetrieve && !linkedGather) clearNavigation(runtime);
         return false;
     }
 
@@ -6090,10 +6069,15 @@ void Simulation::step(){
                     }else{
                         finishCognitiveStep(c.id,r.pendingContext.token,CognitiveStepResult::Expired,"action-expired");
                         emit(c.name+" context action timed out");
+                        const bool linkedGather=r.pendingContext.kind==ContextActionKind::Civilization
+                            &&r.pendingContext.civilization.intent==CivilizationIntent::Gather
+                            &&r.pendingContext.gatherGoal.active();
                         if(r.pendingContext.gatherGoal.active())
                             completeContextAction(c,r,r.pendingContext.token,r.pos);
-                        r.pendingContext.clear();
-                        clearNavigation(r);
+                        if(!linkedGather){
+                            r.pendingContext.clear();
+                            clearNavigation(r);
+                        }
                     }
                     r.penaltyUntilMinute=std::max(
                         r.penaltyUntilMinute,
