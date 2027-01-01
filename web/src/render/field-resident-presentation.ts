@@ -240,19 +240,31 @@ export class FieldResidentMotion {
       &&isPositiveU64(r.id)&&Number.isSafeInteger(worldMinute)&&worldMinute!==undefined
       &&worldMinute>=0&&Number.isSafeInteger(x)&&Number.isSafeInteger(y)&&r.gridX===x&&r.gridY===y
       ?worldMinute:undefined;
-    const stationaryFriction=fresh&&observedGridMinute!==undefined
+    const stationaryObservedCell=fresh&&observedGridMinute!==undefined
       &&prev?.observedGridMinute!==undefined&&observedGridMinute===prev.observedGridMinute+1
-      &&prev.x===x&&prev.y===y&&p?.kind==='Civilization'&&p.active===true&&p.phase==='Interacting'
+      &&prev.x===x&&prev.y===y;
+    const stationaryFriction=stationaryObservedCell&&p?.kind==='Civilization'&&p.active===true&&p.phase==='Interacting'
       &&p.civilizationIntent==='Experiment'&&p.civilizationExperiment==='FrictionWood'
       &&p.civilizationTechnique==='FireMaking'&&p.civilizationMaterial==='Wood'
       &&p.civilizationItem==='RawMaterial'&&p.civilizationQuantity===0
       &&isPositiveU64(p.contextActionToken)&&typeof p.durationTicks==='number'
       &&Number.isSafeInteger(p.durationTicks)&&p.durationTicks>0
       &&typeof p.issuedMinute==='number'&&Number.isSafeInteger(p.issuedMinute)
-      &&p.issuedMinute>=0&&p.issuedMinute<=observedGridMinute
+      &&p.issuedMinute>=0&&observedGridMinute!==undefined&&p.issuedMinute<=observedGridMinute
       &&p.hasTargetGrid===false&&p.hasObjectTarget===false&&p.facilityAction==='None'
       &&p.facilityId==='0'&&p.objectId==='0'&&p.targetResidentId==='0'
       &&p.civilizationResourceNode==='0'&&p.civilizationStorage==='0'&&p.artifactTool===null;
+    // The same stationary evidence may end a stale gait for a live ignition,
+    // but only when the actual unlit, fueled FirePit/target still agrees with
+    // the current Core observation. Reuse the existing contact authority.
+    const stationaryIgnite=stationaryObservedCell&&p?.facilityAction==='Ignite'
+      &&observedGridMinute!==undefined&&world?.minute===observedGridMinute
+      &&Number.isSafeInteger(p.durationTicks)&&Number.isSafeInteger(p.issuedMinute)
+      &&Number.isSafeInteger(p.targetGridX)&&Number.isSafeInteger(p.targetGridY)
+      &&p.hasObjectTarget===false&&p.objectId==='0'&&p.targetResidentId==='0'
+      &&p.civilizationResourceNode==='0'&&p.civilizationStorage==='0'&&p.artifactTool===null
+      &&p.civilizationQuantity===0&&p.civilizationItem==='RawMaterial'
+      &&fieldIgniteHeading(r,x,y,world,worldMinute)!==null;
     const actorAssistToken=p?.kind==='Parenting'&&p.parentingAction==='ToiletAssist'
       &&p.active===true&&p.phase==='Interacting'&&isPositiveU64(p.contextActionToken)
       ?p.contextActionToken:undefined;
@@ -373,7 +385,7 @@ export class FieldResidentMotion {
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
       if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
-      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact||stationaryAssist||stationaryFriction){
+      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact||stationaryAssist||stationaryFriction||stationaryIgnite){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
