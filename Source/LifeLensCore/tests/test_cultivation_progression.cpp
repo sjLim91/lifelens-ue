@@ -227,6 +227,45 @@ static int verifyLegacyCultivationResourceFootprint()
     return 0;
 }
 
+// A controlled planner position in the actual seed-77 world. The previous
+// highest-scoring site was fertile but at the center of a freshwater tile.
+static int verifyTerrestrialPlotAdmission()
+{
+    World world{77,0,4};
+    const auto start=world.initialStartRegion().region.coord;
+    for(int cy=-4;cy<=4;++cy) for(int cx=-4;cx<=4;++cx)
+        world.materializeNaturalChunk({start.x+cx,start.y+cy});
+    constexpr GridPos anchor{829,912}, river{838,912};
+    const auto hydrology=deriveHydrologyFacts(world.genesisIdentity(),chunkCoordForGrid(river));
+    CHECK(isFreshSurfaceWater(hydrology));
+    CHECK(surfaceWaterGroundContainsGrid(hydrology,river));
+    CHECK(!coreGroundTraversable(world,river) && coreGroundTraversable(world,anchor));
+    CHECK(observeCultivationEnvironment(world,river,world.minute).fertility01>=0.24);
+    CHECK(!cultivationTerrainSuitable(world,river));
+    CHECK(establishCultivatedPlotProject(world,1,river)==nullptr);
+    CHECK(world.facilities.empty());
+
+    const auto choice=chooseCultivatedPlotSite(world,1,anchor);
+    CHECK(choice.available && coreGroundTraversable(world,choice.pos));
+    auto* plot=establishCultivatedPlotProject(world,1,choice.pos);
+    CHECK(plot && plot->state==FacilityState::Planned && !plot->active && !plot->cropPlanted);
+    Character worker{}; worker.id=1;
+    CHECK(!workOnCultivatedPlot(world,worker,plot->id,plot->requiredWork).completed);
+    CHECK(plot->constructionWork==0 && !plot->cropPlanted);
+    for(const auto& bill:plot->requirements){
+        const int n=facilityMissingMaterial(*plot,bill.material);
+        worker.civilization.inventory.add({ItemKind::RawMaterial,bill.material,n,0.75,1.0});
+        CHECK(deliverFacilityMaterial(*plot,worker.civilization.inventory,bill.material,n)==n);
+        CHECK(worker.civilization.inventory.count(ItemKind::RawMaterial,bill.material)==0);
+    }
+    CHECK(!workOnCultivatedPlot(world,worker,plot->id,plot->requiredWork*0.5).completed);
+    CHECK(workOnCultivatedPlot(world,worker,plot->id,plot->requiredWork).completed);
+    CHECK(plot->active && !plot->cropPlanted && plot->cropHarvestUnits==0);
+    std::cout<<"actual seed77 river=("<<river.x<<','<<river.y<<") rejected, dry alternative=("
+             <<choice.pos.x<<','<<choice.pos.y<<") complete only after materials and work"<<std::endl;
+    return 0;
+}
+
 // Queued care jobs must not pay a success receipt after other residents have
 // already filled the plot's care. A final partial improvement still counts.
 static int verifyQueuedTendingSettlement()
@@ -284,8 +323,29 @@ static int verifyQueuedTendingSettlement()
     return 0;
 }
 
+static int verifyReachablePlotCandidate()
+{
+    constexpr GridPos origin{-864,-224};
+    constexpr GridPos island{-873,-227};
+    constexpr GridPos alternate{-846,-218};
+    World world(874213955,0,4);
+    const auto local=chunkCoordForGrid(origin);
+    for(int y=-2;y<=2;++y) for(int x=-2;x<=2;++x)
+        world.materializeNaturalChunk({local.x+x,local.y+y});
+    std::vector<GridPos> path;
+    CHECK(coreGroundTraversable(world,origin) && coreGroundTraversable(world,island));
+    CHECK(!cultivatedPlotSiteBlocked(world,island));
+    CHECK(!buildCoreGroundRoute(world,origin,island,1,path));
+    const auto site=chooseCultivatedPlotSite(world,1,origin);
+    CHECK(site.available && sameGridPos(site.pos,alternate));
+    CHECK(buildCoreGroundRoute(world,origin,site.pos,1,path) && path.size()==23);
+    CHECK(world.facilities.empty()); // Planning cannot pay, build or move the farmer.
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyTerrestrialPlotAdmission()==0);
     CHECK(verifyQueuedTendingSettlement()==0);
     CHECK(verifyLegacyCultivationResourceFootprint()==0);
     if(verifyTypedCropRecharge()!=0) return 1;
@@ -902,6 +962,7 @@ int main()
     CHECK(civilizationTechniqueExperience01(
         grower,TechniqueId::Cultivation)>experienceBefore);
 
+    CHECK(verifyReachablePlotCandidate()==0);
     std::cout << "cultivation progression + lived-position economy + autonomous role diversity passed\n";
     return 0;
 }
