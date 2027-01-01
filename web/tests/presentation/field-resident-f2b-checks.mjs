@@ -88,6 +88,51 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       assert.notDeepEqual(start.head,follow.head);
     }
   });
+  test('D07 verified stationary friction ignition stops only the stale walking tail',()=>{
+    const p={kind:'Civilization',active:true,phase:'Interacting',
+      civilizationIntent:'Experiment',civilizationExperiment:'FrictionWood',
+      civilizationTechnique:'FireMaking',civilizationMaterial:'Wood',civilizationItem:'RawMaterial',
+      civilizationQuantity:0,contextActionToken:'123',civilizationResourceNode:'0',
+      civilizationStorage:'0',facilityAction:'None',facilityId:'0',targetResidentId:'0',
+      hasTargetGrid:false,hasObjectTarget:false,objectId:'0',artifactTool:null,
+      issuedMinute:2970,durationTicks:7};
+    const r={id:'3',alive:true,hasPosition:true,gridX:428,gridY:-912,sex:'Female',lifeStage:'Adult',ageYears:24};
+    const take=(motion,minute,ms,gridY=-912,presentation,extra={})=>
+      motion.frame({...r,gridY,presentation,...extra},428,gridY,ms,undefined,[],undefined,undefined,minute,undefined,1);
+    const start=(motion,dt=125)=>{
+      assert.equal(take(motion,2968,100,-911).pose,'idle');
+      assert.equal(take(motion,2969,100+dt).pose,'walk');
+      take(motion,2970,100+2*dt);
+      return 100+3*dt;
+    };
+    for(const dt of [125,500]){
+      const motion=new FieldResidentMotion(true),time=start(motion,dt);
+      for(const offset of [0,33,66,100]){
+        const frame=take(motion,2971,time+offset,-912,p);
+        assert.equal(frame.pose,'craft');
+        assert.equal(frame.ground,undefined);
+      }
+      assert.equal(take(motion,2972,time+dt,-912,{...p,contextActionToken:'0',durationTicks:0}).pose,'idle');
+    }
+    for(const delta of [{phase:'Moving'},{active:false},{contextActionToken:'0'},
+      {contextActionToken:'18446744073709551616'},{durationTicks:0},{civilizationTechnique:'None'},
+      {civilizationExperiment:'ShapeClay'},{civilizationMaterial:'Clay'},{facilityId:'2'},
+      {hasTargetGrid:true},{hasObjectTarget:true},{targetResidentId:'4'},{objectId:'2'},{artifactTool:{}},
+      {civilizationQuantity:1},{civilizationStorage:'2'},{civilizationResourceNode:'2'},{issuedMinute:2972}]){
+      const motion=new FieldResidentMotion(true),time=start(motion);
+      assert.equal(take(motion,2971,time,-912,{...p,...delta}).pose,'walk');
+    }
+    for(const nextMinute of [2970,2972,undefined]){
+      const motion=new FieldResidentMotion(true),time=start(motion);
+      assert.equal(take(motion,nextMinute,time,-912,p).pose,'walk');
+    }
+    const arriving=new FieldResidentMotion(true);
+    take(arriving,2970,100,-911);
+    assert.equal(take(arriving,2971,225,-912,p).pose,'walk');
+    const restored=new FieldResidentMotion(true);
+    assert.equal(take(restored,2971,100,-912,p).pose,'craft','normal stationary restore has no previous displacement');
+  });
+
   test('D05 visual condition follows only observed mood, health and gestational parent stage',()=>{
     const r={alive:true,lifeStage:'Adult',emotion:{valence:.65},
       pregnancy:{role:'GestationalParent',stage:'ThirdTrimester'}};
