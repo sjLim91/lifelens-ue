@@ -141,7 +141,11 @@ inline bool resolveCivilizationResourceAccessAtKnownPosition(
     }
 
     const ChunkCoord coord=chunkCoordForGrid(exact);
-    const HydrologyFacts facts=deriveHydrologyFacts(world.genesisIdentity(),coord);
+    // A compatibility resource can still exist in an actual macro ocean.
+    // The local hydrology alone cannot grant a terrestrial interaction bank.
+    const GroundWaterAdmission land(world.genesisIdentity(),coord);
+    if(land.ocean) return false;
+    const HydrologyFacts& facts=land.hydrology;
 
     NaturalPhysicalObstacleOccupancy naturalObstacles;
     if(const GeneratedNaturalChunk* chunk=world.findGeneratedNaturalChunk(coord)){
