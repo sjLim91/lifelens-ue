@@ -310,6 +310,75 @@ int main(){
     }
     CHECK(assistanceReceipts==0);
 
+    // A school-age child can settle their own toilet while an as-yet
+    // unclaimed aid request is queued. Retiring that request owns only its
+    // approach-to-child radius 1; another destination or plan stays payable.
+    for(bool externalActor:{false,true}) for(int lane=0;lane<4;++lane){
+        auto before=issued;
+        auto& parent=before.runtime.at(escortParent);
+        auto& aid=parent.pendingContext;
+        CHECK(aid.active()&&aid.parentingAction==ParentingAction::ToiletAssist
+              &&aid.sanitationSiteId==0&&!parent.dependentEscort.active());
+        aid.hasSpatialTarget=true;
+        aid.targetPos=before.runtime.at(escortedChild.id).pos;
+        parent.navigationHasTarget=true;parent.navigationArrived=false;
+        parent.navigationRouteFailed=false;parent.navigationRouteIndex=0;
+        std::vector<GridPos> towardChild;
+        CHECK(buildCoreGroundRoute(before.world,parent.pos,aid.targetPos,0,towardChild));
+        CHECK(towardChild.size()>=3);
+        parent.navigationTarget=lane==1?towardChild[towardChild.size()-2]:aid.targetPos;
+        parent.navigationArrivalRadius=lane==2?0:1;
+        parent.plan.clear();parent.actionIndex=0;parent.announced=false;
+        if(lane==3){
+            parent.goal=Goal::Drink;
+            parent.plan={{ActionType::EmergencyUse,0,emergencyUseDurationTicks(Goal::Drink)}};
+        }
+        parent.navigationRoute.clear();
+        CHECK(buildCoreGroundRoute(before.world,parent.pos,parent.navigationTarget,
+            parent.navigationArrivalRadius,parent.navigationRoute));
+        // In native execution settle the child first so arbitration is
+        // visible before the caregiver can legitimately advance another plan.
+        if(!externalActor){
+            const auto it=std::find_if(before.world.characters.begin(),before.world.characters.end(),
+                [&](const auto& person){return person.id==escortedChild.id;});
+            CHECK(it!=before.world.characters.end());
+            std::rotate(before.world.characters.begin(),it,it+1);
+        }
+        Simulation direct(50505), restored(50505);
+        CHECK(direct.restoreSnapshot(before));
+        CHECK(encodeSimulationSnapshot(direct.captureSnapshot(),schoolAgeBytes));
+        SimulationStateSnapshot reload;
+        CHECK(decodeSimulationSnapshot(schoolAgeBytes,reload)&&restored.restoreSnapshot(reload));
+        direct.setExternalPhysicalExecution(externalActor);
+        restored.setExternalPhysicalExecution(externalActor);
+        SimulationStateSnapshot settled;
+        int completions=0;
+        direct.onEvent([&](const std::string& text){
+            if(text.find("left sanitation residue id=")!=std::string::npos){
+                ++completions;settled=direct.captureSnapshot();
+            }
+        });
+        direct.step();restored.step();
+        CHECK(completions==1);
+        const auto after=direct.captureSnapshot();
+        const auto& owner=settled.runtime.at(escortParent);
+        CHECK(after.world.primitiveSanitationSites.front().useCount==1);
+        CHECK(after.world.environmentalResidues.all().size()==1);
+        CHECK(!owner.pendingContext.active()&&!owner.dependentEscort.active());
+        CHECK(owner.navigationHasTarget==(lane!=0));
+        if(lane!=0){
+            CHECK(sameGridPos(owner.navigationTarget,parent.navigationTarget));
+            CHECK(owner.navigationArrivalRadius==parent.navigationArrivalRadius);
+            CHECK(owner.navigationRoute.size()==parent.navigationRoute.size());
+            for(std::size_t n=0;n<parent.navigationRoute.size();++n)
+                CHECK(sameGridPos(owner.navigationRoute[n],parent.navigationRoute[n]));
+        }
+        CHECK(encodeSimulationSnapshot(after,schoolAgeBytes));
+        CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),schoolAgeReplayedBytes));
+        CHECK(schoolAgeBytes==schoolAgeReplayedBytes);
+    }
+
+
     // Keep a real in-flight handoff but put its receiver at the simulated
     // age boundary. The daily clock step (not this fixture) must age the Child.
     const auto alignToTeenBoundary=[&](SimulationStateSnapshot& fixture){
@@ -731,6 +800,141 @@ int main(){
     CHECK(outboundPose.parentingAction==ParentingAction::ToiletAssist);
     CHECK(!outboundPose.dependentEscortReturning);
     const auto outbound=escorted.captureSnapshot();
+    // A legacy site token without physical custody must reacquire the child.
+    // Saving while the adult crosses their cell cannot create a second history.
+    for(const int offset:{-3,0,3}){
+        auto input=outbound;
+        auto& carrier=input.runtime.at(escortParent);
+        carrier.dependentEscort.clear();
+        carrier.pos.x+=offset;
+        Simulation live(50505);
+        CHECK(live.restoreSnapshot(input));
+        bool used=false,pickedUp=false;
+        for(int i=0;i<32;++i){
+            const auto old=live.captureSnapshot();
+            const auto& before=old.runtime.at(escortParent);
+            const auto originalChild=old.runtime.at(escortedChild.id).pos;
+            std::vector<std::uint8_t> saved,direct,replayed;
+            SimulationStateSnapshot decoded;
+            CHECK(encodeSimulationSnapshot(old,saved));
+            CHECK(decodeSimulationSnapshot(saved,decoded));
+            Simulation resumed(50505);
+            CHECK(resumed.restoreSnapshot(decoded));
+            CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayed));
+            CHECK(saved==replayed);
+            live.step();resumed.step();
+            const auto next=live.captureSnapshot();
+            const auto& carrierNext=next.runtime.at(escortParent);
+            if(!before.dependentEscort.active()){
+                const auto childNext=next.runtime.at(escortedChild.id).pos;
+                if(carrierNext.dependentEscort.child==escortedChild.id)
+                    CHECK(contextActionNearTarget(carrierNext.pos,originalChild,1));
+                else CHECK(sameGridPos(childNext,originalChild));
+            }
+            pickedUp|=carrierNext.dependentEscort.child==escortedChild.id;
+            used|=next.world.primitiveSanitationSites.front().useCount==1;
+            CHECK(next.world.primitiveSanitationSites.front().useCount<=1);
+            CHECK(encodeSimulationSnapshot(next,direct));
+            CHECK(encodeSimulationSnapshot(resumed.captureSnapshot(),replayed));
+            CHECK(direct==replayed);
+        }
+        CHECK(pickedUp &&used);
+    }
+    // Real close contact must use the same living caregiver role as settlement.
+    // Only the original token counts; another relative may independently act.
+    for(int role=0;role<4;++role){
+        auto input=outbound;
+        auto& carrier=input.runtime.at(escortParent);
+        carrier.dependentEscort.clear();carrier.pos.x-=3;
+        const auto token=carrier.pendingContext.token;
+        const CharacterId thirdAdult=input.world.characters.at(2).id;
+        const CharacterId firstParent=role==3?escortParent:escortOtherParent;
+        input.households=HouseholdBook{};
+        input.genealogy=GenealogyBook{};
+        const bool authorized=role==0 ||role==1; // same household / orphan
+        for(auto& person:input.world.characters){
+            if(person.id==escortedChild.id){
+                person.parentIds={firstParent,thirdAdult};
+                if(role==3) person.alive=false;
+            }
+            if(person.id==escortOtherParent ||person.id==thirdAdult)
+                person.alive=role!=1;
+        }
+        CHECK(input.genealogy.registerBirth(escortedChild.id,firstParent,thirdAdult));
+        if(role==0) CHECK(input.households.create(998,{escortParent,escortedChild.id},0,0.0));
+        Simulation live(50505);CHECK(live.restoreSnapshot(input));
+        bool owned=false,paid=false;
+        for(int i=0;i<32;++i){
+            const auto old=live.captureSnapshot();
+            if(old.runtime.at(escortParent).pendingContext.token!=token) break;
+            live.step();const auto after=live.captureSnapshot();
+            const auto& now=after.runtime.at(escortParent);
+            owned|=now.dependentEscort.child==escortedChild.id;
+            if(old.runtime.at(escortParent).dependentEscort.child==escortedChild.id
+               &&after.world.primitiveSanitationSites.front().useCount
+                   >old.world.primitiveSanitationSites.front().useCount) paid=true;
+        }
+        CHECK(owned==authorized);
+        CHECK(paid==authorized);
+    }
+
+    // The formerly mistaken same-cell restore must not let the remaining
+    // site-bearing legacy token move a deceased or unrelated dependent.
+    // A different eligible parent may act, but never through this token.
+    for(const bool deceased:{false,true}){
+        auto input=outbound;
+        auto& carrier=input.runtime.at(escortParent);
+        carrier.dependentEscort.clear();
+        carrier.pos=input.runtime.at(escortedChild.id).pos;
+        const auto token=carrier.pendingContext.token;
+        const CharacterId thirdAdult=input.world.characters.at(2).id;
+        const CharacterId parent=deceased?escortParent:escortOtherParent;
+        input.households=HouseholdBook{};
+        input.genealogy=GenealogyBook{};
+        for(auto& c:input.world.characters){
+            if(c.id==escortedChild.id){
+                c.parentIds={parent,thirdAdult};
+                c.alive=!deceased;
+            }
+            if(c.id==escortOtherParent ||c.id==thirdAdult)c.alive=!deceased;
+        }
+        CHECK(input.genealogy.registerBirth(escortedChild.id,parent,thirdAdult));
+        std::vector<std::uint8_t> stored,reopened;
+        SimulationStateSnapshot decoded;
+        Simulation live(50505),repeat(50505);
+        CHECK(encodeSimulationSnapshot(input,stored));
+        CHECK(decodeSimulationSnapshot(stored,decoded));
+        CHECK(live.restoreSnapshot(decoded)&&repeat.restoreSnapshot(decoded));
+        CHECK(!live.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        const auto anotherOwner=[&](const SimulationStateSnapshot& snapshot){
+            return std::any_of(snapshot.runtime.begin(),snapshot.runtime.end(),
+                [&](const auto& e){return e.first!=escortParent
+                    &&e.second.dependentEscort.child==escortedChild.id;});
+        };
+        bool ended=false;
+        for(int i=0;i<12;++i){
+            const auto before=live.captureSnapshot();
+            if(before.runtime.at(escortParent).pendingContext.token!=token){
+                ended=true;
+                break;
+            }
+            live.step();repeat.step();
+            const auto after=live.captureSnapshot();
+            CHECK(!after.runtime.at(escortParent).dependentEscort.active());
+            if(!anotherOwner(before)&&!anotherOwner(after)){
+                CHECK(sameGridPos(before.runtime.at(escortedChild.id).pos,
+                                  after.runtime.at(escortedChild.id).pos));
+                CHECK(before.world.primitiveSanitationSites.front().useCount==
+                      after.world.primitiveSanitationSites.front().useCount);
+            }
+            CHECK(encodeSimulationSnapshot(after,stored));
+            CHECK(encodeSimulationSnapshot(repeat.captureSnapshot(),reopened));
+            CHECK(stored==reopened);
+            ended|=after.runtime.at(escortParent).pendingContext.token!=token;
+        }
+        CHECK(ended);
+    }
+
     // A real critical need interrupts outbound care, but never its escort obligation.
     findCharacter(escorted,escortParent)->needs.thirst=0.99;
     escorted.step();
@@ -951,6 +1155,37 @@ int main(){
         CHECK(sameGridPos(returned.runtime.at(escortedChild.id).pos,escortHome));
         CHECK(returned.world.primitiveSanitationSites.front().useCount==0);
     }
+    // A separated legacy return token is not physical custody. Neither the native
+    // step nor an ACK for the right token and destination can move the child.
+    for(const int offset:{-8,1,3}){
+        auto separated=returning;
+        auto& parent=separated.runtime.at(escortParent);
+        parent.dependentEscort.clear();
+        parent.pos.x=separated.runtime.at(escortedChild.id).pos.x+offset;
+        const auto childBefore=separated.runtime.at(escortedChild.id).pos;
+        const auto issued=parent.pendingContext;
+        CHECK(encodeSimulationSnapshot(separated,bytes));
+        SimulationStateSnapshot split; CHECK(decodeSimulationSnapshot(bytes,split));
+        for(const bool external:{false,true}){
+            Simulation trial(50505); CHECK(trial.restoreSnapshot(split));
+            CHECK(!trial.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+            trial.setExternalPhysicalExecution(external);
+            if(external){
+                CHECK(!trial.completeExternalContextAction(escortParent,issued.token,issued.targetPos));
+            }else trial.step();
+            const auto after=trial.captureSnapshot();
+            CHECK(sameGridPos(after.runtime.at(escortedChild.id).pos,childBefore));
+            CHECK(after.runtime.at(escortParent).pendingContext.token!=issued.token);
+            CHECK(!after.runtime.at(escortParent).dependentEscort.active());
+            CHECK(after.world.primitiveSanitationSites.front().useCount==
+                  separated.world.primitiveSanitationSites.front().useCount);
+            Simulation replay(50505);
+            SimulationStateSnapshot afterDecode;
+            CHECK(encodeSimulationSnapshot(after,bytes));CHECK(decodeSimulationSnapshot(bytes,afterDecode));
+            CHECK(replay.restoreSnapshot(afterDecode));CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes));
+            CHECK(bytes==replayBytes);
+        }
+    }
     // Legacy in-flight return payloads upgrade to the dedicated state on load.
     auto legacy=returning;
     legacy.runtime.at(escortParent).dependentEscort.clear();
@@ -959,6 +1194,167 @@ int main(){
     Simulation upgraded(50505);CHECK(upgraded.restoreSnapshot(decoded));
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.returning);
+    // No historical escort is invented at a distance. Two co-located legacy
+    // claims keep exactly the previous lower-actor-ID tie break.
+    {
+        auto remote=decoded;
+        ++remote.runtime.at(escortParent).pos.x;
+        Simulation copy(50505);CHECK(copy.restoreSnapshot(remote));
+        CHECK(!copy.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        auto pair=decoded;
+        for(auto& c:pair.world.characters)if(c.id==escortOtherParent)c.alive=true;
+        auto& rival=pair.runtime.at(escortOtherParent);
+        rival.pos=pair.runtime.at(escortedChild.id).pos;
+        rival.pendingContext=pair.runtime.at(escortParent).pendingContext;
+        rival.pendingContext.token=pair.nextContextActionToken++;
+        CHECK(copy.restoreSnapshot(pair));
+        const auto state=copy.captureSnapshot();
+        CHECK(state.runtime.at(std::min(escortParent,escortOtherParent)).dependentEscort.child==escortedChild.id);
+        CHECK(!state.runtime.at(std::max(escortParent,escortOtherParent)).dependentEscort.active());
+
+        // Legacy arbitration must compare the same contact and eligibility
+        // prerequisites for both claimants before applying the old ID tiebreak.
+        const CharacterId low=std::min(escortParent,escortOtherParent);
+        const CharacterId high=std::max(escortParent,escortOtherParent);
+        const CharacterId kid=escortedChild.id;
+        auto who=[&](const SimulationStateSnapshot& input,CharacterId expected){
+            std::vector<std::uint8_t> stored,reopened;
+            SimulationStateSnapshot inputDecoded;
+            Simulation test(50505),repeat(50505);
+            if(!encodeSimulationSnapshot(input,stored)
+               ||!decodeSimulationSnapshot(stored,inputDecoded)
+               ||!test.restoreSnapshot(inputDecoded)
+               ||!repeat.restoreSnapshot(inputDecoded))return false;
+            const auto before=test.captureSnapshot();
+            const auto& lowState=before.runtime.at(low).dependentEscort;
+            const auto& highState=before.runtime.at(high).dependentEscort;
+            if(lowState.child!=(expected==low?kid:0)
+               ||highState.child!=(expected==high?kid:0))return false;
+            if(!encodeSimulationSnapshot(before,stored)
+               ||!encodeSimulationSnapshot(repeat.captureSnapshot(),reopened)
+               ||stored!=reopened)return false;
+            SimulationStateSnapshot saved;
+            if(!decodeSimulationSnapshot(stored,saved))return false;
+            return true;
+        };
+
+        for(const int lane:{0,1,2,3}){
+            auto input=pair;
+            if(lane==1)input.runtime.at(low).pos.x+=8;
+            if(lane==2)for(auto& c:input.world.characters)
+                if(c.id==low)c.alive=false;
+            if(lane==3)input.runtime.at(low).pendingContext.clear();
+            const CharacterId expected=lane==0?low:high;
+            CHECK(who(input,expected));
+            Simulation trial(50505),repeat(50505);
+            std::vector<std::uint8_t> stored,reopened;
+            SimulationStateSnapshot reopenedInput;
+            CHECK(encodeSimulationSnapshot(input,stored));
+            CHECK(decodeSimulationSnapshot(stored,reopenedInput));
+            CHECK(trial.restoreSnapshot(reopenedInput)&&repeat.restoreSnapshot(reopenedInput));
+            const GridPos start=reopenedInput.runtime.at(kid).pos;
+            for(int t=0;t<6;++t){
+                trial.step();repeat.step();
+                const auto after=trial.captureSnapshot();
+                CHECK(sameGridPos(after.runtime.at(expected).pos,after.runtime.at(kid).pos));
+                CHECK(after.world.primitiveSanitationSites.front().useCount
+                      ==input.world.primitiveSanitationSites.front().useCount);
+                CHECK(encodeSimulationSnapshot(after,stored));
+                CHECK(encodeSimulationSnapshot(repeat.captureSnapshot(),reopened));
+                CHECK(stored==reopened);
+            }
+            CHECK(!sameGridPos(trial.captureSnapshot().runtime.at(kid).pos,start));
+        }
+
+        // Real recorded custody wins regardless of which ID happens to be lower.
+        auto explicitOwner=pair;
+        explicitOwner.runtime.at(high).dependentEscort=
+            returning.runtime.at(escortParent).dependentEscort;
+        CHECK(who(explicitOwner,high));
+        std::vector<std::uint8_t> explicitBytes,explicitRestored;
+        SimulationStateSnapshot explicitDecoded;
+        Simulation explicitReplay(50505);
+        CHECK(encodeSimulationSnapshot(explicitOwner,explicitBytes));
+        CHECK(decodeSimulationSnapshot(explicitBytes,explicitDecoded));
+        CHECK(explicitReplay.restoreSnapshot(explicitDecoded));
+        CHECK(encodeSimulationSnapshot(explicitReplay.captureSnapshot(),explicitRestored));
+        CHECK(explicitBytes==explicitRestored);
+
+        // Removing an invalid lower claimant must not make the formerly
+        // blocked higher claimant manufacture a structurally invalid record.
+        // Preserve the existing unknown-site and explicitly recorded rest
+        // inputs, rather than overwriting or inventing either state.
+        for(const int boundary:{0,1,2}){
+            auto input=pair;
+            input.runtime.at(low).pos.x+=8;
+            if(boundary==0)input.world.primitiveSanitationSites.clear();
+            if(boundary==1){
+                auto& child=input.runtime.at(kid);
+                child.goal=Goal::Idle;
+                child.plan.clear();
+                child.pendingContext.clear();
+                child.actionIndex=0;
+                child.dependentRest={high,child.pos,input.world.minute-1,120};
+            }
+            if(boundary==2){
+                input.runtime.at(low).pendingContext.parentingTarget=low;
+                input.runtime.at(high).pendingContext.clear();
+            }
+            CHECK(who(input,0));
+            std::vector<std::uint8_t> stored,reopened;
+            SimulationStateSnapshot inputDecoded;
+            Simulation preserved(50505);
+            CHECK(encodeSimulationSnapshot(input,stored));
+            CHECK(decodeSimulationSnapshot(stored,inputDecoded));
+            CHECK(preserved.restoreSnapshot(inputDecoded));
+            CHECK(encodeSimulationSnapshot(preserved.captureSnapshot(),reopened));
+            CHECK(stored==reopened);
+            Simulation sameInput(50505);
+            CHECK(sameInput.restoreSnapshot(inputDecoded));
+            for(int i=0;i<6;++i){
+                preserved.step();sameInput.step();
+                CHECK(encodeSimulationSnapshot(preserved.captureSnapshot(),stored));
+                CHECK(encodeSimulationSnapshot(sameInput.captureSnapshot(),reopened));
+                CHECK(stored==reopened);
+            }
+        }
+
+        // Role qualification must be read from the input world, household and
+        // genealogy, not from this Simulation's pre-existing or reset state.
+        std::vector<CharacterId> otherFounders;
+        for(const auto& c:pair.world.characters)
+            if(c.id!=low &&c.id!=high &&c.id!=kid)otherFounders.push_back(c.id);
+        CHECK(otherFounders.size()>=2);
+        const auto third=otherFounders[0],fourth=otherFounders[1];
+        for(const int role:{0,1,2,3,4,5,6}){
+            auto input=pair;
+            input.households=HouseholdBook{};
+            input.genealogy=GenealogyBook{};
+            CHECK(input.genealogy.registerBirth(kid,high,third));
+            for(auto& c:input.world.characters){
+                if(c.id==kid){c.parentIds={high,third};c.alive=role!=6;}
+                if(c.id==low){
+                    c.alive=true;
+                    if(role==3)c.parentIds={high,third};
+                    if(role==4)c.parentIds={high,fourth};
+                }
+                if(c.id==high){
+                    c.alive=role!=5;
+                    if(role==2)c.parentIds={low,fourth};
+                }
+                if(c.id==third)c.alive=false;
+                if(c.id==fourth)c.alive=false;
+            }
+            if(role==1)CHECK(input.households.create(8001,{low,kid}));
+            if(role==2)CHECK(input.genealogy.registerBirth(high,low,fourth));
+            if(role==3)CHECK(input.genealogy.registerBirth(low,high,third));
+            if(role==4)CHECK(input.genealogy.registerBirth(low,high,fourth));
+            // unrelated living parent; household; grandparent; sibling;
+            // half-sibling; community orphan; deceased dependent.
+            CHECK(who(input,role==0?high:role==6?0:low));
+        }
+
+    }
     // Survival preemption also preserves a return already underway.
     findCharacter(upgraded,escortParent)->needs.thirst=0.99;
     upgraded.step();
