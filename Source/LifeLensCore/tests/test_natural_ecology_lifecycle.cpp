@@ -235,6 +235,148 @@ static void verifyNaturalGatherCreditAtomicity()
             }
 }
 
+static void verifyMacroOceanResourceAccessAuthority()
+{
+    const auto encoded=[](const Simulation& sim){
+        std::vector<std::uint8_t> bytes; std::string error;
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+        assert(error.empty());
+        return bytes;
+    };
+    // The compatibility World constructor historically provided these real
+    // resource IDs. Supported old saves can retain them in a macro ocean even
+    // though a new natural world does not generate terrestrial resources there.
+    for(const bool v9:{false,true})
+        for(const WorldSeed seed:{125ULL,1ULL})
+            for(const WorldGenerationVersion generation:{3u,4u,1u})
+                for(const ResourceNodeId id:{7ULL,6ULL}){
+                    Simulation setup(seed,0,generation);
+                    if(v9) setup.setupSocialDemo();
+                    else setup.setupDemo();
+                    auto state=setup.captureSnapshot();
+                    assert(state.world.resourceNodes.size()==7
+                        &&state.world.generatedNaturalChunks.empty());
+                    const auto* source=findCivilizationResourceNodeSpatial(state.world,id);
+                    assert(source &&source->quantity>0);
+                    const auto material=source->material;
+                    const int stock=source->quantity;
+                    const bool ocean=seed==125 &&generation==3;
+                    const GroundWaterAdmission land(state.world.genesisIdentity(),
+                        chunkCoordForGrid(source->pos));
+                    assert(land.ocean==ocean);
+                    // Keep the real older issued access coordinates even when
+                    // today's resolver correctly refuses that old ocean bank.
+                    const GridPos position=ocean &&id==6 ?GridPos{8,16}:source->pos;
+                    assert(coreGroundTraversable(state.world,position)==!ocean);
+                    GridPos resolved{};
+                    if(!ocean){
+                        assert(resolveCivilizationResourceAccessGridPosition(
+                            state.world,id,resolved));
+                        assert(sameGridPos(resolved,position));
+                    }
+                    auto& actor=state.world.characters.front();
+                    const auto actorId=actor.id;
+                    if(material==MaterialKind::Water)
+                        actor.civilization.inventory.add(
+                            {ItemKind::SimpleContainer,MaterialKind::Clay,1,0.5,1.0});
+                    const int held=actor.civilization.inventory.count(
+                        ItemKind::RawMaterial,material);
+                    auto& runtime=state.runtime.at(actorId);
+                    runtime.pos=position;
+                    runtime.navigationHasTarget=true;
+                    runtime.navigationTarget=position;
+                    runtime.navigationArrivalRadius=1;
+                    runtime.navigationArrived=true;
+                    auto& action=runtime.pendingContext;
+                    action.token=state.nextContextActionToken++;
+                    action.kind=ContextActionKind::Civilization;
+                    action.issuedMinute=state.world.minute;
+                    action.civilization.intent=CivilizationIntent::Gather;
+                    action.civilization.resourceNode=id;
+                    action.civilization.material=material;
+                    action.civilization.item=ItemKind::RawMaterial;
+                    action.civilization.quantity=1;
+                    action.hasSpatialTarget=true;
+                    action.targetPos=position;
+                    const auto token=action.token;
+                    if(v9){
+                        // Same existing v9 discriminator: a different
+                        // resident's pending Social token, not a new birth,
+                        // modified Gather policy or synthetic wire header.
+                        const auto proposer=state.world.characters[1].id;
+                        auto& pending=state.runtime.at(proposer).pendingContext;
+                        pending.clear();
+                        state.runtime.at(proposer).pos={position.x+10,position.y+10};
+                        pending.token=state.nextContextActionToken++;
+                        pending.kind=ContextActionKind::Social;
+                        pending.issuedMinute=state.world.minute;
+                        pending.social.intent=SocialIntent::FamilyPlanning;
+                        pending.social.target=actorId;
+                        pending.social.utility=0.73;
+                        pending.hasSpatialTarget=true;
+                        pending.targetPos=position;
+                    }
+                    const auto successCount=[&](const Character& c){
+                        return std::count_if(c.memory.entries.begin(),c.memory.entries.end(),
+                            [&](const auto& memory){
+                                return memory.who==actorId
+                                    &&memory.where=="resource-node:"+std::to_string(id)
+                                    &&std::find(memory.tags.begin(),memory.tags.end(),"success")!=memory.tags.end()
+                                    &&std::find(memory.tags.begin(),memory.tags.end(),
+                                        "Civilization:Gather:"+std::string(materialName(material)))!=memory.tags.end();
+                            });
+                    };
+                    const auto beforeSuccess=successCount(actor);
+                    Simulation initial(seed,0,generation);
+                    std::string error;
+                    assert(initial.restoreSnapshot(state,&error));
+                    const auto before=encoded(initial);
+                    assert(before[8]==(v9?SimulationSnapshotFamilyPlanningFormatVersion
+                                         :SimulationSnapshotBinaryFormatVersion));
+                    for(const bool external:{false,true}){
+                        Simulation live(seed,0,generation),replay(seed,0,generation);
+                        SimulationStateSnapshot decoded;
+                        assert(decodeSimulationSnapshot(before,decoded,&error));
+                        assert(live.restoreSnapshot(decoded,&error) &&encoded(live)==before);
+                        assert(replay.restoreSnapshot(decoded,&error) &&encoded(replay)==before);
+                        live.setExternalPhysicalExecution(external);
+                        replay.setExternalPhysicalExecution(external);
+                        if(external){
+                            assert(live.completeExternalContextAction(actorId,token,position)==!ocean);
+                            assert(replay.completeExternalContextAction(actorId,token,position)==!ocean);
+                        }else{
+                            live.runMinutes(1);
+                            replay.runMinutes(1);
+                        }
+                        const auto after=encoded(live);
+                        assert(encoded(replay)==after);
+                        const auto* remaining=findCivilizationResourceNodeSpatial(live.world(),id);
+                        const auto& actual=live.world().characters.front();
+                        assert(remaining &&remaining->quantity==stock-(ocean?0:1));
+                        assert(actual.civilization.inventory.count(
+                            ItemKind::RawMaterial,material)==held+(ocean?0:1));
+                        assert(successCount(actual)==beforeSuccess+(ocean?0:1));
+                        assert(decodeSimulationSnapshot(after,decoded,&error));
+                        assert(replay.restoreSnapshot(decoded,&error) &&encoded(replay)==after);
+                        replay.setExternalPhysicalExecution(external);
+                        if(external){
+                            assert(!live.completeExternalContextAction(actorId,token,position));
+                            assert(encoded(live)==after);
+                        }
+                        live.runMinutes(1);replay.runMinutes(1);
+                        assert(encoded(live)==encoded(replay));
+                    }
+                    // The shared #1709 helper must reject the same false bank
+                    // and retain ordinary real water/legacy direct source.
+                    if(material==MaterialKind::Water){
+                        auto world=state.world;
+                        auto* selected=naturalWaterNodeAtAccess(world,position);
+                        assert((selected!=nullptr)==!ocean);
+                        if(selected) assert(selected->id==id);
+                    }
+                }
+}
+
 static void verifySameTickPlantTemperatureReuse()
 {
     // The vegetation/snow sampler must neither invent weather nor change
@@ -656,6 +798,7 @@ int main()
 {
     verifyFreshMaterializedWoodFellingMinute();
     verifyNaturalGatherCreditAtomicity();
+    verifyMacroOceanResourceAccessAuthority();
     verifyNonOriginPlantOwnerAfterRestore();
     verifySameTickPlantTemperatureReuse();
     verifyCompatibilityPlantIdentityPrecedence();
