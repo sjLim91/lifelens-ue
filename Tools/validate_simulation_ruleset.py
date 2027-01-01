@@ -100,13 +100,19 @@ for token in (
 
 # Runtime tuning/persistence authority is now entirely Core-owned. The retired
 # Unreal Config/SaveGame bridge must never be required to validate the ruleset.
+# `__file__` is only the script path, so the former check was always true even
+# after a retired path or symbol returned. Each retired token must appear once
+# in this validator, in the retired list below, and nowhere in its logic.
+self_source = Path(__file__).read_text(encoding="utf-8")
 for retired in (
     "Source/LifeLens/",
     "Config/DefaultGame.ini",
     "ULLCoreBridgeSubsystem",
     "ULLSaveGame",
 ):
-    assert retired not in __file__, "validator must remain renderer-independent"
+    assert self_source.count(retired) == 1, (
+        f"validator must remain renderer-independent: {retired}"
+    )
 
 assert "lifelens_add_test(test_snapshot_codec)" in cmake
 assert "lifelens_add_test(test_needs)" in cmake
