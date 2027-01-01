@@ -4,6 +4,10 @@ import { formatDay } from './observer-format';
 import { isObservedSourceChange } from './production-source-transition';
 
 const STATES = ['진행 중', '생존 행동으로 잠시 중단', '목표 달성', '계획 종료'];
+// Core open() keeps Active/Paused as a continued goal; Completed/Abandoned are settled records.
+const HEADINGS: Record<number, string> = {
+  0: '이어가는 제작 목표', 1: '이어가는 제작 목표', 2: '지난 제작 목표', 3: '지난 제작 목표',
+};
 const REASONS = ['', '긴급한 생존 행동 우선', '직접 도착한 자원이 고갈됨', '직접 도착한 원천이 사라짐',
   '실제 접근 경로를 찾지 못함', '물을 운반할 용기 없음', '실제 재료 부족', '개인 제작 지식 부족',
   '대상 없음', '실행 조건을 충족하지 못함', '질병으로 진행 불가', '원인 미확인', '원래 기한 만료',
@@ -13,8 +17,9 @@ const ACTIONS: Record<string, string> = { Gather: '재료 확보', Craft: '제�
 
 export function ResidentProductionPanel({ resident }: { resident: Resident }) {
   const plan = resident.civilization?.productionPlan;
+  const heading = HEADINGS[plan?.state ?? -1] ?? '제작 목표';
   return <details className="resident-mind-panel">
-    <summary>이어가는 제작 목표 <span>{plan ? STATES[plan.state] ?? '상태 미확인' : '기록 없음'}</span></summary>
+    <summary>{heading} <span>{plan ? STATES[plan.state] ?? '상태 미확인' : '기록 없음'}</span></summary>
     {!plan ? <p className="hint">아직 구체적인 제작 목표를 시작하지 않았습니다.</p> : <>
       <p>{formatTechnique(plan.target)} {plan.targetStock}개 확보</p>
       <p className="hint">{plan.cognitiveOrigin ? '수락된 생각에서 선택한 목표' : '실제 생활 판단에서 선택한 목표'} · 목표 #{plan.id}</p>
