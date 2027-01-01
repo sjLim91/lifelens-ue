@@ -50,6 +50,19 @@ inline double clampMigration01(double value)
     return std::max(0.0, std::min(1.0, value));
 }
 
+// Stock aggregates are signed 32-bit totals. One resident reserve or node can
+// already be near INT_MAX, so a plain int sum wraps negative and turns a well
+// supplied area into "maximally scarce". Saturate both directions instead: the
+// total stays an int and every sum that fits in int is unchanged.
+inline int migrationSaturatingStockAdd(int current,int added)
+{
+    if(added>0 && current>std::numeric_limits<int>::max()-added)
+        return std::numeric_limits<int>::max();
+    if(added<0 && current<std::numeric_limits<int>::min()-added)
+        return std::numeric_limits<int>::min();
+    return current+added;
+}
+
 inline int migrationComfortResourceUnits(MaterialKind material)
 {
     switch(material){
@@ -128,8 +141,9 @@ inline MigrationResourceScan scanMigrationResources(
             std::abs(access.x-anchor.x),
             std::abs(access.y-anchor.y));
         if(localDistance<=radius){
-            result.localUnits[static_cast<std::size_t>(materialIndex)]
-                +=node.quantity;
+            int& local=
+                result.localUnits[static_cast<std::size_t>(materialIndex)];
+            local=migrationSaturatingStockAdd(local,node.quantity);
         }
 
         if(!resolved) continue;
@@ -161,7 +175,8 @@ inline int migrationLocalResourceUnits(
         const int distance = std::max(
             std::abs(access.x - anchor.x),
             std::abs(access.y - anchor.y));
-        if(distance <= radius) total += node.quantity;
+        if(distance <= radius)
+            total = migrationSaturatingStockAdd(total, node.quantity);
     }
     return total;
 }
@@ -182,9 +197,10 @@ inline int migrationLocalReserveUnits(
            || manhattan(storage.pos, anchor) > SettlementServiceRadiusGrid){
             continue;
         }
-        total += material == MaterialKind::Water
+        const int stored = material == MaterialKind::Water
             ? portableWaterCount(storage.inventory)
             : storage.inventory.count(ItemKind::RawMaterial, material);
+        total = migrationSaturatingStockAdd(total, stored);
     }
     return total;
 }
@@ -313,7 +329,8 @@ inline MigrationPressureObservation observeMigrationPressure(
         const int localReserve=
             migrationLocalReserveUnits(
                 world,resident,material,authoritativePosition);
-        const int usableLocal=localResources+localReserve;
+        const int usableLocal=
+            migrationSaturatingStockAdd(localResources,localReserve);
 
         const double scarcity=1.0-clampMigration01(
             static_cast<double>(usableLocal)
