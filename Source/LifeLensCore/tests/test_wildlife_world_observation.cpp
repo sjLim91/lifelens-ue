@@ -13,7 +13,7 @@ static std::vector<std::uint8_t> bytes(const Simulation& sim){
 // All three externally constructed v3 habitats are supported persisted
 // inputs. In particular, older centered fish can survive decoding without a
 // freshwater body; preserving their identity is distinct from observing Swim.
-static void checkFishObservation(WorldSeed seed,bool localWet,bool ocean,bool wet){
+static void checkFishObservation(WorldSeed seed,bool localWet,bool ocean,bool wet,bool moveWet=false){
     WildlifeHabitat habitat;
     habitat.available=habitat.freshwaterAvailable=true;
     habitat.forage01=0.93; habitat.shelter01=0.83; habitat.moisture01=0.81;
@@ -25,6 +25,13 @@ static void checkFishObservation(WorldSeed seed,bool localWet,bool ocean,bool we
     assert(land.ocean==ocean);
     assert(surfaceWaterGroundContainsGrid(local,center)==localWet);
     assert(surfaceWaterGroundContainsGrid(land.hydrology,center)==wet);
+    if(moveWet){
+        assert(wet && stepWildlifeHour(population,1)>0);
+        assert(std::any_of(population.animals.begin(),population.animals.end(),[&](const auto& animal){
+            return animal.alive && animal.species==WildlifeSpecies::FreshwaterFish
+                && (animal.position.x!=center.x || animal.position.y!=center.y);
+        }));
+    }
     std::vector<std::uint8_t> before,after;
     assert(encodeWildlifePopulation(population,before));
     World world{seed,0,3};
@@ -53,10 +60,13 @@ static void checkFishObservation(WorldSeed seed,bool localWet,bool ocean,bool we
         if(fishContact){
             ++fish;
             assert(surfaceWaterGroundContainsGrid(land.hydrology,animal.position)==wet);
+            const std::string contact=std::string("\"freshwaterContact\":")+(wet ? "true" : "false");
+            assert(row.find(contact)!=std::string::npos);
             if(!wet) assert(row.find("\"behavior\"")==std::string::npos);
             else assert(row.find("\"behavior\":\"Swim\"")!=std::string::npos);
         }else{
             ++other;
+            assert(row.find("\"freshwaterContact\"")==std::string::npos);
             assert(row.find("\"behavior\":\""+std::string(wildlifeBehaviorName(
                 wildlifeBehavior(restored,animal)))+"\"")!=std::string::npos);
         }
@@ -74,6 +84,7 @@ int main(){
     checkFishObservation(24,false,false,false);
     checkFishObservation(125,true,true,false);
     checkFishObservation(377,true,false,true);
+    checkFishObservation(377,true,false,true,true);
     Simulation sim{77,0,4}; sim.setupNewGame();
     assert(sim.world().wildlifeEnabled && !sim.world().wildlifePopulations.empty());
     assert(validNaturalEcology(sim.world()));

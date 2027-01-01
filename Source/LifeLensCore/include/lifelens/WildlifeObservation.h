@@ -55,6 +55,9 @@ inline void appendWildlifeObservation(
             if(animal.species==WildlifeSpecies::FreshwaterFish){
                 if(!freshwater) freshwater=wildlifeLandAdmission(p);
                 hasBehavior=surfaceWaterGroundContainsGrid(freshwater->hydrology,animal.position);
+                // The optional fish-only value exposes the very same current
+                // contact check, not a new state or a movement receipt.
+                out << ",\"freshwaterContact\":" << (hasBehavior ? "true" : "false");
             }
             if(hasBehavior)
                 out << ",\"behavior\":\"" << wildlifeBehaviorName(wildlifeBehavior(p,animal,residentPositions))
