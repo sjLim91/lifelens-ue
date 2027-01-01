@@ -1362,7 +1362,6 @@ bool Simulation::advancePendingContext(
         // deadline before following the animal, without paying a hunt.
         if(contextActionExpired(pending,world_.minute)){
             completeContextAction(actor,runtime,pending.token,runtime.pos);
-            clearNavigation(runtime);
             return false;
         }
         const auto* animal=findSubsistenceAnimal(
@@ -6052,6 +6051,10 @@ void Simulation::step(){
                         emit(c.name+" context action timed out");
                     }else if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
                        &&r.pendingContext.knowledgeTeachingTechnique!=TechniqueId::None){
+                        completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        emit(c.name+" context action timed out");
+                    }else if(r.pendingContext.kind==ContextActionKind::Civilization
+                             &&r.pendingContext.civilization.intent==CivilizationIntent::Hunt){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else{

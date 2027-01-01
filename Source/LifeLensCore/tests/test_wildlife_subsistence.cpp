@@ -537,6 +537,42 @@ int main()
             assert(encodeSimulationSnapshot(continued.captureSnapshot(),roundtrip,&error));
             assert(first==roundtrip);
         }
+        // The three ways of settling a real expired hunt agree about route
+        // ownership. No expired action moves a hunter, takes prey or pays food.
+        for(int mode:{0,1,2})for(int owner:{0,1,2,3}){
+            auto fixture=travelSave;
+            auto& r=fixture.runtime.at(id);auto& a=r.pendingContext;
+            a.issuedMinute=fixture.world.minute-contextActionTimeoutMinutes(a.kind);
+            a.hasSpatialTarget=true;a.targetPos=distant;
+            auto& prey=fixture.world.wildlifePopulations.front().animals.front();
+            prey.position=distant;
+            r.navigationTarget=owner==1?GridPos{from.x+1,from.y+1}:distant;
+            // The animal can happen to move onto the other endpoint: a new
+            // position does not retroactively make it the old token's route.
+            if(owner==1)prey.position=r.navigationTarget;
+            r.navigationHasTarget=true;r.navigationArrivalRadius=owner==3?0:1;
+            r.navigationRoute={{from.x+1,from.y}};r.navigationRouteIndex=0;
+            if(owner==2){r.goal=Goal::Drink;r.plan={{ActionType::EmergencyUse,0,3}};r.actionIndex=0;}
+            std::vector<std::uint8_t> input;assert(encodeSimulationSnapshot(fixture,input,&error));
+            SimulationStateSnapshot loaded;assert(decodeSimulationSnapshot(input,loaded,&error));
+            Simulation probe(1);assert(probe.restoreSnapshot(loaded,&error));
+            probe.setExternalPhysicalExecution(mode!=0);
+            if(mode==2)assert(!probe.completeExternalContextAction(id,a.token,from));
+            else probe.step();
+            const auto after=probe.captureSnapshot();const auto& result=after.runtime.at(id);
+            assert(!result.pendingContext.active() &&sameGridPos(result.pos,from));
+            assert(findSubsistenceAnimal(after.world,prey.id));
+            assert(after.world.characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            assert(result.navigationHasTarget==(owner!=0));
+            assert(result.navigationRoute.size()==(owner==0?0u:1u));
+            if(owner!=0){
+                assert(sameGridPos(result.navigationTarget,r.navigationTarget));
+                assert(sameGridPos(result.navigationRoute.front(),r.navigationRoute.front()));
+                assert(result.navigationArrivalRadius==r.navigationArrivalRadius);
+                assert(result.plan.size()==r.plan.size());
+            }
+        }
         // Same issued hunt, real seed-77 shore geometry. Only the controlled
         // prey/actor positions and owning herd change; external ACK must not
         // erase a live token or teach a failed attempt before physical contact.
@@ -558,6 +594,26 @@ int main()
             if(!bridge.restoreSnapshot(fixture,&error)){std::cerr<<"hunt fixture restore: "<<error<<std::endl;std::abort();}
             bridge.setExternalPhysicalExecution(true);
             const auto before=bridge.captureSnapshot();
+            if(wetCorner){
+                // This real blocked diagonal approaches at radius zero; a
+                // radius-one route to the same cell has different ownership.
+                for(int radius:{0,1})for(int mode:{0,1,2}){
+                    auto expired=before;auto& h=expired.runtime.at(id);
+                    h.pendingContext.issuedMinute=expired.world.minute
+                        -contextActionTimeoutMinutes(h.pendingContext.kind);
+                    h.navigationTarget=preyPos;h.navigationHasTarget=true;
+                    h.navigationArrivalRadius=radius;h.navigationRoute={preyPos};
+                    h.navigationRouteIndex=0;
+                    Simulation edge(1);assert(edge.restoreSnapshot(expired,&error));
+                    edge.setExternalPhysicalExecution(mode!=0);
+                    if(mode==2)assert(!edge.completeExternalContextAction(id,token,start));
+                    else edge.step();
+                    const auto out=edge.captureSnapshot();
+                    assert(!out.runtime.at(id).pendingContext.active());
+                    assert(out.runtime.at(id).navigationHasTarget==(radius==1));
+                    assert(findSubsistenceAnimal(out.world,preyId));
+                }
+            }
             const bool settled=bridge.completeExternalContextAction(id,token,start);
             assert(settled==!wetCorner);
             if(!wetCorner){
