@@ -503,9 +503,7 @@ inline bool technologyOperational(
     const TechniqueRecipe recipe=techniqueRecipe(technique);
     if(recipe.technique==TechniqueId::None) return false;
     if(recipe.producesItem && recipe.outputQuantity>0){
-        const bool anyMaterial=recipe.outputMaterial==MaterialKind::Unknown;
-        if(inventory.count(
-            recipe.outputKind,recipe.outputMaterial,anyMaterial)>0) return true;
+        if(techniqueOutputStock(inventory,recipe)>0) return true;
     }
     return hasIngredients(inventory,recipe.inputs);
 }

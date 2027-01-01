@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <limits>
 #include "lifelens/Civilization.h"
+#include "lifelens/ToolEffectiveness.h"
 #include "lifelens/CivilizationSnapshotCodec.h"
 
 using namespace lifelens;
@@ -67,8 +68,73 @@ static void verifyStorageTransferRepresentability()
     assert(storage.inventory.count(kind,material)==1);
 }
 
+// Both legacy Stone and Flint are real outputs of a paid StrikeStone trial.
+// A later composite tool must retain the material of the exact flake consumed.
+static void verifyPaidLegacyToolMaterial()
+{
+    for(const auto first:{MaterialKind::Stone,MaterialKind::Flint}){
+        const auto other=first==MaterialKind::Stone ? MaterialKind::Flint : MaterialKind::Stone;
+        for(const auto second:{MaterialKind::Unknown,other}){
+            for(int mode=0;mode<5;++mode){
+                IndividualCivilizationState c;c.character=1;
+                ExperimentContext context;context.actor=c.character;context.worldSeed=424242;
+                context.learningSkill=.72;context.curiosity=.76;context.patience=.7;
+                const auto makeFlake=[&](MaterialKind material){
+                    c.inventory.add({ItemKind::RawMaterial,material,2,.5,1});
+                    context.kind=ExperimentKind::StrikeStone;context.material=material;
+                    context.attemptIndex=findAttempt(context,true);
+                    const auto trial=attemptExperiment(context,c.inventory,c.knowledge);
+                    assert(trial.success && trial.output.kind==ItemKind::SharpFlake
+                        && trial.output.material==material);
+                    assert(c.inventory.count(ItemKind::RawMaterial,material)==0);
+                };
+                makeFlake(first);
+                if(second!=MaterialKind::Unknown)makeFlake(second);
+                const bool reproduce=mode==1 || mode==4;
+                const bool paid=mode<3;
+                const bool successful=mode<2;
+                if(paid)c.inventory.add({ItemKind::RawMaterial,MaterialKind::Wood,1,.5,1});
+                const int beforeStone=c.inventory.count(ItemKind::SharpFlake,MaterialKind::Stone);
+                const int beforeFlint=c.inventory.count(ItemKind::SharpFlake,MaterialKind::Flint);
+                ItemStack output{};
+                if(reproduce){
+                    c.knowledge.learn(TechniqueId::ChippedStoneTool,KnowledgeLevel::Reproducible,.8);
+                    const auto crafted=reproduceTechnique(c.character,TechniqueId::ChippedStoneTool,c.inventory,c.knowledge,.7);
+                    assert(crafted.success==successful);
+                    if(successful)assert(crafted.event.material==first);
+                    output=crafted.output;
+                }else{
+                    context.kind=ExperimentKind::HaftSharpFlake;context.material=MaterialKind::Wood;
+                    context.attemptIndex=findAttempt(context,successful);
+                    const auto trial=attemptExperiment(context,c.inventory,c.knowledge);
+                    assert(trial.attempted==paid && trial.success==successful && trial.producedItem==successful);
+                    // Existing discovery events identify the tested input.
+                    assert(trial.event.material==MaterialKind::Wood);
+                    output=trial.output;
+                }
+                const auto& inv=c.inventory;
+                assert(beforeStone-inv.count(ItemKind::SharpFlake,MaterialKind::Stone)==int(paid&&first==MaterialKind::Stone));
+                assert(beforeFlint-inv.count(ItemKind::SharpFlake,MaterialKind::Flint)==int(paid&&first==MaterialKind::Flint));
+                assert(inv.count(ItemKind::RawMaterial,MaterialKind::Wood)==0);
+                assert(inv.count(ItemKind::StoneCuttingTool,MaterialKind::Unknown,true)==int(successful));
+                if(successful){
+                    assert(output.kind==ItemKind::StoneCuttingTool && output.material==first);
+                    assert(inv.count(ItemKind::StoneCuttingTool,first)==1);
+                    const auto actual=inspectGatherTool(inv,MaterialKind::Wood);
+                    Inventory reference;auto materialCorrect=output;materialCorrect.material=first;reference.add(materialCorrect);
+                    const auto expected=inspectGatherTool(reference,MaterialKind::Wood);
+                    assert(actual.available && actual.tool.material==first
+                        && actual.quantityMultiplier==expected.quantityMultiplier && actual.wear==expected.wear);
+                }
+                assert(validateIndividualCivilizationState(c,c.character));
+            }
+        }
+    }
+}
+
 int main()
 {
+    verifyPaidLegacyToolMaterial();
     verifyStorageTransferRepresentability();
     // Material properties are physical affordances, not tech unlocks.
     const MaterialProperties flint=materialProperties(MaterialKind::Flint);

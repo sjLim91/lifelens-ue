@@ -393,3 +393,31 @@ console.log('PASS juvenile/adult fish fit below actual water and above bed; shal
   console.log('PASS classic wildlife gait belongs to the observed displacement, not a label-only update');
 }
 
+{
+  // Public Core seed 17, hare -12:35:16134948085204779011: m714 Flee,
+  // m720 Flee two cells north, m726 explicitly Rest at that same endpoint.
+  // Use the local dry fixture to isolate the render-frame scheduling.
+  const observer=new WildlifeLayer(undefined,null), h=animals[0];
+  let last; observer.native.draw=p=>{last=p;return true;};
+  const at=(dy,behavior)=>({...terrain,wildlife:{...wildlife,animals:[{...h,gridY:h.gridY+dy,behavior}]}});
+  observer.setTerrain(at(0,'Flee')); const origin=last.z;
+  observer.setTerrain(at(-2,'Flee')); observer.update(.5);
+  const goal=origin-2*8/32, inTransit=last.z;
+  assert(inTransit>goal&&inTransit<origin&&last.speed>0,'delayed render legitimately still in transit');
+  observer.setSimulationSpeed(0);
+  observer.setTerrain(at(-2,'Flee'));
+  assert.equal(last.z,inTransit,'ordinary pause and an unchanged label freeze the step');
+  const heading=last.heading;
+  observer.setTerrain(at(-2,'Rest'));
+  assert.equal(last.z,goal,'new authoritative rest ends the old movement at the observed point');
+  assert.equal(last.heading,heading);assert.equal(last.speed,0);assert.equal(last.behavior,'Rest');
+  observer.setSimulationSpeed(1);
+  observer.setTerrain(at(-1,'Rest')); observer.update(.016);
+  assert(last.z>goal&&last.speed>0,'a position change marked Rest is still a real step');
+  observer.setTerrain(at(-1,undefined)); observer.update(.016);
+  assert(last.speed>0,'missing legacy behavior is not evidence of stopping');
+  observer.setTerrain(at(-1,'Rest')); observer.update(.016);
+  assert(last.speed>0,'a previously missing label does not prove an observed transition');
+  observer.dispose();
+  console.log('PASS observed new land rest ends only a prior labeled same-target movement tail');
+}

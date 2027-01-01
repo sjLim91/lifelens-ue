@@ -20,7 +20,10 @@ enum_match = re.search(
 )
 assert enum_match, "FacilityKind enum missing"
 kinds: set[str] = set()
-for raw in enum_match.group(1).split(","):
+# A comment between enumerators must not hide the enumerator that follows it.
+enum_body = re.sub(r"/\*.*?\*/", "", enum_match.group(1), flags=re.S)
+enum_body = re.sub(r"//[^\n]*", "", enum_body)
+for raw in enum_body.split(","):
     item = raw.strip().split("=", 1)[0].strip()
     match = re.match(r"([A-Za-z_]\w*)", item)
     if match:
