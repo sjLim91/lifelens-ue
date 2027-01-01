@@ -21,6 +21,21 @@ namespace lifelens {
 // difference (+3161..4025, seed 874213954). This is the fdlibm e_exp
 // evaluation with explicit operation grouping (-ffp-contract=off), so every
 // runtime returns the same bits.
+//
+// Adapted from fdlibm e_exp.c 1.6 (04/04/22), https://netlib.org/fdlibm/e_exp.c
+// Applies only to deterministicExp below: its constants and evaluation
+// structure come from __ieee754_exp in that file, with the original file
+// identification and copyright/permission notice preserved here verbatim.
+/* @(#)e_exp.c 1.6 04/04/22 */
+/*
+ * ====================================================
+ * Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
+ */
 inline double deterministicExp(double x)
 {
     constexpr double ln2hi=0x1.62e42fee00000p-1;
