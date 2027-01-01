@@ -540,6 +540,8 @@ export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
   'civilization:gather:clay': '점토 채집',
   person: '사람',
   resource: '자원',
+  animal: '동물',
+  predator_encounter: '포식자 조우',
   action_experience: '실제 행동 경험',
   'core_context:parenting': '돌봄',
   success: '성공',
