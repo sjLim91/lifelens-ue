@@ -1076,6 +1076,141 @@ int main(){
         const auto state=copy.captureSnapshot();
         CHECK(state.runtime.at(std::min(escortParent,escortOtherParent)).dependentEscort.child==escortedChild.id);
         CHECK(!state.runtime.at(std::max(escortParent,escortOtherParent)).dependentEscort.active());
+
+        // Legacy arbitration must compare the same contact and eligibility
+        // prerequisites for both claimants before applying the old ID tiebreak.
+        const CharacterId low=std::min(escortParent,escortOtherParent);
+        const CharacterId high=std::max(escortParent,escortOtherParent);
+        const CharacterId kid=escortedChild.id;
+        auto who=[&](const SimulationStateSnapshot& input,CharacterId expected){
+            std::vector<std::uint8_t> stored,reopened;
+            SimulationStateSnapshot inputDecoded;
+            Simulation test(50505),repeat(50505);
+            if(!encodeSimulationSnapshot(input,stored)
+               ||!decodeSimulationSnapshot(stored,inputDecoded)
+               ||!test.restoreSnapshot(inputDecoded)
+               ||!repeat.restoreSnapshot(inputDecoded))return false;
+            const auto before=test.captureSnapshot();
+            const auto& lowState=before.runtime.at(low).dependentEscort;
+            const auto& highState=before.runtime.at(high).dependentEscort;
+            if(lowState.child!=(expected==low?kid:0)
+               ||highState.child!=(expected==high?kid:0))return false;
+            if(!encodeSimulationSnapshot(before,stored)
+               ||!encodeSimulationSnapshot(repeat.captureSnapshot(),reopened)
+               ||stored!=reopened)return false;
+            SimulationStateSnapshot saved;
+            if(!decodeSimulationSnapshot(stored,saved))return false;
+            return true;
+        };
+
+        for(const int lane:{0,1,2,3}){
+            auto input=pair;
+            if(lane==1)input.runtime.at(low).pos.x+=8;
+            if(lane==2)for(auto& c:input.world.characters)
+                if(c.id==low)c.alive=false;
+            if(lane==3)input.runtime.at(low).pendingContext.clear();
+            const CharacterId expected=lane==0?low:high;
+            CHECK(who(input,expected));
+            Simulation trial(50505),repeat(50505);
+            std::vector<std::uint8_t> stored,reopened;
+            SimulationStateSnapshot reopenedInput;
+            CHECK(encodeSimulationSnapshot(input,stored));
+            CHECK(decodeSimulationSnapshot(stored,reopenedInput));
+            CHECK(trial.restoreSnapshot(reopenedInput)&&repeat.restoreSnapshot(reopenedInput));
+            const GridPos start=reopenedInput.runtime.at(kid).pos;
+            for(int t=0;t<6;++t){
+                trial.step();repeat.step();
+                const auto after=trial.captureSnapshot();
+                CHECK(sameGridPos(after.runtime.at(expected).pos,after.runtime.at(kid).pos));
+                CHECK(after.world.primitiveSanitationSites.front().useCount
+                      ==input.world.primitiveSanitationSites.front().useCount);
+                CHECK(encodeSimulationSnapshot(after,stored));
+                CHECK(encodeSimulationSnapshot(repeat.captureSnapshot(),reopened));
+                CHECK(stored==reopened);
+            }
+            CHECK(!sameGridPos(trial.captureSnapshot().runtime.at(kid).pos,start));
+        }
+
+        // Real recorded custody wins regardless of which ID happens to be lower.
+        auto explicitOwner=pair;
+        explicitOwner.runtime.at(high).dependentEscort=
+            returning.runtime.at(escortParent).dependentEscort;
+        CHECK(who(explicitOwner,high));
+        std::vector<std::uint8_t> explicitBytes,explicitRestored;
+        SimulationStateSnapshot explicitDecoded;
+        Simulation explicitReplay(50505);
+        CHECK(encodeSimulationSnapshot(explicitOwner,explicitBytes));
+        CHECK(decodeSimulationSnapshot(explicitBytes,explicitDecoded));
+        CHECK(explicitReplay.restoreSnapshot(explicitDecoded));
+        CHECK(encodeSimulationSnapshot(explicitReplay.captureSnapshot(),explicitRestored));
+        CHECK(explicitBytes==explicitRestored);
+
+        // Removing an invalid lower claimant must not make the formerly
+        // blocked higher claimant manufacture a structurally invalid record.
+        // Preserve the existing unknown-site and explicitly recorded rest
+        // inputs, rather than overwriting or inventing either state.
+        for(const int boundary:{0,1,2}){
+            auto input=pair;
+            input.runtime.at(low).pos.x+=8;
+            if(boundary==0)input.world.primitiveSanitationSites.clear();
+            if(boundary==1){
+                auto& child=input.runtime.at(kid);
+                child.goal=Goal::Idle;
+                child.plan.clear();
+                child.pendingContext.clear();
+                child.actionIndex=0;
+                child.dependentRest={high,child.pos,input.world.minute-1,120};
+            }
+            if(boundary==2){
+                input.runtime.at(low).pendingContext.parentingTarget=low;
+                input.runtime.at(high).pendingContext.clear();
+            }
+            CHECK(who(input,0));
+            std::vector<std::uint8_t> stored,reopened;
+            SimulationStateSnapshot inputDecoded;
+            Simulation preserved(50505);
+            CHECK(encodeSimulationSnapshot(input,stored));
+            CHECK(decodeSimulationSnapshot(stored,inputDecoded));
+            CHECK(preserved.restoreSnapshot(inputDecoded));
+            CHECK(encodeSimulationSnapshot(preserved.captureSnapshot(),reopened));
+            CHECK(stored==reopened);
+        }
+
+        // Role qualification must be read from the input world, household and
+        // genealogy, not from this Simulation's pre-existing or reset state.
+        std::vector<CharacterId> otherFounders;
+        for(const auto& c:pair.world.characters)
+            if(c.id!=low &&c.id!=high &&c.id!=kid)otherFounders.push_back(c.id);
+        CHECK(otherFounders.size()>=2);
+        const auto third=otherFounders[0],fourth=otherFounders[1];
+        for(const int role:{0,1,2,3,4,5,6}){
+            auto input=pair;
+            input.households=HouseholdBook{};
+            input.genealogy=GenealogyBook{};
+            CHECK(input.genealogy.registerBirth(kid,high,third));
+            for(auto& c:input.world.characters){
+                if(c.id==kid){c.parentIds={high,third};c.alive=role!=6;}
+                if(c.id==low){
+                    c.alive=true;
+                    if(role==3)c.parentIds={high,third};
+                    if(role==4)c.parentIds={high,fourth};
+                }
+                if(c.id==high){
+                    c.alive=role!=5;
+                    if(role==2)c.parentIds={low,fourth};
+                }
+                if(c.id==third)c.alive=false;
+                if(c.id==fourth)c.alive=false;
+            }
+            if(role==1)CHECK(input.households.create(8001,{low,kid}));
+            if(role==2)CHECK(input.genealogy.registerBirth(high,low,fourth));
+            if(role==3)CHECK(input.genealogy.registerBirth(low,high,third));
+            if(role==4)CHECK(input.genealogy.registerBirth(low,high,fourth));
+            // unrelated living parent; household; grandparent; sibling;
+            // half-sibling; community orphan; deceased dependent.
+            CHECK(who(input,role==0?high:role==6?0:low));
+        }
+
     }
     // Survival preemption also preserves a return already underway.
     findCharacter(upgraded,escortParent)->needs.thirst=0.99;
