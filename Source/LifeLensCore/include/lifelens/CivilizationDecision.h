@@ -3457,6 +3457,12 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
                    world,decision.resourceNode,gatherTarget)
                || !civilizationExecutionNearTarget(
                    authoritativePosition,gatherTarget)) return result;
+            // A generated wood node can be harvested before its first
+            // ecology update (including the minute of materialization).
+            // Stamp the committed felling with the actual Core action time;
+            // failed/remote/depleted sources retain their prior state.
+            if(node->material==MaterialKind::Wood && node->quantity>0)
+                node->ecologyMinute=world.minute;
             result.event=gatherResource(self.civilization,*node,std::max(1,decision.quantity));
             result.executed=result.event.quantity>0;
             result.success=result.executed;
