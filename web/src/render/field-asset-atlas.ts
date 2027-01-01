@@ -1,6 +1,7 @@
 import { figureMotion, type FigureCondition, type Point } from './field-figure-motion';
 import { FigureCache, samplePhase } from './field-figure-cache';
 import type {FieldBuilding,LoadedBuilding} from './field-architecture';
+import type {CropVisualStage} from './field-scene-clarity';
 import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 import { FIELD_WILDLIFE_ATLAS, FIELD_WILDLIFE_CLIPS, FIELD_WILDLIFE_FISH_CLIPS, type FieldWildlifeFrame } from './field-wildlife-motion';
@@ -252,6 +253,116 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   }
 
   private readonly buildings=new Map<string,HTMLImageElement>();
+  // Exactly three optional 337x253 artwork cells, created on first use, not
+  // per plot or per frame. Null memoizes an unavailable/unsupported derivation.
+  private readonly cropStages=new Map<CropVisualStage,HTMLCanvasElement|null>();
+  private readonly cropStageQueue=new Map<CropVisualStage,{image:HTMLImageElement;scale:number}>();
+  private cancelCropStageWork?:()=>void;
+
+  private scheduleCropStage():void {
+    if(this.disposed||this.cancelCropStageWork||!this.cropStageQueue.size)return;
+    const prepare=()=>{
+      this.cancelCropStageWork=undefined;
+      if(this.disposed)return;
+      const next=this.cropStageQueue.entries().next().value;
+      if(!next)return;
+      const [stage,{image,scale}]=next;
+      this.cropStageQueue.delete(stage);
+      let tile:HTMLCanvasElement|null=null;
+      try{tile=this.cropStageCell(image,scale);}catch{/* Original authored fallback stays available. */}
+      this.cropStages.set(stage,tile);
+      if(tile)this.onReady();
+      this.scheduleCropStage();
+    };
+    // One cold image derivation at a time, off the synchronous paint path.
+    // The original already-supported art is the loading/failure fallback.
+    if(typeof requestIdleCallback==='function'&&typeof cancelIdleCallback==='function'){
+      const handle=requestIdleCallback(prepare,{timeout:250});
+      this.cancelCropStageWork=()=>cancelIdleCallback(handle);
+    }else{
+      const handle=setTimeout(prepare,16);
+      this.cancelCropStageWork=()=>clearTimeout(handle);
+    }
+  }
+
+  /** Recompose the existing land sheet's leafy rows over its own bare earth.
+   * All dimensions, foliage fragments and masks describe the authored image,
+   * not a plant's actual species, population, height or biological stage. */
+  private cropStageCell(image:HTMLImageElement,scale:number):HTMLCanvasElement|null {
+    const width=337,height=253,count=width*height;
+    const tile=document.createElement('canvas'),work=document.createElement('canvas');
+    tile.width=work.width=width;tile.height=work.height=height;
+    const target=tile.getContext('2d',{willReadFrequently:true});
+    const brush=work.getContext('2d',{willReadFrequently:true});
+    if(!target||!brush)return null;
+    // Exact crop cell and sibling bare soil cell already in dwell-land.webp.
+    target.drawImage(image,24,52,width,height,0,0,width,height);
+    const original=target.getImageData(0,0,width,height),rgba=original.data;
+    const interior=new Uint8Array(count);
+    // The painted bed inside the original timber frame. Keep the frame and
+    // the entire original alpha mask, including the two-pixel sampling gutter.
+    // These three axes, extents and visual subdivisions are measured from the
+    // existing atlas's painted foliage. No connected-component/PCA scan, and
+    // no inferred physical crop count. A missing authored patch fails closed.
+    const rows=[
+      [122.8713,99.0948,-.682811,.730595,-74.242,75.986],
+      [172.8606,114.8348,-.664921,.746914,-74.879,73.457],
+      [227.9564,125.2806,-.607791,.794097,-68.520,69.346],
+    ] as const;
+    type Leaf={points:number[];left:number;top:number;right:number;bottom:number};
+    const leaves:Leaf[]=Array.from({length:12},()=>({points:[],left:width,top:height,right:0,bottom:0}));
+    for(let y=38;y<=185;y++)for(let x=46;x<=286;x++){
+      // Four oriented half planes of [(143,38),(286,78),(218,185),(46,153)].
+      if(143*(y-38)-40*(x-143)<0||-68*(y-78)-107*(x-286)<0
+        ||-172*(y-185)+32*(x-218)<0||97*(y-153)+115*(x-46)<0)continue;
+      const p=y*width+x,i=p*4;interior[p]=1;
+      const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
+      if(!(g>r*.99&&g-b>15&&g>50))continue;
+      // Each artist-painted row has a different angle. Nearest authored axis
+      // disambiguates neighbouring patches without crossing the actual bed.
+      let chosen=-1,part=0,best=Infinity;
+      for(let n=0;n<rows.length;n++){
+        const [cx,cy,vx,vy,lo,hi]=rows[n],dx=x-cx,dy=y-cy;
+        const along=dx*vx+dy*vy;if(along<lo||along>hi)continue;
+        const dist=Math.abs(dx*vy-dy*vx);
+        if(dist<best){best=dist;chosen=n;part=Math.min(3,Math.floor((along-lo)*4/(hi-lo)));}
+      }
+      if(chosen<0||best>23)continue;
+      const piece=leaves[chosen*4+part];piece.points.push(p);
+      piece.left=Math.min(piece.left,x-1);piece.top=Math.min(piece.top,y-1);
+      piece.right=Math.max(piece.right,x+2);piece.bottom=Math.max(piece.bottom,y+2);
+    }
+    if(leaves.some(p=>p.points.length<100||p.right-p.left>64||p.bottom-p.top>64))return null;
+    brush.imageSmoothingQuality='high';
+    brush.drawImage(image,406,54,341,252,0,0,width,height);
+    // The scratch leaf cell is reused for every fragment, then released. The
+    // source foliage colors and original row anchors stay in the same bed.
+    const fragment=document.createElement('canvas');fragment.width=fragment.height=64;
+    const painter=fragment.getContext('2d');if(!painter)return null;
+    for(const {points,left,top,right,bottom} of leaves.sort((a,b)=>a.bottom-b.bottom)){
+      const w=right-left,h=bottom-top;
+      const pixels=painter.createImageData(w,h),data=pixels.data;
+      for(const p of points){
+        const x=p%width,y=Math.floor(p/width);
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+          const src=(y+dy)*width+x+dx;if(!interior[src])continue;
+          const to=((y+dy-top)*w+x+dx-left)*4,from=src*4;
+          data[to]=rgba[from];data[to+1]=rgba[from+1];data[to+2]=rgba[from+2];data[to+3]=255;
+        }
+      }
+      painter.putImageData(pixels,0,0);
+      const anchorX=(left+right)/2,anchorY=bottom-5;
+      brush.drawImage(fragment,0,0,w,h,Math.round(anchorX-(anchorX-left)*scale),
+        Math.round(anchorY-(anchorY-top)*scale),Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+    }
+    const derived=brush.getImageData(0,0,width,height).data;
+    for(let p=0;p<count;p++)if(interior[p]){
+      const i=p*4;rgba[i]=derived[i];rgba[i+1]=derived[i+1];rgba[i+2]=derived[i+2];
+    }
+    target.putImageData(original,0,0);
+    return tile;
+  }
+
   building(frame:FieldBuilding):LoadedBuilding|undefined {
     if(this.disposed||typeof Image==='undefined'||typeof document==='undefined')return;
     let image=this.buildings.get(frame.sheet);
@@ -261,17 +372,27 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       image.onload=()=>{if(!this.disposed)this.onReady();};
       image.src=new URL('field/dwell-'+frame.sheet+'.webp',document.baseURI).toString();
     }
-    return image.complete&&image.naturalWidth===768&&image.naturalHeight===768
-      ?{...frame,image}:undefined;
+    if(!image.complete||image.naturalWidth!==768||image.naturalHeight!==768)return;
+    const stage=frame.cropVisualStage;
+    const scale=stage==='young'?.36:stage==='sprout'?.58:stage==='developing'?.78:0;
+    if(stage&&scale&&frame.sheet==='land'&&frame.rect.join(',')==='24,52,337,253'){
+      if(!this.cropStages.has(stage)&&!this.cropStageQueue.has(stage)){
+        this.cropStageQueue.set(stage,{image,scale});this.scheduleCropStage();
+      }
+      const tile=this.cropStages.get(stage);
+      if(tile)return {...frame,image:tile,rect:[0,0,337,253],shadowSource:{image,rect:frame.rect}};
+    }
+    return {...frame,image};
   }
 
   // Small silhouettes shared across poses of the camera and times of day.
   private readonly silhouettes=new Map<string,HTMLCanvasElement>();
   castShadow(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
     w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding){
-    const image=building?.image??this.images.get(name);
-    if(!image?.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
-    const key=building?building.sheet+':'+building.rect.join(','):name;
+    const image=building?.shadowSource?.image??building?.image??this.images.get(name);
+    if(!image||!('naturalWidth' in image)||!image.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
+    const sourceRect=building?.shadowSource?.rect??building?.rect;
+    const key=building?building.sheet+':'+sourceRect!.join(','):name;
     let tile=this.silhouettes.get(key);
     if(!tile){
       tile=document.createElement('canvas');
@@ -279,7 +400,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const brush=tile.getContext('2d');
       if(!brush)return;
       brush.filter='blur(2px)';
-      brush.drawImage(image,...(building?.rect??artworkBounds[name]),5,5,118,118);
+      brush.drawImage(image,...(sourceRect??artworkBounds[name]),5,5,118,118);
       brush.globalCompositeOperation='source-in';
       brush.fillStyle='#142e29';
       brush.fillRect(0,0,128,128);
@@ -506,7 +627,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     for (const image of this.images.values()) { image.onload = null; image.onerror = null; }
     this.silhouettes.clear();this.painted.clear();
     for(const sheet of this.buildings.values())sheet.onload=null;
-    this.buildings.clear();
+    this.buildings.clear();this.cropStages.clear();this.cropStageQueue.clear();
+    this.cancelCropStageWork?.();this.cancelCropStageWork=undefined;
     this.images.clear();
     this.plantVariants.clear();
   }
