@@ -307,9 +307,7 @@ inline bool residentAIToolOutputNeeded(
            ||(capability==ToolCapability::Dig&&measured.digging*a.durability>=0.25)
            ||(capability==ToolCapability::Carry&&measured.carrying>=1.0))return false;
     }
-    return resident.civilization.inventory.count(
-        recipe.outputKind,recipe.outputMaterial,
-        recipe.outputMaterial==MaterialKind::Unknown)
+    return techniqueOutputStock(resident.civilization.inventory,recipe)
             <desiredTechniqueOutputStock(technique);
 }
 

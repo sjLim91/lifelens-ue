@@ -401,6 +401,18 @@ inline int worldItemCount(const World& world,const Character& self,ItemKind kind
     return total;
 }
 
+inline int worldTechniqueOutputStock(const World& world,const Character& self,const TechniqueRecipe& recipe)
+{
+    if(!techniqueOutputHasStoneFlintVariants(recipe))
+        return worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+    std::int64_t total=techniqueOutputStock(self.civilization.inventory,recipe);
+    for(const auto& storage:world.storageSites){
+        total+=techniqueOutputStock(storage.inventory,recipe);
+        if(total>=std::numeric_limits<int>::max()) return std::numeric_limits<int>::max();
+    }
+    return static_cast<int>(total);
+}
+
 // Settlement logistics is shared infrastructure: committed projects and
 // restoration work may be supplied by a common stockpile rather than requiring
 // the same resident who gathered a material to remain its permanent carrier.
@@ -2765,7 +2777,7 @@ inline CivilizationUtilityDecision bestCraftDecisionAtPosition(
             stockNeed=std::any_of(items.begin(),items.end(),isWearablePrimitiveWrap) ? 0.0 : 1.0;
         }else if(recipe.producesItem && recipe.outputQuantity>0){
             const int desired=desiredTechniqueOutputStock(technique);
-            const int available=worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+            const int available=worldTechniqueOutputStock(world,self,recipe);
             stockNeed=desired>0 ? clampCivilization01(static_cast<double>(std::max(0,desired-available))/static_cast<double>(desired)) : 0.0;
         }else{
             stockNeed=successfulUses<3 ? 1.0 : 0.0;
