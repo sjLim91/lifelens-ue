@@ -2,6 +2,13 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 20:12 KST — S09 actual 본선, S07·D14·외부 C01 신규 등록 및 기존 인계
+
+- 기존 공식 [#1851](https://github.com/sjLim91/lifelens-ue/pull/1851) actual main925f0324, L07 #1837 현재 main/Core eecd9fd1 official6/6 및 pinned 공개 PASS. C04 verification-only #1845 actual main1a4f9888 본선4/4, 기존 web/** 자동 Preview [Pages9839f8be](https://github.com/sjLim91/lifelens-ue/commit/9839f8be68ec83060647b75cf81ff6304fbf8886) [53129698404/job164523176930](https://github.com/sjLim91/lifelens-ue/actions/runs/53129698404/job/164523176930) PASS Core eecd9fd1 동일, 제품 변경0/수동 배포0. C04 정식 검증 기록은 별도 기존 담당 갱신 조율 중(해당 C04 row 불변).
+- [S09 #1836](https://github.com/sjLim91/lifelens-ue/pull/1836) exact08d9917d official6/6 최신 C14 base1a4f9888 PASS; 실제 main405ae9a4 병합. 본선·공개 검증 진행. 실제 주 제품 이력 318/318(Core147/Web166/both5), primary67/127, 역사27/86·전체 인수 선언0 유지.
+- [S07 marker8279612201](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8279612201) actual4/4 production lookup RED, 정확2; [D14 marker8279661213](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8279661213) actual 침구 overlay false, 정확2. 담당은 이 공식 장부 actual main 확인 후 착수. [C01 marker8279493842](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8279493842) 외부 별도 #1856 격리3 파일; 영구 변경/지형 identity 승인 아님. 별도 외부 I05 #1858/#1859는 [실제 hunk 독립 확인8279710109](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8279710109) 후 기존 승인 범위의 등록만 허용, 제품 인수·병합 별도; 중복 I05 등록은 이 후보에 넣지 않음.
+- 실제 #1852 C05, #1854 D13, #1857 D12 집중+공식 통과, #1853 S16 Core365, #1855 S13 Core/WASM 진행: 기존 해당 행의 실제 evidence 및 조건으로 총괄 인수. 신규 PR 열림을 실행/전체 인수로 집계하지 않음. ISSUE-SYNC actual989개 latest8279710109.
+
 ## 2027-01-01 19:55 KST — D12 실제 사망 cue 및 K06 별도 격리 후보 사전등록
 
 - [#1849 단일 장부](https://github.com/sjLim91/lifelens-ue/pull/1849) official3/3 actual [main6340be5d](https://github.com/sjLim91/lifelens-ue/commit/6340be5db4b3bf4844339c1e862ba7a735d2b9d9) 병합. 기존 C05/D13/S13/S16 소유권 및 실제 외부 K06 exp 등록 유지. L07 #1837 actual main eecd9fd1 공식5/6(WASM PASS, Core365 남음)로 갱신; 기존 pinned Pages6aa38e29 actual 외부 검증 PASS 유지.
