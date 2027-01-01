@@ -228,6 +228,12 @@ bool Simulation::completeContextAction(
             // Only the original radius-one storage approach is owned by
             // the expired retrieval, never another physical plan.
             cancelOwnedContext(runtime,1);
+        else if(pending.kind==ContextActionKind::Civilization
+                &&pending.civilization.intent==CivilizationIntent::Gather
+                &&pending.gatherGoal.active())
+            // The original linked goal owns only its radius-one resource
+            // approach, not a separate physical commitment.
+            cancelOwnedContext(runtime,1);
         else if(pending.kind==ContextActionKind::Parenting
                 &&pending.parentingAction==ParentingAction::Feed){
             // An old approach can target the child's previous OR current
