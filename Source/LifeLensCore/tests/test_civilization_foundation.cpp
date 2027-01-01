@@ -68,6 +68,81 @@ static void verifyStorageTransferRepresentability()
     assert(storage.inventory.count(kind,material)==1);
 }
 
+// Craft and experiment outputs are real material credits: a full output
+// selection refuses the attempt before paying inputs or learning, while an
+// exactly-one-unit boundary still succeeds.
+static void verifyCraftOutputRepresentability()
+{
+    constexpr int cap=std::numeric_limits<int>::max();
+    const double skill=0.5;
+    const double craftQuality=0.50+0.35*skill;
+
+    IndividualCivilizationState fullCraft;
+    fullCraft.character=1;
+    fullCraft.knowledge.learn(TechniqueId::SharpFlake,KnowledgeLevel::Reproducible,0.9);
+    fullCraft.inventory.add({ItemKind::SharpFlake,MaterialKind::Flint,cap,craftQuality,1.0});
+    fullCraft.inventory.add({ItemKind::RawMaterial,MaterialKind::Flint,2,0.5,1.0});
+    const CraftResult refusedCraft=reproduceTechnique(
+        fullCraft.character,TechniqueId::SharpFlake,
+        fullCraft.inventory,fullCraft.knowledge,skill);
+    assert(!refusedCraft.success);
+    assert(validateInventoryState(fullCraft.inventory));
+    assert(fullCraft.inventory.count(ItemKind::SharpFlake,MaterialKind::Flint)==cap);
+    assert(fullCraft.inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==2);
+    assert(fullCraft.knowledge.all().size()==1
+        && fullCraft.knowledge.all().front().successfulUses==0);
+
+    IndividualCivilizationState exactCraft;
+    exactCraft.character=2;
+    exactCraft.knowledge.learn(TechniqueId::SharpFlake,KnowledgeLevel::Reproducible,0.9);
+    exactCraft.inventory.add({ItemKind::SharpFlake,MaterialKind::Flint,cap-1,craftQuality,1.0});
+    exactCraft.inventory.add({ItemKind::RawMaterial,MaterialKind::Flint,2,0.5,1.0});
+    const CraftResult allowedCraft=reproduceTechnique(
+        exactCraft.character,TechniqueId::SharpFlake,
+        exactCraft.inventory,exactCraft.knowledge,skill);
+    assert(allowedCraft.success && allowedCraft.event.quantity==1);
+    assert(validateInventoryState(exactCraft.inventory));
+    assert(exactCraft.inventory.count(ItemKind::SharpFlake,MaterialKind::Flint)==cap);
+    assert(exactCraft.inventory.count(ItemKind::RawMaterial,MaterialKind::Flint)==0);
+
+    ExperimentContext context;
+    context.worldSeed=424242;
+    context.actor=3;
+    context.kind=ExperimentKind::StrikeStone;
+    context.material=MaterialKind::Stone;
+    context.learningSkill=skill;
+    context.curiosity=0.5;
+    context.patience=0.5;
+    context.attemptIndex=findAttempt(context,true);
+    const double experimentQuality=0.45+0.35*context.learningSkill;
+
+    IndividualCivilizationState fullExperiment;
+    fullExperiment.character=context.actor;
+    fullExperiment.inventory.add({
+        ItemKind::SharpFlake,MaterialKind::Stone,cap,experimentQuality,1.0});
+    fullExperiment.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,2,0.5,1.0});
+    const ExperimentResult refusedExperiment=attemptExperiment(
+        context,fullExperiment.inventory,fullExperiment.knowledge);
+    assert(!refusedExperiment.attempted && !refusedExperiment.success);
+    assert(validateInventoryState(fullExperiment.inventory));
+    assert(fullExperiment.inventory.count(ItemKind::SharpFlake,MaterialKind::Stone)==cap);
+    assert(fullExperiment.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==2);
+    assert(fullExperiment.knowledge.level(TechniqueId::SharpFlake)==KnowledgeLevel::Unknown);
+
+    IndividualCivilizationState exactExperiment;
+    exactExperiment.character=context.actor;
+    exactExperiment.inventory.add({
+        ItemKind::SharpFlake,MaterialKind::Stone,cap-1,experimentQuality,1.0});
+    exactExperiment.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,2,0.5,1.0});
+    const ExperimentResult allowedExperiment=attemptExperiment(
+        context,exactExperiment.inventory,exactExperiment.knowledge);
+    assert(allowedExperiment.attempted && allowedExperiment.success);
+    assert(allowedExperiment.producedItem && allowedExperiment.output.quantity==1);
+    assert(validateInventoryState(exactExperiment.inventory));
+    assert(exactExperiment.inventory.count(ItemKind::SharpFlake,MaterialKind::Stone)==cap);
+    assert(exactExperiment.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==0);
+}
+
 // Both legacy Stone and Flint are real outputs of a paid StrikeStone trial.
 // A later composite tool must retain the material of the exact flake consumed.
 static void verifyPaidLegacyToolMaterial()
@@ -136,6 +211,7 @@ int main()
 {
     verifyPaidLegacyToolMaterial();
     verifyStorageTransferRepresentability();
+    verifyCraftOutputRepresentability();
     // Material properties are physical affordances, not tech unlocks.
     const MaterialProperties flint=materialProperties(MaterialKind::Flint);
     const MaterialProperties wood=materialProperties(MaterialKind::Wood);
