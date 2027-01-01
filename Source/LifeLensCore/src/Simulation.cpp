@@ -5082,7 +5082,8 @@ void Simulation::updatePregnanciesAndBirths()
         const std::string childName=makeChildName(childSex,childId);
         BirthOutcome outcome=performBirth(
             *gestationalParent,*partner,childId,childName,
-            pregnancies_,households_,births_,world_.rng,world_.minute,0.08,&genealogy_);
+            pregnancies_,households_,births_,world_.rng,world_.minute,0.08,&genealogy_,
+            world_.generationVersion==4);
         if(outcome.result!=BirthResult::Success) continue;
 
         outcome.child.sex=childSex;
