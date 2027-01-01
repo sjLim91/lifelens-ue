@@ -101,6 +101,57 @@ static void checkNewFishFounderPlacement(WorldSeed seed,ChunkCoord coord)
     assert(newborn.position.x==center.x&&newborn.position.y==center.y&&newborn.ageDays==0);
 }
 
+// These controlled v3 habitat inputs all reach the same day-one birth decision.
+// Preserve existing adults and reject only offspring lacking freshwater.
+static void checkFreshwaterBirthSite(WorldSeed seed,bool localWet,bool ocean,bool admitted)
+{
+    WildlifeHabitat habitat;
+    habitat.available=habitat.freshwaterAvailable=true;
+    habitat.forage01=0.93; habitat.shelter01=0.83; habitat.moisture01=0.81;
+    habitat.carryingCapacity={{0,0,0,22,0}};
+    auto state=startWildlifePopulation(makeWorldGenesisIdentity(seed,0,3),habitat);
+    const auto hydrology=wildlifeHydrology(state);
+    const auto center=surfaceWaterCenterGrid(hydrology);
+    assert(surfaceWaterGroundContainsGrid(hydrology,center)==localWet);
+    const auto land=wildlifeLandAdmission(state);
+    assert(land.ocean==ocean);
+    assert(surfaceWaterGroundContainsGrid(land.hydrology,center)==admitted);
+    assert(state.animals.size()==7);
+    const auto founders=state.animals;
+    const auto next=state.nextSerial;
+    std::vector<std::uint8_t> bytes,again;
+    WildlifePopulation restored;
+    assert(encodeWildlifePopulation(state,bytes));
+    assert(decodeWildlifePopulation(bytes,restored));
+    assert(encodeWildlifePopulation(restored,again) && bytes==again);
+
+    const auto report=stepWildlifeDay(state,1);
+    assert(report.advanced && report.naturalDeaths==0);
+    assert(report.births==(admitted?1:0));
+    assert(state.nextSerial==next+(admitted?1U:0U));
+    assert(state.animals.size()==founders.size()+(admitted?1U:0U));
+    for(std::size_t i=0;i<founders.size();++i){
+        const auto& adult=state.animals[i];
+        assert(adult.alive && adult.id==founders[i].id);
+        assert(adult.ageDays==founders[i].ageDays+1);
+        assert(adult.position.x==founders[i].position.x &&
+               adult.position.y==founders[i].position.y);
+    }
+    if(admitted){
+        const auto& child=state.animals.back();
+        assert(child.alive && child.species==WildlifeSpecies::FreshwaterFish);
+        assert(child.ageDays==0 && static_cast<std::uint32_t>(child.id)==next);
+        assert(child.position.x==center.x && child.position.y==center.y);
+    }
+    assert(stepWildlifeDay(restored,1).births==report.births);
+    equalState(state,restored);
+    assert(encodeWildlifePopulation(state,bytes));
+    assert(decodeWildlifePopulation(bytes,restored));
+    assert(stepWildlifeDay(state,2).advanced && stepWildlifeDay(restored,2).advanced);
+    assert(encodeWildlifePopulation(state,bytes));
+    assert(encodeWildlifePopulation(restored,again) && bytes==again);
+}
+
 static void checkCompatibleWaterReader(WorldSeed seed,ChunkCoord coord)
 {
     const auto identity=makeWorldGenesisIdentity(seed,0,4);
@@ -265,6 +316,9 @@ int main()
     checkNewFishFounderPlacement(874213955,{-23,-5});
     checkNewFishFounderPlacement(77,{25,32});
     checkFreshwaterVacancyRelay();
+    checkFreshwaterBirthSite(24,false,false,false); // Dry legacy chunk.
+    checkFreshwaterBirthSite(125,true,true,false); // Local wet mask beneath macro-ocean.
+    checkFreshwaterBirthSite(377,true,false,true); // Real freshwater birth remains eligible.
     checkCompatibleWaterReader(42,{-18,-33});
     checkCompatibleWaterReader(874213955,{-23,-5});
     checkWaterWriter(874213955,4,{-23,-5},SurfaceWaterKind::River);

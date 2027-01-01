@@ -876,6 +876,10 @@ inline WildlifeStepResult stepWildlifeDay(
         if(wildlifeRoll(state,parent.id,targetDay,0x4249525448ULL)
             >=wildlifeBirthProbability(s)) continue;
         if(state.nextSerial==std::numeric_limits<std::uint32_t>::max()) continue;
+        // Legacy saves can retain centered fish without a freshwater body.
+        // Admit the actual newborn cell before assigning its persistent ID.
+        if(s==WildlifeSpecies::FreshwaterFish && !surfaceWaterGroundContainsGrid(
+                land.hydrology,surfaceWaterCenterGrid(land.hydrology))) continue;
         const auto newborn=wildlifeCreateAnimal(state,s,false,land);
         if(!newborn.alive)continue;
         state.animals.push_back(newborn);
