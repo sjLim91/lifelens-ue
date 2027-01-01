@@ -1,6 +1,8 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cmath>
 #include <cstdint>
 
@@ -150,7 +152,9 @@ inline double deriveMacroElevation01(
         0.32*macroValueNoise(identity,coord,ElevationLocal,6));
 }
 
-inline MacroRegionFacts deriveMacroRegionFacts(
+namespace macro_detail {
+
+inline MacroRegionFacts deriveMacroRegionFactsUncached(
     const WorldGenesisIdentity& identity,
     ChunkCoord coord)
 {
@@ -202,6 +206,39 @@ inline MacroRegionFacts deriveMacroRegionFacts(
         0.30*hazardNoise+0.28*thermalHazard+0.22*floodHazard+0.20*terrainHazard);
     facts.biome=classifyMacroBiome(facts);
     return facts;
+}
+
+} // namespace macro_detail
+
+inline MacroRegionFacts deriveMacroRegionFacts(
+    const WorldGenesisIdentity& identity,
+    ChunkCoord coord)
+{
+    // Immutable genesis facts only: no mutable environment, simulation time,
+    // RNG or saved state. A slot collision is a miss, not an identity match.
+    // Thread-local entries are independent across concurrent worlds, and
+    // copying the result prevents callers from mutating cached facts.
+    struct Entry {
+        WorldGenesisIdentity identity{};
+        MacroRegionFacts facts{};
+        bool valid=false;
+    };
+    constexpr std::size_t Capacity=128;
+    static_assert(sizeof(Entry)*Capacity<=16*1024,
+        "macro region memo must stay within 16 KiB per thread");
+    static thread_local std::array<Entry,Capacity> cache{};
+    std::uint64_t hash=combineWorldGenesisWord(identity.worldSeed,identity.populationSeed);
+    hash=combineWorldGenesisWord(hash,identity.generationVersion);
+    hash=combineWorldGenesisWord(hash,stableSignedCoordinateWord(coord.x));
+    hash=combineWorldGenesisWord(hash,stableSignedCoordinateWord(coord.y));
+    Entry& entry=cache[static_cast<std::size_t>(hash % Capacity)];
+    if(!entry.valid || entry.identity.worldSeed!=identity.worldSeed
+       || entry.identity.populationSeed!=identity.populationSeed
+       || entry.identity.generationVersion!=identity.generationVersion
+       || entry.facts.coord!=coord){
+        entry={identity,macro_detail::deriveMacroRegionFactsUncached(identity,coord),true};
+    }
+    return entry.facts;
 }
 
 inline MacroSurfaceFacts deriveMacroSurfaceFacts(
