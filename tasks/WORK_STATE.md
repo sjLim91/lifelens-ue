@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 11:18 KST — 공개 확인·6개 독립 후속 사전등록
+
+- [L08 #1763 공개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270783280): main46540cde/Core46540cde/Pages9ec02c4c, [실제 외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/53073353670/job/164345770153) 핀·공개 PASS, main Core/365 53073001676 진행 중(11:17 확인), 후보 검증·공개 실행·전체 인수를 구분.
+- 기존 단일 장부의 주 행에 실제 후속 RED와 기계 판독 소유 범위만 선등록: D07 [#8270886599](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270886599) #1770 인계 뒤, K08 [#8270906374](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270906374) 기존 2031bfbe HOLD 및 권위·K07 파일 조율 이후, E07 [#8270917530](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270917530) #1753/#1746 병합·인계 뒤, K07 [#8270920187](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270920187) #1764 통합 뒤, E11 [#8270921581](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270921581) #1758→#1771 통합/인계 뒤, D17 [#8270964058](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270964058) 현재 파일 소유·D07/D08 및 다른 Web 작업과 충돌 재확인 뒤.
+- L09 [724분 급이 공백/내부 723경계](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270959769) 실제 공개 Core 추가 자연 관측만 기록. 기존 격리 선택·권위 및 HOLD 유지, 새 정책 승인·구현·등록 없음. S03 제어 fixture·C14 제어 파일 및 별도 관리자 설정은 변경하지 않음. 6건 등록은 각각 실제 원인·선행조건·소유권이 연결된 준비이며 가동 및 신규 구현 상태가 아님; 정확 정식 main 반영과 담당 인계 이후 착수. 제품 인수 및 분모 172/152/127/24 변경 없음. #1179 마지막 확인 8270964058.
+
 ## 2027-01-01 11:01 KST — C14 실행 재개·L08 main 병합
 
 - [#1768](https://github.com/sjLim91/lifelens-ue/pull/1768) 문서 main 7ca93df8에서 [정확한 head 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/53071708108/job/164340491695) 및 main Preflight/Source Health 통과. [#1179 재개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270672005): 기존 여섯 담당 재배정. S03 보강 등록은 테스트 fixture 정비 전 보류; 관리자 정책 전반의 강제 여부와 개별 PR의 통과를 구분한다.
