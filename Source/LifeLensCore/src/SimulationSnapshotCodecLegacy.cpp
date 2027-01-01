@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <limits>
 #include <sstream>
@@ -138,7 +139,7 @@ public:
         std::uint64_t bits=0;
         if(!u64(bits)) return false;
         std::memcpy(&value,&bits,sizeof(bits));
-        return true;
+        return std::isfinite(value);
     }
 
     bool string(std::string& value)
