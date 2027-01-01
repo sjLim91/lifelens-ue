@@ -321,6 +321,12 @@ struct ResourceNode {
         if(requested<=0 || quantity<=0 || efficiency<=0.0) return 0;
         const int capacity=std::max(1,static_cast<int>(static_cast<double>(requested)*std::max(0.1,efficiency)));
         const int taken=std::min(quantity,capacity);
+        // Normal non-water Gather must be creditable before changing the
+        // source or its trees. Use the existing signed selection boundary,
+        // including quality-split stock; this is not a carrying-capacity rule.
+        if(material!=MaterialKind::Water
+           && !canRepresentCivilizationStockSelection(
+               destination,ItemKind::RawMaterial,material,taken,false)) return 0;
         ensureTrees();
         int left=taken;
         for(auto& tree:trees){

@@ -3461,10 +3461,12 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
             // ecology update (including the minute of materialization).
             // Stamp the committed felling with the actual Core action time;
             // failed/remote/depleted sources retain their prior state.
-            if(node->material==MaterialKind::Wood && node->quantity>0)
-                node->ecologyMinute=world.minute;
+            const bool stampsWoodMinute=node->material==MaterialKind::Wood && node->quantity>0;
+            const int previousEcologyMinute=node->ecologyMinute;
+            if(stampsWoodMinute) node->ecologyMinute=world.minute;
             result.event=gatherResource(self.civilization,*node,std::max(1,decision.quantity));
             result.executed=result.event.quantity>0;
+            if(stampsWoodMinute && !result.executed) node->ecologyMinute=previousEcologyMinute;
             result.success=result.executed;
             if(result.executed) self.civilization.gatheringSkill=clampCivilization01(self.civilization.gatheringSkill+0.0015*static_cast<double>(result.event.quantity));
             return result;
