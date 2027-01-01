@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 11:29 KST — K09
+
+[배정](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8271138658) · [#1775](https://github.com/sjLim91/lifelens-ue/pull/1775) · 장부 K09의 1·7·30일 실제 시간·소비 분리 검증부터 재개. 인수 전.
+
 ## 2027-01-01 11:18 KST — 공개 확인·6개 독립 후속 사전등록
 
 - [L08 #1763 공개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270783280): main46540cde/Core46540cde/Pages9ec02c4c, [실제 외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/53073353670/job/164345770153) 핀·공개 PASS, main Core/365 53073001676 진행 중(11:17 확인), 후보 검증·공개 실행·전체 인수를 구분.
