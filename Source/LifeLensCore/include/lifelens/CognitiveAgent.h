@@ -302,6 +302,11 @@ struct CognitiveMemoryCandidate {
     std::string_view what;
     std::string_view where;
     const std::vector<std::string>* tags=nullptr;
+    // Deterministic tie-breaker (personal memory order). Simultaneous
+    // perceptions otherwise tie on every sort key below and an unstable
+    // std::sort permutes them differently in libstdc++ vs libc++, changing
+    // both order and bounded top-N membership of identical Core state.
+    std::size_t order=0;
 };
 
 inline CognitiveRequest buildCognitiveRequest(
@@ -344,6 +349,7 @@ inline CognitiveRequest buildCognitiveRequest(
         evidence.what=memory.what;
         evidence.where=memory.where;
         evidence.tags=&memory.tags;
+        evidence.order=memories.size();
         memories.push_back(std::move(evidence));
     }
     std::sort(memories.begin(),memories.end(),
@@ -351,7 +357,8 @@ inline CognitiveRequest buildCognitiveRequest(
             if(a.recallScore!=b.recallScore) return a.recallScore>b.recallScore;
             if(a.minute!=b.minute) return a.minute>b.minute;
             if(a.who!=b.who) return a.who<b.who;
-            return a.what<b.what;
+            if(a.what!=b.what) return a.what<b.what;
+            return a.order<b.order;
         });
     // Reserve one of the existing bounded slots for the resident's MOST
     // RECENT firsthand outcome. Merely keeping any high-recall old outcome
