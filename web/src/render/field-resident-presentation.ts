@@ -211,6 +211,8 @@ function fieldTendHeading(
 interface MotionMemory {
   path?:Crossing & {heading?:FieldFacing};
   coreSample?:CoreMotionSample;
+  observedGridMinute?:number;
+  recordAction?:{token:string;started:number};
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
   woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
   observedCargoKey?:string;observedCargoMotion?:string;observedCargoMinute?:number;
@@ -231,6 +233,38 @@ export class FieldResidentMotion {
     // Repainting the same Core minute is not a second stationary observation.
     const fresh=prev!==undefined&&finite(nowMs)&&nowMs>=prev.lastSeenAt
       &&nowMs-prev.lastSeenAt<=5000;
+    // A local experiment has no target grid to stop the preceding gait.
+    // Require two consecutive Core observations of the same exact cell:
+    // interpolation, repeated painting, a gap or the arrival step is not that evidence.
+    const observedGridMinute=validPosition&&r.alive===true&&r.hasPosition===true
+      &&isPositiveU64(r.id)&&Number.isSafeInteger(worldMinute)&&worldMinute!==undefined
+      &&worldMinute>=0&&Number.isSafeInteger(x)&&Number.isSafeInteger(y)&&r.gridX===x&&r.gridY===y
+      ?worldMinute:undefined;
+    const stationaryObservedCell=fresh&&observedGridMinute!==undefined
+      &&prev?.observedGridMinute!==undefined&&observedGridMinute===prev.observedGridMinute+1
+      &&prev.x===x&&prev.y===y;
+    const stationaryFriction=stationaryObservedCell&&p?.kind==='Civilization'&&p.active===true&&p.phase==='Interacting'
+      &&p.civilizationIntent==='Experiment'&&p.civilizationExperiment==='FrictionWood'
+      &&p.civilizationTechnique==='FireMaking'&&p.civilizationMaterial==='Wood'
+      &&p.civilizationItem==='RawMaterial'&&p.civilizationQuantity===0
+      &&isPositiveU64(p.contextActionToken)&&typeof p.durationTicks==='number'
+      &&Number.isSafeInteger(p.durationTicks)&&p.durationTicks>0
+      &&typeof p.issuedMinute==='number'&&Number.isSafeInteger(p.issuedMinute)
+      &&p.issuedMinute>=0&&observedGridMinute!==undefined&&p.issuedMinute<=observedGridMinute
+      &&p.hasTargetGrid===false&&p.hasObjectTarget===false&&p.facilityAction==='None'
+      &&p.facilityId==='0'&&p.objectId==='0'&&p.targetResidentId==='0'
+      &&p.civilizationResourceNode==='0'&&p.civilizationStorage==='0'&&p.artifactTool===null;
+    // The same stationary evidence may end a stale gait for a live ignition,
+    // but only when the actual unlit, fueled FirePit/target still agrees with
+    // the current Core observation. Reuse the existing contact authority.
+    const stationaryIgnite=stationaryObservedCell&&p?.facilityAction==='Ignite'
+      &&observedGridMinute!==undefined&&world?.minute===observedGridMinute
+      &&Number.isSafeInteger(p.durationTicks)&&Number.isSafeInteger(p.issuedMinute)
+      &&Number.isSafeInteger(p.targetGridX)&&Number.isSafeInteger(p.targetGridY)
+      &&p.hasObjectTarget===false&&p.objectId==='0'&&p.targetResidentId==='0'
+      &&p.civilizationResourceNode==='0'&&p.civilizationStorage==='0'&&p.artifactTool===null
+      &&p.civilizationQuantity===0&&p.civilizationItem==='RawMaterial'
+      &&fieldIgniteHeading(r,x,y,world,worldMinute)!==null;
     const actorAssistToken=p?.kind==='Parenting'&&p.parentingAction==='ToiletAssist'
       &&p.active===true&&p.phase==='Interacting'&&isPositiveU64(p.contextActionToken)
       ?p.contextActionToken:undefined;
@@ -351,14 +385,14 @@ export class FieldResidentMotion {
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
       if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
-      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact||stationaryAssist){
+      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact||stationaryAssist||stationaryFriction||stationaryIgnite){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
         observedCargoMotion=undefined;
       }
-      this.positions.set(r.id,{x,y,facing,path:Number.isFinite(movementAt)?path:undefined,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample,
+      this.positions.set(r.id,{x,y,facing,path:Number.isFinite(movementAt)?path:undefined,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample,observedGridMinute,
         observedCargoKey,observedCargoMotion,observedCargoMinute});
     }
     const recentMove=validPosition&&r.hasPosition!==false
@@ -384,9 +418,20 @@ export class FieldResidentMotion {
     if(prey&&action.pose==='huntWatch')facing=fieldHeading(prey.gridX-x,prey.gridY-y)??facing;
     if(target&&['talk','teach','care'].includes(action.pose))
       facing=fieldHeading(target.x-x,target.y-y)??facing;
-    const phaseTime=action.pose==='wash'&&washObservedAt!==undefined?nowMs-washObservedAt:nowMs;
+    let phaseTime=action.pose==='wash'&&washObservedAt!==undefined?nowMs-washObservedAt:nowMs;
+    if((action.pose==='readRecord'||action.pose==='craft'&&p?.civilizationExperiment==='RecordArtifact')&&p?.contextActionToken){
+      const memory=this.positions.get(r.id);
+      if(memory){
+        const started=fresh&&prev?.recordAction?.token===p.contextActionToken
+          ?prev.recordAction.started:nowMs;
+        memory.recordAction={token:p.contextActionToken,started};
+        phaseTime=nowMs-started;
+      }
+    }
     if(action.pose!=='idle') return {
       facing,pose:action.pose,
+      // The old non-rig painter continues its original idle breathing cycle.
+      ...(action.pose==='readRecord'?{breath:(nowMs%3400)/3400}:{}),
       // Repeating motion is presentation only, and exists exclusively while
       // the Core is actively reporting that exact interaction.
       step:action.pose!=='restLow'&&phaseTime>=0?(phaseTime%actionDuration[action.pose])/actionDuration[action.pose]:0,
@@ -422,13 +467,13 @@ const path=(ctx:CanvasRenderingContext2D,points:ReadonlyArray<readonly [number,n
  */
 const actionDuration:Record<FieldInteractionPose,number>={
   idle:3200,sleep:3600,drink:1850,eat:1450,wash:1150,craft:1650,
-  build:1200,work:1400,tend:1750,gather:1650,talk:2450,teach:2200,care:2300,huntWatch:2800,restLow:0,
+  build:1200,work:1400,tend:1750,gather:1650,talk:2450,teach:2200,care:2300,huntWatch:2800,restLow:0,readRecord:2650,
 };
 const residentFrames:Record<FieldActionPose,readonly number[]>={
   idle:[4], walk:[0,1,2,3], gather:[4,5,6,6,7,5], tend:[5,6,7,6],
   work:[5,7,20,21,20,5], build:[20,21,22,22,23,20], craft:[16,17,18,19,19,17],
   eat:[4,8,9,9,8], drink:[12,13,14,14,15,4], wash:[5,8,10,10,8], sleep:[11],
-  talk:[4],teach:[4],care:[4],huntWatch:[4],restLow:[4],
+  talk:[4],teach:[4],care:[4],huntWatch:[4],restLow:[4],readRecord:[4],
 };
 
 type FieldResidentSleepPaint = 'prone' | 'ground-only';
@@ -439,6 +484,8 @@ export function drawFieldResident(
   r:Resident,x:number,y:number,width:number,height:number,
   frame:FieldResidentFrame,art?:FieldSpritePainter,
 ):FieldResidentSleepPaint|undefined {
+  // Older painters have no study rig; do not substitute an unrelated action.
+  if(frame.pose==='readRecord'&&!(art?.rigResidentsEnabled&&art.drawRigResident))frame={...frame,pose:'idle',step:0};
   if(frame.pose==='walk'&&frame.displayFacing)frame={...frame,facing:frame.displayFacing};
   const a=fieldResidentPalette(r);
   const back=frame.facing==='N'||frame.facing==='NE'||frame.facing==='NW';
@@ -477,11 +524,11 @@ export function drawFieldResident(
     const female=r.sex==='Female';
     ctx.save();
     if(left)ctx.scale(-1,1); // The rig sheets contain all eight headings.
-    const stance=frame.pose==='huntWatch'||frame.pose==='restLow'?frame.pose:undefined;
+    const stance=frame.pose==='huntWatch'||frame.pose==='restLow'||frame.pose==='readRecord'?frame.pose:undefined;
     const phase=frame.pose==='idle'?((frame.breath??0)+fieldVisualUnit(r.id,0,0,117))%1:frame.step;
     let grip:[number,number]|undefined;
     const painted=art.drawRigResident(ctx,female,wrapped,frame.facing,
-      frame.pose==='huntWatch'||frame.pose==='restLow'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
+      frame.pose==='huntWatch'||frame.pose==='restLow'||frame.pose==='readRecord'?'idle':frame.pose,phase,100*a.build,153,lifeStage,
       frame.pose==='gather'?r.presentation?.civilizationMaterial:undefined,a,{
         ...fieldFigureCondition(r),track:frame.track,gesture:gestureFor(frame.pose,r.presentation),stance,carry:frame.woodCargo||frame.plantFoodCargo,
         grip:frame.tool||frame.woodCargo||frame.plantFoodCargo?([u,v])=>{grip=[left?-u:u,v];}:undefined,

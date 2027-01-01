@@ -8,6 +8,52 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     fieldCanopyCoversResident,fieldStackedCanopyOpacity,fieldSpriteVisualOcclusion,fieldVisualUnit}=source('render/field-scene-clarity.ts');
   const {paintFieldWorld,FieldObserverRenderer}=source('render/field-observer-renderer.ts');
   const {FIELD_SPRITES}=source('render/field-asset-atlas.ts');
+
+  test('G04/G08 SVG physical facility fallback keeps its actual visible contact without changing normal art',()=>{
+    const {FieldSpriteAtlas}=source('render/field-asset-atlas.ts');
+    const previousDocument=globalThis.document,previousImage=globalThis.Image;
+    delete globalThis.Image;
+    let reads=0;
+    const pixels=new Uint8ClampedArray(100*80*4);
+    for(let y=20;y<76;y++)for(let x=8;x<90;x++)pixels[(y*100+x)*4+3]=255;
+    globalThis.document={createElement:()=>({getContext:()=>({
+      drawImage(){},getImageData(){reads++;return {data:pixels};},
+    })})};
+    try{
+      const atlas=new FieldSpriteAtlas(()=>{});
+      const calls=[],ctx={drawImage:(...args)=>calls.push(args)};
+      const physical=['hut','fire','workbench','store','sleeping','furnace','farm','site'];
+      for(const name of physical){
+        const asset=name==='store'?'storage-shell-authored':name;
+        const image={src:'http://local/field/'+asset+'.svg',complete:true,naturalWidth:100,naturalHeight:80};
+        atlas.images.set(name,image);
+        assert(atlas.draw(ctx,name,20,30,120,100));
+        assert(atlas.draw(ctx,name,20,30,120,100));
+        const [_bitmap,sx,sy,sw,sh,x,y,w,h]=calls.at(-1);
+        assert.deepEqual([sx,sy,sw,sh],[8,20,82,56],name);
+        assert.ok(Math.abs(x+w/2-80)<1e-9,name);
+        assert.ok(Math.abs(y+h-130)<1e-9,name);
+        assert.ok(w>=98.4&&h>=70&&w<=120&&h<=100,name);
+        assert.ok(Math.abs(w/h-98.4/70)<1e-9,name);
+        atlas.images.set(name,{...image,src:'http://local/field/'+asset+'.webp'});
+        assert(atlas.draw(ctx,name,20,30,120,100));
+        assert.deepEqual(calls.at(-1).slice(-4),[20,30,120,100],name);
+      }
+      assert.equal(reads,8,'physical facility bounds measured only upon actual fallback');
+      // The authored unlit furnace is already trimmed, and the flag is not a
+      // physical facility; these supported paths and the citizen stay unchanged.
+      for(const name of ['furnace-off','flag','citizen_m']){
+        atlas.images.set(name,{src:'http://local/field/'+name+'.svg',complete:true,naturalWidth:100,naturalHeight:80});
+        assert(atlas.draw(ctx,name,20,30,120,100));
+        assert.deepEqual(calls.at(-1).slice(1),[20,30,120,100],name);
+      }
+      assert.equal(reads,8);
+      atlas.dispose();
+    }finally{
+      if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;
+      if(previousImage===undefined)delete globalThis.Image;else globalThis.Image=previousImage;
+    }
+  });
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
   const physical=['PrimitiveStorage','WorkSurface','SleepingPlace','FirePit',
     'Furnace','CultivatedPlot','Shelter'];
@@ -154,7 +200,7 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     const empty=facility('CultivatedPlot','field');
     const planted={...empty,cropPlanted:true,cropGrowth01:.45};
     assert.equal(fieldFacilityArt(empty).groundMark,'BareCultivatedPlot');
-    assert.deepEqual(fieldFacilityArt(planted),{sprite:'farm',size:.34,clearance:.18});
+    assert.deepEqual(fieldFacilityArt(planted),{sprite:'farm',size:.34,clearance:.18,cropVisualStage:'developing'});
     const absent={...empty};
     delete absent.cropPlanted;
     for(const trace of [absent,{...empty,cropPlanted:null},{...empty,cropPlanted:'false'},
@@ -198,6 +244,96 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     }
     assert.equal(fieldFacilityArt({...seeded,active:false}).groundMark,'Unknown');
     assert.equal(fieldFacilityArt({...seeded,state:'Ruined'}).groundMark,'Ruined');
+  });
+
+  test('D14 known positive observed crop growth selects only the bounded visual stages',()=>{
+    const {fieldBuilding}=source('render/field-architecture.ts');
+    const planted=facility('CultivatedPlot','actual-growth',16,16,{cropPlanted:true});
+    const original={sheet:'land',rect:[24,52,337,253],height:1.04};
+    const staged=[ [.000001,'young'], [.081469,'young'], [.1,'young'], [.100001,'sprout'], [.182401,'sprout'], [.35,'sprout'], [.350001,'developing'], [.471852,'developing'], [.749999,'developing'] ];
+    for(const [cropGrowth01,cropVisualStage] of staged){
+      const trace={...planted,cropGrowth01};
+      const art=fieldFacilityArt(trace);
+      assert.equal(art.cropVisualStage,cropVisualStage,String(cropGrowth01));
+      assert.deepEqual(fieldBuilding(art),{...original,cropVisualStage});
+      assert.deepEqual(fieldCoreClearances(terrain([trace]),[],{available:false},new ResidentContinuity()),fieldCoreClearances(terrain([{...trace,cropGrowth01:1}]),[],{available:false},new ResidentContinuity()));
+    }
+    for(const cropGrowth01 of [-1,NaN,Infinity,undefined,null,'0.2',.75,1,2]){
+      assert.deepEqual(fieldBuilding(fieldFacilityArt({...planted,cropGrowth01})),original);
+    }
+    for(const cropHarvestUnits of [undefined,null,NaN,Infinity,-1,1,7,'0']){
+      assert.deepEqual(fieldBuilding(fieldFacilityArt({...planted,cropGrowth01:.2,cropHarvestUnits})),original);
+    }
+    const early={...planted,cropGrowth01:.2};
+    for(const more of [{cropPlanted:false},{cropPlanted:undefined},{active:false},{active:undefined},{state:'Ruined'},{state:'Planned'},{state:'UnderConstruction'},{facilityKind:'Shelter'}]){
+      assert.equal(fieldFacilityArt({...early,...more}).cropVisualStage,undefined);
+    }
+    assert.deepEqual(fieldBuilding(fieldFacilityArt(planted)),{sheet:'land',rect:[406,54,341,252],height:1.04});
+    const display=(trace,authored)=>makeScene(terrain([trace]),null,{available:false},{authored,width:390,height:844});
+    const mature={...early,cropGrowth01:1};
+    for(const authored of [true,false]){
+      const a=display(early,authored),b=display(mature,authored);
+      assert.deepEqual(a.result.markers,b.result.markers);
+      assert.deepEqual(a.buildingDraws,b.buildingDraws);
+      assert.deepEqual(a.sprites,b.sprites);
+    }
+  });
+
+  test('D14 precomputed native stage imagery is demand-only, bounded and retains original shadow and fallback',()=>{
+    const {FieldSpriteAtlas,FIELD_CROP_STAGE_ASSETS}=source('render/field-asset-atlas.ts');
+    assert.deepEqual(FIELD_CROP_STAGE_ASSETS,{young:'dwell-land-crop-young.png',sprout:'dwell-land-crop-sprout.png',developing:'dwell-land-crop-developing.png'});
+    const beforeDocument=globalThis.document,beforeImage=globalThis.Image;
+    const allocations=[];
+    class FakeImage {
+      constructor(){this.complete=false;this.naturalWidth=0;this.naturalHeight=0;allocations.push(this);}
+      set src(url){this.url=url;}
+      get src(){return this.url;}
+      load(w,h){this.complete=true;this.naturalWidth=w;this.naturalHeight=h;this.onload?.();}
+      fail(){this.complete=true;this.onerror?.();}
+    }
+    globalThis.document={baseURI:'http://local/'};globalThis.Image=FakeImage;
+    try{
+      let ready=0;const atlas=new FieldSpriteAtlas(()=>ready++);
+      const original={sheet:'land',rect:[24,52,337,253],height:1.04};
+      const early={...original,cropVisualStage:'young'};
+      // Base sheet and one proved stage load concurrently. Base unavailable
+      // still uses the existing fallback, even if the stage finishes first.
+      assert.equal(atlas.building(early),undefined);
+      assert.equal(atlas.building(early),undefined);
+      assert.deepEqual(allocations.map(i=>i.src),['http://local/field/dwell-land.webp','http://local/field/dwell-land-crop-young.png']);
+      const [image,young]=allocations;young.load(337,253);
+      assert.equal(atlas.building(early),undefined);
+      image.load(768,768);
+      const rendered=atlas.building(early);
+      assert.equal(rendered.image,young);assert.deepEqual(rendered.rect,[0,0,337,253]);
+      assert.deepEqual(rendered.shadowSource,{image,rect:original.rect});assert.equal(rendered.height,original.height);
+      assert.deepEqual(atlas.building(original),{...original,image});
+      for(const unsupported of [{...original,cropVisualStage:'invalid'}, {...original,rect:[406,54,341,252],cropVisualStage:'young'}]){
+        assert.deepEqual(atlas.building(unsupported),{...unsupported,image});
+      }
+      assert.equal(allocations.length,2);
+      const middle={...original,cropVisualStage:'sprout'};
+      assert.deepEqual(atlas.building(middle),{...middle,image});
+      assert.deepEqual(atlas.building(middle),{...middle,image});
+      const bad=allocations.at(-1);bad.load(336,253); // corrupt/unsupported dimensions
+      assert.deepEqual(atlas.building(middle),{...middle,image});assert.equal(atlas.cropStages.get('sprout'),null);
+      const late={...original,cropVisualStage:'developing'};
+      assert.deepEqual(atlas.building(late),{...late,image});
+      const failed=allocations.at(-1);failed.fail();
+      assert.deepEqual(atlas.building(late),{...late,image});assert.equal(atlas.cropStages.get('developing'),null);
+      assert.equal(allocations.length,4);assert.equal(atlas.cropStages.size,3);assert.equal(ready,2);
+      atlas.dispose();assert.equal(atlas.cropStages.size,0);assert.equal(young.onload,null);assert.equal(young.onerror,null);
+      const pending=new FieldSpriteAtlas(()=>assert.fail('disposed stage notified'));
+      pending.buildings.set('land',image);pending.building(early);const waiting=allocations.at(-1);
+      pending.dispose();assert.equal(waiting.onload,null);assert.equal(waiting.onerror,null);waiting.load(337,253);
+      assert.equal(pending.cropStages.size,0);
+      const invalidBase=new FieldSpriteAtlas(()=>{});invalidBase.buildings.set('land',{complete:true,naturalWidth:0,naturalHeight:0});
+      const count=allocations.length;assert.equal(invalidBase.building(early),undefined);assert.equal(allocations.length,count);
+      invalidBase.dispose();
+    }finally{
+      if(beforeDocument===undefined)delete globalThis.document;else globalThis.document=beforeDocument;
+      if(beforeImage===undefined)delete globalThis.Image;else globalThis.Image=beforeImage;
+    }
   });
 
   test('G06 newly sown art preserves the existing farm pick width, ground contact and other trace fallback',()=>{

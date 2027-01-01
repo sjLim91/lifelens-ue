@@ -3,7 +3,7 @@ import type { HumanTracesWindowPayload, TerrainChunk, TerrainWindow } from './co
 type TerrainRead = (x: number, y: number, radius: number) => TerrainWindow;
 type DynamicRead = (x: number, y: number, radius: number) => HumanTracesWindowPayload;
 
-/** Reuse only exact Core data on a one-chunk cardinal move; never interpolate. */
+/** Reuse only exact Core data on a one-chunk horizontal, vertical or diagonal move; never interpolate. */
 export function readAdjacentTerrainWindow(
   old: TerrainWindow | null,
   x: number,
@@ -17,7 +17,7 @@ export function readAdjacentTerrainWindow(
     || !Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return null;
   const dx = x - old.centerChunkX;
   const dy = y - old.centerChunkY;
-  if (Math.abs(dx) + Math.abs(dy) !== 1 || !Number.isInteger(dx) || !Number.isInteger(dy)) return null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1 || !Number.isInteger(dx) || !Number.isInteger(dy)) return null;
 
   const span = 2 * radius + 1;
   if (!Array.isArray(old.chunks) || old.chunks.length !== span * span) return null;
@@ -27,33 +27,28 @@ export function readAdjacentTerrainWindow(
       || c.y !== old.centerChunkY - radius + Math.floor(i / span)) return null;
   }
 
-  const edge: TerrainChunk[] = [];
-  // Only the incoming row/column is missing. Radius-1 requests serialize a
-  // 3×3 square (including elevation samples) to retain only its center line.
-  for (let offset = 0; offset < span; offset++) {
-    const cx = dx ? x + dx * radius : x - radius + offset;
-    const cy = dy ? y + dy * radius : y - radius + offset;
-    const strip = readTerrain(cx, cy, 0);
-    if (strip?.available !== true || strip.worldSeed !== old.worldSeed
-      || strip.centerChunkX !== cx || strip.centerChunkY !== cy
-      || strip.radiusChunks !== 0 || !Array.isArray(strip.chunks) || strip.chunks.length !== 1) return null;
-    const c = strip.chunks[0];
-    if (c?.x !== cx || c.y !== cy) return null;
-    edge.push(c);
+  const chunks: TerrainChunk[] = [];
+  // Traverse the new window once. A diagonal entry adds one row and one
+  // column; their shared corner is one physical chunk, never a second read.
+  for (let row = 0; row < span; row++) {
+    for (let col = 0; col < span; col++) {
+      const srcCol = col + dx, srcRow = row + dy;
+      if (srcCol >= 0 && srcCol < span && srcRow >= 0 && srcRow < span) {
+        chunks.push(old.chunks[srcRow * span + srcCol]); continue;
+      }
+      const cx = x - radius + col, cy = y - radius + row;
+      const part = readTerrain(cx, cy, 0);
+      if (part?.available !== true || part.worldSeed !== old.worldSeed
+        || part.centerChunkX !== cx || part.centerChunkY !== cy || part.radiusChunks !== 0
+        || !Array.isArray(part.chunks) || part.chunks.length !== 1) return null;
+      const c = part.chunks[0];
+      if (c?.x !== cx || c.y !== cy) return null;
+      chunks.push(c);
+    }
   }
   const dynamic = readDynamics(x, y, radius);
   if (dynamic?.available !== true || dynamic.centerChunkX !== x || dynamic.centerChunkY !== y
     || dynamic.radiusChunks !== radius || !dynamic.humanTraces || !dynamic.wildlife) return null;
-
-  const chunks: TerrainChunk[] = [];
-  for (let row = 0; row < span; row++) {
-    for (let col = 0; col < span; col++) {
-      const srcCol = col + dx;
-      const srcRow = row + dy;
-      const outside = srcCol < 0 || srcCol >= span || srcRow < 0 || srcRow >= span;
-      chunks.push(outside ? edge[dx ? row : col] : old.chunks[srcRow * span + srcCol]);
-    }
-  }
   return { available: true, centerChunkX: x, centerChunkY: y, radiusChunks: radius,
     worldSeed: old.worldSeed, chunks, humanTraces: dynamic.humanTraces, wildlife: dynamic.wildlife };
 }

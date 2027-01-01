@@ -3,7 +3,8 @@ import { reservedConsumptionStage } from '../render/field-resident-actions';
 import { residentActionCue } from '../render/resident-action-context';
 import { hasSettledPortableRepair } from '../render/resident-portable-repair';
 import { formatActivity } from './observer-format';
-import { isGatheringPlantFood } from './resident-experiences';
+import { formatMaterial } from '../localization/korean';
+import { isGatheringPlantFood, settledResidentGatherReceipt } from './resident-experiences';
 
 export function residentStatusText(
   resident: Resident,
@@ -35,6 +36,11 @@ export function residentStatusText(
     : undefined;
   const cue = residentActionCue(resident, residents, false, site);
   if (cue) return cue.text;
+  if (resident.alive === true && directive?.active === true && directive.kind === 'Civilization'
+    && directive.civilizationIntent === 'Gather' && directive.contextActionToken === '0') {
+    const receipt = settledResidentGatherReceipt(resident);
+    return receipt ? `${formatMaterial(receipt.material)} 채집 완료` : '채집 결과 미확인';
+  }
   // Full detail uses Idle while the compact runtime retains Craft after
   // settlement. Both describe the same paid, tokenless repair presentation.
   if (directive && (resident.activityLabel === 'Idle' || resident.activityLabel === 'Craft')

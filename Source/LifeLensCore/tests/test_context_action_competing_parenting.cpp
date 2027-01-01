@@ -147,6 +147,82 @@ static int checkNursingAtCurrentCell(){
     CHECK(issued.runtime.at(caregiver).pendingContext.parentingAction==ParentingAction::Feed);
     CHECK(issued.runtime.at(caregiver).pendingContext.parentingTarget==infant.id);
     issued.world.externalPhysicalExecution=false;
+    // Expiry retires this actually issued Feed, not a different physical trip.
+    // Only navigation ownership varies; no nurse time, food or water is awarded.
+    for(int mode: {0,1,2}) for(int owner: {0,1,2,3,4,5}){
+        auto fixture=issued;
+        auto& r=fixture.runtime.at(caregiver);
+        const GridPos oldCell={contact.x+3,contact.y};
+        const GridPos childCell={contact.x+2,contact.y};
+        const GridPos otherCell={contact.x,contact.y+3};
+        fixture.runtime.at(infant.id).pos=childCell;
+        r.pendingContext.hasSpatialTarget=true;r.pendingContext.targetPos=oldCell;
+        r.navigationTarget=owner==0?oldCell:(owner==1?childCell:(owner==2?otherCell:oldCell));
+        r.navigationArrivalRadius=owner==3?0:1;
+        r.navigationHasTarget=true;r.navigationRoute={{contact.x,contact.y+1}};
+        if(owner==4){r.goal=Goal::Drink;r.plan={{ActionType::EmergencyUse,0,3}};r.actionIndex=0;}
+        if(owner==5){
+            PrimitiveSanitationSite site;
+            site.id=7991;site.kind=PrimitiveSanitationSiteKind::DugPit;
+            site.pos=childCell;site.active=true;site.establishedBy=caregiver;
+            site.improvementWork=DugSanitationPitWorkRequired;site.improvedBy=caregiver;
+            site.establishedMinute=480;site.improvedMinute=480;
+            fixture.world.primitiveSanitationSites.push_back(site);
+            r.dependentEscort={infant.id,oldCell,site.id,r.pendingContext.issuedMinute,true};
+            fixture.runtime.at(infant.id).pos=r.pos;
+        }
+        fixture.world.minute=r.pendingContext.issuedMinute+contextActionTimeoutMinutes(r.pendingContext.kind);
+        fixture.world.externalPhysicalExecution=mode!=0;
+        std::vector<std::uint8_t> input;
+        SimulationStateSnapshot restored;
+        std::string error;
+        if(owner==5){
+            // The persistence contract cannot admit a Feed for a caregiver
+            // who already owns a sanitation escort. Do not invent a live case.
+            CHECK(!encodeSimulationSnapshot(fixture,input,&error));
+            CHECK(error=="invalid dependent escort state");
+            continue;
+        }
+        CHECK(encodeSimulationSnapshot(fixture,input,&error));
+        CHECK(decodeSimulationSnapshot(input,restored,&error));
+        Simulation replay(20202,0,4);
+        CHECK(replay.restoreSnapshot(restored,&error));
+        replay.setExternalPhysicalExecution(mode!=0); // Host execution mode is not save data.
+        const auto thirstBefore=findCharacter(replay,infant.id)->needs.thirst;
+        const auto foodsBefore=findCharacter(replay,caregiver)->civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood);
+
+        int paid=0;
+        replay.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+            if(e.token==token&&e.actor==caregiver&&e.code==CoreContextOutcomeCode::ParentingPerformed)++paid;
+        });
+        if(mode==2)CHECK(!replay.completeExternalContextAction(caregiver,token,otherCell));
+        else replay.step();
+        const auto snap=replay.captureSnapshot();
+        const auto& out=snap.runtime.at(caregiver);
+        CHECK(!out.pendingContext.active() && paid==0);
+        CHECK(findCharacter(replay,infant.id)->needs.thirst>=thirstBefore);
+        CHECK(findCharacter(replay,caregiver)->civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==foodsBefore);
+        const bool independent=owner>=2;
+        if(out.navigationHasTarget!=independent)std::cerr<<"Feed expiry mode="<<mode<<" owner="<<owner<<" target="<<out.navigationHasTarget<<" expected="<<independent<<"\n";
+        CHECK(out.navigationHasTarget==independent);
+        CHECK(sameGridPos(out.pos,r.pos) &&sameGridPos(snap.runtime.at(infant.id).pos,childCell));
+        CHECK(out.navigationRoute.size()==(independent?1U:0U));
+        if(independent){
+            CHECK(sameGridPos(out.navigationTarget,r.navigationTarget));
+            CHECK(out.navigationArrivalRadius==r.navigationArrivalRadius);
+            CHECK(sameGridPos(out.navigationRoute.front(),r.navigationRoute.front()));
+        }
+        if(owner==4)CHECK(out.goal==Goal::Drink &&out.plan.size()==1 &&out.plan.front().type==ActionType::EmergencyUse);
+        CHECK(!replay.completeExternalContextAction(caregiver,token,otherCell));
+        std::vector<std::uint8_t> saved,left,right;
+        CHECK(encodeSimulationSnapshot(snap,saved,&error));
+        CHECK(decodeSimulationSnapshot(saved,restored,&error));
+        Simulation rejoined(20202,0,4); CHECK(rejoined.restoreSnapshot(restored,&error));
+        rejoined.setExternalPhysicalExecution(mode!=0);
+        replay.step();rejoined.step();
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),left,&error));
+        CHECK(encodeSimulationSnapshot(rejoined.captureSnapshot(),right,&error) &&left==right);
+    }
     std::vector<std::uint8_t> controlResult;
     for(int lane:{0,1,2,3,4,5}){
         auto fixture=issued;
@@ -887,6 +963,19 @@ int main(){
         staleCare.runtime[escortParent].pos=sanitationTarget;
         staleCare.runtime[escortedChild.id].pos=sanitationTarget;
 
+        for(int offsite:{0,1}){
+            auto missingContact=staleCare;
+            auto& displaced=missingContact.runtime.at(offsite==0?escortParent:escortedChild.id);
+            displaced.pos={sanitationTarget.x+1,sanitationTarget.y};
+            Simulation attempt(50505);CHECK(attempt.restoreSnapshot(missingContact));
+            attempt.setExternalPhysicalExecution(true);
+            int negative=0;
+            attempt.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){
+                if(e.token==stalePending.token) ++negative;
+            });
+            CHECK(!attempt.completeExternalContextAction(escortParent,stalePending.token,sanitationTarget));
+            CHECK(negative==0);
+        }
         Simulation rejectedCare(50505);
         std::string rejectionError;
         CHECK(rejectedCare.restoreSnapshot(staleCare,&rejectionError));
@@ -901,8 +990,26 @@ int main(){
             rejectedChildBefore->development.attachment;
         const std::size_t residueBeforeRejectedAttempt=
             rejectedCare.world().environmentalResidues.all().size();
+        std::vector<CoreContextOutcomeEvent> rejected;
+        rejectedCare.onCoreContextOutcome([&](const CoreContextOutcomeEvent& e){ rejected.push_back(e); });
+        // A wrong token and an unarrived report are not lived care failures.
+        CHECK(!rejectedCare.completeExternalContextAction(escortParent,stalePending.token+1,sanitationTarget));
+        CHECK(!rejectedCare.completeExternalContextAction(
+            escortParent,stalePending.token,{sanitationTarget.x+8,sanitationTarget.y}));
+        CHECK(rejected.empty());
         CHECK(!rejectedCare.completeExternalContextAction(
             escortParent,stalePending.token,sanitationTarget));
+        CHECK(rejected.size()==1 &&rejected.front().token==stalePending.token
+              &&rejected.front().actor==escortParent &&rejected.front().target==escortedChild.id
+              &&rejected.front().code==CoreContextOutcomeCode::ParentingRejected);
+        CHECK(!rejectedCare.completeExternalContextAction(escortParent,stalePending.token,sanitationTarget));
+        CHECK(rejected.size()==1);
+        const auto& actorMemory=findCharacter(rejectedCare,escortParent)->memory.entries;
+        CHECK(std::count_if(actorMemory.begin(),actorMemory.end(),[&](const MemoryRecord& memory){
+            return memory.source==MemorySource::DirectWitness &&memory.sourceCharacter==escortParent
+                &&memory.who==escortedChild.id &&memory.where=="core-context-token:"+std::to_string(stalePending.token)
+                &&memory.tags==std::vector<std::string>{"action_experience","CoreContext:Parenting","failure"};
+        })==1);
         const Character* rejectedChildAfter=
             findCharacter(rejectedCare,escortedChild.id);
         CHECK(rejectedChildAfter!=nullptr);

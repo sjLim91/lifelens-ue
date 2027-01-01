@@ -1,4 +1,5 @@
 #include <iostream>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -6,6 +7,8 @@
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/ContextAction.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/CoreNavigation.h"
+#include "lifelens/ToolEffectiveness.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/SocialUtility.h"
 #include "lifelens/UtilityAI.h"
@@ -38,6 +41,103 @@ static void addFilledWaterContainers(Inventory& inventory,int quantity)
         quantity,
         0.5,
         1.0});
+}
+
+
+static int checkPortableWaterRepresentability()
+{
+    constexpr int cap=std::numeric_limits<int>::max();
+    enum class Boundary { Both, Water, Container, Split, SourceSplit, ExactLimit, Normal };
+    const auto countWide=[](const Inventory& inventory,ItemKind kind,MaterialKind material,bool any){
+        std::int64_t result=0;
+        for(const auto& item:inventory.stacks())
+            if(item.kind==kind && (any || item.material==material)) result+=item.quantity;
+        return result;
+    };
+    const auto pairCounts=[&](const Inventory& inventory){
+        return std::pair{countWide(inventory,ItemKind::SimpleContainer,MaterialKind::Unknown,true),
+            countWide(inventory,ItemKind::RawMaterial,MaterialKind::Water,false)};
+    };
+    const auto setCounts=[](Inventory& inventory,int containers,int water,double quality=0.5){
+        inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,containers,quality,1.0});
+        inventory.add({ItemKind::RawMaterial,MaterialKind::Water,water,quality,1.0});
+    };
+    for(const bool retrieve:{false,true}){
+        for(const auto boundary:{Boundary::Both,Boundary::Water,Boundary::Container,
+                Boundary::Split,Boundary::SourceSplit,Boundary::ExactLimit,Boundary::Normal}){
+            Simulation sim(42,0,4);
+            sim.setupNewGame();
+            auto state=sim.captureSnapshot();
+            auto& actor=state.world.characters.front();
+            actor.civilization.inventory=Inventory{};
+            StorageSite storage;
+            storage.id=770;
+            storage.pos=state.runtime.at(actor.id).pos;
+            Inventory& source=retrieve ? storage.inventory : actor.civilization.inventory;
+            Inventory& target=retrieve ? actor.civilization.inventory : storage.inventory;
+            if(boundary==Boundary::SourceSplit){
+                setCounts(source,cap,cap);
+                setCounts(source,1,1,0.75); // representable individual stacks, not aggregate
+            }else setCounts(source,3,3);
+            switch(boundary){
+                case Boundary::Both: setCounts(target,cap,cap); break;
+                case Boundary::Water: setCounts(target,cap-1,cap); break;
+                case Boundary::Container: setCounts(target,cap,cap-1); break;
+                case Boundary::Split:
+                    setCounts(target,cap-1,cap-1);
+                    setCounts(target,1,1,0.75);
+                    break;
+                case Boundary::ExactLimit: setCounts(target,cap-1,cap-1); break;
+                case Boundary::SourceSplit:
+                case Boundary::Normal: setCounts(target,2,2); break;
+            }
+            const auto fromBefore=pairCounts(source);
+            const auto toBefore=pairCounts(target);
+            state.world.storageSites={storage};
+            std::vector<std::uint8_t> supported;
+            std::string error;
+            CHECK(encodeSimulationSnapshot(state,supported,&error));
+            SimulationStateSnapshot decoded;
+            CHECK(decodeSimulationSnapshot(supported,decoded,&error));
+            CHECK(sim.restoreSnapshot(decoded,&error));
+            std::vector<std::uint8_t> before;
+            CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),before,&error));
+            CHECK(before==supported);
+
+            auto& world=sim.world();
+            auto& resident=world.characters.front();
+            auto& depot=world.storageSites.front();
+            CivilizationUtilityDecision transfer;
+            transfer.intent=retrieve ? CivilizationIntent::Retrieve : CivilizationIntent::Store;
+            transfer.storage=depot.id;
+            transfer.item=ItemKind::RawMaterial;
+            transfer.material=MaterialKind::Water;
+            transfer.quantity=1;
+            const auto result=executeCivilizationDecisionAtPosition(world,resident,transfer,depot.pos);
+            const bool allowed=boundary==Boundary::ExactLimit || boundary==Boundary::Normal;
+            const auto fromAfter=pairCounts(retrieve?depot.inventory:resident.civilization.inventory);
+            const auto toAfter=pairCounts(retrieve?resident.civilization.inventory:depot.inventory);
+            const std::int64_t paid=allowed ? 1 : 0;
+            std::cout<<"paired water "<<(retrieve?"retrieve":"store")<<" case="
+                <<static_cast<int>(boundary)<<" source="<<fromBefore.first<<"/"<<fromBefore.second
+                <<" target="<<toBefore.first<<"/"<<toBefore.second
+                <<" paid="<<result.event.quantity<<std::endl;
+            CHECK(result.success==allowed && result.executed==allowed);
+            CHECK(result.event.quantity==paid);
+            CHECK(fromAfter.first==fromBefore.first-paid && fromAfter.second==fromBefore.second-paid);
+            CHECK(toAfter.first==toBefore.first+paid && toAfter.second==toBefore.second+paid);
+            std::vector<std::uint8_t> after;
+            CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),after,&error));
+            if(!allowed) CHECK(after==before);
+            CHECK(decodeSimulationSnapshot(after,decoded,&error));
+            Simulation restored(1);
+            CHECK(restored.restoreSnapshot(decoded,&error));
+            std::vector<std::uint8_t> roundtrip;
+            CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),roundtrip,&error));
+            CHECK(roundtrip==after);
+        }
+    }
+    return 0;
 }
 
 static bool hasLiveWaterNode(const World& world)
@@ -174,8 +274,202 @@ static int checkEmergencyWaterSettlement()
     return 0;
 }
 
+
+static int checkReusableLowDurabilityVessels()
+{
+    // Retain precisely the selected ordinary vessel and its stale sibling.
+    for(const auto material:{MaterialKind::Water,MaterialKind::PlantFood}){
+        for(const double durability:{0.01,0.02,0.021,1.0}){
+            Inventory inventory;
+            inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,0.1,0.001});
+            inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,0.75,durability});
+            for(int use=0;use<3;++use){
+                GatherToolUseProfile profile;
+                CHECK(consumeGatherToolUse(inventory,material,&profile));
+                CHECK(profile.used && !profile.broken && profile.wear==0.0);
+                CHECK(profile.tool.quality==0.75 && profile.durabilityBefore==durability);
+                CHECK(profile.durabilityAfter==durability);
+                CHECK(inventory.stacks().size()==2);
+                CHECK(inventory.stacks()[0].quality==0.1);
+                CHECK(inventory.stacks()[0].durability==0.001);
+                CHECK(inventory.stacks()[0].quantity==1);
+                CHECK(inventory.stacks()[1].quality==0.75);
+                CHECK(inventory.stacks()[1].durability==durability);
+                CHECK(inventory.stacks()[1].quantity==1);
+            }
+            CHECK(inventory.removeExactOne({ItemKind::SimpleContainer,
+                MaterialKind::Clay,1,0.75,durability}));
+            CHECK(!inspectGatherTool(inventory,material).available);
+            CHECK(!consumeGatherToolUse(inventory,material));
+            CHECK(simpleContainerCount(inventory)==1);
+        }
+    }
+    Inventory cutting;
+    cutting.add({ItemKind::SharpFlake,MaterialKind::Flint,1,0.75,0.01});
+    GatherToolUseProfile broken;
+    CHECK(consumeGatherToolUse(cutting,MaterialKind::Fiber,&broken));
+    CHECK(broken.wear>0.0 && broken.broken);
+    CHECK(cutting.count(ItemKind::SharpFlake,MaterialKind::Flint)==0);
+
+    // Exercise ordinary and structural vessel authority separately.
+    Inventory physical;
+    PhysicalArtifact bowl;
+    bowl.id=123;
+    bowl.creator=1;
+    bowl.createdMinute=480;
+    bowl.design={{{MaterialKind::Clay,ArtifactShape::Bowl,ArtifactJoint::Integral,2}}};
+    bowl.durability=1.0;
+    physical.artifacts.push_back(bowl);
+    GatherToolUseProfile artifactUse;
+    CHECK(consumeGatherToolUse(physical,MaterialKind::Water,&artifactUse));
+    CHECK(artifactUse.artifactId==bowl.id && artifactUse.wear==0.0);
+    CHECK(!artifactUse.broken && physical.artifacts.size()==1);
+    CHECK(physical.artifacts.front().uses==bowl.uses+1);
+    CHECK(physical.artifacts.front().durability==bowl.durability);
+
+    // Actual generated sources, paid Gather token, and existing v8/v9
+    // envelopes. These are controlled inputs, not natural issuance claims.
+    const auto encode=[](const Simulation& sim){
+        std::vector<std::uint8_t> bytes;
+        std::string error;
+        if(!encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error))
+            std::cerr<<error<<'\n';
+        return bytes;
+    };
+    for(const auto seed:{874213954ULL,42ULL}){
+        Simulation setup(seed,0,4);
+        setup.setupNewGame();
+        auto origin=setup.captureSnapshot();
+        for(const auto material:{MaterialKind::Water,MaterialKind::PlantFood}){
+            ResourceNodeId sourceId=0;
+            GridPos contact{};
+            for(const auto& source:origin.world.resourceNodes){
+                if(source.material==material && source.quantity>2
+                   && resolveCivilizationResourceAccessGridPosition(origin.world,source.id,contact)
+                   && coreGroundTraversable(origin.world,contact)){
+                    sourceId=source.id;
+                    break;
+                }
+            }
+            CHECK(sourceId!=0);
+            for(const auto durability:{0.01,0.02})
+                for(const bool v9:{false,true})
+                    for(const bool external:{false,true}){
+                        auto state=origin;
+                        auto& world=state.world;
+                        world.minute=481;
+                        auto& actor=world.characters.front();
+                        const auto id=actor.id;
+                        actor.needs={0.03,0.03,0.03,0.03,0.03};
+                        actor.civilization.inventory=Inventory{};
+                        actor.civilization.inventory.add({ItemKind::SimpleContainer,
+                            MaterialKind::Clay,1,0.75,durability});
+                        actor.civilization.gatheringSkill=0.5;
+                        if(!v9){
+                            for(auto& peer:world.characters)
+                                if(peer.id!=id) peer.alive=false;
+                        }else{
+                            // An independent pending social token selects the
+                            // existing v9 codec; it is not a Gather prerequisite.
+                            const auto proposer=world.characters[2].id;
+                            const auto target=world.characters[1].id;
+                            auto& family=state.runtime.at(proposer).pendingContext;
+                            family.clear();
+                            family.kind=ContextActionKind::Social;
+                            family.token=state.nextContextActionToken++;
+                            family.issuedMinute=world.minute;
+                            family.social.intent=SocialIntent::FamilyPlanning;
+                            family.social.target=target;
+                            family.social.utility=0.73;
+                            family.hasSpatialTarget=true;
+                            family.targetPos=state.runtime.at(target).pos;
+                        }
+                        world.wildlifeEnabled=false;
+                        world.wildlifePopulations.clear();
+                        auto& runtime=state.runtime.at(id);
+                        auto& action=runtime.pendingContext;
+                        action.clear();
+                        action.kind=ContextActionKind::Civilization;
+                        action.token=state.nextContextActionToken++;
+                        action.issuedMinute=world.minute;
+                        action.civilization.intent=CivilizationIntent::Gather;
+                        action.civilization.material=material;
+                        action.civilization.resourceNode=sourceId;
+                        action.civilization.quantity=1;
+                        action.hasSpatialTarget=true;
+                        action.targetPos=contact;
+                        runtime.pos=contact;
+                        runtime.navigationHasTarget=true;
+                        runtime.navigationTarget=contact;
+                        runtime.navigationArrived=true;
+                        runtime.navigationArrivalRadius=1;
+                        runtime.navigationRouteFailed=false;
+                        runtime.navigationRoute.clear();
+                        runtime.navigationRouteIndex=0;
+                        const auto token=action.token;
+                        const auto* source=findCivilizationResourceNodeSpatial(world,sourceId);
+                        CHECK(source);
+                        const int stock=source->quantity;
+                        Simulation live(seed,0,4), replay(seed,0,4);
+                        std::string error;
+                        CHECK(live.restoreSnapshot(state,&error));
+                        const auto before=encode(live);
+                        CHECK(before.size()>12);
+                        CHECK(before[8]==(v9?SimulationSnapshotFamilyPlanningFormatVersion
+                                            :SimulationSnapshotBinaryFormatVersion));
+                        SimulationStateSnapshot decoded;
+                        CHECK(decodeSimulationSnapshot(before,decoded,&error));
+                        CHECK(replay.restoreSnapshot(decoded,&error));
+                        CHECK(encode(replay)==before);
+                        live.setExternalPhysicalExecution(external);
+                        replay.setExternalPhysicalExecution(external);
+                        if(external){
+                            CHECK(live.completeExternalContextAction(id,token,contact));
+                            CHECK(replay.completeExternalContextAction(id,token,contact));
+                        }else{
+                            live.step();
+                            replay.step();
+                        }
+                        const auto settled=encode(live);
+                        CHECK(!settled.empty() && settled==encode(replay));
+                        const auto& held=live.world().characters.front().civilization.inventory;
+                        const auto* after=findCivilizationResourceNodeSpatial(live.world(),sourceId);
+                        CHECK(after);
+                        const int paid=material==MaterialKind::Water?1:2;
+                        CHECK(after->quantity==stock-paid);
+                        CHECK(held.count(ItemKind::RawMaterial,material)==paid);
+                        CHECK(held.count(ItemKind::SimpleContainer,MaterialKind::Clay)==1);
+                        const auto selected=inspectGatherTool(held,material);
+                        CHECK(selected.available && selected.tool.quality==0.75);
+                        CHECK(selected.tool.durability==durability);
+                        if(material==MaterialKind::Water) CHECK(portableWaterCount(held)==paid);
+                        if(external){
+                            CHECK(!live.completeExternalContextAction(id,token,contact));
+                            CHECK(encode(live)==settled);
+                            if(v9) CHECK(settled[8]==before[8]);
+                        }
+                        CHECK(decodeSimulationSnapshot(settled,decoded,&error));
+                        CHECK(replay.restoreSnapshot(decoded,&error));
+                        CHECK(encode(replay)==settled);
+                        // External physical execution is a caller-selected
+                        // runtime mode, not persisted in the existing codec.
+                        replay.setExternalPhysicalExecution(external);
+                        CHECK(replay.externalPhysicalExecutionEnabled()
+                              ==live.externalPhysicalExecutionEnabled());
+                        live.step();
+                        replay.step();
+                        CHECK(encode(live)==encode(replay));
+                    }
+        }
+    }
+    std::cout<<"ordinary zero-wear vessel retention and paid v8/v9 Gather passed\n";
+    return 0;
+}
+
 int main()
 {
+    CHECK(checkReusableLowDurabilityVessels()==0);
+    CHECK(checkPortableWaterRepresentability()==0);
     CHECK(checkEmergencyWaterSettlement()==0);
     Simulation simulation(640041,910021);
     simulation.setupNewGame();

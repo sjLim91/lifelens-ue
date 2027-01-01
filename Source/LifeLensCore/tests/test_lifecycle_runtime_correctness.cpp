@@ -45,6 +45,58 @@ static void setStrongBond(Relationship& relation)
 
 int main()
 {
+    // The supported saved flag for an unknown birth timestamp must not make an
+    // already adult resident acquire infant capacity ceilings at daily aging.
+    {
+        Simulation source(10101);
+        source.setupNewGame();
+        auto state=source.captureSnapshot();
+        const auto id=state.world.characters.front().id;
+        const auto noon=FamilyProgressionDecisionMinuteOfDay;
+        state.world.minute=noon-1;
+        auto* actor=findCharacterById(state,id);
+        CHECK(actor && (actor->lifeStage==LifeStage::YoungAdult ||actor->lifeStage==LifeStage::Adult));
+        CHECK(actor->hasBirthMinute);
+        actor->hasBirthMinute=false;
+        const int storedBirth=actor->birthMinute;
+        const auto stage=actor->lifeStage;
+        for(const int observedCondition:{0,1,2}){
+            auto input=state;
+            auto* resident=findCharacterById(input,id);
+            auto& c=resident->lifeCondition;
+            if(observedCondition!=0){
+                c.physicalHealth=.34;
+                c.reproductivePotential=observedCondition==2?0.:.23;
+                c.workCapacity=observedCondition==2?0.:.42;
+            }
+            const auto condition=c;
+            std::string error;
+            std::vector<std::uint8_t> bytes;
+            SimulationStateSnapshot decoded;
+            CHECK(encodeSimulationSnapshot(input,bytes,&error));
+            CHECK(decodeSimulationSnapshot(bytes,decoded,&error));
+            Simulation live(10101), replay(10101);
+            CHECK(live.restoreSnapshot(input,&error) && replay.restoreSnapshot(decoded,&error));
+            live.step();replay.step();
+            CHECK(live.world().minute==noon && replay.world().minute==noon);
+            const auto* atNoon=findCharacterById(live,id);
+            CHECK(atNoon && atNoon->alive);
+            CHECK(!atNoon->hasBirthMinute && atNoon->birthMinute==storedBirth && atNoon->lifeStage==stage);
+            const auto& after=atNoon->lifeCondition;
+            CHECK(after.physicalHealth==condition.physicalHealth && after.workCapacity==condition.workCapacity);
+            CHECK(after.reproductivePotential==condition.reproductivePotential && after.movementCapacity==condition.movementCapacity);
+            CHECK(after.energyCapacity==condition.energyCapacity && after.appearanceAgeFactor==condition.appearanceAgeFactor);
+            CHECK(after.lifeGoalFamilyFocus==condition.lifeGoalFamilyFocus && after.familyRoleSalience==condition.familyRoleSalience);
+            std::vector<std::uint8_t> direct, same;
+            CHECK(encodeSimulationSnapshot(live.captureSnapshot(),direct,&error));
+            CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),same,&error) && direct==same);
+            CHECK(decodeSimulationSnapshot(direct,decoded,&error) && replay.restoreSnapshot(decoded,&error));
+            live.step();replay.step();
+            CHECK(encodeSimulationSnapshot(live.captureSnapshot(),direct,&error));
+            CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),same,&error) && direct==same);
+        }
+    }
+
     // Dead residents are quiescent: no Need decay and no runtime actions continue.
     {
         Simulation sim(10101);

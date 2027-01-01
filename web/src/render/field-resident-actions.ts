@@ -2,12 +2,14 @@ import { resolveResidentSemanticMotion } from './resident-semantic-motion';
 import { WORLD_GRID_CONTRACT } from '../runtime/lifelens-contract';
 import { formingPottery } from './field-figure-gesture';
 import { residentPortableRepair } from './resident-portable-repair';
+import { ownedMaterialUnits } from './production-material-presentation';
+import { isPortableRepairId as positiveU64 } from '../runtime/portable-repair-evidence';
 import { residentLifeStageForAge } from './resident-life-presentation';
 import { residentHuntPrey } from './resident-hunt-presentation';
 import type { PhysicalArtifact, Resident, ResidentPresentationDirective, WildlifeAnimalObservation, WorldObjectsPayload } from '../runtime/core-types';
 
 export type FieldInteractionPose =
-  'idle'|'work'|'sleep'|'gather'|'build'|'craft'|'eat'|'drink'|'wash'|'tend'|'talk'|'teach'|'care'|'huntWatch'|'restLow';
+  'idle'|'work'|'sleep'|'gather'|'build'|'craft'|'eat'|'drink'|'wash'|'tend'|'talk'|'teach'|'care'|'huntWatch'|'restLow'|'readRecord';
 export interface FieldResidentAction {
   pose:FieldInteractionPose;
   /** Only explicitly selected working artifacts. Inventory ownership alone is not equip evidence. */
@@ -110,6 +112,24 @@ export function reservedConsumptionStage(resident:Resident,objects?:WorldObjects
   return firstTick?'pending':'ongoing';
 }
 
+/** A physical object's stated kind and contact cell belong to the same
+ * authoritative resident observation, unlike the slower world-object cache.
+ * Only contradictions in that resident observation can suppress the pose
+ * here; keep all established handling of unknown/cached reservation facts. */
+function blocksFieldObjectConsumption(resident:Resident,p:ResidentPresentationDirective,
+  objects?:WorldObjectsPayload):boolean {
+  if(reservedConsumptionStage(resident,objects)==='pending')return true;
+  if(p.hasObjectTarget!==true||p.directNaturalWaterSource===true)return false;
+  const expected=p.physicalGoal==='Eat'?'Fridge':'Sink';
+  if(typeof p.objectKind==='string'&&['Bed','Toilet','Sink','Fridge','Chair','Table','Sofa'].includes(p.objectKind)
+    &&p.objectKind!==expected)return true;
+  return p.hasTargetGrid===true&&Number.isSafeInteger(p.targetGridX)
+    &&Number.isSafeInteger(p.targetGridY)
+    &&resident.hasPosition===true&&Number.isSafeInteger(resident.gridX)
+    &&Number.isSafeInteger(resident.gridY)
+    &&(resident.gridX!==p.targetGridX||resident.gridY!==p.targetGridY);
+}
+
 const none:FieldResidentAction={pose:'idle',tool:null};
 /** Core event/phase only: no simulated items, no promised outcomes. */
 export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload):FieldResidentAction {
@@ -120,9 +140,9 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
       case 'Sleep':return {pose:'sleep',tool:null};
       case 'Eat':
       case 'Drink':
-        if(reservedConsumptionStage(resident,objects)==='pending')return none;
+        if(blocksFieldObjectConsumption(resident,p,objects))return none;
         return {pose:p.physicalGoal==='Drink'?'drink':'eat',tool:null};
-      case 'Wash':return reservedConsumptionStage(resident,objects)==='pending'?none:{pose:'wash',tool:null};
+      case 'Wash':return blocksFieldObjectConsumption(resident,p,objects)?none:{pose:'wash',tool:null};
       case 'UseToilet':return allowsFieldSanitationPose(resident,p,x,y,objects) ? {pose:'restLow',tool:null} : none;
       default:return none;
     }
@@ -142,6 +162,36 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
     if(motion==='talk'||motion==='comfort'||motion==='reconcile'||motion==='interact')
       return {pose:'talk',tool:null};
     return none;
+  }
+  if(p.civilizationExperiment==='ReadArtifactRecord'){
+    // The token identifies the intended design and the actor's ledger reports
+    // a record, not its form, material or placement. Show attention, not a prop.
+    const count=resident.civilization?.invention?.recordCount;
+    if(resident.alive!==true||!positiveU64(resident.id)||resident.hasPosition!==true||
+      resident.gridX!==x||resident.gridY!==y||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||
+      p.active!==true||p.civilizationIntent!=='Experiment'||p.civilizationTechnique!=='None'||
+      p.civilizationItem!=='RawMaterial'||p.civilizationQuantity!==0||p.artifactTool!==null||
+      p.hasTargetGrid!==false||p.hasObjectTarget!==false||p.objectId!=='0'||p.facilityId!=='0'||
+      p.facilityAction!=='None'||p.targetResidentId!=='0'||p.civilizationStorage!=='0'||
+      !positiveU64(p.contextActionToken)||!positiveU64(p.civilizationResourceNode)||
+      typeof p.durationTicks!=='number'||!Number.isSafeInteger(p.durationTicks)||p.durationTicks<=0||
+      typeof count!=='number'||!Number.isSafeInteger(count)||count<1)return none;
+    return {pose:'readRecord',tool:null};
+  }
+  if(p.civilizationExperiment==='RecordArtifact'){
+    // This subtype requests one unit of wood/clay for the maker's own
+    // design. An issued attempt is not a paid or completed tablet.
+    const material=p.civilizationMaterial;
+    if(resident.alive!==true||resident.hasPosition!==true||resident.gridX!==x||resident.gridY!==y
+      ||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||p.civilizationIntent!=='Experiment'
+      ||p.civilizationTechnique!=='None'||p.civilizationItem!=='RecordTablet'
+      ||p.civilizationQuantity!==1||(material!=='Wood'&&material!=='Clay')
+      ||p.hasTargetGrid!==false||p.hasObjectTarget!==false||p.facilityId!=='0'||p.facilityAction!=='None'
+      ||!positiveU64(p.contextActionToken)||!positiveU64(p.civilizationResourceNode)
+      ||typeof p.durationTicks!=='number'||!Number.isSafeInteger(p.durationTicks)||p.durationTicks<=0
+      ||!resident.civilization?.invention?.techniques?.some(t=>t.designId===p.civilizationResourceNode&&t.reproducible===true)
+      ||ownedMaterialUnits(resident.civilization.inventory,material)<1)return none;
+    return {pose:'craft',tool:null};
   }
   if(formingPottery(p))return {pose:'craft',tool:null};
   if (p.civilizationIntent==='Hunt') {
@@ -211,7 +261,18 @@ export function drawFieldArtifact(ctx:CanvasRenderingContext2D,a:PhysicalArtifac
         ctx.lineTo(0,y+2);ctx.lineTo(-10*s,y-2);ctx.closePath();break;
       case 2:ctx.moveTo(0,y-17*s);ctx.lineTo(7*s,y+2);
         ctx.lineTo(-7*s,y+2);ctx.closePath();break;
-      case 3:ctx.ellipse(0,y-5*s,6*s,6*s,0,0,Math.PI*2);break;
+      case 3:{
+        // Project the bowl itself; Core does not expose the amount or kind of any contents.
+        const lip=y-7.8*s,r=6*s,rise=2.3*s;
+        ctx.moveTo(-r,lip);
+        ctx.quadraticCurveTo(-r*.8,y+.8*s,0,y+.8*s);
+        ctx.quadraticCurveTo(r*.8,y+.8*s,r,lip);
+        ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.ellipse(0,lip,r,rise,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.save();ctx.fillStyle='rgba(43,35,32,.4)';
+        ctx.beginPath();ctx.ellipse(0,lip,r*.8,rise*.56,0,0,Math.PI*2);ctx.fill();ctx.restore();
+        continue;
+      }
       case 4:ctx.ellipse(0,y-3*s,7*s,2.8*s,0,0,Math.PI*2);break;
       case 5:ctx.arc(0,y-5*s,4*s,0,Math.PI*2);break;
     }

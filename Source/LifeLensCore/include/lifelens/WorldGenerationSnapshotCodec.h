@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <set>
@@ -24,7 +25,8 @@ inline bool validateWorldGenerationSnapshotState(const World& world)
 {
     if(world.populationSeed == 0 || world.generationVersion == 0) return false;
     if(world.hasInitialStartRegionSelection
-       && (world.initialStartRegionViability < 0.0 || world.initialStartRegionViability > 1.0)) return false;
+       && (!std::isfinite(world.initialStartRegionViability)
+           || world.initialStartRegionViability < 0.0 || world.initialStartRegionViability > 1.0)) return false;
 
     std::set<ChunkCoord> coords;
     bool foundInitial = !world.hasInitialStartRegionSelection;
@@ -173,7 +175,7 @@ bool readWorldGenerationSnapshotExtension(ReaderT& r, World& world)
        || !r.boolean(hasStart)) return false;
     if(hasStart){
         if(!r.i32(startCoord.x) || !r.i32(startCoord.y) || !r.real(startViability)) return false;
-        if(startViability < 0.0 || startViability > 1.0) return false;
+        if(!std::isfinite(startViability) || startViability < 0.0 || startViability > 1.0) return false;
     }
 
     std::uint32_t count = 0;

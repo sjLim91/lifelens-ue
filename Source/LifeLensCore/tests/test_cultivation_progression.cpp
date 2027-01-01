@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -546,6 +547,103 @@ int main()
     }
     CHECK(plot->cropGrowth01>=1.0);
     CHECK(plot->cropHarvestUnits>=2);
+
+
+    // The real ready plot above is an existing control. Keep the already
+    // issued physical harvest and change only supported food stock before
+    // settlement. Destination credit must obey the same signed selection
+    // contract as natural Gather, without deleting/capping the standing crop.
+    {
+        const auto ready=simulation.captureSnapshot();
+        const int standing=plot->cropHarvestUnits;
+        const auto pos=plot->pos;
+        const auto farmerId=actor.id;
+        const auto issued=bestCultivationDecision(world,actor,pos);
+        CHECK(issued.intent==CivilizationIntent::Craft
+            &&issued.facilityAction==FacilityBuildAction::Harvest
+            &&issued.facility==plot->id &&issued.quantity==standing);
+        const auto wideFood=[](const Inventory& inv){
+            std::int64_t total=0;
+            for(const auto& stack:inv.stacks()){
+                if(stack.kind==ItemKind::RawMaterial&&stack.material==MaterialKind::PlantFood)
+                    total+=stack.quantity;
+            }
+            return total;
+        };
+        const int max=std::numeric_limits<int>::max();
+        double measuredHarvestQuality=-1.0;
+        for(int arm=0;arm<5;++arm){
+            auto controlled=ready;
+            controlled.runtime.at(farmerId).pos=pos; // controlled actual contact
+            auto& inv=controlled.world.characters.front().civilization.inventory;
+            const int held=inv.count(ItemKind::RawMaterial,MaterialKind::PlantFood);
+            CHECK(inv.remove(ItemKind::RawMaterial,MaterialKind::PlantFood,held));
+            const int stock=arm==0?3:arm==1?max-standing:arm==3?max:max-standing+1;
+            const int first=arm==3?stock/2:stock;
+            CHECK(arm!=4||measuredHarvestQuality>0.1);
+            inv.add({ItemKind::RawMaterial,MaterialKind::PlantFood,first,
+                arm==4?measuredHarvestQuality:0.1,1.0});
+            if(arm==3)inv.add({ItemKind::RawMaterial,MaterialKind::PlantFood,stock-first,0.2,1.0});
+            CHECK(validateInventoryState(inv));
+            CHECK(wideFood(inv)==stock);
+            CHECK(canRepresentCivilizationStockSelection(inv,ItemKind::RawMaterial,
+                MaterialKind::PlantFood,standing,false)==(arm<2));
+            std::vector<std::uint8_t> before,after,replayed;
+            std::string snapshotError;
+            CHECK(encodeSimulationSnapshot(controlled,before,&snapshotError));
+            SimulationStateSnapshot reopened;
+            CHECK(decodeSimulationSnapshot(before,reopened,&snapshotError));
+            CHECK(encodeSimulationSnapshot(reopened,replayed,&snapshotError));
+            CHECK(replayed==before);
+            // Same existing executor/contact, not a synthetic result or a
+            // changed material model. Clone the pre-settlement save to compare
+            // the deterministic result and all related ledger fields.
+            auto run=[&](SimulationStateSnapshot& state){
+                return executeCivilizationDecisionAtPosition(
+                    state.world,state.world.characters.front(),issued,pos);
+            };
+            const auto outcome=run(controlled);
+            const auto reopenedOutcome=run(reopened);
+            const auto& output=controlled.world.characters.front().civilization.inventory;
+            const auto& field=controlled.world.facilities.front();
+            CHECK(encodeSimulationSnapshot(controlled,after,&snapshotError));
+            CHECK(encodeSimulationSnapshot(reopened,replayed,&snapshotError));
+            CHECK(after==replayed);
+            CHECK(reopenedOutcome.executed==outcome.executed
+                &&reopenedOutcome.success==outcome.success
+                &&reopenedOutcome.event.quantity==outcome.event.quantity);
+            if(arm<2){
+                CHECK(outcome.executed&&outcome.success&&outcome.event.quantity==standing);
+                CHECK(wideFood(output)==static_cast<std::int64_t>(stock)+standing);
+                CHECK(canRepresentCivilizationStockSelection(output,ItemKind::RawMaterial,
+                    MaterialKind::PlantFood,0,false));
+                CHECK(!field.cropPlanted&&field.cropHarvestUnits==0);
+                if(arm==0){
+                    for(const auto& stack:output.stacks()){
+                        if(stack.kind==ItemKind::RawMaterial
+                           &&stack.material==MaterialKind::PlantFood
+                           &&stack.quantity==standing &&stack.quality>0.1){
+                            measuredHarvestQuality=stack.quality;
+                            break;
+                        }
+                    }
+                    CHECK(measuredHarvestQuality>0.1);
+                }
+                const auto repeat=run(controlled);
+                CHECK(!repeat.executed&&!repeat.success&&repeat.event.quantity==0);
+                CHECK(encodeSimulationSnapshot(controlled,replayed,&snapshotError));
+                CHECK(replayed==after);
+            }else{
+                // Different-quality overflow arms run before the matching-stack
+                // arm: old product fails the first guard without ever needing
+                // to execute an overflowing in-stack signed addition.
+                CHECK(!outcome.executed&&!outcome.success&&outcome.event.quantity==0);
+                CHECK(field.cropPlanted&&field.cropHarvestUnits==standing);
+                CHECK(wideFood(output)==stock);
+                CHECK(after==before);
+            }
+        }
+    }
 
     const int foodBeforeHarvest=actor.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood);

@@ -149,6 +149,43 @@ void checkWorldObjectWaterReservation(Goal goal)
     auto& initial=*findResident(original.world(),actorId);
     const double needBefore=initial.needs.*need;
 
+    // A valid saved Use can outlive its target, reservation or position.
+    // Never consume new water, refund an earlier payment, apply another
+    // facility's effects, or release another resident's reservation.
+    enum class InvalidUse { OtherOwner, NoOwner, WrongKind, Moved };
+    for(bool alreadyPaid:{false,true}) for(auto invalid:{InvalidUse::OtherOwner,
+            InvalidUse::NoOwner,InvalidUse::WrongKind,InvalidUse::Moved}){
+        Simulation stale(seed), replay(seed);
+        restoreBytes(stale,useReady);
+        if(alreadyPaid) stale.step();
+        auto input=stale.captureSnapshot();
+        auto& object=input.world.objects.back();
+        switch(invalid){
+            case InvalidUse::OtherOwner: object.reservedBy=nextId; break;
+            case InvalidUse::NoOwner: object.reservedBy.reset(); break;
+            case InvalidUse::WrongKind:
+                object.kind=ObjectKind::Fridge;
+                object.effectPerTick={-0.075,0,0,0,0}; break;
+            case InvalidUse::Moved: input.runtime.at(actorId).pos.x+=4; break;
+        }
+        assert(stale.restoreSnapshot(input));
+        const auto bytes=captureBytes(stale);
+        restoreBytes(stale,bytes); restoreBytes(replay,bytes);
+        const auto before=findResident(stale.world(),actorId)->needs;
+        const auto when=stale.world().minute;
+        stale.step(); replay.step();
+        assert(captureBytes(stale)==captureBytes(replay));
+        const auto& failed=*findResident(stale.world(),actorId);
+        assert(portableWaterCount(failed.civilization.inventory)==(alreadyPaid ? 0 : 1));
+        assert(failed.needs.*need>=before.*need);
+        assert(failed.needs.hunger>=before.hunger);
+        assert(personalResult(failed,when,"failure")==1);
+        assert(personalResult(failed,when,"success")==0);
+        const auto owner=stale.world().objects.back().reservedBy;
+        if(invalid==InvalidUse::OtherOwner) assert(owner==nextId);
+        else assert(!owner);
+    }
+
     // Positive paid control: first contact spends exactly one carried Water
     // and grants the existing restoration effect. The normal lock remains.
     assert(portableWaterCount(initial.civilization.inventory)==1);
@@ -157,6 +194,36 @@ void checkWorldObjectWaterReservation(Goal goal)
     assert((paid.needs.*need)<needBefore);
     assert(portableWaterCount(paid.civilization.inventory)==0);
     assert(original.world().objects.back().reservedBy==actorId);
+
+    // A compatibility Sink carries both supported recovery coefficients.
+    // Compare its paid action against the same physical object with only
+    // the non-selected recovery removed. Neither Wash nor Drink performs
+    // the other action. The primary rate, cost and duration remain intact.
+    const auto other=goal==Goal::Drink ? &Needs::hygiene : &Needs::thirst;
+    const auto otherEffect=goal==Goal::Drink ? &NeedsDelta::hygiene : &NeedsDelta::thirst;
+    for(double sideEffect:{0.0,0.006}){
+        Simulation reference(seed), actual(seed);
+        restoreBytes(reference,useReady);
+        restoreBytes(actual,useReady);
+        auto& referenceObject=reference.world().objects.back();
+        referenceObject.effectPerTick.*otherEffect=sideEffect;
+        if(sideEffect>0.0) actual.world().objects.back().effectPerTick.*otherEffect=sideEffect;
+        for(int tick=0;tick<duration;++tick){
+            reference.step();
+            actual.step();
+            const auto& expected=*findResident(reference.world(),actorId);
+            const auto& taken=*findResident(actual.world(),actorId);
+            assert(expected.needs.*other==taken.needs.*other);
+            assert(expected.needs.*need==taken.needs.*need);
+            assert(portableWaterCount(taken.civilization.inventory)==0);
+            assert(actual.world().objects.back().reservedBy==actorId);
+            if(tick==2){
+                const auto checkpoint=captureBytes(actual);
+                restoreBytes(actual,checkpoint);
+                assert(captureBytes(actual)==checkpoint);
+            }
+        }
+    }
 
     for(bool otherOwns:{true,false}){
         Simulation dry(seed);
@@ -222,6 +289,57 @@ void checkWorldObjectWaterReservation(Goal goal)
         assert(portableWaterCount(settled.civilization.inventory)==0);
         assert(personalResult(settled,paidMinute,"success")==1);
         assert(!dry.world().objects.back().reservedBy);
+    }
+}
+
+void checkReservedBedApproach()
+{
+    constexpr CharacterId actor=3, other=2;
+    constexpr ObjectId bed=501;
+    Simulation initial(874213954,0,CurrentWorldGenerationVersion);
+    initial.setupNewGame();
+    for(auto& c:initial.world().characters)
+        c.needs={.31,.25,c.id==actor?.96:.15,.16,.18};
+    GridPos origin{};assert(initial.runtimePosition(actor,origin));
+    const GridPos target{origin.x+6,origin.y};
+    std::vector<GridPos> route;
+    assert(buildCoreGroundRoute(initial.world(),origin,target,0,route) && route.size()==6);
+    initial.world().objects.push_back({bed,ObjectKind::Bed,target,std::nullopt,
+        facilityUseEffectPerTick(Goal::Sleep),facilityUseDurationTicks(Goal::Sleep)});
+
+    const auto isMoving=[&]{
+        const auto state=initial.captureSnapshot();const auto& r=state.runtime.at(actor);
+        return r.goal==Goal::Sleep && r.actionIndex<r.plan.size()
+            && r.plan[r.actionIndex].type==ActionType::MoveTo && r.plan[r.actionIndex].objectId==bed
+            && state.world.objects.back().reservedBy==actor;
+    };
+    for(int i=0;i<15 && !isMoving();++i)initial.step();
+    assert(isMoving());
+    const auto start=initial.captureSnapshot();
+    for(int scenario=0;scenario<4;++scenario){
+        auto input=start;auto& occupant=input.world.objects.back().reservedBy;
+        // Self, different owner, vacant, different owner at arrival.
+        if(scenario==1 || scenario==3)occupant=other;
+        if(scenario==2)occupant.reset();
+        if(scenario==3)input.runtime.at(actor).pos=target;
+        Simulation run(1), mirror(2);
+        assert(run.restoreSnapshot(input));restoreBytes(mirror,captureBytes(run));
+        const auto before=run.captureSnapshot();const auto& previous=before.runtime.at(actor);
+        const double pressure=findResident(run.world(),actor)->needs.sleep;
+        run.step();mirror.step();assert(captureBytes(run)==captureBytes(mirror));
+        const auto after=run.captureSnapshot();const auto& actual=after.runtime.at(actor);
+        assert(after.world.objects.back().reservedBy==occupant);
+        assert(findResident(run.world(),actor)->needs.sleep>=pressure);
+        if(scenario==1){
+            assert(sameGridPos(actual.pos,previous.pos));
+            assert(actual.plan.empty() && !actual.navigationHasTarget);
+        }else if(scenario==3){
+            assert(sameGridPos(actual.pos,target) && actual.actionIndex<actual.plan.size()
+                && actual.plan[actual.actionIndex].type==ActionType::Use);
+        }else{
+            assert(!sameGridPos(actual.pos,previous.pos) && actual.actionIndex<actual.plan.size()
+                && actual.plan[actual.actionIndex].type==ActionType::MoveTo);
+        }
     }
 }
 
@@ -398,6 +516,37 @@ void checkWorldObjectEatReservation()
     const int foodBefore=food(*resident);
     const double hungerBefore=resident->needs.hunger;
 
+    // A saved meal stays payable only at the eater's own reachable Fridge.
+    // Invalidating the second or later tick must not refund the original meal.
+    for(bool alreadyPaid : {false,true}) for(int condition=0;condition<4;++condition){
+        Simulation stale(seed), replay(seed);
+        restoreBytes(stale,paidStart);
+        if(alreadyPaid) stale.step();
+        auto input=stale.captureSnapshot();
+        SmartObject& object=input.world.objects.front();
+        if(condition==0) object.reservedBy=otherId;
+        if(condition==1) object.reservedBy.reset();
+        if(condition==2) input.runtime.at(eaterId).pos.x+=4;
+        if(condition==3){
+            object.kind=ObjectKind::Sink;
+            object.effectPerTick={0,-0.085,0,0,-0.055};
+        }
+        assert(stale.restoreSnapshot(input));
+        const auto bytes=captureBytes(stale);
+        restoreBytes(replay,bytes);
+        const auto before=findResident(stale.world(),eaterId)->needs;
+        const auto when=stale.world().minute;
+        stale.step(); replay.step();
+        const auto& c=*findResident(stale.world(),eaterId);
+        assert(captureBytes(stale)==captureBytes(replay));
+        assert(food(c)==foodBefore-(alreadyPaid?1:0));
+        assert(c.needs.hunger>=before.hunger && c.needs.thirst>=before.thirst
+            && c.needs.hygiene>=before.hygiene);
+        assert(countReceipt(c,when,"failure")==1 && countReceipt(c,when,"success")==0);
+        const auto owner=stale.world().objects.front().reservedBy;
+        if(condition==0) assert(owner==otherId); else assert(!owner);
+    }
+
     Simulation empty(seed);
     restoreBytes(empty,paidStart);
     auto& actors=empty.world().characters;
@@ -477,6 +626,59 @@ void checkWorldObjectEatReservation()
     }
 }
 
+
+void checkWorldObjectSleepOrToilet(Goal goal)
+{
+    constexpr CharacterId user=3,other=2;
+    constexpr ObjectId id=501;
+    Simulation initial(874213954,0,CurrentWorldGenerationVersion);
+    initial.setupNewGame();
+    for(auto& c:initial.world().characters){
+        c.needs={0.31,0.25,0.15,0.16,0.18};
+        if(c.id==user) (goal==Goal::Sleep?c.needs.sleep:c.needs.bladder)=0.96;
+    }
+    GridPos pos{}; assert(initial.runtimePosition(user,pos));
+    initial.world().objects.push_back({id,objectKindFor(goal),pos,std::nullopt,
+        facilityUseEffectPerTick(goal),facilityUseDurationTicks(goal)});
+    const auto ready=[&]{
+        const auto snap=initial.captureSnapshot();
+        const auto& r=snap.runtime.at(user);
+        return r.goal==goal &&r.actionIndex<r.plan.size() &&
+            r.plan[r.actionIndex].type==ActionType::Use &&r.plan[r.actionIndex].objectId==id
+            &&snap.world.objects.front().reservedBy==user;
+    };
+    for(int i=0;i<20&&!ready();++i)initial.step();
+    assert(ready()); // Real planning, reservation, movement, not an injected token.
+    for(int elapsed:{0,1}){
+        if(elapsed){initial.step();assert(ready());}
+        for(int scenario=0;scenario<5;++scenario){
+            auto saved=initial.captureSnapshot();
+            auto& o=saved.world.objects.front();
+            if(scenario==1)saved.runtime.at(user).pos.x+=4;
+            if(scenario==2)o.reservedBy=other;
+            if(scenario==3)o.reservedBy.reset();
+            if(scenario==4){
+                o.kind=ObjectKind::Fridge;
+                o.effectPerTick=facilityUseEffectPerTick(Goal::Eat);
+            }
+            Simulation run(2),mirror(3);
+            assert(run.restoreSnapshot(saved));
+            const auto original=captureBytes(run);
+            restoreBytes(mirror,original);
+            const auto before=findResident(run.world(),user)->needs;
+            run.step();mirror.step();
+            assert(captureBytes(run)==captureBytes(mirror));
+            const auto after=findResident(run.world(),user)->needs;
+            const auto relieve=goal==Goal::Sleep?after.sleep<before.sleep:after.bladder<before.bladder;
+            assert(relieve==(scenario==0));
+            assert(after.hunger>=before.hunger);
+            if(scenario==0)assert(run.world().objects.front().reservedBy==user);
+            else if(scenario==2)assert(run.world().objects.front().reservedBy==other);
+            else assert(!run.world().objects.front().reservedBy);
+        }
+    }
+}
+
 } // namespace
 
 int main()
@@ -484,6 +686,9 @@ int main()
     checkWorldObjectWaterReservation(Goal::Drink);
     checkWorldObjectWaterReservation(Goal::Wash);
     checkWorldObjectEatReservation();
+    checkWorldObjectSleepOrToilet(Goal::UseToilet);
+    checkWorldObjectSleepOrToilet(Goal::Sleep);
+    checkReservedBedApproach();
     checkWorldObjectRouteFailureReservation();
     // C1-D durable subsistence: perishable PlantFood ages at the authoritative
     // daily boundary. Organized storage slows spoilage but never freezes food.

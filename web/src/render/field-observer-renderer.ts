@@ -315,7 +315,7 @@ export function paintFieldWorld(
     marker?:FieldMarker;selected?:boolean;label?:string;
     building?:LoadedBuilding;
     improvement?:LoadedBuilding;
-    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame;springOwner?:TerrainChunk};
+    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame;springOwner?:TerrainChunk;streamOwner?:TerrainChunk};
     resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
@@ -517,7 +517,10 @@ export function paintFieldWorld(
       if(!Number.isFinite(size))continue;
       const item=put(name,p,size,size,{kind:'animal',id:animal.id,x:p.x,y:p.y,
         radius:Math.max(8,size*.32),bodyHeight:size*.65});
-      if(item)item.wildlife={animal,frame,springOwner};
+      if(item){
+        const owner=fish&&!springOwner?byChunk.get(Math.floor(x/span)+':'+Math.floor(y/span)):undefined;
+        item.wildlife={animal,frame,springOwner,streamOwner:owner?.waterKind==='Stream'?owner:undefined};
+      }
     }else if(name){
       const height=adultHeight*(name==='deer'?.92:.22);
       const width=fieldArtworkWidth(name,height);
@@ -599,13 +602,16 @@ export function paintFieldWorld(
       ctx.beginPath();ctx.ellipse(item.x,item.y,item.w*.26,item.w*.055,0,0,Math.PI*2);ctx.fill();
     }
   }
+  const selectedArc=(item:DrawItem,from:number,to:number)=>{
+    ctx.strokeStyle='#fff2af';ctx.lineWidth=2.8*ratio;ctx.beginPath();
+    ctx.ellipse(item.x,item.y,Math.max(11*ratio,item.w*.52),Math.max(5*ratio,item.w*.18),0,from,to);ctx.stroke();
+  };
   for(const item of items) {
     if(item.wildlife){
-      const {animal,frame,springOwner}=item.wildlife;
-      const painted=springOwner
-        ? terrainPainter?.paintSpringFish(ctx,springOwner.x,springOwner.y,
-          ()=>art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w)===true)
-        : art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w);
+      const {animal,frame,springOwner,streamOwner}=item.wildlife;
+      const draw=()=>art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w)===true;
+      const painted=springOwner && terrainPainter ? terrainPainter.paintSpringFish(ctx,springOwner.x,springOwner.y,draw)
+        : streamOwner && terrainPainter ? terrainPainter.paintStreamFish(ctx,streamOwner.x,streamOwner.y,draw) : draw();
       if(painted && item.name)result.sprites[item.name]++;
       continue;
     }
@@ -620,6 +626,8 @@ export function paintFieldWorld(
     if(item.selected) {
       ctx.strokeStyle='#f6e9b1';ctx.lineWidth=2.4;ctx.beginPath();
       ctx.ellipse(item.x,item.y,item.w*.54,item.w*.18,0,0,Math.PI*2);ctx.stroke();
+      // The rear half lives on the ground, behind the resident's feet and the tool in hand.
+      if(item.marker?.kind==='resident')selectedArc(item,Math.PI,Math.PI*2);
     }
     const vectorResident=Boolean(item.resident&&item.frame
       &&typeof ctx.save==='function' &&typeof ctx.translate==='function'
@@ -695,8 +703,9 @@ export function paintFieldWorld(
     // Draw after scenery to keep the selected Core target readable even
     // when the real foliage would otherwise hide the observation marker.
     const ringY=Math.max(5*ratio,item.w*.18);
-    ctx.strokeStyle='#fff2af';ctx.lineWidth=2.8*ratio;ctx.beginPath();
-    ctx.ellipse(item.x,item.y,Math.max(11*ratio,item.w*.52),ringY,0,0,Math.PI*2);ctx.stroke();
+    // A resident remains identifiable through foliage by the front arc and name.
+    // Facilities and settlement markers retain their original unobstructed full ring.
+    selectedArc(item,0,item.marker.kind==='resident'?Math.PI:Math.PI*2);
     if(item.label){
       // Keep the label and outline the same CSS size on denser canvases.
       ctx.font=`bold ${12*ratio}px sans-serif`;ctx.textAlign='center';

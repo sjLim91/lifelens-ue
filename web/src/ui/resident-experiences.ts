@@ -75,10 +75,7 @@ export function isGatheringPlantFood(action: Resident['presentation']): boolean 
   return isLiveGather(action) && action?.civilizationMaterial === 'PlantFood';
 }
 
-export function recentResidentGatherAndMealOutcome(resident: Resident, minute: number | undefined): string {
-  if (minute === undefined || !Number.isFinite(minute)) return '';
-  const gathering = isLiveGather(resident.presentation);
-  let latestGather: { minute: number; succeeded: boolean; material: string; quantity?: number } | undefined;
+export function settledResidentGatherReceipt(resident: Resident): { minute: number; material: string; quantity: number } | undefined {
   // Compact runtime results can precede the next full memory refresh. Only
   // the post-execution Gathered record has a zero token AND zero duration;
   // the quantity of a pending gather is a request, not a payment.
@@ -92,10 +89,20 @@ export function recentResidentGatherAndMealOutcome(resident: Resident, minute: n
     && typeof action.civilizationQuantity === 'number' && Number.isSafeInteger(action.civilizationQuantity)
     && action.civilizationQuantity > 0
     && typeof action.issuedMinute === 'number' && Number.isSafeInteger(action.issuedMinute)
-    && action.issuedMinute >= 0 && action.issuedMinute <= minute && minute - action.issuedMinute < foodObservationMinutes) {
-    latestGather = { minute: action.issuedMinute, succeeded: true,
+    && action.issuedMinute >= 0) {
+    return { minute: action.issuedMinute,
       material: action.civilizationMaterial, quantity: action.civilizationQuantity };
   }
+  return undefined;
+}
+
+export function recentResidentGatherAndMealOutcome(resident: Resident, minute: number | undefined): string {
+  if (minute === undefined || !Number.isFinite(minute)) return '';
+  const gathering = isLiveGather(resident.presentation);
+  let latestGather: { minute: number; succeeded: boolean; material: string; quantity?: number } | undefined;
+  const receipt = settledResidentGatherReceipt(resident);
+  if (receipt && receipt.minute <= minute && minute - receipt.minute < foodObservationMinutes)
+    latestGather = { ...receipt, succeeded: true };
   let ate = false;
   for (const memory of resident.memories ?? []) {
     if (memory.source !== 'DirectWitness' || memory.witnessed !== true

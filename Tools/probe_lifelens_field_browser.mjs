@@ -2,6 +2,7 @@
 // Field Visual V3 mobile viewport smoke: actual Core + browser sprite painting.
 // No fake residents, no mocked terrain, no user phone/device claim.
 import assert from 'node:assert/strict';
+import {observeMobileModalTouches} from './probe_lifelens_mobile_dialog.mjs';
 import {spawn} from 'node:child_process';
 import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -181,7 +182,10 @@ try{
         const diagnostic=await send('Runtime.evaluate',{returnByValue:true,expression:
           'JSON.stringify(window.fieldBaselineTrace)'});
         assert(diagnostic?.result?.value,'baseline trace unavailable');
-        writeFileSync(output+'.trace.json',JSON.stringify({
+        let mobileTouches;
+        try { mobileTouches=await observeMobileModalTouches(send); }
+        catch(error){throw Error('Mobile dialog touch regression: '+error);}
+        writeFileSync(output+'.trace.json',JSON.stringify({mobileTouches,
           url,viewport:{width:390,height:844,deviceScaleFactor:1},
           caveat:'Offscreen canvas rectangle candidates only; no chunk/water classification. rAF intervals are browser callback timing, not renderer FPS.',
           observation:latest,trace:JSON.parse(diagnostic.result.value),runtimeExceptions:errors
@@ -192,7 +196,7 @@ try{
         break;
       }
     }catch(e){
-      if(/Core\/field error|real Core/.test(String(e)))throw e;
+      if(/Core\/field error|real Core|Mobile dialog touch regression/.test(String(e)))throw e;
     }
     await sleep(600);
   }

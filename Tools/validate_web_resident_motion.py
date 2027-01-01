@@ -280,7 +280,7 @@ for token in (
     "socialConnectorDefaultColorHex",
 ):
     assert token in contract, f"missing centralized social connector color: {token}"
-    assert token in resident or token == "socialConnectorDefaultColorHex", (
+    assert token in resident, (
         f"resident social connector did not consume centralized color: {token}"
     )
 
