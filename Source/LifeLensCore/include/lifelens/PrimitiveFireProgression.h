@@ -364,30 +364,43 @@ inline void prepareEnvironmentalResourceRegeneration(World& world)
     }
 }
 
+// The exact per-minute environmental Need pressure Simulation::step applies
+// to a resident standing on this authoritative position: local current
+// weather consequence, reduced by this settlement's real shelter. Read-only
+// so travel forecasts can budget the same physiological cost.
+inline NeedsDelta residentEnvironmentalNeedsPressurePerMinute(
+    const World& world,
+    GridPos authoritativePosition)
+{
+    const EnvironmentalConsequenceProfile consequence=
+        deriveEnvironmentalConsequences(
+            deriveDynamicEnvironment(
+                world.genesisIdentity(),
+                chunkCoordForGrid(authoritativePosition),
+                world.minute));
+
+    NeedsDelta pressure=consequence.perMinuteNeedsDelta;
+    const double shelterProtection=
+        settlementShelterProtection01(world,authoritativePosition);
+    if(shelterProtection>0.0){
+        const double remaining=1.0-shelterProtection;
+        pressure.hunger*=remaining;
+        pressure.thirst*=remaining;
+        pressure.sleep*=remaining;
+        pressure.bladder*=remaining;
+        pressure.hygiene*=remaining;
+    }
+    return pressure;
+}
+
 inline void applyResidentEnvironmentalNeedPressure(
     const World& world,
     Character& character,
     GridPos authoritativePosition)
 {
     if(!character.alive) return;
-    EnvironmentalConsequenceProfile consequence=deriveEnvironmentalConsequences(
-        deriveDynamicEnvironment(
-            world.genesisIdentity(),
-            chunkCoordForGrid(authoritativePosition),
-            world.minute));
-
-    const double shelterProtection=
-        settlementShelterProtection01(world,authoritativePosition);
-    if(shelterProtection>0.0){
-        const double remaining=1.0-shelterProtection;
-        consequence.perMinuteNeedsDelta.hunger*=remaining;
-        consequence.perMinuteNeedsDelta.thirst*=remaining;
-        consequence.perMinuteNeedsDelta.sleep*=remaining;
-        consequence.perMinuteNeedsDelta.bladder*=remaining;
-        consequence.perMinuteNeedsDelta.hygiene*=remaining;
-    }
-
-    applyEnvironmentalNeedPressure(character.needs,consequence);
+    character.needs.apply(
+        residentEnvironmentalNeedsPressurePerMinute(world,authoritativePosition));
 }
 
 inline void advancePrimitiveFireOneMinute(World& world)
