@@ -706,5 +706,107 @@ int main()
         assert(sim.world().characters.front().needs.hunger
             ==resumed.world().characters.front().needs.hunger);
     }
+
+    // Delegated physical execution must refresh the SAME live prey and retire
+    // an unavailable hunt exactly like the native tick. A stale issued point
+    // cannot strand the external executor or block a real approach.
+    {
+        const auto externalHunt=[&](Simulation& ext,CharacterId& id)->PendingContextActionObservation{
+            ext.setupNewGame();
+            ext.setExternalPhysicalExecution(true);
+            auto& w=ext.world();
+            id=w.characters.front().id;
+            for(auto& resident:w.characters){
+                resident.needs={0.05,0.05,0.05,0.05,0.05};
+                if(resident.id!=id){resident.alive=false;resident.deathMinute=w.minute;}
+            }
+            auto& hunter=w.characters.front();
+            hunter.needs.hunger=0.98;
+            hunter.civilization.inventory=Inventory{};
+            for(auto& node:w.resourceNodes){
+                Inventory discarded;
+                node.harvest(node.quantity,discarded);
+                node.regenerationPerDay=0;
+            }
+            w.storageSites.clear();
+            GridPos from{};
+            assert(ext.runtimePosition(id,from));
+            auto prey=population(w.seed,chunkCoordForGrid(from));
+            addHare(prey,from);
+            w.wildlifePopulations={prey};
+            ext.step();
+            return ext.observePendingContextAction(id);
+        };
+        {
+            Simulation ext(77,0,4);
+            CharacterId id=0;
+            const auto issued=externalHunt(ext,id);
+            assert(issued.active && issued.hasSpatialTarget
+                && issued.civilizationIntent==CivilizationIntent::Hunt);
+            auto& w=ext.world();
+            GridPos from{};
+            assert(ext.runtimePosition(id,from));
+            GridPos moved{},ack{};
+            bool found=false;
+            for(int dy=-3;dy<=3&&!found;++dy)for(int dx=-3;dx<=3&&!found;++dx){
+                if(std::abs(dx)+std::abs(dy)<2) continue;
+                const GridPos candidate{from.x+dx,from.y+dy};
+                if(!coreGroundTraversable(w,candidate)) continue;
+                for(const GridPos d:{GridPos{1,0},GridPos{-1,0},
+                                     GridPos{0,1},GridPos{0,-1}}){
+                    const GridPos adjacent{candidate.x+d.x,candidate.y+d.y};
+                    if(coreGroundTraversable(w,adjacent)
+                       &&subsistenceHuntContact(w,adjacent,candidate)){
+                        moved=candidate;ack=adjacent;found=true;break;
+                    }
+                }
+            }
+            assert(found);
+            w.wildlifePopulations.front().animals.front().position=moved;
+            ext.runMinutes(20);
+            const auto refreshed=ext.observePendingContextAction(id);
+            assert(refreshed.active && refreshed.token==issued.token);
+            assert(sameGridPos(refreshed.targetPos,moved));
+            std::vector<std::uint8_t> bytes;
+            std::string error;
+            const auto saved=ext.captureSnapshot();
+            assert(encodeSimulationSnapshot(saved,bytes,&error));
+            SimulationStateSnapshot decoded;
+            assert(decodeSimulationSnapshot(bytes,decoded,&error));
+            Simulation restored(1);
+            assert(restored.restoreSnapshot(decoded,&error));
+            restored.setExternalPhysicalExecution(true);
+            assert(sameGridPos(restored.observePendingContextAction(id).targetPos,moved));
+            const double hungerBefore=ext.world().characters.front().needs.hunger;
+            assert(ext.completeExternalContextAction(id,refreshed.token,ack));
+            assert(!ext.observePendingContextAction(id).active);
+            assert(!ext.completeExternalContextAction(id,refreshed.token,ack));
+            const auto event=ext.observeResidentCivilizationActivity(id).eventType;
+            assert(event==CivilizationEventType::Hunted ||event==CivilizationEventType::HuntFailed);
+            if(event==CivilizationEventType::Hunted){
+                assert(ext.world().wildlifePopulations.front().animals.empty());
+                assert(ext.world().characters.front().needs.hunger<hungerBefore);
+            }else{
+                assert(ext.world().wildlifePopulations.front().animals.size()==1);
+                assert(ext.world().characters.front().needs.hunger==hungerBefore);
+            }
+            assert(ext.world().characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+        }
+        {
+            Simulation ext(77,0,4);
+            CharacterId id=0;
+            const auto issued=externalHunt(ext,id);
+            assert(issued.active && issued.civilizationIntent==CivilizationIntent::Hunt);
+            ext.world().wildlifePopulations.front().animals.clear();
+            ext.step();
+            assert(!ext.observePendingContextAction(id).active);
+            assert(ext.world().characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            std::vector<std::uint8_t> bytes;
+            std::string error;
+            assert(encodeSimulationSnapshot(ext.captureSnapshot(),bytes,&error));
+        }
+    }
     std::cout<<"wildlife food web and resident subsistence passed\n";
 }

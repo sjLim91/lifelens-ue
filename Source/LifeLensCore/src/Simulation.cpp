@@ -6092,6 +6092,25 @@ void Simulation::step(){
                         r.penaltyUntilMinute,
                         world_.minute+5);
                 }
+            }else if(r.pendingContext.kind==ContextActionKind::Civilization
+                     &&r.pendingContext.civilization.intent==CivilizationIntent::Hunt){
+                // The delegated physical executor moves the hunter, so Core
+                // refreshes the SAME individual's target and retires an
+                // unavailable hunt here exactly like the native tick. A stale
+                // issued point can neither keep the executor at old prey nor
+                // block a real approach to the animal's current position.
+                const auto* animal=findSubsistenceAnimal(
+                    world_,r.pendingContext.civilization.resourceNode);
+                if(!animal ||!residentCanHuntSpecies(c,animal->species)
+                   ||!subsistenceHuntSafe(world_,animal->position)
+                   ||!coreGroundTraversable(world_,animal->position)){
+                    r.pendingContext.clear();
+                    clearNavigation(r);
+                }else if(!sameGridPos(
+                       r.pendingContext.targetPos,animal->position)){
+                    r.pendingContext.targetPos=animal->position;
+                    clearNavigation(r);
+                }
             }
             continue;
         }
