@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <vector>
@@ -929,6 +930,16 @@ inline int collectFurnaceBronze(
 
 inline bool validConstructedFacility(const ConstructedFacility& facility)
 {
+    // Every range check below is an ordered comparison; a NaN would make all
+    // of them silently false and let a corrupted snapshot keep a facility
+    // whose durability/work/cultivation comparisons can never fail again.
+    if(!std::isfinite(facility.constructionWork)
+       || !std::isfinite(facility.requiredWork)
+       || !std::isfinite(facility.durability)
+       || !std::isfinite(facility.heatLevel)
+       || !std::isfinite(facility.cropGrowth01)
+       || !std::isfinite(facility.cropMoisture01)
+       || !std::isfinite(facility.cropCare01)) return false;
     if(!validBuildingProgress(facility)) return false;
     if(facility.id == 0 || !validFacilityKind(facility.kind) || !validFacilityState(facility.state)
        || facility.initiatedBy == 0 || facility.startedMinute < 0
