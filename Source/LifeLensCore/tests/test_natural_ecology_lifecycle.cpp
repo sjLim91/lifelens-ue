@@ -1,4 +1,5 @@
 #include "lifelens/CivilizationSnapshotCodec.h"
+#include "lifelens/CivilizationDecision.h"
 #include "lifelens/SocialKnowledgeSnapshotCodec.h"
 #include "lifelens/NaturalEcologyValidation.h"
 #include "lifelens/NaturalEcologyLifecycle.h"
@@ -9,8 +10,231 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <numeric>
 using namespace lifelens;
+
+static void verifyFreshMaterializedWoodFellingMinute()
+{
+    // Controlled same-minute materialization and real Gather settlement,
+    // not a claim about how often residents naturally fell a fresh tree.
+    for(const WorldSeed seed:{42ULL,77ULL,874213954ULL}){
+        for(const int minute:{480,43210}){
+            Simulation setup{seed,0,4};
+            setup.setupNewGame();
+            auto state=setup.captureSnapshot();
+            auto& world=state.world;
+            world.minute=minute;
+            world.resourceNodes.clear();
+            world.clearGeneratedNaturalWorld();
+            const auto center=world.establishInitialStartRegion().region.coord;
+            world.materializeNaturalChunk(center);
+            const auto source=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+                [](const ResourceNode& node){
+                    return node.material==MaterialKind::Wood
+                        && node.quantity>0 && node.maxQuantity>=8;
+                });
+            assert(source!=world.resourceNodes.end() && source->ecologyMinute==0);
+            const ResourceNodeId sourceId=source->id;
+            const int initialStock=source->quantity;
+            const int cut=std::min(initialStock,source->maxQuantity/8
+                +(source->maxQuantity%8 ? 1 : 0));
+            assert(cut>0 && source->trees.empty());
+            GridPos contact{};
+            assert(resolveCivilizationResourceAccessGridPosition(world,sourceId,contact));
+            auto& resident=world.characters.front();
+            resident.civilization.inventory=Inventory{};
+            resident.civilization.gatheringSkill=0.5;
+            state.runtime.at(resident.id).pos=contact;
+
+            CivilizationUtilityDecision decision;
+            decision.intent=CivilizationIntent::Gather;
+            decision.resourceNode=sourceId;
+            decision.quantity=cut;
+            decision.material=MaterialKind::Wood;
+            const auto findSource=[&](World& current)->ResourceNode& {
+                auto it=std::find_if(current.resourceNodes.begin(),current.resourceNodes.end(),
+                    [&](const ResourceNode& node){return node.id==sourceId;});
+                assert(it!=current.resourceNodes.end());
+                return *it;
+            };
+            const auto encode=[](const Simulation& sim){
+                std::vector<std::uint8_t> bytes;
+                std::string error;
+                assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+                assert(error.empty());
+                return bytes;
+            };
+            Simulation fresh{seed,0,4},sampled{seed,0,4},depleted{seed,0,4},restored{seed,0,4};
+            std::string error;
+            assert(fresh.restoreSnapshot(state,&error));
+            const auto original=encode(fresh);
+            const auto remote=executeCivilizationDecisionAtPosition(
+                fresh.world(),fresh.world().characters.front(),decision,
+                {contact.x+100,contact.y});
+            assert(!remote.executed && !remote.success && encode(fresh)==original);
+
+            // Existing no-stock settlement must remain a true no-op,
+            // including the previously unobserved ecology timestamp.
+            auto empty=state;
+            findSource(empty.world).quantity=0;
+            assert(depleted.restoreSnapshot(empty,&error));
+            const auto emptyBefore=encode(depleted);
+            const auto none=executeCivilizationDecisionAtPosition(
+                depleted.world(),depleted.world().characters.front(),decision,contact);
+            assert(!none.executed && !none.success && encode(depleted)==emptyBefore);
+
+            auto observed=state;
+            findSource(observed.world).ecologyMinute=minute;
+            assert(sampled.restoreSnapshot(observed,&error));
+            for(auto* sim:{&fresh,&sampled}){
+                auto& actor=sim->world().characters.front();
+                const auto result=executeCivilizationDecisionAtPosition(
+                    sim->world(),actor,decision,contact);
+                const auto& after=findSource(sim->world());
+                assert(result.executed && result.success && result.event.quantity==cut);
+                assert(after.id==sourceId && after.quantity==initialStock-cut);
+                assert(actor.civilization.inventory.count(
+                    ItemKind::RawMaterial,MaterialKind::Wood)==cut);
+                assert(!after.trees.empty() && after.trees.front().remainingWood==0);
+                std::cout << "committed wood felling seed=" << seed << " minute=" << minute
+                    << " felled=" << after.trees.front().felledMinute
+                    << " stock=" << initialStock << "->" << after.quantity
+                    << " paid=" << cut << std::endl;
+                assert(after.ecologyMinute==minute && after.trees.front().felledMinute==minute);
+                assert(after.trees.front().bornMinute<minute && after.trees.front().generation==0);
+            }
+            const auto settled=encode(fresh);
+            assert(encode(sampled)==settled);
+            SimulationStateSnapshot decoded;
+            assert(decodeSimulationSnapshot(settled,decoded,&error));
+            assert(restored.restoreSnapshot(decoded,&error));
+            assert(encode(restored)==settled);
+            fresh.step(); restored.step();
+            assert(encode(fresh)==encode(restored));
+        }
+    }
+}
+
+static void verifyNaturalGatherCreditAtomicity()
+{
+    enum class Arm { Normal, SplitNormal, Full, SplitFull, Remote, Depleted, FullWithTrees };
+    const int maximum=std::numeric_limits<int>::max();
+    const auto encode=[](const Simulation& sim){
+        std::vector<std::uint8_t> bytes;
+        std::string error;
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+        assert(error.empty());
+        return bytes;
+    };
+    // Real generated resources and actual contact settlement. These are
+    // controlled representability boundaries, not natural abundance claims.
+    for(const bool v9:{false,true})
+        for(const MaterialKind material:{MaterialKind::Wood,MaterialKind::PlantFood})
+            for(const Arm arm:{Arm::Normal,Arm::SplitNormal,Arm::Full,Arm::SplitFull,
+                               Arm::Remote,Arm::Depleted,Arm::FullWithTrees}){
+                if(material!=MaterialKind::Wood && arm==Arm::FullWithTrees) continue;
+                Simulation setup{77,0,4};
+                setup.setupNewGame();
+                auto state=setup.captureSnapshot();
+                World& world=state.world;
+                assert(world.minute==480);
+                world.materializeNaturalChunk({26,27});
+                const ResourceNodeId sourceId=material==MaterialKind::Wood
+                    ?7648060209743595329ULL:6640777284105544213ULL;
+                auto* source=findCivilizationResource(world,sourceId);
+                assert(source && source->material==material && source->quantity>0);
+                source->ecologyMinute=0;
+                assert(source->trees.empty());
+                if(arm==Arm::FullWithTrees) source->ensureTrees();
+                if(arm==Arm::Depleted) source->quantity=0;
+                if(material==MaterialKind::PlantFood && arm!=Arm::Depleted){
+                    source->flower01=0.25;
+                    source->fruit01=0.125;
+                }
+                const int stock=source->quantity;
+                const auto actorId=world.characters.front().id;
+                auto& individual=world.characters.front().civilization;
+                individual.inventory=Inventory{};
+                individual.gatheringSkill=0.5;
+                const bool credit=arm==Arm::Normal || arm==Arm::SplitNormal;
+                const bool split=arm==Arm::SplitNormal || arm==Arm::SplitFull;
+                const int initial=maximum-(credit?1:0);
+                individual.inventory.add({ItemKind::RawMaterial,material,
+                    split?initial-2:initial,0.5,1.0});
+                if(split) individual.inventory.add({ItemKind::RawMaterial,material,2,0.7,1.0});
+                GridPos contact{};
+                assert(resolveCivilizationResourceAccessGridPosition(world,sourceId,contact));
+                state.runtime.at(actorId).pos=contact;
+                if(v9){
+                    // The existing guarded v9 reader preserves a separate
+                    // pending family-planning token. It is not part of Gather.
+                    const auto proposer=world.characters[2].id;
+                    const auto target=world.characters[1].id;
+                    auto& pending=state.runtime.at(proposer).pendingContext;
+                    pending.clear();
+                    pending.token=state.nextContextActionToken++;
+                    pending.kind=ContextActionKind::Social;
+                    pending.issuedMinute=world.minute;
+                    pending.social.intent=SocialIntent::FamilyPlanning;
+                    pending.social.target=target;
+                    pending.social.utility=0.73;
+                    pending.hasSpatialTarget=true;
+                    pending.targetPos=state.runtime.at(target).pos;
+                }
+                assert(validNaturalEcology(world));
+                Simulation run{77,0,4}, replay{77,0,4};
+                std::string error;
+                assert(run.restoreSnapshot(state,&error));
+                const auto before=encode(run);
+                assert(before[8]==(v9?SimulationSnapshotFamilyPlanningFormatVersion
+                                     :SimulationSnapshotBinaryFormatVersion));
+                SimulationStateSnapshot decoded;
+                assert(decodeSimulationSnapshot(before,decoded,&error));
+                assert(replay.restoreSnapshot(decoded,&error));
+                assert(encode(replay)==before);
+                CivilizationUtilityDecision decision{};
+                decision.intent=CivilizationIntent::Gather;
+                decision.resourceNode=sourceId;
+                decision.material=material;
+                decision.quantity=1;
+                if(arm==Arm::Remote) contact.x+=100;
+                auto& actor=run.world().characters.front();
+                const auto result=executeCivilizationDecisionAtPosition(
+                    run.world(),actor,decision,contact);
+                assert(result.executed==credit && result.success==credit);
+                assert(result.event.quantity==(credit?1:0));
+                const auto* afterSource=findCivilizationResource(run.world(),sourceId);
+                assert(afterSource && afterSource->quantity==stock-(credit?1:0));
+                assert(actor.civilization.inventory.count(
+                    ItemKind::RawMaterial,material)==initial+(credit?1:0));
+                assert(actor.civilization.gatheringSkill==(credit?0.5015:0.5));
+                const auto after=encode(run);
+                if(!credit){
+                    // Includes a fresh unmaterialized tree, a materialized
+                    // tree, source phenology, the old timestamp and all stock.
+                    assert(after==before);
+                }else if(material==MaterialKind::Wood){
+                    assert(afterSource->ecologyMinute==world.minute);
+                    assert(!afterSource->trees.empty());
+                }else{
+                    assert(afterSource->flower01==0.25*
+                        (static_cast<double>(stock-1)/stock));
+                    assert(afterSource->fruit01==0.125*
+                        (static_cast<double>(stock-1)/stock));
+                }
+                assert(after[8]==before[8]);
+                assert(decodeSimulationSnapshot(after,decoded,&error));
+                assert(replay.restoreSnapshot(decoded,&error));
+                assert(encode(replay)==after);
+                // Test both saved and uninterrupted states in the existing
+                // next-minute path, not by adjusting the source's time.
+                run.step();
+                replay.step();
+                assert(encode(run)==encode(replay));
+            }
+}
+
 static void verifySameTickPlantTemperatureReuse()
 {
     // The vegetation/snow sampler must neither invent weather nor change
@@ -430,6 +654,8 @@ static void verifyNonOriginPlantOwnerAfterRestore()
 
 int main()
 {
+    verifyFreshMaterializedWoodFellingMinute();
+    verifyNaturalGatherCreditAtomicity();
     verifyNonOriginPlantOwnerAfterRestore();
     verifySameTickPlantTemperatureReuse();
     verifyCompatibilityPlantIdentityPrecedence();

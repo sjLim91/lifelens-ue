@@ -68,11 +68,11 @@ bool closeDependentCareKin(
 }
 
 bool hasLivingBiologicalParent(
-    World& world,
+    const World& world,
     const Character& child)
 {
     for(CharacterId parentId:child.parentIds){
-        Character* parent=findContextCharacter(world,parentId);
+        const Character* parent=findObservedCharacter(world,parentId);
         if(parent!=nullptr && parent->alive) return true;
     }
     return false;
@@ -159,6 +159,22 @@ bool Simulation::completeExternalContextAction(
     return completed;
 }
 
+Simulation::CaregiverRole Simulation::existingCaregiverRole(
+    const World& world,const HouseholdBook& households,
+    const GenealogyBook& genealogy,const Character& actor,
+    const Character* child)
+{
+    // The same authorization is read from the live or incoming saved world.
+    if(!actor.alive || child==nullptr || !child->alive) return CaregiverRole::Ineligible;
+    if(isParentOf(actor,*child)) return CaregiverRole::BiologicalParent;
+    if(!lifeStageProfile(actor.lifeStage).canParent) return CaregiverRole::Ineligible;
+    const bool householdCaregiver=sameDependentCareHousehold(households,actor.id,child->id);
+    const bool kinCaregiver=closeDependentCareKin(genealogy,actor.id,child->id);
+    const bool orphanCommunityCaregiver=!hasLivingBiologicalParent(world,*child);
+    const bool fallbackCaregiver=householdCaregiver || kinCaregiver || orphanCommunityCaregiver;
+    return fallbackCaregiver ? CaregiverRole::ExistingFallback : CaregiverRole::Ineligible;
+}
+
 bool Simulation::completeContextAction(
     Character& actor,
     Runtime& runtime,
@@ -180,6 +196,22 @@ bool Simulation::completeContextAction(
         other.pendingContext.clear();
     };
     if(contextActionExpired(pending,world_.minute)){
+        // Native, delegated-tick and explicit completion all retire the same
+        // expired hunt. A moving animal does not own a newer unrelated route:
+        // only the approach endpoint actually recorded on this token counts.
+        if(pending.kind==ContextActionKind::Civilization
+           &&pending.civilization.intent==CivilizationIntent::Hunt
+           &&pending.hasSpatialTarget &&runtime.navigationHasTarget
+           &&sameGridPos(runtime.navigationTarget,pending.targetPos)
+           &&runtime.plan.empty() &&!runtime.dependentEscort.active()
+           &&!runtime.gatherProspect.active() &&!runtime.tradeJourney.active){
+            // An obstructed diagonal uses radius zero, unlike an ordinary
+            // adjacent hunt. A different radius can belong to another action.
+            const bool blockedCorner=contextActionNearTarget(runtime.pos,pending.targetPos,1)
+                &&!subsistenceHuntContact(world_,runtime.pos,pending.targetPos);
+            if(runtime.navigationArrivalRadius==(blockedCorner?0:1))
+                clearNavigation(runtime);
+        }
         if(pending.gatherGoal.active()){
             const auto* node=findCivilizationResourceNodeSpatial(
                 world_,pending.civilization.resourceNode);
@@ -1012,31 +1044,9 @@ bool Simulation::completeContextAction(
 
         case ContextActionKind::Parenting: {
             Character* child=findContextCharacter(world_,pending.parentingTarget);
-            const bool biologicalParent =
-                child!=nullptr && isParentOf(actor,*child);
-            const bool eligibleFallbackAdult =
-                child!=nullptr
-                && !biologicalParent
-                && actor.alive
-                && child->alive
-                && lifeStageProfile(actor.lifeStage).canParent;
-            const bool householdCaregiver =
-                eligibleFallbackAdult
-                && sameDependentCareHousehold(
-                    households_,actor.id,child->id);
-            const bool kinCaregiver =
-                eligibleFallbackAdult
-                && closeDependentCareKin(
-                    genealogy_,actor.id,child->id);
-            const bool orphanCommunityCaregiver =
-                eligibleFallbackAdult
-                && !hasLivingBiologicalParent(world_,*child);
-            const bool fallbackCaregiver =
-                householdCaregiver
-                || kinCaregiver
-                || orphanCommunityCaregiver;
-            if(child==nullptr || !child->alive
-               || (!biologicalParent && !fallbackCaregiver)){
+            const auto role=existingCaregiverRole(world_,households_,genealogy_,actor,child);
+            const bool fallbackCaregiver=role==CaregiverRole::ExistingFallback;
+            if(role==CaregiverRole::Ineligible){
                 emitCoreContextOutcome(
                     actor,pending,pending.parentingTarget,
                     CoreContextOutcomeCode::ParentingRejected);

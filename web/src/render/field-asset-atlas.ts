@@ -98,7 +98,7 @@ export function shadeFieldRigPixels(pixels:Uint8ClampedArray,width:number,tones:
 }
 
 export interface FigureDetails extends FigureCondition {
-  stance?:'restLow'|'huntWatch';
+  stance?:'restLow'|'huntWatch'|'readRecord';
   carry?:boolean;
   grip?: (point:Point)=>void;
 }
