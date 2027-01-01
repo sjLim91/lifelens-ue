@@ -293,10 +293,15 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       let ready=0;const atlas=new FieldSpriteAtlas(()=>ready++);
       const image={complete:true,naturalWidth:768,naturalHeight:768,src:'http://local/field/dwell-land.webp'};
       atlas.buildings.set('land',image);
-      const cells=[],scales=[];
+      const cells=[],scales=[];let finishDecode;
       atlas.cropStageCell=(input,scale)=>{
         assert.equal(input,image);scales.push(scale);
         const cell={width:337,height:253};cells.push(cell);return cell;
+      };
+      atlas.decodeCropStage=(tile,finish)=>{
+        assert.equal(tile,cells.at(-1));
+        assert.equal(atlas.cropStagePreparing,true);
+        finishDecode=()=>finish({complete:true,naturalWidth:337,naturalHeight:253});
       };
       const original={sheet:'land',rect:[24,52,337,253],height:1.04};
       for(const cropVisualStage of ['young','sprout','developing']){
@@ -305,10 +310,14 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
         assert.deepEqual(atlas.building(frame),{...frame,image});
         assert.equal(atlas.cropStageQueue.size,1);assert.equal(callbacks.size,1);
         flush();
+        assert.equal(atlas.cropStageQueue.size,1);assert.equal(callbacks.size,0);
+        assert.deepEqual(atlas.building(frame),{...frame,image});
+        finishDecode();
         const a=atlas.building(frame),b=atlas.building(frame);
         assert.equal(a.image,b.image);assert.deepEqual(a.rect,[0,0,337,253]);
         assert.deepEqual(a.shadowSource,{image,rect:original.rect});
         assert.equal(a.height,original.height);assert.notEqual(a.image,image);
+        assert.equal(a.image.naturalWidth,337);assert.equal(a.image.naturalHeight,253);
       }
       assert.deepEqual(scales,[.36,.58,.78]);assert.equal(atlas.cropStages.size,3);assert.equal(ready,3);
       assert.deepEqual(atlas.building(original),{...original,image});
@@ -327,6 +336,13 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
       assert.equal(retries,1);atlas.dispose();failure.dispose();
       assert.equal(callbacks.size,0);assert.equal(failure.cropStageQueue.size,0);
       assert.equal(atlas.cropStages.size,0);assert.equal(failure.cropStages.size,0);
+      image.complete=true;
+      const decoding=new FieldSpriteAtlas(()=>assert.fail('disposed pending decoding became visible'));
+      decoding.buildings.set('land',image);decoding.cropStageCell=()=>({width:337,height:253});
+      let cancelled=0;decoding.decodeCropStage=()=>{decoding.cancelCropStageDecode=()=>cancelled++;};
+      decoding.building(frame);flush();assert.equal(decoding.cropStagePreparing,true);
+      decoding.dispose();assert.equal(cancelled,1);assert.equal(decoding.cropStageQueue.size,0);
+      assert.equal(decoding.cropStages.size,0);
     }finally{
       if(beforeDocument===undefined)delete globalThis.document;else globalThis.document=beforeDocument;
       if(beforeImage===undefined)delete globalThis.Image;else globalThis.Image=beforeImage;

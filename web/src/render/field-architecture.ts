@@ -28,7 +28,7 @@ export interface FieldBuilding {
   cropVisualStage?:CropVisualStage;
 }
 export type LoadedBuilding = FieldBuilding & {
-  image:HTMLImageElement|HTMLCanvasElement;
+  image:HTMLImageElement;
   /** Staged cells preserve the original authored shadow, not a new footprint. */
   shadowSource?:{image:HTMLImageElement;rect:Rect};
 };

@@ -255,24 +255,32 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   private readonly buildings=new Map<string,HTMLImageElement>();
   // Exactly three optional 337x253 artwork cells, created on first use, not
   // per plot or per frame. Null memoizes an unavailable/unsupported derivation.
-  private readonly cropStages=new Map<CropVisualStage,HTMLCanvasElement|null>();
+  private readonly cropStages=new Map<CropVisualStage,HTMLImageElement|null>();
   private readonly cropStageQueue=new Map<CropVisualStage,{image:HTMLImageElement;scale:number}>();
   private cancelCropStageWork?:()=>void;
+  private cancelCropStageDecode?:()=>void;
+  private cropStagePreparing=false;
 
   private scheduleCropStage():void {
-    if(this.disposed||this.cancelCropStageWork||!this.cropStageQueue.size)return;
+    if(this.disposed||this.cancelCropStageWork||this.cropStagePreparing||!this.cropStageQueue.size)return;
     const prepare=()=>{
       this.cancelCropStageWork=undefined;
       if(this.disposed)return;
       const next=this.cropStageQueue.entries().next().value;
       if(!next)return;
       const [stage,{image,scale}]=next;
-      this.cropStageQueue.delete(stage);
+      this.cropStagePreparing=true;
+      const finish=(result:HTMLImageElement|null)=>{
+        this.cropStagePreparing=false;this.cancelCropStageDecode=undefined;
+        this.cropStageQueue.delete(stage);
+        if(this.disposed)return;
+        this.cropStages.set(stage,result);
+        if(result)this.onReady();
+        this.scheduleCropStage();
+      };
       let tile:HTMLCanvasElement|null=null;
       try{tile=this.cropStageCell(image,scale);}catch{/* Original authored fallback stays available. */}
-      this.cropStages.set(stage,tile);
-      if(tile)this.onReady();
-      this.scheduleCropStage();
+      if(tile)this.decodeCropStage(tile,finish);else finish(null);
     };
     // One cold image derivation at a time, off the synchronous paint path.
     // The original already-supported art is the loading/failure fallback.
@@ -283,6 +291,30 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const handle=setTimeout(prepare,16);
       this.cancelCropStageWork=()=>clearTimeout(handle);
     }
+  }
+
+  // The direct canvas/bitmap image source uses a different browser downsample
+  // path from the original authored HTMLImageElement. Encode in-memory only
+  // and decode asynchronously as the same native image type to preserve the
+  // original timber edge's raster quality. One pending cell, no new asset or
+  // durable blob; the object URL is revoked on both success and cancellation.
+  private decodeCropStage(tile:HTMLCanvasElement,finish:(image:HTMLImageElement|null)=>void):void {
+    let cancelled=false,release=()=>{};
+    this.cancelCropStageDecode=()=>{cancelled=true;release();};
+    const done=(image:HTMLImageElement|null)=>{release();if(!cancelled&&!this.disposed)finish(image);};
+    try{
+      tile.toBlob(blob=>{
+        if(cancelled||this.disposed)return;
+        if(!blob){done(null);return;}
+        try{
+          const image=new Image(),url=URL.createObjectURL(blob);
+          release=()=>{image.onload=null;image.onerror=null;URL.revokeObjectURL(url);};
+          image.onload=()=>done(image.naturalWidth===337&&image.naturalHeight===253?image:null);
+          image.onerror=()=>done(null);
+          image.src=url;
+        }catch{done(null);}
+      },'image/png');
+    }catch{done(null);}
   }
 
   /** Recompose the existing land sheet's leafy rows over its own bare earth.
@@ -390,7 +422,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   castShadow(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
     w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding){
     const image=building?.shadowSource?.image??building?.image??this.images.get(name);
-    if(!image||!('naturalWidth' in image)||!image.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
+    if(!image?.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
     const sourceRect=building?.shadowSource?.rect??building?.rect;
     const key=building?building.sheet+':'+sourceRect!.join(','):name;
     let tile=this.silhouettes.get(key);
@@ -629,6 +661,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     for(const sheet of this.buildings.values())sheet.onload=null;
     this.buildings.clear();this.cropStages.clear();this.cropStageQueue.clear();
     this.cancelCropStageWork?.();this.cancelCropStageWork=undefined;
+    this.cancelCropStageDecode?.();this.cancelCropStageDecode=undefined;this.cropStagePreparing=false;
     this.images.clear();
     this.plantVariants.clear();
   }
