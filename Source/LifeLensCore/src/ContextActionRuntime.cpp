@@ -207,6 +207,11 @@ bool Simulation::completeContextAction(
         if(pending.kind==ContextActionKind::KnowledgeTeaching
            &&pending.knowledgeTeachingTechnique!=TechniqueId::None)
             cancelOwnedContext(runtime,1);
+        else if(pending.kind==ContextActionKind::Civilization
+                &&pending.civilization.intent==CivilizationIntent::Retrieve)
+            // Only the original radius-one storage approach is owned by
+            // the expired retrieval, never another physical plan.
+            cancelOwnedContext(runtime,1);
         else if(pending.kind==ContextActionKind::Parenting
                 &&pending.parentingAction==ParentingAction::Feed){
             // An old approach can target the child's previous OR current

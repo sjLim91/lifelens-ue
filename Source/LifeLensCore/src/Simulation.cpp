@@ -1516,7 +1516,9 @@ bool Simulation::advancePendingContext(
     if((pending.gatherGoal.active() || ordinaryRetrieve || materialDelivery)
        &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
-        clearNavigation(runtime);
+        // Ordinary Retrieve now settles only its owned approach above.
+        // Leave the existing gather and delivery cancellation paths intact.
+        if(!ordinaryRetrieve) clearNavigation(runtime);
         return false;
     }
 
@@ -6054,7 +6056,8 @@ void Simulation::step(){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else if(r.pendingContext.kind==ContextActionKind::Civilization
-                             &&r.pendingContext.civilization.intent==CivilizationIntent::Hunt){
+                             &&(r.pendingContext.civilization.intent==CivilizationIntent::Hunt
+                                ||r.pendingContext.civilization.intent==CivilizationIntent::Retrieve)){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else{
