@@ -103,16 +103,20 @@ void emitReplay(const std::string& start,bool longRun)
     WebClientBridge replay;
     assert(replay.restoreSnapshotBase64(start));
     int elapsed=0;
-    // Bracket both first snowpack differences and the resident need
-    // differences visible at day seven. Never reload between samples.
+    // Bracket the first snowpack differences, the day-1440 belief display
+    // ties and the reported 874213954 belief display window. Never reload
+    // between samples.
     std::cout<<",\"replay\":[";
-    for(int minute:{1149,1150,1509,1510,2186,2187,2430,2431,8261,8262,10080,43200,144000,525600}){
+    for(int minute:{1149,1150,1509,1510,2186,2187,2430,2431,3160,3161,4025,4026,8261,8262,10080,43200,144000,525600}){
         if(!longRun && minute>10080) break;
         replay.runMinutes(minute-elapsed);
         const auto snapshot=replay.saveSnapshotBase64();
         assert(!snapshot.empty());
         if(elapsed) std::cout<<',';
-        std::cout<<"{\"elapsed\":"<<minute<<",\"save\":\""<<snapshot<<"\"}";
+        std::cout<<"{\"elapsed\":"<<minute<<",\"save\":\""<<snapshot<<"\"";
+        if(minute==3160 || minute==3161 || minute==4025 || minute==4026)
+            std::cout<<",\"residents\":"<<replay.residentsJson();
+        std::cout<<"}";
         elapsed=minute;
     }
     std::cout<<']';
