@@ -1,5 +1,6 @@
 #pragma once
 #include "World.h"
+#include <optional>
 #include <sstream>
 #include <string>
 namespace lifelens {
@@ -36,6 +37,7 @@ inline void appendWildlifeObservation(
     for(const auto& p:world.wildlifePopulations){
         if(std::abs(static_cast<std::int64_t>(p.habitat.coord.x)-center.x)>radius
            || std::abs(static_cast<std::int64_t>(p.habitat.coord.y)-center.y)>radius) continue;
+        std::optional<GroundWaterAdmission> freshwater;
         for(const auto& animal:p.animals){
             if(!animal.alive) continue;
             if(!first) out << ',';
@@ -45,9 +47,19 @@ inline void appendWildlifeObservation(
                 << "\",\"species\":\"" << wildlifeSpeciesName(animal.species)
                 << "\",\"sex\":\"" << (animal.sex==WildlifeSex::Male ? "Male" : "Female")
                 << "\",\"gridX\":" << animal.position.x << ",\"gridY\":" << animal.position.y
-                << ",\"ageDays\":" << animal.ageDays
-                << ",\"behavior\":\"" << wildlifeBehaviorName(wildlifeBehavior(p,animal,residentPositions))
-                << "\"}";
+                << ",\"ageDays\":" << animal.ageDays;
+            // The optional behavior is a Core mode, not a movement receipt.
+            // A legacy centered fish can remain loadable without freshwater.
+            // Preserve its actual identity/position, but do not claim Swim.
+            bool hasBehavior=true;
+            if(animal.species==WildlifeSpecies::FreshwaterFish){
+                if(!freshwater) freshwater=wildlifeLandAdmission(p);
+                hasBehavior=surfaceWaterGroundContainsGrid(freshwater->hydrology,animal.position);
+            }
+            if(hasBehavior)
+                out << ",\"behavior\":\"" << wildlifeBehaviorName(wildlifeBehavior(p,animal,residentPositions))
+                    << '\"';
+            out << '}';
         }
     }
     out << "]}";
