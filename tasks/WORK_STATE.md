@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 19:55 KST — D12 실제 사망 cue 및 K06 별도 격리 후보 사전등록
+
+- [#1849 단일 장부](https://github.com/sjLim91/lifelens-ue/pull/1849) official3/3 actual [main6340be5d](https://github.com/sjLim91/lifelens-ue/commit/6340be5db4b3bf4844339c1e862ba7a735d2b9d9) 병합. 기존 C05/D13/S13/S16 소유권 및 실제 외부 K06 exp 등록 유지. L07 #1837 actual main eecd9fd1 공식5/6(WASM PASS, Core365 남음)로 갱신; 기존 pinned Pages6aa38e29 actual 외부 검증 PASS 유지.
+- D12 E11 [marker8279343067](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8279343067) exact6 현재 행의 실 RED/격리 범위 등록; 별도 [K06 marker8279349826](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8279349826) 외부 exact3 기존 공개 v4 log 격리 후보(새 생성 정체성/이행/정책 변경 승인 아님). 상세 근거 및 소유·종료 조건은 해당 두 정식 행. D12 제품 착수는 이 장부 actual main 등록 후, 후보 검증·병합·공개는 별도.
+- 제품 MAIN 317/317 (Core146/Web166/both5), 주 실행 ID66/127, 전체 인수 선언0/127, 역사27/86 그대로. ISSUE-SYNC 19:54 KST 최신972개 actual 확인.
+
 ## 2027-01-01 19:50 KST — L07 actual 공개·L11 본선 완료 및 C05/D13/S13/S16 독립 사전등록
 
 - [#1846 단일 장부](https://github.com/sjLim91/lifelens-ue/pull/1846) actual main7a761710 official3/3 원형 보존. [L11 #1832](https://github.com/sjLim91/lifelens-ue/pull/1832) 기존 actual 공개 및 본선6/6 final Core365 PASS; [L07 #1837](https://github.com/sjLim91/lifelens-ue/pull/1837) actual main/Core eecd9fd1ed92042509c817c01e08b95d47daa1a4 exact tree eb2ebe1c174b48dc2042f76da59362dc78559c77, Pages6aa38e29c8d49bc0bef54918cfa293dbaf598f68, [pinned external53127768803/job164517173464](https://github.com/sjLim91/lifelens-ue/actions/runs/53127768803/job/164517173464) PASS 19:49:02. L07 후보 공식6/6; 본선4/6(최종 Core·WebWASM 진행), Native external supported ACK only, 공개 Web API 미노출 및 stale ACK 별도 HOLD. 실제 제품 MAIN 한 건만 추가하여 first-parent 제품317/317·활성 주 담당 연결66/127·전체 인수 선언0, 기존 M27/86 및 27시스템·172 ID 유지.
