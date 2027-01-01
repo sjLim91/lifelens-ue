@@ -625,6 +625,44 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     assert.equal(pose({phase:'Moving'}),'idle');
   });
 
+  test('D09 sleeping pose stops only for a contradicted resident bed target',()=>{
+    // Actual #1723 v8 restored Bed first/ongoing Use: m483/m484. A
+    // four-cell mismatch or explicitly wrong Fridge cannot be actual sleep;
+    // fixed Core cancels those Uses on the next tick. Same-site stale object
+    // reservation cache is a different (not proven) contract.
+    const base={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Sleep',
+      sleepContext:'Exposed',hasTargetGrid:true,targetGridX:1135,targetGridY:561,
+      hasObjectTarget:true,objectId:'501',objectKind:'Bed',durationTicks:396};
+    const actor={id:'3',alive:true,hasPosition:true,gridX:1135,gridY:561};
+    const bed={id:'501',kind:'Bed',gridX:1135,gridY:561,reservedById:'3'};
+    function expectPose(expected,changes={},actorChange={},objectChange={},available=true){
+      const res={...actor,...actorChange,presentation:{...base,...changes}};
+      const world={available,smartObjects:[{...bed,...objectChange}]};
+      assert.equal(fieldResidentAction(res,res.gridX,res.gridY,undefined,undefined,world).pose,expected);
+      assert.equal(new FieldResidentMotion(true).frame(res,res.gridX,res.gridY,510,
+        undefined,undefined,world).pose,expected);
+    }
+    for(const durationTicks of [396,395]){
+      expectPose('sleep',{durationTicks});
+      expectPose('idle',{durationTicks},{gridX:1139});
+      expectPose('idle',{durationTicks,objectKind:'Fridge'},{},{kind:'Fridge'});
+      expectPose('sleep',{durationTicks},{},{reservedById:'2'});
+      expectPose('sleep',{durationTicks},{},{reservedById:'0'});
+      expectPose('sleep',{durationTicks},{},{gridX:1139,kind:'Fridge'});
+      expectPose('sleep',{durationTicks},{},{},false);
+    }
+    // Existing natural outdoor/shelter and unknown legacy state keep their
+    // previous poses; the unobserved target must not invent a contradiction.
+    expectPose('sleep',{hasObjectTarget:false,objectKind:'Chair',emergencyFallback:true},
+      {gridX:1139},{},false);
+    expectPose('sleep',{hasObjectTarget:false,sleepContext:'Protected'},
+      {},{},false);
+    expectPose('sleep',{hasTargetGrid:false});
+    expectPose('sleep',{objectKind:'FutureKind'});
+    expectPose('idle',{phase:'Moving'});
+    expectPose('idle',{active:false});
+  });
+
   test('F2b life stage uses actual Core stage with safe age fallback and no identity mutation',()=>{
     const stageValues={Baby:.48,Toddler:.61,Child:.79,Teen:.93,
       YoungAdult:1,Adult:1,MiddleAge:.98,Elderly:.94};
