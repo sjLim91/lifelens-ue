@@ -2,6 +2,18 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 18:48 KST — L03 Pregnancy.h 계수 수정 HOLD(대표 결정)
+
+- 주 L03(P07·P08·P11·L02 선행). [#1179 8278286509](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278286509) 대표 HOLD 결정: 임신 계수·출산 인과를 함께 설계할 때까지 `Pregnancy.h` 수정 보류. S1 0.5 중립선 초안 미승인, `stress` 쓰기 0(사문)·`Birth.h` 미사용 write-only 정적 확인. 제품 브랜치·PR·코드 변경 0.
+
+## 2027-01-01 18:48 KST — K03 분류표 동기화 main 병합
+
+- 주 K03(선행 K01). [#1828](https://github.com/sjLim91/lifelens-ue/pull/1828) exact `5f75c8eb` 공식 4/4 PASS → main `298ea700` 문서/증거 전용 3파일. `CURRENT_FIELD_ASSET_DELTA.csv` 42→64행·`G00_CURRENT_OPERATIONAL_CROSSWALK.csv` 91→113행, 호랑이 출처·`storage-shell-authored` 행·미등재 현장 자산 20개 등재(현장 field 109 전부). 새 V4 재사용 승인·실기기 인수 아님.
+
+## 2027-01-01 18:37 KST — D17 목격 기억 한글 표시 main 병합
+
+- 주 D17(선행 D01). [#1773](https://github.com/sjLim91/lifelens-ue/pull/1773) exact `d0d051ec` → merge `4b02a31f`(18:37:23 KST, 3 Web 파일). 병합 후 main Preflight·Source Health·Web Checks(attempt2)·Web Preview·External Probe 모두 SUCCESS, `029b4e5c` 게시 번들에 '목격한 동물 #ID·포식자 조우' 포함, LIVE PASS 18:39:04(한국어 연결됨/인구4/error null). D17 전체 최종 인수·마감 선언 아님.
+
 ## 2027-01-01 18:42 KST — E09/D17 실제 공개·독립 등록 체크포인트
 
 - [E09 실제 main 인계8278076828](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278076828) 및 [D17 #1773](https://github.com/sjLim91/lifelens-ue/pull/1773): main4b02a31f/Core b699eb51/Pages029b4e5c, [실제 pinned 외부53120444911](https://github.com/sjLim91/lifelens-ue/actions/runs/53120444911/job/164494254366) PASS. D17 exact Web retry 18:46 KST SUCCESS 및 workflow_run Preview PASS, 본선 E09 Core365 확인 차례, 이전 취소·원 후보/외부 병합과 #1726 ancestry 처분은 기존 정식 E09/D17 행. K04 기존 #1827 문서와 동결 원본 미확보 상태 보존.
