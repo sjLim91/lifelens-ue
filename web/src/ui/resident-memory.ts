@@ -34,12 +34,28 @@ function observedPredatorId(memory: ResidentMemory, tags: string[]): string | un
       || memory.what === '가까운 곳에서 야생 호랑이를 직접 목격했다')) return tags[1];
 }
 
+function injuredByPredatorId(memory: ResidentMemory, tags: string[]): string | undefined {
+  // ResidentPredatorResponse records the attacking animal's ID after this tag
+  // only for a resident who was actually struck and injured. Bare numeric
+  // tags in other memories have no such meaning.
+  if (tags.length === 2 && tags[0] === 'predator_contact_injury' && positiveU64(tags[1])
+    && positiveU64(memory.who) && memory.sourceCharacter === memory.who
+    && memory.source === 'DirectWitness' && memory.witnessed === true
+    && memory.where === 'Core 야생동물 실제 근접 접촉'
+    && (memory.what === '야생 늑대와 실제 근접 접촉 중 공격을 받아 부상했다'
+      || memory.what === '야생 호랑이와 실제 근접 접촉 중 공격을 받아 부상했다')) return tags[1];
+}
+
 function visibleTags(memory: ResidentMemory, tags: string[]): string[] {
   const animalId = observedPredatorId(memory, tags);
+  const attackerId = injuredByPredatorId(memory, tags);
   return Array.from(new Set(
     tags
       .map(tag => animalId !== undefined && tag === animalId
-        ? `목격한 동물 #${animalId}` : formatMemoryTag(tag))
+        ? `목격한 동물 #${animalId}`
+        : attackerId !== undefined && tag === attackerId
+          ? `공격한 동물 #${attackerId}`
+          : formatMemoryTag(tag))
       .filter((tag): tag is string => Boolean(tag)),
   )).sort((a, b) => a.localeCompare(b, 'ko'));
 }
