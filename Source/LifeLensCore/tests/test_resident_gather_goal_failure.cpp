@@ -4,6 +4,7 @@
 #include "lifelens/ResidentResourceOutcomePreference.h"
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/ResidentGatherAssessment.h"
+#include "lifelens/NaturalEcologyLifecycle.h"
 
 using namespace lifelens;
 
@@ -580,6 +581,169 @@ void survivalInterruptResumesSameGoal()
         <<" natural_acceptance=NOT_PROVEN\n";
 }
 
+// Reuse a genuinely issued Wood Gather in a natural v4 world. The varied
+// target/material pairs below are controlled supported saves, not a claim
+// that natural residents currently issue mismatched source identities.
+int explicitGatherMaterialOwnership()
+{
+    constexpr CharacterId actor=3;
+    constexpr ResourceNodeId woodSource=9058415916864988904ULL;
+    constexpr ResourceNodeId fiberSource=8646225875782860792ULL;
+    Simulation natural(42,0,4);
+    natural.setupNewGame();
+    while(natural.world().minute<981) natural.step();
+    const auto initial=natural.captureSnapshot();
+    const auto& issued=initial.runtime.at(actor).pendingContext;
+    assert(issued.active()&&issued.token==62&&issued.gatherGoal.goalId==62
+        &&issued.gatherGoal.expiresMinute==1065&&issued.civilization.intent==CivilizationIntent::Gather
+        &&issued.civilization.material==MaterialKind::Wood&&issued.civilization.resourceNode==woodSource);
+    assert(al1_test::resource(natural,woodSource).material==MaterialKind::Wood);
+    assert(al1_test::resource(natural,fiberSource).material==MaterialKind::Fiber);
+    const auto sameStock=[](const ResourceNode& a,const ResourceNode& b){
+        return a.quantity==b.quantity&&a.ecologyMinute==b.ecologyMinute
+            &&a.flower01==b.flower01&&a.fruit01==b.fruit01&&a.trees.size()==b.trees.size()
+            &&std::equal(a.trees.begin(),a.trees.end(),b.trees.begin(),[](const auto& x,const auto& y){
+                return x.ordinal==y.ordinal&&x.bornMinute==y.bornMinute&&x.remainingWood==y.remainingWood
+                    &&x.capacity==y.capacity&&x.felledMinute==y.felledMinute&&x.generation==y.generation;
+            });
+    };
+    int directViolations=0,tokenViolations=0;
+    // Same real sources through the existing direct execution helper. Unknown
+    // deliberately retains its prior inferred actual-material behavior.
+    for(int lane:{0,1,2,3,4}){
+        auto input=initial;
+        auto resident=std::find_if(input.world.characters.begin(),input.world.characters.end(),
+            [&](const Character& c){return c.id==actor;});
+        assert(resident!=input.world.characters.end());
+        auto decision=issued.civilization;
+        decision.resourceNode=lane==0||lane==4?woodSource:fiberSource;
+        decision.material=lane==0||lane==3?MaterialKind::Wood:lane==2?MaterialKind::Unknown:MaterialKind::Fiber;
+        if(lane==4) input.world.minute=1064; // last valid minute; actual wood timestamp must not change
+        auto* node=findCivilizationResource(input.world,decision.resourceNode);
+        assert(node);
+        const auto before=*node;
+        GridPos access{};
+        assert(resolveCivilizationResourceAccessGridPosition(input.world,node->id,access)
+            &&coreGroundTraversable(input.world,access));
+        const int held=resident->civilization.inventory.count(ItemKind::RawMaterial,node->material);
+        const double skill=resident->civilization.gatheringSkill;
+        const auto result=executeCivilizationDecisionAtPosition(input.world,*resident,decision,access);
+        const int credit=resident->civilization.inventory.count(ItemKind::RawMaterial,node->material)-held;
+        if(lane<3){
+            assert(result.executed&&result.success&&result.event.material==node->material
+                &&result.event.quantity==3&&node->quantity==before.quantity-3&&credit==3);
+        }else if(result.executed||result.success||credit!=0||!sameStock(before,*node)
+                 ||resident->civilization.gatheringSkill!=skill) ++directViolations;
+    }
+    const auto receiptCount=[&](const Character& c,ResourceNodeId id,MaterialKind material,int at){
+        return std::count_if(c.memory.entries.begin(),c.memory.entries.end(),[&](const auto& memory){
+            return al1_test::isReceipt(memory,actor,id,material,at);
+        });
+    };
+    // Matched Wood, mismatched Wood->Fiber, matched Fiber, and inverse
+    // mismatched Fiber->Wood. The inverse uses the same unexpired deadline,
+    // so a wrong debit would also stamp the original wood's ecology minute.
+    for(int mode:{0,1})for(int lane:{0,1,2,3,4}){
+        if(mode==0&&lane==4)continue; // remote explicit-ACK control only
+        auto input=initial;
+        auto& r=input.runtime.at(actor);auto& pending=r.pendingContext;
+        const auto requested=lane==2||lane==3?MaterialKind::Fiber:MaterialKind::Wood;
+        const auto source=lane==0||lane==3?woodSource:fiberSource;
+        pending.civilization.resourceNode=source;
+        pending.civilization.material=requested;
+        pending.gatherGoal.material=requested;
+        if(lane==3) input.world.minute=1064;
+        assert(!contextActionExpired(pending,input.world.minute));
+        GridPos access{};
+        assert(resolveCivilizationResourceAccessGridPosition(input.world,source,access)
+            &&coreGroundTraversable(input.world,access));
+        pending.targetPos=access;r.navigationHasTarget=true;r.navigationTarget=access;
+        r.navigationArrivalRadius=1;r.navigationRouteFailed=false;r.navigationRouteIndex=0;
+        if(lane==4){
+            r.navigationArrived=false;
+            assert(!contextActionNearTarget(r.pos,access,1)
+                &&buildCoreGroundRoute(input.world,r.pos,access,1,r.navigationRoute));
+        }else {r.pos=access;r.navigationArrived=true;r.navigationRoute.clear();}
+        const auto* n=findCivilizationResourceNodeSpatial(input.world,source);
+        assert(n);const auto before=*n;
+        const auto resident=std::find_if(input.world.characters.begin(),input.world.characters.end(),
+            [&](const Character& c){return c.id==actor;});
+        assert(resident!=input.world.characters.end());
+        const int held=resident->civilization.inventory.count(ItemKind::RawMaterial,before.material);
+        const int heldRequested=resident->civilization.inventory.count(ItemKind::RawMaterial,requested);
+        const double skill=resident->civilization.gatheringSkill;
+        const auto tool=inspectGatherTool(resident->civilization.inventory,requested);
+        assert(heldRequested<pending.gatherGoal.targetQuantity);
+        const auto successes=receiptCount(*resident,source,requested,input.world.minute);
+        const auto frozen=al1_test::bytes(input);
+        SimulationStateSnapshot decoded;std::string error;
+        assert(decodeSimulationSnapshot(frozen,decoded,&error));
+        Simulation live(42);
+        assert(live.restoreSnapshot(decoded,&error)&&al1_test::bytes(live.captureSnapshot())==frozen);
+        live.setExternalPhysicalExecution(mode!=0);
+        const bool ack=mode!=0?live.completeExternalContextAction(actor,issued.token,r.pos):false;
+        if(mode==0) live.step();
+        const auto after=live.captureSnapshot();
+        const auto& out=after.runtime.at(actor).pendingContext;
+        const auto& person=al1_test::resident(live,actor);
+        const auto& actual=al1_test::resource(live,source);
+        const int credit=person.civilization.inventory.count(ItemKind::RawMaterial,before.material)-held;
+        const int requestedCredit=person.civilization.inventory.count(ItemKind::RawMaterial,requested)-heldRequested;
+        const auto newTool=inspectGatherTool(person.civilization.inventory,requested);
+        const auto newSuccesses=receiptCount(person,source,requested,input.world.minute)-successes;
+        int failures=0;
+        for(const auto& event:live.logs()) if(event.find("AL1_CORE_GATHER_FAILURE actor=")!=std::string::npos
+             &&al1_test::number(event,"actor")==actor&&al1_test::number(event,"pending_token")==issued.token
+             &&al1_test::number(event,"source")==source&&al1_test::field(event,"cause")=="unspecified") ++failures;
+        const bool sameTool=tool.available==newTool.available&&tool.artifactId==newTool.artifactId
+            &&tool.durabilityBefore==newTool.durabilityBefore;
+        const bool remote=lane==4;
+        const bool matched=lane==0||lane==2;
+        if(matched){
+            assert((mode==0||ack)&&before.quantity-actual.quantity==3&&credit==3&&requestedCredit==3
+                &&newSuccesses==1&&failures==0&&out.token!=issued.token);
+        }else{
+            // A native minute still advances EVERY resource's ecology clock
+            // after the action, even when no harvest occurred. Compare with
+            // that same real ecology transition, not a frozen pre-tick stamp.
+            // Direct/explicit ACK must preserve the exact pre-action source.
+            const auto expectedSource=[&]{
+                if(mode!=0) return before;
+                auto ecology=input.world;
+                ecology.minute=after.world.minute;
+                advanceNaturalEcology(ecology);
+                const auto* expected=findCivilizationResourceNodeSpatial(ecology,source);
+                assert(expected);
+                return *expected;
+            }();
+            const bool noWrongPayment=sameStock(expectedSource,actual)&&credit==0&&requestedCredit==0
+                &&newSuccesses==0&&person.civilization.gatheringSkill==skill&&sameTool;
+            if(remote){
+                assert(!ack&&noWrongPayment&&out.token==issued.token&&failures==0);
+            }else{
+                if(ack||!noWrongPayment||failures!=1||out.token==issued.token) ++tokenViolations;
+                // Any existing legitimate failed-goal replacement must retain
+                // its original predicate and target a matching real source.
+                if(out.gatherGoal.active()){
+                    const auto* next=findCivilizationResourceNodeSpatial(live.world(),out.civilization.resourceNode);
+                    assert(next&&next->material==requested&&out.gatherGoal.goalId==issued.gatherGoal.goalId
+                        &&out.gatherGoal.previousToken==issued.token&&out.gatherGoal.expiresMinute==issued.gatherGoal.expiresMinute);
+                }
+            }
+        }
+        const auto saved=al1_test::bytes(after);
+        if(mode!=0) assert(!live.completeExternalContextAction(actor,issued.token,r.pos)
+            &&al1_test::bytes(live.captureSnapshot())==saved);
+        Simulation again(42);
+        assert(decodeSimulationSnapshot(saved,decoded,&error)&&again.restoreSnapshot(decoded,&error));
+        assert(al1_test::bytes(again.captureSnapshot())==saved);
+        again.setExternalPhysicalExecution(mode!=0);live.step();again.step();
+        assert(al1_test::bytes(live.captureSnapshot())==al1_test::bytes(again.captureSnapshot()));
+    }
+    std::cout<<"explicit Gather material mismatch direct violations "<<directViolations
+        <<"/2 token violations "<<tokenViolations<<"/4 confirmed positive direct3 token4 remote1"<<std::endl;
+    return directViolations+tokenViolations;
+}
 } // namespace
 
 int main()
@@ -709,4 +873,5 @@ int main()
         <<" failed_token="<<original.token<<" recovery_token="<<alternative.token
         <<" failed_source="<<original.resourceNode<<" alternative="<<alternative.resourceNode
         <<" physical_completion=1 natural_failure_acceptance=NOT_PROVEN\n";
+    assert(explicitGatherMaterialOwnership()==0);
 }
