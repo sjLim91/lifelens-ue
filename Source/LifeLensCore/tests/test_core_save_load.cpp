@@ -209,6 +209,80 @@ static bool sameSnapshot(const SimulationStateSnapshot& a,const SimulationStateS
     return true;
 }
 
+static bool rejectsDuplicateBookRecords()
+{
+    Simulation sim(777331);
+    sim.setupNewGame();
+    auto& characters=sim.world().characters;
+    CHECK(characters.size()>=4);
+    Relationship& first=sim.relationships().getOrCreate(characters[0].id,characters[1].id);
+    first.affection=0.81234567891234;
+    Relationship& second=sim.relationships().getOrCreate(characters[0].id,characters[2].id);
+    second.affection=0.79876543219876;
+    GenealogyNode& firstNode=sim.genealogy().getOrCreate(characters[0].id);
+    firstNode.parents={characters[1].id};
+    firstNode.children.clear(); firstNode.spouses.clear();
+    GenealogyNode& secondNode=sim.genealogy().getOrCreate(characters[2].id);
+    secondNode.parents={characters[3].id};
+    secondNode.children.clear(); secondNode.spouses.clear();
+
+    std::vector<std::uint8_t> bytes;
+    std::string error;
+    CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+    CHECK(error.empty());
+
+    auto findUniqueDouble=[&](double value){
+        std::uint8_t pattern[8]; std::memcpy(pattern,&value,sizeof(pattern));
+        std::size_t found=bytes.size(),matches=0;
+        for(std::size_t i=0;i+sizeof(pattern)<=bytes.size();++i){
+            if(std::memcmp(bytes.data()+i,pattern,sizeof(pattern))==0){found=i;matches++;}
+        }
+        return matches==1 ? found : bytes.size();
+    };
+    const std::size_t firstAffection=findUniqueDouble(first.affection);
+    const std::size_t secondAffection=findUniqueDouble(second.affection);
+    CHECK(firstAffection!=bytes.size() && secondAffection!=bytes.size());
+    CHECK(firstAffection>=16 && secondAffection>=16);
+    const std::size_t relationshipBytes=2*8+13*8;
+    std::vector<std::uint8_t> duplicateRelationships=bytes;
+    std::memcpy(duplicateRelationships.data()+firstAffection-16,
+                bytes.data()+secondAffection-16,relationshipBytes);
+    SimulationStateSnapshot rejected;
+    error.clear();
+    CHECK(!decodeSimulationSnapshot(duplicateRelationships,rejected,&error));
+    CHECK(error=="invalid relationship payload");
+
+    auto genealogyPattern=[&](CharacterId id,CharacterId parent){
+        std::vector<std::uint8_t> pattern;
+        const auto append=[&](const void* data,std::size_t size){
+            const auto* value=static_cast<const std::uint8_t*>(data);
+            pattern.insert(pattern.end(),value,value+size);
+        };
+        const std::uint32_t one=1,zero=0;
+        append(&id,8); append(&one,4); append(&parent,8); append(&zero,4); append(&zero,4);
+        return pattern;
+    };
+    const auto firstGenealogy=genealogyPattern(characters[0].id,characters[1].id);
+    const auto secondGenealogy=genealogyPattern(characters[2].id,characters[3].id);
+    auto findUniquePattern=[&](const std::vector<std::uint8_t>& pattern){
+        std::size_t found=bytes.size(),matches=0;
+        for(std::size_t i=0;i+pattern.size()<=bytes.size();++i){
+            if(std::memcmp(bytes.data()+i,pattern.data(),pattern.size())==0){found=i;matches++;}
+        }
+        return matches==1 ? found : bytes.size();
+    };
+    const std::size_t firstGenealogyAt=findUniquePattern(firstGenealogy);
+    const std::size_t secondGenealogyAt=findUniquePattern(secondGenealogy);
+    CHECK(firstGenealogyAt!=bytes.size() && secondGenealogyAt!=bytes.size());
+    std::vector<std::uint8_t> duplicateGenealogy=bytes;
+    std::memcpy(duplicateGenealogy.data()+firstGenealogyAt,
+                bytes.data()+secondGenealogyAt,firstGenealogy.size());
+    error.clear();
+    CHECK(!decodeSimulationSnapshot(duplicateGenealogy,rejected,&error));
+    CHECK(error=="invalid genealogy payload");
+    return true;
+}
+
 static bool rejectsNonFiniteSnapshotDoubles()
 {
     Simulation sim(515151);
@@ -361,6 +435,7 @@ int main()
     CHECK(!error.empty());
     CHECK(sameSnapshot(beforeBad,untouched.captureSnapshot()));
 
+    if(!rejectsDuplicateBookRecords()) return 1;
     if(!rejectsNonFiniteSnapshotDoubles()) return 1;
 
     // Exact RNG + runtime restoration must produce the same future, not merely
