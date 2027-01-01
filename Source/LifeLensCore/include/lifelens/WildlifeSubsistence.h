@@ -47,13 +47,36 @@ inline bool residentCanHuntSpecies(const Character& actor,WildlifeSpecies specie
 
 inline bool subsistenceHuntSafe(const World& world,GridPos target)
 {
-    for(const auto& population:world.wildlifePopulations)
+    constexpr int radius=8; // existing resident danger distance, not wildlife pursuit.
+    const auto unsafe=[&](const WildlifePopulation& population){
         for(const auto& animal:population.animals){
             if(!animal.alive ||(animal.species!=WildlifeSpecies::Wolf
                 &&animal.species!=WildlifeSpecies::Tiger)) continue;
             if(std::abs(animal.position.x-target.x)
-               +std::abs(animal.position.y-target.y)<=8) return false;
+               +std::abs(animal.position.y-target.y)<=radius) return true;
         }
+        return false;
+    };
+    // New worlds usually have two populations; calculating a bounding box for
+    // that small scan costs more than directly checking their live animals.
+    if(world.wildlifePopulations.size()<=2){
+        for(const auto& population:world.wildlifePopulations)
+            if(unsafe(population)) return false;
+        return true;
+    }
+    const auto here=chunkCoordForGrid(target);
+    const auto origin=chunkOriginGrid(here);
+    const int x=target.x-origin.x,y=target.y-origin.y;
+    const ChunkCoord low{here.x-(x<radius),here.y-(y<radius)};
+    const ChunkCoord high{here.x+(x+radius>=WorldChunkSpanGridCells),
+                          here.y+(y+radius>=WorldChunkSpanGridCells)};
+    // A valid live animal occupies its owning chunk, including after restore.
+    // A neighbouring chunk at a map seam may still own an in-range predator.
+    for(const auto& population:world.wildlifePopulations){
+        const auto c=population.habitat.coord;
+        if(c.x<low.x || c.x>high.x || c.y<low.y || c.y>high.y) continue;
+        if(unsafe(population)) return false;
+    }
     return true;
 }
 

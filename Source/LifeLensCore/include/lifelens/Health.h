@@ -260,7 +260,9 @@ inline DailyHealthOutcome advanceHealthOneDay(
 
     const double exposureDose=
         contaminationDose+state.pendingWaterContaminationDose;
-    if(exposureDose>0.015){
+    // Drinking already recorded its actual exposure minute. Settling that
+    // pending dose is not another exposure without a current local dose.
+    if(contaminationDose>0.0 && exposureDose>0.015){
         state.lastExposureMinute=std::max(state.lastExposureMinute,currentMinute);
     }
     state.pathogenLoad=healthClamp01(

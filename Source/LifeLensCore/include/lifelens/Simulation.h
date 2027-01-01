@@ -482,6 +482,11 @@ private:
     void clearNavigation(Runtime& r);
     bool advanceNavigation(CharacterId moverId,Runtime& r,GridPos target,int arrivalRadius);
     bool advancePendingContext(Character& actor,Runtime& runtime);
+    enum class CaregiverRole { Ineligible, BiologicalParent, ExistingFallback };
+    static CaregiverRole existingCaregiverRole(
+        const World& world,const HouseholdBook& households,
+        const GenealogyBook& genealogy,const Character& actor,
+        const Character* child);
     void syncDependentEscort(CharacterId actor,Runtime& runtime);
     bool resumeDependentEscort(Character& actor,Runtime& runtime);
     bool resumeTradeJourney(Character& actor,Runtime& runtime);
@@ -585,24 +590,7 @@ inline bool Simulation::completeExternalPhysicalAction(
                 return false;
             }
         }else{
-            ResourceNode* directWater=nullptr;
-            for(ResourceNode& node:world_.resourceNodes){
-                if(node.id==0
-                   || node.material!=MaterialKind::Water
-                   || node.quantity<=0){
-                    continue;
-                }
-                GridPos access{};
-                if(!resolveCivilizationResourceAccessGridPosition(
-                        world_,node.id,access)
-                   || access.x!=resolvedPosition.x
-                   || access.y!=resolvedPosition.y){
-                    continue;
-                }
-                if(directWater==nullptr || node.id<directWater->id){
-                    directWater=&node;
-                }
-            }
+            ResourceNode* directWater=naturalWaterNodeAtAccess(world_,resolvedPosition);
             if(directWater==nullptr) return false;
             --directWater->quantity;
             if(runtime.goal==Goal::Drink){

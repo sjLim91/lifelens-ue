@@ -517,17 +517,18 @@ try {
         chunks:Array.from({length:(2*r+1)**2},(_,i)=>({x:x-r+i%(2*r+1),y:y-r+Math.floor(i/(2*r+1))})) };
     }
     function tail(x,y,r){return {available:true,centerChunkX:x,centerChunkY:y,radiusChunks:r,humanTraces:{total:0,entries:[]},wildlife:{available:true}};}
-    for(const r of [10,12,16]) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    for(const r of [10,12,16]) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
       const old=grid(-3,2,r),cx=-3+dx,cy=2+dy;
-      let dynamicReads=0;const calls=[];
-      const result=readAdjacentTerrainWindow(old,cx,cy,r,(x,y,size)=>{calls.push(size);return grid(x,y,size);},
+      let dynamicReads=0;const calls=[],keys=[];
+      const result=readAdjacentTerrainWindow(old,cx,cy,r,(x,y,size)=>{calls.push(size);keys.push(x+":"+y);return grid(x,y,size);},
         (x,y,size)=>{dynamicReads++;return tail(x,y,size);});
       assert.deepEqual(result,{...grid(cx,cy,r),...tail(cx,cy,r)});
       assert.equal(result.chunks.find(c=>c.x===-3&&c.y===2),old.chunks[r*(2*r+1)+r]);
       assert.equal(dynamicReads,1);
       assert(calls.every(n=>n===0||n===1));
-      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1)**2,0),2*r+1,
-        'Core must serialize just the incoming row, not neighboring elevations');
+      assert.equal(new Set(keys).size,keys.length,'shared diagonal corner must be read once');
+      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1)**2,0),dx&&dy?4*r+1:2*r+1,
+        'Core must serialize only truly entering chunks');
     }
     for (const mode of ['split', 'corrupt', 'legacy']) {
       const { session, core }=fixture(mode!=='legacy');
@@ -595,7 +596,11 @@ try {
     assert.equal(readExpandedTerrainWindow(old,0,0,11,()=>null,tail),null);
     assert.equal(readExpandedTerrainWindow(old,0,0,11,grid,()=>null),null);
     assert.equal(readExpandedTerrainWindow(old,0,0,11,grid,(x,y,r)=>tail(x+1,y,r)),null);
-    assert.equal(readAdjacentTerrainWindow(old,1,1,10,nope,nope),null);
+    assert.equal(readAdjacentTerrainWindow(old,2,2,10,nope,nope),null);
+    let seen=0;
+    assert.equal(readAdjacentTerrainWindow(old,1,1,10,(cx,cy,r)=>{
+      seen++;return grid(cx,cy,r,seen===20?'wrong-seed':'7');},nope),null);
+    assert.equal(seen,20,'stop before combining invalid in-progress diagonal or reading dynamic state');
     assert.equal(readAdjacentTerrainWindow(old,2,0,10,nope,nope),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,11,nope,nope),null);
     const bad={...old,chunks:[...old.chunks].reverse()};
