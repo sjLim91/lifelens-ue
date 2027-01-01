@@ -58,13 +58,22 @@ bool expiredComfortHasIndependentRoute(const RuntimeState& rt,int minute,const R
 // an expired construction request. The ordinary same-owner work path remains
 // separate; this does not turn waiting, cancellation, or distance into labor.
 template<typename RuntimeState>
-bool expiredWorkHasIndependentRoute(const RuntimeState& rt,int minute)
+bool expiredWorkHasIndependentRoute(const RuntimeState& rt,const Character& actor,int minute)
 {
     const auto& p=rt.pendingContext;
-    if(!rt.navigationHasTarget || p.kind!=ContextActionKind::Civilization
+    if(p.kind!=ContextActionKind::Civilization
        || p.civilization.intent!=CivilizationIntent::Craft
        || p.civilization.facilityAction!=FacilityBuildAction::Work
        || !contextActionExpired(p,minute)) return false;
+    if(!rt.navigationHasTarget){
+        // A resident can drink carried water in place. An expired Work
+        // request must not create a new construction route over that plan.
+        if(rt.goal!=Goal::Drink || rt.actionIndex>=rt.plan.size()) return false;
+        const auto& current=rt.plan[rt.actionIndex];
+        return current.type==ActionType::EmergencyUse && current.objectId==0
+            && current.remainingTicks==emergencyUseDurationTicks(Goal::Drink)
+            && portableWaterCount(actor.civilization.inventory)>0;
+    }
     return !rt.plan.empty() || rt.dependentEscort.active()
         || rt.gatherProspect.active() || rt.tradeJourney.active
         || (p.hasSpatialTarget && (!sameGridPos(rt.navigationTarget,p.targetPos)
@@ -1477,7 +1486,7 @@ bool Simulation::advancePendingContext(
         return false;
     }
 
-    if(expiredWorkHasIndependentRoute(runtime,world_.minute)){
+    if(expiredWorkHasIndependentRoute(runtime,actor,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
         return false;
     }
@@ -6051,7 +6060,7 @@ void Simulation::step(){
                             c,r,"outbound trade leg timed out");
                     }
                 }else{
-                    if(expiredWorkHasIndependentRoute(r,world_.minute)
+                    if(expiredWorkHasIndependentRoute(r,c,world_.minute)
                        ||expiredComfortHasIndependentRoute(r,world_.minute,runtime_)
                        ||(r.pendingContext.kind==ContextActionKind::Parenting
                           &&r.pendingContext.parentingAction==ParentingAction::Feed)){
