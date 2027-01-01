@@ -28,13 +28,13 @@ export function figureMotion(s:FigureState){
   const footSin=track?Math.sin(track.angle):sin,footCos=track?Math.cos(track.angle):cos;
   const stride=walking?Math.sin(t-.16)*distance*(s.carry?.09:.26):0;
   const beat=walking?Math.cos(t)**2:0;
-  const idle=p==='idle',low=p==='restLow',watch=p==='huntWatch';
+  const idle=p==='idle',reading=p==='readRecord',standing=idle||reading,low=p==='restLow',watch=p==='huntWatch';
   const picking=p==='gather',high=picking&&s.gather===0;
   const mining=picking&&s.gather===1;
   const key=s.gesture?sampleGesture(s.gesture,phase):undefined;
   const crouch=key?key[0]:low?19:p==='tend'?14+3*pulse:picking&&!high?11+4*pulse:p==='care'?7+3*pulse:watch?6:0;
   const lean=key?key[1]:picking&&!high?9+7*pulse:p==='tend'?12+5*pulse:p==='wash'?4+6*(1-pulse):
-    p==='work'?6+6*pulse:p==='build'?3+7*pulse:p==='care'?8:p==='craft'?4:watch?6:
+    p==='work'?6+6*pulse:p==='build'?3+7*pulse:p==='care'?8:p==='craft'?4:reading?6.5+.8*pulse:watch?6:
     p==='drink'?-2*pulse:walking?3:s.unwell?5:elder?3:0;
   const seat=36-crouch+(walking?beat*1.68-1.05:0)-(stage==='Toddler'?6:small?4:stage==='Teen'?1.5:0);
   const sway=key?(key[5]-key[2])*.095:walking?-1.48*Math.cos(t-.1):idle?1.17+.6*wave:0;
@@ -43,16 +43,16 @@ export function figureMotion(s:FigureState){
   const breadth=small?7.5:stage==='Teen'?8:s.female?8.4:10;
   const hip=project(sway,0,seat);
   const neck=project(sway,lean,chest);
-  const nod=s.unwell&&idle?-1.6:p==='talk'||p==='teach'?1.3*Math.sin(t*2):idle?.42*wave:0;
+  const nod=s.unwell&&idle?-1.6:p==='talk'||p==='teach'?1.3*Math.sin(t*2):reading?-3-.65*pulse:idle?.42*wave:0;
   const head=project(sway,lean*1.26,chest+9+nod);
   const baseDrop=s.gesture?startingDrop(s.gesture):crouch;
   function limb(side:number){
     const gait=walking?footfall(phase,side,distance):undefined;
     const lift=gait?.lift??0;
-    const stance=side*((walking?3.35:4.6)+baseDrop*.14+(idle?1.45:0));
-    const reach=(gait?.reach??0)*((track?.distance??distance)/distance)+(idle?side*2.7:0)-(baseDrop?baseDrop*.32:0);
+    const stance=side*((walking?3.35:4.6)+baseDrop*.14+(standing?1.45:0));
+    const reach=(gait?.reach??0)*((track?.distance??distance)/distance)+(standing?side*2.7:0)-(baseDrop?baseDrop*.32:0);
     const foot=project(stance,reach,2+lift);
-    const knee=project(stance+sway*.5,2+(idle&&side<0?2.6:0)+reach*.48+lift*1.1+crouch*.89,seat*.53+lift*.8);
+    const knee=project(stance+sway*.5,2+(standing&&side<0?2.6:0)+reach*.48+lift*1.1+crouch*.89,seat*.53+lift*.8);
     const rotation=walking?side*wave*1.55:0;
     const thigh=project(sway+side*4.4,rotation,seat);
     if(walking){
@@ -95,6 +95,7 @@ export function figureMotion(s:FigureState){
       case 'talk':u=main?13:9;v=main?6+9*pulse:5;h=main?-19+15*pulse:-22+3*wave;break;
       case 'teach':u=main?12:6;v=main?17:10;h=main?-7+18*pulse:-12;break;
       case 'care':u=5;v=14+3*pulse;h=-14+side*3*wave;break;
+      case 'readRecord':u=main?6.5:7.5;v=main?9+.8*pulse:6;h=main?-13-.8*pulse:-17;break;
       case 'huntWatch':case 'restLow':u=7;v=9;h=-21;break;
     }
     if(key){

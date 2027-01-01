@@ -51,6 +51,41 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       assert.notDeepEqual(frames[1].near.hand,frames[2].near.hand);
     }
   });
+  test('D08 only active personal record study lowers the gaze; no tool, invented tablet or step',()=>{
+    const p={kind:'Civilization',active:true,phase:'Interacting',civilizationIntent:'Experiment',
+      civilizationExperiment:'ReadArtifactRecord',civilizationTechnique:'None',civilizationItem:'RawMaterial',
+      civilizationQuantity:0,hasTargetGrid:false,hasObjectTarget:false,objectId:'0',facilityId:'0',
+      facilityAction:'None',targetResidentId:'0',civilizationStorage:'0',artifactTool:null,
+      civilizationResourceNode:'15171401966717868459',contextActionToken:'4',durationTicks:7};
+    const r={id:'2',alive:true,hasPosition:true,gridX:446,gridY:-917,presentation:p,
+      civilization:{invention:{recordCount:1}}};
+    const read=v=>fieldResidentAction(v,446,-917);
+    assert.deepEqual(read(r),{pose:'readRecord',tool:null});
+    for(const delta of [{active:false},{phase:'Moving'},{kind:'Physical'},{civilizationIntent:'Idle'},
+      {contextActionToken:'0'},{contextActionToken:'18446744073709551616'},{civilizationResourceNode:'0'},
+      {durationTicks:0},{hasTargetGrid:true},{hasObjectTarget:true},{facilityId:'2'},{objectId:'1'},
+      {civilizationQuantity:1},{targetResidentId:'3'},{civilizationStorage:'5'},{artifactTool:{}},
+      {civilizationItem:'RecordTablet'},{civilizationTechnique:'SharpFlake'}]){
+      assert.notEqual(read({...r,presentation:{...p,...delta}}).pose,'readRecord');
+    }
+    for(const delta of [{hasPosition:false},{alive:false},{id:'0'},{gridX:445},{civilization:undefined},
+      {civilization:{invention:{recordCount:0}}}])assert.notEqual(read({...r,...delta}).pose,'readRecord');
+    const motion=new FieldResidentMotion();
+    assert.equal(motion.frame(r,446,-917,300).step,0);
+    assert.ok(motion.frame(r,446,-917,700).step>0);
+    assert.equal(motion.frame({...r,presentation:{...p,contextActionToken:'0',durationTicks:0}},446,-917,800).pose,'idle');
+    assert.equal(motion.frame({...r,presentation:{...p,contextActionToken:'20'}},446,-917,1000).step,0);
+    for(let row=0;row<8;row++){
+      const pose=(action,phase)=>figureMotion({pose:action,row,phase,stage:'Adult',female:false,wrap:false});
+      const idle=pose('idle',0),start=pose('readRecord',0),follow=pose('readRecord',.36);
+      for(const side of ['near','far']){
+        assert.deepEqual(start[side].foot,idle[side].foot);
+        assert.deepEqual(follow[side].foot,start[side].foot);
+        assert.notDeepEqual(start[side].hand,idle[side].hand);
+      }
+      assert.notDeepEqual(start.head,follow.head);
+    }
+  });
   test('D05 visual condition follows only observed mood, health and gestational parent stage',()=>{
     const r={alive:true,lifeStage:'Adult',emotion:{valence:.65},
       pregnancy:{role:'GestationalParent',stage:'ThirdTrimester'}};
