@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "CivilizationSpatial.h"
+#include "CoreNavigation.h"
 #include "EnvironmentalConsequences.h"
 #include "Facility.h"
 #include "PrimitiveSanitation.h"
@@ -120,7 +121,11 @@ inline bool primitiveFirePitSiteBlocked(
         }
         if(manhattan(position,pos)<=1+footprintRadius) return true;
     }
-    return false;
+    // An adjacent dry arrival does not make a submerged or ocean site
+    // a land construction cell. Use the existing ground authority for
+    // both site proposals and creation; preserve the pre-hydrology v1
+    // placement contract and already installed facilities.
+    return world.generationVersion>=2 && !coreGroundTraversable(world,pos);
 }
 
 inline bool primitiveFirePitSiteBlocked(const World& world,GridPos pos)

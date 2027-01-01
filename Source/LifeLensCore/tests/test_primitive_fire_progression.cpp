@@ -2,6 +2,8 @@
 #include <cmath>
 
 #include "lifelens/PrimitiveFireProgression.h"
+#include "lifelens/CivilizationDecision.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -15,6 +17,199 @@ Character makeFireKeeper(CharacterId id)
     resident.civilization.knowledge.learn(
         TechniqueId::FireMaking,KnowledgeLevel::Reproducible,0.8);
     return resident;
+}
+
+// Standalone reproduction of the actual seed2041 pre-existing terrain
+// boundary. The ordinary Core selector/settlement, not a new terrain model,
+// must own whether a NEW fire pit occupies terrestrial ground.
+SimulationStateSnapshot firePitGroundFixture(
+    WorldSeed seed,WorldGenerationVersion generation,ChunkCoord chunk,
+    GridPos actorPosition,bool materialize=true)
+{
+    SimulationStateSnapshot state;
+    state.world=World(seed,0,generation);
+    World& world=state.world;
+    world.minute=7635;
+    world.resourceNodes.clear();
+    world.storageSites.clear();
+    world.facilities.clear();
+    if(materialize)world.materializeNaturalChunk(chunk);
+    auto keeper=makeFireKeeper(3);
+    keeper.name="FireKeeper";
+    keeper.hasBirthMinute=true;
+    keeper.birthMinute=world.minute-25*LifeMinutesPerYear;
+    keeper.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Stone,5,.5,1.0});
+    keeper.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Wood,5,.5,1.0});
+    world.characters.push_back(keeper);
+    state.runtime[keeper.id].pos=actorPosition;
+    return state;
+}
+
+std::vector<std::uint8_t> firePitFixtureBytes(const SimulationStateSnapshot& state)
+{
+    std::vector<std::uint8_t> bytes;
+    std::string error;
+    assert(encodeSimulationSnapshot(state,bytes,&error));
+    assert(error.empty());
+    return bytes;
+}
+
+SimulationStateSnapshot replayFirePitFixture(const SimulationStateSnapshot& state)
+{
+    const auto bytes=firePitFixtureBytes(state);
+    SimulationStateSnapshot decoded;
+    std::string error;
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    assert(firePitFixtureBytes(decoded)==bytes);
+    return decoded;
+}
+
+CivilizationUtilityDecision firePitPlanAt(GridPos target)
+{
+    // Previous physical Plan requests may still arrive from older saves.
+    // Their real original target, not the nearest replacement, is settled.
+    CivilizationUtilityDecision request;
+    request.intent=CivilizationIntent::Craft;
+    request.technique=TechniqueId::FireMaking;
+    request.facilityKind=FacilityKind::FirePit;
+    request.facilityAction=FacilityBuildAction::Plan;
+    request.item=ItemKind::RawMaterial;
+    request.hasFacilityTarget=true;
+    request.facilityTargetPos=target;
+    request.utility=.6;
+    return request;
+}
+
+void checkFirePitDryGroundAdmission()
+{
+    constexpr GridPos anchor{478,-901};
+    constexpr GridPos ocean{480,-896};
+    auto macro=firePitGroundFixture(2041,4,{14,-29},anchor);
+    assert(coreGroundTraversable(macro.world,anchor));
+    assert(GroundWaterAdmission(macro.world.genesisIdentity(),
+        chunkCoordForGrid(ocean)).ocean);
+    assert(!coreGroundTraversable(macro.world,ocean));
+    std::vector<GridPos> route;
+    assert(buildCoreGroundRoute(macro.world,anchor,ocean,1,route));
+    assert(route.size()==6 && sameGridPos(route.back(),{480,-897}));
+    for(const auto cell:route)assert(coreGroundTraversable(macro.world,cell));
+
+    const auto rejectAtDryArrival=[](SimulationStateSnapshot source,GridPos wet,
+                                     GridPos reached){
+        assert(coreGroundTraversable(source.world,reached));
+        assert(!coreGroundTraversable(source.world,wet));
+        assert(civilizationExecutionNearTarget(reached,wet));
+        source.runtime.at(3).pos=reached;
+        auto continuous=replayFirePitFixture(source);
+        auto replay=replayFirePitFixture(source);
+        const auto before=firePitFixtureBytes(continuous);
+        const auto rejected=executeCivilizationDecisionAtPosition(
+            continuous.world,continuous.world.characters.front(),firePitPlanAt(wet),reached);
+        const auto again=executeCivilizationDecisionAtPosition(
+            replay.world,replay.world.characters.front(),firePitPlanAt(wet),reached);
+        // Old direct settlement builds a planned fire pit at this actual
+        // water cell using only the adjacent terrestrial arrival.
+        assert(!rejected.executed && !rejected.success);
+        assert(!again.executed && !again.success);
+        assert(continuous.world.facilities.empty()&&replay.world.facilities.empty());
+        assert(firePitFixtureBytes(continuous)==before && firePitFixtureBytes(replay)==before);
+    };
+
+    rejectAtDryArrival(macro,ocean,route.back());
+    assert(primitiveFirePitSiteBlocked(macro.world,ocean));
+
+    // Actual generated stream cell (not a displayed biome); adjacent dry
+    // cell does not make the wet building centre a valid land foundation.
+    constexpr GridPos wet{815,1049},dryBank{814,1049};
+    auto micro=firePitGroundFixture(77,4,{25,32},dryBank);
+    assert(!GroundWaterAdmission(micro.world.genesisIdentity(),
+        chunkCoordForGrid(wet)).ocean);
+    assert(surfaceWaterGroundContainsGrid(
+        deriveHydrologyFacts(micro.world.genesisIdentity(),chunkCoordForGrid(wet)),wet));
+    rejectAtDryArrival(micro,wet,dryBank);
+    assert(primitiveFirePitSiteBlocked(micro.world,wet));
+
+    // The ordinary same seed/planner selects the next existing eligible dry
+    // site without moving prior facilities or changing the material bill.
+    auto valid=replayFirePitFixture(macro);
+    auto& keeper=valid.world.characters.front();
+    const auto chosen=bestPrimitiveFirePitDecision(valid.world,keeper,anchor);
+    assert(chosen.intent==CivilizationIntent::Craft
+           && chosen.facilityAction==FacilityBuildAction::Plan
+           && chosen.facilityKind==FacilityKind::FirePit);
+    const auto target=chosen.facilityTargetPos;
+    assert(!sameGridPos(target,ocean)&&coreGroundTraversable(valid.world,target));
+    assert(!primitiveFirePitSiteBlocked(valid.world,target));
+    assert(buildCoreGroundRoute(valid.world,anchor,target,1,route));
+    const auto reached=route.empty()?anchor:route.back();
+    assert(coreGroundTraversable(valid.world,reached));
+    valid.runtime.at(keeper.id).pos=reached;
+
+    // Existing actual site conflict rules still reject this dry cell.
+    auto occupied=valid.world;
+    occupied.facilities.push_back(makeFacilityConstructionSite(
+        1,FacilityKind::Shelter,target,keeper.id,occupied.minute));
+    assert(primitiveFirePitSiteBlocked(occupied,target));
+    assert(establishPrimitiveFirePitProject(occupied,keeper,target)==nullptr);
+    auto sanitary=valid.world;
+    PrimitiveSanitationSite site;
+    site.id=1;site.kind=PrimitiveSanitationSiteKind::DesignatedArea;
+    site.pos=target;site.active=true;site.establishedBy=keeper.id;
+    site.establishedMinute=sanitary.minute;
+    sanitary.primitiveSanitationSites.push_back(site);
+    assert(primitiveFirePitSiteBlocked(sanitary,target));
+    assert(establishPrimitiveFirePitProject(sanitary,keeper,target)==nullptr);
+
+    auto second=replayFirePitFixture(valid);
+    const auto good=executeCivilizationDecisionAtPosition(valid.world,keeper,chosen,reached);
+    assert(good.executed && good.success && valid.world.facilities.size()==1);
+    const auto goodReplay=executeCivilizationDecisionAtPosition(second.world,
+        second.world.characters.front(),chosen,reached);
+    assert(goodReplay.executed&&goodReplay.success);
+    auto& built=valid.world.facilities.front();
+    assert(sameGridPos(built.pos,target)&&built.kind==FacilityKind::FirePit
+           &&built.state==FacilityState::Planned&&!built.active);
+    assert(keeper.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==5);
+    assert(keeper.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Wood)==5);
+    assert(firePitFixtureBytes(valid)==firePitFixtureBytes(second));
+    // Actual required construction goods are paid only on later delivery.
+    assert(deliverFacilityMaterial(built,keeper.civilization.inventory,MaterialKind::Stone,5)==5);
+    assert(deliverFacilityMaterial(built,keeper.civilization.inventory,MaterialKind::Wood,2)==2);
+    assert(keeper.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==0);
+    assert(keeper.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Wood)==3);
+    assert(facilityMaterialsComplete(built));
+    (void)replayFirePitFixture(valid);
+
+    // Previously persisted non-dry facilities remain loadable and unchanged:
+    // this is a NEW-site admission invariant, not migration or deletion.
+    auto historical=macro;
+    historical.world.facilities.push_back(makeFacilityConstructionSite(
+        1,FacilityKind::FirePit,ocean,3,historical.world.minute));
+    const auto oldBytes=firePitFixtureBytes(historical);
+    auto old=replayFirePitFixture(historical);
+    assert(old.world.facilities.size()==1
+           && sameGridPos(old.world.facilities.front().pos,ocean));
+    assert(firePitFixtureBytes(old)==oldBytes);
+
+    // Legacy v1 used pre-hydrology placement semantics. Its existing
+    // ordinary site's identity and material/lifecycle authority stay intact.
+    constexpr GridPos oldAnchor{0,0},oldTarget{0,16};
+    auto legacy=firePitGroundFixture(77,1,{0,0},oldAnchor,false);
+    auto& legacyKeeper=legacy.world.characters.front();
+    const auto v1Choice=bestPrimitiveFirePitDecision(legacy.world,legacyKeeper,oldAnchor);
+    assert(v1Choice.facilityAction==FacilityBuildAction::Plan
+           &&sameGridPos(v1Choice.facilityTargetPos,oldTarget));
+    assert(buildCoreGroundRoute(legacy.world,oldAnchor,oldTarget,1,route));
+    const auto legacyArrival=route.empty()?oldAnchor:route.back();
+    legacy.runtime.at(3).pos=legacyArrival;
+    legacy=replayFirePitFixture(legacy);
+    const auto oldSuccess=executeCivilizationDecisionAtPosition(legacy.world,
+        legacy.world.characters.front(),v1Choice,legacyArrival);
+    assert(oldSuccess.success&&legacy.world.facilities.size()==1&&
+           sameGridPos(legacy.world.facilities.front().pos,oldTarget));
+    (void)replayFirePitFixture(legacy);
 }
 
 void checkFirePitProtectsLegacyResourceFootprints()
@@ -70,6 +265,7 @@ void checkFirePitProtectsLegacyResourceFootprints()
 int main()
 {
     checkFirePitProtectsLegacyResourceFootprints();
+    checkFirePitDryGroundAdmission();
     const FacilityConstructionSpec spec=facilityConstructionSpec(FacilityKind::FirePit);
     assert(spec.kind==FacilityKind::FirePit);
     assert(std::fabs(spec.requiredWork-6.0)<1e-9);
