@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "DeterministicPow.h"
 #include "MacroWorldGenesis.h"
 
 namespace lifelens {
@@ -126,7 +127,12 @@ inline double deriveContinuousSurfaceElevation01(
     if(identity.generationVersion>=4){
         const double tectonic=surfaceValueNoiseAtGrid(identity,grid,0x4c4c544543544f4eULL,Chunk*18);
         const double ridgeFine=surfaceValueNoiseAtGrid(identity,grid,0x4c4c524944474534ULL,Chunk*2);
-        const double ridgeSharp=std::pow(1.0-std::abs(ridgeFine*2.0-1.0),3.0);
+        // V4 terrain feeds this sharp ridge into persisted decisions and
+        // observer elevation JSON. Platform std::pow differs by one bit
+        // between Native glibc and the published Web musl (Emscripten 3.1.69)
+        // on rare inputs, so keep the fixed published Web evaluation.
+        const double ridgeSharp=terrain_detail::deterministicPow(
+            1.0-std::abs(ridgeFine*2.0-1.0),3.0);
         const double mountain=macroSmoothStep(clampMacro01((tectonic-0.42)*3.0));
         const double valley=surfaceValueNoiseAtGrid(identity,grid,0x4c4c56414c4c4559ULL,Chunk*4);
         // Continuous plate/ridge bands, locally incised valleys and bedrock
