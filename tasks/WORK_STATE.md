@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 K09 — [#1775](https://github.com/sjLim91/lifelens-ue/pull/1775)
+
+장부 K09 및 [인계](https://github.com/sjLim91/lifelens-ue/pull/1775#issuecomment-8271938787) 참조. 총소비·여가·돌봄 지속 시간 별도 증거가 필요함.
+
 ## 2027-01-01 11:23 KST — P11 main 통합·L08 공식 본선 완료
 
 - [#1179 통합 체크포인트](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8271055908): P11 [#1743](https://github.com/sjLim91/lifelens-ue/pull/1743) exact96f46d56, 원 공식6/6·실제 Chrome, [정식 C14](https://github.com/sjLim91/lifelens-ue/actions/runs/53075335878/job/164352236881) PASS 후 main b9f0bcbb14d45eadac26df6420b03a97f9043683 병합. 새 main Preflight/SourceHealth 성공, Core/Web/WASM/Runtime 실행 중·공개 미확인. 다음 P18 기존 후보 #1752 실제 소유 인계.
