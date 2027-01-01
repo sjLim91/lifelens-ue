@@ -5,6 +5,7 @@
 
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/SettlementTrade.h"
+#include "lifelens/Death.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 
@@ -400,6 +401,70 @@ int main()
         firstId,secondId).trust=0.95;
     snapshot.relationships.getOrCreate(
         secondId,firstId).trust=0.95;
+
+    // The historical death transition retains a resident's runtime position.
+    // A valid settlement must not reserve food, stone or wood for that person,
+    // nor suppress an otherwise feasible existing trade route. Same physically
+    // reachable controlled world, same actual stock and retained identities.
+    for(const int wood:{3,8})for(const int deceasedCount:{0,1,2}){
+        auto demand=snapshot;
+        CHECK(demand.world.characters.size()==4);
+        auto& woodOwner=demand.world.characters[0];
+        CHECK(woodOwner.civilization.inventory.remove(ItemKind::RawMaterial,MaterialKind::Wood,10-wood));
+        std::vector<Character*> people;
+        for(auto& resident:demand.world.characters)people.push_back(&resident);
+        for(int i=0;i<deceasedCount;++i){
+            // A controlled invocation of the existing historical death action,
+            // not a new mortality policy or a natural death claim.
+            auto& deceased=demand.world.characters[2+i];
+            CHECK(applyDeath(deceased,demand.world.minute,DeathCause::Other,people,
+                demand.relationships,demand.romances).died);
+            CHECK(!deceased.alive && deceased.deathMinute==demand.world.minute);
+            CHECK(demand.runtime.count(deceased.id)==1);
+        }
+        std::vector<std::uint8_t> controlledBytes;
+        std::string demandError;
+        CHECK(encodeSimulationSnapshot(demand,controlledBytes,&demandError));
+        SimulationStateSnapshot reopened;
+        CHECK(decodeSimulationSnapshot(controlledBytes,reopened,&demandError));
+        Simulation control(606202,0,CurrentWorldGenerationVersion,tradeRules);
+        Simulation replay(606202,0,CurrentWorldGenerationVersion,tradeRules);
+        CHECK(control.restoreSnapshot(reopened,&demandError));
+        CHECK(replay.restoreSnapshot(reopened,&demandError));
+        const auto restored=control.captureSnapshot();
+        SettlementPopulation allPositions;
+        for(const auto& entry:restored.runtime)allPositions.emplace(entry.first,entry.second.pos);
+        CHECK(allPositions.size()==4);
+        const auto network=observeSettlementNetwork(control.world(),&allPositions);
+        CHECK(network.activeSettlementCount==2);
+        const auto* origin=settlementClusterForPosition(network,runtimeOrigin);
+        CHECK(origin &&origin->residentCount==3-deceasedCount);
+        const int living=origin->residentCount;
+        CHECK(settlementMaterialDesiredUnits(control.world(),allPositions,network,origin->id,MaterialKind::Wood)==living);
+        CHECK(settlementMaterialUnits(control.world(),allPositions,network,origin->id,MaterialKind::Wood)==wood);
+        CHECK(settlementMaterialSurplusUnits(control.world(),allPositions,network,origin->id,MaterialKind::Wood)==wood-living);
+        CHECK(settlementMaterialDeficitUnits(control.world(),allPositions,network,origin->id,MaterialKind::PlantFood)==2*living);
+        CHECK(settlementMaterialDeficitUnits(control.world(),allPositions,network,origin->id,MaterialKind::Stone)==living);
+        const auto mission=bestInterSettlementTradeMission(control.world(),network,allPositions,
+            control.relationships(),control.socialKnowledge());
+        const bool expectMission=wood>living;
+        CHECK(mission.available==expectMission);
+        if(expectMission){CHECK(mission.traveler==firstId &&mission.partner==secondId &&mission.exchange.quantityEach==1);}
+        control.step();replay.step();
+        const auto issued=control.observePendingContextAction(firstId);
+        CHECK((issued.active && issued.kind==ContextActionKind::Trade)==expectMission);
+        if(expectMission)CHECK(issued.targetResident==secondId);
+        CHECK(control.world().characters[0].civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Wood)==wood);
+        CHECK(control.world().characters[1].civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Stone)==10);
+        std::vector<std::uint8_t> stepped,resumed;
+        CHECK(encodeSimulationSnapshot(control.captureSnapshot(),stepped,&demandError));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),resumed,&demandError));
+        CHECK(stepped==resumed);
+        for(int i=0;i<deceasedCount;++i){
+            CHECK(!control.world().characters[2+i].alive);
+            CHECK(control.captureSnapshot().runtime.count(control.world().characters[2+i].id)==1);
+        }
+    }
 
     std::string error;
     CHECK(simulation.restoreSnapshot(snapshot,&error));
