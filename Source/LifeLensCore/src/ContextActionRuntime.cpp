@@ -168,10 +168,11 @@ Simulation::CaregiverRole Simulation::existingCaregiverRole(
     if(!actor.alive || child==nullptr || !child->alive) return CaregiverRole::Ineligible;
     if(isParentOf(actor,*child)) return CaregiverRole::BiologicalParent;
     if(!lifeStageProfile(actor.lifeStage).canParent) return CaregiverRole::Ineligible;
-    const bool eligible=sameDependentCareHousehold(households,actor.id,child->id)
-        || closeDependentCareKin(genealogy,actor.id,child->id)
-        || !hasLivingBiologicalParent(world,*child);
-    return eligible ? CaregiverRole::ExistingFallback : CaregiverRole::Ineligible;
+    const bool householdCaregiver=sameDependentCareHousehold(households,actor.id,child->id);
+    const bool kinCaregiver=closeDependentCareKin(genealogy,actor.id,child->id);
+    const bool orphanCommunityCaregiver=!hasLivingBiologicalParent(world,*child);
+    const bool fallbackCaregiver=householdCaregiver || kinCaregiver || orphanCommunityCaregiver;
+    return fallbackCaregiver ? CaregiverRole::ExistingFallback : CaregiverRole::Ineligible;
 }
 
 bool Simulation::completeContextAction(
