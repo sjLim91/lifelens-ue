@@ -2,6 +2,65 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 11:18 KST — 공개 확인·6개 독립 후속 사전등록
+
+- [L08 #1763 공개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270783280): main46540cde/Core46540cde/Pages9ec02c4c, [실제 외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/53073353670/job/164345770153) 핀·공개 PASS, main Core/365 53073001676 진행 중(11:17 확인), 후보 검증·공개 실행·전체 인수를 구분.
+- 기존 단일 장부의 주 행에 실제 후속 RED와 기계 판독 소유 범위만 선등록: D07 [#8270886599](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270886599) #1770 인계 뒤, K08 [#8270906374](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270906374) 기존 2031bfbe HOLD 및 권위·K07 파일 조율 이후, E07 [#8270917530](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270917530) #1753/#1746 병합·인계 뒤, K07 [#8270920187](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270920187) #1764 통합 뒤, E11 [#8270921581](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270921581) #1758→#1771 통합/인계 뒤, D17 [#8270964058](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270964058) 현재 파일 소유·D07/D08 및 다른 Web 작업과 충돌 재확인 뒤.
+- L09 [724분 급이 공백/내부 723경계](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270959769) 실제 공개 Core 추가 자연 관측만 기록. 기존 격리 선택·권위 및 HOLD 유지, 새 정책 승인·구현·등록 없음. S03 제어 fixture·C14 제어 파일 및 별도 관리자 설정은 변경하지 않음. 6건 등록은 각각 실제 원인·선행조건·소유권이 연결된 준비이며 가동 및 신규 구현 상태가 아님; 정확 정식 main 반영과 담당 인계 이후 착수. 제품 인수 및 분모 172/152/127/24 변경 없음. #1179 마지막 확인 8270964058.
+
+## 2027-01-01 11:01 KST — C14 실행 재개·L08 main 병합
+
+- [#1768](https://github.com/sjLim91/lifelens-ue/pull/1768) 문서 main 7ca93df8에서 [정확한 head 검사](https://github.com/sjLim91/lifelens-ue/actions/runs/53071708108/job/164340491695) 및 main Preflight/Source Health 통과. [#1179 재개](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270672005): 기존 여섯 담당 재배정. S03 보강 등록은 테스트 fixture 정비 전 보류; 관리자 정책 전반의 강제 여부와 개별 PR의 통과를 구분한다.
+- [L08 #1763](https://github.com/sjLim91/lifelens-ue/pull/1763) main 46540cded7b69605b24f95148f3edfaccb0948e3 병합. 원 후보 검증은 L08 공식 행, 공개판 실행은 별도 확인. [P11 #1743](https://github.com/sjLim91/lifelens-ue/actions/runs/53072916128/job/164344351765)은 기존 head admission 통과·미병합. [P18 #1752 정규 등록](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8270685732)은 기존 테스트 호출 충돌을 보존해 해결할 때 원 blob이 달라져 필요하며, 이 장부 및 P11 main 이후 정확 head 검증. 기존 127개 및 독립 최종 인수 선언은 변경 없음.
+
+## 2026-12-30 14:00 KST — 기존 6담당 검증 인계
+
+- #1723 exact main 8 workflows/200+365 PASS 및 공개 핀 성공. L08/K07/P11/P18/E11/E09/E14/E21/C05/D09/D11/D22/D02 기존 후보 실제 증거 인계, #1753+1765 actual 12/12 합성/시설12/12, progression 추가 RED 보류, K08 410/410 후보·동일칸 권위 RED 보류, D14 read-only 공급 계약 HOLD. 기존 #1650/#1615 자기 만료 경로 및 #1476 global designation 실제 미해결/기존 장기 실패 보존. 6 담당은 실제 검증·원본 인계 완료 후 종료, 신규 구현0 원인 C14 공개 repo admission startup_failure 및 신규 공식 등록 차단. #1768 pending, 제어 fixture 별도 유지보수 증거 및 관리자 설정 안내 완료. #1179 최신8210517733 확인. 24 보류/기존 분모 그대로, 실제 제품 인수 전체 선언 없음.
+
+## 2026-12-30 13:42 KST — C14 fixture 근본 원인·별도 제어 유지보수
+
+- #1768 exact05992c57 Preflight 실제 실패(22 tests failures3/errors3) 원인이 S03 실제 등록 브랜치 하드코딩 mock 충돌임을 재현. 별도 임시 격리 23/23(기존22+경계1) GREEN, Library libfile_7936442129288191b1380d4201f313fe. C14 통제 파일만 별도 유지보수 필요, 공식 자동 검사/권한 우회 없음. S03 실제 제안은 기계 등록 미활성으로 보존, D08/E11/K08 prep 유지. #1179 8210152532. 기존 검증 계속, 신규 제어 PR 미개설.
+
+## 2026-12-30 13:38 KST — P02 공개·C14 차단 및 후속 준비
+
+- #1723 [핀 공개 PASS](https://github.com/sjLim91/lifelens-ue/actions/runs/52680066449/job/163031730384), Pages aca93edf/Core78e44e26. #1768 이전 exact e1224b7e Preflight/SourceHealth2/2, C14 startup_failure 별도. #1753 Ready도 동일 실패, 병합 보류. L08/K07/E11 exact official+실제 인계, 새 후속 S03 read-only scope/D08 실제 읽기/E11 건조 출생의 기계 판독 등록 **준비만**, 정식 main 등록 이전 구현 금지. #1179 최신8210063039 확인, 기존 6 담당 실제 인수·검증 지속. 127 최종 인수 선언 없음. 
+
+## 2026-12-30 13:32 KST — 6 독립 재개 및 P02 통합
+
+- 12/29 14:17 6개 모두 preview limit 종료, 12/30 13:30 실제 6개 재가동. #1179 [WATCHDOG-RESUME 8191458410](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8191458410) 확인. #1739 public add7e46e3/Core3c7ae9c1 actual pin PASS. #1723 P02 main78e44e26 병합 후 공식 runtime/public gate. L08 #1763, K07 #1764, E11 #1758, S03 #1765(추가 UBSan RED 보류), K08 기존 outbound, D08 reading 실제 RED 준비(제품 미변경), #1761 D09 인계. #1727 external C14 병합 확인, #1767 admin trigger startup_failure 미병합 별도. 기존 172/152/127/24 및 27 시스템 유지.
+
+## 2026-12-29 19:25 KST — C14 단일 배정 검사
+
+- [#1766 선등록](https://github.com/sjLim91/lifelens-ue/pull/1766) 후 [#1727](https://github.com/sjLim91/lifelens-ue/pull/1727) 원본 보존·main 정상 병합. [착수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8182171526) · [검증 및 관리 경계](../docs/VALIDATION.md#ledger-admission). 다음은 정확 head 공식 CI와 병합 뒤 실제 대상 검사·이력 확인. 제품 배포 해당 없음. 기존 독립 작업 유지.
+
+## 2026-12-29 14:14 KST — S12 공개 및 K07 병합·S03 후속 범위
+
+- #1760 main8f3c742e official2/2. S12 #1715 [공개 실제 PASS](https://github.com/sjLim91/lifelens-ue/actions/runs/52454465916) 오늘 자체9번째. K07 #1739 exact 공식6/6·최신 합성 4등록 성공, main3c7ae9c1 병합/공개 중. S03 #1753 actual+official5/5 인계, 별도 실제 DTO 음수 read-only 누산 오류 사전등록. 경제 정책/저장 변경 없음. 6 독립 세션 유지; #1179 14:12 최신8175127980 확인.
+
+## 2026-12-29 14:10 KST — P0 주민/생애/복원 실제 후속 사전등록
+
+- #1759 main7264134f official2/2 history283/283 MAIN, primary60/127·선언0. K07 실제 만료 Hunt 독립 경로, L08 수면 중 Play 실제 허위 경험, K08 기존 정당 보호자 권위 재사용 격리 경계 사전등록. 동일 파일 hunk를 분리, 저장/생존/새 정책 임의 변경 금지. 현재 S12 #1715 main e285ff00 release 진행. 6개 실제 세션 유지, #1179 최신8175058284 확인. 신설 범위 실제 착수 #1179, 실패 원형 보존.
+
+## 2026-12-29 14:08 KST — C04 공개·S12 실제 통합
+
+- #1756 main030e179c official2/2 full-history282/282, primary60/127·declared0. #1717 [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52453777929) 오늘 자체8번째. #1715 exact v3 745e00d1 이전 v1/v2 실패 보존, 6/6 공식 및 natural3×365, latest #1745 대표 양성/음성/실제 기록·4개 등록, main e285ff00b03a061a80e15e270ee5a26f7cd3499e 병합/공개 중. #1757 D09 bed display actual followup 착수, #1758 E11 actual dry fish, #1752 legacy Bed actual/자연 저장15/15; #1750 3D mac/linux 실제 runner cancelled, 미검증 유지. 6 독립 실제 작업. #1179 최신8175042142 확인.
+
+## 2026-12-29 14:05 KST — D09 실제 침상 표시 경계 후속 등록
+
+- #1756 main030e179c official2/2, C04 MAIN 단일 및 K08 공개. C04 #1717 release 정상 실행, 공개 대기. D09 기존 지원 Bed 상태의 동일 DTO 종류/좌표 모순 허위 수면 표시 실제 RED 확인에 한해 좁은 후속 사전등록(실가동 아님). D11 #1750 공식4/4·실제 Mac/Linux 검증 대기, 신규 범위와 독립. 6개 실제 진행, #1179 기록 유지.
+
+## 2026-12-29 14:03 KST — K08 공개·C04 실제 성능 제품 통합
+
+- #1755 official2/2 main3f60d449, E11 담수 기존 섭식 실제후속 사전등록·착수. #1745 [외부 실제 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52453240092) 오늘 자체7번째. #1717 exact5/5, 통제 크기 두 그룹 5/5 actual 개선, 자연5명 겹침·최신 21d5cf50 저장28/28/등록 회귀 PASS, main5d55b3ed 병합/공개 진행. C04 MAIN 단일 연결. S03 #1753 actual old valid INT_MAX 특수 물이체에서 지급/저장 실패 확인 후 후보 UBSan/Chrome 검증. #1746/E09/P02/P11/S12/K07 기존 후보 인계 및 independent 실제 작업 유지, #1179 8174943512 확인.
+
+## 2026-12-29 14:01 KST — E11 담수 비접촉 섭식 후속 등록
+
+- #1754 official2/2 maina6984a21, K08 귀환 #1745 main21d5cf50 병합/공개 진행, outbound 기존 계약의 실제 재접근 통제 추가 범위. E09 자정 #1747 소형 성능 hold, E11 실제 구형 허용 담수 개체 물 비접촉에서 무료 섭식 RED를 별도 단위 사전등록. 실제 적색/정상·기존 수역/저장·자연 결과 확인 후 제품 판단, 신규 정책 없음. 기존 6개 세션 유지 및 공개 gate 계속.
+
+## 2026-12-29 13:59 KST — I01 실제 공개·저장 P0 K08 통합 및 잔여 경계
+
+- #1751 main dddf6113 official2/2 full-history280/280 MAIN, primary60/127·declared0. #1713 [외부 실제 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52452540582) 오늘 자체6. K08 #1745 exact6/6 actual candidate save/restore24/24 및 기존 합성 registered/LifeLens Korean IDB, main21d5cf50 병합·공개 중. K08 별도 outbound 단순 guard 부작용 hold, 기존 site0 실제 접근 방식 반사실280/280의 좁은 추가 검증 scope 등록, 실제 제품 후보 미확정. #1753 S03 실제 integer overflow 원자성 후보 UBSan14/14, #1746 공식5/5 실제12/12·자연12/12 ready. #1750 지원3D pending, D10 hold, #1747 small perf hold. 6개 독립 실행, #1179 최신8174843111 확인.
+
 ## 2026-12-29 13:53 KST — P18 실제 공개·I01 통합 및 P0 후속 등록
 
 - #1749 main272157e0 official2/2 full-history279/279 MAIN, primary60/127·선언0. #1724 [외부 공개](https://github.com/sjLim91/lifelens-ue/actions/runs/52451907617) 오늘 자체5번째. I01 #1713 exact5/5 old actual72/72·최근 Native6/6 및 focused, main25197181bffd4c9773cf2909caa5a1a287c2b9ef 병합/공개 진행. P18 기존 타인 Bed 이동 실제 RED 및 S03 물/용기 valid INT_MAX overflow actual UBSan RED 후속 사전등록(실제 시작 별도). D11 #1750 지원 3D 좁은 원본·K08 outbound 새 실제 작업 진행. #1179 8174746190 확인.

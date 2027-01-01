@@ -1385,9 +1385,7 @@ bool Simulation::advancePendingContext(
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::Feed
        &&contextActionExpired(pending,world_.minute)){
-        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
-        pending.clear();
-        clearNavigation(runtime);
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
         return false;
     }
 
@@ -1461,6 +1459,18 @@ bool Simulation::advancePendingContext(
         if(childRuntime==runtime_.end() || child==nullptr || !child->alive){
             pending.clear();
             clearNavigation(runtime);
+            return false;
+        }
+        // A valid co-located legacy pickup is restored as physical custody.
+        // A remaining return token alone cannot pick up an absent dependent.
+        if(runtime.dependentEscort.child!=pending.parentingTarget){
+            if(pending.hasSpatialTarget &&runtime.navigationHasTarget
+               &&sameGridPos(runtime.navigationTarget,pending.targetPos)
+               &&runtime.navigationArrivalRadius==0 &&runtime.plan.empty()
+               &&!runtime.dependentEscort.active() &&!runtime.gatherProspect.active()
+               &&!runtime.tradeJourney.active)
+                clearNavigation(runtime);
+            pending.clear();
             return false;
         }
         const bool arrived=advanceNavigation(
@@ -4032,24 +4042,25 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             break;
         case ActionType::Use:
             if(!obj){ failPlan(c,r); return; }
-            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
-               && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
-                   || !sameGridPos(r.pos,obj->pos))){
-                // A restored or interrupted Use still needs the actual,
-                // reserved facility at the resident's position before payment or relief.
-                if(obj->reservedBy==c.id) obj->reservedBy.reset();
-                failPlan(c,r);
-                return;
-            }
             if(r.goal==Goal::Sleep && sleepInterruptedByUrgentNeed(c)){
                 closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::UrgentNeed);
                 emit(c.name+" woke from Sleep for urgent physical need");
                 clearNavigation(r);
-                a.remainingTicks=0;
+                // Advance past the interrupted Use without erasing its unspent minutes.
                 ++r.actionIndex;
                 r.announced=false;
                 r.consecutiveFailures=0;
                 break;
+            }
+            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash
+                || r.goal==Goal::UseToilet || r.goal==Goal::Sleep)
+               && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
+                   || !sameGridPos(r.pos,obj->pos))){
+                // Only legacy single-user SmartObjects use this reservation.
+                // Settlement sleeping capacity and outdoor actions use EmergencyUse.
+                if(obj->reservedBy==c.id) obj->reservedBy.reset();
+                failPlan(c,r);
+                return;
             }
             if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
                && a.remainingTicks==std::max(1,obj->useDurationTicks)){
@@ -4426,10 +4437,18 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             }
             break;
         }
-        case ActionType::Release:
+        case ActionType::Release: {
             if(obj && obj->reservedBy && *obj->reservedBy==c.id) obj->reservedBy.reset();
-            emit(c.name+" completed "+std::string(goalName(r.goal)));
+            const Action* previous=r.actionIndex>0 ? &r.plan[r.actionIndex-1] : nullptr;
+            // The ordinary Release still runs next minute. A paid Sleep Use
+            // exhausts its budget; a skipped remainder is not a completed rest.
+            // Legacy already-at-Release records with zero remain indistinguishable.
+            const bool interruptedSleep=r.goal==Goal::Sleep && previous
+                && previous->type==ActionType::Use && previous->objectId==a.objectId
+                && previous->remainingTicks>0;
+            if(!interruptedSleep) emit(c.name+" completed "+std::string(goalName(r.goal)));
             ++r.actionIndex; r.announced=false; r.consecutiveFailures=0; break;
+        }
         case ActionType::Idle:
             if(--a.remainingTicks<=0){
                 if(r.goal==Goal::Sleep) closeDiagnosticSleepSession(c.id,c.needs.sleep,
@@ -6033,7 +6052,9 @@ void Simulation::step(){
                     }
                 }else{
                     if(expiredWorkHasIndependentRoute(r,world_.minute)
-                       ||expiredComfortHasIndependentRoute(r,world_.minute,runtime_)){
+                       ||expiredComfortHasIndependentRoute(r,world_.minute,runtime_)
+                       ||(r.pendingContext.kind==ContextActionKind::Parenting
+                          &&r.pendingContext.parentingAction==ParentingAction::Feed)){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching

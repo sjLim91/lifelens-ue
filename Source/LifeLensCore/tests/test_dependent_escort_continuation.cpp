@@ -1020,6 +1020,37 @@ int main(){
         CHECK(sameGridPos(returned.runtime.at(escortedChild.id).pos,escortHome));
         CHECK(returned.world.primitiveSanitationSites.front().useCount==0);
     }
+    // A separated legacy return token is not physical custody. Neither the native
+    // step nor an ACK for the right token and destination can move the child.
+    for(const int offset:{-8,1,3}){
+        auto separated=returning;
+        auto& parent=separated.runtime.at(escortParent);
+        parent.dependentEscort.clear();
+        parent.pos.x=separated.runtime.at(escortedChild.id).pos.x+offset;
+        const auto childBefore=separated.runtime.at(escortedChild.id).pos;
+        const auto issued=parent.pendingContext;
+        CHECK(encodeSimulationSnapshot(separated,bytes));
+        SimulationStateSnapshot split; CHECK(decodeSimulationSnapshot(bytes,split));
+        for(const bool external:{false,true}){
+            Simulation trial(50505); CHECK(trial.restoreSnapshot(split));
+            CHECK(!trial.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+            trial.setExternalPhysicalExecution(external);
+            if(external){
+                CHECK(!trial.completeExternalContextAction(escortParent,issued.token,issued.targetPos));
+            }else trial.step();
+            const auto after=trial.captureSnapshot();
+            CHECK(sameGridPos(after.runtime.at(escortedChild.id).pos,childBefore));
+            CHECK(after.runtime.at(escortParent).pendingContext.token!=issued.token);
+            CHECK(!after.runtime.at(escortParent).dependentEscort.active());
+            CHECK(after.world.primitiveSanitationSites.front().useCount==
+                  separated.world.primitiveSanitationSites.front().useCount);
+            Simulation replay(50505);
+            SimulationStateSnapshot afterDecode;
+            CHECK(encodeSimulationSnapshot(after,bytes));CHECK(decodeSimulationSnapshot(bytes,afterDecode));
+            CHECK(replay.restoreSnapshot(afterDecode));CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),replayBytes));
+            CHECK(bytes==replayBytes);
+        }
+    }
     // Legacy in-flight return payloads upgrade to the dedicated state on load.
     auto legacy=returning;
     legacy.runtime.at(escortParent).dependentEscort.clear();
@@ -1028,6 +1059,24 @@ int main(){
     Simulation upgraded(50505);CHECK(upgraded.restoreSnapshot(decoded));
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
     CHECK(upgraded.captureSnapshot().runtime.at(escortParent).dependentEscort.returning);
+    // No historical escort is invented at a distance. Two co-located legacy
+    // claims keep exactly the previous lower-actor-ID tie break.
+    {
+        auto remote=decoded;
+        ++remote.runtime.at(escortParent).pos.x;
+        Simulation copy(50505);CHECK(copy.restoreSnapshot(remote));
+        CHECK(!copy.captureSnapshot().runtime.at(escortParent).dependentEscort.active());
+        auto pair=decoded;
+        for(auto& c:pair.world.characters)if(c.id==escortOtherParent)c.alive=true;
+        auto& rival=pair.runtime.at(escortOtherParent);
+        rival.pos=pair.runtime.at(escortedChild.id).pos;
+        rival.pendingContext=pair.runtime.at(escortParent).pendingContext;
+        rival.pendingContext.token=pair.nextContextActionToken++;
+        CHECK(copy.restoreSnapshot(pair));
+        const auto state=copy.captureSnapshot();
+        CHECK(state.runtime.at(std::min(escortParent,escortOtherParent)).dependentEscort.child==escortedChild.id);
+        CHECK(!state.runtime.at(std::max(escortParent,escortOtherParent)).dependentEscort.active());
+    }
     // Survival preemption also preserves a return already underway.
     findCharacter(upgraded,escortParent)->needs.thirst=0.99;
     upgraded.step();
