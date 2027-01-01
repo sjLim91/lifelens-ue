@@ -3,26 +3,78 @@
 
 #include <cassert>
 #include <cmath>
+#include <cstring>
+#include <thread>
 #include <vector>
 
 using namespace lifelens;
 
 namespace {
 
+bool sameDoubleBits(double a,double b)
+{
+    return std::memcmp(&a,&b,sizeof(double))==0;
+}
+
 bool sameMacroFacts(const MacroRegionFacts& a,const MacroRegionFacts& b)
 {
     return a.coord==b.coord
-        && a.elevation==b.elevation
-        && a.moisture==b.moisture
-        && a.temperature==b.temperature
-        && a.waterPotential==b.waterPotential
-        && a.fertilityPotential==b.fertilityPotential
-        && a.woodPotential==b.woodPotential
-        && a.stonePotential==b.stonePotential
-        && a.foodPotential==b.foodPotential
-        && a.traversalEase==b.traversalEase
-        && a.hazardPotential==b.hazardPotential
+        && sameDoubleBits(a.elevation,b.elevation)
+        && sameDoubleBits(a.moisture,b.moisture)
+        && sameDoubleBits(a.temperature,b.temperature)
+        && sameDoubleBits(a.waterPotential,b.waterPotential)
+        && sameDoubleBits(a.fertilityPotential,b.fertilityPotential)
+        && sameDoubleBits(a.woodPotential,b.woodPotential)
+        && sameDoubleBits(a.stonePotential,b.stonePotential)
+        && sameDoubleBits(a.foodPotential,b.foodPotential)
+        && sameDoubleBits(a.traversalEase,b.traversalEase)
+        && sameDoubleBits(a.hazardPotential,b.hazardPotential)
         && a.biome==b.biome;
+}
+
+void assertMacroCacheReplay(WorldSeed seed)
+{
+    // More than 128 distinct signed coordinates force slot eviction.
+    // Interleave world, population and generation identities at each coordinate,
+    // then revisit an earlier key after the intervening queries.
+    for(int x=-9;x<=9;++x){
+        for(int y=-8;y<=8;++y){
+            const ChunkCoord coord{x,y};
+            const auto first=makeWorldGenesisIdentity(seed,111,1);
+            const auto expected=macro_detail::deriveMacroRegionFactsUncached(first,coord);
+            assert(sameMacroFacts(deriveMacroRegionFacts(first,coord),expected));
+            for(WorldGenerationVersion generation=1;generation<=4;++generation){
+                for(WorldSeed otherSeed : {seed, seed+1, seed+42}){
+                    const auto geography=macro_detail::deriveMacroRegionFactsUncached(
+                        makeWorldGenesisIdentity(otherSeed,111,generation),coord);
+                    for(PopulationSeed population : {111ULL,222ULL}){
+                        const auto key=makeWorldGenesisIdentity(otherSeed,population,generation);
+                        const auto uncached=macro_detail::deriveMacroRegionFactsUncached(key,coord);
+                        // Distinct people in the same world cannot change geography,
+                        // including when the preceding population primed the memo.
+                        assert(sameMacroFacts(uncached,geography));
+                        auto actual=deriveMacroRegionFacts(key,coord);
+                        assert(sameMacroFacts(actual,uncached));
+                        actual.moisture=-1.0; // modifying the returned copy is harmless
+                        assert(sameMacroFacts(deriveMacroRegionFacts(key,coord),uncached));
+                    }
+                }
+            }
+            assert(sameMacroFacts(deriveMacroRegionFacts(first,coord),expected));
+        }
+    }
+    const auto key=makeWorldGenesisIdentity(seed,111,4);
+    const ChunkCoord first{-9,-8};
+    const auto expected=macro_detail::deriveMacroRegionFactsUncached(key,first);
+    assert(sameMacroFacts(deriveMacroRegionFacts(key,first),expected));
+    for(int x=-9;x<=9;++x){
+        for(int y=-8;y<=8;++y){
+            const ChunkCoord coord{x,y};
+            assert(sameMacroFacts(deriveMacroRegionFacts(key,coord),
+                macro_detail::deriveMacroRegionFactsUncached(key,coord)));
+        }
+    }
+    assert(sameMacroFacts(deriveMacroRegionFacts(key,first),expected));
 }
 
 void assertUnitRange(double value)
@@ -36,6 +88,10 @@ void assertUnitRange(double value)
 int main()
 {
     const WorldSeed seed=874213954ULL;
+    // Independent concurrent native callers must not share mutable memo slots.
+    std::thread other(assertMacroCacheReplay,WorldSeed{4242001});
+    assertMacroCacheReplay(seed);
+    other.join();
     const WorldGenesisIdentity peopleA=makeWorldGenesisIdentity(seed,111,1);
     const WorldGenesisIdentity peopleB=makeWorldGenesisIdentity(seed,222,1);
 
@@ -184,6 +240,21 @@ int main()
         GridPos pos{};
         assert(simulation.runtimePosition(founder.id,pos));
         assert(chunkCoordForGrid(pos)==startA.region.coord);
+    }
+
+    // A warm memo belonging to another world must not affect an actual
+    // restored world's immutable facts, including legacy generation.
+    const auto saved=simulation.captureSnapshot();
+    Simulation restored(seed+42,222,4);
+    restored.setupNewGame();
+    for(const auto coord:probes){
+        (void)restored.world().macroRegionFacts(coord);
+    }
+    assert(restored.restoreSnapshot(saved));
+    assert(restored.world().genesisIdentity().worldSeed==seed);
+    for(const auto coord:probes){
+        assert(sameMacroFacts(restored.world().macroRegionFacts(coord),
+            macro_detail::deriveMacroRegionFactsUncached(saved.world.genesisIdentity(),coord)));
     }
 
     return 0;
