@@ -211,6 +211,7 @@ function fieldTendHeading(
 interface MotionMemory {
   path?:Crossing & {heading?:FieldFacing};
   coreSample?:CoreMotionSample;
+  observedGridMinute?:number;
   recordAction?:{token:string;started:number};
   x:number;y:number;facing:FieldFacing;movementAt:number;walkStarted:number;lastSeenAt:number;
   woodStoreToken?:string;woodMotionToken?:string;washObservedAt?:number;
@@ -232,6 +233,26 @@ export class FieldResidentMotion {
     // Repainting the same Core minute is not a second stationary observation.
     const fresh=prev!==undefined&&finite(nowMs)&&nowMs>=prev.lastSeenAt
       &&nowMs-prev.lastSeenAt<=5000;
+    // A local experiment has no target grid to stop the preceding gait.
+    // Require two consecutive Core observations of the same exact cell:
+    // interpolation, repeated painting, a gap or the arrival step is not that evidence.
+    const observedGridMinute=validPosition&&r.alive===true&&r.hasPosition===true
+      &&isPositiveU64(r.id)&&Number.isSafeInteger(worldMinute)&&worldMinute!==undefined
+      &&worldMinute>=0&&Number.isSafeInteger(x)&&Number.isSafeInteger(y)&&r.gridX===x&&r.gridY===y
+      ?worldMinute:undefined;
+    const stationaryFriction=fresh&&observedGridMinute!==undefined
+      &&prev?.observedGridMinute!==undefined&&observedGridMinute===prev.observedGridMinute+1
+      &&prev.x===x&&prev.y===y&&p?.kind==='Civilization'&&p.active===true&&p.phase==='Interacting'
+      &&p.civilizationIntent==='Experiment'&&p.civilizationExperiment==='FrictionWood'
+      &&p.civilizationTechnique==='FireMaking'&&p.civilizationMaterial==='Wood'
+      &&p.civilizationItem==='RawMaterial'&&p.civilizationQuantity===0
+      &&isPositiveU64(p.contextActionToken)&&typeof p.durationTicks==='number'
+      &&Number.isSafeInteger(p.durationTicks)&&p.durationTicks>0
+      &&typeof p.issuedMinute==='number'&&Number.isSafeInteger(p.issuedMinute)
+      &&p.issuedMinute>=0&&p.issuedMinute<=observedGridMinute
+      &&p.hasTargetGrid===false&&p.hasObjectTarget===false&&p.facilityAction==='None'
+      &&p.facilityId==='0'&&p.objectId==='0'&&p.targetResidentId==='0'
+      &&p.civilizationResourceNode==='0'&&p.civilizationStorage==='0'&&p.artifactTool===null;
     const actorAssistToken=p?.kind==='Parenting'&&p.parentingAction==='ToiletAssist'
       &&p.active===true&&p.phase==='Interacting'&&isPositiveU64(p.contextActionToken)
       ?p.contextActionToken:undefined;
@@ -352,14 +373,14 @@ export class FieldResidentMotion {
       // A Core Baby can change cells as part of dependent care; displacement
       // alone is not independent walking and must not start an adult gait.
       if(r.lifeStage==='Baby')movementAt=Number.NEGATIVE_INFINITY;
-      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact||stationaryAssist){
+      if(sleepAtContact||washAtContact||sanitationAtContact||gatherAtContact||stationaryWorkContact||stationaryAssist||stationaryFriction){
         // Keep the footpoint and arrival heading. An already active contact
         // pose cannot be masked by the final step or leave stale strides.
         movementAt=Number.NEGATIVE_INFINITY;
         woodMotionToken=undefined;
         observedCargoMotion=undefined;
       }
-      this.positions.set(r.id,{x,y,facing,path:Number.isFinite(movementAt)?path:undefined,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample,
+      this.positions.set(r.id,{x,y,facing,path:Number.isFinite(movementAt)?path:undefined,movementAt,walkStarted,lastSeenAt:nowMs,woodStoreToken,woodMotionToken,washObservedAt,coreSample,observedGridMinute,
         observedCargoKey,observedCargoMotion,observedCargoMinute});
     }
     const recentMove=validPosition&&r.hasPosition!==false
