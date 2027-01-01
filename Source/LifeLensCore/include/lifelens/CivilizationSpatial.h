@@ -258,6 +258,28 @@ inline bool resolveCivilizationResourceAccessGridPosition(
     return resolveCivilizationResourceAccessAtKnownPosition(world,id,node->material,exact,outPosition);
 }
 
+// Both internal and external direct use must debit the same live source
+// at the already resolved bank. A bank cannot lie outside its source
+// chunk (v1 uses the exact position). Use generated positions even for
+// legacy nodes whose saved coordinates differ from their natural patch.
+inline ResourceNode* naturalWaterNodeAtAccess(World& world,GridPos access)
+{
+    const ChunkCoord bankChunk=chunkCoordForGrid(access);
+    ResourceNode* best=nullptr;
+    for(auto& node:world.resourceNodes){
+        if(node.id==0 || node.material!=MaterialKind::Water || node.quantity<=0
+           || (best && node.id>=best->id)) continue;
+        const auto* patch=findGeneratedNaturalResourcePatch(world,node);
+        const GridPos exact=patch ? patch->pos : node.pos;
+        if(chunkCoordForGrid(exact)!=bankChunk) continue;
+        GridPos candidate{};
+        if(resolveCivilizationResourceAccessAtKnownPosition(
+               world,node.id,node.material,exact,candidate)
+           && candidate.x==access.x && candidate.y==access.y) best=&node;
+    }
+    return best;
+}
+
 inline bool resolveCivilizationStorageGridPosition(
     const World& world,
     StorageId id,

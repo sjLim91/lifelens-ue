@@ -590,24 +590,7 @@ inline bool Simulation::completeExternalPhysicalAction(
                 return false;
             }
         }else{
-            ResourceNode* directWater=nullptr;
-            for(ResourceNode& node:world_.resourceNodes){
-                if(node.id==0
-                   || node.material!=MaterialKind::Water
-                   || node.quantity<=0){
-                    continue;
-                }
-                GridPos access{};
-                if(!resolveCivilizationResourceAccessGridPosition(
-                        world_,node.id,access)
-                   || access.x!=resolvedPosition.x
-                   || access.y!=resolvedPosition.y){
-                    continue;
-                }
-                if(directWater==nullptr || node.id<directWater->id){
-                    directWater=&node;
-                }
-            }
+            ResourceNode* directWater=naturalWaterNodeAtAccess(world_,resolvedPosition);
             if(directWater==nullptr) return false;
             --directWater->quantity;
             if(runtime.goal==Goal::Drink){
