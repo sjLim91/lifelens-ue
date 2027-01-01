@@ -2,6 +2,13 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 — S16 병합 및 I05 기존 후보 합성
+
+- #1685 actual Core d4ef2edf 공식6/6 및 공개 확정, #1750 actual main3d06546f official4/4·Pages91ec4235 pinned53181668965 PASS; #1622 exact 대체 종료 유지.
+- #1853 S16 actual main70fb0570 merged, 기존 공식·실제 통제 evidence/자연 양성 미관측 유지; 본선·공개 별도.
+- #1858 기존 등록4 범위 정상 합성 87880982, 기존 original/S16 부모 보존, 새 exact 검증·성능·제품 증거 후 순차 인수. #1843 S06/#1854 D13/#1761 D09 다음 후보. 기존 HOLD 유지. ISSUE-SYNC 8288094533 이후 실제 기록만.
+
+
 ## 2027-01-02 — 대표 직접 대기 PR 정리 후속
 
 - #1685 E21 combined actual main d4ef2edf122f72ea420b49761914103490c44c67, #1679 original ancestor 및 GitHub merged true. 정확 후보 Core/365/WASM/Web 등과 C14 PASS, actual main 두 파일 일치. 본선 장기/공개 별도.
