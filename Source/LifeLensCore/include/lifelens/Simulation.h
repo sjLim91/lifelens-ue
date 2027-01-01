@@ -482,6 +482,11 @@ private:
     void clearNavigation(Runtime& r);
     bool advanceNavigation(CharacterId moverId,Runtime& r,GridPos target,int arrivalRadius);
     bool advancePendingContext(Character& actor,Runtime& runtime);
+    enum class CaregiverRole { Ineligible, BiologicalParent, ExistingFallback };
+    static CaregiverRole existingCaregiverRole(
+        const World& world,const HouseholdBook& households,
+        const GenealogyBook& genealogy,const Character& actor,
+        const Character* child);
     void syncDependentEscort(CharacterId actor,Runtime& runtime);
     bool resumeDependentEscort(Character& actor,Runtime& runtime);
     bool resumeTradeJourney(Character& actor,Runtime& runtime);

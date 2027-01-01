@@ -352,6 +352,30 @@ bool Simulation::restoreSnapshot(const SimulationStateSnapshot& snapshot,std::st
         return false;
     }
 
+    // A legacy token describes a possible pickup, not recorded custody.
+    // Evaluate the same physical contact and existing care qualification
+    // for both the current candidate and competing unrecorded candidates.
+    const auto eligibleLegacyEscort=[&](CharacterId id,const SimulationRuntimeSnapshot& source){
+        const auto& pending=source.pendingContext;
+        if(source.dependentEscort.active()
+           ||pending.kind!=ContextActionKind::Parenting
+           ||pending.parentingAction!=ParentingAction::ToiletAssist
+           ||pending.sanitationSiteId==0 ||!pending.civilization.hasFacilityTarget)return false;
+        const auto child=snapshot.runtime.find(pending.parentingTarget);
+        if(child==snapshot.runtime.end()
+           ||child->second.pos.x!=source.pos.x ||child->second.pos.y!=source.pos.y)return false;
+        // Do not materialize an unrecorded claim which would violate the
+        // existing validDependentEscorts / validDependentRests contracts.
+        // A known rest remains recorded, and a missing site is not invented.
+        if(id==pending.parentingTarget ||child->second.dependentRest.active()
+           ||findPrimitiveSanitationSite(snapshot.world.primitiveSanitationSites,
+                pending.sanitationSiteId)==nullptr)return false;
+        const auto* actor=findObservedCharacter(snapshot.world,id);
+        const auto* dependent=findObservedCharacter(snapshot.world,pending.parentingTarget);
+        return actor && existingCaregiverRole(snapshot.world,snapshot.households,
+            snapshot.genealogy,*actor,dependent)!=CaregiverRole::Ineligible;
+    };
+
     std::unordered_map<CharacterId,Runtime> restoredRuntime;
     restoredRuntime.reserve(snapshot.runtime.size());
     for(const auto& item:snapshot.runtime){
@@ -378,29 +402,21 @@ bool Simulation::restoreSnapshot(const SimulationStateSnapshot& snapshot,std::st
         target.dependentEscort=source.dependentEscort;
         target.dependentRest=source.dependentRest;
         const auto& legacy=source.pendingContext;
-        if(!target.dependentEscort.active()
-           &&legacy.kind==ContextActionKind::Parenting
-           &&legacy.parentingAction==ParentingAction::ToiletAssist
-           &&legacy.sanitationSiteId!=0 &&legacy.civilization.hasFacilityTarget){
-            const auto child=snapshot.runtime.find(legacy.parentingTarget);
-            if(child!=snapshot.runtime.end() && child->second.pos.x==source.pos.x
-               && child->second.pos.y==source.pos.y){
-                // Only an eligible legacy pickup needs the ownership contest.
-                const bool claimed=std::any_of(snapshot.runtime.begin(),snapshot.runtime.end(),
-                    [&](const auto& other){
-                        if(other.first==item.first)return false;
-                        const auto& p=other.second.pendingContext;
-                        return other.second.dependentEscort.child==legacy.parentingTarget
-                            ||(other.first<item.first && p.kind==ContextActionKind::Parenting
-                               && p.parentingAction==ParentingAction::ToiletAssist
-                               && p.parentingTarget==legacy.parentingTarget
-                               && p.sanitationSiteId!=0 && p.civilization.hasFacilityTarget);
-                    });
-                if(!claimed)
-                    target.dependentEscort={legacy.parentingTarget,
-                        legacy.civilization.facilityTargetPos,legacy.sanitationSiteId,
-                        legacy.issuedMinute,legacy.civilization.quantity==2};
-            }
+        if(eligibleLegacyEscort(item.first,source)){
+            // Recorded custody remains authoritative; lower ID wins only
+            // between equally eligible unrecorded claims on this child.
+            const bool claimed=std::any_of(snapshot.runtime.begin(),snapshot.runtime.end(),
+                [&](const auto& other){
+                    if(other.first==item.first)return false;
+                    return other.second.dependentEscort.child==legacy.parentingTarget
+                        ||(other.first<item.first
+                           &&other.second.pendingContext.parentingTarget==legacy.parentingTarget
+                           &&eligibleLegacyEscort(other.first,other.second));
+                });
+            if(!claimed)
+                target.dependentEscort={legacy.parentingTarget,
+                    legacy.civilization.facilityTargetPos,legacy.sanitationSiteId,
+                    legacy.issuedMinute,legacy.civilization.quantity==2};
         }
         target.navigationRoute=source.navigationRoute;
         target.navigationRouteIndex=source.navigationRouteIndex;
