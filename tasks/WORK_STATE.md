@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 18:19 KST — K02 최신 main 해제 경로 재대조 착수
+
+- 주 K02(P0 상속). 배정 댓글 [#1179 issuecomment-8277812511](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8277812511). 기준 main `13ccc5ef1c22352fe61eda5b427b74a8d9d4e48c`(소스 `3f264f5d`와 동일).
+- 12/27 c9dcddb8 증거는 현재 main과 불일치(검토 원본 2/5 변경, audit verify 실패). 최신 호출 위치는 `K02-report.md`, 재현은 `k02_verify_current.py`.
+- 작업 브랜치 `dot/k02-context-clear-refresh-jan01`, 소유 3개 검증 경로. 제품 변경 없음.
+
 ## 2027-01-01 13:57 KST — C14 등록 CI 재검증
 
 - [#1767 인계](https://github.com/sjLim91/lifelens-ue/pull/1767) · [검증 근거](../docs/VALIDATION.md#ledger-admission). #1727 검사기가 E07·E11 신규 등록에 실제 작동했다. 필수 검사 지정은 관리자 확인 대상이며 S03 시험 데이터 충돌은 기존 별도 유지보수 제안을 따른다. 문서 전용으로 제품 배포 해당 없음.
