@@ -192,6 +192,50 @@ static void verifyMixedHerbivoreForageOnRealStreamBanks()
     }
 }
 
+static void verifyBlockedPredatorRetreatOnStreamBank()
+{
+    const auto id=makeWorldGenesisIdentity(77,0,4);
+    const auto initial=startWildlifePopulation(id,deriveWildlifeHabitat(id,{25,32}));
+    const auto land=wildlifeLandAdmission(initial);
+    const GridPos bank{815,1039},inland{814,1039},water{816,1039};
+    assert(land.allows(bank)&&land.allows(inland)&&!land.allows(water));
+    for(const auto grazer:{WildlifeSpecies::Hare,WildlifeSpecies::Deer}){
+        for(const auto hunter:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+            for(bool firstStepBlocked:{true,false}){
+                auto pop=initial;
+                auto prey=wildlifeCreateAnimal(pop,grazer,true);
+                auto enemy=wildlifeCreateAnimal(pop,hunter,true);
+                prey.position=firstStepBlocked ? bank : inland;
+                enemy.position={prey.position.x-1,prey.position.y};
+                assert(land.allows(enemy.position));
+                pop.animals={prey,enemy};
+                assert(wildlifeBehavior(pop,pop.animals.front())==WildlifeBehavior::Flee);
+                const std::vector<GridPos> threats{enemy.position};
+                auto expected=bank;
+                if(firstStepBlocked){
+                    expected=prey.position;
+                    for(int i=0;i<2;++i){
+                        const auto next=wildlifeRetreatStep(land,expected,threats);
+                        if(next.x==expected.x &&next.y==expected.y)break;
+                        assert(wildlifeLandStepAllowed(land,expected,next));
+                        assert(wildlifeNearestResidentDistance(next,threats)
+                               >wildlifeNearestResidentDistance(expected,threats));
+                        expected=next;
+                    }
+                    assert(expected.x!=prey.position.x ||expected.y!=prey.position.y);
+                }
+                auto repeat=pop;
+                stepWildlifeHour(pop,1);stepWildlifeHour(repeat,1);
+                samePopulation(pop,repeat);
+                const auto& after=pop.animals.front();
+                assert(after.position.x==expected.x &&after.position.y==expected.y);
+                assert(after.alive &&after.id==prey.id &&after.hunger01==prey.hunger01
+                       &&after.ageDays==prey.ageDays);
+            }
+        }
+    }
+}
+
 static void verifySameCellPredatorEscape()
 {
     const auto id=makeWorldGenesisIdentity(77,0,4);
@@ -277,6 +321,7 @@ int main()
 {
     verifyPredatorSkipsInediblePlantSearch();
     verifySameCellPredatorEscape();
+    verifyBlockedPredatorRetreatOnStreamBank();
     verifyMixedHerbivoreForageOnRealStreamBanks();
     verifyMixedPreyOnRealStreamBanks();
     verifyHourlyMixedPreyOnRealStreamBanks();
