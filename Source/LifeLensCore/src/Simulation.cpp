@@ -1362,7 +1362,6 @@ bool Simulation::advancePendingContext(
         // deadline before following the animal, without paying a hunt.
         if(contextActionExpired(pending,world_.minute)){
             completeContextAction(actor,runtime,pending.token,runtime.pos);
-            clearNavigation(runtime);
             return false;
         }
         const auto* animal=findSubsistenceAnimal(
@@ -1693,6 +1692,21 @@ bool Simulation::advancePendingContext(
                     clearNavigation(runtime);
                     return false;
                 }
+                // A legacy site token alone is not a physical pickup.
+                // Reuse the actual child-approach phase, except where both
+                // participants can already lawfully settle at the real site.
+                if(!runtime.dependentEscort.active()
+                   &&pending.civilization.hasFacilityTarget
+                   &&pending.civilization.quantity==0
+                   &&!(sameGridPos(runtime.pos,site->pos)
+                       &&contextActionNearTarget(runtime.pos,childRuntime->second.pos,1))){
+                    pending.sanitationSiteId=0;
+                    pending.hasSpatialTarget=true;
+                    pending.targetPos=childRuntime->second.pos;
+                    // Leave unrelated navigation intact: advanceNavigation
+                    // refreshes its own target/radius when it next runs.
+                    return false;
+                }
                 pending.hasSpatialTarget=true;
                 pending.targetPos=site->pos;
                 target=site->pos;
@@ -1745,10 +1759,9 @@ bool Simulation::advancePendingContext(
            && pending.sanitationSiteId!=0){
             const auto childRuntime=runtime_.find(pending.parentingTarget);
             if(childRuntime==runtime_.end()) return false;
-            // The child accompanies the caregiver through the same Core path.
-            // This is deliberately one runtime step at a time; no waste or
-            // dependent is teleported to the sanitation site.
-            setEscortedDependentPosition(childRuntime->second,runtime.pos);
+            // Only actual custody allows the caregiver to transport the child.
+            if(runtime.dependentEscort.child==pending.parentingTarget)
+                setEscortedDependentPosition(childRuntime->second,runtime.pos);
         }
 
         if(!arrived) return false;
@@ -1767,6 +1780,12 @@ bool Simulation::advancePendingContext(
             // Recheck ownership at physical pickup, before either the outbound
             // route or the child's position can be changed by this caregiver.
             if(rejectCompetingEscort()) return false;
+            // The same physical contact cannot confer a custody role that
+            // the existing care settlement would reject. Let that settlement
+            // perform its usual rejection; do not invent a separate outcome.
+            const auto* child=findFamilyCharacter(world_,pending.parentingTarget);
+            if(existingCaregiverRole(world_,households_,genealogy_,actor,child)==CaregiverRole::Ineligible)
+                return completeContextAction(actor,runtime,pending.token,runtime.pos);
             std::vector<GridPos> sanitationRoute;
             const PrimitiveSanitationSite* site=
                 nearestActivePrimitiveSanitationSite(
@@ -4015,6 +4034,13 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             obj->reservedBy=c.id; ++r.actionIndex; r.announced=false; break;
         case ActionType::MoveTo:
             if(!obj){ failPlan(c,r); return; }
+            if(r.goal==Goal::Sleep && obj->kind==ObjectKind::Bed
+               && obj->reservedBy && *obj->reservedBy!=c.id && !sameGridPos(r.pos,obj->pos)){
+                // A different resident owns this single-user bed. Do not walk there
+                // on the stale reservation or release the actual owner's lock.
+                failPlan(c,r);
+                return;
+            }
             if(advanceNavigation(c.id,r,obj->pos,0)){
                 clearNavigation(r);
                 a.remainingTicks=0;
@@ -4035,24 +4061,25 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             break;
         case ActionType::Use:
             if(!obj){ failPlan(c,r); return; }
-            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
-               && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
-                   || !sameGridPos(r.pos,obj->pos))){
-                // A restored or interrupted Use still needs the actual,
-                // reserved facility at the resident's position before payment or relief.
-                if(obj->reservedBy==c.id) obj->reservedBy.reset();
-                failPlan(c,r);
-                return;
-            }
             if(r.goal==Goal::Sleep && sleepInterruptedByUrgentNeed(c)){
                 closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::UrgentNeed);
                 emit(c.name+" woke from Sleep for urgent physical need");
                 clearNavigation(r);
-                a.remainingTicks=0;
+                // Advance past the interrupted Use without erasing its unspent minutes.
                 ++r.actionIndex;
                 r.announced=false;
                 r.consecutiveFailures=0;
                 break;
+            }
+            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash
+                || r.goal==Goal::UseToilet || r.goal==Goal::Sleep)
+               && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
+                   || !sameGridPos(r.pos,obj->pos))){
+                // Only legacy single-user SmartObjects use this reservation.
+                // Settlement sleeping capacity and outdoor actions use EmergencyUse.
+                if(obj->reservedBy==c.id) obj->reservedBy.reset();
+                failPlan(c,r);
+                return;
             }
             if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
                && a.remainingTicks==std::max(1,obj->useDurationTicks)){
@@ -4429,10 +4456,18 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             }
             break;
         }
-        case ActionType::Release:
+        case ActionType::Release: {
             if(obj && obj->reservedBy && *obj->reservedBy==c.id) obj->reservedBy.reset();
-            emit(c.name+" completed "+std::string(goalName(r.goal)));
+            const Action* previous=r.actionIndex>0 ? &r.plan[r.actionIndex-1] : nullptr;
+            // The ordinary Release still runs next minute. A paid Sleep Use
+            // exhausts its budget; a skipped remainder is not a completed rest.
+            // Legacy already-at-Release records with zero remain indistinguishable.
+            const bool interruptedSleep=r.goal==Goal::Sleep && previous
+                && previous->type==ActionType::Use && previous->objectId==a.objectId
+                && previous->remainingTicks>0;
+            if(!interruptedSleep) emit(c.name+" completed "+std::string(goalName(r.goal)));
             ++r.actionIndex; r.announced=false; r.consecutiveFailures=0; break;
+        }
         case ActionType::Idle:
             if(--a.remainingTicks<=0){
                 if(r.goal==Goal::Sleep) closeDiagnosticSleepSession(c.id,c.needs.sleep,
@@ -6043,6 +6078,10 @@ void Simulation::step(){
                         emit(c.name+" context action timed out");
                     }else if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
                        &&r.pendingContext.knowledgeTeachingTechnique!=TechniqueId::None){
+                        completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        emit(c.name+" context action timed out");
+                    }else if(r.pendingContext.kind==ContextActionKind::Civilization
+                             &&r.pendingContext.civilization.intent==CivilizationIntent::Hunt){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else{
