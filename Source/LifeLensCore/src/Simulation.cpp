@@ -4014,6 +4014,13 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             obj->reservedBy=c.id; ++r.actionIndex; r.announced=false; break;
         case ActionType::MoveTo:
             if(!obj){ failPlan(c,r); return; }
+            if(r.goal==Goal::Sleep && obj->kind==ObjectKind::Bed
+               && obj->reservedBy && *obj->reservedBy!=c.id && !sameGridPos(r.pos,obj->pos)){
+                // A different resident owns this single-user bed. Do not walk there
+                // on the stale reservation or release the actual owner's lock.
+                failPlan(c,r);
+                return;
+            }
             if(advanceNavigation(c.id,r,obj->pos,0)){
                 clearNavigation(r);
                 a.remainingTicks=0;
