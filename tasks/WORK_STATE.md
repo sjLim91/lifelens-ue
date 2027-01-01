@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-01 19:20 KST — S06 실제 독립 등록 및 후보 검증 상태
+
+- [S06 새 exact marker8278786090](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278786090): 살아 있는 주민의 실제 정착지 수요 권위 baseline 4/6 RED, 기존 역사·보유자원 유지, 기존 등록2파일 범위. 공식 canonical main 및 파일 소유권 후에만 실제 후보 착수. #1838 canonical2e89fca4 actual official3/3, 기존 실제품 이력315/315 primary65/127 및 전체 인수 선언0 그대로.
+- A02 #1825 본선 Core 실제 Build Core once 진행/나머지5 성공·기존 public pinned; [L11 #1832](https://github.com/sjLim91/lifelens-ue/pull/1832) Ready exact 최신 C14 PASS 및 official6/6, [S09 #1836](https://github.com/sjLim91/lifelens-ue/pull/1836)·[L07 #1837](https://github.com/sjLim91/lifelens-ue/pull/1837) exact official6/6, 총괄 실제 통합 순번. [E07 #1840](https://github.com/sjLim91/lifelens-ue/pull/1840) actual candidate2파일 native RED→GREEN, [기존 근거 정정8278766095](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278766095) 직접 #1785, 원래 #1765 HOLD 등 보존. D20 실제 raw Library 증거 및 no timing attribution, 기존 D02 HOLD.
+- ISSUE-SYNC 19:20 KST 전체947 최신8278791625, 외부 [#1839 C03/K06 독립 문서 등록](https://github.com/sjLim91/lifelens-ue/pull/1839) 별도 소유 및 제품 #1834/#1835 담당 작업 상태 보존·중복 수정 금지; 기존 외부 K02/K03/K04/D17/D22, L03 HOLD 보존. 본 checkpoint 해당 외부 두 행 변경0. 제품 실제 구현/검증과 전체 인수 분리.
+
 ## 2027-01-01 19:10 KST — A02/K07 실제 공개·C12 CI 완료 / 독립 후보 증거
 
 - [K07 actual main8278543287](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8278543287) #1825 main/Core9e237af3 Pages49d8edc8, [pinned external53123491858](https://github.com/sjLim91/lifelens-ue/actions/runs/53123491858/job/164503831123) PASS, actual main5/6 및 마지막 Core365 pending. Existing #1615 broad HOLD·same-minute app UI HOLD 보존. [C12 #1830 actual proof](https://github.com/sjLim91/lifelens-ue/pull/1830#issuecomment-8278406858) CI-only actual main101aa6bb 본선3/3, 제품 MAIN 추가/배포 해당 없음. #1833 canonical be01e16 official3/3 314/314 primary65/127 및 해당 D22 실제 public 증거 보존.
