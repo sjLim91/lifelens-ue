@@ -206,7 +206,13 @@ inline bool consumeGatherToolUse(
     }
 
     profile.used=true;
-    profile.broken=profile.durabilityAfter<=0.02;
+    // The existing zero-wear carrying contract preserves the selected
+    // ordinary vessel even when its usable durability is already low.
+    const bool reusableCarrier=profile.tool.kind==ItemKind::SimpleContainer
+        && profile.capability==ToolCapability::Carry
+        && profile.wear==0.0
+        && profile.durabilityAfter==profile.durabilityBefore;
+    profile.broken=profile.durabilityAfter<=0.02 && !reusableCarrier;
     if(!profile.broken){
         ItemStack worn=profile.tool;
         worn.quantity=1;
