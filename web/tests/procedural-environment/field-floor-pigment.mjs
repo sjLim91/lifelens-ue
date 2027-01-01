@@ -64,7 +64,13 @@ try {
   assert(paint());assert.deepEqual(alpha,[[255,255]]);
   const picked=comp.pick(200,200);
   assert(picked);
-  const image=images.find(i=>i.src.endsWith('meadow-floor.webp'));
+  // V4 must not borrow the legacy artwork whose V4 reuse is not documented.
+  const image=images.find(i=>i.src.endsWith('/field/v4-dry-floor-pigment.webp'));
+  assert.ok(image,'expected the independent V4 dry pigment');
+  assert.ok(!images.some(i=>i.src.endsWith('/field/meadow-floor.webp')));
+  const legacyImages=images.length,legacy=new FieldTerrainCompositor(false);
+  legacy.warm(()=>{});
+  assert.deepEqual(images.slice(legacyImages).map(i=>new URL(i.src).pathname),['/field/meadow-floor.webp']);
   image.naturalWidth=640;image.complete=true;image.onload();
   assert.equal(ready,1);
   assert.deepEqual(comp.pick(200,200),picked);

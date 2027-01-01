@@ -65,6 +65,7 @@ def field_contract(render):
             'Empty Field loader declaration')
     files = {f'{name}.{ext}': None for name in still for ext in ('svg','webp')}
     files['meadow-floor.webp'] = None
+    files['v4-dry-floor-pigment.webp'] = (640,640)
     files['meadow-plants.webp'] = (756,756)
     files['brook.webp'] = (900,900)
     for style in ('early','settler','agrarian','copper','bronze','hearth','land','upgrade'):
