@@ -406,6 +406,169 @@ int main()
         }
     }
 
+
+    // A restored legacy or crafted save can keep a Hunt token whose prey no
+    // longer resolves while the resident already travels an independent route.
+    // Native invalid-prey retirement clears only the hunt's own recorded
+    // approach: an unrelated destination, a different arrival radius or an
+    // independent physical plan survives with the token retired. A valid Hunt
+    // token keeps hunting, and the retired state round-trips deterministically.
+    {
+        Simulation sim(77,0,4);
+        sim.setupNewGame();
+        sim.setExternalPhysicalExecution(true);
+        auto& w=sim.world();
+        const CharacterId id=w.characters.front().id;
+        for(auto& resident:w.characters){
+            resident.needs={0.05,0.05,0.05,0.05,0.05};
+            if(resident.id!=id){resident.alive=false;resident.deathMinute=w.minute;}
+        }
+        auto& hunter=w.characters.front();
+        hunter.needs.hunger=0.98;
+        hunter.civilization.inventory=Inventory{};
+        for(auto& node:w.resourceNodes){
+            Inventory discarded;
+            node.harvest(node.quantity,discarded);
+            node.regenerationPerDay=0;
+        }
+        w.storageSites.clear();
+        GridPos from{};
+        CHECK(sim.runtimePosition(id,from));
+        auto prey=huntPopulation(w.seed,chunkCoordForGrid(from));
+        addHuntHare(prey,from);
+        w.wildlifePopulations={prey};
+        sim.step();
+        const auto pending=sim.observePendingContextAction(id);
+        CHECK(pending.active);
+        CHECK(pending.civilizationIntent==CivilizationIntent::Hunt);
+        const auto issued=sim.captureSnapshot();
+        GridPos distant{},unrelated{};
+        bool foundDistant=false,foundUnrelated=false;
+        std::vector<GridPos> path;
+        for(GridPos p : {GridPos{from.x+8,from.y},GridPos{from.x-8,from.y},
+                         GridPos{from.x,from.y+8},GridPos{from.x,from.y-8}}){
+            if(coreGroundTraversable(w,p)
+               &&buildCoreGroundRoute(w,from,p,1,path)&&path.size()>=4){
+                distant=p;foundDistant=true;break;
+            }
+        }
+        CHECK(foundDistant);
+        for(int dx=-3;dx<=3 && !foundUnrelated;++dx){
+            for(int dy=-3;dy<=3 && !foundUnrelated;++dy){
+                const GridPos p{from.x+dx,from.y+dy};
+                if((dx==0 && dy==0) || sameGridPos(p,distant) || sameGridPos(p,from)) continue;
+                if(coreGroundTraversable(w,p) && buildCoreGroundRoute(w,from,p,0,path)){
+                    unrelated=p;foundUnrelated=true;
+                }
+            }
+        }
+        CHECK(foundUnrelated);
+        auto prepared=[&](){
+            auto fixture=issued;
+            for(auto& resident:fixture.world.characters)
+                resident.needs={0.05,0.05,0.05,0.05,0.05};
+            return fixture;
+        };
+        // A still-resolvable prey keeps the Hunt token and its own approach.
+        {
+            auto valid=prepared();
+            auto& r=valid.runtime.at(id);
+            r.pendingContext.issuedMinute=valid.world.minute;
+            r.pendingContext.hasSpatialTarget=true;
+            r.pendingContext.targetPos=from;
+            r.navigationTarget=from;
+            r.navigationHasTarget=true;
+            r.navigationArrivalRadius=1;
+            r.navigationRoute.clear();
+            r.navigationRouteIndex=0;
+            r.navigationArrived=false;
+            r.navigationRouteFailed=false;
+            r.plan.clear();
+            r.actionIndex=0;
+            r.goal=Goal::Idle;
+            Simulation probe(1);
+            std::string error;
+            CHECK(probe.restoreSnapshot(valid,&error));
+            CHECK(error.empty());
+            probe.setExternalPhysicalExecution(false);
+            probe.step();
+            const auto after=probe.captureSnapshot();
+            CHECK(after.runtime.at(id).pendingContext.active());
+        }
+        // owner 0: the hunt's own radius-one approach route.
+        // owner 1: an unrelated newer navigation destination.
+        // owner 2: an independent physical plan alongside the hunt token.
+        // owner 3: the same endpoint with a different arrival radius.
+        for(int owner=0;owner<4;++owner){
+            auto fixture=prepared();
+            auto& r=fixture.runtime.at(id);
+            auto& action=r.pendingContext;
+            action.issuedMinute=fixture.world.minute;
+            action.hasSpatialTarget=true;
+            action.targetPos=distant;
+            action.civilization.resourceNode=123456789;
+            r.navigationTarget=owner==1?unrelated:distant;
+            r.navigationHasTarget=true;
+            r.navigationArrivalRadius=owner==3?0:1;
+            r.navigationRoute={{from.x+1,from.y}};
+            r.navigationRouteIndex=0;
+            r.navigationArrived=false;
+            r.navigationRouteFailed=false;
+            r.plan.clear();
+            r.actionIndex=0;
+            r.goal=Goal::Idle;
+            if(owner==2){
+                r.goal=Goal::Drink;
+                r.plan={{ActionType::EmergencyUse,0,3}};
+                r.actionIndex=0;
+            }
+            const std::size_t planBefore=r.plan.size();
+            const Goal goalBefore=r.goal;
+            Simulation probe(1);
+            std::string error;
+            CHECK(probe.restoreSnapshot(fixture,&error));
+            CHECK(error.empty());
+            probe.setExternalPhysicalExecution(false);
+            probe.step();
+            const auto after=probe.captureSnapshot();
+            const auto& result=after.runtime.at(id);
+            CHECK(!result.pendingContext.active());
+            CHECK(result.goal==goalBefore);
+            CHECK(result.plan.size()==planBefore);
+            if(owner==0){
+                CHECK(!result.navigationHasTarget);
+                CHECK(result.navigationRoute.empty());
+            }else{
+                CHECK(result.navigationHasTarget);
+                CHECK(sameGridPos(result.navigationTarget,owner==1?unrelated:distant));
+                CHECK(result.navigationArrivalRadius==(owner==3?0:1));
+                CHECK(result.navigationRoute.size()==1);
+                CHECK(sameGridPos(result.navigationRoute.front(),GridPos{from.x+1,from.y}));
+                CHECK(result.navigationRouteIndex==0);
+            }
+            if(owner==2) CHECK(result.plan.front().type==ActionType::EmergencyUse);
+            CHECK(after.world.characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+            // Restore/re-encode determinism after the retirement.
+            std::vector<std::uint8_t> saved;
+            CHECK(encodeSimulationSnapshot(after,saved,&error));
+            SimulationStateSnapshot reloaded;
+            CHECK(decodeSimulationSnapshot(saved,reloaded,&error));
+            Simulation restored(1);
+            CHECK(restored.restoreSnapshot(reloaded,&error));
+            restored.setExternalPhysicalExecution(false);
+            Simulation direct(1);
+            CHECK(direct.restoreSnapshot(after,&error));
+            direct.setExternalPhysicalExecution(false);
+            restored.step();
+            direct.step();
+            std::vector<std::uint8_t> restoredBytes,directBytes;
+            CHECK(encodeSimulationSnapshot(restored.captureSnapshot(),restoredBytes,&error));
+            CHECK(encodeSimulationSnapshot(direct.captureSnapshot(),directBytes,&error));
+            CHECK(restoredBytes==directBytes);
+        }
+    }
+
     std::cout << "context action completion acknowledgement passed\n";
     return 0;
 }

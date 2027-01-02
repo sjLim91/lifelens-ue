@@ -219,21 +219,10 @@ bool Simulation::completeContextAction(
     };
     // A hunt token owns only the approach endpoint actually recorded on it:
     // never a newer unrelated route, an independent physical plan or a route
-    // with a different arrival radius.
+    // with a different arrival radius. The shared ownership predicate is also
+    // used when the native advance retires an unresolvable prey token.
     const auto clearOwnedHuntApproach=[&]{
-        if(pending.kind!=ContextActionKind::Civilization
-           ||pending.civilization.intent!=CivilizationIntent::Hunt
-           ||!pending.hasSpatialTarget ||!runtime.navigationHasTarget
-           ||!sameGridPos(runtime.navigationTarget,pending.targetPos)
-           ||!runtime.plan.empty() ||runtime.dependentEscort.active()
-           ||runtime.gatherProspect.active() ||runtime.tradeJourney.active)
-            return;
-        // An obstructed diagonal uses radius zero, unlike an ordinary
-        // adjacent hunt. A different radius can belong to another action.
-        const bool blockedCorner=contextActionNearTarget(runtime.pos,pending.targetPos,1)
-            &&!subsistenceHuntContact(world_,runtime.pos,pending.targetPos);
-        if(runtime.navigationArrivalRadius==(blockedCorner?0:1))
-            clearNavigation(runtime);
+        if(huntApproachOwnedByToken(world_,runtime)) clearNavigation(runtime);
     };
     if(contextActionExpired(pending,world_.minute)){
         // Native, delegated-tick and explicit completion all retire the same
