@@ -140,6 +140,16 @@ static int verifyPaidWrapDiscoveryObservation()
         TechnologyId::PrimitiveWrap));
     CHECK(capabilityAvailable(restored.world(),restored.world().characters[0],
         CapabilityId::WearProtection));
+    CHECK(maker.capabilities.size()==13);
+    CHECK(maker.availableCapabilityCount==1);
+    const auto wornCapability=std::find_if(maker.capabilities.begin(),maker.capabilities.end(),
+        [](const auto& status){return status.capability==CapabilityId::WearProtection;});
+    CHECK(wornCapability!=maker.capabilities.end() &&wornCapability->available);
+    CHECK(learner.capabilities.size()==13);
+    CHECK(learner.availableCapabilityCount==0);
+    const auto learnedCapability=std::find_if(learner.capabilities.begin(),learner.capabilities.end(),
+        [](const auto& status){return status.capability==CapabilityId::WearProtection;});
+    CHECK(learnedCapability!=learner.capabilities.end() &&!learnedCapability->available);
 
     // Existing valid zero-durability saves retain the item and the learned
     // technique but cannot use the broken wrap as a currently working item.
@@ -163,6 +173,11 @@ static int verifyPaidWrapDiscoveryObservation()
     auto& resident=restored.world().characters[0];
     CHECK(resident.civilization.inventory.count(ItemKind::PrimitiveWrap,MaterialKind::Fiber)==1);
     CHECK(!capabilityAvailable(restored.world(),resident,CapabilityId::WearProtection));
+    CHECK(brokenMaker.capabilities.size()==13);
+    CHECK(brokenMaker.availableCapabilityCount==0);
+    const auto brokenCapability=std::find_if(brokenMaker.capabilities.begin(),brokenMaker.capabilities.end(),
+        [](const auto& status){return status.capability==CapabilityId::WearProtection;});
+    CHECK(brokenCapability!=brokenMaker.capabilities.end() &&!brokenCapability->available);
 
     // Owned ingredients still make the known technology operational; they
     // do not mean the resident already wears a working protective garment.
