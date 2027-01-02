@@ -12,6 +12,7 @@
 #include "lifelens/WorldGenerationSnapshotCodec.h"
 
 #include <algorithm>
+#include <cmath>
 #include <unordered_set>
 
 namespace lifelens {
@@ -48,6 +49,14 @@ bool validateSnapshot(const SimulationStateSnapshot& snapshot,std::string* error
         if(!characterIds.insert(character.id).second) return fail("snapshot contains duplicate character id");
         if(!validateIndividualCivilizationState(character.civilization,character.id))
             return fail("snapshot contains invalid character civilization state");
+        // Per-minute hunger/thirst/bladder derivation is Needs::decay with the
+        // character's metabolism multiplier. Reject persisted physiology that
+        // escapes [0,1] or makes that basal decay freeze/invert.
+        if(!validPhysiologyState(
+               character.needs,
+               character.baseMetabolism,character.metabolism,
+               character.baseSleepTendency,character.sleepTendency))
+            return fail("snapshot contains invalid character physiology state");
     }
 
     std::unordered_set<ResourceNodeId> resourceIds;

@@ -9,6 +9,7 @@
 #include "lifelens/PrimitiveSanitation.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationRuleset.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -24,8 +25,92 @@ bool containsLog(const std::vector<std::string>& logs,const std::string& token)
 
 }
 
+// Persisted physiology is the input to the P07 basal-metabolism/hunger
+// derivation. Needs::decay multiplies hunger/thirst/bladder decay by the
+// character's metabolism multiplier every Core minute, so a zero or negative
+// persisted multiplier freezes or inverts hunger forever. Restore must reject
+// such physiology state instead of accepting it into a live world.
+static void checkPersistedPhysiologyBounds()
+{
+    Simulation base(4242117,0,CurrentWorldGenerationVersion);
+    base.setupNewGame();
+    const SimulationStateSnapshot valid=base.captureSnapshot();
+
+    const auto encodeDecode=[&](const SimulationStateSnapshot& state){
+        std::vector<std::uint8_t> bytes;
+        std::string error;
+        assert(encodeSimulationSnapshot(state,bytes,&error) && error.empty());
+        SimulationStateSnapshot decoded;
+        assert(decodeSimulationSnapshot(bytes,decoded,&error) && error.empty());
+        return decoded;
+    };
+    const auto encoded=[](const Simulation& simulation){
+        std::vector<std::uint8_t> bytes;
+        std::string error;
+        assert(encodeSimulationSnapshot(
+            simulation.captureSnapshot(),bytes,&error) && error.empty());
+        return bytes;
+    };
+    const auto rejectsRestore=[&](const SimulationStateSnapshot& bad){
+        const SimulationStateSnapshot decoded=encodeDecode(bad);
+        Simulation target(4242118,0,CurrentWorldGenerationVersion);
+        target.setupNewGame();
+        const auto before=encoded(target);
+        std::string error;
+        assert(!target.restoreSnapshot(decoded,&error));
+        assert(!error.empty());
+        // A rejected restore leaves the existing world byte-identical.
+        assert(encoded(target)==before);
+    };
+
+    SimulationStateSnapshot negativeMetabolism=valid;
+    negativeMetabolism.world.characters.front().metabolism=-1.0;
+    rejectsRestore(negativeMetabolism);
+
+    SimulationStateSnapshot zeroMetabolism=valid;
+    zeroMetabolism.world.characters.front().metabolism=0.0;
+    rejectsRestore(zeroMetabolism);
+
+    SimulationStateSnapshot zeroBaseMetabolism=valid;
+    zeroBaseMetabolism.world.characters.front().baseMetabolism=0.0;
+    rejectsRestore(zeroBaseMetabolism);
+
+    SimulationStateSnapshot negativeSleepTendency=valid;
+    negativeSleepTendency.world.characters.front().sleepTendency=-0.5;
+    rejectsRestore(negativeSleepTendency);
+
+    SimulationStateSnapshot highHunger=valid;
+    highHunger.world.characters.front().needs.hunger=1.5;
+    rejectsRestore(highHunger);
+
+    SimulationStateSnapshot negativeThirst=valid;
+    negativeThirst.world.characters.front().needs.thirst=-0.25;
+    rejectsRestore(negativeThirst);
+
+    // Inclusive boundaries of the existing physiology ranges stay valid.
+    SimulationStateSnapshot boundaries=valid;
+    boundaries.world.characters.front().needs={0.0,1.0,0.0,1.0,0.0};
+    boundaries.world.characters.front().baseMetabolism=0.82;
+    boundaries.world.characters.front().metabolism=0.82;
+    boundaries.world.characters.front().baseSleepTendency=0.0;
+    boundaries.world.characters.front().sleepTendency=0.0;
+    Simulation boundaryTarget(4242119,0,CurrentWorldGenerationVersion);
+    std::string error;
+    assert(boundaryTarget.restoreSnapshot(encodeDecode(boundaries),&error)
+        && error.empty());
+
+    // The untouched production snapshot still restores and derives hunger.
+    Simulation live(4242120,0,CurrentWorldGenerationVersion);
+    assert(live.restoreSnapshot(encodeDecode(valid),&error) && error.empty());
+    const double hungerBefore=live.world().characters.front().needs.hunger;
+    live.step();
+    assert(live.world().characters.front().needs.hunger>hungerBefore);
+    std::cout<<"persisted physiology bounds PASS\n";
+}
+
 int main()
 {
+    checkPersistedPhysiologyBounds();
     constexpr double MinutesPerDay=24.0*60.0;
     const NeedsRuleset& needs=DefaultSimulationRuleset.needs;
     const PhysiologyBalance& balance=DefaultPhysiologyBalance;
