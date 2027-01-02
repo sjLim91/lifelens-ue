@@ -4,6 +4,7 @@
 
 namespace lifelens {
 namespace {
+bool executableProductionStep(const CivilizationUtilityDecision& d);
 CivilizationUtilityDecision nextProductionStep(const World& world,const Character& c,
     GridPos position,TechniqueId target,const SettlementPopulation* population,int depth=0) {
     if(depth>3 ||!productionToolTechnique(target))return {};
@@ -40,10 +41,19 @@ CivilizationUtilityDecision nextProductionStep(const World& world,const Characte
         for(const auto& technology:TechnologyRegistry) {
             const auto intermediate=techniqueRecipe(technology.legacyTechnique);
             if(intermediate.producesItem &&intermediate.outputKind==input.kind
-               &&(input.anyMaterial ||intermediate.outputMaterial==input.material))
-                return nextProductionStep(world,c,position,intermediate.technique,population,depth+1);
+               &&(input.anyMaterial ||intermediate.outputMaterial==input.material)) {
+                const auto next=nextProductionStep(world,c,position,
+                    intermediate.technique,population,depth+1);
+                // An unavailable intermediate product is the same kind of
+                // independent recipe material as a missing raw input. Do not
+                // abandon the goal or silently bind another tool while a
+                // different missing input still has a legal source.
+                if(executableProductionStep(next)) return next;
+            }
         }
-        return {};
+        // Try other missing ingredients rather than abandoning the objective
+        // solely because this intermediate currently has no executable step.
+        continue;
     }
     return known ?bestCraftDecisionAtPosition(world,c,position,population,target)
         :bestExperimentDecisionAtPosition(world,c,position,population,target);
