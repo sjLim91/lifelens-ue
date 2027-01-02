@@ -277,12 +277,47 @@ static int verifySleepFoundationExtremeCoordinates()
     return 0;
 }
 
+static int verifySettlementFacilitySiteExtremeCoordinates()
+{
+    // A valid activity anchor can sit at the i32 limit. Candidate offsets must
+    // saturate inside the valid grid instead of overflowing and wrapping to the
+    // opposite side of the world.
+    const int maximum=std::numeric_limits<int>::max();
+    const int minimum=std::numeric_limits<int>::min();
+    const GridPos anchors[]={
+        {maximum-1,0},{0,maximum-1},{minimum+1,0},{0,minimum+1}
+    };
+    Simulation simulation(820042,0,2);
+    simulation.setupNewGame();
+    World& world=simulation.world();
+    CHECK(!world.characters.empty());
+    Character& actor=world.characters[0];
+    actor.needs={0.01,0.01,0.9,0.01,0.01};
+    actor.alive=true;
+    for(const GridPos anchor: anchors){
+        for(const FacilityKind kind: {
+                FacilityKind::SleepingPlace,
+                FacilityKind::Shelter,
+                FacilityKind::WorkSurface}){
+            const SettlementFacilitySiteOpportunity site=
+                chooseSettlementFacilitySite(world,actor.id,kind,anchor);
+            if(!site.available) continue;
+            const long long dx=static_cast<long long>(site.pos.x)-anchor.x;
+            const long long dy=static_cast<long long>(site.pos.y)-anchor.y;
+            CHECK(dx>=-64 && dx<=64);
+            CHECK(dy>=-64 && dy<=64);
+        }
+    }
+    return 0;
+}
+
 int main()
 {
     CHECK(verifyBuildingImprovement()==0);
     CHECK(verifyWorkSurfaceLegacyFootprint()==0);
     CHECK(verifyShelterLegacyFootprint()==0);
     CHECK(verifySleepFoundationExtremeCoordinates()==0);
+    CHECK(verifySettlementFacilitySiteExtremeCoordinates()==0);
     Simulation simulation(820042);
     simulation.setupNewGame();
     World& world=simulation.world();

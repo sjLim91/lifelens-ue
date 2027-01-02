@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 #include "CivilizationSpatial.h"
@@ -20,6 +21,22 @@
 #include "World.h"
 
 namespace lifelens {
+
+// A valid i32 activity anchor can sit at the grid limit. Adding a candidate
+// offset in int overflows there (UB, and a wrapped site on the opposite side
+// of the world); saturate the candidate cell instead. In-range anchors keep
+// their exact offsets.
+inline GridPos settlementFacilitySiteCandidate(GridPos center,int dx,int dy)
+{
+    const std::int64_t x=static_cast<std::int64_t>(center.x)+dx;
+    const std::int64_t y=static_cast<std::int64_t>(center.y)+dy;
+    return {
+        static_cast<int>(std::clamp<std::int64_t>(
+            x,std::numeric_limits<int>::min(),std::numeric_limits<int>::max())),
+        static_cast<int>(std::clamp<std::int64_t>(
+            y,std::numeric_limits<int>::min(),std::numeric_limits<int>::max()))
+    };
+}
 
 // C1 settlement facilities are deliberately not free bootstrap objects. They are
 // Core-authored construction projects with real sites, materials and work.
@@ -746,7 +763,7 @@ inline SettlementFacilitySiteOpportunity chooseSettlementFacilitySiteFromDemand(
     };
     for(std::size_t i=0;i<offsets.size();++i){
         const GridPos offset=offsets[(start+i)%offsets.size()];
-        considerSite({center.x+offset.x,center.y+offset.y});
+        considerSite(settlementFacilitySiteCandidate(center,offset.x,offset.y));
     }
     // Flat footholds are often between the original sparse 32 probes.
     // Search another bounded set of near-field compass/diagonal positions.
@@ -763,7 +780,7 @@ inline SettlementFacilitySiteOpportunity chooseSettlementFacilitySiteFromDemand(
         };
         for(std::size_t i=0;i<localRing.size();++i){
             const GridPos offset=localRing[(start+i)%localRing.size()];
-            considerSite({center.x+offset.x,center.y+offset.y});
+            considerSite(settlementFacilitySiteCandidate(center,offset.x,offset.y));
         }
     }
     // Real footprints/resources can fill the inner cluster before local demand
@@ -777,7 +794,7 @@ inline SettlementFacilitySiteOpportunity chooseSettlementFacilitySiteFromDemand(
         };
         for(std::size_t i=0;i<ring.size();++i){
             const GridPos offset=ring[(start+i)%ring.size()];
-            considerSite({center.x+offset.x,center.y+offset.y});
+            considerSite(settlementFacilitySiteCandidate(center,offset.x,offset.y));
         }
     }
     return result;
