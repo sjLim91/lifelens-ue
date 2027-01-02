@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <set>
 #include <string>
@@ -116,6 +117,17 @@ inline int settlementResidentCountForMaterialDemand(
     return count;
 }
 
+// Valid saved resident and storage stacks can each carry up to INT_MAX units.
+// Sum them in 64-bit and saturate so an abundant settlement never wraps to a
+// negative unit total and loses its real trade surplus (or reports a deficit).
+inline int addSettlementTradeUnits(int total,int units)
+{
+    const std::int64_t sum=
+        static_cast<std::int64_t>(total)+static_cast<std::int64_t>(units);
+    return static_cast<int>(std::min<std::int64_t>(
+        std::numeric_limits<int>::max(),std::max<std::int64_t>(0,sum)));
+}
+
 inline int settlementMaterialUnits(
     const World& world,
     const SettlementPopulation& population,
@@ -134,8 +146,9 @@ inline int settlementMaterialUnits(
         if(!resident.alive) continue;
         const auto it=assignments.find(resident.id);
         if(it==assignments.end() || it->second!=settlementId) continue;
-        total+=resident.civilization.inventory.count(
-            ItemKind::RawMaterial,material);
+        total=addSettlementTradeUnits(total,
+            resident.civilization.inventory.count(
+                ItemKind::RawMaterial,material));
     }
     for(const StorageSite& storage:world.storageSites){
         if(storage.id==0
@@ -143,7 +156,8 @@ inline int settlementMaterialUnits(
                 *settlement,storage.pos)){
             continue;
         }
-        total+=storage.inventory.count(ItemKind::RawMaterial,material);
+        total=addSettlementTradeUnits(total,
+            storage.inventory.count(ItemKind::RawMaterial,material));
     }
     return total;
 }

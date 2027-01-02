@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -300,6 +301,43 @@ int main()
     CHECK(route.activeRouteCount==1);
     CHECK(route.routes.front().active);
     CHECK(route.routes.front().exchangeCount==2);
+
+    // S04: valid saved resident/storage stacks may each carry up to INT_MAX
+    // units. A settlement that physically holds INT_MAX Wood plus 5 more in a
+    // second storage once wrapped its sum to a negative int in
+    // settlementMaterialUnits: surplus became 0, deficit became a huge
+    // positive number and the real inter-settlement trade mission disappeared.
+    {
+        World abundant=modelWorld;
+        abundant.characters[0].civilization.inventory=Inventory{};
+        abundant.characters[0].civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,
+             std::numeric_limits<int>::max(),0.8,1.0});
+        CHECK(appendOperationalStorage(abundant,3,3,firstPos,1));
+        abundant.storageSites.back().inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,5,0.8,1.0});
+        const SettlementNetworkObservation abundantNetwork=
+            observeSettlementNetwork(abundant,&modelPopulation);
+        const auto* abundantOrigin=
+            settlementClusterForPosition(abundantNetwork,firstPos);
+        CHECK(abundantOrigin!=nullptr);
+        CHECK(settlementMaterialUnits(
+            abundant,modelPopulation,abundantNetwork,abundantOrigin->id,
+            MaterialKind::Wood)==std::numeric_limits<int>::max());
+        CHECK(settlementMaterialSurplusUnits(
+            abundant,modelPopulation,abundantNetwork,abundantOrigin->id,
+            MaterialKind::Wood)==std::numeric_limits<int>::max()-1);
+        CHECK(settlementMaterialDeficitUnits(
+            abundant,modelPopulation,abundantNetwork,abundantOrigin->id,
+            MaterialKind::Wood)==0);
+        const InterSettlementTradeMission abundantMission=
+            bestInterSettlementTradeMission(
+                abundant,abundantNetwork,modelPopulation,
+                modelRelationships,modelKnowledge);
+        CHECK(abundantMission.available);
+        CHECK(abundantMission.traveler==1);
+        CHECK(abundantMission.partner==2);
+    }
 
     // End-to-end runtime: schedule at the hourly economy boundary, walk to the
     // other settlement, exchange only after arrival, then physically return.
