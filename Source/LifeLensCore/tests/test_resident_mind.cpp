@@ -16,6 +16,46 @@
 
 using namespace lifelens;
 
+// An actual step records only the observed point, not the zero placeholder
+// used by an older civilization resource row. Leave an unpaired origin real.
+static void verifyGeneratedResourceWitnessPosition()
+{
+    Simulation start(874213954,0,CurrentWorldGenerationVersion);
+    start.setupNewGame();
+    const auto initial=start.captureSnapshot();
+    constexpr ResourceNodeId generated=4942088878575105140ULL,origin=910382832;
+    const GridPos actual{1126,538};
+    for(const bool legacy:{false,true}) for(const bool atOrigin:{false,true}){
+        auto state=initial;
+        auto& nodes=state.world.resourceNodes;
+        const auto live=std::find_if(nodes.begin(),nodes.end(),[&](const auto& n){return n.id==generated;});
+        assert(live!=nodes.end() &&sameGridPos(live->pos,actual));
+        auto unpaired=*live;unpaired.id=origin;unpaired.pos={};
+        if(legacy) live->pos={};
+        nodes.push_back(unpaired);
+        auto& r=state.runtime.at(1);
+        r.pos=atOrigin?GridPos{}:actual;
+        r.goal=Goal::Idle;r.plan={{ActionType::Idle,0,3}};
+        auto& actor=state.world.characters.front();
+        assert(actor.id==1 &&state.world.minute==480);
+        actor.needs={.01,.01,.01,.01,.01};actor.memory.entries.clear();
+        Simulation sim(state.world.seed);assert(sim.restoreSnapshot(state));
+        sim.step();
+        const auto& entries=sim.world().characters.front().memory.entries;
+        const auto witnessed=[&](ResourceNodeId id){
+            return std::any_of(entries.begin(),entries.end(),[&](const auto& m){
+                return m.tags.size()>=4 &&m.tags[0]=="mind_perception_v1"
+                    &&m.tags[1]=="시각" &&m.tags[2]=="resource"
+                    &&m.tags[3]=="subject:"+std::to_string(id) &&m.who==1
+                    &&m.minute==480 &&m.source==MemorySource::DirectWitness &&m.witnessed
+                    &&m.where==(atOrigin?"grid:0,0":"grid:1126,538");
+            });
+        };
+        assert(witnessed(generated)==!atOrigin);
+        assert(witnessed(origin)==atOrigin);
+    }
+}
+
 static void verifyPaidCompositionRecall()
 {
     auto rules=DefaultSimulationRuleset;
@@ -234,6 +274,7 @@ int main(int argc,char** argv)
         }
         return 0;
     }
+    verifyGeneratedResourceWitnessPosition();
     verifyPaidCompositionRecall();
     verifyLocalExchangeOutcomeEvidence();
     World world(77);
