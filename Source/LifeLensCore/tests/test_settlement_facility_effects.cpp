@@ -2,6 +2,7 @@
 #include <array>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -256,11 +257,32 @@ static int verifyBuildingImprovement()
     return 0;
 }
 
+static int verifySleepFoundationExtremeCoordinates()
+{
+    // A saved sleeping facility can keep any valid i32 cell. Footprint
+    // sampling must stay inside the valid grid instead of overflowing and
+    // wrapping to the opposite side of the world on both generation branches.
+    const int maximum=std::numeric_limits<int>::max();
+    const int minimum=std::numeric_limits<int>::min();
+    World modern(7,0,4);
+    CHECK(settlementSleepFoundationGroundIsLevel(
+        modern,{maximum-1,0},FacilityKind::SleepingPlace));
+    CHECK(settlementSleepFoundationGroundIsLevel(
+        modern,{maximum-1,0},FacilityKind::Shelter));
+    World legacy(7,0,2);
+    CHECK(settlementSleepFoundationGroundIsLevel(
+        legacy,{maximum-1,0},FacilityKind::Shelter));
+    CHECK(settlementSleepFoundationGroundIsLevel(
+        legacy,{minimum+1,0},FacilityKind::SleepingPlace));
+    return 0;
+}
+
 int main()
 {
     CHECK(verifyBuildingImprovement()==0);
     CHECK(verifyWorkSurfaceLegacyFootprint()==0);
     CHECK(verifyShelterLegacyFootprint()==0);
+    CHECK(verifySleepFoundationExtremeCoordinates()==0);
     Simulation simulation(820042);
     simulation.setupNewGame();
     World& world=simulation.world();

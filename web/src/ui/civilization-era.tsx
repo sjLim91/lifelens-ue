@@ -24,7 +24,7 @@ export const formatEraEvidence = (id: string) => evidenceLabels[id] ?? '새로�
 
 function EvidenceList({ evidence }: { evidence: CivilizationEraEvidence[] }) {
   return <ul className="era-evidence">{evidence.map(fact => <li key={fact.id}>
-    <b aria-label={fact.satisfied ? '충족' : '미충족'}>{fact.satisfied ? '✓' : '✕'}</b>
+    <b role="img" aria-label={fact.satisfied ? '충족' : '미충족'}>{fact.satisfied ? '✓' : '✕'}</b>
     {formatEraEvidence(fact.id)}
   </li>)}</ul>;
 }

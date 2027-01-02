@@ -272,7 +272,7 @@ inline bool applyResidentPredatorContactInjury(
         ? 0.32 : 0.22;
     resident.health.injurySeverity=healthClamp01(
         resident.health.injurySeverity+severity);
-    ++resident.health.accidentEpisodes;
+    incrementBoundedEpisodeCounter(resident.health.accidentEpisodes);
     resident.health.lastAccidentMinute=world.minute;
     applyEmotionEvent(resident.emotion,EmotionEventType::Threat,1.35);
 

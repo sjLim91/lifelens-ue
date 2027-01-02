@@ -357,6 +357,24 @@ static int provenIsolatedProvisionFallback()
             reserve.id=99001;reserve.pos=isolated?island:delayed;
             add(reserve.inventory,principal);
             state.world.storageSites.push_back(reserve);
+            // A load-bearing artifact allows its owner to drink in place; it
+            // cannot be moved out of storage as a loaded ordinary vessel.
+            const bool twoSources=waterDominant && !isolated;
+            if(twoSources){
+                StorageSite closer;
+                closer.id=99002;
+                closer.pos={delayed.x-2,delayed.y};
+                PhysicalArtifact bowl;
+                bowl.id=9003;
+                bowl.creator=helper;
+                bowl.createdMinute=state.world.minute;
+                bowl.design.parts.push_back({MaterialKind::Clay,ArtifactShape::Bowl,
+                    ArtifactJoint::Integral,3});
+                bowl.durability=measureArtifact(bowl.design).durability;
+                closer.inventory.artifacts.push_back(bowl);
+                closer.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.7,1});
+                state.world.storageSites.push_back(closer);
+            }
             std::vector<std::uint8_t> original;
             SimulationStateSnapshot decoded;
             CHECK(encodeSimulationSnapshot(state,original));
@@ -397,6 +415,17 @@ static int provenIsolatedProvisionFallback()
             CHECK(waterDominant?cared->needs.thirst>=.96:cared->needs.hunger>=.96);
             const double supplement=waterDominant?cared->needs.hunger:cared->needs.thirst;
             CHECK(isolated?supplement<.50:supplement>=.80);
+            if(twoSources){
+                for(int t=12;t<80;++t){sim.step();replay.step();}
+                const auto& usable=sim.world().storageSites.front().inventory;
+                const auto& immovable=sim.world().storageSites.back().inventory;
+                CHECK(passes==1);
+                CHECK(rawWaterUnitCount(usable)==0);
+                CHECK(usable.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true)==0);
+                CHECK(rawWaterUnitCount(immovable)==1);
+                CHECK(immovable.artifacts.size()==1 && immovable.artifacts.front().id==9003);
+                CHECK(findResident(sim,child.id)->needs.thirst<.80);
+            }
             std::vector<std::uint8_t> a,b;
             CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),a));
             CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b));

@@ -36,6 +36,32 @@ namespace {
 
 constexpr int FamilyPlanningLocalRadius=6;
 
+// A conflicting, already-assigned route must not be replaced or erased by
+// an expired construction request. The ordinary same-owner work path remains
+// separate; this does not turn waiting, cancellation, or distance into labor.
+template<typename RuntimeState>
+bool expiredWorkHasIndependentRoute(const RuntimeState& rt,const Character& actor,int minute)
+{
+    const auto& p=rt.pendingContext;
+    if(p.kind!=ContextActionKind::Civilization
+       || p.civilization.intent!=CivilizationIntent::Craft
+       || p.civilization.facilityAction!=FacilityBuildAction::Work
+       || !contextActionExpired(p,minute)) return false;
+    if(!rt.navigationHasTarget){
+        // A resident can drink carried water in place. An expired Work
+        // request must not create a new construction route over that plan.
+        if(rt.goal!=Goal::Drink || rt.actionIndex>=rt.plan.size()) return false;
+        const auto& current=rt.plan[rt.actionIndex];
+        return current.type==ActionType::EmergencyUse && current.objectId==0
+            && current.remainingTicks==emergencyUseDurationTicks(Goal::Drink)
+            && portableWaterCount(actor.civilization.inventory)>0;
+    }
+    return !rt.plan.empty() || rt.dependentEscort.active()
+        || rt.gatherProspect.active() || rt.tradeJourney.active
+        || (p.hasSpatialTarget && (!sameGridPos(rt.navigationTarget,p.targetPos)
+                                    || rt.navigationArrivalRadius!=1));
+}
+
 template<typename RuntimeState>
 void setEscortedDependentPosition(RuntimeState& child,GridPos actualPosition)
 {
@@ -144,30 +170,6 @@ void preferFirsthandSaferNaturalDrinkRoute(
         route=std::move(alternative);
 }
 
-ResourceNode* naturalWaterNodeAtAccess(
-    World& world,
-    GridPos access)
-{
-    ResourceNode* best=nullptr;
-    for(ResourceNode& node:world.resourceNodes){
-        if(node.id==0
-           || node.material!=MaterialKind::Water
-           || node.quantity<=0){
-            continue;
-        }
-
-        GridPos candidate{};
-        if(!resolveCivilizationResourceAccessGridPosition(
-                world,node.id,candidate)
-           || !sameGridPos(candidate,access)){
-            continue;
-        }
-
-        if(best==nullptr || node.id<best->id) best=&node;
-    }
-    return best;
-}
-
 template<typename Blocked>
 bool nearestNaturalProvisionResource(
     const World& world,
@@ -212,6 +214,7 @@ bool nearestNaturalProvisionResource(
 template<typename Blocked>
 bool nearestStoredProvision(
     const World& world,
+    const Inventory& recipient,
     MaterialKind material,
     GridPos from,
     StorageId& outStorage,
@@ -223,12 +226,13 @@ bool nearestStoredProvision(
     StorageId bestId=0;
 
     for(const StorageSite& storage:world.storageSites){
-        const int available=
-            material==MaterialKind::Water
-                ? portableWaterCount(storage.inventory)
-                : storage.inventory.count(
-                    ItemKind::RawMaterial,material);
-        if(storage.id==0 || available<=0) continue;
+        if(storage.id==0) continue;
+        // Care retrieves one unit: a personal vessel that can hold water in
+        // place is not necessarily a loaded pair this caregiver can receive.
+        const bool available=material==MaterialKind::Water
+            ? canTransferPortableWater(storage.inventory,recipient,1)
+            : storage.inventory.count(ItemKind::RawMaterial,material)>0;
+        if(!available) continue;
 
         GridPos position{};
         if(!resolveCivilizationStorageGridPosition(
@@ -554,7 +558,10 @@ void Simulation::setupNewGame(){
     // baselines merely because names/traits were regenerated.
     world_.rng.seed(world_.seed);
     std::mt19937_64 populationRng(world_.populationSeed);
-    world_.characters=generateInitialFounders(populationRng,world_.minute);
+    const bool publishedV4=world_.generationVersion==4;
+    world_.characters=publishedV4
+        ? generateInitialFounders<FounderRandomV4>(populationRng,world_.minute)
+        : generateInitialFounders(populationRng,world_.minute);
 
     const auto founderPositions=initialFounderPositions(world_);
     separateInitialLandWildlife(world_,founderPositions);
@@ -568,7 +575,9 @@ void Simulation::setupNewGame(){
         for(const Character& to:world_.characters){
             if(from.id==to.id) continue;
             Relationship& relation=relationships_.getOrCreate(from.id,to.id);
-            relation.familiarity=familiarity(populationRng);
+            relation.familiarity=publishedV4
+                ? 0.04*FounderRandomV4::unit(populationRng)
+                : familiarity(populationRng);
         }
     }
 
@@ -1294,7 +1303,6 @@ bool Simulation::advancePendingContext(
        &&pending.knowledgeTeachingTechnique!=TechniqueId::None
        &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
-        clearNavigation(runtime);
         return false;
     }
 
@@ -1327,13 +1335,13 @@ bool Simulation::advancePendingContext(
         // deadline before following the animal, without paying a hunt.
         if(contextActionExpired(pending,world_.minute)){
             completeContextAction(actor,runtime,pending.token,runtime.pos);
-            clearNavigation(runtime);
             return false;
         }
         const auto* animal=findSubsistenceAnimal(
             world_,pending.civilization.resourceNode);
         if(!animal ||!residentCanHuntSpecies(actor,animal->species)
-           ||!subsistenceHuntSafe(world_,animal->position)){
+           ||!subsistenceHuntSafe(world_,animal->position)
+           ||!coreGroundTraversable(world_,animal->position)){
             pending.clear();
             clearNavigation(runtime);
             return false;
@@ -1349,9 +1357,7 @@ bool Simulation::advancePendingContext(
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::Feed
        &&contextActionExpired(pending,world_.minute)){
-        finishCognitiveStep(actor.id,pending.token,CognitiveStepResult::Expired,"action-expired");
-        pending.clear();
-        clearNavigation(runtime);
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
         return false;
     }
 
@@ -1427,6 +1433,18 @@ bool Simulation::advancePendingContext(
             clearNavigation(runtime);
             return false;
         }
+        // A valid co-located legacy pickup is restored as physical custody.
+        // A remaining return token alone cannot pick up an absent dependent.
+        if(runtime.dependentEscort.child!=pending.parentingTarget){
+            if(pending.hasSpatialTarget &&runtime.navigationHasTarget
+               &&sameGridPos(runtime.navigationTarget,pending.targetPos)
+               &&runtime.navigationArrivalRadius==0 &&runtime.plan.empty()
+               &&!runtime.dependentEscort.active() &&!runtime.gatherProspect.active()
+               &&!runtime.tradeJourney.active)
+                clearNavigation(runtime);
+            pending.clear();
+            return false;
+        }
         const bool arrived=advanceNavigation(
             actor.id,runtime,pending.targetPos,0);
         // The child is carried through the very same Core movement steps,
@@ -1456,8 +1474,16 @@ bool Simulation::advancePendingContext(
         return false;
     }
 
+    if(expiredWorkHasIndependentRoute(runtime,actor,world_.minute)){
+        completeContextAction(actor,runtime,pending.token,runtime.pos);
+        return false;
+    }
+
     const bool ordinaryRetrieve=pending.kind==ContextActionKind::Civilization
         &&pending.civilization.intent==CivilizationIntent::Retrieve;
+    const bool linkedGather=pending.kind==ContextActionKind::Civilization
+        &&pending.civilization.intent==CivilizationIntent::Gather
+        &&pending.gatherGoal.active();
     const bool materialDelivery=pending.kind==ContextActionKind::Civilization
         &&pending.civilization.intent==CivilizationIntent::Craft
         &&pending.civilization.facilityAction==FacilityBuildAction::DeliverMaterial;
@@ -1466,7 +1492,9 @@ bool Simulation::advancePendingContext(
     if((pending.gatherGoal.active() || ordinaryRetrieve || materialDelivery)
        &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
-        clearNavigation(runtime);
+        // The linked Gather and ordinary Retrieve settle their owned
+        // approaches above; material delivery keeps its existing path.
+        if(!ordinaryRetrieve && !linkedGather) clearNavigation(runtime);
         return false;
     }
 
@@ -1478,7 +1506,13 @@ bool Simulation::advancePendingContext(
         case ContextActionKind::Civilization:
             if(pending.hasSpatialTarget){
                 target=pending.targetPos;
-                arrivalRadius=1;
+                // Inside the generic radius, a submerged diagonal is not
+                // contact. Take an ordinary paid ground step toward this
+                // same prey instead of settling or changing targets.
+                const bool blockedHuntContact=pending.civilization.intent==CivilizationIntent::Hunt
+                    &&gridWithinRadius(runtime.pos,target,1)
+                    &&!subsistenceHuntContact(world_,runtime.pos,target);
+                arrivalRadius=blockedHuntContact?0:1;
                 requiresMovement=true;
             }
             break;
@@ -1619,6 +1653,14 @@ bool Simulation::advancePendingContext(
                         pending.sanitationSiteId);
                 if(site==nullptr || !site->active){
                     if(runtime.dependentEscort.active()){
+                        if(pending.hasSpatialTarget
+                           &&runtime.dependentEscort.child==pending.parentingTarget
+                           &&runtime.dependentEscort.site==pending.sanitationSiteId
+                           &&reachedClosedSanitationSite(site,pending.targetPos,runtime.pos,childRuntime->second.pos)){
+                            const Character* child=findFamilyCharacter(world_,pending.parentingTarget);
+                            if(child &&child->alive)
+                                emitCoreContextOutcome(actor,pending,child->id,CoreContextOutcomeCode::ParentingRejected);
+                        }
                         beginEscortReturn();
                         return false;
                     }
@@ -1626,6 +1668,21 @@ bool Simulation::advancePendingContext(
                     pending.hasSpatialTarget=true;
                     pending.targetPos=childRuntime->second.pos;
                     clearNavigation(runtime);
+                    return false;
+                }
+                // A legacy site token alone is not a physical pickup.
+                // Reuse the actual child-approach phase, except where both
+                // participants can already lawfully settle at the real site.
+                if(!runtime.dependentEscort.active()
+                   &&pending.civilization.hasFacilityTarget
+                   &&pending.civilization.quantity==0
+                   &&!(sameGridPos(runtime.pos,site->pos)
+                       &&contextActionNearTarget(runtime.pos,childRuntime->second.pos,1))){
+                    pending.sanitationSiteId=0;
+                    pending.hasSpatialTarget=true;
+                    pending.targetPos=childRuntime->second.pos;
+                    // Leave unrelated navigation intact: advanceNavigation
+                    // refreshes its own target/radius when it next runs.
                     return false;
                 }
                 pending.hasSpatialTarget=true;
@@ -1680,10 +1737,9 @@ bool Simulation::advancePendingContext(
            && pending.sanitationSiteId!=0){
             const auto childRuntime=runtime_.find(pending.parentingTarget);
             if(childRuntime==runtime_.end()) return false;
-            // The child accompanies the caregiver through the same Core path.
-            // This is deliberately one runtime step at a time; no waste or
-            // dependent is teleported to the sanitation site.
-            setEscortedDependentPosition(childRuntime->second,runtime.pos);
+            // Only actual custody allows the caregiver to transport the child.
+            if(runtime.dependentEscort.child==pending.parentingTarget)
+                setEscortedDependentPosition(childRuntime->second,runtime.pos);
         }
 
         if(!arrived) return false;
@@ -1702,6 +1758,12 @@ bool Simulation::advancePendingContext(
             // Recheck ownership at physical pickup, before either the outbound
             // route or the child's position can be changed by this caregiver.
             if(rejectCompetingEscort()) return false;
+            // The same physical contact cannot confer a custody role that
+            // the existing care settlement would reject. Let that settlement
+            // perform its usual rejection; do not invent a separate outcome.
+            const auto* child=findFamilyCharacter(world_,pending.parentingTarget);
+            if(existingCaregiverRole(world_,households_,genealogy_,actor,child)==CaregiverRole::Ineligible)
+                return completeContextAction(actor,runtime,pending.token,runtime.pos);
             std::vector<GridPos> sanitationRoute;
             const PrimitiveSanitationSite* site=
                 nearestActivePrimitiveSanitationSite(
@@ -2998,8 +3060,11 @@ bool Simulation::beginGatherProspect(
                 if(residentProspectDistance(origin,p)>ResidentProspectMaxRadius||!terrainPresent(p))
                     return std::nullopt;
             }
-            const auto time=residentGatherTravelMinutes(world_,actor,from,path);
-            if(time<=0||time>budget||!residentGatherSurvivalAllows(actor,material,time,ruleset_))
+            NeedsDelta travelEnvironment{};
+            const auto time=residentGatherTravelMinutes(
+                world_,actor,from,path,1,&travelEnvironment);
+            if(time<=0||time>budget
+               ||!residentGatherSurvivalAllows(actor,material,time,ruleset_,travelEnvironment))
                 return std::nullopt;
             return ProspectGeometryPath{std::move(path),time};
         },terrainPresent);
@@ -3950,6 +4015,13 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             obj->reservedBy=c.id; ++r.actionIndex; r.announced=false; break;
         case ActionType::MoveTo:
             if(!obj){ failPlan(c,r); return; }
+            if(r.goal==Goal::Sleep && obj->kind==ObjectKind::Bed
+               && obj->reservedBy && *obj->reservedBy!=c.id && !sameGridPos(r.pos,obj->pos)){
+                // A different resident owns this single-user bed. Do not walk there
+                // on the stale reservation or release the actual owner's lock.
+                failPlan(c,r);
+                return;
+            }
             if(advanceNavigation(c.id,r,obj->pos,0)){
                 clearNavigation(r);
                 a.remainingTicks=0;
@@ -3974,11 +4046,21 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                 closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::UrgentNeed);
                 emit(c.name+" woke from Sleep for urgent physical need");
                 clearNavigation(r);
-                a.remainingTicks=0;
+                // Advance past the interrupted Use without erasing its unspent minutes.
                 ++r.actionIndex;
                 r.announced=false;
                 r.consecutiveFailures=0;
                 break;
+            }
+            if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash
+                || r.goal==Goal::UseToilet || r.goal==Goal::Sleep)
+               && (obj->kind!=objectKindFor(r.goal) || obj->reservedBy!=c.id
+                   || !sameGridPos(r.pos,obj->pos))){
+                // Only legacy single-user SmartObjects use this reservation.
+                // Settlement sleeping capacity and outdoor actions use EmergencyUse.
+                if(obj->reservedBy==c.id) obj->reservedBy.reset();
+                failPlan(c,r);
+                return;
             }
             if((r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
                && a.remainingTicks==std::max(1,obj->useDurationTicks)){
@@ -4014,7 +4096,15 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                 c.needs.apply({0,0,-recovery,0,0});
                 appliedSleepRecovery=true;
             }else{
-                c.needs.apply(obj->effectPerTick);
+                auto effect=obj->effectPerTick;
+                if(obj->kind==ObjectKind::Sink){
+                    // The legacy Sink stores both supported uses. Only the
+                    // one actually performed delivers its recovery; preserve
+                    // the selected rate and any adverse physical effects.
+                    if(r.goal==Goal::Drink) effect.hygiene=std::max(0.0,effect.hygiene);
+                    if(r.goal==Goal::Wash) effect.thirst=std::max(0.0,effect.thirst);
+                }
+                c.needs.apply(effect);
             }
             applyNeedResolutionEmotion(c,before,r.goal);
             }
@@ -4318,8 +4408,14 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                                && care.parentingTarget==c.id && care.sanitationSiteId==0){
                                 finishCognitiveStep(caregiverId,care.token,
                                     CognitiveStepResult::Cancelled,"dependent-already-relieved");
+                                // Unclaimed ToiletAssist approaches the child at radius 1.
+                                // Removing its token cannot cancel another physical owner.
+                                if(care.hasSpatialTarget &&caregiver.navigationHasTarget
+                                   &&sameGridPos(caregiver.navigationTarget,care.targetPos)
+                                   &&caregiver.navigationArrivalRadius==1 &&caregiver.plan.empty()
+                                   &&!caregiver.gatherProspect.active() &&!caregiver.tradeJourney.active)
+                                    clearNavigation(caregiver);
                                 care.clear();
-                                clearNavigation(caregiver);
                             }
                         }
                     }
@@ -4341,10 +4437,18 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             }
             break;
         }
-        case ActionType::Release:
+        case ActionType::Release: {
             if(obj && obj->reservedBy && *obj->reservedBy==c.id) obj->reservedBy.reset();
-            emit(c.name+" completed "+std::string(goalName(r.goal)));
+            const Action* previous=r.actionIndex>0 ? &r.plan[r.actionIndex-1] : nullptr;
+            // The ordinary Release still runs next minute. A paid Sleep Use
+            // exhausts its budget; a skipped remainder is not a completed rest.
+            // Legacy already-at-Release records with zero remain indistinguishable.
+            const bool interruptedSleep=r.goal==Goal::Sleep && previous
+                && previous->type==ActionType::Use && previous->objectId==a.objectId
+                && previous->remainingTicks>0;
+            if(!interruptedSleep) emit(c.name+" completed "+std::string(goalName(r.goal)));
             ++r.actionIndex; r.announced=false; r.consecutiveFailures=0; break;
+        }
         case ActionType::Idle:
             if(--a.remainingTicks<=0){
                 if(r.goal==Goal::Sleep) closeDiagnosticSleepSession(c.id,c.needs.sleep,
@@ -4596,7 +4700,8 @@ void Simulation::advanceDependentCare()
                 StorageId storage=0;
                 GridPos storagePos{};
                 if(nearestStoredProvision(
-                    world_,material,from,storage,storagePos,isBlocked)){
+                    world_,caregiver.civilization.inventory,material,
+                    from,storage,storagePos,isBlocked)){
                     return manhattan(from,storagePos);
                 }
 
@@ -4632,8 +4737,11 @@ void Simulation::advanceDependentCare()
                     return;
                 }
 
-                Relationship& caregiverToChild=
-                    relationships_.getOrCreate(caregiver->id,child.id);
+                // Scoring a prospective carer is not a social encounter.
+                // Actual care settlement commits the relationship at contact.
+                const auto* existing=relationships_.find(caregiver->id,child.id);
+                const Relationship neutral{caregiver->id,child.id};
+                const Relationship& caregiverToChild=existing ? *existing : neutral;
                 ParentingContext context;
                 const double caregiverNeed=std::max({
                     caregiver->needs.hunger,caregiver->needs.thirst,
@@ -4825,7 +4933,8 @@ void Simulation::advanceDependentCare()
             const auto isBlocked=[&](GridPos source){return provisionProvenBlocked(runtime,source);};
 
             if(nearestStoredProvision(
-                world_,provisionMaterial,runtime.pos,storage,target,isBlocked)){
+                world_,provisionCaregiver->civilization.inventory,provisionMaterial,
+                runtime.pos,storage,target,isBlocked)){
                 decision.intent=CivilizationIntent::Retrieve;
                 decision.storage=storage;
             }else{
@@ -4966,7 +5075,8 @@ void Simulation::updatePregnanciesAndBirths()
         const std::string childName=makeChildName(childSex,childId);
         BirthOutcome outcome=performBirth(
             *gestationalParent,*partner,childId,childName,
-            pregnancies_,households_,births_,world_.rng,world_.minute,0.08,&genealogy_);
+            pregnancies_,households_,births_,world_.rng,world_.minute,0.08,&genealogy_,
+            world_.generationVersion==4);
         if(outcome.result!=BirthResult::Success) continue;
 
         outcome.child.sex=childSex;
@@ -5691,9 +5801,13 @@ void Simulation::step(){
             int minute;
             bool recovered=false;
             std::vector<PerceptionFact> vision{};
+            std::function<void()> predatorSighting{};
             ~DeferredSleepVision() noexcept(false){
-                if(!recovered && !vision.empty())
-                    rememberResidentPerceptions(actor,position,minute,vision);
+                if(!recovered){
+                    if(predatorSighting) predatorSighting();
+                    if(!vision.empty())
+                        rememberResidentPerceptions(actor,position,minute,vision);
+                }
             }
         } deferredVision{c,r.pos,world_.minute};
 
@@ -5776,16 +5890,31 @@ void Simulation::step(){
         // This is physical navigation, not an invented attack or animation.
         const auto predator=observeResidentPredatorThreat(world_,r.pos);
         if(predator.detected){
-            const bool newSighting=!recentResidentPredatorSighting(
-                c,world_.minute,predator.animalId);
-            rememberResidentPredatorSighting(c,world_.minute,predator);
-            if(newSighting){
-                emit(c.name+(predator.species==WildlifeSpecies::Tiger
-                    ? " 야생 호랑이의 접근을 직접 목격하고 대피를 시도함"
-                    : " 야생 늑대의 접근을 직접 목격하고 대피를 시도함"));
-            }
+            const auto rememberSighting=[this,&c,predator](){
+                const bool newSighting=!recentResidentPredatorSighting(
+                    c,world_.minute,predator.animalId);
+                rememberResidentPredatorSighting(c,world_.minute,predator);
+                if(newSighting){
+                    emit(c.name+(predator.species==WildlifeSpecies::Tiger
+                        ? " 야생 호랑이의 접근을 직접 목격하고 대피를 시도함"
+                        : " 야생 늑대의 접근을 직접 목격하고 대피를 시도함"));
+                }
+            };
             GridPos escapeStep{};
-            if(chooseResidentPredatorEscapeStep(world_,r.pos,escapeStep)){
+            const bool escaping=chooseResidentPredatorEscapeStep(world_,r.pos,escapeStep);
+            const bool sleepMayContinue=r.goal==Goal::Sleep && r.actionIndex<r.plan.size()
+                && (r.plan[r.actionIndex].type==ActionType::Use
+                    || (r.plan[r.actionIndex].type==ActionType::EmergencyUse
+                        && (!r.navigationHasTarget || r.navigationArrived)));
+            // The same actual sleep decision that suppresses firsthand
+            // visual perceptions also governs this direct sighting. Threat
+            // detection and a feasible escape still run immediately.
+            // Preserve the original order when the existing urgent-need
+            // rule already requires this sleep action to end this minute.
+            if(!escaping && sleepMayContinue && !sleepInterruptedByUrgentNeed(c))
+                deferredVision.predatorSighting=rememberSighting;
+            else rememberSighting();
+            if(escaping){
                 endGatherProspect(c,r,"prospect-predator");
                 if(r.pendingContext.active() ||!r.plan.empty()
                    ||r.socialActive){
@@ -5925,21 +6054,57 @@ void Simulation::step(){
                             c,r,"outbound trade leg timed out");
                     }
                 }else{
-                    if(r.pendingContext.kind==ContextActionKind::Social
-                       &&r.pendingContext.social.intent==SocialIntent::Comfort){
+                    if(expiredWorkHasIndependentRoute(r,c,world_.minute)
+                       ||(r.pendingContext.kind==ContextActionKind::Social
+                          &&r.pendingContext.social.intent==SocialIntent::Comfort)
+                       ||(r.pendingContext.kind==ContextActionKind::Parenting
+                          &&r.pendingContext.parentingAction==ParentingAction::Feed)){
+                        completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        emit(c.name+" context action timed out");
+                    }else if(r.pendingContext.kind==ContextActionKind::KnowledgeTeaching
+                       &&r.pendingContext.knowledgeTeachingTechnique!=TechniqueId::None){
+                        completeContextAction(c,r,r.pendingContext.token,r.pos);
+                        emit(c.name+" context action timed out");
+                    }else if(r.pendingContext.kind==ContextActionKind::Civilization
+                             &&(r.pendingContext.civilization.intent==CivilizationIntent::Hunt
+                                ||r.pendingContext.civilization.intent==CivilizationIntent::Retrieve)){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);
                         emit(c.name+" context action timed out");
                     }else{
                         finishCognitiveStep(c.id,r.pendingContext.token,CognitiveStepResult::Expired,"action-expired");
                         emit(c.name+" context action timed out");
+                        const bool linkedGather=r.pendingContext.kind==ContextActionKind::Civilization
+                            &&r.pendingContext.civilization.intent==CivilizationIntent::Gather
+                            &&r.pendingContext.gatherGoal.active();
                         if(r.pendingContext.gatherGoal.active())
                             completeContextAction(c,r,r.pendingContext.token,r.pos);
-                        r.pendingContext.clear();
-                        clearNavigation(r);
+                        if(!linkedGather){
+                            r.pendingContext.clear();
+                            clearNavigation(r);
+                        }
                     }
                     r.penaltyUntilMinute=std::max(
                         r.penaltyUntilMinute,
                         world_.minute+5);
+                }
+            }else if(r.pendingContext.kind==ContextActionKind::Civilization
+                     &&r.pendingContext.civilization.intent==CivilizationIntent::Hunt){
+                // The delegated physical executor moves the hunter, so Core
+                // refreshes the SAME individual's target and retires an
+                // unavailable hunt here exactly like the native tick. A stale
+                // issued point can neither keep the executor at old prey nor
+                // block a real approach to the animal's current position.
+                const auto* animal=findSubsistenceAnimal(
+                    world_,r.pendingContext.civilization.resourceNode);
+                if(!animal ||!residentCanHuntSpecies(c,animal->species)
+                   ||!subsistenceHuntSafe(world_,animal->position)
+                   ||!coreGroundTraversable(world_,animal->position)){
+                    r.pendingContext.clear();
+                    clearNavigation(r);
+                }else if(!sameGridPos(
+                       r.pendingContext.targetPos,animal->position)){
+                    r.pendingContext.targetPos=animal->position;
+                    clearNavigation(r);
                 }
             }
             continue;

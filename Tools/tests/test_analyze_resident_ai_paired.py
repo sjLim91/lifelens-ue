@@ -280,6 +280,26 @@ class TestPairedAuditAnalysis(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     analyze(malformed)
 
+    def test_core_outcome_kind_sets_must_match_between_cohorts(self):
+        # A Core outcome kind observed in only one cohort is not comparable.
+        # Dropping a proxy-only kind would hide real Core outcomes from every
+        # paired comparison, and a baseline-only kind must not crash with a
+        # raw KeyError instead of failing validation.
+        for cohort in ("proxy", "baseline"):
+            src = fixture()
+            src[cohort]["verifiedCoreOutcomes"]["Parenting"] = {
+                "success": 4, "failure": 1,
+            }
+            src[cohort]["acceptedIntentToVerifiedOutcome"]["Parenting"] = {
+                "temporallyMatchedSuccess": 2,
+                "temporallyMatchedFailure": 1,
+                "observedWithoutAcceptedIntent": 1,
+                "noObservedPendingToken": 1,
+            }
+            with self.subTest(extra_kind_in=cohort):
+                with self.assertRaisesRegex(ValueError, "same Core outcome kinds"):
+                    analyze(src)
+
     def test_input_immutable_repeated_report_deterministic(self):
         src = fixture()
         original = copy.deepcopy(src)

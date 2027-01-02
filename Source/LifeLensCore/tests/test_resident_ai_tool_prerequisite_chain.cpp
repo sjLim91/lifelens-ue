@@ -2,6 +2,8 @@
 #include <cmath>
 #include "lifelens/ResidentAIExistingAffordance.h"
 #include "lifelens/ResidentUnifiedAgency.h"
+#include "lifelens/ResidentProductionPlan.h"
+#include <limits>
 
 using namespace lifelens;
 
@@ -29,8 +31,88 @@ static AcceptedCognitiveDecision personalToolGoal()
     return decision;
 }
 
+// The technique goal is generic, but the original explicit material queries
+// must remain exact. Use actual paid existing Stone and Flint discoveries.
+static void verifyExistingPaidToolVariantStock()
+{
+    for(const auto quantities:{std::pair<int,int>{12,0},{0,12},{6,6}}){
+        World world(818181);auto c=makeResident();
+        const auto make=[&](MaterialKind material,int count){
+            for(int i=0;i<count;++i){
+                auto& inv=c.civilization.inventory;
+                inv.add({ItemKind::RawMaterial,material,2,.5,1});
+                ExperimentContext context;context.actor=c.id;context.worldSeed=424242;
+                context.kind=ExperimentKind::StrikeStone;context.material=material;
+                context.learningSkill=.72;context.curiosity=.76;context.patience=.7;
+                const auto chance=clampCivilization01(experimentBaseChance(context.kind,material)
+                    +context.learningSkill*.22+context.curiosity*.12+context.patience*.08);
+                context.attemptIndex=100*i;
+                for(;civilizationRoll(context)>=chance;++context.attemptIndex){}
+                const auto result=attemptExperiment(context,inv,c.civilization.knowledge);
+                assert(result.success && result.output.material==material);
+                assert(inv.count(ItemKind::RawMaterial,material)==0);
+            }
+        };
+        make(MaterialKind::Stone,quantities.first);make(MaterialKind::Flint,quantities.second);
+        auto& inv=c.civilization.inventory;
+        const auto technique=TechniqueId::SharpFlake;
+        assert(c.civilization.knowledge.level(technique)==KnowledgeLevel::Mastered);
+        assert(inv.count(ItemKind::SharpFlake,MaterialKind::Stone)==quantities.first);
+        assert(inv.count(ItemKind::SharpFlake,MaterialKind::Flint)==quantities.second);
+        assert(productionOutputStock(c,technique)==12);
+        assert(!residentAIToolOutputNeeded(c,technique));
+        assert(technologyOperational(world,c,TechnologyId::SharpFlake));
+        inv.add({ItemKind::RawMaterial,MaterialKind::Flint,2,.5,1});
+        world.characters={c};
+        assert(bestCraftDecisionAtPosition(world,world.characters.front(),{0,0},nullptr,technique).intent==CivilizationIntent::None);
+        // The same actual paid stocks can be moved to a warehouse, not copied.
+        StorageSite storage;storage.id=10;
+        for(const auto material:{MaterialKind::Stone,MaterialKind::Flint}){
+            const int n=world.characters.front().civilization.inventory.count(ItemKind::SharpFlake,material);
+            assert(world.characters.front().civilization.inventory.transferTo(storage.inventory,ItemKind::SharpFlake,material,n));
+        }
+        world.storageSites.push_back(storage);
+        assert(productionOutputStock(world.characters.front(),technique)==0);
+        assert(worldTechniqueOutputStock(world,world.characters.front(),techniqueRecipe(technique))==12);
+        assert(bestCraftDecisionAtPosition(world,world.characters.front(),{0,0},nullptr,technique).intent==CivilizationIntent::None);
+    }
+    // Only existing valid variants count; unsupported material rows remain
+    // distinct. The additional valid variant must not overflow the stock query.
+    Inventory bounded;
+    const int limit=std::numeric_limits<int>::max();
+    bounded.add({ItemKind::SharpFlake,MaterialKind::Stone,limit,.5,1});
+    bounded.add({ItemKind::SharpFlake,MaterialKind::Flint,1,.5,1});
+    bounded.add({ItemKind::SharpFlake,MaterialKind::Unknown,1,.5,1});
+    assert(techniqueOutputStock(bounded,techniqueRecipe(TechniqueId::SharpFlake))==limit);
+    Inventory unsupported;
+    unsupported.add({ItemKind::SharpFlake,MaterialKind::Clay,1,.5,1});
+    unsupported.add({ItemKind::SharpFlake,MaterialKind::Unknown,1,.5,1});
+    assert(techniqueOutputStock(unsupported,techniqueRecipe(TechniqueId::SharpFlake))==0);
+    assert(unsupported.count(ItemKind::SharpFlake,MaterialKind::Unknown)==1);
+    // The other valid existing composite output is a generic tool objective.
+    Character c=makeResident();World world(818181);
+    auto& inv=c.civilization.inventory;
+    ExperimentContext context;context.actor=c.id;context.worldSeed=424242;
+    context.kind=ExperimentKind::StrikeStone;context.material=MaterialKind::Stone;
+    context.learningSkill=.72;context.curiosity=.76;context.patience=.7;
+    auto chooseSuccessful=[&]{const auto chance=clampCivilization01(experimentBaseChance(context.kind,context.material)
+        +context.learningSkill*.22+context.curiosity*.12+context.patience*.08);
+        for(context.attemptIndex=0;civilizationRoll(context)>=chance;++context.attemptIndex){};
+    };
+    inv.add({ItemKind::RawMaterial,MaterialKind::Stone,2,.5,1});chooseSuccessful();
+    assert(attemptExperiment(context,inv,c.civilization.knowledge).success);
+    inv.add({ItemKind::RawMaterial,MaterialKind::Wood,1,.5,1});
+    context.kind=ExperimentKind::HaftSharpFlake;context.material=MaterialKind::Wood;chooseSuccessful();
+    assert(attemptExperiment(context,inv,c.civilization.knowledge).success);
+    assert(inv.count(ItemKind::StoneCuttingTool,MaterialKind::Stone)==1);
+    assert(productionOutputStock(c,TechniqueId::ChippedStoneTool)==1);
+    assert(!residentAIToolOutputNeeded(c,TechniqueId::ChippedStoneTool));
+    assert(technologyOperational(world,c,TechnologyId::ChippedStoneTool));
+}
+
 int main()
 {
+    verifyExistingPaidToolVariantStock();
     World world(4466);
     world.minute=480;
     world.resourceNodes.clear();

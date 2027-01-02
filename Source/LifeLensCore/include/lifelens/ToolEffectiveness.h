@@ -191,7 +191,11 @@ inline bool consumeGatherToolUse(
 
     if(profile.artifactId){
         for(auto& a:inventory.artifacts)if(a.id==profile.artifactId){
-            a.durability=profile.durabilityAfter;++a.uses;
+            a.durability=profile.durabilityAfter;
+            // ArtifactSnapshotCodec accepts artifact uses up to 100000000.
+            // Saturate at that valid bound so one more real gather cannot
+            // push the counter out of range and fail the next save.
+            if(a.uses<100000000) ++a.uses;
             profile.used=true;profile.broken=a.durability<=0.02;
             if(outProfile)*outProfile=profile;return true;
         }
@@ -206,7 +210,13 @@ inline bool consumeGatherToolUse(
     }
 
     profile.used=true;
-    profile.broken=profile.durabilityAfter<=0.02;
+    // The existing zero-wear carrying contract preserves the selected
+    // ordinary vessel even when its usable durability is already low.
+    const bool reusableCarrier=profile.tool.kind==ItemKind::SimpleContainer
+        && profile.capability==ToolCapability::Carry
+        && profile.wear==0.0
+        && profile.durabilityAfter==profile.durabilityBefore;
+    profile.broken=profile.durabilityAfter<=0.02 && !reusableCarrier;
     if(!profile.broken){
         ItemStack worn=profile.tool;
         worn.quantity=1;

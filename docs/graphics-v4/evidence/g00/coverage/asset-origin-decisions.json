@@ -526,6 +526,24 @@
     "reuseReview": "SKIPPED \u2014 no documented grant; exclude from V4 reuse"
   },
   {
+    "path": "web/public/field/v4-dry-floor-pigment.webp",
+    "lastChange": "9e30008fd1c7371967041c3da9db303e121de8a1",
+    "introductionRecord": "https://github.com/sjLim91/lifelens-ue/pull/1687",
+    "creator": "LifeLens project-authored procedural artwork",
+    "licenseStatus": "First-party project asset, generated without external input or source artwork; no third-party license or attribution dependency. Existing repository distribution terms retained; no new license grant asserted.",
+    "decision": "V4 dry pigment only; legacy meadow-floor is unchanged and excluded from new V4 reuse",
+    "earliestRecordedPathCommit": "9e30008fd1c7371967041c3da9db303e121de8a1",
+    "currentBlob": "c076e4b97345c7f0b5cc7bd423aa4cee73968f70",
+    "sha256": "31acbc0d2615b11b1eda24b797da80aae4b888700becb8838361c771ed7dad2d",
+    "chromiumDecodedSize": [
+      640,
+      640
+    ],
+    "bytes": 191442,
+    "sourceStatus": "Tools/assets/paint_field_dry_pigment.py, SHA-256 5e50dd493384b3bf12a3036928bb7d32dfdafa13d12595aace3bf8f0be82f567; reproduced byte-identical with Pillow 13.0.0/libwebp and NumPy 2.3.5 on 2026-12-28; no runtime generation or resource creation",
+    "reuseReview": "Eligible for project V4 dry-ground pigment only; original G02 full visual acceptance and other legacy artwork rights remain separate"
+  },
+  {
     "path": "web/public/field/motion-f-base.webp",
     "lastChange": "4b2039780aa39c6bc0580f6519875751bcc74093",
     "introductionRecord": "https://github.com/sjLim91/lifelens-ue/pull/1063",

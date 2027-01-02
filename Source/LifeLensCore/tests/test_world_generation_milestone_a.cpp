@@ -3,6 +3,8 @@
 #include "lifelens/WorldGenerationSnapshotCodec.h"
 
 #include <cassert>
+#include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -156,6 +158,44 @@ int main()
     std::vector<std::uint8_t> reencoded;
     assert(encodeSimulationSnapshot(restored.captureSnapshot(),reencoded,&error));
     assert(bytes==reencoded);
+
+    // Non-finite start-region viability used to pass every range check because
+    // NaN < 0.0 and NaN > 1.0 are both false. The world generation snapshot
+    // validator and the decoder must reject it instead of restoring NaN as
+    // authoritative World state.
+    {
+        const double nan=std::numeric_limits<double>::quiet_NaN();
+        SimulationStateSnapshot nanViability=simulation.captureSnapshot();
+        assert(nanViability.world.hasInitialStartRegionSelection);
+        nanViability.world.initialStartRegionViability=nan;
+        assert(!validateWorldGenerationSnapshotState(nanViability.world));
+        std::vector<std::uint8_t> nanEncoded;
+        std::string nanError;
+        assert(!encodeSimulationSnapshot(nanViability,nanEncoded,&nanError));
+        assert(!nanError.empty());
+
+        // Well-formed saved bytes whose start-region viability value is NaN
+        // must fail decode and leave the non-empty error.
+        std::vector<std::uint8_t> corrupted=bytes;
+        const double finiteViability=simulation.world().initialStartRegionViability;
+        std::uint8_t finiteBytes[sizeof(double)]{};
+        std::memcpy(finiteBytes,&finiteViability,sizeof(double));
+        std::uint8_t nanBytes[sizeof(double)]{};
+        std::memcpy(nanBytes,&nan,sizeof(nanBytes));
+        std::size_t patched=0;
+        for(std::size_t i=0;i+sizeof(double)<=corrupted.size();++i){
+            if(std::memcmp(corrupted.data()+i,finiteBytes,sizeof(double))==0){
+                std::memcpy(corrupted.data()+i,nanBytes,sizeof(double));
+                ++patched;
+            }
+        }
+        assert(patched==1);
+        SimulationStateSnapshot rejected;
+        nanError.clear();
+        assert(!decodeSimulationSnapshot(corrupted,rejected,&nanError));
+        assert(!nanError.empty());
+        assert(!validateWorldGenerationSnapshotState(nanViability.world));
+    }
 
     // Same world, different people: terrain/resources stay exact while founder
     // randomization remains free to differ.

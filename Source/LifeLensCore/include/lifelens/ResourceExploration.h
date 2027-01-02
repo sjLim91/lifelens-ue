@@ -57,59 +57,65 @@ inline bool chooseDryExplorationEntryPoint(
     GridPos from,
     GridPos& outTarget)
 {
+    // A chunk is a usable dry entry target only when its whole 32-cell span
+    // lies inside the signed 32-bit grid. At the i32 boundary the chunk
+    // origin or origin+span overflows int; rejecting those chunks BEFORE any
+    // chunk arithmetic keeps an out-of-grid candidate from wrapping into the
+    // opposite side of the world and selecting a target 2^31 cells away.
+    const std::int64_t originX =
+        static_cast<std::int64_t>(chunk.x) * WorldChunkSpanGridCells;
+    const std::int64_t originY =
+        static_cast<std::int64_t>(chunk.y) * WorldChunkSpanGridCells;
+    const std::int64_t maximumX64 = originX + WorldChunkSpanGridCells - 2;
+    const std::int64_t maximumY64 = originY + WorldChunkSpanGridCells - 2;
+    if(originX + 1 < std::numeric_limits<int>::min()
+       || maximumX64 > std::numeric_limits<int>::max()
+       || originY + 1 < std::numeric_limits<int>::min()
+       || maximumY64 > std::numeric_limits<int>::max())
+        return false;
+    const int minimumX = static_cast<int>(originX + 1);
+    const int maximumX = static_cast<int>(maximumX64);
+    const int minimumY = static_cast<int>(originY + 1);
+    const int maximumY = static_cast<int>(maximumY64);
+
     const MacroSurfaceFacts surface =
         deriveMacroSurfaceFacts(world.genesisIdentity(), chunk);
     if(surface.surfaceClass == MacroSurfaceClass::Ocean) return false;
 
     const HydrologyFacts hydrology =
         deriveHydrologyFacts(world.genesisIdentity(), chunk);
-    const GridPos origin = chunkOriginGrid(chunk);
-    const int minimumX = origin.x + 1;
-    const int maximumX = origin.x + WorldChunkSpanGridCells - 2;
-    const int minimumY = origin.y + 1;
-    const int maximumY = origin.y + WorldChunkSpanGridCells - 2;
 
     const GridPos nearest{
         std::max(minimumX, std::min(maximumX, from.x)),
         std::max(minimumY, std::min(maximumY, from.y))
     };
 
-    const auto valid = [&](GridPos candidate)
+    // Candidate coordinates are formed in 64-bit so the dry-entry ring around
+    // an edge cell (e.g. maximumX = INT_MAX-1) cannot overflow int either.
+    const auto accept = [&](std::int64_t candidateX,std::int64_t candidateY)
     {
-        return candidate.x >= minimumX && candidate.x <= maximumX
-            && candidate.y >= minimumY && candidate.y <= maximumY
-            && !surfaceWaterGroundContainsGrid(hydrology, candidate);
+        if(candidateX < minimumX || candidateX > maximumX
+           || candidateY < minimumY || candidateY > maximumY) return false;
+        const GridPos candidate{
+            static_cast<int>(candidateX),static_cast<int>(candidateY)
+        };
+        if(surfaceWaterGroundContainsGrid(hydrology, candidate)) return false;
+        outTarget = candidate;
+        return true;
     };
 
-    if(valid(nearest)){
-        outTarget = nearest;
-        return true;
-    }
+    if(accept(nearest.x, nearest.y)) return true;
 
     for(int radius = 1; radius <= ResourceExplorationDrySearchRadiusCells; ++radius){
         for(int dx = -radius; dx <= radius; ++dx){
-            const GridPos top{nearest.x + dx, nearest.y - radius};
-            if(valid(top)){
-                outTarget = top;
-                return true;
-            }
-            const GridPos bottom{nearest.x + dx, nearest.y + radius};
-            if(valid(bottom)){
-                outTarget = bottom;
-                return true;
-            }
+            const std::int64_t x = static_cast<std::int64_t>(nearest.x) + dx;
+            if(accept(x, static_cast<std::int64_t>(nearest.y) - radius)) return true;
+            if(accept(x, static_cast<std::int64_t>(nearest.y) + radius)) return true;
         }
         for(int dy = -radius + 1; dy <= radius - 1; ++dy){
-            const GridPos left{nearest.x - radius, nearest.y + dy};
-            if(valid(left)){
-                outTarget = left;
-                return true;
-            }
-            const GridPos right{nearest.x + radius, nearest.y + dy};
-            if(valid(right)){
-                outTarget = right;
-                return true;
-            }
+            const std::int64_t y = static_cast<std::int64_t>(nearest.y) + dy;
+            if(accept(static_cast<std::int64_t>(nearest.x) - radius, y)) return true;
+            if(accept(static_cast<std::int64_t>(nearest.x) + radius, y)) return true;
         }
     }
 

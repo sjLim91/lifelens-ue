@@ -27,6 +27,45 @@ GLTFLoader.prototype.loadAsync=async function(url){loads++;const name=url.includ
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
 const p=(extra={})=>({active:true,kind:'Civilization',phase:'Interacting',hasTargetGrid:true,targetGridX:64,targetGridY:64,...extra});
 const c={moving:false,nearbyResident:true,hasWaterContainer:true};
+test('3D resident picking ignores hidden geometry while preserving actual hits and child touch',()=>{
+ const pick=(setup,x=0)=>{
+  const group=new THREE.Group(),actors=new Map(),geometries=[],materials=[];
+  const material=(visible=true)=>{const m=new THREE.MeshBasicMaterial({visible});materials.push(m);return m;};
+  const actor=(id,z,lifeStageVisual='Adult',atX=0)=>{
+   const root=new THREE.Group();
+   root.userData.residentId=id;root.position.set(atX,0,z);group.add(root);
+   actors.set(id,{root,current:root.position.clone(),lifeStageVisual});
+   return root;
+  };
+  const mesh=(parent,visible=true)=>{
+   const geometry=new THREE.PlaneGeometry(4,4);geometries.push(geometry);
+   const m=new THREE.Mesh(geometry,material(visible));parent.add(m);return m;
+  };
+  try{
+   setup({actor,mesh,material});group.updateMatrixWorld(true);
+   const ray=new THREE.Raycaster(new THREE.Vector3(x,.45,8),new THREE.Vector3(0,0,-1));
+   return ResidentWorldLayer.prototype.pickResident.call({group,actors},ray);
+  }finally{geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}
+ };
+ assert.equal(pick(({actor,mesh})=>{mesh(actor('front',2),false);mesh(actor('back',0));}),'back','hidden donor material cannot obscure a visible resident');
+ assert.equal(pick(({actor,mesh})=>mesh(actor('front',2),false)),null,'a hidden donor alone is not a surface hit');
+ assert.equal(pick(({actor,mesh})=>{
+  const parent=new THREE.Group();parent.visible=false;actor('front',2).add(parent);mesh(parent);mesh(actor('back',0));
+ }),'back','recursive raycast still visits an invisible ancestor');
+ assert.equal(pick(({actor,mesh})=>{mesh(actor('front',2)).visible=false;mesh(actor('back',0));}),'back','invisible hit mesh');
+ assert.equal(pick(({actor,mesh})=>{mesh(actor('front',2));mesh(actor('back',0));}),'front','closest visible hit remains first');
+ const grouped=(hitVisible)=>({actor,mesh,material})=>{
+  const m=mesh(actor('front',2));m.geometry.clearGroups();m.geometry.addGroup(0,6,1);
+  m.material=[material(!hitVisible),material(hitVisible)];mesh(actor('back',0));
+ };
+ assert.equal(pick(grouped(true)),'front','actual face group is visible despite another hidden material');
+ assert.equal(pick(grouped(false)),'back','actual face group is hidden despite another visible material');
+ assert.equal(pick(({actor})=>actor('adult',2)),null,'adult has no invented touch collider');
+ assert.equal(pick(({actor})=>actor('child',2,'Child')),'child','existing child near touch fallback');
+ assert.equal(pick(({actor})=>actor('child',2,'Child'),5),null,'child touch remains bounded');
+ assert.equal(pick(({actor,mesh})=>{const hidden=actor('front',2);mesh(hidden);hidden.visible=false;mesh(actor('back',0));}),'back','hidden actor root remains excluded');
+ assert.equal(pick(({actor,mesh})=>{actor('child',2,'Child');mesh(actor('back',0));}),'back','real visible mesh retains priority over child touch radius');
+});
 test('complete deterministic semantic matrix and pre-arrival guard',()=>{
  const rows=[
  ...['Stone','Flint','CopperOre','TinOre'].map(m=>[p({civilizationIntent:'Gather',civilizationMaterial:m}),'gatherMineral']),

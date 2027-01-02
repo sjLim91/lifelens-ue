@@ -1,4 +1,4 @@
-import { readAdjacentTerrainWindow, readContainedTerrainWindow, readExpandedTerrainWindow } from './terrain-window-edge';
+import { readAdjacentTerrainWindow, readContainedTerrainWindow, readExpandedTerrainWindow, readRecenteredTerrainWindow } from './terrain-window-edge';
 import type { LifeLensCoreBridge } from './core-bridge';
 import {
   OBSERVER_RUNTIME_CONTRACT,
@@ -415,6 +415,7 @@ export class WorldSession {
         position !== undefined
       ));
 
+    let recentered = false;
     if (this.recenterRequested && visiblePositions.length > 0) {
       const chunkXs = visiblePositions.map(
         (position) => Math.floor(position.x / WORLD_GRID_CONTRACT.gridCellsPerChunk),
@@ -430,6 +431,7 @@ export class WorldSession {
         (Math.min(...chunkYs) + Math.max(...chunkYs)) * 0.5,
       );
       this.recenterRequested = false;
+      recentered = true;
     }
 
     const residentRadius = visiblePositions.reduce((radius, position) => {
@@ -462,6 +464,11 @@ export class WorldSession {
             ?? readAdjacentTerrainWindow(this.stableTerrain, this.centerX, this.centerY, queryRadius,
               (x, y, r) => this.core.terrainWindow(x, y, r),
               (x, y, r) => this.core.humanTracesWindow(x, y, r))
+            ?? (recentered
+              ? readRecenteredTerrainWindow(this.stableTerrain, this.centerX, this.centerY, queryRadius,
+                (x, y, r) => this.core.terrainWindow(x, y, r),
+                (x, y, r) => this.core.humanTracesWindow(x, y, r))
+              : null)
           : null);
       const candidate = reusedTerrain ?? this.core.terrainWindow(this.centerX, this.centerY, queryRadius);
       const candidateValid = candidate.available === true

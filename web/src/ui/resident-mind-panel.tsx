@@ -23,7 +23,13 @@ export function ResidentMindPanel({ resident, residents }: { resident: Resident;
   const unwitnessedRecentDirect = resident.memories?.filter(
     memory => memory.source === 'DirectWitness' && memory.witnessed === false,
   ).length ?? 0;
-  const active = resident.alive === true && p?.active === true && p.phase !== 'Idle';
+  // Core keeps a completed Civilization activity as a token-less Interacting
+  // record (Simulation.cpp civilizationActive) so the observer can show the
+  // settled receipt. It is finished work, not a currently issued plan.
+  const settledCivilizationRecord = p?.kind === 'Civilization' && p.phase === 'Interacting'
+    && p.contextActionToken === '0';
+  const active = resident.alive === true && p?.active === true && p.phase !== 'Idle'
+    && !settledCivilizationRecord;
   const target = residents.find(r => r.id === p?.targetResidentId);
   const inspect = () => setObservation({ worldKey, preview: shadowObserver.inspectCoreAutonomousGoals(resident.id) });
   return <>

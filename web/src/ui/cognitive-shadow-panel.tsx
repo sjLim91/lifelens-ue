@@ -20,24 +20,14 @@ function residentName(residents: Resident[], id: string): string {
   return resident ? formatResidentName(resident.name) : L.unavailable;
 }
 
-function formatAutonomousCondition(
+/** The same Core AutonomousGoalPreview is also shown by ResidentMindPanel.
+ * Keep one Korean condition formatter so the same need/trust condition is not
+ * named and scaled differently in two panels of the same resident readout. */
+export function formatAutonomousCondition(
   condition: AutonomousGoalCondition,
   residents: Resident[],
 ): string {
-  const threshold = condition.threshold.toFixed(2);
-  const relation = condition.operator === 'AtMost' ? G.atMost : G.atLeast;
-  switch (condition.metric) {
-    case 'ActorNeed':
-      return `${G[condition.need]} ${threshold} ${relation}`;
-    case 'RelationshipTrust':
-      return `${residentName(residents, condition.targetResident)} ${G.trust} ${threshold} ${relation}`;
-    case 'KnownResidentAlive':
-      return `${residentName(residents, condition.targetResident)} ${G.alive}`;
-    case 'ActorRawMaterialCount':
-      return goalConditionText(condition, residents);
-    default:
-      return G.unknown;
-  }
+  return goalConditionText(condition, residents);
 }
 function RecordDetails({ record, residents }: { record: ShadowRecord; residents: Resident[] }) {
   const { context, outcome } = record;

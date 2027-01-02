@@ -197,6 +197,8 @@ lifelens_add_test(test_observer_read_model_v2)
 lifelens_add_test(test_simulation_family_state)
 
 lifelens_add_test(test_production_new_game)
+lifelens_add_test(test_founder_parity)
+lifelens_add_test(test_founder_random_determinism)
 
 lifelens_add_test(test_autonomous_family_progression)
 lifelens_add_test(test_family_planning_choice)

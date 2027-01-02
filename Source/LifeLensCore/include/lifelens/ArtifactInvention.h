@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <optional>
 #include "World.h"
 #include "PracticedArtifactRefinement.h"
@@ -18,6 +19,17 @@ inline bool artifactSafeToLearn(const Character& c) {
 }
 inline int artifactRawCost(const ArtifactDesign& d) {
     int n=0;for(const auto& p:d.parts)n+=p.size;return n;
+}
+// Separate real inventory stacks of one material can add up past int max.
+// The proposal accounting only compares these totals against design costs
+// (single-digit unit counts), so saturating at the int bounds keeps every
+// representable total unchanged and never wraps an abundant stock negative.
+inline int artifactRawMaterialCountAdd(int current,int added) {
+    if(added>0 &&current>std::numeric_limits<int>::max()-added)
+        return std::numeric_limits<int>::max();
+    if(added<0 &&current<std::numeric_limits<int>::min()-added)
+        return std::numeric_limits<int>::min();
+    return current+added;
 }
 inline bool artifactInputsAvailable(const Inventory& inv,const ArtifactDesign& d) {
     if(!validArtifactDesign(d))return false;
@@ -61,7 +73,7 @@ inline std::optional<ArtifactHypothesis> proposeArtifact(const Character& c) {
     for(const auto& stack:inv.stacks()){
         const int material=static_cast<int>(stack.material);
         if(stack.kind!=ItemKind::RawMaterial ||stack.quantity<=0 ||material<1 ||material>static_cast<int>(MaterialKind::Bronze))continue;
-        rawCounts[material]+=stack.quantity;
+        rawCounts[material]=artifactRawMaterialCountAdd(rawCounts[material],stack.quantity);
         carriedMaterials.push_back(stack.material);
     }
     std::array<double,4> ownedFunctions{};

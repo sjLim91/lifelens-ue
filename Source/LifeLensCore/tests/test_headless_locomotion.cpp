@@ -1,7 +1,9 @@
 #include <cassert>
+#include <climits>
 #include <iostream>
 
 #include "lifelens/CoreNavigation.h"
+#include "lifelens/Planner.h"
 #include "lifelens/Simulation.h"
 
 using namespace lifelens;
@@ -113,6 +115,32 @@ int main()
             }
             assert(same(previous, target));
         }
+    }
+
+    {
+        // P10 travel distance: valid i32 coordinates at opposite extremes used
+        // to overflow the int subtraction/abs in manhattan() and the radius
+        // test, turning a far target into a nearby or away-moving one.
+        const GridPos low{INT_MIN + 10, 0};
+        const GridPos high{INT_MAX, 0};
+        assert(manhattan(low, high) == INT_MAX);
+        assert(manhattan(high, GridPos{INT_MAX - 3, 4}) == 7);
+        assert(!gridWithinRadius(low, high, 8));
+        assert(gridWithinRadius(low, GridPos{INT_MIN + 12, 3}, 8));
+
+        // The targetward step must keep moving toward the real target across
+        // the whole coordinate range instead of reversing on wrapped distance.
+        World world(1);
+        GridPos step{};
+        assert(chooseTargetwardCoreGroundStep(
+            world, low, high, 0, step));
+        assert(step.x == low.x + 1 && step.y == 0);
+
+        // Environment-adjusted travel ticks must saturate with the saturated
+        // base distance rather than overflowing the int conversion.
+        assert(environmentAdjustedTravelTicks(world, low, high) == INT_MAX);
+        assert(environmentAdjustedTravelTicks(
+            world, GridPos{0, 0}, high) == INT_MAX);
     }
 
     std::cout << "LifeLens authoritative headless locomotion: PASS\n";

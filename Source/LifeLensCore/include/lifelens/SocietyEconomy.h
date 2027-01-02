@@ -1101,12 +1101,18 @@ inline bool societyFactAlreadyDurablyRecorded(
 }
 
 inline const SocialFact* bestSocietyDurableRecordCandidate(
-    const SocialKnowledgeBook& book)
+    const SocialKnowledgeBook& book,
+    const std::vector<CharacterId>& eligibleRecorders)
 {
+    if(eligibleRecorders.empty()) return nullptr;
     const SocialFact* best=nullptr;
     for(const SocialFact& fact:book.facts()){
         if(isSocietyDurableRecordFact(fact)
            || fact.importance<0.58
+           || std::none_of(eligibleRecorders.begin(),eligibleRecorders.end(),
+                [&](CharacterId recorder){
+                    return book.findReceipt(recorder,fact.id)!=nullptr;
+                })
            || societyFactAlreadyDurablyRecorded(book,fact.id)) continue;
         if(best==nullptr
            || fact.importance>best->importance+1e-12
@@ -1129,7 +1135,8 @@ inline const SocialFact* registerSocietyDurableRecordFact(
     int minute,
     std::uint64_t seed)
 {
-    if(recorder.id==0 || societyFactAlreadyDurablyRecorded(book,target.id)){
+    if(recorder.id==0 || !book.findReceipt(recorder.id,target.id)
+       || societyFactAlreadyDurablyRecorded(book,target.id)){
         return nullptr;
     }
     std::uint64_t value=mixKnowledge64(
