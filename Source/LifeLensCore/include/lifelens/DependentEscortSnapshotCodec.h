@@ -28,9 +28,13 @@ inline bool validDependentEscorts(const SimulationStateSnapshot& snapshot){
         for(const auto& site:snapshot.world.primitiveSanitationSites)
             siteExists|=site.id==e.site;
         if(!actorExists ||!childExists ||!siteExists)return false;
+        // An active pending action must be the matching ToiletAssist token.
+        // Any other active kind (or a mismatched target/action/site) leaves the
+        // recorded custody without its authorizing token.
         const auto& p=entry.second.pendingContext;
-        if(p.active() &&p.kind==ContextActionKind::Parenting
-           &&(p.parentingTarget!=e.child ||p.parentingAction!=ParentingAction::ToiletAssist
+        if(p.active()
+           &&(p.kind!=ContextActionKind::Parenting
+              ||p.parentingTarget!=e.child ||p.parentingAction!=ParentingAction::ToiletAssist
               ||p.sanitationSiteId!=e.site))return false;
     }
     return true;

@@ -2,6 +2,7 @@
 #include "lifelens/Simulation.h"
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
+#include "lifelens/DependentEscortSnapshotCodec.h"
 using namespace lifelens;
 
 static void checkPlayDuringDependentRest()
@@ -90,9 +91,77 @@ static void checkPlayDuringDependentRest()
     }
 }
 
+// A saved escort is physical custody authorized by the matching ToiletAssist
+// pending action. A snapshot whose escort token was replaced by an unrelated
+// active pending action is not a valid Core state: it must never encode as
+// escort authority, and it must not be restored as custody either.
+static void checkEscortRequiresMatchingPendingAuthority()
+{
+    Simulation setup(909090);
+    setup.setupNewGame();
+    auto source=setup.captureSnapshot();
+    const CharacterId actorId=source.world.characters[0].id;
+    const CharacterId otherId=source.world.characters[1].id;
+    Character child;
+    child.id=998879; child.parentIds={actorId,otherId}; child.civilization.character=child.id;
+    child.hasBirthMinute=true; child.birthMinute=0; child.alive=true; child.lifeStage=LifeStage::Toddler;
+    child.needs={.05,.05,.05,.05,.05}; child.development.health=1;
+    applyLifeStageProfile(child,LifeStage::Toddler);
+    source.world.characters.push_back(child);
+    assert(source.genealogy.registerBirth(child.id,actorId,otherId));
+    const GridPos home=source.runtime.at(actorId).pos;
+    source.runtime[child.id].pos=home;
+    PrimitiveSanitationSite site;
+    site.id=7001; site.kind=PrimitiveSanitationSiteKind::DesignatedArea;
+    site.pos=home; site.establishedBy=actorId; site.establishedMinute=source.world.minute;
+    site.active=true;
+    source.world.primitiveSanitationSites.push_back(site);
+    auto& runtime=source.runtime.at(actorId);
+    runtime.pos=home; runtime.goal=Goal::Idle; runtime.plan.clear(); runtime.actionIndex=0;
+    runtime.pendingContext.clear();
+    auto issueToiletAssist=[&](SimulationStateSnapshot& s){
+        auto& r=s.runtime.at(actorId);
+        r.pendingContext.clear();
+        auto& p=r.pendingContext;
+        p.token=s.nextContextActionToken++;
+        p.kind=ContextActionKind::Parenting;
+        p.parentingAction=ParentingAction::ToiletAssist;
+        p.parentingTarget=child.id;
+        p.sanitationSiteId=site.id;
+        p.civilization.hasFacilityTarget=true;
+        p.civilization.facilityTargetPos=home;
+        p.issuedMinute=s.world.minute;
+    };
+    // The matching token authorizes the recorded custody; this fixture is valid.
+    auto valid=source;
+    issueToiletAssist(valid);
+    valid.runtime.at(actorId).dependentEscort={child.id,home,site.id,valid.world.minute,false};
+    assert(validDependentEscorts(valid));
+    std::vector<std::uint8_t> bytes;
+    assert(encodeSimulationSnapshot(valid,bytes));
+    SimulationStateSnapshot decoded;
+    assert(decodeSimulationSnapshot(bytes,decoded));
+
+    // Replacing the pending authority with an unrelated active Social action
+    // leaves the escort active with no matching ToiletAssist token.
+    auto mismatched=valid;
+    auto& pending=mismatched.runtime.at(actorId).pendingContext;
+    pending.clear();
+    pending.token=mismatched.nextContextActionToken++;
+    pending.kind=ContextActionKind::Social;
+    pending.issuedMinute=mismatched.world.minute;
+    pending.social.target=otherId;
+    pending.social.intent=SocialIntent::Approach;
+    assert(mismatched.runtime.at(actorId).dependentEscort.active());
+    assert(!validDependentEscorts(mismatched));
+    std::vector<std::uint8_t> rejected;
+    assert(!encodeSimulationSnapshot(mismatched,rejected));
+}
+
 int main()
 {
     checkPlayDuringDependentRest();
+    checkEscortRequiresMatchingPendingAuthority();
     Character caregiver,child;
     caregiver.id=1;
     caregiver.lifeStage=LifeStage::Adult;
