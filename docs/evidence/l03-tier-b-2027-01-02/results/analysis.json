@@ -1,0 +1,5939 @@
+{
+ "determinism": [
+  {
+   "family": "pregnancy_matrix",
+   "seed": 42,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "f8143b853e9e0f463e2b893b3606529fdbe188ab8bc5537f4bfa3a204903149d",
+     "off_sha": "f8143b853e9e0f463e2b893b3606529fdbe188ab8bc5537f4bfa3a204903149d",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "7b9785ea7a2b3d7837085125936b27c6c00277cf43d5bc68f89f33e31649a26b",
+     "off_sha": "7b9785ea7a2b3d7837085125936b27c6c00277cf43d5bc68f89f33e31649a26b",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "6cf8b3a0f4380cd110759f2dfd559c6fc953daef8bf0a4c818fe70d57f72eaac",
+     "off_sha": "6cf8b3a0f4380cd110759f2dfd559c6fc953daef8bf0a4c818fe70d57f72eaac",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 42,
+   "group": "EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "11a079f84b598926e2d6a42edc6a55a7122ed4f4bee0d984cbf34bf36569bbd8",
+     "off_sha": "11a079f84b598926e2d6a42edc6a55a7122ed4f4bee0d984cbf34bf36569bbd8",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "700247cfeb4c0bdb31ca50eddfb070261e8717a4cda3b0ad876915f57b7d5a6c",
+     "off_sha": "700247cfeb4c0bdb31ca50eddfb070261e8717a4cda3b0ad876915f57b7d5a6c",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "0e8e735412de27189c66c6030af913e18cbca0fa750b2b263768034d9725cf84",
+     "off_sha": "0e8e735412de27189c66c6030af913e18cbca0fa750b2b263768034d9725cf84",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 42,
+   "group": "SLEEP",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "c52430a8fefb9e62754f3a39e7e999064abbc023b5c3834b5c96ae8b6262262d",
+     "off_sha": "c52430a8fefb9e62754f3a39e7e999064abbc023b5c3834b5c96ae8b6262262d",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "4785565e81a5d594e389a2d3423c0b58dbe2e0871d83b3964d2082034c01b054",
+     "off_sha": "4785565e81a5d594e389a2d3423c0b58dbe2e0871d83b3964d2082034c01b054",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "dcec1faf971d90cb3ab094fd6568c6213e88d14f0c939973c4b36bec7ffca129",
+     "off_sha": "dcec1faf971d90cb3ab094fd6568c6213e88d14f0c939973c4b36bec7ffca129",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 42,
+   "group": "NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "c1c56e54770c1a05275504a25ef3ca149ad8735eb05796a2508901524bcf3bca",
+     "off_sha": "c1c56e54770c1a05275504a25ef3ca149ad8735eb05796a2508901524bcf3bca",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "37e703fa8d48c9c79bd1dd52797b0b71215a51934c47bd4b2de2da2402361265",
+     "off_sha": "37e703fa8d48c9c79bd1dd52797b0b71215a51934c47bd4b2de2da2402361265",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "9fe33b216b624f001a33436d4b1b46dc17db90caae5ab891ce18f373e99fe8b4",
+     "off_sha": "9fe33b216b624f001a33436d4b1b46dc17db90caae5ab891ce18f373e99fe8b4",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 42,
+   "group": "PP_IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "23fa534ff081f5c0f1ffbd5695f67a9e1d2a580f97a38cc68d9482fe114d79cb",
+     "off_sha": "23fa534ff081f5c0f1ffbd5695f67a9e1d2a580f97a38cc68d9482fe114d79cb",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "973d49f9e6fc648dc67266e4a2d37567a8f760d8f3f6a5de019b2486b439a1ea",
+     "off_sha": "973d49f9e6fc648dc67266e4a2d37567a8f760d8f3f6a5de019b2486b439a1ea",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "c2129e20294e9f1f2c864cff8d5daac58d9697c20e88e3a348eb83a092cd633b",
+     "off_sha": "c2129e20294e9f1f2c864cff8d5daac58d9697c20e88e3a348eb83a092cd633b",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 42,
+   "group": "PP_EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "d34c892f08079839cbe7eb8d0e9be77ff8950335c4d6bd19e61737e7992a3537",
+     "off_sha": "d34c892f08079839cbe7eb8d0e9be77ff8950335c4d6bd19e61737e7992a3537",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "53d9e677c4d8525acbdcb4567519031cfbb3a21f05b50915ab3cf606b2d00a47",
+     "off_sha": "53d9e677c4d8525acbdcb4567519031cfbb3a21f05b50915ab3cf606b2d00a47",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "ade81b7da9876cc4eeb7470c8a27bcc3ae8e5d8a66cc9d1c832d699cf0c4b1d6",
+     "off_sha": "ade81b7da9876cc4eeb7470c8a27bcc3ae8e5d8a66cc9d1c832d699cf0c4b1d6",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 42,
+   "group": "PP_NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "fd74d497e3b3fff3c85baa57e7ccd2f3279a81731dea1e5882b4a3dc41495880",
+     "off_sha": "fd74d497e3b3fff3c85baa57e7ccd2f3279a81731dea1e5882b4a3dc41495880",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "ba4f8c71628087909a2cc4b053859a4602929604c31cd822ccf9036637f7f3c1",
+     "off_sha": "ba4f8c71628087909a2cc4b053859a4602929604c31cd822ccf9036637f7f3c1",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "d76b4f66364718f8e28fb41c8c45d3d30cfe5481803274a768f135f0170800a7",
+     "off_sha": "d76b4f66364718f8e28fb41c8c45d3d30cfe5481803274a768f135f0170800a7",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 77,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "d2338920c70571e556e463dae265b86a4924fbbd69764e19a08ff3bc0904239e",
+     "off_sha": "d2338920c70571e556e463dae265b86a4924fbbd69764e19a08ff3bc0904239e",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "32fb08ba65876b0b18515b078001e024e28b714764a12d739aa03af02a911f23",
+     "off_sha": "32fb08ba65876b0b18515b078001e024e28b714764a12d739aa03af02a911f23",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "1a26b09e528115c07b2f30df5702f59119267840dd8f649d82e0c91b583aaa24",
+     "off_sha": "1a26b09e528115c07b2f30df5702f59119267840dd8f649d82e0c91b583aaa24",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 77,
+   "group": "EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "211f5bd71ac1aae153097c9b0c222f407044ee66e5b5711ca1cd7d917bcda9fb",
+     "off_sha": "211f5bd71ac1aae153097c9b0c222f407044ee66e5b5711ca1cd7d917bcda9fb",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "3db8c0f0bc4bd4c29e6007d1cef08825bc3066f38ba35d3beafd74c0a56c48d9",
+     "off_sha": "3db8c0f0bc4bd4c29e6007d1cef08825bc3066f38ba35d3beafd74c0a56c48d9",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "6ae5cb61fb0acad2df4d70fda533ada232e809c0bed3100ce5e5d5204a5b35a6",
+     "off_sha": "6ae5cb61fb0acad2df4d70fda533ada232e809c0bed3100ce5e5d5204a5b35a6",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 77,
+   "group": "SLEEP",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "5cf4178fb76608ca1198e77990827231f8d1e89e8b87c9a81091eaccc29c7b92",
+     "off_sha": "5cf4178fb76608ca1198e77990827231f8d1e89e8b87c9a81091eaccc29c7b92",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "5cbb8c18a9ee0930c16be5b7203780f089c460ba54982f9cc411feb87de4addf",
+     "off_sha": "5cbb8c18a9ee0930c16be5b7203780f089c460ba54982f9cc411feb87de4addf",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "0b06344139b4ced3fdf738c2caef029ffed69e1de7338040c6fd617c21aaaea7",
+     "off_sha": "0b06344139b4ced3fdf738c2caef029ffed69e1de7338040c6fd617c21aaaea7",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 77,
+   "group": "NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "19b4fd7e12f354f93d5e03b59097522caad1a9ab944fdb8498cd306b00b5244f",
+     "off_sha": "19b4fd7e12f354f93d5e03b59097522caad1a9ab944fdb8498cd306b00b5244f",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "a58fb6367ce15d81b571ced543f23c7004ee0eaace2bde78031feac1a4385089",
+     "off_sha": "a58fb6367ce15d81b571ced543f23c7004ee0eaace2bde78031feac1a4385089",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "8540122dcd077b3bd3c767ff6d4d8c20f6494a0a88e56aaf7221ff72876c8e8f",
+     "off_sha": "8540122dcd077b3bd3c767ff6d4d8c20f6494a0a88e56aaf7221ff72876c8e8f",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 77,
+   "group": "PP_IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "4cb9232ae2acef30c656e624bdf02c032d7ec237266a0304824cb374fc72997c",
+     "off_sha": "4cb9232ae2acef30c656e624bdf02c032d7ec237266a0304824cb374fc72997c",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "e870098c4e20a6010fb40cf0555c5fecbbe1f1d65f5e14b195d069c12c0c427e",
+     "off_sha": "e870098c4e20a6010fb40cf0555c5fecbbe1f1d65f5e14b195d069c12c0c427e",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "a4b4a1189b911db8782fe82f22386a83ce28c59c67cb8d45b4429b448b84632a",
+     "off_sha": "a4b4a1189b911db8782fe82f22386a83ce28c59c67cb8d45b4429b448b84632a",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 77,
+   "group": "PP_EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "3439acb5aa62143e4054d7e67737ba00f61b7765ff4bd61d16c93e61a993cf79",
+     "off_sha": "3439acb5aa62143e4054d7e67737ba00f61b7765ff4bd61d16c93e61a993cf79",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "20abd0463da3a7a8f2f4e1ca8feab20256be82ab8b1016ec1361791096e3b2e2",
+     "off_sha": "20abd0463da3a7a8f2f4e1ca8feab20256be82ab8b1016ec1361791096e3b2e2",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "04ce1cac433b94d3e1bc485c2d9d28701e9b887d11619c5ccc2deb474b0d4cf1",
+     "off_sha": "04ce1cac433b94d3e1bc485c2d9d28701e9b887d11619c5ccc2deb474b0d4cf1",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 77,
+   "group": "PP_NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "c354e3f8baf62b82835dae65022e37c22b7f06bbb51d6973dab2b5f8131f40bc",
+     "off_sha": "c354e3f8baf62b82835dae65022e37c22b7f06bbb51d6973dab2b5f8131f40bc",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "ddaaedcd468733c03023090121b16d3ebd5a111f98bc42a4b052d8fae6f3f3c5",
+     "off_sha": "ddaaedcd468733c03023090121b16d3ebd5a111f98bc42a4b052d8fae6f3f3c5",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "de16473d134236aa5314196df4eae40284d2e44cd70572094db882ada31fdffd",
+     "off_sha": "de16473d134236aa5314196df4eae40284d2e44cd70572094db882ada31fdffd",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 874213954,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "dfc61c72fab437696dc020fa318a91890a9f233f18ea84c08a8d824e9111a98a",
+     "off_sha": "dfc61c72fab437696dc020fa318a91890a9f233f18ea84c08a8d824e9111a98a",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "920628fb1001472b347315295a725583022b3c8d2f873c5cbdb7159f21193697",
+     "off_sha": "920628fb1001472b347315295a725583022b3c8d2f873c5cbdb7159f21193697",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "6f62c004cc1205e3490fbd1ac795b5f8d782ce4e122709defd975ccea28df4c8",
+     "off_sha": "6f62c004cc1205e3490fbd1ac795b5f8d782ce4e122709defd975ccea28df4c8",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 874213954,
+   "group": "EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "9f964eb25f42520998595e18acde35dcb2088a9918d1d441c7109dec0438deb9",
+     "off_sha": "9f964eb25f42520998595e18acde35dcb2088a9918d1d441c7109dec0438deb9",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "eff1163e90f15f00a17f5c61224e0b8e04c3dda91e6465ec2937984543d971d9",
+     "off_sha": "eff1163e90f15f00a17f5c61224e0b8e04c3dda91e6465ec2937984543d971d9",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "93f4e23d1cb08916580b312a32526378ea0c9f3f7cb395e5be8b88572bcce2ae",
+     "off_sha": "93f4e23d1cb08916580b312a32526378ea0c9f3f7cb395e5be8b88572bcce2ae",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 874213954,
+   "group": "SLEEP",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "062e32a93d570732c26cabbbdeb9c2eb087b90ef3ab03d95f0b026dff531ff28",
+     "off_sha": "062e32a93d570732c26cabbbdeb9c2eb087b90ef3ab03d95f0b026dff531ff28",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "9eadfa1c985ef9096cb54d4813b31338dc9978e72ca54b9b279b509e62b0a4e4",
+     "off_sha": "9eadfa1c985ef9096cb54d4813b31338dc9978e72ca54b9b279b509e62b0a4e4",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "925cc631c8db34ffdde1a6cc14f8fe2ca301d26dc28cd95a8240d6083e8e2352",
+     "off_sha": "925cc631c8db34ffdde1a6cc14f8fe2ca301d26dc28cd95a8240d6083e8e2352",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 874213954,
+   "group": "NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "068655b4dd1ecf7e71dc1dd90ff50473a6be29359c86a826346a212020a10cb9",
+     "off_sha": "068655b4dd1ecf7e71dc1dd90ff50473a6be29359c86a826346a212020a10cb9",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "9fa5cbd9af2135818293b4c46148eb94622999d808319a7e549640a2a29f647f",
+     "off_sha": "9fa5cbd9af2135818293b4c46148eb94622999d808319a7e549640a2a29f647f",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "fccd436f885b1d574532586322dfa66ba76ff8cf7713be7a58224e24077100e3",
+     "off_sha": "fccd436f885b1d574532586322dfa66ba76ff8cf7713be7a58224e24077100e3",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 874213954,
+   "group": "PP_IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "137fd260c722b3a08e79eb8583694c52ee722a470d33fca73a8b3597ca87716b",
+     "off_sha": "137fd260c722b3a08e79eb8583694c52ee722a470d33fca73a8b3597ca87716b",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "01805b1f2a5c35c89e3df318d93e8adaaa04df50d2a2be523b0ad847e220aa1e",
+     "off_sha": "01805b1f2a5c35c89e3df318d93e8adaaa04df50d2a2be523b0ad847e220aa1e",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "9a7e274f50232f99b750db63a5e5bd74ee6468e18613b8ba68026829291e8a10",
+     "off_sha": "9a7e274f50232f99b750db63a5e5bd74ee6468e18613b8ba68026829291e8a10",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 874213954,
+   "group": "PP_EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "39f2f3ed10e74de45d2e556a95a1309e0066a59ec5a474922cab5a9638ea41d0",
+     "off_sha": "39f2f3ed10e74de45d2e556a95a1309e0066a59ec5a474922cab5a9638ea41d0",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "b5f40b9eefd4159bbaf197dd2e615374c1c26374251834568e7e6bd7f9d6bb92",
+     "off_sha": "b5f40b9eefd4159bbaf197dd2e615374c1c26374251834568e7e6bd7f9d6bb92",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "e0e78601e007470195129e8d160e238ded3009200c2c3d403f8add9aa5e30065",
+     "off_sha": "e0e78601e007470195129e8d160e238ded3009200c2c3d403f8add9aa5e30065",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "postpartum",
+   "seed": 874213954,
+   "group": "PP_NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 405120,
+     "on_sha": "03f6b18b9922f2174d2f2c704efcda052eae0c6edffdda03b88f548940dd3dfd",
+     "off_sha": "03f6b18b9922f2174d2f2c704efcda052eae0c6edffdda03b88f548940dd3dfd",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 413760,
+     "on_sha": "b96987d79c220c9abeefd0c118fc52ecc6cc51713a5b76dacbdfe01fc4e841e0",
+     "off_sha": "b96987d79c220c9abeefd0c118fc52ecc6cc51713a5b76dacbdfe01fc4e841e0",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 446880,
+     "on_sha": "5290923ab32c48ac21e8bffdd037f455f09be2ff8cc3e247a0cceab34ee7d81d",
+     "off_sha": "5290923ab32c48ac21e8bffdd037f455f09be2ff8cc3e247a0cceab34ee7d81d",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 17,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "a8413985e223f5d5fffb0d130e662eda565bd427b209d2a28af7536e40aad47d",
+     "off_sha": "a8413985e223f5d5fffb0d130e662eda565bd427b209d2a28af7536e40aad47d",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "23b00f445eb70b1f2321c8adeea1e7ff416f48a097adb920ed3b839b896d46a8",
+     "off_sha": "23b00f445eb70b1f2321c8adeea1e7ff416f48a097adb920ed3b839b896d46a8",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "007a888f24e41a69b53b0a689b6ba94de209dd49d00439fdedd63a930e6254ec",
+     "off_sha": "007a888f24e41a69b53b0a689b6ba94de209dd49d00439fdedd63a930e6254ec",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 17,
+   "group": "EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "18e547e7cbc3b2bb84eb358c12d154805b1175c483c90a12095ab35380cad804",
+     "off_sha": "18e547e7cbc3b2bb84eb358c12d154805b1175c483c90a12095ab35380cad804",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "2fd4f846b7e504f0521410feae80eec75917dce832df2fa30037d504c83d8769",
+     "off_sha": "2fd4f846b7e504f0521410feae80eec75917dce832df2fa30037d504c83d8769",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "4b70634291877d673f6febd9f6d99633ae72d04efaceaeb6c0215c353b43b561",
+     "off_sha": "4b70634291877d673f6febd9f6d99633ae72d04efaceaeb6c0215c353b43b561",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 17,
+   "group": "SLEEP",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "a247c2d998461315e4c1114a54bee9f6febbc82ca020c05daf2fcb35f639c792",
+     "off_sha": "a247c2d998461315e4c1114a54bee9f6febbc82ca020c05daf2fcb35f639c792",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "020d0ffc1e956063394be19ed489fcaf3b4b08080f643d3e974d036f4c2a0ec2",
+     "off_sha": "020d0ffc1e956063394be19ed489fcaf3b4b08080f643d3e974d036f4c2a0ec2",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "1183a4e944ecf7182d930bfed7d303874e5b14dfa1d3114884534ca3c4d10f9e",
+     "off_sha": "1183a4e944ecf7182d930bfed7d303874e5b14dfa1d3114884534ca3c4d10f9e",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 17,
+   "group": "NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "155af23c99f85fa5fc6cf2d9d9b3e356dd5261d6eb9ac90a67b65cd83e20d7fe",
+     "off_sha": "155af23c99f85fa5fc6cf2d9d9b3e356dd5261d6eb9ac90a67b65cd83e20d7fe",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "85f876fa016b21c09b3f916f68b974b8cfcf104ab05d1bf1c71aee347232fcf3",
+     "off_sha": "85f876fa016b21c09b3f916f68b974b8cfcf104ab05d1bf1c71aee347232fcf3",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "984f570ca7e76493badaac4e6f4f7f08c5879fbf70852b36e62622af5162d696",
+     "off_sha": "984f570ca7e76493badaac4e6f4f7f08c5879fbf70852b36e62622af5162d696",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 76,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "06a1580c279031701711dffc03a1ffbb8d59a9d6a1876b66e069118485b457d6",
+     "off_sha": "06a1580c279031701711dffc03a1ffbb8d59a9d6a1876b66e069118485b457d6",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "a74f681b66fe75dd0d772e99f8a86657dd48f057ac0d5c9e403210ed13212bc6",
+     "off_sha": "a74f681b66fe75dd0d772e99f8a86657dd48f057ac0d5c9e403210ed13212bc6",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "546b3d0d25cbe1bb21f33db2f65ca7948f98e6225159d3af61ae63e015a84d1a",
+     "off_sha": "546b3d0d25cbe1bb21f33db2f65ca7948f98e6225159d3af61ae63e015a84d1a",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 76,
+   "group": "EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "a87a90c4b736a2ebe197fc59448863c4cbafcd7fdd67c31979b669374a6db90e",
+     "off_sha": "a87a90c4b736a2ebe197fc59448863c4cbafcd7fdd67c31979b669374a6db90e",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "3acb8cd2cc9c76f6841bc21ef66ff19c5ead914e7974b21e33885f83a9989b0b",
+     "off_sha": "3acb8cd2cc9c76f6841bc21ef66ff19c5ead914e7974b21e33885f83a9989b0b",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "d560af23d4a17a0a0a9098e00189bf83410e2d10d141069a8d5e48cd9d6af51a",
+     "off_sha": "d560af23d4a17a0a0a9098e00189bf83410e2d10d141069a8d5e48cd9d6af51a",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 76,
+   "group": "SLEEP",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "361cde1b876b1a8f8e24645d761803f3e5a6e288df4b5fd0cca14363e25c2d21",
+     "off_sha": "361cde1b876b1a8f8e24645d761803f3e5a6e288df4b5fd0cca14363e25c2d21",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "dcdd5092ff48cda59a8bace709974355af8f3ac7de49e979e4a5f971a1fbe0c2",
+     "off_sha": "dcdd5092ff48cda59a8bace709974355af8f3ac7de49e979e4a5f971a1fbe0c2",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "f11ba86e482ed2bb940513021803db01c147bc9b1099e0ca80ad2e1c6a0a6670",
+     "off_sha": "f11ba86e482ed2bb940513021803db01c147bc9b1099e0ca80ad2e1c6a0a6670",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 76,
+   "group": "NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "5f5ebb6de826cce8f3a08f804aed1f021d35a1b1d3dbb991b0b0227ae248bfe7",
+     "off_sha": "5f5ebb6de826cce8f3a08f804aed1f021d35a1b1d3dbb991b0b0227ae248bfe7",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "ca253e0479a691334becab70d538a57ad734c1ef2ca4e24b12c4bfd9d09a3366",
+     "off_sha": "ca253e0479a691334becab70d538a57ad734c1ef2ca4e24b12c4bfd9d09a3366",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "ebb8698e02be19b122af7e27faa220b45320f185a0c4385dc5493617e7730327",
+     "off_sha": "ebb8698e02be19b122af7e27faa220b45320f185a0c4385dc5493617e7730327",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 27,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "b1989a2b379b2449aa2a4216373cc1d3b6e66c7399bbf767fd106c8195c543f9",
+     "off_sha": "b1989a2b379b2449aa2a4216373cc1d3b6e66c7399bbf767fd106c8195c543f9",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "3f631dda8aadb10b4c6f05aabc650dbc313c6c8cdaa1ec3b0cba76ab4d1e2198",
+     "off_sha": "3f631dda8aadb10b4c6f05aabc650dbc313c6c8cdaa1ec3b0cba76ab4d1e2198",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "656830c215bc46ffaa75b0f57e5311283cf22b0d09e73b7d1c86a3e02ce8a8bb",
+     "off_sha": "656830c215bc46ffaa75b0f57e5311283cf22b0d09e73b7d1c86a3e02ce8a8bb",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 27,
+   "group": "EAT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "c7be883364ac3102879dff39ea2416b36168c2ed20bdbcce6d9c7603f2317acb",
+     "off_sha": "c7be883364ac3102879dff39ea2416b36168c2ed20bdbcce6d9c7603f2317acb",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "2a5bf212956b098df5f0873688d00b69f2fcd019760e23f7e357d1d428e55544",
+     "off_sha": "2a5bf212956b098df5f0873688d00b69f2fcd019760e23f7e357d1d428e55544",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "fad49a715b4cec2787804a438ea2030b6d7cea098f80f6ac8ec68edf99ac958a",
+     "off_sha": "fad49a715b4cec2787804a438ea2030b6d7cea098f80f6ac8ec68edf99ac958a",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 27,
+   "group": "SLEEP",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "f33645a9a0e79b0c8f388d4ccacbb67a185ef9beca961d9b47baa217b81319fc",
+     "off_sha": "f33645a9a0e79b0c8f388d4ccacbb67a185ef9beca961d9b47baa217b81319fc",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "efd82f9c65d46a371c4594bb5c40f184c0488a5c8a172e63117253464eb73349",
+     "off_sha": "efd82f9c65d46a371c4594bb5c40f184c0488a5c8a172e63117253464eb73349",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "79df434a51892bc8756ccc9eb07124ac3c84f288e701a09993a45d7d408bbf18",
+     "off_sha": "79df434a51892bc8756ccc9eb07124ac3c84f288e701a09993a45d7d408bbf18",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 27,
+   "group": "NOFOOD",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "d898846960f8c9caaf810c3a927aa17aa9a866120c6748ec58884b99ef14e031",
+     "off_sha": "d898846960f8c9caaf810c3a927aa17aa9a866120c6748ec58884b99ef14e031",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "d246a9959d4dfeda849a2ea6b8c661532f3db91521f6bcbad33c143e0d75bf0a",
+     "off_sha": "d246a9959d4dfeda849a2ea6b8c661532f3db91521f6bcbad33c143e0d75bf0a",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "2be90428058dc13c25a946627a968e4a5bfde0ae5d2fd386878f4c1ed427c6a0",
+     "off_sha": "2be90428058dc13c25a946627a968e4a5bfde0ae5d2fd386878f4c1ed427c6a0",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "natural_long",
+   "seed": 42,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "f8143b853e9e0f463e2b893b3606529fdbe188ab8bc5537f4bfa3a204903149d",
+     "off_sha": "f8143b853e9e0f463e2b893b3606529fdbe188ab8bc5537f4bfa3a204903149d",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "7b9785ea7a2b3d7837085125936b27c6c00277cf43d5bc68f89f33e31649a26b",
+     "off_sha": "7b9785ea7a2b3d7837085125936b27c6c00277cf43d5bc68f89f33e31649a26b",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "6cf8b3a0f4380cd110759f2dfd559c6fc953daef8bf0a4c818fe70d57f72eaac",
+     "off_sha": "6cf8b3a0f4380cd110759f2dfd559c6fc953daef8bf0a4c818fe70d57f72eaac",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 403200,
+     "minute": 403680,
+     "on_sha": "a906da57f8027fe29bc4574a9607840a5a751f02c50957a3ba0de664d18eb8ca",
+     "off_sha": "a906da57f8027fe29bc4574a9607840a5a751f02c50957a3ba0de664d18eb8ca",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 404640,
+     "minute": 405120,
+     "on_sha": "23fa534ff081f5c0f1ffbd5695f67a9e1d2a580f97a38cc68d9482fe114d79cb",
+     "off_sha": "23fa534ff081f5c0f1ffbd5695f67a9e1d2a580f97a38cc68d9482fe114d79cb",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 413280,
+     "minute": 413760,
+     "on_sha": "973d49f9e6fc648dc67266e4a2d37567a8f760d8f3f6a5de019b2486b439a1ea",
+     "off_sha": "973d49f9e6fc648dc67266e4a2d37567a8f760d8f3f6a5de019b2486b439a1ea",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 446400,
+     "minute": 446880,
+     "on_sha": "c2129e20294e9f1f2c864cff8d5daac58d9697c20e88e3a348eb83a092cd633b",
+     "off_sha": "c2129e20294e9f1f2c864cff8d5daac58d9697c20e88e3a348eb83a092cd633b",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "natural_long",
+   "seed": 77,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "d2338920c70571e556e463dae265b86a4924fbbd69764e19a08ff3bc0904239e",
+     "off_sha": "d2338920c70571e556e463dae265b86a4924fbbd69764e19a08ff3bc0904239e",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "32fb08ba65876b0b18515b078001e024e28b714764a12d739aa03af02a911f23",
+     "off_sha": "32fb08ba65876b0b18515b078001e024e28b714764a12d739aa03af02a911f23",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "1a26b09e528115c07b2f30df5702f59119267840dd8f649d82e0c91b583aaa24",
+     "off_sha": "1a26b09e528115c07b2f30df5702f59119267840dd8f649d82e0c91b583aaa24",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 403200,
+     "minute": 403680,
+     "on_sha": "cf7b60bb3853197d2ae773bdf190cc715e2349c22473fb6a149c34b407623202",
+     "off_sha": "cf7b60bb3853197d2ae773bdf190cc715e2349c22473fb6a149c34b407623202",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 404640,
+     "minute": 405120,
+     "on_sha": "4cb9232ae2acef30c656e624bdf02c032d7ec237266a0304824cb374fc72997c",
+     "off_sha": "4cb9232ae2acef30c656e624bdf02c032d7ec237266a0304824cb374fc72997c",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 413280,
+     "minute": 413760,
+     "on_sha": "e870098c4e20a6010fb40cf0555c5fecbbe1f1d65f5e14b195d069c12c0c427e",
+     "off_sha": "e870098c4e20a6010fb40cf0555c5fecbbe1f1d65f5e14b195d069c12c0c427e",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 446400,
+     "minute": 446880,
+     "on_sha": "a4b4a1189b911db8782fe82f22386a83ce28c59c67cb8d45b4429b448b84632a",
+     "off_sha": "a4b4a1189b911db8782fe82f22386a83ce28c59c67cb8d45b4429b448b84632a",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "natural_long",
+   "seed": 874213954,
+   "group": "IDLE",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [
+    {
+     "offset": 1440,
+     "minute": 1920,
+     "on_sha": "dfc61c72fab437696dc020fa318a91890a9f233f18ea84c08a8d824e9111a98a",
+     "off_sha": "dfc61c72fab437696dc020fa318a91890a9f233f18ea84c08a8d824e9111a98a",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 10080,
+     "minute": 10560,
+     "on_sha": "920628fb1001472b347315295a725583022b3c8d2f873c5cbdb7159f21193697",
+     "off_sha": "920628fb1001472b347315295a725583022b3c8d2f873c5cbdb7159f21193697",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 43200,
+     "minute": 43680,
+     "on_sha": "6f62c004cc1205e3490fbd1ac795b5f8d782ce4e122709defd975ccea28df4c8",
+     "off_sha": "6f62c004cc1205e3490fbd1ac795b5f8d782ce4e122709defd975ccea28df4c8",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 403200,
+     "minute": 403680,
+     "on_sha": "a8a6c4f930738d59ff62b6d5d572b1d6a4041e2990e19337b084509bb2d89bcc",
+     "off_sha": "a8a6c4f930738d59ff62b6d5d572b1d6a4041e2990e19337b084509bb2d89bcc",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 404640,
+     "minute": 405120,
+     "on_sha": "137fd260c722b3a08e79eb8583694c52ee722a470d33fca73a8b3597ca87716b",
+     "off_sha": "137fd260c722b3a08e79eb8583694c52ee722a470d33fca73a8b3597ca87716b",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 413280,
+     "minute": 413760,
+     "on_sha": "01805b1f2a5c35c89e3df318d93e8adaaa04df50d2a2be523b0ad847e220aa1e",
+     "off_sha": "01805b1f2a5c35c89e3df318d93e8adaaa04df50d2a2be523b0ad847e220aa1e",
+     "identical": true,
+     "next1_identical": true
+    },
+    {
+     "offset": 446400,
+     "minute": 446880,
+     "on_sha": "9a7e274f50232f99b750db63a5e5bd74ee6468e18613b8ba68026829291e8a10",
+     "off_sha": "9a7e274f50232f99b750db63a5e5bd74ee6468e18613b8ba68026829291e8a10",
+     "identical": true,
+     "next1_identical": true
+    }
+   ],
+   "all_identical": true
+  },
+  {
+   "family": "controlled",
+   "seed": 42,
+   "group": "SAT_NORMAL",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": true,
+   "checkpoints": [],
+   "all_identical": true
+  },
+  {
+   "family": "controlled",
+   "seed": 42,
+   "group": "SAT_NEAR",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": true,
+   "checkpoints": [],
+   "all_identical": true
+  },
+  {
+   "family": "controlled",
+   "seed": 42,
+   "group": "SAT_FULL",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": true,
+   "checkpoints": [],
+   "all_identical": true
+  },
+  {
+   "family": "controlled",
+   "seed": 42,
+   "group": "SUPPLY_SHORT",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": false,
+   "checkpoints": [],
+   "all_identical": true
+  },
+  {
+   "family": "controlled_fixture",
+   "seed": 42,
+   "group": "RejectIneligible",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": true,
+   "checkpoints": [],
+   "all_identical": true
+  },
+  {
+   "family": "controlled_fixture",
+   "seed": 42,
+   "group": "RejectUnavailable",
+   "start_identical": true,
+   "end_snapshot_identical": true,
+   "logs_sha_identical": true,
+   "rng_state_sha_identical": true,
+   "events_equal": true,
+   "checkpoints": [],
+   "all_identical": true
+  }
+ ],
+ "receipt_summaries": [
+  {
+   "family": "pregnancy_matrix",
+   "seed": 42,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 53325,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 502
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 422
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 124
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Failed",
+     "reason": "PlanFailure",
+     "count": 11
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 310
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51955
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 42,
+   "group": "EAT",
+   "mode": "ON",
+   "receipt_count": 52399,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 503
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 423
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 241
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 91
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51141
+    }
+   ]
+  },
+  {
+   "family": "coexist_sleep_diag",
+   "seed": 42,
+   "group": "EAT",
+   "mode": "ON_SLEEP",
+   "receipt_count": 52399,
+   "receipts_equal_to_ON_ignoring_sequence": true,
+   "snapshot_equal_to_OFF": true,
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 503
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 423
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 241
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 91
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51141
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 42,
+   "group": "SLEEP",
+   "mode": "ON",
+   "receipt_count": 52700,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 501
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 420
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 154
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 9
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 246
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51368
+    }
+   ]
+  },
+  {
+   "family": "coexist_sleep_diag",
+   "seed": 42,
+   "group": "SLEEP",
+   "mode": "ON_SLEEP",
+   "receipt_count": 52700,
+   "receipts_equal_to_ON_ignoring_sequence": true,
+   "snapshot_equal_to_OFF": true,
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 501
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 420
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 154
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 9
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 246
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51368
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 42,
+   "group": "NOFOOD",
+   "mode": "ON",
+   "receipt_count": 52474,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 502
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 420
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 160
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 228
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51162
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 42,
+   "group": "PP_IDLE",
+   "mode": "ON",
+   "receipt_count": 26080,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 66
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 378
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 316
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 79
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 31
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Failed",
+     "reason": "PlanFailure",
+     "count": 3
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 403
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 204
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 24600
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 42,
+   "group": "PP_EAT",
+   "mode": "ON",
+   "receipt_count": 26290,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 26
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 380
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 318
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 114
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 2
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 3
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 28
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Failed",
+     "reason": "PlanFailure",
+     "count": 3
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 736
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 217
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 24462
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 42,
+   "group": "PP_NOFOOD",
+   "mode": "ON",
+   "receipt_count": 36529,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 12
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 377
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 313
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 16
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 39
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Failed",
+     "reason": "PlanFailure",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 277
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 35493
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 77,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 54582,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 490
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 411
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 120
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 118
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 304
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 53139
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 77,
+   "group": "EAT",
+   "mode": "ON",
+   "receipt_count": 43862,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 468
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 415
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 68
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 273
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 269
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 42367
+    }
+   ]
+  },
+  {
+   "family": "coexist_sleep_diag",
+   "seed": 77,
+   "group": "EAT",
+   "mode": "ON_SLEEP",
+   "receipt_count": 43862,
+   "receipts_equal_to_ON_ignoring_sequence": true,
+   "snapshot_equal_to_OFF": true,
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 468
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 415
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 68
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 273
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 269
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 42367
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 77,
+   "group": "SLEEP",
+   "mode": "ON",
+   "receipt_count": 52666,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 486
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 411
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 135
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 267
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51366
+    }
+   ]
+  },
+  {
+   "family": "coexist_sleep_diag",
+   "seed": 77,
+   "group": "SLEEP",
+   "mode": "ON_SLEEP",
+   "receipt_count": 52666,
+   "receipts_equal_to_ON_ignoring_sequence": true,
+   "snapshot_equal_to_OFF": true,
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 486
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 411
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 135
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 267
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51366
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 77,
+   "group": "NOFOOD",
+   "mode": "ON",
+   "receipt_count": 53137,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 485
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 408
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 84
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 389
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51770
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 77,
+   "group": "PP_IDLE",
+   "mode": "ON",
+   "receipt_count": 45123,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 45
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 478
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 13
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 408
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 71
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 2
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 3
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "SupersededByCompetingCare",
+     "count": 7
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 87
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Failed",
+     "reason": "PlanFailure",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 570
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 99
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 238
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 43100
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 77,
+   "group": "PP_EAT",
+   "mode": "ON",
+   "receipt_count": 41581,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 58
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 480
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 14
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 410
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 94
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 4
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 5
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "SupersededByCompetingCare",
+     "count": 5
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 93
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 3
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 696
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 148
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 156
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 39415
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 77,
+   "group": "PP_NOFOOD",
+   "mode": "ON",
+   "receipt_count": 40539,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 65
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 477
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 17
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 406
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 94
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 2
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "SupersededByCompetingCare",
+     "count": 7
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 69
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 739
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 134
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 224
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 38305
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 874213954,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 55030,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 520
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 435
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 150
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 266
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 53659
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 874213954,
+   "group": "EAT",
+   "mode": "ON",
+   "receipt_count": 52359,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 518
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 435
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 130
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 317
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 50958
+    }
+   ]
+  },
+  {
+   "family": "coexist_sleep_diag",
+   "seed": 874213954,
+   "group": "EAT",
+   "mode": "ON_SLEEP",
+   "receipt_count": 52359,
+   "receipts_equal_to_ON_ignoring_sequence": true,
+   "snapshot_equal_to_OFF": true,
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 518
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 435
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 130
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 317
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 50958
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 874213954,
+   "group": "SLEEP",
+   "mode": "ON",
+   "receipt_count": 52785,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 521
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 434
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 157
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 255
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51417
+    }
+   ]
+  },
+  {
+   "family": "coexist_sleep_diag",
+   "seed": 874213954,
+   "group": "SLEEP",
+   "mode": "ON_SLEEP",
+   "receipt_count": 52785,
+   "receipts_equal_to_ON_ignoring_sequence": true,
+   "snapshot_equal_to_OFF": true,
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 521
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 434
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 157
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 255
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51417
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 874213954,
+   "group": "NOFOOD",
+   "mode": "ON",
+   "receipt_count": 53807,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 521
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 434
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 130
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 267
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 52453
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 874213954,
+   "group": "PP_IDLE",
+   "mode": "ON",
+   "receipt_count": 42404,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 25
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 516
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 34
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 429
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 229
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 13
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 9
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "SupersededByCompetingCare",
+     "count": 94
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 41
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 883
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 215
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 268
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 39648
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 874213954,
+   "group": "PP_EAT",
+   "mode": "ON",
+   "receipt_count": 46683,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 10
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 516
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 31
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 430
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 195
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 9
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 2
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "SupersededByCompetingCare",
+     "count": 61
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 56
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 556
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 216
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 292
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 44308
+    }
+   ]
+  },
+  {
+   "family": "postpartum",
+   "seed": 874213954,
+   "group": "PP_NOFOOD",
+   "mode": "ON",
+   "receipt_count": 40502,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 22
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 516
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 30
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 430
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 249
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 25
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 10
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "SupersededByCompetingCare",
+     "count": 82
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 48
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 1341
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 217
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 225
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 37307
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 17,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 53762,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 501
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 420
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 74
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 59
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 437
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 52269
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 17,
+   "group": "EAT",
+   "mode": "ON",
+   "receipt_count": 53900,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 502
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 420
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 173
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 5
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 221
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 52578
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 17,
+   "group": "SLEEP",
+   "mode": "ON",
+   "receipt_count": 53263,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 501
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 421
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 119
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 311
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51910
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 17,
+   "group": "NOFOOD",
+   "mode": "ON",
+   "receipt_count": 54491,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 503
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 421
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 145
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 295
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 53126
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 76,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 50353,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 499
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 422
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 82
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 10
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 376
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 48964
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 76,
+   "group": "EAT",
+   "mode": "ON",
+   "receipt_count": 50354,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 500
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 423
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 59
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 418
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 48952
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 76,
+   "group": "SLEEP",
+   "mode": "ON",
+   "receipt_count": 49698,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 499
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 420
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 90
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 29
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 330
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 48328
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 76,
+   "group": "NOFOOD",
+   "mode": "ON",
+   "receipt_count": 50634,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 501
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 423
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 102
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 346
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 49261
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 27,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 53637,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 511
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 429
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 131
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 286
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 52280
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 27,
+   "group": "EAT",
+   "mode": "ON",
+   "receipt_count": 53143,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 511
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 428
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 125
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 297
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51779
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 27,
+   "group": "SLEEP",
+   "mode": "ON",
+   "receipt_count": 51955,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 509
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 428
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 94
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 125
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 380
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 50419
+    }
+   ]
+  },
+  {
+   "family": "pregnancy_matrix",
+   "seed": 27,
+   "group": "NOFOOD",
+   "mode": "ON",
+   "receipt_count": 53252,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 510
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 430
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 112
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 77
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 335
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 51787
+    }
+   ]
+  },
+  {
+   "family": "natural_long",
+   "seed": 42,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 481068,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 66
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 4538
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "Death",
+     "count": 1
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 3853
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 79
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 861
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 8
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Failed",
+     "reason": "PlanFailure",
+     "count": 56
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 527
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 2819
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 468260
+    }
+   ]
+  },
+  {
+   "family": "natural_long",
+   "seed": 77,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 543269,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 45
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 5027
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 13
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 4246
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 71
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 2
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 3
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "SupersededByCompetingCare",
+     "count": 7
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 1425
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 8
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Failed",
+     "reason": "PlanFailure",
+     "count": 2
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 1090
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 99
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 2883
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 528348
+    }
+   ]
+  },
+  {
+   "family": "natural_long",
+   "seed": 874213954,
+   "group": "IDLE",
+   "mode": "ON",
+   "receipt_count": 544667,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "AtSourceWaterGrant",
+     "reason": "AtSourceWater",
+     "count": 25
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 5378
+    },
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 34
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 4511
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 229
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 13
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 9
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "SupersededByCompetingCare",
+     "count": 94
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Budget",
+     "count": 1191
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Completed",
+     "reason": "Rested",
+     "count": 8
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 939
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 215
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 3351
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 528670
+    }
+   ]
+  },
+  {
+   "family": "controlled",
+   "seed": 42,
+   "group": "SAT_NORMAL",
+   "mode": "ON",
+   "receipt_count": 0,
+   "distinct_kinds": [],
+   "counts": []
+  },
+  {
+   "family": "controlled",
+   "seed": 42,
+   "group": "SAT_NEAR",
+   "mode": "ON",
+   "receipt_count": 0,
+   "distinct_kinds": [],
+   "counts": []
+  },
+  {
+   "family": "controlled",
+   "seed": 42,
+   "group": "SAT_FULL",
+   "mode": "ON",
+   "receipt_count": 1,
+   "distinct_kinds": [
+    "Drink"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Interrupted",
+     "reason": "DependentCarePreemption",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "family": "controlled",
+   "seed": 42,
+   "group": "SUPPLY_SHORT",
+   "mode": "ON",
+   "receipt_count": 794,
+   "distinct_kinds": [
+    "Drink",
+    "Eat",
+    "Feed",
+    "Sleep"
+   ],
+   "counts": [
+    {
+     "kind": "Drink",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 11
+    },
+    {
+     "kind": "Eat",
+     "outcome": "Completed",
+     "reason": "None",
+     "count": 10
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Expired",
+     "reason": "Expired",
+     "count": 5
+    },
+    {
+     "kind": "Feed",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 5
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "CriticalSurvivalPreemption",
+     "count": 1
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "Interrupted",
+     "reason": "UrgentNeed",
+     "count": 12
+    },
+    {
+     "kind": "Sleep",
+     "outcome": "SleepMinuteCredit",
+     "reason": "None",
+     "count": 750
+    }
+   ]
+  },
+  {
+   "family": "controlled_fixture",
+   "seed": 42,
+   "group": "RejectIneligible",
+   "mode": "ON",
+   "receipt_count": 1,
+   "distinct_kinds": [
+    "Feed"
+   ],
+   "counts": [
+    {
+     "kind": "Feed",
+     "outcome": "Rejected",
+     "reason": "CaregiverIneligible",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "family": "controlled_fixture",
+   "seed": 42,
+   "group": "RejectUnavailable",
+   "mode": "ON",
+   "receipt_count": 1,
+   "distinct_kinds": [
+    "Feed"
+   ],
+   "counts": [
+    {
+     "kind": "Feed",
+     "outcome": "Rejected",
+     "reason": "ParentingRejected",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "exact_once": [
+  {
+   "run": "42_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 53325,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "42_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 52399,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "42_SLEEP_ON",
+   "mode": "ON",
+   "receipt_count": 52700,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "42_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 52474,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "42_PP_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 26080,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "42_PP_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 26290,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "42_PP_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 36529,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "77_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 54582,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "77_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 43862,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "77_SLEEP_ON",
+   "mode": "ON",
+   "receipt_count": 52666,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "77_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 53137,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "77_PP_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 45123,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "77_PP_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 41581,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "77_PP_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 40539,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "874213954_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 55030,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "874213954_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 52359,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "874213954_SLEEP_ON",
+   "mode": "ON",
+   "receipt_count": 52785,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "874213954_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 53807,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "874213954_PP_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 42404,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "874213954_PP_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 46683,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "874213954_PP_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 40502,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "17_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 53762,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "17_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 53900,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "17_SLEEP_ON",
+   "mode": "ON",
+   "receipt_count": 53263,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "17_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 54491,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "76_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 50353,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "76_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 50354,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "76_SLEEP_ON",
+   "mode": "ON",
+   "receipt_count": 49698,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "76_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 50634,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "27_IDLE_ON",
+   "mode": "ON",
+   "receipt_count": 53637,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "27_EAT_ON",
+   "mode": "ON",
+   "receipt_count": 53143,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "27_SLEEP_ON",
+   "mode": "ON",
+   "receipt_count": 51955,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "27_NOFOOD_ON",
+   "mode": "ON",
+   "receipt_count": 53252,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "42_ON",
+   "mode": "ON",
+   "receipt_count": 481068,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "77_ON",
+   "mode": "ON",
+   "receipt_count": 543269,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "874213954_ON",
+   "mode": "ON",
+   "receipt_count": 544667,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "run_SAT_NORMAL_ON",
+   "mode": "ON",
+   "receipt_count": 0,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "run_SAT_NEAR_ON",
+   "mode": "ON",
+   "receipt_count": 0,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "run_SAT_FULL_ON",
+   "mode": "ON",
+   "receipt_count": 1,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "run_SUPPLY_SHORT_ON",
+   "mode": "ON",
+   "receipt_count": 794,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "feed_reject_ON",
+   "mode": "ON",
+   "receipt_count": 1,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  },
+  {
+   "run": "feed_reject_unavail_ON",
+   "mode": "ON",
+   "receipt_count": 1,
+   "sequence_contiguous_from_zero": true,
+   "duplicate_event_key_count": 0,
+   "duplicate_event_keys": []
+  }
+ ],
+ "suffix": [
+  {
+   "run": "42_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_SLEEP_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_SLEEP_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_SLEEP_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 3,
+   "restored_rows": 3,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 3,
+   "restored_rows": 3,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_SLEEP_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 3,
+   "restored_rows": 3,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_SLEEP_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_SLEEP_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 3,
+   "restored_rows": 3,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 3,
+   "restored_rows": 3,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_SLEEP_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_SLEEP_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_SLEEP_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 405120,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 413760,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_PP_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 446880,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_SLEEP_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_SLEEP_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_SLEEP_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "17_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_SLEEP_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_SLEEP_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_SLEEP_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "76_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_IDLE_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_IDLE_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_IDLE_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_EAT_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_EAT_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_EAT_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_SLEEP_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_SLEEP_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_SLEEP_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "27_NOFOOD_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_ON",
+   "mode": "ON",
+   "offset": 403200,
+   "minute": 403680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_ON",
+   "mode": "ON",
+   "offset": 404640,
+   "minute": 405120,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_ON",
+   "mode": "ON",
+   "offset": 413280,
+   "minute": 413760,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "42_ON",
+   "mode": "ON",
+   "offset": 446400,
+   "minute": 446880,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_ON",
+   "mode": "ON",
+   "offset": 403200,
+   "minute": 403680,
+   "continuous_rows": 3,
+   "restored_rows": 3,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_ON",
+   "mode": "ON",
+   "offset": 404640,
+   "minute": 405120,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_ON",
+   "mode": "ON",
+   "offset": 413280,
+   "minute": 413760,
+   "continuous_rows": 0,
+   "restored_rows": 0,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "77_ON",
+   "mode": "ON",
+   "offset": 446400,
+   "minute": 446880,
+   "continuous_rows": 3,
+   "restored_rows": 3,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_ON",
+   "mode": "ON",
+   "offset": 1440,
+   "minute": 1920,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_ON",
+   "mode": "ON",
+   "offset": 10080,
+   "minute": 10560,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_ON",
+   "mode": "ON",
+   "offset": 43200,
+   "minute": 43680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_ON",
+   "mode": "ON",
+   "offset": 403200,
+   "minute": 403680,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_ON",
+   "mode": "ON",
+   "offset": 404640,
+   "minute": 405120,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_ON",
+   "mode": "ON",
+   "offset": 413280,
+   "minute": 413760,
+   "continuous_rows": 1,
+   "restored_rows": 1,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  },
+  {
+   "run": "874213954_ON",
+   "mode": "ON",
+   "offset": 446400,
+   "minute": 446880,
+   "continuous_rows": 2,
+   "restored_rows": 2,
+   "suffix_equal_ignoring_sequence": true,
+   "restored_end_snapshot_matches_continuous_next1": true
+  }
+ ],
+ "births": [
+  {
+   "seed": 42,
+   "births": 1,
+   "birth_records": [
+    {
+     "child_id": 5,
+     "parentA": 4,
+     "parentB": 2,
+     "birth_minute": 403680,
+     "household_id": 0
+    }
+   ]
+  },
+  {
+   "seed": 77,
+   "births": 1,
+   "birth_records": [
+    {
+     "child_id": 5,
+     "parentA": 4,
+     "parentB": 2,
+     "birth_minute": 403680,
+     "household_id": 0
+    }
+   ]
+  },
+  {
+   "seed": 874213954,
+   "births": 1,
+   "birth_records": [
+    {
+     "child_id": 5,
+     "parentA": 4,
+     "parentB": 2,
+     "birth_minute": 403680,
+     "household_id": 1
+    }
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "kind": "Drink",
+   "outcome": "AtSourceWaterGrant",
+   "reason": "AtSourceWater",
+   "count": 465
+  },
+  {
+   "kind": "Drink",
+   "outcome": "Completed",
+   "reason": "None",
+   "count": 34137
+  },
+  {
+   "kind": "Drink",
+   "outcome": "Interrupted",
+   "reason": "Death",
+   "count": 1
+  },
+  {
+   "kind": "Drink",
+   "outcome": "Interrupted",
+   "reason": "DependentCarePreemption",
+   "count": 187
+  },
+  {
+   "kind": "Eat",
+   "outcome": "Completed",
+   "reason": "None",
+   "count": 28774
+  },
+  {
+   "kind": "Feed",
+   "outcome": "Completed",
+   "reason": "None",
+   "count": 1520
+  },
+  {
+   "kind": "Feed",
+   "outcome": "Expired",
+   "reason": "Expired",
+   "count": 77
+  },
+  {
+   "kind": "Feed",
+   "outcome": "Interrupted",
+   "reason": "CriticalSurvivalPreemption",
+   "count": 49
+  },
+  {
+   "kind": "Feed",
+   "outcome": "Interrupted",
+   "reason": "SupersededByCompetingCare",
+   "count": 357
+  },
+  {
+   "kind": "Feed",
+   "outcome": "Rejected",
+   "reason": "CaregiverIneligible",
+   "count": 1
+  },
+  {
+   "kind": "Feed",
+   "outcome": "Rejected",
+   "reason": "ParentingRejected",
+   "count": 1
+  },
+  {
+   "kind": "Sleep",
+   "outcome": "Completed",
+   "reason": "Budget",
+   "count": 7814
+  },
+  {
+   "kind": "Sleep",
+   "outcome": "Completed",
+   "reason": "Rested",
+   "count": 59
+  },
+  {
+   "kind": "Sleep",
+   "outcome": "Failed",
+   "reason": "PlanFailure",
+   "count": 78
+  },
+  {
+   "kind": "Sleep",
+   "outcome": "Interrupted",
+   "reason": "CriticalSurvivalPreemption",
+   "count": 9472
+  },
+  {
+   "kind": "Sleep",
+   "outcome": "Interrupted",
+   "reason": "DependentCarePreemption",
+   "count": 1344
+  },
+  {
+   "kind": "Sleep",
+   "outcome": "Interrupted",
+   "reason": "UrgentNeed",
+   "count": 19854
+  },
+  {
+   "kind": "Sleep",
+   "outcome": "SleepMinuteCredit",
+   "reason": "None",
+   "count": 3376069
+  }
+ ],
+ "summary": {
+  "determinism_cells": 42,
+  "determinism_all_identical": true,
+  "exact_once_runs": 42,
+  "exact_once_all_ok": true,
+  "suffix_checks": 120,
+  "suffix_all_equal": true,
+  "coexist_all_equal": true
+ }
+}

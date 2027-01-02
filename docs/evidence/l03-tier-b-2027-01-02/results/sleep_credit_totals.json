@@ -1,0 +1,1793 @@
+[
+ {
+  "run": "17_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "5059979330a9de2299c9d85c2b25fc560ca19da51b299ffed0a0fa342078bd5d",
+  "full_receipts_bytes": 26916620,
+  "full_rows": 53900,
+  "non_sleep_rows": 1322,
+  "sleep_minute_credit_rows": 52578,
+  "sleep_actor_totals": {
+   "2": [
+    11313,
+    33.98816249910121,
+    33.98816249910122,
+    0,
+    0
+   ],
+   "1": [
+    13059,
+    39.44144200291765,
+    39.4414420029176,
+    0,
+    0
+   ],
+   "4": [
+    14137,
+    42.63253160764453,
+    42.632531607644445,
+    0,
+    0
+   ],
+   "3": [
+    14069,
+    42.28365533548962,
+    42.28365533548962,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/17_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "17_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "85ccac5eb0eb60a2c2e5d080bed27cc0034c90bcb4f19d430fbc08bdd9b1b410",
+  "full_receipts_bytes": 26799514,
+  "full_rows": 53762,
+  "non_sleep_rows": 1493,
+  "sleep_minute_credit_rows": 52269,
+  "sleep_actor_totals": {
+   "2": [
+    11319,
+    34.05917539411075,
+    34.05917539411082,
+    1455,
+    0
+   ],
+   "1": [
+    13271,
+    40.09724749555369,
+    40.09724749555366,
+    1694,
+    0
+   ],
+   "3": [
+    14066,
+    42.542454241010304,
+    42.54245424101026,
+    1362,
+    0
+   ],
+   "4": [
+    13613,
+    41.42644526656535,
+    41.426445266565324,
+    1565,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/17_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "17_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "f1c39cbb80e4822f8e375633c3e9447c3c588be0691279e5d92e0c4338a13e16",
+  "full_receipts_bytes": 27199176,
+  "full_rows": 54491,
+  "non_sleep_rows": 1365,
+  "sleep_minute_credit_rows": 53126,
+  "sleep_actor_totals": {
+   "1": [
+    13222,
+    39.74190292357593,
+    39.74190292357593,
+    493,
+    0
+   ],
+   "2": [
+    11448,
+    34.23231889564714,
+    34.23231889564712,
+    581,
+    0
+   ],
+   "4": [
+    14309,
+    42.75189820660813,
+    42.7518982066081,
+    439,
+    45
+   ],
+   "3": [
+    14147,
+    42.50544903629661,
+    42.50544903629662,
+    923,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/17_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "17_SLEEP_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "9287abae9c2949e30b5bfb75afabf0642f86692594f9f6489cb48517c0f655d0",
+  "full_receipts_bytes": 26792352,
+  "full_rows": 53263,
+  "non_sleep_rows": 1353,
+  "sleep_minute_credit_rows": 51910,
+  "sleep_actor_totals": {
+   "2": [
+    11189,
+    34.162120787264016,
+    34.162120787263994,
+    1224,
+    0
+   ],
+   "1": [
+    12886,
+    39.36127615055252,
+    39.36127615055259,
+    1519,
+    0
+   ],
+   "4": [
+    14017,
+    42.84554836497169,
+    42.84554836497174,
+    1689,
+    0
+   ],
+   "3": [
+    13818,
+    42.138181310227445,
+    42.13818131022741,
+    1975,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/17_SLEEP_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "27_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "88eb89858f127ddf4e866acfd823acb5439fb5f710c2ddbb0487bb70ee74ff29",
+  "full_receipts_bytes": 26587928,
+  "full_rows": 53143,
+  "non_sleep_rows": 1364,
+  "sleep_minute_credit_rows": 51779,
+  "sleep_actor_totals": {
+   "4": [
+    15152,
+    45.68739694965783,
+    45.68739694965788,
+    0,
+    0
+   ],
+   "2": [
+    11987,
+    36.102769397155,
+    36.10276939715501,
+    0,
+    0
+   ],
+   "1": [
+    11958,
+    35.90827855840788,
+    35.908278558407844,
+    0,
+    0
+   ],
+   "3": [
+    12682,
+    37.89142009679577,
+    37.89142009679579,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/27_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "27_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "0928972760e0e489e5c7ed9f8e722e4d444329c56aa28e09d6e3b105f432aee1",
+  "full_receipts_bytes": 26801041,
+  "full_rows": 53637,
+  "non_sleep_rows": 1357,
+  "sleep_minute_credit_rows": 52280,
+  "sleep_actor_totals": {
+   "4": [
+    15423,
+    45.733706890768936,
+    45.73370689076892,
+    0,
+    0
+   ],
+   "1": [
+    11989,
+    36.151309128399625,
+    36.15130912839963,
+    0,
+    0
+   ],
+   "3": [
+    12739,
+    38.18520994680006,
+    38.18520994680002,
+    0,
+    0
+   ],
+   "2": [
+    12129,
+    36.09719460658881,
+    36.09719460658881,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/27_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "27_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "b79437d74ed88122de529dab1acfcb3d22570f70fbb17f3c7bc34f18174c6230",
+  "full_receipts_bytes": 26615249,
+  "full_rows": 53252,
+  "non_sleep_rows": 1465,
+  "sleep_minute_credit_rows": 51787,
+  "sleep_actor_totals": {
+   "3": [
+    12677,
+    37.93429176415724,
+    37.934291764157265,
+    0,
+    0
+   ],
+   "1": [
+    12056,
+    36.29761454198201,
+    36.29761454198195,
+    0,
+    0
+   ],
+   "2": [
+    12079,
+    36.17558434245914,
+    36.17558434245916,
+    0,
+    0
+   ],
+   "4": [
+    14975,
+    45.0231863786055,
+    45.023186378605516,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/27_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "27_SLEEP_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "8ced1aee11d202467a04a423ce1b7f7f063b88b3a18f28b39911e497320dfa21",
+  "full_receipts_bytes": 26137655,
+  "full_rows": 51955,
+  "non_sleep_rows": 1536,
+  "sleep_minute_credit_rows": 50419,
+  "sleep_actor_totals": {
+   "1": [
+    11499,
+    35.12266788804807,
+    35.12266788804808,
+    1826,
+    0
+   ],
+   "4": [
+    14744,
+    45.23122819345819,
+    45.23122819345815,
+    3840,
+    0
+   ],
+   "3": [
+    12351,
+    37.76954940337074,
+    37.76954940337078,
+    2559,
+    0
+   ],
+   "2": [
+    11825,
+    36.26142152987678,
+    36.26142152987678,
+    2290,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/27_SLEEP_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "5b67895a286d64d2b88238a990b222a1e124eebadb5ab90fccc4e9c38391af2c",
+  "full_receipts_bytes": 26100394,
+  "full_rows": 52399,
+  "non_sleep_rows": 1258,
+  "sleep_minute_credit_rows": 51141,
+  "sleep_actor_totals": {
+   "4": [
+    14302,
+    42.955259689346086,
+    42.955259689346,
+    0,
+    0
+   ],
+   "2": [
+    13860,
+    41.865513018584416,
+    41.86551301858442,
+    0,
+    0
+   ],
+   "1": [
+    11508,
+    34.76696581828783,
+    34.7669658182878,
+    0,
+    0
+   ],
+   "3": [
+    11471,
+    34.65743302823495,
+    34.65743302823491,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_EAT_ON_SLEEP",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "5b67895a286d64d2b88238a990b222a1e124eebadb5ab90fccc4e9c38391af2c",
+  "full_receipts_bytes": 26100394,
+  "full_rows": 52399,
+  "non_sleep_rows": 1258,
+  "sleep_minute_credit_rows": 51141,
+  "sleep_actor_totals": {
+   "4": [
+    14302,
+    42.955259689346086,
+    42.955259689346,
+    0,
+    0
+   ],
+   "2": [
+    13860,
+    41.865513018584416,
+    41.86551301858442,
+    0,
+    0
+   ],
+   "1": [
+    11508,
+    34.76696581828783,
+    34.7669658182878,
+    0,
+    0
+   ],
+   "3": [
+    11471,
+    34.65743302823495,
+    34.65743302823491,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_EAT_ON_SLEEP__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "751b5334583447c5947a2c92918055469fb3191044b4b20022413711b10bfd28",
+  "full_receipts_bytes": 26538308,
+  "full_rows": 53325,
+  "non_sleep_rows": 1370,
+  "sleep_minute_credit_rows": 51955,
+  "sleep_actor_totals": {
+   "2": [
+    13999,
+    41.605654123343626,
+    41.60565412334362,
+    0,
+    0
+   ],
+   "3": [
+    11484,
+    34.77804191778215,
+    34.77804191778213,
+    132,
+    0
+   ],
+   "4": [
+    14538,
+    43.27427233426968,
+    43.27427233426976,
+    150,
+    0
+   ],
+   "1": [
+    11934,
+    35.22843826772265,
+    35.2284382677227,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "81df1f8dd2deff74ab9d481e3880d5a320258b20cf14e9a2e33d913fbee1fffc",
+  "full_receipts_bytes": 26128182,
+  "full_rows": 52474,
+  "non_sleep_rows": 1312,
+  "sleep_minute_credit_rows": 51162,
+  "sleep_actor_totals": {
+   "1": [
+    11646,
+    34.97259921017376,
+    34.97259921017375,
+    299,
+    0
+   ],
+   "2": [
+    13701,
+    41.53706152248293,
+    41.53706152248296,
+    877,
+    0
+   ],
+   "3": [
+    11431,
+    34.603417970317544,
+    34.603417970317565,
+    892,
+    0
+   ],
+   "4": [
+    14384,
+    43.39257315506157,
+    43.39257315506158,
+    519,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_PP_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "2401b2f52b34121cfdf62714ddb98cbc4131fbbde4e83797dcd055a6e64b98ea",
+  "full_receipts_bytes": 12987654,
+  "full_rows": 26290,
+  "non_sleep_rows": 1828,
+  "sleep_minute_credit_rows": 24462,
+  "sleep_actor_totals": {
+   "1": [
+    11922,
+    36.37366928924725,
+    36.373669289247175,
+    689,
+    0
+   ],
+   "4": [
+    535,
+    1.4174330345773782,
+    1.417433034577378,
+    0,
+    0
+   ],
+   "3": [
+    12005,
+    33.906946918145536,
+    33.90694691814552,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_PP_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_PP_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "3c3df07c45c42a15d12e1cb01fdd481d7b991ae550abdfd449d732efab1acfe6",
+  "full_receipts_bytes": 12912913,
+  "full_rows": 26080,
+  "non_sleep_rows": 1480,
+  "sleep_minute_credit_rows": 24600,
+  "sleep_actor_totals": {
+   "1": [
+    12003,
+    35.8927946354822,
+    35.892794635482154,
+    349,
+    0
+   ],
+   "4": [
+    856,
+    2.1903027355679847,
+    2.1903027355679856,
+    0,
+    0
+   ],
+   "3": [
+    11741,
+    34.13357261666636,
+    34.13357261666632,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_PP_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_PP_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "cbf606c68ccdd6d762b8b7352dc7aaf592b4f940990df920b68007a1a8e5b4d4",
+  "full_receipts_bytes": 18166465,
+  "full_rows": 36529,
+  "non_sleep_rows": 1036,
+  "sleep_minute_credit_rows": 35493,
+  "sleep_actor_totals": {
+   "1": [
+    11680,
+    35.65057948020891,
+    35.65057948020891,
+    480,
+    0
+   ],
+   "4": [
+    11009,
+    30.856077634087374,
+    30.85607763408736,
+    0,
+    0
+   ],
+   "3": [
+    12804,
+    34.2036085126039,
+    34.20360851260392,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_PP_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_SLEEP_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "d3c8440b159070746f85980566731407113684b4cf7aa76aaea8bbaacb5bfb89",
+  "full_receipts_bytes": 26403945,
+  "full_rows": 52700,
+  "non_sleep_rows": 1332,
+  "sleep_minute_credit_rows": 51368,
+  "sleep_actor_totals": {
+   "2": [
+    13643,
+    41.41487201709559,
+    41.414872017095554,
+    992,
+    0
+   ],
+   "4": [
+    14676,
+    42.94204845605888,
+    42.942048456058956,
+    1578,
+    0
+   ],
+   "3": [
+    11558,
+    34.748280409481175,
+    34.74828040948111,
+    937,
+    0
+   ],
+   "1": [
+    11491,
+    34.746533819065476,
+    34.7465338190655,
+    940,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_SLEEP_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_SLEEP_ON_SLEEP",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "d3c8440b159070746f85980566731407113684b4cf7aa76aaea8bbaacb5bfb89",
+  "full_receipts_bytes": 26403945,
+  "full_rows": 52700,
+  "non_sleep_rows": 1332,
+  "sleep_minute_credit_rows": 51368,
+  "sleep_actor_totals": {
+   "2": [
+    13643,
+    41.41487201709559,
+    41.414872017095554,
+    992,
+    0
+   ],
+   "4": [
+    14676,
+    42.94204845605888,
+    42.942048456058956,
+    1578,
+    0
+   ],
+   "3": [
+    11558,
+    34.748280409481175,
+    34.74828040948111,
+    937,
+    0
+   ],
+   "1": [
+    11491,
+    34.746533819065476,
+    34.7465338190655,
+    940,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_SLEEP_ON_SLEEP__non_sleep.csv.gz"
+ },
+ {
+  "run": "76_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "fe7ad476bd21358aa7d5ea5f30086b1b0127f5b67b455a8c13f60f247685ce75",
+  "full_receipts_bytes": 24969893,
+  "full_rows": 50354,
+  "non_sleep_rows": 1402,
+  "sleep_minute_credit_rows": 48952,
+  "sleep_actor_totals": {
+   "3": [
+    12763,
+    38.277174552330386,
+    38.27717455233037,
+    3239,
+    135
+   ],
+   "2": [
+    11746,
+    35.30143889066915,
+    35.301438890669196,
+    2401,
+    347
+   ],
+   "1": [
+    11448,
+    34.29838278205876,
+    34.29838278205876,
+    2681,
+    176
+   ],
+   "4": [
+    12995,
+    38.4379839000127,
+    38.43798390001268,
+    1790,
+    460
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/76_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "76_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "bf5d5bf15cd3fffd7ad084f3e25da14796befd8a4e802b93b8091300ba989ed8",
+  "full_receipts_bytes": 24939944,
+  "full_rows": 50353,
+  "non_sleep_rows": 1389,
+  "sleep_minute_credit_rows": 48964,
+  "sleep_actor_totals": {
+   "3": [
+    12803,
+    37.8149462674079,
+    37.814946267407905,
+    721,
+    0
+   ],
+   "1": [
+    11268,
+    33.858377041997976,
+    33.85837704199793,
+    1219,
+    11
+   ],
+   "2": [
+    11855,
+    35.35644341844944,
+    35.35644341844942,
+    832,
+    30
+   ],
+   "4": [
+    13038,
+    38.5718611324748,
+    38.57186113247482,
+    400,
+    56
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/76_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "76_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "881d25a34aa39c1bce554cbd9762eb379cf300bc48b1867003f9dcb313c46aa4",
+  "full_receipts_bytes": 25107639,
+  "full_rows": 50634,
+  "non_sleep_rows": 1373,
+  "sleep_minute_credit_rows": 49261,
+  "sleep_actor_totals": {
+   "3": [
+    12697,
+    38.023645611819994,
+    38.02364561182002,
+    0,
+    170
+   ],
+   "1": [
+    11678,
+    34.13591746807481,
+    34.13591746807484,
+    0,
+    123
+   ],
+   "4": [
+    12982,
+    38.932739834822726,
+    38.93273983482274,
+    0,
+    158
+   ],
+   "2": [
+    11904,
+    35.569131386085616,
+    35.56913138608556,
+    0,
+    141
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/76_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "76_SLEEP_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "8adef5e649ead70b3cc1e12569c3795c6cfe0e2f474a56b0fbefcc128665d5e5",
+  "full_receipts_bytes": 24837105,
+  "full_rows": 49698,
+  "non_sleep_rows": 1370,
+  "sleep_minute_credit_rows": 48328,
+  "sleep_actor_totals": {
+   "3": [
+    12595,
+    38.12282100586321,
+    38.122821005863166,
+    1509,
+    113
+   ],
+   "1": [
+    11212,
+    34.1027992090107,
+    34.102799209010705,
+    1416,
+    0
+   ],
+   "2": [
+    11694,
+    35.418441423684214,
+    35.41844142368425,
+    1586,
+    101
+   ],
+   "4": [
+    12827,
+    38.960329352209776,
+    38.960329352209754,
+    1295,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/76_SLEEP_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "da82e3e7874fae0d4ee7c5a594516416b256eccf6a3d02b990908781f5dccd2d",
+  "full_receipts_bytes": 21718704,
+  "full_rows": 43862,
+  "non_sleep_rows": 1495,
+  "sleep_minute_credit_rows": 42367,
+  "sleep_actor_totals": {
+   "2": [
+    8020,
+    23.72054629089343,
+    23.720546290893438,
+    0,
+    0
+   ],
+   "4": [
+    11976,
+    35.915742672074096,
+    35.915742672074096,
+    0,
+    0
+   ],
+   "1": [
+    11636,
+    34.81492519484883,
+    34.814925194848854,
+    0,
+    0
+   ],
+   "3": [
+    10735,
+    31.94758776210367,
+    31.947587762103666,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_EAT_ON_SLEEP",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "da82e3e7874fae0d4ee7c5a594516416b256eccf6a3d02b990908781f5dccd2d",
+  "full_receipts_bytes": 21718704,
+  "full_rows": 43862,
+  "non_sleep_rows": 1495,
+  "sleep_minute_credit_rows": 42367,
+  "sleep_actor_totals": {
+   "2": [
+    8020,
+    23.72054629089343,
+    23.720546290893438,
+    0,
+    0
+   ],
+   "4": [
+    11976,
+    35.915742672074096,
+    35.915742672074096,
+    0,
+    0
+   ],
+   "1": [
+    11636,
+    34.81492519484883,
+    34.814925194848854,
+    0,
+    0
+   ],
+   "3": [
+    10735,
+    31.94758776210367,
+    31.947587762103666,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_EAT_ON_SLEEP__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "df9657a7cc4f964d4ace165c867500317431dc7c6de858bebb8c79be9d3fd116",
+  "full_receipts_bytes": 27216486,
+  "full_rows": 54582,
+  "non_sleep_rows": 1443,
+  "sleep_minute_credit_rows": 53139,
+  "sleep_actor_totals": {
+   "2": [
+    14154,
+    42.981659568912846,
+    42.981659568912825,
+    0,
+    0
+   ],
+   "4": [
+    14122,
+    42.68390144333455,
+    42.68390144333448,
+    908,
+    0
+   ],
+   "1": [
+    12198,
+    36.961333020630825,
+    36.961333020630846,
+    236,
+    0
+   ],
+   "3": [
+    12665,
+    38.404000876100355,
+    38.4040008761003,
+    553,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "0abf6e0a403f3a0f07a8fb0a519f47e3f315561f6886b6cee4b74aae3b5e517d",
+  "full_receipts_bytes": 26508458,
+  "full_rows": 53137,
+  "non_sleep_rows": 1367,
+  "sleep_minute_credit_rows": 51770,
+  "sleep_actor_totals": {
+   "2": [
+    13625,
+    40.669307329443384,
+    40.66930732944339,
+    0,
+    0
+   ],
+   "4": [
+    14264,
+    42.789960055425965,
+    42.789960055426,
+    0,
+    60
+   ],
+   "1": [
+    12358,
+    37.297213868356735,
+    37.2972138683568,
+    0,
+    0
+   ],
+   "3": [
+    11523,
+    34.293201747628764,
+    34.29320174762879,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_PP_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "378de1bd28d0f4759c2571564579359f14025b57930495c46068296a7ee5882e",
+  "full_receipts_bytes": 20635989,
+  "full_rows": 41581,
+  "non_sleep_rows": 2166,
+  "sleep_minute_credit_rows": 39415,
+  "sleep_actor_totals": {
+   "1": [
+    12815,
+    38.99365418205975,
+    38.99365418205976,
+    0,
+    0
+   ],
+   "2": [
+    5904,
+    17.753556422003044,
+    17.753556422003015,
+    0,
+    0
+   ],
+   "3": [
+    11947,
+    36.324711510636405,
+    36.3247115106364,
+    0,
+    61
+   ],
+   "4": [
+    8749,
+    27.118786456011158,
+    27.118786456011183,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_PP_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_PP_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "6fcb0fa1e593459025c9b84fd8ea00f1ccc0a32069d8f61db58407e0d486628a",
+  "full_receipts_bytes": 22418128,
+  "full_rows": 45123,
+  "non_sleep_rows": 2023,
+  "sleep_minute_credit_rows": 43100,
+  "sleep_actor_totals": {
+   "1": [
+    12793,
+    38.75242507958384,
+    38.7524250795839,
+    0,
+    210
+   ],
+   "2": [
+    9099,
+    27.07450108408579,
+    27.0745010840858,
+    0,
+    0
+   ],
+   "3": [
+    11788,
+    35.97258412458184,
+    35.97258412458188,
+    0,
+    0
+   ],
+   "4": [
+    9420,
+    28.331012994847494,
+    28.331012994847466,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_PP_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_PP_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "a5894b0a5fdba9719005fd91139c7a070f1b85e754c6387e019148b16be6ee5f",
+  "full_receipts_bytes": 20062000,
+  "full_rows": 40539,
+  "non_sleep_rows": 2234,
+  "sleep_minute_credit_rows": 38305,
+  "sleep_actor_totals": {
+   "1": [
+    12664,
+    38.556796157440004,
+    38.55679615744002,
+    0,
+    137
+   ],
+   "2": [
+    5904,
+    17.877044587912266,
+    17.877044587912273,
+    0,
+    0
+   ],
+   "3": [
+    11928,
+    35.972255620008475,
+    35.97225562000842,
+    0,
+    493
+   ],
+   "4": [
+    7809,
+    24.216373518609995,
+    24.21637351860999,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_PP_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_SLEEP_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "a5931099d125c51653b9b8a01940c0747e73d5a9b06e9d02e00254321c57043c",
+  "full_receipts_bytes": 26480786,
+  "full_rows": 52666,
+  "non_sleep_rows": 1300,
+  "sleep_minute_credit_rows": 51366,
+  "sleep_actor_totals": {
+   "2": [
+    13509,
+    41.33174524461022,
+    41.331745244610296,
+    1184,
+    0
+   ],
+   "3": [
+    11392,
+    34.835762393948244,
+    34.835762393948244,
+    772,
+    0
+   ],
+   "4": [
+    14071,
+    43.00049268409812,
+    43.00049268409819,
+    935,
+    0
+   ],
+   "1": [
+    12394,
+    37.83686068325846,
+    37.83686068325845,
+    712,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_SLEEP_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_SLEEP_ON_SLEEP",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "a5931099d125c51653b9b8a01940c0747e73d5a9b06e9d02e00254321c57043c",
+  "full_receipts_bytes": 26480786,
+  "full_rows": 52666,
+  "non_sleep_rows": 1300,
+  "sleep_minute_credit_rows": 51366,
+  "sleep_actor_totals": {
+   "2": [
+    13509,
+    41.33174524461022,
+    41.331745244610296,
+    1184,
+    0
+   ],
+   "3": [
+    11392,
+    34.835762393948244,
+    34.835762393948244,
+    772,
+    0
+   ],
+   "4": [
+    14071,
+    43.00049268409812,
+    43.00049268409819,
+    935,
+    0
+   ],
+   "1": [
+    12394,
+    37.83686068325846,
+    37.83686068325845,
+    712,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_SLEEP_ON_SLEEP__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "0d11865ea94c7fc266abe862db9fcfb9f21b2b998e309601f89b222b66af129c",
+  "full_receipts_bytes": 26106636,
+  "full_rows": 52359,
+  "non_sleep_rows": 1401,
+  "sleep_minute_credit_rows": 50958,
+  "sleep_actor_totals": {
+   "4": [
+    13878,
+    42.32283607279409,
+    42.32283607279412,
+    5948,
+    0
+   ],
+   "3": [
+    13336,
+    40.28972992145888,
+    40.289729921458914,
+    4674,
+    25
+   ],
+   "2": [
+    12599,
+    38.412809696490754,
+    38.41280969649074,
+    6248,
+    0
+   ],
+   "1": [
+    11145,
+    33.795424909844144,
+    33.79542490984415,
+    3902,
+    125
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_EAT_ON_SLEEP",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "0d11865ea94c7fc266abe862db9fcfb9f21b2b998e309601f89b222b66af129c",
+  "full_receipts_bytes": 26106636,
+  "full_rows": 52359,
+  "non_sleep_rows": 1401,
+  "sleep_minute_credit_rows": 50958,
+  "sleep_actor_totals": {
+   "4": [
+    13878,
+    42.32283607279409,
+    42.32283607279412,
+    5948,
+    0
+   ],
+   "3": [
+    13336,
+    40.28972992145888,
+    40.289729921458914,
+    4674,
+    25
+   ],
+   "2": [
+    12599,
+    38.412809696490754,
+    38.41280969649074,
+    6248,
+    0
+   ],
+   "1": [
+    11145,
+    33.795424909844144,
+    33.79542490984415,
+    3902,
+    125
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_EAT_ON_SLEEP__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "9de8507c6ee6ee40ca1405c35eca2ee87c96820f5224afcbaadfa9c42feb2355",
+  "full_receipts_bytes": 27342944,
+  "full_rows": 55030,
+  "non_sleep_rows": 1371,
+  "sleep_minute_credit_rows": 53659,
+  "sleep_actor_totals": {
+   "4": [
+    14431,
+    42.359607118983405,
+    42.35960711898342,
+    1911,
+    73
+   ],
+   "3": [
+    13679,
+    39.90774356883397,
+    39.90774356883403,
+    2272,
+    186
+   ],
+   "2": [
+    13566,
+    38.90027198319054,
+    38.90027198319054,
+    826,
+    39
+   ],
+   "1": [
+    11983,
+    33.65284901410149,
+    33.65284901410148,
+    1509,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "6b96fc57a277c6f4447b534af510ac9e5092a258d09a2fbf8b62559cdca189ec",
+  "full_receipts_bytes": 26781911,
+  "full_rows": 53807,
+  "non_sleep_rows": 1354,
+  "sleep_minute_credit_rows": 52453,
+  "sleep_actor_totals": {
+   "2": [
+    13121,
+    38.77925405225722,
+    38.77925405225723,
+    342,
+    74
+   ],
+   "3": [
+    13595,
+    40.336248156157936,
+    40.33624815615798,
+    589,
+    247
+   ],
+   "4": [
+    14363,
+    42.74433690694775,
+    42.74433690694781,
+    721,
+    75
+   ],
+   "1": [
+    11374,
+    33.92328430647333,
+    33.92328430647339,
+    857,
+    38
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_PP_EAT_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "a2579155e8449665bb7afaa2b7d8c68a03f86f42f111eaebf28bd2d9afc64711",
+  "full_receipts_bytes": 23172258,
+  "full_rows": 46683,
+  "non_sleep_rows": 2375,
+  "sleep_minute_credit_rows": 44308,
+  "sleep_actor_totals": {
+   "3": [
+    13248,
+    40.57349820692701,
+    40.57349820692698,
+    0,
+    0
+   ],
+   "1": [
+    11105,
+    34.07518533448663,
+    34.0751853344866,
+    0,
+    0
+   ],
+   "4": [
+    11553,
+    35.956179275688,
+    35.95617927568796,
+    0,
+    0
+   ],
+   "2": [
+    8402,
+    26.133286156916984,
+    26.133286156916952,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_PP_EAT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_PP_IDLE_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "fe0ca6d4ddfa26a64f1c7fd447f81c47e8fda72ea0f7edc687669380f9344d29",
+  "full_receipts_bytes": 20947680,
+  "full_rows": 42404,
+  "non_sleep_rows": 2756,
+  "sleep_minute_credit_rows": 39648,
+  "sleep_actor_totals": {
+   "3": [
+    13145,
+    40.17767546411772,
+    40.17767546411776,
+    0,
+    0
+   ],
+   "1": [
+    11101,
+    33.90788393888131,
+    33.9078839388813,
+    0,
+    0
+   ],
+   "4": [
+    9225,
+    28.730449178525728,
+    28.73044917852574,
+    0,
+    0
+   ],
+   "2": [
+    6177,
+    19.246044434260384,
+    19.246044434260355,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_PP_IDLE_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_PP_NOFOOD_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "70df763fd1d14ee2a380fb1f67b0c20c79981ac74892936159afbaf1dcf90d11",
+  "full_receipts_bytes": 19939757,
+  "full_rows": 40502,
+  "non_sleep_rows": 3195,
+  "sleep_minute_credit_rows": 37307,
+  "sleep_actor_totals": {
+   "3": [
+    13337,
+    40.85698651798001,
+    40.85698651798,
+    961,
+    0
+   ],
+   "4": [
+    7759,
+    24.136531339018536,
+    24.1365313390185,
+    0,
+    28
+   ],
+   "1": [
+    11207,
+    34.30750623229603,
+    34.30750623229601,
+    952,
+    0
+   ],
+   "2": [
+    5004,
+    15.584936326373056,
+    15.584936326373063,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_PP_NOFOOD_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_SLEEP_ON",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "55f699e38ec015a924a31d0c017a80f85f99e6866f427cd5bd2e3a3ba471d8e0",
+  "full_receipts_bytes": 26491300,
+  "full_rows": 52785,
+  "non_sleep_rows": 1368,
+  "sleep_minute_credit_rows": 51417,
+  "sleep_actor_totals": {
+   "4": [
+    14050,
+    42.6327568940517,
+    42.63275689405177,
+    1144,
+    90
+   ],
+   "3": [
+    13211,
+    39.93639540146448,
+    39.936395401464495,
+    1538,
+    211
+   ],
+   "2": [
+    12960,
+    39.31950419147873,
+    39.31950419147872,
+    924,
+    0
+   ],
+   "1": [
+    11196,
+    33.89169000379209,
+    33.89169000379214,
+    675,
+    70
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_SLEEP_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_SLEEP_ON_SLEEP",
+  "family": "matrix_or_pp",
+  "full_receipts_sha256": "55f699e38ec015a924a31d0c017a80f85f99e6866f427cd5bd2e3a3ba471d8e0",
+  "full_receipts_bytes": 26491300,
+  "full_rows": 52785,
+  "non_sleep_rows": 1368,
+  "sleep_minute_credit_rows": 51417,
+  "sleep_actor_totals": {
+   "4": [
+    14050,
+    42.6327568940517,
+    42.63275689405177,
+    1144,
+    90
+   ],
+   "3": [
+    13211,
+    39.93639540146448,
+    39.936395401464495,
+    1538,
+    211
+   ],
+   "2": [
+    12960,
+    39.31950419147873,
+    39.31950419147872,
+    924,
+    0
+   ],
+   "1": [
+    11196,
+    33.89169000379209,
+    33.89169000379214,
+    675,
+    70
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_SLEEP_ON_SLEEP__non_sleep.csv.gz"
+ },
+ {
+  "run": "42_ON",
+  "family": "long",
+  "full_receipts_sha256": "0cc47caf420dcfd92d20dccf60e678852f5ad9d882071f1a3890d6c0887ce5a8",
+  "full_receipts_bytes": 238523683,
+  "full_rows": 481068,
+  "non_sleep_rows": 12808,
+  "sleep_minute_credit_rows": 468260,
+  "sleep_actor_totals": {
+   "2": [
+    77460,
+    204.45312176384044,
+    204.45312176384067,
+    1520,
+    68
+   ],
+   "3": [
+    117531,
+    357.7247591663144,
+    357.72475916631447,
+    7670,
+    33
+   ],
+   "4": [
+    154297,
+    392.8936321667027,
+    392.8936321667026,
+    2745,
+    306
+   ],
+   "1": [
+    118972,
+    361.9790379185463,
+    361.9790379185461,
+    10578,
+    39
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/42_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "77_ON",
+  "family": "long",
+  "full_receipts_sha256": "740f30689df9b5de63cbeb1416634b02ece633be59843a8a9fb19f0b9614b3be",
+  "full_receipts_bytes": 271481812,
+  "full_rows": 543269,
+  "non_sleep_rows": 14921,
+  "sleep_minute_credit_rows": 528348,
+  "sleep_actor_totals": {
+   "2": [
+    139694,
+    398.6041228965685,
+    398.6041228965679,
+    605,
+    0
+   ],
+   "4": [
+    142455,
+    411.3207721870546,
+    411.3207721870547,
+    2082,
+    0
+   ],
+   "1": [
+    128188,
+    383.45630197360066,
+    383.45630197360117,
+    1045,
+    210
+   ],
+   "3": [
+    118011,
+    359.11229018881437,
+    359.1122901888137,
+    943,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/77_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "874213954_ON",
+  "family": "long",
+  "full_receipts_sha256": "2b713596c5d1a1b4ea949da9bdcfa606b6ee7bb0dc52e32d766dbc3e64cfa923",
+  "full_receipts_bytes": 271973865,
+  "full_rows": 544667,
+  "non_sleep_rows": 15997,
+  "sleep_minute_credit_rows": 528670,
+  "sleep_actor_totals": {
+   "4": [
+    143574,
+    429.2999249512613,
+    429.2999249512614,
+    5837,
+    299
+   ],
+   "3": [
+    135867,
+    410.24276822642776,
+    410.242768226428,
+    7344,
+    644
+   ],
+   "2": [
+    128070,
+    378.4362579712016,
+    378.43625797120194,
+    2540,
+    1108
+   ],
+   "1": [
+    121159,
+    346.29445985919983,
+    346.2944598592002,
+    5624,
+    861
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/874213954_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "pre_run",
+  "family": "sat",
+  "full_receipts_sha256": "a64a59e0bbcc6084862abc6da92f8be47df3fbb8f708054ed4874867255bcdd6",
+  "full_receipts_bytes": 192292,
+  "full_rows": 386,
+  "non_sleep_rows": 8,
+  "sleep_minute_credit_rows": 378,
+  "sleep_actor_totals": {
+   "1": [
+    145,
+    0.4397932304242511,
+    0.43979323042425106,
+    0,
+    0
+   ],
+   "4": [
+    135,
+    0.3014439091526458,
+    0.30144390915264596,
+    0,
+    0
+   ],
+   "3": [
+    98,
+    0.300227691003344,
+    0.30022769100334457,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/pre_run__non_sleep.csv.gz"
+ },
+ {
+  "run": "run_SAT_FULL_ON",
+  "family": "sat",
+  "full_receipts_sha256": "692fb9861191607a1abdff40b89a5f79991ac7aaf5e01baf2f8fb68a263f311e",
+  "full_receipts_bytes": 1662,
+  "full_rows": 1,
+  "non_sleep_rows": 1,
+  "sleep_minute_credit_rows": 0,
+  "sleep_actor_totals": {},
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/run_SAT_FULL_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "run_SAT_NEAR_ON",
+  "family": "sat",
+  "full_receipts_sha256": "263ff1666fed12a12f6d37c4f27235038aa58e95989b4affde7a7c9d452a8b5e",
+  "full_receipts_bytes": 1204,
+  "full_rows": 0,
+  "non_sleep_rows": 0,
+  "sleep_minute_credit_rows": 0,
+  "sleep_actor_totals": {},
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/run_SAT_NEAR_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "run_SAT_NORMAL_ON",
+  "family": "sat",
+  "full_receipts_sha256": "263ff1666fed12a12f6d37c4f27235038aa58e95989b4affde7a7c9d452a8b5e",
+  "full_receipts_bytes": 1204,
+  "full_rows": 0,
+  "non_sleep_rows": 0,
+  "sleep_minute_credit_rows": 0,
+  "sleep_actor_totals": {},
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/run_SAT_NORMAL_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "run_SUPPLY_SHORT_ON",
+  "family": "sat",
+  "full_receipts_sha256": "71079d9eb006037b345439ccec30a19055a80e20e95311ed6dc256186882e714",
+  "full_receipts_bytes": 391845,
+  "full_rows": 794,
+  "non_sleep_rows": 44,
+  "sleep_minute_credit_rows": 750,
+  "sleep_actor_totals": {
+   "4": [
+    49,
+    0.10931048213743322,
+    0.10931048213743333,
+    0,
+    0
+   ],
+   "3": [
+    298,
+    0.9062989487168309,
+    0.9062989487168309,
+    0,
+    0
+   ],
+   "1": [
+    403,
+    1.044765918105059,
+    1.0447659181050588,
+    0,
+    0
+   ]
+  },
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/run_SUPPLY_SHORT_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "eat_fail_ON",
+  "family": "controlled",
+  "full_receipts_sha256": "35a35b834047a52350dab04d9f08d2c5c148249d233e171bf55377891ce18e4a",
+  "full_receipts_bytes": 2035,
+  "full_rows": 2,
+  "non_sleep_rows": 2,
+  "sleep_minute_credit_rows": 0,
+  "sleep_actor_totals": {},
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/eat_fail_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "feed_reject_ON",
+  "family": "controlled",
+  "full_receipts_sha256": "46946b5df57ecad9fbbc170472941ce04fe90bfd590c46ec2c9cc58281e206e1",
+  "full_receipts_bytes": 1837,
+  "full_rows": 1,
+  "non_sleep_rows": 1,
+  "sleep_minute_credit_rows": 0,
+  "sleep_actor_totals": {},
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/feed_reject_ON__non_sleep.csv.gz"
+ },
+ {
+  "run": "feed_reject_unavail_ON",
+  "family": "controlled",
+  "full_receipts_sha256": "804bee4ddac113496f1b4d95bf199acd356cbce233a9e81ce8cccadfd43b6c89",
+  "full_receipts_bytes": 1835,
+  "full_rows": 1,
+  "non_sleep_rows": 1,
+  "sleep_minute_credit_rows": 0,
+  "sleep_actor_totals": {},
+  "non_sleep_filtered_gz": "raw/receipts_non_sleep/feed_reject_unavail_ON__non_sleep.csv.gz"
+ }
+]
