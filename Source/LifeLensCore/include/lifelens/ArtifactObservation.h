@@ -1,4 +1,5 @@
 #pragma once
+#include <limits>
 #include <map>
 #include <ostream>
 #include "World.h"
@@ -47,6 +48,13 @@ struct ArtifactCulture {
     std::uint64_t design=0;
     int livingKnowers=0, historicalKnowers=0, livingMakers=0, workingArtifacts=0, uses=0, repairs=0, records=0;
 };
+// Artifact uses are valid up to 100000000 each and an inventory holds up to 32,
+// so a design's aggregate can exceed int. Saturate instead of wrapping.
+inline int artifactCultureAddUses(int total,int uses){
+    const long long sum=static_cast<long long>(total)+static_cast<long long>(uses);
+    return sum>std::numeric_limits<int>::max()
+        ?std::numeric_limits<int>::max():static_cast<int>(std::max(0LL,sum));
+}
 inline std::vector<ArtifactCulture> observeArtifactCultures(const World& w){
     std::map<std::uint64_t,ArtifactCulture> groups;
     for(const auto& c:w.characters){
@@ -57,13 +65,13 @@ inline std::vector<ArtifactCulture> observeArtifactCultures(const World& w){
         }
         for(const auto& a:c.civilization.inventory.artifacts){auto& g=groups[artifactDesignId(a.design)];
             g.design=artifactDesignId(a.design);g.workingArtifacts+=c.alive&&a.durability>0.02;
-            g.uses+=a.uses;g.repairs+=a.repairs;}
+            g.uses=artifactCultureAddUses(g.uses,a.uses);g.repairs+=a.repairs;}
         for(const auto& r:c.civilization.inventory.artifactRecords){auto& g=groups[artifactDesignId(r.design)];
             g.design=artifactDesignId(r.design);++g.records;}
     }
     for(const auto& s:w.storageSites){
         for(const auto& a:s.inventory.artifacts){auto& g=groups[artifactDesignId(a.design)];
-            g.design=artifactDesignId(a.design);g.workingArtifacts+=a.durability>0.02;g.uses+=a.uses;g.repairs+=a.repairs;}
+            g.design=artifactDesignId(a.design);g.workingArtifacts+=a.durability>0.02;g.uses=artifactCultureAddUses(g.uses,a.uses);g.repairs+=a.repairs;}
         for(const auto& r:s.inventory.artifactRecords){auto& g=groups[artifactDesignId(r.design)];g.design=artifactDesignId(r.design);++g.records;}
     }
     std::vector<ArtifactCulture> result;for(const auto& pair:groups)result.push_back(pair.second);return result;

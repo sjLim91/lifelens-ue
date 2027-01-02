@@ -1,6 +1,9 @@
 #include <cassert>
 #include <iostream>
+#include <limits>
 #include "lifelens/ArtifactInvention.h"
+#include "lifelens/ArtifactObservation.h"
+#include "lifelens/ArtifactSnapshotCodec.h"
 #include "lifelens/ToolEffectiveness.h"
 
 using namespace lifelens;
@@ -190,8 +193,32 @@ static void requirePrototypeBudget() {
     assert(informed && artifactDesignId(informed->design)==artifactDesignId(large->design));
 }
 
+static void requireArtifactCultureUseSaturation() {
+    const ArtifactDesign design{{{MaterialKind::Stone,ArtifactShape::Point,ArtifactJoint::Integral,1},
+        {MaterialKind::Wood,ArtifactShape::Rod,ArtifactJoint::Bound,1},
+        {MaterialKind::Fiber,ArtifactShape::Cord,ArtifactJoint::Bound,1}}};
+    World world(7);
+    world.minute=700;
+    auto c=artisan(1);
+    for(std::uint64_t i=0;i<22;++i){
+        PhysicalArtifact a;
+        a.id=100+i;a.creator=1;a.createdMinute=480;a.design=design;
+        a.durability=measureArtifact(design).durability;
+        a.uses=100000000; // Valid stored artifact boundary in ArtifactSnapshotCodec.
+        c.civilization.inventory.artifacts.push_back(a);
+    }
+    world.characters={c};
+    assert(validArtifactWorld(world));
+    const auto cultures=observeArtifactCultures(world);
+    assert(cultures.size()==1);
+    assert(cultures.front().uses==std::numeric_limits<int>::max());
+    assert(cultures.front().workingArtifacts==22);
+    std::cout<<"artifact culture uses saturate="<<cultures.front().uses<<'\n';
+}
+
 int main() {
     requirePrototypeBudget();
     requirePaidVesselVariation();
     requireRefinementChain(2);
+    requireArtifactCultureUseSaturation();
 }
