@@ -625,7 +625,7 @@ struct LegacyPlantCandidateSource {
 template <class CandidateSource>
 inline const ResourceNode* wildlifeNearestPlantFrom(
     const WildlifePopulation& population,const WildlifeAnimal& animal,
-    const std::vector<ResourceNode>& resources,int minute,int radius,
+    int minute,int radius,
     const GroundWaterAdmission& land,const CandidateSource& candidateSource,
     GridPos* selectedPosition=nullptr,
     const WildlifePlantApproachable* approachable=nullptr)
@@ -660,7 +660,7 @@ inline int wildlifeConsumePlantsFrom(
     const GroundWaterAdmission& land,const CandidateSource& candidateSource)
 {
     const ResourceNode* source=wildlifeNearestPlantFrom(
-        population,animal,resources,minute,WildlifePlantBrowseRadius,land,candidateSource);
+        population,animal,minute,WildlifePlantBrowseRadius,land,candidateSource);
     if(source==nullptr) return 0;
     const auto index=static_cast<std::size_t>(source-resources.data());
     auto& node=resources[index];
@@ -685,13 +685,12 @@ inline int wildlifeConsumePlantsFrom(
 template <class CandidateSource>
 inline bool wildlifeApproachPlantsFrom(
     WildlifePopulation& population,WildlifeAnimal& animal,
-    const std::vector<ResourceNode>& resources,int minute,
-    const std::vector<GridPos>& residents,const GroundWaterAdmission& land,
+    int minute,const std::vector<GridPos>& residents,const GroundWaterAdmission& land,
     const CandidateSource& candidateSource)
 {
     if(animal.hunger01<0.12) return false;
     GridPos position{};
-    if(wildlifeNearestPlantFrom(population,animal,resources,minute,
+    if(wildlifeNearestPlantFrom(population,animal,minute,
         2*WildlifeCellsPerChunk,land,candidateSource,&position)==nullptr) return false;
     const auto distance=[&](GridPos target,GridPos p){
         return std::abs(target.x-p.x)+std::abs(target.y-p.y);
@@ -716,7 +715,7 @@ inline bool wildlifeApproachPlantsFrom(
         const WildlifePlantApproachable approachable=[&](GridPos target){
             return distance(stepToward(target),animal.position)>0;
         };
-        if(wildlifeNearestPlantFrom(population,animal,resources,minute,
+        if(wildlifeNearestPlantFrom(population,animal,minute,
             2*WildlifeCellsPerChunk,land,candidateSource,&position,&approachable)==nullptr)
             return false;
         next=stepToward(position);
@@ -735,7 +734,7 @@ inline const ResourceNode* wildlifeNearestPlant(
     const WildlifePlantApproachable* approachable=nullptr)
 {
     const detail::LegacyPlantCandidateSource candidateSource{&resources,compatibilityPosition};
-    return detail::wildlifeNearestPlantFrom(population,animal,resources,minute,radius,land,
+    return detail::wildlifeNearestPlantFrom(population,animal,minute,radius,land,
         candidateSource,selectedPosition,approachable);
 }
 
@@ -765,7 +764,7 @@ inline bool wildlifeApproachPlants(
     const WildlifePlantPosition* compatibilityPosition=nullptr)
 {
     const detail::LegacyPlantCandidateSource candidateSource{&resources,compatibilityPosition};
-    return detail::wildlifeApproachPlantsFrom(population,animal,resources,minute,residents,land,
+    return detail::wildlifeApproachPlantsFrom(population,animal,minute,residents,land,
         candidateSource);
 }
 
@@ -1153,7 +1152,7 @@ inline int stepWildlifeHourFrom(
         }
         const auto behavior=wildlifeBehavior(population,animal,residentPositions);
         if(resources!=nullptr &&candidateSource!=nullptr &&behavior!=WildlifeBehavior::Flee
-           &&wildlifeApproachPlantsFrom(population,animal,*resources,
+           &&wildlifeApproachPlantsFrom(population,animal,
                 static_cast<int>(std::min<std::int64_t>(
                     hourIndex,std::numeric_limits<int>::max()/60)*60),residentPositions,land,
                 *candidateSource)){
