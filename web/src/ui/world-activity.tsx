@@ -127,7 +127,9 @@ export function WorldActivityPanel({
   visibleTraces?: readonly HumanTrace[];
   onFocusResourceTrace?: (id: string) => void;
 }) {
-  const names = new Map(residents.map(resident => [resident.id, resident.name]));
+  const names = new Map(residents.map(resident => [
+    resident.id, resident.name?.trim() ? formatResidentName(resident.name) : resident.name,
+  ]));
   const settlements = [...(civilization.settlements ?? [])]
     .filter(settlement => settlement.active)
     .sort((a, b) => (
