@@ -119,6 +119,30 @@ int main()
     const auto faded=residentResourceOutcomePreference(actor,101,key,820);
     assert(std::abs(faded.utilityAdjustment)<std::abs(depleted.utilityAdjustment));
     assert(residentResourceOutcomePreference(actor,101,key,1540).utilityAdjustment==0.0);
+
+    // Boundary: at age==ResidentResourceOutcomeHorizonMinutes the linear
+    // recency weight (1-age/horizon) is already exactly zero. Such a record
+    // must no longer be reported as live firsthand evidence or as a live
+    // gather hypothesis, exactly as one minute past the horizon.
+    {
+        Character boundary=empty;
+        record(boundary,101,200,false,ResidentGatherFailureCause::SourceExhausted);
+        const int horizonMinute=200+ResidentResourceOutcomeHorizonMinutes;
+        const auto live=residentResourceOutcomePreference(
+            boundary,101,key,horizonMinute-1);
+        assert(live.hasEvidence &&live.reason==ResidentResourceOutcomeReason::SourceUnavailable
+            &&live.utilityAdjustment<0.0);
+        const auto atHorizon=residentResourceOutcomePreference(
+            boundary,101,key,horizonMinute);
+        assert(atHorizon.utilityAdjustment==0.0);
+        assert(!atHorizon.hasEvidence);
+        assert(describeResidentGatherHypothesis(
+            buildResidentResourceOutcomeIndex(boundary,horizonMinute-1),
+            boundary.id,horizonMinute-1,101,key).available);
+        assert(!describeResidentGatherHypothesis(
+            buildResidentResourceOutcomeIndex(boundary,horizonMinute),
+            boundary.id,horizonMinute,101,key).available);
+    }
     assert(!residentResourceOutcomePreference(actor,0,key,100).hasEvidence);
     assert(!residentResourceOutcomePreference(actor,101,"Civilization:Store:Stone",100).hasEvidence);
 
