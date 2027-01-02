@@ -185,10 +185,61 @@ static int verifyLargeReserveStockSummation()
     return 0;
 }
 
+static int verifyExtremeCoordinateDistance()
+{
+    // Valid signed 32-bit grid coordinates include opposite i32 extremes.
+    // A raw int axis difference or abs(INT_MIN) wraps to a negative/zero
+    // "distance", which would count an unreachable far node as local stock
+    // and suppress the resident's real water scarcity. Measure the same
+    // Chebyshev distance without overflow and saturate at INT_MAX.
+    struct Case { GridPos anchor; GridPos node; };
+    const Case cases[]={
+        {{0,0},{std::numeric_limits<int>::min(),0}},
+        {{0,0},{0,std::numeric_limits<int>::min()}},
+        {{std::numeric_limits<int>::max(),0},{-1,0}},
+        {{std::numeric_limits<int>::max(),std::numeric_limits<int>::max()},{0,0}}
+    };
+    for(const auto& c:cases){
+        World world(606005);
+        world.characters.clear();
+        world.resourceNodes.clear();
+        world.storageSites.clear();
+        world.facilities.clear();
+        world.generatedNaturalChunks.clear();
+        Character resident=makeResident(1);
+        world.characters.push_back(resident);
+        addResource(world,901,MaterialKind::Water,7,c.node);
+
+        const std::size_t waterIndex=static_cast<std::size_t>(
+            migrationFoundationalMaterialIndex(MaterialKind::Water));
+        const MigrationResourceScan scan=
+            scanMigrationResources(world,c.anchor);
+        CHECK(scan.localUnits[waterIndex]==0);
+        CHECK(scan.nearestKnownDistance[waterIndex]
+            ==std::numeric_limits<int>::max());
+        CHECK(migrationLocalResourceUnits(world,MaterialKind::Water,c.anchor)==0);
+        CHECK(migrationNearestKnownResourceDistanceGrid(
+                world,MaterialKind::Water,c.anchor)
+            ==std::numeric_limits<int>::max());
+
+        const MigrationPressureObservation pressure=
+            observeMigrationPressure(
+                world,world.characters.front(),c.anchor,nullptr);
+        CHECK(pressure.bottleneckMaterial==MaterialKind::Water);
+        CHECK(pressure.localResourceUnits==0);
+        CHECK(pressure.nearestKnownResourceDistanceGrid
+            ==std::numeric_limits<int>::max());
+        CHECK(pressure.travelBurden01>=0.99);
+        CHECK(pressure.candidate);
+    }
+    return 0;
+}
+
 int main()
 {
     if(verifyLegacyUnresolvedStock()!=0) return 1;
     if(verifyLargeReserveStockSummation()!=0) return 1;
+    if(verifyExtremeCoordinateDistance()!=0) return 1;
     const GridPos anchor{0,0};
 
     // A locally supplied camp has no reason to become a migration candidate.
