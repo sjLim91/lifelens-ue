@@ -2,6 +2,7 @@
 
 #include <sstream>
 #include "ContextAction.h"
+#include "PrimitiveFireProgression.h"
 #include "ResidentKnownResourceMemory.h"
 #include "ResidentSensedResourceAgency.h"
 
@@ -148,25 +149,51 @@ struct ResidentGatherAlternative {
 
 // The executor uses these same weather/health intervals and existing Core
 // routes. Estimate with current weather; subsequent reviews correct changes.
+// When travelEnvironmentPressure is supplied it mirrors the SAME per-minute
+// local weather pressure Simulation::step applies to the travelling resident:
+// the decision minute at the starting cell, every waiting minute on the cell
+// the resident is standing on, and the arrival minute on the reached cell.
 inline int residentGatherTravelMinutes(const World& world,const Character& actor,
-    GridPos from,const std::vector<GridPos>& route,int firstTickDelay=1)
+    GridPos from,const std::vector<GridPos>& route,int firstTickDelay=1,
+    NeedsDelta* travelEnvironmentPressure=nullptr)
 {
     const int penalty=static_cast<int>(std::lround(
         2.0*(1.0-healthFunctionalCapacity01(actor.health))));
     int elapsed=std::max(0,firstTickDelay);
+    NeedsDelta environment{};
+    const auto addEnvironment=[&](GridPos position,int minutes){
+        if(travelEnvironmentPressure==nullptr ||minutes<=0) return;
+        const NeedsDelta perMinute=
+            residentEnvironmentalNeedsPressurePerMinute(world,position);
+        environment.hunger+=perMinute.hunger*minutes;
+        environment.thirst+=perMinute.thirst*minutes;
+        environment.sleep+=perMinute.sleep*minutes;
+        environment.bladder+=perMinute.bladder*minutes;
+        environment.hygiene+=perMinute.hygiene*minutes;
+    };
+    // An action issued now cannot step this minute: the decision minute is
+    // still spent at the starting cell before the first waiting minute.
+    if(firstTickDelay>0) addEnvironment(from,1);
     for(std::size_t n=0;n<route.size();++n){
         const int interval=std::max(1,coreGroundStepIntervalMinutes(world,from)+penalty);
         const int minute=world.minute+elapsed;
-        elapsed+=(interval-minute%interval)%interval;
+        const int wait=(interval-minute%interval)%interval;
+        addEnvironment(from,wait);
+        elapsed+=wait;
         from=route[n];
+        // The step's own minute ends on the newly reached cell, where
+        // Simulation::step applies that minute's environmental pressure.
+        addEnvironment(from,1);
         if(n+1<route.size()) ++elapsed;
     }
+    if(travelEnvironmentPressure) *travelEnvironmentPressure=environment;
     // A zero-length route still requires the next actual executor tick.
     return elapsed;
 }
 
 inline bool residentGatherSurvivalAllows(const Character& actor,MaterialKind material,
-    int travelMinutes,const SimulationRuleset& rules=DefaultSimulationRuleset)
+    int travelMinutes,const SimulationRuleset& rules=DefaultSimulationRuleset,
+    const NeedsDelta& travelEnvironmentPressure={})
 {
     Needs projected=actor.needs;
     projected.apply({rules.needs.hungerPerMinute*actor.metabolism*travelMinutes,
@@ -182,6 +209,10 @@ inline bool residentGatherSurvivalAllows(const Character& actor,MaterialKind mat
     projected.apply({pressure.hunger*travelMinutes,pressure.thirst*travelMinutes,
         pressure.sleep*travelMinutes,pressure.bladder*travelMinutes,
         pressure.hygiene*travelMinutes});
+    // Simulation::step also applies the resident's local environmental Need
+    // pressure every minute. Omitting it made a hot/cold/wet trip look cheaper
+    // than the same minutes really are; apply the travelled total here too.
+    projected.apply(travelEnvironmentPressure);
     const double strongest=std::max({projected.hunger,projected.thirst,
         projected.sleep,projected.bladder,projected.hygiene});
     if(strongest<rules.utilityAI.urgentThreshold) return true;
@@ -248,10 +279,13 @@ inline std::vector<ResidentGatherAlternative> assessResidentGatherAlternatives(
         if(c.reachable) c.position=access;
         if(!c.reachable) c.reason="route-blocked";
         else{
-            c.travelMinutes=residentGatherTravelMinutes(world,actor,position,c.route);
+            NeedsDelta travelEnvironment{};
+            c.travelMinutes=residentGatherTravelMinutes(
+                world,actor,position,c.route,1,&travelEnvironment);
             if(c.quantity<=0 ||c.confidence<=0) c.reason="uncertain-stock";
             else if(world.minute+c.travelMinutes>=deadline) c.reason="deadline-insufficient";
-            else if(!residentGatherSurvivalAllows(actor,gather.material,c.travelMinutes,rules))
+            else if(!residentGatherSurvivalAllows(actor,gather.material,
+                c.travelMinutes,rules,travelEnvironment))
                 c.reason="survival-priority";
             else{
                 c.feasible=true;

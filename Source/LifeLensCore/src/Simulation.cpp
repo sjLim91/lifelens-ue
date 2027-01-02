@@ -3072,8 +3072,11 @@ bool Simulation::beginGatherProspect(
                 if(residentProspectDistance(origin,p)>ResidentProspectMaxRadius||!terrainPresent(p))
                     return std::nullopt;
             }
-            const auto time=residentGatherTravelMinutes(world_,actor,from,path);
-            if(time<=0||time>budget||!residentGatherSurvivalAllows(actor,material,time,ruleset_))
+            NeedsDelta travelEnvironment{};
+            const auto time=residentGatherTravelMinutes(
+                world_,actor,from,path,1,&travelEnvironment);
+            if(time<=0||time>budget
+               ||!residentGatherSurvivalAllows(actor,material,time,ruleset_,travelEnvironment))
                 return std::nullopt;
             return ProspectGeometryPath{std::move(path),time};
         },terrainPresent);
