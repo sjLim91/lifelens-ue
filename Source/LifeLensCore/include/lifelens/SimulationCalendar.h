@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdint>
 
+#include "DeterministicEarthSolarTrig.h"
+
 namespace lifelens {
 
 enum class SeasonSummary : std::uint8_t {
@@ -62,7 +64,11 @@ inline SimulationCalendarObservation deriveSimulationCalendar(std::int64_t simul
         const double daylightProgress=static_cast<double>(result.minuteOfDay-SimulationSunriseMinute)
             /static_cast<double>(SimulationSunsetMinute-SimulationSunriseMinute);
         constexpr double Pi=3.14159265358979323846;
-        result.daylight01=std::clamp(std::sin(Pi*daylightProgress),0.0,1.0);
+        // Fixed binary64 musl (Emscripten 3.1.69) evaluation: glibc sin
+        // rounds some daytime phases one step apart from musl, which changed
+        // the Native/Web dynamicEnvironmentJson daylight01 observer digit.
+        result.daylight01=std::clamp(
+            earth_solar_detail::deterministicSin(Pi*daylightProgress),0.0,1.0);
     }
     return result;
 }
