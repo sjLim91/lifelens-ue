@@ -155,6 +155,40 @@ export function fieldClarityF1bChecks({test,source,chunk,windowOf}) {
     assert.notDeepEqual(pick('CultivatedPlot',{cropPlanted:true,cropGrowth01:.45}),pick('CultivatedPlot'));
   });
 
+  test('G08 actual grade0 bed fiber reinforcement cannot depict a timber beam on stone piers',()=>{
+    const actual=facility('SleepingPlace','11',16,16,{
+      buildingGrade:0,improvementStep:2,nextComponentMaterial:'Fiber',nextComponentUnits:1,
+    });
+    const scene=trace=>makeScene(terrain([trace]),null,{available:false},{authored:true});
+    const upgrades=s=>s.buildingDraws.filter(d=>d.sheet==='upgrade');
+    const original=scene({...actual,improvementStep:0,nextComponentMaterial:undefined,nextComponentUnits:undefined});
+    const observed=scene(actual);
+    assert.deepEqual(upgrades(observed),[],'bed reinforcement consumed Fiber only, not generic timber supported by stones');
+    assert.deepEqual(observed.buildingDraws,original.buildingDraws,'existing base bed size/shape/anchor is unchanged');
+    assert.deepEqual(observed.result.markers,original.result.markers);
+    const retained=[
+      {...actual,buildingGrade:1},
+      {...actual,buildingGrade:undefined},
+      {...actual,improvementStep:1},
+      {...actual,improvementStep:3},
+      {...actual,nextComponentMaterial:undefined},
+      {...actual,nextComponentUnits:undefined},
+      {...actual,nextComponentMaterial:'Wood'},
+      {...actual,nextComponentUnits:2},
+      {...actual,facilityKind:'Shelter'},
+      {...actual,facilityKind:'WorkSurface'},
+      {...actual,facilityKind:'PrimitiveStorage'},
+    ];
+    for(const trace of retained){
+      assert.equal(upgrades(scene(trace)).length,1,'other or unknown supported improvement retains old representation');
+    }
+    assert.deepEqual(upgrades(scene({...actual,active:false})),[]);
+    assert.deepEqual(upgrades(scene({...actual,state:'UnderConstruction'})),[]);
+    const noArtwork=makeScene(terrain([actual]),null,{available:false},{authored:false});
+    assert.deepEqual(noArtwork.buildingDraws,[]);
+    assert.equal(noArtwork.sprites.filter(s=>s.name==='sleeping').length,1,'existing safety fallback unchanged');
+  });
+
   test('F1b every operational Core facility kind has truthful different art, only Shelter is hut',()=>{
     assert.deepEqual(physical.map(kind=>fieldFacilityArt(facility(kind,'one',16,16,
       kind==='Furnace'?{lit:true}:{})).sprite),expected);
